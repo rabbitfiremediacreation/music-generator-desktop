@@ -15,6 +15,7 @@ pub mod engine;
 pub mod engine_packages;
 pub mod error;
 pub mod exports;
+pub mod folder_grants;
 pub mod form_preferences;
 pub mod generation_limits;
 pub mod hardware;
@@ -211,7 +212,6 @@ pub fn run() {
             mcp::settings::save_mcp_settings,
             commands::open_songs_folder,
             commands::save_settings,
-            commands::export_default_path,
             commands::get_generation_form_preferences,
             commands::generation_policy,
             commands::save_generation_form_preferences,
@@ -219,8 +219,8 @@ pub fn run() {
             commands::export_file,
             commands::check_update,
             commands::exit_app,
-            commands::remember_folder,
             paths::dialog_directory,
+            paths::pick_folder,
             phone_access::phone_access_status,
             phone_access::set_phone_access,
             audio_import::pick_and_analyze_audio,

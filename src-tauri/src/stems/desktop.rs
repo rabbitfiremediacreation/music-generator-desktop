@@ -454,11 +454,7 @@ pub async fn stem_save_export(
 ) -> Result<Option<String>> {
     let state = state.inner().clone();
     tokio::task::spawn_blocking(move || {
-        let fallback = app
-            .path()
-            .download_dir()
-            .or_else(|_| app.path().home_dir())
-            .map_err(|_| message("path_unavailable"))?;
+        let fallback = crate::paths::export_fallback(&app)?;
         let default = state.db.export_default_path("Stems", &fallback)?;
         let mut dialog = app.dialog().file().set_title(title);
         if let Some(directory) = default.parent() {

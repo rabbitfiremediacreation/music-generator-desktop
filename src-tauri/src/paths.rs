@@ -82,33 +82,79 @@ fn directory_hint(path: &Path, allow_ancestor: bool) -> Option<PathBuf> {
     None
 }
 
+/// Exports start in Downloads; the home folder replaces a missing Downloads folder.
+pub(crate) fn export_fallback<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf> {
+    match app.path().download_dir() {
+        Ok(downloads) if downloads.is_dir() => Ok(downloads),
+        _ => app
+            .path()
+            .home_dir()
+            .map_err(|_| message("path_unavailable")),
+    }
+}
+
 #[tauri::command]
 pub fn dialog_directory(
     app: tauri::AppHandle,
     current: Option<String>,
     remembered: Option<String>,
-    exporting: bool,
-) -> crate::error::Result<String> {
+) -> Result<String> {
     let home = app
         .path()
         .home_dir()
-        .map_err(|_| crate::error::message("path_unavailable"))?;
-    let fallback = if exporting {
-        app.path()
-            .download_dir()
-            .ok()
-            .filter(|path| path.is_dir())
-            .unwrap_or(home)
-    } else {
-        home
-    };
+        .map_err(|_| message("path_unavailable"))?;
     Ok(dialog_start(
         current.as_deref().map(Path::new),
         remembered.as_deref().map(Path::new),
-        &fallback,
+        &home,
     )
     .to_string_lossy()
     .into())
+}
+
+/// Labels and hints the webview may give the native folder dialog.
+#[derive(serde::Deserialize)]
+pub struct FolderDialog {
+    title: String,
+    current: Option<String>,
+    remembered: Option<String>,
+    #[serde(default)]
+    persist: bool,
+}
+
+/// Let the user pick a folder natively; only folders chosen here can be authorized later.
+#[tauri::command]
+pub async fn pick_folder(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, std::sync::Arc<crate::state::AppState>>,
+    dialog: FolderDialog,
+) -> Result<Option<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let start = dialog_directory(app.clone(), dialog.current, dialog.remembered)?;
+    let title = dialog.title;
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        let mut native = app
+            .dialog()
+            .file()
+            .set_title(title)
+            .set_directory(start)
+            .set_can_create_directories(true);
+        if let Some(window) = app.get_webview_window("main") {
+            native = native.set_parent(&window);
+        }
+        native.blocking_pick_folder()
+    })
+    .await
+    .map_err(|_| message("dialog_failed"))?;
+    let Some(folder) = chosen else {
+        return Ok(None);
+    };
+    let folder = folder.into_path().map_err(|_| message("path_access"))?;
+    if dialog.persist {
+        crate::sandbox::remember(&folder).map_err(|_| message("path_access"))?;
+    }
+    state.folder_grants.grant(folder.clone());
+    Ok(Some(folder.to_string_lossy().into()))
 }
 
 #[cfg(test)]

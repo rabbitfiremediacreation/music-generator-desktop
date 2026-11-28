@@ -1,8 +1,7 @@
 import { audioFormats, type AudioFormat } from "./audio-formats";
-import { saveExport, type ExportPurpose } from "./path-dialogs";
 import { backend } from "./backend";
 import { songMachineGeneratedBy } from "./song-result";
-import type { Song } from "./types";
+import type { ExportRequest, Song } from "./types";
 import { t } from "./i18n.js";
 
 function safeName(name: string): string { return name.replace(/[\\/:*?"<>|]/g, "_").slice(0, 80) || "Song"; }
@@ -13,24 +12,22 @@ export async function exportSong(song: Song, lyrics = false, format?: AudioForma
   const sourceExtension = song.file?.split(".").pop() || "wav";
   const audioExtension = selected && (format || selected !== "wav") ? audioFormats[selected]?.extension ?? sourceExtension : sourceExtension;
   const ext = kind === "lyrics" ? "txt" : kind === "midi" ? "mid" : audioExtension;
-  const purpose: ExportPurpose = kind === "audio" && songMachineGeneratedBy(song) ? "export_generated_audio" : `export_${kind}`;
-  const path = await saveExport(purpose, `${safeName(song.title || song.caption)}.${ext}`, ext);
-  if (path) await performExport(kind, path, song.id, null, kind === "audio" ? format : undefined);
+  const purpose = kind === "audio" && songMachineGeneratedBy(song) ? "export_generated_audio" : `export_${kind}`;
+  await performExport({ kind, id: song.id, folder: null, filename: `${safeName(song.title || song.caption)}.${ext}`, title: t(`dialog_${purpose}`), ...(kind === "audio" && format ? { format } : {}) });
 }
 
 export async function exportFolder(folder: string, format?: AudioFormat): Promise<void> {
-  const path = await saveExport("export_zip", "Music Generator.zip", "zip");
-  if (path) await performExport("zip", path, null, folder, format);
+  await performExport({ kind: "zip", id: null, folder, filename: "Music Generator.zip", title: t("dialog_export_zip"), ...(format ? { format } : {}) });
 }
 
-async function performExport(kind: Parameters<typeof backend.export>[0], path: string, id: string | null, folder: string | null, format?: AudioFormat): Promise<void> {
+/** The backend shows the native save dialog; a cancelled dialog resolves without exporting. */
+async function performExport(request: ExportRequest): Promise<void> {
   try {
-    if (format) await backend.export(kind, path, id, folder, format);
-    else await backend.export(kind, path, id, folder);
+    await backend.export(request);
   } catch (error) {
     if (error instanceof Error) {
-      if (error.message === "mp3_failed") throw new Error(t(format ? "audio_conversion_failed" : error.message));
-      if (["audio_conversion_failed", "audio_export_format_unavailable", "audio_export_extension_mismatch"].includes(error.message)) throw new Error(t(error.message));
+      if (error.message === "mp3_failed") throw new Error(t(request.format ? "audio_conversion_failed" : error.message));
+      if (["audio_conversion_failed", "audio_export_format_unavailable", "audio_export_extension_mismatch"].includes(error.message) || /^(path_|dialog_)/.test(error.message)) throw new Error(t(error.message));
     }
     throw error;
   }

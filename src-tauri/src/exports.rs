@@ -10,7 +10,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod dialog;
 mod staging;
+pub use dialog::{export_with_dialog, ExportRequest, SaveDialog};
 
 pub(crate) enum ExportSelection {
     Audio(Option<AudioFormat>),

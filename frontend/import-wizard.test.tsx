@@ -7,9 +7,8 @@ import { I18nProvider } from "./react/i18n";
 import { EventBridge } from "./react/events";
 import { setLang, t } from "./i18n.js";
 import type { ImportPreview, ImportRequest } from "./types";
-const mocks = vi.hoisted(() => ({ open: vi.fn(), listen: vi.fn(), unlisten: vi.fn(), previewImport: vi.fn(), previewMove: vi.fn(), importLibrary: vi.fn(), rememberFolder: vi.fn(), cancelSetup: vi.fn(), saveSettings: vi.fn(), dialogDirectory: vi.fn() }));
+const mocks = vi.hoisted(() => ({ pickFolder: vi.fn(), listen: vi.fn(), unlisten: vi.fn(), previewImport: vi.fn(), previewMove: vi.fn(), importLibrary: vi.fn(), cancelSetup: vi.fn(), saveSettings: vi.fn(), dialogDirectory: vi.fn() }));
 vi.mock("./backend", () => ({ backend: mocks }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: mocks.open }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
 const checked: ImportPreview = { songs: 2, folders: 1, files: 2, bytes: 10, free_bytes: 100_000_000, songs_source: "/old/data/songs", missing: [], issues: [], can_import: true };
 beforeEach(() => {
@@ -19,7 +18,7 @@ beforeEach(() => {
   mocks.dialogDirectory.mockImplementation(async current => current || "/home/test");
   mocks.previewImport.mockResolvedValue(checked); mocks.previewMove.mockResolvedValue(checked);
   mocks.importLibrary.mockResolvedValue({ songs: 2, files: 2, songs_dir: "/chosen", missing: [] });
-  mocks.cancelSetup.mockResolvedValue(undefined); mocks.rememberFolder.mockResolvedValue(undefined);
+  mocks.cancelSetup.mockResolvedValue(undefined); mocks.pickFolder.mockResolvedValue(null);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 function mount(mode: "import" | "move" = "import", onImported = vi.fn()) {
@@ -30,7 +29,7 @@ function mount(mode: "import" | "move" = "import", onImported = vi.fn()) {
 }
 const start = () => screen.getByRole("button", { name: t("import_start") });
 async function source() {
-  mocks.open.mockResolvedValueOnce("/old");
+  mocks.pickFolder.mockResolvedValueOnce("/old");
   fireEvent.click(await screen.findByRole("button", { name: t("import_choose_source") }));
   await waitFor(() => expect((start() as HTMLButtonElement).disabled).toBe(false));
 }
@@ -48,29 +47,29 @@ it("requires explicit partial import and supports a separate source grant", asyn
   const missing = [{ id: "old", title: "Keep lyrics", file: "missing.wav" }];
   mocks.previewImport.mockImplementation(async (request: ImportRequest) => ({ ...checked, missing, can_import: request.allow_partial }));
   mount();
-  mocks.open.mockResolvedValueOnce("/old"); fireEvent.click(await screen.findByRole("button", { name: t("import_choose_source") }));
+  mocks.pickFolder.mockResolvedValueOnce("/old"); fireEvent.click(await screen.findByRole("button", { name: t("import_choose_source") }));
   const partial = await screen.findByRole("switch", { name: t("import_allow_partial") });
   expect((start() as HTMLButtonElement).disabled).toBe(true);
   expect(screen.getByText("Keep lyrics · missing.wav")).toBeTruthy();
   fireEvent.click(partial);
   await waitFor(() => expect((start() as HTMLButtonElement).disabled).toBe(false));
-  mocks.open.mockResolvedValueOnce("/external-songs"); fireEvent.click(screen.getByRole("button", { name: t("import_choose_songs") }));
+  mocks.pickFolder.mockResolvedValueOnce("/external-songs"); fireEvent.click(screen.getByRole("button", { name: t("import_choose_songs") }));
   await waitFor(() => expect(mocks.previewImport).toHaveBeenLastCalledWith(expect.objectContaining({ songs_source: "/external-songs", allow_partial: true })));
-  expect(mocks.rememberFolder).not.toHaveBeenCalled();
+  expect(mocks.pickFolder.mock.calls.map(([dialog]) => dialog.persist)).toEqual([false, false]);
 });
 it("explains a selected songs folder and requests a fresh parent grant", async () => {
   mocks.previewImport.mockResolvedValueOnce({ ...checked, can_import: false, issues: [{ code: "select_project", path: "/old/data/songs" }] }).mockResolvedValue(checked);
-  mocks.open.mockResolvedValueOnce("/old/data/songs").mockResolvedValueOnce("/old/data");
+  mocks.pickFolder.mockResolvedValueOnce("/old/data/songs").mockResolvedValueOnce("/old/data");
   mount(); fireEvent.click(await screen.findByRole("button", { name: t("import_choose_source") }));
   await waitFor(() => expect((start() as HTMLButtonElement).disabled).toBe(false));
-  expect(mocks.open).toHaveBeenLastCalledWith({ directory: true, defaultPath: "/old/data", title: t("dialog_import_root") });
+  expect(mocks.pickFolder).toHaveBeenLastCalledWith({ title: t("dialog_import_root"), current: "/old/data", remembered: "/old/data/songs", persist: false });
   expect(mocks.previewImport).toHaveBeenLastCalledWith(expect.objectContaining({ root: "/old/data" }));
 });
 it("persists the destination grant and invalidates the previous preview", async () => {
   mount(); await source();
-  mocks.open.mockResolvedValueOnce("/new"); fireEvent.click(screen.getByRole("button", { name: t("import_choose_target") }));
+  mocks.pickFolder.mockResolvedValueOnce("/new"); fireEvent.click(screen.getByRole("button", { name: t("import_choose_target") }));
   await waitFor(() => expect(mocks.previewImport).toHaveBeenLastCalledWith(expect.objectContaining({ songs_dir: "/new" })));
-  expect(mocks.rememberFolder).toHaveBeenCalledWith("/new");
+  expect(mocks.pickFolder).toHaveBeenLastCalledWith({ title: t("dialog_songs"), current: "/chosen", remembered: null, persist: true });
 });
 it("moves through settings and requests cancellation without closing a running transfer", async () => {
   mocks.saveSettings.mockImplementation(() => new Promise(() => {}));

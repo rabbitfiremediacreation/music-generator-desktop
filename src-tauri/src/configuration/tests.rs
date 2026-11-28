@@ -270,6 +270,60 @@ async fn settings_use_the_same_authorize_before_move_contract_as_setup() {
 }
 
 #[tokio::test]
+async fn a_song_folder_from_the_webview_is_authorized_only_after_a_native_selection() {
+    let library = Library::new();
+    let patch = || SettingsPatch {
+        songs_dir: Some(library.proposed.songs_dir.clone()),
+        ..Default::default()
+    };
+    let policy = |songs: &Path| library.state.folder_grants.ensure(&library.db, songs);
+    let error = save(library.state.clone(), patch(), policy)
+        .await
+        .unwrap_err();
+    assert_eq!(error.to_string(), "path_select");
+    library.assert_unchanged();
+    assert!(!library.state.runtime.is_busy());
+    library
+        .state
+        .folder_grants
+        .grant(PathBuf::from(&library.proposed.songs_dir));
+    let settings = save(library.state.clone(), patch(), policy).await.unwrap();
+    assert_eq!(settings.songs_dir, library.proposed.songs_dir);
+    assert!(!library.original.exists());
+}
+
+#[tokio::test]
+async fn resetting_the_song_folder_to_its_default_needs_no_new_selection() {
+    let library = Library::new();
+    let external = library.proposed.songs_dir.clone();
+    library.state.folder_grants.grant(PathBuf::from(&external));
+    let policy = |songs: &Path| library.state.folder_grants.ensure(&library.db, songs);
+    let moved = SettingsPatch {
+        songs_dir: Some(external),
+        ..Default::default()
+    };
+    save(library.state.clone(), moved, policy).await.unwrap();
+    let state = Arc::new(AppState::new(
+        Database::open(library.root.path()).unwrap(),
+        library.root.path().join("resources"),
+    ));
+    state.restore_setup().unwrap();
+    let reset = SettingsPatch {
+        songs_dir: Some(String::new()),
+        ..Default::default()
+    };
+    let settings = save(state.clone(), reset, |songs| {
+        state.folder_grants.ensure(&state.db, songs)
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        Path::new(&settings.songs_dir),
+        library.root.path().join("songs")
+    );
+}
+
+#[tokio::test]
 async fn device_changes_are_durable_and_rejected_during_engine_work() {
     let library = Library::new();
     for device in ["cpu", "auto"] {

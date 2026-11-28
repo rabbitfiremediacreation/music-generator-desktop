@@ -559,3 +559,68 @@ fn source_and_target_symlinks_cannot_escape_or_overwrite_files() {
         b"private"
     );
 }
+
+#[test]
+fn import_target_is_authorized_after_validation_and_before_any_copy() {
+    use music_generator::import::{import_library_authorized, ImportRequest};
+    use std::cell::Cell;
+    let old = tempfile::tempdir().unwrap();
+    let source = Database::open(&old.path().join("data")).unwrap();
+    finished(&source, "original.wav");
+    std::fs::create_dir_all(old.path().join("data/songs")).unwrap();
+    std::fs::write(old.path().join("data/songs/original.wav"), b"old audio").unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let target = tempfile::tempdir().unwrap();
+    let db = Database::open(data.path()).unwrap();
+    let chosen = target.path().join("library");
+
+    for invalid in [
+        ImportRequest {
+            root: "relative".into(),
+            ..request(old.path(), &chosen)
+        },
+        request(old.path(), std::path::Path::new("relative")),
+        request(&old.path().join("missing"), &chosen),
+    ] {
+        assert!(import_library_authorized(
+            &db,
+            &invalid,
+            &Default::default(),
+            |_| panic!("an invalid import must not authorize its target"),
+            |_| {},
+        )
+        .is_err());
+    }
+
+    let req = request(old.path(), &chosen);
+    let denied = import_library_authorized(
+        &db,
+        &req,
+        &Default::default(),
+        |_| Err(music_generator::error::message("path_select")),
+        |_| {},
+    );
+    assert_eq!(denied.unwrap_err().to_string(), "path_select");
+    assert!(!chosen.exists());
+    assert!(db.songs(&SongFilter::default()).unwrap().is_empty());
+
+    let authorized = Cell::new(false);
+    import_library_authorized(
+        &db,
+        &req,
+        &Default::default(),
+        |folder| {
+            assert_eq!(folder, chosen);
+            assert!(!chosen.join("original.wav").exists());
+            authorized.set(true);
+            Ok(())
+        },
+        |_| {},
+    )
+    .unwrap();
+    assert!(authorized.get());
+    assert_eq!(
+        std::fs::read(chosen.join("original.wav")).unwrap(),
+        b"old audio"
+    );
+}
