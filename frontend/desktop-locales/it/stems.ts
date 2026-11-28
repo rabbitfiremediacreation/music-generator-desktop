@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "tracce audio",
   stem_tracks_bank: "Banca canale",
   stem_unsaved: "Mescolato non salvato",
+  stem_discard_mix: "Scarta le modifiche",
+  stem_discard_mix_confirm: "Questo mix contiene modifiche non salvate. Vuoi scartarle?",
   stem_solo_active: "SOLO attivo",
   stem_solo_excluded: "Esclusi dai soli attivi",
   stem_comp_hint: "Mix del compressore · 0% segnale originale · 100% segnale compresso",

@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "オーディオトラック",
   stem_tracks_bank: "チャンネルバンク",
   stem_unsaved: "保存されていないミックス音源",
+  stem_discard_mix: "変更を破棄",
+  stem_discard_mix_confirm: "このミックスに保存されていない変更があります。変更を破棄しますか？",
   stem_solo_active: "SOLOアクティブ",
   stem_solo_excluded: "アクティブなソロ音源によって除外されました",
   stem_comp_hint: "コンプレッサーのミックス · 0% 原音 · 100% 圧縮後",

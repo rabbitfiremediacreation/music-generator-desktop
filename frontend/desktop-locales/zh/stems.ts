@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "音频轨道",
   stem_tracks_bank: "通道银行",
   stem_unsaved: "未保存的混音",
+  stem_discard_mix: "放弃更改",
+  stem_discard_mix_confirm: "此混音有未保存的更改。要放弃这些更改吗？",
   stem_solo_active: "SOLO 激活",
   stem_solo_excluded: "被活跃的独奏所排除",
   stem_comp_hint: "压缩器混合比例 · 0% 原始信号 · 100% 压缩后信号",
