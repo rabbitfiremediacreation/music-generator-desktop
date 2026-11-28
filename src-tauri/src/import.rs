@@ -33,11 +33,23 @@ impl Drop for Copies {
     }
 }
 
-/// Recheck the source snapshot and target, copy exclusively, then commit metadata and target together.
+/// Import without a folder authorization step, for callers that authorize the target themselves.
 pub fn import_library(
     db: &Database,
     request: &ImportRequest,
     cancel: &CancellationToken,
+    progress: impl Fn(ImportProgress),
+) -> Result<ImportResult> {
+    import_library_authorized(db, request, cancel, |_| Ok(()), progress)
+}
+
+/// Recheck the source snapshot and target, authorize the validated target, copy exclusively,
+/// then commit metadata and target together.
+pub fn import_library_authorized(
+    db: &Database,
+    request: &ImportRequest,
+    cancel: &CancellationToken,
+    authorize: impl FnOnce(&Path) -> Result<()>,
     progress: impl Fn(ImportProgress),
 ) -> Result<ImportResult> {
     if !preview::empty(db)? {
@@ -78,6 +90,7 @@ pub fn import_library(
     }
     let names = source.db.result_files(&source.songs)?;
     let dest = Path::new(&request.songs_dir);
+    authorize(dest)?;
     std::fs::create_dir_all(dest)?;
     let mut copies = Copies::default();
     let mut update = ImportProgress {

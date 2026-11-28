@@ -16,6 +16,7 @@ pub struct AppState {
     pub synthesis_probe: crate::synthesis_policy::Probe,
     pub(crate) stem_search: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
     pub phone_access: crate::phone_access::PhoneAccess,
+    pub folder_grants: crate::folder_grants::FolderGrants,
 }
 
 impl AppState {
@@ -28,6 +29,7 @@ impl AppState {
             engine: EngineManager::default(),
             synthesis_probe,
             phone_access: Default::default(),
+            folder_grants: Default::default(),
             stem_search: Default::default(),
         }
     }

@@ -1,9 +1,7 @@
-import { open, save } from "@tauri-apps/plugin-dialog";
 import { backend } from "./backend";
 import { t } from "./i18n.js";
 
 export type FolderPurpose = "models" | "songs" | "import_root" | "import_songs";
-export type ExportPurpose = "export_audio" | "export_midi" | "export_generated_audio" | "export_lyrics" | "export_zip";
 type Purpose = FolderPurpose | "audio_import";
 const storageKey = "dialog-folders:v1";
 
@@ -19,29 +17,25 @@ export function rememberDialogFolder(purpose: Purpose, directory: string): void 
   catch { /* Native selection also works when preferences cannot be stored. */ }
 }
 
+const remembered = (purpose: Purpose): string | null => {
+  const value = history()[purpose];
+  return typeof value === "string" ? value : null;
+};
+
 export async function dialogDirectory(purpose: Purpose, current = ""): Promise<string> {
-  const remembered = history()[purpose];
-  return backend.dialogDirectory(current.trim() || null, typeof remembered === "string" ? remembered : null, false);
+  return backend.dialogDirectory(current.trim() || null, remembered(purpose));
 }
 
-/** Persist access only for destinations; import sources need a session grant. */
+/**
+ * The backend opens the native dialog and only accepts folders chosen there.
+ * Persist access only for destinations; import sources need a session grant.
+ */
 export async function pickFolder(purpose: FolderPurpose, current = "", persistAccess = false): Promise<string | null> {
-  const chosen = await open({ directory: true, defaultPath: await dialogDirectory(purpose, current), title: t(`dialog_${purpose}`) }).catch(dialogFailure);
+  const chosen = await backend.pickFolder({ title: t(`dialog_${purpose}`), current: current.trim() || null, remembered: remembered(purpose), persist: persistAccess });
   if (typeof chosen !== "string") return null;
-  if (persistAccess) await backend.rememberFolder(chosen);
   rememberDialogFolder(purpose, chosen);
   return chosen;
 }
-
-export async function saveExport(purpose: ExportPurpose, filename: string, extension: string): Promise<string | null> {
-  try {
-    const defaultPath = await backend.exportDefaultPath(filename);
-    const chosen = await save({ defaultPath, title: t(`dialog_${purpose}`), filters: [{ name: extension.toUpperCase(), extensions: [extension] }] }).catch(dialogFailure);
-    return chosen;
-  } catch (error) { throw new Error(pathErrorText(error)); }
-}
-
-function dialogFailure(): never { throw new Error("dialog_failed"); }
 
 export function pathErrorText(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);

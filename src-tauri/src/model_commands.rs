@@ -315,12 +315,16 @@ pub async fn preview_models_folder(
 }
 
 /// Switch the models folder, optionally moving the managed model files along.
+/// The target must be a folder the user picked natively or one the app already uses.
 #[tauri::command]
 pub async fn change_models_folder(
     state: State<'_, Arc<AppState>>,
     app: AppHandle,
     request: crate::models_folder::Request,
 ) -> Result<crate::types::Settings> {
+    state
+        .folder_grants
+        .ensure(&state.db, Path::new(request.models_dir.trim()))?;
     let events = app.clone();
     let settings = crate::models_folder::change(
         state.inner().clone(),

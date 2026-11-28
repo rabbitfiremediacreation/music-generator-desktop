@@ -9,18 +9,18 @@ import { SetupScreen, type SetupScreenProps } from "./SetupScreen";
 import { measuredBackend, setupFixture } from "./fixtures";
 import type { Bootstrap, PhoneAccess } from "../../types";
 
-const ipc = vi.hoisted(() => ({ invoke: vi.fn(), open: vi.fn() }));
+const ipc = vi.hoisted(() => ({ invoke: vi.fn(), pick: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: ipc.invoke, convertFileSrc: (path: string) => path }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: ipc.open }));
 
 let phoneAccess: PhoneAccess;
 beforeEach(() => {
   localStorage.setItem("ui_lang", "de");
   setLang("de");
   ipc.invoke.mockReset();
-  ipc.open.mockReset();
+  ipc.pick.mockReset();
   phoneAccess = { enabled: false, port: 8767, token: "", addresses: ["http://studio.local:8767"], web_addresses: ["https://studio.local:8768/mobile/"] };
-  ipc.invoke.mockImplementation(async (name: string, args?: { current?: string; enabled?: boolean }) => {
+  ipc.invoke.mockImplementation(async (name: string, args?: { current?: string; enabled?: boolean; dialog?: unknown }) => {
+    if (name === "pick_folder") return ipc.pick(args?.dialog);
     if (name === "setup_estimate") return { missing_bytes: 0, free_bytes: 1024 ** 4 };
     if (name === "generation_policy") return { backend: "gpu" };
     if (name === "cuda_status") return { state: "not_applicable", details: null, download_bytes: 0 };
@@ -166,18 +166,35 @@ it("keeps invalid paths editable and blocks navigation and setup until they are 
   expect(complete).not.toHaveBeenCalled(); expect(screen.queryByText("Ergebnis des Hardwaretests")).toBeNull();
 });
 
+it("asks for a native selection when a typed folder has not been chosen and blocks setup until then", async () => {
+  const ready = vi.fn(); mount(setupFixture, ready);
+  await waitFor(() => expect(ready).toHaveBeenCalledOnce());
+  const invoke = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation(async (name, args) => {
+    if (name === "setup_estimate" && args.request.songs_dir === "/typed/songs") throw new Error("path_select");
+    return invoke(name, args);
+  });
+  const songs = screen.getByRole("textbox", { name: /Song-Ordner/ });
+  fireEvent.change(songs, { target: { value: "/typed/songs" } });
+  await waitFor(() => expect(screen.getByText(/noch nicht ausgewählt/)).toBeTruthy());
+  expect((screen.getByRole("button", { name: "Weiter" }) as HTMLButtonElement).disabled).toBe(true);
+  ipc.pick.mockResolvedValueOnce("/picked/songs");
+  fireEvent.click(screen.getByRole("button", { name: "Auswählen… Song-Ordner" }));
+  await waitFor(() => expect((songs as HTMLInputElement).value).toBe("/picked/songs"));
+  await waitFor(() => expect((screen.getByRole("button", { name: "Weiter" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.queryByText(/noch nicht ausgewählt/)).toBeNull();
+});
+
 it("starts native selection at the edited path and preserves text after cancellation or denied access", async () => {
   const ready = vi.fn(); mount(setupFixture, ready);
   await waitFor(() => expect(ready).toHaveBeenCalledOnce());
   const path = screen.getByRole("textbox", { name: /Modellordner/ }) as HTMLInputElement;
   fireEvent.change(path, { target: { value: "  /other/models  " } });
-  ipc.open.mockResolvedValueOnce(null);
+  ipc.pick.mockResolvedValueOnce(null);
   fireEvent.click(screen.getByRole("button", { name: "Auswählen… Modellordner" }));
-  await waitFor(() => expect(ipc.open).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: "/other/models" })));
+  await waitFor(() => expect(ipc.pick).toHaveBeenCalledWith(expect.objectContaining({ current: "/other/models", persist: true })));
   expect(path.value).toBe("  /other/models  ");
-  const invoke = ipc.invoke.getMockImplementation()!;
-  ipc.open.mockResolvedValueOnce("/denied");
-  ipc.invoke.mockImplementation(async (name, args) => { if (name === "remember_folder") throw new Error("path_access"); return invoke(name, args); });
+  ipc.pick.mockRejectedValueOnce(new Error("path_access"));
   fireEvent.click(screen.getByRole("button", { name: "Auswählen… Modellordner" }));
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(path.value).toBe("  /other/models  ");

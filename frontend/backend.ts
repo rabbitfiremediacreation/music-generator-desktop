@@ -1,8 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
-import type { AudioFormat } from "./audio-formats";
 import type { AudioPermissionPrompt } from "./audio-permission";
-import type { CoverBatchProgress, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview } from "./types";
+import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -29,7 +28,7 @@ export const backend = {
   saveMcpSettings: (settings: import("./types").McpSettings) => command<import("./types").McpSettingsStatus>("save_mcp_settings", { settings }),
   cudaStatus: () => command<import("./types").CudaStatus>("cuda_status"),
   installCuda: () => command<import("./types").CudaStatus>("install_cuda_runtime"),
-  dialogDirectory: (current: string | null, remembered: string | null, exporting: boolean) => command<string>("dialog_directory", { current, remembered, exporting }),
+  dialogDirectory: (current: string | null, remembered: string | null) => command<string>("dialog_directory", { current, remembered }),
   pickAndAnalyzeAudio: (directory: string, title: string, filterName: string, selection: ModelSelection | null, permission: AudioPermissionPrompt, onSelected: (file: { name: string; directory: string }) => void) =>
     command<Record<string, unknown> | null>("pick_and_analyze_audio", { dialog: { directory, title, filterName, permission }, selection, onSelected: new Channel(onSelected) }),
   pickReferenceAudio: (title: string, permission?: AudioPermissionPrompt) =>
@@ -39,7 +38,7 @@ export const backend = {
     if (file.size > 120 * 1024 * 1024) throw new Error("remix_source_size");
     return uploadAudio<{ id: string; name: string }>("remix", file, new URLSearchParams({ filename: file.name }));
   },
-  rememberFolder: (path: string) => command<void>("remember_folder", { path }),
+  pickFolder: (dialog: { title: string; current: string | null; remembered: string | null; persist: boolean }) => command<string | null>("pick_folder", { dialog }),
   bootstrap: (attempt: number) => command<Bootstrap>("bootstrap", { attempt }),
   setup: (request: SetupRequest) => command<SetupResult>("setup_models", { request }),
   setupLibrary: (request: SetupRequest) => command<SetupResult>("setup_library", { request }),
@@ -114,8 +113,7 @@ export const backend = {
     if (selection) query.set("selection", JSON.stringify(selection));
     return uploadAudio<Record<string, unknown>>("analyze", file, query);
   },
-  export: (kind: "audio" | "midi" | "lyrics" | "zip", destination: string, id: string | null = null, folder: string | null = null, format?: AudioFormat) => command<void>("export_file", { kind, destination, id, folder, ...(format ? { format } : {}) }),
-  exportDefaultPath: (filename: string) => command<string>("export_default_path", { filename }),
+  export: (request: ExportRequest) => command<boolean>("export_file", { request }),
   checkUpdate: (stream: UpdateStream | null = null) => command<Update>("check_update", { stream }),
   exit: () => command<void>("exit_app"),
 };

@@ -12,7 +12,6 @@ import { setLang, t } from "../i18n.js";
 import type { ModelSelection, Song } from "../types";
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc:(path:string, scheme = "asset")=>`${scheme}:${path}` }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ save: async ({ defaultPath }: { defaultPath: string }) => defaultPath }));
 const waveform={loadBlob:vi.fn(),play:vi.fn(),pause:vi.fn(),playPause:vi.fn(),destroy:vi.fn(),on:vi.fn(),setVolume:vi.fn(),getDuration:()=>10,getCurrentTime:()=>0};
 let songs: Song[];
 beforeEach(() => {
@@ -269,7 +268,7 @@ it("opens the song and ZIP format dropdowns and exports the chosen format", asyn
   const original = mocks.invoke.getMockImplementation()!;
   mocks.invoke.mockImplementation(async (name, args) => {
     if (name === "get_settings") return { export_format: "mp3_320", export_formats: ["wav", "mp3_320", "aac", "ogg", "original"] };
-    if (name === "export_default_path") return `/Downloads/${args.filename}`;
+    if (name === "export_file") return true;
     return original(name, args);
   });
   mount();
@@ -295,18 +294,18 @@ it("opens the song and ZIP format dropdowns and exports the chosen format", asyn
   fireEvent.click(download);
   fireEvent.click(screen.getByRole("menuitem", { name: "Ogg/Opus · 160 kbit/s" }));
   const exportDialog = screen.getByRole("dialog", { name: "Export audio" });
-  expect(mocks.invoke).not.toHaveBeenCalledWith("export_default_path", expect.anything());
+  expect(mocks.invoke).not.toHaveBeenCalledWith("export_file", expect.anything());
   fireEvent.click(within(exportDialog).getByRole("button", { name: "Continue to save" }));
-  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", {
-    kind: "audio", destination: "/Downloads/A song.ogg", id: "one", folder: null, format: "ogg",
-  }));
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: {
+    kind: "audio", filename: "A song.ogg", title: "Export audio", id: "one", folder: null, format: "ogg",
+  } }));
   fireEvent.click(screen.getByRole("button", { name: "Download all" }));
   const zipMenu = screen.getByRole("menu", { name: "Audio format in ZIP" });
   expect(within(zipMenu).getAllByRole("menuitem")[0]).toBe(within(zipMenu).getByRole("menuitem", { name: "MP3 · 320 kbit/s" }));
   fireEvent.click(within(zipMenu).getByRole("menuitem", { name: "WAV" }));
-  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", {
-    kind: "zip", destination: "/Downloads/Music Generator.zip", id: null, folder: "", format: "wav",
-  }));
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: {
+    kind: "zip", filename: "Music Generator.zip", title: "Export songs as ZIP", id: null, folder: "", format: "wav",
+  } }));
 });
 
 it("shows MuLaCover terms and the open reference rights before saving the selected audio", async () => {
@@ -338,7 +337,7 @@ it("shows MuLaCover terms and the open reference rights before saving the select
   expect(within(dialog).getByRole("link", { name: "Source" }).getAttribute("href")).toMatch(/HeartMuLa\/MuLaCover\/.*\/MODEL_LICENSE$/);
   fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(mocks.invoke).not.toHaveBeenCalledWith("export_default_path", expect.anything());
+  expect(mocks.invoke).not.toHaveBeenCalledWith("export_file", expect.anything());
 });
 
 it("shows uncertainty for unknown models and separates AudioCraft's weights from the song", async () => {

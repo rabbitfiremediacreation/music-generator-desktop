@@ -57,11 +57,6 @@ pub fn save_generation_form_preferences(
 }
 
 #[tauri::command]
-pub fn remember_folder(path: String) -> Result<()> {
-    crate::sandbox::remember(std::path::Path::new(&path)).map_err(|_| message("path_access"))
-}
-
-#[tauri::command]
 pub async fn bootstrap<R: tauri::Runtime>(
     startup: State<'_, crate::startup::Startup>,
     app: AppHandle<R>,
@@ -114,6 +109,7 @@ pub async fn setup_models(
     app: AppHandle,
     request: crate::setup::SetupRequest,
 ) -> Result<Value> {
+    ensure_setup_folders(&state, &request)?;
     let progress = crate::download::ProgressEvents::new(&app, "setup-progress");
     let result = crate::setup::configure(
         state.inner().clone(),
@@ -123,7 +119,7 @@ pub async fn setup_models(
             progress.clear();
             let _ = app.emit("setup-stage", stage);
         },
-        |songs| authorize_songs(&app, songs),
+        |songs| authorize_songs(&app, &state, songs),
     )
     .await?;
     state.changed(&app);
@@ -136,8 +132,9 @@ pub async fn setup_library(
     app: AppHandle,
     request: crate::setup::SetupRequest,
 ) -> Result<Value> {
+    ensure_setup_folders(&state, &request)?;
     let result = crate::setup::configure_library(state.inner().clone(), request, |songs| {
-        authorize_songs(&app, songs)
+        authorize_songs(&app, &state, songs)
     })
     .await?;
     state.changed(&app);
@@ -149,6 +146,7 @@ pub fn setup_estimate(state: Desktop<'_>, request: crate::setup::SetupRequest) -
     crate::setup::validate_selection(&request, &state.db.settings()?, crate::hardware::inspect())?;
     let models = crate::setup::plan(&request)?;
     let (root, _) = crate::paths::setup_folders(&request.models_dir, &request.songs_dir)?;
+    ensure_setup_folders(&state, &request)?;
     let ancestor = crate::paths::folder_ancestor(&root)?;
     let model_bytes: u64 = models
         .iter()
@@ -265,14 +263,18 @@ pub async fn import_library(
     request: crate::import::ImportRequest,
 ) -> Result<crate::import::ImportResult> {
     let operation = state.runtime.try_begin(OperationKind::Import)?;
-    // Authorize playback and persist the target grant before any durable database change.
-    authorize_songs(&app, std::path::Path::new(&request.songs_dir))?;
-    let db = state.db.clone();
+    let importing = state.inner().clone();
     let events = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        crate::import::import_library(&db, &request, &operation.cancellation(), |progress| {
-            let _ = events.emit("import-progress", progress);
-        })
+        crate::import::import_library_authorized(
+            &importing.db,
+            &request,
+            &operation.cancellation(),
+            |songs| authorize_songs(&events, &importing, songs),
+            |progress| {
+                let _ = events.emit("import-progress", progress);
+            },
+        )
     })
     .await
     .map_err(|e| message(e.to_string()))??;
@@ -490,11 +492,14 @@ pub async fn save_settings(
     app: AppHandle,
     values: SettingsPatch,
 ) -> Result<Settings> {
+    state
+        .folder_grants
+        .ensure_field(&state.db, values.models_dir.as_deref())?;
     let events = app.clone();
     let settings = crate::configuration::save_with_progress(
         state.inner().clone(),
         values,
-        |songs| authorize_songs(&app, songs),
+        |songs| authorize_songs(&app, &state, songs),
         move |progress| {
             let _ = events.emit("import-progress", progress);
         },
@@ -505,7 +510,19 @@ pub async fn save_settings(
     Ok(settings)
 }
 
-fn authorize_songs(app: &AppHandle, songs: &std::path::Path) -> Result<()> {
+/// Reject setup folders the user neither picked in a native dialog nor already uses.
+fn ensure_setup_folders(state: &AppState, request: &crate::setup::SetupRequest) -> Result<()> {
+    for folder in [&request.models_dir, &request.songs_dir] {
+        state
+            .folder_grants
+            .ensure(&state.db, std::path::Path::new(folder.trim()))?;
+    }
+    Ok(())
+}
+
+/// Expose a song folder to the asset protocol once its origin is confirmed.
+fn authorize_songs(app: &AppHandle, state: &AppState, songs: &std::path::Path) -> Result<()> {
+    state.folder_grants.ensure(&state.db, songs)?;
     crate::sandbox::remember(songs)?;
     app.asset_protocol_scope()
         .allow_directory(songs, false)
@@ -546,39 +563,21 @@ pub async fn health(state: Desktop<'_>) -> Result<Value> {
     Ok(state.health().await)
 }
 
-#[tauri::command]
-pub fn export_default_path(
-    state: Desktop<'_>,
-    app: AppHandle,
-    filename: String,
-) -> Result<PathBuf> {
-    let fallback = crate::paths::dialog_directory(app, None, None, true)?;
-    state
-        .db
-        .export_default_path(&filename, std::path::Path::new(&fallback))
-}
-
+/// Exports to a destination the user picks in a native save dialog; `false` means cancelled.
 #[tauri::command]
 pub async fn export_file(
     state: Desktop<'_>,
-    kind: String,
-    id: Option<String>,
-    folder: Option<String>,
-    destination: String,
-    format: Option<crate::audio_export::AudioFormat>,
-) -> Result<()> {
-    let destination = PathBuf::from(destination);
-    if !destination.is_absolute() {
-        return Err(message("Select an absolute destination"));
-    }
-    crate::exports::export_selected(
+    app: AppHandle,
+    request: crate::exports::ExportRequest,
+) -> Result<bool> {
+    let fallback = crate::paths::export_fallback(&app)?;
+    crate::exports::export_with_dialog(
         state.db.clone(),
         state.resources.clone(),
-        crate::exports::ExportSelection::parse(&kind, format)?,
-        id,
-        folder,
-        destination,
+        request,
+        &fallback,
         state.runtime.cancellation(),
+        move |dialog| dialog.show(&app),
     )
     .await
 }

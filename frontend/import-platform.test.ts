@@ -9,10 +9,9 @@ import { ImportDialog } from "./react/import/ImportDialog";
 import { I18nProvider } from "./react/i18n";
 import type { ImportPreview } from "./types";
 
-const mocks = vi.hoisted(() => ({ invoke: vi.fn(), listen: vi.fn(), open: vi.fn() }));
+const mocks = vi.hoisted(() => ({ invoke: vi.fn(), listen: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: mocks.open }));
 
 const preview: ImportPreview = { songs: 1, folders: 0, files: 1, bytes: 10, free_bytes: 100, songs_source: "/old", missing: [], issues: [], can_import: true };
 
@@ -69,7 +68,8 @@ const accessIssues = ["source_access", "songs_access", "target_access"];
 async function openAssistant(mode: "import" | "move", platform: string): Promise<void> {
   render(createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }, createElement(I18nProvider, null, createElement(ImportDialog, { open: true, mode, songsDirectory: "/songs", platform, onClose: vi.fn() }))));
   if (mode === "import") {
-    mocks.open.mockResolvedValueOnce("/library");
+    const invoke = mocks.invoke.getMockImplementation()!;
+    mocks.invoke.mockImplementation(async (command: string, ...args: unknown[]) => command === "pick_folder" ? "/library" : invoke(command, ...args));
     fireEvent.click(screen.getByRole("button", { name: /Choose previous installation|Alte Installation auswählen/ }));
   }
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith(mode === "import" ? "preview_import" : "preview_library_move", expect.any(Object)));
