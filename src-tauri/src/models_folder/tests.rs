@@ -47,21 +47,14 @@ fn write(path: &Path, bytes: &[u8]) {
     std::fs::write(path, bytes).unwrap();
 }
 
-fn request(fixture: &Fixture, move_models: bool) -> Request {
+fn request(fixture: &Fixture) -> Request {
     Request {
         models_dir: fixture.target.to_string_lossy().into(),
-        move_models,
     }
 }
 
-async fn change(fixture: &Fixture, move_models: bool) -> Result<Settings> {
-    super::change(
-        fixture.state.clone(),
-        request(fixture, move_models),
-        |_| Ok(()),
-        |_| {},
-    )
-    .await
+async fn change(fixture: &Fixture) -> Result<Settings> {
+    super::change(fixture.state.clone(), request(fixture), |_| Ok(()), |_| {}).await
 }
 
 fn models_dir(fixture: &Fixture) -> PathBuf {
@@ -78,13 +71,24 @@ fn only_app_managed_model_files_are_part_of_a_move() {
 }
 
 #[tokio::test]
-async fn switching_only_changes_the_folder_and_leaves_every_file_in_place() {
+async fn queued_songs_keep_the_models_where_they_are() {
     let fixture = fixture();
-    change(&fixture, false).await.unwrap();
-    assert_eq!(models_dir(&fixture), fixture.target);
-    assert!(fixture.target.is_dir());
+    fixture
+        .state
+        .db
+        .lock()
+        .execute_batch(
+            "INSERT INTO songs(id,group_id,created_at,status,caption,seed,params)
+             VALUES ('queued','songs','2026-01-01','queued','Waiting',1,'{}')",
+        )
+        .unwrap();
+    let error = change(&fixture).await.unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "Finish or cancel queued songs before changing folders"
+    );
+    assert_eq!(models_dir(&fixture), fixture.old);
     assert!(fixture.old.join(&fixture.model).is_file());
-    assert!(!fixture.target.join(&fixture.model).exists());
 }
 
 #[tokio::test]
@@ -102,7 +106,7 @@ async fn moving_takes_managed_files_and_their_checksum_proof_along() {
         .await
         .unwrap();
 
-    change(&fixture, true).await.unwrap();
+    change(&fixture).await.unwrap();
 
     assert_eq!(models_dir(&fixture), fixture.target);
     assert_eq!(
@@ -131,7 +135,7 @@ async fn a_file_already_in_the_target_is_kept_and_the_original_stays() {
     let preview = super::preview(&fixture.old, &fixture.target).unwrap();
     assert_eq!((preview.files, preview.existing), (1, 1));
 
-    change(&fixture, true).await.unwrap();
+    change(&fixture).await.unwrap();
 
     assert_eq!(
         std::fs::read(fixture.target.join(&fixture.model)).unwrap(),
@@ -170,7 +174,7 @@ fn the_preview_counts_files_and_bytes_to_move() {
 #[tokio::test]
 async fn the_current_folder_is_rejected_as_a_new_target() {
     let fixture = fixture();
-    let mut same = request(&fixture, true);
+    let mut same = request(&fixture);
     same.models_dir = fixture.old.to_string_lossy().into();
     let error = super::change(fixture.state.clone(), same, |_| Ok(()), |_| {})
         .await

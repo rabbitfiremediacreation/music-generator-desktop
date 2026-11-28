@@ -10,7 +10,7 @@ import { setLang, t } from "../../i18n.js";
 import source from "../../../models/catalog.json";
 import { setupFixture, standard } from "../setup/fixtures";
 
-const mocks = vi.hoisted(() => ({ settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
+const mocks = vi.hoisted(() => ({ previewModelsFolder: vi.fn(), moveModels: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
 vi.mock("../../backend", () => ({ backend: mocks }));
 vi.mock("../../stems", async importOriginal => {
   const original = await importOriginal<typeof import("../../stems")>();
@@ -365,6 +365,26 @@ it("chooses the model folder with the native folder dialog", async () => {
   expect(mocks.pickFolder).toHaveBeenCalledWith("models", "/models", true);
   fireEvent.submit(screen.getByRole("button", { name: t("save") }).closest("form")!);
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ models_dir: "/picked/models" }));
+});
+
+it("moves the models from library settings and keeps the moved folder in the draft", async () => {
+  mocks.pickFolder.mockResolvedValueOnce("/Volumes/External/Models");
+  mocks.previewModelsFolder.mockResolvedValueOnce({ files: 2, bytes: 3 * 1024 ** 3, existing: 0, copy_required: false, free_bytes: null, can_move: true });
+  mocks.moveModels.mockImplementationOnce(async (folder: string) => ({ ...settings, models_dir: folder }));
+  render(view());
+  goTo("library");
+  await screen.findByDisplayValue("/models");
+  fireEvent.click(screen.getByRole("button", { name: t("models_folder_open") }));
+  const dialog = within(await screen.findByRole("dialog", { name: t("models_folder_title") }));
+  expect(await dialog.findByText(t("models_folder_files", 2, "3 GiB"))).toBeTruthy();
+  expect(mocks.pickFolder).toHaveBeenCalledWith("models", "/models", true);
+  fireEvent.click(dialog.getByRole("button", { name: t("models_folder_move") }));
+  await waitFor(() => expect(mocks.moveModels).toHaveBeenCalledWith("/Volumes/External/Models"));
+  await screen.findByDisplayValue("/Volumes/External/Models");
+  expect(screen.queryByRole("dialog", { name: t("models_folder_title") })).toBeNull();
+  fireEvent.submit(screen.getByRole("button", { name: t("save") }).closest("form")!);
+  await waitFor(() => expect(callbacks.onClose).toHaveBeenCalledOnce());
+  expect(mocks.saveSettings).not.toHaveBeenCalled();
 });
 
 it("opens the configured song folder and reports failure without closing the dialog", async () => {

@@ -6,7 +6,7 @@ import { queryKeys } from "../data";
 import { useI18n } from "../i18n";
 import { Dialog } from "../ui";
 
-/** Let the user move the managed models into `target` or only point the app at it. */
+/** Move the managed models into `target`; the model folder field handles a plain switch. */
 export function ModelsFolderDialog({ target, onClose, onChanged }: { target: string; onClose: () => void; onChanged: (folder: string) => void }) {
   const { t, language } = useI18n();
   const client = useQueryClient();
@@ -17,7 +17,7 @@ export function ModelsFolderDialog({ target, onClose, onChanged }: { target: str
   const progress = useQuery<ImportProgress | null>({ queryKey: ["models-folder", "progress"], queryFn: async () => null, enabled: false }).data;
   const change = useMutation({
     mutationKey: ["models", "folder"], retry: false, networkMode: "always",
-    mutationFn: (moveModels: boolean) => backend.changeModelsFolder(target, moveModels),
+    mutationFn: () => backend.moveModels(target),
     onSuccess: async settings => {
       onChanged(settings.models_dir);
       await Promise.all([queryKeys.settings, queryKeys.models].map(queryKey => client.invalidateQueries({ queryKey })));
@@ -38,13 +38,11 @@ export function ModelsFolderDialog({ target, onClose, onChanged }: { target: str
       {data.existing > 0 && <p className="small">{t("models_folder_existing", data.existing)}</p>}
       {data.copy_required && data.free_bytes != null && <p className="small">{t("models_folder_copy", bytes(data.free_bytes))}</p>}
       {!data.can_move && <p className="small err">{t("models_folder_space")}</p>}
-      <p className="small">{t("models_folder_switch_hint")}</p>
     </>}
     {busy && <div><progress max={1} value={percent} aria-label={t("models_folder_moving")} /><p role="status">{t("models_folder_moving")}</p></div>}
     {change.error && <p role="alert" className="err">{failureText(change.error, t)}</p>}
     <div className="settings-actions">
-      <button type="button" className="aktion" disabled={busy || !data?.can_move || !data.files} onClick={() => change.mutate(true)}>{t("models_folder_move")}</button>
-      <button type="button" className="sek" disabled={busy || !data} onClick={() => change.mutate(false)}>{t("models_folder_switch")}</button>
+      <button type="button" className="aktion" disabled={busy || !data?.can_move || !data.files} onClick={() => change.mutate()}>{t("models_folder_move")}</button>
       <button type="button" className="sek" onClick={() => busy ? void backend.cancelSetup() : onClose()}>{t("cancel")}</button>
     </div>
   </Dialog>;
@@ -52,5 +50,5 @@ export function ModelsFolderDialog({ target, onClose, onChanged }: { target: str
 
 function failureText(error: unknown, t: (key: string) => string): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.startsWith("models_folder_") ? t(message) : pathErrorText(error);
+  return /^(path_|audio_|dialog_)/.test(message) ? pathErrorText(error) : t(message);
 }

@@ -64,6 +64,11 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
     } catch (error) { if (current === revision.current) setFailure(error); }
     finally { choosing.current = false; }
   }
+  /** Adopt a models folder that a move already saved, so the draft does not revert it. */
+  function acceptModelsDir(path: string) {
+    if (before.current) before.current = { ...before.current, models_dir: path };
+    change({ models_dir: path });
+  }
   async function device(value: Settings["lm_device"]) {
     if (!before.current || active.current || loading || saving) return;
     const current = revision.current;
@@ -125,5 +130,5 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
     }
   }
   const dirty = !!draft && !!before.current && Object.keys(settingsChanges(before.current, draft)).length > 0;
-  return { draft, status, failure, loading, saving, pending, dirty, confirmedExpertMode: before.current?.expert_mode, load, change, device, submit, applyExpertMode, selectDirectory };
+  return { draft, status, failure, loading, saving, pending, dirty, confirmedExpertMode: before.current?.expert_mode, load, change, device, submit, applyExpertMode, selectDirectory, acceptModelsDir };
 }

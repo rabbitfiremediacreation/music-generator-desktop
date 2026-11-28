@@ -99,8 +99,7 @@ export const backend = {
   configureAppMenu: (labels: Record<string, string>, enabled: string[]) => command<void>("configure_app_menu", { labels, enabled }),
   saveSettings: (values: SettingsPatch) => command<Settings>("save_settings", { values }),
   previewModelsFolder: (modelsDir: string) => command<ModelsFolderPreview>("preview_models_folder", { modelsDir }),
-  changeModelsFolder: (modelsDir: string, moveModels: boolean) =>
-    command<Settings>("change_models_folder", { request: { models_dir: modelsDir, move_models: moveModels } }),
+  moveModels: (modelsDir: string) => command<Settings>("change_models_folder", { request: { models_dir: modelsDir } }),
   openSongsFolder: () => command<void>("open_songs_folder"),
   phoneAccess: () => command<import("./types").PhoneAccess>("phone_access_status"),
   setPhoneAccess: (change: { enabled?: boolean; newToken?: boolean }) => command<import("./types").PhoneAccess>("set_phone_access", { enabled: change.enabled ?? null, newToken: change.newToken ?? false }),
