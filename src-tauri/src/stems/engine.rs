@@ -26,6 +26,16 @@ pub fn supported() -> bool {
     ))
 }
 
+/// Device the Demucs runner prefers. Apple Silicon uses PyTorch's Metal backend
+/// (MPS) and repeats a failed Metal run on the CPU; other platforms use the CPU.
+pub fn accelerator() -> &'static str {
+    if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        "mps"
+    } else {
+        "cpu"
+    }
+}
+
 fn directory(root: &Path) -> PathBuf {
     root.join("stem-runtime").join("demucs-4.0.1")
 }
