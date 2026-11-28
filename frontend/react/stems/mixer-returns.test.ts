@@ -13,7 +13,7 @@ const impulse = (value: number) => {
 };
 
 function renderReturn(slot: FxSlot, settings?: Partial<FxReturn>, other?: FxSlot, soloTrack = false) {
-  const graph = new StemTransport(rate, frames, 1);
+  const graph = new StemTransport(rate, frames);
   const mix: StemMix = {
     first: 0, end: frames, looping: false, master_db: 0,
     tracks: [{
@@ -21,7 +21,7 @@ function renderReturn(slot: FxSlot, settings?: Partial<FxReturn>, other?: FxSlot
     }],
     fx_returns: mapFxSlots(index => ({ ...defaultFxReturns[index], level: 50, ...(index === slot ? settings : undefined) })),
   };
-  graph.receive({ type: "audio", index: 0, pcm: { left: impulse(.5), right: impulse(.25) } });
+  graph.receive({ type: "audio", asset: "vocals", pcm: { left: impulse(.5), right: impulse(.25) } });
   graph.receive({ type: "mix", mix });
   graph.receive({ type: "play", playing: true });
   const left = new Float32Array(frames), right = new Float32Array(frames);

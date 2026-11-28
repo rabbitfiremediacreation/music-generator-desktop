@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultTrack } from "../../stems";
+import { defaultMix, defaultTrack } from "../../stems";
 import { readStereoWave, StemTransport } from "./transport-core";
 
 function transport() {
-  const graph = new StemTransport(44100, 8, 2);
-  for (const [index, value] of [[-1, 0.5], [0, 0.125], [1, 0.25]]) {
-    graph.receive({ type: "audio", index, pcm: { left: new Float32Array(8).fill(value), right: new Float32Array(8).fill(value * 2) } });
+  const graph = new StemTransport(44100, 8);
+  for (const [asset, value] of [["original", .5], ["vocals", .125], ["drums", .25]] as const) {
+    graph.receive({ type: "audio", asset, pcm: { left: new Float32Array(8).fill(value), right: new Float32Array(8).fill(value * 2) } });
   }
   return { graph, capture: (length: number) => {
     const left = new Float32Array(length);
@@ -58,11 +58,11 @@ describe("stem clock", () => {
 
 describe("stem media timebase", () => {
   it.each([false, true])("keeps fractional reads inside the region when original is %s", original => {
-    const graph = new StemTransport(44100, 4, 1, 48000);
+    const graph = new StemTransport(44100, 4, 48000);
     const signal = new Float32Array([1, 0, 0, 1]);
     const pcm = { left: signal, right: signal };
-    graph.receive({ type: "audio", index: -1, pcm });
-    graph.receive({ type: "audio", index: 0, pcm });
+    graph.receive({ type: "audio", asset: "original", pcm });
+    graph.receive({ type: "audio", asset: "vocals", pcm });
     graph.receive({ type: "mix", mix: { tracks: [defaultTrack("vocals")], master_db: 0, first: 1, end: 3, looping: true } });
     graph.receive({ type: "compare", original });
     graph.receive({ type: "play", playing: true });
@@ -80,8 +80,9 @@ describe("stem media timebase", () => {
     wave.setUint32(24, 44100, true); wave.setUint32(28, 176400, true); wave.setUint16(32, 4, true); wave.setUint16(34, 32, true);
     wave.setUint32(36, 0x64617461); wave.setUint32(40, 8, true); wave.setFloat32(44, .25, true); wave.setFloat32(48, -.5, true);
     const pcm = readStereoWave(bytes, 4, 44100);
-    const graph = new StemTransport(44100, 4, 1);
-    graph.receive({ type: "audio", index: 0, pcm });
+    const graph = new StemTransport(44100, 4);
+    graph.receive({ type: "audio", asset: "vocals", pcm });
+    graph.receive({ type: "mix", mix: defaultMix({ roles: ["vocals"], frames: 4 }) });
     graph.receive({ type: "play", playing: true });
     const left = new Float32Array(4), right = new Float32Array(4);
     graph.render(left, right);
@@ -90,8 +91,8 @@ describe("stem media timebase", () => {
   });
 
   it("does not shift the original or any stem at a loop boundary", () => {
-    const graph = new StemTransport(44100, 6, 1);
-    graph.receive({ type: "audio", index: 0, pcm: {
+    const graph = new StemTransport(44100, 6);
+    graph.receive({ type: "audio", asset: "piano", pcm: {
       left: new Float32Array([0, 0.05, 0.125, 0.25, 0.5, 0.85]),
       right: new Float32Array([0, 0.05, 0.25, 0.5, 0.75, 0.85]),
     } });

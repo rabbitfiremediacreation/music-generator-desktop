@@ -1,15 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { defaultFxReturns, mapFxSlots } from "../../stem-returns";
-import { defaultTrack } from "../../stems";
-import type { Position, WorkletCommand, WorkletReport } from "./transport-core";
+import { defaultMix, defaultTrack } from "../../stems";
+import type { Position, TransportMessage } from "./transport-core";
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function createProcessor(frames: number, report: (status: WorkletReport) => void) {
+async function createProcessor(frames: number, report: (status: Position) => void) {
   class AudioProcessor {
-    port = { postMessage: report, onmessage: (_event: { data: WorkletCommand }) => {} };
+    port = { postMessage: report, onmessage: (_event: { data: TransportMessage }) => {} };
   }
-  type Processor = new (options: { processorOptions: { rate: number; frames: number; tracks: number } }) => AudioProcessor & {
+  type Processor = new (options: { processorOptions: { rate: number; frames: number } }) => AudioProcessor & {
     process: (inputs: Float32Array[][], outputs: Float32Array[][]) => boolean;
   };
   let Processor!: Processor;
@@ -18,23 +18,23 @@ async function createProcessor(frames: number, report: (status: WorkletReport) =
   vi.stubGlobal("registerProcessor", (_name: string, actual: Processor) => { Processor = actual; });
   vi.resetModules();
   await import("./transport-worklet");
-  return new Processor({ processorOptions: { rate: 44100, frames, tracks: 1 } });
+  return new Processor({ processorOptions: { rate: 44100, frames } });
 }
 
-it("reports the natural end immediately when the graph is frozen between meter updates", async () => {
-  const report = vi.fn<(status: WorkletReport) => void>();
+it("reports the natural end between meter updates", async () => {
+  const report = vi.fn<(status: Position) => void>();
   const processor = await createProcessor(128, report);
   const samples = new Float32Array(128).fill(.25);
-  processor.port.onmessage({ data: { type: "audio", index: 0, pcm: { left: samples, right: samples } } });
+  processor.port.onmessage({ data: { type: "audio", asset: "vocals", pcm: { left: samples, right: samples } } });
+  processor.port.onmessage({ data: { type: "mix", mix: defaultMix({ roles: ["vocals"], frames: 128 }) } });
   processor.port.onmessage({ data: { type: "play", playing: true, revision: 3 } });
   const left = new Float32Array(128), right = new Float32Array(128);
   processor.process([], [[left, right]]);
   expect(left).toEqual(samples);
   expect(report).toHaveBeenCalledTimes(1);
 
-  processor.port.onmessage({ data: { type: "freeze" } });
-  expect(report).toHaveBeenLastCalledWith({ type: "frozen", position: { frame: 128, playing: false, playRevision: 3 } });
   processor.process([], [[left, right]]);
+  expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ frame: 128, playing: false, playRevision: 3 }));
   expect(left).toEqual(new Float32Array(128));
   expect(right).toEqual(left);
 });
@@ -42,14 +42,12 @@ it("reports the natural end immediately when the graph is frozen between meter u
 it("reports return peaks and compression even when they occur between meter updates", async () => {
   const frames = 2048;
   const reports: Position[] = [];
-  const processor = await createProcessor(frames, report => {
-    if (!("type" in report)) reports.push(structuredClone(report));
-  });
+  const processor = await createProcessor(frames, report => reports.push(structuredClone(report)));
   const left = new Float32Array(frames);
   const right = new Float32Array(frames);
   left[0] = .5;
   right[0] = .125;
-  processor.port.onmessage({ data: { type: "audio", index: 0, pcm: { left, right } } });
+  processor.port.onmessage({ data: { type: "audio", asset: "vocals", pcm: { left, right } } });
   processor.port.onmessage({ data: { type: "mix", mix: {
     tracks: [{ ...defaultTrack("vocals"), sends: [0, 100, 0, 0] }], first: 0, end: frames, looping: false, master_db: 0,
     fx_returns: mapFxSlots(slot => slot === 1 ? {

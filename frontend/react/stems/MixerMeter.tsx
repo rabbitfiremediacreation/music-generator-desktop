@@ -41,24 +41,28 @@ export function MixerMeter({ store, name, threshold, index, returnSlot }: {
       const elapsed = Math.min(250, now - previous) / 1000;
       previous = now;
       for (let channel = 0; channel < 2; channel++) {
-        const value = dbfs(values?.[channel] ?? 0);
-        levels[channel] = Math.max(-60, value, levels[channel] - elapsed * 26);
-        if (value >= hold[channel]) {
-          hold[channel] = value;
-          until[channel] = now + 1000;
-        } else if (now > until[channel]) hold[channel] = Math.max(levels[channel], hold[channel] - elapsed * 18);
+        const value = dbfs(current.playing ? values?.[channel] ?? 0 : 0);
+        if (current.playing) {
+          levels[channel] = Math.max(-60, value, levels[channel] - elapsed * 26);
+          if (value >= hold[channel]) {
+            hold[channel] = value;
+            until[channel] = now + 1000;
+          } else if (now > until[channel]) hold[channel] = Math.max(levels[channel], hold[channel] - elapsed * 18);
+        } else {
+          levels[channel] = hold[channel] = -60;
+        }
         clip[channel] ||= value >= 0;
         bars[channel].style.setProperty("--level", String(proportion(levels[channel])));
         bars[channel].style.setProperty("--hold", String(proportion(hold[channel])));
         bars[channel].dataset.clip = String(clip[channel]);
-        if (now - accessible >= 250) {
+        if (!current.playing || now - accessible >= 250) {
           bars[channel].setAttribute("aria-valuenow", String(Math.max(-60, Math.min(0, levels[channel]))));
           bars[channel].setAttribute("aria-valuetext", text(value));
         }
       }
       reduction.style.setProperty("--level", String(Math.min(1, amount / reductionRange)));
       reductionValue.textContent = shown;
-      if (now - accessible >= 250) {
+      if (!current.playing || now - accessible >= 250) {
         reduction.setAttribute("aria-valuenow", String(Math.min(reductionRange, amount)));
         reduction.setAttribute("aria-valuetext", shown);
         accessible = now;
