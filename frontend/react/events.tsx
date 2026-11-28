@@ -72,6 +72,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
         ["cover-art-download-progress", payload => { client.setQueryData(["models", "cover-art-progress"], payload); }],
         ["engine-download-progress", payload => { client.setQueryData(["engines", "progress"], payload); }],
         ["import-progress", payload => { client.setQueryData(["import", "progress"], payload); }],
+        ["models-folder-progress", payload => { client.setQueryData(["models-folder", "progress"], payload); }],
       ];
       try {
         for (const [name, handler] of handlers) {
