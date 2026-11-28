@@ -103,4 +103,13 @@ Gemessen wurde am 28.11.2026 auf einem MacBook Pro mit Apple M5 Pro, 64 GB RAM u
 
 Die Zeiten umfassen Modellstart, Trennung und das Schreiben der Spuren. Der Gewinn hängt davon ab, wie viele Segmente die Prüfung verwirft. Ohne Prüfung brauchte MPS 11 bis 18 Sekunden. Das Schnellprofil ist bei langen Titeln langsamer als das Standardprofil, weil es mehr und kürzere Segmente verarbeitet. Nicht geprüft wurden der Lauf in der signierten App-Sandbox, andere Apple-Chips wie der M4 aus dem Testbericht, Macs mit 16 GB RAM, ältere macOS-Versionen und lange Titel mit Zeitversatz.
 
+#### Native Alternative über audio.cpp
+
+Die mitgelieferte Engine audio.cpp enthält ab v0.9.5 HTDemucs und HTDemucs 6s in C++ auf GGML mit Metal-Backend. Sie lädt die geprüften Safetensors-Revisionen direkt. Auf demselben Gerät und mit demselben Song braucht sie 13 bis 14 Sekunden. Ihr Demucs-Graph stimmt auf der CPU Schicht für Schicht mit PyTorch überein. Zwei Fehler im Metal-Backend von GGML senken die Genauigkeit:
+
+- [audio.cpp #1373](https://github.com/0xShug0/audio.cpp/pull/1373): `ggml_norm` rechnet bei Zeilenlängen, die eine unvollständige Simdgroup erzeugen, mit falschem Mittelwert. HTDemucs trifft das mit 4032 Werten pro Zeile. Der Fix ist auf `main` gemergt, aber noch in keinem Release.
+- [audio.cpp #1437](https://github.com/0xShug0/audio.cpp/pull/1437): Auf Geräten mit der Metal-Tensor-API wirkt der F32-Opt-in für Matrixmultiplikationen nicht. Der Fix ist eingereicht.
+
+Mit beiden Fixes liegt Metal je nach Spur 48,6 bis 67 dB neben der PyTorch-Referenz. PyTorch MPS mit Segmentprüfung erreicht mehr als 90 dB. Die App bleibt deshalb vorerst beim PyTorch-Weg. Die native Engine folgt als zweite Option, sobald ein audio.cpp-Release beide Fixes enthält. Offene Aufgaben und Messwerte stehen in [#232](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/232). Dazu gehört eine Konventionsfrage: audio.cpp addiert den Gleichanteil wie `demucs.separate` auf jede Spur, unser Adapter verteilt ihn auf die Spuren.
+
 Die Laufzeitprüfung auf Windows und Linux, manuelle Hör- und Dauertests mit musikalischen Referenzaufnahmen und die Prüfung eines vollständigen notarisierten macOS-Pakets stehen aus. Die zwölf Oberflächensprachen enthalten die zentralen Bedienelemente und Spurrollen. Technische Detailtexte stehen vollständig auf Deutsch und Englisch zur Verfügung.
