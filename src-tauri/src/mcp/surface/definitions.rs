@@ -92,6 +92,10 @@ pub(super) fn tools() -> Vec<Value> {
         }
         tools.push(definition);
     }
+    for definition in &mut tools {
+        let name = definition["name"].as_str().expect("tool name");
+        definition["title"] = json!(super::titles::title(name).expect("public tools have titles"));
+    }
     tools
 }
 

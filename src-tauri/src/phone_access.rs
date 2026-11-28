@@ -589,7 +589,7 @@ fn detail(status: StatusCode, text: impl Into<String>) -> Response {
 fn failure(error: Error) -> Response {
     let status = match &error {
         Error::Message(text) if text == "Song not found" => StatusCode::NOT_FOUND,
-        Error::Message(_) => StatusCode::BAD_REQUEST,
+        Error::Message(_) | Error::DecisionRequired { .. } => StatusCode::BAD_REQUEST,
         Error::Cancelled => StatusCode::CONFLICT,
         Error::EngineTimeout { .. } => StatusCode::GATEWAY_TIMEOUT,
         Error::Http(_) => StatusCode::BAD_GATEWAY,
