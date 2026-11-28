@@ -1,0 +1,250 @@
+use music_generator::{db::Database, types::OutputKind};
+use rusqlite::Connection;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Barrier,
+    thread,
+};
+
+// Unmodified schema.sql from the v0.2.0 release tag.
+const RELEASE_SCHEMA: &str = include_str!("fixtures/schema-v0.2.0.sql");
+// Unmodified schema.sql from 9bf7e91, before generated_name was added.
+const STEMS_SCHEMA: &str = include_str!("fixtures/schema-unversioned-stems.sql");
+
+fn version(db: &Connection) -> i32 {
+    db.pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap()
+}
+
+fn backups(root: &Path) -> Vec<PathBuf> {
+    let dir = root.join("backups");
+    if !dir.exists() {
+        return Vec::new();
+    }
+    fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect()
+}
+
+#[test]
+fn opens_a_v020_library_and_keeps_a_pre_migration_snapshot_of_its_wal() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("music.db");
+    let old = Connection::open(&path).unwrap();
+    old.execute_batch(RELEASE_SCHEMA).unwrap();
+    old.execute_batch(
+        "PRAGMA wal_autocheckpoint=0;
+         PRAGMA wal_checkpoint(TRUNCATE);
+         INSERT INTO folders VALUES ('album','Release library','2025-01-01');
+         INSERT INTO settings VALUES ('expert_mode','true');
+         INSERT INTO songs (id,group_id,created_at,status,message,title,caption,seed,params,favorite,folder_id)
+         VALUES ('old','group','2025-01-01','running','In progress','Original','Prompt',42,'{}',1,'album');",
+    )
+    .unwrap();
+    assert!(fs::metadata(path.with_extension("db-wal")).unwrap().len() > 0);
+
+    let library = Database::open(root.path()).unwrap();
+    let song = library.song("old").unwrap();
+    assert_eq!(song.title.as_deref(), Some("Original"));
+    assert!(song.favorite);
+    assert_eq!(song.folder_id.as_deref(), Some("album"));
+    assert_eq!(song.output_kind, OutputKind::Audio);
+    assert_eq!(song.status, "queued");
+    assert!(library.settings().unwrap().expert_mode);
+    assert_eq!(version(&old), 3);
+
+    let copies = backups(root.path());
+    assert_eq!(copies.len(), 1);
+    let restore_dir = tempfile::tempdir().unwrap();
+    let restore_path = restore_dir.path().join("music.db");
+    fs::copy(&copies[0], &restore_path).unwrap();
+    let snapshot = Connection::open(restore_path).unwrap();
+    assert_eq!(version(&snapshot), 0);
+    let integrity: String = snapshot
+        .pragma_query_value(None, "integrity_check", |row| row.get(0))
+        .unwrap();
+    assert_eq!(integrity, "ok");
+    let saved_status: String = snapshot
+        .query_row("SELECT status FROM songs WHERE id='old'", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(saved_status, "running");
+    assert!(snapshot.prepare("SELECT output_kind FROM songs").is_err());
+    assert!(snapshot.prepare("SELECT id FROM stem_jobs").is_err());
+
+    drop(library);
+    Database::open(root.path()).unwrap();
+    assert_eq!(backups(root.path()), copies);
+}
+
+#[test]
+fn unversioned_stem_builds_keep_midi_and_stem_data_with_or_without_the_last_column() {
+    for has_generated_name in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let old = Connection::open(root.path().join("music.db")).unwrap();
+        old.execute_batch(STEMS_SCHEMA).unwrap();
+        old.execute_batch(
+            "INSERT INTO songs (id,group_id,created_at,status,caption,seed,params,output_kind)
+             VALUES ('midi','group','2025-01-01','done','Prompt',42,'{}','midi');
+             INSERT INTO stem_sources VALUES ('source','midi','{}');
+             INSERT INTO stem_jobs (id,source_id,request,status,phase,created_at)
+             VALUES ('project','source','{\"preview\":false}','done','done','2025-01-01');
+             INSERT INTO stem_layers (id,project_id,source_id,created_at)
+             VALUES ('layer','project','source','2025-01-01');",
+        )
+        .unwrap();
+        if has_generated_name {
+            old.execute_batch(
+                "ALTER TABLE stem_layers ADD COLUMN generated_name TEXT;
+                 UPDATE stem_layers SET generated_name='Recorded layer';",
+            )
+            .unwrap();
+        }
+        assert_eq!(version(&old), 0);
+
+        let library = Database::open(root.path()).unwrap();
+        let song = library.song("midi").unwrap();
+        assert_eq!(song.output_kind, OutputKind::Midi);
+        assert_eq!(song.stem_project_count, 1);
+        let name: Option<String> = old
+            .query_row(
+                "SELECT generated_name FROM stem_layers WHERE id='layer'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            name.as_deref(),
+            has_generated_name.then_some("Recorded layer")
+        );
+        assert_eq!(version(&old), 3);
+        assert_eq!(backups(root.path()).len(), 1);
+    }
+}
+
+#[test]
+fn a_newer_library_is_rejected_before_schema_changes_or_job_recovery() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("music.db");
+    let future = Connection::open(&path).unwrap();
+    future
+        .execute_batch(
+            "CREATE TABLE songs (id TEXT PRIMARY KEY, status TEXT, message TEXT);
+             INSERT INTO songs VALUES ('future-song','running','Keep this');
+             PRAGMA user_version=999;",
+        )
+        .unwrap();
+    let before = fs::read(&path).unwrap();
+
+    let error = Database::open(root.path()).err().unwrap().to_string();
+    assert!(error.contains("database schema version 999"), "{error}");
+    assert!(
+        error.contains("newer version of Music Generator"),
+        "{error}"
+    );
+    assert_eq!(fs::read(path).unwrap(), before);
+    assert_eq!(version(&future), 999);
+    assert!(backups(root.path()).is_empty());
+}
+
+#[test]
+fn a_versioned_library_backs_up_its_own_version_before_applying_pending_steps() {
+    let root = tempfile::tempdir().unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    let (midi_schema, _) = STEMS_SCHEMA
+        .split_once("CREATE TABLE IF NOT EXISTS stem_models")
+        .unwrap();
+    old.execute_batch(midi_schema).unwrap();
+    old.pragma_update(None, "user_version", 2).unwrap();
+
+    Database::open(root.path()).unwrap();
+    assert_eq!(version(&old), 3);
+    old.prepare("SELECT generated_name FROM stem_layers")
+        .unwrap();
+    let copies = backups(root.path());
+    assert_eq!(copies.len(), 1);
+    let snapshot = Connection::open(&copies[0]).unwrap();
+    assert_eq!(version(&snapshot), 2);
+    assert!(snapshot.prepare("SELECT id FROM stem_layers").is_err());
+}
+
+#[test]
+fn backup_failure_prevents_schema_changes_and_a_retry_can_upgrade() {
+    let root = tempfile::tempdir().unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    old.execute_batch(RELEASE_SCHEMA).unwrap();
+    let blocking_file = root.path().join("backups");
+    fs::write(&blocking_file, "An existing file").unwrap();
+
+    let error = Database::open(root.path()).err().unwrap().to_string();
+    assert!(
+        error.contains("Could not back up the music library"),
+        "{error}"
+    );
+    assert_eq!(version(&old), 0);
+    assert!(old.prepare("SELECT output_kind FROM songs").is_err());
+    assert!(old.prepare("SELECT id FROM stem_jobs").is_err());
+
+    fs::remove_file(blocking_file).unwrap();
+    Database::open(root.path()).unwrap();
+    assert_eq!(version(&old), 3);
+    assert_eq!(backups(root.path()).len(), 1);
+}
+
+#[test]
+fn a_failed_later_step_rolls_back_all_ddl_and_versions_but_keeps_the_snapshot() {
+    let root = tempfile::tempdir().unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    old.execute_batch(RELEASE_SCHEMA).unwrap();
+    old.execute_batch(
+        "PRAGMA journal_mode=DELETE;
+         CREATE TABLE stem_jobs (id TEXT PRIMARY KEY);",
+    )
+    .unwrap();
+
+    let error = Database::open(root.path()).err().unwrap().to_string();
+    assert!(error.contains("schema version 3"), "{error}");
+    assert_eq!(version(&old), 0);
+    assert!(old.prepare("SELECT output_kind FROM songs").is_err());
+    assert!(old.prepare("SELECT model FROM stem_models").is_err());
+    let copies = backups(root.path());
+    assert_eq!(copies.len(), 1);
+    let snapshot = Connection::open(&copies[0]).unwrap();
+    assert_eq!(version(&snapshot), 0);
+    snapshot.prepare("SELECT id FROM stem_jobs").unwrap();
+}
+
+#[test]
+fn simultaneous_openers_upgrade_only_once_and_fresh_libraries_skip_backups() {
+    for existing in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        if existing {
+            let old = Connection::open(root.path().join("music.db")).unwrap();
+            old.execute_batch(RELEASE_SCHEMA).unwrap();
+            old.pragma_update(None, "journal_mode", "DELETE").unwrap();
+        }
+        let gate = Barrier::new(3);
+        let path = root.path();
+        thread::scope(|scope| {
+            let open = || {
+                gate.wait();
+                Database::open(path).unwrap();
+            };
+            let first = scope.spawn(open);
+            let second = scope.spawn(open);
+            gate.wait();
+            first.join().unwrap();
+            second.join().unwrap();
+        });
+        let current = Connection::open(root.path().join("music.db")).unwrap();
+        assert_eq!(version(&current), 3);
+        let journal: String = current
+            .pragma_query_value(None, "journal_mode", |row| row.get(0))
+            .unwrap();
+        assert_eq!(journal, "wal");
+        assert_eq!(backups(root.path()).len(), usize::from(existing));
+    }
+}

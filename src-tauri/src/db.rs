@@ -2,12 +2,18 @@ use crate::{
     error::{message, Result},
     types::{id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage},
 };
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, ErrorCode, OptionalExtension};
 use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard},
+    thread,
+    time::{Duration, Instant},
 };
+
+mod migrations;
+
+const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct Database {
     connection: Mutex<Connection>,
@@ -22,49 +28,19 @@ const SONG_FILTER: &str = "FROM songs WHERE (?1='' OR title LIKE ?2 OR caption L
 impl Database {
     pub fn open(root: &Path) -> Result<Self> {
         std::fs::create_dir_all(root)?;
+        let path = root.join("music.db");
+        let mut con = Connection::open(&path)?;
+        con.busy_timeout(BUSY_TIMEOUT)?;
+        migrations::upgrade(&mut con, &path, root)?;
+        enable_wal(&con)?;
+        con.execute(
+            "UPDATE songs SET status='queued', message=NULL WHERE status='running'",
+            [],
+        )?;
         let db = Self {
-            connection: Mutex::new(Connection::open(root.join("music.db"))?),
+            connection: Mutex::new(con),
             root: root.into(),
         };
-        {
-            let con = db.lock();
-            con.busy_timeout(std::time::Duration::from_secs(5))?;
-            con.execute_batch(include_str!("schema.sql"))?;
-            let mut statement = con.prepare("PRAGMA table_info(songs)")?;
-            let columns = statement
-                .query_map([], |r| r.get::<_, String>(1))?
-                .collect::<std::result::Result<Vec<_>, _>>()?;
-            if !columns.iter().any(|c| c == "folder_id") {
-                con.execute("ALTER TABLE songs ADD COLUMN folder_id TEXT", [])?;
-            }
-            if !columns.iter().any(|c| c == "started_at") {
-                con.execute("ALTER TABLE songs ADD COLUMN started_at TEXT", [])?;
-            }
-            if !columns.iter().any(|c| c == "audio_missing") {
-                con.execute(
-                    "ALTER TABLE songs ADD COLUMN audio_missing INTEGER NOT NULL DEFAULT 0",
-                    [],
-                )?;
-            }
-            if !columns.iter().any(|c| c == "output_kind") {
-                con.execute(
-                    "ALTER TABLE songs ADD COLUMN output_kind TEXT NOT NULL DEFAULT 'audio' CHECK (output_kind IN ('audio','midi'))",
-                    [],
-                )?;
-            }
-            let has_generated_name: bool = con.query_row(
-                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('stem_layers') WHERE name='generated_name')",
-                [],
-                |row| row.get(0),
-            )?;
-            if !has_generated_name {
-                con.execute("ALTER TABLE stem_layers ADD COLUMN generated_name TEXT", [])?;
-            }
-            con.execute(
-                "UPDATE songs SET status='queued', message=NULL WHERE status='running'",
-                [],
-            )?;
-        }
         crate::stems::recover(&db)?;
         Ok(db)
     }
@@ -586,6 +562,22 @@ impl Database {
         }
         tx.commit()?;
         Ok(())
+    }
+}
+
+/// Retry the journal mode switch when another opener briefly holds a SQLite lock.
+fn enable_wal(con: &Connection) -> rusqlite::Result<()> {
+    let deadline = Instant::now() + BUSY_TIMEOUT;
+    loop {
+        match con.pragma_update(None, "journal_mode", "WAL") {
+            Err(error)
+                if error.sqlite_error_code() == Some(ErrorCode::DatabaseBusy)
+                    && Instant::now() < deadline =>
+            {
+                thread::sleep(Duration::from_millis(10));
+            }
+            result => return result,
+        }
     }
 }
 
