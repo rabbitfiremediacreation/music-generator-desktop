@@ -597,11 +597,75 @@ it("starts another separation from the mixer and keeps its draft until the user 
   expect(mute.getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(within(mixer).getByRole("button", { name: t("stem_undo") }));
   expect(mute.getAttribute("aria-pressed")).toBe("false");
-  fireEvent.click(within(mixer).getByRole("button", { name: t("stem_back") }));
-  await waitFor(() => expect(document.getElementById("studio")?.hidden).toBe(false));
+  const projects = await within(mixer).findByRole<HTMLSelectElement>("combobox", { name: t("stem_version") });
+  mocks.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  await act(async () => fireEvent.change(projects, { target: { value: nextProject.id } }));
+  expect(projects.value).toBe(project.id);
+  expect(draft.isConnected && draft.value).toBe("Unsaved draft");
+  expect(mocks.confirm).toHaveBeenCalledTimes(1);
+
+  fireEvent.change(projects, { target: { value: nextProject.id } });
+  await screen.findByTitle(nextProject.request.name);
+  expect(draft.isConnected).toBe(false);
   expect(screen.queryByRole("dialog", { name: t("stem_title") })).toBeNull();
 });
 it("returns from a project mixer to the Mix project list without opening the separation dialog", async () => {
+  const { mixer } = await openStemProject();
+  fireEvent.click(within(mixer).getByRole("button", { name: t("stem_back") }));
+  expect(await screen.findByRole("region", { name: t("stem_title") })).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: t("stem_title") })).toBeNull();
+  expect(mocks.confirm).not.toHaveBeenCalled();
+});
+
+it.each(["back", "library", "workspace", "shortcut"])("protects the mix draft when leaving via %s", async path => {
+  const { mixer, navigation } = await openStemProject();
+  const mute = within(mixer).getByRole("button", { name: "Vocals · MUTE" });
+  fireEvent.click(mute);
+  const leave = () => {
+    if (path === "shortcut") fireEvent.keyDown(document, { altKey: true, code: "KeyB" });
+    else if (path === "workspace") fireEvent.click(navigation.getByRole("button", { name: "Create" }));
+    else fireEvent.click(within(mixer).getByRole("button", { name: t(path === "back" ? "stem_back" : "library") }));
+  };
+  mocks.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  await act(async () => leave());
+  expect(screen.getByRole("region", { name: "Stem-Mixer" })).toBe(mixer);
+  expect(mute.getAttribute("aria-pressed")).toBe("true");
+  expect(mocks.confirm).toHaveBeenCalledWith(t("stem_discard_mix_confirm"), expect.objectContaining({
+    okLabel: t("stem_discard_mix"), cancelLabel: t("cancel"),
+  }));
+
+  await act(async () => leave());
+  expect(screen.queryByRole("region", { name: "Stem-Mixer" })).toBeNull();
+  if (path !== "back") fireEvent.click(navigation.getByRole("button", { name: "Mix" }));
+  const projects = within(await screen.findByRole("region", { name: t("stem_title") }));
+  fireEvent.click(await projects.findByRole("button", { name: t("stem_mixer") }));
+  const reopened = within(await screen.findByRole("region", { name: "Stem-Mixer" }));
+  expect(reopened.getByRole("button", { name: "Vocals · MUTE" }).getAttribute("aria-pressed")).toBe("false");
+});
+
+it.each(["title bar", "native close", "request-exit"])("protects the mix draft on window close via %s", async path => {
+  const { mixer } = await openStemProject();
+  const mute = within(mixer).getByRole("button", { name: "Vocals · MUTE" });
+  fireEvent.click(mute);
+  const event = { preventDefault: vi.fn() };
+  const exit = () => {
+    if (path === "title bar") fireEvent.click(screen.getByRole("button", { name: t("desktop_close") }));
+    else if (path === "native close") mocks.close.mock.calls[0][0](event);
+    else mocks.listen.mock.calls.find(([name]) => name === "request-exit")![1]({});
+  };
+  mocks.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  await act(async () => exit());
+  if (path === "native close") expect(event.preventDefault).toHaveBeenCalled();
+  expect(mocks.invoke.mock.calls.some(([name]) => name === "exit_app")).toBe(false);
+  expect(mute.getAttribute("aria-pressed")).toBe("true");
+  expect(mocks.confirm).toHaveBeenCalledTimes(1);
+
+  await act(async () => exit());
+  expect(mocks.confirm).toHaveBeenCalledTimes(2);
+  expect(mocks.invoke.mock.calls.filter(([name]) => name === "exit_app")).toHaveLength(1);
+});
+
+async function openStemProject() {
   firstRun = false;
   const roles = ["vocals", "drums"];
   const metadata = { frames: 44100, channels: 2, rate: 44100 };
@@ -620,14 +684,13 @@ it("returns from a project mixer to the Mix project list without opening the sep
     return invoke(name, args);
   });
   await mount();
-  fireEvent.click(within(await screen.findByRole("navigation", { name: "Workspace" })).getByRole("button", { name: "Mix" }));
+  const navigation = within(await screen.findByRole("navigation", { name: "Workspace" }));
+  fireEvent.click(navigation.getByRole("button", { name: "Mix" }));
   const projects = within(await screen.findByRole("region", { name: t("stem_title") }));
   fireEvent.click(await projects.findByRole("button", { name: t("stem_mixer") }));
   const mixer = await screen.findByRole("region", { name: "Stem-Mixer" });
-  fireEvent.click(within(mixer).getByRole("button", { name: t("stem_back") }));
-  expect(await screen.findByRole("region", { name: t("stem_title") })).toBeTruthy();
-  expect(screen.queryByRole("dialog", { name: t("stem_title") })).toBeNull();
-});
+  return { mixer, navigation };
+}
 it("opens a song's latest project directly, returns to the library on back and restores separation after confirmed removal", async () => {
   firstRun = false;
   const song: Song = { id: "song", title: "Library song", caption: "Music", status: "done", path: "/songs/song.wav",

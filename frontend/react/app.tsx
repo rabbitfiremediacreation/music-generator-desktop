@@ -64,7 +64,7 @@ function DesktopShell(){
   const { song: currentSong } = usePlayer();
   const client=useQueryClient(),navigate=useNavigate(),path=useRouterState({select:state=>state.location.pathname});
   const { report, markStarted, isStarted } = useAppFailures();
-  const { closingAccepted, registerFlush, setStudioControls } = useDesktopFrame();
+  const { closingAccepted, registerFlush, setStudioControls, setMixerDirty, leaveMixer } = useDesktopFrame();
   const bootstrap=useQuery(bootstrapQuery(startupAttempt(client))).data!;
   const settings=useQuery(settingsQuery());
   const [selection,setSelection]=useState<ModelSelection|null>(null),[layout,setLayout]=useState<Layout>(()=>{const value=stored("desktop_layout","auto");return value==="stack"||value==="side"?value:"auto";});
@@ -99,39 +99,52 @@ function DesktopShell(){
   const closeSettings = useCallback(() => { setSettingsOpen(false); setSettingsFailed(false); }, []);
   const openSettings=useCallback((page:SettingsPage="generation",requested:ModelSelection|null=null)=>{if(settingsOpen)return;setSettingsPage({page});setRequestedModel(requested);setSettingsOpen(true);},[settingsOpen]);
   const openModelSettings=useCallback((next?:ModelSelection|null)=>openSettings("models",next??null),[openSettings]);
-  const changeMode = useCallback((next: WorkspaceMode) => {
+  const changeMode = useCallback((next: WorkspaceMode, discarded = false) => {
     setMode(next);
+    if (discarded) setMixerJob(null);
     setStemStudio(null);
     setMixerSeparation(null);
     setMixerPreview(null);
   }, []);
   function navigateWorkspace(next: WorkspaceMode) {
-    if (next === "mix") {
-      setMixSong(currentSong);
-      if (currentSong && mixerJob?.source.song_id !== currentSong.id) setMixerJob(null);
-    }
-    changeMode(next);
+    const replacesProject = next === "mix" && currentSong && mixerJob?.source.song_id !== currentSong.id;
+    const navigate = (discarded: boolean) => {
+      if (next === "mix") setMixSong(currentSong);
+      if (replacesProject) setMixerJob(null);
+      changeMode(next, discarded);
+    };
+    if (next === "mix" && !replacesProject) navigate(false);
+    else leaveMixer(navigate);
   }
+  const openMixerProject = useCallback((job: StemJob) => {
+    if (job.id === mixerJob?.id) setMixerJob(job);
+    else leaveMixer(() => setMixerJob(job));
+  }, [leaveMixer, mixerJob?.id]);
   /** Leaves the mixer for the Mix project list; a mixer opened from the library's separation dialog returns to the library instead. */
   function showMixProjects() {
-    setMixSong(null);
-    setMixerJob(null);
-    setStemStudio(null);
+    leaveMixer(() => {
+      setMixSong(null);
+      setMixerJob(null);
+      setStemStudio(null);
+    });
   }
   function closeMixer() {
-    setMixSong(null);
-    setMixerJob(null);
-    setMixerPreview(null);
-    changeMode("create");
+    leaveMixer(() => {
+      setMixSong(null);
+      setMixerJob(null);
+      changeMode("create");
+    });
   }
   const focusArea = useCallback((area: "creator" | "library") => {
     if (activeMode === "mix" || activeMode === "queue" || (activeMode === "remix" && area === "creator")) {
-      pendingArea.current = area;
-      changeMode("create");
+      leaveMixer(discarded => {
+        pendingArea.current = area;
+        changeMode("create", discarded);
+      });
     } else {
       focusStudioArea(area);
     }
-  }, [activeMode, changeMode]);
+  }, [activeMode, changeMode, leaveMixer]);
   useAppMenu({
     macos: bootstrap.hardware.platform === "macos",
     ready: startupComplete && !closingAccepted && importState === null,
@@ -167,7 +180,10 @@ function DesktopShell(){
     changeMode("remix");
   }
   const back=useCallback(()=>{void navigate({to:"/studio"});},[navigate]);
-  const manage=useCallback(()=>{closeSettings();void navigate({to:"/setup"});},[closeSettings,navigate]);
+  const manage=useCallback(()=>leaveMixer(discarded=>{
+    if(discarded)changeMode("create",true);
+    closeSettings();void navigate({to:"/setup"});
+  }),[changeMode,closeSettings,leaveMixer,navigate]);
   const importLibrary=useCallback((target:string,done:(songsDir:string)=>void)=>setImportState({mode:"import",target,done}),[]);
   const complete=useCallback(()=>{void(async()=>{
     const saved=await client.fetchQuery({...settingsQuery(),staleTime:0});
@@ -254,30 +270,31 @@ function DesktopShell(){
           <Library folder={folder} onFolderChange={setFolderChoice} selection={selection} onReuse={song=>{
             setReuse({song,revision:++intentRevision.current});
             changeMode("create");
-          }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onStems={request=>{
+          }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onStems={request=>leaveMixer(()=>{
             setMixerJob(null);
             setStemStudio(request);
-          }}/>
+          })}/>
         </RegionBoundary>
       </div><Player mixerOpen={mixVisible}/>
     </main>
     {queueVisible && <QueueView onModels={()=>openSettings("models")} onEngines={()=>openSettings("engines")}/>}
     {mixSong && <main className="mixer-view" hidden={!originalMixVisible} inert={closingAccepted || !originalMixVisible}>
       <RegionBoundary area="mixer" key={mixSong.id}>
-        <SongMixer song={mixSong} active={originalMixVisible} onProject={setMixerJob}
+        <SongMixer song={mixSong} active={originalMixVisible} onProject={openMixerProject}
           onBack={showMixProjects} onClose={closeMixer} onSeparate={()=>setMixerSeparation({ song: mixSong })}/>
       </RegionBoundary>
     </main>}
     {originalMixVisible && !mixSong && <main className="mixer-view" inert={closingAccepted}>
       <RegionBoundary area="mixer" onRetry={reloadStemProjects}>
-        <StemStudio inline request={{ projects: true }} open close={()=>changeMode("create")} onMixer={setMixerJob}
+        <StemStudio inline request={{ projects: true }} open close={()=>changeMode("create")} onMixer={openMixerProject}
           onOpenEngines={()=>openSettings("engines")} onOpenModels={()=>openSettings("stems")}/>
       </RegionBoundary>
     </main>}
     {mixerJob&&<main id="stem-mixer-view" className="mixer-view" hidden={!mixVisible || Boolean(mixerPreview)} inert={closingAccepted || !mixVisible || Boolean(mixerPreview)}>
       <RegionBoundary area="mixer" key={mixerJob.id}>
         <StemMixer job={mixerJob} active={mixVisible && !mixerPreview} onBack={showMixProjects}
-          onClose={closeMixer} onOpenProject={setMixerJob} onOpenModels={openModelSettings}
+          onClose={closeMixer} onOpenProject={openMixerProject} onOpenModels={openModelSettings}
+          onDirtyChange={setMixerDirty}
           onNewSeparation={()=>setMixerSeparation({source:mixerJob.source,folder:mixerJob.request.folder_id??undefined})}/>
       </RegionBoundary>
     </main>}
@@ -289,14 +306,14 @@ function DesktopShell(){
     </div></div>}
     {stemStudio && <RegionBoundary area="mixer" key={stemStudio.song?.id ?? "all-projects"}
       onRetry={reloadStemProjects} onDismiss={() => setStemStudio(null)}>
-      <StemStudio request={stemStudio} open={studio&&!mixVisible} close={()=>setStemStudio(null)} onMixer={setMixerJob}
+      <StemStudio request={stemStudio} open={studio&&!mixVisible} close={()=>setStemStudio(null)} onMixer={openMixerProject}
         onOpenEngines={()=>openSettings("engines")} onOpenModels={()=>openSettings("stems")}/>
     </RegionBoundary>}
     {mixerSeparation && <RegionBoundary area="mixer" onRetry={reloadStemProjects} onDismiss={() => setMixerSeparation(null)}>
       <StemStudio request={mixerSeparation} open={mixVisible&&!mixerPreview} openQueuedResult={!mixerJob}
         close={()=>setMixerSeparation(null)} onMixer={job=>{
           if(job.request.preview){setMixerPreview(job);return;}
-          setMixerSeparation(null);setMixerJob(job);
+          leaveMixer(()=>{setMixerSeparation(null);setMixerJob(job);});
         }}
         onOpenEngines={()=>openSettings("engines")} onOpenModels={()=>openSettings("stems")}/>
     </RegionBoundary>}

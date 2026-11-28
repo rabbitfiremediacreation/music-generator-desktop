@@ -338,7 +338,9 @@ Object.assign(I18N.de, { stem_install_failed: "Installation fehlgeschlagen", ste
 Object.assign(I18N.en, {
   stem_transport_range: "Time range", stem_numeric_value: "Numeric value",
   stem_transport_stop: "Stop and return to range start", stem_tracks_count: "stems", stem_tracks_bank: "Channel bank",
-  stem_unsaved: "Unsaved mix", stem_solo_active: "SOLO active", stem_solo_excluded: "Excluded by active solos",
+  stem_unsaved: "Unsaved mix", stem_discard_mix: "Discard changes",
+  stem_discard_mix_confirm: "This mix has unsaved changes. Discard them?",
+  stem_solo_active: "SOLO active", stem_solo_excluded: "Excluded by active solos",
   stem_comp_hint: "Compressor mix · 0% dry · 100% compressed",
   stem_limit_hint: "Hard-clip the output at the threshold",
   stem_optical_hint: "LA-2A-inspired optical compression with program-dependent release",
@@ -357,7 +359,9 @@ Object.assign(I18N.en, {
 Object.assign(I18N.de, {
   stem_transport_range: "Zeitbereich", stem_numeric_value: "Zahlenwert",
   stem_transport_stop: "Stopp und zurück zum Bereichsanfang", stem_tracks_count: "Spuren", stem_tracks_bank: "Kanalbank",
-  stem_unsaved: "Ungespeicherte Mischung", stem_solo_active: "SOLO aktiv", stem_solo_excluded: "Durch aktive Solos ausgeblendet",
+  stem_unsaved: "Ungespeicherte Mischung", stem_discard_mix: "Änderungen verwerfen",
+  stem_discard_mix_confirm: "Diese Mischung enthält ungespeicherte Änderungen. Änderungen verwerfen?",
+  stem_solo_active: "SOLO aktiv", stem_solo_excluded: "Durch aktive Solos ausgeblendet",
   stem_comp_hint: "Kompressor-Mix · 0 % Originalsignal · 100 % komprimiert",
   stem_limit_hint: "Ausgangssignal am Threshold hart abschneiden",
   stem_optical_hint: "Optische Kompression nach LA-2A mit signalabhängigem Release",
