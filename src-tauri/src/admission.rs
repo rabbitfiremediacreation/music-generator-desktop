@@ -31,12 +31,12 @@ fn enqueue(
     current_only: bool,
 ) -> Result<Vec<String>> {
     let hardware = crate::hardware::inspect();
-    state.runtime.enqueue(|| {
+    let validate_selection = |request: &GenerateRequest| -> Result<Selection> {
         let settings = state.db.settings()?;
         let current = Selection::from_settings(&settings);
         let selection = request
             .model_selection
-            .take()
+            .clone()
             .unwrap_or_else(|| current.clone());
         if current_only && selection != current {
             return Err(message(
@@ -46,9 +46,18 @@ fn enqueue(
         catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
         ensure_cached(state, &settings, &selection)?;
+        Ok(selection)
+    };
+    if request.remix.is_some() {
+        state.runtime.check_enqueue()?;
+        validate_selection(&request)?;
+        state.db.prepare_generation(&mut request)?;
+    }
+    state.runtime.enqueue(|| {
+        let selection = validate_selection(&request)?;
         let profile = catalog::generation_profile(&selection)?;
         request.model_selection = Some(selection);
-        state.db.enqueue_with_profile(&request, Some(&profile))
+        state.db.enqueue_prepared(&request, Some(&profile))
     })
 }
 
@@ -224,4 +233,37 @@ pub(crate) fn active_profile(state: &AppState) -> Result<Value> {
                 .into();
     }
     Ok(profile)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::{RemixMode, RemixOptions};
+
+    #[test]
+    fn unavailable_runtime_rejects_remix_before_reading_its_source() {
+        let root = tempfile::tempdir().unwrap();
+        let db = crate::db::Database::open(root.path()).unwrap();
+        let settings = Settings {
+            expert_mode: true,
+            setup_complete: true,
+            lm_model: "acestep-5Hz-lm-0.6B-Q8_0.gguf".into(),
+            ..db.settings().unwrap()
+        };
+        db.save_settings(&settings).unwrap();
+        let state = AppState::new(db, root.path().join("resources"));
+        state.restore_setup().unwrap();
+        let request = GenerateRequest {
+            prompt: "New arrangement".into(),
+            remix: Some(RemixOptions {
+                mode: RemixMode::Cover,
+                source_song_id: Some("unavailable-source".into()),
+            }),
+            ..Default::default()
+        };
+        assert_eq!(
+            generate(&state, request).unwrap_err().to_string(),
+            "engine_install_required"
+        );
+    }
 }

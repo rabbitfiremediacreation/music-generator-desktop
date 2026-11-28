@@ -59,12 +59,17 @@ pub(in crate::mcp::operations) fn generate<R: tauri::Runtime>(
             prompt: input.prompt,
             mix,
         };
-        let layer =
-            model_layer::generate(&state, &input.project_id, request, operation, |update| {
+        let layer = model_layer::generate(
+            &state,
+            &app,
+            &input.project_id,
+            request,
+            operation,
+            |update| {
                 progress.progress(update);
-            })
-            .await?;
-        state.changed(&app);
+            },
+        )
+        .await?;
         value(layer)
     });
     Ok(accepted)

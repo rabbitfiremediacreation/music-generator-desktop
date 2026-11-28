@@ -223,12 +223,9 @@ mod tests {
         );
     }
 
-    #[test]
-    fn remix_accepts_a_valid_wav_larger_than_the_standard_reference_limit() {
-        let root = tempfile::tempdir().unwrap();
-        let path = root.path().join("stereo.wav");
-        let bytes = 64 * 1024 * 1024_u32;
-        let mut wave = std::fs::File::create(&path).unwrap();
+    fn write_ten_minute_wav(path: &Path) -> u64 {
+        let bytes = 600 * 192_000_u32;
+        let mut wave = std::fs::File::create(path).unwrap();
         wave.write_all(b"RIFF").unwrap();
         wave.write_all(&(bytes + 36).to_le_bytes()).unwrap();
         wave.write_all(b"WAVEfmt \x10\0\0\0\x01\0\x02\0").unwrap();
@@ -237,14 +234,11 @@ mod tests {
         wave.write_all(b"\x04\0\x10\0data").unwrap();
         wave.write_all(&bytes.to_le_bytes()).unwrap();
         wave.set_len(u64::from(bytes) + 44).unwrap();
-        drop(wave);
-        assert_eq!(read_selection(&path).unwrap_err().to_string(), "audio_size");
-        let (_, duration) = read_remix_source(&path).unwrap();
-        assert_eq!(duration, f64::from(bytes) / 192_000.0);
+        u64::from(bytes) + 44
     }
 
     #[test]
-    fn queued_remix_keeps_a_copy_and_provenance_after_removing_the_library_source() {
+    fn queued_remix_keeps_a_ten_minute_wav_after_removing_the_library_source() {
         use crate::types::{RemixMode, RemixOptions};
         let root = tempfile::tempdir().unwrap();
         let db = Database::open(root.path()).unwrap();
@@ -257,7 +251,8 @@ mod tests {
         let source = db.enqueue(&input).unwrap().remove(0);
         db.claim_next().unwrap().unwrap();
         let file = songs.join("original.wav");
-        std::fs::write(&file, wav()).unwrap();
+        let bytes = write_ten_minute_wav(&file);
+        assert_eq!(read_selection(&file).unwrap_err().to_string(), "audio_size");
         assert!(db
             .finish(&source, "original.wav", &serde_json::json!({}))
             .unwrap());
@@ -275,8 +270,9 @@ mod tests {
         std::fs::remove_file(file).unwrap();
         let params = db.song(&ids[0]).unwrap().params;
         assert_eq!(params["remix"]["source_song_id"], source);
-        assert_eq!(params["duration"], 2.0 / 16000.0);
+        assert_eq!(params["duration"], 600.0);
         let snapshot = resolve(root.path(), params["reference_audio"].as_str().unwrap()).unwrap();
-        assert_eq!(std::fs::read(snapshot).unwrap(), wav());
+        assert_eq!(snapshot.metadata().unwrap().len(), bytes);
+        assert_eq!(crate::audio_facts::file_duration(&snapshot).unwrap(), 600.0);
     }
 }

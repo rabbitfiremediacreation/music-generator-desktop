@@ -98,7 +98,7 @@ pub(super) async fn generate(state: Arc<AppState>, args: Value) -> Result<Value>
         &policy,
         args["cpu_iteration_decision"].as_str(),
     )?;
-    enqueue(&state, request, reduced)
+    enqueue(state, request, reduced).await
 }
 
 fn from_song(state: &AppState, song: &Song) -> Result<GenerateRequest> {
@@ -155,7 +155,7 @@ pub(super) async fn variants(state: Arc<AppState>, args: Value) -> Result<Value>
         &policy,
         args["cpu_iteration_decision"].as_str(),
     )?;
-    enqueue(&state, request, reduced)
+    enqueue(state, request, reduced).await
 }
 
 pub(super) async fn retry(state: Arc<AppState>, args: Value) -> Result<Value> {
@@ -176,7 +176,7 @@ pub(super) async fn retry(state: Arc<AppState>, args: Value) -> Result<Value> {
     if reduced {
         request.group_id = None;
         request.variants = 1;
-        let mut result = enqueue(&state, request, true)?;
+        let mut result = enqueue(state, request, true).await?;
         result["original_id"] = json!(id);
         result["created_new_song"] = json!(true);
         return Ok(result);
@@ -185,9 +185,11 @@ pub(super) async fn retry(state: Arc<AppState>, args: Value) -> Result<Value> {
     Ok(json!({"ids": [id], "created_new_song": false, "song": state.db.song(id)?}))
 }
 
-fn enqueue(state: &AppState, request: GenerateRequest, reduced: bool) -> Result<Value> {
+async fn enqueue(state: Arc<AppState>, request: GenerateRequest, reduced: bool) -> Result<Value> {
     let steps = request.inference_steps;
-    let ids = crate::admission::generate(state, request)?;
+    let ids = tokio::task::spawn_blocking(move || crate::admission::generate(&state, request))
+        .await
+        .map_err(|error| message(error.to_string()))??;
     let mut result = json!({"ids": ids, "cpu_iterations_limited": reduced});
     if steps > 0 {
         result["inference_steps"] = json!(steps);

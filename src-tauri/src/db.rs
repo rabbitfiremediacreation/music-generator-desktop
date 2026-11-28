@@ -292,27 +292,46 @@ impl Database {
         req: &GenerateRequest,
         profile: Option<&crate::catalog::GenerationProfile>,
     ) -> Result<Vec<String>> {
-        if let Some(selection) = &req.model_selection {
-            crate::catalog::required(selection)?;
-        }
-        let selection = if let Some(selection) = &req.model_selection {
-            selection.clone()
+        if req.remix.is_some() {
+            let mut req = req.clone();
+            self.prepare_generation(&mut req)?;
+            self.enqueue_prepared(&req, profile)
         } else {
-            crate::catalog::Selection::from_settings(&self.settings()?)
-        };
-        let capabilities = crate::catalog::capabilities(&selection)?;
-        let prepared;
-        let req = if req.remix.is_some() {
+            self.enqueue_prepared(req, profile)
+        }
+    }
+
+    /// Snapshot the remix source without holding the runtime admission lock.
+    pub(crate) fn prepare_generation(&self, req: &mut GenerateRequest) -> Result<()> {
+        if req.remix.is_some() {
+            let selection = self.request_selection(req)?;
             if selection.provider != "ace-step" {
                 return Err(message("remix_ace_required"));
             }
-            let mut remix = req.clone();
-            crate::reference_audio::prepare_remix(self, &mut remix)?;
-            prepared = remix;
-            &prepared
+            crate::reference_audio::prepare_remix(self, req)?;
+        }
+        Ok(())
+    }
+
+    fn request_selection(&self, req: &GenerateRequest) -> Result<crate::catalog::Selection> {
+        if let Some(selection) = &req.model_selection {
+            crate::catalog::required(selection)?;
+            Ok(selection.clone())
         } else {
-            req
-        };
+            Ok(crate::catalog::Selection::from_settings(&self.settings()?))
+        }
+    }
+
+    pub(crate) fn enqueue_prepared(
+        &self,
+        req: &GenerateRequest,
+        profile: Option<&crate::catalog::GenerationProfile>,
+    ) -> Result<Vec<String>> {
+        let selection = self.request_selection(req)?;
+        if req.remix.is_some() && selection.provider != "ace-step" {
+            return Err(message("remix_ace_required"));
+        }
+        let capabilities = crate::catalog::capabilities(&selection)?;
         let duration = crate::generation_limits::validate_request(req, &capabilities)?;
         if let Some(reference) = &req.reference_audio {
             crate::reference_audio::resolve(&self.root, reference)?;

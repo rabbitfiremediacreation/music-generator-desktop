@@ -71,6 +71,7 @@ impl Startup {
         );
         app.manage(state.clone());
         tauri::async_runtime::spawn(jobs::worker(state.clone(), app.clone()));
+        tauri::async_runtime::spawn(watch_downloads(state.clone(), app.clone()));
         tauri::async_runtime::spawn(crate::phone_access::restore(
             state.clone(),
             crate::phone_access::library_events(app.clone()),
@@ -112,6 +113,24 @@ impl Startup {
             if let Err(error) = result {
                 self.report(app, attempt, "error", Some(error.to_string()));
                 return Err(message(error.to_string()));
+            }
+        }
+    }
+}
+
+async fn watch_downloads<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
+    let stop = state.runtime.cancellation();
+    let mut changes = crate::download::queue::changes();
+    // Publish the current snapshot once, including transfers started before subscription.
+    state.work_changed(&app);
+    loop {
+        tokio::select! {
+            _ = stop.cancelled() => break,
+            result = changes.changed() => {
+                if result.is_err() {
+                    break;
+                }
+                state.work_changed(&app);
             }
         }
     }

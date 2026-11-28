@@ -315,17 +315,36 @@ pub async fn read_song_audio(state: Desktop<'_>, id: String) -> Result<tauri::ip
 }
 
 #[tauri::command]
-pub fn generate(state: Desktop<'_>, app: AppHandle, request: GenerateRequest) -> Result<Value> {
-    let ids = crate::admission::generate(&state, request)?;
-    state.changed(&app);
-    Ok(json!({"ids":ids}))
+pub async fn generate(
+    state: Desktop<'_>,
+    app: AppHandle,
+    request: GenerateRequest,
+) -> Result<Value> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let ids = crate::admission::generate(&state, request)?;
+        state.changed(&app);
+        Ok(json!({"ids":ids}))
+    })
+    .await
+    .map_err(|error| message(error.to_string()))?
 }
 
 #[tauri::command]
-pub fn patch_song(state: Desktop<'_>, app: AppHandle, id: String, patch: Value) -> Result<Song> {
-    state.db.patch(&id, &patch)?;
-    state.changed(&app);
-    state.db.song(&id)
+pub async fn patch_song(
+    state: Desktop<'_>,
+    app: AppHandle,
+    id: String,
+    patch: Value,
+) -> Result<Song> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        state.db.patch(&id, &patch)?;
+        state.changed(&app);
+        state.db.song(&id)
+    })
+    .await
+    .map_err(|error| message(error.to_string()))?
 }
 
 #[tauri::command]
@@ -338,12 +357,17 @@ pub fn cancel_song(state: Desktop<'_>, app: AppHandle, id: String) -> Result<boo
 }
 
 #[tauri::command]
-pub fn delete_song(state: Desktop<'_>, app: AppHandle, id: String) -> Result<()> {
-    state
-        .runtime
-        .update_preferences(|| state.db.delete_song(&id))?;
-    state.changed(&app);
-    Ok(())
+pub async fn delete_song(state: Desktop<'_>, app: AppHandle, id: String) -> Result<()> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        state
+            .runtime
+            .update_preferences(|| state.db.delete_song(&id))?;
+        state.changed(&app);
+        Ok(())
+    })
+    .await
+    .map_err(|error| message(error.to_string()))?
 }
 
 #[tauri::command]
@@ -378,26 +402,36 @@ pub fn delete_folder(state: Desktop<'_>, app: AppHandle, id: String) -> Result<(
 }
 
 #[tauri::command]
-pub fn queue(state: Desktop<'_>) -> Result<Value> {
-    let mut queue = state.db.queue()?;
-    queue["active"] = json!(state.runtime.has_active_work());
-    queue["progress"] = json!(state.runtime.progress());
-    Ok(queue)
+pub async fn queue(state: Desktop<'_>) -> Result<Value> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut queue = state.db.queue()?;
+        queue["active"] = json!(state.runtime.has_active_work());
+        queue["progress"] = json!(state.runtime.progress());
+        Ok(queue)
+    })
+    .await
+    .map_err(|error| message(error.to_string()))?
 }
 
 #[tauri::command]
-pub fn work_queue(state: Desktop<'_>) -> Result<Value> {
-    let mut jobs = state.db.active_work()?;
-    let (progress, stem) = state.runtime.work_progress();
-    if let Some((id, title)) = stem {
-        jobs.insert(0, json!({"id": id, "title": title, "caption": title, "status": "running", "kind": "stem_generation"}));
-    }
-    Ok(json!({
-        "jobs": jobs,
-        "progress": progress,
-        "downloads": crate::download::queue::list(),
-        "download_limit": crate::download::queue::LIMIT,
-    }))
+pub async fn work_queue(state: Desktop<'_>) -> Result<Value> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut jobs = state.db.active_work()?;
+        let (progress, stem) = state.runtime.work_progress();
+        if let Some((id, title)) = stem {
+            jobs.insert(0, json!({"id": id, "title": title, "caption": title, "status": "running", "kind": "stem_generation"}));
+        }
+        Ok(json!({
+            "jobs": jobs,
+            "progress": progress,
+            "downloads": crate::download::queue::list(),
+            "download_limit": crate::download::queue::LIMIT,
+        }))
+    })
+    .await
+    .map_err(|error| message(error.to_string()))?
 }
 
 #[tauri::command]
