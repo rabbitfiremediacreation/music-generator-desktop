@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { appcastName, applicationVersions, engineAssetName, engineManifestName, expectedAssets, sha256, validateAssets, validateReleaseVersion } from "./release-assets.mjs";
+import { appcastName, applicationVersions, engineAssetName, engineManifestName, expectedAssets, releaseTargets, sha256, streamTargets, validateAssets, validateReleaseVersion } from "./release-assets.mjs";
 import { publishRelease } from "./publish-release.mjs";
 
 const tag = "v0.1.0";
@@ -72,6 +72,11 @@ test("platform asset sets contain eight distinct bundles and eight checksums", (
   assert.equal(names.filter(name => name.endsWith(".sha256")).length, 8);
   assert.throws(() => expectedAssets(tag, "linux-arm64"), /Unknown release platform/);
   assert.throws(() => expectedAssets("main", "windows-x64"), /Invalid release tag/);
+});
+
+test("preview streams publish every release platform except Linux CUDA", () => {
+  assert.deepEqual(streamTargets, ["macos-arm64", "macos-x64", "windows-x64", "linux-x64"]);
+  assert.deepEqual(releaseTargets, [...streamTargets, "linux-x64-cuda"]);
 });
 
 test("requires both the portable ZIP and MSI before publishing Windows", async t => {
