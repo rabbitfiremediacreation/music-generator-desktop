@@ -241,6 +241,10 @@ fn simultaneous_openers_upgrade_only_once_and_fresh_libraries_skip_backups() {
         });
         let current = Connection::open(root.path().join("music.db")).unwrap();
         assert_eq!(version(&current), 3);
+        let journal: String = current
+            .pragma_query_value(None, "journal_mode", |row| row.get(0))
+            .unwrap();
+        assert_eq!(journal, "wal");
         assert_eq!(backups(root.path()).len(), usize::from(existing));
     }
 }

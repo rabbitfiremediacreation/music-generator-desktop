@@ -2,15 +2,18 @@ use crate::{
     error::{message, Result},
     types::{id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage},
 };
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, ErrorCode, OptionalExtension};
 use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard},
-    time::Duration,
+    thread,
+    time::{Duration, Instant},
 };
 
 mod migrations;
+
+const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct Database {
     connection: Mutex<Connection>,
@@ -27,9 +30,9 @@ impl Database {
         std::fs::create_dir_all(root)?;
         let path = root.join("music.db");
         let mut con = Connection::open(&path)?;
-        con.busy_timeout(Duration::from_secs(5))?;
+        con.busy_timeout(BUSY_TIMEOUT)?;
         migrations::upgrade(&mut con, &path, root)?;
-        con.pragma_update(None, "journal_mode", "WAL")?;
+        enable_wal(&con)?;
         con.execute(
             "UPDATE songs SET status='queued', message=NULL WHERE status='running'",
             [],
@@ -540,6 +543,22 @@ impl Database {
         }
         tx.commit()?;
         Ok(())
+    }
+}
+
+/// Retry the journal mode switch when another opener briefly holds a SQLite lock.
+fn enable_wal(con: &Connection) -> rusqlite::Result<()> {
+    let deadline = Instant::now() + BUSY_TIMEOUT;
+    loop {
+        match con.pragma_update(None, "journal_mode", "WAL") {
+            Err(error)
+                if error.sqlite_error_code() == Some(ErrorCode::DatabaseBusy)
+                    && Instant::now() < deadline =>
+            {
+                thread::sleep(Duration::from_millis(10));
+            }
+            result => return result,
+        }
     }
 }
 
