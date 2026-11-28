@@ -15,6 +15,7 @@ use crate::{
 };
 use serde::Deserialize;
 use std::{path::Path, sync::Arc};
+use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
 #[derive(Deserialize)]
@@ -84,7 +85,28 @@ fn validate_model(
     catalog::validate_activation(settings, selection, crate::hardware::inspect())
 }
 
-pub async fn generate(
+pub async fn generate<R: Runtime>(
+    state: &Arc<AppState>,
+    app: &AppHandle<R>,
+    project_id: &str,
+    request: Request,
+    operation: Operation,
+    progress: impl Fn(JobProgress),
+) -> Result<Layer> {
+    let result = generate_layer(state, project_id, request, operation, |update| {
+        state.work_changed(app);
+        progress(update);
+    })
+    .await;
+    if result.is_ok() {
+        state.changed(app);
+    } else {
+        state.work_changed(app);
+    }
+    result
+}
+
+async fn generate_layer(
     state: &Arc<AppState>,
     project_id: &str,
     request: Request,

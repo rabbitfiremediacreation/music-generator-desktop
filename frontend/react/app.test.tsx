@@ -8,7 +8,7 @@ import { turbo } from "./models/model-fixtures";
 import { measuredBackend, setupFixture, standard } from "./setup/fixtures";
 import { setLang, t } from "../i18n.js";
 import source from "../../models/catalog.json";
-import type { JobProgress, PhoneAccess, Song } from "../types";
+import type { JobProgress, PhoneAccess, QueuedDownload, Song, WorkJob } from "../types";
 import { restoreTitlebarDesign } from "../titlebar-design";
 import type { StemJob } from "../stems";
 const mocks = vi.hoisted(()=>({invoke:vi.fn(),listen:vi.fn(),close:vi.fn(),confirm:vi.fn()}));
@@ -115,7 +115,48 @@ it("counts running audio jobs and downloads from another tab and cancels the sel
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("cancel_download", { id: "model" }));
   fireEvent.click(navigation.getByRole("button", { name: "Create" }));
   running = false;
+  mocks.listen.mock.calls.find(([name]) => name === "library-changed")?.[1]({ payload: null });
   await waitFor(() => expect(queue.textContent).toBe(""), { timeout: 2500 });
+});
+
+it("refreshes the running badge on work events and leaves the queue idle between them", async () => {
+  firstRun = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  let jobs: WorkJob[] = [], downloads: QueuedDownload[] = [];
+  mocks.invoke.mockImplementation(async (name, args) => name === "work_queue"
+    ? { jobs, downloads, progress: null, download_limit: 4 }
+    : invoke(name, args));
+  vi.useFakeTimers();
+  try {
+    await mount();
+    const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    await advance(100);
+    const badge = screen.getByRole("button", { name: "Job queue" });
+    const emit = (name: string) => mocks.listen.mock.calls.find(([event]) => event === name)?.[1]({ payload: null });
+    const queueReads = () => mocks.invoke.mock.calls.filter(([name]) => name === "work_queue").length;
+    const initialReads = queueReads();
+    await advance(1600);
+    expect(queueReads()).toBe(initialReads);
+
+    jobs = [{ id: "song", caption: "Remix", kind: "song", status: "running" }];
+    emit("library-changed");
+    await advance(200);
+    expect(badge.getAttribute("aria-description")).toBe("1 running job");
+
+    const libraryQueueReads = mocks.invoke.mock.calls.filter(([name]) => name === "queue").length;
+    downloads = [{ id: "model", file: "model.gguf", phase: "downloading", downloaded: 0, total: 100, error: null }];
+    emit("work-queue-changed");
+    await advance(200);
+    expect(badge.getAttribute("aria-description")).toBe("2 running jobs");
+
+    downloads = [{ ...downloads[0], phase: "cancelled" }];
+    emit("work-queue-changed");
+    await advance(200);
+    expect(badge.getAttribute("aria-description")).toBe("1 running job");
+    expect(mocks.invoke.mock.calls.filter(([name]) => name === "queue")).toHaveLength(libraryQueueReads);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("uses persisted progress for a running stem export", async () => {

@@ -17,7 +17,7 @@ export function WorkspaceNavigation({ mode, active, onChange, onSettings }: {
   mode: WorkspaceMode; active: boolean; onChange: (mode: WorkspaceMode) => void; onSettings: () => void;
 }) {
   const { t } = useI18n();
-  const { data: running = 0 } = useQuery({ ...workQueueQuery(), enabled: active, refetchInterval: 750, select: runningWorkCount });
+  const { data: running = 0 } = useQuery({ ...workQueueQuery(), enabled: active, select: runningWorkCount });
   return <nav className="workspace-nav" aria-label={t("workspace_navigation")}>
     {modes.map(value => {
       const label = t(`workspace_${value}`);

@@ -4,18 +4,24 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { JobProgress, Queue } from "../types";
 import { queryKeys } from "./data";
 
+type RefreshScope = "library" | "work";
+const prioritize = (pending: RefreshScope | undefined, scope: RefreshScope) => pending === "library" ? pending : scope;
+
 /** Own subscriptions for the window, including registrations resolving after teardown. */
 export function EventBridge({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    let stopped = false, connected = false, refreshing = false, pending = false, failed = false;
+    let stopped = false, connected = false, refreshing = false, failed = false;
+    let pending: RefreshScope | undefined;
+    let scheduled: RefreshScope | undefined;
     let initialized = false;
     let listeners: UnlistenFn[] = [];
     let changed: ReturnType<typeof setTimeout> | undefined;
     let fallback: ReturnType<typeof setTimeout> | undefined;
     let reconnect: ReturnType<typeof setTimeout> | undefined;
     const library = (key: readonly unknown[]) => ["songs", "song", "folders", "queue", "stem-mixes"].includes(String(key[0]));
+    const work = (key: readonly unknown[]) => key[0] === queryKeys.workQueue[0] && key[1] === queryKeys.workQueue[1];
     const recordProgress = (value: JobProgress) => client.setQueryData<Record<string, JobProgress>>(queryKeys.progress, previous => {
       if ((previous?.[value.job_id]?.sequence ?? -1) >= value.sequence) return previous;
       return { ...previous, [value.job_id]: value };
@@ -37,20 +43,32 @@ export function EventBridge({ children }: { children: ReactNode }) {
       clearTimeout(fallback);
       if (!stopped && (!connected || failed)) fallback = setTimeout(refresh, 1500);
     }
-    async function refresh() {
+    async function refresh(scope: RefreshScope = "library") {
       if (stopped) return;
-      pending = true;
+      pending = prioritize(pending, scope);
       if (refreshing) return;
       refreshing = true;
       try {
         while (pending && !stopped) {
-          pending = false;
-          const fetching = client.getQueryCache().findAll({ predicate: query => library(query.queryKey) && query.state.fetchStatus === "fetching" }).length > 0;
-          if (fetching) await client.refetchQueries({ type: "active", predicate: query => library(query.queryKey) }, { cancelRefetch: false });
-          if (!stopped) await client.invalidateQueries({ predicate: query => library(query.queryKey) }, { cancelRefetch: false, throwOnError: true });
+          const matches = pending === "library" ? library : work;
+          pending = undefined;
+          const predicate = (query: { queryKey: readonly unknown[] }) => matches(query.queryKey);
+          const fetching = client.getQueryCache().findAll({ predicate: query => predicate(query) && query.state.fetchStatus === "fetching" }).length > 0;
+          if (fetching) await client.refetchQueries({ type: "active", predicate }, { cancelRefetch: false });
+          if (!stopped) await client.invalidateQueries({ predicate }, { cancelRefetch: false, throwOnError: true });
         }
       } catch { failed = true; }
       finally { refreshing = false; scheduleFallback(); }
+    }
+    function scheduleRefresh(scope: RefreshScope) {
+      scheduled = prioritize(scheduled, scope);
+      if (changed) return;
+      changed = setTimeout(() => {
+        changed = undefined;
+        const scope = scheduled;
+        scheduled = undefined;
+        void refresh(scope);
+      }, 100);
     }
     const invalidate = (keys: string[]) => { keys.forEach(key => { void client.invalidateQueries({ queryKey: [key] }); }); };
     const scheduleReconnect = () => {
@@ -60,8 +78,12 @@ export function EventBridge({ children }: { children: ReactNode }) {
     async function connect() {
       const attached: UnlistenFn[] = [];
       const handlers: [string, (payload: unknown) => void][] = [
-        ["library-changed", () => { if (!changed) changed = setTimeout(() => { changed = undefined; void refresh(); }, 100); }],
-        ["generation-progress", payload => recordProgress(payload as JobProgress)],
+        ["library-changed", () => scheduleRefresh("library")],
+        ["work-queue-changed", () => scheduleRefresh("work")],
+        ["generation-progress", payload => {
+          recordProgress(payload as JobProgress);
+          scheduleRefresh("work");
+        }],
         ["settings-changed", () => invalidate(["settings", "generation-policy", "health", "models"])],
         ["models-changed", () => invalidate(["settings", "models", "generation-policy", "health"])],
         ["setup-progress", payload => { client.setQueryData(["setup", "progress"], payload); }],

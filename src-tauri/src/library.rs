@@ -75,7 +75,7 @@ impl Database {
         Ok(rows)
     }
 
-    /// Read completed audio jobs separately so the running counter can poll a small snapshot.
+    /// Read completed audio jobs separately from the active queue snapshot.
     pub(crate) fn completed_work(&self, offset: u32) -> Result<Value> {
         const PAGE: usize = 25;
         let con = self.lock();

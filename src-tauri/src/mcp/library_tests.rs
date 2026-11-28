@@ -90,6 +90,12 @@ async fn compact_catalog_selections_queue_distinct_jobs_without_switching_the_de
         &[current.clone(), alternate.clone(), midi.selection.clone()],
     );
     let app = tauri::test::mock_app();
+    let changes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let observed = changes.clone();
+    use tauri::Listener;
+    app.listen("library-changed", move |_| {
+        observed.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    });
     let server = crate::mcp::server::MusicServer::new(state.clone(), app.handle().clone());
     let result = server
         .invoke("list_models", json!({"view":"installed"}))
@@ -131,6 +137,7 @@ async fn compact_catalog_selections_queue_distinct_jobs_without_switching_the_de
         catalog::Selection::from_settings(&state.db.settings().unwrap()),
         current
     );
+    assert_eq!(changes.load(std::sync::atomic::Ordering::Relaxed), 2);
 }
 
 #[test]

@@ -84,12 +84,14 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
             Some(Work::Song(id, params)) => (id, params),
             Some(Work::Separate(id)) => {
                 operation.start_song(&id);
+                state.work_changed(&app);
                 let _awake = crate::power::KeepAwake::new();
                 crate::stems::jobs::run(&state, &id, &operation, || state.changed(&app)).await;
                 continue;
             }
             Some(Work::Export(id)) => {
                 operation.start_song(&id);
+                state.work_changed(&app);
                 crate::stems::jobs::run_export(&state, &id, &operation, || state.changed(&app))
                     .await;
                 continue;

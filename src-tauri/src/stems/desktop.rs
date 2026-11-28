@@ -231,14 +231,10 @@ pub async fn stem_generate_track(
     progress: tauri::ipc::Channel<JobProgress>,
 ) -> Result<layer::Layer> {
     let operation = state.runtime.try_begin(OperationKind::StemGeneration)?;
-    let outcome = model_layer::generate(state.inner(), &id, request, operation, |update| {
+    model_layer::generate(state.inner(), &app, &id, request, operation, |update| {
         let _ = progress.send(update);
     })
-    .await;
-    if outcome.is_ok() {
-        state.changed(&app);
-    }
-    outcome
+    .await
 }
 
 #[tauri::command]

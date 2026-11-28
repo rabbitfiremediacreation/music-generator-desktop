@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock, Weak},
 };
-use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard, Semaphore, SemaphorePermit};
+use tokio::sync::{watch, Mutex as AsyncMutex, OwnedMutexGuard, Semaphore, SemaphorePermit};
 use tokio_util::sync::CancellationToken;
 
 pub(crate) const LIMIT: usize = 4;
@@ -34,6 +34,7 @@ struct Queue {
     permits: Semaphore,
     rows: Mutex<VecDeque<Row>>,
     paths: Mutex<HashMap<PathBuf, Weak<AsyncMutex<()>>>>,
+    changes: watch::Sender<()>,
 }
 
 impl Queue {
@@ -42,6 +43,7 @@ impl Queue {
             permits: Semaphore::new(LIMIT),
             rows: Mutex::new(VecDeque::new()),
             paths: Mutex::new(HashMap::new()),
+            changes: watch::Sender::new(()),
         }
     }
 
@@ -60,6 +62,10 @@ impl Queue {
 fn queue() -> &'static Queue {
     static QUEUE: OnceLock<Queue> = OnceLock::new();
     QUEUE.get_or_init(Queue::new)
+}
+
+pub(crate) fn changes() -> watch::Receiver<()> {
+    queue().changes.subscribe()
 }
 
 pub(crate) fn list() -> Vec<Entry> {
@@ -135,19 +141,20 @@ impl<'a> Task<'a> {
             },
             cancel: Some(cancel.clone()),
         });
+        drop(rows);
+        queue.changes.send_replace(());
         Self { queue, id, cancel }
     }
 
     fn update(&self, update: impl FnOnce(&mut Row)) {
-        if let Some(row) = self
-            .queue
-            .rows
-            .lock()
-            .unwrap()
+        let mut rows = self.queue.rows.lock().unwrap();
+        if let Some(row) = rows
             .iter_mut()
             .find(|row| row.entry.id == self.id && row.cancel.is_some())
         {
             update(row);
+            drop(rows);
+            self.queue.changes.send_replace(());
         }
     }
 
@@ -216,6 +223,36 @@ impl Drop for Task<'_> {
 mod tests {
     use super::*;
     use std::{pin::pin, task::Poll};
+
+    #[tokio::test]
+    async fn download_changes_are_observable_through_start_progress_and_drop() {
+        let queue = Queue::new();
+        let mut changes = queue.changes.subscribe();
+        let task = Task::register(&queue, "model.gguf", 10, &CancellationToken::new());
+        let assert_change = |changes: &mut watch::Receiver<()>, phase| {
+            assert!(changes.has_changed().unwrap());
+            changes.borrow_and_update();
+            assert_eq!(
+                queue.rows.lock().unwrap().back().unwrap().entry.phase,
+                phase
+            );
+        };
+        assert_change(&mut changes, "queued");
+        let permit = task.acquire(Path::new("model.gguf")).await.unwrap();
+        assert_change(&mut changes, "downloading");
+        task.progress(&DownloadProgress {
+            file: "model.gguf".into(),
+            phase: "verifying",
+            downloaded: 10,
+            total: 10,
+            bytes_per_second: 0,
+        });
+        assert_change(&mut changes, "verifying");
+        drop(permit);
+        drop(task);
+        assert_change(&mut changes, "cancelled");
+        assert!(!changes.has_changed().unwrap());
+    }
 
     #[tokio::test]
     async fn a_fifth_download_waits_until_an_active_slot_is_released() {
