@@ -316,7 +316,7 @@ it("discards a native folder reply belonging to a previously closed dialog", asy
   const mounted = render(view());
   goTo("library");
   await screen.findByDisplayValue("/songs");
-  fireEvent.click(screen.getByText(t("desktop_browse")));
+  fireEvent.click(screen.getByRole("button", { name: t("desktop_browse") }));
   mounted.rerender(view(false)); mounted.rerender(view());
   goTo("library");
   const folder = await screen.findByDisplayValue("/songs");
@@ -341,6 +341,30 @@ it("saves the device immediately while leaving other edits for explicit save", a
   fireEvent.submit(screen.getByRole("button", { name: /^Speichern$|^Save$/i }).closest("form")!);
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenLastCalledWith({ timeout_minutes: 75 }));
   await waitFor(() => expect(callbacks.onClose).toHaveBeenCalledTimes(1));
+});
+
+it("switches only the model folder from library settings without moving models", async () => {
+  render(view());
+  goTo("library");
+  const folder = await screen.findByRole("textbox", { name: new RegExp(`^${t("desktop_models_folder")}`) });
+  expect((folder as HTMLInputElement).value).toBe("/models");
+  expect(screen.getByText(t("settings_models_folder_hint"))).toBeTruthy();
+  fireEvent.change(folder, { target: { value: " /Volumes/External/Models " } });
+  fireEvent.submit(screen.getByRole("button", { name: t("save") }).closest("form")!);
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ models_dir: "/Volumes/External/Models" }));
+  expect(mocks.saveSettings).toHaveBeenCalledOnce();
+});
+
+it("chooses the model folder with the native folder dialog", async () => {
+  mocks.pickFolder.mockResolvedValueOnce("/picked/models");
+  render(view());
+  goTo("library");
+  await screen.findByDisplayValue("/models");
+  fireEvent.click(screen.getByRole("button", { name: `${t("desktop_browse")} ${t("desktop_models_folder")}` }));
+  await screen.findByDisplayValue("/picked/models");
+  expect(mocks.pickFolder).toHaveBeenCalledWith("models", "/models", true);
+  fireEvent.submit(screen.getByRole("button", { name: t("save") }).closest("form")!);
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ models_dir: "/picked/models" }));
 });
 
 it("opens the configured song folder and reports failure without closing the dialog", async () => {

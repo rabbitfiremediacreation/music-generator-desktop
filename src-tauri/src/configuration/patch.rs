@@ -16,6 +16,7 @@ pub struct SettingsPatch {
     pub timeout_minutes: Option<f64>,
     pub dit: Option<String>,
     pub songs_dir: Option<String>,
+    pub models_dir: Option<String>,
 }
 
 impl SettingsPatch {
@@ -29,6 +30,16 @@ impl SettingsPatch {
             && self.timeout_minutes.is_none()
             && self.dit.is_none()
             && self.songs_dir.is_none()
+            && self.models_dir.is_none()
+    }
+
+    /// Changing the model folder must not race model downloads into the old folder.
+    pub(super) fn operation_kind(&self) -> crate::runtime::OperationKind {
+        if self.models_dir.is_some() {
+            crate::runtime::OperationKind::ModelFolder
+        } else {
+            crate::runtime::OperationKind::Settings
+        }
     }
 
     pub(super) fn apply(
@@ -70,11 +81,10 @@ impl SettingsPatch {
             settings.synthesis_model.clear();
         }
         if let Some(dir) = self.songs_dir {
-            settings.songs_dir = if dir.is_empty() {
-                root.join("songs").to_string_lossy().into()
-            } else {
-                dir
-            };
+            settings.songs_dir = folder_or_default(dir, root, "songs");
+        }
+        if let Some(dir) = self.models_dir {
+            settings.models_dir = folder_or_default(dir, root, "models");
         }
         validate_settings(&settings)?;
         if selection_changed {
@@ -83,7 +93,8 @@ impl SettingsPatch {
                 settings.expert_mode,
             )?;
         }
-        if settings.synthesis_model.is_empty()
+        if selection_changed
+            && settings.synthesis_model.is_empty()
             && settings.dit == "xl"
             && !Path::new(&settings.models_dir)
                 .join("acestep-v15-xl-sft-Q8_0.gguf")
@@ -92,6 +103,15 @@ impl SettingsPatch {
             return Err(message("Download the XL model in model setup first"));
         }
         Ok(settings)
+    }
+}
+
+/// An empty folder field restores the folder of that name inside the data root.
+fn folder_or_default(dir: String, root: &Path, name: &str) -> String {
+    if dir.is_empty() {
+        root.join(name).to_string_lossy().into()
+    } else {
+        dir
     }
 }
 

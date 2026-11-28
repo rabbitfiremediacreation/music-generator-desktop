@@ -50,6 +50,7 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
   const activeStage = state.cuda.operation.isPending ? state.cuda.stage : stage;
   const progressText = state.cuda.operation.isPending ? activeStage ? t(activeStage === "installing" ? "cuda_installing" : "cuda_checking") : activeProgress ? `${t("cuda_downloading")} ${activeProgress.file} · ${bytes(activeProgress.downloaded)} / ${bytes(activeProgress.total)}` : t(state.cuda.operation.variables ? "cuda_downloading" : "cuda_checking") : stage ? t(stage === "starting" ? "desktop_starting" : stage === "testing" ? "desktop_testing" : "desktop_cpu_fallback") : progress
     ? progress.phase === "installing" ? t("engine_installing") : `${t(`desktop_${progress.phase}`)} ${progress.file} · ${bytes(progress.downloaded)} / ${bytes(progress.total)}${progress.bytes_per_second ? ` · ${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(progress.bytes_per_second / 1024 ** 2)} MiB/s` : ""}` : t("desktop_checking");
+  const foldersOnlyLabel = bootstrap.needs_setup ? bootstrap.optional_engines && "setup_without_engines" : "setup_folders_only";
   const steps = ["setup_step_library", "setup_step_models", "setup_step_test"];
   const pathsPending = state.debouncing || state.estimate.isFetching;
   const invalidPaths = !request.models_dir || !request.songs_dir || state.estimate.isError;
@@ -115,7 +116,7 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
         <div className="setup-actions">
           {!result && <div className="setup-back-actions">
             {step > 1 && <button className="sek" type="button" disabled={busy} onClick={() => setStep(current => current - 1)}>{t("setup_previous")}</button>}
-            {bootstrap.needs_setup && bootstrap.optional_engines && <button className="sek" type="button" disabled={busy || !request.models_dir || !request.songs_dir} onClick={() => { setError(null); setup.mutate({ request, foldersOnly: true }); }}>{t("setup_without_engines")}</button>}
+            {foldersOnlyLabel && <button className="sek" type="button" disabled={busy || !request.models_dir || !request.songs_dir} onClick={() => { setError(null); setup.mutate({ request, foldersOnly: true }); }}>{t(foldersOnlyLabel)}</button>}
             {!bootstrap.needs_setup && onBack && <button id="setupBack" className="sek" type="button" disabled={busy} onClick={onBack}>{t("desktop_back")}</button>}
           </div>}
           {result ? <button type="button" ref={enter} className="aktion big" onClick={onComplete}>{t("backend_enter_studio")}</button> : busy ? <button className="sek" type="button" disabled={state.cancel.isPending} onClick={() => state.cancel.mutate()}>{t("cancel")}</button> : <button className="aktion big" type="submit" aria-describedby={step === 3 && !state.unsupported ? licenseId : undefined} disabled={step === 1 ? pathsPending || invalidPaths : step === 2 ? cudaChecking : cannotStart}>{t(step < 3 ? "setup_next" : "desktop_start")}</button>}

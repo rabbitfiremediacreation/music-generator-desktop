@@ -1,7 +1,8 @@
+mod modern;
 mod stems;
 
 use super::*;
-use crate::{db::Database, types::GenerateRequest};
+use crate::{db::Database, mcp::resources, types::GenerateRequest};
 use rmcp::ServiceExt;
 
 fn fixture() -> (tempfile::TempDir, MusicServer<tauri::test::MockRuntime>) {
@@ -145,7 +146,7 @@ async fn sdk_roundtrip_controls_the_shared_library() {
         .unwrap();
     assert_eq!(state.db.song(&ids[0]).unwrap().status, "cancelled");
     let resources = client.list_all_resources().await.unwrap();
-    assert_eq!(resources.len(), 4);
+    assert_eq!(resources.len(), 4 + crate::mcp::skills::list().skills.len());
     let resource = client
         .read_resource(ReadResourceRequestParams::new(format!(
             "music://songs/{}",

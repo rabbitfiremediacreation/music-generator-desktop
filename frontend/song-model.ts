@@ -1,6 +1,7 @@
 import catalog from "../models/catalog.json";
 import { bundledProfile, modelLabel } from "./expert-mode";
 import { familyName } from "./model-browser";
+import { modelFamilyName } from "./model-family";
 import { songMachineGeneratedBy } from "./song-result";
 import type { Song } from "./types";
 
@@ -8,8 +9,7 @@ const aceStep = catalog.providers.find(({ id }) => id === "ace-step")?.name ?? "
 
 function providerName(provider: string): string | undefined {
   if (provider === "ace-step" || provider === "acestep_cpp") return "ACE-Step";
-  if (provider === "heartmula") return "HeartMuLa";
-  return catalog.providers.find(({ id }) => id === provider)?.name;
+  return modelFamilyName(catalog.providers, provider);
 }
 
 /** Describe the saved selection, falling back to recorded provenance for older songs. */

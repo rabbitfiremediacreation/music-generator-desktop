@@ -405,17 +405,22 @@ it("clears a revoked saved key and asks for a fresh pairing", async () => {
   window.localStorage.setItem(connectionKey, "old");
   request.mockResolvedValue(new Response('{"detail":"expired"}', { status: 401 }));
   render(<App />);
-  expect(await screen.findByText("The key is no longer valid. Scan the new QR code on your computer.")).toBeTruthy();
+  expect(await screen.findByText("The key is no longer valid. Scan the new iPhone app code on your computer or enter the new access key.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();
   expect(window.localStorage.getItem(connectionKey)).toBeNull();
 });
 
-it("shows certificate onboarding over HTTP without sending the pairing key to the API", async () => {
+it("shows certificate onboarding over HTTP and discards a key from the address and from storage", async () => {
   vi.stubGlobal("isSecureContext", false);
+  window.localStorage.setItem(connectionKey, "stored-key");
   request.mockResolvedValue(new Response(JSON.stringify({ secure_addresses: ["https://localhost:8768/mobile/"], certificate_url: "/mobile-ca.crt", certificate_fingerprint: "AB:CD" })));
   render(<App />);
   const link = await screen.findByRole("link", { name: "Open HTTPS web app" });
-  expect(link.getAttribute("href")).toBe("https://localhost:8768/mobile/#token=paired-key");
+  expect(link.getAttribute("href")).toBe("https://localhost:8768/mobile/");
+  expect(window.location.hash).toBe("");
+  expect(window.localStorage.getItem(connectionKey)).toBeNull();
+  expect(document.body.innerHTML).not.toMatch(/paired-key|stored-key/);
+  expect(screen.queryByRole("switch", { name: "Remember the key on this device" })).toBeNull();
   expect(screen.getByText("AB:CD")).toBeTruthy();
   const profile = screen.getByRole("link", { name: "iPhone: install profile" });
   expect(profile.getAttribute("href")).toBe("/mobile-ca.mobileconfig");
@@ -425,10 +430,22 @@ it("shows certificate onboarding over HTTP without sending the pairing key to th
   expect(request.mock.calls[0][1].headers).toBeUndefined();
 });
 
-it("carries the key only to an HTTPS address for this host and the designated secure port", () => {
+it("offers no way to enter or scan a key over HTTP", async () => {
+  vi.stubGlobal("isSecureContext", false);
+  window.history.replaceState(null, "", "/mobile/");
+  request.mockResolvedValue(new Response(JSON.stringify({ secure_addresses: ["https://localhost:8768/mobile/"], certificate_url: "/mobile-ca.crt", certificate_fingerprint: "AB:CD" })));
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Connect securely to your computer" })).toBeTruthy();
+  expect(await screen.findByText(/choose “Scan QR code” and point the camera at the iPhone app code/)).toBeTruthy();
+  expect(screen.queryByLabelText("Access key")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Scan QR code" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
+});
+
+it("links only to an HTTPS address for this host and the designated secure port, without a key", () => {
   const host = { hostname: "studio.local" };
-  expect(secureConnectionUrl(["https://evil.test:8768/mobile/", "https://studio.local:9999/mobile/", "http://studio.local:8768/mobile/"], host, "key")).toBeNull();
-  expect(secureConnectionUrl(["https://studio.local:8768/mobile/"], host, "key")).toBe("https://studio.local:8768/mobile/#token=key");
+  expect(secureConnectionUrl(["https://evil.test:8768/mobile/", "https://studio.local:9999/mobile/", "http://studio.local:8768/mobile/"], host)).toBeNull();
+  expect(secureConnectionUrl(["https://studio.local:8768/mobile/?x=1#token=key"], host)).toBe("https://studio.local:8768/mobile/");
 });
 
 it("stops audio and releases the blob when the connection is disconnected", async () => {
@@ -490,6 +507,16 @@ it("remembers a QR connection across launches and lets the user opt out", async 
   expect(screen.getByRole("heading", { name: "Rain song" })).toBeTruthy();
   cleanup(); render(<App />);
   expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();
+});
+
+it("pairs over HTTPS with a key typed in from the desktop settings", async () => {
+  window.history.replaceState(null, "", "/mobile/");
+  render(<App />);
+  expect(screen.getByText("Tap “Scan QR code” and point the camera at the iPhone app code in your desktop settings, or enter the access key shown there.")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Access key"), { target: { value: " typed-key " } });
+  fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+  await screen.findByRole("heading", { name: "Rain song" });
+  expect(request.mock.calls.every(([, options]) => new Headers(options.headers).get("Authorization") === "Bearer typed-key")).toBe(true);
 });
 
 it("shows scanning without requesting camera access and accepts a pasted connection link", async () => {

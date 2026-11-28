@@ -16,6 +16,23 @@ pub enum Error {
     EngineTimeout { operation: String, minutes: u64 },
     #[error("Operation cancelled")]
     Cancelled,
+    #[error("This model profile needs at least {} of RAM; this computer has {}.", gib(*required_bytes), gib(*available_bytes))]
+    InsufficientRam {
+        required_bytes: u64,
+        available_bytes: u64,
+    },
+    /// A caller must decide `argument` before the request may proceed; agents may ask a human.
+    #[error("{message}")]
+    DecisionRequired {
+        argument: &'static str,
+        message: String,
+    },
+}
+
+/// Formats a byte count as GiB with at most one decimal, e.g. `64 GiB` or `15.5 GiB`.
+fn gib(bytes: u64) -> String {
+    let value = format!("{:.1}", bytes as f64 / (1u64 << 30) as f64);
+    format!("{} GiB", value.trim_end_matches(".0"))
 }
 
 impl Serialize for Error {
@@ -31,4 +48,12 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 pub fn message(text: impl Into<String>) -> Error {
     Error::Message(text.into())
+}
+
+/// Report that the caller must choose `argument` explicitly before the request can proceed.
+pub fn decision_required(argument: &'static str, text: impl Into<String>) -> Error {
+    Error::DecisionRequired {
+        argument,
+        message: text.into(),
+    }
 }

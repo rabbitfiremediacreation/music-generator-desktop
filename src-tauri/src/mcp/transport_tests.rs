@@ -262,6 +262,59 @@ async fn http_client_controls_the_shared_library_and_enforces_access() {
         modern_song["result"]["structuredContent"]["result"]["status"],
         "running"
     );
+    let extensions = &discover["result"]["capabilities"]["extensions"];
+    assert!(extensions["io.modelcontextprotocol/tasks"].is_object());
+    assert!(extensions["io.modelcontextprotocol/skills"].is_object());
+    let mut asking = meta.clone();
+    asking["io.modelcontextprotocol/clientCapabilities"] = json!({"elicitation":{"form":{}}});
+    let delete_folder = |id: u64, responses: Option<Value>| {
+        let mut params =
+            json!({"name":"delete_folder","arguments":{"id":folder_id},"_meta":asking});
+        if let Some(responses) = responses {
+            params["inputResponses"] = responses;
+        }
+        post(json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":params}))
+            .header("Mcp-Method", "tools/call")
+            .header("Mcp-Name", "delete_folder")
+    };
+    let question: Value = delete_folder(7, None)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        question["result"]["resultType"], "input_required",
+        "{question}"
+    );
+    assert_eq!(
+        question["result"]["inputRequests"]["confirm"]["method"],
+        "elicitation/create"
+    );
+    assert_eq!(state.db.folders().unwrap()["folders"][0]["id"], folder_id);
+    let confirmed: Value = delete_folder(
+        8,
+        Some(json!({"confirm":{"action":"accept","content":{"confirm":true}}})),
+    )
+    .send()
+    .await
+    .unwrap()
+    .error_for_status()
+    .unwrap()
+    .json()
+    .await
+    .unwrap();
+    assert_eq!(
+        confirmed["result"]["structuredContent"]["result"]["deleted"], true,
+        "{confirmed}"
+    );
+    assert!(state.db.folders().unwrap()["folders"]
+        .as_array()
+        .unwrap()
+        .is_empty());
     let oversized = " ".repeat(MAX_REQUEST_BYTES + 1);
     assert_eq!(
         post(json!({}))
