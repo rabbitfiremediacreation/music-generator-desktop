@@ -12,10 +12,11 @@ import type { TransportStore } from "./useStemTransport";
 const icons: Record<string, string> = { drums: "◉", bass: "♫", other: "≋", vocals: "♩", guitar: "♪", piano: "▥", instrumental: "≋" };
 const percent = (value: number) => `${Math.round(value)} %`;
 
-export function StemChannel({ track, index, rate, duration, focused, audible, excluded, error, store, gesture, focus, change, reset, replace, repair, canRestore = false, remove, exportable = true, returns }: {
+export function StemChannel({ track, index, rate, duration, focused, audible, excluded, error, store, gesture, focus, change, reset, replace, repair, canRestore = false, drums, remove, exportable = true, returns }: {
   track: Track; index: number; rate: number; duration: number; focused: boolean; audible: boolean; excluded: boolean; error?: string;
   store: TransportStore; gesture: Gesture; focus: () => void; change: (value: Partial<Track>) => void;
   reset: () => void; replace?: () => void; repair?: (tool: RepairTool, name: string) => void; canRestore?: boolean;
+  drums?: { editing: boolean; open: (name: string) => void };
   remove: () => void; exportable?: boolean;
   returns: Readonly<FxSlots<FxReturn>>;
 }) {
@@ -48,6 +49,10 @@ export function StemChannel({ track, index, rate, duration, focused, audible, ex
               event.currentTarget.closest("details")?.removeAttribute("open");
               repair(tool, name);
             }}>{t(repairToolLabel(tool))}</button>)}
+            {drums && <button type="button" className="sek mini" onClick={event => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              drums.open(name);
+            }}>{t(drums.editing ? "drum_edit" : "drum_resynth")}</button>}
           </div>}
           {track.replacement && <button type="button" className="sek mini" onClick={() => change({ replacement: undefined })}>{t("stem_restore_track")}</button>}
           <button type="button" className="sek mini" onClick={reset}>{t("stem_reset_track")}</button>

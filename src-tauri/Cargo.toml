@@ -51,6 +51,7 @@ tempfile = "3"
 midly = { version = "0.5.3", default-features = false, features = ["std", "strict"] }
 rmcp = { version = "3.12.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 jsonschema = { version = "0.46", default-features = false }
+hound = "3.5"
 lofty = "0.24.0"
 png = "0.18"
 image = { version = "0.25", default-features = false, features = ["png"] }

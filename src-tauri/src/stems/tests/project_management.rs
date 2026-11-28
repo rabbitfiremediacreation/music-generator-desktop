@@ -66,7 +66,7 @@ fn publishes_repaired_audio_as_a_project_layer_and_preserves_the_source() {
     }
 }
 
-fn insert_source(state: &AppState, song_id: &str) -> String {
+pub(super) fn insert_source(state: &AppState, song_id: &str) -> String {
     let id = id();
     let data = json!({"id": id, "song_id": song_id, "name": "Song", "hash": "hash",
         "extension": "wav", "decoded": false,
@@ -82,7 +82,7 @@ fn insert_source(state: &AppState, song_id: &str) -> String {
     id
 }
 
-fn insert_job(
+pub(super) fn insert_job(
     state: &AppState,
     source_id: &str,
     status: &str,

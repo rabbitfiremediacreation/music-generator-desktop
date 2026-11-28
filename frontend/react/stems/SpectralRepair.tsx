@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { stemApi, stemError, type RepairEffect, type RepairSelection, type SpectralSelection, type StemSpectrogram } from "../../stems";
 import { useI18n } from "../i18n";
@@ -6,6 +6,7 @@ import { Dialog } from "../ui";
 import { RepairEffectFields, validRepairEffect } from "./RepairEffectFields";
 import { defaultRepairEffects, repairToolLabel, type RestorationTool } from "./repair-tools";
 import { SpectralAudition } from "./SpectralAudition";
+import { SpectralCanvas } from "./SpectralCanvas";
 import { SpectralFindings } from "./SpectralFindings";
 import "./spectral-repair.css";
 
@@ -31,22 +32,6 @@ function point(event: PointerEvent<HTMLDivElement>): Point {
   const rect = event.currentTarget.getBoundingClientRect();
   const clamp = (value: number) => Math.max(0, Math.min(1, value));
   return { x: clamp((event.clientX - rect.left) / rect.width), y: clamp((event.clientY - rect.top) / rect.height) };
-}
-
-function SpectralCanvas({ image, label }: { image: StemSpectrogram; label: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const context = canvas.current?.getContext("2d");
-    if (!context) return;
-    const pixels = context.createImageData(image.width, image.height);
-    image.levels.forEach((level, index) => {
-      const amount = level / 255;
-      const bright = amount ** 2;
-      pixels.data.set([12 + 228 * bright, 19 + 204 * amount, 24 + 143 * amount - 96 * bright, 255], index * 4);
-    });
-    context.putImageData(pixels, 0, 0);
-  }, [image]);
-  return <canvas ref={canvas} width={image.width} height={image.height} role="img" aria-label={label} />;
 }
 
 export function SpectralRepair({ id, role, tool, name, frame, frames, rate, onApply, onClose }: {

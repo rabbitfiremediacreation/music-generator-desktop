@@ -11,6 +11,9 @@ import { LiveEqDialog } from "./LiveEqDialog";
 import { GenerateStemTrack } from "./GenerateStemTrack";
 import { StemGenerationStatus } from "./StemGenerationStatus";
 import { SpectralRepair } from "./SpectralRepair";
+import { DrumResynth } from "./drums/DrumResynth";
+import { drumTarget, placeDrumLayer } from "./drums/placement";
+import { useDrumSessions } from "./drums/useDrumSessions";
 import type { RepairTool } from "./repair-tools";
 import { StemExports } from "./StemExports";
 import { useStemJobs } from "./data";
@@ -89,6 +92,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
   const generation = useStemGeneration(editableProject ? job?.id : undefined);
   const returnToShow = useRef<FxSlot>(undefined);
   const [repairing, setRepairing] = useState<{ track: Track; tool: RepairTool; name: string; frame: number }>();
+  const [drumming, setDrumming] = useState<{ track: Track; role: string; name: string; frame: number }>();
   const { mix, gesture, edit } = history;
   const returns = mix.fx_returns ?? defaultFxReturns;
   useEffect(() => {
@@ -98,6 +102,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     console.current?.querySelector(`[data-fx-slot="${slot}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [mix.fx_returns]);
   const editedTrack = repairing ? mix.tracks.find(track => track.role === repairing.track.role) : undefined;
+  const drumSessions = useDrumSessions(editableProject ? job?.id : undefined, mix.tracks);
   const transport = useStemTransport(job?.id ?? "original", project, mix, songAudio);
   const { play } = transport;
   useEffect(() => { if (!active) play(false); }, [active, play]);
@@ -215,7 +220,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
   }
 
   function handleKey(event: KeyboardEvent) {
-    if (repairing && repairing.tool !== "dynamic_eq") return;
+    if (drumming || (repairing && repairing.tool !== "dynamic_eq")) return;
     if (!(event.target instanceof HTMLElement) || event.target.closest("input,textarea,select,button,summary,[contenteditable]")) return;
     if (event.code === "Space" && transport.ready) {
       event.preventDefault();
@@ -338,12 +343,17 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
           {!mix.tracks.length && <p className="mixer-empty">{t("stem_empty_mix")}</p>}
           {mix.tracks.map((track, index) => {
             const failure = transport.missing[track.replacement ?? track.role];
+            const drums = editableProject && !importing && !failure ? drumTarget(track, drumSessions) : undefined;
             return <StemChannel key={track.role} track={track} index={index} rate={project.rate} duration={project.frames / project.rate}
               store={transport} gesture={gesture} focused={focused === track.role} focus={() => setFocused(track.role)}
               audible={!dryExcluded && audible.includes(track)} excluded={dryExcluded || (soloTracks && !track.solo)}
               error={failure ? stemError(failure, t) : undefined} change={patch => changeTrack(track.role, patch)}
               reset={() => changeTrack(track.role, resetTrack(track))} replace={editableProject && !importing ? () => void addTrack(track) : undefined}
               canRestore={editableProject && !importing}
+              drums={drums && { editing: drums.editing, open: name => {
+                setDrumming({ track, role: drums.role, name, frame: transport.getPosition().frame });
+                transport.play(false);
+              } }}
               repair={!failure ? (tool, name) => {
                 setRepairing({ track, tool, name, frame: transport.getPosition().frame });
                 if (tool === "dynamic_eq") {
@@ -379,5 +389,13 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
         compareOriginal(false);
         setRepairing(undefined);
       }} onClose={() => setRepairing(undefined)} />}
+    {job && drumming && <DrumResynth id={job.id} role={drumming.role} name={drumming.name} frame={drumming.frame}
+      frames={project.frames} rate={project.rate} canAddTrack={mix.tracks.length < 32}
+      onApply={result => {
+        gesture.end();
+        edit(current => ({ ...current, tracks: placeDrumLayer(current.tracks, drumming.track.role, result) }));
+        compareOriginal(false);
+        setDrumming(undefined);
+      }} onClose={() => setDrumming(undefined)} />}
   </section>;
 }

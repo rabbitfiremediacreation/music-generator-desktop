@@ -1,5 +1,6 @@
 //! Local source separation, immutable audio projects, and non-destructive mixes.
 pub mod desktop;
+pub(crate) mod drums;
 mod dsp;
 pub(crate) mod engine;
 pub mod export;

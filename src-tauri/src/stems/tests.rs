@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 #[cfg(unix)]
 use tokio_util::sync::CancellationToken;
 
+mod drums;
 #[cfg(unix)]
 mod mcp_client;
 mod project_management;
