@@ -61,6 +61,11 @@ The separate NVIDIA build bundles CUDA Runtime and cuBLAS/cuBLASLt from CUDA Too
 - Stable Audio Tools (MIT) and Google T5-base encoder/tokenizer (Apache-2.0). The model catalog pins the exact Hugging Face revisions, byte sizes and SHA-256 values for the separate weight and configuration downloads. [Stable Audio Tools license](https://github.com/Stability-AI/stable-audio-tools/blob/3241adba4fc2a85cf5b29d9eb68d42f40a28e820/LICENSE) · [T5-base model card](https://huggingface.co/google-t5/t5-base/tree/a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1) · [T5 license](https://github.com/google-research/text-to-text-transfer-transformer/blob/42909aa15d1fbd16c69333aa474a00ae8ed9fde4/LICENSE)
 - The Mimetic NOTICE attributes uploader-labelled CC0 Freesound clips and procedural synthetic music used for training. Some synthetic audio uses S. Christian Collins's GeneralUser GS SoundFont 2.0.3, whose author reports uncertainty about the origin of some samples. The model license contains no separate output clause. [Publisher NOTICE](https://huggingface.co/micknoisemachine/mimetic-a0/blob/5f21e1807517cda2e6d72051cdb81dafc3931077/NOTICE) · [GeneralUser GS](https://schristiancollins.com/generaluser)
 
+## Drum sampler
+
+- The factory 808 kits embed seven TR-808 one-shots recorded by Michael Fischer in 1994 and published by him as "absolutely free". The app uses the copies from the TidalCycles `sounds-tr808-fischer` package by Alex McLean, which carries a CC0 1.0 dedication. That dedication comes from the package, not from Fischer, so the CC0 status of the original recordings rests on Fischer's informal release. The CC0 text accompanies the samples in `src-tauri/resources/drum-kits/tr808-fischer/LICENSE`. [Package source](https://github.com/tidalcycles/sounds-tr808-fischer/tree/85fbecf1bec32553395625ea659e2a56dfd7c0e1)
+- WAV decoding for the sampler uses [hound](https://crates.io/crates/hound) by Ruud van Asseldonk (Apache-2.0).
+
 ## Text2midi
 
 - Text2midi inference code by AMAAI Lab (MIT) is adapted from the pinned [upstream repository](https://github.com/AMAAI-Lab/Text2midi/tree/f3245ee402b29ba00b86c6eb9813032f3f05954f). Its original license accompanies the runtime in `text2midi/LICENSE.upstream`.
