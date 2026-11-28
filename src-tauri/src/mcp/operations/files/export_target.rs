@@ -1,9 +1,18 @@
 //! Stage agent exports and publish atomically, preserving existing files by default.
 use crate::{
-    error::{message, Result},
+    audio_export::AudioFormat,
+    error::{decision_required, message, Result},
     state::AppState,
 };
 use std::path::{Path, PathBuf};
+
+/// What an export writes, used to derive the destination's required extension.
+pub(super) struct Request<'a> {
+    pub kind: &'a str,
+    pub id: Option<&'a str>,
+    /// Per-call audio format; `None` keeps the studio export preference.
+    pub format: Option<AudioFormat>,
+}
 
 pub(super) struct Target {
     directory: PathBuf,
@@ -15,29 +24,17 @@ pub(super) struct Target {
 impl Target {
     pub fn new(
         state: &AppState,
-        kind: &str,
-        id: Option<&str>,
+        request: Request<'_>,
         destination: &Path,
         overwrite: bool,
     ) -> Result<Self> {
         let settings = state.db.settings()?;
-        let original_extension;
-        let expected = match kind {
-            "audio" => match crate::audio_export::AudioFormat::parse(&settings.export_format)?
-                .extension()
-            {
-                Some(extension) => extension,
-                None => {
-                    let song = state.db.song(id.ok_or_else(|| message("Missing song"))?)?;
-                    original_extension = song
-                        .audio_path()
-                        .and_then(|path| Path::new(path).extension())
-                        .and_then(|extension| extension.to_str())
-                        .unwrap_or("wav")
-                        .to_ascii_lowercase();
-                    &original_extension
-                }
-            },
+        let audio_extension;
+        let expected = match request.kind {
+            "audio" => {
+                audio_extension = audio_extension_for(state, &request, &settings)?;
+                &audio_extension
+            }
             "midi" => "mid",
             "lyrics" => "txt",
             "zip" => "zip",
@@ -68,8 +65,12 @@ impl Target {
 
     fn stage(destination: PathBuf, overwrite: bool) -> Result<Self> {
         if std::fs::symlink_metadata(&destination).is_ok() && !overwrite {
-            return Err(message(
-                "Export destination already exists; choose another filename or set overwrite=true",
+            return Err(decision_required(
+                "overwrite",
+                format!(
+                    "{} already exists. Replace it? Otherwise choose another filename or set overwrite=true",
+                    destination.display()
+                ),
             ));
         }
         if destination.is_dir() {
@@ -109,6 +110,32 @@ impl Target {
         }
         Ok(())
     }
+}
+
+/// The extension the exported audio will have, resolved exactly as the export resolves its format.
+///
+/// Without an explicit format the saved preference applies through `legacy_format`, so a saved
+/// `wav` keeps the source file unchanged, as the studio does, and the source extension is required.
+fn audio_extension_for(
+    state: &AppState,
+    request: &Request<'_>,
+    settings: &crate::types::Settings,
+) -> Result<String> {
+    let format = request
+        .format
+        .unwrap_or_else(|| crate::audio_export::legacy_format(&settings.export_format));
+    if let Some(extension) = format.extension() {
+        return Ok(extension.into());
+    }
+    let song = state
+        .db
+        .song(request.id.ok_or_else(|| message("Missing song"))?)?;
+    Ok(song
+        .audio_path()
+        .and_then(|path| Path::new(path).extension())
+        .and_then(|extension| extension.to_str())
+        .unwrap_or("wav")
+        .to_ascii_lowercase())
 }
 
 pub(in crate::mcp::operations) fn preview_directory(
@@ -157,6 +184,14 @@ impl Drop for Target {
 mod tests {
     use super::*;
 
+    fn lyrics() -> Request<'static> {
+        Request {
+            kind: "lyrics",
+            id: None,
+            format: None,
+        }
+    }
+
     #[test]
     fn intervening_file_is_preserved_and_failed_staging_is_cleaned_up() {
         let root = tempfile::tempdir().unwrap();
@@ -191,12 +226,12 @@ mod tests {
             crate::db::Database::open(&data).unwrap(),
             root.path().join("resources"),
         );
-        assert!(Target::new(&state, "lyrics", None, &data.join("result.txt"), true).is_err());
+        assert!(Target::new(&state, lyrics(), &data.join("result.txt"), true).is_err());
         #[cfg(unix)]
         {
             let link = root.path().join("alias");
             std::os::unix::fs::symlink(&data, &link).unwrap();
-            assert!(Target::new(&state, "lyrics", None, &link.join("result.txt"), true).is_err());
+            assert!(Target::new(&state, lyrics(), &link.join("result.txt"), true).is_err());
         }
     }
 }

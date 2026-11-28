@@ -1,5 +1,5 @@
 use crate::{
-    error::{message, Result},
+    error::{decision_required, message, Result},
     state::AppState,
     types::SongFilter,
 };
@@ -23,9 +23,13 @@ fn string<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
         .ok_or_else(|| message(format!("Missing {key}")))
 }
 
-fn confirmation(args: &Value) -> Result<()> {
+/// Require an explicit confirmation that an MCP client may collect from its user.
+fn confirmation(args: &Value, question: &str) -> Result<()> {
     if args["confirm"] != true {
-        return Err(message("Explicit confirm=true is required"));
+        return Err(decision_required(
+            "confirm",
+            format!("{question} Explicit confirm=true is required"),
+        ));
     }
     Ok(())
 }
@@ -87,8 +91,13 @@ pub async fn call<R: tauri::Runtime>(
                 Ok(json!({"cancelled": cancelled, "song": state.db.song(id)?}))
             }
             "delete_song" => {
-                confirmation(&args)?;
                 let id = string(&args, "id")?;
+                let song = state.db.song(id)?;
+                let title = song.title.as_deref().unwrap_or(&song.caption);
+                confirmation(
+                    &args,
+                    &format!("Permanently delete the song \"{title}\" and its audio?"),
+                )?;
                 state
                     .runtime
                     .update_preferences(|| state.db.delete_song(id))?;
@@ -119,7 +128,7 @@ pub async fn call<R: tauri::Runtime>(
                 })
             }
             "delete_folder" => {
-                confirmation(&args)?;
+                confirmation(&args, "Remove this folder? Its songs stay in the library.")?;
                 let id = string(&args, "id")?;
                 state.runtime.update_preferences(|| {
                     require_folder(&state, id)?;

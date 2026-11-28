@@ -21,6 +21,12 @@ pub enum Error {
         required_bytes: u64,
         available_bytes: u64,
     },
+    /// A caller must decide `argument` before the request may proceed; agents may ask a human.
+    #[error("{message}")]
+    DecisionRequired {
+        argument: &'static str,
+        message: String,
+    },
 }
 
 /// Formats a byte count as GiB with at most one decimal, e.g. `64 GiB` or `15.5 GiB`.
@@ -42,4 +48,12 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 pub fn message(text: impl Into<String>) -> Error {
     Error::Message(text.into())
+}
+
+/// Report that the caller must choose `argument` explicitly before the request can proceed.
+pub fn decision_required(argument: &'static str, text: impl Into<String>) -> Error {
+    Error::DecisionRequired {
+        argument,
+        message: text.into(),
+    }
 }

@@ -278,9 +278,19 @@ async fn reduced_cpu_retry_preserves_original_request_and_creates_one_new_song()
     state.db.claim_next().unwrap();
     state.db.fail(&id, "fixture failure").unwrap();
     let before = state.db.song(&id).unwrap();
-    assert!(generation::retry(state.clone(), json!({"id": id}))
+    let undecided = generation::retry(state.clone(), json!({"id": id}))
         .await
-        .is_err());
+        .unwrap_err();
+    assert!(
+        matches!(
+            undecided,
+            crate::error::Error::DecisionRequired {
+                argument: "cpu_iteration_decision",
+                ..
+            }
+        ),
+        "elicitation-capable clients must be able to ask the user: {undecided}"
+    );
     let result = generation::retry(
         state.clone(),
         json!({"id": id, "cpu_iteration_decision": "limit_30"}),
