@@ -5,25 +5,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.2.0</title>
-      <sparkle:version>333</sparkle:version>
+      <sparkle:version>334</sparkle:version>
       <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-292</h2>
+      <description><![CDATA[<h2>Changes since develop-318</h2>
 <ul>
+<li>Change the model folder from library settings without downloads (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/223">#223</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>Show the model family in every model picker entry (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/228">#228</a>)</li>
 <li>Name the RAM minimum when only RAM blocks a model profile (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/194">#194</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>Keep the phone access key out of the HTTP setup page (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/226">#226</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/234">#234 Zugangsschlüssel wird bei der Web-App-Kopplung über den HTTP-Link übergeben</a></li>
 <li>Close the separation dialog when leaving the mixer via back (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/224">#224</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>Switch the model folder without downloading the starter models (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/193">#193</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>Regressionstest für den deutschen Schließen-Knopf im Trennungsdialog (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/191">#191</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
-<li>MCP: MP3-Export und Protokoll 2026-07-28 (Elicitation, Tasks, Skills, Cache-Hints) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/183">#183</a>)</li>
-<li>Redesign song rows and generate missing cover art (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/182">#182</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/2a1ec32881904a025a697996b70bb25ec7a4adb6...ee322828c04f92488e33e31066704f186f5dbc28">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-333/Music-Generator-0.2.0-macos-x64.zip" sparkle:edSignature="WcRJH/Uv8+rPDrEMEbQ/mcvUNIBvmVA+ANL+xzZLJboZ4grL2wQ/NCCJ7x2IV7HyX54IRH4tt+RP5AryABsNAw==" length="35806581" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/90fed676a0d197ce32a5abdb83d6a1a9a0e6b335...aee509f4a2025d70faae1bd2744da50d70644972">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-334/Music-Generator-0.2.0-macos-x64.zip" sparkle:edSignature="dnzGY8WZG9X+kxhwh4nY5NcBCFdpy2H7X8WsYpnbeDfHxLOXFKstULd+RaoobvSNrDMU6EBDCglC4qiJ6EY+Dw==" length="35794641" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: p4CEXl4Q4CDGn42WE4by92UFMYyNwocyxhDeVW4Cd12TP2rQIHo/d1Q//6kQVcL4yrziUNziJKAcY9VFk6LaDQ==
-length: 3413
+edSignature: coi5UEp3EbJaFbn15WGuegEOwYfFCuRbre7zYeyVV6JwdTw5yrzCytPm2QBAiWbfIgTcKgIaSkkF0j8R60WwBA==
+length: 3383
 -->
