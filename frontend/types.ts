@@ -24,7 +24,7 @@ export interface Settings {
   cpu_only?: boolean;
   poll_interval: number; timeout_minutes: number; mode: "single" | "split";
   vae_chunk: number | null; tested_fingerprint: string; setup_complete: boolean;
-  songs_dir_default?: string; dit_xl_available?: boolean;
+  songs_dir_default?: string; models_dir_default?: string; dit_xl_available?: boolean;
 }
 export interface GenerationFormPreferences {
   duration: number; bpm: number; inference_steps: number; lm_temperature: number; variants: number;
@@ -188,6 +188,8 @@ export interface CatalogProfile {
   runtime_note?: string;
   expert_only?: boolean;
   available: boolean; engine_installed?: boolean; unavailable_reason?: string | null;
+  /** Set when only RAM blocks an otherwise supported platform target. */
+  unavailable_ram?: { required_bytes: number; available_bytes: number } | null;
   install_command?: string;
 }
 export interface ActiveGenerationProfile {
@@ -218,7 +220,7 @@ export interface ModelCatalog {
   models_dir: string; busy: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art">>;
+export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art">>;
 
 /** Export content and dialog labels; the destination is chosen in the backend's native dialog. */
 export interface ExportRequest { kind: "audio" | "midi" | "lyrics" | "zip"; id: string | null; folder: string | null; filename: string; title: string; format?: AudioFormat }
@@ -230,6 +232,8 @@ export interface ImportPreview {
   songs_source: string; missing: MissingAudio[]; issues: ImportIssue[]; can_import: boolean;
 }
 export interface ImportResult { songs: number; files: number; songs_dir: string; missing: MissingAudio[] }
+/** What moving the managed model files into another folder involves. */
+export interface ModelsFolderPreview { files: number; bytes: number; existing: number; copy_required: boolean; free_bytes: number | null; can_move: boolean }
 export interface ImportProgress { phase: "checking" | "copying" | "committing"; copied_bytes: number; total_bytes: number; files: number; total_files: number }
 
 export interface GenerationPolicy {

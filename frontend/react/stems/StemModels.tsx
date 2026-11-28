@@ -79,7 +79,7 @@ export function StemModelCatalog({ manager, onOpenEngines }: {
           <strong>{profile.name}</strong>
           <span className="small">{t(updating ? "stem_installing" : `stem_${profile.status}`)}</span>
         </div>
-        <p className="small">{profile.roles.map(value => t(`stem_role_${value}`)).join(" · ")} · CPU · {mib(profile.artifact.bytes + profile.configuration.bytes)}</p>
+        <p className="small">{profile.roles.map(value => t(`stem_role_${value}`)).join(" · ")} · {t(catalog.data?.accelerator === "mps" ? "stem_gpu_metal" : "stem_cpu")} · {mib(profile.artifact.bytes + profile.configuration.bytes)}</p>
         <div className="stem-row">
           {needsInstall && catalog.data?.engine_ready && <button type="button" className="sek" disabled={working} onClick={() => install(profile.pending ?? profile.active ?? pin)}>
             {t(stemInstallLabel(profile))}

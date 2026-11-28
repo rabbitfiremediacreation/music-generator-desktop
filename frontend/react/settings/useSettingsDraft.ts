@@ -53,15 +53,21 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
   useEffect(() => () => onBusyChange(false), [onBusyChange]);
 
   const change = (values: SettingsPatch) => setDraft(value => value ? { ...value, ...values } : value);
-  async function selectDirectory() {
+  /** Pick a song or model folder; replies from a closed dialog session are ignored. */
+  async function selectDirectory(field: "songs_dir" | "models_dir") {
     if (!draft || choosing.current) return;
     const current = revision.current;
     choosing.current = true; setFailure(undefined);
     try {
-      const path = await pickFolder("songs", draft.songs_dir, true);
-      if (path && current === revision.current) change({ songs_dir: path });
+      const path = await pickFolder(field === "models_dir" ? "models" : "songs", draft[field], true);
+      if (path && current === revision.current) change({ [field]: path });
     } catch (error) { if (current === revision.current) setFailure(error); }
     finally { choosing.current = false; }
+  }
+  /** Adopt a models folder that a move already saved, so the draft does not revert it. */
+  function acceptModelsDir(path: string) {
+    if (before.current) before.current = { ...before.current, models_dir: path };
+    change({ models_dir: path });
   }
   async function device(value: Settings["lm_device"]) {
     if (!before.current || active.current || loading || saving) return;
@@ -89,7 +95,7 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
     const current = revision.current;
     const values = settingsChanges(before.current, {
       lm_device: draft.lm_device, cpu_iteration_behavior: draft.cpu_iteration_behavior,
-      timeout_minutes: Number(draft.timeout_minutes), songs_dir: draft.songs_dir.trim(),
+      timeout_minutes: Number(draft.timeout_minutes), songs_dir: draft.songs_dir.trim(), models_dir: draft.models_dir.trim(),
       export_format: draft.export_format, expert_mode: draft.expert_mode,
       update_stream: draft.update_stream,
       generate_cover_art: draft.generate_cover_art,
@@ -124,5 +130,5 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
     }
   }
   const dirty = !!draft && !!before.current && Object.keys(settingsChanges(before.current, draft)).length > 0;
-  return { draft, status, failure, loading, saving, pending, dirty, confirmedExpertMode: before.current?.expert_mode, load, change, device, submit, applyExpertMode, selectDirectory };
+  return { draft, status, failure, loading, saving, pending, dirty, confirmedExpertMode: before.current?.expert_mode, load, change, device, submit, applyExpertMode, selectDirectory, acceptModelsDir };
 }

@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
 import { Switch } from "../../Switch";
-import { phoneAccessLink, phoneAccessQrSvg, phoneNativeAddresses, phoneWebAccessLink } from "../../phone-access";
+import { phoneAccessLink, phoneAccessQrSvg, phoneNativeAddresses, phoneWebSetupLink } from "../../phone-access";
 import type { PhoneAccess } from "../../types";
 import { useI18n } from "../i18n";
 
@@ -27,7 +27,7 @@ export function PhoneAccessField() {
   const current = status.data;
   const port = current?.port ?? 8767;
   const link = current ? phoneAccessLink(current) : null;
-  const webLink = current ? phoneWebAccessLink(current) : null;
+  const webLink = current ? phoneWebSetupLink(current) : null;
   const errorText = failure === null ? "" : failure === "phone_access_port_busy" ? t("remote_port_busy", port)
     : failure === "phone_access_https_port_busy" ? t("remote_https_port_busy", current?.web_port ?? 8768)
     : failure === "phone_access_tls_failed" ? t("remote_tls_failed") : `${t("remote_failed")} ${failure}`;

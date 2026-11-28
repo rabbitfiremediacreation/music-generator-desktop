@@ -166,6 +166,9 @@ Object.assign(I18N.de, {
 Object.assign(I18N.en, { stem_preflight: "Check project", stem_saved: "Mix saved", stem_engine_missing_status: "Runtime required" });
 Object.assign(I18N.de, { stem_preflight: "Projekt prüfen", stem_saved: "Mischung gespeichert", stem_engine_missing_status: "Laufzeit erforderlich" });
 
+Object.assign(I18N.en, { stem_gpu_metal: "Metal GPU" });
+Object.assign(I18N.de, { stem_gpu_metal: "Metal-GPU" });
+
 Object.assign(I18N.en, { stem_shared_engine_hint: "Installs the shared PyTorch engine package with Demucs." });
 Object.assign(I18N.de, { stem_shared_engine_hint: "Installiert das gemeinsame PyTorch-Enginepaket mit Demucs." });
 

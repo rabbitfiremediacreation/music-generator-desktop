@@ -1,26 +1,53 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AuthenticationError, connectionKey, pairingToken, readConnection, releaseMedia, rememberConnection, RemoteApi } from "./client";
 
 const http = vi.fn();
+beforeEach(() => { http.mockReset(); vi.stubGlobal("isSecureContext", true); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it("takes a pairing key from the fragment and removes it from the address before making requests", () => {
   const history = { replaceState: vi.fn() };
-  const storage = { getItem: vi.fn(() => "old-key") };
-  expect(readConnection({ hash: "#token=new-key", pathname: "/mobile/", search: "" }, history, storage)).toEqual({ token: "new-key", remembered: true });
+  const storage = { getItem: vi.fn(() => "old-key"), removeItem: vi.fn() };
+  expect(readConnection({ hash: "#token=new-key", pathname: "/mobile/", search: "" }, history, true, storage)).toEqual({ token: "new-key", remembered: true });
+  expect(storage.removeItem).not.toHaveBeenCalled();
   expect(history.replaceState).toHaveBeenCalledWith(null, "", "/mobile/");
   expect(storage.getItem).toHaveBeenCalledWith(connectionKey);
 });
 
-it("continues pairing in memory when storage is denied and saves a key only when opted in", () => {
-  const denied = { getItem: () => { throw new Error("denied"); } };
-  expect(readConnection({ hash: "#token=key", pathname: "/mobile/", search: "" }, { replaceState: vi.fn() }, denied).token).toBe("key");
+it("discards a key from the address and from storage outside a secure context", () => {
+  const history = { replaceState: vi.fn() };
+  const storage = { getItem: vi.fn(() => "old-key"), removeItem: vi.fn() };
+  expect(readConnection({ hash: "#token=new-key", pathname: "/mobile/", search: "" }, history, false, storage)).toEqual({ token: "", remembered: false });
+  expect(history.replaceState).toHaveBeenCalledWith(null, "", "/mobile/");
+  expect(storage.getItem).not.toHaveBeenCalled();
+  expect(storage.removeItem).toHaveBeenCalledWith(connectionKey);
+  const denied = { getItem: vi.fn(), removeItem: () => { throw new Error("denied"); } };
+  expect(readConnection({ hash: "", pathname: "/mobile/", search: "" }, history, false, denied)).toEqual({ token: "", remembered: false });
+});
+
+it("never saves a key outside a secure context", () => {
   const storage = { setItem: vi.fn(), removeItem: vi.fn() };
-  rememberConnection("key", false, storage);
+  expect(rememberConnection("key", true, false, storage)).toBe(false);
   expect(storage.setItem).not.toHaveBeenCalled();
   expect(storage.removeItem).toHaveBeenCalledWith(connectionKey);
-  rememberConnection("key", true, storage);
+});
+
+it("refuses to send the key from a page that was not loaded over a secure connection", async () => {
+  vi.stubGlobal("isSecureContext", false);
+  vi.stubGlobal("fetch", http);
+  await expect(new RemoteApi("secret", "en", vi.fn()).json("/api/queue")).rejects.toThrow("Insecure context");
+  expect(http).not.toHaveBeenCalled();
+});
+
+it("continues pairing in memory when storage is denied and saves a key only when opted in", () => {
+  const denied = { getItem: () => { throw new Error("denied"); }, removeItem: vi.fn() };
+  expect(readConnection({ hash: "#token=key", pathname: "/mobile/", search: "" }, { replaceState: vi.fn() }, true, denied).token).toBe("key");
+  const storage = { setItem: vi.fn(), removeItem: vi.fn() };
+  rememberConnection("key", false, true, storage);
+  expect(storage.setItem).not.toHaveBeenCalled();
+  expect(storage.removeItem).toHaveBeenCalledWith(connectionKey);
+  rememberConnection("key", true, true, storage);
   expect(storage.setItem).toHaveBeenCalledWith(connectionKey, "key");
 });
 
@@ -72,7 +99,7 @@ it("discards an old media response when its connection closes while reading the 
 
 
 it("remembers a URL pairing automatically without an existing saved key", () => {
-  expect(readConnection({ hash: "#token=paired-key", pathname: "/mobile/", search: "" }, { replaceState: vi.fn() })).toEqual({ token: "paired-key", remembered: true });
+  expect(readConnection({ hash: "#token=paired-key", pathname: "/mobile/", search: "" }, { replaceState: vi.fn() }, true)).toEqual({ token: "paired-key", remembered: true });
 });
 
 it("extracts only the key from web or native connection QR data", () => {

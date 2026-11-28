@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { githubFeedClient, hasPreviewAppcasts, publishPreviewFeeds, readPreviewFeed } from "./preview-feeds.mjs";
-import { appcastName, applicationVersions, releaseTargets, sha256, validateAssets, validateReleaseVersion } from "./release-assets.mjs";
+import { appcastName, applicationVersions, sha256, streamTargets, validateAssets, validateReleaseVersion } from "./release-assets.mjs";
 
 const gh = promisify(execFile);
 const {
@@ -19,7 +19,7 @@ assert(/^[1-9]\d*$/.test(run), "Invalid workflow run number");
 assert(/^[a-f0-9]{40}$/.test(revision), "Invalid source revision");
 
 const tag = `${stream}-${run}`;
-const macAppcasts = releaseTargets.filter(target => target.startsWith("macos-")).map(appcastName);
+const macAppcasts = streamTargets.filter(target => target.startsWith("macos-")).map(appcastName);
 const versions = await applicationVersions(".");
 const versionTag = `v${versions[0]}`;
 validateReleaseVersion(versionTag, versions);
@@ -42,7 +42,7 @@ let withAppcasts;
 if (!existing || existing.isDraft) {
   const notes = "update-notes/release-notes.md";
   assert((await readFile(notes, "utf8")).trim(), "Missing generated update notes");
-  const assets = (await Promise.all(releaseTargets.map(target =>
+  const assets = (await Promise.all(streamTargets.map(target =>
     validateAssets(versionTag, target, path.join("packages", `Music-Generator-${target}`), { releaseTag: tag }),
   ))).flat();
   withAppcasts = hasPreviewAppcasts(assets);

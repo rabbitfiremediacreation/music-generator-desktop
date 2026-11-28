@@ -27,35 +27,35 @@ for (const [language, values] of Object.entries(phoneAccessTranslations)) {
 }
 
 const webTranslations: Record<Language, readonly [string, string, string, string]> = {
-  de: ["iPhone-App", "Web-App / PWA", "Im Browser öffnen. Einmalig das lokale Zertifikat einrichten, dann die HTTPS-App zum Home-Bildschirm hinzufügen.", "Zertifikat-Fingerabdruck (SHA-256):"],
-  en: ["iPhone app", "Web app / PWA", "Open in the browser. Set up the local certificate once, then add the HTTPS app to your home screen.", "Certificate fingerprint (SHA-256):"],
-  es: ["App de iPhone", "App web / PWA", "Abre en el navegador. Configura el certificado local una vez y añade la app HTTPS a la pantalla de inicio.", "Huella del certificado (SHA-256):"],
-  fr: ["App iPhone", "App web / PWA", "Ouvrir dans le navigateur. Configure le certificat local une fois, puis ajoute l’app HTTPS à l’écran d’accueil.", "Empreinte du certificat (SHA-256) :"],
-  it: ["App iPhone", "App web / PWA", "Apri nel browser. Configura una volta il certificato locale, poi aggiungi l’app HTTPS alla schermata Home.", "Impronta del certificato (SHA-256):"],
-  pt: ["App de iPhone", "App web / PWA", "Abra no navegador. Configure o certificado local uma vez e adicione o app HTTPS à tela inicial.", "Impressão digital do certificado (SHA-256):"],
-  tr: ["iPhone uygulaması", "Web uygulaması / PWA", "Tarayıcıda aç. Yerel sertifikayı bir kez ayarla, ardından HTTPS uygulamasını ana ekrana ekle.", "Sertifika parmak izi (SHA-256):"],
-  pl: ["Aplikacja iPhone", "Aplikacja WWW / PWA", "Otwórz w przeglądarce. Skonfiguruj lokalny certyfikat, a następnie dodaj aplikację HTTPS do ekranu głównego.", "Odcisk certyfikatu (SHA-256):"],
-  ru: ["Приложение iPhone", "Веб-приложение / PWA", "Открой в браузере. Один раз настрой локальный сертификат и добавь HTTPS-приложение на главный экран.", "Отпечаток сертификата (SHA-256):"],
-  uk: ["Застосунок iPhone", "Вебзастосунок / PWA", "Відкрий у браузері. Один раз налаштуй локальний сертифікат і додай HTTPS-застосунок на головний екран.", "Відбиток сертифіката (SHA-256):"],
-  ja: ["iPhone アプリ", "Web アプリ / PWA", "ブラウザーで開きます。ローカル証明書を一度設定してから、HTTPS アプリをホーム画面に追加してください。", "証明書のフィンガープリント (SHA-256):"],
-  zh: ["iPhone 应用", "Web 应用 / PWA", "在浏览器中打开。先设置一次本地证书，再将 HTTPS 应用添加到主屏幕。", "证书指纹 (SHA-256):"],
+  de: ["iPhone-App", "Web-App / PWA", "Im Browser öffnen und einmalig das lokale Zertifikat einrichten. In der HTTPS-Web-App dann „QR-Code scannen“ wählen und den iPhone-App-Code scannen oder den Zugangsschlüssel eintragen.", "Zertifikat-Fingerabdruck (SHA-256):"],
+  en: ["iPhone app", "Web app / PWA", "Open in the browser and set up the local certificate once. Then choose “Scan QR code” in the HTTPS web app and scan the iPhone app code, or enter the access key.", "Certificate fingerprint (SHA-256):"],
+  es: ["App de iPhone", "App web / PWA", "Abre en el navegador y configura el certificado local una vez. Después, en la app web HTTPS, elige «Scan QR code» y escanea el código de la app de iPhone, o introduce la clave de acceso.", "Huella del certificado (SHA-256):"],
+  fr: ["App iPhone", "App web / PWA", "Ouvre dans le navigateur et configure le certificat local une fois. Dans l’app web HTTPS, choisis ensuite « Scan QR code » et scanne le code de l’app iPhone, ou saisis la clé d’accès.", "Empreinte du certificat (SHA-256) :"],
+  it: ["App iPhone", "App web / PWA", "Apri nel browser e configura una volta il certificato locale. Poi, nell’app web HTTPS, scegli «Scan QR code» e scansiona il codice dell’app iPhone, oppure inserisci la chiave di accesso.", "Impronta del certificato (SHA-256):"],
+  pt: ["App de iPhone", "App web / PWA", "Abra no navegador e configure o certificado local uma vez. Depois, no app web HTTPS, escolha «Scan QR code» e escaneie o código do app de iPhone, ou digite a chave de acesso.", "Impressão digital do certificado (SHA-256):"],
+  tr: ["iPhone uygulaması", "Web uygulaması / PWA", "Tarayıcıda aç ve yerel sertifikayı bir kez ayarla. Ardından HTTPS web uygulamasında «Scan QR code» seçeneğiyle iPhone uygulaması kodunu tara veya erişim anahtarını gir.", "Sertifika parmak izi (SHA-256):"],
+  pl: ["Aplikacja iPhone", "Aplikacja WWW / PWA", "Otwórz w przeglądarce i jednorazowo skonfiguruj lokalny certyfikat. Następnie w aplikacji WWW HTTPS wybierz „Scan QR code” i zeskanuj kod aplikacji iPhone albo wpisz klucz dostępu.", "Odcisk certyfikatu (SHA-256):"],
+  ru: ["Приложение iPhone", "Веб-приложение / PWA", "Открой в браузере и один раз настрой локальный сертификат. Затем в HTTPS-веб-приложении выбери «Scan QR code» и отсканируй код приложения iPhone или введи ключ доступа.", "Отпечаток сертификата (SHA-256):"],
+  uk: ["Застосунок iPhone", "Вебзастосунок / PWA", "Відкрий у браузері й один раз налаштуй локальний сертифікат. Потім у HTTPS-вебзастосунку вибери «Scan QR code» і відскануй код застосунку iPhone або введи ключ доступу.", "Відбиток сертифіката (SHA-256):"],
+  ja: ["iPhone アプリ", "Web アプリ / PWA", "ブラウザーで開き、ローカル証明書を一度設定します。その後、HTTPS の Web アプリで「Scan QR code」を選び、iPhone アプリのコードをスキャンするか、アクセスキーを入力してください。", "証明書のフィンガープリント (SHA-256):"],
+  zh: ["iPhone 应用", "Web 应用 / PWA", "在浏览器中打开，并设置一次本地证书。然后在 HTTPS Web 应用中选择“Scan QR code”，扫描 iPhone 应用的二维码，或输入访问密钥。", "证书指纹 (SHA-256):"],
 };
 for (const [language, values] of Object.entries(webTranslations)) {
   Object.assign(I18N[language as Language], Object.fromEntries(webKeys.map((key, index) => [key, values[index]])));
 }
 const tlsTranslations: Record<Language, readonly [(port: number) => string, string, string]> = {
-  de: [port => `Handy-Zugriff ließ sich nicht starten: HTTPS-Port ${port} ist belegt.`, "Das lokale HTTPS-Zertifikat konnte nicht eingerichtet werden. Bitte den Zugriff erneut einschalten.", "Web-Link mit automatischer Anmeldung"],
-  en: [port => `Phone access could not start: HTTPS port ${port} is in use.`, "The local HTTPS certificate could not be set up. Try enabling access again.", "Web link with automatic sign-in"],
-  es: [port => `No se pudo iniciar el acceso: el puerto HTTPS ${port} está ocupado.`, "No se pudo configurar el certificado HTTPS local. Intenta activar el acceso de nuevo.", "Enlace web con acceso automático"],
-  fr: [port => `Impossible d’activer l’accès : le port HTTPS ${port} est occupé.`, "Impossible de configurer le certificat HTTPS local. Réessaie d’activer l’accès.", "Lien web avec connexion automatique"],
-  it: [port => `Impossibile avviare l’accesso: la porta HTTPS ${port} è occupata.`, "Impossibile configurare il certificato HTTPS locale. Prova a riattivare l’accesso.", "Link web con accesso automatico"],
-  pt: [port => `Não foi possível iniciar o acesso: a porta HTTPS ${port} está em uso.`, "Não foi possível configurar o certificado HTTPS local. Tente ativar o acesso novamente.", "Link web com acesso automático"],
-  tr: [port => `Erişim başlatılamadı: HTTPS ${port} bağlantı noktası kullanımda.`, "Yerel HTTPS sertifikası ayarlanamadı. Erişimi yeniden açmayı dene.", "Otomatik girişli web bağlantısı"],
-  pl: [port => `Nie można uruchomić dostępu: port HTTPS ${port} jest zajęty.`, "Nie udało się skonfigurować lokalnego certyfikatu HTTPS. Spróbuj ponownie włączyć dostęp.", "Łącze WWW z automatycznym logowaniem"],
-  ru: [port => `Не удалось включить доступ: порт HTTPS ${port} занят.`, "Не удалось настроить локальный сертификат HTTPS. Попробуй включить доступ снова.", "Веб-ссылка с автоматическим входом"],
-  uk: [port => `Не вдалося увімкнути доступ: порт HTTPS ${port} зайнятий.`, "Не вдалося налаштувати локальний сертифікат HTTPS. Спробуй знову увімкнути доступ.", "Вебпосилання з автоматичним входом"],
-  ja: [port => `アクセスを開始できません: HTTPS ポート ${port} は使用中です。`, "ローカル HTTPS 証明書を設定できませんでした。もう一度アクセスを有効にしてください。", "自動ログイン用 Web リンク"],
-  zh: [port => `无法启动访问: HTTPS 端口 ${port} 已被占用。`, "无法设置本地 HTTPS 证书。请尝试重新启用访问。", "自动登录的 Web 链接"],
+  de: [port => `Handy-Zugriff ließ sich nicht starten: HTTPS-Port ${port} ist belegt.`, "Das lokale HTTPS-Zertifikat konnte nicht eingerichtet werden. Bitte den Zugriff erneut einschalten.", "Web-Link zur Zertifikatseinrichtung"],
+  en: [port => `Phone access could not start: HTTPS port ${port} is in use.`, "The local HTTPS certificate could not be set up. Try enabling access again.", "Web link for certificate setup"],
+  es: [port => `No se pudo iniciar el acceso: el puerto HTTPS ${port} está ocupado.`, "No se pudo configurar el certificado HTTPS local. Intenta activar el acceso de nuevo.", "Enlace web para configurar el certificado"],
+  fr: [port => `Impossible d’activer l’accès : le port HTTPS ${port} est occupé.`, "Impossible de configurer le certificat HTTPS local. Réessaie d’activer l’accès.", "Lien web pour configurer le certificat"],
+  it: [port => `Impossibile avviare l’accesso: la porta HTTPS ${port} è occupata.`, "Impossibile configurare il certificato HTTPS locale. Prova a riattivare l’accesso.", "Link web per configurare il certificato"],
+  pt: [port => `Não foi possível iniciar o acesso: a porta HTTPS ${port} está em uso.`, "Não foi possível configurar o certificado HTTPS local. Tente ativar o acesso novamente.", "Link web para configurar o certificado"],
+  tr: [port => `Erişim başlatılamadı: HTTPS ${port} bağlantı noktası kullanımda.`, "Yerel HTTPS sertifikası ayarlanamadı. Erişimi yeniden açmayı dene.", "Sertifika kurulumu için web bağlantısı"],
+  pl: [port => `Nie można uruchomić dostępu: port HTTPS ${port} jest zajęty.`, "Nie udało się skonfigurować lokalnego certyfikatu HTTPS. Spróbuj ponownie włączyć dostęp.", "Łącze WWW do konfiguracji certyfikatu"],
+  ru: [port => `Не удалось включить доступ: порт HTTPS ${port} занят.`, "Не удалось настроить локальный сертификат HTTPS. Попробуй включить доступ снова.", "Веб-ссылка для настройки сертификата"],
+  uk: [port => `Не вдалося увімкнути доступ: порт HTTPS ${port} зайнятий.`, "Не вдалося налаштувати локальний сертифікат HTTPS. Спробуй знову увімкнути доступ.", "Вебпосилання для налаштування сертифіката"],
+  ja: [port => `アクセスを開始できません: HTTPS ポート ${port} は使用中です。`, "ローカル HTTPS 証明書を設定できませんでした。もう一度アクセスを有効にしてください。", "証明書設定用 Web リンク"],
+  zh: [port => `无法启动访问: HTTPS 端口 ${port} 已被占用。`, "无法设置本地 HTTPS 证书。请尝试重新启用访问。", "用于设置证书的 Web 链接"],
 };
 for (const [language, values] of Object.entries(tlsTranslations)) {
   Object.assign(I18N[language as Language], Object.fromEntries(tlsKeys.map((key, index) => [key, values[index]])));

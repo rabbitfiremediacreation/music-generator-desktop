@@ -29,6 +29,7 @@ pub mod manifest;
 pub mod mcp;
 mod menu;
 mod model_commands;
+pub mod models_folder;
 pub mod paths;
 pub mod phone_access;
 pub mod power;
@@ -226,6 +227,8 @@ pub fn run() {
             audio_import::pick_and_analyze_audio,
             reference_audio::pick_reference_audio,
             model_commands::model_catalog,
+            model_commands::preview_models_folder,
+            model_commands::change_models_folder,
             model_commands::hugging_face_token_status,
             model_commands::set_hugging_face_token,
             model_commands::discover_hugging_face_models,

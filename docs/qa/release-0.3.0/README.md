@@ -14,7 +14,7 @@ Stand 18. November 2026 · [Issue #106](https://github.com/rabbitfiremediacreati
    node scripts/desktop/verify-acceptance-packages.mjs v0.3.0 "$ARTIFACT_ROOT" > package-inventory.json
    ```
 
-Ein PR-Lauf liefert laut [Desktop-Workflow](../../../.github/workflows/desktop.yml) vier Plattformvarianten ohne Linux CUDA und verwendet auf macOS Ad-hoc-Signaturen. Für einen unveröffentlichten Kandidaten lassen sich fehlende Varianten mit `npm ci` und `npm run bundle` auf nativen Hosts aus demselben integrierten SHA bereitstellen. Für Linux CUDA `MUSIC_GENERATOR_LINUX_BACKEND=cuda` setzen. Für macOS gelten die Deployment Targets der Matrix (arm64 `14.0`, Intel `13.3`). Die [Build-Anleitung](../../desktop.md) beschreibt Abhängigkeiten und Paketprüfungen. Die Prüfläufe sowie die Signierungsart je Variante erfassen. Die Abnahme kann vor Veröffentlichung erfolgen.
+Ein PR-Lauf liefert laut [Desktop-Workflow](../../../.github/workflows/desktop.yml) drei Plattformvarianten ohne macOS Intel und Linux CUDA und verwendet auf macOS Ad-hoc-Signaturen. Läufe auf `main` liefern zusätzlich macOS Intel, Linux CUDA entsteht nur bei einem Release oder Pre-Release. Für einen unveröffentlichten Kandidaten lassen sich fehlende Varianten mit `npm ci` und `npm run bundle` auf nativen Hosts aus demselben integrierten SHA bereitstellen. Für Linux CUDA `MUSIC_GENERATOR_LINUX_BACKEND=cuda` setzen. Für macOS gelten die Deployment Targets der Matrix (arm64 `14.0`, Intel `13.3`). Die [Build-Anleitung](../../desktop.md) beschreibt Abhängigkeiten und Paketprüfungen. Die Prüfläufe sowie die Signierungsart je Variante erfassen. Die Abnahme kann vor Veröffentlichung erfolgen.
 
 ## Ausführung und Belege
 

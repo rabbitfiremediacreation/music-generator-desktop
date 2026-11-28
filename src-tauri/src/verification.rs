@@ -140,6 +140,23 @@ impl ModelVerifier {
         })
     }
 
+    /// Carry checksum proofs from old cache keys to moved files whose size and time match.
+    pub(crate) fn relocate(&mut self, moves: &[(String, PathBuf)]) -> Result<()> {
+        self.update(|entries| {
+            let mut changed = false;
+            for (old, path) in moves {
+                let Some(entry) = entries.remove(old) else {
+                    continue;
+                };
+                changed = true;
+                if stamp(path).is_ok_and(|current| current == (entry.1, entry.2)) {
+                    entries.insert(path.canonicalize()?.to_string_lossy().into_owned(), entry);
+                }
+            }
+            Ok(changed)
+        })
+    }
+
     /// Merge the latest proofs so independent verifiers cannot overwrite each other's entries.
     fn update(
         &mut self,

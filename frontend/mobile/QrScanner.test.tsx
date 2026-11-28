@@ -73,6 +73,13 @@ it("decodes web QR data with the bundled fallback and returns only a key without
   expect(onToken).toHaveBeenCalledWith("scanned-key"); expect(stop).toHaveBeenCalledOnce(); expect(frames.size).toBe(0); expect(window.location.href).toBe(href); expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("rejects the certificate setup QR because it carries no key", async () => {
+  mocks.decode.mockReturnValue({ data: "http://studio.local:8767/mobile/" });
+  mount(); await openCamera(); await scanFrame();
+  expect(onToken).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toBe(t("scanInvalid"));
+});
+
 it("falls back to the bundled decoder when the browser QR detector fails", async () => {
   vi.stubGlobal("BarcodeDetector", class { detect() { return Promise.reject(new Error("not supported")); } });
   mocks.decode.mockReturnValue({ data: "musicgenerator://connect?token=native-key" });
