@@ -85,6 +85,7 @@ it("queues independent imported sources with the confirmed revision and actual r
   for (const role of [...profile.roles, "guitar", "piano", "residual"]) {
     expect(screen.getByLabelText<HTMLInputElement>(t(`stem_role_${role}`)).checked).toBe(true);
   }
+  expect(screen.getByRole("option", { name: "Instrument and remaining accompaniment" })).toBeTruthy();
   fireEvent.change(screen.getByLabelText(t("stem_goal")), { target: { value: "stem_pair" } });
   fireEvent.change(screen.getByLabelText(t("stem_track")), { target: { value: "piano" } });
   expect(screen.getByLabelText<HTMLInputElement>("Without Piano").checked).toBe(true);

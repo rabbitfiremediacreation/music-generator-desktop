@@ -4,8 +4,8 @@ import { useI18n } from "../i18n";
 import { ProfileLink } from "./ProfileLink";
 
 export function ModelProfileDetails({ profile, bytes, total, folder }: { profile: CatalogProfile; bytes: (value: number) => string; total: number; folder?: string }) {
-  const { t, language } = useI18n();
-  const redistribution = profile.selection.provider === "yue2" && language === "de" ? "yue2_usage_redistribution" : profile.usage.redistribution;
+  const { t } = useI18n();
+  const redistribution = profile.selection.provider === "yue2" ? "yue2_usage_redistribution" : profile.usage.redistribution;
   const platforms = (targets: ProfilePlatform[]) => <ul>{targets.map(platform => <li key={`${platform.os}/${platform.arch}/${platform.backend}`}>
     {`${platform.os} · ${platform.arch} · ${platform.backend}`}
     {platform.minimum_ram_bytes > 0 && ` · RAM ≥ ${bytes(platform.minimum_ram_bytes)}`}
