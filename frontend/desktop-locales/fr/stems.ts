@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "Pistes audio",
   stem_tracks_bank: "Banque de canaux",
   stem_unsaved: "Mélange non sauvegardé",
+  stem_discard_mix: "Abandonner les modifications",
+  stem_discard_mix_confirm: "Ce mixage contient des modifications non enregistrées. Voulez-vous les abandonner ?",
   stem_solo_active: "SOLO actif",
   stem_solo_excluded: "Exclu par des solos actifs",
   stem_comp_hint: "Dosage du compresseur · 0 % signal sec · 100 % signal compressé",

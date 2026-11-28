@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "Аудіотраки",
   stem_tracks_bank: "Банк каналів",
   stem_unsaved: "Не збережений змішування",
+  stem_discard_mix: "Відхилити зміни",
+  stem_discard_mix_confirm: "У цьому міксі є незбережені зміни. Відхилити їх?",
   stem_solo_active: "SOLO активний",
   stem_solo_excluded: "Відхилені через активні солосписки",
   stem_comp_hint: "Мікс компресора · 0% початковий сигнал · 100% стиснений сигнал",

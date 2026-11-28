@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "tarasy dźwiękowe",
   stem_tracks_bank: "Bank kanałów",
   stem_unsaved: "Niezachowany miks",
+  stem_discard_mix: "Odrzuć zmiany",
+  stem_discard_mix_confirm: "Ten miks zawiera niezapisane zmiany. Czy je odrzucić?",
   stem_solo_active: "SOLO aktywny",
   stem_solo_excluded: "Wykluczone przez aktywne solowe partie",
   stem_comp_hint: "Miks kompresora · 0% sygnał bez efektu · 100% sygnał po kompresji",

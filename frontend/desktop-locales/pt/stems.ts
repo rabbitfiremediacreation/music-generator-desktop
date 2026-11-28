@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "Trilhas de áudio",
   stem_tracks_bank: "Banco de canais",
   stem_unsaved: "Mix não salvo",
+  stem_discard_mix: "Descartar alterações",
+  stem_discard_mix_confirm: "Este mix contém alterações não salvas. Deseja descartá-las?",
   stem_solo_active: "SOLO ativo",
   stem_solo_excluded: "Excluídos por solos ativos",
   stem_comp_hint: "Mixagem do compressor · 0% sinal original · 100% sinal comprimido",

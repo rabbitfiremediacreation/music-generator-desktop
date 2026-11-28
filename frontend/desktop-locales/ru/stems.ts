@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "Аудиотреки",
   stem_tracks_bank: "Банк каналов",
   stem_unsaved: "Не сохраненная смесь",
+  stem_discard_mix: "Отменить изменения",
+  stem_discard_mix_confirm: "В этом миксе есть несохранённые изменения. Отменить их?",
   stem_solo_active: "Активное состояние SOLO",
   stem_solo_excluded: "Исключены активные соло",
   stem_comp_hint: "Баланс компрессора · 0% исходный сигнал · 100% сжатый сигнал",
