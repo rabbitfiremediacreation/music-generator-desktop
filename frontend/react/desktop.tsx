@@ -10,22 +10,27 @@ import type { ModelSelection } from "../types";
 import { ComputeStatus } from "./ComputeStatus";
 import { ActivityStatus } from "./ActivityStatus";
 import { useI18n } from "./i18n";
+import { useMixerDraftGuard } from "./stems/useMixerDraftGuard";
 
 type StudioControls = { selection: ModelSelection | null; inert: boolean };
 const DesktopContext = createContext<{
   closingAccepted: boolean;
   registerFlush: (flush: () => Promise<void>) => void;
   setStudioControls: (controls?: StudioControls) => void;
+  setMixerDirty: (dirty: boolean) => void;
+  leaveMixer: (action: (discarded: boolean) => void) => void;
 } | null>(null);
 
 /** Keep the window chrome and native close handlers mounted during route failures. */
 export function DesktopFrame({ children }: { children: ReactNode }) {
   const flush = useRef<() => Promise<void>>(async () => {});
   const busy = useIsMutating({ predicate: mutation => ["setup", "models", "import"].includes(String(mutation.options.mutationKey?.[0])) }) > 0;
-  const { requestClose, closingAccepted } = useDesktop(busy, flush);
+  const { setDirty: setMixerDirty, confirmDiscard, leave: leaveMixer } = useMixerDraftGuard();
+  const { requestClose, closingAccepted } = useDesktop(busy, flush, confirmDiscard);
   const [studioControls, setStudioControls] = useState<StudioControls>();
   const registerFlush = useCallback((next: () => Promise<void>) => { flush.current = next; }, []);
-  const value = useMemo(() => ({ closingAccepted, setStudioControls, registerFlush }), [closingAccepted, registerFlush]);
+  const value = useMemo(() => ({ closingAccepted, setStudioControls, registerFlush, setMixerDirty, leaveMixer }),
+    [closingAccepted, registerFlush, setMixerDirty, leaveMixer]);
   return <DesktopContext.Provider value={value}>
     <WindowBar onClose={requestClose} studioControls={studioControls}/>
     <div className="glow" aria-hidden="true"/>
@@ -37,7 +42,7 @@ export function useDesktopFrame() {
   return useContext(DesktopContext)!;
 }
 
-export function useDesktop(busy:boolean, flush:RefObject<()=>Promise<void>>) {
+export function useDesktop(busy:boolean, flush:RefObject<()=>Promise<void>>, confirmDiscard:()=>Promise<boolean>) {
   const {t}=useI18n(), closing=useRef(false), currentBusy=useRef(busy);currentBusy.current=busy;
   const [closingAccepted,setClosingAccepted]=useState(false);
   const requestClose=useCallback(async()=>{
@@ -45,10 +50,11 @@ export function useDesktop(busy:boolean, flush:RefObject<()=>Promise<void>>) {
     try{
       const queue=await backend.queue().catch(()=>null);
       if((currentBusy.current||queue?.active||queue?.queued||queue?.running.length)&&!await confirm(t("desktop_close_busy"),{title:"Music Generator",kind:"warning"}))return;
+      if(!await confirmDiscard())return;
       setClosingAccepted(true);
       await flush.current();await backend.exit();
     }finally{closing.current=false;setClosingAccepted(false);}
-  },[t,flush]);
+  },[t,flush,confirmDiscard]);
   const close=useRef(requestClose);close.current=requestClose;
   useEffect(()=>{
     if(navigator.userAgent.includes("Macintosh"))document.documentElement.dataset.platform="macos";

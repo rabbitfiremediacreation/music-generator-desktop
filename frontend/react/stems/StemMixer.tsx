@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { audibleTracks, defaultMix, defaultTrack, stemApi, stemError, upgradeMix, type MixVersion, type StemJob, type StemLayer, type StemMix, type StemProject, type StemSource, type Track } from "../../stems";
 import { defaultFxReturns, fxSlots, initialFxReturns, mapFxSlots, returnEnabled, returnSoloActive, type FxReturn, type FxSlot } from "../../stem-returns";
@@ -20,16 +20,16 @@ import { useStemTransport } from "./useStemTransport";
 import type { Pcm } from "./transport-core";
 import "./mixer.css";
 
-export function StemMixer({ job, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, active = true }: {
+export function StemMixer({ job, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, onDirtyChange, active = true }: {
   job: StemJob; onBack: () => void; onClose: () => void; onOpenProject?: (project: StemJob) => void;
-  onNewSeparation?: () => void; onOpenModels?: () => void; active?: boolean;
+  onNewSeparation?: () => void; onOpenModels?: () => void; onDirtyChange?: (dirty: boolean) => void; active?: boolean;
 }) {
   const { t } = useI18n();
   const versions = useQuery({ queryKey: ["stem-mixes", job.id], queryFn: () => stemApi.mixes(job.id), networkMode: "always", retry: false });
   if (!job.project || versions.isPending) return <p role="status">{t("desktop_checking")}</p>;
   return <MixerEditor job={job} project={job.project} name={job.request.name} sourceAudio={job.source.audio}
     versions={versions.data ?? []} key={job.id} onBack={onBack} onClose={onClose} onOpenProject={onOpenProject}
-    onNewSeparation={onNewSeparation} onOpenModels={onOpenModels} active={active}
+    onNewSeparation={onNewSeparation} onOpenModels={onOpenModels} onDirtyChange={onDirtyChange} active={active}
     readError={versions.error ? stemError(versions.error, t) : undefined} />;
 }
 
@@ -57,10 +57,11 @@ function resetTrack(track: Track): Track {
   return { ...defaultTrack(track.role), name: track.name, replacement: track.replacement };
 }
 
-function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, versions, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, readError, active }: {
+function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, versions, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, onDirtyChange, readError, active }: {
   job?: StemJob; project: MixerProject; name: string; sourceAudio?: StemSource["audio"]; songAudio?: Pcm;
   versions: MixVersion[]; onBack: () => void; onClose: () => void;
-  onOpenProject?: (project: StemJob) => void; onNewSeparation?: () => void; onOpenModels?: () => void; readError?: string; active: boolean;
+  onOpenProject?: (project: StemJob) => void; onNewSeparation?: () => void; onOpenModels?: () => void;
+  onDirtyChange?: (dirty: boolean) => void; readError?: string; active: boolean;
 }) {
   const { t, language } = useI18n();
   const client = useQueryClient();
@@ -104,7 +105,11 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
   const soloReturns = returnSoloActive(returns);
   const dryExcluded = soloReturns && !soloTracks;
   const selected = mix.tracks.filter(track => track.export !== false).map(track => track.role);
-  const dirty = baseline.mix !== JSON.stringify(mix) || baseline.name !== name;
+  const dirty = editableProject && (baseline.mix !== JSON.stringify(mix) || baseline.name !== name);
+  useLayoutEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
   const canMonitorMix = !mix.tracks.length || mix.tracks.some(track => !transport.missing[track.replacement ?? track.role]);
   const original = !transport.missing.original && (originalSelected || !canMonitorMix);
   const missing = Object.keys(transport.missing).length > 0;
@@ -243,7 +248,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
         <strong title={projectName}>{projectName}</strong>
         <span>{mix.tracks.length} {t(mix.tracks.length === 1 ? "mix_single_track" : "stem_tracks_count")} · {rate} kHz{job?.request.preview ? ` · ${t("stem_preview")}` : ""}</span>
       </div>
-      {dirty && editableProject && <span className="mixer-unsaved" role="status">{t("stem_unsaved")}</span>}
+      {dirty && <span className="mixer-unsaved" role="status">{t("stem_unsaved")}</span>}
       {job && onOpenProject && projects.length > 1 && <label className="mixer-project-choice">
         {t("stem_version")}
         <select value={job.id} onChange={event => {
