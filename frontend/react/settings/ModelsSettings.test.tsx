@@ -457,3 +457,29 @@ it("lists installed stem revisions and keeps a catalog download visible after cl
   expect(screen.queryByRole("progressbar", { name: t("picker_download") })).toBeNull();
   expect(onClose).not.toHaveBeenCalled();
 });
+
+it("labels separation models with the inference device reported by the runtime", async () => {
+  const artifact = { file: "weights.safetensors", bytes: 1024 ** 2, sha256: "a".repeat(64) };
+  const profile: StemProfile = {
+    id: "htdemucs", name: "HTDemucs", author: "Meta", repository: "adefossez/HTDemucs", revision: "1".repeat(40),
+    roles: ["vocals", "drums"], architecture: "HTDemucs", engine: "Demucs", engine_version: "4.0.1",
+    code_license: "MIT", weights_license: "", artifact, configuration: { ...artifact, file: "model.yaml", bytes: 32 },
+    error: null, installed: [], active: null, pending: null, status: "available", downloaded: 0,
+  };
+  const original = ipc.invoke.getMockImplementation()!;
+  let accelerator = "mps";
+  ipc.invoke.mockImplementation((name, args) => name === "stem_models"
+    ? Promise.resolve({ engine_ready: true, platform_supported: true, python_required: false, accelerator, models: [profile] })
+    : original(name, args));
+  mount(); await screen.findByRole("spinbutton"); goTo("stems");
+  await screen.findByText(t("models_installed_empty"));
+  let dialog = await addModel();
+  expect(await within(dialog).findByText(new RegExp(` · ${t("stem_gpu_metal")} · `))).toBeTruthy();
+  expect(within(dialog).queryByText(new RegExp(` · ${t("stem_cpu")} · `))).toBeNull();
+  cleanup();
+  accelerator = "cpu";
+  mount(); await screen.findByRole("spinbutton"); goTo("stems");
+  await screen.findByText(t("models_installed_empty"));
+  dialog = await addModel();
+  expect(await within(dialog).findByText(new RegExp(` · ${t("stem_cpu")} · `))).toBeTruthy();
+});

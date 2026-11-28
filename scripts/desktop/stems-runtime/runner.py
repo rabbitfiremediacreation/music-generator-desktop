@@ -89,6 +89,81 @@ def report(**fields):
     print(json.dumps(fields, allow_nan=False), flush=True)
 
 
+def inference_device(requested, mps_available):
+    """Choose the Demucs inference device.
+
+    PyTorch's Metal backend (MPS) is used whenever it is usable, because it runs
+    the HTDemucs operators natively on Apple Silicon. Devices without Metal, and
+    the CPU-only PyTorch builds on Windows and Linux, keep the CPU path. An
+    explicit "cpu" request (MUSIC_STEM_DEVICE) forces the CPU for comparison runs.
+    """
+    if requested not in (None, "", "auto", "cpu", "mps"):
+        raise ValueError(f"Unsupported Demucs device: {requested}")
+    return "mps" if requested != "cpu" and mps_available else "cpu"
+
+
+def estimate_with_cpu_fallback(estimate, device, reset):
+    """Run estimate(device) and repeat it once on the CPU if the Metal backend fails.
+
+    MPS can reject an operator or run out of unified memory on smaller Macs.
+    reset() restores the random state so a repeated run with time shifts uses the
+    same offsets as a CPU-only run. The switch is reported on stdout and the
+    original error is kept in the engine log. CPU and input validation errors are
+    propagated unchanged.
+    """
+    try:
+        return estimate(device)
+    except (RuntimeError, NotImplementedError) as error:
+        if device == "cpu":
+            raise
+        print(f"Demucs {device} inference failed, repeating on CPU: {error}", file=sys.stderr, flush=True)
+        report(device="cpu", fallback=type(error).__name__)
+        reset()
+        return estimate("cpu")
+
+
+def verified_segments(forward, reference, same, stats):
+    """Wrap a per-segment forward pass so that accelerator glitches cannot reach the stems.
+
+    PyTorch 2.7.1 on MPS sporadically returns wrong results for large reductions
+    (observed on an M5 Pro with macOS 26.6.2: GroupNorm and mean over ~8M values,
+    up to half of the HTDemucs segments of a run). Correct passes are bit-identical and the
+    faulty ones differ every time, so each segment runs twice. Agreeing passes are
+    accepted. After a mismatch a third pass decides by majority, and only if it
+    matches neither does reference(mix) recompute the segment on the CPU. stats
+    counts the three outcomes for the engine log.
+    """
+    def run(mix):
+        first, second = forward(mix), forward(mix)
+        if same(first, second):
+            stats["verified"] += 1
+            return first
+        third = forward(mix)
+        if same(third, first) or same(third, second):
+            stats["majority"] += 1
+            return third
+        stats["recomputed"] += 1
+        return reference(mix)
+
+    return run
+
+
+def guarded_model(model, stats):
+    """Return a copy of model for MPS whose segments pass verified_segments.
+
+    The original stays on the CPU and serves as the reference implementation.
+    """
+    import copy
+
+    import torch
+
+    guarded = copy.deepcopy(model)
+    guarded.forward = verified_segments(
+        guarded.forward, lambda mix: model(mix.cpu()).to(mix.device), torch.equal, stats,
+    )
+    return guarded
+
+
 def inspect(path):
     import numpy as np
     import soundfile as sf
@@ -186,14 +261,33 @@ def align(request_path):
     write_wave(config["output"], waveform, shape)
 
 
+def reset_random_state():
+    import torch
+
+    torch.manual_seed(0)
+    random.seed(0)
+
+
+def release_metal_memory(device):
+    import torch
+
+    if device == "mps":
+        torch.mps.empty_cache()
+
+
 def separate(request_path):
+    """Separate the requested range on MPS when available, otherwise on the CPU.
+
+    MPS segments are verified by guarded_model; a failing Metal run is repeated on the CPU.
+    """
     import torch
     from demucs.apply import apply_model
 
     config = json.loads(Path(request_path).read_text(encoding="utf-8"))
     torch.set_num_threads(4)
-    torch.manual_seed(0)
-    random.seed(0)
+    reset_random_state()
+    device = inference_device(os.environ.get("MUSIC_STEM_DEVICE"), torch.backends.mps.is_available())
+    print(f"Demucs inference device: {device}", file=sys.stderr, flush=True)
     report(phase="loading")
     model = load_model(config["weights"], tuple(config["roles"]))
     report(phase="preparing")
@@ -211,13 +305,32 @@ def separate(request_path):
     segment = options["segment"]
     if segment is None and not options["no_split"] and config["quality"] == "fast":
         segment = min(float(model.segment), 4.0)
-    report(phase="separating")
+    normalized = ((waveform - mean) / scale)[None]
+
+    segments = {"verified": 0, "majority": 0, "recomputed": 0}
+
+    def estimate(target):
+        """Run Demucs on target and return the estimates on the CPU.
+
+        The full track stays on the CPU and only segments move. A single-window
+        run (no_split) returns the device tensor, so it is copied back here.
+        """
+        network = guarded_model(model, segments) if target == "mps" else model
+        try:
+            return apply_model(
+                network, normalized, shifts=options["shifts"], split=not options["no_split"],
+                device=target, overlap=overlap, segment=segment,
+                transition_power=options["transition_power"] or 1.0, num_workers=options["num_workers"],
+            )[0].to(normalized.device)
+        finally:
+            release_metal_memory(target)
+
+    report(phase="separating", device=device)
     with torch.inference_mode():
-        estimates = apply_model(
-            model, ((waveform - mean) / scale)[None], shifts=options["shifts"], split=not options["no_split"],
-            device="cpu", overlap=overlap, segment=segment,
-            transition_power=options["transition_power"] or 1.0, num_workers=options["num_workers"],
-        )[0]
+        estimates = estimate_with_cpu_fallback(estimate, device, reset_random_state)
+        if any(segments.values()):
+            print(f"Demucs MPS segments: {segments}", file=sys.stderr, flush=True)
+            report(segments=segments)
         estimates = estimates * scale + mean / len(model.sources)
         outputs = dict(zip(model.sources, estimates, strict=True))
         report(phase="validating")

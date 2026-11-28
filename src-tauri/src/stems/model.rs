@@ -234,6 +234,7 @@ pub struct Catalog {
     pub engine_ready: bool,
     pub python_required: bool,
     pub platform_supported: bool,
+    pub accelerator: &'static str,
     pub models: Vec<ModelState>,
 }
 
@@ -343,6 +344,7 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
         engine_ready,
         python_required: engine::external_python_required(state),
         platform_supported: engine::supported(),
+        accelerator: engine::accelerator(),
         models,
     })
 }

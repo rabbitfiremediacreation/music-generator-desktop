@@ -40,7 +40,12 @@ export interface StemProfile {
   status: string;
   downloaded: number;
 }
-export interface StemCatalog { engine_ready: boolean; python_required: boolean; platform_supported: boolean; models: StemProfile[] }
+export interface StemCatalog {
+  engine_ready: boolean; python_required: boolean; platform_supported: boolean;
+  /** Preferred inference device; "mps" falls back to the CPU at runtime when Metal fails. */
+  accelerator: "mps" | "cpu";
+  models: StemProfile[];
+}
 export interface HubHit { repository: string; revision: string | null; license: string | null; restricted: boolean; pin: Pin | null; artifact: StemFile | null; adapter_check_required: boolean }
 export interface ModelRemoval { bytes: number; files: { file: string; bytes: number; shared: boolean }[]; busy: boolean }
 export interface StemSource {
