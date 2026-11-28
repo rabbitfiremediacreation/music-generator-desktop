@@ -116,7 +116,9 @@ function DesktopShell(){
     setStemStudio(null);
   }
   function closeMixer() {
+    setMixSong(null);
     setMixerJob(null);
+    setMixerPreview(null);
     changeMode("create");
   }
   const focusArea = useCallback((area: "creator" | "library") => {

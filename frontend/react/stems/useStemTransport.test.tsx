@@ -1,11 +1,23 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
-import { defaultMix, type StemProject } from "../../stems";
-import { StemTransport, type TransportMessage, type WorkletCommand } from "./transport-core";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { defaultMix, defaultTrack, type StemProject } from "../../stems";
+import { readStereoWave, StemTransport, type Position, type TransportMessage } from "./transport-core";
+import type { DecodeRequest, DecodeResult } from "./stem-decode-worker";
+import { stereoEnvelope } from "./stereo-envelope";
 import { useStemTransport } from "./useStemTransport";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async (_operation: string, args: { role: string }) => args.role, convertFileSrc: (path: string) => path }));
+beforeEach(() => {
+  vi.stubGlobal("Worker", class {
+    onmessage: ((event: { data: DecodeResult }) => void) | null = null;
+    postMessage(input: DecodeRequest) {
+      const pcm = "bytes" in input ? readStereoWave(input.bytes, input.frames, input.rate) : input.pcm;
+      this.onmessage?.({ data: { pcm, waveform: stereoEnvelope(pcm, input.frames) } });
+    }
+    terminate() {}
+  });
+});
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const project: StemProject = {
@@ -24,6 +36,56 @@ function wav(left = .5, right = -.25) {
   return new Response(bytes);
 }
 
+it("fetches only changed assets and retries only missing tracks", async () => {
+  class Worklet {
+    port = { postMessage: vi.fn(), close: vi.fn() };
+    connect() {}
+    disconnect() {}
+  }
+  const createContext = vi.fn();
+  class Context {
+    constructor() { createContext(); }
+    audioWorklet = { addModule: async () => {} };
+    suspend = async () => {};
+    close = async () => {};
+  }
+  let replacementAvailable = false;
+  const fetchAudio = vi.fn(async (path: string) => path === "replacement" && !replacementAvailable
+    ? new Response(null, { status: 404 }) : wav());
+  vi.stubGlobal("fetch", fetchAudio);
+  vi.stubGlobal("AudioContext", Context);
+  vi.stubGlobal("AudioWorkletNode", Worklet);
+
+  const mix = defaultMix(project);
+  const transport = renderHook(value => useStemTransport("project", project, value), { initialProps: mix });
+  const ready = () => waitFor(() => expect(transport.result.current.ready).toBe(true));
+  await ready();
+  const waveform = transport.result.current.waveforms.vocals;
+
+  const added = { ...mix, tracks: [defaultTrack("layer"), ...mix.tracks] };
+  transport.rerender(added);
+  await ready();
+  const replaced = { ...added, tracks: [{ ...added.tracks[0], replacement: "replacement" }, ...mix.tracks] };
+  transport.rerender(replaced);
+  await ready();
+  expect(transport.result.current.missing.replacement).toBeTruthy();
+  replacementAvailable = true;
+  act(() => transport.result.current.retry());
+  await ready();
+  expect(transport.result.current.missing.replacement).toBeUndefined();
+  transport.rerender(mix);
+  await ready();
+
+  expect(fetchAudio.mock.calls.map(([path]) => path)).toEqual(["original", "vocals", "layer", "replacement", "replacement"]);
+  expect(createContext).toHaveBeenCalledOnce();
+  expect(transport.result.current.waveforms.vocals).toBe(waveform);
+  expect(Object.keys(transport.result.current.waveforms)).toEqual(["original", "vocals"]);
+  transport.rerender(replaced);
+  await ready();
+  expect(fetchAudio.mock.lastCall).toEqual(["replacement", expect.anything()]);
+  expect(fetchAudio).toHaveBeenCalledTimes(6);
+});
+
 it.each([false, true])("keeps an empty mix silent after deleting its last track (single song: %s)", async singleSong => {
   const commands: TransportMessage[] = [];
   class Worklet {
@@ -34,6 +96,7 @@ it.each([false, true])("keeps an empty mix silent after deleting its last track 
   class Context {
     audioWorklet = { addModule: async () => {} };
     close = async () => {};
+    suspend = async () => {};
   }
   vi.stubGlobal("fetch", async () => wav());
   vi.stubGlobal("AudioContext", Context);
@@ -46,65 +109,108 @@ it.each([false, true])("keeps an empty mix silent after deleting its last track 
   transport.rerender({ ...mix, tracks: [] });
   await waitFor(() => expect(transport.result.current.ready).toBe(true));
   expect(commands).toContainEqual({ type: "compare", original: false });
-  expect(commands.filter(message => message.type === "audio").map(message => message.index)).toEqual(singleSong ? [] : [-1]);
+  expect(commands.filter(message => message.type === "audio")).toEqual([]);
 });
 
-it.each(["decoding", "resuming", "finished", "ended between reports", "uninterrupted", "unresponsive"])("preserves the playback intent across a replacement that is %s", async phase => {
-  const nodes: Worklet[] = [];
+it.each(["playing", "paused", "finished"] as const)("keeps the playback clock during a replacement while %s", async phase => {
+  const dsp = new StemTransport(project.rate, project.frames);
+  let onPosition: (value: Position) => void = () => {};
   class Worklet {
-    constructor() { nodes.push(this); }
-    transport = new StemTransport(project.rate, project.frames, 1);
     port = {
-      postMessage: vi.fn((message: WorkletCommand) => {
-        if (message.type === "freeze") {
-          if (phase !== "unresponsive") {
-            const position = this.transport.freeze();
-            queueMicrotask(() => this.port.onmessage?.({ data: { type: "frozen", position } }));
-          }
-        } else this.transport.receive(message);
-      }),
-      onmessage: vi.fn(), close: vi.fn(),
+      postMessage: (message: TransportMessage) => dsp.receive(message),
+      set onmessage(listener: ((event: { data: Position }) => void) | null) {
+        onPosition = value => listener?.({ data: value });
+      },
+      close: vi.fn(),
     };
     connect() {}
     disconnect() {}
   }
-  let finishResume!: () => void;
-  const resume = vi.fn<() => Promise<void>>().mockResolvedValueOnce(undefined)
-    .mockImplementation(() => phase === "resuming" ? new Promise(resolve => { finishResume = resolve; }) : Promise.resolve());
   class Context {
-    audioWorklet = { addModule: vi.fn().mockResolvedValue(undefined) };
-    resume = resume;
+    audioWorklet = { addModule: async () => {} };
+    suspend = vi.fn().mockResolvedValue(undefined);
+    resume = vi.fn().mockResolvedValue(undefined);
     close = vi.fn().mockResolvedValue(undefined);
   }
-  let finishDecode!: (response: Response) => void;
-  const fetchAudio = vi.fn((path: string) => path === "layer" && phase === "decoding"
-    ? new Promise<Response>(resolve => { finishDecode = resolve; })
-    : Promise.resolve(path === "layer" ? wav(-.125, .75) : wav()));
-  vi.stubGlobal("fetch", fetchAudio);
+  let finishFetch!: (response: Response) => void;
+  vi.stubGlobal("fetch", (path: string) => path === "layer"
+    ? new Promise<Response>(resolve => { finishFetch = resolve; })
+    : Promise.resolve(wav()));
   vi.stubGlobal("AudioContext", Context);
   vi.stubGlobal("AudioWorkletNode", Worklet);
 
   const mix = defaultMix(project);
   const transport = renderHook(value => useStemTransport("project", project, value), { initialProps: mix });
+  const tick = (samples: number) => {
+    const left = new Float32Array(samples);
+    const right = new Float32Array(samples);
+    act(() => onPosition(dsp.render(left, right)));
+    return { left, right };
+  };
   await waitFor(() => expect(transport.result.current.ready).toBe(true));
   expect(transport.result.current.waveforms.vocals.left.slice(0, 2)).toEqual(new Float32Array([.5, .5]));
-  expect(transport.result.current.waveforms.vocals.right.slice(0, 2)).toEqual(new Float32Array([-.25, -.25]));
   await act(async () => transport.result.current.play(true));
-  act(() => nodes[0].port.onmessage({ data: { ...transport.result.current.getPosition(), playRevision: 1, playing: phase !== "finished" } }));
-  if (phase === "ended between reports") nodes[0].transport.render(new Float32Array(project.frames), new Float32Array(project.frames));
-  if (phase === "uninterrupted") nodes[0].transport.render(new Float32Array(2), new Float32Array(2));
-  transport.rerender({ ...mix, tracks: [{ ...mix.tracks[0], replacement: "layer" }] });
-  if (phase === "resuming" || phase === "decoding") {
-    await waitFor(() => expect(phase === "resuming" ? finishResume : finishDecode).toBeTypeOf("function"));
-    act(() => transport.result.current.play(false));
-    await act(async () => { if (phase === "resuming") finishResume(); else finishDecode(wav(-.125, .75)); });
-  }
+  tick(1);
 
+  transport.rerender({ ...mix, tracks: [{ ...mix.tracks[0], replacement: "layer" }] });
+  await waitFor(() => expect(finishFetch).toBeTypeOf("function"));
+  if (phase === "paused") act(() => transport.result.current.play(false));
+  if (phase === "finished") tick(project.frames);
+  await act(async () => finishFetch(wav(-.125, .75)));
   await waitFor(() => expect(transport.result.current.ready).toBe(true));
+
   expect(transport.result.current.waveforms.vocals).toBeUndefined();
   expect(transport.result.current.waveforms.layer.right.slice(0, 2)).toEqual(new Float32Array([.75, .75]));
-  const commands = nodes[1].port.postMessage.mock.calls.map(([command]) => command);
-  expect(commands.some(command => command.type === "play" && command.playing)).toBe(phase === "uninterrupted");
-  if (phase === "ended between reports") expect(transport.result.current.getPosition().frame).toBe(project.frames);
-  if (phase === "uninterrupted") expect(commands).toContainEqual({ type: "seek", frame: 2 });
+  expect(transport.result.current.getPosition()).toMatchObject({
+    frame: phase === "finished" ? project.frames : 1, playing: phase === "playing",
+  });
+  expect(tick(1).right).toEqual(new Float32Array([0]));
+});
+
+it("suspends on pause and hide, ignores stale resume, and closes on unmount", async () => {
+  const commands: TransportMessage[] = [];
+  class Worklet {
+    port = { postMessage: (message: TransportMessage) => commands.push(message), close: vi.fn() };
+    connect() {}
+    disconnect() {}
+  }
+  let state: AudioContextState = "running";
+  let finishResume!: () => void;
+  const suspend = vi.fn(async () => { state = "suspended"; });
+  const resume = vi.fn(async () => {
+    state = "running";
+    await new Promise<void>(resolve => { finishResume = resolve; });
+  });
+  const close = vi.fn(async () => { state = "closed"; });
+  class Context {
+    audioWorklet = { addModule: async () => {} };
+    suspend = suspend;
+    resume = resume;
+    close = close;
+  }
+  vi.stubGlobal("fetch", async () => wav());
+  vi.stubGlobal("AudioContext", Context);
+  vi.stubGlobal("AudioWorkletNode", Worklet);
+  const mix = defaultMix(project);
+  const transport = renderHook(visible => useStemTransport("project", project, mix, undefined, visible), { initialProps: true });
+  await waitFor(() => expect(transport.result.current.ready).toBe(true));
+  expect(state).toBe("suspended");
+
+  act(() => transport.result.current.play(true));
+  expect(state).toBe("running");
+  act(() => transport.result.current.play(false));
+  await act(async () => finishResume());
+  expect(state).toBe("suspended");
+  expect(commands.filter(command => command.type === "play" && command.playing)).toHaveLength(0);
+
+  act(() => transport.result.current.play(true));
+  await act(async () => finishResume());
+  expect(state).toBe("running");
+  transport.rerender(false);
+  expect(state).toBe("suspended");
+  transport.rerender(true);
+  expect(state).toBe("suspended");
+  transport.unmount();
+  expect(state).toBe("closed");
+  expect(close).toHaveBeenCalledOnce();
 });

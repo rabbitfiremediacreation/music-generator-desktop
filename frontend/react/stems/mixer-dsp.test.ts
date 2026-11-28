@@ -7,8 +7,8 @@ import { StemTransport } from "./transport-core";
 const rate = 44100;
 
 function configured(left: Float32Array, right: Float32Array, fx?: Partial<ChannelFx>, master = {}) {
-  const graph = new StemTransport(rate, left.length, 1);
-  graph.receive({ type: "audio", index: 0, pcm: { left, right } });
+  const graph = new StemTransport(rate, left.length);
+  graph.receive({ type: "audio", asset: "vocals", pcm: { left, right } });
   const track = { ...defaultTrack("vocals"), fx };
   graph.receive({ type: "mix", mix: { tracks: [track], master_db: 0, first: 0, end: left.length, looping: false, ...master } });
   graph.receive({ type: "play", playing: true });
@@ -39,8 +39,8 @@ it("adds, edits, and bypasses the dynamic EQ while the playback clock keeps adva
   const band = { frequency_hz: 700, q: 2, threshold_db: -38, reduction_db: 9 };
   const track = defaultTrack("vocals");
   const mix = { tracks: [track], master_db: 0, first: 0, end: frames, looping: false };
-  const graph = new StemTransport(rate, frames, 1);
-  graph.receive({ type: "audio", index: 0, pcm: { left, right } });
+  const graph = new StemTransport(rate, frames);
+  graph.receive({ type: "audio", asset: "vocals", pcm: { left, right } });
   graph.receive({ type: "mix", mix });
   graph.receive({ type: "play", playing: true, revision: 17 });
   let position = 0;
@@ -115,10 +115,10 @@ it("uses the compressor controls and reports actual gain reduction for the track
 
 it.each(["channel", "master"])("enforces the %s limiter ceiling on the first sample after enable", stage => {
   const frames = 1024;
-  const graph = new StemTransport(rate, frames, 1);
+  const graph = new StemTransport(rate, frames);
   const track = defaultTrack("vocals");
   const mix = { tracks: [track], master_db: 0, first: 0, end: frames, looping: false };
-  graph.receive({ type: "audio", index: 0, pcm: { left: new Float32Array(frames).fill(2), right: new Float32Array(frames).fill(1) } });
+  graph.receive({ type: "audio", asset: "vocals", pcm: { left: new Float32Array(frames).fill(2), right: new Float32Array(frames).fill(1) } });
   graph.receive({ type: "mix", mix });
   graph.receive({ type: "play", playing: true });
   const l = new Float32Array(352), r = new Float32Array(352);
@@ -221,8 +221,8 @@ it("links automatic makeup to the threshold and ratio without changing gain redu
 });
 
 it("applies mono only in the monitor path and reports a silent excluded channel after the gate", () => {
-  const graph = new StemTransport(rate, 4, 2);
-  for (const index of [0, 1]) graph.receive({ type: "audio", index, pcm: {
+  const graph = new StemTransport(rate, 4);
+  for (const asset of ["vocals", "drums"]) graph.receive({ type: "audio", asset, pcm: {
     left: new Float32Array(4).fill(.125), right: new Float32Array(4).fill(.5),
   } });
   graph.receive({ type: "mix", mix: {
@@ -275,8 +275,8 @@ it("turns up and bypasses the de-esser on a playing channel without restarting i
   const left = sine(350, .4, frames), right = sine(6500, .45, frames);
   const track = defaultTrack("vocals");
   const mix = { tracks: [track], master_db: 0, first: 0, end: frames, looping: false };
-  const graph = new StemTransport(rate, frames, 1);
-  graph.receive({ type: "audio", index: 0, pcm: { left, right } });
+  const graph = new StemTransport(rate, frames);
+  graph.receive({ type: "audio", asset: "vocals", pcm: { left, right } });
   graph.receive({ type: "mix", mix });
   graph.receive({ type: "play", playing: true, revision: 7 });
   let offset = 0;

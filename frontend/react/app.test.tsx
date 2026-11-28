@@ -296,11 +296,20 @@ it("opens the current song as a single track and offers separation from Mix", as
       return { sampleRate: 48000, length: 48000, numberOfChannels: 1, getChannelData: () => new Float32Array(48000) };
     }
   });
+  const closeContext = vi.fn();
   vi.stubGlobal("AudioContext", class {
     sampleRate = 48000;
     state = "suspended";
     createScriptProcessor() { return { connect() {}, disconnect() {} }; }
-    async close() { this.state = "closed"; }
+    async suspend() { this.state = "suspended"; }
+    async close() { this.state = "closed"; closeContext(); }
+  });
+  vi.stubGlobal("Worker", class {
+    onmessage?: (event: { data: unknown }) => void;
+    postMessage({ pcm }: { pcm: { left: Float32Array; right: Float32Array } }) {
+      this.onmessage?.({ data: { pcm, waveform: { left: new Float32Array(2), right: new Float32Array(2), peak: 0 } } });
+    }
+    terminate() {}
   });
   await mount();
   const row = within(await screen.findByRole("article", { name: song.title! }));
@@ -328,6 +337,9 @@ it("opens the current song as a single track and offers separation from Mix", as
   await screen.findByTitle(project.request.name);
   const projectMixer = within(screen.getByRole("region", { name: "Stem-Mixer" }));
   expect(projectMixer.getByRole("button", { name: "Vocals · MUTE" })).toBeTruthy();
+  fireEvent.click(projectMixer.getByRole("button", { name: t("library") }));
+  expect(screen.queryByRole("region", { name: "Stem-Mixer", hidden: true })).toBeNull();
+  expect(closeContext).toHaveBeenCalledTimes(2);
 });
 it("starts another separation from the mixer and keeps its draft until the user switches projects", async () => {
   firstRun = false;

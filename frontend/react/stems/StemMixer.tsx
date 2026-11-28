@@ -98,9 +98,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     console.current?.querySelector(`[data-fx-slot="${slot}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [mix.fx_returns]);
   const editedTrack = repairing ? mix.tracks.find(track => track.role === repairing.track.role) : undefined;
-  const transport = useStemTransport(job?.id ?? "original", project, mix, songAudio);
-  const { play } = transport;
-  useEffect(() => { if (!active) play(false); }, [active, play]);
+  const transport = useStemTransport(job?.id ?? "original", project, mix, songAudio, active);
   const audible = audibleTracks(mix);
   const soloTracks = mix.tracks.some(track => track.solo);
   const soloReturns = returnSoloActive(returns);
