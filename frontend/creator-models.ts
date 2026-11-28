@@ -1,9 +1,10 @@
 import { modelLabel } from "./expert-mode";
 import { installedSelection } from "./installed-models";
+import { modelFamilyName, withModelFamily } from "./model-family";
 import { modelProfile, profile } from "./model-options";
 import type { ModelCatalog, ModelSelection, Settings } from "./types";
 
-function selectionLabel(catalog: ModelCatalog, selection: ModelSelection, recommended: boolean): string {
+function variantLabel(catalog: ModelCatalog, selection: ModelSelection, recommended: boolean): string {
   const metadata = modelProfile(catalog, selection);
   if (metadata) {
     const variants = catalog.profiles?.some(profile => profile.selection.provider === selection.provider && profile.name === metadata.name && profile.selection.synthesis !== selection.synthesis);
@@ -14,6 +15,11 @@ function selectionLabel(catalog: ModelCatalog, selection: ModelSelection, recomm
   }
   if (recommended) return modelLabel(selection.synthesis, false);
   return `${modelLabel(selection.synthesis, true)} · ${modelLabel(selection.language, true)}`;
+}
+
+/** Label a selection with its model family so every option shows where it comes from. */
+function selectionLabel(catalog: ModelCatalog, selection: ModelSelection, recommended: boolean): string {
+  return withModelFamily(modelFamilyName(catalog.providers, selection.provider), variantLabel(catalog, selection, recommended));
 }
 
 export const profileKey = (selection: ModelSelection): string =>
