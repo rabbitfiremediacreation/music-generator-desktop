@@ -16,6 +16,17 @@ pub enum Error {
     EngineTimeout { operation: String, minutes: u64 },
     #[error("Operation cancelled")]
     Cancelled,
+    #[error("This model profile needs at least {} of RAM; this computer has {}.", gib(*required_bytes), gib(*available_bytes))]
+    InsufficientRam {
+        required_bytes: u64,
+        available_bytes: u64,
+    },
+}
+
+/// Formats a byte count as GiB with at most one decimal, e.g. `64 GiB` or `15.5 GiB`.
+fn gib(bytes: u64) -> String {
+    let value = format!("{:.1}", bytes as f64 / (1u64 << 30) as f64);
+    format!("{} GiB", value.trim_end_matches(".0"))
 }
 
 impl Serialize for Error {

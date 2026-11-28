@@ -188,6 +188,8 @@ export interface CatalogProfile {
   runtime_note?: string;
   expert_only?: boolean;
   available: boolean; engine_installed?: boolean; unavailable_reason?: string | null;
+  /** Set when only RAM blocks an otherwise supported platform target. */
+  unavailable_ram?: { required_bytes: number; available_bytes: number } | null;
   install_command?: string;
 }
 export interface ActiveGenerationProfile {

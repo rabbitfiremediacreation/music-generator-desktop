@@ -530,6 +530,25 @@ it("shows pinned HeartMuLa sources and terms on an unsupported computer", async 
   expect(dialog.getByText("Hardware-Abnahme steht aus")).toBeTruthy();
 });
 
+it("names the RAM minimum and this computer's RAM when only RAM blocks a profile", async () => {
+  const catalog = catalogWithStableAudio();
+  const small = catalog.profiles!.find(profile => profile.name.endsWith("Small Music"))!;
+  small.unavailable_reason = "This model profile needs at least 64 GiB of RAM; this computer has 16 GiB.";
+  small.unavailable_ram = { required_bytes: 64 * 1024 ** 3, available_bytes: 16 * 1024 ** 3 };
+  const dialog = await openUnavailableProfile(catalog, small.name);
+  expect(dialog.getByText("Benötigt mindestens 64 GiB Arbeitsspeicher (dieser Rechner: 16 GiB).")).toBeTruthy();
+  expect(dialog.queryByText(/Laufzeitprüfung/)).toBeNull();
+});
+
+it("keeps the platform reason when the platform itself is unsupported", async () => {
+  const catalog = catalogWithStableAudio();
+  const small = catalog.profiles!.find(profile => profile.name.endsWith("Small Music"))!;
+  small.unavailable_reason = "This model profile has no tested runtime for this platform and hardware";
+  const dialog = await openUnavailableProfile(catalog, small.name);
+  expect(dialog.getByText("Für diese Plattform oder Hardware steht die Laufzeitprüfung aus.")).toBeTruthy();
+  expect(dialog.queryByText(/Arbeitsspeicher/)).toBeNull();
+});
+
 it("shows the YuE2 terms on an unsupported computer without offering acquisition", async () => {
   const catalog = catalogWithNativeProfiles();
   const yue2 = catalog.profiles!.find(profile => profile.selection.provider === "yue2")!;

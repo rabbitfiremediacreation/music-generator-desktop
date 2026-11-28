@@ -12,8 +12,10 @@ use std::path::Path;
 use tokio_util::sync::CancellationToken;
 
 pub(crate) mod hugging_face;
+mod platform;
 mod provider;
 mod removal;
+pub use platform::TestedPlatform;
 pub use provider::*;
 pub use removal::{remove_installed, ModelRemoval};
 

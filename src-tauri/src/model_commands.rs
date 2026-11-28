@@ -116,8 +116,10 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
                 value["engine_installed"] =
                     json!(profile.engine_installed(&state.resources, &state.db.root));
                 value["available"] = json!(availability.is_ok());
-                value["unavailable_reason"] =
-                    json!(availability.err().map(|error| error.to_string()));
+                if let Err(error) = &availability {
+                    value["unavailable_reason"] = json!(error.to_string());
+                    value["unavailable_ram"] = unavailable_ram(error);
+                }
                 if profile.platform(hardware).is_ok() {
                     if let Some(command) = profile
                         .runtime
@@ -135,6 +137,17 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     result["models_dir"] = json!(settings.models_dir);
     result["busy"] = json!(state.runtime.is_busy());
     Ok(result)
+}
+
+/// Structured RAM shortfall, so the UI can name the minimum and this computer's RAM.
+fn unavailable_ram(error: &Error) -> Value {
+    match error {
+        Error::InsufficientRam {
+            required_bytes,
+            available_bytes,
+        } => json!({ "required_bytes": required_bytes, "available_bytes": available_bytes }),
+        _ => Value::Null,
+    }
 }
 
 /// Verify/download a complete profile before making it the default. The old profile
@@ -285,4 +298,23 @@ pub async fn download_title_model(state: State<'_, Arc<AppState>>, app: AppHandl
     drop(transfer);
     let _ = app.emit("models-changed", ());
     outcome
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exposes_the_ram_shortfall_of_an_unavailable_profile() {
+        let error = Error::InsufficientRam {
+            required_bytes: 64,
+            available_bytes: 16,
+        };
+
+        assert_eq!(
+            unavailable_ram(&error),
+            json!({ "required_bytes": 64, "available_bytes": 16 })
+        );
+        assert_eq!(unavailable_ram(&message("other")), Value::Null);
+    }
 }

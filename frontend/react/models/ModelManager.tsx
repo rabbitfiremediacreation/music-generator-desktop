@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { backend } from "../../backend";
 import { modelErrorText } from "../../expert-mode";
 import { profile } from "../../model-options";
+import { profileUnavailableText } from "../../model-unavailable";
 import type { ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { ModelSelectFields } from "./ModelSelectFields";
@@ -109,7 +110,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
           ? t("clip_duration_hint", metadata.capabilities.bars.join(" / "), metadata.capabilities.max_duration)
           : `${t(yue2 ? "provider_duration_limit" : metadata.capabilities.reference_audio ? "mulacover_maximum_duration" : "length")} · ${t("provider_duration_hint", metadata.capabilities.min_duration, metadata.capabilities.max_duration)}`}</p>
         {metadata.runtime_note && <p className="small" role="note">{t(metadata.runtime_note)}</p>}
-        {!metadata.available && <p className="setup-error" role="status">{t(metadata.unavailable_reason || "provider_unavailable")}</p>}
+        {!metadata.available && <p className="setup-error" role="status">{profileUnavailableText(metadata, t, bytes)}</p>}
       </>}
       <section className="model-download-card" aria-label={t("browser_download_options")}>
         <h5>{t("browser_download_options")}</h5>

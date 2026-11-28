@@ -1,4 +1,4 @@
-use super::{catalog, required, Catalog, Selection};
+use super::{catalog, platform::TestedPlatform, required, Catalog, Selection};
 use crate::{
     error::{message, Result},
     hardware::Hardware,
@@ -203,29 +203,6 @@ pub struct Usage {
     pub policy_url: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TestedPlatform {
-    pub os: String,
-    pub arch: String,
-    pub backend: String,
-    pub minimum_ram_bytes: u64,
-    pub minimum_vram_bytes: Option<u64>,
-}
-
-impl TestedPlatform {
-    pub fn matches(&self, hardware: &Hardware) -> bool {
-        self.os == hardware.platform
-            && self.arch == std::env::consts::ARCH
-            && (self.backend != "cuda" || hardware.has_nvidia())
-            && hardware.ram_bytes >= self.minimum_ram_bytes
-            && self.minimum_vram_bytes.is_none_or(|min| {
-                hardware
-                    .vram_bytes
-                    .is_some_and(|available| available >= min)
-            })
-    }
-}
-
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Acquisition {
@@ -274,18 +251,8 @@ impl ProviderProfile {
     }
 
     pub fn platform(&self, hardware: &Hardware) -> Result<&TestedPlatform> {
-        self.platforms
-            .iter()
-            .chain(&self.evaluation_platforms)
-            .find(|platform| platform.matches(hardware))
-            .ok_or_else(|| {
-                if !self.evaluation_platforms.is_empty() {
-                    return message(
-                        "This computer does not match an evaluation target for this profile.",
-                    );
-                }
-                message("This model profile has no tested runtime for this platform and hardware")
-            })
+        let targets = self.platforms.iter().chain(&self.evaluation_platforms);
+        super::platform::matching(targets, hardware, !self.evaluation_platforms.is_empty())
     }
 
     pub fn ensure_runtime(
