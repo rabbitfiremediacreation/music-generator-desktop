@@ -16,6 +16,7 @@ pub enum OperationKind {
     Models,
     ModelActivation,
     Settings,
+    ModelFolder,
     Import,
     Analysis,
     Export,
@@ -34,12 +35,16 @@ impl OperationKind {
                 | Self::Models
                 | Self::ModelActivation
                 | Self::Settings
+                | Self::ModelFolder
                 | Self::Import
         )
     }
 
     fn reserves_assets(self) -> bool {
-        matches!(self, Self::Startup | Self::Setup | Self::Models)
+        matches!(
+            self,
+            Self::Startup | Self::Setup | Self::Models | Self::ModelFolder
+        )
     }
 }
 
@@ -293,6 +298,7 @@ impl Runtime {
                     | OperationKind::Models
                     | OperationKind::Import
                     | OperationKind::Settings
+                    | OperationKind::ModelFolder
             ) {
                 active.cancel.cancel();
             }

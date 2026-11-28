@@ -37,7 +37,7 @@ pub async fn save_with_progress(
             state.db.settings()
         });
     }
-    let change = Change::begin(state.clone(), OperationKind::Settings)?;
+    let change = Change::begin(state.clone(), values.operation_kind())?;
     let settings = values.apply(state.db.settings()?, &state.db.root, &state.resources)?;
     change
         .commit_with_progress(async { Ok(settings) }, authorize, progress)
@@ -54,7 +54,7 @@ impl Change {
     pub(crate) fn begin(state: Arc<AppState>, kind: OperationKind) -> Result<Self> {
         assert!(matches!(
             kind,
-            OperationKind::Setup | OperationKind::Settings
+            OperationKind::Setup | OperationKind::Settings | OperationKind::ModelFolder
         ));
         let operation = state.runtime.try_begin(kind)?;
         Ok(Self {
@@ -92,7 +92,9 @@ impl Change {
             return Err(Error::Cancelled);
         }
         let before = self.state.db.settings()?;
-        if before.songs_dir != settings.songs_dir && self.state.db.busy()? {
+        let folders_changed =
+            before.songs_dir != settings.songs_dir || before.models_dir != settings.models_dir;
+        if folders_changed && self.state.db.busy()? {
             return Err(message(
                 "Finish or cancel queued songs before changing folders",
             ));
@@ -104,8 +106,9 @@ impl Change {
         // Move the permit into the blocking commit so dropping the caller cannot unlock
         // configuration while filesystem work is still running.
         tokio::task::spawn_blocking(move || {
+            prepare_models_folder(&before, &settings)?;
             library_move::commit(&self.state.db, &settings, &cancel, progress)?;
-            if self.operation.kind() == OperationKind::Settings {
+            if self.operation.kind() != OperationKind::Setup {
                 self.state.apply_engine_settings(&before, &settings);
             }
             self.state.runtime.set_configured(settings.setup_complete);
@@ -118,6 +121,16 @@ impl Change {
     }
 }
 
+/// A new model folder is created and granted, never filled: models stay where they are.
+fn prepare_models_folder(before: &Settings, after: &Settings) -> Result<()> {
+    if before.models_dir == after.models_dir {
+        return Ok(());
+    }
+    let folder = Path::new(&after.models_dir);
+    std::fs::create_dir_all(folder).map_err(|_| message("path_access"))?;
+    crate::sandbox::remember(folder).map_err(|_| message("path_access"))
+}
+
 impl Drop for Change {
     fn drop(&mut self) {
         if !self.committed && self.operation.kind() == OperationKind::Setup {
@@ -126,5 +139,7 @@ impl Drop for Change {
     }
 }
 
+#[cfg(test)]
+mod model_folder_tests;
 #[cfg(test)]
 mod tests;

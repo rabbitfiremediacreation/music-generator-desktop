@@ -12,6 +12,7 @@ import { I18nProvider } from "./react/i18n";
 import { modelSettingsTranslations, settingsPageKeys, settingsPageTranslations } from "./settings-i18n";
 import { modelBrowserKeys } from "./model-browser-i18n";
 import { modelInventoryKeys } from "./model-inventory-i18n";
+import { modelFolderHints } from "./model-folder-i18n";
 const mocks = vi.hoisted(() => ({ settings: vi.fn(), saveSettings: vi.fn() }));
 vi.mock("./backend", () => ({ backend: mocks }));
 
@@ -23,9 +24,10 @@ it("provides every new message in all registered languages", () => {
   expect(Object.keys(xlMemoryHints).sort()).toEqual(Object.keys(LANGS).sort());
   expect(Object.keys(settingsPageTranslations).sort()).toEqual(Object.keys(LANGS).sort());
   expect(Object.keys(modelSettingsTranslations).sort()).toEqual(Object.keys(LANGS).sort());
+  expect(Object.keys(modelFolderHints).sort()).toEqual(Object.keys(LANGS).sort());
   for (const language of Object.keys(LANGS)) {
     const messages = (I18N as Record<string, Record<string, unknown>>)[language];
-    for (const key of [...settingsKeys, ...settingsPageKeys, ...modelBrowserKeys, ...modelInventoryKeys, ...Object.keys(modelSettingsTranslations.en), "settings_saving", "settings_theme", "settings_theme_hint", "settings_titlebar_design", "creator_xl_ram_hint"]) expect(messages[key], `${language}:${key}`).toBeTruthy();
+    for (const key of [...settingsKeys, ...settingsPageKeys, ...modelBrowserKeys, ...modelInventoryKeys, ...Object.keys(modelSettingsTranslations.en), "settings_saving", "settings_theme", "settings_theme_hint", "settings_titlebar_design", "creator_xl_ram_hint", "settings_models_folder_hint"]) expect(messages[key], `${language}:${key}`).toBeTruthy();
     for (const key of ["creator_manage_models", "desktop_manage", "desktop_manage_hint"]) expect(messages[key], `${language}:${key}`).toBeTruthy();
     expect(messages.desktop_xl_missing).toContain(messages.creator_manage_models);
   }
