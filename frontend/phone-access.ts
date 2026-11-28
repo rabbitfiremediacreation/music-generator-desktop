@@ -10,7 +10,7 @@ export function phoneNativeAddresses(status: PhoneAccess): string[] {
   });
 }
 
-/** Link for the iPhone camera: opens the app with a trusted HTTPS endpoint and key. */
+/** Pairing link with the HTTPS endpoint and key: opens the iPhone app, and the HTTPS web app scans it. */
 export function phoneAccessLink(status: PhoneAccess): string | null {
   const [server, alt] = phoneNativeAddresses(status);
   if (!status.enabled || !server || !status.token) return null;
@@ -19,12 +19,10 @@ export function phoneAccessLink(status: PhoneAccess): string | null {
   return `musicgenerator://connect?${query}`;
 }
 
-/** Public onboarding page; the key stays in the fragment and is never sent in the URL. */
-export function phoneWebAccessLink(status: PhoneAccess): string | null {
-  if (!status.enabled || !status.addresses.length || !status.token) return null;
-  const url = new URL("/mobile/", status.addresses[0]);
-  url.hash = new URLSearchParams({ token: status.token }).toString();
-  return url.toString();
+/** Public certificate setup page over HTTP. It must never carry the key. */
+export function phoneWebSetupLink(status: PhoneAccess): string | null {
+  if (!status.enabled || !status.addresses.length) return null;
+  return new URL("/mobile/", status.addresses[0]).toString();
 }
 
 /** QR code as SVG markup; generated locally, the link never leaves the computer. */

@@ -26,7 +26,7 @@ it("keeps Enter in pairing fields from submitting the surrounding setup form", a
   render(<form onSubmit={event => { event.preventDefault(); submit(); }}>{view()}<button type="submit">Continue setup</button></form>);
   await user.click(await screen.findByRole("textbox", { name: "Zugangsschlüssel" }));
   await user.keyboard("{Enter}");
-  await user.click(screen.getByRole("textbox", { name: "Web-Link mit automatischer Anmeldung" }));
+  await user.click(screen.getByRole("textbox", { name: "Web-Link zur Zertifikatseinrichtung" }));
   await user.keyboard("{Enter}");
   expect(submit).not.toHaveBeenCalled();
   screen.getByRole("button", { name: "Neuer Schlüssel" }).focus();
@@ -51,6 +51,9 @@ it("shows QR code, addresses and key when switched on and hides them when off", 
   expect(screen.getByRole("heading", { name: "iPhone-App" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Web-App / PWA" })).toBeTruthy();
   expect(screen.getByTestId("phone-access-web-qr").querySelector("svg")).not.toBeNull();
+  const setup = screen.getByRole("textbox", { name: "Web-Link zur Zertifikatseinrichtung" }) as HTMLInputElement;
+  expect(setup.value).toBe("http://studio.local:8767/mobile/");
+  expect(screen.getByText(/In der HTTPS-Web-App dann „QR-Code scannen“ wählen/)).toBeTruthy();
   expect(screen.getAllByRole("listitem").map(li => li.textContent)).toEqual(["https://studio.local:8768", "https://192.168.1.20:8768"]);
   const token = screen.getByRole("textbox", { name: "Zugangsschlüssel" }) as HTMLInputElement;
   expect(token.value).toBe("abc-DEF_123");
