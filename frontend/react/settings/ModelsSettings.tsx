@@ -4,6 +4,7 @@ import { useI18n } from "../i18n";
 import type { ModelManagerProps } from "../models/ModelManager";
 import { ModelDialog } from "../models/ModelDialog";
 import { InstalledModels } from "../models/InstalledModels";
+import { ModelsFolderSetting } from "./ModelsFolderSetting";
 import type { useSettingsDraft } from "./useSettingsDraft";
 
 export type SettingsModelManager = ModelManagerProps & { onManage?: () => void };
@@ -26,6 +27,7 @@ export function ModelsSettings({ state, active, manager: { onManage, ...manager 
         onOpenEngines={() => { setAdding(false); onOpenEngines(); }}
         onOpenSettings={() => { setAdding(false); onOpenExpertSettings(); }} />}
     </div>
+    <ModelsFolderSetting folder={draft.models_dir} disabled={pending || modelBusy} />
     {onManage && <div className="settings-section"><p id="settingsModelSetupHint" className="small">{t("desktop_manage_hint")}</p><button type="button" className="sek" disabled={pending || modelBusy} aria-describedby="settingsModelSetupHint" onClick={onManage}>{t("desktop_manage")}</button></div>}
   </>;
 }

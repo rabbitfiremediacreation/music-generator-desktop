@@ -109,6 +109,9 @@ const fn profile(
     }
 }
 
+/// Subfolder of the models folder that holds verified separation checkpoints.
+pub(crate) const MODEL_FOLDER: &str = "stem-separation";
+
 pub fn get(id: &str) -> Result<&'static Profile> {
     PROFILES
         .iter()
@@ -153,7 +156,7 @@ impl FilePin {
     }
 
     pub fn folder(&self, models: &Path) -> PathBuf {
-        models.join("stem-separation").join(&self.sha256)
+        models.join(MODEL_FOLDER).join(&self.sha256)
     }
 
     pub fn path(&self, models: &Path) -> PathBuf {
@@ -178,7 +181,7 @@ impl FilePin {
         if !self.valid() || !models.is_absolute() {
             return Err(message("stem_model_path"));
         }
-        let namespace = models.join("stem-separation");
+        let namespace = models.join(MODEL_FOLDER);
         let directory = self.folder(models);
         let file = self.path(models);
         let partial = self.partial(models);

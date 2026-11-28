@@ -286,3 +286,39 @@ pub async fn download_title_model(state: State<'_, Arc<AppState>>, app: AppHandl
     let _ = app.emit("models-changed", ());
     outcome
 }
+
+/// Report how many managed model files a move to `models_dir` would transfer.
+#[tauri::command]
+pub async fn preview_models_folder(
+    state: State<'_, Arc<AppState>>,
+    models_dir: String,
+) -> Result<crate::models_folder::Preview> {
+    let current = std::path::PathBuf::from(state.db.settings()?.models_dir);
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::models_folder::preview(&current, Path::new(models_dir.trim()))
+    })
+    .await
+    .map_err(|error| message(error.to_string()))?
+}
+
+/// Switch the models folder, optionally moving the managed model files along.
+#[tauri::command]
+pub async fn change_models_folder(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+    request: crate::models_folder::Request,
+) -> Result<crate::types::Settings> {
+    let events = app.clone();
+    let settings = crate::models_folder::change(
+        state.inner().clone(),
+        request,
+        crate::sandbox::remember,
+        move |progress| {
+            let _ = events.emit("models-folder-progress", progress);
+        },
+    )
+    .await?;
+    let _ = app.emit("settings-changed", ());
+    let _ = app.emit("models-changed", ());
+    Ok(settings)
+}
