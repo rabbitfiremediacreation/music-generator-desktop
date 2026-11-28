@@ -68,6 +68,7 @@ fn import_old_library_adds_start_time_only_to_the_copy() {
         .unwrap();
     con.execute("ALTER TABLE songs DROP COLUMN output_kind", [])
         .unwrap();
+    con.pragma_update(None, "user_version", 0).unwrap();
     let target = tempfile::tempdir().unwrap();
     let db = Database::open(target.path()).unwrap();
     import_legacy(&db, old.path()).unwrap();

@@ -5,7 +5,7 @@ export const pathKeys = [
   "dialog_models", "dialog_songs", "dialog_import_root", "dialog_import_songs", "dialog_audio_import",
   "dialog_export_audio", "dialog_export_lyrics", "dialog_export_zip", "dialog_audio_filter",
   "path_absolute", "path_not_directory", "path_access", "path_unavailable", "path_hint",
-  "audio_size", "audio_type", "audio_read", "dialog_failed", "path_hint_plain", "path_select",
+  "audio_size", "audio_type", "audio_read", "dialog_failed", "path_hint_plain", "audio_analysis_type", "path_select",
 ] as const;
 export const pathTranslations: Record<Language, readonly string[]> = {
   de: [
@@ -18,6 +18,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Neue Ordner bitte über „Auswählen…“ festlegen; dort lässt sich auch ein Ordner anlegen. Eingetippte Pfade gelten nur für bereits ausgewählte oder eingerichtete Ordner. Auf macOS erteilt die Auswahl zugleich den Ordnerzugriff.",
     "Die Audiodatei darf höchstens 60 MiB groß sein.", "Bitte eine WAV-, MP3-, FLAC-, M4A- oder OGG-Datei auswählen.", "Die Audiodatei konnte nicht gelesen werden. Bitte erneut auswählen und die Dateirechte prüfen.", "Der Dateidialog konnte nicht geöffnet werden. Bitte erneut versuchen.",
     "Neue Ordner bitte über „Auswählen…“ festlegen; dort lässt sich auch ein Ordner anlegen. Eingetippte Pfade gelten nur für bereits ausgewählte oder eingerichtete Ordner.",
+    "Für die Analyse bitte eine WAV- oder MP3-Datei auswählen.",
     "Dieser Ordner wurde noch nicht ausgewählt. Bitte über „Auswählen…“ festlegen.",
   ],
   en: [
@@ -27,6 +28,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Choose new folders using Browse; you can also create a folder there. Typed paths are accepted only for folders already selected or in use. On macOS, selecting a folder also grants access to it.",
     "Audio files must be no larger than 60 MiB.", "Choose a WAV, MP3, FLAC, M4A or OGG file.", "Cannot read the audio file. Select it again and check file permissions.", "Cannot open the file dialog. Please try again.",
     "Choose new folders using Browse; you can also create a folder there. Typed paths are accepted only for folders already selected or in use.",
+    "Choose a WAV or MP3 file to analyze.",
     "This folder has not been selected yet. Choose it using Browse.",
   ],
   es: [
@@ -36,6 +38,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Elige las carpetas nuevas con Examinar; allí también puedes crear una carpeta. Las rutas escritas solo se aceptan para carpetas ya seleccionadas o en uso. En macOS, la selección también concede el acceso a la carpeta.",
     "El archivo de audio no debe superar los 60 MiB.", "Elige un archivo WAV, MP3, FLAC, M4A u OGG.", "No se puede leer el audio. Selecciónalo de nuevo y revisa los permisos.", "No se puede abrir el diálogo. Inténtalo de nuevo.",
     "Elige las carpetas nuevas con Examinar; allí también puedes crear una carpeta. Las rutas escritas solo se aceptan para carpetas ya seleccionadas o en uso.",
+    "Elige un archivo WAV o MP3 para analizar.",
     "Esta carpeta aún no se ha seleccionado. Elígela con Examinar.",
   ],
   fr: [
@@ -45,6 +48,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Choisissez les nouveaux dossiers avec Parcourir ; vous pouvez aussi y créer un dossier. Les chemins saisis ne sont acceptés que pour les dossiers déjà sélectionnés ou utilisés. Sous macOS, la sélection accorde aussi l’accès au dossier.",
     "Le fichier audio ne doit pas dépasser 60 Mio.", "Choisissez un fichier WAV, MP3, FLAC, M4A ou OGG.", "Lecture du fichier audio impossible. Sélectionnez-le à nouveau et vérifiez les permissions.", "Impossible d’ouvrir la boîte de dialogue. Réessayez.",
     "Choisissez les nouveaux dossiers avec Parcourir ; vous pouvez aussi y créer un dossier. Les chemins saisis ne sont acceptés que pour les dossiers déjà sélectionnés ou utilisés.",
+    "Choisissez un fichier WAV ou MP3 à analyser.",
     "Ce dossier n’a pas encore été sélectionné. Choisissez-le avec Parcourir.",
   ],
   it: [
@@ -54,6 +58,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Scegli le nuove cartelle con Sfoglia; lì puoi anche creare una cartella. I percorsi digitati sono accettati solo per cartelle già selezionate o in uso. Su macOS, la selezione concede anche l’accesso alla cartella.",
     "Il file audio non deve superare 60 MiB.", "Scegli un file WAV, MP3, FLAC, M4A o OGG.", "Impossibile leggere il file audio. Selezionalo di nuovo e verifica i permessi.", "Impossibile aprire la finestra di selezione. Riprova.",
     "Scegli le nuove cartelle con Sfoglia; lì puoi anche creare una cartella. I percorsi digitati sono accettati solo per cartelle già selezionate o in uso.",
+    "Scegli un file WAV o MP3 da analizzare.",
     "Questa cartella non è ancora stata selezionata. Sceglila con Sfoglia.",
   ],
   pt: [
@@ -63,6 +68,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Escolha novas pastas com Procurar; aí também pode criar uma pasta. Os caminhos digitados só são aceites para pastas já selecionadas ou em uso. No macOS, a seleção também concede acesso à pasta.",
     "O ficheiro de áudio não pode exceder 60 MiB.", "Escolha um ficheiro WAV, MP3, FLAC, M4A ou OGG.", "Não foi possível ler o áudio. Selecione-o novamente e verifique as permissões.", "Não foi possível abrir o diálogo. Tente novamente.",
     "Escolha novas pastas com Procurar; aí também pode criar uma pasta. Os caminhos digitados só são aceites para pastas já selecionadas ou em uso.",
+    "Escolha um ficheiro WAV ou MP3 para analisar.",
     "Esta pasta ainda não foi selecionada. Escolha-a com Procurar.",
   ],
   tr: [
@@ -72,6 +78,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Yeni klasörleri Gözat ile seçin; orada klasör de oluşturabilirsiniz. Yazılan yollar yalnızca önceden seçilmiş veya kullanılan klasörler için kabul edilir. macOS’ta seçim aynı zamanda klasöre erişim izni verir.",
     "Ses dosyası en fazla 60 MiB olabilir.", "WAV, MP3, FLAC, M4A veya OGG dosyası seçin.", "Ses dosyası okunamıyor. Yeniden seçin ve dosya izinlerini kontrol edin.", "Dosya iletişim kutusu açılamıyor. Yeniden deneyin.",
     "Yeni klasörleri Gözat ile seçin; orada klasör de oluşturabilirsiniz. Yazılan yollar yalnızca önceden seçilmiş veya kullanılan klasörler için kabul edilir.",
+    "Analiz için bir WAV veya MP3 dosyası seçin.",
     "Bu klasör henüz seçilmedi. Gözat ile seçin.",
   ],
   pl: [
@@ -81,6 +88,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Nowe foldery wybieraj przez Przeglądaj; można tam też utworzyć folder. Wpisane ścieżki są akceptowane tylko dla folderów już wybranych lub używanych. W macOS wybór przyznaje też dostęp do folderu.",
     "Plik audio nie może przekraczać 60 MiB.", "Wybierz plik WAV, MP3, FLAC, M4A lub OGG.", "Nie można odczytać audio. Wybierz plik ponownie i sprawdź uprawnienia.", "Nie można otworzyć okna wyboru. Spróbuj ponownie.",
     "Nowe foldery wybieraj przez Przeglądaj; można tam też utworzyć folder. Wpisane ścieżki są akceptowane tylko dla folderów już wybranych lub używanych.",
+    "Wybierz plik WAV lub MP3 do analizy.",
     "Ten folder nie został jeszcze wybrany. Wybierz go przez Przeglądaj.",
   ],
   ru: [
@@ -90,6 +98,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Новые папки выбирайте через «Обзор»; там же можно создать папку. Введённые пути принимаются только для уже выбранных или используемых папок. В macOS выбор также даёт доступ к папке.",
     "Размер аудиофайла не должен превышать 60 МиБ.", "Выберите файл WAV, MP3, FLAC, M4A или OGG.", "Не удалось прочитать аудиофайл. Выберите его снова и проверьте права.", "Не удалось открыть диалог выбора. Повторите попытку.",
     "Новые папки выбирайте через «Обзор»; там же можно создать папку. Введённые пути принимаются только для уже выбранных или используемых папок.",
+    "Для анализа выберите файл WAV или MP3.",
     "Эта папка ещё не выбрана. Выберите её через «Обзор».",
   ],
   uk: [
@@ -99,6 +108,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Нові папки вибирайте через «Огляд»; там також можна створити папку. Введені шляхи приймаються лише для вже вибраних або використовуваних папок. У macOS вибір також надає доступ до папки.",
     "Розмір аудіофайлу не має перевищувати 60 МіБ.", "Виберіть файл WAV, MP3, FLAC, M4A або OGG.", "Не вдалося прочитати аудіофайл. Виберіть його знову та перевірте права.", "Не вдалося відкрити діалог вибору. Спробуйте ще раз.",
     "Нові папки вибирайте через «Огляд»; там також можна створити папку. Введені шляхи приймаються лише для вже вибраних або використовуваних папок.",
+    "Для аналізу виберіть файл WAV або MP3.",
     "Цю папку ще не вибрано. Виберіть її через «Огляд».",
   ],
   ja: [
@@ -108,6 +118,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "新しいフォルダーは「参照」で選択してください。そこでフォルダーを作成することもできます。入力したパスは、選択済みまたは使用中のフォルダーにのみ有効です。macOSでは、選択するとフォルダーへのアクセスも許可されます。",
     "音声ファイルは60 MiB以下にしてください。", "WAV、MP3、FLAC、M4A、OGGファイルを選択してください。", "音声ファイルを読み込めません。再選択してアクセス権を確認してください。", "ファイル選択を開けません。もう一度お試しください。",
     "新しいフォルダーは「参照」で選択してください。そこでフォルダーを作成することもできます。入力したパスは、選択済みまたは使用中のフォルダーにのみ有効です。",
+    "解析するWAVまたはMP3ファイルを選択してください。",
     "このフォルダーはまだ選択されていません。「参照」で選択してください。",
   ],
   zh: [
@@ -117,6 +128,7 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "请通过“浏览”选择新文件夹，也可以在其中新建文件夹。手动输入的路径仅适用于已选择或正在使用的文件夹。在macOS上，选择文件夹的同时也会授予访问权限。",
     "音频文件不能超过60 MiB。", "请选择WAV、MP3、FLAC、M4A或OGG文件。", "无法读取音频文件。请重新选择并检查文件权限。", "无法打开文件选择对话框。请重试。",
     "请通过“浏览”选择新文件夹，也可以在其中新建文件夹。手动输入的路径仅适用于已选择或正在使用的文件夹。",
+    "请选择要分析的WAV或MP3文件。",
     "尚未选择此文件夹。请通过“浏览”选择。",
   ],
 };

@@ -190,9 +190,7 @@ impl Runtime {
         self.status.lock().unwrap().configured && !self.is_shutdown()
     }
 
-    /// Serialize queue admission with configuration admission while generation can continue.
-    pub fn enqueue<T>(&self, enqueue: impl FnOnce() -> Result<T>) -> Result<T> {
-        let status = self.status.lock().unwrap();
+    fn ensure_enqueue_allowed(&self, status: &Status) -> Result<()> {
         if !status.configured
             || self.is_shutdown()
             || status
@@ -204,6 +202,18 @@ impl Runtime {
                 "Complete model setup and wait for configuration changes before generating music",
             ));
         }
+        Ok(())
+    }
+
+    /// Check whether it is worth preparing work before taking the queue admission lock.
+    pub(crate) fn check_enqueue(&self) -> Result<()> {
+        self.ensure_enqueue_allowed(&self.status.lock().unwrap())
+    }
+
+    /// Serialize queue admission with configuration admission while generation can continue.
+    pub fn enqueue<T>(&self, enqueue: impl FnOnce() -> Result<T>) -> Result<T> {
+        let status = self.status.lock().unwrap();
+        self.ensure_enqueue_allowed(&status)?;
         let result = enqueue();
         drop(status);
         if result.is_ok() {

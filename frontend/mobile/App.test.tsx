@@ -112,13 +112,26 @@ it("uploads only the audio idea the phone user confirms", async () => {
   expect(analyses[0][1].body.get("audio").name).toBe("replacement.wav");
 });
 
+it("rejects audio ideas the engine cannot decode before uploading them", async () => {
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+  const picker = await screen.findByLabelText("Use an audio idea");
+  expect(picker.getAttribute("accept")).toBe(".wav,.mp3,audio/wav,audio/mpeg");
+
+  fireEvent.change(picker, { target: { files: [new File(["music"], "memo.m4a")] } });
+  await screen.findByText("memo.m4a");
+  fireEvent.click(screen.getByRole("button", { name: "Analyze recording" }));
+  await screen.findByText("Choose a WAV or MP3 file.");
+  expect(request.mock.calls.some(([path]) => path === "/api/analyze")).toBe(false);
+});
+
 it("keeps the engine progress and animated logo visible when switching to Create", async () => {
   const original = request.getMockImplementation()!;
   request.mockImplementation((path, options) => {
     if (path.startsWith("/api/pwa/library?")) return Response.json({ ...library, songs: [{ ...song, status: "running", has_audio: false }] });
     if (path !== "/api/queue") return original(path, options);
     return Response.json({
-      running: [{ id: song.id }], queued: 0, active: true,
+      running: [{ id: song.id, kind: "song" }], queued: 0, active: true,
       progress: { job_id: song.id, sequence: 1, phase: "dit", step: 8, total_steps: 20, elapsed_seconds: 15, overall_percent: 71, estimated_remaining_seconds: 24 },
     });
   });
@@ -132,6 +145,17 @@ it("keeps the engine progress and animated logo visible when switching to Create
   await screen.findByRole("textbox", { name: "Your idea" });
   expect(screen.getByRole("progressbar", { name: "Progress" })).toBe(meter);
   expect(container.querySelector(".app-header .app-wave[data-active]")).toBeTruthy();
+});
+
+it("names a running track separation instead of music generation", async () => {
+  const original = request.getMockImplementation()!;
+  request.mockImplementation((path, options) => path === "/api/queue"
+    ? Response.json({ running: [{ id: "split", caption: "Split song", message: "separating", kind: "separation" }], queued: 0, active: true, progress: null })
+    : original(path, options));
+  render(<App />);
+  await screen.findByText("Separating stems");
+  expect(screen.queryByText("Creating music")).toBeNull();
+  expect(screen.queryByRole("progressbar", { name: "Progress" })).toBeNull();
 });
 
 it("limits HeartMuLa generation to lyrics, style tags, seed and its profile duration", async () => {
@@ -365,7 +389,7 @@ it("keeps cards on two 304 polls, updates queue progress and refreshes the chang
   request.mockImplementation(async (path: string, options: { headers: Headers }) => {
     if (path === "/api/queue") {
       progress += 20;
-      return Response.json({ running: [{ message: `Rendering ${progress}%` }], queued: 0, active: true, progress: null });
+      return Response.json({ running: [{ message: `Rendering ${progress}%`, kind: "song" }], queued: 0, active: true, progress: null });
     }
     expect(path).toMatch(/^\/api\/pwa\/library\?/);
     const validator = options.headers.get("If-None-Match");

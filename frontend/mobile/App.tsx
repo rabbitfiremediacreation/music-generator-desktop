@@ -1,5 +1,6 @@
 import { MobileStems } from "./Stems";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { analysisAccept, isAnalysisFile } from "../analysis-audio";
 import { audioFormats, orderedAudioFormats, type AudioFormat } from "../audio-formats";
 import { DownloadFormatMenu } from "../DownloadFormatMenu";
 import { DEFAULT_CLIP_BPM, MAX_CLIP_BPM, MAX_EXTENDED_DURATION, boundedDuration, clipSeconds, supportsExtendedDuration } from "../generation-limits";
@@ -7,6 +8,7 @@ import { GenerationProgress, WaveLogo } from "../GenerationActivity";
 import { Switch } from "../Switch";
 import { progressText } from "../progress";
 import { analyzedYue2Style } from "../style-tags";
+import { queueActivity } from "./activity";
 import type { ActiveGenerationProfile, Folder, Generation, Queue, Yue2Options } from "../types";
 import { Yue2Fields, yue2OptionsError } from "../yue2/Yue2Fields";
 import { yue2ErrorText, yue2Text } from "../yue2/messages";
@@ -219,7 +221,7 @@ export function App() {
   async function cancelSong(song: SongCard) {
     await run(`cancel-${song.id}`, async () => { await api.write(`/api/songs/${encodeURIComponent(song.id)}/cancel`, "POST", {}); setRevision(value => value + 1); });
   }
-  const running = token && secure ? queue?.running?.[0] : undefined;
+  const { song: running, work } = token && secure ? queueActivity(queue) : {};
   const downloadFormats = orderedAudioFormats(queue?.audio_export?.default_format, queue?.audio_export?.formats);
   const progress = running && queue?.progress?.job_id === running.id ? queue.progress : undefined;
   const runningDetails = progress ? progressText(progress, () => generationPhases[language][progress.phase]) : running?.message || t("running");
@@ -238,7 +240,7 @@ export function App() {
     <section className={`queue-strip${running ? " is-generating" : ""}`} aria-label={t("queue")}>
       {running ? <GenerationProgress className="mobile-queue-progress" label={t("progress")} progress={progress} details={runningDetails} remainingLabel={t("remainingTime")} /> : <>
         <span className={`status-dot ${!queue ? "pending" : queue.active ? "active" : ""}`} />
-        <div aria-live="polite"><strong>{!queue ? t("loading") : queue.active ? t("working") : t("idle")}</strong>{queue && <small>{queue.queued ? `${queue.queued} ${t("queued")}` : t("connected")}</small>}</div>
+        <div aria-live="polite"><strong>{!queue ? t("loading") : work ? t(work) : queue.active ? t("working") : t("idle")}</strong>{queue && <small>{queue.queued ? `${queue.queued} ${t("queued")}` : t("connected")}</small>}</div>
       </>}
       <button className="icon-button" type="button" aria-label={t("update")} onClick={() => setRevision(value => value + 1)}><Icon name="refresh" /></button>
     </section>
@@ -388,7 +390,7 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
     clearAudioIdea();
     setError(null); setNotice(false);
     if (value.size > 60 * 1024 * 1024) { setError(t("fileTooLarge")); return; }
-    if (!/\.(wav|mp3|flac|m4a|ogg)$/i.test(value.name)) { setError(t("fileType")); return; }
+    if (!isAnalysisFile(value.name)) { setError(t("fileType")); return; }
     setAnalyzing(true);
     try {
       const body = new FormData(); body.append("audio", value);
@@ -456,7 +458,7 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
       {canAnalyze && <details className="analyze-details">
         <summary>{t("analyze")}</summary>
         <p className="fine">{t(yue2 ? "analyzeYue2Hint" : "analyzeHint")}</p>
-        <input ref={audioPicker} type="file" accept=".wav,.mp3,.flac,.m4a,.ogg,audio/*" aria-label={t("analyze")}
+        <input ref={audioPicker} type="file" accept={analysisAccept} aria-label={t("analyze")}
           onChange={event => { const file = event.currentTarget.files?.[0]; setAudioIdea(file ? { api, file } : undefined); }} />
         {selectedAudio && <div className="notice audio-permission" role="group" aria-labelledby="audio-permission-question">
           <p><strong>{selectedAudio.name}</strong></p>

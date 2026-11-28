@@ -8,13 +8,13 @@ import { turbo } from "./models/model-fixtures";
 import { measuredBackend, setupFixture, standard } from "./setup/fixtures";
 import { setLang, t } from "../i18n.js";
 import source from "../../models/catalog.json";
-import type { JobProgress, PhoneAccess, Song } from "../types";
+import type { JobProgress, PhoneAccess, QueuedDownload, Song, WorkJob } from "../types";
 import { restoreTitlebarDesign } from "../titlebar-design";
 import type { StemJob } from "../stems";
-const mocks = vi.hoisted(()=>({invoke:vi.fn(),listen:vi.fn(),close:vi.fn(),confirm:vi.fn()}));
+const mocks = vi.hoisted(()=>({invoke:vi.fn(),listen:vi.fn(),close:vi.fn(),confirm:vi.fn(),minimize:vi.fn(),maximize:vi.fn()}));
 vi.mock("@tauri-apps/api/core",()=>({invoke:mocks.invoke,convertFileSrc:(path:string)=>path}));
 vi.mock("@tauri-apps/api/event",()=>({listen:mocks.listen}));
-vi.mock("@tauri-apps/api/window",()=>({getCurrentWindow:()=>({onCloseRequested:mocks.close,minimize:vi.fn(),toggleMaximize:vi.fn()})}));
+vi.mock("@tauri-apps/api/window",()=>({getCurrentWindow:()=>({onCloseRequested:mocks.close,minimize:mocks.minimize,toggleMaximize:mocks.maximize})}));
 vi.mock("@tauri-apps/plugin-dialog",()=>({confirm:mocks.confirm,open:vi.fn(),save:vi.fn()}));
 vi.mock("@tauri-apps/plugin-opener",()=>({openUrl:vi.fn()}));
 let firstRun=true;
@@ -55,6 +55,156 @@ async function mount(path="/"){
   });
   return router;
 }
+
+it("recovers a failed Mix render while keeping the window controls and Creator draft available", async () => {
+  firstRun = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  let broken = true;
+  mocks.invoke.mockImplementation((name, args) => name === "stem_jobs"
+    ? Promise.resolve(broken ? [{ id: "broken", request: null }] : [])
+    : invoke(name, args));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await mount();
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("startup_complete", { attempt: 1 }));
+  fireEvent.change(screen.getByRole("textbox", { name: t("title") }), { target: { value: "Keep this draft" } });
+  const navigation = within(screen.getByRole("navigation", { name: "Workspace" }));
+  fireEvent.click(navigation.getByRole("button", { name: t("workspace_mix") }));
+
+  const failure = await screen.findByRole("alert");
+  const titlebar = screen.getByRole("navigation", { name: "Music Generator" });
+  fireEvent.click(within(titlebar).getByRole("button", { name: t("desktop_minimize") }));
+  fireEvent.click(within(titlebar).getByRole("button", { name: t("desktop_maximize") }));
+  expect(mocks.minimize).toHaveBeenCalledOnce();
+  expect(mocks.maximize).toHaveBeenCalledOnce();
+  expect(document.querySelector(".titlebar [data-tauri-drag-region]")).toBeTruthy();
+  expect(mocks.invoke).toHaveBeenCalledWith("runtime_error", { area: "mixer", error: expect.any(String) });
+  expect(mocks.invoke).not.toHaveBeenCalledWith("startup_error", expect.anything());
+  fireEvent.click(within(titlebar).getByRole("button", { name: t("desktop_close") }));
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("exit_app", undefined));
+
+  broken = false;
+  fireEvent.click(within(failure).getByRole("button", { name: t("retry") }));
+  await screen.findByText(t("stem_empty_projects"));
+  fireEvent.click(navigation.getByRole("button", { name: t("workspace_create") }));
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: t("title") }).value).toBe("Keep this draft");
+});
+
+it("keeps the Creator and workspace navigation usable when a library search fails to render", async () => {
+  firstRun = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation((name, args) => name === "list_song_page" && args.filter.q === "broken"
+    ? Promise.resolve({ songs: [{ id: "broken", status: "done", params: null }], total: 1 })
+    : invoke(name, args));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await mount();
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("startup_complete", { attempt: 1 }));
+  fireEvent.change(screen.getByRole("searchbox", { name: t("search") }), { target: { value: "broken" } });
+
+  const failure = await screen.findByRole("alert");
+  expect(screen.getByRole("navigation", { name: "Music Generator" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: t("workspace_remix") })).toBeTruthy();
+  const prompt = screen.getByRole<HTMLTextAreaElement>("textbox", { name: t("prompt") });
+  fireEvent.change(prompt, { target: { value: "Keep writing" } });
+  expect(mocks.invoke).toHaveBeenCalledWith("runtime_error", { area: "library", error: expect.any(String) });
+  expect(mocks.invoke).not.toHaveBeenCalledWith("startup_error", expect.anything());
+
+  fireEvent.click(within(failure).getByRole("button", { name: t("retry") }));
+  await screen.findByRole("searchbox", { name: t("search") });
+  expect(prompt.value).toBe("Keep writing");
+});
+
+it("recovers from a settings render failure without leaving the workspace blocked by a modal", async () => {
+  firstRun = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  let broken = true;
+  const access = { ...phoneAccess, get web_addresses() {
+    if (broken) throw new Error("Settings render failed");
+    return phoneAccess.web_addresses;
+  } };
+  mocks.invoke.mockImplementation((name, args) => name === "phone_access_status" ? Promise.resolve(access) : invoke(name, args));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await mount();
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("startup_complete", { attempt: 1 }));
+  fireEvent.click(screen.getByRole("button", { name: t("settings_title") }));
+
+  const failure = await screen.findByRole("alert");
+  expect(failure.textContent).toContain("Settings render failed");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: t("title") }).disabled).toBe(false);
+  expect(screen.getByRole("searchbox", { name: t("search") })).toBeTruthy();
+  const titlebar = within(screen.getByRole("navigation", { name: "Music Generator" }));
+  fireEvent.click(titlebar.getByRole("button", { name: t("desktop_minimize") }));
+  expect(mocks.minimize).toHaveBeenCalledOnce();
+  expect(mocks.invoke).toHaveBeenCalledWith("runtime_error", { area: "settings", error: "Settings render failed" });
+  expect(mocks.invoke).not.toHaveBeenCalledWith("startup_error", expect.anything());
+
+  broken = false;
+  fireEvent.click(within(failure).getByRole("button", { name: t("retry") }));
+  const dialog = within(await screen.findByRole("dialog", { name: t("settings_title") }));
+  fireEvent.click(dialog.getByRole("button", { name: t("desktop_close") }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("reports a bootstrap failure as a startup error and keeps the window controls available", async () => {
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation((name, args) => name === "bootstrap"
+    ? Promise.reject(new Error("Bootstrap unavailable"))
+    : invoke(name, args));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  await mount();
+
+  const failure = await screen.findByRole("alert");
+  expect(failure.textContent).toContain("Bootstrap unavailable");
+  expect(within(failure).getByRole("button", { name: t("retry") })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Music Generator" })).toBeTruthy();
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("startup_error", { attempt: 1, error: "Bootstrap unavailable" }));
+  expect(mocks.invoke.mock.calls.some(([name]) => name === "runtime_error" || name === "startup_complete")).toBe(false);
+});
+
+it("reports an unhandled rejection after startup without replacing the studio", async () => {
+  firstRun = false;
+  await mount();
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("startup_complete", { attempt: 1 }));
+
+  const event = new Event("unhandledrejection");
+  Object.defineProperty(event, "reason", { value: new Error("Background task failed") });
+  window.dispatchEvent(event);
+
+  expect(mocks.invoke).toHaveBeenCalledWith("runtime_error", { area: "unhandled-rejection", error: "Background task failed" });
+  expect(mocks.invoke).not.toHaveBeenCalledWith("startup_error", expect.anything());
+  expect(screen.getByRole("textbox", { name: t("title") })).toBeTruthy();
+});
+
+it("keeps the title bar and reports a route failure as a runtime error after startup", async () => {
+  firstRun = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  let broken = true;
+  const models = [...setupFixture.manifest.models];
+  Object.defineProperty(models, "filter", { get() {
+    if (broken) throw new Error("Setup render failed");
+    return Array.prototype.filter;
+  } });
+  mocks.invoke.mockImplementation(async (name, args) => name === "bootstrap"
+    ? { ...setupFixture, needs_setup: false, manifest: { ...setupFixture.manifest, models } }
+    : invoke(name, args));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const router = await mount();
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("startup_complete", { attempt: 1 }));
+  await act(() => router.navigate({ to: "/setup" }));
+
+  const failure = await screen.findByRole("alert");
+  expect(failure.textContent).toContain("Setup render failed");
+  expect(screen.getByRole("navigation", { name: "Music Generator" })).toBeTruthy();
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("runtime_error", { area: "workspace", error: "Setup render failed" }));
+  expect(mocks.invoke).not.toHaveBeenCalledWith("startup_error", expect.anything());
+
+  broken = false;
+  fireEvent.click(within(failure).getByRole("button", { name: t("retry") }));
+  await screen.findByRole("heading", { name: t("desktop_welcome") });
+});
+
 it("switches between Create, Remix and Mix from the icon navigation and keeps the Create draft", async () => {
   firstRun = false;
   const invoke = mocks.invoke.getMockImplementation()!;
@@ -115,7 +265,48 @@ it("counts running audio jobs and downloads from another tab and cancels the sel
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("cancel_download", { id: "model" }));
   fireEvent.click(navigation.getByRole("button", { name: "Create" }));
   running = false;
+  mocks.listen.mock.calls.find(([name]) => name === "library-changed")?.[1]({ payload: null });
   await waitFor(() => expect(queue.textContent).toBe(""), { timeout: 2500 });
+});
+
+it("refreshes the running badge on work events and leaves the queue idle between them", async () => {
+  firstRun = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  let jobs: WorkJob[] = [], downloads: QueuedDownload[] = [];
+  mocks.invoke.mockImplementation(async (name, args) => name === "work_queue"
+    ? { jobs, downloads, progress: null, download_limit: 4 }
+    : invoke(name, args));
+  vi.useFakeTimers();
+  try {
+    await mount();
+    const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    await advance(100);
+    const badge = screen.getByRole("button", { name: "Job queue" });
+    const emit = (name: string) => mocks.listen.mock.calls.find(([event]) => event === name)?.[1]({ payload: null });
+    const queueReads = () => mocks.invoke.mock.calls.filter(([name]) => name === "work_queue").length;
+    const initialReads = queueReads();
+    await advance(1600);
+    expect(queueReads()).toBe(initialReads);
+
+    jobs = [{ id: "song", caption: "Remix", kind: "song", status: "running" }];
+    emit("library-changed");
+    await advance(200);
+    expect(badge.getAttribute("aria-description")).toBe("1 running job");
+
+    const libraryQueueReads = mocks.invoke.mock.calls.filter(([name]) => name === "queue").length;
+    downloads = [{ id: "model", file: "model.gguf", phase: "downloading", downloaded: 0, total: 100, error: null }];
+    emit("work-queue-changed");
+    await advance(200);
+    expect(badge.getAttribute("aria-description")).toBe("2 running jobs");
+
+    downloads = [{ ...downloads[0], phase: "cancelled" }];
+    emit("work-queue-changed");
+    await advance(200);
+    expect(badge.getAttribute("aria-description")).toBe("1 running job");
+    expect(mocks.invoke.mock.calls.filter(([name]) => name === "queue")).toHaveLength(libraryQueueReads);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("uses persisted progress for a running stem export", async () => {
@@ -296,11 +487,20 @@ it("opens the current song as a single track and offers separation from Mix", as
       return { sampleRate: 48000, length: 48000, numberOfChannels: 1, getChannelData: () => new Float32Array(48000) };
     }
   });
+  const closeContext = vi.fn();
   vi.stubGlobal("AudioContext", class {
     sampleRate = 48000;
     state = "suspended";
     createScriptProcessor() { return { connect() {}, disconnect() {} }; }
-    async close() { this.state = "closed"; }
+    async suspend() { this.state = "suspended"; }
+    async close() { this.state = "closed"; closeContext(); }
+  });
+  vi.stubGlobal("Worker", class {
+    onmessage?: (event: { data: unknown }) => void;
+    postMessage({ pcm }: { pcm: { left: Float32Array; right: Float32Array } }) {
+      this.onmessage?.({ data: { pcm, waveform: { left: new Float32Array(2), right: new Float32Array(2), peak: 0 } } });
+    }
+    terminate() {}
   });
   await mount();
   const row = within(await screen.findByRole("article", { name: song.title! }));
@@ -328,6 +528,9 @@ it("opens the current song as a single track and offers separation from Mix", as
   await screen.findByTitle(project.request.name);
   const projectMixer = within(screen.getByRole("region", { name: "Stem-Mixer" }));
   expect(projectMixer.getByRole("button", { name: "Vocals · MUTE" })).toBeTruthy();
+  fireEvent.click(projectMixer.getByRole("button", { name: t("library") }));
+  expect(screen.queryByRole("region", { name: "Stem-Mixer", hidden: true })).toBeNull();
+  expect(closeContext).toHaveBeenCalledTimes(2);
 });
 it("starts another separation from the mixer and keeps its draft until the user switches projects", async () => {
   firstRun = false;

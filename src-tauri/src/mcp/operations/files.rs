@@ -21,6 +21,7 @@ pub(super) fn analyze<R: tauri::Runtime>(
     args: Value,
 ) -> Result<Value> {
     let path = absolute(string(&args, "path")?)?;
+    crate::analysis_format::ensure_supported(&path.to_string_lossy())?;
     let selection = args
         .get("selection")
         .cloned()

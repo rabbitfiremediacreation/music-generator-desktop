@@ -597,7 +597,7 @@ fn failure(error: Error) -> Response {
     };
     let text = match error.to_string().as_str() {
         "audio_size" => "The audio file is larger than 60 MB.".to_string(),
-        "audio_type" => "Only audio files (WAV, MP3, FLAC, M4A, OGG) can be analyzed.".to_string(),
+        "audio_analysis_type" => "Only WAV or MP3 files can be analyzed.".to_string(),
         "mp3_failed" => "MP3 conversion failed.".to_string(),
         "audio_conversion_failed" => "Audio conversion failed.".to_string(),
         other => other.to_string(),
@@ -1213,15 +1213,7 @@ async fn analyze(State(remote): State<Remote>, mut form: Multipart) -> Response 
     let Some((filename, data)) = upload else {
         return detail(StatusCode::UNPROCESSABLE_ENTITY, "Missing field: audio");
     };
-    // Recordings without an audio extension are WAV, as in the desktop drop zone.
-    let extension = filename.rsplit('.').next().unwrap_or("").to_lowercase();
-    let filename = if filename.contains('.')
-        && crate::audio_import::AUDIO_EXTENSIONS.contains(&extension.as_str())
-    {
-        filename
-    } else {
-        format!("{filename}.wav")
-    };
+    let filename = crate::analysis_format::upload_filename(filename);
     match crate::commands::analyze_audio(&remote.state, data.to_vec(), filename, None).await {
         Ok(r) => {
             let text = |key: &str| r[key].as_str().unwrap_or_default().to_string();

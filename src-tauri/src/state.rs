@@ -38,6 +38,10 @@ impl AppState {
         let _ = app.emit("library-changed", ());
     }
 
+    pub(crate) fn work_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
+        let _ = app.emit("work-queue-changed", ());
+    }
+
     pub(crate) fn ace_resources(&self) -> PathBuf {
         crate::engine_packages::ace_resources(&self.resources, &self.db.root)
     }

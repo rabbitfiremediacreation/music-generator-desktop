@@ -74,6 +74,21 @@ it("generates the displayed automatic prompt with saved numeric preferences and 
   fireEvent.change(screen.getByLabelText("Prompt"), { target: { value: "A quiet lake" } });
   expect(screen.queryByText("GENERATED")).toBeNull();
 });
+it("adds, combines and removes the new house and disco style suggestions", async () => {
+  mount();
+  const user = userEvent.setup();
+  const style = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Stil" });
+  await user.click(screen.getByText("Stilvorschläge"));
+  const tags = ["funky house", "groovy bassline", "disco strings"];
+  for (const name of tags) {
+    await user.click(screen.getByRole("button", { name, pressed: false }));
+  }
+  expect(style.value).toBe("funky house, groovy bassline, disco strings");
+  for (const name of tags) {
+    await user.click(screen.getByRole("button", { name, pressed: true }));
+  }
+  expect(style.value).toBe("");
+});
 it("allows fifteen minutes only when the length override is enabled", async () => {
   mount();
   const length = screen.getByRole<HTMLInputElement>("slider", { name: "Länge" });

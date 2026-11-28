@@ -46,7 +46,7 @@ beforeEach(() => {
     if (name === "save_generation_form_preferences") return mocks.savePreferences(args.values);
     if (name === "list_song_page") return {songs,total:songs.length};
     if (name === "list_folders") return { folders: [], all: 2, none: 2 };
-    if (name === "queue") return { running: queueActive ? [{ id: "active", caption: "A song", message: null }] : [], queued: 0, active: queueActive, progress: null, library: { count: 2, bytes: 100 } };
+    if (name === "queue") return { running: queueActive ? [{ id: "active", caption: "A song", message: null, kind: "song" }] : [], queued: 0, active: queueActive, progress: null, library: { count: 2, bytes: 100 } };
     if (name === "work_queue") return { jobs: [], progress: null, downloads: [], download_limit: 4 };
     if (name === "health") return { ok: true, backend_status: backendStatus };
     if (name === "discover_hugging_face_models") return { candidates: [], unavailable_repositories: [] };

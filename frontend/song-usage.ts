@@ -68,7 +68,7 @@ export function songUsage(song: Song, language: string, translate: (key: string)
       return { text: saved.text, sources: saved.sources, reference, modelLicense, badge: matches ? badge : "song_output_recorded" };
     }
     const sources = [...new Set([usage.policy_url, modelSource?.license_url].filter((url): url is string => Boolean(url)))];
-    const text = translate(provider === "yue2" && language === "de" ? "yue2_usage_outputs" : usage.outputs);
+    const text = translate(provider === "yue2" ? "yue2_usage_outputs" : usage.outputs);
     return { text, sources, reference, modelLicense, badge };
   }
 

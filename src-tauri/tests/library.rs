@@ -64,12 +64,10 @@ fn visible_prompts_and_combined_captions_survive_restart_for_every_variant() {
 fn legacy_start_time_migration_preserves_saved_values_and_parameter_bytes() {
     let root = tempfile::tempdir().unwrap();
     let con = rusqlite::Connection::open(root.path().join("music.db")).unwrap();
-    let old_schema = include_str!("../src/schema.sql")
+    let old_schema = include_str!("fixtures/schema-v0.2.0.sql")
         .replace(", started_at TEXT", "")
-        .replace(
-            ",\n    output_kind TEXT NOT NULL DEFAULT 'audio' CHECK (output_kind IN ('audio','midi'))",
-            "",
-        );
+        .replace(", folder_id TEXT", "")
+        .replace(", audio_missing INTEGER NOT NULL DEFAULT 0", "");
     con.execute_batch(&old_schema).unwrap();
     let params =
         "{ \"inference_steps\": 50, \"lm_temperature\": 1.0, \"seed\": 7, \"duration\": 90 }";
@@ -79,6 +77,8 @@ fn legacy_start_time_migration_preserves_saved_values_and_parameter_bytes() {
         let db = Database::open(root.path()).unwrap();
         let song = db.song("old").unwrap();
         assert!(song.started_at.is_none());
+        assert!(song.folder_id.is_none());
+        assert!(!song.audio_missing);
         assert_eq!(song.output_kind, OutputKind::Audio);
         assert_eq!(song.created_at, "2000-01-01T00:00:00Z");
         assert_eq!(song.finished_at.as_deref(), Some("2000-01-01T00:02:00Z"));

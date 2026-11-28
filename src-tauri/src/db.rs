@@ -2,12 +2,18 @@ use crate::{
     error::{message, Result},
     types::{id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage},
 };
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, ErrorCode, OptionalExtension};
 use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard},
+    thread,
+    time::{Duration, Instant},
 };
+
+mod migrations;
+
+const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct Database {
     connection: Mutex<Connection>,
@@ -22,49 +28,19 @@ const SONG_FILTER: &str = "FROM songs WHERE (?1='' OR title LIKE ?2 OR caption L
 impl Database {
     pub fn open(root: &Path) -> Result<Self> {
         std::fs::create_dir_all(root)?;
+        let path = root.join("music.db");
+        let mut con = Connection::open(&path)?;
+        con.busy_timeout(BUSY_TIMEOUT)?;
+        migrations::upgrade(&mut con, &path, root)?;
+        enable_wal(&con)?;
+        con.execute(
+            "UPDATE songs SET status='queued', message=NULL WHERE status='running'",
+            [],
+        )?;
         let db = Self {
-            connection: Mutex::new(Connection::open(root.join("music.db"))?),
+            connection: Mutex::new(con),
             root: root.into(),
         };
-        {
-            let con = db.lock();
-            con.busy_timeout(std::time::Duration::from_secs(5))?;
-            con.execute_batch(include_str!("schema.sql"))?;
-            let mut statement = con.prepare("PRAGMA table_info(songs)")?;
-            let columns = statement
-                .query_map([], |r| r.get::<_, String>(1))?
-                .collect::<std::result::Result<Vec<_>, _>>()?;
-            if !columns.iter().any(|c| c == "folder_id") {
-                con.execute("ALTER TABLE songs ADD COLUMN folder_id TEXT", [])?;
-            }
-            if !columns.iter().any(|c| c == "started_at") {
-                con.execute("ALTER TABLE songs ADD COLUMN started_at TEXT", [])?;
-            }
-            if !columns.iter().any(|c| c == "audio_missing") {
-                con.execute(
-                    "ALTER TABLE songs ADD COLUMN audio_missing INTEGER NOT NULL DEFAULT 0",
-                    [],
-                )?;
-            }
-            if !columns.iter().any(|c| c == "output_kind") {
-                con.execute(
-                    "ALTER TABLE songs ADD COLUMN output_kind TEXT NOT NULL DEFAULT 'audio' CHECK (output_kind IN ('audio','midi'))",
-                    [],
-                )?;
-            }
-            let has_generated_name: bool = con.query_row(
-                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('stem_layers') WHERE name='generated_name')",
-                [],
-                |row| row.get(0),
-            )?;
-            if !has_generated_name {
-                con.execute("ALTER TABLE stem_layers ADD COLUMN generated_name TEXT", [])?;
-            }
-            con.execute(
-                "UPDATE songs SET status='queued', message=NULL WHERE status='running'",
-                [],
-            )?;
-        }
         crate::stems::recover(&db)?;
         Ok(db)
     }
@@ -292,27 +268,46 @@ impl Database {
         req: &GenerateRequest,
         profile: Option<&crate::catalog::GenerationProfile>,
     ) -> Result<Vec<String>> {
-        if let Some(selection) = &req.model_selection {
-            crate::catalog::required(selection)?;
-        }
-        let selection = if let Some(selection) = &req.model_selection {
-            selection.clone()
+        if req.remix.is_some() {
+            let mut req = req.clone();
+            self.prepare_generation(&mut req)?;
+            self.enqueue_prepared(&req, profile)
         } else {
-            crate::catalog::Selection::from_settings(&self.settings()?)
-        };
-        let capabilities = crate::catalog::capabilities(&selection)?;
-        let prepared;
-        let req = if req.remix.is_some() {
+            self.enqueue_prepared(req, profile)
+        }
+    }
+
+    /// Snapshot the remix source without holding the runtime admission lock.
+    pub(crate) fn prepare_generation(&self, req: &mut GenerateRequest) -> Result<()> {
+        if req.remix.is_some() {
+            let selection = self.request_selection(req)?;
             if selection.provider != "ace-step" {
                 return Err(message("remix_ace_required"));
             }
-            let mut remix = req.clone();
-            crate::reference_audio::prepare_remix(self, &mut remix)?;
-            prepared = remix;
-            &prepared
+            crate::reference_audio::prepare_remix(self, req)?;
+        }
+        Ok(())
+    }
+
+    fn request_selection(&self, req: &GenerateRequest) -> Result<crate::catalog::Selection> {
+        if let Some(selection) = &req.model_selection {
+            crate::catalog::required(selection)?;
+            Ok(selection.clone())
         } else {
-            req
-        };
+            Ok(crate::catalog::Selection::from_settings(&self.settings()?))
+        }
+    }
+
+    pub(crate) fn enqueue_prepared(
+        &self,
+        req: &GenerateRequest,
+        profile: Option<&crate::catalog::GenerationProfile>,
+    ) -> Result<Vec<String>> {
+        let selection = self.request_selection(req)?;
+        if req.remix.is_some() && selection.provider != "ace-step" {
+            return Err(message("remix_ace_required"));
+        }
+        let capabilities = crate::catalog::capabilities(&selection)?;
         let duration = crate::generation_limits::validate_request(req, &capabilities)?;
         if let Some(reference) = &req.reference_audio {
             crate::reference_audio::resolve(&self.root, reference)?;
@@ -567,6 +562,22 @@ impl Database {
         }
         tx.commit()?;
         Ok(())
+    }
+}
+
+/// Retry the journal mode switch when another opener briefly holds a SQLite lock.
+fn enable_wal(con: &Connection) -> rusqlite::Result<()> {
+    let deadline = Instant::now() + BUSY_TIMEOUT;
+    loop {
+        match con.pragma_update(None, "journal_mode", "WAL") {
+            Err(error)
+                if error.sqlite_error_code() == Some(ErrorCode::DatabaseBusy)
+                    && Instant::now() < deadline =>
+            {
+                thread::sleep(Duration::from_millis(10));
+            }
+            result => return result,
+        }
     }
 }
 

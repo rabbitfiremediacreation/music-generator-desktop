@@ -10,7 +10,7 @@ export function StemOutputFields({ native, selection, change, t }: {
   return <>
     <label className="field"><span className="lbl">{t("stem_goal")}</span><select value={selection.goal}
       onChange={event => change({ goal: event.target.value as SeparationGoal })}>
-      {goals.map(goal => <option key={goal} value={goal}>{t(`stem_${goal}`)}</option>)}
+      {goals.map(goal => <option key={goal} value={goal}>{t(goal === "stem_pair" ? goal : `stem_${goal}`)}</option>)}
     </select></label>
     {selection.goal === "stem_pair" && <label className="field"><span className="lbl">{t("stem_track")}</span><select value={target}
       onChange={event => change({ goal: selection.goal, target: event.target.value })}>

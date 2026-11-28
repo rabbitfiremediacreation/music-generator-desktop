@@ -1,36 +1,35 @@
-import { StemTransport, type Position, type StereoPeak, type WorkletCommand, type WorkletReport } from "./transport-core";
+import { StemTransport, type Position, type StereoPeak, type TransportMessage } from "./transport-core";
 import { fxSlots, mapFxSlots } from "../../stem-returns";
 
 declare abstract class AudioWorkletProcessor {
   readonly port: MessagePort;
 }
 declare const sampleRate: number;
-type Options = { processorOptions: { rate: number; frames: number; tracks: number } };
+type Options = { processorOptions: { rate: number; frames: number } };
 declare function registerProcessor(name: string, processor: new (options: Options) => AudioWorkletProcessor): void;
 
 class StemProcessor extends AudioWorkletProcessor {
   private transport: StemTransport;
+  private playing = false;
   private counter = 0;
-  private stereo: StereoPeak[];
+  private stereo: StereoPeak[] = [];
   private master: StereoPeak = [0, 0];
   private returnStereo = mapFxSlots<StereoPeak>(() => [0, 0]);
-  private reduction: number[];
+  private reduction: number[] = [];
   private masterReduction = 0;
   private returnReduction = mapFxSlots(() => 0);
 
   constructor(options: Options) {
     super();
-    const { rate, frames, tracks } = options.processorOptions;
-    this.transport = new StemTransport(rate, frames, tracks, sampleRate);
-    this.stereo = Array.from({ length: tracks }, () => [0, 0]);
-    this.reduction = Array(tracks).fill(0);
-    this.port.onmessage = (event: MessageEvent<WorkletCommand>) => {
-      if (event.data.type === "freeze") {
-        this.port.postMessage({ type: "frozen", position: this.transport.freeze() } satisfies WorkletReport);
-        return;
+    const { rate, frames } = options.processorOptions;
+    this.transport = new StemTransport(rate, frames, sampleRate);
+    this.port.onmessage = ({ data }: MessageEvent<TransportMessage>) => {
+      this.transport.receive(data);
+      if (data.type === "mix") {
+        this.stereo = data.mix.tracks.map(() => [0, 0]);
+        this.reduction = data.mix.tracks.map(() => 0);
       }
-      this.transport.receive(event.data);
-      if (event.data.type === "seek" || event.data.type === "play") {
+      if (data.type === "seek" || data.type === "play") {
         this.counter = 10;
         this.reduction.fill(0);
         this.masterReduction = 0;
@@ -42,6 +41,8 @@ class StemProcessor extends AudioWorkletProcessor {
   process(_inputs: Float32Array[][], outputs: Float32Array[][]) {
     const [left, right] = outputs[0];
     const status = this.transport.render(left, right);
+    const stopped = this.playing && !status.playing;
+    this.playing = status.playing;
     for (let i = 0; i < this.stereo.length; i++) {
       this.stereo[i][0] = Math.max(this.stereo[i][0], status.stereo[i][0]);
       this.stereo[i][1] = Math.max(this.stereo[i][1], status.stereo[i][1]);
@@ -57,7 +58,7 @@ class StemProcessor extends AudioWorkletProcessor {
       peak[1] = Math.max(peak[1], current[1]);
       this.returnReduction[slot] = Math.max(this.returnReduction[slot], status.returnReduction[slot]);
     }
-    if (++this.counter >= 10) {
+    if (++this.counter >= 10 || stopped) {
       this.port.postMessage({ frame: status.frame, playing: status.playing, playRevision: status.playRevision, stereo: this.stereo, masterStereo: this.master,
         peaks: this.stereo.map(([l, r]) => Math.max(l, r)), master: Math.max(this.master[0], this.master[1]),
         reduction: this.reduction, masterReduction: this.masterReduction,

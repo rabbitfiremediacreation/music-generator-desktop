@@ -11,18 +11,15 @@ export interface Position {
   stereo: StereoPeak[]; masterStereo: StereoPeak; reduction: number[]; masterReduction: number;
   returnStereo: FxSlots<StereoPeak>; returnReduction: FxSlots<number>;
 }
-export type PlaybackSnapshot = Pick<Position, "frame" | "playing" | "playRevision">;
 export type TransportMessage =
-  | { type: "audio"; index: number; pcm: Pcm }
+  | { type: "audio"; asset: string; pcm: Pcm }
   | { type: "mix"; mix: StemMix }
   | { type: "seek"; frame: number }
   | { type: "compare"; original: boolean }
   | { type: "mono"; mono: boolean }
   | { type: "play"; playing: boolean; revision?: number };
-export type WorkletCommand = TransportMessage | { type: "freeze" };
-export type WorkletReport = Position | { type: "frozen"; position: PlaybackSnapshot };
 
-interface Channel { pcm?: Pcm; dsp: DspStrip; fadeIn: number; fadeOut: number; sends: FxSlots<Smoothed> }
+interface Channel { role: string; asset: string; pcm?: Pcm; dsp: DspStrip; fadeIn: number; fadeOut: number; sends: FxSlots<Smoothed> }
 
 /** Both monitor paths share the same sample clock, even at a different device rate. */
 export class StemTransport {
@@ -31,8 +28,8 @@ export class StemTransport {
   private first = 0;
   private end: number;
   private loop = false;
-  private original?: Pcm;
-  private channels: Channel[];
+  private readonly assets = new Map<string, Pcm>();
+  private channels: Channel[] = [];
   private master: DspMaster;
   private readonly buses: FxSlots<EffectBus>;
   private activeBuses: EffectBus[] = [];
@@ -46,29 +43,26 @@ export class StemTransport {
   private transition: number;
   private status: Position;
 
-  constructor(private rate: number, private frames: number, tracks: number, outputRate = rate) {
+  constructor(private rate: number, private frames: number, private outputRate = rate) {
     this.end = frames;
     this.increment = rate / outputRate;
     this.transition = 1 / (outputRate * .008);
     this.sendSlew = 1 - Math.exp(-1 / (outputRate * .008));
     this.master = new DspMaster(outputRate);
     this.buses = mapFxSlots(slot => new EffectBus(slot, outputRate));
-    this.channels = Array.from({ length: tracks }, () => ({
-      dsp: new DspStrip(outputRate), fadeIn: 0, fadeOut: 0, sends: mapFxSlots(() => new Smoothed(0)),
-    }));
-    this.status = { frame: 0, playing: false, playRevision: 0, peaks: Array(tracks).fill(0), master: 0,
-      stereo: Array.from({ length: tracks }, () => [0, 0]), masterStereo: [0, 0],
-      reduction: Array(tracks).fill(0), masterReduction: 0,
+    this.status = { frame: 0, playing: false, playRevision: 0, peaks: [], master: 0,
+      stereo: [], masterStereo: [0, 0], reduction: [], masterReduction: 0,
       returnStereo: mapFxSlots(() => [0, 0]), returnReduction: mapFxSlots(() => 0) };
   }
 
   receive(message: TransportMessage) {
     switch (message.type) {
-      case "audio": {
-        if (message.index === -1) this.original = message.pcm;
-        else this.channels[message.index].pcm = message.pcm;
+      case "audio":
+        this.assets.set(message.asset, message.pcm);
+        for (const channel of this.channels) {
+          if (channel.asset === message.asset) channel.pcm = message.pcm;
+        }
         break;
-      }
       case "mix": this.configure(message.mix); break;
       case "seek":
         this.frame = Math.max(this.first, Math.min(this.end, Math.round(message.frame)));
@@ -90,17 +84,6 @@ export class StemTransport {
     }
   }
 
-  /** Stop at the audio clock's current frame and return its state immediately before stopping. */
-  freeze(): PlaybackSnapshot {
-    const snapshot = {
-      frame: Math.floor(Math.min(this.frame, this.end)),
-      playing: this.playing && (this.loop || this.frame < this.end),
-      playRevision: this.status.playRevision,
-    };
-    this.playing = false;
-    return snapshot;
-  }
-
   private reset() {
     for (const channel of this.channels) channel.dsp.reset();
     for (const bus of this.activeBuses) bus.reset();
@@ -108,6 +91,24 @@ export class StemTransport {
   }
 
   private configure(mix: StemMix) {
+    const previous = new Map(this.channels.map(channel => [channel.role, channel]));
+    this.channels = mix.tracks.map(track => {
+      const asset = track.replacement ?? track.role;
+      const channel = previous.get(track.role);
+      return channel?.asset === asset ? channel : {
+        role: track.role, asset, pcm: this.assets.get(asset), dsp: new DspStrip(this.outputRate), fadeIn: 0, fadeOut: 0,
+        sends: mapFxSlots(() => new Smoothed(0)),
+      };
+    });
+    const retained = new Set(["original", ...this.channels.map(channel => channel.asset)]);
+    for (const asset of this.assets.keys()) {
+      if (!retained.has(asset)) this.assets.delete(asset);
+    }
+    if (this.status.peaks.length !== this.channels.length) {
+      this.status.peaks = this.channels.map(() => 0);
+      this.status.stereo = this.channels.map(() => [0, 0]);
+      this.status.reduction = this.channels.map(() => 0);
+    }
     const changed = mix.first !== this.first || mix.end !== this.end;
     this.first = mix.first;
     this.end = Math.min(this.frames, mix.end);
@@ -140,6 +141,7 @@ export class StemTransport {
 
   render(left: Float32Array, right: Float32Array): Position {
     const { stereo, masterStereo, peaks, reduction, returnStereo, returnReduction } = this.status;
+    const original = this.assets.get("original");
     reduction.fill(1);
     returnReduction.fill(1);
     let masterReduction = 1;
@@ -197,9 +199,9 @@ export class StemTransport {
       masterStereo[1] = Math.max(masterStereo[1], Math.abs(r));
       masterReduction = Math.min(masterReduction, this.master.reductionGain);
       this.comparison = approach(this.comparison, this.compareTarget, this.transition);
-      if (this.original && this.comparison) {
-        l += (at(this.original.left, index, next, fraction) - l) * this.comparison;
-        r += (at(this.original.right, index, next, fraction) - r) * this.comparison;
+      if (original && this.comparison) {
+        l += (at(original.left, index, next, fraction) - l) * this.comparison;
+        r += (at(original.right, index, next, fraction) - r) * this.comparison;
       }
       this.mono = approach(this.mono, this.monoTarget, this.transition);
       const mid = (l + r) / 2;

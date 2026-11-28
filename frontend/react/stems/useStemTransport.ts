@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { stemApi, type StemMix, type StemProject } from "../../stems";
+import type { StemMix, StemProject } from "../../stems";
 import { mapFxSlots } from "../../stem-returns";
 import { createTransport, type AudioGraph } from "./audio-graph";
-import { stereoEnvelope, type StereoEnvelope } from "./stereo-envelope";
-import { readStereoWave, type Pcm, type Position, type TransportMessage } from "./transport-core";
+import { StemAssets } from "./stem-assets";
+import type { StereoEnvelope } from "./stereo-envelope";
+import type { Pcm, Position, TransportMessage } from "./transport-core";
 
-interface Controller extends AudioGraph { context: AudioContext; assetKey: string; started: boolean }
+interface Controller {
+  context: AudioContext;
+  graph?: AudioGraph;
+  assets: StemAssets;
+  initialized: Promise<void>;
+  ready: boolean;
+  reload: number;
+}
 interface PlayIntent { playing: boolean; revision: number }
 export interface TransportStore {
   subscribe: (listener: () => void) => () => void;
@@ -20,21 +28,22 @@ const empty: Position = {
 
 export type MixerTransport = ReturnType<typeof useStemTransport>;
 
-export function useStemTransport(id: string, project: Pick<StemProject, "frames" | "rate">, mix: StemMix, songAudio?: Pcm) {
+export function useStemTransport(
+  id: string, { frames, rate }: Pick<StemProject, "frames" | "rate">, mix: StemMix, songAudio?: Pcm, visible = true,
+) {
   const control = useRef<Controller | null>(null);
   const mixRef = useRef(mix);
   const position = useRef(empty);
   const listeners = useRef(new Set<() => void>());
   const monitoring = useRef({ original: false, mono: false });
   const playIntent = useRef<PlayIntent>({ playing: false, revision: 0 });
-  const seekRevision = useRef(0);
-  const handoff = useRef<Promise<void> | undefined>(undefined);
-  const assetKey = JSON.stringify(mix.tracks.map(track => track.replacement ?? track.role));
+  const [restart, setRestart] = useState(0);
   const [reload, setReload] = useState(0);
   const [readyKey, setReadyKey] = useState<string>();
   const [missing, setMissing] = useState<Record<string, unknown>>({});
   const [error, setError] = useState<unknown>(null);
   const [waveforms, setWaveforms] = useState<Record<string, StereoEnvelope>>({});
+  const assetKey = JSON.stringify(mix.tracks.map(track => track.replacement ?? track.role));
 
   const publish = useCallback((value: Position) => {
     position.current = value;
@@ -45,134 +54,135 @@ export function useStemTransport(id: string, project: Pick<StemProject, "frames"
     return () => { listeners.current.delete(listener); };
   }, []);
   const getPosition = useCallback(() => position.current, []);
-  const retry = useCallback(() => setReload(value => value + 1), []);
+  const send = useCallback((message: TransportMessage) => control.current?.graph?.send(message), []);
+  const retry = useCallback(() => {
+    if (control.current?.graph) setReload(value => value + 1);
+    else setRestart(value => value + 1);
+  }, []);
+
   const resume = useCallback(async (active: Controller, intent: PlayIntent) => {
     try {
       await active.context.resume();
       if (control.current === active && playIntent.current === intent) {
-        active.send({ type: "play", playing: true, revision: intent.revision });
-        active.started = true;
+        active.graph?.send({ type: "play", playing: true, revision: intent.revision });
       }
     } catch {
-      if (control.current === active && playIntent.current === intent) setError(new Error("stem_audio_unavailable"));
+      if (control.current === active && playIntent.current === intent) {
+        playIntent.current = { ...intent, playing: false };
+        setError(new Error("stem_audio_unavailable"));
+      }
     }
   }, []);
-
-  const retire = useCallback((active: Controller, dispose: () => void) => {
-    const intent = playIntent.current;
-    const seek = seekRevision.current;
-    return active.freeze().then(snapshot => {
-      const latest = playIntent.current;
-      const ended = snapshot ? !snapshot.playing && snapshot.playRevision === latest.revision : latest === intent;
-      if (ended) playIntent.current = { ...latest, playing: false };
-      if (snapshot && seekRevision.current === seek) {
-        position.current = { ...position.current, ...snapshot, playing: false };
-      }
-    }).finally(dispose);
-  }, []);
-
-  useEffect(() => {
-    mixRef.current = mix;
-    if (control.current?.assetKey === assetKey) control.current.send({ type: "mix", mix });
-  }, [mix, assetKey]);
-  useEffect(() => {
-    let context: AudioContext | undefined;
-    let graph: AudioGraph | undefined;
-    const lifetime = new AbortController();
-    setReadyKey(undefined); setError(null); setMissing({}); setWaveforms({});
-    const rememberWaveform = (role: string, pcm: Pcm) => {
-      const envelope = stereoEnvelope(pcm, project.frames);
-      setWaveforms(current => ({ ...current, [role]: envelope }));
-    };
-    const dispose = () => {
-      graph?.dispose();
-      graph = undefined;
-      if (context && context.state !== "closed") void context.close().catch(() => {});
-    };
-    async function load() {
-      try {
-        context = new AudioContext({ sampleRate: project.rate });
-      } catch {
-        throw new Error("stem_audio_unavailable");
-      }
-      const assets = JSON.parse(assetKey) as string[];
-      graph = await createTransport(context, project, assets.length, value => {
-        if (lifetime.signal.aborted || control.current?.assetKey !== assetKey) return;
-        const intent = playIntent.current;
-        if (!value.playing && intent.playing && value.playRevision === intent.revision) {
-          playIntent.current = { ...intent, playing: false };
-        }
-        publish(value.playing && !playIntent.current.playing ? { ...value, playing: false } : value);
-      });
-      if (lifetime.signal.aborted) { dispose(); return; }
-      const failures: Record<string, unknown> = {};
-      if (songAudio && assets.length) {
-        rememberWaveform("original", songAudio);
-        // Worklet messages transfer ownership, so keep the decoded source for retries.
-        graph.send({ type: "audio", index: 0, pcm: { left: songAudio.left.slice(), right: songAudio.right.slice() } });
-      }
-      for (const [index, role] of (songAudio ? [] : ["original", ...assets]).entries()) {
-        if (lifetime.signal.aborted) return;
-        try {
-          const url = await stemApi.projectAudio(id, role);
-          const response = await fetch(url, { signal: lifetime.signal });
-          if (!response.ok) throw new Error("stem_asset_missing");
-          const pcm = readStereoWave(await response.arrayBuffer(), project.frames, project.rate);
-          if (lifetime.signal.aborted) return;
-          rememberWaveform(role, pcm);
-          graph.send({ type: "audio", index: index - 1, pcm });
-        } catch (cause) {
-          if (lifetime.signal.aborted) return;
-          failures[role] = cause;
-        }
-      }
-      await handoff.current;
-      if (lifetime.signal.aborted) return;
-      setMissing(failures);
-      const mixUnavailable = assets.length > 0 && assets.every(role => failures[role]);
-      if (failures.original && mixUnavailable) throw new Error("stem_asset_missing");
-      const active = { context, ...graph, assetKey, started: false };
-      control.current = active;
-      const currentMix = mixRef.current;
-      const currentPosition = position.current;
-      const frame = Math.max(currentMix.first, Math.min(currentPosition.frame, currentMix.end));
-      graph.send({ type: "mix", mix: currentMix });
-      graph.send({ type: "seek", frame });
-      graph.send({ type: "compare", original: !failures.original && (monitoring.current.original || mixUnavailable) });
-      graph.send({ type: "mono", mono: monitoring.current.mono });
-      const intent = playIntent.current;
-      publish({ ...currentPosition, frame, playing: false });
-      setReadyKey(assetKey);
-      if (intent.playing) void resume(active, intent);
-    }
-    void load().catch(cause => {
-      if (!lifetime.signal.aborted) {
-        control.current = null;
-        dispose();
-        setError(cause);
-      }
-    });
-    return () => {
-      lifetime.abort();
-      const retiring = control.current;
-      control.current = null;
-      if (!retiring?.started) { dispose(); return; }
-      handoff.current = retire(retiring, dispose);
-    };
-  }, [id, project, assetKey, reload, publish, resume, retire, songAudio]);
-
-  const send = useCallback((message: TransportMessage) => control.current?.send(message), []);
+  const pause = useCallback(() => {
+    const intent = { playing: false, revision: playIntent.current.revision + 1 };
+    playIntent.current = intent;
+    send({ type: "play", playing: false, revision: intent.revision });
+    const active = control.current;
+    if (active) suspend(active.context);
+    publish({ ...position.current, playing: false });
+  }, [publish, send]);
   const play = useCallback((playing: boolean) => {
+    if (!playing) { pause(); return; }
+    if (!visible) return;
     const active = control.current;
     const intent = { playing, revision: playIntent.current.revision + 1 };
     playIntent.current = intent;
-    if (!playing) {
-      active?.send({ type: "play", playing: false, revision: intent.revision });
-      publish({ ...position.current, playing: false });
-    } else if (active) void resume(active, intent);
-  }, [publish, resume]);
+    if (active?.ready) void resume(active, intent);
+  }, [pause, resume, visible]);
+
+  useEffect(() => {
+    const changed = mix.first !== mixRef.current.first || mix.end !== mixRef.current.end;
+    mixRef.current = mix;
+    const current = position.current;
+    if (current.frame < mix.first || current.frame > mix.end || (changed && current.frame === mix.end)) {
+      publish({ ...current, frame: mix.first });
+    }
+    send({ type: "mix", mix });
+  }, [mix, publish, send]);
+
+  useEffect(() => {
+    setReadyKey(undefined); setError(null); setMissing({}); setWaveforms({});
+    let context: AudioContext;
+    try {
+      context = new AudioContext({ sampleRate: rate });
+    } catch {
+      setError(new Error("stem_audio_unavailable"));
+      return;
+    }
+    suspend(context);
+    const project = { frames, rate };
+    const assets = new StemAssets(id, project, (asset, pcm) => send({ type: "audio", asset, pcm }), songAudio);
+    const initialized = createTransport(context, project, value => {
+      if (control.current !== active || value.playRevision !== playIntent.current.revision) return;
+      const intent = playIntent.current;
+      if (!value.playing && intent.playing) {
+        playIntent.current = { ...intent, playing: false };
+        suspend(context);
+      }
+      publish(value.playing && !intent.playing ? { ...value, playing: false } : value);
+    }).then(graph => {
+      if (control.current !== active) {
+        graph.dispose();
+        return;
+      }
+      active.graph = graph;
+      graph.send({ type: "mix", mix: mixRef.current });
+      graph.send({ type: "seek", frame: position.current.frame });
+      graph.send({ type: "mono", mono: monitoring.current.mono });
+    });
+    const active: Controller = { context, assets, initialized, ready: false, reload: 0 };
+    control.current = active;
+    return () => {
+      control.current = null;
+      assets.dispose();
+      active.graph?.dispose();
+      void context.close().catch(() => {});
+    };
+  }, [id, frames, rate, songAudio, restart, publish, send]);
+
+  useEffect(() => {
+    const active = control.current;
+    if (!active) return;
+    setReadyKey(undefined); setError(null);
+    let current = true;
+    const tracks = JSON.parse(assetKey) as string[];
+    const retried = active.reload !== reload;
+    active.reload = reload;
+    async function load(controller: Controller) {
+      if (!controller.graph) await controller.initialized;
+      if (!current) return;
+      const results = await controller.assets.update(new Set(["original", ...tracks]), retried);
+      if (!current) return;
+
+      const failures: Record<string, unknown> = {};
+      const envelopes: Record<string, StereoEnvelope> = {};
+      for (const [asset, result] of results) {
+        if ("error" in result) failures[asset] = result.error;
+        else envelopes[asset] = result.waveform;
+      }
+      setMissing(failures);
+      setWaveforms(envelopes);
+      const mixUnavailable = tracks.length > 0 && tracks.every(asset => failures[asset]);
+      if (failures.original && mixUnavailable) throw new Error("stem_asset_missing");
+      controller.graph?.send({ type: "compare", original: !songAudio && !failures.original && (monitoring.current.original || mixUnavailable) });
+      const wasReady = controller.ready;
+      controller.ready = true;
+      setReadyKey(assetKey);
+      const intent = playIntent.current;
+      if (!wasReady && intent.playing) void resume(controller, intent);
+    }
+    void load(active).catch(cause => {
+      if (!current) return;
+      active.ready = false;
+      pause();
+      setError(cause);
+    });
+    return () => { current = false; };
+  }, [id, frames, rate, songAudio, restart, assetKey, reload, resume, pause]);
+
+  useEffect(() => { if (!visible) pause(); }, [visible, pause]);
+
   const seek = useCallback((frame: number) => {
-    seekRevision.current++;
     publish({ ...position.current, frame });
     send({ type: "seek", frame });
   }, [publish, send]);
@@ -185,4 +195,8 @@ export function useStemTransport(id: string, project: Pick<StemProject, "frames"
     send({ type: "mono", mono });
   }, [send]);
   return { subscribe, getPosition, ready: readyKey === assetKey && !error, error, missing, waveforms, retry, play, seek, compare, setMono };
+}
+
+function suspend(context: AudioContext) {
+  void context.suspend().catch(() => {});
 }
