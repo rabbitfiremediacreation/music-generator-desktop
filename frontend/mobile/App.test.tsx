@@ -353,6 +353,20 @@ it("cancels a queued song through the same authenticated computer", async () => 
   expect(call[1].headers.get("Authorization")).toBe("Bearer paired-key");
 });
 
+it.each([
+  ["separation", "Separating stems"],
+  ["export", "Exporting stems"],
+] as const)("names a running %s job in the queue strip instead of its raw phase", async (kind, label) => {
+  const original = request.getMockImplementation()!;
+  request.mockImplementation((path, options) => path === "/api/queue"
+    ? Response.json({ running: [{ id: "job", kind, caption: "Rain stems", message: "separating" }], queued: 0, active: true, progress: null })
+    : original(path, options));
+  render(<App />);
+  const strip = within(await screen.findByRole("region", { name: "Queue" }));
+  expect(await strip.findByText(label)).toBeTruthy();
+  expect(strip.queryByText("separating")).toBeNull();
+});
+
 it("keeps cards on two 304 polls, updates queue progress and refreshes the changed library", async () => {
   vi.useFakeTimers();
   const validators: (string | null)[] = [];

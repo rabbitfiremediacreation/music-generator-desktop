@@ -74,7 +74,10 @@ export interface SongPage { songs: Song[]; total: number }
 export interface CoverBatchProgress {
   total: number; processed: number; failed: number; last_failure: [string, string] | null;
 }
-export interface Queue { progress: JobProgress | null; running: { id: string; caption: string; message: string | null }[]; queued: number; active: boolean; library: { count: number; bytes: number }; audio_export?: { default_format: AudioFormat; formats: AudioFormat[] } }
+/** A durable job the worker is running; `kind` tells songs apart from stem work sharing the queue. */
+export interface RunningJob { id: string; kind: QueueJobKind; caption: string; message: string | null }
+export type QueueJobKind = "song" | "separation" | "export";
+export interface Queue { progress: JobProgress | null; running: RunningJob[]; queued: number; active: boolean; library: { count: number; bytes: number }; audio_export?: { default_format: AudioFormat; formats: AudioFormat[] } }
 
 export interface WorkJob {
   id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation";

@@ -129,7 +129,7 @@ impl Database {
         )?;
         let queued = rows.iter().filter(|row| row["status"] == "queued").count();
         let running = rows.iter().filter(|row| row["status"] == "running").map(|row| json!({
-            "id": row["id"], "status": row["status"], "message": row["message"], "caption": row["caption"],
+            "id": row["id"], "kind": row["kind"], "status": row["status"], "message": row["message"], "caption": row["caption"],
         })).collect::<Vec<_>>();
         Ok(json!({"running":running,"queued":queued,"library":{"count":count,"bytes":bytes}}))
     }
@@ -227,5 +227,39 @@ mod tests {
         assert_eq!(active.len(), 2);
         assert_eq!(active[1]["id"], "export-running");
         assert_eq!(active[1]["progress"], 37);
+    }
+
+    #[test]
+    fn queue_reports_the_kind_of_each_running_job() {
+        let root = tempfile::tempdir().unwrap();
+        let db = Database::open(root.path()).unwrap();
+        db.lock()
+            .execute_batch(
+                r#"
+                INSERT INTO songs(id,group_id,created_at,status,caption,seed,params)
+                VALUES ('song','songs','2026-01-01','running','Song prompt',1,'{}');
+                INSERT INTO stem_sources VALUES ('source',NULL,'{}');
+                INSERT INTO stem_jobs(id,source_id,request,status,phase,created_at)
+                VALUES ('separation','source','{"name":"Split song"}','running','separating','2026-01-02');
+                INSERT INTO stem_exports(id,project_id,request,status,progress,created_at)
+                VALUES ('export','separation','{}','running',10,'2026-01-03');
+                "#,
+            )
+            .unwrap();
+        let queue = db.queue().unwrap();
+        let kinds: Vec<_> = queue["running"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|job| (job["id"].as_str().unwrap(), job["kind"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                ("song", "song"),
+                ("separation", "separation"),
+                ("export", "export")
+            ]
+        );
     }
 }

@@ -7,13 +7,16 @@ import { GenerationProgress, WaveLogo } from "../GenerationActivity";
 import { Switch } from "../Switch";
 import { progressText } from "../progress";
 import { analyzedYue2Style } from "../style-tags";
-import type { ActiveGenerationProfile, Folder, Generation, Queue, Yue2Options } from "../types";
+import type { ActiveGenerationProfile, Folder, Generation, Queue, QueueJobKind, Yue2Options } from "../types";
 import { Yue2Fields, yue2OptionsError } from "../yue2/Yue2Fields";
 import { yue2ErrorText, yue2Text } from "../yue2/messages";
 import { AuthenticationError, pairingToken, readConnection, rememberConnection, releaseMedia, RemoteApi, type FolderList, type SongCard } from "./client";
 import { QrScanner } from "./QrScanner";
 import { generationPhases, messages, type Language, type Message } from "./messages";
 import "./mobile.css";
+
+/** Stem work shares the queue with songs; its rows carry a phase id instead of readable progress text. */
+const stemWorkLabels: Partial<Record<QueueJobKind, Message>> = { separation: "separating", export: "exporting" };
 
 interface InstallPrompt extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
 interface ConnectionInfo { secure_addresses: string[]; certificate_url: string; certificate_profile_url?: string; certificate_fingerprint: string }
@@ -222,7 +225,8 @@ export function App() {
   const running = token && secure ? queue?.running?.[0] : undefined;
   const downloadFormats = orderedAudioFormats(queue?.audio_export?.default_format, queue?.audio_export?.formats);
   const progress = running && queue?.progress?.job_id === running.id ? queue.progress : undefined;
-  const runningDetails = progress ? progressText(progress, () => generationPhases[language][progress.phase]) : running?.message || t("running");
+  const stemWork = running && stemWorkLabels[running.kind];
+  const runningDetails = stemWork ? t(stemWork) : (progress ? progressText(progress, () => generationPhases[language][progress.phase]) : running?.message || t("running"));
   const main = !token ? <section className="panel connect-panel">
     <div className="panel-icon"><Icon name="key" /></div><p className="eyebrow">MUSIC GENERATOR</p><h1>{t("noConnection")}</h1><p className="muted">{t("pair")}</p>
     {authMessage && <Failure t={t}>{t("expired")}</Failure>}
