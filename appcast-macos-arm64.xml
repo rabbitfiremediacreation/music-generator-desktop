@@ -5,16 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.2.0</title>
-      <sparkle:version>289</sparkle:version>
+      <sparkle:version>298</sparkle:version>
       <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since daily-288</h2>
-<p>No source changes in this build.</p>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/938f6979daa8a90c1d0ade6601b25419152a2fb8...938f6979daa8a90c1d0ade6601b25419152a2fb8">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-289/Music-Generator-0.2.0-macos-arm64.zip" sparkle:edSignature="iLfjNBZThywmndddgfzTa4AYRoDl2X63KE3FeGNsOY64Waru+gT9yKPW5zC7KWT7jbACNIe1TxKLO5Uke9BwBg==" length="14752953" type="application/octet-stream"></enclosure>
+      <description><![CDATA[<h2>Changes since daily-289</h2>
+<ul>
+<li>Redesign song rows and generate missing cover art (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/182">#182</a>)</li>
+<li>Generate optional local cover art for songs (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/181">#181</a>)</li>
+</ul>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/938f6979daa8a90c1d0ade6601b25419152a2fb8...90fb29bc23d7d9994004c2a9a34e8225082349b9">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-298/Music-Generator-0.2.0-macos-arm64.zip" sparkle:edSignature="k8kce7NFlXj7qk69dnhbsoSHQP9yr82FonvZtZVkURiY/jeRUwLbFhwHibyr5oGbiHqlZnnKcjUED/kb8jEsCw==" length="33828085" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: Sci/8hLVLi8eEHKqmtrsmlV+gzMsxfqmnSeoqAPdkn+pdGWsZgIrW4djAO0sEjQ8kx1OgUYRMAz/YzyMJB1pAg==
-length: 1345
+edSignature: bUDntMmmlRkrA+WngG/8LW2zmSMHH0VsFpEy7cFjV3oDqL5NDc6qEA9NfS4G3hL24QAYKeNtutdp7b1PMUcbCQ==
+length: 1622
 -->
