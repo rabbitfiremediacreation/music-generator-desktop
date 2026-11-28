@@ -21,6 +21,7 @@ import { GenerationForm } from "./generation/GenerationForm";
 import { RemixForm } from "./generation/RemixForm";
 import { useRemixModels } from "./generation/remix-models";
 import { WorkspaceNavigation, type WorkspaceMode } from "./WorkspaceNavigation";
+import { ForestSparkles } from "./ForestSparkles";
 import { QueueView } from "./QueueView";
 import { ModelControls } from "./models/ModelControls";
 import { ModelPickerBar } from "./models/ModelPickerBar";
@@ -243,6 +244,7 @@ function DesktopShell(){
     {!bootstrap.needs_setup && <div className="workspace" hidden={!studio} inert={closingAccepted || !studio}>
     <WorkspaceNavigation mode={activeMode} active={studio} onChange={navigateWorkspace} onSettings={()=>openSettings()}/>
     <div className="workspace-content">
+    <ForestSparkles/>
     <main id="studio" hidden={!studioVisible} inert={closingAccepted || !studioVisible}>
       <div className={`wrap ${layout!=="stack"?"side":""}`}>
         {studio && mode !== "mix" && <Header selection={selection} reference={reference} brandOnly={mode === "remix"}
