@@ -179,7 +179,8 @@ it("queues a library remix with its own model selection and Create-style input f
   });
   await mount();
   const row = within(await screen.findByRole("article", { name: song.title! }));
-  fireEvent.click(row.getByRole("button", { name: "Remix" }));
+  fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Remix" }));
   const remix = within(screen.getByRole("region", { name: "Remix" }));
   const model = remix.getByRole<HTMLSelectElement>("combobox", { name: t("picker_title") });
   const turboKey = JSON.stringify([turbo.provider, turbo.synthesis, turbo.language]);
@@ -269,7 +270,7 @@ it("opens the current song as a single track and offers separation from Mix", as
     group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null,
     lyrics: null, seed: 1, params: {}, result_meta: null, file: "song.wav", audio_missing: false, favorite: false, folder_id: null };
   const invoke = mocks.invoke.getMockImplementation()!;
-  let separated = false;
+  const latestProject = vi.fn<() => Promise<StemJob>>().mockRejectedValue("stem_project_missing");
   const audio = { rate: 44100, channels: 2, frames: 44100, peaks: [] };
   const project: StemJob = {
     id: "finished-separation", status: "done", phase: "done", error: null, created_at: "", finished_at: "",
@@ -282,11 +283,8 @@ it("opens the current song as a single track and offers separation from Mix", as
   mocks.invoke.mockImplementation(async (name, args) => {
     if (name === "list_song_page") return { songs: [song], total: 1 };
     if (name === "read_song_audio") return new ArrayBuffer(8);
-    if (name === "stem_latest_project") {
-      if (separated) return project;
-      throw "stem_project_missing";
-    }
-    if (name === "stem_mixes" || name === "stem_exports") return [];
+    if (name === "stem_latest_project") return latestProject();
+    if (name === "stem_mixes" || name === "stem_exports" || name === "stem_jobs") return [];
     if (name === "stem_models") return { engine_ready: false, platform_supported: true, models: [] };
     return invoke(name, args);
   });
@@ -319,9 +317,17 @@ it("opens the current song as a single track and offers separation from Mix", as
   fireEvent.click(separation.getByRole("button", { name: t("desktop_close") }));
   const nav = within(screen.getByRole("navigation", { name: "Workspace" }));
   fireEvent.click(nav.getByRole("button", { name: "Job queue" }));
-  separated = true;
+  expect(screen.getByRole("heading", { name: "Job queue" })).toBeTruthy();
+
+  let finishLookup!: (project: StemJob) => void;
+  latestProject.mockImplementationOnce(() => new Promise(resolve => { finishLookup = resolve; }));
   fireEvent.click(nav.getByRole("button", { name: "Mix" }));
-  expect(await screen.findByRole("button", { name: "Vocals · MUTE" })).toBeTruthy();
+  await waitFor(() => expect(latestProject).toHaveBeenCalledTimes(2));
+  await act(async () => finishLookup(project));
+
+  await screen.findByTitle(project.request.name);
+  const projectMixer = within(screen.getByRole("region", { name: "Stem-Mixer" }));
+  expect(projectMixer.getByRole("button", { name: "Vocals · MUTE" })).toBeTruthy();
 });
 it("starts another separation from the mixer and keeps its draft until the user switches projects", async () => {
   firstRun = false;
@@ -419,8 +425,9 @@ it("opens a song's latest project directly and restores separation after confirm
   });
   await mount();
   const row = within(await screen.findByRole("article", { name: song.title! }));
-  expect(row.queryByRole("button", { name: t("stem_split") })).toBeNull();
-  fireEvent.click(row.getByRole("button", { name: t("stem_mixer") }));
+  fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
+  expect(screen.queryByRole("menuitem", { name: t("stem_split") })).toBeNull();
+  fireEvent.click(screen.getByRole("menuitem", { name: t("stem_mixer") }));
   const mixer = await screen.findByRole("region", { name: "Stem-Mixer" });
   expect(mocks.invoke).toHaveBeenCalledWith("stem_latest_project", { songId: song.id });
   expect(screen.queryByRole("dialog", { name: t("stem_title") })).toBeNull();
@@ -435,7 +442,8 @@ it("opens a song's latest project directly and restores separation after confirm
   await dialog.findByText(t("stem_empty_projects"));
   expect(mocks.invoke).toHaveBeenCalledWith("stem_remove_project", { id: project.id });
   fireEvent.click(dialog.getByRole("button", { name: t("desktop_close") }));
-  expect(await row.findByRole("button", { name: t("stem_split") })).toBeTruthy();
+  fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
+  expect(await screen.findByRole("menuitem", { name: t("stem_split") })).toBeTruthy();
 });
 it("changes the title bar design immediately and restores it independently of the app theme", async () => {
   firstRun = false;
@@ -661,13 +669,17 @@ it("can reapply the same song twice even when the system clock has not advanced"
   const original=mocks.invoke.getMockImplementation()!;
   mocks.invoke.mockImplementation((name,args)=>name==="list_song_page"?Promise.resolve({songs:[{id:"one",title:"Old",caption:"old prompt",letter:"",group_id:"g",status:"done",params:{prompt:"old prompt",inference_steps:30},result_meta:null,created_at:"2026-01-01",path:null}],total:1}):original(name,args));
   await mount();
-  const reuse=await screen.findByRole("button",{name:"Copy settings to the form"});
+  const actions = await screen.findByRole("button", { name: t("song_actions") });
+  const reuse = () => {
+    fireEvent.click(actions);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy settings to the form" }));
+  };
   vi.spyOn(Date,"now").mockReturnValue(Date.now());
   const prompt=screen.getByRole("textbox",{name:"Prompt"});
-  fireEvent.click(reuse);
+  reuse();
   await waitFor(()=>expect((prompt as HTMLTextAreaElement).value).toBe("old prompt"));
   fireEvent.change(prompt,{target:{value:"an edit"}});
-  fireEvent.click(reuse);
+  reuse();
   await waitFor(()=>expect((prompt as HTMLTextAreaElement).value).toBe("old prompt"));
 });
 
