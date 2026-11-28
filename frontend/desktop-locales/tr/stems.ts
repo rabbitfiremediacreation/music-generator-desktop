@@ -276,6 +276,8 @@ export default {
   stem_tracks_count: "Ses kayıtları",
   stem_tracks_bank: "Kanal bankı",
   stem_unsaved: "Kaydedilmemiş mix",
+  stem_discard_mix: "Değişiklikleri at",
+  stem_discard_mix_confirm: "Bu mikste kaydedilmemiş değişiklikler var. Değişiklikler atılsın mı?",
   stem_solo_active: "SOLO aktif",
   stem_solo_excluded: "Aktif solo parçalar tarafından dışlanmış",
   stem_comp_hint: "Kompresör miksi · %0 işlenmemiş · %100 sıkıştırılmış",
