@@ -65,7 +65,8 @@ impl<R: Runtime> MusicServer<R> {
     }
 
     /// Run a public tool for a caller that can neither answer questions nor follow tasks.
-    #[cfg(test)]
+    // Every caller is a Unix-only integration test; Windows CI denies dead code.
+    #[cfg(all(test, unix))]
     pub(super) async fn invoke(
         &self,
         name: &str,
