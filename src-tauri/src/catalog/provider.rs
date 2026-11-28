@@ -214,10 +214,18 @@ pub struct TestedPlatform {
 
 impl TestedPlatform {
     pub fn matches(&self, hardware: &Hardware) -> bool {
+        self.targets(hardware) && self.fits_memory(hardware)
+    }
+
+    /// Whether this computer is the operating system, architecture and backend this target covers.
+    fn targets(&self, hardware: &Hardware) -> bool {
         self.os == hardware.platform
             && self.arch == std::env::consts::ARCH
             && (self.backend != "cuda" || hardware.has_nvidia())
-            && hardware.ram_bytes >= self.minimum_ram_bytes
+    }
+
+    fn fits_memory(&self, hardware: &Hardware) -> bool {
+        hardware.ram_bytes >= self.minimum_ram_bytes
             && self.minimum_vram_bytes.is_none_or(|min| {
                 hardware
                     .vram_bytes
@@ -274,11 +282,14 @@ impl ProviderProfile {
     }
 
     pub fn platform(&self, hardware: &Hardware) -> Result<&TestedPlatform> {
-        self.platforms
-            .iter()
-            .chain(&self.evaluation_platforms)
+        self.targets()
             .find(|platform| platform.matches(hardware))
             .ok_or_else(|| {
+                if self.required_ram_bytes(hardware).is_some() {
+                    return message(
+                        "This computer has less memory than this model profile requires",
+                    );
+                }
                 if !self.evaluation_platforms.is_empty() {
                     return message(
                         "This computer does not match an evaluation target for this profile.",
@@ -286,6 +297,22 @@ impl ProviderProfile {
                 }
                 message("This model profile has no tested runtime for this platform and hardware")
             })
+    }
+
+    /// The smallest RAM size that would unlock this profile when only memory rules out this computer.
+    pub fn required_ram_bytes(&self, hardware: &Hardware) -> Option<u64> {
+        if self.targets().any(|platform| platform.matches(hardware)) {
+            return None;
+        }
+        self.targets()
+            .filter(|platform| platform.targets(hardware))
+            .map(|platform| platform.minimum_ram_bytes)
+            .filter(|&minimum| minimum > hardware.ram_bytes)
+            .min()
+    }
+
+    fn targets(&self) -> impl Iterator<Item = &TestedPlatform> {
+        self.platforms.iter().chain(&self.evaluation_platforms)
     }
 
     pub fn ensure_runtime(
@@ -405,3 +432,6 @@ pub fn generation_profile(selection: &Selection) -> Result<GenerationProfile> {
             .collect(),
     })
 }
+
+#[cfg(test)]
+mod tests;

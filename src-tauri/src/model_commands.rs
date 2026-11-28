@@ -118,6 +118,7 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
                 value["available"] = json!(availability.is_ok());
                 value["unavailable_reason"] =
                     json!(availability.err().map(|error| error.to_string()));
+                value["required_ram_bytes"] = json!(profile.required_ram_bytes(hardware));
                 if profile.platform(hardware).is_ok() {
                     if let Some(command) = profile
                         .runtime

@@ -530,6 +530,19 @@ it("shows pinned HeartMuLa sources and terms on an unsupported computer", async 
   expect(dialog.getByText("Hardware-Abnahme steht aus")).toBeTruthy();
 });
 
+it("explains how much memory a locked profile needs on this computer", async () => {
+  const catalog = catalogWithHeartMuLa();
+  const heartmula = catalog.profiles![0];
+  catalog.hardware = { ...catalog.hardware, ram_bytes: 16 * 1024 ** 3 };
+  Object.assign(heartmula, {
+    unavailable_reason: "This computer has less memory than this model profile requires",
+    required_ram_bytes: 64 * 1024 ** 3,
+  });
+  const dialog = await openUnavailableProfile(catalog, heartmula.name);
+  expect(dialog.getByText("Benötigt mindestens 64 GiB Arbeitsspeicher (dieser Rechner: 16 GiB).")).toBeTruthy();
+  expect(dialog.queryByText("Für diese Plattform oder Hardware steht die Laufzeitprüfung aus.")).toBeNull();
+});
+
 it("shows the YuE2 terms on an unsupported computer without offering acquisition", async () => {
   const catalog = catalogWithNativeProfiles();
   const yue2 = catalog.profiles!.find(profile => profile.selection.provider === "yue2")!;
