@@ -1,6 +1,20 @@
 import outputUsage from "../models/output-usage.json";
 import { I18N } from "./i18n.js";
 
+const upstreamMessages = {
+  "This model profile has no tested runtime for this platform and hardware": "Für diese Plattform oder Hardware steht die Laufzeitprüfung aus.",
+  "The native runtime for this model is missing from this app build": "Dieses Profil benötigt ein App-Paket mit der passenden Laufzeit.",
+  "This computer does not match an evaluation target for this profile.": "Dieser Rechner erfüllt die Anforderungen für die Evaluation dieses Profils nicht.",
+  "This build does not include the optional evaluation runner.": "In diesem Build fehlt der optionale Runner für die Evaluation.",
+  "Experimental local profile for noncommercial evaluation. Use English or Mandarin lyrics and a style description. The files are publicly available from Hugging Face.": "Experimentelles lokales Profil zur nichtkommerziellen Evaluation. Verwende englische oder mandarinchinesische Lyrics und eine Stilbeschreibung. Die Dateien sind öffentlich auf Hugging Face verfügbar.",
+  "Preserve the Apache-2.0 notices. Share the OpenMuQ weights only noncommercially, with attribution and the CC BY-NC 4.0 terms.": "Erhalte die Apache-2.0-Hinweise. Gib die OpenMuQ-Gewichte nur nichtkommerziell mit Namensnennung und den Bedingungen von CC BY-NC 4.0 weiter.",
+  "Mono WAV. Check musical originality, disclose AI involvement, and obtain permission to adapt protected styles as requested by the publisher.": "Mono-WAV. Prüfe die musikalische Eigenständigkeit, kennzeichne die KI-Mitwirkung und hole nach den Hinweisen des Herausgebers Genehmigungen zur Adaption geschützter Vorlagen ein.",
+  "MiniMax-Music3 release is pending license safeguards and offline CUDA validation": "Die Freigabe wartet auf Schutzmaßnahmen nach §4 der Modelllizenz und die CUDA-Abnahme ohne Netzwerk.",
+};
+
+Object.assign(I18N.en, Object.fromEntries(Object.keys(upstreamMessages).map(key => [key, key])));
+Object.assign(I18N.de, upstreamMessages);
+
 Object.assign(I18N.en, {
   ...outputUsage.en,
   provider_style_tags: "Style tags",
@@ -133,8 +147,6 @@ Object.assign(I18N.de, {
   provider_unavailable: "Dieses Profil ist auf diesem Rechner nicht verfügbar.",
   provider_ram_required: (required: string, available: string) => `Benötigt mindestens ${required} Arbeitsspeicher (dieser Rechner: ${available}).`,
   provider_unavailable_short: "Nicht verfügbar",
-  "This model profile has no tested runtime for this platform and hardware": "Für diese Plattform oder Hardware steht die Laufzeitprüfung aus.",
-  "The native runtime for this model is missing from this app build": "Dieses Profil benötigt ein App-Paket mit der passenden Laufzeit.",
   provider_license_usage: "Quellen und Nutzung",
   provider_runtime: "Laufzeit",
   provider_runtime_components: "Komponenten der Laufzeit",
@@ -175,8 +187,6 @@ Object.assign(I18N.de, {
   provider_tested_platforms: "Getestete Plattformen",
   provider_no_tested_platforms: "Hardware-Abnahme steht aus",
   provider_evaluation_platforms: "Zielplattform für die Evaluation",
-  ["This computer does not match an evaluation target for this profile."]: "Dieser Rechner erfüllt die Anforderungen für die Evaluation dieses Profils nicht.",
-  ["This build does not include the optional evaluation runner."]: "In diesem Build fehlt der optionale Runner für die Evaluation.",
   provider_evaluation_use: "Für nichtkommerzielle Evaluation verwenden",
   provider_evaluation_download: "Für nichtkommerzielle Evaluation herunterladen",
   provider_evaluation_verify: "Dateien prüfen und nichtkommerziell evaluieren",
@@ -191,9 +201,6 @@ Object.assign(I18N.de, {
   provider_cancel_verification: "Prüfung abbrechen",
   provider_import_verified: "Importierte Dateien geprüft",
   provider_refresh_files: "Modelldateien neu einlesen",
-  ["Experimental local profile for noncommercial evaluation. Use English or Mandarin lyrics and a style description. The files are publicly available from Hugging Face."]: "Experimentelles lokales Profil zur nichtkommerziellen Evaluation. Verwende englische oder mandarinchinesische Lyrics und eine Stilbeschreibung. Die Dateien sind öffentlich auf Hugging Face verfügbar.",
-  ["Preserve the Apache-2.0 notices. Share the OpenMuQ weights only noncommercially, with attribution and the CC BY-NC 4.0 terms."]: "Erhalte die Apache-2.0-Hinweise. Gib die OpenMuQ-Gewichte nur nichtkommerziell mit Namensnennung und den Bedingungen von CC BY-NC 4.0 weiter.",
-  ["Mono WAV. Check musical originality, disclose AI involvement, and obtain permission to adapt protected styles as requested by the publisher."]: "Mono-WAV. Prüfe die musikalische Eigenständigkeit, kennzeichne die KI-Mitwirkung und hole nach den Hinweisen des Herausgebers Genehmigungen zur Adaption geschützter Vorlagen ein.",
   mulacover_style_hint: "Verwende benannte Stilfelder, etwa genre:[folk]; instrument:[acoustic guitar].",
   mulacover_maximum_duration: "Maximale Länge",
   mulacover_model_use: "Nur für nichtkommerzielle Nutzung. Verwende eigene Aufnahmen oder Aufnahmen, für die du eine Freigabe hast.",
@@ -217,7 +224,6 @@ Object.assign(I18N.de, {
   provider_license_file: "Lizenz",
   provider_source_gguf: "GGUF-Konvertierung",
   provider_source_official: "Offizielles Ausgangsmodell",
-  "MiniMax-Music3 release is pending license safeguards and offline CUDA validation": "Die Freigabe wartet auf Schutzmaßnahmen nach §4 der Modelllizenz und die CUDA-Abnahme ohne Netzwerk.",
   minimax_music3_usage: "Die MiniMax-Music3 Community License und ihre Acceptable Use Policy gelten für die Originalgewichte und importierte GGUF-Dateien. Verwende Lyrics und Stimmen, für die du die nötigen Rechte hast.",
   minimax_music3_redistribution: "Bewahre den Urheberrechts- und Lizenzhinweis bei den Dateien auf. Kommerzielle Produkte müssen MiniMax-Music3 gut sichtbar anzeigen. Bei mehr als 20 Mio. USD Jahresumsatz aus den betreffenden Produkten und Diensten einschließlich verbundener Unternehmen ist eine vorherige schriftliche Genehmigung nötig. Die Bereitstellung für Dritte erfordert Schutzmaßnahmen nach §4.",
   minimax_music3_prompt: "Strukturierte Beschreibung",

@@ -6,7 +6,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { backend } from "../backend";
 import { useI18n } from "./i18n";
 import { updateCheckKey, updateStatus } from "./updates";
-import "./menu-i18n";
 
 const desktopGuide = "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/desktop.md";
 const appName = "Music Generator";

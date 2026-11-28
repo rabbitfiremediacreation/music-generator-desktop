@@ -2,6 +2,9 @@ import outputUsage from "../models/output-usage.json";
 import { I18N } from "./i18n.js";
 
 Object.assign(I18N.en, {
+  yue2_usage_model_use: "CC BY-NC 4.0 covers noncommercial model use, including research and education. The creator permission applies to individuals acting in a personal creative capacity. Companies need a separate license for commercial model use.",
+  yue2_usage_redistribution: "Share weights noncommercially with credit to YuE2 and MAP, the original source and license, and an indication of changes including GGUF conversion and quantization. Commercial redistribution or sale of the weights requires separate permission.",
+  yue2_usage_outputs: "Individual creators may release, sell, and license generated songs, including to clients, without license fees or mandatory output credit. Follow MAP’s responsible-use terms and obtain the necessary rights and consent.",
   yue2_usage_policy: "Full model license and additional permissions",
   yue2_local_import: "For a manual import, place both GGUF files in the yue2 subfolder and choose Verify and use.",
   provider_duration_limit: "Maximum duration",

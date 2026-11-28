@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import "../desktop-locales";
 import "../desktop-i18n";
 import "../stems-i18n";
 import "../stems-locales";
@@ -26,6 +27,7 @@ import "../engine-i18n";
 import "../mcp-i18n";
 import "../song-result-i18n";
 import "../phone-access-i18n";
+import "./menu-i18n";
 import "./workspace-i18n";
 import { getLanguage, setLang, subscribeLanguage, t } from "../i18n.js";
 import type { Language } from "../locales";
