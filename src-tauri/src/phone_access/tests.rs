@@ -865,6 +865,20 @@ async fn generation_and_analysis_report_desktop_errors_as_json() {
         analysis.json::<Value>().await.unwrap()["detail"],
         "Complete model setup first"
     );
+    let undecodable = f
+        .send(reqwest::Method::POST, "/api/analyze")
+        .multipart(reqwest::multipart::Form::new().part(
+            "audio",
+            reqwest::multipart::Part::bytes(wav(100)).file_name("Sprachmemo.m4a"),
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(undecodable.status(), 400);
+    assert_eq!(
+        undecodable.json::<Value>().await.unwrap()["detail"],
+        "Only WAV or MP3 files can be analyzed."
+    );
     let empty = f
         .send(reqwest::Method::POST, "/api/analyze")
         .multipart(reqwest::multipart::Form::new().text("other", "x"))

@@ -522,10 +522,7 @@ pub(crate) async fn analyze_audio(
     if data.len() > crate::audio_import::MAX_AUDIO_BYTES {
         return Err(message("audio_size"));
     }
-    let extension = filename.rsplit('.').next().unwrap_or("").to_lowercase();
-    if !crate::audio_import::AUDIO_EXTENSIONS.contains(&extension.as_str()) {
-        return Err(message("audio_type"));
-    }
+    crate::analysis_format::ensure_supported(&filename)?;
     let operation = state.runtime.try_begin(OperationKind::Analysis)?;
     if !state.runtime.is_ready() {
         return Err(message("Complete model setup first"));

@@ -1,4 +1,5 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { analysisFilename } from "./analysis-audio";
 import type { AudioFormat } from "./audio-formats";
 import type { AudioPermissionPrompt } from "./audio-permission";
 import type { CoverBatchProgress, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview } from "./types";
@@ -109,8 +110,7 @@ export const backend = {
   health: () => command<Health>("health"),
   analyze: async (file: File, selection?: ModelSelection) => {
     if (file.size > 60 * 1024 * 1024) throw new Error("audio_size");
-    const filename = /\.(wav|mp3|flac|m4a|ogg)$/i.test(file.name) ? file.name : `${file.name}.wav`;
-    const query = new URLSearchParams({ filename });
+    const query = new URLSearchParams({ filename: analysisFilename(file.name) });
     if (selection) query.set("selection", JSON.stringify(selection));
     return uploadAudio<Record<string, unknown>>("analyze", file, query);
   },
