@@ -4,12 +4,13 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Music Generator</title>
     <item>
-      <title>Music Generator 0.2.0</title>
-      <sparkle:version>353</sparkle:version>
-      <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+      <title>Music Generator 0.3.0</title>
+      <sparkle:version>354</sparkle:version>
+      <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<h2>Changes since develop-318</h2>
 <ul>
+<li>Prepare desktop version 0.3.0 and document platform support (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/235">#235</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/204">#204 README und Versionsstand an den tatsächlichen Stand von main anpassen</a></li>
 <li>Move the managed models into another model folder (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/229">#229</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>Cut pull request CI to the builds that gate a merge (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/231">#231</a>)</li>
 <li>Only reuse native runtimes built from main (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/222">#222</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/218">#218 GitHub Actions auf Commit-SHAs pinnen und Signierung vom Build trennen</a></li>
@@ -22,11 +23,11 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <li>Switch the model folder without downloading the starter models (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/193">#193</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>Regressionstest für den deutschen Schließen-Knopf im Trennungsdialog (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/191">#191</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/90fed676a0d197ce32a5abdb83d6a1a9a0e6b335...c259dda022c4a8f20f92f33e6cf6c0ac097314c2">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-353/Music-Generator-0.2.0-macos-arm64.zip" sparkle:edSignature="4EbZNPg66Hhtjkbcis5+4clizrC2kbmvouniwNLxc7qoZwuo9a3v3qqhH3GQ5v30kXm9oDDP+Aocz7OPTW0qDA==" length="33890432" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/90fed676a0d197ce32a5abdb83d6a1a9a0e6b335...7939e3bb82e54314cce79f8aaba6f642edc45eec">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-354/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="EZJHPydVR9ToDpqFh93T95HGrx4PqjAPHPmJbfD8ZpqszMN7yoTJ6R9kpG+RWjchbrdFrSSxn9c4weELfqlGDw==" length="33915871" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: +hkOt1xrcVufYoXThXA5S+hD/YZy0gsuz5lgeTxTfcFT6jha6b/uA+cQFKS30NTEX8IqXI8n21GX9K8rEu5bCA==
-length: 4475
+edSignature: 1pp8ETdfdvJpBKPM/oh3In8Fka0zS0VEP4FwmERuwvsl5z2Isno+iU4sP0VyL5RWAucVcXQmhiiZB/NMEm2ZAQ==
+length: 4812
 -->
