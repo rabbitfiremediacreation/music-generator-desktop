@@ -92,6 +92,9 @@ pub async fn configure(
     Ok(json!({"ok":true,"mode":settings.mode,"backend_status":state.backend_status()}))
 }
 
+/// Applies the model and song folders without downloading the starter models.
+/// Files in either folder stay untouched, so add-on models already present in the
+/// new model folder remain usable. A completed setup keeps its model selection.
 pub(crate) async fn configure_library(
     state: Arc<AppState>,
     request: SetupRequest,
@@ -99,14 +102,16 @@ pub(crate) async fn configure_library(
 ) -> Result<Value> {
     let change = Change::begin(state.clone(), OperationKind::Setup)?;
     let mut settings = state.db.settings()?;
-    if settings.setup_complete {
-        return Err(message("setup_already_complete"));
-    }
     let (models, songs) = prepare_folders(&request)?;
+    if Path::new(&settings.models_dir) != models {
+        state.stop_engine();
+    }
     settings.models_dir = models.to_string_lossy().into();
     settings.songs_dir = songs.to_string_lossy().into();
-    settings.vae_chunk = hardware::inspect().vae_chunk;
-    settings.setup_complete = true;
+    if !settings.setup_complete {
+        settings.vae_chunk = hardware::inspect().vae_chunk;
+        settings.setup_complete = true;
+    }
     let settings = change.commit(async { Ok(settings) }, authorize).await?;
     Ok(json!({"ok":true,"mode":settings.mode,"backend_status":state.backend_status()}))
 }
