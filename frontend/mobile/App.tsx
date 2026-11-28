@@ -1,5 +1,6 @@
 import { MobileStems } from "./Stems";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { analysisAccept, isAnalysisFile } from "../analysis-audio";
 import { audioFormats, orderedAudioFormats, type AudioFormat } from "../audio-formats";
 import { DownloadFormatMenu } from "../DownloadFormatMenu";
 import { DEFAULT_CLIP_BPM, MAX_CLIP_BPM, MAX_EXTENDED_DURATION, boundedDuration, clipSeconds, supportsExtendedDuration } from "../generation-limits";
@@ -389,7 +390,7 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
     clearAudioIdea();
     setError(null); setNotice(false);
     if (value.size > 60 * 1024 * 1024) { setError(t("fileTooLarge")); return; }
-    if (!/\.(wav|mp3|flac|m4a|ogg)$/i.test(value.name)) { setError(t("fileType")); return; }
+    if (!isAnalysisFile(value.name)) { setError(t("fileType")); return; }
     setAnalyzing(true);
     try {
       const body = new FormData(); body.append("audio", value);
@@ -457,7 +458,7 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
       {canAnalyze && <details className="analyze-details">
         <summary>{t("analyze")}</summary>
         <p className="fine">{t(yue2 ? "analyzeYue2Hint" : "analyzeHint")}</p>
-        <input ref={audioPicker} type="file" accept=".wav,.mp3,.flac,.m4a,.ogg,audio/*" aria-label={t("analyze")}
+        <input ref={audioPicker} type="file" accept={analysisAccept} aria-label={t("analyze")}
           onChange={event => { const file = event.currentTarget.files?.[0]; setAudioIdea(file ? { api, file } : undefined); }} />
         {selectedAudio && <div className="notice audio-permission" role="group" aria-labelledby="audio-permission-question">
           <p><strong>{selectedAudio.name}</strong></p>

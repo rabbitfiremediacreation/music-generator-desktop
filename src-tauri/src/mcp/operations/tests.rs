@@ -100,8 +100,7 @@ async fn analysis_errors_are_observable_and_release_the_runtime() {
         ..state.db.settings().unwrap()
     };
     state.db.save_settings(&settings).unwrap();
-    let path = root.path().join("not-audio.txt");
-    std::fs::write(&path, b"wrong type").unwrap();
+    let path = root.path().join("missing.wav");
     let accepted = call(
         "analyze_audio",
         json!({"path":path}),
@@ -113,7 +112,28 @@ async fn analysis_errors_are_observable_and_release_the_runtime() {
     .unwrap();
     let finished = terminal(app.handle(), accepted["operation_id"].as_str().unwrap()).await;
     assert_eq!(finished["status"], "failed");
-    assert_eq!(finished["error"], "audio_type");
+    assert_eq!(finished["error"], "audio_read");
+    assert!(!state.runtime.is_busy());
+    assert_eq!(
+        state.health().await["backend_status"]["state"],
+        "not_started"
+    );
+}
+
+#[tokio::test]
+async fn analysis_rejects_formats_the_engine_cannot_decode() {
+    let (root, state, app) = fixture();
+    let path = root.path().join("idea.flac");
+    std::fs::write(&path, b"fLaC").unwrap();
+    let rejected = call(
+        "analyze_audio",
+        json!({"path":path}),
+        state.clone(),
+        app.handle(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(rejected.unwrap_err().to_string(), "audio_analysis_type");
     assert!(!state.runtime.is_busy());
     assert_eq!(
         state.health().await["backend_status"]["state"],

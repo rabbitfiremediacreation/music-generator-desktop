@@ -127,7 +127,7 @@ pub async fn pick_and_analyze_audio(
             .file()
             .set_directory(directory)
             .set_title(title)
-            .add_filter(filter_name, AUDIO_EXTENSIONS);
+            .add_filter(filter_name, crate::analysis_format::ANALYSIS_EXTENSIONS);
         if let Some(window) = app.get_webview_window("main") {
             dialog = dialog.set_parent(&window);
         }

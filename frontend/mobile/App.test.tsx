@@ -112,6 +112,19 @@ it("uploads only the audio idea the phone user confirms", async () => {
   expect(analyses[0][1].body.get("audio").name).toBe("replacement.wav");
 });
 
+it("rejects audio ideas the engine cannot decode before uploading them", async () => {
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+  const picker = await screen.findByLabelText("Use an audio idea");
+  expect(picker.getAttribute("accept")).toBe(".wav,.mp3,audio/wav,audio/mpeg");
+
+  fireEvent.change(picker, { target: { files: [new File(["music"], "memo.m4a")] } });
+  await screen.findByText("memo.m4a");
+  fireEvent.click(screen.getByRole("button", { name: "Analyze recording" }));
+  await screen.findByText("Choose a WAV or MP3 file.");
+  expect(request.mock.calls.some(([path]) => path === "/api/analyze")).toBe(false);
+});
+
 it("keeps the engine progress and animated logo visible when switching to Create", async () => {
   const original = request.getMockImplementation()!;
   request.mockImplementation((path, options) => {
