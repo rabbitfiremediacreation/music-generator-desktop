@@ -13,13 +13,21 @@ export interface SongCard extends Pick<Song, "id" | "status" | "message" | "favo
 }
 interface Library { songs: SongCard[]; folders: FolderList }
 
-/** The pairing key belongs in the fragment, which never goes to the HTTP server. */
-export function readConnection(location: Pick<Location, "hash" | "pathname" | "search">, history: Pick<History, "replaceState">, storage?: Pick<Storage, "getItem">): Connection {
+/**
+ * Reads the pairing key from the fragment or from storage and removes it from the address.
+ * Outside a secure context the page must never hold a key: it is dropped from the address
+ * and from storage, and the connection stays empty.
+ */
+export function readConnection(location: Pick<Location, "hash" | "pathname" | "search">, history: Pick<History, "replaceState">, secure: boolean, storage?: Pick<Storage, "getItem" | "removeItem">): Connection {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  if (fragment.has("token")) history.replaceState(null, "", location.pathname + location.search);
+  if (!secure) {
+    try { storage?.removeItem(connectionKey); } catch { /* Private browsing can deny storage. */ }
+    return { token: "", remembered: false };
+  }
   let saved = "";
   try { saved = storage?.getItem(connectionKey) || ""; } catch { /* Private browsing can deny storage. */ }
-  const fragment = new URLSearchParams(location.hash.slice(1));
   const paired = fragment.get("token");
-  if (fragment.has("token")) history.replaceState(null, "", location.pathname + location.search);
   return { token: paired ?? saved, remembered: Boolean(paired || saved) };
 }
 
@@ -34,11 +42,12 @@ export function pairingToken(value: string): string | null {
   } catch { return null; }
 }
 
-export function rememberConnection(token: string, remember: boolean, storage?: Pick<Storage, "setItem" | "removeItem">): boolean {
+/** Saves the key only in a secure context; in every other case a saved key is removed. */
+export function rememberConnection(token: string, remember: boolean, secure: boolean, storage?: Pick<Storage, "setItem" | "removeItem">): boolean {
   try {
-    if (remember && token) storage?.setItem(connectionKey, token);
+    if (secure && remember && token) storage?.setItem(connectionKey, token);
     else storage?.removeItem(connectionKey);
-    return Boolean(storage);
+    return secure && Boolean(storage);
   } catch { return false; }
 }
 
@@ -52,6 +61,7 @@ export class RemoteApi {
   private async request(path: string, options: RequestInit = {}, allowNotModified = false): Promise<Response> {
     this.ensureOpen();
     if (!path.startsWith("/api/")) throw new Error("Invalid API path");
+    if (!globalThis.isSecureContext) throw new Error("Insecure context");
     const headers = new Headers(options.headers);
     headers.set("Authorization", `Bearer ${this.token}`);
     headers.set("X-Lang", this.language);

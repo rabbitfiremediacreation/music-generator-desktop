@@ -6,8 +6,8 @@ Phone access lets the native iPhone app ("Music Generator Remote") and the mobil
 
 Use the **Phone access** switch under Settings → **Phone access** or in the scrollable content of any setup step. It remains available before model setup is complete and while models are downloading. When switched on, the block shows:
 
-- **iPhone app**: a QR code with `musicgenerator://connect?server=<first address>&token=<key>&alt=<second address>`; the iPhone camera opens the app, which takes over the HTTPS address and key once the iPhone trusts the desktop CA,
-- **Web app / PWA**: a second QR code and a selectable link with `http://<host>:8767/mobile/#token=<key>`; the browser takes over and remembers the key automatically, then opens the one-time certificate setup and the HTTPS app,
+- **iPhone app**: a QR code with `musicgenerator://connect?server=<first address>&token=<key>&alt=<second address>`; the iPhone camera opens the app, which takes over the HTTPS address and key once the iPhone trusts the desktop CA. The HTTPS web app reads the key from the same code with its built-in scanner,
+- **Web app / PWA**: a second QR code and a selectable link with `http://<host>:8767/mobile/`; it carries no key and opens only the one-time certificate setup,
 - the HTTPS addresses (`https://<LocalHostName>.local:8768` on macOS or the host name elsewhere, plus the LAN IP),
 - the read-only access key and **New key**, which replaces the key immediately; the phone must then scan again.
 
@@ -17,17 +17,26 @@ To disable external access, choose Settings → **Phone access** → **Off**. Th
 
 ### Install the web app
 
-1. Scan **Web app / PWA** while the phone and computer are on the same network.
+1. Scan **Web app / PWA** with the phone's camera app while the phone and computer are on the same network. The page loaded over HTTP only sets up the certificate. It never receives, stores or asks for the access key.
 2. Compare the certificate's SHA-256 fingerprint with the value shown in the desktop settings before trusting it. On iPhone, choose the configuration-profile download (`/mobile-ca.mobileconfig`) in Safari; Android uses the certificate download (`/mobile-ca.crt`). Both contain only the same public CA certificate.
 3. Install and trust that certificate on the phone. On iPhone, install the downloaded profile under Settings → General → VPN & Device Management, then enable full trust under General → About → Certificate Trust Settings. The profile simplifies importing the certificate; the website cannot approve installation or trust on your behalf. On Android, find **Install a certificate** in Settings and choose a CA certificate; menu names vary by manufacturer. See [Apple's profile installation instructions](https://support.apple.com/en-ie/102400), [Apple's trust instructions](https://support.apple.com/en-gb/102390) and [Google's certificate instructions](https://support.google.com/pixelphone/answer/2844832?hl=en).
-4. Return to the browser and choose **Open HTTPS web app**. The key is carried in the fragment, removed from the address bar immediately and sent to the API only as a Bearer header.
-5. Use the browser's install action or, in Safari, Share → Add to Home Screen. QR/Web-link pairing remembers the key on this device automatically. Clear **Remember on this device** for memory-only use; **Disconnect** removes the saved connection.
+4. Return to the browser and choose **Open HTTPS web app**. The link carries no key.
+5. In the HTTPS web app, choose **Scan QR code** and point the camera at the **iPhone app** code in the desktop settings, or type the access key shown there. The key stays with the HTTPS page and is sent to the API only as a Bearer header.
+6. Use the browser's install action or, in Safari, Share → Add to Home Screen. A scanned key is remembered on this device automatically. Clear **Remember on this device** for memory-only use; **Disconnect** removes the saved connection.
 
-The HTTPS login screen also offers a camera button to scan a web-app or native-app connection QR code directly. Camera access starts only after pressing the button and stops after success, cancellation or leaving the page. On the initial non-secure HTTP page, use the phone's camera app to open the QR link; browser camera access becomes available after HTTPS is trusted. Manual key entry remains available.
+Camera access in the HTTPS web app starts only after pressing **Scan QR code** and stops after success, cancellation or leaving the page. If the browser cannot use the camera, type the key. The HTTP setup page has neither a scanner nor a key field. After **New key**, open the HTTPS web app and scan or type the new key.
 
 The certificate belongs to this desktop installation. Its private key stays on the computer; only the public certificate is downloadable. If the computer changes networks or IP address, switch access off and on to issue a server certificate for the current addresses. The trusted CA remains the same. If the local library data is replaced, a new CA must be trusted.
 
 HTTPS is required for PWA installation and service workers on a phone; see [MDN's installation requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable). HTTP serves certificate onboarding; remote controls use HTTPS on port 8768. The PWA caches only its static interface, so opening it offline can show the interface but playback, library changes and generation require the desktop connection. API responses, songs, certificates and pairing keys are never stored in the service-worker cache. The mobile interface supports German and English.
+
+### Update from versions that put the key into the web link
+
+Earlier versions carried the access key in the **Web app / PWA** link, which opens over HTTP. A page loaded without transport protection therefore received the key. After the update:
+
+- Existing connections keep working. The HTTPS web app keeps its remembered key, and the iPhone app is unaffected.
+- The HTTP setup page ignores a key in an old link and deletes a key that an earlier version stored for the HTTP address.
+- If a phone was paired this way on a network you share with others, choose **New key** once and pair again: scan or type the new key in the HTTPS web app, and scan the **iPhone app** code with the iPhone camera for the native app.
 
 ### Migrate the native iPhone app from HTTP
 
@@ -40,7 +49,7 @@ HTTPS is required for PWA installation and service workers on a phone; see [MDN'
 
 ## Server
 
-`src-tauri/src/phone_access.rs` runs axum HTTP/1 servers inside the app process: HTTP on `0.0.0.0:8767` for public onboarding, HTTPS on `0.0.0.0:8768` for the native API and PWA. The HTTP listener has no API routes or API redirects. Both ports are bound before either server starts; an occupied port leaves access off and reports a translated error. Switching off cancels both listeners, in-flight requests and response streams. Port 8766 remains available for the separate Python web app.
+`src-tauri/src/phone_access.rs` runs axum HTTP/1 servers inside the app process: HTTP on `0.0.0.0:8767` for public onboarding, HTTPS on `0.0.0.0:8768` for the native API and PWA. The HTTP listener has no API routes or API redirects, and the page it serves discards any key in its address or browser storage. Both ports are bound before either server starts; an occupied port leaves access off and reports a translated error. Switching off cancels both listeners, in-flight requests and response streams. Port 8766 remains available for the separate Python web app.
 
 The Tauri commands are `phone_access_status` and `set_phone_access { enabled?, newToken? }`; both return `{enabled, port, token, addresses, web_port, web_addresses, certificate_fingerprint}`. Public `/mobile/connection.json` returns only HTTPS addresses, certificate/profile download paths and the certificate fingerprint; it never returns the token.
 
@@ -51,6 +60,7 @@ The mobile entry under `frontend/mobile/` is built separately into `dist-mobile/
 - Every API request needs `Authorization: Bearer <key>`. The key is 18 random bytes, URL-safe Base64 (24 characters), created on first activation. Comparison uses SHA-256 digests compared in constant time. Missing or wrong key: `401 {"detail": …}`. Keys in query parameters or cookies do not authenticate requests.
 - Public routes are limited to `/mobile/` assets, `/mobile/connection.json`, `/mobile-ca.crt` and `/mobile-ca.mobileconfig`. `/api/remote`, `/api/shutdown`, `/api/update/…` and any non-GET `/api/settings` answer `403`, as in the web app. The desktop server implements only the endpoints below; it has no settings, delete, export-to-path or model endpoints at all, so the phone cannot read or rotate the key, change settings or touch files outside the library.
 - Error texts for 401/403 follow the `X-Lang` header (all twelve UI languages, English fallback).
+- The access key reaches a phone only through the HTTPS web app (camera scan or manual entry) or through the native `musicgenerator://connect` link. Outside a secure context the web app does not read, store or send a key.
 - The native app and PWA use local HTTPS after certificate onboarding. Clients validate the certificate chain and the hostname or IP in the HTTPS URL. Anyone who learns the shared access key can use the API while access is on. **New key** revokes it for both clients.
 - macOS: the sandbox already grants `com.apple.security.network.server`. With the macOS firewall on, the system asks once whether Music Generator may accept incoming connections; until that is allowed, requests from the phone time out while `127.0.0.1` works.
 
@@ -116,6 +126,6 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib phone_access
 npx vitest run frontend/mobile frontend/phone-access.test.ts frontend/react/settings/PhoneAccessField.test.tsx
 ```
 
-The Rust tests run real servers on ephemeral ports against a temporary library: missing/wrong/rotated keys (401), blocked and non-API paths (403), song/folder/queue JSON, patch and folder creation, full, partial, suffix and unsatisfiable ranges, download names, generation and analysis errors, the switch, interruption of unfinished uploads and downloads when switching off, re-enabling access, key rotation and occupied HTTP/HTTPS ports. HTTPS tests verify trust, stable CA identity, private file permissions and shutdown during an unfinished TLS handshake. Mobile client tests cover pairing, generation, playback cleanup, revoked keys, certificate onboarding and the static-only service-worker cache.
+The Rust tests run real servers on ephemeral ports against a temporary library: missing/wrong/rotated keys (401), blocked and non-API paths (403), song/folder/queue JSON, patch and folder creation, full, partial, suffix and unsatisfiable ranges, download names, generation and analysis errors, the switch, interruption of unfinished uploads and downloads when switching off, re-enabling access, key rotation and occupied HTTP/HTTPS ports. HTTPS tests verify trust, stable CA identity, private file permissions and shutdown during an unfinished TLS handshake. Mobile client tests cover pairing by scan and manual entry, the key-free HTTP setup page, generation, playback cleanup, revoked keys, certificate onboarding and the static-only service-worker cache.
 
 A manual check served a temporary library with one finished WAV on port 8767 and was queried with `curl`: 401 without or with a wrong key (German text with `X-Lang: de`), 403 for `/api/remote`, `/api/shutdown` and `/`, song/folder/queue JSON as above, `Range: bytes=0-99` → `206`, `Content-Range: bytes 0-99/352844`, `Content-Length: 100`, `Content-Type: audio/wav`, the full file as a valid WAV, the download name, a favorite/unsorted patch, and the setup-incomplete error from `/api/generate`.
