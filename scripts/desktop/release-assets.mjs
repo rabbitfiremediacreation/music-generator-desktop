@@ -13,6 +13,8 @@ const suffixes = {
 };
 
 export const releaseTargets = Object.freeze(Object.keys(suffixes));
+// Develop and daily builds skip Linux CUDA; its engine build can take two hours and ships with releases only.
+export const streamTargets = Object.freeze(releaseTargets.filter(target => target !== "linux-x64-cuda"));
 export const appcastName = target => `appcast-${target}.xml`;
 export const engineManifestName = target => `engine-packages-${target}.json`;
 export const engineAssetName = (version, target, id) => `Music-Generator-Engine-${id}-${version}-${target}.zip`;
