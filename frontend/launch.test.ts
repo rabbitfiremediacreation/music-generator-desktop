@@ -37,6 +37,15 @@ it("reports a failed UI initialization without depending on static screen elemen
   expect(mocks.invoke).toHaveBeenCalledWith("startup_error", { attempt:2,error: "module failed" });
 });
 
+it("reports a failed webview reload as a runtime error once the native app is ready", async () => {
+  mocks.invoke.mockImplementation(async name => name === "startup_status" ? { attempt: 2, phase: "ready" } : true);
+  mocks.start.mockImplementationOnce(() => { throw new Error("Reload failed"); });
+  await import("./launch"); await vi.dynamicImportSettled();
+  expect(mocks.start).toHaveBeenCalledWith(2, true);
+  expect(mocks.invoke).toHaveBeenCalledWith("runtime_error", { area: "workspace", error: "Reload failed" });
+  expect(mocks.invoke).not.toHaveBeenCalledWith("startup_error", expect.anything());
+});
+
 it("ignores an expired startup attempt and contains reporting failures", async () => {
   mocks.invoke.mockImplementation(async name => { if(name === "startup_status")return {attempt:2}; throw "startup_attempt_expired"; });
   await import("./launch"); await vi.dynamicImportSettled();

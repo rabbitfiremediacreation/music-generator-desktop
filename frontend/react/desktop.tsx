@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useIsMutating } from "@tanstack/react-query";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import { confirm } from "@tauri-apps/plugin-dialog";
@@ -9,6 +10,32 @@ import type { ModelSelection } from "../types";
 import { ComputeStatus } from "./ComputeStatus";
 import { ActivityStatus } from "./ActivityStatus";
 import { useI18n } from "./i18n";
+
+type StudioControls = { selection: ModelSelection | null; inert: boolean };
+const DesktopContext = createContext<{
+  closingAccepted: boolean;
+  registerFlush: (flush: () => Promise<void>) => void;
+  setStudioControls: (controls?: StudioControls) => void;
+} | null>(null);
+
+/** Keep the window chrome and native close handlers mounted during route failures. */
+export function DesktopFrame({ children }: { children: ReactNode }) {
+  const flush = useRef<() => Promise<void>>(async () => {});
+  const busy = useIsMutating({ predicate: mutation => ["setup", "models", "import"].includes(String(mutation.options.mutationKey?.[0])) }) > 0;
+  const { requestClose, closingAccepted } = useDesktop(busy, flush);
+  const [studioControls, setStudioControls] = useState<StudioControls>();
+  const registerFlush = useCallback((next: () => Promise<void>) => { flush.current = next; }, []);
+  const value = useMemo(() => ({ closingAccepted, setStudioControls, registerFlush }), [closingAccepted, registerFlush]);
+  return <DesktopContext.Provider value={value}>
+    <WindowBar onClose={requestClose} studioControls={studioControls}/>
+    <div className="glow" aria-hidden="true"/>
+    {children}
+  </DesktopContext.Provider>;
+}
+
+export function useDesktopFrame() {
+  return useContext(DesktopContext)!;
+}
 
 export function useDesktop(busy:boolean, flush:RefObject<()=>Promise<void>>) {
   const {t}=useI18n(), closing=useRef(false), currentBusy=useRef(busy);currentBusy.current=busy;
@@ -35,7 +62,7 @@ export function useDesktop(busy:boolean, flush:RefObject<()=>Promise<void>>) {
   return {requestClose,closingAccepted};
 }
 
-export function WindowBar({onClose,studioControls}:{onClose:()=>Promise<void>;studioControls?:{selection:ModelSelection|null;inert:boolean}}){
+export function WindowBar({onClose,studioControls}:{onClose:()=>Promise<void>;studioControls?:StudioControls}){
   const {t}=useI18n();
   const choice = useSyncExternalStore(subscribeTitlebarDesign, currentTitlebarDesign);
   const design = choice === "auto" ? desktopBranding?.id : choice === "classic" ? undefined : choice;

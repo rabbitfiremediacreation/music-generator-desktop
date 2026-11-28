@@ -168,6 +168,7 @@ pub fn run() {
             startup::startup_allowed,
             startup::splash_ready,
             startup::startup_error,
+            startup::runtime_error,
             startup::retry_startup,
             startup::startup_show_main,
             startup::startup_complete,
