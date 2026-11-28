@@ -53,3 +53,41 @@ async fn invalid_folder_input_preserves_saved_configuration_without_starting_set
         assert!(!Path::new(&settings.models_dir).exists());
     }
 }
+
+#[tokio::test]
+async fn configured_library_switches_model_folder_without_downloading_the_starter() {
+    let root = tempfile::tempdir().unwrap();
+    let db = crate::db::Database::open(root.path()).unwrap();
+    let mut settings = db.settings().unwrap();
+    settings.setup_complete = true;
+    settings.vae_chunk = Some(7);
+    db.save_settings(&settings).unwrap();
+    let state = Arc::new(AppState::new(db, root.path().join("no-engine")));
+    state.restore_setup().unwrap();
+    let models = root.path().join("addon-models");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::write(models.join("text2midi.bin"), b"keep").unwrap();
+    let request = SetupRequest {
+        lm: "0.6B".into(),
+        xl: false,
+        models_dir: models.to_string_lossy().into(),
+        songs_dir: settings.songs_dir.clone(),
+    };
+
+    configure_library(state.clone(), request, |_| Ok(()))
+        .await
+        .unwrap();
+
+    let saved = state.db.settings().unwrap();
+    assert_eq!(Path::new(&saved.models_dir), models);
+    assert_eq!(saved.songs_dir, settings.songs_dir);
+    assert_eq!(saved.vae_chunk, Some(7));
+    assert_eq!(saved.lm_model, settings.lm_model);
+    assert!(saved.setup_complete);
+    assert!(state.runtime.is_ready());
+    assert_eq!(
+        std::fs::read(models.join("text2midi.bin")).unwrap(),
+        b"keep"
+    );
+    assert_eq!(std::fs::read_dir(&models).unwrap().count(), 1);
+}

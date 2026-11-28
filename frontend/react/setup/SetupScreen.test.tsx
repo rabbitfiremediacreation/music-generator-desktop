@@ -65,6 +65,19 @@ it("sets up library paths without downloading the ACE-Step starter when setup is
   expect(ipc.invoke.mock.calls.some(([command]) => command === "setup_models")).toBe(false);
 });
 
+it("switches the model folder of a configured studio without downloading the starter", async () => {
+  mount({ ...setupFixture, needs_setup: false, optional_engines: false, settings: { ...setupFixture.settings, setup_complete: true } });
+  fireEvent.change(screen.getByRole("textbox", { name: /Modellordner/ }), { target: { value: " /addons " } });
+  const apply = screen.getByRole("button", { name: "Nur Ordner übernehmen" }) as HTMLButtonElement;
+  await waitFor(() => expect(apply.disabled).toBe(false));
+  fireEvent.click(apply);
+  await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("setup_library", {
+    request: expect.objectContaining({ models_dir: "/addons", songs_dir: setupFixture.settings.songs_dir }),
+  }));
+  expect(ipc.invoke.mock.calls.some(([command]) => command === "setup_models")).toBe(false);
+  expect(await screen.findByRole("button", { name: "Zum Studio" })).toBeTruthy();
+});
+
 it("keeps phone access switchable while model setup is running", async () => {
   const original = ipc.invoke.getMockImplementation()!;
   let finishSetup!: (result: unknown) => void;

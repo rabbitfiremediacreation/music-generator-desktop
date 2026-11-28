@@ -16,6 +16,21 @@ const cancelled: Record<Language, string> = {
   zh: "设置已取消。已保留你的选择，你可以调整后重新开始。",
 };
 
+const foldersOnly: Record<Language, string> = {
+  de: "Nur Ordner übernehmen",
+  en: "Apply folders only",
+  es: "Aplicar solo las carpetas",
+  fr: "Appliquer uniquement les dossiers",
+  it: "Applica solo le cartelle",
+  pt: "Aplicar apenas as pastas",
+  tr: "Yalnızca klasörleri uygula",
+  pl: "Zastosuj tylko foldery",
+  ru: "Применить только папки",
+  uk: "Застосувати лише папки",
+  ja: "フォルダーのみ適用",
+  zh: "仅应用文件夹",
+};
+
 type WizardKey = "setup_step_library" | "setup_step_models" | "setup_step_test" | "setup_next" | "setup_previous"
   | "setup_library_hint" | "setup_models_hint" | "setup_test_hint" | "setup_model_files";
 
@@ -155,5 +170,5 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
 };
 
 for (const [language, message] of Object.entries(cancelled)) {
-  Object.assign(I18N[language as Language], { setup_cancelled: message }, wizard[language as Language]);
+  Object.assign(I18N[language as Language], { setup_cancelled: message, setup_folders_only: foldersOnly[language as Language] }, wizard[language as Language]);
 }

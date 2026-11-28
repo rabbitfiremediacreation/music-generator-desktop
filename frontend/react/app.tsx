@@ -109,9 +109,11 @@ function DesktopShell(){
     }
     changeMode(next);
   }
+  /** Leaves the mixer for the Mix project list; a mixer opened from the library's separation dialog returns to the library instead. */
   function showMixProjects() {
     setMixSong(null);
     setMixerJob(null);
+    setStemStudio(null);
   }
   function closeMixer() {
     setMixerJob(null);
