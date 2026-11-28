@@ -129,7 +129,7 @@ impl Database {
         )?;
         let queued = rows.iter().filter(|row| row["status"] == "queued").count();
         let running = rows.iter().filter(|row| row["status"] == "running").map(|row| json!({
-            "id": row["id"], "status": row["status"], "message": row["message"], "caption": row["caption"],
+            "id": row["id"], "status": row["status"], "message": row["message"], "caption": row["caption"], "kind": row["kind"],
         })).collect::<Vec<_>>();
         Ok(json!({"running":running,"queued":queued,"library":{"count":count,"bytes":bytes}}))
     }
@@ -223,6 +223,9 @@ mod tests {
         );
         assert!(page["next_offset"].is_null());
         assert_eq!(db.completed_work(3).unwrap()["jobs"][0]["id"], "project");
+        let running = db.queue().unwrap()["running"].clone();
+        assert_eq!(running[0]["id"], "export-running");
+        assert_eq!(running[0]["kind"], "export");
         let active = db.active_work().unwrap();
         assert_eq!(active.len(), 2);
         assert_eq!(active[1]["id"], "export-running");
