@@ -270,7 +270,7 @@ it("opens the current song as a single track and offers separation from Mix", as
     group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null,
     lyrics: null, seed: 1, params: {}, result_meta: null, file: "song.wav", audio_missing: false, favorite: false, folder_id: null };
   const invoke = mocks.invoke.getMockImplementation()!;
-  let separated = false;
+  const latestProject = vi.fn<() => Promise<StemJob>>().mockRejectedValue("stem_project_missing");
   const audio = { rate: 44100, channels: 2, frames: 44100, peaks: [] };
   const project: StemJob = {
     id: "finished-separation", status: "done", phase: "done", error: null, created_at: "", finished_at: "",
@@ -283,11 +283,8 @@ it("opens the current song as a single track and offers separation from Mix", as
   mocks.invoke.mockImplementation(async (name, args) => {
     if (name === "list_song_page") return { songs: [song], total: 1 };
     if (name === "read_song_audio") return new ArrayBuffer(8);
-    if (name === "stem_latest_project") {
-      if (separated) return project;
-      throw "stem_project_missing";
-    }
-    if (name === "stem_mixes" || name === "stem_exports") return [];
+    if (name === "stem_latest_project") return latestProject();
+    if (name === "stem_mixes" || name === "stem_exports" || name === "stem_jobs") return [];
     if (name === "stem_models") return { engine_ready: false, platform_supported: true, models: [] };
     return invoke(name, args);
   });
@@ -320,9 +317,17 @@ it("opens the current song as a single track and offers separation from Mix", as
   fireEvent.click(separation.getByRole("button", { name: t("desktop_close") }));
   const nav = within(screen.getByRole("navigation", { name: "Workspace" }));
   fireEvent.click(nav.getByRole("button", { name: "Job queue" }));
-  separated = true;
+  expect(screen.getByRole("heading", { name: "Job queue" })).toBeTruthy();
+
+  let finishLookup!: (project: StemJob) => void;
+  latestProject.mockImplementationOnce(() => new Promise(resolve => { finishLookup = resolve; }));
   fireEvent.click(nav.getByRole("button", { name: "Mix" }));
-  expect(await screen.findByRole("button", { name: "Vocals · MUTE" })).toBeTruthy();
+  await waitFor(() => expect(latestProject).toHaveBeenCalledTimes(2));
+  await act(async () => finishLookup(project));
+
+  await screen.findByTitle(project.request.name);
+  const projectMixer = within(screen.getByRole("region", { name: "Stem-Mixer" }));
+  expect(projectMixer.getByRole("button", { name: "Vocals · MUTE" })).toBeTruthy();
 });
 it("starts another separation from the mixer and keeps its draft until the user switches projects", async () => {
   firstRun = false;
