@@ -458,6 +458,9 @@ pub async fn save_settings(
     app: AppHandle,
     values: SettingsPatch,
 ) -> Result<Settings> {
+    state
+        .folder_grants
+        .ensure_field(&state.db, values.models_dir.as_deref())?;
     let events = app.clone();
     let settings = crate::configuration::save_with_progress(
         state.inner().clone(),

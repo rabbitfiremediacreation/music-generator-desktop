@@ -24,12 +24,21 @@ impl FolderGrants {
         let configured = [
             Path::new(&settings.models_dir),
             Path::new(&settings.songs_dir),
+            &db.root.join("models"),
             &db.root.join("songs"),
         ];
         if configured.contains(&folder) || self.0.lock().unwrap().contains(folder) {
             Ok(())
         } else {
             Err(message("path_select"))
+        }
+    }
+
+    /// Check an optional settings field; an empty field resets to the default folder.
+    pub fn ensure_field(&self, db: &Database, field: Option<&str>) -> Result<()> {
+        match field {
+            Some(folder) if !folder.is_empty() => self.ensure(db, Path::new(folder)),
+            _ => Ok(()),
         }
     }
 }
@@ -86,8 +95,28 @@ mod tests {
         for folder in ["library", "weights"] {
             grants.ensure(&db, &root.path().join(folder)).unwrap();
         }
-        grants.ensure(&db, &db.root.join("songs")).unwrap();
+        for default in ["songs", "models"] {
+            grants.ensure(&db, &db.root.join(default)).unwrap();
+        }
         assert!(grants.ensure(&db, &db.root).is_err());
-        assert!(grants.ensure(&db, &db.root.join("models")).is_err());
+        assert!(grants.ensure(&db, &db.root.join("engines")).is_err());
+    }
+
+    #[test]
+    fn a_folder_field_needs_a_selection_unless_it_is_unchanged_or_reset() {
+        let (root, db) = library();
+        let grants = FolderGrants::default();
+        let typed = root.path().join("typed").to_string_lossy().into_owned();
+        grants.ensure_field(&db, None).unwrap();
+        grants.ensure_field(&db, Some("")).unwrap();
+        assert_eq!(
+            grants
+                .ensure_field(&db, Some(&typed))
+                .unwrap_err()
+                .to_string(),
+            "path_select"
+        );
+        grants.grant(PathBuf::from(&typed));
+        grants.ensure_field(&db, Some(&typed)).unwrap();
     }
 }
