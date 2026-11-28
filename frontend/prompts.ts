@@ -1,11 +1,11 @@
 import TITLE from "../assets/random-titles.json";
 
 const STYLE_GROUPS = {
-  genre: ["trip hop", "downtempo", "dub", "deep house", "techno", "drum and bass", "post-rock", "neo-soul", "dark ambient", "boom bap", "orchestral",
+  genre: ["trip hop", "downtempo", "dub", "deep house", "funky house", "techno", "drum and bass", "post-rock", "neo-soul", "dark ambient", "boom bap", "orchestral",
     "pop", "rock", "hip hop", "electronic", "lo-fi", "jazz", "ambient", "synthwave", "acoustic", "cinematic",
     "country", "80s pop", "eurotrash", "90s dance", "chillout"],
   vocals: ["female vocals", "male vocals"],
-  instr: ["piano", "guitar"],
+  instr: ["piano", "guitar", "groovy bassline", "disco strings"],
   mood: ["upbeat", "melancholic", "dreamy"],
 };
 const STYLE_TAGS = [...STYLE_GROUPS.genre, ...STYLE_GROUPS.vocals, ...STYLE_GROUPS.instr, ...STYLE_GROUPS.mood];
