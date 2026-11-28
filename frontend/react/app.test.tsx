@@ -395,10 +395,37 @@ it("starts another separation from the mixer and keeps its draft until the user 
   fireEvent.click(within(mixer).getByRole("button", { name: t("stem_undo") }));
   expect(mute.getAttribute("aria-pressed")).toBe("false");
   fireEvent.click(within(mixer).getByRole("button", { name: t("stem_back") }));
-  expect(await screen.findByRole("dialog", { name: t("stem_title") })).toBeTruthy();
-  expect(document.getElementById("studio")?.hidden).toBe(false);
+  await waitFor(() => expect(document.getElementById("studio")?.hidden).toBe(false));
+  expect(screen.queryByRole("dialog", { name: t("stem_title") })).toBeNull();
 });
-it("opens a song's latest project directly and restores separation after confirmed removal", async () => {
+it("returns from a project mixer to the Mix project list without opening the separation dialog", async () => {
+  firstRun = false;
+  const roles = ["vocals", "drums"];
+  const metadata = { frames: 44100, channels: 2, rate: 44100 };
+  const project: StemJob = {
+    id: "separation", status: "done", phase: "done", error: null, created_at: "", finished_at: "",
+    project: { ...metadata, source_start_frame: 0, source_frames: metadata.frames, roles, engine: "Demucs", engine_version: "4.0.1",
+      backend: "cpu", original_peak: 0, track_peaks: [] },
+    request: { source_id: "source", pin: { model: "htdemucs", repository: "fixture", revision: "abc" }, name: "Two channels",
+      start: 0, end: null, quality: "standard", overlap: .25, preview: false, outputs: roles },
+    source: { id: "source", name: "Test", song_id: null, hash: "hash", audio: { ...metadata, peaks: [] } },
+  };
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name === "stem_jobs") return [project];
+    if (name === "stem_mixes" || name === "stem_exports") return [];
+    return invoke(name, args);
+  });
+  await mount();
+  fireEvent.click(within(await screen.findByRole("navigation", { name: "Workspace" })).getByRole("button", { name: "Mix" }));
+  const projects = within(await screen.findByRole("region", { name: t("stem_title") }));
+  fireEvent.click(await projects.findByRole("button", { name: t("stem_mixer") }));
+  const mixer = await screen.findByRole("region", { name: "Stem-Mixer" });
+  fireEvent.click(within(mixer).getByRole("button", { name: t("stem_back") }));
+  expect(await screen.findByRole("region", { name: t("stem_title") })).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: t("stem_title") })).toBeNull();
+});
+it("opens a song's latest project directly, returns to the library on back and restores separation after confirmed removal", async () => {
   firstRun = false;
   const song: Song = { id: "song", title: "Library song", caption: "Music", status: "done", path: "/songs/song.wav",
     group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null,
@@ -432,6 +459,9 @@ it("opens a song's latest project directly and restores separation after confirm
   expect(mocks.invoke).toHaveBeenCalledWith("stem_latest_project", { songId: song.id });
   expect(screen.queryByRole("dialog", { name: t("stem_title") })).toBeNull();
   fireEvent.click(within(mixer).getByRole("button", { name: t("stem_back") }));
+  await waitFor(() => expect(document.getElementById("studio")?.hidden).toBe(false));
+  expect(screen.queryByRole("dialog", { name: t("stem_title") })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: t("stem_projects") }));
   const dialog = within(await screen.findByRole("dialog", { name: t("stem_title") }));
   const remove = await dialog.findByRole("button", { name: `${t("stem_remove_project")} · ${project.request.name}` });
   mocks.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
