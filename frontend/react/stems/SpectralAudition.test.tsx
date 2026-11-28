@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { setLang, t } from "../../i18n.js";
+import { mockAudioContext, pairedFrames } from "./audio-context-mock";
 import { SpectralAudition } from "./SpectralAudition";
 
 const invoke = vi.hoisted(() => vi.fn());
@@ -11,40 +12,9 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it("switches between sample-aligned stereo loops without restarting or applying the repair", async () => {
   setLang("en");
   const selection = { first: 20, end: 50, low_hz: 2500, high_hz: 2700, reduction_db: 9 };
-  const bytes = new ArrayBuffer(16 * 5);
-  const data = new DataView(bytes);
   const middleFrame = [.25, -.25, .125, -.125];
-  middleFrame.forEach((sample, channel) => data.setFloat32(32 + channel * 4, sample, true));
-  invoke.mockReset().mockResolvedValue(Array.from(new Uint8Array(bytes)));
-
-  const source = () => ({ start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn() });
-  const gain = () => ({ gain: { value: 0, setTargetAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() });
-  const sources: ReturnType<typeof source>[] = [];
-  const gains: ReturnType<typeof gain>[] = [];
-  const buffers: Float32Array[][] = [];
-  const close = vi.fn().mockResolvedValue(undefined);
-  class Context {
-    currentTime = 1;
-    destination = {};
-    resume = vi.fn().mockResolvedValue(undefined);
-    close = close;
-    createBuffer(channels: number, frames: number) {
-      const data = Array.from({ length: channels }, () => new Float32Array(frames));
-      buffers.push(data);
-      return { getChannelData: (channel: number) => data[channel] };
-    }
-    createBufferSource() {
-      const node = source();
-      sources.push(node);
-      return node;
-    }
-    createGain() {
-      const node = gain();
-      gains.push(node);
-      return node;
-    }
-  }
-  vi.stubGlobal("AudioContext", Context);
+  invoke.mockReset().mockResolvedValue(Array.from(new Uint8Array(pairedFrames(5, (frame, channel) => frame === 2 ? middleFrame[channel] : 0))));
+  const { sources, gains, buffers, close } = mockAudioContext();
 
   const view = render(<SpectralAudition id="project" role="vocals" rate={44100} selection={selection} />);
   fireEvent.click(screen.getByRole("button", { name: t("stem_spectral_audition") }));
