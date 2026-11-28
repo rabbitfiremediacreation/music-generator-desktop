@@ -2,13 +2,13 @@
 
 Lokale Musikgenerierung als rahmenlose **Tauri-Desktop-App** für macOS, Windows und Linux. Rust verwaltet Modelle, Warteschlange und Bibliothek; [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) übernimmt die Musikberechnung.
 
-**Herunterladen und öffnen.** Windows bietet zusätzlich zum portablen ZIP einen MSI-Installer. Keine Python-/Node-Installation beim Anwender. Der Startassistent lädt die benötigten Modelle und prüft die Hardware. Danach funktioniert die Musikgenerierung offline.
+**Herunterladen und öffnen.** Windows bietet zusätzlich zum portablen ZIP einen MSI-Installer. Der Startassistent lädt die benötigten Modelle und prüft die Hardware. Danach funktioniert die Musikgenerierung offline. ACE-Step läuft ohne separat installiertes Python oder Node.js. Für die optionale Stem-Separation unter Windows und Linux ist Python 3.12 erforderlich.
 
 ## Projektstatus
 
-**Stand: 8. November 2026 · Version: 0.2.0** (siehe [`package.json`](package.json) und [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json)). Die Anwendung nutzt Tauri, Rust und eine React-/TypeScript-Oberfläche mit TanStack Router, TanStack Query und Tailwind CSS. In diesem Repository ersetzt die Desktop-App den Python-Webserver mit Installations- und ON/OFF-Skripten. Die Web-App wird im Repository [music-generator](https://github.com/rabbitfiremediacreation/music-generator) weiter gepflegt.
+**Quellstand 0.3.0** · 28. November 2026. Die Funktionsübersicht beschreibt diesen Entwicklungsstand. Die Desktop-App nutzt Tauri, Rust und React/TypeScript. Die Web-App wird im Repository [music-generator](https://github.com/rabbitfiremediacreation/music-generator) weiter gepflegt.
 
-ACE-Step ist das Standardmodell. Der [Modellkatalog](docs/model-picker.md) enthält weitere lokale Profile für Musik, Remixe, Soundeffekte und MIDI. Unter **Einstellungen → Engines** kannst du die benötigten Engines separat herunterladen, aktualisieren oder aus einer Release-ZIP installieren. Die Modellauswahl zeigt nur Modelle für installierte Engines. Welche davon sich aktivieren lassen, hängt auch von der Hardware ab. Die App bietet außerdem automatische lokale Songtitel, Echtzeit-Fortschritt und native Exporte. Die Änderungen seit v0.1.3 stehen in den [Versionshinweisen zu v0.2.0](docs/release-0.2.0.md).
+**Zuletzt veröffentlichtes Stable v0.2.0** · 8. November 2026. [Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.2.0) · [Versionshinweise](docs/release-0.2.0.md)
 
 ## Oberfläche
 
@@ -21,17 +21,36 @@ ACE-Step ist das Standardmodell. Der [Modellkatalog](docs/model-picker.md) enth�
 | Plattform | Bundle |
 | --- | --- |
 | macOS 14+, Apple Silicon | DMG und ZIP mit `Music Generator.app` |
-| macOS 13.3+, Intel x64 (experimentell) | Eigenes DMG und ZIP, ausschließlich CPU |
+| macOS 13.3+, Intel x64, ab 8 GiB RAM (experimentell) | Eigenes DMG und ZIP, ACE-Step auf CPU |
 | Windows 10/11, x64 | MSI-Installer oder portables ZIP mit EXE, Engine und WebView2 |
-| Linux, x64 | AppImage mit Vulkan/CPU-Engine; separate CUDA-Ausgabe für NVIDIA |
+| Linux x64, Ubuntu 22.04 oder kompatible neuere Distribution | AppImage mit Vulkan/CPU-Engine, separate CUDA-Ausgabe für NVIDIA |
 
 **Installationsvideos (0.2.0):** [macOS](https://youtu.be/CmuYYZ2FmKg) · [Windows (MSI oder ZIP)](https://youtu.be/6hWMa5771I8)
 
 Intel-Macs verwenden das separate `macos-x64`-Bundle. Sprachmodell und Klangerzeugung rechnen auf der CPU; ein Song kann viele Minuten dauern. Mit 10 Sekunden, dem 0.6B-Sprachmodell und dem Standard-Klangmodell beginnen. Der Assistent prüft den Engine-Start und überspringt den GPU-Test. Native Builds werden auf macOS 15 geprüft; echte Generierung auf weiteren Intel-Macs und der Mindestversion bleibt manuell abzunehmen.
 
-Die ersten Bundles sind unsignierte Testausgaben. Betriebssystem-Warnungen sind möglich. Downloads werden unter [Releases](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases) veröffentlicht; lokal gebaute Pakete liegen in `release/`.
+Die veröffentlichten 0.2.0-Bundles sind unsignierte Testausgaben. Betriebssystem-Warnungen sind möglich. Lokal gebaute Pakete liegen in `release/`. [Veröffentlichte Downloads und Vorschau-Builds](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases)
 
 **Windows-Startfehler in 0.1.2:** Bei `state not managed for field startup` auf [v0.1.3](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.1.3) oder neuer aktualisieren. Dessen Windows-ZIP und MSI enthalten den Fix aus [PR #49](https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/49), der den Startup-State vor dem Erzeugen der Fenster registriert. [Download-Anleitung, weitere Testbuilds und Abgrenzung zum schwarzen Hauptfenster](docs/desktop.md#windows-startup-error-in-012).
+
+## Engines und Voraussetzungen in 0.3.0
+
+Unter **Einstellungen → Modelle → Engines** kannst du Engines herunterladen, aktualisieren oder aus einer passenden ZIP installieren. Die Modellauswahl berücksichtigt die installierte Engine, die Plattform und die Hardware.
+
+| Funktion | Plattform | Voraussetzungen |
+| --- | --- | --- |
+| ACE-Step 1.5 (`acestep.cpp`), Standard und XL | Apple Silicon, Intel-Mac, Windows x64, Linux x64 | Apple Silicon mit Metal/CPU, Intel-Mac mit CPU, Windows mit Vulkan/CPU oder CUDA, Linux mit Vulkan/CPU oder separatem CUDA/CPU-Bundle. Das kleinste empfohlene Q8_0-Standardprofil mit 0.6B-Sprachmodell braucht laut App-Schätzung rund 7,1 GiB RAM, das entsprechende XL-Profil rund 10,7 GiB. Größere Modelle und längere Songs können mehr Speicher brauchen. |
+| HeartMuLa, Stable Audio 3 und MuLaCover (`audio.cpp`) | Apple Silicon | Metal und mindestens 64 GiB gemeinsamer RAM. Je nach Modell für Gesang, Instrumentals, Soundeffekte oder Audio-Remixe. |
+| YuE2 3B (`yue2.cpp`) | Apple Silicon | Metal und mindestens 16 GiB gemeinsamer RAM für die quantisierten Profile oder 20 GiB für BF16. |
+| Mimetic A0 und Text2midi (PyTorch-Enginepaket) | Apple Silicon | Mimetic A0 für kurze Audioclips braucht Metal und mindestens 16 GiB RAM. Text2midi rechnet auf der CPU und braucht mindestens 8 GiB RAM. |
+| Magenta RealTime 2 (MLX) und AudioCraft (MusicGen Small, MAGNeT Small 30s) | Apple Silicon, optionale Vorschau-Engines | Mindestens 64 GiB gemeinsamer RAM. Magenta verwendet MLX auf der GPU, AudioCraft die CPU. Die Desktop-CI baut beide Engines für Apple-Silicon-PRs und andere Vorschau-Builds. |
+| DiffRhythm 2 (PyTorch CUDA) | Linux x64, optionaler Evaluationsbuild | NVIDIA-GPU mit funktionierendem CUDA und separat installiertem Evaluations-Enginepaket. Hardwareabnahme und belastbare RAM-/VRAM-Mindestwerte stehen aus. |
+| Demucs (Stem-Separation) | Apple Silicon, Windows x64, Linux x64 | Apple Silicon verwendet das separate PyTorch-Enginepaket mit eigenem Python und bevorzugt Metal (MPS). Bei Bedarf übernimmt die CPU. Windows und Linux rechnen auf der CPU und benötigen für die private Umgebung ein installiertes Python 3.12 mit `venv` sowie 2 GiB freien Speicherplatz für die Einrichtung. Der RAM-Bedarf steigt mit der Länge der Quelle. |
+| Cover-Art (SDXS-512 DreamShaper) | Apple Silicon und Intel-Mac ab macOS 26, Windows x64, Linux x64 | macOS verwendet den mitgelieferten Helfer mit Metal oder CPU, Windows und Linux die mit dem Modell installierte Engine mit Vulkan oder CPU. Unter Linux sind glibc ab 2.43 und libstdc++ mit `GLIBCXX_3.4.32` erforderlich. Die App prüft Betriebssystem und Engine, der RAM-/VRAM-Bedarf hängt vom gewählten Backend ab. |
+
+ACE-Step ist die reguläre Musik-Engine auf Intel-Macs, Windows und Linux. Für CUDA unter Windows braucht das Enginepaket eine kompatible NVIDIA-GPU ab Compute Capability 7.5 sowie passende Treiber und CUDA-Bibliotheken. Die Linux-CUDA-Ausgabe braucht eine unterstützte NVIDIA-GPU und einen Treiber ab 570.124.06. [Backend-Details und Hardwaretests](docs/backend-status.md#untersuchter-windows-build) · [Linux-Buildvarianten](docs/desktop.md#linux-build-variants)
+
+Der [Modellkatalog](models/catalog.json) enthält 25 zusätzliche Profile. 23 haben reguläre Apple-Silicon-Ziele, davon 17 mit mindestens 64 GiB RAM. DiffRhythm 2 hat ein separates Linux-Evaluationsziel. MiniMax-Music3 bleibt bis zur Lizenz- und Offline-CUDA-Abnahme gesperrt. Im [ModelPicker](docs/model-picker.md#ram-estimates-for-native-profiles) stehen RAM-Schätzungen für die Modellwahl. Die Plattformanforderungen in den Modellkarten geben die Grenzen für die Aktivierung an.
 
 ## Funktionen
 
@@ -39,8 +58,7 @@ Die ersten Bundles sind unsignierte Testausgaben. Betriebssystem-Warnungen sind 
 - Echtzeit-Fortschritt mit Modellladephasen, Sprachmodell, gemessenen DiT-Schritten und VAE-Decodierung.
 - Länge, BPM, IT, VAR und Versionen bleiben beim nächsten Start erhalten, auch nach Songübernahme oder Audioanalyse. **Grundeinstellungen zurücksetzen** stellt 90 Sekunden, BPM Auto, die hardware- und modellabhängige IT-Empfehlung (CPU oder unbekannt: höchstens 30), VAR 0,85 und 2 Versionen wieder her. Titel, Prompt, Stil und Lyrics werden dafür nicht gespeichert.
 - **IT und VAR (ACE-Step):** IT sind die Iterationen der Klangerzeugung im unterstützten Bereich 1–200 (auf CPU oder bei unbekanntem Rechengerät höchstens 30 als Standard, auf GPU die Modellempfehlung, bei Standard/XL 80), VAR die Varianz des Sprachmodells (Standard 0,85). Mehr Schritte brauchen mehr Zeit; höhere Varianz erzeugt freiere Ergebnisse, niedrigere hält sich enger an Stil und Prompt. Erfindet das Sprachmodell die Lyrics selbst, also bei leerem Textfeld, wird die Varianz für diesen Durchgang auf 0,85 begrenzt — bei 1,2 driftete es in Messungen zwischen Sprachen und Schriften. Für andere Modellfamilien zeigt der ModelPicker eine ausdrückliche Schritte-Empfehlung. Historische Songanfragen bleiben erhalten; für neue Aufträge, Varianten und Wiederholungen werden bis zu 200 Schritte tatsächlich ausgeführt. Gültige gespeicherte Formularwerte bleiben erhalten. Ältere Ergebnisse behalten die damals tatsächlich ausgeführten Schritte; eine frühere Begrenzung auf 100 wird nicht nachträglich als 120 oder 200 ausgegeben. Ab 30 Iterationen auf CPU oder bei unbekanntem Rechengerät werden der IT-Regler rot und Laufzeithinweise sichtbar. Über 30 erscheint standardmäßig ein Dialog mit „Mit 30 starten“, „Trotzdem starten“ und „Abbrechen“. „Diese Entscheidung merken“ speichert die automatische Begrenzung auf höchstens 30 oder den unveränderten Start ohne Rückfrage; unter Einstellungen → Generierung → Verhalten bei hohen CPU-Iterationen lässt sich das jederzeit ändern. Niedrigere Werte bleiben erhalten. Rote Markierung und Hinweise bleiben unabhängig von der gemerkten Antwort ab 30 sichtbar. Auch beim Wiederholen wird gewarnt; „Mit 30 starten“ erstellt dabei einen neuen Song. „Sprachmodell: Nur CPU“ allein ist kein CPU-Betrieb der Klangerzeugung. Für einen ersten CPU-Versuch empfehlen wir 10 Sekunden Musik.
-- Mikrofonideen und Audioanalyse, Waveform-Player und native WAV-/TXT-/ZIP-Exporte.
-- Wahlweise MP3-Export mit 192 kbit/s für Einzeldateien und ZIPs; die Bibliothek behält das Original-WAV.
+- Mikrofonideen und Audioanalyse, Waveform-Player und native Audio-, Text- und ZIP-Exporte.
 - Gewünschte Songlänge von 10 Sekunden bis 10 Minuten. Bibliothek und Player zeigen die aus der WAV-Datei gemessene Dauer; vorhandene WAVs werden ebenfalls geprüft, ohne die ursprünglichen Songanfragen umzuschreiben. Deutlich zu kurze Sprachmodell-Ausgaben und solche, die bei leerem Textfeld trotz gewünschtem Gesang ohne Text bleiben, erhalten vor der einmaligen Synthese höchstens einen zusätzlichen Sprachmodellversuch. Bleibt eine erhebliche Abweichung bestehen, zeigt der Song einen Hinweis mit Soll- und Ist-Dauer. Es werden keine Stille oder Audioschleifen angehängt. Oberhalb von fünf Minuten gibt es Hinweise auf hohen Zeit- und Speicherbedarf. Lange Songs sind auf Intel-Macs und Rechnern mit 8 GB noch nicht praktisch geprüft.
 - Sprachmodell wahlweise automatisch oder nur auf CPU; die Synthese kann weiterhin die Grafikkarte nutzen.
 - **Rechen-Backend sichtbar:** Im Studio steht das geprüfte verfügbare Backend (zum Beispiel Metal) schon vor der ersten Generierung kompakt neben der Sprache. Tooltip und zugänglicher Text unterscheiden Bereitschaft und später anhand aktueller Engine-Logs bestätigte Ausführung. Sprachmodell und Klangerzeugung bleiben getrennt, mit belegbaren Gründen für CUDA-Ausweichlösungen oder CPU-Auswahl. Noch ungetestete Komponenten bleiben ausdrücklich unbestätigt. Details und Windows-/GTX-1060-Buildnachweise: [Rechen-Backend und CUDA-Kompatibilität](docs/backend-status.md).
@@ -68,16 +86,20 @@ Beim Ausschalten des Expert Mode bleibt eine zuvor aktive erweiterte Modellauswa
 
 ## Bibliothek, Vorlagen und Export
 
-- Für **Cover-Art** installierst du unter **Einstellungen → Modelle → Cover-Art** das Bildmodell SDXS-512 DreamShaper. Dort kannst du alle fehlenden Cover der Bibliothek erzeugen. Ein abgebrochener Lauf lässt sich dort für die übrigen Tracks erneut starten. Für einen einzelnen Track findest du **Cover-Art erzeugen** unter **•••**. Automatische Cover für neue Tracks aktivierst du unter **Einstellungen → Generierung**. Die Liste zeigt Miniaturen. Beim Überfahren des Covers oder beim Tastaturfokus erscheint das 512 × 512 Pixel große Original. Die PNGs entstehen offline aus Titel und Beschreibung und liegen neben der Audiodatei. Ab macOS 26 verwendet die App ihren mitgelieferten, signierten Helfer. Auf Windows x64 und Linux x64 wird die Engine mit dem Modell installiert. Unter Linux sind glibc ab 2.43 und eine libstdc++ mit `GLIBCXX_3.4.32` erforderlich.
+- Für **Cover-Art** installierst du unter **Einstellungen → Modelle → Cover-Art** das Bildmodell SDXS-512 DreamShaper (rund 883 MB). Dort kannst du alle fehlenden Cover der Bibliothek erzeugen. Ein abgebrochener Lauf lässt sich dort für die übrigen Tracks erneut starten. Für einen einzelnen Track findest du **Cover-Art erzeugen** unter **•••**. Automatische Cover für neue Tracks aktivierst du unter **Einstellungen → Generierung**. Die Liste zeigt Miniaturen. Beim Überfahren des Covers oder beim Tastaturfokus erscheint das 512 × 512 Pixel große Original. Die PNGs entstehen offline aus Titel und Beschreibung und liegen neben der Audiodatei.
 - **Abspielen und verwalten:** Play startet den Waveform-Player. Mit dem Stern favorisieren, über die Suche filtern, Titel umbenennen und Songs in Ordnern organisieren.
 - **Varianten und Einstellungen:** **+** an einem Song erzeugt eine weitere Variante. Der Pfeil nach oben übernimmt dessen Vorgaben ins Formular; neue Songs speichern auch ihre Modellkombination.
-- **Exportieren:** **WAV** bzw. **MP3** öffnet den nativen Speicherdialog. Das Exportformat wird im Setup gewählt. **TXT** zeigt vorhandene Lyrics mit Textdownload. **Alle laden** bzw. der Ordnerdownload exportiert fertige Audiodateien als ZIP.
+- **Audio exportieren:** Die Bibliothek bietet Originaldatei und WAV sowie MP3 mit 128, 192 oder 320 kbit/s über den mitgelieferten Encoder oder FFmpeg mit `libmp3lame`. AAC mit 192 kbit/s braucht FFmpeg mit AAC-Encoder oder den macOS-Systemencoder. Ogg/Opus mit 160 kbit/s benötigt FFmpeg mit `libopus`. Das Standardformat stellst du unter **Einstellungen → Bibliothek & Export** ein. **Alle laden** und der Ordnerdownload sammeln fertige Audiodateien im ZIP.
+- **Lyrics und MIDI exportieren:** **TXT** zeigt vorhandene Lyrics mit Textdownload. Text2midi-Ergebnisse lassen sich als `.mid` speichern.
 - **Audio als Anregung:** Eine Datei auf das Wellenform-Logo oben links ziehen oder das Logo anklicken. Die lokale Analyse liefert Vorschläge für Beschreibung, Stil, Tempo und weitere Songparameter.
 - **Idee aufnehmen:** Den Mikrofonknopf für eine 5–30 Sekunden lange Aufnahme gedrückt halten und summen, pfeifen oder singen. Beschreibung, Tempo und Tonart dienen als Anregung; die Melodie selbst wird nicht übernommen. Stil und Länge bleiben frei wählbar.
 
 ### Stem-Separation
 
-Über **In Spuren aufteilen** in der Bibliothek und **Spurprojekte** lassen sich Titel und importierte Audiodateien lokal mit Demucs trennen. Der Mixer öffnet unabhängige Trennversionen, speichert Mischfassungen und exportiert einzelne Spuren, den Mix oder ein synchrones WAV-Paket. Die Demucs-Laufzeit steht unter **Einstellungen → Modelle → Engines**. Die Modelle installierst du unter **Einstellungen → Modelle → Trennmodelle**. [Bedienung, Plattformen und Tests](docs/stem-separation.md)
+Über **In Spuren aufteilen** in der Bibliothek und **Spurprojekte** lassen sich Titel und importierte Audiodateien lokal mit Demucs trennen. Die Demucs-Laufzeit steht unter **Einstellungen → Modelle → Engines**, die Gewichte für HTDemucs und HTDemucs 6s unter **Einstellungen → Modelle → Trennmodelle**. [Bedienung, Plattformen und Tests](docs/stem-separation.md)
+
+- **Spektralreparatur:** Im Stem-Mixer kannst du einen Zeit- und Frequenzbereich im Spektrogramm auswählen, isolierte Pfeiftöne suchen und die Bearbeitung vor dem Anwenden probehören. Die Reparatur läuft lokal auf der CPU und erzeugt eine Ersatzspur. Die Rohspur lässt sich wiederherstellen.
+- **Spuren und Mix exportieren:** Der Mixer exportiert Einzelspuren und den Mix als WAV (16/24 Bit PCM oder 32 Bit Float, 44,1/48 kHz, mono oder stereo) und bei verfügbaren Encodern als MP3, AAC oder Ogg/Opus. Das Spurpaket enthält synchronisierte Roh-WAVs und ein Manifest im ZIP.
 
 ## Daten und Updates
 
