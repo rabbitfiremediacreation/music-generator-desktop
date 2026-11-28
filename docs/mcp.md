@@ -166,7 +166,7 @@ Modellinstallation, Titelmodelldownload, Audioanalyse, Import und Export liefern
    {"kind":"audio","id":"SONG_ID","destination":"/Users/me/Music/Night Drive.mp3","format":"mp3_320"}
    ```
 
-   `format` gilt nur für diesen Export und ändert die Studio-Voreinstellung nicht. Mögliche Werte sind `wav`, `mp3_128`, `mp3` (192 kbit/s), `mp3_320`, `aac`, `ogg` und `original`. `get_context` mit `{"sections":["settings"]}` liefert in `export_formats` die Formate, für die auf diesem Rechner ein Encoder vorhanden ist. Ohne `format` gilt die gespeicherte Voreinstellung.
+   `format` gilt nur für diesen Export und ändert die Studio-Voreinstellung nicht. Mögliche Werte sind `wav`, `mp3_128`, `mp3` (192 kbit/s), `mp3_320`, `aac`, `ogg` und `original`. `get_context` mit `{"sections":["settings"]}` liefert in `export_formats` die Formate, für die auf diesem Rechner ein Encoder vorhanden ist. Ohne `format` gilt die gespeicherte Voreinstellung. Wie in der Oberfläche bedeutet dabei die Voreinstellung `wav`, dass die erzeugte Datei unverändert exportiert wird; das Ziel braucht dann deren Endung, also beispielsweise `.mp3` für eine importierte MP3-Datei.
 
 ## Vom Song zum Stem-Mix
 

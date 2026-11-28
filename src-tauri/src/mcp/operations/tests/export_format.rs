@@ -25,6 +25,11 @@ fn silent_wav() -> Vec<u8> {
 
 /// Store a finished song whose audio is a WAV file in the library directory.
 fn finished_song(state: &AppState) -> String {
+    finished_song_file(state, "finished.wav", &silent_wav())
+}
+
+/// Store a finished song whose library audio file is `name` with `bytes`.
+fn finished_song_file(state: &AppState, name: &str, bytes: &[u8]) -> String {
     let id = state
         .db
         .enqueue(&GenerateRequest {
@@ -36,8 +41,8 @@ fn finished_song(state: &AppState) -> String {
     state.db.claim_next().unwrap();
     let directory = std::path::PathBuf::from(state.db.settings().unwrap().songs_dir);
     std::fs::create_dir_all(&directory).unwrap();
-    std::fs::write(directory.join("finished.wav"), silent_wav()).unwrap();
-    assert!(state.db.finish(&id, "finished.wav", &json!({})).unwrap());
+    std::fs::write(directory.join(name), bytes).unwrap();
+    assert!(state.db.finish(&id, name, &json!({})).unwrap());
     id
 }
 
@@ -149,4 +154,38 @@ async fn context_settings_list_the_locally_available_export_formats() {
     let listed: Vec<AudioFormat> =
         serde_json::from_value(settings["export_formats"].clone()).unwrap();
     assert_eq!(listed, crate::audio_export::available(&state.resources));
+}
+
+#[tokio::test]
+async fn saved_wav_preference_keeps_the_source_file_and_its_extension() {
+    let (root, state, app) = fixture();
+    // The studio has always treated the saved "wav" preference as "keep the original file".
+    let id = finished_song_file(&state, "imported.mp3", b"ID3 legacy mp3 bytes");
+    prefer(&state, "wav");
+    let mislabeled = root.path().join("song.wav");
+    let rejected = export(
+        &state,
+        &app,
+        json!({"kind":"audio","id":id,"destination":mislabeled}),
+    )
+    .await;
+    assert!(
+        rejected.is_err(),
+        "MP3 bytes must not be written to a .wav file"
+    );
+    assert!(!mislabeled.exists());
+    let destination = root.path().join("song.mp3");
+    let accepted = export(
+        &state,
+        &app,
+        json!({"kind":"audio","id":id,"destination":destination}),
+    )
+    .await
+    .unwrap();
+    let finished = terminal(app.handle(), accepted["operation_id"].as_str().unwrap()).await;
+    assert_eq!(finished["status"], "completed", "{finished}");
+    assert_eq!(
+        std::fs::read(&destination).unwrap(),
+        b"ID3 legacy mp3 bytes"
+    );
 }

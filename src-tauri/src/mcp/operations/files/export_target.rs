@@ -29,27 +29,12 @@ impl Target {
         overwrite: bool,
     ) -> Result<Self> {
         let settings = state.db.settings()?;
-        let original_extension;
+        let audio_extension;
         let expected = match request.kind {
-            "audio" => match request
-                .format
-                .map_or_else(|| AudioFormat::parse(&settings.export_format), Ok)?
-                .extension()
-            {
-                Some(extension) => extension,
-                None => {
-                    let song = state
-                        .db
-                        .song(request.id.ok_or_else(|| message("Missing song"))?)?;
-                    original_extension = song
-                        .audio_path()
-                        .and_then(|path| Path::new(path).extension())
-                        .and_then(|extension| extension.to_str())
-                        .unwrap_or("wav")
-                        .to_ascii_lowercase();
-                    &original_extension
-                }
-            },
+            "audio" => {
+                audio_extension = audio_extension_for(state, &request, &settings)?;
+                &audio_extension
+            }
             "midi" => "mid",
             "lyrics" => "txt",
             "zip" => "zip",
@@ -125,6 +110,32 @@ impl Target {
         }
         Ok(())
     }
+}
+
+/// The extension the exported audio will have, resolved exactly as the export resolves its format.
+///
+/// Without an explicit format the saved preference applies through `legacy_format`, so a saved
+/// `wav` keeps the source file unchanged, as the studio does, and the source extension is required.
+fn audio_extension_for(
+    state: &AppState,
+    request: &Request<'_>,
+    settings: &crate::types::Settings,
+) -> Result<String> {
+    let format = request
+        .format
+        .unwrap_or_else(|| crate::audio_export::legacy_format(&settings.export_format));
+    if let Some(extension) = format.extension() {
+        return Ok(extension.into());
+    }
+    let song = state
+        .db
+        .song(request.id.ok_or_else(|| message("Missing song"))?)?;
+    Ok(song
+        .audio_path()
+        .and_then(|path| Path::new(path).extension())
+        .and_then(|extension| extension.to_str())
+        .unwrap_or("wav")
+        .to_ascii_lowercase())
 }
 
 pub(in crate::mcp::operations) fn preview_directory(
