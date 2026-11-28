@@ -1,6 +1,6 @@
 use crate::{
     catalog::Selection,
-    error::{message, Result},
+    error::{decision_required, message, Result},
     state::AppState,
     synthesis_policy::{Backend, Policy},
     types::{CpuIterationBehavior, GenerateRequest, Song},
@@ -36,7 +36,7 @@ fn apply_cpu_policy(
         CpuIterationBehavior::Ask => match choice {
             Some("limit_30") => CpuIterationBehavior::Limit30,
             Some("continue") => CpuIterationBehavior::Continue,
-            _ => return Err(message("CPU or unknown synthesis backend with more than 30 iterations: set cpu_iteration_decision to limit_30 or continue before submitting this job")),
+            _ => return Err(decision_required("cpu_iteration_decision", format!("This job uses {} iterations on a CPU or unknown synthesis backend, which can take very long. Set cpu_iteration_decision to limit_30 or continue before submitting it.", request.inference_steps))),
         },
         saved => saved,
     };

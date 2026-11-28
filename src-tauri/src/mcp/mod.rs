@@ -1,10 +1,13 @@
 //! Agent control shares the desktop's state, admission rules and queue worker.
 pub mod bridge;
+mod elicitation;
 mod library;
+mod native_tasks;
 mod operations;
 mod resources;
 pub mod server;
 pub mod settings;
+mod skills;
 mod surface;
 pub mod transport;
 

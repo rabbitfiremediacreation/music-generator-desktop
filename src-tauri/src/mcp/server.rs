@@ -1,12 +1,14 @@
-use super::{library, operations, resources, surface};
+use super::{elicitation::Interaction, library, native_tasks, operations, surface};
 use crate::{error, state::AppState};
-use rmcp::{model::*, service::RequestContext, ErrorData, RoleServer, ServerHandler};
+use rmcp::{model::*, ErrorData};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
     sync::{Arc, OnceLock},
 };
 use tauri::{AppHandle, Runtime};
+
+mod handler;
 
 pub struct MusicServer<R: Runtime> {
     state: Arc<AppState>,
@@ -33,6 +35,12 @@ fn definitions() -> &'static BTreeMap<String, Definition> {
     })
 }
 
+/// How the current client wants long work and missing decisions delivered.
+pub(super) struct Delivery {
+    pub interaction: Interaction,
+    pub tasks: bool,
+}
+
 impl<R: Runtime> MusicServer<R> {
     pub fn new(state: Arc<AppState>, app: AppHandle<R>) -> Self {
         Self { state, app }
@@ -56,121 +64,78 @@ impl<R: Runtime> MusicServer<R> {
         Err(error::message("Unknown tool"))
     }
 
+    /// Run a public tool for a caller that can neither answer questions nor follow tasks.
+    // Every caller is a Unix-only integration test; Windows CI denies dead code.
+    #[cfg(all(test, unix))]
     pub(super) async fn invoke(
         &self,
         name: &str,
         args: Value,
     ) -> Result<CallToolResult, ErrorData> {
+        Ok(tool_result(self.execute(name, args).await?))
+    }
+
+    /// Run a public tool and shape the outcome for the client's negotiated features.
+    pub(super) async fn respond(
+        &self,
+        name: &str,
+        mut args: Value,
+        delivery: Delivery,
+    ) -> Result<CallToolResponse, ErrorData> {
+        if let Err(declined) = delivery.interaction.apply(&mut args) {
+            return Ok(tool_result(Err(error::message(format!(
+                "The user declined {}; nothing was changed",
+                declined.0
+            ))))
+            .into());
+        }
+        let outcome = self.execute(name, args).await?;
+        if let Some(question) = outcome
+            .as_ref()
+            .err()
+            .and_then(|error| delivery.interaction.ask(error))
+        {
+            return Ok(question.into());
+        }
+        if delivery.tasks {
+            if let Some(id) = outcome
+                .as_ref()
+                .ok()
+                .and_then(native_tasks::accepted_operation)
+            {
+                let operation = self.operation(id).await?;
+                return Ok(CallToolResponse::Task(native_tasks::created(&operation)?));
+            }
+        }
+        Ok(tool_result(outcome).into())
+    }
+
+    /// Validate arguments against the published schema before any side effect.
+    async fn execute(&self, name: &str, args: Value) -> Result<error::Result<Value>, ErrorData> {
         let definition = definitions()
             .get(name)
             .ok_or_else(|| ErrorData::invalid_params(format!("Unknown tool: {name}"), None))?;
         if let Err(error) = definition.validator.validate(&args) {
-            return Ok(CallToolResult::error(vec![ContentBlock::text(format!(
+            return Ok(Err(error::message(format!(
                 "Invalid arguments at {}: {error}",
                 error.instance_path()
-            ))]));
+            ))));
         }
-        match self.dispatch(name, args).await {
-            Ok(value) => Ok(CallToolResult::structured(json!({"result": value}))),
-            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(
-                error.to_string(),
-            )])),
-        }
+        Ok(self.dispatch(name, args).await)
+    }
+
+    /// Read one background operation; unknown ids are invalid task parameters.
+    pub(super) async fn operation(&self, id: &str) -> Result<Value, ErrorData> {
+        self.dispatch_internal("get_operation", json!({"operation_id":id}))
+            .await
+            .map_err(|error| ErrorData::invalid_params(error.to_string(), None))
     }
 }
 
-impl<R: Runtime> ServerHandler for MusicServer<R> {
-    fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(
-            ServerCapabilities::builder()
-                .enable_tools()
-                .enable_resources()
-                .enable_prompts()
-                .build(),
-        )
-        .with_server_info(Implementation::new(
-            "music-generator",
-            env!("CARGO_PKG_VERSION"),
-        ))
-        .with_instructions(resources::INSTRUCTIONS)
-    }
-
-    fn get_tool(&self, name: &str) -> Option<Tool> {
-        definitions()
-            .get(name)
-            .map(|definition| definition.tool.clone())
-    }
-
-    async fn list_tools(
-        &self,
-        _: Option<PaginatedRequestParams>,
-        _: RequestContext<RoleServer>,
-    ) -> Result<ListToolsResult, ErrorData> {
-        Ok(ListToolsResult::with_all_items(
-            definitions().values().map(|d| d.tool.clone()).collect(),
-        ))
-    }
-
-    async fn call_tool(
-        &self,
-        request: CallToolRequestParams,
-        _: RequestContext<RoleServer>,
-    ) -> Result<CallToolResponse, ErrorData> {
-        self.invoke(
-            &request.name,
-            Value::Object(request.arguments.unwrap_or_default()),
-        )
-        .await
-        .map(Into::into)
-    }
-
-    async fn list_resources(
-        &self,
-        _: Option<PaginatedRequestParams>,
-        _: RequestContext<RoleServer>,
-    ) -> Result<ListResourcesResult, ErrorData> {
-        Ok(resources::list())
-    }
-
-    async fn list_resource_templates(
-        &self,
-        _: Option<PaginatedRequestParams>,
-        _: RequestContext<RoleServer>,
-    ) -> Result<ListResourceTemplatesResult, ErrorData> {
-        Ok(resources::templates())
-    }
-
-    async fn read_resource(
-        &self,
-        request: ReadResourceRequestParams,
-        _: RequestContext<RoleServer>,
-    ) -> Result<ReadResourceResponse, ErrorData> {
-        let (tool, args) = resources::resolve(&request.uri)?;
-        let value = self
-            .dispatch_internal(tool, args)
-            .await
-            .map_err(|error| ErrorData::invalid_params(error.to_string(), None))?;
-        Ok(
-            ReadResourceResult::new(vec![ResourceContents::text(value.to_string(), request.uri)
-                .with_mime_type("application/json")])
-            .into(),
-        )
-    }
-
-    async fn list_prompts(
-        &self,
-        _: Option<PaginatedRequestParams>,
-        _: RequestContext<RoleServer>,
-    ) -> Result<ListPromptsResult, ErrorData> {
-        Ok(resources::prompts())
-    }
-
-    async fn get_prompt(
-        &self,
-        request: GetPromptRequestParams,
-        _: RequestContext<RoleServer>,
-    ) -> Result<GetPromptResponse, ErrorData> {
-        resources::prompt(request).map(Into::into)
+fn tool_result(outcome: error::Result<Value>) -> CallToolResult {
+    match outcome {
+        Ok(value) => CallToolResult::structured(json!({"result": value})),
+        Err(error) => CallToolResult::error(vec![ContentBlock::text(error.to_string())]),
     }
 }
 

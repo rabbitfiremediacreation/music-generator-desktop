@@ -27,13 +27,14 @@ const duration = (seconds: number | null) => {
 };
 const isAborted = (error: unknown) => error instanceof Error && error.name === "AbortError";
 
-export function secureConnectionUrl(addresses: string[], location: Pick<Location, "hostname">, token: string): string | null {
+/** Address of the HTTPS web app on this host. The link never carries a key. */
+export function secureConnectionUrl(addresses: string[], location: Pick<Location, "hostname">): string | null {
   for (const address of addresses) {
     try {
       const url = new URL(address);
       if (url.protocol !== "https:" || url.hostname !== location.hostname || url.port !== "8768" || url.pathname !== "/mobile/" || url.username || url.password) continue;
       url.search = "";
-      url.hash = new URLSearchParams({ token }).toString();
+      url.hash = "";
       return url.toString();
     } catch { /* Ignore malformed server addresses. */ }
   }
@@ -59,7 +60,8 @@ function Field({ title, children, hint }: { title: string; children: ReactNode; 
 }
 function Failure({ children, retry, t }: { children: ReactNode; retry?: () => void; t: Translate }) { return <div className="notice danger" role="alert"><p>{children}</p>{retry && <button type="button" className="secondary" onClick={retry}>{t("retry")}</button>}</div>; }
 
-function SecureSetup({ t, token, remember, setRemember, language }: { t: Translate; token: string; remember: boolean; setRemember: (value: boolean) => void; language: Language }) {
+/** Certificate setup for the page loaded over HTTP. It neither receives nor asks for a key. */
+function SecureSetup({ t, language }: { t: Translate; language: Language }) {
   const [info, setInfo] = useState<ConnectionInfo | null>(null);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -70,7 +72,7 @@ function SecureSetup({ t, token, remember, setRemember, language }: { t: Transla
       .catch(reason => { if (!isAborted(reason)) setError(true); });
     return () => controller.abort();
   }, [revision]);
-  const link = info && secureConnectionUrl(info.secure_addresses, window.location, token);
+  const link = info && secureConnectionUrl(info.secure_addresses, window.location);
   const de = language === "de";
   return <section className="panel connect-panel">
     <div className="panel-icon"><Icon name="key" /></div>
@@ -83,20 +85,19 @@ function SecureSetup({ t, token, remember, setRemember, language }: { t: Transla
       <ol className="setup-steps">
         <li><strong>{de ? "Zertifikat für dein Handy laden" : "Download the certificate for your phone"}</strong><p>{de ? "Vergleiche zuerst den SHA-256-Fingerabdruck mit dem Wert in den Desktop-Einstellungen." : "First compare the SHA-256 fingerprint with the value in your desktop settings."}</p><code className="fingerprint">{info.certificate_fingerprint}</code><div className="certificate-buttons"><a className="primary" href="/mobile-ca.mobileconfig">{de ? "iPhone: Profil installieren" : "iPhone: install profile"}</a><a className="secondary" href="/mobile-ca.crt" download="Music-Generator-CA.crt">{de ? "Android: Zertifikat laden" : "Android: download certificate"}</a></div></li>
         <li><strong>{de ? "Einmalig dem Rechner vertrauen" : "Trust this computer once"}</strong><p>{de ? "iPhone: Öffne den Link in Safari und erlaube das geladene Profil. Dann Einstellungen → Allgemein → VPN und Geräteverwaltung → Music Generator → Installieren." : "iPhone: open the link in Safari and allow the profile download. Then Settings → General → VPN & Device Management → Music Generator → Install."}</p><p>{de ? "Aktiviere anschließend unter Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen das volle Vertrauen für Music Generator." : "Then enable full trust for Music Generator in Settings → General → About → Certificate Trust Settings."}</p><details><summary>{de ? "Android-Anleitung" : "Android instructions"}</summary><p>{de ? "Suche in den Einstellungen nach „Zertifikat installieren“ und installiere die geladene Datei als CA-Zertifikat. Menünamen unterscheiden sich je nach Gerät." : "Search Settings for “Install a certificate” and install the downloaded file as a CA certificate. Menu names vary by device."}</p></details></li>
-        <li><strong>{de ? "Zur sicheren Web-App wechseln" : "Continue to the secure web app"}</strong><p>{de ? "Kehre hierher zurück und öffne den folgenden Link. Dein Schlüssel ist enthalten und wird am Handy gemerkt. In der sicheren Web-App kannst du sie zum Home-Bildschirm hinzufügen." : "Return here and open the link below. It includes your key and remembers it on this phone. You can then add the secure web app to your home screen."}</p>{!link && <p className="muted">{de ? "Scanne den Web-App-QR-Code am Rechner erneut, um die passende Adresse zu öffnen." : "Scan the web-app QR code on your computer again to open the matching address."}</p>}</li>
+        <li><strong>{de ? "Zur sicheren Web-App wechseln" : "Continue to the secure web app"}</strong><p>{de ? "Kehre hierher zurück und tippe oben auf „HTTPS-Web-App öffnen“. Wähle dort „QR-Code scannen“ und richte die Kamera auf den iPhone-App-Code in den Desktop-Einstellungen, oder trage den Zugangsschlüssel ein. Danach kannst du die Web-App zum Home-Bildschirm hinzufügen." : "Return here and tap “Open HTTPS web app” at the top. There, choose “Scan QR code” and point the camera at the iPhone app code in your desktop settings, or enter the access key. You can then add the web app to your home screen."}</p>{!link && <p className="muted">{de ? "Scanne den Web-App-QR-Code am Rechner erneut, um die passende Adresse zu öffnen." : "Scan the web-app QR code on your computer again to open the matching address."}</p>}</li>
       </ol>
-      <Switch label={t("remember")} checked={remember} onChange={event => setRemember(event.target.checked)} />
-      <p className="fine">{t("keyTip")}</p>
     </>}
   </section>;
 }
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() => navigator.language.startsWith("de") ? "de" : "en");
+  const secure = window.isSecureContext;
   const [initial] = useState(() => {
     let storage: Storage | undefined;
     try { storage = window.localStorage; } catch { /* Memory-only pairing remains available. */ }
-    return readConnection(window.location, window.history, storage);
+    return readConnection(window.location, window.history, secure, storage);
   });
   const [token, setToken] = useState(initial.token);
   const [remember, setRemember] = useState(initial.remembered);
@@ -116,7 +117,6 @@ export function App() {
   const [playing, setPlaying] = useState<SongCard | null>(null);
   const downloadUrls = useRef(new Set<string>());
   const t = useCallback((key: Message) => messages[language][key], [language]);
-  const secure = window.isSecureContext;
   const clearMedia = useCallback(() => {
     releaseMedia(audio.current, mediaUrl.current); mediaUrl.current = null; setPlaying(null);
     for (const url of downloadUrls.current) URL.revokeObjectURL(url);
@@ -125,15 +125,15 @@ export function App() {
   const disconnect = useCallback((expired = false) => {
     libraryValidator.current = null;
     setToken(""); setKeyDraft(""); setAuthMessage(expired); setSongs([]); setFolders(noFolders); setQueue(null); clearMedia();
-    try { rememberConnection("", false, window.localStorage); } catch { /* Storage is optional. */ }
+    try { rememberConnection("", false, secure, window.localStorage); } catch { /* Storage is optional. */ }
     setRemember(false);
-  }, [clearMedia]);
+  }, [clearMedia, secure]);
   const api = useMemo(() => new RemoteApi(token, language, () => disconnect(true)), [token, language, disconnect]);
   useEffect(() => () => api.close(), [api]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   useEffect(() => {
-    try { setStorageError(!rememberConnection(token, remember, window.localStorage) && remember); } catch { setStorageError(remember); }
-  }, [token, remember]);
+    try { setStorageError(!rememberConnection(token, remember, secure, window.localStorage) && remember); } catch { setStorageError(remember); }
+  }, [token, remember, secure]);
   useEffect(() => () => clearMedia(), [clearMedia]);
   useEffect(() => {
     if (!secure || !token) return;
@@ -224,7 +224,7 @@ export function App() {
   const downloadFormats = orderedAudioFormats(queue?.audio_export?.default_format, queue?.audio_export?.formats);
   const progress = running && queue?.progress?.job_id === running.id ? queue.progress : undefined;
   const runningDetails = progress ? progressText(progress, () => generationPhases[language][progress.phase]) : running?.message || t("running");
-  const main = !token ? <section className="panel connect-panel">
+  const main = !secure ? <SecureSetup t={t} language={language} /> : !token ? <section className="panel connect-panel">
     <div className="panel-icon"><Icon name="key" /></div><p className="eyebrow">MUSIC GENERATOR</p><h1>{t("noConnection")}</h1><p className="muted">{t("pair")}</p>
     {authMessage && <Failure t={t}>{t("expired")}</Failure>}
     <QrScanner t={t} onToken={value => { setToken(value); setRemember(true); setAuthMessage(false); setLoginError(false); setKeyDraft(""); }} />
@@ -235,7 +235,7 @@ export function App() {
       <Switch label={t("remember")} checked={remember} onChange={event => setRemember(event.target.checked)} />
       <button className="primary wide" type="submit">{t("connect")} <span aria-hidden="true">→</span></button>
     </form><p className="fine">{t("keyTip")}</p>
-  </section> : !secure ? <SecureSetup t={t} token={token} remember={remember} setRemember={setRemember} language={language} /> : <>
+  </section> : <>
     <section className={`queue-strip${running ? " is-generating" : ""}`} aria-label={t("queue")}>
       {running ? <GenerationProgress className="mobile-queue-progress" label={t("progress")} progress={progress} details={runningDetails} remainingLabel={t("remainingTime")} /> : <>
         <span className={`status-dot ${!queue ? "pending" : queue.active ? "active" : ""}`} />

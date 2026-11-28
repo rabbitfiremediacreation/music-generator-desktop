@@ -20,6 +20,7 @@ struct Entry {
     kind: String,
     status: &'static str,
     created_at: String,
+    updated_at: String,
     finished_at: Option<String>,
     progress: Value,
     result: Value,
@@ -30,7 +31,7 @@ struct Entry {
 impl Entry {
     fn value(&self) -> Value {
         json!({"operation_id":self.id,"kind":self.kind,"status":self.status,
-            "created_at":self.created_at,"finished_at":self.finished_at,
+            "created_at":self.created_at,"updated_at":self.updated_at,"finished_at":self.finished_at,
             "progress":self.progress,"result":self.result,"error":self.error})
     }
 
@@ -68,11 +69,13 @@ impl Tasks {
             entries.remove(removable);
         }
         let id = crate::types::id();
+        let now = crate::types::now();
         entries.push_back(Entry {
             id: id.clone(),
             kind: kind.into(),
             status: "running",
-            created_at: crate::types::now(),
+            created_at: now.clone(),
+            updated_at: now,
             finished_at: None,
             progress: Value::Null,
             result: Value::Null,
@@ -108,6 +111,7 @@ impl Tasks {
         if !entry.terminal() {
             entry.cancel.cancel();
             entry.status = "cancelling";
+            entry.updated_at = crate::types::now();
         }
         Ok(entry.value())
     }
@@ -134,6 +138,7 @@ impl Task {
             .find(|entry| entry.id == self.id)
         {
             entry.progress = serde_json::to_value(progress).unwrap_or(Value::Null);
+            entry.updated_at = crate::types::now();
         }
     }
 
@@ -157,7 +162,9 @@ impl Task {
             .iter_mut()
             .find(|entry| entry.id == self.id)
         {
-            entry.finished_at = Some(crate::types::now());
+            let now = crate::types::now();
+            entry.finished_at = Some(now.clone());
+            entry.updated_at = now;
             match result {
                 Ok(result) => {
                     entry.status = "completed";

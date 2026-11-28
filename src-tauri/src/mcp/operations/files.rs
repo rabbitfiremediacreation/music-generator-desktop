@@ -1,5 +1,6 @@
 use super::{authorize, string, tasks, value};
 use crate::{
+    audio_export::AudioFormat,
     error::{message, Error, Result},
     runtime::OperationKind,
     state::AppState,
@@ -74,7 +75,17 @@ pub(super) fn export<R: tauri::Runtime>(
     }
     let destination = absolute(string(&args, "destination")?)?;
     let overwrite = args["overwrite"].as_bool().unwrap_or(false);
-    let target = export_target::Target::new(&state, &kind, id.as_deref(), &destination, overwrite)?;
+    let format = requested_format(&state, &kind, &args)?;
+    let target = export_target::Target::new(
+        &state,
+        export_target::Request {
+            kind: &kind,
+            id: id.as_deref(),
+            format,
+        },
+        &destination,
+        overwrite,
+    )?;
     let cancel = operation.cancellation();
     let task = tasks::for_app(app).begin("export_file", cancel.clone())?;
     let result = task.accepted();
@@ -85,7 +96,7 @@ pub(super) fn export<R: tauri::Runtime>(
         crate::exports::export_contents(
             state.db.clone(),
             state.resources.clone(),
-            crate::exports::ExportSelection::parse(&kind, None)?,
+            crate::exports::ExportSelection::parse(&kind, format)?,
             id,
             folder,
             target.path().into(),
@@ -104,6 +115,23 @@ pub(super) fn export<R: tauri::Runtime>(
         Ok(json!({"path":destination,"bytes":std::fs::metadata(&destination)?.len()}))
     });
     Ok(result)
+}
+
+/// Resolve an optional per-call audio format; omitting it keeps the studio export preference.
+fn requested_format(state: &AppState, kind: &str, args: &Value) -> Result<Option<AudioFormat>> {
+    let Some(value) = args.get("format") else {
+        return Ok(None);
+    };
+    if !matches!(kind, "audio" | "zip") {
+        return Err(message("format applies only to audio and zip exports"));
+    }
+    let format: AudioFormat = serde_json::from_value(value.clone())?;
+    if !crate::audio_export::available(&state.resources).contains(&format) {
+        return Err(message(format!(
+            "Export format {value} has no encoder on this computer; choose one of get_context sections=[settings] export_formats"
+        )));
+    }
+    Ok(Some(format))
 }
 
 pub(super) async fn preview_import(state: Arc<AppState>, args: Value) -> Result<Value> {

@@ -49,7 +49,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 tempfile = "3"
 midly = { version = "0.5.3", default-features = false, features = ["std", "strict"] }
-rmcp = { version = "3.8.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "3.12.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 jsonschema = { version = "0.46", default-features = false }
 lofty = "0.24.0"
 png = "0.18"
@@ -72,7 +72,7 @@ tauri = { version = "2", features = ["test"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
-rmcp = { version = "3.8.0", default-features = false, features = ["client", "transport-async-rw"] }
+rmcp = { version = "3.12.0", default-features = false, features = ["client", "transport-async-rw"] }
 
 [[test]]
 name = "export_lifecycle"

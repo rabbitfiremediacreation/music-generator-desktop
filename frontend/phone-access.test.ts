@@ -4,7 +4,8 @@ import jsQR from "jsqr";
 import { LANGS } from "./locales";
 import { I18N } from "./i18n.js";
 import { phoneAccessKeys, phoneAccessTranslations } from "./phone-access-i18n";
-import { phoneAccessLink, phoneAccessQrSvg, phoneWebAccessLink } from "./phone-access";
+import { phoneAccessLink, phoneAccessQrSvg, phoneWebSetupLink } from "./phone-access";
+import { pairingToken } from "./mobile/client";
 import type { PhoneAccess } from "./types";
 
 const off: PhoneAccess = { enabled: false, port: 8767, token: "", addresses: ["http://studio.local:8767", "http://192.168.1.20:8767"], web_addresses: ["https://studio.local:8768/mobile/", "https://192.168.1.20:8768/mobile/"] };
@@ -31,20 +32,16 @@ it("renders the QR code as scalable SVG", () => {
   expect(phoneAccessQrSvg(phoneAccessLink(on)!)).toMatch(/^<svg[^>]*viewBox/);
 });
 
-it("offers a separate web link with the key only in the fragment", () => {
-  expect(phoneWebAccessLink(off)).toBeNull();
-  expect(phoneWebAccessLink({ ...on, token: "" })).toBeNull();
-  expect(phoneWebAccessLink({ ...on, addresses: [] })).toBeNull();
-  const url = new URL(phoneWebAccessLink(on)!);
-  expect(url.origin).toBe("http://studio.local:8767");
-  expect(url.pathname).toBe("/mobile/");
-  expect(url.search).toBe("");
-  expect(new URLSearchParams(url.hash.slice(1)).get("token")).toBe(on.token);
-  expect(phoneWebAccessLink(on)).not.toBe(phoneAccessLink(on));
+it("offers a web setup link over HTTP that never carries the key", () => {
+  expect(phoneWebSetupLink(off)).toBeNull();
+  expect(phoneWebSetupLink({ ...on, addresses: [] })).toBeNull();
+  const link = phoneWebSetupLink(on)!;
+  expect(link).toBe("http://studio.local:8767/mobile/");
+  expect(link).not.toContain(on.token);
 });
 
-it("can decode the web pairing QR with the PWA camera decoder", () => {
-  const link = phoneWebAccessLink(on)!;
+it("can decode the pairing QR with the PWA camera decoder and take the key from it", () => {
+  const link = phoneAccessLink(on)!;
   const qr = qrcode(0, "M");
   qr.addData(link); qr.make();
   const quiet = 4, scale = 4, modules = qr.getModuleCount();
@@ -57,5 +54,7 @@ it("can decode the web pairing QR with the PWA camera decoder", () => {
     pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = dark ? 0 : 255;
     pixels[offset + 3] = 255;
   }
-  expect(jsQR(pixels, size, size)?.data).toBe(link);
+  const scanned = jsQR(pixels, size, size)?.data;
+  expect(scanned).toBe(link);
+  expect(pairingToken(scanned!)).toBe(on.token);
 });

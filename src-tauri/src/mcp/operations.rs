@@ -116,10 +116,13 @@ async fn status(state: Arc<AppState>) -> Result<Value> {
     )
 }
 
+/// Report settings with the export formats whose encoders exist, matching the studio dialog.
 fn settings(state: &AppState) -> Result<Value> {
+    let formats = crate::audio_export::available(&state.resources);
     Ok(
         json!({"settings":state.db.settings()?,"generation_preferences":state.db.generation_form_preferences()?,
-        "mp3_available":crate::audio_export::codec_path(&state.resources).is_file(),
+        "mp3_available":formats.contains(&crate::audio_export::AudioFormat::Mp3),
+        "export_formats":formats,
         "songs_dir_default":state.db.root.join("songs")}),
     )
 }
