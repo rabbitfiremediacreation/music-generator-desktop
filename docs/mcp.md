@@ -80,7 +80,7 @@ Die Konfiguration aus den React-Einstellungen im Client einfügen oder die angez
 }
 ```
 
-Die genauen Feldnamen hängen vom MCP-Client ab. Der Server verwendet das offizielle [Rust-MCP-SDK](https://github.com/modelcontextprotocol/rust-sdk) und unterstützt dessen Protokollverhandlung, einschließlich älterer Clients mit `initialize`. Der Endpunkt liefert JSON-Antworten; Fortschritt wird über Werkzeuge und Ressourcen abgefragt.
+Die genauen Feldnamen hängen vom MCP-Client ab. Der Server verwendet das offizielle [Rust-MCP-SDK](https://github.com/modelcontextprotocol/rust-sdk) und unterstützt dessen Protokollverhandlung, einschließlich älterer Clients mit `initialize`. Der Endpunkt liefert JSON-Antworten. Fortschritt wird über Werkzeuge, Ressourcen oder für Clients mit Tasks-Extension über native MCP-Tasks abgefragt. Neue Clients mit Protokoll `2026-07-28` nutzen die zusätzlichen Funktionen aus [Protokoll 2026-07-28](#protokoll-2026-07-28).
 
 Im lokalen Modus bleibt `http://127.0.0.1:PORT/mcp` verfügbar. Im Netzwerkmodus wird HTTPS an alle IPv4-Schnittstellen einschließlich Loopback gebunden. Als Client-Adresse eine der angezeigten IP-Adressen verwenden, nicht die Bindeadresse `0.0.0.0`. Anfragen ohne gültigen Schlüssel, mit einem nicht freigegebenen `Host` oder mit Browser-`Origin` werden abgelehnt. Der Server ist für native MCP-Clients gedacht.
 
@@ -115,12 +115,12 @@ Es ist keine Node-/Python-Installation nötig. stdout enthält ausschließlich M
 | Kontext | `get_context` | Bereitschaft, Hardware, Einstellungen, Iterationsregeln, Queue und Ordner; über `sections` gezielt auswählbar |
 | Musik | `generate_music`, `retry_song` | Neue Songs, Varianten mit `source_song_id` und Wiederholungen in die bestehende Queue stellen |
 | Songstatus | `get_song` | Metadaten und Ergebnis lesen; mit `wait_seconds` optional auf Abschluss warten |
-| Abbruch/Löschen | `cancel_job`, `delete_song` | Einen Song-/Hintergrundauftrag abbrechen; fertige Songs nur mit `confirm: true` löschen |
+| Abbruch/Löschen | `cancel_job`, `delete_song` | Einen Song-/Hintergrundauftrag abbrechen; fertige Songs nur nach Bestätigung durch den Menschen (Elicitation) oder mit `confirm: true` löschen |
 | Bibliothek | `list_songs`, `update_song` | Suche, Favoriten, Status-/Gruppen-/Ordnerfilter, Titel und Ordnerzuordnung |
 | Ordner | `save_folder`, `delete_folder` | Anlegen, umbenennen, entfernen; Liste über `get_context`, Songs bleiben beim Entfernen erhalten |
 | Modelle | `list_models`, `set_models`, `download_title_model` | Katalog und Auswahl; `set_models` erlaubt Downloads nur mit `download_missing: true` |
 | Einstellungen | `update_settings`, `preview_library_move` | Expert Mode, CPU-Verhalten, Sprachmodellgerät, Exportformat, Timeout und vorab prüfbarer Bibliotheksort |
-| Audio | `analyze_audio`, `export_file` | Analyse lokaler Dateien; Audio, Lyrics und ZIP exportieren |
+| Audio | `analyze_audio`, `export_file` | Analyse lokaler Dateien; Audio, Lyrics und ZIP exportieren, mit `format` pro Export als WAV, MP3 (128/192/320 kbit/s), AAC, Ogg oder Original |
 | Übernahme | `preview_import`, `import_library` | Bestehende Installation prüfen und in eine leere Bibliothek importieren |
 | Stem-Modelle | `list_stem_models`, `set_stem_model` | Trennprofile und Engine prüfen, installierte Revision aktivieren oder die Katalogrevision samt Engine einrichten |
 | Trennung | `separate_song`, `list_stem_jobs`, `get_stem_job`, `cancel_stem_job`, `retry_stem_job` | Audioquelle und Zeitbereich trennen, Vorschau erzeugen, Projekt verfolgen und erneut starten |
@@ -160,7 +160,13 @@ Modellinstallation, Titelmodelldownload, Audioanalyse, Import und Export liefern
    ```
 
 4. Für die zurückgegebenen IDs `get_song`, optional mit `wait_seconds: 30`, abfragen. Erst `status: "done"` bestätigt ein fertiges Ergebnis. `result_meta` enthält tatsächliche Dauer und mögliche Warnungen.
-5. Optional `update_song` für Favorit/Ordner aufrufen und `export_file` mit `kind: "audio"`, Song-`id` und absolutem `destination` starten. Anschließend `get_operations` mit der `operation_id` bis zum Abschluss abfragen.
+5. Optional `update_song` für Favorit/Ordner aufrufen und `export_file` mit `kind: "audio"`, Song-`id` und absolutem `destination` starten. Anschließend `get_operations` mit der `operation_id` bis zum Abschluss abfragen. Ein MP3-Export mit 320 kbit/s sieht so aus:
+
+   ```json
+   {"kind":"audio","id":"SONG_ID","destination":"/Users/me/Music/Night Drive.mp3","format":"mp3_320"}
+   ```
+
+   `format` gilt nur für diesen Export und ändert die Studio-Voreinstellung nicht. Mögliche Werte sind `wav`, `mp3_128`, `mp3` (192 kbit/s), `mp3_320`, `aac`, `ogg` und `original`. `get_context` mit `{"sections":["settings"]}` liefert in `export_formats` die Formate, für die auf diesem Rechner ein Encoder vorhanden ist. Ohne `format` gilt die gespeicherte Voreinstellung.
 
 ## Vom Song zum Stem-Mix
 
@@ -192,15 +198,25 @@ Modellinstallation, Titelmodelldownload, Audioanalyse, Import und Export liefern
 
 Alle vier Aufrufe liefern eine `operation_id`. Status und Ergebnis stehen in `get_operations`, bei der KI-Spur zusätzlich der Generierungsfortschritt. Zum Abbrechen `cancel_job` mit `target: "operation"` und der ID aufrufen. Für eine neue KI-Spur zum Beispiel `{"role":"LAYER_ID","name":"Bass","gain_db":0,"pan":0,"mute":false,"solo":false,"fade_in":0,"fade_out":0}` an `mix.tracks` anhängen. Für eine reparierte Spur die zurückgegebene Rolle als `replacement` am vorhandenen Kanal setzen. Beide Änderungen werden mit `save_stem_mix` gespeichert. Dynamischer EQ und De-Esser stehen im Mix-Snapshot und werden beim Abspielen und Rendern berechnet.
 
+## Protokoll 2026-07-28
+
+Der Server verwendet rmcp 3.12 und unterstützt den aktuellen Protokollstand `2026-07-28` ohne `initialize`-Handshake. Ältere Clients mit `initialize` (bis `2025-11-25`) funktionieren unverändert.
+
+- **Rückfragen an den Menschen (MRTR, SEP-2322):** Fehlt bei `delete_song` oder `delete_folder` die Bestätigung, existiert das Exportziel bei `export_file` bereits oder verlangt die gespeicherte CPU-Regel eine Entscheidung, antwortet der Server Clients mit Formular-Elicitation mit `resultType: "input_required"`. Der Client fragt seinen Nutzer und wiederholt den Aufruf mit `inputResponses`. Eine Ablehnung ändert nichts. Clients ohne Elicitation erhalten wie bisher eine Fehlermeldung und müssen `confirm`, `overwrite` beziehungsweise `cpu_iteration_decision` ausdrücklich setzen. Agenten sollen diese Felder nur nach Zustimmung des Nutzers setzen.
+- **Native Tasks (SEP-2663):** Clients mit der Extension `io.modelcontextprotocol/tasks` erhalten für Hintergrundaufträge wie Export, Modelldownload, Analyse, Import oder Stem-Reparatur einen Task statt nur einer `operation_id`. Die Task-ID entspricht der Operations-ID. `tasks/get`, `tasks/cancel`, `get_operations` und `cancel_job` beobachten und steuern also denselben Auftrag. Fachliche Fehler stehen als `isError` im Task-Ergebnis.
+- **Skills (SEP-2640):** `skills/list` liefert die Arbeitsabläufe `create-music` (vom Briefing bis zum MP3-Export) und `stem-mix` (Trennung, Mix, KI-Spur, Reparatur, Export). Die Dateien liegen unter `skill://<name>/SKILL.md` und sind auch über `resources/list` und `resources/read` erreichbar.
+- **Cache-Hinweise (SEP-2549):** Werkzeug-, Prompt-, Ressourcen- und Skill-Kataloge sind fünf Minuten gültig und nur für den anfragenden Client cachebar (`cacheScope: "private"`). Live-Zustand wie Queue oder Songs ist nie frisch und wird jedes Mal neu gelesen.
+- **Titel:** Jedes Werkzeug hat einen lesbaren `title` für Freigabedialoge und Werkzeuglisten.
+
 ## Ressourcen und Prompt
 
-Es gibt JSON-Ressourcen unter `music://status`, `music://settings`, `music://models` und `music://queue`, sowie Templates `music://songs/{id}` und `music://operations/{id}`. Audiopfade gehören zum Computer, auf dem die Desktop-App läuft; Audiodateien werden nicht als große Base64-Blöcke in den Modellkontext kopiert. Der Prompt `create_music` mit Argument `brief` beschreibt den vollständigen Arbeitsablauf.
+Es gibt JSON-Ressourcen unter `music://status`, `music://settings`, `music://models` und `music://queue`, sowie Templates `music://songs/{id}` und `music://operations/{id}`. Audiopfade gehören zum Computer, auf dem die Desktop-App läuft; Audiodateien werden nicht als große Base64-Blöcke in den Modellkontext kopiert. Der Prompt `create_music` mit Argument `brief` beschreibt den vollständigen Arbeitsablauf für Clients ohne Skills-Extension. Die Skill-Dateien `skill://create-music/SKILL.md` und `skill://stem-mix/SKILL.md` erscheinen ebenfalls in der Ressourcenliste.
 
 ## Dateizugriff und Grenzen
 
 - Die erste Modelleinrichtung und neue macOS-Ordnerfreigaben erfolgen über die nativen Dialoge. MCP umgeht die App Sandbox nicht. Analyse-, Import- und Exportpfade müssen absolut und für die App zugänglich sein.
 - Audioanalyse akzeptiert dieselben Formate wie die Oberfläche und höchstens 60 MiB. Modell-/Konfigurationsarbeiten nutzen dieselbe exklusive Laufzeitsteuerung wie die Oberfläche; Konflikte liefern verständliche Fehler.
-- Bibliotheksexporte mit `export_file` benötigen eine freie aktive Laufzeit; bereits eingereihte Songs laufen anschließend weiter. Sie nutzen das eingestellte WAV-/MP3-Format; die Dateiendung muss passen. Vorhandene Dateien bleiben ohne `overwrite: true` erhalten. Exporte werden zunächst separat erstellt und erst nach Erfolg veröffentlicht. Datenbank-, Modell- und Original-Song-Verzeichnisse sind als Exportziele gesperrt.
+- Bibliotheksexporte mit `export_file` benötigen eine freie aktive Laufzeit; bereits eingereihte Songs laufen anschließend weiter. Sie nutzen `format` oder ohne Angabe das eingestellte Exportformat; die Dateiendung muss passen. Vorhandene Dateien bleiben ohne Zustimmung per Elicitation oder `overwrite: true` erhalten. Exporte werden zunächst separat erstellt und erst nach Erfolg veröffentlicht. Datenbank-, Modell- und Original-Song-Verzeichnisse sind als Exportziele gesperrt.
 - `update_settings` wartet auf den Abschluss der Änderung, einschließlich eines Bibliotheksumzugs. Einen Umzug vorher mit `preview_library_move` prüfen; er benötigt eine leere Warteschlange.
 - MCP steuert Backend-Aufgaben. Native Fensterdialoge, Mikrofonaufnahme, UI-Layout und Playerbedienung bleiben in der Oberfläche.
 - Große Downloads und echte Musikberechnung benötigen weiterhin passende Modelle, Speicher und Rechenzeit. Die automatisierten MCP-Integrationstests verwenden eine isolierte Bibliothek und einen simulierten Tauri-Fensterlaufzeitkern; sie behaupten keine neue Hardware-/Audioabnahme.

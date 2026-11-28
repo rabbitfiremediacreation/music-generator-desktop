@@ -185,3 +185,12 @@ fn export_accepts_a_saved_mix_or_an_inline_snapshot() {
     args["request"]["mix"] = json!({});
     assert!(!export.is_valid(&args));
 }
+
+#[test]
+fn every_public_tool_has_a_distinct_title() {
+    let titles: std::collections::HashSet<_> = tools()
+        .iter()
+        .map(|tool| tool["title"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(titles.len(), tools().len());
+}

@@ -1,5 +1,6 @@
 //! Public agent vocabulary; focused services retain their independent implementation contracts.
 mod definitions;
+mod titles;
 
 use super::server::MusicServer;
 use crate::error::{message, Result};
