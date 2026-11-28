@@ -82,6 +82,18 @@ pub async fn startup_error<R: Runtime>(
     Ok(())
 }
 
+/// Record a desktop UI failure without changing the startup state or window visibility.
+#[tauri::command]
+pub fn runtime_error<R: Runtime>(
+    window: WebviewWindow<R>,
+    area: String,
+    error: String,
+) -> Result<()> {
+    require_window(&window, "main")?;
+    tracing::error!(area = ?area, error = ?error, "Desktop UI runtime failure");
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn retry_startup<R: Runtime>(
     window: WebviewWindow<R>,

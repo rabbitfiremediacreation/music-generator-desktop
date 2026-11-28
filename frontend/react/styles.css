@@ -537,6 +537,9 @@ html[data-platform=macos] .titlebar nav { display: none; }
 #modelFolder { opacity: .75; }
 @media (max-width: 390px) { .model-bar { grid-template-columns: minmax(0, 1fr); } }
 .titlebar { flex: 0 0 42px; }
+.region-failure { flex-shrink: 0; }
+.region-failure h2 { margin: 0; font-size: 16px; }
+.region-failure > button { margin-top: 8px; }
 #studio { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--theme-atmosphere) var(--bg); }
 #studio > .wrap { width: 100%; max-width: none; margin: 0; flex: 1; min-height: 0; overflow: auto; padding: clamp(12px, 1.6vw, 24px); gap: 16px; }
 #studio > .wrap > .top, #studio > .wrap > .card { flex-shrink: 0; }
