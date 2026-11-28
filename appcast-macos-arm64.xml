@@ -5,22 +5,23 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.2.0</title>
-      <sparkle:version>326</sparkle:version>
+      <sparkle:version>329</sparkle:version>
       <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<h2>Changes since develop-292</h2>
 <ul>
+<li>Keep the phone access key out of the HTTP setup page (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/226">#226</a>)</li>
 <li>Close the separation dialog when leaving the mixer via back (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/224">#224</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>Switch the model folder without downloading the starter models (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/193">#193</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>Regressionstest für den deutschen Schließen-Knopf im Trennungsdialog (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/191">#191</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 <li>MCP: MP3-Export und Protokoll 2026-07-28 (Elicitation, Tasks, Skills, Cache-Hints) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/183">#183</a>)</li>
 <li>Redesign song rows and generate missing cover art (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/182">#182</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/2a1ec32881904a025a697996b70bb25ec7a4adb6...c2cb8c3a42b3e612db2c88bd381e76a96002304f">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-326/Music-Generator-0.2.0-macos-arm64.zip" sparkle:edSignature="HrnOCKLnZ7Q4tFPWblQYAANd4zIdVv+I+/G6ykYuQkdwW5OAPNZNZknFk6z+mD22bwrCwdsEGKZjBzAsU26hAQ==" length="33868974" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/2a1ec32881904a025a697996b70bb25ec7a4adb6...abce8449ece60d0eae7e180b6b2afb857deb0404">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-329/Music-Generator-0.2.0-macos-arm64.zip" sparkle:edSignature="MBRnvPX5hRNiHuiptoMdHRdHdRI0N0ZrNWA9YRZJgf6euYlP6+cUzM4o3f2TH0JUWP3Vngr8vgoe6B27I6JXDw==" length="33869408" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: yA965w/pCrJukuP24HiqgVEalw8tiajkIKRnfviKa4rgDUefrFAUEWIoDWQlakUhMD3ySgRR6NN2vHrTBeSbAg==
-length: 2612
+edSignature: MOsGP4sq2w2mF9SVCP8Sptj3h7awg1cvwDzhepEGS2uDFy2R1yB999IKLd2rXXwCwCJHADUu1iEdBlORH/gHBw==
+length: 2771
 -->
