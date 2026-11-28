@@ -118,7 +118,7 @@ it("keeps the engine progress and animated logo visible when switching to Create
     if (path.startsWith("/api/pwa/library?")) return Response.json({ ...library, songs: [{ ...song, status: "running", has_audio: false }] });
     if (path !== "/api/queue") return original(path, options);
     return Response.json({
-      running: [{ id: song.id }], queued: 0, active: true,
+      running: [{ id: song.id, kind: "song" }], queued: 0, active: true,
       progress: { job_id: song.id, sequence: 1, phase: "dit", step: 8, total_steps: 20, elapsed_seconds: 15, overall_percent: 71, estimated_remaining_seconds: 24 },
     });
   });
@@ -132,6 +132,17 @@ it("keeps the engine progress and animated logo visible when switching to Create
   await screen.findByRole("textbox", { name: "Your idea" });
   expect(screen.getByRole("progressbar", { name: "Progress" })).toBe(meter);
   expect(container.querySelector(".app-header .app-wave[data-active]")).toBeTruthy();
+});
+
+it("names a running track separation instead of music generation", async () => {
+  const original = request.getMockImplementation()!;
+  request.mockImplementation((path, options) => path === "/api/queue"
+    ? Response.json({ running: [{ id: "split", caption: "Split song", message: "separating", kind: "separation" }], queued: 0, active: true, progress: null })
+    : original(path, options));
+  render(<App />);
+  await screen.findByText("Separating stems");
+  expect(screen.queryByText("Creating music")).toBeNull();
+  expect(screen.queryByRole("progressbar", { name: "Progress" })).toBeNull();
 });
 
 it("limits HeartMuLa generation to lyrics, style tags, seed and its profile duration", async () => {
@@ -365,7 +376,7 @@ it("keeps cards on two 304 polls, updates queue progress and refreshes the chang
   request.mockImplementation(async (path: string, options: { headers: Headers }) => {
     if (path === "/api/queue") {
       progress += 20;
-      return Response.json({ running: [{ message: `Rendering ${progress}%` }], queued: 0, active: true, progress: null });
+      return Response.json({ running: [{ message: `Rendering ${progress}%`, kind: "song" }], queued: 0, active: true, progress: null });
     }
     expect(path).toMatch(/^\/api\/pwa\/library\?/);
     const validator = options.headers.get("If-None-Match");
