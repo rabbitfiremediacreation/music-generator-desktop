@@ -41,11 +41,17 @@ fn entry(text: &'static str) -> Entry {
 }
 
 /// Read `name` and `description` from a leading `---` YAML block of single-line scalars.
+///
+/// Line-based so a CRLF checkout still parses; `.gitattributes` keeps the embedded bytes LF.
 fn frontmatter(text: &str) -> Option<(&str, &str)> {
-    let block = text.strip_prefix("---\n")?.split_once("\n---\n")?.0;
+    let mut lines = text.lines();
+    if lines.next()?.trim_end() != "---" {
+        return None;
+    }
+    let block: Vec<_> = lines.take_while(|line| line.trim_end() != "---").collect();
     let field = |key: &str| {
         block
-            .lines()
+            .iter()
             .find_map(|line| line.strip_prefix(key)?.strip_prefix(':'))
             .map(str::trim)
     };
@@ -110,6 +116,17 @@ mod tests {
         }
         assert!(get("skill://unknown/SKILL.md").is_err());
         assert!(read("skill://unknown/SKILL.md").is_none());
+    }
+
+    #[test]
+    fn frontmatter_parses_lf_and_crlf_documents() {
+        for text in [
+            "---\nname: demo\ndescription: A demo.\n---\n# Body\n",
+            "---\r\nname: demo\r\ndescription: A demo.\r\n---\r\n# Body\r\n",
+        ] {
+            assert_eq!(frontmatter(text), Some(("demo", "A demo.")));
+        }
+        assert_eq!(frontmatter("# No frontmatter\n"), None);
     }
 
     #[test]
