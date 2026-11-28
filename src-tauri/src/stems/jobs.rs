@@ -155,6 +155,15 @@ pub fn latest_for_song(state: &AppState, song_id: &str) -> Result<Job> {
         .ok_or_else(|| message("stem_project_missing"))
 }
 
+/// The compute backend a separation runner reports; unknown values keep the CPU default.
+pub(super) fn reported_backend(event: &serde_json::Value) -> Option<&'static str> {
+    match event["backend"].as_str()? {
+        "mps" => Some("mps"),
+        "cpu" => Some("cpu"),
+        _ => None,
+    }
+}
+
 pub fn enqueue(state: &AppState, request: Request) -> Result<String> {
     state.runtime.enqueue(|| {
         preflight(state, &request)?;
@@ -340,6 +349,7 @@ async fn separate(
         notify();
     };
     state.stop_engine();
+    let backend = std::sync::Mutex::new("cpu");
     engine::execute(
         state,
         "separate",
@@ -351,6 +361,9 @@ async fn separate(
                 value["phase"].as_str()
             {
                 phase(stage);
+            }
+            if let Some(reported) = reported_backend(&value) {
+                *backend.lock().unwrap() = reported;
             }
         },
         "stem_engine_failed",
@@ -386,7 +399,7 @@ async fn separate(
         engine: model::ENGINE.into(),
         engine_version: model::ENGINE_VERSION.into(),
         architecture: profile.architecture.into(),
-        backend: "cpu".into(),
+        backend: backend.into_inner().unwrap().into(),
         weights_sha256: artifact.sha256,
         expected_roles: request.outputs.clone(),
         original_peak,

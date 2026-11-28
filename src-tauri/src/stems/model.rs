@@ -30,7 +30,8 @@ pub struct Profile {
     pub weights_license: &'static str,
     pub sample_rate: u32,
     pub input_channels: [u8; 2],
-    pub backends: [&'static str; 1],
+    /// Compute backends the adapter may use; MPS is chosen on Apple Silicon when PyTorch offers it.
+    pub backends: &'static [&'static str],
     pub artifact: Artifact,
     pub configuration: Artifact,
 }
@@ -105,7 +106,7 @@ const fn profile(
             "Upstream Demucs release; HF model card does not declare a separate license",
         sample_rate: RATE,
         input_channels: [1, 2],
-        backends: ["cpu"],
+        backends: &["cpu", "mps"],
     }
 }
 

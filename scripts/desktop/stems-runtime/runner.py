@@ -186,6 +186,22 @@ def align(request_path):
     write_wave(config["output"], waveform, shape)
 
 
+def estimate(run):
+    """Separate on Apple's Metal backend when present and repeat on CPU if it fails there."""
+    import torch
+
+    if torch.backends.mps.is_available():
+        try:
+            result = run("mps")
+            report(backend="mps")
+            return result
+        except RuntimeError:
+            torch.mps.empty_cache()
+    result = run("cpu")
+    report(backend="cpu")
+    return result
+
+
 def separate(request_path):
     import torch
     from demucs.apply import apply_model
@@ -213,11 +229,13 @@ def separate(request_path):
         segment = min(float(model.segment), 4.0)
     report(phase="separating")
     with torch.inference_mode():
-        estimates = apply_model(
-            model, ((waveform - mean) / scale)[None], shifts=options["shifts"], split=not options["no_split"],
-            device="cpu", overlap=overlap, segment=segment,
-            transition_power=options["transition_power"] or 1.0, num_workers=options["num_workers"],
-        )[0]
+        estimates = estimate(
+            lambda device: apply_model(
+                model, ((waveform - mean) / scale)[None], shifts=options["shifts"], split=not options["no_split"],
+                device=device, overlap=overlap, segment=segment,
+                transition_power=options["transition_power"] or 1.0, num_workers=options["num_workers"],
+            )[0].cpu(),
+        )
         estimates = estimates * scale + mean / len(model.sources)
         outputs = dict(zip(model.sources, estimates, strict=True))
         report(phase="validating")

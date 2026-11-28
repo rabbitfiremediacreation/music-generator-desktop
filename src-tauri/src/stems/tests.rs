@@ -486,3 +486,18 @@ fn reopens_interrupted_work_and_only_cleans_managed_staging() {
     assert!(unknown.is_dir());
     assert!(!staging.exists());
 }
+
+#[test]
+fn separation_keeps_only_known_backends_reported_by_the_runner() {
+    use serde_json::json;
+    assert_eq!(
+        jobs::reported_backend(&json!({"backend": "mps"})),
+        Some("mps")
+    );
+    assert_eq!(
+        jobs::reported_backend(&json!({"backend": "cpu"})),
+        Some("cpu")
+    );
+    assert_eq!(jobs::reported_backend(&json!({"backend": "cuda"})), None);
+    assert_eq!(jobs::reported_backend(&json!({"phase": "loading"})), None);
+}
