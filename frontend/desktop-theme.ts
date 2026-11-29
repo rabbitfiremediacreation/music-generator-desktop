@@ -6,6 +6,7 @@ export const desktopThemes = [
   { id: "dark", name: "Dark" },
   { id: "pink", name: "Pink" },
   { id: "green", name: "Green" },
+  { id: "fairy-forest", name: "Feenwald" },
   { id: "triphop", name: "Triphop" },
   { id: "techno-bunker", name: "Techno Bunker" },
   { id: "lofi", name: "Lofi" },

@@ -14,7 +14,7 @@ it("initializes the UI after startup permission", async () => {
   await import("./launch"); await vi.dynamicImportSettled();
   expect(mocks.start).toHaveBeenCalledOnce();
 });
-it.each([["lofi", "lofi"], ["unavailable-theme", "classic"], [null, "classic"]])(
+it.each([["lofi", "lofi"], ["fairy-forest", "fairy-forest"], ["unavailable-theme", "classic"], [null, "classic"]])(
   "uses theme preference %s as %s before initializing the desktop",
   async (saved, expected) => {
     if (saved !== null) localStorage.setItem("desktop_theme", saved);

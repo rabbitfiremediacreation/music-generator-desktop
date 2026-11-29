@@ -1,0 +1,174 @@
+[data-theme="fairy-forest"] .workspace {
+  --forest-glass: linear-gradient(115deg, #0b2424f2, #142f2bd4 65%, #13302dbd);
+  --forest-edge: #b3bc825f;
+  --forest-trim: linear-gradient(90deg, #102a29e8, #0b2725f2 60%, #1d392dc9),
+    var(--forest-leaves) right center / 105px auto repeat-x;
+}
+
+[data-theme="fairy-forest"] .workspace-nav {
+  background:
+    linear-gradient(#102925ee 16%, #142e2c9c 65%, #102925e6),
+    var(--forest-leaves) center / 100% auto repeat-y,
+    var(--panel);
+}
+
+[data-theme="fairy-forest"] #studio .top {
+  flex-wrap: wrap;
+}
+
+[data-theme="fairy-forest"] #studio > .wrap > .card,
+[data-theme="fairy-forest"] :is(.queue-card, .stem-studio-inline) {
+  background: var(--forest-glass), var(--forest-leaves) top right / clamp(90px, 13vw, 200px) auto no-repeat;
+  border: 1px solid var(--forest-edge);
+  border-radius: 10px;
+}
+
+[data-theme="fairy-forest"] #studio > .wrap > section[aria-labelledby="libHeading"] {
+  --forest-song-divider: linear-gradient(90deg, #afd1a34d, #afd1a329 28%, transparent 58%);
+  background: linear-gradient(180deg, #0a2222f2, #0d2726bd 88px, #0a252315 220px, transparent);
+}
+
+[data-theme="fairy-forest"] #library .song {
+  --forest-song-fill: linear-gradient(90deg, #091e21b8, #0d2726a3 44%, #0d26272b 78%);
+  background: var(--forest-song-fill);
+}
+
+[data-theme="fairy-forest"] #library .song:not(.playing),
+[data-theme="fairy-forest"] #library .song-panel {
+  border-top-color: transparent;
+}
+
+[data-theme="fairy-forest"] #library .song:not(.playing) + .song:not(.playing) {
+  background: var(--forest-song-divider) left top / 100% 1px no-repeat, var(--forest-song-fill);
+}
+
+[data-theme="fairy-forest"] #library .song-panel {
+  background: var(--forest-song-divider) left top / 100% 1px no-repeat;
+}
+
+[data-theme="fairy-forest"] #library .song :is(.song-heading, .song-panel) {
+  text-shadow: 0 1px 3px #071619, 0 0 6px #071619;
+}
+
+[data-theme="fairy-forest"] #library .song .actions .sek {
+  background-color: #091e21b8;
+}
+
+[data-theme="fairy-forest"] #library .song:is(.selected, .playing) {
+  --forest-song-fill: linear-gradient(90deg, #1f3c35e6, #1f3c35b3 44%, #2c49384d 78%);
+  box-shadow: inset 2px 0 var(--accent2);
+}
+
+[data-theme="fairy-forest"] #library .empty {
+  background: #0d2627e8;
+  border-radius: 8px;
+}
+
+[data-theme="fairy-forest"] :is(.genbar, footer#player, .mixer-transport) {
+  background: var(--forest-trim) var(--panel);
+  border-color: var(--forest-edge);
+}
+
+[data-theme="fairy-forest"] :is(.queue-heading, .mixer-header) {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--forest-glass);
+}
+
+[data-theme="fairy-forest"] :is(#studio .title, #libHeading, .queue-heading h1, .stem-head h2, .mixer-header h3) {
+  text-shadow: 0 0 12px #b9edb675;
+}
+
+:is([data-theme="fairy-forest"] .workspace-content, .settings-theme-preview[data-theme="fairy-forest"]) {
+  --forest-bank-bottom: max(7.5cqw, 22.5cqh);
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+  background-color: var(--bg);
+}
+
+:is([data-theme="fairy-forest"] .workspace-content, .settings-theme-preview[data-theme="fairy-forest"])::before {
+  /* Match the 3:1 pond's cover scaling and keep the fawn on the mossy bank as the image crops. */
+  --pond-width: max(100cqw, 300cqh);
+  --pond-crop: min(calc((var(--pond-width) - 100cqw) * .4), calc(var(--pond-width) * .1));
+  --bank-right: clamp(4px, calc(var(--pond-width) * .16 - var(--pond-crop) - var(--forest-fawn-size) / 2), 32cqw);
+  --forest-butterfly: url("/themes/fairy-forest/butterfly.webp");
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    var(--forest-leaves) right top / auto 24% no-repeat,
+    var(--forest-butterfly) right calc(var(--bank-right) + var(--forest-fawn-size)) bottom calc(var(--forest-bank-bottom) + var(--forest-fawn-size) * .67) / calc(var(--forest-fawn-size) * .22) auto no-repeat,
+    var(--forest-butterfly) right calc(var(--bank-right) + var(--forest-fawn-size) * 1.3) bottom calc(var(--forest-bank-bottom) + var(--forest-fawn-size) * .84) / calc(var(--forest-fawn-size) * .13) auto no-repeat,
+    url("/themes/fairy-forest/fawn.webp") right var(--bank-right) bottom var(--forest-bank-bottom) / var(--forest-fawn-size) auto no-repeat,
+    linear-gradient(100deg, #071c20a6, #0b262335 65%, #1328211c),
+    url("/themes/fairy-forest/pond.webp") right calc(-1 * var(--pond-crop)) bottom / cover no-repeat;
+}
+
+[data-theme="fairy-forest"] .workspace-content > :is(#studio, .queue-view, .mixer-view) {
+  background: transparent;
+}
+
+.forest-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.forest-sparkles > span {
+  position: absolute;
+  width: 16px;
+  aspect-ratio: 1;
+  opacity: .7;
+  color: #ffe49b;
+  background: radial-gradient(circle, #fffbe1 6%, #ffdc8a9c 18%, transparent 68%);
+}
+
+.forest-sparkles > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  clip-path: polygon(50% 0, 58% 40%, 100% 50%, 58% 57%, 50% 100%, 42% 57%, 0 50%, 42% 40%);
+}
+
+.forest-sparkles > span:nth-child(3n) {
+  width: 10px;
+  color: #c3ffea;
+  --twinkle-period: 2.9s;
+}
+
+.forest-sparkles > span:nth-child(4n) {
+  width: 22px;
+  --twinkle-period: 4.3s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .forest-sparkles > span {
+    animation: forest-twinkle var(--twinkle-period, 3.6s) ease-in-out infinite;
+  }
+}
+
+@keyframes forest-twinkle {
+  0%, 100% { opacity: 0; transform: translateY(3px) scale(.25); }
+  32% { opacity: .6; transform: translateY(0) scale(.65); }
+  48% { opacity: 1; transform: translateY(-2px) scale(1.15); }
+  74% { opacity: .16; transform: translateY(-5px) scale(.46); }
+}
+
+@media (max-width: 700px) {
+  .forest-sparkles > span:nth-child(even) { display: none; }
+}
+
+.settings-theme-preview[data-theme="fairy-forest"] {
+  --forest-fawn-size: 33px;
+}
+
+.settings-theme-preview[data-theme="fairy-forest"] > span {
+  visibility: hidden;
+}

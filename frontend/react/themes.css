@@ -1,3 +1,5 @@
+@import "./fairy-forest.css";
+
 :root,
 [data-theme="classic"] {
   --scheme: dark;
@@ -79,6 +81,20 @@
     radial-gradient(ellipse at 4% 30%, #22513b, transparent 64%),
     radial-gradient(ellipse at 100% 0%, #394d2a, transparent 56%),
     linear-gradient(135deg, #142720, #0b1513);
+}
+
+[data-theme="fairy-forest"] {
+  --scheme: dark;
+  --bg: #091c1d;
+  --panel: #142e2c;
+  --border: #3b5c50;
+  --text: #f5f3da;
+  --muted: #b4c8b6;
+  --accent: #a4e7c5;
+  --accent2: #f0cd83;
+  --theme-gradient-angle: 125deg;
+  --forest-leaves: url("/themes/fairy-forest/leaves.webp");
+  --forest-fawn-size: clamp(100px, min(24vw, 34vh), 340px);
 }
 
 [data-theme="triphop"] {

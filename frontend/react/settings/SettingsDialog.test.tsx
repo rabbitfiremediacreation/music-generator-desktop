@@ -560,19 +560,19 @@ it("offers the build themes and saves a selection immediately without committing
   fireEvent.change(await screen.findByRole("spinbutton"), { target: { value: "75" } });
   goTo("appearance");
   const themes = within(screen.getByRole("group", { name: "Theme" }));
-  const names = ["Classic", "Light", "Dark", "Pink", "Green", "Triphop", "Techno Bunker", "Lofi", "Dev", "Nightly"];
+  const names = ["Classic", "Light", "Dark", "Pink", "Green", "Feenwald", "Triphop", "Techno Bunker", "Lofi", "Dev", "Nightly"];
   expect(themes.getAllByRole("radio")).toEqual(names.map(name => themes.getByRole("radio", { name })));
   expect(themes.getByRole<HTMLInputElement>("radio", { name: "Classic" }).checked).toBe(true);
-  const light = themes.getByRole<HTMLInputElement>("radio", { name: "Light" });
-  fireEvent.click(light);
-  expect(light.checked).toBe(true);
-  expect(document.documentElement.dataset.theme).toBe("light");
-  expect(localStorage.getItem("desktop_theme")).toBe("light");
+  const forest = themes.getByRole<HTMLInputElement>("radio", { name: "Feenwald" });
+  fireEvent.click(forest);
+  expect(forest.checked).toBe(true);
+  expect(document.documentElement.dataset.theme).toBe("fairy-forest");
+  expect(localStorage.getItem("desktop_theme")).toBe("fairy-forest");
   goTo("generation");
   expect(screen.getByRole<HTMLInputElement>("spinbutton").value).toBe("75");
   fireEvent.click(screen.getByRole("button", { name: t("cancel") }));
   dialog.rerender(view(false));
-  expect(document.documentElement.dataset.theme).toBe("light");
+  expect(document.documentElement.dataset.theme).toBe("fairy-forest");
   expect(mocks.saveSettings).not.toHaveBeenCalled();
 });
 
