@@ -1,5 +1,6 @@
 pub use super::wave::WaveFormat;
 mod dynamics;
+mod groups;
 pub(super) mod returns;
 #[cfg(test)]
 mod returns_tests;
@@ -117,6 +118,8 @@ pub struct Mix {
     pub master_dynamics: DynamicsSettings,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) fx_returns: Option<[FxReturn; FX_SLOTS]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub groups: Option<std::collections::BTreeMap<groups::Group, groups::Settings>>,
     pub first: u64,
     pub end: u64,
     pub looping: bool,
@@ -167,13 +170,22 @@ impl Mix {
     pub fn defaults(project: &jobs::Project) -> Self {
         Self {
             version: MIX_VERSION,
-            tracks: project.roles.iter().map(|role| Track::new(role)).collect(),
+            tracks: project
+                .roles
+                .iter()
+                .map(|role| {
+                    let mut track = Track::new(role);
+                    track.mute = project.muted_roles.contains(role);
+                    track
+                })
+                .collect(),
             master_db: 0.0,
             master_off: false,
             master_comp: 0.0,
             master_limit: 0.0,
             master_dynamics: DynamicsSettings::default(),
             fx_returns: None,
+            groups: None,
             first: 0,
             end: project.frames,
             looping: false,
@@ -188,11 +200,15 @@ impl Mix {
             || !(0.0..=100.0).contains(&self.master_limit)
             || !self.master_dynamics.valid()
             || self
+                .groups
+                .as_ref()
+                .is_some_and(|groups| !groups.values().all(groups::Settings::valid))
+            || self
                 .fx_returns
                 .is_some_and(|slots| !slots.into_iter().all(FxReturn::valid))
             || self.first >= self.end
             || self.end > project.frames
-            || self.tracks.len() > 32
+            || self.tracks.len() > track_limit(project)
             || self.tracks.iter().any(|track| {
                 !project.roles.contains(&track.role) && !super::layer::is_role(&track.role)
             })
@@ -223,11 +239,30 @@ impl Mix {
     }
 
     pub fn audible(&self) -> impl Iterator<Item = &Track> {
-        let solo = self.tracks.iter().any(|track| track.solo);
+        let solo = self.has_solo();
+        self.tracks.iter().filter(move |track| {
+            let group = self.group(track);
+            !track.mute
+                && !group.is_some_and(|group| group.mute)
+                && (!solo || track.solo || group.is_some_and(|group| group.solo))
+        })
+    }
+
+    fn group(&self, track: &Track) -> Option<&groups::Settings> {
+        self.groups
+            .as_ref()?
+            .get(&groups::Group::for_role(&track.role))
+    }
+
+    fn has_solo(&self) -> bool {
         self.tracks
             .iter()
-            .filter(move |track| !track.mute && (!solo || track.solo))
+            .any(|track| track.solo || self.group(track).is_some_and(|group| group.solo))
     }
+}
+
+pub(super) fn track_limit(project: &jobs::Project) -> usize {
+    32.max(project.roles.len())
 }
 
 fn gain_valid(db: f32) -> bool {
@@ -420,6 +455,10 @@ impl Render<'_> {
                     track
                         .controls
                         .map(|track| dsp::Strip::new(track, f64::from(RATE))),
+                    self.master
+                        .then_some(track.controls)
+                        .flatten()
+                        .map(|track| groups::Group::for_role(&track.role)),
                 ))
             })
             .collect::<Result<Vec<_>>>()?;
@@ -449,7 +488,8 @@ impl Render<'_> {
                 .mix
                 .fx_returns
                 .is_some_and(|slots| slots.into_iter().any(FxReturn::is_soloed));
-        let dry = !solo_returns || self.mix.tracks.iter().any(|track| track.solo);
+        let dry = !solo_returns || self.mix.has_solo();
+        let mut groups = groups::Render::new(self.mix, self.master);
         let mut returns = if self.master {
             let settings = self.mix.fx_returns.unwrap_or_else(returns::defaults);
             let routed = std::array::from_fn(|slot| {
@@ -471,11 +511,13 @@ impl Render<'_> {
             }
             let count = (self.end - offset).min(BLOCK_FRAMES as u64) as usize;
             let mut summed = [[0.0_f64; 2]; BLOCK_FRAMES];
+            groups.clear(count);
             if let Some(sends) = &mut sends {
                 sends[..count].fill([[0.0; 2]; FX_SLOTS]);
             }
-            for (reader, controls, strip) in &mut readers {
+            for (reader, controls, strip, group) in &mut readers {
                 reader.read(&mut bytes[..count * 8])?;
+                let channel_mix = groups.route(*group, &mut summed);
                 let mut send_inputs = sends
                     .as_mut()
                     .zip(controls.filter(|track| !empty_sends(&track.sends)));
@@ -483,7 +525,7 @@ impl Render<'_> {
                     .as_chunks::<8>()
                     .0
                     .iter()
-                    .zip(&mut summed)
+                    .zip(channel_mix)
                     .enumerate()
                 {
                     let frame = offset + index as u64;
@@ -506,6 +548,7 @@ impl Render<'_> {
                     }
                 }
             }
+            groups.sum(&mut summed[..count]);
             for (index, pair) in summed[..count].iter_mut().enumerate() {
                 if let Some((rack, inputs)) = returns.as_mut().zip(sends.as_ref()) {
                     rack.process(pair, inputs[index]);
@@ -533,6 +576,51 @@ impl Render<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn renders_the_group_fx_and_fader_before_the_master() {
+        let folder = tempfile::tempdir().unwrap();
+        let drums = folder.path().join("drums.wav");
+        let vocals = folder.path().join("vocals.wav");
+        sample_wave(&drums, 1, [0.25, 0.5]);
+        sample_wave(&vocals, 1, [0.125, 0.25]);
+        let mix: Mix = serde_json::from_value(serde_json::json!({
+            "version":2,"master_db":0,"first":0,"end":1,"looping":false,
+            "tracks":[Track::new("drums"),Track::new("vocals")],
+            "groups":{"drums":{"gain_db":-6,"fx":{"width":0}}}
+        }))
+        .unwrap();
+        let output = folder.path().join("mix.wav");
+        let tracks = [
+            RenderTrack {
+                path: &drums,
+                controls: Some(&mix.tracks[0]),
+            },
+            RenderTrack {
+                path: &vocals,
+                controls: Some(&mix.tracks[1]),
+            },
+        ];
+        Render {
+            tracks: &tracks,
+            frames: 1,
+            first: 0,
+            end: 1,
+            prefix: 0,
+            mix: &mix,
+            master: true,
+            format: WaveFormat::Float32,
+        }
+        .write(&output, &CancellationToken::new(), |_| {})
+        .unwrap();
+        let mut wave = StereoWave::open(&output, 1).unwrap();
+        wave.seek(0).unwrap();
+        let mut data = [0; 8];
+        wave.read(&mut data).unwrap();
+        let drum_output = 0.375 * 10.0_f32.powf(-6.0 / 20.0);
+        assert!((sample_value(&data[..4]).unwrap() - (0.125 + drum_output)).abs() < 1e-7);
+        assert!((sample_value(&data[4..]).unwrap() - (0.25 + drum_output)).abs() < 1e-7);
+    }
 
     fn sample_wave(path: &Path, frames: u64, values: [f32; 2]) {
         let mut file = File::create(path).unwrap();
@@ -707,6 +795,7 @@ mod tests {
             master_dynamics: DynamicsSettings::default(),
             fx_returns: None,
             master_off: false,
+            groups: None,
             first: 0,
             end: frames,
             looping: false,
@@ -1068,6 +1157,7 @@ mod tests {
             first: 0,
             end: 42,
             looping: false,
+            groups: None,
         };
         assert_eq!(mix.audible().count(), 3);
         mix.tracks[0].solo = true;
@@ -1112,6 +1202,7 @@ mod tests {
             first: 3,
             end: 10,
             looping: false,
+            groups: None,
         };
         let render = Render {
             tracks: &[RenderTrack {

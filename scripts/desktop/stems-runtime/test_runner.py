@@ -20,8 +20,12 @@ class InferenceDeviceTest(unittest.TestCase):
         self.assertEqual(runner.inference_device("cpu", mps_available=True), "cpu")
 
     def test_rejects_unknown_devices(self):
-        with self.assertRaisesRegex(ValueError, "Unsupported Demucs device"):
-            runner.inference_device("cuda", mps_available=True)
+        with self.assertRaisesRegex(ValueError, "Unsupported stem device"):
+            runner.inference_device("vulkan", mps_available=True)
+
+    def test_uses_cuda_only_when_pytorch_reports_a_device(self):
+        self.assertEqual(runner.inference_device("auto", False, True), "cuda")
+        self.assertEqual(runner.inference_device("cuda", False, False), "cpu")
 
 
 class CpuFallbackTest(unittest.TestCase):

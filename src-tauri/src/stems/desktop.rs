@@ -1,4 +1,6 @@
-use super::{engine, export, jobs, layer, mix, model, model_layer, removal, source, spectral};
+use super::{
+    engine, export, jobs, layer, merge, mix, model, model_layer, removal, source, spectral,
+};
 use crate::{
     error::{message, Result},
     runtime::{JobProgress, OperationKind},
@@ -54,8 +56,15 @@ async fn transfer<T>(
 }
 
 #[tauri::command]
-pub async fn stem_install_engine(state: Desktop<'_>, app: AppHandle) -> Result<()> {
+pub async fn stem_install_engine(
+    state: Desktop<'_>,
+    app: AppHandle,
+    cuda: Option<bool>,
+) -> Result<()> {
     let result = transfer(&state, &app, "engine", async |cancel| {
+        if cuda == Some(true) {
+            return engine::install_cuda(&state, &cancel).await;
+        }
         let events = crate::download::ProgressEvents::new(&app, "engine-download-progress");
         engine::install(&state, &cancel, |progress| events.report(progress)).await
     })
@@ -207,6 +216,18 @@ pub async fn stem_add_track(
         .ok_or_else(|| message("audio_read"))?
         .to_string_lossy();
     Ok(Some(layer::import(&state, &id, &path, &filename).await?))
+}
+
+#[tauri::command]
+pub async fn stem_merge_tracks(
+    state: Desktop<'_>,
+    id: String,
+    request: merge::Request,
+) -> Result<layer::Layer> {
+    let state = state.inner().clone();
+    tokio::task::spawn_blocking(move || merge::tracks(&state, &id, request))
+        .await
+        .map_err(|_| message("stem_merge_failed"))?
 }
 
 #[tauri::command]

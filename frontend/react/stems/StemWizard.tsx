@@ -8,8 +8,8 @@ import { useStemCatalog, useStemJob } from "./data";
 import { StemRuntimeRequirement } from "./StemModelTasks";
 import { StemProjectEstimate } from "./StemProjectEstimate";
 import { StemSourcePicker, type SourceRange } from "./StemSourcePicker";
-import { defaults, maxSingleWindow, outputSelection, validInference, type OutputSelection } from "./separation-options";
-import { StemInferenceFields, StemOutputFields } from "./SeparationFields";
+import { defaults, maxSingleWindow, modelInference, outputSelection, validInference, type OutputSelection } from "./separation-options";
+import { StemBackendField, StemInferenceFields, StemOutputFields } from "./SeparationFields";
 
 const steps = ["stem_sources", "stem_goal", "stem_result"] as const;
 
@@ -30,7 +30,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
   const busyRef = useRef(false);
   const [selection, setSelection] = useState<OutputSelection>({ goal: "multitrack" });
   const [modelId, setModelId] = useState("");
-  const [options, setOptions] = useState(defaults);
+  const [userOptions, setOptions] = useState(defaults);
   const [previewPosition, setPreviewPosition] = useState<number>();
   const [previewId, setPreviewId] = useState<string>();
   const [name, setName] = useState(() => initialSource?.name.slice(0, 150) ?? "");
@@ -40,13 +40,15 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
   const engineReady = catalog.data?.engine_ready;
   const models = catalog.data?.models.filter(model => model.status === "ready" && model.active) ?? [];
   const model = models.find(model => model.id === modelId) ?? models[0];
+  const mega53 = model?.engine === "bs-roformer";
+  const options = modelInference(userOptions, mega53);
   const pin = model?.active;
-  const { outputs } = outputSelection(model?.roles ?? [], selection);
+  const { outputs, hasSelectedStem } = outputSelection(model?.roles ?? [], selection);
   const source = sources[0];
   const previewRange = source ? ranges[source.id] : undefined;
   const previewStart = previewPosition ?? previewRange?.start ?? 0;
   const previewRunning = preview.data?.status === "queued" || preview.data?.status === "running";
-  const canSeparate = Boolean(engineReady && pin && outputs.length && validInference(options));
+  const canSeparate = Boolean(engineReady && pin && hasSelectedStem && validInference(options));
   const windowTooShort = options.no_split && sources.some(item => {
     const range = ranges[item.id];
     const first = Math.round((range?.start ?? 0) * item.audio.rate);
@@ -169,7 +171,9 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
         {models.map(value => <option key={value.id} value={value.id}>{value.name} · {value.roles.length}</option>)}
       </select></label>
       <StemOutputFields native={model.roles} selection={selection} change={setSelection} t={t} />
-      <StemInferenceFields options={options} change={setOptions} t={t} />
+      <StemBackendField catalog={catalog.data} backend={options.backend}
+        change={backend => setOptions(current => ({ ...current, backend }))} t={t} />
+      {!mega53 && <StemInferenceFields options={options} change={setOptions} t={t} />}
       {windowTooShort && <p className="small" role="status">{t("stem_window_range")}</p>}
       {source && <details className="stem-block"><summary>{t("stem_preview")}</summary>
         <div className="stem-detail-body">
@@ -198,7 +202,9 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
         <dt>{t("stem_sources")}</dt><dd>{sources.map(item => `${item.name} (${ranges[item.id]?.start ?? 0}–${(ranges[item.id]?.end ?? sourceDuration(item)).toFixed(2)} s)`).join(", ")}</dd>
         <dt>{t("stem_model")}</dt><dd>{model && `${model.engine} ${model.engine_version} · ${model.name}`}{pin && <> · <code title={pin.revision}>{pin.revision.slice(0, 12)}</code></>}</dd>
         <dt>{t("stem_roles")}</dt><dd>{outputs.map(role => stemRole(role, t)).join(" · ")}</dd>
-        <dt>{t("stem_quality")}</dt><dd>{options.no_split ? t("stem_no_split") : <>{options.segment ?? (options.quality === "fast" ? 4 : 7.8)} s · {t("stem_overlap")} {Math.round(options.overlap * 100)}%</>} · {t("stem_shifts")} {options.shifts}</dd>
+        <dt>{t("stem_quality")}</dt><dd>{mega53 ? t("stem_mega53_quality") : <>
+          {options.no_split ? t("stem_no_split") : <>{options.segment ?? (options.quality === "fast" ? 4 : 7.8)} s · {t("stem_overlap")} {Math.round(options.overlap * 100)}%</>} · {t("stem_shifts")} {options.shifts}
+        </>}</dd>
         <dt>{t("stem_storage")}</dt><dd>{t("stem_mixer")} · 44.1 kHz · WAV</dd>
         <StemProjectEstimate requests={canStart && pin ? sources.map(item => request(item, pin, false)) : []} />
       </dl>

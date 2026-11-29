@@ -64,3 +64,31 @@ it("reports return peaks and compression even when they occur between meter upda
   expect(reports[1].returnStereo[1][1]).toBeCloseTo(reports[1].returnStereo[1][0] / 4, 6);
   expect(reports[1].returnReduction[1]).toBeGreaterThan(0);
 });
+
+it("publishes separate group levels and gain reduction between meter updates", async () => {
+  const frames = 4096;
+  const reports: Position[] = [];
+  const processor = await createProcessor(frames, report => reports.push(structuredClone(report)));
+  const left = new Float32Array(frames);
+  const right = new Float32Array(frames);
+  left.fill(.5, 128, 256);
+  right.fill(.125, 128, 256);
+  processor.port.onmessage({ data: { type: "audio", asset: "kick", pcm: { left, right } } });
+  processor.port.onmessage({ data: { type: "audio", asset: "bass", pcm: { left: right, right: left } } });
+  processor.port.onmessage({ data: { type: "mix", mix: {
+    ...defaultMix({ roles: ["kick", "bass"], frames }),
+    groups: { drums: { fx: { dynamics: { mix: 100, attack_ms: .1, threshold_db: -36, ratio: 4 } } } },
+  } } });
+  processor.port.onmessage({ data: { type: "play", playing: true } });
+  const output = [new Float32Array(128), new Float32Array(128)];
+  for (let block = 0; block < 21; block++) processor.process([], [output]);
+
+  expect(reports).toHaveLength(3);
+  expect(reports[1].groupStereo?.bass).toEqual([.125, .5]);
+  const drums = reports[1].groupStereo?.drums;
+  expect(drums?.[0]).toBeGreaterThan(0);
+  expect(drums?.[1]).toBeCloseTo(drums![0] / 4, 6);
+  expect(reports[1].groupReduction?.drums).toBeGreaterThan(0);
+  expect(reports[1].groupReduction?.bass).toBe(0);
+  expect(reports[2].groupStereo).toEqual({ bass: [0, 0], drums: [0, 0] });
+});

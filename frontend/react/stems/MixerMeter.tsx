@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { FxSlot } from "../../stem-returns";
+import type { TrackGroup } from "../../stem-groups";
 import { useI18n } from "../i18n";
 import type { TransportStore } from "./useStemTransport";
 
@@ -8,8 +9,8 @@ const proportion = (db: number) => Math.max(0, Math.min(1, (db + 60) / 60));
 const text = (db: number) => Number.isFinite(db) ? `${db.toFixed(1)} dBFS` : "−∞ dBFS";
 const reductionRange = 36;
 
-export function MixerMeter({ store, name, threshold, index, returnSlot }: {
-  store: TransportStore; name: string; threshold: number; index?: number; returnSlot?: FxSlot;
+export function MixerMeter({ store, name, threshold, index, returnSlot, group }: {
+  store: TransportStore; name: string; threshold: number; index?: number; returnSlot?: FxSlot; group?: TrackGroup;
 }) {
   const { t } = useI18n();
   const { subscribe, getPosition } = store;
@@ -33,8 +34,8 @@ export function MixerMeter({ store, name, threshold, index, returnSlot }: {
     };
     const update = () => {
       const current = getPosition();
-      const values = returnSlot !== undefined ? current.returnStereo?.[returnSlot] : index === undefined ? current.masterStereo : current.stereo[index];
-      const reductionDb = returnSlot !== undefined ? current.returnReduction?.[returnSlot] : index === undefined ? current.masterReduction : current.reduction[index];
+      const values = group ? current.groupStereo?.[group] : returnSlot !== undefined ? current.returnStereo?.[returnSlot] : index === undefined ? current.masterStereo : current.stereo[index];
+      const reductionDb = group ? current.groupReduction?.[group] : returnSlot !== undefined ? current.returnReduction?.[returnSlot] : index === undefined ? current.masterReduction : current.reduction[index];
       const amount = current.playing ? reductionDb ?? 0 : 0;
       const shown = amount < .05 ? "0.0 dB" : `−${amount.toFixed(1)} dB`;
       const now = performance.now();
@@ -73,7 +74,7 @@ export function MixerMeter({ store, name, threshold, index, returnSlot }: {
     };
     update();
     return subscribe(update);
-  }, [subscribe, getPosition, index, returnSlot]);
+  }, [subscribe, getPosition, index, returnSlot, group]);
 
   const marker = { "--threshold": proportion(threshold) } as CSSProperties;
   const thresholdLabel = `${t("stem_compressor_threshold")} · ${text(threshold)}`;

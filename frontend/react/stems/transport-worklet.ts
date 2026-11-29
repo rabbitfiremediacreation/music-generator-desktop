@@ -1,5 +1,6 @@
 import { StemTransport, type Position, type StereoPeak, type TransportMessage } from "./transport-core";
 import { fxSlots, mapFxSlots } from "../../stem-returns";
+import { trackGroups } from "../../stem-groups";
 
 declare abstract class AudioWorkletProcessor {
   readonly port: MessagePort;
@@ -18,6 +19,8 @@ class StemProcessor extends AudioWorkletProcessor {
   private reduction: number[] = [];
   private masterReduction = 0;
   private returnReduction = mapFxSlots(() => 0);
+  private groupStereo: NonNullable<Position["groupStereo"]> = {};
+  private groupReduction: NonNullable<Position["groupReduction"]> = {};
 
   constructor(options: Options) {
     super();
@@ -35,7 +38,13 @@ class StemProcessor extends AudioWorkletProcessor {
         this.masterReduction = 0;
         this.returnReduction.fill(0);
       }
+      if (data.type === "mix" || data.type === "seek" || data.type === "play") this.clearGroupMeters();
     };
+  }
+
+  private clearGroupMeters() {
+    this.groupStereo = {};
+    this.groupReduction = {};
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]) {
@@ -58,11 +67,20 @@ class StemProcessor extends AudioWorkletProcessor {
       peak[1] = Math.max(peak[1], current[1]);
       this.returnReduction[slot] = Math.max(this.returnReduction[slot], status.returnReduction[slot]);
     }
+    for (const group of trackGroups) {
+      const current = status.groupStereo?.[group];
+      if (!current) continue;
+      const peak = this.groupStereo[group] ??= [0, 0];
+      peak[0] = Math.max(peak[0], current[0]);
+      peak[1] = Math.max(peak[1], current[1]);
+      this.groupReduction[group] = Math.max(this.groupReduction[group] ?? 0, status.groupReduction?.[group] ?? 0);
+    }
     if (++this.counter >= 10 || stopped) {
       this.port.postMessage({ frame: status.frame, playing: status.playing, playRevision: status.playRevision, stereo: this.stereo, masterStereo: this.master,
         peaks: this.stereo.map(([l, r]) => Math.max(l, r)), master: Math.max(this.master[0], this.master[1]),
         reduction: this.reduction, masterReduction: this.masterReduction,
-        returnStereo: this.returnStereo, returnReduction: this.returnReduction } satisfies Position);
+        returnStereo: this.returnStereo, returnReduction: this.returnReduction,
+        groupStereo: this.groupStereo, groupReduction: this.groupReduction } satisfies Position);
       this.counter = 0;
       for (const pair of this.stereo) pair[0] = pair[1] = 0;
       for (const pair of this.returnStereo) pair[0] = pair[1] = 0;
@@ -70,6 +88,7 @@ class StemProcessor extends AudioWorkletProcessor {
       this.reduction.fill(0);
       this.masterReduction = 0;
       this.returnReduction.fill(0);
+      this.clearGroupMeters();
     }
     return true;
   }

@@ -117,3 +117,52 @@ it("queues independent imported sources with the confirmed revision and actual r
     source_id: source.id, pin: expect.objectContaining(pin), outputs: ["vocals", "instrumental"], preview: false, folder_id: "demo", shifts: 3, segment: 5.5,
   })));
 });
+
+it("selects Mega 53 aggregate or detail tracks and queues the edited selection", async () => {
+  setLang("de");
+  invoke.mockReset();
+  const pin = { model: "mvsep-mega-53", repository: "ZFTurbo/Music-Source-Separation-Training", revision: "v1.0.21" };
+  const source = { id: "source", song_id: null, name: "Pulse.wav", hash: "b".repeat(64),
+    audio: { rate: 48000, channels: 2, frames: 96000, peaks: [] } };
+  invoke.mockImplementation(async (command: string) => {
+    if (command === "stem_models") return { engine_ready: true, platform_supported: true, accelerator: "mps", models: [{
+      id: pin.model, name: "MVSep Mega 53", engine: "bs-roformer", engine_version: "1",
+      roles: ["vocal", "lead-vocal", "back-vocal", "drums", "kick", "saxophone"], status: "ready", active: pin,
+    }] };
+    if (command === "list_folders") return { folders: [] };
+    if (command === "stem_source_audio") return "source.wav";
+    if (command === "stem_preflight") return { frames: 88200, bytes: 1000, seconds: 2 };
+    if (command === "stem_start") return "queued";
+  });
+  render(<QueryClientProvider client={new QueryClient()}>
+    <StemWizard initialSource={source} onQueued={vi.fn()} onPreview={vi.fn()} onOpenEngines={vi.fn()} onOpenModels={vi.fn()} />
+  </QueryClientProvider>);
+  await screen.findByText(source.name);
+  fireEvent.click(screen.getByRole("button", { name: t("stem_continue") }));
+  const tracks = within(screen.getByRole("group", { name: t("stem_roles") }));
+  const expectChecked = (...names: string[]) => {
+    expect(tracks.queryAllByRole("switch", { checked: true })).toHaveLength(names.length);
+    for (const name of names) expect(tracks.getByRole("switch", { name, checked: true })).toBeTruthy();
+  };
+  const vocal = "Gesang (gesamt) · Summenspur";
+  const drums = "Schlagzeug · Summenspur";
+  const residual = "Rekonstruktionsdifferenz · Immer aktiv";
+  expect(tracks.getByRole<HTMLInputElement>("switch", { name: residual, checked: true }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: t("stem_select_all") }));
+  expectChecked(vocal, "Leadgesang", "Hintergrundgesang", drums, "Kick", "Saxofon", residual);
+  fireEvent.click(screen.getByRole("button", { name: t("stem_select_none") }));
+  expectChecked(residual);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: t("stem_continue") }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Alles ohne Summenspuren" }));
+  expectChecked("Leadgesang", "Hintergrundgesang", "Kick", "Saxofon", residual);
+  fireEvent.click(screen.getByRole("button", { name: "Nur Summenspuren" }));
+  expectChecked(vocal, drums, residual);
+  fireEvent.click(screen.getByRole("switch", { name: "Saxofon" }));
+  fireEvent.change(screen.getByLabelText(t("stem_backend")), { target: { value: "mps" } });
+  expect(screen.queryByText(t("stem_advanced"), { selector: "summary" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: t("stem_continue") }));
+  fireEvent.click(screen.getByRole("button", { name: t("stem_start") }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("stem_start", {
+    request: expect.objectContaining({ pin, outputs: ["vocal", "drums", "saxophone", "residual"], backend: "mps", overlap: .5, preview: false }),
+  }));
+});

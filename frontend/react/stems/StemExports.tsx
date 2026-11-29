@@ -2,7 +2,7 @@ import { Switch } from "../../Switch";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { audioFormats, type AudioFormat } from "../../audio-formats";
-import { audibleTracks, stemApi, stemError, stemRole, type ExportKind, type StemJob, type StemMix, type WaveFormat } from "../../stems";
+import { audibleTracks, hasStemSolo, stemApi, stemError, stemRole, type ExportKind, type StemJob, type StemMix, type WaveFormat } from "../../stems";
 import { returnSoloActive } from "../../stem-returns";
 import { settingsQuery } from "../data";
 import { useI18n } from "../i18n";
@@ -79,7 +79,7 @@ export function StemExports({ job, mix, selected, missing }: {
         onChange={event => setUseRegion(event.currentTarget.checked)} />}
       <p className="small">{names(action === "mix" ? audible : exported)}</p>
       {(action === "mix" || (action === "package" && includeMix))
-        && (mix.tracks.some(track => track.solo) || (mix.fx_returns && returnSoloActive(mix.fx_returns))) &&
+        && (hasStemSolo(mix) || (mix.fx_returns && returnSoloActive(mix.fx_returns))) &&
         <p className="small">{t("stem_export_solo")}</p>}
       {incomplete && <p className="err" role="alert">{t("stem_mix_incomplete")}</p>}
       <div className="stem-row">

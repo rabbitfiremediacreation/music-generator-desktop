@@ -145,6 +145,7 @@ pub fn run() {
             stems::desktop::stem_source_audio,
             stems::desktop::stem_project_audio,
             stems::desktop::stem_add_track,
+            stems::desktop::stem_merge_tracks,
             stems::desktop::stem_generate_track,
             stems::desktop::stem_prepare_track_model,
             stems::desktop::stem_cancel_track_generation,

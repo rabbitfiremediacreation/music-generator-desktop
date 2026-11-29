@@ -1,4 +1,4 @@
-"""Run the pinned HTDemucs adapter on local files using data-only weights."""
+"""Run local stem adapters with pinned model architectures and weights."""
 
 import json
 import os
@@ -89,21 +89,30 @@ def report(**fields):
     print(json.dumps(fields, allow_nan=False), flush=True)
 
 
-def inference_device(requested, mps_available):
-    """Choose the Demucs inference device.
+def inference_device(requested, mps_available, cuda_available=False):
+    """Choose an available accelerator or honor the requested device."""
+    if requested not in (None, "", "auto", "cpu", "mps", "cuda"):
+        raise ValueError(f"Unsupported stem device: {requested}")
+    available = {"cpu": True, "mps": mps_available, "cuda": cuda_available}
+    if requested in available:
+        return requested if available[requested] else "cpu"
+    return next(device for device in ("mps", "cuda", "cpu") if available[device])
 
-    PyTorch's Metal backend (MPS) is used whenever it is usable, because it runs
-    the HTDemucs operators natively on Apple Silicon. Devices without Metal, and
-    the CPU-only PyTorch builds on Windows and Linux, keep the CPU path. An
-    explicit "cpu" request (MUSIC_STEM_DEVICE) forces the CPU for comparison runs.
-    """
-    if requested not in (None, "", "auto", "cpu", "mps"):
-        raise ValueError(f"Unsupported Demucs device: {requested}")
-    return "mps" if requested != "cpu" and mps_available else "cpu"
+
+def selected_device(config):
+    import torch
+
+    explicit = config["inference"].get("backend")
+    requested = explicit or os.environ.get("MUSIC_STEM_DEVICE")
+    device = inference_device(requested, torch.backends.mps.is_available(), torch.cuda.is_available())
+    if explicit and device != explicit:
+        report(error="stem_backend_unavailable")
+        raise ValueError(f"Requested stem backend unavailable: {explicit}")
+    return device, explicit is None
 
 
 def estimate_with_cpu_fallback(estimate, device, reset):
-    """Run estimate(device) and repeat it once on the CPU if the Metal backend fails.
+    """Run estimate(device) and retry once on the CPU if an accelerator fails.
 
     MPS can reject an operator or run out of unified memory on smaller Macs.
     reset() restores the random state so a repeated run with time shifts uses the
@@ -116,10 +125,11 @@ def estimate_with_cpu_fallback(estimate, device, reset):
     except (RuntimeError, NotImplementedError) as error:
         if device == "cpu":
             raise
-        print(f"Demucs {device} inference failed, repeating on CPU: {error}", file=sys.stderr, flush=True)
+        print(f"Stem separation {device} inference failed, repeating on CPU: {error}", file=sys.stderr, flush=True)
         report(device="cpu", fallback=type(error).__name__)
-        reset()
-        return estimate("cpu")
+    # Release the failed call's traceback and its tensors before the retry.
+    reset()
+    return estimate("cpu")
 
 
 def verified_segments(forward, reference, same, stats):
@@ -268,25 +278,27 @@ def reset_random_state():
     random.seed(0)
 
 
-def release_metal_memory(device):
+def release_accelerator_memory(device):
     import torch
 
     if device == "mps":
         torch.mps.empty_cache()
+    elif device == "cuda":
+        torch.cuda.empty_cache()
 
 
 def separate(request_path):
-    """Separate the requested range on MPS when available, otherwise on the CPU.
-
-    MPS segments are verified by guarded_model; a failing Metal run is repeated on the CPU.
-    """
+    """Read the job request and dispatch to its pinned architecture."""
     import torch
-    from demucs.apply import apply_model
 
     config = json.loads(Path(request_path).read_text(encoding="utf-8"))
     torch.set_num_threads(4)
+    device, fallback = selected_device(config)
+    if config.get("engine") == "bs-roformer":
+        return separate_mega53(config, device, fallback)
+    from demucs.apply import apply_model
+
     reset_random_state()
-    device = inference_device(os.environ.get("MUSIC_STEM_DEVICE"), torch.backends.mps.is_available())
     print(f"Demucs inference device: {device}", file=sys.stderr, flush=True)
     report(phase="loading")
     model = load_model(config["weights"], tuple(config["roles"]))
@@ -323,11 +335,11 @@ def separate(request_path):
                 transition_power=options["transition_power"] or 1.0, num_workers=options["num_workers"],
             )[0].to(normalized.device)
         finally:
-            release_metal_memory(target)
+            release_accelerator_memory(target)
 
     report(phase="separating", device=device)
     with torch.inference_mode():
-        estimates = estimate_with_cpu_fallback(estimate, device, reset_random_state)
+        estimates = estimate_with_cpu_fallback(estimate, device, reset_random_state) if fallback else estimate(device)
         if any(segments.values()):
             print(f"Demucs MPS segments: {segments}", file=sys.stderr, flush=True)
             report(segments=segments)
@@ -345,6 +357,33 @@ def separate(request_path):
                 save(role, outputs[role])
 
 
+def mega53_adapter():
+    # Isolated Python excludes the script directory. Add just the app-owned
+    # adapter directory while importing the bundled modules.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import mega53
+    finally:
+        sys.path.pop(0)
+    return mega53
+
+
+def separate_mega53(config, device, fallback):
+    from functools import partial
+
+    report(phase="loading")
+    adapter = mega53_adapter()
+    report(phase="preparing")
+    waveform = read_waveform(config)
+    estimate = partial(adapter.separate, config, waveform, report=report)
+    if fallback:
+        estimate_with_cpu_fallback(estimate, device, lambda: release_accelerator_memory(device))
+    else:
+        estimate(device)
+    report(phase="validating")
+    write_wave(Path(config["output"]) / "original.wav", waveform, waveform.shape)
+
+
 if __name__ == "__main__":
     if os.environ.get("MUSIC_STEM_LIFELINE") == "1":
         import threading
@@ -355,7 +394,8 @@ if __name__ == "__main__":
 
         threading.Thread(target=watch_parent, daemon=True).start()
     command, *args = sys.argv[1:]
-    if command == "probe":
+    if command in ("probe", "probe-cuda"):
+        import torch
         from demucs import __version__ as demucs_version
         from demucs.apply import apply_model
         from safetensors import safe_open
@@ -367,7 +407,14 @@ if __name__ == "__main__":
         assert demucs_version == "4.0.1"
         assert all(callable(item) for item in (apply_model, safe_open, SoundFile, resample))
         assert version("torch").split("+")[0] == version("torchaudio").split("+")[0] == torch_version
-        report(engine="demucs", version=demucs_version, torch=torch_version)
+        mega53_adapter()
+        if command == "probe-cuda":
+            if not torch.cuda.is_available():
+                raise RuntimeError("CUDA driver or device is unavailable")
+            data = torch.ones((16, 16), device="cuda")
+            if (data @ data)[0, 0].item() != 16:
+                raise RuntimeError("CUDA probe produced an invalid result")
+        report(engine="demucs", version=demucs_version, torch=torch_version, mega53=True)
     elif command == "inspect":
         inspect(*args)
     elif command == "check":
@@ -375,6 +422,12 @@ if __name__ == "__main__":
         torch.set_num_threads(2)
         model = load_model(args[0], tuple(args[1:]))
         report(segment=float(model.segment))
+    elif command == "check-mega53":
+        import torch
+
+        torch.set_num_threads(4)
+        mega53_adapter().load_release(args[0], args[1], args[2:])
+        report(engine="bs-roformer", version="1")
     elif command == "separate":
         separate(*args)
     elif command == "align":

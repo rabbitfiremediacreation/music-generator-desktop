@@ -3,8 +3,8 @@ import { I18N } from "../i18n.js";
 import "../stems-i18n";
 import { defaultMix, stemRole, upgradeMix, type MixVersion, type StemCatalog, type StemExport, type StemJob } from "../stems";
 import { releaseMedia, type RemoteApi, type SongCard } from "./client";
-import { StemOutputFields, StemInferenceFields } from "../react/stems/SeparationFields";
-import { defaults, outputSelection, validInference, type OutputSelection } from "../react/stems/separation-options";
+import { StemBackendField, StemOutputFields, StemInferenceFields } from "../react/stems/SeparationFields";
+import { defaults, modelInference, outputSelection, validInference, type OutputSelection } from "../react/stems/separation-options";
 
 const url = (id: string) => encodeURIComponent(id);
 type Translate = (key: string) => string;
@@ -20,14 +20,16 @@ export function MobileStems({ api, song, language, exit }: { api: RemoteApi; son
   const [jobs, setJobs] = useState<StemJob[]>();
   const [modelId, setModelId] = useState("");
   const [selection, setSelection] = useState<OutputSelection>({ goal: "multitrack" });
-  const [options, setOptions] = useState(defaults);
+  const [userOptions, setOptions] = useState(defaults);
   const [selected, setSelected] = useState<string>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const ready = models?.models.filter(model => model.status === "ready") ?? [];
   const current = ready.find(model => model.id === modelId) ?? ready[0];
-  const { outputs } = outputSelection(current?.roles ?? [], selection);
+  const mega53 = current?.engine === "bs-roformer";
+  const options = modelInference(userOptions, mega53);
+  const { outputs, hasSelectedStem } = outputSelection(current?.roles ?? [], selection);
   const open = jobs?.find(job => job.id === selected && Boolean(job.project));
 
   useEffect(() => {
@@ -67,8 +69,10 @@ export function MobileStems({ api, song, language, exit }: { api: RemoteApi; son
           {ready.map(model => <option value={model.id} key={model.id}>{model.name}</option>)}
         </select></label>
         <StemOutputFields native={current.roles} selection={selection} change={setSelection} t={t} />
-        <StemInferenceFields options={options} change={setOptions} t={t} />
-        <button type="button" className="primary" disabled={busy || !outputs.length || !validInference(options)} onClick={() => void mutate(async () => {
+        <StemBackendField catalog={models} backend={options.backend}
+          change={backend => setOptions(current => ({ ...current, backend }))} t={t} />
+        {!mega53 && <StemInferenceFields options={options} change={setOptions} t={t} />}
+        <button type="button" className="primary" disabled={busy || !hasSelectedStem || !validInference(options)} onClick={() => void mutate(async () => {
           const result = await api.write<{ id: string }>("/api/stems/jobs", "POST", { song_id: song.id, model_id: current.id, ...options, outputs });
           setSelected(result.id);
         })}>{t("stem_start")}</button>

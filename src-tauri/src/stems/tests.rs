@@ -10,6 +10,8 @@ use tokio_util::sync::CancellationToken;
 
 #[cfg(unix)]
 mod mcp_client;
+#[cfg(unix)]
+mod mega53;
 mod project_management;
 
 fn state(root: &Path, resources: PathBuf) -> AppState {
@@ -454,7 +456,7 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
     );
     assert_eq!(export::get(&third, &cancelled).unwrap().status, "cancelled");
     assert!(export::path(&third, &cancelled, 0).is_err());
-    eprintln!("Offline separation ({} preferred) with {} at 44.1 kHz, {} synchronized stems; raw, mixed and ZIP exports verified after model removal and restart.", engine::accelerator(), profile.name, project.roles.len());
+    eprintln!("Offline separation ({}) with {} at 44.1 kHz, {} synchronized stems; raw, mixed and ZIP exports verified after model removal and restart.", project.backend, profile.name, project.roles.len());
 }
 
 #[test]
