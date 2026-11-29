@@ -18,9 +18,15 @@ const PACKAGES: &[&str] = &[
     "PyYAML==6.0.3",
 ];
 
+const CREATE_VENV: &str = r#"import sys, venv
+if sys.version_info[:2] != (3, 12):
+    sys.exit("Stem separation requires Python 3.12")
+venv.EnvBuilder(with_pip=True, symlinks=False).create(sys.argv[1])
+"#;
+
 async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Result<()> {
     let candidates: &[(&str, &[&str])] = if cfg!(windows) {
-        &[("py", &["-3.12"]), ("python3.12", &[])]
+        &[("py", &["-3.12"]), ("python3.12", &[]), ("python", &[])]
     } else if cfg!(target_os = "macos") {
         &[
             ("/opt/homebrew/bin/python3.12", &[]),
@@ -34,7 +40,7 @@ async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Resul
         let args: Vec<OsString> = flags
             .iter()
             .map(OsString::from)
-            .chain(["-I", "-m", "venv", "--copies"].map(OsString::from))
+            .chain(["-I", "-c", CREATE_VENV].map(OsString::from))
             .chain([env.as_os_str().to_owned()])
             .collect();
         match run(

@@ -77,6 +77,8 @@ Im Auftragsassistenten bevorzugt **Automatisch** ein verfügbares GPU-Backend un
 
 Der Integrationstest `separates_and_exports_mega53_with_overlapping_outputs` prüft das gepackte Modul über den Rust-Worker. Er installiert die Originalrevision, öffnet wartende Aufträge nach einem Neustart, trennt Vorschau und vollständige Aufnahme mit gesperrtem Netzwerk, bricht einen laufenden Auftrag ab und vergleicht die Mixer-Rekonstruktion samplegenau bis auf Float-Rundung. Nach Modell-Deinstallation und erneutem Neustart entspricht der Saxofon-WAV-Export der Projektspur bytegenau. Der numerische Vergleich eines einzelnen Fensters mit ZFTurbos v1.0.21-Code ergab für Lead-, Hintergrund- und Gesamtgesang sowie Saxofon eine maximale Abweichung von 1,7 × 10⁻⁸. Die Bewertung der Trennqualität an Musikaufnahmen und die Paketabnahme unter Windows und Linux stehen aus.
 
+Bei Änderungen an der Stem-Engine prüft der Desktop-Workflow die entpackten Windows- und Linux-Programme mit `--stem-separation-probe`. Der Test installiert die private CPU-Laufzeit und das gepinnte Modell in einem temporären Profil. Er prüft eine Vorschau und eine vollständige Zweitonaufnahme auf CPU sowie Spurzuordnung, Zeitbezug und gültige Stereo-WAVs.
+
 `MUSIC_STEM_MEGA53_QA` verweist auf den Ordner mit der Testaufnahme und beiden Dateien unter ihren Originalnamen aus dem GitHub-Release. Für das Apple-Silicon-Paket gelten dieselben Ressourcen- und Supervisor-Variablen wie im Abschnitt **Prüfen**. `MUSIC_STEM_MEGA53_BACKEND` wählt `cpu` oder `mps`. Der Lauf mit `MUSIC_STEM_MEGA53_RESUME=1` hat die fehlenden letzten 2 MiB des Checkpoints am gespeicherten Offset 1.366.822.735 vom Originalrelease bezogen und die Revision nach Prüfsummen- und Ladeprüfung aktiviert.
 
 ```sh
