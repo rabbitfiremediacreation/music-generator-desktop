@@ -22,7 +22,8 @@ while IFS= read -r -d '' file; do
     docs/desktop.md) ;;
     docs/qa/*.md) continue ;;
     docs/qa/*) ;;
-    docs/*|README.md|AGENTS.md|CODE_OF_CONDUCT*.md|.agents/*|.github/workflows/docs.yml) continue ;;
+    .github/workflows/*.yml|scripts/desktop/bundle-changes.sh|scripts/desktop/*.test.mjs) continue ;;
+    docs/*|README.md|AGENTS.md|CODE_OF_CONDUCT*.md|.agents/*) continue ;;
   esac
   echo bundles=true
   exit 0
