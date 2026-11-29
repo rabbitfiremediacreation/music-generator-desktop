@@ -393,6 +393,25 @@ it("opens Engines from the stem catalog and installs Demucs in the engine table"
   expect(onClose).not.toHaveBeenCalled();
 });
 
+it.each([
+  ["stem_engine_probe_timeout", "Der Probelauf der Demucs-Laufzeit hat zu lange gedauert."],
+  ["stem_engine_install_timeout", "Ein Schritt der Demucs-Installation hat zu lange gedauert."],
+  ["stem_python_missing", "starte die App neu"],
+])("shows the Demucs installation error %s in Engines", async (key, expected) => {
+  setLang("de");
+  const original = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation((name, args) => name === "stem_install_engine"
+    ? Promise.reject(key)
+    : original(name, args));
+  mount();
+  await screen.findByRole("spinbutton");
+  goTo("engines");
+  fireEvent.click(await screen.findByRole("button", { name: `${t("engine_install")} · ${t("stem_engine")}` }));
+
+  expect((await screen.findByRole("alert")).textContent).toContain(expected);
+  expect(screen.queryByText(t("stem_engine_timeout"))).toBeNull();
+});
+
 it("lists installed stem revisions and keeps a catalog download visible after closing it", async () => {
   const artifact = { file: "weights.safetensors", bytes: 1024 ** 2, sha256: "a".repeat(64) };
   const pin = { model: "htdemucs", repository: "adefossez/HTDemucs", revision: "1".repeat(40) };
