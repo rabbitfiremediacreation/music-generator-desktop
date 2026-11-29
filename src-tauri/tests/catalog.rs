@@ -665,6 +665,11 @@ fn mimetic_catalog_pins_the_complete_runtime_inputs_to_both_publishers() {
         profile.capabilities.bars.as_deref(),
         Some([1, 2, 4].as_slice())
     );
+    let steps = profile.capabilities.step_range().unwrap();
+    let cfg = profile.capabilities.cfg_range().unwrap();
+    assert_eq!((steps.min, steps.max, steps.default), (1, 200, 50));
+    assert_eq!((cfg.min, cfg.max, cfg.default), (1.0, 15.0, 6.0));
+    assert_eq!(cfg.step, Some(0.5));
     assert_eq!(
         files.iter().map(|file| file.estimated_bytes).sum::<u64>(),
         1_914_701_826

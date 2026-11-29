@@ -1,3 +1,4 @@
+import { Switch } from "../../Switch";
 import { useId } from "react";
 import { compressorTuning, neutralFx, stemRole, type Track } from "../../stems";
 import { fxSlots, mapFxSlots, returnEnabled, type FxReturn, type FxSlots } from "../../stem-returns";
@@ -85,11 +86,9 @@ export function StemChannel({ track, index, rate, duration, focused, audible, ex
           change={(gain_db, gain_off) => change({ gain_db, gain_off })} gesture={gesture} />
         <MixerMeter name={name} index={index} store={store} threshold={compressorTuning(fx.comp, fx.dynamics).threshold_db} />
       </div>
-      {exportable && <label className="mixer-export-check" title={t("stem_select_export")}>
-        <input type="checkbox" checked={track.export !== false} aria-label={`${name} · ${t("stem_select_export")}`}
-          onChange={event => change({ export: event.target.checked })} />
-        Export
-      </label>}
+      {exportable && <Switch className="mixer-export-check" label="Export" title={t("stem_select_export")}
+        checked={track.export !== false} aria-label={`${name} · ${t("stem_select_export")}`}
+        onChange={event => change({ export: event.currentTarget.checked })} />}
       {error && <p className="mixer-channel-error" role="alert">{error}</p>}
     </div>
   </section>;

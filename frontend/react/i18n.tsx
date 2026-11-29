@@ -19,6 +19,7 @@ import "../model-folder-i18n";
 import "../import-i18n";
 import "../path-i18n";
 import "../form-preferences-i18n";
+import "../inference-i18n";
 import "../cpu-i18n";
 import "../backend-i18n";
 import "../backend-chip-i18n";

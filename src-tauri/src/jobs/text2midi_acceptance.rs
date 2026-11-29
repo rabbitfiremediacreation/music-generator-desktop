@@ -52,6 +52,8 @@ async fn text2midi_offline_queue_import_cancel_and_export() {
     state.restore_setup().unwrap();
     let app = mock_builder().build(mock_context(noop_assets())).unwrap();
     let worker = tokio::spawn(worker(state.clone(), app.handle().clone()));
+    // After #287 persists GenerateRequest.text2midi, pass max_tokens: Some(768) here
+    // so the live runner log shows the non-default `--max-tokens 768` flag.
     let request = GenerateRequest {
         model_selection: Some(selection),
         prompt: "A melodic ambient piece with soft piano, acoustic guitar and electric bass in G minor, 4/4, at 115 beats per minute.".into(),

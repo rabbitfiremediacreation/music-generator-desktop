@@ -298,6 +298,7 @@ function NewFolder({ api, t, disabled, onCreated, onError }: { api: RemoteApi; t
 function CreateForm({ active, api, folders, language, t, onQueued }: { active: boolean; api: RemoteApi; folders: Folder[]; language: Language; t: Translate; onQueued: () => void }) {
   const [pending, setPending] = useState(false), [analyzing, setAnalyzing] = useState(false), [error, setError] = useState<string | null>(null), [notice, setNotice] = useState(false);
   const [draft, setDraft] = useState({ title: "", prompt: "", style: "", lyrics: "", instrumental: true, duration: "90", bpm: 0, variants: 1, folder_id: "", seed: "" });
+  const [experimentalInstrumental, setExperimentalInstrumental] = useState(false);
   const [yue2Options, setYue2Options] = useState<Yue2Options>({});
   const [yue2Variants, setYue2Variants] = useState(1);
   const [meter, setMeter] = useState({ bars: 1, tempo: DEFAULT_CLIP_BPM });
@@ -320,7 +321,8 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
   const clipTooLong = clipDuration !== undefined && abilities !== undefined && clipDuration > abilities.max_duration;
   const maxVariants = Math.min(8, abilities?.max_variants ?? 1);
   const variants = Math.min(maxVariants, yue2 ? yue2Variants : draft.variants);
-  const instrumental = !abilities?.lyrics || (abilities.instrumental && draft.instrumental);
+  const instrumental = !abilities?.lyrics || (abilities.instrumental &&
+    (abilities.instrumental_experimental ? experimentalInstrumental : draft.instrumental));
   const yue2Problem = yue2 ? yue2OptionsError(yue2Options, instrumental) : undefined;
   const incomplete = (midi && !draft.prompt.trim()) || (barOptions && (!draft.prompt.trim().replace(/^,+|,+$/g, "").trim() || clipDuration === undefined || clipTooLong)) ||
     (!abilities?.prompt && !draft.style.split(",").some(tag => tag.trim())) ||
@@ -419,8 +421,20 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
         <input value={draft.style} placeholder={t("styleHint")} required={!abilities.prompt} aria-describedby={abilities.prompt ? promptHint.id : styleHint.id}
           onChange={event => setDraft(value => ({ ...value, style: event.target.value }))} />
       </Field>}
-      {abilities.lyrics && abilities.instrumental && !barOptions && <Switch label={t("instrumental")} checked={draft.instrumental}
-        onChange={event => setDraft(value => ({ ...value, instrumental: event.target.checked }))} />}
+      {abilities.lyrics && abilities.instrumental && !barOptions && <Switch
+        label={abilities.instrumental_experimental ? (language === "de" ? "Instrumental (experimentell)" : "Instrumental (experimental)") : t("instrumental")}
+        checked={instrumental}
+        aria-describedby={abilities.instrumental_experimental && instrumental ? "remote-instrumental-experimental" : undefined}
+        onChange={event => {
+          const checked = event.currentTarget.checked;
+          if (abilities.instrumental_experimental) setExperimentalInstrumental(checked);
+          else setDraft(value => ({ ...value, instrumental: checked }));
+        }} />}
+      {abilities.instrumental_experimental && instrumental && <p className="fine" id="remote-instrumental-experimental">
+        {language === "de"
+          ? "Wortlose Stimmen und gelegentlich verständliche Wörter sind möglich."
+          : "Wordless vocals and occasional intelligible words are possible."}
+      </p>}
       {!instrumental && <Field title={t("lyrics")}><textarea rows={4} required={abilities.lyrics_required} value={draft.lyrics} onChange={event => setDraft(value => ({ ...value, lyrics: event.target.value }))} /></Field>}
       <div className="field-grid">
         {barOptions ? <>

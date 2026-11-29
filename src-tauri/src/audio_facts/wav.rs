@@ -15,7 +15,7 @@ fn invalid() -> crate::error::Error {
 
 /// Read chunk headers only; validate PCM frame boundaries against the complete container length.
 pub(super) fn facts(input: &mut (impl Read + Seek)) -> Result<WavFacts> {
-    parse(input, 1, |_, _| {})
+    parse(input, None, |_, _| {})
 }
 
 /// Locate a single IEEE float32 data chunk for the separator and streaming mixer.
@@ -34,7 +34,7 @@ fn single_chunk(
     bits: u32,
 ) -> Result<(WavFacts, u64)> {
     let mut chunks = Vec::new();
-    let facts = parse(input, encoding, |start, _| chunks.push(start))?;
+    let facts = parse(input, Some(encoding), |start, _| chunks.push(start))?;
     match chunks.as_slice() {
         [start] if facts.bits_per_sample == bits => Ok((facts, *start)),
         _ => Err(invalid()),
@@ -43,7 +43,7 @@ fn single_chunk(
 
 fn parse(
     input: &mut (impl Read + Seek),
-    encoding: u16,
+    encoding: Option<u16>,
     mut data_chunk: impl FnMut(u64, u64),
 ) -> Result<WavFacts> {
     let file_size = input.seek(SeekFrom::End(0))?;
@@ -88,8 +88,9 @@ fn parse(
             let byte_rate = u32::from_le_bytes(fmt[8..12].try_into().unwrap());
             let align = u32::from(u16::from_le_bytes(fmt[12..14].try_into().unwrap()));
             let bits = u32::from(u16::from_le_bytes(fmt[14..16].try_into().unwrap()));
-            if tag != encoding
-                || (encoding == 3 && bits != 32)
+            if encoding.is_some_and(|expected| tag != expected)
+                || !matches!(tag, 1 | 3)
+                || (tag == 3 && bits != 32)
                 || channels == 0
                 || rate == 0
                 || ![8, 16, 24, 32].contains(&bits)
@@ -129,7 +130,7 @@ pub(crate) struct WavAssembly {
 impl WavAssembly {
     pub(crate) fn append(&mut self, wav: &[u8]) -> Result<()> {
         let mut chunks = Vec::new();
-        let facts = parse(&mut std::io::Cursor::new(wav), 1, |start, size| {
+        let facts = parse(&mut std::io::Cursor::new(wav), Some(1), |start, size| {
             chunks.push(&wav[start as usize..(start + size) as usize]);
         })?;
         let format = (facts.sample_rate_hz, facts.channels);

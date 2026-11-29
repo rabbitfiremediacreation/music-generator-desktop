@@ -270,7 +270,7 @@ impl Database {
     ) -> Result<Vec<String>> {
         if req.remix.is_some() {
             let mut req = req.clone();
-            self.prepare_generation(&mut req)?;
+            self.prepare_generation(&mut req, None)?;
             self.enqueue_prepared(&req, profile)
         } else {
             self.enqueue_prepared(req, profile)
@@ -278,13 +278,17 @@ impl Database {
     }
 
     /// Snapshot the remix source without holding the runtime admission lock.
-    pub(crate) fn prepare_generation(&self, req: &mut GenerateRequest) -> Result<()> {
+    pub(crate) fn prepare_generation(
+        &self,
+        req: &mut GenerateRequest,
+        codec: Option<&std::path::Path>,
+    ) -> Result<()> {
         if req.remix.is_some() {
             let selection = self.request_selection(req)?;
             if selection.provider != "ace-step" {
                 return Err(message("remix_ace_required"));
             }
-            crate::reference_audio::prepare_remix(self, req)?;
+            crate::reference_audio::prepare_remix(self, req, codec)?;
         }
         Ok(())
     }
@@ -357,8 +361,20 @@ impl Database {
             ));
             params["use_cot_caption"] = json!(!req.keep_caption);
         }
+        if let Some(range) = capabilities.step_range() {
+            params["inference_steps"] = json!(
+                crate::generation_limits::effective_configured_steps(req.inference_steps, range,)
+            );
+        }
+        if let Some(range) = capabilities.cfg_range() {
+            params["cfg_scale"] = json!(crate::generation_limits::effective_cfg_scale(
+                req.cfg_scale,
+                range,
+            ));
+        }
         params["caption"] = json!(caption);
         params["lyrics"] = json!(lyrics.unwrap_or_default());
+        req.inference_options.validate(&selection, &params)?;
         let mut con = self.lock();
         let tx = con.transaction()?;
         let folder = req.folder_id.as_ref().filter(|f| {
@@ -380,6 +396,7 @@ impl Database {
                 req.seed + i as i64
             };
             params["seed"] = json!(seed);
+            crate::inference_options::store_effective(&selection, &mut params)?;
             if req.yue2.as_ref().and_then(|options| options.lm_seed) == Some(-1) {
                 params["yue2"]["lm_seed"] = json!(uuid::Uuid::new_v4().as_u128() as u32);
             }

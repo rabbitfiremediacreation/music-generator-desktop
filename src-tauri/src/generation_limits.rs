@@ -1,11 +1,12 @@
 use crate::{
-    catalog::GenerationCapabilities,
+    catalog::{FloatRange, GenerationCapabilities, IntegerRange},
     error::{message, Result},
     types::GenerateRequest,
 };
 
 /// The verified desktop runtime supports up to two hundred diffusion iterations.
 pub const MAX_INFERENCE_STEPS: u32 = 200;
+pub const RANDOM_SEED_VARIANT_LIMIT: u32 = 10;
 pub(crate) const LEGACY_INFERENCE_STEPS_LIMIT: u32 = 100;
 const MAX_NATIVE_TEXT_BYTES: usize = 8 * 1024;
 pub(crate) const MAX_EXTENDED_DURATION: u32 = 900;
@@ -51,10 +52,14 @@ pub fn validate_request(
         (false, Some(_)) => return Err(message("This model does not support reference audio")),
         _ => {}
     }
-    if request.variants == 0 || request.variants > capabilities.max_variants {
+    let variant_limit = if request.seed == -1 {
+        capabilities.max_variants.max(RANDOM_SEED_VARIANT_LIMIT)
+    } else {
+        capabilities.max_variants
+    };
+    if request.variants == 0 || request.variants > variant_limit {
         return Err(message(format!(
-            "This model supports 1 to {} variants",
-            capabilities.max_variants
+            "This model supports 1 to {variant_limit} variants"
         )));
     }
     if let Some(maximum) = capabilities.max_seed {
@@ -154,10 +159,38 @@ pub fn validate_request(
     {
         return Err(message("Enter lyrics for this model"));
     }
+    if request.cfg_scale.is_some() && capabilities.cfg_range().is_none() {
+        return Err(message(
+            "This model does not support the supplied generation controls",
+        ));
+    }
+    if let Some(range) = capabilities.cfg_range() {
+        if let Some(cfg) = request.cfg_scale {
+            if !cfg.is_finite() || cfg < range.min || cfg > range.max {
+                return Err(message(format!(
+                    "This model supports CFG scale from {} to {}",
+                    range.min, range.max
+                )));
+            }
+        }
+    }
+    if let Some(range) = capabilities.step_range() {
+        if request.inference_steps != 0
+            && !(range.min..=range.max).contains(&request.inference_steps)
+        {
+            return Err(message(format!(
+                "This model supports inference steps from {} to {}",
+                range.min, range.max
+            )));
+        }
+    } else if !capabilities.allows_inference_steps() && request.inference_steps != 0 {
+        return Err(message(
+            "This model does not support the supplied generation controls",
+        ));
+    }
     if (!capabilities.bpm && request.bpm != 0)
         || (!capabilities.advanced
-            && (request.inference_steps != 0
-                || request.lm_temperature.is_some()
+            && (request.lm_temperature.is_some()
                 || !request.keyscale.trim().is_empty()
                 || !request.timesignature.trim().is_empty()
                 || !request.vocal_language.trim().is_empty()
@@ -193,6 +226,23 @@ pub fn validate_request(
         }
     }
     Ok(duration)
+}
+
+/// Resolve a catalog inference-step range. Zero or omitted means the model default.
+pub fn effective_configured_steps(requested: u32, range: &IntegerRange) -> u32 {
+    if requested == 0 {
+        range.default
+    } else {
+        requested.clamp(range.min, range.max)
+    }
+}
+
+/// Resolve a catalog CFG range. Omitted or non-finite values mean the model default.
+pub fn effective_cfg_scale(requested: Option<f64>, range: &FloatRange) -> f64 {
+    match requested.filter(|value| value.is_finite()) {
+        Some(value) => value.clamp(range.min, range.max),
+        None => range.default,
+    }
 }
 
 /// Resolve legacy engine defaults before applying the same limit to every execution path.

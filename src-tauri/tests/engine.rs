@@ -272,6 +272,7 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
             post(|Json(request): Json<Value>| async move {
                 assert_eq!(request["lm_model"], "test.gguf");
                 assert_eq!(request["caption"], "piano");
+                assert_eq!(request["lyrics"], "[Verse]\nÜber dem Fluss");
                 assert_eq!(request["peak_clip"], 0);
                 assert!(request.get("variants").is_none());
                 Json(json!({"id":"lm"}))
@@ -283,6 +284,7 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
                 assert_eq!(request["audio_codes"], "1,2,3");
                 assert_eq!(request["output_format"], "wav16");
                 assert_eq!(request["synth_model"], "sft.gguf");
+                assert_eq!(request["lyrics"], "[Verse]\nÜber dem Fluss");
                 assert_eq!(request["peak_clip"], 0);
                 Json(json!({"id":"synth"}))
             }),
@@ -301,7 +303,7 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
                         (
                             [(CONTENT_TYPE, "application/json")],
                             serde_json::to_vec(
-                                &json!([{"audio_codes":"1,2,3","bpm":90,"peak_clip":10}]),
+                                &json!([{"audio_codes":"1,2,3","bpm":90,"peak_clip":10,"lyrics":"An LM rewrite"}]),
                             )
                             .unwrap(),
                         )
@@ -320,7 +322,7 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
         axum::serve(listener, app).await.unwrap();
     });
     let client = EngineClient::new(base.clone(), base, 0.1, 1.0).unwrap();
-    let params = json!({"caption":"piano","variants":2,"inference_steps":50,"lm_temperature":1.0,"peak_clip":17});
+    let params = json!({"caption":"piano","lyrics":"[Verse]\nÜber dem Fluss","variants":2,"inference_steps":50,"lm_temperature":1.0,"peak_clip":17});
     let original = params.clone();
     let (audio, ext, meta) = client
         .generate(
@@ -620,6 +622,7 @@ async fn an_instrumental_answer_to_a_vocal_request_is_retried() {
     assert_eq!(asked.len(), 2, "the silent answer was not rolled again");
     // The prompt gets the spelled-out name and at most the engine's own variance.
     assert_eq!(asked[0]["vocal_language"], "German");
+    assert!(asked[0].get("lyrics").is_none());
     assert_eq!(asked[0]["lm_temperature"], json!(0.85));
     // The first roll leaves the model's own seed alone; only the retry pins one.
     assert!(asked[0].get("lm_seed").is_none());

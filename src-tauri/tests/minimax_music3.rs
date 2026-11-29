@@ -27,6 +27,7 @@ fn catalog_pins_the_balanced_package_and_license_while_release_is_held() {
     let profile = catalog.profile(&selection).unwrap();
     assert_eq!(profile.acquisition, Acquisition::Manual);
     assert!(profile.platforms.is_empty());
+    assert!(profile.capabilities.instrumental && profile.capabilities.instrumental_experimental);
     assert_eq!(
         profile.runtime.revision,
         "f7ac446fb75e594a6913c846bea6c85b637f6ac0"
@@ -170,6 +171,8 @@ fn queue_parameters_preserve_sections_lyrics_duration_and_seed() {
     assert_eq!(params["lyrics"], json!(request.lyrics));
     assert_eq!(params["duration"], json!(request.duration));
     assert_eq!(params["seed"], json!(request.seed));
+    assert_eq!(params["minimax"]["num_inference_steps"], 30);
+    assert_eq!(params["minimax"]["guidance_scale"], 1.7);
     for invalid in [
         GenerateRequest {
             prompt: "a\0b".into(),

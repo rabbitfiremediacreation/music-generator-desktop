@@ -1,3 +1,4 @@
+use super::options::DEFAULT_CFG_MUSICCOCA;
 use super::*;
 use serde_json::json;
 
@@ -21,6 +22,55 @@ fn capture_arguments_preserve_requested_frames_prompt_and_seed() {
 }
 
 #[test]
+fn capture_forwards_a_non_default_style_cfg_to_the_recorder() {
+    let params = json!({
+        "caption": "fast distorted industrial techno",
+        "duration": 10,
+        "seed": 7,
+        "magenta": {"cfg_musiccoca": 1.5, "temperature": 0.7, "top_k": 40, "drumless": true}
+    });
+    let capture = Capture::from_params(&params).unwrap();
+    assert_ne!(capture.options.cfg_musiccoca, Some(DEFAULT_CFG_MUSICCOCA));
+    assert_eq!(
+        capture.arguments(
+            Path::new("models/magenta-realtime-2"),
+            Path::new("song.wav"),
+            Path::new("report.json")
+        ),
+        [
+            "models/magenta-realtime-2",
+            "480000",
+            "7",
+            "fast distorted industrial techno",
+            "song.wav",
+            "report.json",
+            "--temperature",
+            "0.7",
+            "--top-k",
+            "40",
+            "--cfg-musiccoca",
+            "1.5",
+            "--drumless"
+        ]
+    );
+}
+
+#[test]
+fn capture_keeps_legacy_recorder_arguments_when_magenta_options_are_omitted() {
+    let params = json!({"caption": "piano trio", "duration": 10, "seed": 0, "magenta": {}});
+    let capture = Capture::from_params(&params).unwrap();
+    assert_eq!(capture.options, MagentaOptions::default());
+    assert_eq!(
+        capture.arguments(
+            Path::new("bundle"),
+            Path::new("out.wav"),
+            Path::new("m.json")
+        ),
+        ["bundle", "480000", "0", "piano trio", "out.wav", "m.json"]
+    );
+}
+
+#[test]
 fn capture_rejects_values_outside_the_profile_contract() {
     for (field, value) in [
         ("caption", json!("  ")),
@@ -29,6 +79,13 @@ fn capture_rejects_values_outside_the_profile_contract() {
         ("duration", json!(120.001)),
         ("seed", json!(-1)),
         ("seed", json!(u64::from(MAX_SEED) + 1)),
+        ("magenta", json!({"temperature": -0.1})),
+        ("magenta", json!({"temperature": 5.01})),
+        ("magenta", json!({"top_k": 0})),
+        ("magenta", json!({"top_k": 1025})),
+        ("magenta", json!({"cfg_musiccoca": -1.0})),
+        ("magenta", json!({"cfg_musiccoca": 20.01})),
+        ("magenta", json!({"cfg_notes": 2.0})),
     ] {
         let mut params = json!({"caption": "jazz", "duration": 10, "seed": 0});
         params[field] = value;
@@ -42,6 +99,7 @@ fn wav_must_be_48khz_stereo_with_exactly_the_requested_number_of_frames() {
         prompt: "house",
         frames: 10,
         seed: 0,
+        options: MagentaOptions::default(),
     };
     let mut audio = vec![0; 84];
     audio[20..36].copy_from_slice(&[1, 0, 2, 0, 128, 187, 0, 0, 0, 238, 2, 0, 4, 0, 16, 0]);

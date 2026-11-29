@@ -1,6 +1,7 @@
-import type { ModelAbilities } from "./types";
+import type { InferenceRange, ModelAbilities } from "./types";
 
 export const MAX_INFERENCE_STEPS = 200;
+export const RANDOM_SEED_VARIANT_LIMIT = 10;
 export const LEGACY_INFERENCE_STEPS_LIMIT = 100;
 export const MAX_CLIP_BPM = 300;
 export const DEFAULT_CLIP_BPM = "120";
@@ -10,6 +11,7 @@ export const ACE_STEP_ABILITIES: ModelAbilities = {
   min_duration: 10, max_duration: 600, max_variants: 10,
   prompt: true, lyrics: true, lyrics_required: false, instrumental: true,
   bpm: true, advanced: true, analysis: true,
+  inference: { cfg_scale: { min: 0, max: 20, default: 1, step: 0.1 } },
 };
 
 export function supportsExtendedDuration(abilities: ModelAbilities): boolean {
@@ -31,4 +33,11 @@ export function clipSeconds(bars: number, tempo: string): number | undefined {
 export function effectiveInferenceSteps(steps?: number | null, synthesis = ""): number {
   if (steps == null || steps === 0 || !Number.isFinite(steps)) return synthesis.includes("turbo") ? 8 : 50;
   return Math.max(1, Math.min(MAX_INFERENCE_STEPS, Math.trunc(steps)));
+}
+
+/** Use a compatible in-range value, otherwise the catalog default for this profile. */
+export function boundedInferenceValue(value: number | undefined, range?: InferenceRange): number | undefined {
+  if (!range) return undefined;
+  if (value == null || !Number.isFinite(value) || value < range.min || value > range.max) return range.default;
+  return value;
 }

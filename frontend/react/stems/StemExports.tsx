@@ -1,3 +1,4 @@
+import { Switch } from "../../Switch";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { audioFormats, type AudioFormat } from "../../audio-formats";
@@ -74,8 +75,8 @@ export function StemExports({ job, mix, selected, missing }: {
         <option value="raw">{t("stem_raw")}</option><option value="processed">{t("stem_processed")}</option>
       </select></label>}
       {action === "tracks" && kind === "processed" && <p className="small">{t("stem_processed_hint")}</p>}
-      {action === "tracks" && kind === "raw" && <label className="stem-check"><input type="checkbox" checked={useRegion}
-        onChange={event => setUseRegion(event.target.checked)} />{t("stem_export_region")}</label>}
+      {action === "tracks" && kind === "raw" && <Switch className="stem-check" label={t("stem_export_region")} checked={useRegion}
+        onChange={event => setUseRegion(event.currentTarget.checked)} />}
       <p className="small">{names(action === "mix" ? audible : exported)}</p>
       {(action === "mix" || (action === "package" && includeMix))
         && (mix.tracks.some(track => track.solo) || (mix.fx_returns && returnSoloActive(mix.fx_returns))) &&
@@ -97,10 +98,10 @@ export function StemExports({ job, mix, selected, missing }: {
         <span className="small">{(snapshot.first / rate).toFixed(2)}–{(snapshot.end / rate).toFixed(2)} s</span>
         {action === "mix" && <span className="small">{t("stem_master")} {mix.master_off ? "−∞" : mix.master_db} dB</span>}
       </div>
-      <label className="stem-check"><input type="checkbox" checked={keepPosition} onChange={event => setKeepPosition(event.target.checked)} />{t("stem_export_position")}</label>
+      <Switch className="stem-check" label={t("stem_export_position")} checked={keepPosition} onChange={event => setKeepPosition(event.currentTarget.checked)} />
       {action === "package" && <>
-        <label className="stem-check"><input type="checkbox" checked={original} onChange={event => setOriginal(event.target.checked)} />{t("stem_export_original")}</label>
-        <label className="stem-check"><input type="checkbox" checked={includeMix} onChange={event => setIncludeMix(event.target.checked)} />{t("stem_export_include_mix")}</label>
+        <Switch className="stem-check" label={t("stem_export_original")} checked={original} onChange={event => setOriginal(event.currentTarget.checked)} />
+        <Switch className="stem-check" label={t("stem_export_include_mix")} checked={includeMix} onChange={event => setIncludeMix(event.currentTarget.checked)} />
       </>}
       <button className="aktion" type="button" disabled={busy || incomplete || needsTracks} onClick={() => void run(start)}>
         {t(action === "mix" ? "stem_export_mix" : action === "tracks" ? "stem_export_tracks" : "stem_export_package")}

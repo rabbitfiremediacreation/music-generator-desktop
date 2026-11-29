@@ -1,3 +1,4 @@
+import { Switch } from "../../Switch";
 import { stemRole } from "../../stems";
 import { goals, maxSingleWindow, outputSelection, type InferenceOptions, type OutputSelection, type SeparationGoal } from "./separation-options";
 
@@ -18,11 +19,9 @@ export function StemOutputFields({ native, selection, change, t }: {
     </select></label>}
     <fieldset className="stem-output">
       <legend className="lbl">{t("stem_roles")}</legend>
-      <div className="stem-output-grid">{roles.map(role => <label className="stem-check" key={role}>
-        <input type="checkbox" checked={outputs.includes(role)} onChange={event => change({ ...selection,
-          selected: event.target.checked ? [...outputs, role] : outputs.filter(value => value !== role) })} />
-        {stemRole(role, t)}
-      </label>)}</div>
+      <div className="stem-output-grid">{roles.map(role => <Switch className="stem-check" key={role} label={stemRole(role, t)}
+        checked={outputs.includes(role)} onChange={event => change({ ...selection,
+          selected: event.currentTarget.checked ? [...outputs, role] : outputs.filter(value => value !== role) })} />)}</div>
       {roles.includes("residual") && <p className="small">{t("stem_residual_hint")}</p>}
       {outputs.includes("instrumental") && <p className="small">{t("stem_derived")}</p>}
     </fieldset>
@@ -41,9 +40,8 @@ export function StemInferenceFields({ options, change, t }: {
     </label>;
   return <details className="stem-block"><summary>{t("stem_advanced")}</summary>
     <div className="stem-detail-body">
-      <label className="stem-check"><input type="checkbox" checked={!split}
-        onChange={event => change({ ...options, no_split: event.target.checked, segment: undefined })} />
-        {t("stem_no_split")} (≤ {maxSingleWindow(options)} s)</label>
+      <Switch className="stem-check" label={`${t("stem_no_split")} (≤ ${maxSingleWindow(options)} s)`}
+        checked={!split} onChange={event => change({ ...options, no_split: event.currentTarget.checked, segment: undefined })} />
       <div className="stem-field-grid">
         {split && <>
           <label className="field"><span className="lbl">{t("stem_quality")}</span><select value={options.quality}

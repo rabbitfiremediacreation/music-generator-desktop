@@ -13,6 +13,13 @@ SAMPLE_RATE = 48_000
 MAX_SECONDS = 16
 MODEL_PREFIX = "mimetic-a0-"
 T5_FILES = ("config.json", "model.safetensors", "tokenizer.json")
+DEFAULT_STEPS = 50
+DEFAULT_CFG_SCALE = 6.0
+MIN_STEPS = 1
+MAX_STEPS = 200
+MIN_CFG_SCALE = 1.0
+MAX_CFG_SCALE = 15.0
+FIXED_APG_SCALE = 1.0
 
 
 def configure_environment():
@@ -43,7 +50,7 @@ def self_test():
     }))
 
 
-def arguments():
+def arguments(argv=None):
     parser = argparse.ArgumentParser(description="Generate a local 48 kHz stereo Mimetic A0 clip")
     parser.add_argument("--model-folder", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
@@ -51,14 +58,20 @@ def arguments():
     parser.add_argument("--bpm", required=True, type=int, choices=range(1, 301), metavar="BPM")
     parser.add_argument("--bars", required=True, type=int, choices=(1, 2, 4))
     parser.add_argument("--seed", required=True, type=int, metavar="SEED")
+    parser.add_argument("--steps", type=int, default=DEFAULT_STEPS)
+    parser.add_argument("--cfg-scale", type=float, default=DEFAULT_CFG_SCALE)
     parser.add_argument("--device", required=True, choices=("mps", "cpu", "cuda"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.bars * 240 > MAX_SECONDS * args.bpm:
         parser.error("The requested BPM and bar count exceed 16 seconds")
     if not 0 <= args.seed <= 2**32 - 1:
         parser.error("The seed must fit in an unsigned 32-bit integer")
     if not args.prompt.strip():
         parser.error("The prompt must contain text")
+    if not MIN_STEPS <= args.steps <= MAX_STEPS:
+        parser.error(f"Steps must be an integer from {MIN_STEPS} to {MAX_STEPS}")
+    if not (args.cfg_scale == args.cfg_scale and MIN_CFG_SCALE <= args.cfg_scale <= MAX_CFG_SCALE):
+        parser.error(f"CFG scale must be a finite number from {MIN_CFG_SCALE} to {MAX_CFG_SCALE}")
     return args
 
 
@@ -132,12 +145,13 @@ def generate(args, encoder):
     with torch.no_grad():
         audio = generate_diffusion_cond(
             model,
-            steps=50,
-            cfg_scale=6.0,
+            steps=args.steps,
+            cfg_scale=args.cfg_scale,
             conditioning=[{"prompt": prompt, "seconds_start": 0, "seconds_total": seconds}],
             sample_size=config["sample_size"],
             seed=args.seed,
             device=args.device,
+            apg_scale=FIXED_APG_SCALE,
         )
     if config["sample_rate"] != SAMPLE_RATE or audio.shape[1] != 2 or audio.shape[2] < frames:
         raise ValueError("Mimetic A0 returned an unexpected sample rate, channel count or duration")

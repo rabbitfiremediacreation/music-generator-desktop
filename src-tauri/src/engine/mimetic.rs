@@ -3,7 +3,7 @@ use crate::{
     audio_facts,
     catalog::ProviderProfile,
     error::{message, Result},
-    generation_limits::validate_request,
+    generation_limits::{effective_cfg_scale, effective_configured_steps, validate_request},
     types::{GenerateRequest, Settings},
 };
 use serde_json::{json, Value};
@@ -17,6 +17,8 @@ struct Clip<'a> {
     bars: u32,
     bpm: u32,
     seed: u32,
+    steps: u32,
+    cfg_scale: f64,
     device: &'static str,
 }
 
@@ -34,6 +36,10 @@ impl Clip<'_> {
             self.bpm.to_string(),
             "--seed".into(),
             self.seed.to_string(),
+            "--steps".into(),
+            self.steps.to_string(),
+            "--cfg-scale".into(),
+            self.cfg_scale.to_string(),
             "--device".into(),
             self.device.into(),
         ]
@@ -74,11 +80,23 @@ pub(crate) async fn generate(
     if description.is_empty() || description.contains('\0') {
         return Err(message("Invalid saved short-clip description"));
     }
+    let steps = profile
+        .capabilities
+        .step_range()
+        .map(|range| effective_configured_steps(request.inference_steps, range))
+        .unwrap_or(50);
+    let cfg_scale = profile
+        .capabilities
+        .cfg_range()
+        .map(|range| effective_cfg_scale(request.cfg_scale, range))
+        .unwrap_or(6.0);
     let clip = Clip {
         description,
         bars: request.bars.ok_or_else(|| message("Missing bar count"))?,
         bpm: request.bpm,
         seed: u32::try_from(request.seed).map_err(|_| message("Invalid saved Mimetic A0 seed"))?,
+        steps,
+        cfg_scale,
         device: match backend {
             "metal" => "mps",
             "cpu" => "cpu",
@@ -105,6 +123,9 @@ pub(crate) async fn generate(
     meta["bars"] = json!(clip.bars);
     meta["bpm"] = json!(clip.bpm);
     meta["timesignature"] = json!("4/4");
+    meta["inference_steps"] = json!(clip.steps);
+    meta["effective_inference_steps"] = json!(clip.steps);
+    meta["cfg_scale"] = json!(clip.cfg_scale);
     Ok((wav, extension, meta))
 }
 
@@ -139,6 +160,8 @@ mod tests {
             bars: 1,
             bpm: 124,
             seed: u32::MAX,
+            steps: 50,
+            cfg_scale: 6.0,
             device: "mps",
         };
         assert_eq!(
@@ -155,9 +178,47 @@ mod tests {
                 "124",
                 "--seed",
                 "4294967295",
+                "--steps",
+                "50",
+                "--cfg-scale",
+                "6",
                 "--device",
                 "mps",
             ]
+        );
+    }
+
+    #[test]
+    fn runner_receives_non_default_steps_and_cfg_scale() {
+        let clip = Clip {
+            description: "house drums",
+            bars: 2,
+            bpm: 100,
+            seed: 17,
+            steps: 32,
+            cfg_scale: 4.5,
+            device: "cpu",
+        };
+        let arguments = clip.arguments(Path::new("/models"), Path::new("/out.wav"));
+        assert_eq!(
+            arguments[arguments.iter().position(|flag| flag == "--steps").unwrap() + 1],
+            "32"
+        );
+        assert_eq!(
+            arguments[arguments
+                .iter()
+                .position(|flag| flag == "--cfg-scale")
+                .unwrap()
+                + 1],
+            "4.5"
+        );
+        assert_eq!(
+            arguments[arguments
+                .iter()
+                .position(|flag| flag == "--device")
+                .unwrap()
+                + 1],
+            "cpu"
         );
     }
 
@@ -168,6 +229,8 @@ mod tests {
             bars: 1,
             bpm: 124,
             seed: 31,
+            steps: 50,
+            cfg_scale: 6.0,
             device: "mps",
         };
         let frames = 92_903;

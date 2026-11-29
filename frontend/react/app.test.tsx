@@ -356,11 +356,12 @@ it("loads completed jobs and older history without adding them to the running ba
   expect(queue.textContent).toBe("");
   expect(mocks.invoke).toHaveBeenCalledWith("completed_work", { offset: 25 });
 });
-it("queues a library remix with its own model selection and Create-style input fields", async () => {
+it.each([[false, "cover-nofsq"], [true, "repaint"]] as const)("queues a library remix with its own model selection and source lyrics (generated %s, %s)", async (automatic, mode) => {
   firstRun = false;
+  const lyrics = "[Chorus]\nTry again";
   const song: Song = { id: "source-song", title: "Library song", caption: "Acoustic", status: "done", path: "/songs/song.wav",
-    group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: "[Chorus]\nTry again",
-    seed: 1, params: { vocal_language: "en" }, result_meta: null, file: "song.wav", audio_missing: false, favorite: false, folder_id: null };
+    group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: automatic ? "" : lyrics,
+    seed: 1, params: { vocal_language: "en" }, result_meta: automatic ? { lyrics } : null, file: "song.wav", audio_missing: false, favorite: false, folder_id: null };
   const invoke = mocks.invoke.getMockImplementation()!;
   mocks.invoke.mockImplementation(async (name, args) => {
     if (name === "list_song_page") return { songs: [song], total: 1 };
@@ -379,19 +380,27 @@ it("queues a library remix with its own model selection and Create-style input f
   await waitFor(() => expect(model.value).toBe(standardKey));
   expect(Array.from(model.options).map(option => option.value)).toEqual([standardKey, turboKey]);
   fireEvent.change(model, { target: { value: turboKey } });
-  expect(remix.getByRole<HTMLTextAreaElement>("textbox", { name: t("lyrics") }).value).toBe(song.lyrics);
+  expect(remix.getByRole<HTMLTextAreaElement>("textbox", { name: t("lyrics") }).value).toBe(lyrics);
+  expect([...remix.getByRole<HTMLSelectElement>("combobox", { name: "Lyrics mode" }).options].map(option => option.value)).toEqual(["custom", "instrumental"]);
   expect(remix.getByRole<HTMLInputElement>("textbox", { name: t("title") }).value).toBe("Library song (Remix)");
   fireEvent.change(remix.getByRole("textbox", { name: t("title") }), { target: { value: "After Hours" } });
   fireEvent.change(remix.getByRole("textbox", { name: t("remix_prompt") }), { target: { value: "Warm jazz" } });
   fireEvent.change(remix.getByRole("textbox", { name: t("style") }), { target: { value: "Brush drums" } });
-  fireEvent.change(remix.getByRole("combobox", { name: t("remix_mode") }), { target: { value: "cover-nofsq" } });
+  fireEvent.change(remix.getByRole("combobox", { name: t("remix_mode") }), { target: { value: mode } });
+  if (mode === "repaint") {
+    fireEvent.click(remix.getByText(t("advanced")));
+    fireEvent.click(remix.getByText("Reference audio"));
+    fireEvent.change(remix.getByRole("slider", { name: "Range start (s)" }), { target: { value: "-2" } });
+    fireEvent.change(remix.getByRole("slider", { name: "Range end (s)" }), { target: { value: "0" } });
+  }
   const generate = remix.getByRole<HTMLButtonElement>("button", { name: t("remix_submit") });
   await waitFor(() => expect(generate.disabled).toBe(false));
-  fireEvent.click(generate);
+  fireEvent.submit(generate.form!);
   expect(await remix.findByText(t("remix_queued"))).toBeTruthy();
   expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({
-    title: "After Hours", prompt: "Warm jazz", style: "Brush drums", lyrics: song.lyrics, model_selection: turbo,
-    remix: { mode: "cover-nofsq", source_song_id: song.id },
+    title: "After Hours", prompt: "Warm jazz", style: "Brush drums", lyrics, model_selection: turbo,
+    remix: { mode, source_song_id: song.id },
+    ...(mode === "repaint" ? { ace: expect.objectContaining({ repainting_start: -2, repainting_end: 0 }) } : {}),
   }) });
   fireEvent.click(within(screen.getByRole("navigation", { name: "Workspace" })).getByRole("button", { name: "Create" }));
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: t("picker_title") }).value).toBe(standardKey);
@@ -433,7 +442,7 @@ it("asks again before staging a replacement WAV for an external remix", async ()
   fireEvent.change(remix.getByRole("textbox", { name: t("remix_prompt") }), { target: { value: "Warm jazz" } });
   const submit = remix.getByRole<HTMLButtonElement>("button", { name: t("remix_submit") });
   await waitFor(() => expect(submit.disabled).toBe(false));
-  fireEvent.click(submit);
+  fireEvent.submit(submit.form!);
   await remix.findByText(t("remix_queued"));
   expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({ reference_audio: "replacement-ref" }) });
 });

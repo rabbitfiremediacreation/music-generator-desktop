@@ -331,7 +331,7 @@ it("defaults both individual stem exports to the mixer region and checks package
   </QueryClientProvider>);
   const tracks = screen.getByRole("button", { name: t("stem_export_tracks") });
   fireEvent.click(tracks);
-  expect(screen.getByRole<HTMLInputElement>("checkbox", { name: t("stem_export_region") }).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("switch", { name: t("stem_export_region") }).checked).toBe(true);
   fireEvent.click(screen.getAllByRole("button", { name: t("stem_export_tracks") }).at(-1)!);
   await waitFor(() => expect(tracks.getAttribute("aria-expanded")).toBe("false"));
   fireEvent.click(tracks);
@@ -339,7 +339,7 @@ it("defaults both individual stem exports to the mixer region and checks package
   fireEvent.click(screen.getAllByRole("button", { name: t("stem_export_tracks") }).at(-1)!);
   await waitFor(() => expect(tracks.getAttribute("aria-expanded")).toBe("false"));
   fireEvent.click(screen.getByRole("button", { name: t("stem_export_package") }));
-  fireEvent.click(screen.getByRole("checkbox", { name: t("stem_export_original") }));
+  fireEvent.click(screen.getByRole("switch", { name: t("stem_export_original") }));
   fireEvent.click(screen.getAllByRole("button", { name: t("stem_export_package") }).at(-1)!);
   for (const kind of ["raw", "processed", "package"]) {
     expect(invoke).toHaveBeenCalledWith("stem_start_export", expect.objectContaining({
@@ -588,7 +588,7 @@ it("groups one drag into one undo, keeps legacy gain, and saves the processed tr
   expect(deEss.getAttribute("aria-valuetext")).toBe("0 %");
   fireEvent.keyDown(deEss, { key: "End" });
   expect(deEss.getAttribute("aria-valuetext")).toBe("100 %");
-  fireEvent.click(drums.getByRole("checkbox"));
+  fireEvent.click(drums.getByRole("switch"));
   fireEvent.click(drums.getByRole("button", { name: /SOLO/ }));
   const saveMenu = titlebar.getByText("Save mix", { selector: "summary" }).closest("details")!;
   saveMenu.open = true;
