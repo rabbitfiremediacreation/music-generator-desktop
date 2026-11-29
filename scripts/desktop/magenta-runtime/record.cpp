@@ -15,8 +15,11 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <locale>
 #include <mutex>
 #include <optional>
+#include <sstream>
+#include <string>
 #include <string_view>
 #include <sys/resource.h>
 #include <thread>
@@ -44,8 +47,11 @@ bool parse_int(std::string_view input, int& value) {
 }
 
 bool parse_float(std::string_view input, float& value) {
-    const auto [end, error] = std::from_chars(input.data(), input.data() + input.size(), value);
-    return error == std::errc{} && end == input.data() + input.size() && std::isfinite(value);
+    // The libc++ bundled with Xcode 16 has no floating-point std::from_chars.
+    std::istringstream stream{std::string(input)};
+    stream.imbue(std::locale::classic());
+    stream >> std::noskipws >> value;
+    return stream && stream.eof() && std::isfinite(value);
 }
 
 struct Sampling {
