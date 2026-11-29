@@ -5,11 +5,12 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>373</sparkle:version>
+      <sparkle:version>375</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-353</h2>
+      <description><![CDATA[<h2>Changes since develop-358</h2>
 <ul>
+<li>Desktop-Theme „Feenwald“ hinzufügen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/248">#248</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/247">#247 Desktop-Theme „Feenwald“ für Studio und Stem-Mixer</a></li>
 <li>Fehlende Stem-Mixer-Übersetzungen ergänzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/246">#246</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/106">#106 Release-Abnahme für gebündelte Generierung, Plattformen und Screenreader vervollständigen</a></li>
 <li>Choose export destinations and library folders in the backend (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/227">#227</a>)</li>
 <li>Pin GitHub Actions and isolate desktop signing (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/236">#236</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/218">#218 GitHub Actions auf Commit-SHAs pinnen und Signierung vom Build trennen</a></li>
@@ -20,15 +21,12 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <li>Drei neue Song-Stile zur Auswahl hinzufügen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/244">#244</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/243">#243 Drei neue Song-Stile zur Auswahl hinzufügen</a></li>
 <li>Renderfehler im Desktop-Workspace isolieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/239">#239</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/212">#212 Ein Renderfehler ersetzt die gesamte Oberfläche samt Fensterleiste</a></li>
 <li>Keep the desktop responsive during remix preparation (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/241">#241</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/199">#199 Synchrone Tauri-Commands blockieren den Main-Thread bei Remix und Queue-Abfragen</a></li>
-<li>Reuse decoded stem assets across mixer edits (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/240">#240</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/198">#198 Stem-Mixer lädt bei jeder Änderung der Spurliste alle Stems neu und hält sie vollständig im Speicher</a></li>
-<li>Show the generation status only for running songs (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/192">#192</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
-<li>Prepare desktop version 0.3.0 and document platform support (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/235">#235</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/204">#204 README und Versionsstand an den tatsächlichen Stand von main anpassen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/c259dda022c4a8f20f92f33e6cf6c0ac097314c2...6a1bbfad4cab9ec4b979ae5a1ea821b7dffe1f4a">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-373/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="9Zhyow2R+/Zg7BOVXDCOTcW5qHzMbfKHv0QVoekQH1ValQQszXd+ortDnTTrB6MZC8njhF5dUGthWulIrY9gAw==" length="34070371" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/4ad265462e0107b537e1476649aab2e3e860e6f1...2ecb5834be04c9434a9903434b7041aa6ebbd6d6">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-375/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="8lo7W+vPKlpC0wbW0AMc6beqhN5UOt+YWTVmb8GEoBlfuj3g/Bkm2mJntD0z6vtCYDO0XrcTLq3tORnmawYECw==" length="34374623" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: BzW311hhw2w8Y3fmlaLt7gSV26jFhlJHNW5zA/UhTphD4o4gh/egvKQBgRLN8uNDY1jGLl47Pryy9aftBqcZAQ==
-length: 5594
+edSignature: EQ7DeYjheu6VXVN6S6V9o6Xn+yUrkZNfisn/PhdlHpoDdgJPXsrbVUkUTvmnD454f3QOF9WIQ12DwXs0V67pDQ==
+length: 4903
 -->
