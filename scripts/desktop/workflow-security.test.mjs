@@ -56,6 +56,7 @@ test("only macOS signing receives credentials and publishing waits for the signe
   assert.equal(signing.if, [
     "${{ !cancelled() && needs.checks.result == 'success'",
     "&& (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped')",
+    "&& needs.checks.outputs.bundles == 'true'",
     "&& (github.event_name == 'release' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'))) }}",
   ].join(" "));
   assert.deepEqual(signing.strategy.matrix.include.map(target => target.name), ["macos-arm64", "macos-x64"]);
@@ -110,6 +111,6 @@ test("the merge gate accounts for signed packages only when the workflow produce
   const status = gate.steps.find(step => step.env?.SIGNING);
   assert.equal(status.env.SIGNING, "${{ needs.sign-macos.result }}");
   assert.equal(status.env.EXPECTED_SIGNING,
-    "${{ (github.event_name == 'release' || env.UPDATE_STREAM != '') && 'success' || 'skipped' }}");
+    "${{ needs.checks.outputs.bundles == 'true' && (github.event_name == 'release' || env.UPDATE_STREAM != '') && 'success' || 'skipped' }}");
   assert.match(status.run, /"\$SIGNING" == "\$EXPECTED_SIGNING"/);
 });
