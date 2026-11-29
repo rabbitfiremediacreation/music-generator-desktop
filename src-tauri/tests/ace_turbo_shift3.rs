@@ -16,8 +16,8 @@ mod wav;
 use ace_turbo_shift3::{
     defaults, effective_steps, lm_applies, matches, non_default_regression, persist_effective,
     precision, runner_payload, ENGINE_SOURCE_REVISION, ENGINE_WINDOWS_SOURCE_REVISION, FAMILY,
-    FILES, IS_TURBO, MAX_DURATION, MAX_EXTENDED_DURATION, MIN_DURATION, OPTIONAL_LM_FAMILIES,
-    PRECISIONS, PROVIDER, UI_LM_TEMPERATURE_MAX, UI_LM_TEMPERATURE_MIN,
+    FILES, MAX_DURATION, MAX_EXTENDED_DURATION, MIN_DURATION, OPTIONAL_LM_FAMILIES, PRECISIONS,
+    PROVIDER, UI_LM_TEMPERATURE_MAX, UI_LM_TEMPERATURE_MIN,
 };
 
 fn regression_params() -> Value {
@@ -48,7 +48,6 @@ fn regression_params() -> Value {
 fn family_covers_every_published_precision_and_rejects_siblings() {
     assert_eq!(FAMILY, "acestep-v15-turbo-shift3");
     assert_eq!(PROVIDER, "ace-step");
-    assert!(IS_TURBO);
     assert_eq!(
         ENGINE_SOURCE_REVISION,
         "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253"
@@ -115,7 +114,7 @@ fn omitted_fields_resolve_to_turbo_shift3_engine_autos() {
     assert_eq!(effective.guidance_scale, 1.0);
     assert_eq!(effective.lm_temperature, 0.85);
     assert_eq!(effective.lm_cfg_scale, 2.0);
-    assert_eq!(effective.use_cot_caption, true);
+    assert!(effective.use_cot_caption);
     assert_eq!(effective.peak_clip, 0);
     assert_eq!(effective.output_format, "wav16");
     assert_eq!(effective, defaults);
@@ -170,13 +169,15 @@ fn optional_lm_is_skipped_for_cover_and_required_for_text2music() {
 
 #[test]
 fn invalid_shift3_controls_are_rejected_without_clamping() {
-    let mut requested = ace_turbo_shift3::Requested::default();
-    requested.inference_steps = 201;
+    let requested = ace_turbo_shift3::Requested {
+        inference_steps: 201,
+        ..Default::default()
+    };
     assert_eq!(
         requested.validate().unwrap_err(),
         "ace_turbo_shift3_invalid_steps"
     );
-    requested = ace_turbo_shift3::Requested {
+    let requested = ace_turbo_shift3::Requested {
         shift: Some(5.1),
         ..Default::default()
     };
@@ -184,7 +185,7 @@ fn invalid_shift3_controls_are_rejected_without_clamping() {
         requested.validate().unwrap_err(),
         "ace_turbo_shift3_invalid_shift"
     );
-    requested = ace_turbo_shift3::Requested {
+    let requested = ace_turbo_shift3::Requested {
         guidance_scale: Some(-0.1),
         ..Default::default()
     };

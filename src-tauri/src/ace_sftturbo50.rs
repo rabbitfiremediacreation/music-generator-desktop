@@ -7,9 +7,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-/// Catalog family id. XL-SFTTURBO50 (`acestep-v15-xl-sftturbo50`) is #277.
-pub const FAMILY: &str = "acestep-v15-sftturbo50";
-pub const PROVIDER: &str = "ace-step";
 /// Published GGUF files for this family on the pinned Serveurperso revision.
 pub const PRECISIONS: &[&str] = &["BF16", "Q8_0"];
 pub const FILES: &[&str] = &[
@@ -17,17 +14,9 @@ pub const FILES: &[&str] = &[
     "acestep-v15-sftturbo50-Q8_0.gguf",
 ];
 
-/// Hugging Face GGUF pin used by `models/catalog.json`.
-pub const WEIGHTS_REVISION: &str = "666ac70204440867d8c01ba4b119cc79c95b370a";
-/// Pinned acestep.cpp source for macOS/Linux desktop builds.
-pub const ENGINE_SOURCE_REVISION: &str = "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253";
-pub const ENGINE_WINDOWS_SOURCE_REVISION: &str = "6013134c136d9fb4e970cf690e76925be9553da0";
 pub const MAX_INFERENCE_STEPS: u32 = 200;
 
-/// GGUF metadata reports `turbo=yes` for this SFT/Turbo merge.
-pub const IS_TURBO: bool = true;
 pub const DEFAULT_INFERENCE_STEPS: u32 = 8;
-pub const CATALOG_RECOMMENDED_STEPS: u32 = 8;
 pub const DEFAULT_GUIDANCE_SCALE: f64 = 1.0;
 pub const DEFAULT_SHIFT: f64 = 3.0;
 pub const DEFAULT_LM_TEMPERATURE: f64 = 0.85;
@@ -37,11 +26,6 @@ pub const DEFAULT_LM_TOP_K: i32 = 0;
 pub const DEFAULT_USE_COT_CAPTION: bool = true;
 pub const APP_PEAK_CLIP: i32 = 0;
 pub const APP_OUTPUT_FORMAT: &str = "wav16";
-pub const MIN_DURATION: f64 = 10.0;
-pub const MAX_DURATION: f64 = 600.0;
-pub const MAX_EXTENDED_DURATION: f64 = 900.0;
-pub const UI_LM_TEMPERATURE_MIN: f64 = 0.3;
-pub const UI_LM_TEMPERATURE_MAX: f64 = 1.5;
 
 /// True for the standard 2B SFTTURBO50 weights, never for XL-SFTTURBO50.
 pub fn matches(synthesis: &str) -> bool {

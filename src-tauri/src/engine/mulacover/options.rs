@@ -9,19 +9,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
 
-pub const PINNED_RUNTIME_REVISION: &str = "61c7838baf1f7f34769b5b7bd369c0d78edf9535";
-pub const Q8_0: &str = "mulacover-noncommercial";
-pub const F16: &str = "mulacover-noncommercial-f16";
-pub const Q8_0_FILE: &str = "mulacover/MuLaCover-Q8_0.gguf";
-pub const F16_FILE: &str = "mulacover/MuLaCover-F16.gguf";
+#[cfg(test)]
+pub(super) const Q8_0_FILE: &str = "mulacover/MuLaCover-Q8_0.gguf";
+#[cfg(test)]
+pub(super) const F16_FILE: &str = "mulacover/MuLaCover-F16.gguf";
 
 pub const DEFAULT_TEMPERATURE: f64 = 1.0;
 pub const DEFAULT_TOP_K: u32 = 250;
 pub const DEFAULT_GUIDANCE_SCALE: f64 = 1.5;
 pub const DEFAULT_NUM_INFERENCE_STEPS: u32 = 10;
 pub const DEFAULT_CODEC_GUIDANCE_SCALE: f64 = 1.25;
-pub const RUNNER_DEFAULT_DURATION_SEC: f64 = 300.0;
-pub const LAUNCHER_THREADS: u32 = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

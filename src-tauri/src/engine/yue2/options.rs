@@ -1,11 +1,7 @@
 use crate::error::{message, Result};
 use serde::{Deserialize, Serialize};
 
-pub const PINNED_REVISION: &str = "e646d5228911ae1b81ac2a261115a255848ce85f";
-pub const PINNED_GGML_REVISION: &str = "ef4555b7aede4467a5de803b103615e0a5f30dd8";
-pub const PRECISIONS: &[&str] = &["Q8_0", "Q6_K", "Q5_K_M", "BF16"];
 pub const DEFAULT_FLOW_STEPS: u32 = 32;
-pub const ENGINE_DEFAULT_PEAK_CLIP: u32 = 10;
 pub const APP_DEFAULT_PEAK_CLIP: u32 = 0;
 pub const ENGINE_DEFAULT_CFG_SCALE: f64 = -1.0;
 const MAX_TOKENS: u32 = 32_768;
@@ -145,26 +141,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn pinned_controls_are_identical_across_quantizations() {
-        assert_eq!(PINNED_REVISION, "e646d5228911ae1b81ac2a261115a255848ce85f");
-        assert_eq!(
-            PINNED_GGML_REVISION,
-            "ef4555b7aede4467a5de803b103615e0a5f30dd8"
-        );
-        assert_eq!(PRECISIONS, ["Q8_0", "Q6_K", "Q5_K_M", "BF16"]);
-        assert_eq!(DEFAULT_FLOW_STEPS, 32);
-        assert_eq!(ENGINE_DEFAULT_PEAK_CLIP, 10);
-        assert_eq!(APP_DEFAULT_PEAK_CLIP, 0);
-        assert_eq!(ENGINE_DEFAULT_CFG_SCALE, -1.0);
-    }
-
-    #[test]
     fn omitted_options_keep_legacy_peak_normalization() {
         let mut options = Yue2Options::default();
         options.apply_legacy_defaults();
-        assert_eq!(options.steps, Some(DEFAULT_FLOW_STEPS));
-        assert_eq!(options.peak_clip, Some(APP_DEFAULT_PEAK_CLIP));
-        assert_ne!(options.peak_clip, Some(ENGINE_DEFAULT_PEAK_CLIP));
+        assert_eq!(options.steps, Some(32));
+        assert_eq!(options.peak_clip, Some(0));
         assert!(options.cot.is_none());
         assert!(options.cfg_scale.is_none());
         assert!(options.abc_sampling.is_none());

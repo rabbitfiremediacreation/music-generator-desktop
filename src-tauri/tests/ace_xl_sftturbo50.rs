@@ -5,7 +5,7 @@ mod ace_xl_sftturbo50;
 use ace_xl_sftturbo50::{
     defaults, effective_steps, lm_applies, matches, non_default_regression, persist_effective,
     precision, remix_payload, runner_payload, Requested, CATALOG_RECOMMENDED_STEPS, ENGINE_LABEL,
-    ENGINE_SOURCE_REVISION, ENGINE_WINDOWS_SOURCE_REVISION, FAMILY, FILES, IS_TURBO, MAX_DURATION,
+    ENGINE_SOURCE_REVISION, ENGINE_WINDOWS_SOURCE_REVISION, FAMILY, FILES, MAX_DURATION,
     MAX_EXTENDED_DURATION, MIN_DURATION, NON_DEFAULT_INFERENCE_STEPS, PRECISIONS, PROVIDER,
     UI_LM_TEMPERATURE_MAX, UI_LM_TEMPERATURE_MIN, WEIGHTS_REVISION,
 };
@@ -65,7 +65,6 @@ fn job_params() -> Value {
 fn family_covers_all_published_xl_precisions_and_not_standard_sftturbo50() {
     assert_eq!(FAMILY, "acestep-v15-xl-sftturbo50");
     assert_eq!(PROVIDER, "ace-step");
-    assert!(IS_TURBO);
     assert_eq!(CATALOG_RECOMMENDED_STEPS, 8);
     assert_eq!(ENGINE_LABEL, "b7ba6d9-sandbox2-steps200");
     assert_eq!(

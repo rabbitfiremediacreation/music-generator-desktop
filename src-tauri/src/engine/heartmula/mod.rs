@@ -1,11 +1,12 @@
 mod request;
 
-#[allow(unused_imports)]
-pub(crate) use request::{
-    persist_effective_params, HeartMuLaOverrides, Request, DEFAULT_CODEC_DURATION_SEC,
-    DEFAULT_CODEC_GUIDANCE_SCALE, DEFAULT_GUIDANCE_SCALE, DEFAULT_MEM_SAVER,
-    DEFAULT_NUM_INFERENCE_STEPS, DEFAULT_TEMPERATURE, DEFAULT_TOP_K, HNY_Q8_0, HNY_SAFETENSORS,
-    PINNED_RUNTIME_REVISION,
+pub(super) use request::Request;
+use request::HNY_SAFETENSORS;
+pub(crate) use request::{persist_effective_params, HeartMuLaOverrides};
+#[cfg(test)]
+pub(super) use request::{
+    DEFAULT_CODEC_DURATION_SEC, DEFAULT_CODEC_GUIDANCE_SCALE, DEFAULT_GUIDANCE_SCALE,
+    DEFAULT_NUM_INFERENCE_STEPS, DEFAULT_TOP_K, HNY_Q8_0, PINNED_RUNTIME_REVISION,
 };
 
 use super::{native::WavJob, progress::Progress};

@@ -28,7 +28,6 @@ pub const ENGINE_WINDOWS_SOURCE_REVISION: &str = "6013134c136d9fb4e970cf690e7692
 pub const MAX_INFERENCE_STEPS: u32 = 200;
 
 /// GGUF metadata reports `turbo=yes`. Pinned ace-server auto-sets shift=3.0.
-pub const IS_TURBO: bool = true;
 pub const DEFAULT_INFERENCE_STEPS: u32 = 8;
 pub const DEFAULT_GUIDANCE_SCALE: f64 = 1.0;
 pub const DEFAULT_SHIFT: f64 = 3.0;

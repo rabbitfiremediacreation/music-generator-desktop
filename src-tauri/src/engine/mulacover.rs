@@ -1,10 +1,7 @@
 pub(crate) mod options;
 
-#[allow(unused_imports)] // MulacoverOptions is the #287 GenerateRequest field.
-pub(crate) use options::{
-    persist_effective_params, MulacoverOptions, ReferenceMode, Request, F16, F16_FILE,
-    LAUNCHER_THREADS, PINNED_RUNTIME_REVISION, Q8_0, Q8_0_FILE, RUNNER_DEFAULT_DURATION_SEC,
-};
+pub(crate) use options::{persist_effective_params, MulacoverOptions};
+use options::{ReferenceMode, Request};
 
 use super::{native::WavJob, progress::Progress};
 use crate::{
@@ -88,6 +85,7 @@ pub(crate) async fn generate(
 
 #[cfg(test)]
 mod tests {
+    use super::options::{F16_FILE, Q8_0_FILE};
     use super::*;
     use crate::{
         catalog::{self, Selection},
@@ -96,6 +94,10 @@ mod tests {
     };
     use serde_json::json;
     use sha2::{Digest, Sha256};
+
+    const PINNED_RUNTIME_REVISION: &str = "61c7838baf1f7f34769b5b7bd369c0d78edf9535";
+    const Q8_0: &str = "mulacover-noncommercial";
+    const F16: &str = "mulacover-noncommercial-f16";
 
     #[test]
     fn both_precisions_share_the_pinned_runtime_and_pass_overrides() {
@@ -139,8 +141,6 @@ mod tests {
                     );
                 }
             }
-            assert_eq!(LAUNCHER_THREADS, 4);
-            assert_eq!(RUNNER_DEFAULT_DURATION_SEC, 300.0);
             let args = Request::from_params(&params)
                 .unwrap()
                 .arguments(Path::new(file), Some(Path::new("reference.wav")), "metal")

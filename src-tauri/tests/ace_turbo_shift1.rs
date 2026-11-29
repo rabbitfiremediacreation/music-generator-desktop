@@ -5,8 +5,8 @@ mod ace_turbo_shift1;
 use ace_turbo_shift1::{
     defaults, effective_steps, lm_applies, matches, non_default_regression, persist_effective,
     precision, restore_shift, runner_payload, Requested, DEFAULT_SHIFT, ENGINE_AUTO_SHIFT,
-    ENGINE_LABEL, ENGINE_SOURCE_REVISION, FAMILY, FILES, IS_TURBO, OPTIONAL_LM_FAMILIES,
-    PRECISIONS, PROVIDER, WEIGHTS_REVISION,
+    ENGINE_LABEL, ENGINE_SOURCE_REVISION, FAMILY, FILES, OPTIONAL_LM_FAMILIES, PRECISIONS,
+    PROVIDER, WEIGHTS_REVISION,
 };
 use axum::{
     extract::Query,
@@ -45,7 +45,6 @@ fn shift1_params() -> Value {
 fn family_covers_published_precisions_and_not_shift3_or_generic_turbo() {
     assert_eq!(FAMILY, "acestep-v15-turbo-shift1");
     assert_eq!(PROVIDER, "ace-step");
-    assert!(IS_TURBO);
     assert_eq!(ENGINE_LABEL, "b7ba6d9-sandbox2-steps200");
     assert_eq!(
         ENGINE_SOURCE_REVISION,

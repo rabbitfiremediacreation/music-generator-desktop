@@ -5,7 +5,7 @@ mod ace_xl_turbo;
 use ace_xl_turbo::{
     defaults, effective_steps, guidance_oversaturates_turbo, lm_applies, matches,
     non_default_regression, persist_effective, precision, runner_payload, Requested,
-    CATALOG_RECOMMENDED_STEPS, ENGINE_SOURCE_REVISION, EXPERT_ONLY, FILES, PRECISIONS,
+    CATALOG_RECOMMENDED_STEPS, ENGINE_SOURCE_REVISION, FAMILY, FILES, PRECISIONS, PROVIDER,
     WEIGHTS_REVISION,
 };
 use axum::{
@@ -31,7 +31,7 @@ mod wav;
 
 fn xl_turbo(synthesis: &str) -> Selection {
     Selection {
-        provider: "ace-step".into(),
+        provider: PROVIDER.into(),
         synthesis: synthesis.into(),
         language: "acestep-5Hz-lm-0.6B-Q8_0.gguf".into(),
     }
@@ -46,7 +46,6 @@ fn family_covers_published_precisions_and_not_standard_turbo_or_xl_sft() {
         ENGINE_SOURCE_REVISION,
         "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253"
     );
-    assert!(EXPERT_ONLY);
     assert_eq!(CATALOG_RECOMMENDED_STEPS, 8);
     for file in FILES {
         assert!(matches(file), "{file}");
@@ -65,11 +64,11 @@ fn catalog_pins_all_five_precisions_as_expert_turbo_with_eight_steps() {
     assert!(catalog
         .expert_families
         .iter()
-        .any(|family| family == "acestep-v15-xl-turbo"));
+        .any(|family| family == FAMILY));
     let assets: Vec<_> = catalog
         .models
         .iter()
-        .filter(|model| model.family == "acestep-v15-xl-turbo")
+        .filter(|model| model.family == FAMILY)
         .collect();
     assert_eq!(assets.len(), FILES.len());
     for file in FILES {

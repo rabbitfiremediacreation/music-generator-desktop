@@ -10,7 +10,8 @@ mod diagnostics;
 pub(crate) mod diffrhythm2;
 mod generation;
 pub(crate) mod heartmula;
-pub(crate) mod heartmula_3b;
+#[cfg(test)]
+mod heartmula_3b;
 pub mod magenta;
 pub(crate) mod manager;
 pub(crate) mod mimetic;

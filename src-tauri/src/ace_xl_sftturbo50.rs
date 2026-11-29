@@ -29,7 +29,6 @@ pub const ENGINE_LABEL: &str = "b7ba6d9-sandbox2-steps200";
 pub const MAX_INFERENCE_STEPS: u32 = 200;
 
 /// GGUF metadata reports `turbo=yes` for this XL SFT/Turbo merge.
-pub const IS_TURBO: bool = true;
 pub const DEFAULT_INFERENCE_STEPS: u32 = 8;
 pub const CATALOG_RECOMMENDED_STEPS: u32 = 8;
 pub const DEFAULT_GUIDANCE_SCALE: f64 = 1.0;

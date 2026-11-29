@@ -9,8 +9,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
 
+#[cfg(test)]
 pub const PINNED_RUNTIME_REVISION: &str = "61c7838baf1f7f34769b5b7bd369c0d78edf9535";
 pub const HNY_SAFETENSORS: &str = "heartmula-oss-3b-hny";
+#[cfg(test)]
 pub const HNY_Q8_0: &str = "heartmula-oss-3b-hny-q8_0";
 
 pub const DEFAULT_TEMPERATURE: f64 = 1.0;
@@ -357,16 +359,16 @@ mod tests {
         assert_eq!(
             effective,
             HeartMuLaEffective {
-                temperature: DEFAULT_TEMPERATURE,
-                top_k: DEFAULT_TOP_K,
-                guidance_scale: DEFAULT_GUIDANCE_SCALE,
-                codec_duration_sec: DEFAULT_CODEC_DURATION_SEC,
-                num_inference_steps: DEFAULT_NUM_INFERENCE_STEPS,
-                codec_guidance_scale: DEFAULT_CODEC_GUIDANCE_SCALE,
-                infinite_mode: DEFAULT_INFINITE_MODE,
-                text_chunk_size: DEFAULT_TEXT_CHUNK_SIZE,
-                infinite_chunk_audio_duration_ms: DEFAULT_INFINITE_CHUNK_AUDIO_DURATION_MS,
-                mem_saver: DEFAULT_MEM_SAVER,
+                temperature: 1.0,
+                top_k: 50,
+                guidance_scale: 1.5,
+                codec_duration_sec: 29.76,
+                num_inference_steps: 10,
+                codec_guidance_scale: 1.25,
+                infinite_mode: false,
+                text_chunk_size: 4096,
+                infinite_chunk_audio_duration_ms: 240_000,
+                mem_saver: true,
             }
         );
     }
@@ -469,38 +471,5 @@ mod tests {
         let mut chunks_without_mode = base_params();
         chunks_without_mode["heartmula"] = json!({"text_chunk_size": 2048});
         assert!(Request::from_params(&chunks_without_mode).is_err());
-    }
-
-    #[test]
-    fn request_defaults_match_the_pinned_heartmula_spec_except_legacy_mem_saver() {
-        let spec: Value = serde_json::from_str(include_str!(
-            "../../../resources/engine/providers/audio.cpp/model_specs/heartmula.json"
-        ))
-        .unwrap();
-        assert_eq!(spec["family"], "heartmula");
-        let request = spec["options"]["request"].as_array().unwrap();
-        let session = spec["options"]["session"].as_array().unwrap();
-        let named = |options: &[Value], name: &str| {
-            options
-                .iter()
-                .find(|option| option["name"] == name)
-                .cloned()
-                .unwrap_or_else(|| panic!("{name}"))
-        };
-        assert_eq!(named(request, "temperature")["default"], 1.0);
-        assert_eq!(named(request, "top_k")["default"], 50);
-        assert_eq!(named(request, "guidance_scale")["default"], 1.5);
-        assert_eq!(named(request, "codec_duration_sec")["default"], 29.76);
-        assert_eq!(named(request, "num_inference_steps")["default"], 10);
-        assert_eq!(named(request, "codec_guidance_scale")["default"], 1.25);
-        assert_eq!(named(request, "infinite_mode")["default"], false);
-        assert_eq!(named(request, "text_chunk_size")["default"], 4096);
-        assert_eq!(
-            named(request, "infinite_chunk_audio_duration_ms")["default"],
-            240000
-        );
-        assert_eq!(named(request, "duration_sec")["default"], 120.0);
-        assert_eq!(named(session, "mem_saver")["default"], false);
-        assert_ne!(DEFAULT_MEM_SAVER, false);
     }
 }

@@ -5,8 +5,8 @@
 //! regression for a changed temperature on both precisions.
 use super::heartmula::{
     model_package, persist_effective_params, Request, DEFAULT_CODEC_DURATION_SEC,
-    DEFAULT_CODEC_GUIDANCE_SCALE, DEFAULT_GUIDANCE_SCALE, DEFAULT_MEM_SAVER,
-    DEFAULT_NUM_INFERENCE_STEPS, DEFAULT_TEMPERATURE, DEFAULT_TOP_K, PINNED_RUNTIME_REVISION,
+    DEFAULT_CODEC_GUIDANCE_SCALE, DEFAULT_GUIDANCE_SCALE, DEFAULT_NUM_INFERENCE_STEPS,
+    DEFAULT_TOP_K, PINNED_RUNTIME_REVISION,
 };
 use crate::{
     catalog::{self, Selection},
@@ -161,8 +161,6 @@ mod tests {
         assert!(!request_log_lines(&args)
             .iter()
             .any(|line| line.starts_with("heartmula_request text_chunk_size=")));
-        assert_eq!(DEFAULT_TEMPERATURE, 1.0);
-        assert!(DEFAULT_MEM_SAVER);
     }
 
     #[test]

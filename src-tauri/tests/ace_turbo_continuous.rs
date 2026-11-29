@@ -4,8 +4,8 @@ mod ace_turbo_continuous;
 
 use ace_turbo_continuous::{
     apply_family_runner_contract, defaults, effective_steps, lm_applies, matches,
-    non_default_regression, persist_effective, precision, runner_payload, Requested, EXPERT_ONLY,
-    FILES, OPTIONAL_LM_FAMILIES, PRECISIONS, RECOMMENDED_CUSTOM_TIMESTEPS,
+    non_default_regression, persist_effective, precision, runner_payload, Requested, FAMILY, FILES,
+    OPTIONAL_LM_FAMILIES, PRECISIONS, RECOMMENDED_CUSTOM_TIMESTEPS, WEIGHTS_REVISION,
 };
 use axum::{
     extract::Query,
@@ -26,6 +26,12 @@ mod wav;
 
 #[test]
 fn family_covers_published_precisions_and_not_other_turbo_siblings() {
+    let catalog = music_generator::catalog::catalog();
+    assert_eq!(catalog.revision, WEIGHTS_REVISION);
+    assert!(catalog
+        .expert_families
+        .iter()
+        .any(|family| family == FAMILY));
     assert_eq!(PRECISIONS, ["BF16", "Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0"]);
     assert_eq!(FILES.len(), PRECISIONS.len());
     for file in FILES {
@@ -38,7 +44,6 @@ fn family_covers_published_precisions_and_not_other_turbo_siblings() {
     assert!(!matches("acestep-v15-turbo-shift3-BF16.gguf"));
     assert!(!matches("acestep-v15-sftturbo50-Q8_0.gguf"));
     assert!(!matches("acestep-v15-xl-turbo-Q8_0.gguf"));
-    assert!(EXPERT_ONLY);
     assert_eq!(
         OPTIONAL_LM_FAMILIES,
         [

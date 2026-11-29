@@ -101,7 +101,6 @@ fn every_xl_sft_precision_is_inventoried_and_shares_the_catalog_step_default() {
 
 #[test]
 fn xl_sft_autos_are_not_turbo_and_catalog_gpu_default_is_not_the_engine_auto() {
-    assert!(!ace_xl_sft::IS_TURBO);
     assert_eq!(
         ace_xl_sft::PINNED_RUNTIME_REVISION,
         "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253"

@@ -24,13 +24,8 @@ pub const FILES: &[&str] = &[
 pub const WEIGHTS_REVISION: &str = "666ac70204440867d8c01ba4b119cc79c95b370a";
 /// Pinned acestep.cpp source for macOS/Linux desktop builds.
 pub const ENGINE_SOURCE_REVISION: &str = "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253";
-pub const ENGINE_WINDOWS_SOURCE_REVISION: &str = "6013134c136d9fb4e970cf690e76925be9553da0";
-pub const ENGINE_LABEL: &str = "b7ba6d9-sandbox2-steps200";
 pub const MAX_INFERENCE_STEPS: u32 = 200;
 
-/// GGUF metadata reports `turbo=yes` for every XL-TURBO precision.
-pub const IS_TURBO: bool = true;
-pub const EXPERT_ONLY: bool = true;
 pub const DEFAULT_INFERENCE_STEPS: u32 = 8;
 pub const CATALOG_RECOMMENDED_STEPS: u32 = 8;
 pub const DEFAULT_GUIDANCE_SCALE: f64 = 1.0;
@@ -39,22 +34,10 @@ pub const DEFAULT_LM_TEMPERATURE: f64 = 0.85;
 pub const DEFAULT_LM_CFG_SCALE: f64 = 2.0;
 pub const DEFAULT_LM_TOP_P: f64 = 0.9;
 pub const DEFAULT_LM_TOP_K: i32 = 0;
-/// `request_init` default in the pinned ace-server.
-pub const ENGINE_DEFAULT_USE_COT_CAPTION: bool = true;
 /// Studio always sends `keep_caption=true`, so CoT caption planning is off.
 pub const APP_DEFAULT_USE_COT_CAPTION: bool = false;
 pub const APP_PEAK_CLIP: i32 = 0;
 pub const APP_OUTPUT_FORMAT: &str = "wav16";
-pub const MIN_DURATION: f64 = 10.0;
-pub const MAX_DURATION: f64 = 600.0;
-pub const MAX_EXTENDED_DURATION: f64 = 900.0;
-pub const UI_LM_TEMPERATURE_MIN: f64 = 0.3;
-pub const UI_LM_TEMPERATURE_MAX: f64 = 1.5;
-pub const OPTIONAL_LM_FAMILIES: &[&str] = &[
-    "acestep-5Hz-lm-0.6B",
-    "acestep-5Hz-lm-1.7B",
-    "acestep-5Hz-lm-4B",
-];
 
 /// True for XL-TURBO weights, never for standard TURBO or XL-SFTTURBO50.
 pub fn matches(synthesis: &str) -> bool {

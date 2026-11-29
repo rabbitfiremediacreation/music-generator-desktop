@@ -36,7 +36,6 @@ pub const DEFAULT_LM_MODE: &str = "generate";
 pub const DEFAULT_OUTPUT_FORMAT: &str = "wav16";
 pub const APP_PEAK_CLIP: i64 = 0;
 pub const DEFAULT_STORK_SUBSTEPS: i64 = 10;
-pub const IS_TURBO: bool = false;
 
 pub const SOLVERS: &[&str] = &["euler", "sde", "dpm3m", "stork4"];
 pub const LM_MODES: &[&str] = &["generate", "inspire", "format"];

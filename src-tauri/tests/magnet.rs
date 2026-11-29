@@ -95,7 +95,6 @@ fn validation_rejects_duration_and_stage_combinations_the_checkpoint_cannot_run(
                 decoding_steps: Some(vec![20, 10, 10]),
                 ..magnet::MagnetOptions::default()
             },
-            ..Requested::default()
         }
         .validate()
         .unwrap_err(),
@@ -110,7 +109,6 @@ fn validation_rejects_duration_and_stage_combinations_the_checkpoint_cannot_run(
                 max_cfg_coef: Some(4.0),
                 ..magnet::MagnetOptions::default()
             },
-            ..Requested::default()
         }
         .validate()
         .unwrap_err(),

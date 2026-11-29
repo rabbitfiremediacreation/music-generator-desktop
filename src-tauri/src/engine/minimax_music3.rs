@@ -10,7 +10,8 @@ use serde_json::{json, Value};
 use std::{borrow::Cow, path::Path};
 use tokio_util::sync::CancellationToken;
 
-pub const PINNED_RUNTIME_REVISION: &str = "f7ac446fb75e594a6913c846bea6c85b637f6ac0";
+#[cfg(test)]
+const PINNED_RUNTIME_REVISION: &str = "f7ac446fb75e594a6913c846bea6c85b637f6ac0";
 pub const DEFAULT_FLOW_STEPS: u32 = 30;
 pub const DEFAULT_GUIDANCE_SCALE: f64 = 1.7;
 pub const DEFAULT_AR_GUIDANCE_SCALE: f64 = 1.5;
@@ -163,23 +164,23 @@ fn valid_guidance(scale: f64) -> bool {
 }
 
 fn append_option(args: &mut Vec<String>, key: &str, value: impl MiniMaxRequestValue) {
-    if let Some(formatted) = value.as_request_value() {
+    if let Some(formatted) = value.into_request_value() {
         args.extend(["--request-option".into(), format!("{key}={formatted}")]);
     }
 }
 
 trait MiniMaxRequestValue {
-    fn as_request_value(self) -> Option<String>;
+    fn into_request_value(self) -> Option<String>;
 }
 
 impl MiniMaxRequestValue for Option<u32> {
-    fn as_request_value(self) -> Option<String> {
+    fn into_request_value(self) -> Option<String> {
         self.map(|value| value.to_string())
     }
 }
 
 impl MiniMaxRequestValue for Option<f64> {
-    fn as_request_value(self) -> Option<String> {
+    fn into_request_value(self) -> Option<String> {
         self.map(|value| value.to_string())
     }
 }
