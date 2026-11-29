@@ -146,6 +146,7 @@ fn sft_autos_are_not_turbo_and_catalog_gpu_default_is_not_the_engine_auto() {
 }
 
 #[test]
+#[ignore = "requires a locally prepared ace-server; bundle CI probes the packaged runner separately"]
 fn pinned_sft_runner_maps_the_catalog_non_default_to_eighty_steps() {
     assert!(engine_bin().is_file(), "pinned ace-server is missing");
     assert_eq!(probe_steps(0), ace_sft::ENGINE_AUTO_STEPS);

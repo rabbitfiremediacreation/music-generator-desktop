@@ -256,6 +256,7 @@ fn stored_job_resolves_autos_so_repeats_keep_the_same_effective_values() {
 }
 
 #[test]
+#[ignore = "requires a locally prepared ace-server; bundle CI probes the packaged runner separately"]
 fn pinned_xl_sft_runner_maps_the_catalog_non_default_to_eighty_steps() {
     assert!(engine_bin().is_file(), "pinned ace-server is missing");
     assert_eq!(probe_steps(0), ace_xl_sft::ENGINE_AUTO_STEPS);
