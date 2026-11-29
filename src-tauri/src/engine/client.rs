@@ -64,11 +64,6 @@ impl EngineClient {
         if cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
-        if self.restart_required() {
-            return Err(message(
-                "ACE-Step needs to restart before accepting another job",
-            ));
-        }
         let started = Instant::now();
         let admission = async {
             let response = checked(request.send().await?).await?;
@@ -105,13 +100,19 @@ impl EngineClient {
             _ = cancel.cancelled() => Err(Error::Cancelled),
             r = tokio::time::timeout(remaining, self.track(base, &jid, endpoint, &progress)) => r.unwrap_or_else(|_| Err(timeout_error(endpoint, started.elapsed()))),
         };
-        if outcome.is_err() && !self.cancel_and_wait(base, &jid).await {
-            self.require_restart(endpoint);
+        if outcome.is_err() {
+            let stopped = self.cancel_job(base, &jid, cancel).await;
+            if !stopped
+                && (cancel.is_cancelled()
+                    || matches!(outcome, Err(Error::EngineTimeout { .. } | Error::Http(_))))
+            {
+                self.require_restart(endpoint);
+            }
         }
         outcome
     }
 
-    async fn cancel_and_wait(&self, base: &str, jid: &str) -> bool {
+    async fn cancel_job(&self, base: &str, jid: &str, cancel: &CancellationToken) -> bool {
         let url = format!("{base}/job");
         let wait = async {
             self.http
@@ -120,6 +121,11 @@ impl EngineClient {
                 .send()
                 .await?
                 .error_for_status()?;
+            // A timed-out optional LM retry can fall back to rendering the first
+            // take in this song. The manager handles recovery at the next start.
+            if !cancel.is_cancelled() {
+                return Ok(false);
+            }
             // POST acknowledges the flag. Only GET reports when the worker has stopped.
             loop {
                 let job: Value = self
@@ -135,12 +141,15 @@ impl EngineClient {
                     job["status"].as_str(),
                     Some("cancelled" | "done" | "failed")
                 ) {
-                    return Ok::<_, reqwest::Error>(());
+                    return Ok::<_, reqwest::Error>(true);
                 }
                 tokio::time::sleep(Duration::from_millis(200)).await;
             }
         };
-        matches!(tokio::time::timeout(CANCEL_TIMEOUT, wait).await, Ok(Ok(())))
+        matches!(
+            tokio::time::timeout(CANCEL_TIMEOUT, wait).await,
+            Ok(Ok(true))
+        )
     }
 
     async fn track(
