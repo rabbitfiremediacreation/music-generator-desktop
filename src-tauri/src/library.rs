@@ -75,24 +75,24 @@ impl Database {
         Ok(rows)
     }
 
-    /// Read completed audio jobs separately from the active queue snapshot.
+    /// Read terminal jobs separately from the active queue snapshot.
     pub(crate) fn completed_work(&self, offset: u32) -> Result<Value> {
         const PAGE: usize = 25;
         let con = self.lock();
         let mut stmt = con.prepare(
-            "SELECT id,kind,label,finished FROM (
+            "SELECT id,kind,label,finished,status FROM (
                 SELECT id,
                     CASE WHEN json_valid(params) THEN
                         CASE WHEN json_type(params,'$.remix')='object' THEN 'remix' ELSE 'song' END
                     ELSE 'song' END AS kind,
                     COALESCE(NULLIF(title,''),caption) AS label,
-                    COALESCE(finished_at,created_at) AS finished
-                FROM songs WHERE status='done'
-                UNION ALL SELECT id,'separation',json_extract(request,'$.name'),COALESCE(finished_at,created_at)
-                    FROM stem_jobs WHERE status='done'
-                UNION ALL SELECT e.id,'export',json_extract(j.request,'$.name'),COALESCE(e.finished_at,e.created_at)
-                    FROM stem_exports e JOIN stem_jobs j ON j.id=e.project_id WHERE e.status='done'
-                UNION ALL SELECT id,'stem_generation',generated_name,created_at
+                    COALESCE(finished_at,created_at) AS finished,status
+                FROM songs WHERE status IN ('done','error','cancelled')
+                UNION ALL SELECT id,'separation',json_extract(request,'$.name'),COALESCE(finished_at,created_at),status
+                    FROM stem_jobs WHERE status IN ('done','error','cancelled')
+                UNION ALL SELECT e.id,'export',json_extract(j.request,'$.name'),COALESCE(e.finished_at,e.created_at),e.status
+                    FROM stem_exports e JOIN stem_jobs j ON j.id=e.project_id WHERE e.status IN ('done','error','cancelled')
+                UNION ALL SELECT id,'stem_generation',generated_name,created_at,'done'
                     FROM stem_layers WHERE generated_name IS NOT NULL
             ) ORDER BY finished DESC, kind, id LIMIT ?1 OFFSET ?2",
         )?;
@@ -103,6 +103,7 @@ impl Database {
                     "kind": row.get::<_, String>(1)?,
                     "label": row.get::<_, Option<String>>(2)?,
                     "finished_at": row.get::<_, String>(3)?,
+                    "status": row.get::<_, String>(4)?,
                 }))
             })?
             .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -177,7 +178,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn completed_work_lists_successes_newest_first_across_job_types() {
+    fn completed_work_lists_terminal_states_newest_first_across_job_types() {
         let root = tempfile::tempdir().unwrap();
         let db = Database::open(root.path()).unwrap();
         db.lock()
@@ -187,13 +188,16 @@ mod tests {
                 VALUES ('song','songs','2026-01-01','2026-01-06','done',NULL,'Song prompt',1,'{}'),
                     ('remix','songs','2026-01-01','2026-01-09','done','A remix','Style prompt',1,'{"remix":{}}'),
                     ('queued','songs','2026-01-01',NULL,'queued',NULL,'Waiting',1,'{}'),
-                    ('error','songs','2026-01-01','2026-01-10','error',NULL,'Failed song',1,'{}');
+                    ('error','songs','2026-01-01','2026-01-12','error',NULL,'Failed song',1,'{}'),
+                    ('cancelled','songs','2026-01-02',NULL,'cancelled',NULL,'Cancelled song',1,'{}');
                 INSERT INTO stem_sources VALUES ('source',NULL,'{}');
                 INSERT INTO stem_jobs(id,source_id,request,status,phase,created_at,finished_at)
-                VALUES ('project','source','{"name":"Split song"}','done','done','2026-01-01','2026-01-07');
+                VALUES ('project','source','{"name":"Split song"}','done','done','2026-01-01','2026-01-07'),
+                    ('split-failed','source','{"name":"Failed split"}','error','error','2026-01-02','2026-01-04');
                 INSERT INTO stem_exports(id,project_id,request,status,progress,created_at,finished_at)
                 VALUES ('export','project','{}','done',100,'2026-01-01','2026-01-08'),
-                    ('export-running','project','{}','running',37,'2026-01-02',NULL);
+                    ('export-running','project','{}','running',37,'2026-01-02',NULL),
+                    ('export-cancelled','project','{}','cancelled',0,'2026-01-02','2026-01-03');
                 INSERT INTO stem_layers(id,project_id,source_id,created_at,generated_name)
                 VALUES ('generated','project','source','2026-01-10','Keys'),
                     ('imported','project','source','2026-01-11',NULL);
@@ -208,21 +212,27 @@ mod tests {
                 (
                     job["kind"].as_str().unwrap(),
                     job["label"].as_str().unwrap(),
+                    job["status"].as_str().unwrap(),
                 )
             })
             .collect();
         assert_eq!(
             summary,
             [
-                ("stem_generation", "Keys"),
-                ("remix", "A remix"),
-                ("export", "Split song"),
-                ("separation", "Split song"),
-                ("song", "Song prompt"),
+                ("song", "Failed song", "error"),
+                ("stem_generation", "Keys", "done"),
+                ("remix", "A remix", "done"),
+                ("export", "Split song", "done"),
+                ("separation", "Split song", "done"),
+                ("song", "Song prompt", "done"),
+                ("separation", "Failed split", "error"),
+                ("export", "Split song", "cancelled"),
+                ("song", "Cancelled song", "cancelled"),
             ]
         );
+        assert_eq!(jobs.last().unwrap()["finished_at"], "2026-01-02");
         assert!(page["next_offset"].is_null());
-        assert_eq!(db.completed_work(3).unwrap()["jobs"][0]["id"], "project");
+        assert_eq!(db.completed_work(4).unwrap()["jobs"][0]["id"], "project");
         let running = db.queue().unwrap()["running"].clone();
         assert_eq!(running[0]["id"], "export-running");
         assert_eq!(running[0]["kind"], "export");
@@ -230,5 +240,13 @@ mod tests {
         assert_eq!(active.len(), 2);
         assert_eq!(active[1]["id"], "export-running");
         assert_eq!(active[1]["progress"], 37);
+
+        db.retry("error").unwrap();
+        assert_eq!(db.completed_work(0).unwrap()["jobs"][0]["id"], "generated");
+        assert!(db
+            .active_work()
+            .unwrap()
+            .iter()
+            .any(|job| job["id"] == "error" && job["status"] == "queued"));
     }
 }

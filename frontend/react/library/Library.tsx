@@ -62,7 +62,12 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
     return()=>{clearTimeout(timer);document.removeEventListener("click",cancel,true);};
   },[armed]);
   const arm=(key:string)=>{if(armed===key){setArmed("");return true;}setArmed(key);setAnnouncement({key:"an_armed"});return false;};
-  const current=folders.data?.folders.find(value=>value.id===folder),library=queue.data?.library;
+  const current=folders.data?.folders.find(value=>value.id===folder);
+  const libraryCount = folders.data?.all ?? 0;
+  const libraryBytes = queue.data?.library.bytes ?? 0;
+  const librarySize = libraryBytes >= 1024 ** 3
+    ? `${(libraryBytes / 1024 ** 3).toLocaleString(language, { maximumFractionDigits: 1 })} GB`
+    : `${(libraryBytes / 1024 ** 2).toLocaleString(language, { maximumFractionDigits: 0 })} MB`;
   const zipLabel=t(current?"f_zip":"f_zip_all");
   const rememberedAce = selection && (!selection.language || bundledProfile(selection)?.capabilities.output_kind === "midi")
     ? settings.data?.model_profiles?.["ace-step"] ?? settings.data?.recommended_profiles?.find(profile => profile.provider === "ace-step")
@@ -74,12 +79,12 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
     onDragOver={event=>{if(id&&event.dataTransfer.types.includes("text/song"))event.preventDefault();}}
     onDrop={event=>{if(!id)return;event.preventDefault();const songId=event.dataTransfer.getData("text/song");if(songId)mutate.mutate(()=>backend.patch(songId,{folder_id:id==="none"?null:id}));}}>{name} <b>{count}</b></button>;
   return <section className="card min-h-0" aria-labelledby="libHeading">
-    <div className="libhead"><div className="libtitle"><h2 id="libHeading" className="col-title" tabIndex={-1}>{t("library")}</h2><span id="libStats" className="sumhint">{library?.count?`${library.count} Songs · ${library.bytes>=1024**3?(library.bytes/1024**3).toLocaleString(language,{maximumFractionDigits:1})+" GB":(library.bytes/1024**2).toLocaleString(language,{maximumFractionDigits:0})+" MB"}`:""}</span></div>
+    <div className="libhead"><div className="libtitle"><h2 id="libHeading" className="col-title" tabIndex={-1}>{t("library")}</h2><span id="libStats" className="sumhint">{libraryCount > 0 && `${libraryCount} Songs${queue.data ? ` · ${librarySize}` : ""}`}</span></div>
       <input id="search" type="search" aria-label={t("search")} placeholder={t("search")} value={search} onChange={event=>setSearch(event.target.value)}/>
       <button type="button" id="onlyFav" className="sek icon" title={t("only_fav")} aria-label={t("only_fav")} aria-pressed={favorites} onClick={()=>{setFavorites(!favorites);changePage(0);}}>{favorites?"★":"☆"}</button>
     </div>
     <div id="folderBar" className="folderbar">
-      {chip("",t("f_all"),folders.data?.all??0)}
+      {chip("",t("f_all"),libraryCount)}
       {Boolean(folders.data?.folders.length)&&chip("none",t("f_none"),folders.data?.none??0)}
       {folders.data?.folders.map(value=>chip(value.id,value.name,value.count))}
       <button type="button" className="chip add" title={t("f_new")} aria-label={t("f_new")} onClick={()=>setNameDialog({id:null,name:""})}>＋</button>

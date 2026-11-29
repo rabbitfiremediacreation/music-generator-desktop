@@ -34,7 +34,7 @@ beforeEach(() => {
       const count=songs.filter(song=>song.folder_id==="ideas").length;
       return {folders:count?[{id:"ideas",name:"Ideas",count}]:[],all:songs.length,none:songs.length-count};
     }
-    if(name === "queue") return {running:[],queued:0,active:false,progress:null,library:{count:songs.length,bytes:1000}};
+    if(name === "queue") return {running:[],queued:0,active:false,progress:null,library:{count:songs.filter(song=>song.file && !song.audio_missing).length,bytes:1024**2}};
     if(name === "get_settings") return {export_format:"wav"};
     if(name === "cancel_song") {
       const active = songs.find(song => song.id === args.id && (song.status === "queued" || song.status === "running"));
@@ -70,6 +70,16 @@ async function openActions(name = "A song A") {
   fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
   return within(screen.getByRole("menu", { name: t("song_actions") }));
 }
+
+it("counts cancelled library entries in both the heading and the All filter", async () => {
+  songs[0].file = "one.wav";
+  songs.push({ ...songs[0], id: "cancelled", title: "Cancelled song", status: "cancelled", file: null });
+  mount();
+
+  expect(await screen.findByRole("button", { name: "All 2" })).toBeTruthy();
+  expect(await screen.findByText("2 Songs · 1 MB")).toBeTruthy();
+  expect(await screen.findByRole("article", { name: "Cancelled song A" })).toBeTruthy();
+});
 
 it("opens only the selected song and selects a song when playback starts", async () => {
   songs.push({ ...songs[0], id: "two", title: "Second song", path: "/songs/two.wav" });

@@ -332,16 +332,19 @@ it("opens settings from the bottom of the workspace sidebar", async () => {
   expect(await screen.findByRole("dialog", { name: t("settings_title") })).toBeTruthy();
 });
 
-it("loads completed jobs and older history without adding them to the running badge", async () => {
+it("loads successful, failed and cancelled jobs without adding them to the running badge", async () => {
   firstRun = false;
   const invoke = mocks.invoke.getMockImplementation()!;
   const finishedAt = "2026-11-22T01:00:00Z";
   mocks.invoke.mockImplementation(async (name, args) => {
     if (name !== "completed_work") return invoke(name, args);
     if (args.offset === 0) return {
-      jobs: [{ id: "recent", label: "Finished remix", kind: "remix", finished_at: finishedAt }], next_offset: 25,
+      jobs: [
+        { id: "recent", label: "Finished remix", kind: "remix", finished_at: finishedAt, status: "done" },
+        { id: "failed", label: "Failed song", kind: "song", finished_at: finishedAt, status: "error" },
+      ], next_offset: 25,
     };
-    return { jobs: [{ id: "older", label: "Earlier export", kind: "export", finished_at: finishedAt }], next_offset: null };
+    return { jobs: [{ id: "older", label: "Earlier export", kind: "export", finished_at: finishedAt, status: "cancelled" }], next_offset: null };
   });
   await mount();
   const queue = screen.getByRole("button", { name: t("workspace_queue") });
@@ -349,9 +352,12 @@ it("loads completed jobs and older history without adding them to the running ba
   const completed = within(await screen.findByRole("region", { name: t("queue_completed") }));
   const recent = await completed.findByText("Finished remix");
   expect(recent.closest("li")?.querySelector("time")?.dateTime).toBe(finishedAt);
+  expect(completed.getByText(`${t("queue_remix")} · ${t("queue_done")}`)).toBeTruthy();
+  expect(completed.getByText(`${t("queue_song")} · ${t("queue_error")}`)).toBeTruthy();
   expect(completed.queryByRole("button", { name: /Cancel/ })).toBeNull();
   fireEvent.click(completed.getByRole("button", { name: t("queue_show_older") }));
   await completed.findByText("Earlier export");
+  expect(completed.getByText(`${t("queue_export")} · ${t("queue_cancelled")}`)).toBeTruthy();
   expect(completed.getByText("Finished remix")).toBeTruthy();
   expect(queue.textContent).toBe("");
   expect(mocks.invoke).toHaveBeenCalledWith("completed_work", { offset: 25 });
