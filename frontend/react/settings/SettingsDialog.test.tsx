@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n";
 import { SettingsDialog } from "./SettingsDialog";
@@ -28,8 +29,8 @@ const catalog = { ...source, expert_mode: false, recommended_profiles: [standard
 } as ModelCatalog;
 const callbacks = { onClose: vi.fn(), onBusyChange: vi.fn(), onMoveLibrary: vi.fn(), onLayoutChange: vi.fn() };
 const modelCallbacks = { onUse: vi.fn(), onManage: vi.fn(), onRecommendedSteps: vi.fn() };
-function view(open = true, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-  return <QueryClientProvider client={client}><I18nProvider><SettingsDialog open={open} layout="auto" modelManager={{ selection: standard, currentSelection: standard, selectionRevision: 1, ...modelCallbacks }} {...callbacks} /></I18nProvider></QueryClientProvider>;
+function view(open = true, client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), build = setupFixture.installed_build) {
+  return <QueryClientProvider client={client}><I18nProvider><SettingsDialog open={open} layout="auto" build={build} modelManager={{ selection: standard, currentSelection: standard, selectionRevision: 1, ...modelCallbacks }} {...callbacks} /></I18nProvider></QueryClientProvider>;
 }
 function goTo(page: SettingsPage) {
   fireEvent.click(screen.getByRole("button", { name: t(`settings_page_${page}`) }));
@@ -602,4 +603,37 @@ it("checks the selected update stream, clears the previous result and saves the 
   expect(screen.queryByText(t("upd_no_build"))).toBeNull();
   fireEvent.submit(screen.getByRole("button", { name: t("save") }).closest("form")!);
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ update_stream: "develop" }));
+});
+
+it.each([
+  { stream: "daily", version: "0.2.0 (daily-289)", label: "Daily" },
+  { stream: "develop", version: "0.2.0 (develop-288)", label: "Develop" },
+] as const)("shows the installed $label build before checking for updates", async ({ stream, version, label }) => {
+  mocks.settings.mockResolvedValue({ ...settings, update_stream: stream });
+  render(view(true, undefined, { stream, version }));
+  await screen.findByRole("spinbutton");
+  goTo("about");
+  expect(screen.getByText(`${version} · ${label}`)).toBeTruthy();
+  expect(screen.getByRole<HTMLSelectElement>("combobox", { name: t("upd_stream") }).value).toBe(stream);
+  expect(mocks.checkUpdate).not.toHaveBeenCalled();
+});
+
+it.each(["0.2.0", "0.1.9"])("offers Stable %s as a return from Daily and keeps the installed build visible", async latest => {
+  const version = "0.2.0 (daily-289)";
+  const url = `https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/v${latest}/Music-Generator-${latest}-windows-x64.zip`;
+  mocks.settings.mockResolvedValue({ ...settings, update_stream: "daily" });
+  mocks.checkUpdate.mockResolvedValue({ available: true, current: version, latest, url, return_to_stable: true });
+  vi.mocked(openUrl).mockResolvedValue(undefined);
+  render(view(true, undefined, { stream: "daily", version }));
+  await screen.findByRole("spinbutton");
+  goTo("about");
+  fireEvent.change(screen.getByRole("combobox", { name: t("upd_stream") }), { target: { value: "stable" } });
+  fireEvent.click(screen.getByRole("button", { name: t("upd_check") }));
+  expect(await screen.findByText(`Return to Stable · ${version} → ${latest}`)).toBeTruthy();
+  expect(screen.getByText(`${version} · Daily`)).toBeTruthy();
+  expect(mocks.checkUpdate).toHaveBeenCalledWith("stable");
+  fireEvent.click(screen.getByRole("button", { name: t("download") }));
+  expect(openUrl).toHaveBeenCalledWith(url);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ update_stream: "stable" }));
 });

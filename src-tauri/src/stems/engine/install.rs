@@ -1,14 +1,20 @@
 use super::{
     adapter_command, bundled_runner, command, cuda_available, cuda_directory, cuda_installed,
-    directory, external_python_required, installed, python, run, runtime_installed, supported,
-    write_scripts,
+    directory, external_python_required, installed, open_log, python, reusable_runtime, run,
+    runtime_installed, supported, write_scripts, ProcessError,
 };
 use crate::{
     download::DownloadProgress,
     error::{message, Error, Result},
     state::AppState,
 };
-use std::{ffi::OsString, path::Path, time::Duration};
+use std::{
+    ffi::OsString,
+    fs::File,
+    io::Write,
+    path::Path,
+    time::{Duration, Instant},
+};
 use tokio_util::sync::CancellationToken;
 
 const PACKAGES: &[&str] = &[
@@ -19,7 +25,7 @@ const PACKAGES: &[&str] = &[
 ];
 
 // A cold import can scan newly installed native libraries before PyTorch starts.
-const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(120);
+const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(300);
 
 const CREATE_VENV: &str = r#"import os, sys, venv
 if sys.version_info[:2] != (3, 12):
@@ -27,8 +33,35 @@ if sys.version_info[:2] != (3, 12):
 venv.EnvBuilder(with_pip=True, symlinks=False).create(os.path.realpath(sys.argv[1]))
 "#;
 
-async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Result<()> {
-    let candidates: &[(&str, &[&str])] = if cfg!(windows) {
+async fn install_step(
+    mut log: &File,
+    name: &str,
+    mut child: tokio::process::Command,
+    cancel: &CancellationToken,
+    timeout: Duration,
+) -> std::result::Result<(), ProcessError> {
+    writeln!(
+        log,
+        "[Demucs install] {name}: starting (limit {} s)",
+        timeout.as_secs()
+    )?;
+    let start = Instant::now();
+    child.stdout(log.try_clone()?).stderr(log.try_clone()?);
+    let result = run(child, cancel, timeout, |_| {}).await;
+    let outcome = match &result {
+        Ok(()) => "completed".into(),
+        Err(error) => error.to_string(),
+    };
+    let _ = writeln!(
+        log,
+        "[Demucs install] {name}: {outcome} after {:.1} s",
+        start.elapsed().as_secs_f64()
+    );
+    result
+}
+
+fn python_candidates() -> &'static [(&'static str, &'static [&'static str])] {
+    if cfg!(windows) {
         &[("py", &["-3.12"]), ("python3.12", &[]), ("python", &[])]
     } else if cfg!(target_os = "macos") {
         &[
@@ -38,7 +71,16 @@ async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Resul
         ]
     } else {
         &[("python3.12", &[])]
-    };
+    }
+}
+
+async fn bootstrap(
+    log: &File,
+    env: &Path,
+    cancel: &CancellationToken,
+    candidates: &[(&str, &[&str])],
+) -> Result<()> {
+    let mut timed_out = false;
     for (program, flags) in candidates {
         let args: Vec<OsString> = flags
             .iter()
@@ -46,26 +88,30 @@ async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Resul
             .chain(["-I", "-c", CREATE_VENV].map(OsString::from))
             .chain([env.as_os_str().to_owned()])
             .collect();
-        match run(
-            root,
+        match install_step(
+            log,
+            &format!("Create Python 3.12 environment ({program})"),
             command(program, &args),
             cancel,
             Duration::from_secs(90),
-            |_| {},
-            "stem_python_missing",
         )
         .await
         {
             Ok(()) => return Ok(()),
-            Err(Error::Cancelled) => return Err(Error::Cancelled),
+            Err(ProcessError::Cancelled) => return Err(Error::Cancelled),
+            Err(ProcessError::TimedOut) => timed_out = true,
             Err(_) => {}
         }
     }
-    Err(message("stem_python_missing"))
+    Err(message(if timed_out {
+        "stem_engine_install_timeout"
+    } else {
+        "stem_python_missing"
+    }))
 }
 
 async fn pip(
-    root: &Path,
+    log: &File,
     env: &Path,
     index: &str,
     packages: &[&str],
@@ -80,6 +126,8 @@ async fn pip(
         "--no-input",
         "--no-cache-dir",
         "install",
+        "--progress-bar",
+        "off",
         "--index-url",
         index,
     ]
@@ -92,15 +140,15 @@ async fn pip(
         "PIP_CONFIG_FILE",
         if cfg!(windows) { "NUL" } else { "/dev/null" },
     );
-    run(
-        root,
+    install_step(
+        log,
+        &format!("Install {}", packages.join(", ")),
         child,
         cancel,
         Duration::from_secs(1200),
-        |_| {},
-        "stem_engine_install_failed",
     )
     .await
+    .map_err(|error| error.localized("stem_engine_install_failed", "stem_engine_install_timeout"))
 }
 
 pub async fn install(
@@ -151,16 +199,17 @@ async fn install_external(root: &Path, cuda: bool, cancel: &CancellationToken) -
         },
         &target,
         cancel,
-        async |cancel| install_python(root, &target, cuda, cancel).await,
+        async |cancel| install_python(root, &target, cuda, cancel, python_candidates()).await,
     )
     .await
 }
 
-async fn install_python(
+pub(super) async fn install_python(
     root: &Path,
     target: &Path,
     cuda: bool,
     cancel: &CancellationToken,
+    candidates: &[(&str, &[&str])],
 ) -> Result<()> {
     if !supported() {
         return Err(message("stem_platform_unsupported"));
@@ -168,34 +217,43 @@ async fn install_python(
     if runtime_installed(target) {
         return Ok(());
     }
+    if cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
     let probe = if cuda { "probe-cuda" } else { "probe" };
     let home = target.parent().expect("runtime directory");
     std::fs::create_dir_all(home)?;
-    if python(target).is_file() && target.join("ready").is_file() {
-        // Probe new adapters with the existing interpreter before publishing them.
-        let staging = tempfile::tempdir_in(home)?;
-        write_scripts(staging.path())?;
-        match run(
-            root,
-            adapter_command(target, &staging.path().join("runner.py"), probe, &[]),
-            cancel,
-            RUNTIME_PROBE_TIMEOUT,
-            |_| {},
-            "stem_engine_install_failed",
-        )
-        .await
-        {
-            Ok(()) if !cancel.is_cancelled() => return write_scripts(target),
-            Ok(()) | Err(Error::Cancelled) => return Err(Error::Cancelled),
-            Err(_) => {}
-        }
+    let mut log = open_log(root)?;
+    let reuse = reusable_runtime(target);
+    let operation = if reuse {
+        "Verify existing"
+    } else {
+        "Install new"
+    };
+    writeln!(log, "[Demucs install] {operation} runtime")?;
+    if !reuse {
+        crate::download::ensure_space(home, if cuda { 16 } else { 2 } * 1024 * 1024 * 1024)?;
     }
-    crate::download::ensure_space(home, if cuda { 16 } else { 2 } * 1024 * 1024 * 1024)?;
     let staging = tempfile::Builder::new()
         .prefix(".install-")
         .tempdir_in(home)?;
+    if reuse {
+        // Validate the new adapters before replacing the installed scripts.
+        write_scripts(staging.path())?;
+        let result = probe_runtime(&log, target, staging.path(), probe, cancel).await;
+        if matches!(result, Err(ProcessError::Exit(_))) {
+            let _ = std::fs::remove_file(target.join("ready"));
+        }
+        result.map_err(probe_error)?;
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
+        write_scripts(target)?;
+        let _ = writeln!(log, "[Demucs install] Existing runtime verified");
+        return Ok(());
+    }
     let env = staging.path().join("runtime");
-    bootstrap(root, &env, cancel).await?;
+    bootstrap(&log, &env, cancel, candidates).await?;
     let index = if cuda {
         "https://download.pytorch.org/whl/cu128"
     } else if cfg!(target_os = "macos") {
@@ -204,24 +262,18 @@ async fn install_python(
         "https://download.pytorch.org/whl/cpu"
     };
     pip(
-        root,
+        &log,
         &env,
         index,
         &["torch==2.8.0", "torchaudio==2.8.0"],
         cancel,
     )
     .await?;
-    pip(root, &env, "https://pypi.org/simple/", PACKAGES, cancel).await?;
+    pip(&log, &env, "https://pypi.org/simple/", PACKAGES, cancel).await?;
     write_scripts(&env)?;
-    run(
-        root,
-        adapter_command(&env, &env.join("runner.py"), probe, &[]),
-        cancel,
-        RUNTIME_PROBE_TIMEOUT,
-        |_| {},
-        "stem_engine_install_failed",
-    )
-    .await?;
+    probe_runtime(&log, &env, &env, probe, cancel)
+        .await
+        .map_err(probe_error)?;
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
     }
@@ -230,5 +282,27 @@ async fn install_python(
         std::fs::remove_dir_all(target)?;
     }
     std::fs::rename(&env, target)?;
+    let _ = writeln!(log, "[Demucs install] Runtime installed");
     Ok(())
+}
+
+async fn probe_runtime(
+    log: &File,
+    env: &Path,
+    scripts: &Path,
+    action: &str,
+    cancel: &CancellationToken,
+) -> std::result::Result<(), ProcessError> {
+    install_step(
+        log,
+        "Probe Demucs runtime",
+        adapter_command(env, &scripts.join("runner.py"), action, &[]),
+        cancel,
+        RUNTIME_PROBE_TIMEOUT,
+    )
+    .await
+}
+
+fn probe_error(error: ProcessError) -> Error {
+    error.localized("stem_engine_install_failed", "stem_engine_probe_timeout")
 }

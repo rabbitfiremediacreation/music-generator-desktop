@@ -8,12 +8,23 @@ use crate::{
 use serde_json::Value;
 use std::{
     ffi::{OsStr, OsString},
+    fs::File,
+    io,
     path::{Path, PathBuf},
-    process::Stdio,
+    process::{ExitStatus, Stdio},
     time::Duration,
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio_util::sync::CancellationToken;
+
+#[cfg(all(
+    test,
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(target_os = "linux", target_arch = "x86_64")
+    )
+))]
+mod tests;
 
 const RUNNER: &[u8] = include_bytes!("../../../scripts/desktop/stems-runtime/runner.py");
 const ADAPTERS: &[(&str, &[u8])] = &[
@@ -125,26 +136,26 @@ pub fn installed(state: &AppState) -> bool {
 }
 
 fn runtime_installed(dir: &Path) -> bool {
-    supported()
-        && python(dir).is_file()
-        && scripts_ready(dir, "runner.py")
+    supported() && reusable_runtime(dir) && scripts_ready(dir, "runner.py")
+}
+
+fn reusable_runtime(dir: &Path) -> bool {
+    let lib = if cfg!(windows) {
+        dir.join("Lib/site-packages")
+    } else {
+        dir.join("lib/python3.12/site-packages")
+    };
+    python(dir).is_file()
         && dir.join("ready").is_file()
-        && {
-            let lib = if cfg!(windows) {
-                dir.join("Lib/site-packages")
-            } else {
-                dir.join("lib/python3.12/site-packages")
-            };
-            [
-                "demucs/__init__.py",
-                "torch/__init__.py",
-                "soundfile.py",
-                "safetensors/__init__.py",
-                "yaml/__init__.py",
-            ]
-            .iter()
-            .all(|module| lib.join(module).is_file())
-        }
+        && [
+            "demucs/__init__.py",
+            "torch/__init__.py",
+            "soundfile.py",
+            "safetensors/__init__.py",
+            "yaml/__init__.py",
+        ]
+        .iter()
+        .all(|module| lib.join(module).is_file())
 }
 
 fn command(program: impl AsRef<OsStr>, args: &[OsString]) -> tokio::process::Command {
@@ -161,44 +172,69 @@ fn command(program: impl AsRef<OsStr>, args: &[OsString]) -> tokio::process::Com
     child
 }
 
+#[derive(Debug, thiserror::Error)]
+enum ProcessError {
+    #[error("cancelled")]
+    Cancelled,
+    #[error("timed out")]
+    TimedOut,
+    #[error("{0}")]
+    Exit(ExitStatus),
+    #[error("{0}")]
+    Io(#[from] io::Error),
+}
+
+impl ProcessError {
+    fn localized(self, failed: &str, timed_out: &str) -> Error {
+        match self {
+            Self::Cancelled => Error::Cancelled,
+            Self::TimedOut => message(timed_out),
+            Self::Exit(_) | Self::Io(_) => message(failed),
+        }
+    }
+}
+
+fn open_log(root: &Path) -> io::Result<File> {
+    let logs = root.join("logs");
+    std::fs::create_dir_all(&logs)?;
+    std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(logs.join("stem-separation.log"))
+}
+
 async fn run(
-    root: &Path,
     mut command: tokio::process::Command,
     cancel: &CancellationToken,
     timeout: Duration,
     event: impl Fn(Value),
-    error: &'static str,
-) -> Result<()> {
+) -> std::result::Result<(), ProcessError> {
     if cancel.is_cancelled() {
-        return Err(Error::Cancelled);
+        return Err(ProcessError::Cancelled);
     }
-    let logs = root.join("logs");
-    std::fs::create_dir_all(&logs)?;
-    let log = std::fs::OpenOptions::new()
-        .append(true)
-        .create(true)
-        .open(logs.join("stem-separation.log"))?;
-    let mut child = command
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(log)
-        .spawn()
-        .map_err(|_| message(error))?;
-    let mut lines = BufReader::new(child.stdout.take().expect("captured stdout")).lines();
+    let mut child = command.stdin(Stdio::piped()).spawn()?;
+    // The adapter exits when it sees EOF on stdin. Keep the pipe open even when
+    // stdout goes straight to the installation log and we wait on the child directly.
+    let _lifeline = child.stdin.take();
     let wait = async {
-        while let Some(line) = lines.next_line().await? {
-            if let Ok(value) = serde_json::from_str(&line) {
-                event(value);
+        if let Some(stdout) = child.stdout.take() {
+            let mut lines = BufReader::new(stdout).lines();
+            while let Some(line) = lines.next_line().await? {
+                if let Ok(value) = serde_json::from_str(&line) {
+                    event(value);
+                }
             }
         }
         child.wait().await
     };
     tokio::select! {
-        _ = cancel.cancelled() => { let _ = child.kill().await; Err(Error::Cancelled) },
+        biased;
+        _ = cancel.cancelled() => { let _ = child.kill().await; Err(ProcessError::Cancelled) },
         result = tokio::time::timeout(timeout, wait) => match result {
             Ok(Ok(status)) if status.success() => Ok(()),
-            Err(_) => { let _ = child.kill().await; Err(message("stem_engine_timeout")) },
-            _ => Err(message(error)),
+            Ok(Ok(status)) => Err(ProcessError::Exit(status)),
+            Ok(Err(error)) => Err(error.into()),
+            Err(_) => { let _ = child.kill().await; Err(ProcessError::TimedOut) },
         },
     }
 }
@@ -234,27 +270,35 @@ pub async fn execute(
     if !installed(state) {
         return Err(message("stem_engine_missing"));
     }
+    if cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
     let root = &state.db.root;
+    let mut child = execution_command(state, action, args)?;
+    child.stdout(Stdio::piped()).stderr(open_log(root)?);
+    run(child, cancel, timeout, event)
+        .await
+        .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
+}
+
+fn execution_command(
+    state: &AppState,
+    action: &str,
+    args: &[OsString],
+) -> Result<tokio::process::Command> {
     #[cfg(target_os = "macos")]
     if let Some(executable) = bundled_runner(state) {
         let mut child = crate::engine::process::plugin_command(&executable)?;
         child.arg(action).args(args).kill_on_drop(true);
-        return run(root, child, cancel, timeout, event, error).await;
+        return Ok(child);
     }
-    let directory = if cuda_installed(state) {
+    let root = &state.db.root;
+    let env = if cuda_installed(state) {
         cuda_directory(root)
     } else {
         directory(root)
     };
-    run(
-        root,
-        adapter_command(&directory, &directory.join("runner.py"), action, args),
-        cancel,
-        timeout,
-        event,
-        error,
-    )
-    .await
+    Ok(adapter_command(&env, &env.join("runner.py"), action, args))
 }
 
 pub async fn check_weights(
