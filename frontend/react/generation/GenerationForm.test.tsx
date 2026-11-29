@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -52,6 +52,61 @@ function mount(props: Partial<GenerationFormProps> = {}, withAudioControls = fal
   const rendered = render(view(props));
   return { ...rendered, client, changeProps(next: Partial<GenerationFormProps>) { rendered.rerender(view({ ...props, ...next })); } };
 }
+
+it("groups ACE-Step controls and submits separate LM, synthesis and output values", async () => {
+  mount({ selection: { provider: "ace-step", synthesis: "acestep-v15-base-Q8_0.gguf", language: "acestep-5Hz-lm-0.6B-Q8_0.gguf" } });
+  const user = userEvent.setup();
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: /GENERIEREN/ });
+  await waitFor(() => expect(generate.disabled).toBe(false));
+  await user.click(screen.getByText("Erweitert"));
+  expect(screen.getByText("Synthese")).toBeTruthy();
+  fireEvent.change(screen.getByRole("slider", { name: "Latent Rescale" }), { target: { value: "1.15" } });
+  await user.click(screen.getByText("Sprachmodell und Audio-Codes"));
+  await user.selectOptions(screen.getByRole("combobox", { name: "LM-Seed-Modus" }), "fixed");
+  fireEvent.change(screen.getByRole("slider", { name: "LM-Seed" }), { target: { value: "73" } });
+  await user.type(screen.getByRole("textbox", { name: "LM-Negativprompt" }), "distorted vocals");
+  await user.click(screen.getByText("Ausgabe"));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Audioformat" }), "mp3");
+  await user.selectOptions(screen.getByRole("combobox", { name: "MP3-Bitrate (kbit/s)" }), "192");
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests[0]?.ace).toMatchObject({
+    latent_rescale: 1.15, lm_seed: 73, lm_negative_prompt: "distorted vocals", output_format: "mp3", mp3_bitrate: 192,
+  }));
+});
+
+it.each(["heartmula-oss-3b-hny-q8_0", "heartmula-oss-3b-f16"])("submits the flat advanced HeartMuLa settings for %s", async synthesis => {
+  const profile = catalogWithHeartMuLa().profiles!.find(item => item.selection.synthesis === synthesis)!;
+  currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };
+  mount({ selection: profile.selection });
+  const user = userEvent.setup();
+  fireEvent.change(await screen.findByRole("textbox", { name: "Stil-Tags" }), { target: { value: "folk,piano" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: "[Verse]\nThe paper kite" } });
+  const advanced = screen.getByText("Erweitert");
+  await user.click(advanced);
+  expect(advanced.closest("details")?.querySelector("details")).toBeNull();
+  fireEvent.change(screen.getByRole("slider", { name: "Temperatur" }), { target: { value: "0.8" } });
+  fireEvent.change(screen.getByRole("slider", { name: "Codec-Schritte" }), { target: { value: "14" } });
+  const split = screen.getByRole("switch", { name: "Text in Abschnitte teilen" });
+  expect(screen.queryByRole("slider", { name: "Audio-Limit je Abschnitt (s)" })).toBeNull();
+  await user.click(split);
+  fireEvent.change(screen.getByRole("slider", { name: "Audio-Limit je Abschnitt (s)" }), { target: { value: "4.5" } });
+  const memory = screen.getByRole<HTMLInputElement>("switch", { name: "Speicher sparen" });
+  expect(memory.checked).toBe(true);
+  await user.click(memory);
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: "GENERIEREN" });
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests[0]?.heartmula).toMatchObject({
+    temperature: 0.8, num_inference_steps: 14, infinite_mode: true,
+    infinite_chunk_audio_duration_ms: 4500, mem_saver: false,
+  }));
+  await user.click(split);
+  await waitFor(() => expect(generate.disabled).toBe(false));
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests[1]?.heartmula).toEqual({
+    temperature: 0.8, num_inference_steps: 14, infinite_mode: false, mem_saver: false,
+  }));
+});
+
 it("keeps conservative initial defaults and supported limits before backend values arrive",()=>{
   ipc.invoke.mockImplementation(()=>new Promise(()=>{}));
   const {container}=mount();
@@ -61,6 +116,49 @@ it("keeps conservative initial defaults and supported limits before backend valu
   expect(input("duration").max).toBe("600");
   expect(input("inference_steps").max).toBe("200");
   expect(screen.queryByText(I18N.de.len_long)).toBeNull();
+});
+it.each(["Grundton", "Harmonie"])("submits one ACE-Step key when %s is selected first", async first => {
+  mount();
+  const user = userEvent.setup();
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: /GENERIEREN/ }).disabled).toBe(false));
+  await user.click(screen.getByText("Erweitert"));
+  const note = screen.getByRole<HTMLSelectElement>("combobox", { name: "Grundton" });
+  const harmony = screen.getByRole<HTMLSelectElement>("combobox", { name: "Harmonie" });
+  expect([...note.options].map(option => option.text)).toContain("C# / Db");
+  expect(note.options).toHaveLength(13);
+  expect([...harmony.options].map(option => option.text)).toEqual(["Auto", "Dur", "Moll"]);
+  if (first === "Harmonie") {
+    await user.selectOptions(harmony, "minor");
+    expect(harmony.value).toBe("minor");
+    expect(note.required).toBe(true);
+    await user.selectOptions(note, "F#");
+  } else {
+    await user.selectOptions(note, "F#");
+    expect(harmony.required).toBe(true);
+    await user.selectOptions(harmony, "minor");
+  }
+  fireEvent.submit(note.form!);
+  await waitFor(() => expect(requests[0]?.keyscale).toBe("F# minor"));
+});
+it("enters iterations inline on double-click and submits only the confirmed value", async () => {
+  mount();
+  const user = userEvent.setup();
+  const generate = await screen.findByRole<HTMLButtonElement>("button", { name: /GENERIEREN/ });
+  await waitFor(() => expect(generate.disabled).toBe(false));
+  await user.click(screen.getByText("Erweitert"));
+  const exactLabel = { name: "Iterationen (genauer Wert)" };
+  expect(screen.queryByRole("spinbutton", exactLabel)).toBeNull();
+  await user.dblClick(screen.getByRole("slider", { name: "Iterationen" }));
+  const input = screen.getByRole<HTMLInputElement>("spinbutton", exactLabel);
+  expect(document.activeElement).toBe(input);
+  expect(input.value).toBe("30");
+  fireEvent.change(input, { target: { value: "77" } });
+  await user.keyboard("{Enter}");
+  expect(requests).toHaveLength(0);
+  expect(screen.queryByRole("spinbutton", exactLabel)).toBeNull();
+  expect(screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" }).value).toBe("77");
+  fireEvent.submit(generate.closest("form")!);
+  await waitFor(() => expect(requests[0]?.inference_steps).toBe(77));
 });
 it("generates the displayed automatic prompt with saved numeric preferences and preserves it during editing", async () => {
   mount();
@@ -114,7 +212,11 @@ it("submits DiffRhythm lyrics and style text with the selected duration and seed
   const lyrics = screen.getByRole("textbox", { name: "Lyrics" });
   expect(screen.queryByRole("textbox", { name: "Prompt" })).toBeNull();
   expect(screen.queryByRole("slider", { name: "BPM" })).toBeNull();
-  expect(screen.queryByRole("slider", { name: "Iterationen" })).toBeNull();
+  const steps = screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" });
+  const cfg = screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" });
+  expect([steps.value, cfg.value]).toEqual(["16", "2"]);
+  fireEvent.change(steps, { target: { value: "32" } });
+  fireEvent.change(cfg, { target: { value: "3.5" } });
   const generate = screen.getByRole("button", { name: "GENERIEREN" }) as HTMLButtonElement;
   expect(generate.disabled).toBe(true);
   fireEvent.change(style, { target: { value: "Soft piano under an intimate folk vocal" } });
@@ -129,7 +231,7 @@ it("submits DiffRhythm lyrics and style text with the selected duration and seed
   expect(requests[0]).toEqual({
     model_selection: diffrhythm.selection, folder_id: null, title: "", style: "Soft piano under an intimate folk vocal",
     lyrics: "一场雨落下\nThe rain is falling", duration: Number(duration.min), seed: 123,
-    variants: 1, instrumental: false, keep_caption: true,
+    variants: 1, instrumental: false, keep_caption: true, inference_steps: 32, cfg_scale: 3.5,
   });
   expect(ipc.invoke.mock.calls.some(([command]) => command === "save_generation_form_preferences")).toBe(false);
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -146,7 +248,7 @@ it("computes a clip from 4/4 bars and BPM and blocks submissions over 16 seconds
   expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
   const bars = screen.getByRole<HTMLSelectElement>("combobox", { name: "Takte (4/4)" });
   expect([...bars.options].map(option => option.value)).toEqual(["1", "2", "4"]);
-  const bpm = screen.getByRole("spinbutton", { name: "BPM" });
+  const bpm = screen.getByRole("slider", { name: "BPM" });
   expect(screen.getByText("Länge: 2 s")).toBeTruthy();
   fireEvent.change(description, { target: { value: "boom bap drum loop" } });
   fireEvent.change(bars, { target: { value: "4" } });
@@ -178,12 +280,56 @@ it("restores the saved clip meter and seed from a library item", async () => {
   const description = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Beschreibung" });
   await waitFor(() => expect(description.value).toBe("finger bass in A minor"));
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Takte (4/4)" }).value).toBe("2");
-  expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "BPM" }).value).toBe("95");
+  expect(screen.getByRole<HTMLInputElement>("slider", { name: "BPM" }).value).toBe("95");
   expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Seed" }).value).toBe("123");
   expect(screen.getByText("Länge: 5,053 s")).toBeTruthy();
 });
+it("submits restored non-default Mimetic steps and CFG and resets to the model default", async () => {
+  const inference = { steps: { min: 1, max: 200, default: 50 }, cfg_scale: { min: 1, max: 15, default: 6, step: 0.5 } };
+  currentPolicy = { ...clipPolicy, recommended_steps: 50, defaults: { ...preferences, inference_steps: 50 }, capabilities: { ...clipPolicy.capabilities!, inference } };
+  const song = { id: "clip", title: "House", seed: 17, params: {
+    model_selection: clipSelection, prompt: "house drums", bars: 2, bpm: 100, duration: 4.8,
+    inference_steps: 32, cfg_scale: 4.5,
+  } } as Song;
+  mount({ selection: clipSelection, reuse: { song, revision: 1 } });
+  const description = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Beschreibung" });
+  await waitFor(() => expect(description.value).toBe("house drums"));
+  await waitFor(() => {
+    expect(screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" }).value).toBe("32");
+    expect(screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" }).value).toBe("4.5");
+  });
+  const steps = screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" });
+  const cfg = screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" });
+  expect(steps.max).toBe("200");
+  expect(cfg.max).toBe("15");
+  fireEvent.submit(screen.getByRole("button", { name: "GENERIEREN" }).closest("form")!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).toMatchObject({
+    model_selection: clipSelection, prompt: "house drums", bars: 2, bpm: 100, duration: 4.8,
+    inference_steps: 32, cfg_scale: 4.5, seed: 17, variants: 1,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Grundeinstellungen zurücksetzen" }));
+  await waitFor(() => {
+    expect(screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" }).value).toBe("50");
+    expect(screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" }).value).toBe("6");
+  });
+});
+it("loads an old Mimetic job without saved inference fields at the catalog defaults", async () => {
+  currentPolicy = { ...clipPolicy, recommended_steps: 50, defaults: { ...preferences, inference_steps: 50 }, capabilities: { ...clipPolicy.capabilities!, inference: {
+    steps: { min: 1, max: 200, default: 50 }, cfg_scale: { min: 1, max: 15, default: 6, step: 0.5 },
+  } } };
+  const song = { id: "legacy", title: "Old clip", seed: 42, params: {
+    model_selection: clipSelection, prompt: "one bar drums", bars: 1, bpm: 120, duration: 2,
+  } } as Song;
+  mount({ selection: clipSelection, reuse: { song, revision: 1 } });
+  await screen.findByRole("textbox", { name: "Beschreibung" });
+  await waitFor(() => {
+    expect(screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" }).value).toBe("50");
+    expect(screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" }).value).toBe("6");
+  });
+});
 
-it("submits a MAGNeT prompt at the checkpoint's fixed duration", async () => {
+it("submits MAGNeT sampling and decoding groups at the checkpoint's fixed duration", async () => {
   const profile = catalogWithAudioCraft(true).profiles!.find(item => item.selection.synthesis === "magnet-small-30secs")!;
   currentPolicy = { ...policy, backend: "unknown", available: true, capabilities: profile.capabilities };
   mount({ selection: profile.selection });
@@ -191,10 +337,24 @@ it("submits a MAGNeT prompt at the checkpoint's fixed duration", async () => {
   expect(screen.queryByRole("slider", { name: "Länge" })).toBeNull();
   expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
   fireEvent.change(screen.getByRole("textbox", { name: "Prompt" }), { target: { value: "instrumental funk" } });
+  const user = userEvent.setup();
+  const advanced = screen.getByText("Erweitert");
+  await user.click(advanced);
+  const modelFields = within(advanced.closest("details")!);
+  const sampling = modelFields.getByText("Sampling", { selector: "summary" }).closest("details")!;
+  fireEvent.change(within(sampling).getByRole("slider", { name: "Temperatur" }), { target: { value: "2" } });
+  const decodingSummary = modelFields.getByText("Dekodierstufen");
+  const decoding = decodingSummary.closest("details")!;
+  expect(decoding.open).toBe(false);
+  await user.click(decodingSummary);
+  fireEvent.change(within(decoding).getByRole("slider", { name: "Stufe 1" }), { target: { value: "60" } });
+  await user.selectOptions(within(decoding).getByRole("combobox", { name: "Span-Anordnung" }), "stride1");
   fireEvent.submit(screen.getByRole("button", { name: "GENERIEREN" }).closest("form")!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toMatchObject({ model_selection: profile.selection, prompt: "instrumental funk",
-    duration: 30, variants: 1, lyrics: "", instrumental: false });
+    duration: 30, variants: 1, lyrics: "", instrumental: false,
+    magnet: { temperature: 2, decoding_steps: [60, 10, 10, 10], span_arrangement: "stride1" },
+  });
   expect(requests[0].inference_steps).toBeUndefined();
 });
 
@@ -210,10 +370,11 @@ it("queues a timed instrumental Magenta recording with a text prompt", async () 
   expect(screen.queryByRole("slider", { name: "Iterationen" })).toBeNull();
   fireEvent.change(screen.getByRole("textbox", { name: "Prompt" }), { target: { value: "Sparse jazz piano, soft brushing" } });
   fireEvent.change(duration, { target: { value: "18" } });
+  fireEvent.change(screen.getByRole("slider", { name: "Stil-Guidance (CFG)" }), { target: { value: "1.5" } });
   const generate = screen.getByRole("button", { name: "GENERIEREN" });
   fireEvent.submit(generate.closest("form")!);
   await waitFor(() => expect(requests).toHaveLength(1));
-  expect(requests[0]).toMatchObject({ model_selection: magenta.selection, prompt: "Sparse jazz piano, soft brushing", duration: 18, instrumental: true, lyrics: "", variants: 1 });
+  expect(requests[0]).toMatchObject({ model_selection: magenta.selection, prompt: "Sparse jazz piano, soft brushing", duration: 18, instrumental: true, lyrics: "", variants: 1, magenta: { cfg_musiccoca: 1.5 } });
 });
 
 it.each([120, 380])("submits a Stable Audio prompt and a duration limited to %s seconds", async max => {
@@ -235,7 +396,28 @@ it.each([120, 380])("submits a Stable Audio prompt and a duration limited to %s 
     instrumental: true, lyrics: "", variants: 1,
   });
 });
-it("passes the MiniMax description and lyrics through and labels its duration control", async () => {
+it("offers multiple Stable Audio versions with a random seed and one with a fixed seed", async () => {
+  const profile = catalogWithStableAudio().profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };
+  mount({ selection: profile.selection });
+  const versions = await screen.findByRole<HTMLInputElement>("slider", { name: "Versionen" });
+  expect(versions.max).toBe("10");
+  expect(versions.value).toBe("1");
+  fireEvent.change(versions, { target: { value: "3" } });
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: "3× GENERIEREN" });
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests[0]).toMatchObject({ variants: 3, seed: -1 }));
+  const seed = screen.getByRole("spinbutton", { name: "Seed" });
+  fireEvent.change(seed, { target: { value: "42" } });
+  expect(screen.queryByRole("slider", { name: "Versionen" })).toBeNull();
+  const single = screen.getByRole<HTMLButtonElement>("button", { name: "GENERIEREN" });
+  await waitFor(() => expect(single.disabled).toBe(false));
+  fireEvent.submit(single.form!);
+  await waitFor(() => expect(requests[1]).toMatchObject({ variants: 1, seed: 42 }));
+  fireEvent.change(seed, { target: { value: "-1" } });
+  expect(screen.getByRole<HTMLInputElement>("slider", { name: "Versionen" }).value).toBe("3");
+});
+it("passes MiniMax description, lyrics, output format and memory options through", async () => {
   const minimax = catalogWithMiniMax().profiles![0];
   currentPolicy = { ...policy, backend: "unknown", available: true, capabilities: minimax.capabilities };
   mount({ selection: minimax.selection });
@@ -249,12 +431,61 @@ it("passes the MiniMax description and lyrics through and labels its duration co
   expect(duration.getAttribute("title")).toContain("Generierungsbudget");
   fireEvent.change(duration, { target: { value: "180" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Seed" }), { target: { value: "314159" } });
+  const user = userEvent.setup();
+  await user.click(screen.getByText("Erweitert"));
+  const format = screen.getByRole<HTMLSelectElement>("combobox", { name: "Audioformat" });
+  const memory = screen.getByRole<HTMLInputElement>("switch", { name: "Speicher sparen" });
+  expect(format.value).toBe("wav16");
+  expect(memory.checked).toBe(true);
+  await user.selectOptions(format, "wav32");
+  await user.click(memory);
   const generate = screen.getByRole("button", { name: "GENERIEREN" }) as HTMLButtonElement;
   expect(generate.disabled).toBe(false);
   fireEvent.submit(generate.closest("form")!);
   await waitFor(() => expect(requests).toHaveLength(1));
-  expect(requests[0]).toMatchObject({ prompt, lyrics, duration: 180, seed: 314159, variants: 1, instrumental: false, model_selection: minimax.selection });
+  expect(requests[0]).toMatchObject({
+    prompt, lyrics, duration: 180, seed: 314159, variants: 1, instrumental: false, model_selection: minimax.selection,
+    minimax: { output_format: "wav32", mem_saver: false },
+  });
   expect(requests[0].inference_steps).toBeUndefined();
+});
+
+it("offers only the supported section tags for vocal-only DiffRhythm 2", async () => {
+  const profile = catalogWithDiffRhythm2().profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };
+  mount({ selection: profile.selection });
+  const lyrics = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" });
+  expect(screen.queryByRole("combobox", { name: "Lyrics-Modus" })).toBeNull();
+  expect(screen.queryByRole("combobox", { name: I18N.de.language_aria })).toBeNull();
+  expect(screen.queryByRole("button", { name: "[Instrumental]" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "[inst]" }));
+  expect(lyrics.value).toBe("[inst]\n");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "GENERIEREN" }).disabled).toBe(true);
+});
+
+it.each([
+  [catalogWithHeartMuLa, "Stil-Tags", "style", "[Prechorus]", "[Pre-Chorus]"],
+  [catalogWithMiniMax, "Strukturierte Beschreibung", "prompt", "[Instrumental]", "[Interlude]"],
+])("offers an explicit experiment, keeps the draft and sends empty lyrics with the instrumental flag", async (catalog, input, field, supported, unsupported) => {
+  const profile = catalog().profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };
+  mount({ selection: profile.selection });
+  fireEvent.change(await screen.findByRole("textbox", { name: input }), { target: { value: "acoustic jazz, piano" } });
+  const mode = screen.getByRole<HTMLSelectElement>("combobox", { name: "Lyrics-Modus" });
+  expect(mode.value).toBe("custom");
+  expect([...mode.options].map(option => option.text)).toEqual(["Eigener Text", "Instrumental (experimentell)"]);
+  expect(screen.getByRole("button", { name: supported })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: unsupported })).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: "The river carries on" } });
+  fireEvent.change(mode, { target: { value: "experimental-instrumental" } });
+  expect(screen.getByText(/Wortlose Stimmen und gelegentlich verständliche Wörter/)).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: "GENERIEREN" });
+  expect(generate.disabled).toBe(false);
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests[0]).toMatchObject({ instrumental: true, lyrics: "", [field]: "acoustic jazz, piano" }));
+  fireEvent.change(mode, { target: { value: "custom" } });
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" }).value).toBe("The river carries on");
 });
 
 it("submits a MIDI composition prompt without audio-only controls", async () => {
@@ -267,7 +498,9 @@ it("submits a MIDI composition prompt without audio-only controls", async () => 
   const generate = await screen.findByRole("button", { name: "MIDI generieren" }) as HTMLButtonElement;
   expect(screen.getByRole("heading", { name: "MIDI-Komposition" })).toBeTruthy();
   expect(generate.disabled).toBe(true);
-  expect(screen.queryByRole("slider")).toBeNull();
+  expect(screen.queryByRole("slider", { name: "Länge" })).toBeNull();
+  expect(screen.queryByRole("slider", { name: "Iterationen" })).toBeNull();
+  fireEvent.change(screen.getByRole("slider", { name: "Max tokens" }), { target: { value: "768" } });
   expect(screen.queryByRole("textbox", { name: "Stil" })).toBeNull();
   expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
   const prompt = screen.getByRole("textbox", { name: "Prompt" });
@@ -275,15 +508,19 @@ it("submits a MIDI composition prompt without audio-only controls", async () => 
   expect(generate.disabled).toBe(true);
   fireEvent.change(prompt, { target: { value: "  Slow piano waltz in A minor  " } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Seed" }), { target: { value: "133" } });
-  fireEvent.click(generate);
+  fireEvent.submit(generate.form!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toEqual({
     model_selection: midi, prompt: "Slow piano waltz in A minor", seed: 133,
     title: "", instrumental: true, keep_caption: true, variants: 1, folder_id: null,
+    text2midi: { max_tokens: 768 },
   });
   expect(screen.queryByRole("dialog")).toBeNull();
 });
-it("queues a MuLaCover remix only after choosing and approving a reference beside the microphone", async () => {
+it.each([
+  { mode: "custom", instrumental: false },
+  { mode: "experimental-instrumental", instrumental: true },
+])("queues a MuLaCover remix in $mode only after choosing and approving a reference", async ({ mode, instrumental }) => {
   const profile = catalogWithMuLaCover().profiles![0];
   currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };
   const original = ipc.invoke.getMockImplementation()!;
@@ -304,8 +541,18 @@ it("queues a MuLaCover remix only after choosing and approving a reference besid
   expect(pick.closest("form")).toBeNull();
   const generate = screen.getByRole("button", { name: "GENERIEREN" });
   const form = generate.closest("form")!;
+  const lyricsMode = screen.getByRole<HTMLSelectElement>("combobox", { name: "Lyrics-Modus" });
+  expect(lyricsMode.value).toBe("custom");
+  expect(screen.getByRole("option", { name: "Instrumental (experimentell)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "[Interlude]" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "[Pre-Chorus]" })).toBeNull();
+  const draft = "[Verse]\nAm Ufer ist es leise";
   fireEvent.change(screen.getByRole("textbox", { name: "Stil" }), { target: { value: "genre:[folk]; instrument:[piano]" } });
-  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: "[Verse]\nAm Ufer ist es leise" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: draft } });
+  if (instrumental) {
+    fireEvent.change(lyricsMode, { target: { value: mode } });
+    expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
+  }
   fireEvent.submit(form);
   expect(requests).toHaveLength(0);
   const user = userEvent.setup();
@@ -323,8 +570,8 @@ it("queues a MuLaCover remix only after choosing and approving a reference besid
     model_selection: profile.selection,
     reference_audio: id,
     style: "genre:[folk]; instrument:[piano]",
-    lyrics: "[Verse]\nAm Ufer ist es leise",
-    instrumental: false,
+    lyrics: instrumental ? "" : draft,
+    instrumental,
   });
   expect(requests[0]).not.toHaveProperty("prompt");
   fireEvent.click(pick);
@@ -332,6 +579,10 @@ it("queues a MuLaCover remix only after choosing and approving a reference besid
   expect(screen.getByRole<HTMLInputElement>("switch", { name: rights }).checked).toBe(false);
   fireEvent.submit(form);
   expect(requests).toHaveLength(1);
+  if (instrumental) {
+    fireEvent.change(lyricsMode, { target: { value: "custom" } });
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" }).value).toBe(draft);
+  }
 });
 
 it("keeps the CPU confirmation cancellable after a failed hardware probe and admits only one reduced request", async () => {
@@ -517,7 +768,10 @@ it.each([true,false])("uses instrumental=%s when rolling an automatic prompt", a
   vi.spyOn(Math, "random").mockReturnValue(0.1);
   mount();
   await waitFor(() => expect((screen.getByRole("button", { name: "2× GENERIEREN" }) as HTMLButtonElement).disabled).toBe(false));
-  if (!instrumental) fireEvent.click(screen.getByRole("button", { name: "Lyrics automatisch schreiben lassen (erst beim Generieren)" }));
+  if (!instrumental) {
+    fireEvent.click(document.querySelector("#lyricsBox summary")!);
+    fireEvent.change(screen.getByRole("combobox", { name: "Lyrics-Modus" }), { target: { value: "automatic" } });
+  }
   fireEvent.submit(document.querySelector("#genForm")!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toMatchObject({ instrumental, prompt: instrumental ? "A marching band in slow motion" : "A marching band in slow motion, with a soft female lead" });
@@ -530,6 +784,7 @@ it.each(["collapsed", "reopened"] as const)("submits custom lyrics and their lan
   const summary = panel.querySelector("summary")!;
   fireEvent.click(summary);
   expect(panel.open).toBe(true);
+  fireEvent.change(screen.getByRole("combobox", { name: "Lyrics-Modus" }), { target: { value: "custom" } });
   const field = screen.getByRole("textbox", { name: "Lyrics" });
   const lyrics = "[verse]\nSous la pluie, je chante.";
   fireEvent.focus(field);
@@ -554,9 +809,9 @@ it("submits automatic vocals with empty lyrics after collapsing the lyrics panel
   const panel = container.querySelector<HTMLDetailsElement>("#lyricsBox")!;
   const summary = panel.querySelector("summary")!;
   fireEvent.click(summary);
-  const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" });
-  fireEvent.focus(field);
-  expect(field.value).toBe("");
+  fireEvent.change(screen.getByRole("combobox", { name: "Lyrics-Modus" }), { target: { value: "automatic" } });
+  expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
+  expect(screen.getByText(/beim Generieren mit lm/)).toBeTruthy();
   fireEvent.change(screen.getByRole("combobox", { name: I18N.de.language_aria }), { target: { value: "es" } });
   fireEvent.click(summary);
   expect(panel.open).toBe(false);
@@ -570,14 +825,16 @@ it("submits an explicit instrumental selection after collapsing and reopening th
   await waitFor(() => expect(generate.disabled).toBe(false));
   const summary = container.querySelector("#lyricsBox summary")!;
   fireEvent.click(summary);
+  const mode = screen.getByRole("combobox", { name: "Lyrics-Modus" });
+  fireEvent.change(mode, { target: { value: "custom" } });
   const field = screen.getByRole("textbox", { name: "Lyrics" });
   fireEvent.focus(field);
   fireEvent.change(field, { target: { value: "[verse]\nI used to sing." } });
   fireEvent.change(screen.getByRole("combobox", { name: I18N.de.language_aria }), { target: { value: "fr" } });
-  fireEvent.click(screen.getByRole("button", { name: "[instrumental]" }));
+  fireEvent.change(mode, { target: { value: "instrumental" } });
   fireEvent.click(summary);
   fireEvent.click(summary);
-  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" }).value).toBe("[Instrumental]");
+  expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
   fireEvent.submit(generate.form!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toMatchObject({ instrumental: true, lyrics: "", vocal_language: "" });
@@ -657,9 +914,13 @@ it.each([[30, 0], [123.7, 124], [250, 200]])("normalizes analyzed %s BPM before 
 it.each(["[Instrumental]", "  [instrumental]  "])("recognizes manually typed %s as instrumental in both hint and payload", async lyrics => {
   mount();
   await waitFor(() => expect((screen.getByRole("button", { name: "2× GENERIEREN" }) as HTMLButtonElement).disabled).toBe(false));
-  fireEvent.click(screen.getByRole("button", { name: "Lyrics automatisch schreiben lassen (erst beim Generieren)" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: lyrics } });
-  expect(document.querySelector("#lyricsHint")!.textContent).toBe("[Instrumental]");
+  fireEvent.click(document.querySelector("#lyricsBox summary")!);
+  fireEvent.change(screen.getByRole("combobox", { name: "Lyrics-Modus" }), { target: { value: "custom" } });
+  const field = screen.getByRole("textbox", { name: "Lyrics" });
+  fireEvent.change(field, { target: { value: lyrics } });
+  expect(screen.getByRole("textbox", { name: "Lyrics" })).toBe(field);
+  fireEvent.blur(field);
+  expect(document.querySelector("#lyricsHint")!.textContent).toBe("Instrumental");
   fireEvent.submit(document.querySelector("#genForm")!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toMatchObject({ instrumental: true, lyrics: "", vocal_language: "" });
@@ -718,12 +979,13 @@ it("lets YuE2 queue an instrumental without lyrics and keeps the vocal draft whe
   const generate = screen.getByRole<HTMLButtonElement>("button", { name: "GENERIEREN" });
   expect(generate.disabled).toBe(true);
   fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: lyrics } });
-  const mode = screen.getByRole("switch", { name: "Instrumental" });
-  fireEvent.click(mode);
+  const mode = screen.getByRole<HTMLSelectElement>("combobox", { name: "Lyrics-Modus" });
+  expect([...mode.options].map(option => option.value)).toEqual(["custom", "instrumental"]);
+  fireEvent.change(mode, { target: { value: "instrumental" } });
   expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
-  fireEvent.click(mode);
+  fireEvent.change(mode, { target: { value: "custom" } });
   expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" }).value).toBe(lyrics);
-  fireEvent.click(mode);
+  fireEvent.change(mode, { target: { value: "instrumental" } });
   expect(generate.disabled).toBe(false);
   fireEvent.submit(generate.closest("form")!);
   await waitFor(() => expect(requests[0]).toMatchObject({ instrumental: true, lyrics: "", style: "lofi piano" }));
@@ -757,26 +1019,33 @@ it("enables YuE2 file analysis through ACE-Step and merges the result into style
 it("queues multiple YuE2 versions with independent planning and synthesis controls", async () => {
   const profile = catalogWithNativeProfiles().profiles!.find(profile => profile.selection.provider === "yue2")!;
   currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };
-  const { container } = mount({ selection: profile.selection });
+  mount({ selection: profile.selection });
   fireEvent.change(await screen.findByRole("textbox", { name: "Stil-Tags" }), { target: { value: "lofi, upright piano" } });
-  fireEvent.click(screen.getByRole("switch", { name: "Instrumental" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Lyrics-Modus" }), { target: { value: "instrumental" } });
   const versions = screen.getByRole<HTMLInputElement>("slider", { name: "Versionen" });
   expect(versions.value).toBe("1");
-  expect(versions.max).toBe("8");
+  expect(versions.max).toBe("10");
   fireEvent.change(versions, { target: { value: "3" } });
-  container.querySelector<HTMLDetailsElement>(".yue2-fields")!.open = true;
-  fireEvent.change(screen.getByLabelText("Audio-Seed"), { target: { value: "42" } });
+  const user = userEvent.setup();
+  const advanced = screen.getByText("Erweitert");
+  await user.click(advanced);
+  const groups = within(advanced.closest("details")!);
+  expect(groups.getByText("Partitur und Planung")).toBeTruthy();
+  expect(groups.getByText("Partitur-Sampling")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Planungs-Seed"), { target: { value: "99" } });
+  await user.click(groups.getByText("Synthese"));
   fireEvent.change(screen.getByLabelText("Syntheseschritte"), { target: { value: "16" } });
   fireEvent.change(screen.getByLabelText("Partiturplanung"), { target: { value: "melody" } });
   fireEvent.change(screen.getByLabelText("Guidance (CFG)"), { target: { value: "1.25" } });
-  const sampling = container.querySelectorAll("details.yue2-sampling")[1]!;
-  fireEvent.change(sampling.querySelectorAll("input")[1]!, { target: { value: "0.83" } });
+  const samplingSummary = groups.getByText("Audio-Token-Sampling");
+  await user.click(samplingSummary);
+  const sampling = within(samplingSummary.closest("details")!);
+  fireEvent.change(sampling.getByRole("slider", { name: "Top-p" }), { target: { value: "0.83" } });
   const generate = screen.getByRole<HTMLButtonElement>("button", { name: "3× GENERIEREN" });
   expect(generate.disabled).toBe(false);
   fireEvent.submit(generate.closest("form")!);
   await waitFor(() => expect(requests[0]).toMatchObject({
-    seed: 42, instrumental: true, variants: 3,
+    seed: -1, instrumental: true, variants: 3,
     yue2: { lm_seed: 99, steps: 16, cot: "melody", cfg_scale: 1.25, semantic_sampling: { top_p: 0.83 } },
   }));
   expect(requests[0].inference_steps).toBeUndefined();

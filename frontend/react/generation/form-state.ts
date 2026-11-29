@@ -1,17 +1,21 @@
 import { samplingForSong } from "../../song-sampling";
 import { extractStyleTags } from "../../style-tags";
 import type { GenerationFormPreferences, ModelSelection, Song } from "../../types";
+import { savedLyricsMode, type LyricsMode } from "./lyrics-mode";
 
 export const DEFAULT_PREFERENCES: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 0.85, variants: 2 };
 export const VOCAL_LANGUAGES = ["en", "de", "fr", "es", "it", "pt", "ja", "ko", "zh", "ru"];
-export const KEYS = ["C major", "G major", "D major", "A major", "E major", "F major", "A minor", "E minor", "D minor", "C minor"];
+export type KeySelection = string | { note: string; harmony: string };
+
 export interface FormValues extends GenerationFormPreferences {
-  title: string; prompt: string; style: string; lyrics: string; instrumental: boolean;
-  vocal_language: string; keyscale: string; timesignature: string; seed: string; generated: boolean;
+  title: string; prompt: string; style: string; lyrics: string; lyricsMode?: LyricsMode;
+  vocal_language: string; keyscale: KeySelection; timesignature: string; seed: string; generated: boolean;
+  cfg_scale?: number;
 }
-export const INITIAL_VALUES: FormValues = { ...DEFAULT_PREFERENCES, title: "", prompt: "", style: "", lyrics: "", instrumental: true, vocal_language: "en", keyscale: "", timesignature: "", seed: "", generated: false };
-export function isInstrumentalLyrics(lyrics: string): boolean {
-  return /^\[instrumental\]$/i.test(lyrics.trim());
+export const INITIAL_VALUES: FormValues = { ...DEFAULT_PREFERENCES, title: "", prompt: "", style: "", lyrics: "", vocal_language: "en", keyscale: "", timesignature: "", seed: "", generated: false };
+export function keyscaleForRequest(key: KeySelection): string {
+  if (typeof key === "string") return key;
+  return key.note && key.harmony ? `${key.note} ${key.harmony}` : "";
 }
 function analyzedBpm(value: unknown, previous: number): number {
   if ((typeof value !== "number" && typeof value !== "string") || String(value).trim() === "") return previous;
@@ -24,7 +28,8 @@ export function numericValues(values: FormValues): GenerationFormPreferences {
   return { duration: values.duration, bpm: values.bpm, inference_steps: values.inference_steps, lm_temperature: values.lm_temperature, variants: values.variants };
 }
 export function songValues(song: Song, selection: ModelSelection | null): FormValues {
-  const p = song.params, instrumental = isInstrumentalLyrics(p.lyrics || "") || p.instrumental === true;
+  const p = song.params;
+  const lyricsMode = savedLyricsMode(p.lyrics ?? "", p.instrumental, p.generation_profile?.capabilities?.instrumental_experimental || song.result_meta?.instrumental_experimental === true);
   const sampling = samplingForSong(p, selection ?? undefined);
   const minimax = p.model_selection?.provider === "minimax-music3";
   const useSavedCaption = minimax && !p.prompt?.trim();
@@ -33,13 +38,14 @@ export function songValues(song: Song, selection: ModelSelection | null): FormVa
     title: song.title || "",
     style: song.output_kind === "midi" || useSavedCaption ? "" : p.style ?? (minimax ? "" : p.caption ?? ""),
     prompt: song.output_kind === "midi" ? p.prompt || p.caption || song.caption : useSavedCaption ? p.caption || song.caption : p.prompt ?? "",
-    instrumental, lyrics: instrumental ? "" : p.lyrics || "",
+    lyricsMode, lyrics: lyricsMode === "custom" ? p.lyrics ?? "" : "",
     duration: Math.min(600, Math.max(10, p.duration || 90)),
     bpm: !p.bpm || p.bpm <= 50 ? 0 : Math.min(200, p.bpm),
     lm_temperature: Math.min(1.5, Math.max(0.3, sampling.lm_temperature)),
-    vocal_language: VOCAL_LANGUAGES.includes(p.vocal_language || "") ? p.vocal_language! : "en",
+    vocal_language: p.vocal_language === "" || (p.vocal_language && VOCAL_LANGUAGES.includes(p.vocal_language)) ? p.vocal_language : "en",
     keyscale: p.keyscale || "", timesignature: ["4", "3", "6", "2"].includes(p.timesignature || "") ? p.timesignature! : "",
     seed: String(p.seed ?? song.seed ?? ""), variants: 1,
+    cfg_scale: p.cfg_scale,
   };
 }
 export function analyzedValues(previous: FormValues, analysis: Record<string, unknown>, microphone: boolean): FormValues {
@@ -47,5 +53,5 @@ export function analyzedValues(previous: FormValues, analysis: Record<string, un
   const have = previous.style.split(",").map(value => value.trim()).filter(Boolean), low = new Set(have.map(value => value.toLowerCase()));
   const add = microphone ? [] : extractStyleTags(String(analysis.caption || ""), hasVocals).filter(value => !low.has(value.toLowerCase()));
   const vocal = String(analysis.vocal_language || "").toLowerCase();
-  return { ...previous, prompt: String(analysis.caption ?? analysis.prompt ?? ""), generated: false, instrumental: !hasVocals, lyrics: "", style: [...have, ...add].join(", "), bpm: analyzedBpm(analysis.bpm, previous.bpm), duration: !microphone && Number(analysis.duration) ? Math.min(600, Math.max(10, Math.round(Number(analysis.duration) / 5) * 5)) : previous.duration, keyscale: String(analysis.keyscale || ""), timesignature: ["4", "3", "6", "2"].includes(String(analysis.timesignature || "")) ? String(analysis.timesignature) : "", vocal_language: hasVocals && VOCAL_LANGUAGES.includes(vocal) ? vocal : previous.vocal_language };
+  return { ...previous, prompt: String(analysis.caption ?? analysis.prompt ?? ""), generated: false, lyricsMode: hasVocals ? "automatic" : "instrumental", lyrics: "", style: [...have, ...add].join(", "), bpm: analyzedBpm(analysis.bpm, previous.bpm), duration: !microphone && Number(analysis.duration) ? Math.min(600, Math.max(10, Math.round(Number(analysis.duration) / 5) * 5)) : previous.duration, keyscale: String(analysis.keyscale || ""), timesignature: ["4", "3", "6", "2"].includes(String(analysis.timesignature || "")) ? String(analysis.timesignature) : "", vocal_language: hasVocals && VOCAL_LANGUAGES.includes(vocal) ? vocal : previous.vocal_language };
 }

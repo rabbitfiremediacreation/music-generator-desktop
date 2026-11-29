@@ -27,6 +27,23 @@ class DiffRhythmRunnerTest(unittest.TestCase):
         self.assertEqual(args.style, "--quiet piano")
         self.assertEqual(args.duration, 15.25)
         self.assertEqual(args.seed, 7)
+        self.assertEqual(args.steps, runner.DEFAULT_STEPS)
+        self.assertEqual(args.cfg_strength, runner.DEFAULT_CFG_STRENGTH)
+
+    def test_omitted_steps_and_cfg_keep_the_pinned_inference_defaults(self):
+        args = runner.parse_arguments(self.generation_args())
+        self.assertEqual((args.steps, args.cfg_strength), (16, 2.0))
+
+    def test_accepts_non_default_steps_and_cfg_strength(self):
+        args = self.generation_args()
+        args.extend(["--steps", "32", "--cfg-strength", "3.5"])
+        parsed = runner.parse_arguments(args)
+        self.assertEqual(parsed.steps, 32)
+        self.assertEqual(parsed.cfg_strength, 3.5)
+
+    def test_accepts_zero_cfg_strength_to_disable_guidance(self):
+        args = runner.parse_arguments(self.generation_args() + ["--cfg-strength", "0"])
+        self.assertEqual(args.cfg_strength, 0.0)
 
     def test_rejects_non_finite_duration_and_out_of_range_seed(self):
         for flag, value in (("--duration", "nan"), ("--duration", "211"), ("--seed", "4294967296")):
@@ -36,6 +53,40 @@ class DiffRhythmRunnerTest(unittest.TestCase):
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
                     runner.parse_arguments(args)
                 self.assertEqual(error.exception.code, 2)
+
+    def test_rejects_out_of_range_steps_and_cfg_strength(self):
+        for extra in (["--steps", "0"], ["--steps", "201"], ["--cfg-strength", "nan"], ["--cfg-strength", "10.01"], ["--cfg-strength", "-0.1"]):
+            with self.subTest(extra=extra):
+                args = self.generation_args() + extra
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                    runner.parse_arguments(args)
+                self.assertEqual(error.exception.code, 2)
+
+    def test_non_default_steps_and_cfg_reach_sample_block_cache(self):
+        args = runner.parse_arguments(self.generation_args() + ["--steps", "32", "--cfg-strength", "3.5"])
+        torch = mock.Mock()
+        model = mock.Mock()
+        latents = runner.sample_latents(
+            model, torch, "tokens", 76, "style-embedding", args.steps, args.cfg_strength, args.seed,
+        )
+        torch.manual_seed.assert_called_once_with(7)
+        model.sample_block_cache.assert_called_once_with(
+            text="tokens",
+            duration=76,
+            style_prompt="style-embedding",
+            steps=32,
+            cfg_strength=3.5,
+            process_bar=False,
+        )
+        self.assertIs(latents, model.sample_block_cache.return_value)
+
+    def test_default_cli_still_samples_with_sixteen_steps_and_cfg_two(self):
+        args = runner.parse_arguments(self.generation_args())
+        model = mock.Mock()
+        runner.sample_latents(model, mock.Mock(), "t", 50, "s", args.steps, args.cfg_strength, args.seed)
+        kwargs = model.sample_block_cache.call_args.kwargs
+        self.assertEqual(kwargs["steps"], 16)
+        self.assertEqual(kwargs["cfg_strength"], 2.0)
 
     def test_runtime_probe_sets_offline_flags_before_runtime_imports(self):
         def probe():
@@ -152,6 +203,26 @@ class DiffRhythmRunnerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.write_mono_wav(output, 48000, b"")
             self.assertEqual(list(Path(folder).iterdir()), [output])
+
+    def test_instrumental_uses_only_the_upstream_section_tokens(self):
+        arguments = [
+            "--instrumental" if value.startswith("--lyrics=") else value
+            for value in self.generation_args()
+        ]
+        args = runner.parse_arguments(arguments)
+        self.assertTrue(args.instrumental)
+        phonemize = mock.Mock(side_effect=AssertionError("An instrumental section must not need phonemes"))
+        tokens = runner.phonemize_lyrics(args.lyrics, phonemize, instrumental=args.instrumental)
+        self.assertEqual(tokens, [500, 511, 502, 511, 506, 511, 505, 511, 501, 511])
+        phonemize.assert_not_called()
+        with self.assertRaisesRegex(ValueError, "Enter lyrics"):
+            runner.phonemize_lyrics(args.lyrics, phonemize)
+
+    def test_instrumental_cannot_be_combined_with_lyrics_or_a_runtime_check(self):
+        for arguments in [self.generation_args(), ["--check-runtime"]]:
+            with self.subTest(arguments=arguments), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    runner.parse_arguments([*arguments, "--instrumental"])
 
 
 if __name__ == "__main__":

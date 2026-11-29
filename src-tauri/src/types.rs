@@ -112,6 +112,10 @@ pub struct GenerateRequest {
     pub inference_steps: u32,
     pub lm_temperature: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<f64>,
+    #[serde(flatten)]
+    pub inference_options: crate::inference_options::InferenceOptions,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub yue2: Option<Yue2Options>,
     pub group_id: Option<String>,
     pub folder_id: Option<String>,
@@ -141,6 +145,8 @@ impl Default for GenerateRequest {
             variants: 1,
             inference_steps: 0,
             lm_temperature: None,
+            cfg_scale: None,
+            inference_options: Default::default(),
             yue2: None,
             group_id: None,
             folder_id: None,
@@ -161,6 +167,12 @@ pub enum RemixMode {
     Cover,
     #[serde(rename = "cover-nofsq")]
     Close,
+    #[serde(rename = "repaint")]
+    Repaint,
+    #[serde(rename = "extract")]
+    Extract,
+    #[serde(rename = "complete")]
+    Complete,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

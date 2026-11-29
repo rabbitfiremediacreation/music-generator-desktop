@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import wave
 
+import magnet_generation
+
 
 RUNTIME_PROTOCOL = "audiocraft-synth/1"
 SAMPLE_RATE = 32_000
@@ -12,6 +14,24 @@ CODEC_FRAME_RATE = 50
 PROFILES = {"musicgen-small": (1, 30), "magnet-small-30secs": (30, 30)}
 CHECKPOINT_FILES = ("state_dict.bin", "compression_state_dict.bin")
 T5_FILES = ("config.json", "model.safetensors", "spiece.model")
+MUSICGEN_DEFAULTS = {
+    "use_sampling": True,
+    "top_k": 250,
+    "top_p": 0.0,
+    "temperature": 1.0,
+    "cfg_coef": 3.0,
+    "two_step_cfg": False,
+}
+MUSICGEN_SAMPLING = tuple(MUSICGEN_DEFAULTS)
+
+
+def parse_bool(value):
+    normalized = value.strip().lower()
+    if normalized in ("1", "true", "yes"):
+        return True
+    if normalized in ("0", "false", "no"):
+        return False
+    raise argparse.ArgumentTypeError("must be true or false")
 
 
 def parse_args(argv=None):
@@ -23,10 +43,18 @@ def parse_args(argv=None):
     parser.add_argument("--duration", type=float)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--use-sampling", type=parse_bool, default=None)
+    parser.add_argument("--top-k", dest="top_k", type=int, default=None)
+    parser.add_argument("--top-p", dest="top_p", type=float, default=None)
+    parser.add_argument("--temperature", type=float, default=None)
+    parser.add_argument("--cfg-coef", dest="cfg_coef", type=float, default=None)
+    parser.add_argument("--two-step-cfg", dest="two_step_cfg", type=parse_bool, default=None)
+    magnet_generation.add_cli_arguments(parser)
     args = parser.parse_args(argv)
     generation = (args.profile, args.models_dir, args.prompt, args.duration, args.seed, args.output)
+    sampling = tuple(getattr(args, name) for name in MUSICGEN_SAMPLING)
     if args.self_test:
-        if any(value is not None for value in generation):
+        if any(value is not None for value in generation + sampling) or magnet_generation.from_args(args):
             parser.error("--self-test must be used on its own")
         return args
 
@@ -42,7 +70,39 @@ def parse_args(argv=None):
         parser.error(f"{args.profile} supports {supported} seconds")
     if not 0 <= args.seed <= 0xFFFFFFFF:
         parser.error("--seed must be an unsigned 32-bit integer")
+    if args.profile != "musicgen-small":
+        if args.cfg_coef is not None or args.two_step_cfg is not None:
+            parser.error("MAGNeT does not accept MusicGen sampling options")
+        try:
+            magnet_generation.effective(magnet_generation.from_args(args))
+        except magnet_generation.MagnetError as error:
+            parser.error(str(error))
+        return args
+    if any(getattr(args, key) is not None for key in ("max_cfg_coef", "min_cfg_coef", "decoding_steps", "span_arrangement")):
+        parser.error("MusicGen does not accept MAGNeT sampling options")
+    for name, default in MUSICGEN_DEFAULTS.items():
+        if getattr(args, name) is None:
+            setattr(args, name, default)
+    if (
+        not 0 <= args.top_k <= 10_000
+        or not 0.0 <= args.top_p <= 1.0
+        or not 0.0 <= args.temperature <= 5.0
+        or not 0.0 <= args.cfg_coef <= 10.0
+    ):
+        parser.error("MusicGen sampling is outside the supported range")
     return args
+
+
+def musicgen_generation_params(args):
+    return {
+        "duration": args.duration,
+        "use_sampling": args.use_sampling,
+        "top_k": args.top_k,
+        "top_p": args.top_p,
+        "temperature": args.temperature,
+        "cfg_coef": args.cfg_coef,
+        "two_step_cfg": args.two_step_cfg,
+    }
 
 
 def model_paths(models_dir, profile):
@@ -120,7 +180,9 @@ def generate(args, checkpoints, encoder):
     if model.max_duration != 30:
         raise RuntimeError("The checkpoint did not supply the expected 30-second context")
     if args.profile == "musicgen-small":
-        model.set_generation_params(duration=args.duration)
+        model.set_generation_params(**musicgen_generation_params(args))
+    else:
+        magnet_generation.apply(model, magnet_generation.from_args(args))
 
     torch.manual_seed(args.seed)
     waveform = model.generate([args.prompt]).detach().cpu()

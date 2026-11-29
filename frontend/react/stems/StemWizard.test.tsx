@@ -95,7 +95,7 @@ it("queues independent imported sources with the confirmed revision and actual r
   fireEvent.change(screen.getByLabelText(t("stem_segment")), { target: { value: "5.5" } });
   fireEvent.change(screen.getByLabelText(t("stem_goal")), { target: { value: "vocal_pair" } });
   expect(screen.getByText(t("stem_derived"))).toBeTruthy();
-  expect(within(screen.getByRole("group", { name: t("stem_roles") })).getByRole("checkbox", { name: t("stem_role_vocals") })).toBeTruthy();
+  expect(within(screen.getByRole("group", { name: t("stem_roles") })).getByRole("switch", { name: t("stem_role_vocals") })).toBeTruthy();
   expect(screen.queryByRole("checkbox", { name: t("stem_role_piano") })).toBeNull();
   const preview = screen.getByText(t("stem_preview"), { selector: "summary" }).closest("details")!;
   preview.open = true;

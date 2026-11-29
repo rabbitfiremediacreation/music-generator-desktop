@@ -855,6 +855,9 @@ pub struct PhoneGeneration {
     pub variants: u32,
     pub inference_steps: f64,
     pub lm_temperature: Option<f64>,
+    pub cfg_scale: Option<f64>,
+    #[serde(flatten)]
+    pub inference_options: crate::inference_options::InferenceOptions,
     pub yue2: Option<crate::types::Yue2Options>,
     pub folder_id: Option<String>,
 }
@@ -881,6 +884,8 @@ impl Default for PhoneGeneration {
             variants: 1,
             inference_steps: 0.0,
             lm_temperature: None,
+            cfg_scale: None,
+            inference_options: Default::default(),
             yue2: None,
             folder_id: None,
         }
@@ -920,6 +925,8 @@ impl PhoneGeneration {
             variants: self.variants,
             inference_steps: whole(self.inference_steps)?,
             lm_temperature: self.lm_temperature,
+            cfg_scale: self.cfg_scale,
+            inference_options: self.inference_options,
             yue2: self.yue2,
             group_id: Some(group_id),
             folder_id: self.folder_id.filter(|f| !f.is_empty()),

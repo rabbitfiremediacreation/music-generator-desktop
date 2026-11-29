@@ -16,6 +16,7 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <string_view>
 #include <sys/resource.h>
 #include <thread>
@@ -40,6 +41,62 @@ static_assert(kFrameSamples * 25 == kSampleRate);
 bool parse_int(std::string_view input, int& value) {
     const auto [end, error] = std::from_chars(input.data(), input.data() + input.size(), value);
     return error == std::errc{} && end == input.data() + input.size();
+}
+
+bool parse_float(std::string_view input, float& value) {
+    const auto [end, error] = std::from_chars(input.data(), input.data() + input.size(), value);
+    return error == std::errc{} && end == input.data() + input.size() && std::isfinite(value);
+}
+
+struct Sampling {
+    std::optional<float> temperature;
+    std::optional<int> top_k;
+    std::optional<float> cfg_musiccoca;
+    bool drumless = false;
+};
+
+bool read_float_option(int& index, int argc, char** argv, float min, float max,
+                       std::optional<float>& dest) {
+    if (index + 1 >= argc) return false;
+    float value = 0;
+    if (!parse_float(argv[index + 1], value) || value < min || value > max) return false;
+    ++index;
+    dest = value;
+    return true;
+}
+
+bool read_int_option(int& index, int argc, char** argv, int min, int max, std::optional<int>& dest) {
+    if (index + 1 >= argc) return false;
+    int value = 0;
+    if (!parse_int(argv[index + 1], value) || value < min || value > max) return false;
+    ++index;
+    dest = value;
+    return true;
+}
+
+bool parse_sampling(int argc, char** argv, Sampling& sampling) {
+    for (int index = 7; index < argc; ++index) {
+        const std::string_view flag = argv[index];
+        if (flag == "--temperature") {
+            if (!read_float_option(index, argc, argv, 0.0f, 5.0f, sampling.temperature)) return false;
+        } else if (flag == "--top-k") {
+            if (!read_int_option(index, argc, argv, 1, 1024, sampling.top_k)) return false;
+        } else if (flag == "--cfg-musiccoca") {
+            if (!read_float_option(index, argc, argv, 0.0f, 20.0f, sampling.cfg_musiccoca)) return false;
+        } else if (flag == "--drumless") {
+            sampling.drumless = true;
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+void apply_sampling(MLXEngine& engine, const Sampling& sampling) {
+    if (sampling.temperature) engine.set_temperature(*sampling.temperature);
+    if (sampling.top_k) engine.set_top_k(*sampling.top_k);
+    if (sampling.cfg_musiccoca) engine.set_cfg_musiccoca(*sampling.cfg_musiccoca);
+    if (sampling.drumless) engine.set_drumless(true);
 }
 
 template <typename T>
@@ -249,9 +306,12 @@ extern "C" int music_generator_engine_main_v1(int argc, char** argv) try {
     const auto launched = Clock::now();
     int frames = 0;
     int seed = 0;
-    if (argc != 7 || !parse_int(argv[2], frames) || !parse_int(argv[3], seed) ||
-        frames <= 0 || frames > 120 * kSampleRate || seed < 0 || seed > kMaxSeed || !*argv[4]) {
-        std::cerr << "Usage: mrt2-record MODEL_DIR SAMPLE_FRAMES SEED PROMPT OUTPUT_WAV METRICS_JSON\n";
+    Sampling sampling;
+    if (argc < 7 || !parse_int(argv[2], frames) || !parse_int(argv[3], seed) ||
+        frames <= 0 || frames > 120 * kSampleRate || seed < 0 || seed > kMaxSeed || !*argv[4] ||
+        !parse_sampling(argc, argv, sampling)) {
+        std::cerr << "Usage: mrt2-record MODEL_DIR SAMPLE_FRAMES SEED PROMPT OUTPUT_WAV METRICS_JSON"
+                  << " [--temperature T] [--top-k K] [--cfg-musiccoca V] [--drumless]\n";
         return EXIT_FAILURE;
     }
     const std::filesystem::path bundle(argv[1]);
@@ -268,6 +328,7 @@ extern "C" int music_generator_engine_main_v1(int argc, char** argv) try {
         std::cerr << "Could not load the mrt2_small model and initial state\n";
         return EXIT_FAILURE;
     }
+    apply_sampling(engine, sampling);
     engine.set_seed_rotation(seed);
     engine.reset_state();
     prepare_prompt(engine, argv[4]);

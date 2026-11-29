@@ -39,9 +39,34 @@ pub struct UpstreamSource {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IntegerRange {
+    pub min: u32,
+    pub max: u32,
+    pub default: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FloatRange {
+    pub min: f64,
+    pub max: f64,
+    pub default: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<f64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct InferenceControls {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<IntegerRange>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<FloatRange>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GenerationCapabilities {
     pub min_duration: u32,
     pub max_duration: u32,
+    /// Model limit for a fixed starting seed. Random variants are separate queue jobs.
     pub max_variants: u32,
     pub prompt: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -49,6 +74,9 @@ pub struct GenerationCapabilities {
     pub lyrics: bool,
     pub lyrics_required: bool,
     pub instrumental: bool,
+    /// Warn clients that the conditioning may still produce vocals.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub instrumental_experimental: bool,
     pub bpm: bool,
     pub advanced: bool,
     pub analysis: bool,
@@ -63,6 +91,8 @@ pub struct GenerationCapabilities {
     /// For metered profiles, allowed counts of 4/4 bars.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bars: Option<Vec<u32>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inference: Option<InferenceControls>,
 }
 
 impl GenerationCapabilities {
@@ -76,6 +106,7 @@ impl GenerationCapabilities {
             lyrics: true,
             lyrics_required: false,
             instrumental: true,
+            instrumental_experimental: false,
             bpm: true,
             advanced: true,
             analysis: true,
@@ -84,7 +115,32 @@ impl GenerationCapabilities {
             max_seed: None,
             output_kind: OutputKind::Audio,
             bars: None,
+            inference: Some(InferenceControls {
+                steps: None,
+                cfg_scale: Some(FloatRange {
+                    min: 0.0,
+                    max: 20.0,
+                    default: 1.0,
+                    step: Some(0.1),
+                }),
+            }),
         }
+    }
+
+    pub fn step_range(&self) -> Option<&IntegerRange> {
+        self.inference
+            .as_ref()
+            .and_then(|inference| inference.steps.as_ref())
+    }
+
+    pub fn cfg_range(&self) -> Option<&FloatRange> {
+        self.inference
+            .as_ref()
+            .and_then(|inference| inference.cfg_scale.as_ref())
+    }
+
+    pub fn allows_inference_steps(&self) -> bool {
+        self.advanced || self.step_range().is_some()
     }
 }
 
@@ -287,7 +343,7 @@ pub struct ModelPin {
     pub source: Option<AssetSource>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GenerationProfile {
     pub provider: String,
     pub runtime: String,

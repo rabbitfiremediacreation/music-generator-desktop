@@ -29,8 +29,19 @@ export interface Settings {
 export interface GenerationFormPreferences {
   duration: number; bpm: number; inference_steps: number; lm_temperature: number; variants: number;
 }
-export type RemixMode = "cover" | "cover-nofsq";
-export interface Generation {
+export type RemixMode = "cover" | "cover-nofsq" | "repaint" | "extract" | "complete";
+export interface ModelInferenceOptions {
+  ace?: import("./ace-parameters").AceOptions;
+  heartmula?: import("./heartmula-3b").HeartMuLa3BRequested;
+  stable_audio?: { apg_scale?: number; sampler_mode?: "pingpong" | "euler"; negative_prompt?: string };
+  minimax?: import("./minimax-music3").MiniMaxOptions;
+  magenta?: import("./magenta/options").MagentaOptions;
+  musicgen?: { use_sampling?: boolean; temperature?: number; top_k?: number; top_p?: number; cfg_coef?: number; two_step_cfg?: boolean };
+  magnet?: import("./magnet-small").MagnetOptions;
+  mulacover?: import("./mulacover-options").MulacoverRequested;
+  text2midi?: import("./text2midi").Text2midiOptions;
+}
+export interface Generation extends ModelInferenceOptions {
   model_selection?: ModelSelection;
   reference_audio?: string;
   remix?: { mode: RemixMode; source_song_id?: string };
@@ -38,7 +49,7 @@ export interface Generation {
   keep_caption?: boolean; title?: string; duration?: number; bpm?: number; bars?: number; keyscale?: string;
   ignore_recommended_duration?: boolean;
   timesignature?: string; vocal_language?: string; seed?: number; variants?: number;
-  inference_steps?: number; lm_temperature?: number; group_id?: string; folder_id?: string | null;
+  inference_steps?: number; cfg_scale?: number; lm_temperature?: number; group_id?: string; folder_id?: string | null;
   yue2?: Yue2Options;
 }
 export type Yue2Sampling = Partial<Record<"temperature" | "top_p" | "top_k" | "repetition_penalty" | "penalty_window" | "min_tokens" | "max_tokens", number>>;
@@ -159,6 +170,7 @@ export type ModelRemoval = { kind: "file"; file: string } | { kind: "profile"; s
 export interface ModelAbilities {
   min_duration: number; max_duration: number; max_variants: number;
   prompt: boolean; lyrics: boolean; lyrics_required: boolean; instrumental: boolean;
+  instrumental_experimental?: boolean;
   style_description?: boolean;
   bpm: boolean; advanced: boolean; analysis: boolean;
   reference_audio?: boolean;
@@ -166,6 +178,14 @@ export interface ModelAbilities {
   max_seed?: number;
   bars?: number[];
   output_kind?: OutputKind;
+  inference?: InferenceControls;
+}
+export interface InferenceRange {
+  min: number; max: number; default: number; step?: number;
+}
+export interface InferenceControls {
+  steps?: InferenceRange;
+  cfg_scale?: InferenceRange;
 }
 export interface ProfileSource {
   id: string; role: string; repository: string; revision: string; license: string; license_url: string;

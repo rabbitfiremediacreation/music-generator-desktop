@@ -1,0 +1,76 @@
+.inference-grid {
+  --column-gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px var(--column-gap);
+  align-items: end;
+  inline-size: 100%;
+}
+
+.inference-grid > .field { flex: 2 1 calc((100% - var(--column-gap)) / 2); min-inline-size: 0; }
+.inference-grid > .inference-slider-field[data-size="S"] { flex: 1 1 max(7rem, calc((100% - 3 * var(--column-gap)) / 4)); }
+.inference-grid > .inference-slider-field[data-size="M"] { flex: 2 1 max(10rem, calc((100% - var(--column-gap)) / 2)); }
+.inference-grid > .inference-slider-field[data-size="L"] { flex: 3 1 calc((300% - var(--column-gap)) / 4); }
+.inference-grid > .inference-slider-field[data-size="XL"] { flex: 1 1 100%; }
+.inference-grid > .ui-switch-row { flex: 1 1 100%; }
+
+.generation-advanced { border-block-start: 1px solid var(--border); margin-block: 20px; }
+.generation-advanced > summary { min-block-size: 44px; font-size: 13px; }
+.generation-advanced-body { display: grid; gap: 24px; padding-block: 12px 8px; }
+.generation-advanced-body > .field, .generation-advanced-body .inference-grid > .field { gap: 10px; margin-block-end: 0; }
+.generation-advanced-body .ui-switch-row { min-block-size: 36px; }
+.inference-settings-groups { display: grid; gap: 8px; min-inline-size: 0; }
+.inference-settings-group { min-inline-size: 0; margin-block-end: 0; }
+.inference-settings-group[open]:not(:last-child) { margin-block-end: 8px; }
+.inference-settings-group > summary { min-block-size: 40px; color: var(--muted); font-weight: 600; }
+.inference-settings-fields { display: grid; gap: 16px; }
+.inference-settings-group > .inference-settings-fields { padding-block-start: 10px; }
+.inference-settings-fields > :is(.field, .small) { margin: 0; }
+.inference-settings-fields > button { justify-self: start; }
+:is(.generation-advanced-body, .lyrics-settings-body) .field > :is(select, input) {
+  min-block-size: 44px;
+  padding-inline-start: 14px;
+}
+:is(.generation-advanced-body, .lyrics-settings-body) select:enabled { cursor: pointer; }
+
+@media (forced-colors: none) {
+  :is(.generation-advanced-body, .lyrics-settings-body) .field:has(> select) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.generation-advanced-body, .lyrics-settings-body) .field:has(> select) > select {
+    grid-area: 2 / 1;
+    appearance: none;
+    padding-inline-end: 42px;
+    text-overflow: ellipsis;
+  }
+
+  :is(.generation-advanced-body, .lyrics-settings-body) .field:has(> select)::after {
+    content: "";
+    grid-area: 2 / 1;
+    place-self: center end;
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline-end: 16px;
+    border: solid var(--muted);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    pointer-events: none;
+  }
+}
+
+.generation-fields { container-type: inline-size; }
+@container (min-width: 43rem) {
+  .song-settings > .field { flex-basis: calc((100% - 3 * var(--column-gap)) / 4); }
+}
+
+@container (max-width: 560px) {
+  .inference-grid { --column-gap: 12px; }
+  .inference-grid > .inference-slider-field[data-size="S"] { flex-basis: calc((100% - var(--column-gap)) / 2); }
+  .inference-grid > .inference-slider-field:is([data-size="M"], [data-size="L"]) { flex-basis: 100%; }
+}
+
+@container (max-width: 340px) {
+  .inference-grid > .field, .inference-grid > .inference-slider-field[data-size="S"] { flex-basis: 100%; }
+}

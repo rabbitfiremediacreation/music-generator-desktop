@@ -1,8 +1,15 @@
 use crate::error::{message, Result};
 use serde::{Deserialize, Serialize};
 
+pub const PINNED_REVISION: &str = "e646d5228911ae1b81ac2a261115a255848ce85f";
+pub const PINNED_GGML_REVISION: &str = "ef4555b7aede4467a5de803b103615e0a5f30dd8";
+pub const PRECISIONS: &[&str] = &["Q8_0", "Q6_K", "Q5_K_M", "BF16"];
 pub const DEFAULT_FLOW_STEPS: u32 = 32;
+pub const ENGINE_DEFAULT_PEAK_CLIP: u32 = 10;
+pub const APP_DEFAULT_PEAK_CLIP: u32 = 0;
+pub const ENGINE_DEFAULT_CFG_SCALE: f64 = -1.0;
 const MAX_TOKENS: u32 = 32_768;
+const MAX_SCORE_BYTES: usize = 16 * 1024;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -12,7 +19,7 @@ pub enum Planning {
     Off,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Yue2Options {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -33,7 +40,7 @@ pub struct Yue2Options {
     pub semantic_sampling: Option<Sampling>,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Sampling {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -72,11 +79,28 @@ impl Sampling {
 }
 
 impl Yue2Options {
-    pub(crate) fn validate(&self, instrumental: bool) -> Result<()> {
-        let has_score = self
-            .abc
+    pub(crate) fn has_score(&self) -> bool {
+        self.abc
             .as_deref()
-            .is_some_and(|abc| !abc.trim().is_empty());
+            .is_some_and(|abc| !abc.trim().is_empty())
+    }
+
+    pub(crate) fn needs_instrumental_planning(&self, instrumental: bool) -> bool {
+        instrumental && !self.has_score()
+    }
+
+    /// Fill values historical jobs received when `yue2` was omitted.
+    ///
+    /// The pinned CLI treats omit as its own defaults (`steps` 32, `peak_clip` 10).
+    /// Desktop generations have always sent true-peak normalization, so omitted
+    /// `peak_clip` stays 0 rather than the engine's percentile 10.
+    pub(crate) fn apply_legacy_defaults(&mut self) {
+        self.steps.get_or_insert(DEFAULT_FLOW_STEPS);
+        self.peak_clip.get_or_insert(APP_DEFAULT_PEAK_CLIP);
+    }
+
+    pub(crate) fn validate(&self, instrumental: bool) -> Result<()> {
+        let has_score = self.has_score();
         if self
             .lm_seed
             .is_some_and(|n| !(-1..=i64::from(u32::MAX)).contains(&n))
@@ -85,7 +109,7 @@ impl Yue2Options {
                 .is_some_and(|n| !(1..=crate::generation_limits::MAX_INFERENCE_STEPS).contains(&n))
             || self
                 .cfg_scale
-                .is_some_and(|n| n != -1.0 && !(0.0..=10.0).contains(&n))
+                .is_some_and(|n| n != ENGINE_DEFAULT_CFG_SCALE && !(0.0..=10.0).contains(&n))
             || self.peak_clip.is_some_and(|n| n > 999)
         {
             return Err(message("yue2_invalid_options"));
@@ -93,7 +117,7 @@ impl Yue2Options {
         if self
             .abc
             .as_deref()
-            .is_some_and(|abc| abc.len() > 16 * 1024 || abc.contains('\0'))
+            .is_some_and(|abc| abc.len() > MAX_SCORE_BYTES || abc.contains('\0'))
         {
             return Err(message("yue2_invalid_score"));
         }
@@ -113,5 +137,56 @@ impl Yue2Options {
             sampling.validate("semantic", 200, 9000)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pinned_controls_are_identical_across_quantizations() {
+        assert_eq!(PINNED_REVISION, "e646d5228911ae1b81ac2a261115a255848ce85f");
+        assert_eq!(
+            PINNED_GGML_REVISION,
+            "ef4555b7aede4467a5de803b103615e0a5f30dd8"
+        );
+        assert_eq!(PRECISIONS, ["Q8_0", "Q6_K", "Q5_K_M", "BF16"]);
+        assert_eq!(DEFAULT_FLOW_STEPS, 32);
+        assert_eq!(ENGINE_DEFAULT_PEAK_CLIP, 10);
+        assert_eq!(APP_DEFAULT_PEAK_CLIP, 0);
+        assert_eq!(ENGINE_DEFAULT_CFG_SCALE, -1.0);
+    }
+
+    #[test]
+    fn omitted_options_keep_legacy_peak_normalization() {
+        let mut options = Yue2Options::default();
+        options.apply_legacy_defaults();
+        assert_eq!(options.steps, Some(DEFAULT_FLOW_STEPS));
+        assert_eq!(options.peak_clip, Some(APP_DEFAULT_PEAK_CLIP));
+        assert_ne!(options.peak_clip, Some(ENGINE_DEFAULT_PEAK_CLIP));
+        assert!(options.cot.is_none());
+        assert!(options.cfg_scale.is_none());
+        assert!(options.abc_sampling.is_none());
+        assert!(options.semantic_sampling.is_none());
+        options.validate(false).unwrap();
+        options.validate(true).unwrap();
+    }
+
+    #[test]
+    fn score_reuse_requires_planning_and_skips_the_instrumental_planner() {
+        let mut options = Yue2Options {
+            abc: Some("X:1\nCDEF|".into()),
+            cot: Some(Planning::Melody),
+            ..Default::default()
+        };
+        options.validate(false).unwrap();
+        assert!(!options.needs_instrumental_planning(false));
+        assert!(!options.needs_instrumental_planning(true));
+        options.cot = Some(Planning::Off);
+        assert!(options.validate(false).is_err());
+        options.abc = None;
+        assert!(options.needs_instrumental_planning(true));
+        assert!(!options.needs_instrumental_planning(false));
     }
 }

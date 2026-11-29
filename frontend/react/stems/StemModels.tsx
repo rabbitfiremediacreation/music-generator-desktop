@@ -1,3 +1,4 @@
+import { Switch } from "../../Switch";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
 import { samePin, stemApi, stemError, type HubHit, type Pin, type StemProfile } from "../../stems";
@@ -65,7 +66,7 @@ export function StemModelCatalog({ manager, onOpenEngines }: {
         <option value="">{t("stem_all_models")}</option>
         {[...new Set(models.flatMap(model => model.roles))].map(value => <option key={value} value={value}>{t(`stem_role_${value}`)}</option>)}
       </select></label>
-      <label className="stem-check"><input type="checkbox" checked={compatible} onChange={event => setCompatible(event.target.checked)} />{t("stem_compatible_device")}</label>
+      <Switch className="stem-check" label={t("stem_compatible_device")} checked={compatible} onChange={event => setCompatible(event.currentTarget.checked)} />
     </div>
     {visible.map(profile => {
       const pin = catalogPin(profile);

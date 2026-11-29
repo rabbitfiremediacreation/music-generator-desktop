@@ -202,13 +202,6 @@
   background: var(--theme-accent-wash, var(--panel));
 }
 .stem-output .stem-check:hover { border-color: var(--accent); }
-.stem-output .stem-check input {
-  flex: none;
-  width: .95rem;
-  height: .95rem;
-  margin: 0;
-  accent-color: var(--accent);
-}
 .stem-studio .stem-block {
   border-color: var(--theme-card-border, var(--border));
   background: var(--theme-surface-low, var(--bg));
@@ -282,10 +275,6 @@
   gap: .4rem;
   align-items: center;
   cursor: pointer;
-}
-
-.stem-check input {
-  width: auto;
 }
 
 .stem-progress {

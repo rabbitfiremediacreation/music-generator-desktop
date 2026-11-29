@@ -15,7 +15,7 @@ const ace: ActiveGenerationProfile = { selection: { provider: "ace-step", synthe
 const heartmula: ActiveGenerationProfile = {
   selection: { provider: "heartmula", synthesis: "heartmula-oss-3b-hny", language: "" },
   name: "HeartMuLa 3B HNY", available: true,
-  capabilities: { prompt: false, lyrics: true, lyrics_required: true, instrumental: false, bpm: false, advanced: false, analysis: false, min_duration: 5, max_duration: 240, max_variants: 1, max_seed: 4294967295 },
+  capabilities: { prompt: false, lyrics: true, lyrics_required: true, instrumental: true, instrumental_experimental: true, bpm: false, advanced: false, analysis: false, min_duration: 5, max_duration: 240, max_variants: 1, max_seed: 4294967295 },
 };
 beforeEach(() => {
   window.localStorage.clear(); window.history.replaceState(null, "", "/mobile/#token=paired-key");
@@ -41,7 +41,7 @@ it("queues all six native mobile stems and the difference track by default", asy
     return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
   });
   render(<MobileStems api={new RemoteApi("paired-key", "en", vi.fn())} song={song} language="en" exit={vi.fn()}/>);
-  expect((await screen.findByRole<HTMLInputElement>("checkbox", { name: "Reconstruction difference" })).checked).toBe(true);
+  expect((await screen.findByRole<HTMLInputElement>("switch", { name: "Reconstruction difference" })).checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Queue separation" }));
   await waitFor(() => expect(request.mock.calls.find(([, options]) => options?.method === "POST")).toBeTruthy());
   const [, options] = request.mock.calls.find(([, options]) => options?.method === "POST")!;
@@ -168,6 +168,12 @@ it("limits HeartMuLa generation to lyrics, style tags, seed and its profile dura
   expect(screen.getByRole("textbox", { name: "Style tags", description: "Separate style tags with commas." })).toBe(style);
   expect(screen.queryByRole("textbox", { name: "Your idea" })).toBeNull();
   expect(screen.queryByRole("switch", { name: "Instrumental" })).toBeNull();
+  const experimental = screen.getByRole<HTMLInputElement>("switch", { name: "Instrumental (experimental)" });
+  expect(experimental.checked).toBe(false);
+  fireEvent.click(experimental);
+  expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
+  expect(screen.getByText("Wordless vocals and occasional intelligible words are possible.")).toBeTruthy();
+  fireEvent.click(experimental);
   expect(screen.queryByText("Use an audio idea")).toBeNull();
   const generate = screen.getByRole("button", { name: "Generate on computer" }) as HTMLButtonElement;
   expect(generate.disabled).toBe(true);
@@ -199,7 +205,7 @@ it("queues YuE2 versions with custom options from the phone", async () => {
   container.querySelector<HTMLDetailsElement>(".yue2-fields")!.open = true;
   fireEvent.change(screen.getByLabelText("Synthesis steps"), { target: { value: "12" } });
   fireEvent.change(screen.getByLabelText("Planning seed"), { target: { value: "-1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Generate on computer" }));
+  fireEvent.submit(screen.getByRole<HTMLButtonElement>("button", { name: "Generate on computer" }).form!);
   await screen.findByText("Your song is in the queue.");
   const call = request.mock.calls.find(([path]) => path === "/api/generate")!;
   expect(JSON.parse(call[1].body)).toMatchObject({ variants: 2, style: "jazz piano", instrumental: true, yue2: { steps: 12, lm_seed: -1 } });
@@ -268,7 +274,7 @@ it("sends a Stable Audio instrumental without lyrics controls", async () => {
   const stableAudio: ActiveGenerationProfile = {
     selection: { provider: "stable-audio-3", synthesis: "stable-audio-3-small-music", language: "" },
     name: "Stable Audio 3 Small Music", available: true,
-    capabilities: { ...heartmula.capabilities, prompt: true, lyrics: false, lyrics_required: false, instrumental: true, min_duration: 5, max_duration: 120 },
+    capabilities: { ...heartmula.capabilities, prompt: true, lyrics: false, lyrics_required: false, instrumental: true, instrumental_experimental: false, min_duration: 5, max_duration: 120 },
   };
   const original = request.getMockImplementation()!;
   request.mockImplementation((path, options) => path === "/api/generation-profile" ? Response.json(stableAudio) : original(path, options));

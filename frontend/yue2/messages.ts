@@ -1,6 +1,8 @@
 const en = {
   settings: "YuE2 settings",
+  planning_group: "Score and planning",
   planning: "Score planning",
+  synthesis: "Synthesis",
   full: "Melody and chords",
   melody: "Melody only",
   off: "Off",
@@ -33,7 +35,9 @@ const en = {
 
 const de: typeof en = {
   settings: "YuE2-Einstellungen",
+  planning_group: "Partitur und Planung",
   planning: "Partiturplanung",
+  synthesis: "Synthese",
   full: "Melodie und Akkorde",
   melody: "Nur Melodie",
   off: "Aus",

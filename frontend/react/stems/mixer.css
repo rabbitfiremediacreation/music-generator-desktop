@@ -364,7 +364,7 @@
 .mixer-clip { display: none; color: var(--error); font-weight: 800; }
 .mixer-stereo-meter[data-clip="true"] .mixer-clip { display: inline; position: absolute; bottom: 24px; right: 5px; }
 .mixer-export-check { display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 11px; }
-.mixer-export-check input { accent-color: var(--mixer-accent); width: 13px; height: 13px; }
+.mixer-export-check input.ui-switch { --switch-accent: var(--mixer-accent); }
 .mixer-channel-error { font-size: 10px; color: var(--error); }
 .mixer-master { border-left: 2px solid var(--mixer-strong-line); padding-left: 1px; margin-bottom: 4px; }
 .mixer-master .mixer-channel-body { padding: 11px 10px; }

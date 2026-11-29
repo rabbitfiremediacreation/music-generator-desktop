@@ -18,6 +18,14 @@ MAX_TEXT_BYTES = 8 * 1024
 MAX_SEED = (1 << 32) - 1
 LATENT_FRAMES_PER_SECOND = 5
 DECODER_CHUNK_FRAMES = 20
+# Pinned inference.py defaults (CFM.sample_block_cache itself defaults to 32 / 1.0).
+DEFAULT_STEPS = 16
+DEFAULT_CFG_STRENGTH = 2.0
+MIN_STEPS = 1
+MAX_STEPS = 200
+MIN_CFG_STRENGTH = 0.0
+MAX_CFG_STRENGTH = 10.0
+INSTRUMENTAL_SECTIONS = "[start]\n[intro]\n[inst]\n[outro]\n[end]"
 SUPPORTED_TEXT = re.compile(r"[A-Za-z\u4e00-\u9fa5]")
 SECTION_TAG = re.compile(r"\[.*?\]")
 SECTION_IDS = {
@@ -64,20 +72,32 @@ def parse_arguments(argv):
     parser.add_argument("--check-runtime", action="store_true")
     parser.add_argument("--models", type=Path, help="Directory of verified DiffRhythm 2 files")
     parser.add_argument("--output", type=Path, help="Path for the mono PCM WAV")
-    parser.add_argument("--lyrics", help="English or Mandarin lyrics")
+    conditioning = parser.add_mutually_exclusive_group()
+    conditioning.add_argument("--lyrics", help="English or Mandarin lyrics")
+    conditioning.add_argument(
+        "--instrumental", action="store_true", help="Experiment with instrumental section tokens only",
+    )
     parser.add_argument("--style", help="English or Mandarin style description")
     parser.add_argument("--duration", type=float, help="Maximum output duration in seconds")
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--steps", type=int, default=DEFAULT_STEPS, help="Euler ODE sample points")
+    parser.add_argument(
+        "--cfg-strength",
+        type=float,
+        default=DEFAULT_CFG_STRENGTH,
+        dest="cfg_strength",
+        help="Classifier-free guidance strength; 0 disables guidance",
+    )
     args = parser.parse_args(argv)
-    generation_args = (args.models, args.output, args.lyrics, args.style, args.duration, args.seed)
+    generation_args = (args.models, args.output, args.style, args.duration, args.seed)
     if args.check_runtime:
-        if any(value is not None for value in generation_args):
+        if args.instrumental or args.lyrics is not None or any(value is not None for value in generation_args):
             parser.error("--check-runtime takes no generation arguments")
         return args
-    if any(value is None for value in generation_args):
-        parser.error("--models, --output, --lyrics, --style, --duration and --seed are required")
+    if any(value is None for value in generation_args) or (args.lyrics is None and not args.instrumental):
+        parser.error("--models, --output, --style, --duration, --seed and either --lyrics or --instrumental are required")
 
-    args.lyrics = args.lyrics.strip()
+    args.lyrics = INSTRUMENTAL_SECTIONS if args.instrumental else args.lyrics.strip()
     args.style = args.style.strip()
     if not args.style or not args.lyrics:
         parser.error("Enter lyrics and a text style description")
@@ -87,6 +107,10 @@ def parse_arguments(argv):
         parser.error(f"Duration must be between {MIN_SECONDS} and {MAX_SECONDS} seconds")
     if not 0 <= args.seed <= MAX_SEED:
         parser.error(f"Seed must be between 0 and {MAX_SEED}")
+    if not MIN_STEPS <= args.steps <= MAX_STEPS:
+        parser.error(f"Steps must be between {MIN_STEPS} and {MAX_STEPS}")
+    if not math.isfinite(args.cfg_strength) or not MIN_CFG_STRENGTH <= args.cfg_strength <= MAX_CFG_STRENGTH:
+        parser.error(f"CFG strength must be between {MIN_CFG_STRENGTH} and {MAX_CFG_STRENGTH}")
     return args
 
 
@@ -96,7 +120,8 @@ def verify_model_files(models):
         raise FileNotFoundError(f"Missing local DiffRhythm 2 files: {', '.join(missing)}")
 
 
-def phonemize_lyrics(lyrics, phonemize_line):
+def phonemize_lyrics(lyrics, phonemize_line, *, instrumental=False):
+    """Encode lyrics or a sequence containing an explicit instrumental section."""
     tokens = []
     has_start = False
     has_lyrics = False
@@ -113,7 +138,7 @@ def phonemize_lyrics(lyrics, phonemize_line):
                 tokens.extend(phone + 1 for phone in phones)
                 tokens.append(stop)
                 has_lyrics = True
-    if not has_lyrics:
+    if not has_lyrics and not (instrumental and SECTION_IDS["[inst]"] in tokens):
         raise ValueError("Enter lyrics with English or Mandarin words")
     if not has_start:
         tokens[:0] = (SECTION_IDS["[start]"], stop)
@@ -197,6 +222,19 @@ def write_mono_wav(path, sample_rate, pcm_bytes):
         temporary.unlink(missing_ok=True)
 
 
+def sample_latents(model, torch, text, duration, style, steps, cfg_strength, seed):
+    # The upstream sample method takes a seed but draws from PyTorch's global RNG.
+    torch.manual_seed(seed)
+    return model.sample_block_cache(
+        text=text,
+        duration=duration,
+        style_prompt=style,
+        steps=steps,
+        cfg_strength=cfg_strength,
+        process_bar=False,
+    )
+
+
 def encode_style(torch, models, device, description):
     from muq import MuQMuLan
 
@@ -223,7 +261,7 @@ def generate(args):
     from safetensors.torch import load_file
 
     device = require_cuda(torch)
-    tokens = phonemize_lyrics(args.lyrics, chn_eng_g2p)
+    tokens = phonemize_lyrics(args.lyrics, chn_eng_g2p, instrumental=args.instrumental)
     print("Encoding text style with local MuQ-MuLan", flush=True)
     with torch.inference_mode():
         style = encode_style(torch, models, device, args.style)
@@ -237,10 +275,8 @@ def generate(args):
         text = torch.tensor([tokens], dtype=torch.long, device=device)
         latent_limit = math.ceil(args.duration * LATENT_FRAMES_PER_SECOND)
         print("Synthesizing DiffRhythm 2 latents", flush=True)
-        # The upstream sample method takes a seed but draws from PyTorch's global RNG.
-        torch.manual_seed(args.seed)
-        latents = model.sample_block_cache(
-            text=text, duration=latent_limit, style_prompt=style, steps=16, cfg_strength=2.0, process_bar=False,
+        latents = sample_latents(
+            model, torch, text, latent_limit, style, args.steps, args.cfg_strength, args.seed,
         )
         del model
 

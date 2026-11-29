@@ -134,6 +134,16 @@ fn from_song(state: &AppState, song: &Song) -> Result<GenerateRequest> {
             request.duration = 90.0;
         }
     }
+    if let Some(range) = capabilities.step_range() {
+        request.inference_steps =
+            crate::generation_limits::effective_configured_steps(request.inference_steps, range);
+    }
+    if let Some(range) = capabilities.cfg_range() {
+        request.cfg_scale = Some(crate::generation_limits::effective_cfg_scale(
+            request.cfg_scale,
+            range,
+        ));
+    }
     request.model_selection = Some(selection);
     Ok(request)
 }

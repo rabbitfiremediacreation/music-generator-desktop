@@ -1,0 +1,7 @@
+.heartmula-3b-fields { margin-bottom: 16px; }
+.heartmula-3b-fields summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13px; }
+.heartmula-3b-fields[open] > summary, .heartmula-3b-advanced[open] > summary { margin-bottom: 10px; }
+.heartmula-3b-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 0 12px; }
+.heartmula-3b-field-grid .field { min-width: 0; }
+.heartmula-3b-advanced { margin-bottom: 12px; }
+.heartmula-3b-fields > .small { margin: 0 0 12px; }

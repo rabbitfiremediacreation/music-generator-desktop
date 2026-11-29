@@ -83,14 +83,22 @@ class Text2Midi(nn.Module):
         self.decoder = Decoder()
         self.projection = nn.Linear(WIDTH, vocab_size)
 
-    def generate(self, inputs, start_token, max_tokens, generator):
+    def generate(self, inputs, start_token, max_tokens, generator, temperature=1.0):
         memory = self.encoder(**inputs).last_hidden_state
         sequence = torch.full((1, 1), start_token, dtype=torch.long)
         for _ in range(max_tokens):
             hidden = self.pos_encoder(self.input_emb(sequence) * math.sqrt(WIDTH))
             logits = self.projection(self.decoder(hidden, memory))
-            # Match upstream sampling across all positions and retain the last draw.
-            log_probabilities = F.log_softmax(logits[0], dim=-1)
-            next_token = torch.multinomial(log_probabilities.exp(), 1, generator=generator)[-1:]
+            next_token = sample_next_token(logits[0], generator, temperature)
             sequence = torch.cat((sequence, next_token), dim=1)
         return sequence[0, 1:].tolist()
+
+
+def sample_next_token(logits, generator, temperature=1.0):
+    # Match upstream sampling across all positions and retain the last draw.
+    # temperature 0 is greedy on the last position; 1.0 is the pinned default.
+    if temperature <= 0:
+        return logits[-1:].argmax(dim=-1, keepdim=True)
+    scaled = logits if temperature == 1 else logits / temperature
+    log_probabilities = F.log_softmax(scaled, dim=-1)
+    return torch.multinomial(log_probabilities.exp(), 1, generator=generator)[-1:]

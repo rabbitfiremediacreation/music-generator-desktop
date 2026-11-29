@@ -82,6 +82,7 @@ export async function prepareAudiocraft(destination) {
     await cp(path.join(source, "audiocraft"), path.join(sitePackages, "audiocraft"), { recursive: true });
     await cp(path.join(source, "LICENSE"), path.join(bundle, "LICENSE-AudioCraft"));
     await cp(path.join(recipe, "audiocraft_synth.py"), path.join(bundle, "audiocraft_synth.py"));
+    await cp(path.join(recipe, "magnet_generation.py"), path.join(sitePackages, "magnet_generation.py"));
 
     const libraryId = "@rpath/libpython3.11.dylib";
     const { stdout } = await exec("/usr/bin/otool", ["-D", library]);
