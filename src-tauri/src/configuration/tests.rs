@@ -811,20 +811,46 @@ async fn cpu_decision_can_be_saved_together_with_regular_settings() {
 }
 
 #[tokio::test]
-async fn update_stream_defaults_to_stable_and_survives_reopening() {
-    use crate::types::UpdateStream;
-
+async fn update_stream_follows_the_bundle_on_a_fresh_or_legacy_stable_installation() {
     let library = Library::new();
+    let bundled = crate::updates::bundled_stream();
+    assert_eq!(library.db.settings().unwrap().update_stream, bundled);
     library
         .db
         .lock()
-        .execute("DELETE FROM settings WHERE key = 'update_stream'", [])
+        .execute(
+            "INSERT INTO settings VALUES ('update_stream', '\"stable\"')",
+            [],
+        )
         .unwrap();
-    assert_eq!(
-        library.db.settings().unwrap().update_stream,
-        UpdateStream::Stable
-    );
+    save(
+        library.state.clone(),
+        SettingsPatch {
+            timeout_minutes: Some(45.0),
+            ..Default::default()
+        },
+        |_| Ok(()),
+    )
+    .await
+    .unwrap();
+    let reopened = Database::open(library.root.path()).unwrap();
+    assert_eq!(reopened.settings().unwrap().update_stream, bundled);
+    let stored: String = reopened
+        .lock()
+        .query_row(
+            "SELECT value FROM settings WHERE key = 'update_stream'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(stored, "\"stable\"");
+}
 
+#[tokio::test]
+async fn explicit_update_stream_survives_reopening_and_mixed_writes() {
+    use crate::types::UpdateStream;
+
+    let library = Library::new();
     let operation = library
         .state
         .runtime
@@ -833,18 +859,54 @@ async fn update_stream_defaults_to_stable_and_survives_reopening() {
     let result = save(
         library.state.clone(),
         SettingsPatch {
-            update_stream: Some(UpdateStream::Daily),
+            update_stream: Some(UpdateStream::Stable),
             ..Default::default()
         },
         |_| panic!("Changing the update stream needs no folder authorization"),
     )
     .await
     .unwrap();
-    assert_eq!(result.update_stream, UpdateStream::Daily);
+    assert_eq!(result.update_stream, UpdateStream::Stable);
     drop(operation);
     let reopened = Database::open(library.root.path()).unwrap();
     assert_eq!(
         reopened.settings().unwrap().update_stream,
-        UpdateStream::Daily
+        UpdateStream::Stable
     );
+
+    let result = save(
+        library.state.clone(),
+        SettingsPatch {
+            update_stream: Some(UpdateStream::Develop),
+            timeout_minutes: Some(45.0),
+            ..Default::default()
+        },
+        |_| Ok(()),
+    )
+    .await
+    .unwrap();
+    assert_eq!(result.update_stream, UpdateStream::Develop);
+    assert_eq!(
+        reopened.settings().unwrap().update_stream,
+        UpdateStream::Develop
+    );
+    assert_eq!(reopened.settings().unwrap().timeout_minutes, 45.0);
+}
+
+#[test]
+fn update_stream_preserves_legacy_preview_choices() {
+    use crate::types::UpdateStream;
+
+    let library = Library::new();
+    for stream in [UpdateStream::Daily, UpdateStream::Develop] {
+        library
+            .db
+            .lock()
+            .execute(
+                "INSERT OR REPLACE INTO settings VALUES ('update_stream', ?1)",
+                [serde_json::to_string(&stream).unwrap()],
+            )
+            .unwrap();
+        assert_eq!(library.db.settings().unwrap().update_stream, stream);
+    }
 }

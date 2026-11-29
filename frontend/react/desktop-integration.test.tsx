@@ -148,6 +148,14 @@ it("uses the saved update channel during setup and lets the user open the availa
   expect(calls("check_update")).toEqual([["check_update", { stream: null }]]);
   expect(mocks.confirm).toHaveBeenCalledWith("0.2.0 → 0.2.1", expect.objectContaining({ okLabel: t("desktop_download_release") }));
 });
+it("labels a return to Stable in the native menu confirmation", async () => {
+  const url = "https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/v0.2.0/Music-Generator-0.2.0-macos-arm64.zip";
+  mocks.checkUpdate.mockResolvedValue({ available: true, return_to_stable: true, current: "0.2.0 (develop-288)", latest: "0.2.0", url });
+  await mount();
+  await menuAction("updates");
+  await waitFor(() => expect(mocks.openUrl).toHaveBeenCalledWith(url));
+  expect(mocks.confirm).toHaveBeenCalledWith("Return to Stable · 0.2.0 (develop-288) → 0.2.0", expect.objectContaining({ okLabel: t("download") }));
+});
 it("lets Sparkle present native updates and ignores duplicate requests while checking", async () => {
   let finish!: (result: unknown) => void;
   mocks.checkUpdate.mockImplementation(() => new Promise(resolve => { finish = resolve; }));

@@ -11,7 +11,7 @@ import { setLang, t } from "../../i18n.js";
 import { createAppQueryClient } from "../data";
 import { EventBridge } from "../events";
 import { I18nProvider } from "../i18n";
-import { standard } from "../setup/fixtures";
+import { setupFixture, standard } from "../setup/fixtures";
 import { SettingsDialog } from "./SettingsDialog";
 import type { SettingsPage } from "./SettingsNavigation";
 
@@ -59,7 +59,7 @@ afterEach(cleanup);
 function mount(strict = false) {
   const client = createAppQueryClient();
   const view = <QueryClientProvider client={client}><I18nProvider><EventBridge>
-    <SettingsDialog open layout="auto" onClose={onClose} onBusyChange={() => {}} onMoveLibrary={() => {}} onLayoutChange={() => {}}
+    <SettingsDialog open layout="auto" build={setupFixture.installed_build} onClose={onClose} onBusyChange={() => {}} onMoveLibrary={() => {}} onLayoutChange={() => {}}
       modelManager={{ selection: standard, currentSelection: standard, selectionRevision: 1, onUse }} />
   </EventBridge></I18nProvider></QueryClientProvider>;
   render(strict ? <StrictMode>{view}</StrictMode> : view);

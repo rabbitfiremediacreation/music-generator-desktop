@@ -4,9 +4,11 @@ pub mod macos;
 use crate::{error::Result, types::UpdateStream};
 use semver::Version;
 use serde_json::{json, Value};
+use std::cmp::Ordering;
 
 pub(crate) const RELEASE_REPOSITORY: &str = "rabbitfiremediacreation/music-generator-desktop";
 const API_ROOT: &str = "https://api.github.com/repos";
+const INSTALLED_BUILD: Option<&str> = option_env!("MUSIC_GENERATOR_UPDATE_BUILD");
 
 impl UpdateStream {
     fn preview_source(self) -> Option<(&'static str, &'static str)> {
@@ -18,14 +20,33 @@ impl UpdateStream {
     }
 }
 
+pub(crate) fn bundled_stream() -> UpdateStream {
+    stream_for_build(INSTALLED_BUILD)
+}
+
+fn stream_for_build(build: Option<&str>) -> UpdateStream {
+    match build.and_then(build_number) {
+        Some(("daily", 1..)) => UpdateStream::Daily,
+        Some(("develop", 1..)) => UpdateStream::Develop,
+        _ => UpdateStream::Stable,
+    }
+}
+
+pub(crate) fn installed_version() -> String {
+    version_label(env!("CARGO_PKG_VERSION"), installed_build())
+}
+
+fn installed_build() -> Option<&'static str> {
+    INSTALLED_BUILD.filter(|tag| stream_for_build(Some(tag)) != UpdateStream::Stable)
+}
+
 pub async fn check(stream: UpdateStream) -> Result<Value> {
     let client = reqwest::Client::builder()
         .user_agent("music-generator-desktop")
         .timeout(std::time::Duration::from_secs(20))
         .build()?;
     let current = Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
-    let installed_build = option_env!("MUSIC_GENERATOR_UPDATE_BUILD");
-    let current_label = version_label(&current, installed_build);
+    let current_label = installed_version();
     let empty = || json!({"available":false,"current":current_label});
     let (endpoint, preview_tag) = if let Some((channel, event)) = stream.preview_source() {
         let runs: Value = client
@@ -67,31 +88,50 @@ pub async fn check(stream: UpdateStream) -> Result<Value> {
     let Some((version, url)) = platform_release(&release, preview_tag.as_deref(), suffix) else {
         return Ok(empty());
     };
-    let latest = version_label(&version, preview_tag.as_deref());
-    let available = is_update(&current, installed_build, &version, preview_tag.as_deref());
+    let latest = version_label(&version.to_string(), preview_tag.as_deref());
+    let kind = update_kind(
+        &current,
+        installed_build(),
+        &version,
+        preview_tag.as_deref(),
+    );
     Ok(json!({
-        "available": available, "current": current_label, "latest": latest,
+        "available": kind.is_some(), "return_to_stable": kind == Some(UpdateKind::ReturnToStable),
+        "current": current_label, "latest": latest,
         "url": url, "notes": release["body"]
     }))
 }
 
-fn version_label(version: &Version, build: Option<&str>) -> String {
+fn version_label(version: &str, build: Option<&str>) -> String {
     match build {
         Some(build) => format!("{version} ({build})"),
         None => version.to_string(),
     }
 }
 
-fn is_update(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UpdateKind {
+    Update,
+    ReturnToStable,
+}
+
+fn update_kind(
     current: &Version,
     installed_build: Option<&str>,
     candidate: &Version,
     candidate_build: Option<&str>,
-) -> bool {
-    match candidate.cmp_precedence(current) {
-        std::cmp::Ordering::Less => false,
-        std::cmp::Ordering::Greater => true,
-        std::cmp::Ordering::Equal => match (installed_build, candidate_build) {
+) -> Option<UpdateKind> {
+    let precedence = candidate.cmp_precedence(current);
+    if precedence != Ordering::Greater
+        && candidate_build.is_none()
+        && stream_for_build(installed_build) != UpdateStream::Stable
+    {
+        return Some(UpdateKind::ReturnToStable);
+    }
+    let newer = match precedence {
+        Ordering::Less => false,
+        Ordering::Greater => true,
+        Ordering::Equal => match (installed_build, candidate_build) {
             (None, None) => false,
             (Some(installed), Some(candidate)) => {
                 match (build_number(installed), build_number(candidate)) {
@@ -104,7 +144,8 @@ fn is_update(
             }
             _ => true,
         },
-    }
+    };
+    newer.then_some(UpdateKind::Update)
 }
 
 fn build_number(tag: &str) -> Option<(&str, u64)> {
@@ -168,30 +209,68 @@ mod tests {
     use super::*;
 
     #[test]
+    fn recognizes_the_channel_of_the_installed_build() {
+        assert_eq!(stream_for_build(Some("daily-289")), UpdateStream::Daily);
+        assert_eq!(stream_for_build(Some("develop-288")), UpdateStream::Develop);
+        for build in [
+            None,
+            Some(""),
+            Some("daily-0"),
+            Some("test-101"),
+            Some("daily-next"),
+        ] {
+            assert_eq!(stream_for_build(build), UpdateStream::Stable);
+        }
+    }
+
+    #[test]
     fn update_comparison_handles_same_version_builds_and_stream_switches() {
+        use UpdateKind::Update;
+
         let current = Version::parse("0.3.0").unwrap();
-        for (installed, candidate, available) in [
-            (None, None, false),
-            (None, Some("daily-10"), true),
-            (Some("daily-10"), None, true),
-            (Some("develop-9"), Some("develop-10"), true),
-            (Some("develop-10"), Some("develop-10"), false),
-            (Some("develop-10"), Some("develop-9"), false),
-            (Some("develop-10"), Some("daily-9"), true),
+        for (installed, candidate, expected) in [
+            (None, None, None),
+            (None, Some("daily-10"), Some(Update)),
+            (Some("develop-9"), Some("develop-10"), Some(Update)),
+            (Some("develop-10"), Some("develop-10"), None),
+            (Some("develop-10"), Some("develop-9"), None),
+            (Some("develop-10"), Some("daily-9"), Some(Update)),
         ] {
             assert_eq!(
-                is_update(&current, installed, &current, candidate),
-                available
+                update_kind(&current, installed, &current, candidate),
+                expected
             );
         }
         let earlier = Version::parse("0.2.0").unwrap();
-        assert!(!is_update(&current, Some("develop-10"), &earlier, None));
-        assert!(is_update(
-            &earlier,
-            Some("daily-999"),
-            &current,
-            Some("daily-10")
-        ));
+        assert_eq!(update_kind(&current, None, &earlier, None), None);
+        assert_eq!(
+            update_kind(&current, Some("develop-10"), &earlier, Some("daily-11")),
+            None
+        );
+        assert_eq!(
+            update_kind(&earlier, Some("daily-999"), &current, Some("daily-10")),
+            Some(Update)
+        );
+    }
+
+    #[test]
+    fn offers_same_and_older_stable_releases_as_a_return_from_preview() {
+        use UpdateKind::{ReturnToStable, Update};
+
+        let current = Version::parse("0.3.0").unwrap();
+        for installed in [Some("daily-289"), Some("develop-288")] {
+            for (version, expected) in [
+                ("0.2.0", ReturnToStable),
+                ("0.3.0", ReturnToStable),
+                ("0.4.0", Update),
+            ] {
+                let candidate = Version::parse(version).unwrap();
+                assert_eq!(
+                    update_kind(&current, installed, &candidate, None),
+                    Some(expected)
+                );
+            }
+        }
     }
 
     #[test]

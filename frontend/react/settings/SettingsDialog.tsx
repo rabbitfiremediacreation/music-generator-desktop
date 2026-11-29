@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { pathErrorText } from "../../path-dialogs";
 import { modelErrorText } from "../../expert-mode";
+import type { InstalledBuild } from "../../types";
 import { useI18n } from "../i18n";
 import { settingsQuery } from "../data";
 import { useSettingsDraft } from "./useSettingsDraft";
@@ -24,6 +25,7 @@ import "./settings.css";
 export interface SettingsDialogProps {
   open: boolean; onClose: () => void; onBusyChange: (busy: boolean) => void;
   modelManager: SettingsModelManager; onMoveLibrary: () => void;
+  build: InstalledBuild;
   pageRequest?: { page: SettingsPage };
   layout: "auto" | "stack" | "side"; onLayoutChange: (value: "auto" | "stack" | "side") => void;
 }
@@ -105,7 +107,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
               {value === "library" && <LibrarySettings state={state} onMoveLibrary={() => navigate(props.onMoveLibrary)} />}
               {value === "appearance" && <AppearanceSettings layout={props.layout} onLayoutChange={props.onLayoutChange} />}
               {value === "mcp" && <McpSettings onBusyChange={setMcpSaving} />}
-              {value === "about" && <AboutSettings state={state} onError={setPathError} />}
+              {value === "about" && <AboutSettings state={state} build={props.build} onError={setPathError} />}
             </fieldset>}
           </section>)}
         </div>
