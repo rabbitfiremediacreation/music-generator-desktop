@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>390</sparkle:version>
+      <sparkle:version>398</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-387</h2>
+      <description><![CDATA[<h2>Changes since develop-390</h2>
 <ul>
-<li>Prompt und Stil für alle Musikmodelle trennen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/343">#343</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/259">#259 Prompt und Stil bei jedem Musikmodell getrennt im Editor anbieten</a></li>
+<li>Fix update stream selection for installed builds (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/345">#345</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/fd701dc1b6d3a97e802460581a036c59dbebc834...4138f6cdd884e4ed0759c15bd96b7a1d8bc22dc2">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-390/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="RLhLVRCCBGOEmx3vgEW7sPLgSDm9aG4BY5tRfQROaLuuGVdsl3hv12sy+re2hPqNErKT5vqsEn/9+YBgxtNKCA==" length="34528597" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/4138f6cdd884e4ed0759c15bd96b7a1d8bc22dc2...406b363b6fd2cb6458d8a4235cfbd13c3b2f770f">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-398/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="jVF64XYutKqnS/2uP6fs6CLTuAIEaDmA1mTaYGp4+qka7vCekIvGkF3k30gnkKPbGpN0pBBBZE+csekhksIvAg==" length="34529547" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: F9PXMVn/bnR2HcmufVcVrYe/fqtj6MzZWV4ofobgK+iUVH9rDX6I0qeJUaZvY79XAkC3/NwF+Hqpqkaw5e+BCw==
-length: 1639
+edSignature: bFd82LIJlEHBHM+IkOL8w92Rw9E0efevbP1Z4uyNTXEp2AkROiV8KlGHVNLwSLflSw1MiNo4Fd2ADXf+BbBnDA==
+length: 1475
 -->
