@@ -99,7 +99,7 @@ export interface WorkQueue {
   jobs: WorkJob[]; progress: Pick<JobProgress, "job_id" | "overall_percent"> | null; downloads: QueuedDownload[]; download_limit: number;
 }
 export interface CompletedWorkPage {
-  jobs: { id: string; kind: WorkJob["kind"] | "remix"; label: string | null; finished_at: string }[];
+  jobs: { id: string; kind: WorkJob["kind"] | "remix"; label: string | null; finished_at: string; status: "done" | "error" | "cancelled" }[];
   next_offset: number | null;
 }
 export type BackendReason = "cpu_requested" | "cpu_only" | "lm_selftest_failed" | "cuda_architecture_unsupported" | "cuda_initialization_failed";

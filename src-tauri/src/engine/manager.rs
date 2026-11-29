@@ -37,7 +37,9 @@ impl EngineManager {
         {
             let mut engine = self.engine.lock().unwrap();
             if !self.refresh.swap(false, Ordering::AcqRel)
-                && engine.as_mut().is_some_and(Engine::alive)
+                && engine
+                    .as_mut()
+                    .is_some_and(|engine| !engine.client.restart_required() && engine.alive())
             {
                 return Ok(engine.as_ref().unwrap().client.clone());
             }
@@ -154,6 +156,86 @@ mod tests {
             ..EngineManager::default()
         }
     }
+
+    async fn assert_restart_after_unconfirmed_cancellation(replies_with_id: bool) {
+        use axum::{
+            routing::{get, post},
+            Json, Router,
+        };
+        use tokio::sync::Notify;
+
+        let reached_engine = std::sync::Arc::new(Notify::new());
+        let request_received = reached_engine.clone();
+        let app = Router::new()
+            .route(
+                "/lm",
+                post(move || async move {
+                    if replies_with_id {
+                        return Json(json!({"id":"first"}));
+                    }
+                    request_received.notify_one();
+                    std::future::pending().await
+                }),
+            )
+            .route(
+                "/job",
+                get(|| async { Json(json!({"status":"running"})) })
+                    .post(|| async { Json(json!({"status":"cancelled"})) }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let manager = resident();
+        let client = {
+            let mut engine = manager.engine.lock().unwrap();
+            let client = &mut engine.as_mut().unwrap().client;
+            client.lm = url;
+            client.clone()
+        };
+        let cancel = CancellationToken::new();
+        let request = json!({});
+        let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+            tokio::join!(
+                client.language_model(&request, &cancel, |_| reached_engine.notify_one()),
+                async {
+                    reached_engine.notified().await;
+                    cancel.cancel();
+                }
+            )
+        })
+        .await
+        .unwrap();
+        assert!(matches!(result, Err(Error::Cancelled)));
+        assert!(client.restart_required());
+
+        // There is no executable in the test directory, so a fresh start must fail
+        // after discarding the previous client.
+        let resources = tempfile::tempdir().unwrap();
+        let result = manager
+            .start(
+                resources.path(),
+                resources.path(),
+                &Settings::default(),
+                &CancellationToken::new(),
+            )
+            .await;
+        assert!(
+            matches!(result, Err(Error::Message(message)) if message.contains("Bundled engine is missing"))
+        );
+        assert!(manager.engine.lock().unwrap().is_none());
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn cancellation_before_receiving_job_id_retires_resident_engine() {
+        assert_restart_after_unconfirmed_cancellation(false).await;
+    }
+
+    #[tokio::test]
+    async fn cancellation_ack_without_worker_exit_retires_resident_engine() {
+        assert_restart_after_unconfirmed_cancellation(true).await;
+    }
+
     #[test]
     fn timing_changes_keep_the_resident_engine_and_its_diagnostics() {
         let manager = resident();
