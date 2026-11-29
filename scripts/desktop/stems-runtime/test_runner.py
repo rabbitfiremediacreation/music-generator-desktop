@@ -1,10 +1,33 @@
 import contextlib
 import io
 import json
+import sys
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 import runner
+
+
+class LifelineTest(unittest.TestCase):
+    def test_windows_observes_pipe_closure_without_blocking_on_stdin(self):
+        peek = mock.Mock(side_effect=[(0, 0), BrokenPipeError()])
+        pipe_api = SimpleNamespace(PeekNamedPipe=peek)
+        file_api = SimpleNamespace(get_osfhandle=mock.Mock(return_value=42))
+        with (
+            mock.patch.object(sys, "platform", "win32"),
+            mock.patch.dict(sys.modules, {"_winapi": pipe_api, "msvcrt": file_api}),
+            mock.patch("time.sleep") as sleep,
+            mock.patch.object(runner.os, "read") as read,
+            mock.patch.object(runner.os, "_exit", side_effect=SystemExit) as exit_process,
+        ):
+            with self.assertRaises(SystemExit):
+                runner.watch_parent()
+        file_api.get_osfhandle.assert_called_once_with(0)
+        self.assertEqual(peek.call_args_list, [mock.call(42), mock.call(42)])
+        sleep.assert_called_once()
+        read.assert_not_called()
+        exit_process.assert_called_once_with(1)
 
 
 class InferenceDeviceTest(unittest.TestCase):

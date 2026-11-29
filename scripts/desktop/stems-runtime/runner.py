@@ -384,14 +384,28 @@ def separate_mega53(config, device, fallback):
     write_wave(Path(config["output"]) / "original.wav", waveform, waveform.shape)
 
 
+def watch_parent():
+    """Stop the adapter when the app closes its lifeline pipe."""
+    if sys.platform == "win32":
+        from _winapi import PeekNamedPipe
+        from msvcrt import get_osfhandle
+        from time import sleep
+
+        # A blocking CRT read on stdin can deadlock native module imports on Windows.
+        try:
+            handle = get_osfhandle(0)
+            while not PeekNamedPipe(handle)[0]:
+                sleep(0.1)
+        except OSError:
+            pass
+    else:
+        os.read(0, 1)
+    os._exit(1)
+
+
 if __name__ == "__main__":
     if os.environ.get("MUSIC_STEM_LIFELINE") == "1":
         import threading
-
-        def watch_parent():
-            os.read(0, 1)
-            os._exit(1)
-
         threading.Thread(target=watch_parent, daemon=True).start()
     command, *args = sys.argv[1:]
     if command in ("probe", "probe-cuda"):
