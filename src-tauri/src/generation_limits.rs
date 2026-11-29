@@ -1,6 +1,7 @@
 use crate::{
     catalog::{FloatRange, GenerationCapabilities, IntegerRange},
     error::{message, Result},
+    model_conditioning,
     types::GenerateRequest,
 };
 
@@ -32,6 +33,23 @@ pub(crate) fn max_duration(capabilities: &GenerationCapabilities, extended: bool
 pub fn validate_request(
     request: &GenerateRequest,
     capabilities: &GenerationCapabilities,
+) -> Result<f64> {
+    let selection = request.model_selection.as_ref();
+    let provider = selection.map_or("ace-step", |selection| selection.provider.as_str());
+    let caption = model_conditioning::caption(request, provider);
+    let model_input =
+        selection.map(|selection| model_conditioning::runner_input(request, selection, &caption));
+    validate_effective_request(
+        request,
+        capabilities,
+        model_input.as_deref().unwrap_or(&caption),
+    )
+}
+
+pub(crate) fn validate_effective_request(
+    request: &GenerateRequest,
+    capabilities: &GenerationCapabilities,
+    model_input: &str,
 ) -> Result<f64> {
     if let Some(options) = &request.yue2 {
         if !capabilities.yue2_options {
@@ -73,22 +91,13 @@ pub fn validate_request(
         }
     }
     if !capabilities.output_kind.is_audio() {
-        let prompt = request.prompt.trim();
-        let prompt = if prompt.is_empty() {
-            request.caption.trim()
-        } else {
-            prompt
-        };
-        if prompt.trim_matches(',').trim().is_empty() {
+        if model_input.trim_matches(',').trim().is_empty() {
             return Err(message("Enter a text prompt for MIDI generation"));
         }
-        if prompt.len() > MAX_NATIVE_TEXT_BYTES || prompt.contains('\0') {
+        if model_input.len() > MAX_NATIVE_TEXT_BYTES || model_input.contains('\0') {
             return Err(message(
                 "The MIDI prompt must be at most 8 KiB and cannot contain NUL characters",
             ));
-        }
-        if !request.style.trim().is_empty() {
-            return Err(message("Describe musical styles in the MIDI prompt"));
         }
     }
     let duration = match (&capabilities.bars, request.bars) {
@@ -96,7 +105,7 @@ pub fn validate_request(
             if !(1..=300).contains(&request.bpm) {
                 return Err(message("Enter a whole-number BPM from 1 to 300"));
             }
-            if request.prompt.trim().trim_matches(',').trim().is_empty() {
+            if model_input.is_empty() {
                 return Err(message("Enter a short-clip description"));
             }
             240.0 * f64::from(bars) / f64::from(request.bpm)
@@ -123,21 +132,12 @@ pub fn validate_request(
             maximum
         )));
     }
-    if !capabilities.prompt {
-        if !request.prompt.trim().is_empty() || !request.caption.trim().is_empty() {
-            return Err(message(if capabilities.style_description {
-                "This model accepts a style description in the Style field"
-            } else {
-                "This model accepts style tags instead of prompts or captions"
-            }));
-        }
-        if !request.style.split(',').any(|tag| !tag.trim().is_empty()) {
-            return Err(message(if capabilities.style_description {
-                "Enter a style description for this model"
-            } else {
-                "Enter at least one style tag"
-            }));
-        }
+    if !capabilities.prompt && model_input.is_empty() {
+        return Err(message(if capabilities.style_description {
+            "Enter a style description for this model"
+        } else {
+            "Enter at least one style tag"
+        }));
     }
     if request.instrumental && !capabilities.instrumental {
         return Err(message(if capabilities.lyrics_required {
@@ -200,30 +200,32 @@ pub fn validate_request(
             "This model does not support the supplied generation controls",
         ));
     }
-    if !capabilities.advanced {
-        let style = request.style.trim().trim_matches(',');
-        let prompt = request.prompt.trim().trim_matches(',');
-        let separator_bytes = 2 * usize::from(!style.is_empty() && !prompt.is_empty());
-        let caption_bytes = (request.style.len() + separator_bytes + request.prompt.len())
-            .max(request.caption.len());
-        if caption_bytes + request.lyrics.len() > MAX_NATIVE_TEXT_BYTES {
-            return Err(message(
-                "Description and lyrics must total at most 8 KiB of UTF-8 text",
-            ));
-        }
-        if [
-            &request.style,
-            &request.prompt,
-            &request.caption,
-            &request.lyrics,
-        ]
-        .iter()
-        .any(|text| text.contains('\0'))
-        {
-            return Err(message(
-                "Description and lyrics cannot contain NUL characters",
-            ));
-        }
+    let caption_bytes = (request.style.len() + request.prompt.len())
+        .max(request.caption.len())
+        .max(model_input.len());
+    let lyrics_bytes = if request.instrumental && request.lyrics == "[Instrumental]" {
+        0
+    } else {
+        request.lyrics.len()
+    };
+    if !capabilities.advanced && caption_bytes + lyrics_bytes > MAX_NATIVE_TEXT_BYTES {
+        return Err(message(
+            "Description, style and lyrics must total at most 8 KiB of UTF-8 text",
+        ));
+    }
+    if [
+        request.style.as_str(),
+        &request.prompt,
+        &request.caption,
+        &request.lyrics,
+        model_input,
+    ]
+    .iter()
+    .any(|text| text.contains('\0'))
+    {
+        return Err(message(
+            "Description, style and lyrics cannot contain NUL characters",
+        ));
     }
     Ok(duration)
 }

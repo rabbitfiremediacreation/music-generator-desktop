@@ -17,6 +17,7 @@ DEFAULT_MAX_TOKENS = 512
 MAX_TOKENS = 2000
 DEFAULT_TEMPERATURE = 1.0
 MAX_TEMPERATURE = 2.0
+MAX_PROMPT_TOKENS = 512
 
 
 @contextmanager
@@ -41,6 +42,13 @@ def model_access():
     finally:
         if access_started:
             url.stopAccessingSecurityScopedResource()
+
+
+def encode_prompt(tokenizer, prompt):
+    inputs = tokenizer(prompt, return_tensors="pt", truncation=False)
+    if inputs["input_ids"].shape[-1] > MAX_PROMPT_TOKENS:
+        raise ValueError(f"The Text2midi encoder accepts at most {MAX_PROMPT_TOKENS} prompt tokens")
+    return inputs
 
 
 def load_vocabulary():
@@ -79,6 +87,7 @@ def run(model_dir, prompt, output, seed, max_tokens, temperature=DEFAULT_TEMPERA
     torch.set_num_threads(min(4, os.cpu_count() or 1))
     remi = load_vocabulary()
     tokenizer = T5Tokenizer.from_pretrained(str(flan_dir), local_files_only=True, legacy=True)
+    inputs = encode_prompt(tokenizer, prompt)
     config = T5Config.from_json_file(flan_dir / "config.json")
 
     # The upstream Text2midi checkpoint includes all FLAN-T5 encoder tensors and
@@ -90,7 +99,6 @@ def run(model_dir, prompt, output, seed, max_tokens, temperature=DEFAULT_TEMPERA
     )
     model.load_state_dict(weights, strict=True, assign=True)
     model.eval()
-    inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512)
     print(
         f"Text2midi: generating {max_tokens} REMI tokens at temperature {temperature}",
         file=sys.stderr,

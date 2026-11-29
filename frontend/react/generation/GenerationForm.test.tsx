@@ -210,7 +210,7 @@ it("submits DiffRhythm lyrics and style text with the selected duration and seed
   const style = await screen.findByRole("textbox", { name: "Stilbeschreibung" });
   expect(screen.getByRole("textbox", { name: "Stilbeschreibung", description: "Beschreibe, wie der Song klingen soll." })).toBe(style);
   const lyrics = screen.getByRole("textbox", { name: "Lyrics" });
-  expect(screen.queryByRole("textbox", { name: "Prompt" })).toBeNull();
+  const prompt = screen.getByRole("textbox", { name: "Prompt" });
   expect(screen.queryByRole("slider", { name: "BPM" })).toBeNull();
   const steps = screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" });
   const cfg = screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" });
@@ -220,6 +220,7 @@ it("submits DiffRhythm lyrics and style text with the selected duration and seed
   const generate = screen.getByRole("button", { name: "GENERIEREN" }) as HTMLButtonElement;
   expect(generate.disabled).toBe(true);
   fireEvent.change(style, { target: { value: "Soft piano under an intimate folk vocal" } });
+  fireEvent.change(prompt, { target: { value: "Build from a whisper" } });
   fireEvent.change(lyrics, { target: { value: "一场雨落下\nThe rain is falling" } });
   const duration = screen.getByRole("slider", { name: "Länge" }) as HTMLInputElement;
   expect(Number(duration.min)).toBe(diffrhythm.capabilities.min_duration);
@@ -229,7 +230,7 @@ it("submits DiffRhythm lyrics and style text with the selected duration and seed
   fireEvent.submit(generate.closest("form")!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toEqual({
-    model_selection: diffrhythm.selection, folder_id: null, title: "", style: "Soft piano under an intimate folk vocal",
+    model_selection: diffrhythm.selection, folder_id: null, title: "", prompt: "Build from a whisper", style: "Soft piano under an intimate folk vocal",
     lyrics: "一场雨落下\nThe rain is falling", duration: Number(duration.min), seed: 123,
     variants: 1, instrumental: false, keep_caption: true, inference_steps: 32, cfg_scale: 3.5,
   });
@@ -240,11 +241,13 @@ it("computes a clip from 4/4 bars and BPM and blocks submissions over 16 seconds
   currentPolicy = clipPolicy;
   const { container } = mount({ selection: clipSelection });
   const description = await screen.findByRole("textbox", { name: "Beschreibung" });
-  expect(screen.getByRole("textbox", { name: "Beschreibung", description: "Beschreibe Idee und Stil gemeinsam in diesem Feld." })).toBe(description);
+  expect(screen.getByRole("textbox", { name: "Beschreibung", description: "Prompt und Stil-Tags werden als eine Beschreibung ans Modell gesendet." })).toBe(description);
   const generate = screen.getByRole("button", { name: "GENERIEREN" }) as HTMLButtonElement;
   expect(generate.disabled).toBe(true);
   expect(screen.queryByRole("slider", { name: "Länge" })).toBeNull();
-  expect(screen.queryByRole("textbox", { name: "Stil" })).toBeNull();
+  const style = screen.getByRole("textbox", { name: "Stil" });
+  fireEvent.change(style, { target: { value: "funk" } });
+  await waitFor(() => expect(generate.disabled).toBe(false));
   expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
   const bars = screen.getByRole<HTMLSelectElement>("combobox", { name: "Takte (4/4)" });
   expect([...bars.options].map(option => option.value)).toEqual(["1", "2", "4"]);
@@ -267,7 +270,7 @@ it("computes a clip from 4/4 bars and BPM and blocks submissions over 16 seconds
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toEqual({
     model_selection: clipSelection, title: "", folder_id: null, instrumental: true, lyrics: "",
-    prompt: "boom bap drum loop", bars: 4, bpm: 60, duration: 16, variants: 1, seed: 123, keep_caption: true,
+    prompt: "boom bap drum loop", style: "funk", bars: 4, bpm: 60, duration: 16, variants: 1, seed: 123, keep_caption: true,
   });
   expect(ipc.invoke.mock.calls.some(([command]) => command === "save_generation_form_preferences")).toBe(false);
 });
@@ -488,7 +491,7 @@ it.each([
   expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" }).value).toBe("The river carries on");
 });
 
-it("submits a MIDI composition prompt without audio-only controls", async () => {
+it("submits MIDI prompt and style independently without audio-only controls", async () => {
   const midi = { provider: "text2midi", synthesis: "text2midi", language: "flan-t5-base" };
   currentPolicy = { ...policy, backend: "cpu", available: true, capabilities: {
     output_kind: "midi", prompt: true, instrumental: true, lyrics: false, lyrics_required: false,
@@ -501,21 +504,39 @@ it("submits a MIDI composition prompt without audio-only controls", async () => 
   expect(screen.queryByRole("slider", { name: "Länge" })).toBeNull();
   expect(screen.queryByRole("slider", { name: "Iterationen" })).toBeNull();
   fireEvent.change(screen.getByRole("slider", { name: "Max tokens" }), { target: { value: "768" } });
-  expect(screen.queryByRole("textbox", { name: "Stil" })).toBeNull();
+  const style = screen.getByRole("textbox", { name: "Stil" });
   expect(screen.queryByRole("textbox", { name: "Lyrics" })).toBeNull();
   const prompt = screen.getByRole("textbox", { name: "Prompt" });
   fireEvent.change(prompt, { target: { value: "  " } });
   expect(generate.disabled).toBe(true);
+  fireEvent.change(style, { target: { value: "  巴萨诺瓦, jazz  " } });
+  expect(generate.disabled).toBe(false);
   fireEvent.change(prompt, { target: { value: "  Slow piano waltz in A minor  " } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Seed" }), { target: { value: "133" } });
   fireEvent.submit(generate.form!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toEqual({
-    model_selection: midi, prompt: "Slow piano waltz in A minor", seed: 133,
+    model_selection: midi, prompt: "  Slow piano waltz in A minor  ", style: "  巴萨诺瓦, jazz  ", seed: 133,
     title: "", instrumental: true, keep_caption: true, variants: 1, folder_id: null,
     text2midi: { max_tokens: 768 },
   });
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it.each([
+  [catalogWithDiffRhythm2().profiles![0].selection, catalogWithDiffRhythm2().profiles![0].capabilities, "Prompt", "Stilbeschreibung"],
+  [clipSelection, clipPolicy.capabilities!, "Beschreibung", "Stil"],
+  [catalogWithMiniMax().profiles![0].selection, catalogWithMiniMax().profiles![0].capabilities, "Strukturierte Beschreibung", "Stil"],
+] as const)("rolls a shared prompt for %j and leaves the style alone", async (model, capabilities, promptLabel, styleLabel) => {
+  currentPolicy = { ...policy, available: true, capabilities };
+  mount({ selection: model });
+  const prompt = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: promptLabel });
+  const style = screen.getByRole<HTMLTextAreaElement>("textbox", { name: styleLabel });
+  fireEvent.change(style, { target: { value: "piano" } });
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
+  fireEvent.click(screen.getByRole("button", { name: "Zufälligen Prompt würfeln" }));
+  expect(prompt.value).toBe("A victory anthem for a losing team, warm tape saturation, with a long atmospheric intro");
+  expect(style.value).toBe("piano");
 });
 it.each([
   { mode: "custom", instrumental: false },
@@ -547,6 +568,7 @@ it.each([
   expect(screen.getByRole("button", { name: "[Interlude]" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "[Pre-Chorus]" })).toBeNull();
   const draft = "[Verse]\nAm Ufer ist es leise";
+  fireEvent.change(screen.getByRole("textbox", { name: "Prompt" }), { target: { value: "Slowly build to the chorus" } });
   fireEvent.change(screen.getByRole("textbox", { name: "Stil" }), { target: { value: "genre:[folk]; instrument:[piano]" } });
   fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: draft } });
   if (instrumental) {
@@ -569,11 +591,11 @@ it.each([
   expect(requests[0]).toMatchObject({
     model_selection: profile.selection,
     reference_audio: id,
+    prompt: "Slowly build to the chorus",
     style: "genre:[folk]; instrument:[piano]",
     lyrics: instrumental ? "" : draft,
     instrumental,
   });
-  expect(requests[0]).not.toHaveProperty("prompt");
   fireEvent.click(pick);
   await screen.findByText("Ersatz.wav");
   expect(screen.getByRole<HTMLInputElement>("switch", { name: rights }).checked).toBe(false);
@@ -698,10 +720,11 @@ it.each([80,91,100,120,200])("preserves a stored %s-step preference until an exp
 it("keeps generated prompt text, edited style and accessible descriptions across all twelve languages", async () => {
   mount();
   await waitFor(() => expect((screen.getByRole("button", { name: "2× GENERIEREN" }) as HTMLButtonElement).disabled).toBe(false));
-  fireEvent.change(screen.getByLabelText("Stil"), { target: { value: "quiet piano" } });
   fireEvent.submit(screen.getByRole("button", { name: "2× GENERIEREN" }).closest("form")!);
   await waitFor(() => expect(requests).toHaveLength(1));
   const prompt = (screen.getByLabelText("Prompt") as HTMLTextAreaElement).value;
+  expect(prompt).not.toBe("");
+  fireEvent.change(screen.getByLabelText("Stil"), { target: { value: "quiet piano" } });
   for (const language of Object.keys(LANGS) as (keyof typeof LANGS)[]) {
     act(() => setLang(language));
     const texts = I18N[language] as Record<string, unknown>;
@@ -712,13 +735,13 @@ it("keeps generated prompt text, edited style and accessible descriptions across
     expect(screen.getByRole("textbox", { name: texts.prompt as string, description: hint })).toBe(field);
     expect(screen.getByRole("textbox", { name: texts.style as string, description: hint })).toBeTruthy();
     expect(document.documentElement.lang).toBe(language);
-    expect(field.value).toBe(prompt); expect(field.placeholder).toBe(texts.prompt_ph);
+    expect(field.value).toBe(prompt);
     expect(screen.getByText("GENERATED").title).toBe(texts.prompt_generated);
     expect(screen.getByText("GENERATED").getAttribute("aria-label")).toBe(texts.prompt_generated);
   }
   expect((document.querySelector('[name="style"]') as HTMLTextAreaElement).value).toBe("quiet piano");
 });
-it.each(["", " \n\t "])("fills blank prompt %j without replacing style or requested variants", async prompt => {
+it.each(["", " \n\t "])("keeps blank prompt %j when style was supplied", async prompt => {
   mount();
   await waitFor(() => expect((screen.getByRole("button", { name: "2× GENERIEREN" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.change(screen.getByLabelText("Prompt"), { target: { value: prompt } });
@@ -726,7 +749,8 @@ it.each(["", " \n\t "])("fills blank prompt %j without replacing style or reques
   fireEvent.change(screen.getByRole("slider", { name: "Versionen" }), { target: { value: "4" } });
   fireEvent.submit(screen.getByRole("button", { name: "4× GENERIEREN" }).closest("form")!);
   await waitFor(() => expect(requests).toHaveLength(1));
-  expect(requests[0]).toMatchObject({ style: "trip hop, piano", variants: 4, prompt: (screen.getByLabelText("Prompt") as HTMLTextAreaElement).value });
+  expect(requests[0]).toMatchObject({ style: "trip hop, piano", variants: 4, prompt });
+  expect(screen.queryByText("GENERATED")).toBeNull();
 });
 it("preserves an explicit prompt byte for byte and blocks settings-time generation without filling it", async () => {
   const view = mount({ settingsBlocked: true });
@@ -947,12 +971,13 @@ it.each([["yue2", "Maximale Dauer", 360], ["heartmula", "Länge", 240]] as const
   mount({ selection: nativeProfile.selection });
   const style = await screen.findByRole("textbox", { name: "Stil-Tags" });
   const lyrics = screen.getByRole("textbox", { name: "Lyrics" });
-  expect(screen.queryByRole("textbox", { name: "Prompt" })).toBeNull();
+  const prompt = screen.getByRole("textbox", { name: "Prompt" });
   expect(screen.queryByRole("slider", { name: "BPM" })).toBeNull();
   expect(screen.queryByRole("slider", { name: "Iterationen" })).toBeNull();
   const generate = screen.getByRole("button", { name: "GENERIEREN" }) as HTMLButtonElement;
   expect(generate.disabled).toBe(true);
   fireEvent.change(style, { target: { value: "soul, piano" } });
+  fireEvent.change(prompt, { target: { value: "A sparse intro" } });
   fireEvent.change(lyrics, { target: { value: "[verse]\nThe rain is falling" } });
   const duration = screen.getByRole("slider", { name: durationLabel }) as HTMLInputElement;
   expect(Number(duration.min)).toBe(nativeProfile.capabilities.min_duration);
@@ -962,7 +987,7 @@ it.each([["yue2", "Maximale Dauer", 360], ["heartmula", "Länge", 240]] as const
   fireEvent.submit(generate.closest("form")!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toEqual({
-    model_selection: nativeProfile.selection, folder_id: null, title: "", style: "soul, piano",
+    model_selection: nativeProfile.selection, folder_id: null, title: "", prompt: "A sparse intro", style: "soul, piano",
     lyrics: "[verse]\nThe rain is falling", duration: maxDuration, seed: 123,
     variants: 1, instrumental: false, keep_caption: true,
   });

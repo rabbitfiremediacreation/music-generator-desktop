@@ -6,6 +6,8 @@ import pickle
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src-tauri/resources/text2midi"))
 
@@ -99,6 +101,14 @@ class RunnerArgumentsTest(unittest.TestCase):
         ):
             with self.assertRaises(SystemExit):
                 parse_args(self._args(extra))
+
+    def test_rejects_a_combined_prompt_above_the_encoder_limit(self):
+        from text2midi import encode_prompt
+
+        tokenizer = Mock(return_value={"input_ids": SimpleNamespace(shape=(1, 513))})
+        with self.assertRaisesRegex(ValueError, "512.*tokens"):
+            encode_prompt(tokenizer, "Slowly building piano. Jazz, cello.")
+        tokenizer.assert_called_once_with("Slowly building piano. Jazz, cello.", return_tensors="pt", truncation=False)
 
 
 if __name__ == "__main__":

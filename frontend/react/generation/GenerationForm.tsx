@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomPrompt, randomStyle } from "../../prompts";
 import { bundledProfile, modelErrorText } from "../../expert-mode";
-import { ACE_STEP_ABILITIES, DEFAULT_CLIP_BPM, MAX_CLIP_BPM, MAX_EXTENDED_DURATION, RANDOM_SEED_VARIANT_LIMIT, boundedDuration, boundedInferenceValue, clipSeconds, supportsExtendedDuration } from "../../generation-limits";
+import { ACE_STEP_ABILITIES, DEFAULT_CLIP_BPM, MAX_CLIP_BPM, MAX_EXTENDED_DURATION, RANDOM_SEED_VARIANT_LIMIT, boundedDuration, boundedInferenceValue, clipSeconds, hasGenerationText, supportsExtendedDuration } from "../../generation-limits";
 import { profileKey } from "../../creator-models";
 import { Switch } from "../../Switch";
 import type { Generation, ModelSelection, Song, Yue2Options } from "../../types";
@@ -66,15 +66,16 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const cfgScale = boundedInferenceValue(inferenceDraft.cfg_scale ?? cfgDefault, cfgRange);
   const inferenceSteps = abilities.advanced ? values.inference_steps : boundedInferenceValue(inferenceDraft.inference_steps, stepsRange) ?? 0;
   const hasAdvancedFields = abilities.advanced || Boolean(inference) || Boolean(extraOptions) || yue2;
+  const stableAudio = selection?.provider === "stable-audio-3";
   const sfx = selection?.synthesis.startsWith("stable-audio-3-small-sfx") ?? false;
-  const modelDuration = sfx ? 8 : selection?.provider === "stable-audio-3" ? 120 : undefined;
+  const modelDuration = sfx ? 8 : stableAudio ? 120 : undefined;
   const canExtend = supportsExtendedDuration(abilities);
   const extendedDuration = canExtend && extendedProfile === durationKey;
   const durationBounds = { min_duration: abilities.min_duration, max_duration: extendedDuration ? MAX_EXTENDED_DURATION : abilities.max_duration };
   const restoreReference = reference?.restore;
   const barOptions = abilities.bars?.length ? abilities.bars : undefined;
   const promptLabel = t(barOptions ? "clip_description" : minimax ? "minimax_music3_prompt" : "prompt");
-  const promptHint = t(midi || barOptions ? "prompt_style_single_hint" : "prompt_style_combined_hint");
+  const promptHint = t(stableAudio ? "stable_audio_prompt_limit_hint" : midi ? "midi_prompt_hint" : abilities.reference_audio || abilities.style_description ? "prompt_tip" : "prompt_style_combined_hint");
   const meter = profileMeters[durationKey];
   const bars = barOptions?.find(count => count === meter?.bars) ?? barOptions?.[0];
   const tempo = meter?.tempo ?? DEFAULT_CLIP_BPM;
@@ -104,8 +105,9 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     : (variants > 1 ? t("generate_n", variants) : t("generate"));
   const yue2Problem = yue2 ? yue2OptionsError(yue2Options, instrumental) : undefined;
   const available = policy?.available !== false && (!fixedProfile || Boolean(policy?.capabilities));
-  const incomplete = ((midi || minimax) && !values.prompt.trim()) || (barOptions && (!values.prompt.trim().replace(/^,+|,+$/g, "").trim() || clipDuration === undefined || clipTooLong)) ||
-    (!abilities.prompt && !values.style.split(",").some(tag => tag.trim())) ||
+  const hasDescription = hasGenerationText(values.prompt, values.style);
+  const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax;
+  const incomplete = (!autoPrompt && !hasDescription) || (barOptions && (clipDuration === undefined || clipTooLong)) ||
     missingCustomLyrics(lyricsMode, values.lyrics) ||
     (abilities.reference_audio && (!reference?.file || !reference.approved || reference.picking));
   useEffect(() => {
@@ -216,25 +218,20 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       model_selection: selection ?? undefined, folder_id: folderId && folderId !== "none" ? folderId : null,
       title: values.title, instrumental: abilities.instrumental && instrumental,
       keep_caption: ace ? inferenceDraft.keep_caption ?? true : true, seed, variants,
+      prompt: values.prompt, style: values.style,
     };
     if (abilities.reference_audio && reference?.file) request.reference_audio = reference.file.id;
     if (yue2 && Object.values(yue2Options).some(value => value !== undefined)) request.yue2 = yue2Options;
     if (!midi) Object.assign(request, { lyrics: lyricsMode === "custom" ? values.lyrics : "", duration });
     if (extendedDuration) request.ignore_recommended_duration = true;
-    if (abilities.prompt) {
-      request.prompt = midi ? values.prompt.trim() : values.prompt;
-      if (!midi && !barOptions && !minimax && !values.prompt.trim()) {
-        request.prompt = randomPrompt(instrumental);
-        update({ prompt: request.prompt, generated: true });
-      }
+    if (autoPrompt && !hasDescription) {
+      request.prompt = randomPrompt(instrumental);
+      update({ prompt: request.prompt, generated: true });
     }
     if (bars !== undefined) {
       request.bars = bars;
       request.bpm = Number(tempo);
-    } else if (!midi) {
-      request.style = values.style;
-      if (abilities.bpm) request.bpm = values.bpm;
-    }
+    } else if (abilities.bpm) request.bpm = values.bpm;
     if (abilities.advanced) Object.assign(request, {
       inference_steps: values.inference_steps, lm_temperature: values.lm_temperature, keyscale: keyscaleForRequest(values.keyscale),
       timesignature: values.timesignature, vocal_language: instrumental ? "" : values.vocal_language,
@@ -262,18 +259,18 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       {midi && <h3 className="col-title">{t("midi_mode")}</h3>}
       {minimax && <strong>MiniMax-Music3</strong>}
       <GenerationTitleField id="generation-title" diceId="titleDice" value={values.title} onChange={title => update({ title })} />
-      {abilities.prompt && <GenerationPromptField id="generation-prompt" diceId="diceBtn" label={promptLabel}
+      <GenerationPromptField id="generation-prompt" diceId="diceBtn" label={promptLabel}
         title={midi || minimax || barOptions ? undefined : t("prompt_tip")}
-        hint={midi ? `${promptHint} ${t("midi_prompt_hint")}` : promptHint}
-        value={values.prompt} rows={midi || minimax ? 3 : 2} required={midi || minimax || Boolean(barOptions)}
-        placeholder={t(barOptions ? "clip_description_example" : minimax ? "minimax_music3_prompt_placeholder" : midi ? "midi_prompt_placeholder" : "prompt_ph")}
-        generated={!midi && !minimax && !barOptions && values.generated} generatedId="promptGenerated"
+        hint={promptHint}
+        value={values.prompt} rows={midi || minimax ? 3 : 2}
+        placeholder={barOptions ? t("clip_description_example") : minimax ? t("minimax_music3_prompt_placeholder") : midi ? t("midi_prompt_placeholder") : autoPrompt && !hasGenerationText(values.style) ? t("prompt_ph") : undefined}
+        generated={values.generated} generatedId="promptGenerated"
         onChange={prompt => update({ prompt, generated: values.generated && prompt === values.prompt })}
-        onRoll={!midi && !minimax && !barOptions ? () => update({ prompt: randomPrompt(instrumental), generated: true }) : undefined} />}
-      {!midi && !barOptions && <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
-        label={t(styleLabel)} hint={t(styleHint)} descriptionId={abilities.prompt ? "generation-prompt-hint" : undefined}
-        value={values.style} required={!abilities.prompt} onChange={style => update({ style })}
-        onRoll={abilities.reference_audio ? undefined : () => update({ style: randomStyle(instrumental) })} />}
+        onRoll={() => update({ prompt: randomPrompt(instrumental), generated: true })} />
+      <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
+        label={t(styleLabel)} hint={t(styleHint)} descriptionId={autoPrompt ? "generation-prompt-hint" : undefined}
+        value={values.style} onChange={style => update({ style })}
+        onRoll={abilities.reference_audio ? undefined : () => update({ style: randomStyle(instrumental) })} />
       {barOptions && bars !== undefined ? <>
         <div className="clip-meter">
           <label className="field">

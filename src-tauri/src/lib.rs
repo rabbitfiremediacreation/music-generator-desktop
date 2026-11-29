@@ -32,6 +32,7 @@ pub mod manifest;
 pub mod mcp;
 mod menu;
 mod model_commands;
+mod model_conditioning;
 pub mod models_folder;
 pub mod paths;
 pub mod phone_access;

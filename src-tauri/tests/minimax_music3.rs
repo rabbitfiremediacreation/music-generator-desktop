@@ -173,6 +173,14 @@ fn queue_parameters_preserve_sections_lyrics_duration_and_seed() {
     assert_eq!(params["seed"], json!(request.seed));
     assert_eq!(params["minimax"]["num_inference_steps"], 30);
     assert_eq!(params["minimax"]["guidance_scale"], 1.7);
+    let styled = GenerateRequest {
+        style: "  dream pop, brushed drums  ".into(),
+        ..request.clone()
+    };
+    let stored = db.song(&db.enqueue(&styled).unwrap().remove(0)).unwrap();
+    assert_eq!(stored.params["style"], styled.style);
+    assert_eq!(stored.params["prompt"], styled.prompt);
+    assert_eq!(stored.params["model_input"], "Global Metadata: folk, dream pop, brushed drums\nVocal Details: warm\nArrangement: strings");
     for invalid in [
         GenerateRequest {
             prompt: "a\0b".into(),

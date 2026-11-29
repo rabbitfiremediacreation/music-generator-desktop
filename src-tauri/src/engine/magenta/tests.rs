@@ -3,6 +3,20 @@ use super::*;
 use serde_json::json;
 
 #[test]
+fn queued_description_and_style_reach_the_magenta_recorder() {
+    use super::super::conditioning_tests::{each_profile, TEXT_CASES};
+    each_profile("magenta-realtime-2", TEXT_CASES, |_, params, expected| {
+        let args = Capture::from_params(params).unwrap().arguments(
+            Path::new("bundle"),
+            Path::new("song.wav"),
+            Path::new("report.json"),
+        );
+        assert_eq!(args[3], expected);
+        assert_eq!(params["model_input"], expected);
+    });
+}
+
+#[test]
 fn capture_arguments_preserve_requested_frames_prompt_and_seed() {
     let params =
         json!({"caption": " Café rock, heavy percussion ", "duration": 12.345, "seed": 42});

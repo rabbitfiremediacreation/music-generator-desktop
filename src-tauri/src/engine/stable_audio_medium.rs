@@ -415,10 +415,9 @@ fn music_prompt(params: &Value) -> Result<String> {
         .as_str()
         .filter(|prompt| !prompt.trim().is_empty() && !prompt.contains('\0'))
         .ok_or_else(|| message("stable_audio_medium_invalid_prompt"))?;
-    Ok(format!(
-        "TrackType: Music, VocalType: Instrumental, {}",
-        prompt.trim().replace('|', ",")
-    ))
+    Ok(crate::model_conditioning::saved(params)
+        .map(str::to_owned)
+        .unwrap_or_else(|| crate::model_conditioning::stable_audio_text(prompt, false)))
 }
 
 /// Full audiocpp_cli argv Medium should send after family wiring.

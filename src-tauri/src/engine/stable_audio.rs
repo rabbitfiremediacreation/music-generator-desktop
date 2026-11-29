@@ -51,12 +51,9 @@ impl RuntimeRequest {
 
         let steps = inference_steps(params, capabilities)?;
         let guidance = guidance_scale(params, capabilities)?;
-        let prompt = prompt.trim().replace('|', ",");
-        let text = if sfx {
-            prompt
-        } else {
-            format!("TrackType: Music, VocalType: Instrumental, {prompt}")
-        };
+        let text = crate::model_conditioning::saved(params)
+            .map(str::to_owned)
+            .unwrap_or_else(|| crate::model_conditioning::stable_audio_text(prompt, sfx));
         let audio = optional_path(params, "audio_input")?;
         let audio_kind = optional_enum(
             params,
@@ -402,6 +399,40 @@ mod tests {
     use super::*;
     use crate::catalog::{FloatRange, InferenceControls, IntegerRange, Selection};
     use serde_json::json;
+
+    #[test]
+    fn queued_description_and_style_reach_all_music_and_sfx_checkpoints() {
+        use super::super::conditioning_tests::{each_profile, option, TEXT_CASES};
+        each_profile("stable-audio-3", TEXT_CASES, |profile, params, text| {
+            let sfx = profile.selection.synthesis.contains("-sfx-");
+            let model = Path::new("model.gguf");
+            let spec = Path::new("spec.json");
+            let output = Path::new("song.wav");
+            let args = RuntimeRequest::from_params(
+                model,
+                spec,
+                "metal",
+                &profile.capabilities,
+                sfx,
+                params,
+            )
+            .unwrap()
+            .arguments(output);
+            let expected = if sfx {
+                text.to_owned()
+            } else {
+                format!("TrackType: Music, VocalType: Instrumental, {text}")
+            };
+            assert_eq!(option(&args, "--text"), expected);
+            assert_eq!(params["model_input"], expected);
+            if crate::engine::stable_audio_medium::matches(&profile.selection.synthesis) {
+                let args =
+                    crate::engine::stable_audio_medium::cli_arguments(model, spec, "metal", params)
+                        .unwrap();
+                assert_eq!(option(&args, "--text"), expected);
+            }
+        });
+    }
 
     fn capabilities(max_duration: u32) -> GenerationCapabilities {
         GenerationCapabilities {

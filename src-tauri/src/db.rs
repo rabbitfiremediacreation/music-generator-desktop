@@ -312,7 +312,10 @@ impl Database {
             return Err(message("remix_ace_required"));
         }
         let capabilities = crate::catalog::capabilities(&selection)?;
-        let duration = crate::generation_limits::validate_request(req, &capabilities)?;
+        let caption = crate::model_conditioning::caption(req, &selection.provider);
+        let model_input = crate::model_conditioning::runner_input(req, &selection, &caption);
+        let duration =
+            crate::generation_limits::validate_effective_request(req, &capabilities, &model_input)?;
         if let Some(reference) = &req.reference_audio {
             crate::reference_audio::resolve(&self.root, reference)?;
         }
@@ -325,20 +328,7 @@ impl Database {
         {
             return Err(message("Invalid generation parameters"));
         }
-        let caption = [
-            req.style.trim().trim_matches(','),
-            req.prompt.trim().trim_matches(','),
-        ]
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ");
-        let caption = if caption.is_empty() {
-            req.caption.trim().to_string()
-        } else {
-            caption
-        };
-        if caption.is_empty() {
+        if model_input.is_empty() {
             return Err(message("Please enter a prompt or style"));
         }
         let group = req.group_id.clone().unwrap_or_else(id);
@@ -373,6 +363,7 @@ impl Database {
             ));
         }
         params["caption"] = json!(caption);
+        params["model_input"] = json!(model_input);
         params["lyrics"] = json!(lyrics.unwrap_or_default());
         req.inference_options.validate(&selection, &params)?;
         let mut con = self.lock();

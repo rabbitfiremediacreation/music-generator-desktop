@@ -54,7 +54,7 @@ impl Job {
         }
         Ok(Self {
             lyrics: snapshot.lyrics,
-            style: snapshot.style,
+            style: crate::model_conditioning::saved_style(params).to_owned(),
             duration: snapshot.duration,
             seed,
             steps: effective_configured_steps(snapshot.inference_steps, &steps_range),
@@ -128,6 +128,19 @@ pub(crate) async fn generate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queued_description_and_style_reach_the_style_encoder_separately_from_lyrics() {
+        use super::super::conditioning_tests::{each_profile, LYRICS, TEXT_CASES};
+        each_profile("diffrhythm2", TEXT_CASES, |_, params, expected| {
+            let args = Job::from_params(params)
+                .unwrap()
+                .arguments(Path::new("models"), Path::new("expected.wav"));
+            assert_eq!(arg(&args, "--style"), expected);
+            assert_eq!(arg(&args, "--lyrics"), LYRICS);
+            assert_eq!(params["model_input"], expected);
+        });
+    }
     use serde_json::json;
     use std::path::Path;
 

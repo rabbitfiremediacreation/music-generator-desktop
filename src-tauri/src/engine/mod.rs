@@ -5,6 +5,8 @@ pub mod ace_xl_base;
 pub(crate) mod audiocraft;
 pub mod backend_status;
 pub mod client;
+#[cfg(test)]
+mod conditioning_tests;
 pub mod device;
 mod diagnostics;
 pub(crate) mod diffrhythm2;

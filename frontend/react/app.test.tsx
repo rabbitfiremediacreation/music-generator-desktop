@@ -406,6 +406,36 @@ it.each([[false, "cover-nofsq"], [true, "repaint"]] as const)("queues a library 
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: t("picker_title") }).value).toBe(standardKey);
 });
 
+it("reopens a saved remix with its original description, style and reference", async () => {
+  firstRun = false;
+  const prompt = "  Build slowly\n雨  ", style = "  Brush drums, jazz  ";
+  const reference = "a".repeat(64);
+  const song: Song = { id: "saved-remix", title: "Saved Remix", caption: "Brush drums, jazz, Build slowly\n雨", status: "done", path: "/songs/remix.wav",
+    group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: "[Instrumental]", seed: 41,
+    params: { model_selection: standard, reference_audio: reference, remix: { mode: "cover-nofsq", source_song_id: "original" }, style, prompt, instrumental: true },
+    result_meta: null, file: "remix.wav", audio_missing: false, favorite: false, folder_id: null };
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name === "list_song_page") return { songs: [song], total: 1 };
+    if (name === "generate") return { ids: ["new-remix"] };
+    return invoke(name, args);
+  });
+  await mount();
+  const row = within(await screen.findByRole("article", { name: song.title! }));
+  fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
+  fireEvent.click(screen.getByRole("menuitem", { name: t("reuse") }));
+  const remix = within(await screen.findByRole("region", { name: "Remix" }));
+  expect(remix.getByRole<HTMLTextAreaElement>("textbox", { name: t("remix_prompt") }).value).toBe(prompt);
+  expect(remix.getByRole<HTMLTextAreaElement>("textbox", { name: t("style") }).value).toBe(style);
+  const submit = remix.getByRole<HTMLButtonElement>("button", { name: t("remix_submit") });
+  await waitFor(() => expect(submit.disabled).toBe(false));
+  fireEvent.submit(submit.form!);
+  await remix.findByText(t("remix_queued"));
+  expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({
+    prompt, style, model_selection: standard, reference_audio: reference, remix: song.params.remix,
+  }) });
+});
+
 it("asks again before staging a replacement WAV for an external remix", async () => {
   firstRun = false;
   const invoke = mocks.invoke.getMockImplementation()!;

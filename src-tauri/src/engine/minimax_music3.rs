@@ -187,6 +187,7 @@ impl MiniMaxRequestValue for Option<f64> {
 
 struct Request<'a> {
     caption: &'a str,
+    model_input: Option<&'a str>,
     lyrics: &'a str,
     instrumental: bool,
     duration: f64,
@@ -199,6 +200,7 @@ impl<'a> Request<'a> {
         let instrumental = params["instrumental"] == true;
         Ok(Self {
             caption: text(params, "caption")?,
+            model_input: crate::model_conditioning::saved(params),
             lyrics: if instrumental {
                 "[Intro]\n\n[Instrumental]\n\n[Solo]\n\n[Outro]"
             } else {
@@ -216,12 +218,9 @@ impl<'a> Request<'a> {
     }
 
     fn arguments(&self, model: &Path, backend: &str, output: &Path) -> Vec<String> {
-        let mut caption = Cow::Borrowed(self.caption);
-        if self.instrumental {
-            caption.to_mut().push_str(
-                "\nVocal instruction: Optional wordless vocalizations only. Do not sing lyrics or intelligible words.",
-            );
-        }
+        let mut caption = self.model_input.map(Cow::Borrowed).unwrap_or_else(|| {
+            crate::model_conditioning::minimax_text(self.caption, self.instrumental)
+        });
         // audio.cpp scans all argument tokens for flags, including text argument values.
         if caption.starts_with("--") {
             caption.to_mut().insert(0, ' ');
@@ -309,6 +308,21 @@ pub(crate) async fn generate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queued_description_and_style_reach_minimax_as_one_caption_beside_lyrics() {
+        use super::super::conditioning_tests::{each_profile, option, LYRICS, TEXT_CASES};
+        each_profile("minimax-music3", TEXT_CASES, |_, params, expected| {
+            let args = Request::from_params(params).unwrap().arguments(
+                Path::new("model"),
+                "metal",
+                Path::new("song.wav"),
+            );
+            assert_eq!(option(&args, "--text"), expected);
+            assert!(args.contains(&format!("lyrics={LYRICS}")));
+            assert_eq!(params["model_input"], expected);
+        });
+    }
 
     fn legacy_params() -> Value {
         json!({"caption": "Music", "lyrics": "[Verse]\nNight", "duration": 20, "seed": 1})
