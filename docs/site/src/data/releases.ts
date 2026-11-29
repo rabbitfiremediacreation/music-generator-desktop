@@ -17,17 +17,20 @@ export interface PlatformDownload {
   note?: LocalizedText;
 }
 
-const repositoryUrl = "https://github.com/rabbitfiremediacreation/music-generator-desktop";
+export const repositoryUrl = "https://github.com/rabbitfiremediacreation/music-generator-desktop";
 
-// Verified against the published release assets, including each SHA-256 file.
+const version = "0.3.0";
 export const desktopRelease = {
-  version: "0.2.0",
-  tag: "v0.2.0",
-  prerelease: false,
-  url: `${repositoryUrl}/releases/tag/v0.2.0`,
-  checkedOn: "2026-11-08",
-  requirementsSource: `${repositoryUrl}/blob/v0.2.0/docs/desktop.md#start`,
+  version,
+  tag: `v${version}`,
+  codename: "fairydust",
+  url: `${repositoryUrl}/releases/tag/v${version}`,
 } as const;
+
+export const previewBuilds = {
+  dev: `${repositoryUrl}/releases?q=develop&expanded=false`,
+  nightly: `${repositoryUrl}/releases?q=daily&expanded=false`,
+};
 
 function asset(suffix: string, label: LocalizedText): DownloadAsset {
   const filename = `Music-Generator-${desktopRelease.version}-${suffix}`;

@@ -1,20 +1,22 @@
 # Music Generator
 
-Lokale Musikgenerierung als rahmenlose **Tauri-Desktop-App** für macOS, Windows und Linux. Rust verwaltet Modelle, Warteschlange und Bibliothek; [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) übernimmt die Musikberechnung.
+Lokale Musikgenerierung als rahmenlose **Tauri-Desktop-App** für macOS, Windows und Linux. Rust verwaltet Modelle, Warteschlange und Bibliothek. ACE-Step und weitere lokale Engines übernehmen die Musikberechnung.
 
 **Herunterladen und öffnen.** Windows bietet zusätzlich zum portablen ZIP einen MSI-Installer. Der Startassistent lädt die benötigten Modelle und prüft die Hardware. Danach funktioniert die Musikgenerierung offline. ACE-Step läuft ohne separat installiertes Python oder Node.js. Für die optionale Stem-Separation unter Windows und Linux ist Python 3.12 erforderlich.
 
 ## Projektstatus
 
-**Quellstand 0.3.0** · 28. November 2026. Die Funktionsübersicht beschreibt diesen Entwicklungsstand. Die Desktop-App nutzt Tauri, Rust und React/TypeScript. Die Web-App wird im Repository [music-generator](https://github.com/rabbitfiremediacreation/music-generator) weiter gepflegt.
+**Quellstand 0.3.0** · Stable **fairydust**, veröffentlicht am 29. November 2026.
 
-**Zuletzt veröffentlichtes Stable v0.2.0** · 8. November 2026. [Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.2.0) · [Versionshinweise](docs/release-0.2.0.md)
+[Stable-Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.3.0) · [Versionshinweise](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/guides/release-0-3-0/) · [Interaktiver Studio-Rundgang](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/#features)
+
+Für Vorschauversionen gibt es zwei Kanäle. [Dev](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases?q=develop&expanded=false) folgt Änderungen auf main. [Nightly](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases?q=daily&expanded=false) erscheint täglich als **Daily**. Die Web-App wird im Repository [music-generator](https://github.com/rabbitfiremediacreation/music-generator) weiter gepflegt.
 
 ## Oberfläche
 
-![Music Generator mit Modellauswahl und Songgenerator links sowie Bibliothek, Wiedergabe und Downloads rechts](assets/music-generator-overview.png)
+![Create im Classic-Theme mit Jazz-Prompt und lokaler Bibliothek](docs/screenshots/fairydust/create.webp)
 
-*Beispielaufnahme vom 25. Oktober 2026: links Modelle und Vorgaben für neue Songs, rechts die Bibliothek. Die gezeigten Titel, vier Songs und 65 MB sind Beispieldaten. Unter Zahnrad › Darstellung › Anordnung lässt sich zwischen untereinander und nebeneinander wechseln.*
+*Create im Release-Frontend von 0.3.0 mit Beispieldaten. Über die Seitenleiste wechselst du zu Remix, Mix und Warteschlange.*
 
 ## Herunterladen und starten
 
@@ -29,7 +31,7 @@ Lokale Musikgenerierung als rahmenlose **Tauri-Desktop-App** für macOS, Windows
 
 Intel-Macs verwenden das separate `macos-x64`-Bundle. Sprachmodell und Klangerzeugung rechnen auf der CPU; ein Song kann viele Minuten dauern. Mit 10 Sekunden, dem 0.6B-Sprachmodell und dem Standard-Klangmodell beginnen. Der Assistent prüft den Engine-Start und überspringt den GPU-Test. Native Builds werden auf macOS 15 geprüft; echte Generierung auf weiteren Intel-Macs und der Mindestversion bleibt manuell abzunehmen.
 
-Die veröffentlichten 0.2.0-Bundles sind unsignierte Testausgaben. Betriebssystem-Warnungen sind möglich. Lokal gebaute Pakete liegen in `release/`. [Veröffentlichte Downloads und Vorschau-Builds](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases)
+Lokal gebaute Pakete liegen in `release/`. [Veröffentlichte Downloads und Vorschau-Builds](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases)
 
 **Windows-Startfehler in 0.1.2:** Bei `state not managed for field startup` auf [v0.1.3](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.1.3) oder neuer aktualisieren. Dessen Windows-ZIP und MSI enthalten den Fix aus [PR #49](https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/49), der den Startup-State vor dem Erzeugen der Fenster registriert. [Download-Anleitung, weitere Testbuilds und Abgrenzung zum schwarzen Hauptfenster](docs/desktop.md#windows-startup-error-in-012).
 
@@ -75,7 +77,7 @@ Der [Modellkatalog](models/catalog.json) enthält 25 zusätzliche Profile. 23 ha
 
 1. Das passende Bundle herunterladen, entpacken und öffnen. Unter Windows EXE, `engine` und `WebView2` zusammenlassen. Unter Linux die AppImage zunächst ausführbar machen. Einzelheiten stehen in der [Desktop-Anleitung](docs/desktop.md#start).
 2. Im Startassistenten Sprache, Modell- und Song-Ordner sowie ein Modellprofil auswählen. Optional eine bestehende Bibliothek importieren. Downloads und Prüfungen abschließen; spätere Starts öffnen das Studio direkt, die Engine startet bei Bedarf.
-3. Im Modell-Drop-down der Creator-Ansicht zwischen den empfohlenen Standard-/XL-Profilen wählen; XL erscheint nur bei ausreichendem RAM für die gesamte Kombination. Das empfohlene Sprachmodell steht fest. Der vollständige Katalog ist im **Expert Mode** verfügbar. Im Screenshot sind SFT Q8_0 und das 4B-Sprachmodell Q8_0 ausgewählt.
+3. Im Modell-Drop-down der Creator-Ansicht zwischen den empfohlenen Standard-/XL-Profilen wählen; XL erscheint nur bei ausreichendem RAM für die gesamte Kombination. Das empfohlene Sprachmodell steht fest. Der vollständige Katalog ist im **Expert Mode** verfügbar.
 4. **Prompt und Stil** eingeben, zum Beispiel „nächtliche Autofahrt durch eine Neonstadt, langsam und hypnotisch“ und „trip hop, dark, dub bass“. Die Würfel liefern Vorschläge. Einen eigenen Titel eingeben oder das Feld für einen automatisch erzeugten Titel leer lassen.
 5. **Länge, BPM und Lyrics** festlegen. Standard ist Instrumental; im Lyrics-Bereich eigenen Text eingeben oder automatische Lyrics aktivieren. Unter **Erweitert** stehen unter anderem Iterationen, Varianz, Tonart und Takt bereit.
 6. **Versionen** auswählen und **Generieren** drücken. Die Warteschlange verarbeitet die Songs nacheinander und zeigt die Berechnungsphasen an.
@@ -152,7 +154,7 @@ React-Einstiegspunkte, Zustandsgrenzen, Event-Synchronisierung und Frontend-Test
 
 ## Dokumentation
 
-Die eigenständige [Astro-/Starlight-Website](docs/site/README.md) unter `docs/site/` enthält deutsche und englische Installationsseiten sowie Versionshinweise zu v0.2.0. Dort stehen auch Vorschau-Befehle und Hinweise, um Texte und Bilder echter Installationen per Pull Request zu ergänzen. Der separate Workflow `.github/workflows/docs.yml` prüft und veröffentlicht die Dokumentation über GitHub Pages; die einmalige Pages-Einrichtung ist in der Beitragsanleitung beschrieben.
+Die eigenständige [Astro-/Starlight-Website](docs/site/README.md) unter `docs/site/` enthält deutsche und englische Installationsseiten sowie Versionshinweise zu v0.3.0 und v0.2.0. Dort stehen auch Vorschau-Befehle und Hinweise, um Texte und Bilder echter Installationen per Pull Request zu ergänzen. Der separate Workflow `.github/workflows/docs.yml` prüft und veröffentlicht die Dokumentation über GitHub Pages; die einmalige Pages-Einrichtung ist in der Beitragsanleitung beschrieben.
 
 ## Aufbau
 

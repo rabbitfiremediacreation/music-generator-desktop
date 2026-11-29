@@ -1,5 +1,5 @@
 ---
-import { desktopRelease, downloads, type Locale } from "../data/releases";
+import { desktopRelease, previewBuilds, downloads, type Locale } from "../data/releases";
 import { landingCopy } from "../data/landing";
 import PlatformIcon from "./PlatformIcon.astro";
 
@@ -9,10 +9,9 @@ const copy = landingCopy[locale];
 ---
 <section id="download" class="download-section product-section" aria-labelledby="download-title">
   <div class="section-heading">
-    <p class="eyebrow">{copy.downloadLabel}</p>
     <div class="heading-line">
       <h2 id="download-title">{copy.downloadTitle}</h2>
-      <a class="version-link" href={desktopRelease.url}><span class="status-dot"></span>{copy.release} {desktopRelease.version} <span aria-hidden="true">↗</span></a>
+      <a class="version-link" href={desktopRelease.url}><span class="status-dot"></span>{copy.release} · {desktopRelease.version} <span aria-hidden="true">↗</span></a>
     </div>
     <p class="section-intro">{copy.downloadIntro}</p>
   </div>
@@ -29,5 +28,10 @@ const copy = landingCopy[locale];
       {platform.note && <p class="platform-note">{platform.note[locale]}</p>}
     </article>)}
   </div>
-  <div class="download-footnote"><p>{copy.downloadNote}</p><a class="text-link" href={desktopRelease.url}>{copy.releaseNotes} <span aria-hidden="true">↗</span></a></div>
+  <div class="download-footnote"><a class="text-link" href={desktopRelease.url}>{copy.releaseNotes} <span aria-hidden="true">↗</span></a></div>
+  <aside class="preview-builds" aria-labelledby="preview-title">
+    <h3 id="preview-title">{copy.builds}</h3>
+    <div><a href={previewBuilds.dev}>Dev ↗</a><p>{copy.dev}</p></div>
+    <div><a href={previewBuilds.nightly}>Nightly ↗</a><p>{copy.nightly}</p></div>
+  </aside>
 </section>
