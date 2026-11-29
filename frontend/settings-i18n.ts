@@ -157,6 +157,13 @@ for (const [language, values] of Object.entries(settingsPageTranslations)) {
   Object.assign(I18N[language as Language], Object.fromEntries(settingsPageKeys.map((key, index) => [key, values[index]])));
 }
 
+const returnToStable: Record<Language, string> = {
+  de: "Zurück auf Stable", en: "Return to Stable", es: "Volver a Stable", fr: "Revenir à Stable",
+  it: "Torna a Stable", pt: "Voltar a Stable", tr: "Stable kanalına dön", pl: "Wróć do Stable",
+  ru: "Вернуться к Stable", uk: "Повернутися до Stable", ja: "Stable に戻す", zh: "返回 Stable 渠道",
+};
+for (const [language, label] of Object.entries(returnToStable)) Object.assign(I18N[language as Language], { upd_return_to_stable: label });
+
 export const modelSettingsTranslations: Record<Language, { settings_apply_expert: string; settings_models_immediate: string; picker_cancel_download: string }> = {
   de: { settings_apply_expert: "Expert Mode übernehmen", settings_models_immediate: "Modellwechsel und Downloads werden sofort angewendet. Andere ungespeicherte Einstellungen bleiben erhalten.", picker_cancel_download: "Download abbrechen" },
   en: { settings_apply_expert: "Apply Expert Mode", settings_models_immediate: "Model changes and downloads apply immediately. Other unsaved settings are preserved.", picker_cancel_download: "Cancel download" },

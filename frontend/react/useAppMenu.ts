@@ -5,7 +5,7 @@ import { confirm, message } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { backend } from "../backend";
 import { useI18n } from "./i18n";
-import { updateCheckKey, updateStatus } from "./updates";
+import { updateCheckKey, updateDownloadLabel, updateStatus } from "./updates";
 
 const desktopGuide = "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/desktop.md";
 const appName = "Music Generator";
@@ -40,7 +40,7 @@ export function useAppMenu({ macos, ready, studio, settingsOpen, onSettings, onF
       if (result.native) return;
       const status = updateStatus(result, t);
       if (result.available && result.url) {
-        if (await confirm(status, { title: t("upd_check"), okLabel: t("desktop_download_release"), cancelLabel: t("cancel") })) {
+        if (await confirm(status, { title: t("upd_check"), okLabel: updateDownloadLabel(result, t), cancelLabel: t("cancel") })) {
           await openUrl(result.url);
         }
       } else {

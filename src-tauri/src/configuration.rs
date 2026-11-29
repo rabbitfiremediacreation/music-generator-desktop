@@ -2,7 +2,7 @@ use crate::{
     error::{message, Error, Result},
     runtime::{Operation, OperationKind},
     state::AppState,
-    types::Settings,
+    types::{Settings, UpdateStream},
 };
 use std::{path::Path, sync::Arc};
 use tokio_util::sync::CancellationToken;
@@ -38,9 +38,10 @@ pub async fn save_with_progress(
         });
     }
     let change = Change::begin(state.clone(), values.operation_kind())?;
+    let stream = values.update_stream;
     let settings = values.apply(state.db.settings()?, &state.db.root, &state.resources)?;
     change
-        .commit_with_progress(async { Ok(settings) }, authorize, progress)
+        .commit_with_progress(async { Ok(settings) }, stream, authorize, progress)
         .await
 }
 
@@ -76,12 +77,14 @@ impl Change {
         tested: impl std::future::Future<Output = Result<Settings>>,
         authorize: impl FnOnce(&Path) -> Result<()>,
     ) -> Result<Settings> {
-        self.commit_with_progress(tested, authorize, |_| {}).await
+        self.commit_with_progress(tested, None, authorize, |_| {})
+            .await
     }
 
     async fn commit_with_progress(
         mut self,
         tested: impl std::future::Future<Output = Result<Settings>>,
+        stream: Option<UpdateStream>,
         authorize: impl FnOnce(&Path) -> Result<()>,
         progress: impl Fn(crate::import::ImportProgress) + Send + 'static,
     ) -> Result<Settings> {
@@ -107,7 +110,7 @@ impl Change {
         // configuration while filesystem work is still running.
         tokio::task::spawn_blocking(move || {
             prepare_models_folder(&before, &settings)?;
-            library_move::commit(&self.state.db, &settings, &cancel, progress)?;
+            library_move::commit(&self.state.db, &settings, stream, &cancel, progress)?;
             if self.operation.kind() != OperationKind::Setup {
                 self.state.apply_engine_settings(&before, &settings);
             }

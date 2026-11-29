@@ -1,7 +1,7 @@
 use crate::{
     db::{safe_song_path, Database},
     error::{message, Error, Result},
-    types::Settings,
+    types::{Settings, UpdateStream},
 };
 use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
@@ -25,6 +25,7 @@ impl Drop for Copies {
 pub(super) fn commit(
     db: &Database,
     settings: &Settings,
+    stream: Option<UpdateStream>,
     cancel: &CancellationToken,
     progress: impl Fn(crate::import::ImportProgress),
 ) -> Result<()> {
@@ -93,7 +94,7 @@ pub(super) fn commit(
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
     }
-    db.save_settings(settings)?;
+    db.save_settings_with_stream(settings, stream)?;
     copies.committed = true;
     for original in originals {
         if let Err(error) = std::fs::remove_file(&original) {
