@@ -123,12 +123,14 @@ export interface CudaStatus {
   state: "not_applicable" | "unsupported_build" | "unsupported_gpu" | "check_failed" | "driver_error" | "runtime_missing" | "cuda_failed" | "ready";
   download_bytes: number; details: string | null;
 }
-export interface Update { native?: boolean; available: boolean; current: string; latest?: string; url?: string | null; notes?: string | null }
+export interface InstalledBuild { version: string; stream: UpdateStream }
+export interface Update { native?: boolean; available: boolean; return_to_stable?: boolean; current: string; latest?: string; url?: string | null; notes?: string | null }
 export interface Model { file: string; estimated_bytes: number; sha256: string; kind: string }
 export interface Bootstrap {
   recommended_profiles: ModelSelection[];
   optional_engines?: boolean;
   needs_setup: boolean; settings: Settings; version: string; data_dir: string; error: string | null;
+  installed_build: InstalledBuild;
   hardware: {
     ram_bytes: number; gpu: string; vram_bytes: number | null; recommended_lm: string; vae_chunk: number | null; platform: string; cpu_only: boolean;
     nvidia?: { compute_capability: string | null; driver_version: string | null } | null;

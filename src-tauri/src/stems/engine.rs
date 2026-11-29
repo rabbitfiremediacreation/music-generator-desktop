@@ -6,15 +6,28 @@ use crate::{
 use serde_json::Value;
 use std::{
     ffi::{OsStr, OsString},
+    fs::File,
+    io::{self, Write},
     path::{Path, PathBuf},
-    process::Stdio,
-    time::Duration,
+    process::{ExitStatus, Stdio},
+    time::{Duration, Instant},
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(all(
+    test,
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(target_os = "linux", target_arch = "x86_64")
+    )
+))]
+mod tests;
+
 const RUNNER: &[u8] = include_bytes!("../../../scripts/desktop/stems-runtime/runner.py");
 const PACKAGES: &[&str] = &["demucs==4.0.1", "safetensors==0.6.2", "soundfile==0.13.1"];
+// Cold imports of PyTorch and Demucs can take several minutes on Windows.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(300);
 
 pub fn supported() -> bool {
     cfg!(any(
@@ -81,24 +94,26 @@ pub fn installed(state: &AppState) -> bool {
 fn runtime_installed(root: &Path) -> bool {
     let dir = directory(root);
     supported()
-        && python(&dir).is_file()
+        && reusable_runtime(&dir)
         && std::fs::read(dir.join("runner.py")).is_ok_and(|bytes| bytes == RUNNER)
+}
+
+fn reusable_runtime(dir: &Path) -> bool {
+    let lib = if cfg!(windows) {
+        dir.join("Lib/site-packages")
+    } else {
+        dir.join("lib/python3.12/site-packages")
+    };
+    python(dir).is_file()
         && dir.join("ready").is_file()
-        && {
-            let lib = if cfg!(windows) {
-                dir.join("Lib/site-packages")
-            } else {
-                dir.join("lib/python3.12/site-packages")
-            };
-            [
-                "demucs/__init__.py",
-                "torch/__init__.py",
-                "soundfile.py",
-                "safetensors/__init__.py",
-            ]
-            .iter()
-            .all(|module| lib.join(module).is_file())
-        }
+        && [
+            "demucs/__init__.py",
+            "torch/__init__.py",
+            "soundfile.py",
+            "safetensors/__init__.py",
+        ]
+        .iter()
+        .all(|module| lib.join(module).is_file())
 }
 
 fn command(program: impl AsRef<OsStr>, args: &[OsString]) -> tokio::process::Command {
@@ -115,50 +130,102 @@ fn command(program: impl AsRef<OsStr>, args: &[OsString]) -> tokio::process::Com
     child
 }
 
+#[derive(Debug, thiserror::Error)]
+enum ProcessError {
+    #[error("cancelled")]
+    Cancelled,
+    #[error("timed out")]
+    TimedOut,
+    #[error("{0}")]
+    Exit(ExitStatus),
+    #[error("{0}")]
+    Io(#[from] io::Error),
+}
+
+impl ProcessError {
+    fn localized(self, failed: &str, timed_out: &str) -> Error {
+        match self {
+            Self::Cancelled => Error::Cancelled,
+            Self::TimedOut => message(timed_out),
+            Self::Exit(_) | Self::Io(_) => message(failed),
+        }
+    }
+}
+
+fn open_log(root: &Path) -> io::Result<File> {
+    let logs = root.join("logs");
+    std::fs::create_dir_all(&logs)?;
+    std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(logs.join("stem-separation.log"))
+}
+
 async fn run(
-    root: &Path,
     mut command: tokio::process::Command,
     cancel: &CancellationToken,
     timeout: Duration,
     event: impl Fn(Value),
-    error: &'static str,
-) -> Result<()> {
+) -> std::result::Result<(), ProcessError> {
     if cancel.is_cancelled() {
-        return Err(Error::Cancelled);
+        return Err(ProcessError::Cancelled);
     }
-    let logs = root.join("logs");
-    std::fs::create_dir_all(&logs)?;
-    let log = std::fs::OpenOptions::new()
-        .append(true)
-        .create(true)
-        .open(logs.join("stem-separation.log"))?;
-    let mut child = command
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(log)
-        .spawn()
-        .map_err(|_| message(error))?;
-    let mut lines = BufReader::new(child.stdout.take().expect("captured stdout")).lines();
+    let mut child = command.stdin(Stdio::piped()).spawn()?;
+    // The adapter exits when it sees EOF on stdin. Keep the pipe open even when
+    // stdout goes straight to the installation log and we wait on the child directly.
+    let _lifeline = child.stdin.take();
     let wait = async {
-        while let Some(line) = lines.next_line().await? {
-            if let Ok(value) = serde_json::from_str(&line) {
-                event(value);
+        if let Some(stdout) = child.stdout.take() {
+            let mut lines = BufReader::new(stdout).lines();
+            while let Some(line) = lines.next_line().await? {
+                if let Ok(value) = serde_json::from_str(&line) {
+                    event(value);
+                }
             }
         }
         child.wait().await
     };
     tokio::select! {
-        _ = cancel.cancelled() => { let _ = child.kill().await; Err(Error::Cancelled) },
+        biased;
+        _ = cancel.cancelled() => { let _ = child.kill().await; Err(ProcessError::Cancelled) },
         result = tokio::time::timeout(timeout, wait) => match result {
             Ok(Ok(status)) if status.success() => Ok(()),
-            Err(_) => { let _ = child.kill().await; Err(message("stem_engine_timeout")) },
-            _ => Err(message(error)),
+            Ok(Ok(status)) => Err(ProcessError::Exit(status)),
+            Ok(Err(error)) => Err(error.into()),
+            Err(_) => { let _ = child.kill().await; Err(ProcessError::TimedOut) },
         },
     }
 }
 
-async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Result<()> {
-    let candidates: &[(&str, &[&str])] = if cfg!(windows) {
+async fn install_step(
+    mut log: &File,
+    name: &str,
+    mut child: tokio::process::Command,
+    cancel: &CancellationToken,
+    timeout: Duration,
+) -> std::result::Result<(), ProcessError> {
+    writeln!(
+        log,
+        "[Demucs install] {name}: starting (limit {} s)",
+        timeout.as_secs()
+    )?;
+    let start = Instant::now();
+    child.stdout(log.try_clone()?).stderr(log.try_clone()?);
+    let result = run(child, cancel, timeout, |_| {}).await;
+    let outcome = match &result {
+        Ok(()) => "completed".into(),
+        Err(error) => error.to_string(),
+    };
+    let _ = writeln!(
+        log,
+        "[Demucs install] {name}: {outcome} after {:.1} s",
+        start.elapsed().as_secs_f64()
+    );
+    result
+}
+
+fn python_candidates() -> &'static [(&'static str, &'static [&'static str])] {
+    if cfg!(windows) {
         &[("py", &["-3.12"]), ("python3.12", &[])]
     } else if cfg!(target_os = "macos") {
         &[
@@ -168,7 +235,16 @@ async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Resul
         ]
     } else {
         &[("python3.12", &[])]
-    };
+    }
+}
+
+async fn bootstrap(
+    log: &File,
+    env: &Path,
+    cancel: &CancellationToken,
+    candidates: &[(&str, &[&str])],
+) -> Result<()> {
+    let mut timed_out = false;
     for (program, flags) in candidates {
         let args: Vec<OsString> = flags
             .iter()
@@ -176,26 +252,30 @@ async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Resul
             .chain(["-I", "-m", "venv", "--copies"].map(OsString::from))
             .chain([env.as_os_str().to_owned()])
             .collect();
-        match run(
-            root,
+        match install_step(
+            log,
+            &format!("Create Python 3.12 environment ({program})"),
             command(program, &args),
             cancel,
             Duration::from_secs(90),
-            |_| {},
-            "stem_python_missing",
         )
         .await
         {
             Ok(()) => return Ok(()),
-            Err(Error::Cancelled) => return Err(Error::Cancelled),
+            Err(ProcessError::Cancelled) => return Err(Error::Cancelled),
+            Err(ProcessError::TimedOut) => timed_out = true,
             Err(_) => {}
         }
     }
-    Err(message("stem_python_missing"))
+    Err(message(if timed_out {
+        "stem_engine_install_timeout"
+    } else {
+        "stem_python_missing"
+    }))
 }
 
 async fn pip(
-    root: &Path,
+    log: &File,
     env: &Path,
     index: &str,
     packages: &[&str],
@@ -210,6 +290,8 @@ async fn pip(
         "--no-input",
         "--no-cache-dir",
         "install",
+        "--progress-bar",
+        "off",
         "--index-url",
         index,
     ]
@@ -222,15 +304,15 @@ async fn pip(
         "PIP_CONFIG_FILE",
         if cfg!(windows) { "NUL" } else { "/dev/null" },
     );
-    run(
-        root,
+    install_step(
+        log,
+        &format!("Install {}", packages.join(", ")),
         child,
         cancel,
         Duration::from_secs(1200),
-        |_| {},
-        "stem_engine_install_failed",
     )
     .await
+    .map_err(|error| error.localized("stem_engine_install_failed", "stem_engine_install_timeout"))
 }
 
 pub async fn install(
@@ -255,68 +337,79 @@ pub async fn install(
         "Demucs · Python",
         &directory(root),
         cancel,
-        async |cancel| install_python(root, cancel).await,
+        async |cancel| install_python(root, cancel, python_candidates()).await,
     )
     .await
 }
 
-async fn install_python(root: &Path, cancel: &CancellationToken) -> Result<()> {
+async fn install_python(
+    root: &Path,
+    cancel: &CancellationToken,
+    candidates: &[(&str, &[&str])],
+) -> Result<()> {
     if !supported() {
         return Err(message("stem_platform_unsupported"));
     }
     if runtime_installed(root) {
         return Ok(());
     }
+    if cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
     let target = directory(root);
     let home = target.parent().expect("runtime directory");
     std::fs::create_dir_all(home)?;
-    if python(&target).is_file() && target.join("ready").is_file() {
-        // App updates can replace the adapter while retaining its versioned Python dependencies.
-        crate::paths::write_private(&target.join("runner.py"), RUNNER)?;
-        let result = run(
-            root,
-            adapter_command(&target, "probe", &[]),
-            cancel,
-            Duration::from_secs(30),
-            |_| {},
-            "stem_engine_install_failed",
-        )
-        .await;
-        if result.is_err() {
-            let _ = std::fs::remove_file(target.join("ready"));
-        }
-        return result;
+    let mut log = open_log(root)?;
+    let reuse = reusable_runtime(&target);
+    let operation = if reuse {
+        "Verify existing"
+    } else {
+        "Install new"
+    };
+    writeln!(log, "[Demucs install] {operation} runtime")?;
+    if !reuse {
+        crate::download::ensure_space(home, 2 * 1024 * 1024 * 1024)?;
     }
-    crate::download::ensure_space(home, 2 * 1024 * 1024 * 1024)?;
     let staging = tempfile::Builder::new()
         .prefix(".install-")
         .tempdir_in(home)?;
+    if reuse {
+        // Validate the new adapter before replacing the installed one. A timed-out
+        // or cancelled probe can then be retried with the same dependencies.
+        let runner = staging.path().join("runner.py");
+        std::fs::write(&runner, RUNNER)?;
+        let result = probe(&log, &target, &runner, cancel).await;
+        if matches!(result, Err(ProcessError::Exit(_))) {
+            let _ = std::fs::remove_file(target.join("ready"));
+        }
+        result.map_err(probe_error)?;
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
+        crate::paths::write_private(&target.join("runner.py"), RUNNER)?;
+        let _ = writeln!(log, "[Demucs install] Existing runtime verified");
+        return Ok(());
+    }
     let env = staging.path().join("runtime");
-    bootstrap(root, &env, cancel).await?;
+    bootstrap(&log, &env, cancel, candidates).await?;
     let index = if cfg!(target_os = "macos") {
         "https://pypi.org/simple/"
     } else {
         "https://download.pytorch.org/whl/cpu"
     };
     pip(
-        root,
+        &log,
         &env,
         index,
         &["torch==2.8.0", "torchaudio==2.8.0"],
         cancel,
     )
     .await?;
-    pip(root, &env, "https://pypi.org/simple/", PACKAGES, cancel).await?;
+    pip(&log, &env, "https://pypi.org/simple/", PACKAGES, cancel).await?;
     std::fs::write(env.join("runner.py"), RUNNER)?;
-    run(
-        root,
-        adapter_command(&env, "probe", &[]),
-        cancel,
-        Duration::from_secs(30),
-        |_| {},
-        "stem_engine_install_failed",
-    )
-    .await?;
+    probe(&log, &env, &env.join("runner.py"), cancel)
+        .await
+        .map_err(probe_error)?;
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
     }
@@ -325,13 +418,39 @@ async fn install_python(root: &Path, cancel: &CancellationToken) -> Result<()> {
         std::fs::remove_dir_all(&target)?;
     }
     std::fs::rename(&env, target)?;
+    let _ = writeln!(log, "[Demucs install] Runtime installed");
     Ok(())
 }
 
-fn adapter_command(env: &Path, action: &str, args: &[OsString]) -> tokio::process::Command {
+async fn probe(
+    log: &File,
+    env: &Path,
+    runner: &Path,
+    cancel: &CancellationToken,
+) -> std::result::Result<(), ProcessError> {
+    install_step(
+        log,
+        "Probe Demucs runtime",
+        adapter_command(env, runner, "probe", &[]),
+        cancel,
+        PROBE_TIMEOUT,
+    )
+    .await
+}
+
+fn probe_error(error: ProcessError) -> Error {
+    error.localized("stem_engine_install_failed", "stem_engine_probe_timeout")
+}
+
+fn adapter_command(
+    env: &Path,
+    runner: &Path,
+    action: &str,
+    args: &[OsString],
+) -> tokio::process::Command {
     let args: Vec<_> = [
         OsString::from("-I"),
-        env.join("runner.py").into_os_string(),
+        runner.as_os_str().to_owned(),
         action.into(),
     ]
     .into_iter()
@@ -354,22 +473,30 @@ pub async fn execute(
     if !installed(state) {
         return Err(message("stem_engine_missing"));
     }
+    if cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
     let root = &state.db.root;
+    let mut child = execution_command(state, action, args)?;
+    child.stdout(Stdio::piped()).stderr(open_log(root)?);
+    run(child, cancel, timeout, event)
+        .await
+        .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
+}
+
+fn execution_command(
+    state: &AppState,
+    action: &str,
+    args: &[OsString],
+) -> Result<tokio::process::Command> {
     #[cfg(target_os = "macos")]
     if let Some(executable) = bundled_runner(state) {
         let mut child = crate::engine::process::plugin_command(&executable)?;
         child.arg(action).args(args).kill_on_drop(true);
-        return run(root, child, cancel, timeout, event, error).await;
+        return Ok(child);
     }
-    run(
-        root,
-        adapter_command(&directory(root), action, args),
-        cancel,
-        timeout,
-        event,
-        error,
-    )
-    .await
+    let env = directory(&state.db.root);
+    Ok(adapter_command(&env, &env.join("runner.py"), action, args))
 }
 
 pub async fn check_weights(

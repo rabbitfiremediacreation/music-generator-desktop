@@ -1,8 +1,10 @@
 use crate::{
     error::{message, Result},
-    types::{id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage},
+    types::{
+        id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage, UpdateStream,
+    },
 };
-use rusqlite::{params, Connection, ErrorCode, OptionalExtension};
+use rusqlite::{params, Connection, ErrorCode, OptionalExtension, Transaction};
 use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
@@ -51,17 +53,24 @@ impl Database {
 
     pub fn settings(&self) -> Result<Settings> {
         let mut value = serde_json::to_value(Settings::default())?;
+        let mut explicit_stream = false;
         let con = self.lock();
         let mut statement = con.prepare("SELECT key,value FROM settings")?;
         for row in
             statement.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         {
             let (key, text) = row?;
-            if value.get(&key).is_some() {
+            if key == "update_stream_explicit" {
+                explicit_stream = text == "true";
+            } else if value.get(&key).is_some() {
                 value[&key] = serde_json::from_str(&text)?;
             }
         }
         let mut settings: Settings = serde_json::from_value(value)?;
+        // Older builds included their Stable default in every full settings write.
+        if !explicit_stream && settings.update_stream == UpdateStream::Stable {
+            settings.update_stream = crate::updates::bundled_stream();
+        }
         crate::catalog::restore_supported_profile(&mut settings)?;
         if settings.models_dir.is_empty() {
             settings.models_dir = self.root.join("models").to_string_lossy().into();
@@ -82,7 +91,7 @@ impl Database {
         &self,
         expert: Option<bool>,
         cpu: Option<crate::types::CpuIterationBehavior>,
-        stream: Option<crate::types::UpdateStream>,
+        stream: Option<UpdateStream>,
         cover_art: Option<bool>,
     ) -> Result<()> {
         let mut con = self.lock();
@@ -90,24 +99,49 @@ impl Database {
         for (key, value) in [
             ("expert_mode", expert.map(serde_json::to_value)),
             ("cpu_iteration_behavior", cpu.map(serde_json::to_value)),
-            ("update_stream", stream.map(serde_json::to_value)),
             ("generate_cover_art", cover_art.map(serde_json::to_value)),
         ] {
             if let Some(value) = value {
                 tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value?.to_string()])?;
             }
         }
+        if let Some(stream) = stream {
+            Self::write_update_stream(&tx, stream)?;
+        }
         tx.commit()?;
         Ok(())
     }
 
     pub fn save_settings(&self, settings: &Settings) -> Result<()> {
+        self.save_settings_with_stream(settings, None)
+    }
+
+    pub(crate) fn save_settings_with_stream(
+        &self,
+        settings: &Settings,
+        stream: Option<UpdateStream>,
+    ) -> Result<()> {
         let mut con = self.lock();
         let tx = con.transaction()?;
         for (key, value) in serde_json::to_value(settings)?.as_object().unwrap() {
+            if key == "update_stream" {
+                continue;
+            }
             tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value.to_string()])?;
         }
+        if let Some(stream) = stream {
+            Self::write_update_stream(&tx, stream)?;
+        }
         tx.commit()?;
+        Ok(())
+    }
+
+    fn write_update_stream(tx: &Transaction<'_>, stream: UpdateStream) -> Result<()> {
+        tx.execute(
+            "INSERT INTO settings(key,value) VALUES('update_stream',?1),('update_stream_explicit','true')
+             ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            [serde_json::to_string(&stream)?],
+        )?;
         Ok(())
     }
 

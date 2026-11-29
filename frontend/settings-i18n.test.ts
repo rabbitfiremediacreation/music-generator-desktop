@@ -9,6 +9,7 @@ import { settingsKeys, settingsTranslations } from "./desktop-i18n";
 import { xlMemoryHints } from "./model-i18n";
 import { SettingsDialog } from "./react/settings/SettingsDialog";
 import { I18nProvider } from "./react/i18n";
+import { setupFixture } from "./react/setup/fixtures";
 import { modelSettingsTranslations, settingsPageKeys, settingsPageTranslations } from "./settings-i18n";
 import { modelBrowserKeys } from "./model-browser-i18n";
 import { modelInventoryKeys } from "./model-inventory-i18n";
@@ -28,7 +29,7 @@ it("provides every new message in all registered languages", () => {
   for (const language of Object.keys(LANGS)) {
     const messages = (I18N as Record<string, Record<string, unknown>>)[language];
     for (const key of [...settingsKeys, ...settingsPageKeys, ...modelBrowserKeys, ...modelInventoryKeys, ...Object.keys(modelSettingsTranslations.en), "settings_saving", "settings_theme", "settings_theme_hint", "settings_titlebar_design", "creator_xl_ram_hint", "settings_models_folder_hint"]) expect(messages[key], `${language}:${key}`).toBeTruthy();
-    for (const key of ["creator_manage_models", "desktop_manage", "desktop_manage_hint"]) expect(messages[key], `${language}:${key}`).toBeTruthy();
+    for (const key of ["creator_manage_models", "desktop_manage", "desktop_manage_hint", "upd_return_to_stable"]) expect(messages[key], `${language}:${key}`).toBeTruthy();
     expect(messages.desktop_xl_missing).toContain(messages.creator_manage_models);
   }
 });
@@ -36,7 +37,7 @@ it("provides every new message in all registered languages", () => {
 it("switches the settings heading and live loading message without restarting the read", async () => {
   mocks.settings.mockReturnValue(new Promise(() => {}));
   render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(I18nProvider, null, createElement(SettingsDialog, {
-    open: true, layout: "auto", onClose: vi.fn(), onBusyChange: vi.fn(), modelManager: { selection: null, currentSelection: null, selectionRevision: 0, onUse: vi.fn() }, onMoveLibrary: vi.fn(), onLayoutChange: vi.fn(),
+    open: true, layout: "auto", build: setupFixture.installed_build, onClose: vi.fn(), onBusyChange: vi.fn(), modelManager: { selection: null, currentSelection: null, selectionRevision: 0, onUse: vi.fn() }, onMoveLibrary: vi.fn(), onLayoutChange: vi.fn(),
   }))));
   expect(screen.getByText("Einstellungen werden geladen…")).toBeTruthy();
   await act(async () => setLang("en"));

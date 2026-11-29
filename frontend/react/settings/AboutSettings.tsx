@@ -1,18 +1,21 @@
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { backend } from "../../backend";
-import type { UpdateStream } from "../../types";
+import type { InstalledBuild, UpdateStream } from "../../types";
 import { useI18n } from "../i18n";
-import { updateCheckKey, updateStatus } from "../updates";
+import { updateCheckKey, updateDownloadLabel, updateStatus } from "../updates";
 import type { useSettingsDraft } from "./useSettingsDraft";
 
-export function AboutSettings({ state, onError }: {
+const streamLabels: Record<UpdateStream, string> = { stable: "Stable", daily: "Daily", develop: "Develop" };
+
+export function AboutSettings({ state, build, onError }: {
   state: ReturnType<typeof useSettingsDraft>;
+  build: InstalledBuild;
   onError: (error: unknown) => void;
 }) {
   const { t } = useI18n();
   const client = useQueryClient();
-  const stream = state.draft?.update_stream ?? "stable";
+  const stream = state.draft?.update_stream ?? build.stream;
   const updating = useIsMutating({ mutationKey: updateCheckKey }) > 0;
   const update = useMutation({ mutationKey: updateCheckKey, mutationFn: (selected: UpdateStream) => backend.checkUpdate(selected), retry: false, networkMode: "always" });
   const result = update.data;
@@ -24,15 +27,14 @@ export function AboutSettings({ state, onError }: {
   return <>
     <div className="settings-section">
       <h4>{t("version")}</h4>
+      <p>{build.version} · {streamLabels[build.stream]}</p>
       <div className="field">
         <label htmlFor="updateStream" className="lbl">{t("upd_stream")}</label>
         <select id="updateStream" value={stream} aria-describedby="updateStreamHint" onChange={event => {
           update.reset();
           state.change({ update_stream: event.target.value as UpdateStream });
         }}>
-          <option value="stable">Stable</option>
-          <option value="daily">Daily</option>
-          <option value="develop">Develop</option>
+          {Object.entries(streamLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <span id="updateStreamHint" className="small">{t(`upd_stream_${stream}`)}</span>
       </div>
@@ -41,7 +43,7 @@ export function AboutSettings({ state, onError }: {
           if (!client.isMutating({ mutationKey: updateCheckKey })) update.mutate(stream);
         }}>{t("upd_check")}</button>
         <span className="small" role="status">{status}</span>
-        {url && <button type="button" className="aktion" onClick={() => void openUrl(url).catch(onError)}>{t("desktop_download_release")}</button>}
+        {result && url && <button type="button" className="aktion" onClick={() => void openUrl(url).catch(onError)}>{updateDownloadLabel(result, t)}</button>}
       </div>
     </div>
     <div className="settings-section">

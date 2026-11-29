@@ -5,6 +5,7 @@ import type { BackendStatus, Bootstrap, ModelSelection } from "../../types";
 export const standard: ModelSelection = { provider: "ace-step", synthesis: "acestep-v15-sft-Q8_0.gguf", language: "acestep-5Hz-lm-1.7B-Q8_0.gguf" };
 export const setupFixture: Bootstrap = {
   needs_setup: true, version: "0.1.2", data_dir: "/data", error: null, manifest, title_model: title.model,
+  installed_build: { version: "0.1.2", stream: "stable" },
   settings: {
     update_stream: "stable", cpu_iteration_behavior: "ask", models_dir: "/models", songs_dir: "/songs", lm_model: standard.language,
     expert_mode: false, dit: "standard", model_provider: standard.provider, synthesis_model: standard.synthesis,
