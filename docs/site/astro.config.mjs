@@ -9,7 +9,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Music Generator",
-      logo: { src: "./public/favicon.svg" },
+      logo: { src: "../../src-tauri/icons/128x128.png" },
       customCss: ["./src/styles/docs.css"],
       components: { PageFrame: "./src/components/PageFrame.astro" },
       defaultLocale: "de",

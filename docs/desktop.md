@@ -1,6 +1,8 @@
 # Music Generator Desktop
 
-Version **0.2.0**, 8 November 2026. See the [release notes](release-0.2.0.md) for changes since 0.1.3.
+Version **0.3.0 · fairydust**, 29 November 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/guides/release-0-3-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
+
+![Four-track project in the 0.3.0 Classic mixer, shown with sample audio](screenshots/fairydust/mix.webp)
 
 ## Start
 
@@ -34,7 +36,7 @@ Intel Macs use a separate native x64 bundle; no Rosetta, Python, Node.js or loca
 
 Expect many minutes per song on older Intel CPUs. Start with a ten-second song, the 0.6B language model and standard sound model; XL remains optional and needs more memory/time. Setup verifies model checksums and engine startup/health, skips the inapplicable GPU benchmark and saves completion normally. It does not claim to have generated a song during setup. CPU performance guidance appears in the assistant and settings in all twelve languages.
 
-These first builds are unsigned test builds. macOS Gatekeeper and Windows SmartScreen can display warnings. There is no requirement to install Python, Node.js, Git, compilers or package managers. GPU drivers are supplied by the operating system/vendor, not by this app. Windows ships WebView2 app-locally. On Windows 10 the app applies Microsoft's required read/execute permissions to that runtime directory; application data is not included in this permission change. Extract portable ZIPs onto a local writable drive, not a network share. The MSI applies the browser permissions during elevated installation so normal users can run the app from Program Files.
+Stable macOS packages require Developer ID signing and notarization. Windows SmartScreen can display a first-launch warning. ACE-Step runs without a separate Python installation. Optional stem separation on Windows and Linux requires Python 3.12. GPU drivers are supplied by the operating system/vendor, not by this app. Windows ships WebView2 app-locally. On Windows 10 the app applies Microsoft's required read/execute permissions to that runtime directory; application data is not included in this permission change. Extract portable ZIPs onto a local writable drive, not a network share. The MSI applies the browser permissions during elevated installation so normal users can run the app from Program Files.
 
 ## Repeat a generation with a seed
 

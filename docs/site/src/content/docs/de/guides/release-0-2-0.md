@@ -2,7 +2,7 @@
 title: Neu in Version 0.2.0
 description: Änderungen seit 0.1.3, Installation und bekannte Grenzen von Music Generator 0.2.0.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 **8. November 2026** · [Release und Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.2.0) · [Installationsanleitung](../installation/)

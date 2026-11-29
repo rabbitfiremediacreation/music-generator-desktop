@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - 'docs/site/**'
-      - 'assets/music-generator-overview.png'
+      - 'docs/screenshots/fairydust/**'
+      - 'src-tauri/icons/128x128.png'
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
       - 'docs/site/**'
-      - 'assets/music-generator-overview.png'
+      - 'docs/screenshots/fairydust/**'
+      - 'src-tauri/icons/128x128.png'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 

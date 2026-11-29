@@ -1,0 +1,98 @@
+---
+import { features } from "../data/tour";
+import { landingCopy } from "../data/landing";
+import type { Locale } from "../data/releases";
+import "../styles/tour.css";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const copy = landingCopy[locale];
+---
+<section id="features" class="feature-tour" aria-labelledby="tour-heading">
+  <div class="tour-stage">
+    <header class="tour-heading">
+      <h2 id="tour-heading">{copy.features}</h2>
+      <a href="#download">{copy.download} ↓</a>
+    </header>
+    <div class="tour-slides">
+      {features.map(({ id, title, image, [locale]: [description, alt] }, i) =>
+        <article id={`feature-${id}`} aria-labelledby={`title-${id}`}>
+          <div class="tour-copy">
+            <h3 id={`title-${id}`}>{title}</h3>
+            <p>{description}</p>
+          </div>
+          <a class="tour-photo" href={image.src} aria-label={`${copy.zoom} · ${title}`}>
+            <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
+          </a>
+          <footer><small>{copy.imageNote}</small><span>{i + 1} / {features.length}</span></footer>
+        </article>)}
+    </div>
+    <nav class="tour-nav" aria-label={copy.features}>
+      {features.map(({ id, title }) => <a href={`#feature-${id}`} aria-label={title}><span>{title}</span></a>)}
+    </nav>
+  </div>
+</section>
+<script>
+  const tour = document.querySelector<HTMLElement>(".feature-tour");
+  if (tour) {
+    const slides = Array.from(tour.querySelectorAll("article"));
+    const links = Array.from(tour.querySelectorAll<HTMLAnchorElement>(".tour-nav a"));
+    const stage = tour.querySelector<HTMLElement>(".tour-stage")!;
+    const stops = document.createElement("div");
+    stops.className = "tour-stops";
+    stops.setAttribute("aria-hidden", "true");
+    const markers = slides.map(slide => {
+      const marker = document.createElement("div");
+      marker.id = slide.id;
+      return marker;
+    });
+    stops.append(...markers);
+
+    // Keep the ordinary article layout when zoom or a short viewport needs more reading space.
+    const viewport = matchMedia("(min-height: 34rem) and (min-width: 20rem)");
+    let active = -1;
+    let frame = 0;
+    function sync() {
+      frame = 0;
+      if (!viewport.matches || !tour) return;
+      const height = stage.offsetHeight;
+      const progress = -tour.getBoundingClientRect().top / height;
+      const next = Math.max(0, Math.min(slides.length - 1, Math.round(progress)));
+      if (next === active) return;
+      active = next;
+      slides.forEach((slide, i) => {
+        slide.inert = i !== active;
+        slide.toggleAttribute("data-visible", i === active);
+        if (i === active) links[i].setAttribute("aria-current", "step");
+        else links[i].removeAttribute("aria-current");
+      });
+    }
+    function requestSync() {
+      if (!frame) frame = requestAnimationFrame(sync);
+    }
+    function layout() {
+      if (!tour) return;
+      active = -1;
+      if (viewport.matches) {
+        slides.forEach(slide => slide.removeAttribute("id"));
+        tour.append(stops);
+        tour.dataset.pinned = "";
+        sync();
+      } else {
+        delete tour.dataset.pinned;
+        stops.remove();
+        slides.forEach((slide, i) => {
+          slide.id = markers[i].id;
+          slide.inert = false;
+          slide.removeAttribute("data-visible");
+          links[i].removeAttribute("aria-current");
+        });
+      }
+    }
+    layout();
+    if (markers.some(marker => "#" + marker.id === location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    viewport.addEventListener("change", layout);
+    window.addEventListener("scroll", requestSync, { passive: true });
+    window.addEventListener("resize", requestSync);
+  }
+</script>
