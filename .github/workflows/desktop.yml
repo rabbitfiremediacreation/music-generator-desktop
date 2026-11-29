@@ -18,7 +18,8 @@ env:
   UPDATE_STREAM: ${{ github.event_name == 'schedule' && github.ref == 'refs/heads/main' && 'daily' || github.event_name == 'push' && github.ref == 'refs/heads/main' && 'develop' || '' }}
 jobs:
   update-notes:
-    if: (github.event_name == 'release' && !github.event.release.prerelease) || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'))
+    needs: checks
+    if: needs.checks.outputs.bundles == 'true' && ((github.event_name == 'release' && !github.event.release.prerelease) || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')))
     runs-on: ubuntu-22.04
     permissions:
       contents: read
@@ -46,10 +47,20 @@ jobs:
   checks:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
+    outputs:
+      bundles: ${{ steps.changes.outputs.bundles }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check whether desktop bundles are needed
+        id: changes
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+        run: bash scripts/desktop/bundle-changes.sh >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
@@ -65,7 +76,7 @@ jobs:
       - run: npm test
   build:
     needs: [update-notes, checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.checks.outputs.bundles == 'true' && (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped') }}
     permissions:
       contents: read
       actions: read
@@ -237,6 +248,7 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.checks.result == 'success'
       && (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped')
+      && needs.checks.outputs.bundles == 'true'
       && (github.event_name == 'release' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'))) }}
     permissions:
       contents: read
@@ -364,12 +376,13 @@ jobs:
       - name: Require the checks and every platform build to pass
         env:
           CHECKS: ${{ needs.checks.result }}
+          EXPECTED_BUILD: ${{ needs.checks.outputs.bundles == 'true' && 'success' || 'skipped' }}
           BUILD: ${{ needs.build.result }}
           SIGNING: ${{ needs.sign-macos.result }}
-          EXPECTED_SIGNING: ${{ (github.event_name == 'release' || env.UPDATE_STREAM != '') && 'success' || 'skipped' }}
+          EXPECTED_SIGNING: ${{ needs.checks.outputs.bundles == 'true' && (github.event_name == 'release' || env.UPDATE_STREAM != '') && 'success' || 'skipped' }}
         run: |
           echo "checks: $CHECKS, build: $BUILD, signing: $SIGNING (expected $EXPECTED_SIGNING)"
-          [[ "$CHECKS" == success && "$BUILD" == success && "$SIGNING" == "$EXPECTED_SIGNING" ]]
+          [[ "$CHECKS" == success && "$BUILD" == "$EXPECTED_BUILD" && "$SIGNING" == "$EXPECTED_SIGNING" ]]
   publish-stable-notes:
     needs: publish-release
     if: github.event_name == 'release' && !github.event.release.prerelease
