@@ -46,7 +46,9 @@ export async function createTransport(
     const position = transport.render(output.getChannelData(0), output.getChannelData(1));
     onPosition({ ...position, stereo: position.stereo.map(pair => [...pair]), masterStereo: [...position.masterStereo],
       reduction: [...position.reduction], returnStereo: mapFxSlots(slot => [...position.returnStereo[slot]]),
-      returnReduction: mapFxSlots(slot => position.returnReduction[slot]) });
+      returnReduction: mapFxSlots(slot => position.returnReduction[slot]),
+      groupStereo: Object.fromEntries(Object.entries(position.groupStereo ?? {}).map(([group, pair]) => [group, [...pair]])),
+      groupReduction: { ...position.groupReduction } });
   };
   node.connect(context.destination);
   return {

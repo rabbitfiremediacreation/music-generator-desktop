@@ -1,5 +1,7 @@
+mod install;
+pub use install::{install, install_cuda};
+
 use crate::{
-    download::DownloadProgress,
     error::{message, Error, Result},
     state::AppState,
 };
@@ -7,10 +9,10 @@ use serde_json::Value;
 use std::{
     ffi::{OsStr, OsString},
     fs::File,
-    io::{self, Write},
+    io,
     path::{Path, PathBuf},
     process::{ExitStatus, Stdio},
-    time::{Duration, Instant},
+    time::Duration,
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio_util::sync::CancellationToken;
@@ -25,9 +27,18 @@ use tokio_util::sync::CancellationToken;
 mod tests;
 
 const RUNNER: &[u8] = include_bytes!("../../../scripts/desktop/stems-runtime/runner.py");
-const PACKAGES: &[&str] = &["demucs==4.0.1", "safetensors==0.6.2", "soundfile==0.13.1"];
-// Cold imports of PyTorch and Demucs can take several minutes on Windows.
-const PROBE_TIMEOUT: Duration = Duration::from_secs(300);
+const ADAPTERS: &[(&str, &[u8])] = &[
+    (
+        "mega53.py",
+        include_bytes!("../../../scripts/desktop/stems-runtime/mega53.py"),
+    ),
+    (
+        "roformer.py",
+        include_bytes!("../../../scripts/desktop/stems-runtime/roformer.py"),
+    ),
+];
+const ADAPTER_LICENSE: &[u8] =
+    include_bytes!("../../../scripts/desktop/stems-runtime/LICENSE.bs-roformer");
 
 pub fn supported() -> bool {
     cfg!(any(
@@ -39,11 +50,11 @@ pub fn supported() -> bool {
     ))
 }
 
-/// Device the Demucs runner prefers. Apple Silicon uses PyTorch's Metal backend
-/// (MPS) and repeats a failed Metal run on the CPU; other platforms use the CPU.
-pub fn accelerator() -> &'static str {
+pub fn accelerator(state: &AppState) -> &'static str {
     if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         "mps"
+    } else if runtime_installed(&cuda_directory(&state.db.root)) {
+        "cuda"
     } else {
         "cpu"
     }
@@ -51,6 +62,41 @@ pub fn accelerator() -> &'static str {
 
 fn directory(root: &Path) -> PathBuf {
     root.join("stem-runtime").join("demucs-4.0.1")
+}
+
+fn cuda_directory(root: &Path) -> PathBuf {
+    root.join("stem-runtime").join("demucs-4.0.1-cu128")
+}
+
+pub fn cuda_available() -> bool {
+    cfg!(all(
+        any(windows, target_os = "linux"),
+        target_arch = "x86_64"
+    )) && crate::hardware::inspect().has_nvidia()
+}
+
+pub fn cuda_installed(state: &AppState) -> bool {
+    runtime_installed(&cuda_directory(&state.db.root))
+}
+
+fn script_matches(path: &Path, expected: &[u8]) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| bytes == expected)
+}
+
+fn scripts_ready(dir: &Path, entry: &str) -> bool {
+    script_matches(&dir.join(entry), RUNNER)
+        && ADAPTERS
+            .iter()
+            .all(|(file, contents)| script_matches(&dir.join(file), contents))
+}
+
+fn write_scripts(dir: &Path) -> Result<()> {
+    for (file, bytes) in ADAPTERS {
+        crate::paths::write_private(&dir.join(file), bytes)?;
+    }
+    crate::paths::write_private(&dir.join("LICENSE.bs-roformer"), ADAPTER_LICENSE)?;
+    crate::paths::write_private(&dir.join("runner.py"), RUNNER)?;
+    Ok(())
 }
 
 fn python(env: &Path) -> PathBuf {
@@ -73,10 +119,8 @@ fn bundled_runner(state: &AppState) -> Option<PathBuf> {
         Path::new(BUNDLED_ENTRY),
     );
     let executable = resources.join(BUNDLED_ENTRY);
-    (executable.is_file()
-        && std::fs::read(executable.with_file_name("stem_runner.py"))
-            .is_ok_and(|bytes| bytes == RUNNER))
-    .then_some(executable)
+    (executable.is_file() && scripts_ready(executable.parent()?, "stem_runner.py"))
+        .then_some(executable)
 }
 
 pub fn external_python_required(state: &AppState) -> bool {
@@ -88,14 +132,11 @@ pub fn installed(state: &AppState) -> bool {
     if !external_python_required(state) {
         return bundled_runner(state).is_some();
     }
-    runtime_installed(&state.db.root)
+    runtime_installed(&directory(&state.db.root)) || cuda_installed(state)
 }
 
-fn runtime_installed(root: &Path) -> bool {
-    let dir = directory(root);
-    supported()
-        && reusable_runtime(&dir)
-        && std::fs::read(dir.join("runner.py")).is_ok_and(|bytes| bytes == RUNNER)
+fn runtime_installed(dir: &Path) -> bool {
+    supported() && reusable_runtime(dir) && scripts_ready(dir, "runner.py")
 }
 
 fn reusable_runtime(dir: &Path) -> bool {
@@ -111,6 +152,7 @@ fn reusable_runtime(dir: &Path) -> bool {
             "torch/__init__.py",
             "soundfile.py",
             "safetensors/__init__.py",
+            "yaml/__init__.py",
         ]
         .iter()
         .all(|module| lib.join(module).is_file())
@@ -197,260 +239,15 @@ async fn run(
     }
 }
 
-async fn install_step(
-    mut log: &File,
-    name: &str,
-    mut child: tokio::process::Command,
-    cancel: &CancellationToken,
-    timeout: Duration,
-) -> std::result::Result<(), ProcessError> {
-    writeln!(
-        log,
-        "[Demucs install] {name}: starting (limit {} s)",
-        timeout.as_secs()
-    )?;
-    let start = Instant::now();
-    child.stdout(log.try_clone()?).stderr(log.try_clone()?);
-    let result = run(child, cancel, timeout, |_| {}).await;
-    let outcome = match &result {
-        Ok(()) => "completed".into(),
-        Err(error) => error.to_string(),
-    };
-    let _ = writeln!(
-        log,
-        "[Demucs install] {name}: {outcome} after {:.1} s",
-        start.elapsed().as_secs_f64()
-    );
-    result
-}
-
-fn python_candidates() -> &'static [(&'static str, &'static [&'static str])] {
-    if cfg!(windows) {
-        &[("py", &["-3.12"]), ("python3.12", &[])]
-    } else if cfg!(target_os = "macos") {
-        &[
-            ("/opt/homebrew/bin/python3.12", &[]),
-            ("/usr/local/bin/python3.12", &[]),
-            ("python3.12", &[]),
-        ]
-    } else {
-        &[("python3.12", &[])]
-    }
-}
-
-async fn bootstrap(
-    log: &File,
-    env: &Path,
-    cancel: &CancellationToken,
-    candidates: &[(&str, &[&str])],
-) -> Result<()> {
-    let mut timed_out = false;
-    for (program, flags) in candidates {
-        let args: Vec<OsString> = flags
-            .iter()
-            .map(OsString::from)
-            .chain(["-I", "-m", "venv", "--copies"].map(OsString::from))
-            .chain([env.as_os_str().to_owned()])
-            .collect();
-        match install_step(
-            log,
-            &format!("Create Python 3.12 environment ({program})"),
-            command(program, &args),
-            cancel,
-            Duration::from_secs(90),
-        )
-        .await
-        {
-            Ok(()) => return Ok(()),
-            Err(ProcessError::Cancelled) => return Err(Error::Cancelled),
-            Err(ProcessError::TimedOut) => timed_out = true,
-            Err(_) => {}
-        }
-    }
-    Err(message(if timed_out {
-        "stem_engine_install_timeout"
-    } else {
-        "stem_python_missing"
-    }))
-}
-
-async fn pip(
-    log: &File,
-    env: &Path,
-    index: &str,
-    packages: &[&str],
-    cancel: &CancellationToken,
-) -> Result<()> {
-    let args: Vec<OsString> = [
-        "-I",
-        "-m",
-        "pip",
-        "--isolated",
-        "--disable-pip-version-check",
-        "--no-input",
-        "--no-cache-dir",
-        "install",
-        "--progress-bar",
-        "off",
-        "--index-url",
-        index,
-    ]
-    .into_iter()
-    .chain(packages.iter().copied())
-    .map(OsString::from)
-    .collect();
-    let mut child = command(python(env), &args);
-    child.env(
-        "PIP_CONFIG_FILE",
-        if cfg!(windows) { "NUL" } else { "/dev/null" },
-    );
-    install_step(
-        log,
-        &format!("Install {}", packages.join(", ")),
-        child,
-        cancel,
-        Duration::from_secs(1200),
-    )
-    .await
-    .map_err(|error| error.localized("stem_engine_install_failed", "stem_engine_install_timeout"))
-}
-
-pub async fn install(
-    state: &AppState,
-    cancel: &CancellationToken,
-    progress: impl Fn(DownloadProgress) + Send + Sync,
-) -> Result<()> {
-    if installed(state) {
-        return Ok(());
-    }
-    if !external_python_required(state) {
-        let transfer = state.runtime.transfer("engines", "pytorch")?;
-        crate::engine_packages::install_background(state, "pytorch", cancel, progress).await?;
-        drop(transfer);
-        if bundled_runner(state).is_none() {
-            return Err(message("stem_engine_install_failed"));
-        }
-        return Ok(());
-    }
-    let root = &state.db.root;
-    crate::download::queue::external(
-        "Demucs · Python",
-        &directory(root),
-        cancel,
-        async |cancel| install_python(root, cancel, python_candidates()).await,
-    )
-    .await
-}
-
-async fn install_python(
-    root: &Path,
-    cancel: &CancellationToken,
-    candidates: &[(&str, &[&str])],
-) -> Result<()> {
-    if !supported() {
-        return Err(message("stem_platform_unsupported"));
-    }
-    if runtime_installed(root) {
-        return Ok(());
-    }
-    if cancel.is_cancelled() {
-        return Err(Error::Cancelled);
-    }
-    let target = directory(root);
-    let home = target.parent().expect("runtime directory");
-    std::fs::create_dir_all(home)?;
-    let mut log = open_log(root)?;
-    let reuse = reusable_runtime(&target);
-    let operation = if reuse {
-        "Verify existing"
-    } else {
-        "Install new"
-    };
-    writeln!(log, "[Demucs install] {operation} runtime")?;
-    if !reuse {
-        crate::download::ensure_space(home, 2 * 1024 * 1024 * 1024)?;
-    }
-    let staging = tempfile::Builder::new()
-        .prefix(".install-")
-        .tempdir_in(home)?;
-    if reuse {
-        // Validate the new adapter before replacing the installed one. A timed-out
-        // or cancelled probe can then be retried with the same dependencies.
-        let runner = staging.path().join("runner.py");
-        std::fs::write(&runner, RUNNER)?;
-        let result = probe(&log, &target, &runner, cancel).await;
-        if matches!(result, Err(ProcessError::Exit(_))) {
-            let _ = std::fs::remove_file(target.join("ready"));
-        }
-        result.map_err(probe_error)?;
-        if cancel.is_cancelled() {
-            return Err(Error::Cancelled);
-        }
-        crate::paths::write_private(&target.join("runner.py"), RUNNER)?;
-        let _ = writeln!(log, "[Demucs install] Existing runtime verified");
-        return Ok(());
-    }
-    let env = staging.path().join("runtime");
-    bootstrap(&log, &env, cancel, candidates).await?;
-    let index = if cfg!(target_os = "macos") {
-        "https://pypi.org/simple/"
-    } else {
-        "https://download.pytorch.org/whl/cpu"
-    };
-    pip(
-        &log,
-        &env,
-        index,
-        &["torch==2.8.0", "torchaudio==2.8.0"],
-        cancel,
-    )
-    .await?;
-    pip(&log, &env, "https://pypi.org/simple/", PACKAGES, cancel).await?;
-    std::fs::write(env.join("runner.py"), RUNNER)?;
-    probe(&log, &env, &env.join("runner.py"), cancel)
-        .await
-        .map_err(probe_error)?;
-    if cancel.is_cancelled() {
-        return Err(Error::Cancelled);
-    }
-    std::fs::write(env.join("ready"), b"demucs 4.0.1")?;
-    if target.exists() {
-        std::fs::remove_dir_all(&target)?;
-    }
-    std::fs::rename(&env, target)?;
-    let _ = writeln!(log, "[Demucs install] Runtime installed");
-    Ok(())
-}
-
-async fn probe(
-    log: &File,
-    env: &Path,
-    runner: &Path,
-    cancel: &CancellationToken,
-) -> std::result::Result<(), ProcessError> {
-    install_step(
-        log,
-        "Probe Demucs runtime",
-        adapter_command(env, runner, "probe", &[]),
-        cancel,
-        PROBE_TIMEOUT,
-    )
-    .await
-}
-
-fn probe_error(error: ProcessError) -> Error {
-    error.localized("stem_engine_install_failed", "stem_engine_probe_timeout")
-}
-
 fn adapter_command(
     env: &Path,
-    runner: &Path,
+    script: &Path,
     action: &str,
     args: &[OsString],
 ) -> tokio::process::Command {
     let args: Vec<_> = [
         OsString::from("-I"),
-        runner.as_os_str().to_owned(),
+        script.as_os_str().to_owned(),
         action.into(),
     ]
     .into_iter()
@@ -495,35 +292,55 @@ fn execution_command(
         child.arg(action).args(args).kill_on_drop(true);
         return Ok(child);
     }
-    let env = directory(&state.db.root);
+    let root = &state.db.root;
+    let env = if cuda_installed(state) {
+        cuda_directory(root)
+    } else {
+        directory(root)
+    };
     Ok(adapter_command(&env, &env.join("runner.py"), action, args))
 }
 
 pub async fn check_weights(
     state: &AppState,
+    profile: &super::model::Profile,
     weights: &Path,
-    roles: &[&str],
+    configuration: &Path,
+    files: &[super::model::FilePin; 2],
     cancel: &CancellationToken,
 ) -> Result<()> {
-    let local = if external_python_required(state) {
+    let local = if external_python_required(state) && !profile.is_mega53() {
         None
     } else {
         let folder = tempfile::tempdir_in(&state.db.root)?;
-        let path = folder.path().join("weights.safetensors");
+        let path = folder.path().join(
+            weights
+                .file_name()
+                .ok_or_else(|| message("stem_model_path"))?,
+        );
         crate::download::ensure_space(folder.path(), weights.metadata()?.len())?;
-        tokio::select! {
-            _ = cancel.cancelled() => return Err(Error::Cancelled),
-            copied = tokio::fs::copy(weights, &path) => { copied?; }
+        if profile.is_mega53() {
+            copy_verified_asset(weights, &path, &files[1].sha256, cancel).await?;
+        } else {
+            copy_asset(weights, &path, cancel).await?;
         }
         Some((folder, path))
     };
     let weights = local.as_ref().map_or(weights, |(_, path)| path.as_path());
-    let args: Vec<_> = std::iter::once(weights.as_os_str().to_owned())
-        .chain(roles.iter().map(OsString::from))
-        .collect();
+    let mut args = vec![weights.as_os_str().to_owned()];
+    let action = if profile.is_mega53() {
+        let (folder, _) = local.as_ref().expect("staged BS-RoFormer weights");
+        let config = folder.path().join("model.yaml");
+        copy_verified_asset(configuration, &config, &files[0].sha256, cancel).await?;
+        args.push(config.into_os_string());
+        "check-mega53"
+    } else {
+        "check"
+    };
+    args.extend(profile.roles.iter().map(OsString::from));
     execute(
         state,
-        "check",
+        action,
         &args,
         cancel,
         Duration::from_secs(120),
@@ -533,17 +350,41 @@ pub async fn check_weights(
     .await
 }
 
+pub(super) async fn copy_asset(src: &Path, dst: &Path, cancel: &CancellationToken) -> Result<()> {
+    tokio::select! {
+        _ = cancel.cancelled() => return Err(Error::Cancelled),
+        copied = tokio::fs::copy(src, dst) => { copied?; }
+    }
+    Ok(())
+}
+
+pub(super) async fn copy_verified_asset(
+    src: &Path,
+    dst: &Path,
+    sha256: &str,
+    cancel: &CancellationToken,
+) -> Result<()> {
+    copy_asset(src, dst, cancel).await?;
+    if crate::verification::hash_file_with_progress(dst, cancel, |_, _| {}).await? != sha256 {
+        return Err(message("stem_model_damaged"));
+    }
+    Ok(())
+}
+
 #[cfg(all(test, unix))]
 pub(super) fn test_runtime(root: &Path, prepared: &Path) -> Result<()> {
     let dir = directory(root);
     std::fs::create_dir_all(&dir)?;
     for entry in std::fs::read_dir(prepared)? {
         let entry = entry?;
-        if !matches!(entry.file_name().to_str(), Some("runner.py" | "ready")) {
+        if !matches!(
+            entry.file_name().to_str(),
+            Some("runner.py" | "mega53.py" | "roformer.py" | "LICENSE.bs-roformer" | "ready")
+        ) {
             std::os::unix::fs::symlink(entry.path(), dir.join(entry.file_name()))?;
         }
     }
-    std::fs::write(dir.join("runner.py"), RUNNER)?;
+    write_scripts(&dir)?;
     std::fs::write(dir.join("ready"), b"demucs 4.0.1")?;
     Ok(())
 }

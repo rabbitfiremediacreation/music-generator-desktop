@@ -138,6 +138,7 @@ audio { width: 100%; height: 34px; }
 }
 
 .stem-mobile-actions,
+.stem-mobile-setup .stem-output-presets,
 .stem-mobile-setup .stem-check {
   display: flex;
   align-items: center;
@@ -146,6 +147,7 @@ audio { width: 100%; height: 34px; }
 }
 
 .stem-mobile-setup .stem-check input { width: auto; }
+.stem-mobile-setup .stem-output-presets { margin-bottom: .6rem; }
 .stem-mobile-setup .stem-output-grid { display: grid; gap: .35rem; }
 .stem-mobile-setup .small { color: var(--muted); font-size: .85rem; }
 

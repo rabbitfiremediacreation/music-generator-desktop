@@ -1,7 +1,7 @@
 import { Switch } from "../../Switch";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
-import { samePin, stemApi, stemError, type HubHit, type Pin, type StemProfile } from "../../stems";
+import { samePin, stemApi, stemError, stemRole, type HubHit, type Pin, type StemProfile } from "../../stems";
 import { useI18n } from "../i18n";
 import { mib, stemInstallLabel, StemModelUpdate, StemRemovalConfirmation, StemRuntimeRequirement, StemTransferProgress } from "./StemModelTasks";
 import type { StemModelManager } from "./useStemModelManager";
@@ -64,7 +64,7 @@ export function StemModelCatalog({ manager, onOpenEngines }: {
       </select></label>
       <label className="field">{t("stem_track")}<select value={role} onChange={event => setRole(event.target.value)}>
         <option value="">{t("stem_all_models")}</option>
-        {[...new Set(models.flatMap(model => model.roles))].map(value => <option key={value} value={value}>{t(`stem_role_${value}`)}</option>)}
+        {[...new Set(models.flatMap(model => model.roles))].map(value => <option key={value} value={value}>{stemRole(value, t)}</option>)}
       </select></label>
       <Switch className="stem-check" label={t("stem_compatible_device")} checked={compatible} onChange={event => setCompatible(event.currentTarget.checked)} />
     </div>
@@ -74,13 +74,16 @@ export function StemModelCatalog({ manager, onOpenEngines }: {
       const pendingArtifact = profile.pending?.artifact ?? profile.active?.artifact ?? profile.artifact;
       const done = profile.downloaded;
       const needsInstall = profile.status !== "ready" || Boolean(profile.pending);
-      const total = pendingArtifact.bytes + profile.configuration.bytes;
+      const total = pendingArtifact.bytes + (profile.pending?.configuration ?? profile.active?.configuration ?? profile.configuration).bytes;
+      const accelerator = catalog.data?.accelerator;
+      const backend = accelerator === "mps" ? t("stem_gpu_metal") : accelerator === "cuda" ? "CUDA" : t("stem_cpu");
       return <article className="stem-block" key={profile.id}>
         <div className="stem-row stem-spread">
           <strong>{profile.name}</strong>
           <span className="small">{t(updating ? "stem_installing" : `stem_${profile.status}`)}</span>
         </div>
-        <p className="small">{profile.roles.map(value => t(`stem_role_${value}`)).join(" · ")} · {t(catalog.data?.accelerator === "mps" ? "stem_gpu_metal" : "stem_cpu")} · {mib(profile.artifact.bytes + profile.configuration.bytes)}</p>
+        <p className="small">{profile.source_url ? t("stem_53_outputs") : profile.roles.map(value => stemRole(value, t)).join(" · ")} · {backend} · {mib(profile.artifact.bytes + profile.configuration.bytes)}</p>
+        {profile.recommended_vram_gb && <p className="small">{t("stem_mega53_vram").replace("{gb}", String(profile.recommended_vram_gb))}</p>}
         <div className="stem-row">
           {needsInstall && catalog.data?.engine_ready && <button type="button" className="sek" disabled={working} onClick={() => install(profile.pending ?? profile.active ?? pin)}>
             {t(stemInstallLabel(profile))}
@@ -94,9 +97,11 @@ export function StemModelCatalog({ manager, onOpenEngines }: {
         </div>}
         {profile.error && <p className="small err" role="alert">{t(profile.error)}</p>}
         <details><summary>{t("stem_advanced")}</summary>
-          <button type="button" className="sek mini" onClick={() => void openUrl(`https://huggingface.co/${profile.repository}`)}>{profile.repository}</button>
+          <button type="button" className="sek mini" onClick={() => void openUrl(profile.source_url ?? `https://huggingface.co/${profile.repository}`)}>{profile.repository}</button>
           <p className="small">{profile.author} · {profile.architecture} · {profile.engine} {profile.engine_version} · {profile.code_license}</p>
-          <p className="small">{t("stem_weight_terms")}</p>
+          <p className="small">{t(profile.source_url ? "stem_mega53_weight_terms" : "stem_weight_terms")}</p>
+          {profile.weights_license_url && <button type="button" className="sek mini"
+            onClick={() => void openUrl(profile.weights_license_url!)}>{t("stem_weights_license")} · {profile.weights_license}</button>}
           {[profile.configuration, profile.artifact].map(file => <p key={file.file} className="small">{file.file} · <code>{file.sha256}</code></p>)}
           <p className="small">{t("stem_revision")} <code>{profile.revision}</code></p>
           {profile.installed.map(installed => <div className="stem-row" key={`${installed.repository}:${installed.revision}`}>

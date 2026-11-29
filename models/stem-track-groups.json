@@ -1,0 +1,71 @@
+{
+  "drums": [
+    "drums",
+    "kick",
+    "snare",
+    "hh",
+    "toms",
+    "congas",
+    "percussion",
+    "tambourine",
+    "timpani",
+    "triangle"
+  ],
+  "bass": [
+    "bass",
+    "double-bass"
+  ],
+  "lead": [
+    "wind",
+    "brass",
+    "woodwind",
+    "bassoon",
+    "clarinet",
+    "flute",
+    "french-horn",
+    "harmonica",
+    "oboe",
+    "saxophone",
+    "trombone",
+    "trumpet",
+    "tuba",
+    "dobro",
+    "sitar"
+  ],
+  "harmony": [
+    "accordion",
+    "acoustic-guitar",
+    "banjo",
+    "bowed_strings",
+    "cello",
+    "digital-piano",
+    "electric-guitar",
+    "glockenspiel",
+    "guitar",
+    "harp",
+    "harpsichord",
+    "keys",
+    "mandolin",
+    "marimba",
+    "organ",
+    "piano",
+    "strings",
+    "synth",
+    "ukulele",
+    "viola",
+    "violin"
+  ],
+  "vocals": [
+    "vocal",
+    "vocals",
+    "lead-vocal",
+    "back-vocal"
+  ],
+  "fx": [
+    "bells",
+    "wind-chimes",
+    "residual",
+    "other",
+    "instrumental"
+  ]
+}

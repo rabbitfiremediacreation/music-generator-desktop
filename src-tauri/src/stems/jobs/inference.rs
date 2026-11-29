@@ -9,6 +9,16 @@ pub struct Inference {
     pub no_split: bool,
     pub transition_power: Option<f64>,
     pub num_workers: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub backend: Option<Backend>,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Backend {
+    Cpu,
+    Mps,
+    Cuda,
 }
 
 impl Inference {
@@ -31,14 +41,22 @@ impl Inference {
                 .is_none_or(|p| (1.0..=4.0).contains(&p))
             && (!self.no_split || self.segment.is_none())
     }
+
+    pub(super) fn supports_mega53(&self) -> bool {
+        self.shifts == 0
+            && self.segment.is_none()
+            && !self.no_split
+            && self.transition_power.is_none_or(|power| power == 1.0)
+            && self.num_workers == 0
+    }
 }
 
-pub(super) fn supported_output(role: &str, native: &[&str]) -> bool {
+pub(super) fn supported_output(role: &str, native: &[&str], vocal: &str) -> bool {
     native.contains(&role)
         || matches!(role, "instrumental" | "residual")
         || role
             .strip_prefix("no_")
-            .is_some_and(|source| source != "vocals" && native.contains(&source))
+            .is_some_and(|source| source != vocal && native.contains(&source))
 }
 
 #[cfg(test)]
@@ -64,11 +82,11 @@ mod tests {
     fn complements_follow_the_selected_checkpoint() {
         let four = crate::stems::model::get("htdemucs").unwrap().roles;
         let six = crate::stems::model::get("htdemucs-6s").unwrap().roles;
-        assert!(supported_output("residual", four));
-        assert!(supported_output("instrumental", four));
-        assert!(!supported_output("piano", four));
-        assert!(!supported_output("no_piano", four));
-        assert!(supported_output("no_piano", six));
-        assert!(!supported_output("no_residual", six));
+        assert!(supported_output("residual", four, "vocals"));
+        assert!(supported_output("instrumental", four, "vocals"));
+        assert!(!supported_output("piano", four, "vocals"));
+        assert!(!supported_output("no_piano", four, "vocals"));
+        assert!(supported_output("no_piano", six, "vocals"));
+        assert!(!supported_output("no_residual", six, "vocals"));
     }
 }

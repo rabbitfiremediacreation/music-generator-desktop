@@ -9,22 +9,33 @@ export interface OutputSelection {
   selected?: string[];
 }
 
-export type InferenceOptions = Pick<StemRequest, "quality" | "overlap" | "shifts" | "no_split" | "segment" | "num_workers" | "transition_power">;
+export type InferenceOptions = Pick<StemRequest, "quality" | "overlap" | "shifts" | "no_split" | "segment" | "num_workers" | "transition_power" | "backend">;
 
 export const defaults: InferenceOptions = { quality: "standard", overlap: .25, shifts: 0, num_workers: 0, transition_power: 1 };
 
+const mega53Defaults = ["lead-vocal", "back-vocal", "drums", "bass", "guitar", "piano"];
+
+export function modelInference(options: InferenceOptions, mega53: boolean): InferenceOptions {
+  return mega53 ? { quality: "standard", overlap: .5, backend: options.backend } : options;
+}
+
 export function outputSelection(native: string[], selection: OutputSelection) {
-  const target = native.find(role => role === selection.target) ?? native[0];
-  const complement = target === "vocals" ? "instrumental" : `no_${target}`;
+  const mega53 = native.includes("vocal");
+  const vocal = mega53 ? "vocal" : "vocals";
+  const target = native.find(role => role === selection.target) ?? (mega53 ? vocal : native[0]);
+  const complement = target === vocal ? "instrumental" : `no_${target}`;
   const roles = {
     multitrack: [...native, "residual"],
     stem_pair: target ? [target, complement, "residual"] : [],
-    vocal_pair: ["vocals", "instrumental", "residual"],
-    vocals_only: ["vocals"],
+    vocal_pair: [vocal, "instrumental", "residual"],
+    vocals_only: [vocal],
     instrumental_only: ["instrumental"],
   }[selection.goal];
-  const outputs = roles.filter(role => selection.selected?.includes(role) ?? true);
-  return { roles, outputs, target };
+  const required = mega53 && selection.goal === "multitrack" ? "residual" : undefined;
+  const selected = selection.selected ?? (required ? mega53Defaults : undefined);
+  const outputs = roles.filter(role => role === required || (selected?.includes(role) ?? true));
+  const hasSelectedStem = outputs.some(role => role !== required);
+  return { roles, outputs, target, required, hasSelectedStem };
 }
 
 export function validInference(options: InferenceOptions) {

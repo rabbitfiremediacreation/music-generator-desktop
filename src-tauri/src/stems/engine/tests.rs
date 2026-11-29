@@ -1,3 +1,4 @@
+use super::install::install_python;
 use super::*;
 use std::{fs, os::unix::fs::PermissionsExt};
 
@@ -18,9 +19,9 @@ if [ "$2" = '-m' ] && [ "$3" = 'pip' ]; then
         *torch==2.8.0*) echo 'torch installed' ;;
         *demucs==4.0.1*)
             lib="$bin/../lib/python3.12/site-packages"
-            mkdir -p "$lib/demucs" "$lib/torch" "$lib/safetensors"
+            mkdir -p "$lib/demucs" "$lib/torch" "$lib/safetensors" "$lib/yaml"
             touch "$lib/demucs/__init__.py" "$lib/torch/__init__.py" \
-                "$lib/safetensors/__init__.py" "$lib/soundfile.py"
+                "$lib/safetensors/__init__.py" "$lib/soundfile.py" "$lib/yaml/__init__.py"
             echo 'demucs installed'
             echo 'pip diagnostic' >&2 ;;
         *) exit 2 ;;
@@ -46,7 +47,15 @@ async fn fresh_install(root: &Path, cancel: &CancellationToken) -> Result<()> {
     fs::write(&fixture, PYTHON).unwrap();
     fs::set_permissions(&fixture, fs::Permissions::from_mode(0o700)).unwrap();
     let flags = ["-ec", BOOTSTRAP, fixture.to_str().unwrap()];
-    install_python(root, cancel, &[("/bin/sh", &flags)]).await
+    install_cpu(root, cancel, &[("/bin/sh", &flags)]).await
+}
+
+async fn install_cpu(
+    root: &Path,
+    cancel: &CancellationToken,
+    candidates: &[(&str, &[&str])],
+) -> Result<()> {
+    install_python(root, &directory(root), false, cancel, candidates).await
 }
 
 fn log(root: &Path) -> String {
@@ -58,11 +67,11 @@ async fn fresh_install_probes_before_marking_ready_and_logs_all_steps() {
     let root = tempfile::tempdir().unwrap();
     let root = root.path();
     let cancel = CancellationToken::new();
-    assert!(!runtime_installed(root));
+    assert!(!runtime_installed(&directory(root)));
 
     fresh_install(root, &cancel).await.unwrap();
 
-    assert!(runtime_installed(root));
+    assert!(runtime_installed(&directory(root)));
     let logs = log(root);
     let mut remaining = logs.as_str();
     for entry in [
@@ -70,7 +79,7 @@ async fn fresh_install_probes_before_marking_ready_and_logs_all_steps() {
         "created test venv",
         "Install torch==2.8.0, torchaudio==2.8.0: starting",
         "torch installed",
-        "Install demucs==4.0.1, safetensors==0.6.2, soundfile==0.13.1: starting",
+        "Install demucs==4.0.1, safetensors==0.6.2, soundfile==0.13.1, PyYAML==6.0.3: starting",
         "demucs installed",
         "pip diagnostic",
         "Probe Demucs runtime: starting (limit 300 s)",
@@ -85,7 +94,7 @@ async fn fresh_install_probes_before_marking_ready_and_logs_all_steps() {
     }
     assert_eq!(fs::read_dir(root.join("stem-runtime")).unwrap().count(), 1);
 
-    install_python(root, &cancel, &[]).await.unwrap();
+    install_cpu(root, &cancel, &[]).await.unwrap();
     assert_eq!(log(root), logs);
 }
 
@@ -121,20 +130,20 @@ async fn existing_runtime_can_retry_a_timed_out_probe_without_reinstalling() {
 
     tokio::time::pause();
     let start = tokio::time::Instant::now();
-    let error = install_python(root, &cancel, &[]).await.unwrap_err();
+    let error = install_cpu(root, &cancel, &[]).await.unwrap_err();
     assert!(start.elapsed() >= Duration::from_secs(300));
     tokio::time::resume();
 
     assert_eq!(error.to_string(), "stem_engine_probe_timeout");
     assert!(env.join("ready").is_file());
     assert_eq!(fs::read(&runner).unwrap(), b"old adapter");
-    assert!(!runtime_installed(root));
+    assert!(!runtime_installed(&directory(root)));
     assert!(log(root)[log_before_probe..].contains("Probe Demucs runtime: timed out"));
 
     fs::remove_file(&hang).unwrap();
-    install_python(root, &cancel, &[]).await.unwrap();
+    install_cpu(root, &cancel, &[]).await.unwrap();
 
-    assert!(runtime_installed(root));
+    assert!(runtime_installed(&directory(root)));
     let logs = log(root);
     let repair_log = &logs[log_before_probe..];
     assert_eq!(repair_log.matches("starting (limit 300 s)").count(), 2);
@@ -149,12 +158,12 @@ async fn bootstrap_timeout_is_reported_as_an_installation_error() {
     let cancel = CancellationToken::new();
     let flags = ["-c", "read -r unused"];
 
-    let error = install_python(root, &cancel, &[("/bin/sh", &flags)])
+    let error = install_cpu(root, &cancel, &[("/bin/sh", &flags)])
         .await
         .unwrap_err();
 
     assert_eq!(error.to_string(), "stem_engine_install_timeout");
     assert!(log(root).contains("Create Python 3.12 environment (/bin/sh): timed out"));
-    assert!(!runtime_installed(root));
+    assert!(!runtime_installed(&directory(root)));
     assert_eq!(fs::read_dir(root.join("stem-runtime")).unwrap().count(), 0);
 }

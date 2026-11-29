@@ -53,6 +53,8 @@ pub struct Project {
     pub source_start_frame: u64,
     pub source_frames: u64,
     pub roles: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub muted_roles: Vec<String>,
     pub engine: String,
     pub engine_version: String,
     pub architecture: String,
@@ -193,7 +195,7 @@ pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
         || request
             .outputs
             .iter()
-            .any(|role| !inference::supported_output(role, profile.roles))
+            .any(|role| !inference::supported_output(role, profile.roles, profile.vocals_role()))
         || request
             .outputs
             .iter()
@@ -221,7 +223,12 @@ pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
         .filter(|count| *count > 0)
         .ok_or_else(|| message("stem_range"))?;
     let frames = (source_frames * u64::from(model::RATE)).div_ceil(u64::from(source.audio.rate));
-    if !request.inference.valid() {
+    if !request.inference.valid()
+        || (profile.is_mega53()
+            && (!request.inference.supports_mega53()
+                || request.overlap != 0.5
+                || !matches!(request.quality, Quality::Standard)))
+    {
         return Err(message("stem_parameters"));
     }
     if !request.inference.fits_window(frames) {
@@ -302,6 +309,11 @@ async fn separate(
     let preflight = preflight(state, request)?;
     let (weight, artifact) = model::verify(state, &request.pin, &cancel).await?;
     let profile = model::get(&request.pin.model)?;
+    let muted_roles = if profile.is_mega53() {
+        model::mega53::muted_roles(&request.outputs)
+    } else {
+        Vec::new()
+    };
     let source = job.source.audio_path(&state.db.root)?;
     let original = job.source.original(&state.db.root)?;
     if crate::verification::hash_file_with_progress(&original, &cancel, |_, _| {}).await?
@@ -315,16 +327,30 @@ async fn separate(
         .tempdir_in(target.parent().expect("projects"))?;
     // The Python subprocess reads its weights inside the app container, even when the
     // configured model folder is protected by a macOS security-scoped bookmark.
-    let local_weight = staging.path().join("weights.safetensors");
-    tokio::select! {
-        _ = cancel.cancelled() => return Err(Error::Cancelled),
-        copied = tokio::fs::copy(&weight, &local_weight) => { copied?; }
-    }
+    let local_weight = staging.path().join(&artifact.file);
+    let local_config = if profile.is_mega53() {
+        engine::copy_verified_asset(&weight, &local_weight, &artifact.sha256, &cancel).await?;
+        let file = profile.configuration(&request.pin)?;
+        let models = state.db.settings()?.models_dir;
+        let target = staging.path().join(&file.file);
+        engine::copy_verified_asset(
+            &file.path(Path::new(&models)),
+            &target,
+            &file.sha256,
+            &cancel,
+        )
+        .await?;
+        Some(target)
+    } else {
+        engine::copy_asset(&weight, &local_weight, &cancel).await?;
+        None
+    };
     let config = staging.path().join("request.json");
     std::fs::write(
         &config,
         serde_json::to_vec(&serde_json::json!({
-            "weights":local_weight, "input":source, "output":staging.path(), "first":preflight.first,
+            "weights":local_weight, "configuration":local_config, "engine":profile.engine,
+            "muted_roles":muted_roles, "input":source, "output":staging.path(), "first":preflight.first,
             "frames":preflight.source_frames, "source_rate":job.source.audio.rate,
             "inference":request.inference, "roles":profile.roles, "outputs":request.outputs, "quality":request.quality, "overlap":request.overlap,
         }))?,
@@ -339,14 +365,28 @@ async fn separate(
         );
         notify();
     };
+    let backend = std::sync::Mutex::new("unknown");
+    let unavailable = std::sync::atomic::AtomicBool::new(false);
     state.stop_engine();
-    engine::execute(
+    let result = engine::execute(
         state,
         "separate",
         &[config.into_os_string()],
         &cancel,
         timeout,
         |value| {
+            if let Some(device) = value["device"].as_str() {
+                let observed = match device {
+                    "cpu" => "cpu",
+                    "mps" => "metal",
+                    "cuda" => "cuda",
+                    _ => "unknown",
+                };
+                *backend.lock().unwrap() = observed;
+            }
+            if value["error"] == "stem_backend_unavailable" {
+                unavailable.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
             if let Some(stage @ ("loading" | "preparing" | "separating" | "validating")) =
                 value["phase"].as_str()
             {
@@ -355,7 +395,12 @@ async fn separate(
         },
         "stem_engine_failed",
     )
-    .await?;
+    .await;
+    if unavailable.into_inner() {
+        result.map_err(|_| message("stem_backend_unavailable"))?;
+    } else {
+        result?;
+    }
     let (original_peak, track_peaks) = {
         let roles = request.outputs.clone();
         let folder = staging.path().to_owned();
@@ -375,6 +420,9 @@ async fn separate(
         .map_err(|_| message("stem_output_invalid"))??
     };
     std::fs::remove_file(local_weight)?;
+    if let Some(path) = local_config {
+        std::fs::remove_file(path)?;
+    }
     std::fs::remove_file(staging.path().join("request.json"))?;
     let project = Project {
         rate: model::RATE,
@@ -383,10 +431,11 @@ async fn separate(
         source_start_frame: preflight.first,
         source_frames: preflight.source_frames,
         roles: request.outputs.clone(),
-        engine: model::ENGINE.into(),
-        engine_version: model::ENGINE_VERSION.into(),
+        muted_roles,
+        engine: profile.engine.into(),
+        engine_version: profile.engine_version.into(),
         architecture: profile.architecture.into(),
-        backend: "cpu".into(),
+        backend: backend.into_inner().unwrap().into(),
         weights_sha256: artifact.sha256,
         expected_roles: request.outputs.clone(),
         original_peak,

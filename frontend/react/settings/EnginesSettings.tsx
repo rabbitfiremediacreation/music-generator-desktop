@@ -8,7 +8,7 @@ import { useStemCatalog } from "../stems/data";
 import { DemucsEngineRow } from "./DemucsEngineRow";
 import { EngineTable } from "./EngineTable";
 
-type EngineAction = { id: string } | { title: string } | { remove: string } | { demucs: true };
+type EngineAction = { id: string } | { title: string } | { remove: string } | { stems: true; cuda?: boolean };
 
 export function EnginesSettings() {
   const { t } = useI18n(), client = useQueryClient();
@@ -21,14 +21,14 @@ export function EnginesSettings() {
     select: mutation => mutation.state.variables as EngineAction | undefined,
   }).filter((action): action is EngineAction => !!action);
   const pending = actions.at(-1);
-  const installingDemucs = actions.some(action => "demucs" in action);
+  const installingStems = actions.some(action => "stems" in action);
   const changingFiles = actions.some(action => "title" in action || "remove" in action);
   const installing = new Set(actions.flatMap(action => "id" in action ? [action.id] : []));
-  const phase = progress?.phase ?? (installingDemucs ? "installing" : null);
+  const phase = progress?.phase ?? (installingStems ? "installing" : null);
   const change = useMutation({
     mutationKey: ["models", "engines"], networkMode: "always",
     async mutationFn(action: EngineAction) {
-      if ("demucs" in action) await stemApi.installEngine();
+      if ("stems" in action) await stemApi.installEngine(action.cuda);
       else if ("remove" in action) await backend.removeEngine(action.remove);
       else await backend.installEngine(action);
     },
@@ -43,7 +43,7 @@ export function EnginesSettings() {
   });
   const cancel = useMutation({
     mutationFn: (action: EngineAction) => {
-      if ("demucs" in action) return stemApi.pause("engine");
+      if ("stems" in action) return stemApi.pause("engine");
       if ("id" in action) return backend.cancelTransfer("engines", action.id);
       return backend.cancelModelDownload();
     },
@@ -64,8 +64,8 @@ export function EnginesSettings() {
     {(!!packages.data?.length || stems.data) && <EngineTable packages={packages.data ?? []} busy={modelBusy}
       installing={installing} installBlocked={changingFiles}
       onInstall={id => change.mutate({ id })} onRemove={id => change.mutate({ remove: id })}>
-      {stems.data && <DemucsEngineRow catalog={stems.data} busy={changingFiles || installingDemucs || installing.has("pytorch")} installing={installingDemucs}
-        onInstall={() => change.mutate({ demucs: true })} />}
+      {stems.data && <DemucsEngineRow catalog={stems.data} busy={changingFiles || installingStems || installing.has("pytorch")} installing={installingStems}
+        onInstall={cuda => change.mutate({ stems: true, cuda })} />}
     </EngineTable>}
     {pending && ("remove" in pending ? <p className="small" role="status">{t("engine_removing")}</p> : <div>
         <progress max={progress?.total || 1} value={progress?.total ? progress.downloaded : undefined} aria-label={t("picker_download")} />

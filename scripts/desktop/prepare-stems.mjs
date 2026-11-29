@@ -5,6 +5,7 @@ import { pluginLinkerFlags, probeMacPlugin } from "./macos-plugin.mjs";
 
 export const stemRuntimeFiles = [
   "prepare-stems.mjs", "stems-runtime/runner.py", "stems-runtime/requirements-macos-arm64.txt",
+  "stems-runtime/mega53.py", "stems-runtime/roformer.py", "stems-runtime/LICENSE.bs-roformer",
 ];
 const folder = path.join(root, "scripts/desktop/stems-runtime");
 const source = {
@@ -23,11 +24,13 @@ export async function prepareStems({ cache, python, interpreter, packages, uv })
   const licenses = path.join(python, "licenses", "demucs");
   await mkdir(licenses, { recursive: true });
   await cp(path.join(code, "LICENSE"), path.join(licenses, "LICENSE"));
+  await cp(path.join(folder, "LICENSE.bs-roformer"), path.join(python, "licenses", "LICENSE.bs-roformer"));
   const requirements = path.join(folder, "requirements-macos-arm64.txt");
   await run(uv, ["--no-config", "--cache-dir", path.join(cache, "uv-cache"), "pip", "install",
     "--python", interpreter, "--python-platform", "aarch64-apple-darwin", "--target", packages,
     "--require-hashes", "--no-build", "--no-deps", "--link-mode", "copy", "-r", requirements]);
   await cp(path.join(folder, "runner.py"), path.join(python, "stem_runner.py"));
+  for (const file of ["mega53.py", "roformer.py"]) await cp(path.join(folder, file), path.join(python, file));
   const executable = path.join(python, "stem-runner");
   await run("clang++", [
     "-std=c++17", "-O2", "-arch", "arm64", `-mmacosx-version-min=${target.minimumSystemVersion}`,
@@ -42,7 +45,7 @@ export async function verifyStems(python) {
   const executable = path.join(python, "stem-runner");
   const result = await probeMacPlugin(executable, ["probe"], { timeout: 60000 });
   const status = result.status === 0 && JSON.parse(result.stdout.trim().split("\n").at(-1));
-  if (status?.engine !== "demucs" || status.version !== "4.0.1") {
-    throw Error(`Demucs plug-in self-test failed: ${result.stderr || result.stdout}`);
+  if (status?.engine !== "demucs" || status.version !== "4.0.1" || !status.mega53) {
+    throw Error(`Stem plug-in self-test failed: ${result.stderr || result.stdout}`);
   }
 }

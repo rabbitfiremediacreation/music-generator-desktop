@@ -99,12 +99,20 @@ pub(super) fn mix() -> Value {
             "role", "name", "gain_db", "pan", "mute", "solo", "fade_in", "fade_out",
         ],
     );
+    let group = object(
+        json!({
+            "gain_db":number(-60,18),"gain_off":boolean,"pan":number(-1,1),
+            "mute":boolean,"solo":boolean,"fx":channel_fx()
+        }),
+        &[],
+    );
     object(
         json!({
             "version":{"type":"integer","enum":[1,2]},
-            "tracks":{"type":"array","maxItems":32,"items":track,"description":"Keep project roles in order, followed by optional layer roles."},
+            "tracks":{"type":"array","maxItems":128,"items":track,"description":"Project stems and optional layers. The limit is 32 or the project's native output count, whichever is greater."},
             "master_db":number(-60,18),"master_off":boolean,"master_comp":number(0,100),
             "master_limit":number(0,100),"master_dynamics":dynamics(),"fx_returns":slots(fx_return()),
+            "groups":object(json!({"drums":group,"bass":group,"lead":group,"harmony":group,"vocals":group,"fx":group}), &[]),
             "first":frame,"end":frame,"looping":boolean
         }),
         &["tracks", "master_db", "first", "end", "looping"],

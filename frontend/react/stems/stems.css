@@ -183,6 +183,7 @@
 }
 .stem-output { min-width: 0; }
 .stem-output legend { margin-bottom: .4rem; }
+.stem-output-presets { margin-bottom: .6rem; }
 .stem-output-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));

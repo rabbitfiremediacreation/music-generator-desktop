@@ -1,0 +1,14 @@
+{
+  "vocal": ["lead-vocal", "back-vocal"],
+  "drums": ["kick", "snare", "hh", "toms"],
+  "guitar": ["acoustic-guitar", "electric-guitar"],
+  "bass": ["double-bass"],
+  "keys": ["piano", "digital-piano", "organ", "harpsichord", "synth"],
+  "piano": ["digital-piano"],
+  "strings": ["bowed_strings", "cello", "viola", "violin"],
+  "bowed_strings": ["cello", "viola", "violin"],
+  "brass": ["french-horn", "trombone", "trumpet", "tuba"],
+  "wind": ["woodwind", "brass", "flute", "clarinet", "saxophone", "trumpet", "trombone", "french-horn", "tuba", "oboe", "bassoon", "harmonica"],
+  "woodwind": ["bassoon", "flute", "clarinet", "oboe", "saxophone"],
+  "percussion": ["congas", "tambourine", "triangle", "timpani", "marimba", "glockenspiel", "bells", "wind-chimes"]
+}

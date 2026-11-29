@@ -1,4 +1,4 @@
-import { samePin, type StemProfile, type StemRevision } from "../../stems";
+import { samePin, stemRole, type StemProfile, type StemRevision } from "../../stems";
 import { useI18n } from "../i18n";
 import { mib, StemModelUpdate } from "./StemModelTasks";
 import type { StemModelManager } from "./useStemModelManager";
@@ -9,7 +9,7 @@ function inventory(profiles: StemProfile[]) {
   for (const profile of profiles) {
     for (const revision of profile.installed) {
       rows.push({ profile, revision });
-      for (const file of [profile.configuration, revision.artifact]) files.set(`${file.sha256}/${file.file}`, file.bytes);
+      for (const file of [revision.configuration ?? profile.configuration, revision.artifact]) files.set(`${file.sha256}/${file.file}`, file.bytes);
     }
   }
   return { rows, bytes: [...files.values()].reduce((total, bytes) => total + bytes, 0) };
@@ -40,11 +40,11 @@ export function StemInstalledModels({ manager, onAdd }: { manager: StemModelMana
           return <tr key={`${profile.id}:${revision.repository}:${revision.revision}`}>
             <td>
               <span className="settings-inventory-name">{profile.name} {active && <span className="installed-active">{t("browser_active")}</span>}</span>
-              <span className="small">{profile.roles.map(role => t(`stem_role_${role}`)).join(" · ")}</span>
+              <span className="small">{profile.source_url ? t("stem_53_outputs") : profile.roles.map(role => stemRole(role, t)).join(" · ")}</span>
               <span className="small">{t(active ? `stem_${profile.status}` : "stem_installed")}</span>
             </td>
             <td title={revision.revision}><code>{shortRevision}</code><span className="small stem-inventory-repository">{revision.repository}</span></td>
-            <td>{mib(revision.artifact.bytes + profile.configuration.bytes)}</td>
+            <td>{mib(revision.artifact.bytes + (revision.configuration ?? profile.configuration).bytes)}</td>
             <td><div className="settings-inventory-actions">
               {damaged && <button type="button" className="sek" disabled={working || !data?.engine_ready}
                 onClick={() => install(revision)}>{t("stem_repair")}</button>}

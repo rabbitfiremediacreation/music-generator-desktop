@@ -5,9 +5,11 @@ pub(crate) mod engine;
 pub mod export;
 pub mod jobs;
 pub mod layer;
+pub mod merge;
 pub mod mix;
 pub mod model;
 pub(crate) mod model_layer;
+pub mod probe;
 mod removal;
 mod resample;
 pub mod source;
@@ -17,7 +19,7 @@ mod wave;
 #[cfg(test)]
 mod tests;
 
-use crate::error::{message, Result};
+use crate::error::{message, Error, Result};
 use std::path::{Path, PathBuf};
 
 fn valid_id(id: &str) -> bool {
@@ -40,10 +42,21 @@ fn managed_dir(root: &Path, role: &str, id: &str) -> Result<PathBuf> {
 }
 
 fn file(folder: &Path, name: &str) -> Result<PathBuf> {
+    fn missing_asset(error: std::io::Error) -> Error {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            message("stem_asset_missing")
+        } else {
+            error.into()
+        }
+    }
+
     let expected = folder.join(name);
-    let resolved = expected.canonicalize()?;
-    if resolved.parent() != Some(folder.canonicalize()?.as_path())
-        || !expected.symlink_metadata()?.is_file()
+    let resolved = expected.canonicalize().map_err(missing_asset)?;
+    if resolved.parent() != Some(folder.canonicalize().map_err(missing_asset)?.as_path())
+        || !expected
+            .symlink_metadata()
+            .map_err(missing_asset)?
+            .is_file()
     {
         return Err(message("stem_asset_missing"));
     }

@@ -28,21 +28,27 @@ pub struct Profile {
     pub engine_version: &'static str,
     pub code_license: &'static str,
     pub weights_license: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weights_license_url: Option<&'static str>,
     pub sample_rate: u32,
     pub input_channels: [u8; 2],
-    pub backends: [&'static str; 1],
+    pub backends: &'static [&'static str],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recommended_vram_gb: Option<u32>,
     pub artifact: Artifact,
     pub configuration: Artifact,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Copy, Serialize)]
 pub struct Artifact {
     pub file: &'static str,
     pub bytes: u64,
     pub sha256: &'static str,
 }
 
-const PROFILES: [Profile; 2] = [
+const PROFILES: [Profile; 3] = [
     profile(
         "htdemucs",
         "HTDemucs",
@@ -77,6 +83,7 @@ const PROFILES: [Profile; 2] = [
             sha256: "207405151270af8fd81c2373c25d27950916682ac91dca7884a11ce13dad6f58",
         },
     ),
+    mega53::PROFILE,
 ];
 
 const fn profile(
@@ -103,9 +110,12 @@ const fn profile(
         code_license: "MIT",
         weights_license:
             "Upstream Demucs release; HF model card does not declare a separate license",
+        weights_license_url: None,
         sample_rate: RATE,
         input_channels: [1, 2],
-        backends: ["cpu"],
+        backends: &["cpu", "mps", "cuda"],
+        source_url: None,
+        recommended_vram_gb: None,
     }
 }
 
@@ -144,7 +154,14 @@ impl FilePin {
     }
 
     fn valid(&self) -> bool {
-        (self.file.ends_with(".safetensors") || self.file.ends_with(".yaml"))
+        let maximum = if self.file.ends_with(".ckpt") {
+            2 * 1024
+        } else {
+            256
+        };
+        (self.file.ends_with(".safetensors")
+            || self.file.ends_with(".yaml")
+            || self.file.ends_with(".ckpt"))
             && !self.file.starts_with('.')
             && self
                 .file
@@ -152,7 +169,7 @@ impl FilePin {
                 .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
             && self.sha256.len() == 64
             && self.sha256.bytes().all(|byte| byte.is_ascii_hexdigit())
-            && (1..=256 * 1024 * 1024).contains(&self.bytes)
+            && (1..=maximum * 1024 * 1024).contains(&self.bytes)
     }
 
     pub fn folder(&self, models: &Path) -> PathBuf {
@@ -212,8 +229,34 @@ impl Artifact {
 }
 
 impl Profile {
-    fn files(&self, weights: &FilePin) -> [FilePin; 2] {
-        [self.configuration.pinned(), weights.clone()]
+    pub fn is_mega53(&self) -> bool {
+        self.engine == mega53::ENGINE
+    }
+
+    pub fn vocals_role(&self) -> &'static str {
+        if self.is_mega53() {
+            "vocal"
+        } else {
+            "vocals"
+        }
+    }
+
+    pub(super) fn configuration(&self, pin: &Pin) -> Result<FilePin> {
+        if self.is_mega53() {
+            return mega53::release(pin)
+                .map(|release| release.config.pinned())
+                .ok_or_else(|| message("stem_model_unconfirmed"));
+        }
+        Ok(self.configuration.pinned())
+    }
+
+    fn files(&self, pin: &Pin, weights: &FilePin) -> Result<[FilePin; 2]> {
+        if self.is_mega53()
+            && mega53::release(pin).is_none_or(|release| release.weights.pinned() != *weights)
+        {
+            return Err(message("stem_model_unconfirmed"));
+        }
+        Ok([self.configuration(pin)?, weights.clone()])
     }
 
     pub fn pin(&self) -> Pin {
@@ -230,6 +273,8 @@ pub struct Revision {
     #[serde(flatten)]
     pub pin: Pin,
     pub artifact: FilePin,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub configuration: Option<FilePin>,
 }
 
 #[derive(Serialize)]
@@ -238,6 +283,8 @@ pub struct Catalog {
     pub python_required: bool,
     pub platform_supported: bool,
     pub accelerator: &'static str,
+    pub cuda_available: bool,
+    pub cuda_installed: bool,
     pub models: Vec<ModelState>,
 }
 
@@ -254,12 +301,14 @@ pub struct ModelState {
 }
 
 fn revision(row: &rusqlite::Row<'_>, model: &str) -> rusqlite::Result<Revision> {
+    let pin = Pin {
+        model: model.into(),
+        repository: row.get(0)?,
+        revision: row.get(1)?,
+    };
     Ok(Revision {
-        pin: Pin {
-            model: model.into(),
-            repository: row.get(0)?,
-            revision: row.get(1)?,
-        },
+        configuration: mega53::release(&pin).map(|release| release.config.pinned()),
+        pin,
         artifact: crate::db::parse_json(row.get(2)?)?,
     })
 }
@@ -302,8 +351,9 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
             .unwrap_or_default();
         let downloaded = pending.as_ref().map_or(0, |rev| {
             profile
-                .files(&rev.artifact)
-                .iter()
+                .files(&rev.pin, &rev.artifact)
+                .into_iter()
+                .flatten()
                 .map(|file| file.received(models_dir))
                 .sum()
         });
@@ -315,9 +365,12 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
             "installing"
         } else if let Some(active) = &active {
             if profile
-                .files(&active.artifact)
-                .iter()
-                .all(|file| artifact_verified(&verifier, file, models_dir))
+                .files(&active.pin, &active.artifact)
+                .is_ok_and(|files| {
+                    files
+                        .iter()
+                        .all(|file| artifact_verified(&verifier, file, models_dir))
+                })
             {
                 "ready"
             } else {
@@ -347,7 +400,9 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
         engine_ready,
         python_required: engine::external_python_required(state),
         platform_supported: engine::supported(),
-        accelerator: engine::accelerator(),
+        accelerator: engine::accelerator(state),
+        cuda_available: engine::cuda_available(),
+        cuda_installed: engine::cuda_installed(state),
         models,
     })
 }
@@ -371,6 +426,39 @@ fn installed_file(state: &AppState, pin: &Pin) -> Result<Option<FilePin>> {
         .map_err(Into::into)
 }
 
+fn shared_configuration(
+    con: &rusqlite::Connection,
+    profile: &Profile,
+    pin: &Pin,
+    include_pending: bool,
+) -> Result<bool> {
+    let config = profile.configuration(pin)?;
+    let mut query = con.prepare(
+        "SELECT repository,revision FROM stem_models WHERE model=?1 AND (NOT ?4 OR NOT(repository=?2 AND revision=?3))
+         UNION ALL SELECT repository,revision FROM stem_model_transfers WHERE model=?1 AND ?4",
+    )?;
+    let mut rows = query.query(params![
+        pin.model,
+        pin.repository,
+        pin.revision,
+        include_pending
+    ])?;
+    while let Some(row) = rows.next()? {
+        let other = Pin {
+            model: pin.model.clone(),
+            repository: row.get(0)?,
+            revision: row.get(1)?,
+        };
+        if profile
+            .configuration(&other)
+            .is_ok_and(|file| file == config)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 pub fn require_pin(state: &AppState, pin: &Pin) -> Result<FilePin> {
     get(&pin.model)?;
     if !engine::installed(state) {
@@ -384,7 +472,7 @@ pub fn ready_file(state: &AppState, pin: &Pin) -> Result<FilePin> {
     let models = state.db.settings()?.models_dir;
     let verifier = ModelVerifier::open(&state.db.root);
     if !get(&pin.model)?
-        .files(&artifact)
+        .files(pin, &artifact)?
         .iter()
         .all(|file| artifact_verified(&verifier, file, Path::new(&models)))
     {
@@ -403,7 +491,7 @@ pub async fn verify(
     let models = Path::new(&models);
     let path = artifact.checked_path(models)?;
     let mut verifier = ModelVerifier::open(&state.db.root);
-    for file in get(&pin.model)?.files(&artifact) {
+    for file in get(&pin.model)?.files(pin, &artifact)? {
         let path = file.checked_path(models)?;
         download::verify_model(&path, &file.specification(), &mut verifier, cancel, |_| {}).await?;
     }
@@ -428,6 +516,7 @@ pub fn activate(state: &AppState, pin: &Pin) -> Result<()> {
 
 mod hub;
 mod install;
+pub(crate) mod mega53;
 mod removal;
 pub use hub::{check_connection, search, update, Hit};
 pub use install::{discard, install};

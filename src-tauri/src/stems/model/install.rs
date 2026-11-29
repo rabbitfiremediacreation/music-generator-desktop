@@ -1,4 +1,4 @@
-use super::{engine, get, hub, installed_file, FilePin, Pin, Profile};
+use super::{engine, get, hub, installed_file, mega53, revision, FilePin, Pin, Profile};
 use crate::{
     download::{self, DownloadProgress},
     error::{message, Error, Result},
@@ -15,6 +15,11 @@ async fn resolve(
     pin: &Pin,
     cancel: &CancellationToken,
 ) -> Result<FilePin> {
+    if profile.is_mega53() {
+        return mega53::release(pin)
+            .map(|release| release.weights.pinned())
+            .ok_or_else(|| message("stem_model_unconfirmed"));
+    }
     if let Some(artifact) = installed_file(state, pin)? {
         return Ok(artifact);
     }
@@ -89,7 +94,7 @@ async fn install_revision(
     )?;
     let mut verifier = ModelVerifier::open(&state.db.root);
     let client = download::client()?;
-    let files = profile.files(&artifact);
+    let files = profile.files(pin, &artifact)?;
     let total = files.iter().map(|file| file.bytes).sum();
     let mut downloaded = 0;
     for file in &files {
@@ -115,13 +120,25 @@ async fn install_revision(
                 Err(_) => std::fs::remove_file(&target)?,
             }
         }
-        // The manifest identity comes from the app catalog or a reviewed Hub revision.
-        let url = format!(
-            "https://huggingface.co/{}/resolve/{}/{}",
-            pin.repository, pin.revision, file.file
-        );
+        let url = if profile.is_mega53() {
+            format!(
+                "https://github.com/{}/releases/download/{}/{}",
+                pin.repository, pin.revision, file.file
+            )
+        } else {
+            format!(
+                "https://huggingface.co/{}/resolve/{}/{}",
+                pin.repository, pin.revision, file.file
+            )
+        };
         download::fetch(
-            || crate::hugging_face_token::get(&client, &url, &state.db.root),
+            || {
+                if profile.is_mega53() {
+                    Ok(client.get(&url))
+                } else {
+                    crate::hugging_face_token::get(&client, &url, &state.db.root)
+                }
+            },
             Some(file.bytes),
             &folder,
             &specification,
@@ -130,18 +147,27 @@ async fn install_revision(
             report,
         )
         .await
-        .map_err(hub::download_error)?;
+        .map_err(|error| {
+            if profile.is_mega53() {
+                error
+            } else {
+                hub::download_error(error)
+            }
+        })?;
         downloaded += file.bytes;
     }
-    let config = std::fs::read_to_string(profile.configuration.pinned().path(models))?;
-    let signature = Path::new(&artifact.file)
-        .file_stem()
-        .and_then(|stem| stem.to_str())
-        .ok_or_else(|| message("stem_model_incompatible"))?;
-    if config.trim_end() != format!("models: ['{signature}']") {
-        return Err(message("stem_model_incompatible"));
+    let configuration = files[0].checked_path(models)?;
+    if !profile.is_mega53() {
+        let config = std::fs::read_to_string(&configuration)?;
+        let signature = Path::new(&artifact.file)
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .ok_or_else(|| message("stem_model_incompatible"))?;
+        if config.trim_end() != format!("models: ['{signature}']") {
+            return Err(message("stem_model_incompatible"));
+        }
     }
-    engine::check_weights(state, &path, profile.roles, cancel).await?;
+    engine::check_weights(state, profile, &path, &configuration, &files, cancel).await?;
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
     }
@@ -170,25 +196,22 @@ pub fn discard(state: &AppState, id: &str) -> Result<()> {
     let models = Path::new(&models);
     let mut con = state.db.lock();
     let tx = con.transaction()?;
-    let pending: Option<FilePin> = tx
+    let pending = tx
         .query_row(
-            "SELECT artifact FROM stem_model_transfers WHERE model=?1",
+            "SELECT repository,revision,artifact FROM stem_model_transfers WHERE model=?1",
             [id],
-            |row| crate::db::parse_json(row.get(0)?),
+            |row| revision(row, id),
         )
         .optional()?;
-    if let Some(artifact) = pending {
+    if let Some(pending) = pending {
+        let artifact = &pending.artifact;
         let shared_weight: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM stem_models WHERE json_extract(artifact,'$.sha256')=?1 AND json_extract(artifact,'$.file')=?2)",
             params![artifact.sha256, artifact.file], |row| row.get(0),
         )?;
-        let shared_config: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM stem_models WHERE model=?1)",
-            [id],
-            |row| row.get(0),
-        )?;
+        let shared_config = super::shared_configuration(&tx, profile, &pending.pin, false)?;
         for (file, shared) in profile
-            .files(&artifact)
+            .files(&pending.pin, artifact)?
             .into_iter()
             .zip([shared_config, shared_weight])
         {

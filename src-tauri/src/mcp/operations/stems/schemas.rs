@@ -27,15 +27,16 @@ fn separation() -> Value {
         "model_id":id(),"name":{"type":"string","minLength":1,"maxLength":160},"folder_id":id(),
         "start":{"type":"number","minimum":0,"description":"Start in source seconds."},
         "end":{"type":"number","exclusiveMinimum":0,"description":"Exclusive end in source seconds. Omit for the end of the source or the first 20 seconds of a preview range (one model window with no_split)."},
-        "quality":{"enum":["fast","standard"],"default":"standard"},
-        "overlap":{"type":"number","minimum":0,"maximum":0.99,"default":0.25},
+        "quality":{"enum":["fast","standard"],"default":"standard","description":"Fast mode applies to Demucs. MVSep Mega 53 uses standard."},
+        "overlap":{"type":"number","minimum":0,"maximum":0.99,"description":"Defaults to 0.25 for Demucs. MVSep Mega 53 uses a fixed 0.5."},
+        "backend":{"enum":["cpu","mps","cuda"],"description":"Omit for automatic selection. A requested GPU backend must be available."},
         "shifts":{"type":"integer","minimum":0,"maximum":10,"default":0,"description":"Average shifted predictions. Zero disables shifting."},
         "segment":{"type":"number","minimum":1,"maximum":7.8,"description":"Chunk length in seconds. Overrides the quality preset."},
         "no_split":{"type":"boolean","default":false,"description":"Process one window. Maximum duration 7.8 seconds, or 7.3 with shifts. Omit segment."},
         "transition_power":{"type":"number","minimum":1,"maximum":4,"default":1,"description":"Exponent of the crossfade weights for overlapping chunks."},
         "num_workers":{"type":"integer","minimum":0,"maximum":4,"default":0,"description":"Parallel CPU chunk workers. Zero processes chunks sequentially."},
-        "preview":{"type":"boolean","default":false},"outputs":{"type":"array","items":id(),"minItems":1,"uniqueItems":true,"description":"Omit for all native roles plus residual. Derived roles are instrumental (sum excluding vocals), no_<native role> for other complements, and residual (original minus all native estimates)."},
-        "vocals_and_instrumental":{"type":"boolean","description":"Select vocals, summed accompaniment and the reconstruction residual. Use alone or set false with outputs."}
+        "preview":{"type":"boolean","default":false},"outputs":{"type":"array","items":id(),"minItems":1,"uniqueItems":true,"description":"Omit for all native roles plus residual. Derived roles are instrumental, no_<native role> and residual. For Mega 53 complements subtract the target from the original, and residual subtracts all initially audible tracks."},
+        "vocals_and_instrumental":{"type":"boolean","description":"Select the model's vocal estimate, its instrumental and the reconstruction residual. Use alone or set false with outputs."}
     }), &["model_id"], false, false);
     definition["inputSchema"]["oneOf"] =
         json!([{"required":["song_id"]},{"required":["source_id"]},{"required":["path"]}]);
@@ -46,7 +47,7 @@ fn separation() -> Value {
 pub(super) fn tools() -> Vec<Value> {
     let by_id = json!({"id":id()});
     let mut setup = tool("set_stem_model", "Activate an installed separation revision. To install a compatible pinned revision and its required separation engine, set download_missing=true. This can download gigabytes and returns an operation_id for get_operations or cancel_job(target=operation). Use the catalog id as pin.model, with its repository and revision.", json!({
-        "pin":{"type":"object","additionalProperties":false,"properties":{"model":id(),"repository":{"type":"string","minLength":3,"maxLength":193,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"revision":{"type":"string","pattern":"^[A-Fa-f0-9]{40}$"}},"required":["model","repository","revision"]},
+        "pin":{"type":"object","additionalProperties":false,"properties":{"model":id(),"repository":{"type":"string","minLength":3,"maxLength":193,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"revision":{"type":"string","pattern":"^([A-Fa-f0-9]{40}|v[0-9]+\\.[0-9]+\\.[0-9]+)$"}},"required":["model","repository","revision"]},
         "download_missing":{"type":"boolean","default":false}
     }), &["pin"], false, true);
     setup["annotations"]["openWorldHint"] = json!(true);

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { StemMix, StemProject } from "../../stems";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { defaultMix, defaultTrack, type StemMix, type StemProject } from "../../stems";
 import { mapFxSlots } from "../../stem-returns";
 import { createTransport, type AudioGraph } from "./audio-graph";
 import { StemAssets } from "./stem-assets";
@@ -29,10 +29,20 @@ const empty: Position = {
 export type MixerTransport = ReturnType<typeof useStemTransport>;
 
 export function useStemTransport(
-  id: string, { frames, rate }: Pick<StemProject, "frames" | "rate">, mix: StemMix, songAudio?: Pcm, visible = true,
+  id: string, { frames, rate }: Pick<StemProject, "frames" | "rate">, mix: StemMix, songAudio?: Pcm, visible = true, audition?: string,
 ) {
+  const monitor = useMemo(() => {
+    if (!audition || !mix.tracks.some(track => track.role === audition)) return mix;
+    return {
+      ...defaultMix({ roles: [], frames }),
+      first: mix.first, end: mix.end, looping: mix.looping,
+      tracks: mix.tracks.map(track => ({
+        ...defaultTrack(track.role), replacement: track.replacement, solo: track.role === audition,
+      })),
+    };
+  }, [audition, frames, mix]);
   const control = useRef<Controller | null>(null);
-  const mixRef = useRef(mix);
+  const mixRef = useRef(monitor);
   const position = useRef(empty);
   const listeners = useRef(new Set<() => void>());
   const monitoring = useRef({ original: false, mono: false });
@@ -90,15 +100,15 @@ export function useStemTransport(
     if (active?.ready) void resume(active, intent);
   }, [pause, resume, visible]);
 
-  useEffect(() => {
-    const changed = mix.first !== mixRef.current.first || mix.end !== mixRef.current.end;
-    mixRef.current = mix;
+  useLayoutEffect(() => {
+    const changed = monitor.first !== mixRef.current.first || monitor.end !== mixRef.current.end;
+    mixRef.current = monitor;
     const current = position.current;
-    if (current.frame < mix.first || current.frame > mix.end || (changed && current.frame === mix.end)) {
-      publish({ ...current, frame: mix.first });
+    if (current.frame < monitor.first || current.frame > monitor.end || (changed && current.frame === monitor.end)) {
+      publish({ ...current, frame: monitor.first });
     }
-    send({ type: "mix", mix });
-  }, [mix, publish, send]);
+    send({ type: "mix", mix: monitor });
+  }, [monitor, publish, send]);
 
   useEffect(() => {
     setReadyKey(undefined); setError(null); setMissing({}); setWaveforms({});
