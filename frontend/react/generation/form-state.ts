@@ -1,3 +1,4 @@
+import { hasGenerationText } from "../../generation-limits";
 import { samplingForSong } from "../../song-sampling";
 import { extractStyleTags } from "../../style-tags";
 import type { GenerationFormPreferences, ModelSelection, Song } from "../../types";
@@ -31,13 +32,13 @@ export function songValues(song: Song, selection: ModelSelection | null): FormVa
   const p = song.params;
   const lyricsMode = savedLyricsMode(p.lyrics ?? "", p.instrumental, p.generation_profile?.capabilities?.instrumental_experimental || song.result_meta?.instrumental_experimental === true);
   const sampling = samplingForSong(p, selection ?? undefined);
-  const minimax = p.model_selection?.provider === "minimax-music3";
-  const useSavedCaption = minimax && !p.prompt?.trim();
+  const captionWasDescription = song.output_kind === "midi" || p.model_selection?.provider === "minimax-music3";
+  const useSavedCaption = captionWasDescription && !hasGenerationText(p.prompt ?? "", p.style ?? "");
   return {
     ...INITIAL_VALUES, ...sampling,
     title: song.title || "",
-    style: song.output_kind === "midi" || useSavedCaption ? "" : p.style ?? (minimax ? "" : p.caption ?? ""),
-    prompt: song.output_kind === "midi" ? p.prompt || p.caption || song.caption : useSavedCaption ? p.caption || song.caption : p.prompt ?? "",
+    style: p.style ?? (captionWasDescription ? "" : p.caption ?? ""),
+    prompt: useSavedCaption ? p.caption || song.caption : p.prompt ?? "",
     lyricsMode, lyrics: lyricsMode === "custom" ? p.lyrics ?? "" : "",
     duration: Math.min(600, Math.max(10, p.duration || 90)),
     bpm: !p.bpm || p.bpm <= 50 ? 0 : Math.min(200, p.bpm),

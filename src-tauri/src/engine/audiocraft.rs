@@ -182,6 +182,16 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn queued_description_and_style_reach_each_audiocraft_runner_in_one_argument() {
+        use super::super::conditioning_tests::{each_profile, TEXT};
+        each_profile("audiocraft", |profile, params| {
+            let args = arguments(profile, "/models", params).unwrap();
+            assert!(args.contains(&format!("--prompt={TEXT}")));
+            assert_eq!(params["model_input"], TEXT);
+        });
+    }
+
+    #[test]
     fn passes_the_profile_and_caption_as_arguments_without_shell_interpretation() {
         let catalog = catalog::catalog();
         let profile = catalog

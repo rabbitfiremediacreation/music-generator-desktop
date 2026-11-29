@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { audioPermissionPrompt, confirmAudioPermission } from "../../audio-permission";
 import { backend } from "../../backend";
 import { modelErrorText } from "../../expert-mode";
+import { hasGenerationText } from "../../generation-limits";
 import { randomPrompt, randomStyle } from "../../prompts";
 import type { ModelSelection, RemixMode, Song } from "../../types";
 import { generationPolicyQuery } from "../data";
@@ -14,10 +15,10 @@ import { LyricsFields, type LyricValues } from "./LyricsFields";
 import { hasLyricText, missingCustomLyrics, type LyricsMode } from "./lyrics-mode";
 import { InferenceSlider } from "./InferenceSlider";
 import { AceInferenceFields } from "./AceInferenceFields";
-import { defaultAceTrack, inferenceProblem, isBaseAce, modelInferenceOptions, type ModelInferenceDraft } from "./model-inference";
+import { defaultAceTrack, inferenceProblem, isBaseAce, modelInferenceOptions, restoreModelInference, type ModelInferenceDraft } from "./model-inference";
 import { profileKey } from "../../creator-models";
 
-type Source = { name: string; song?: Song; reference?: string };
+type Source = { name: string; song?: Song; songId?: string; reference?: string };
 const sourceTitle = (source?: Source) => source ? `${source.name} (Remix)` : "";
 const REMIX_LYRICS_MODES = ["custom", "instrumental"] as const;
 
@@ -33,22 +34,31 @@ function remixLyrics(song?: Song): LyricValues {
   };
 }
 
-export function RemixForm({ song, selection, folder, blocked }: {
-  song?: Song; selection?: ModelSelection; folder: string; blocked: boolean;
+export function RemixForm({ song, reuse, selection, folder, blocked }: {
+  song?: Song; reuse?: Song; selection?: ModelSelection; folder: string; blocked: boolean;
 }) {
   const { t, language } = useI18n();
   const admission = useGenerationAdmission();
-  const [source, setSource] = useState<Source | undefined>(() => song && ({ name: song.title || song.caption, song }));
-  const [title, setTitle] = useState(() => sourceTitle(source));
-  const [prompt, setPrompt] = useState("");
-  const [style, setStyle] = useState("");
+  const saved = reuse?.params;
+  const savedMode = saved?.remix?.mode ?? "cover";
+  const savedSelection = saved?.model_selection;
+  const [source, setSource] = useState<Source | undefined>(() => {
+    if (song) return { name: song.title || song.caption, song };
+    const songId = saved?.remix?.source_song_id;
+    const reference = saved?.reference_audio;
+    if (reference || songId) return { name: t("mulacover_previous_reference"), songId, reference };
+  });
+  const [title, setTitle] = useState(() => reuse?.title ?? sourceTitle(source));
+  const [prompt, setPrompt] = useState(saved?.prompt ?? "");
+  const [style, setStyle] = useState(saved?.style ?? "");
   const [generated, setGenerated] = useState(false);
-  const [vocal, setVocal] = useState(() => remixLyrics(song));
+  const [vocal, setVocal] = useState(() => remixLyrics(reuse ?? song));
   const [lyricsOpen, setLyricsOpen] = useState(() => vocal.lyricsMode === "custom");
-  const [requestedMode, setMode] = useState<RemixMode>("cover");
-  const [steps, setSteps] = useState(DEFAULT_PREFERENCES.inference_steps);
-  const [options, setOptions] = useState<Record<string, ModelInferenceDraft>>({});
-  const [seed, setSeed] = useState("");
+  const [requestedMode, setMode] = useState<RemixMode>(savedMode);
+  const [steps, setSteps] = useState(saved?.inference_steps || DEFAULT_PREFERENCES.inference_steps);
+  const [options, setOptions] = useState<Record<string, ModelInferenceDraft>>(() => saved && savedSelection
+    ? { [profileKey(savedSelection) + savedMode]: restoreModelInference(saved, savedSelection) } : {});
+  const [seed, setSeed] = useState(() => String(saved?.seed ?? reuse?.seed ?? ""));
   const [picking, setPicking] = useState(false);
   const pickingFile = useRef(false);
   const [dragging, setDragging] = useState(false);
@@ -62,7 +72,7 @@ export function RemixForm({ song, selection, folder, blocked }: {
   const base = isBaseAce(selection);
   const mode = !base && (requestedMode === "extract" || requestedMode === "complete") ? "cover" : requestedMode;
   const trackMode = mode === "extract" || mode === "complete" ? mode : undefined;
-  const complete = Boolean(source && selection && modelReady && (trackMode || prompt.trim() || style.trim()))
+  const complete = Boolean(source && selection && modelReady && (trackMode || hasGenerationText(prompt, style)))
     && !missingCustomLyrics(lyricsMode, vocal.lyrics);
   const cpuRisk = Boolean(policy.data && policy.data.backend !== "gpu" && steps >= 30);
   const key = selection ? profileKey(selection) + mode : "";
@@ -103,21 +113,22 @@ export function RemixForm({ song, selection, folder, blocked }: {
 
   async function submit() {
     if (!source || !selection || busy || !complete || problem) return;
+    const sourceSong = source.song ?? reuse;
     setError("");
     setQueued(false);
     try {
       const result = await admission.start({
         model_selection: selection,
-        remix: { mode, source_song_id: source.song?.id },
+        remix: { mode, source_song_id: source.song?.id ?? source.songId },
         reference_audio: source.reference,
         title: title.trim() || sourceTitle(source),
-        prompt: prompt.trim(), style: style.trim(), lyrics: instrumental ? "" : vocal.lyrics, instrumental,
-        caption: trackMode ? source.song?.caption || draft.ace?.track || defaultAceTrack(trackMode) : undefined,
+        prompt, style, lyrics: instrumental ? "" : vocal.lyrics, instrumental,
+        caption: trackMode ? saved?.caption || source.song?.caption || draft.ace?.track || defaultAceTrack(trackMode) : undefined,
         vocal_language: instrumental ? "" : vocal.vocal_language,
         inference_steps: steps, seed: seed === "" ? -1 : Number(seed),
         ...modelInferenceOptions(selection, draft, mode),
         ...(draft.cfg_scale !== undefined ? { cfg_scale: draft.cfg_scale } : {}),
-        folder_id: source.song ? source.song.folder_id : folder && folder !== "none" ? folder : null,
+        folder_id: sourceSong ? sourceSong.folder_id : folder && folder !== "none" ? folder : null,
       }, undefined, () => setSteps(30));
       if (result) setQueued(true);
     } catch (cause) {
@@ -147,8 +158,8 @@ export function RemixForm({ song, selection, folder, blocked }: {
       </div>
       <GenerationTitleField id="remix-title" diceId="remix-title-dice" value={title} onChange={setTitle} />
       <GenerationPromptField id="remix-prompt" diceId="remix-prompt-dice" label={t("remix_prompt")}
-        hint={t("prompt_style_combined_hint")} value={prompt} placeholder={t("prompt_ph")} rows={2}
-        required={!trackMode && !style.trim()} generated={generated} onChange={next => { setPrompt(next); setGenerated(false); }}
+        hint={t("prompt_style_combined_hint")} value={prompt} rows={2}
+        generated={generated} onChange={next => { setPrompt(next); setGenerated(false); }}
         onRoll={() => { setPrompt(randomPrompt(instrumental)); setGenerated(true); }} />
       <GenerationStyleField id="remix-style" diceId="remix-style-dice" chipId="remix-tag-chips" label={t("style")}
         hint={t("style_tip")} descriptionId="remix-prompt-hint" value={style} onChange={setStyle}

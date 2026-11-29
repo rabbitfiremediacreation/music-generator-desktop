@@ -100,6 +100,22 @@ mod tests {
     const F16: &str = "mulacover-noncommercial-f16";
 
     #[test]
+    fn queued_description_and_style_reach_both_mulacover_precisions_as_named_tags() {
+        use crate::engine::conditioning_tests::{each_profile, LYRICS};
+        each_profile("mulacover", |profile, params| {
+            let model = model_file(profile).unwrap();
+            let request = Request::from_params(params).unwrap();
+            let args = request
+                .arguments(Path::new(model), Some(Path::new("reference.wav")), "metal")
+                .unwrap();
+            let tags = "topic:[Slowly builds。]; genre:[爵士]; instrument:[cello]";
+            assert!(args.contains(&format!("tags={tags}")));
+            assert!(args.contains(&format!("lyrics={LYRICS}")));
+            assert_eq!(params["model_input"], tags);
+        });
+    }
+
+    #[test]
     fn both_precisions_share_the_pinned_runtime_and_pass_overrides() {
         let catalog = catalog::catalog();
         let params = json!({

@@ -163,8 +163,11 @@ class RunnerTest(unittest.TestCase):
                     synth.parse_args(generation_args("musicgen-small", Path("models"), 5, **sampling))
                 self.assertEqual(err.exception.code, 2)
 
-    def test_applies_non_default_cfg_to_musicgen_before_generate(self):
+    def test_passes_one_complete_description_to_each_model(self):
         recorded = {}
+
+        class GenerationStarted(Exception):
+            pass
 
         class Model:
             sample_rate = 32_000
@@ -176,9 +179,10 @@ class RunnerTest(unittest.TestCase):
                 recorded.update(kwargs)
 
             def generate(self, prompts):
-                raise AssertionError(f"unexpected generate {prompts}")
+                recorded["prompts"] = prompts
+                raise GenerationStarted
 
-        class MusicGen:
+        class ModelType:
             @staticmethod
             def get_pretrained(path, device="cpu"):
                 self.assertEqual((path, device), ("/checkpoints", "cpu"))
@@ -191,14 +195,19 @@ class RunnerTest(unittest.TestCase):
             def manual_seed(self, seed):
                 recorded["seed"] = seed
 
-        args = synth.parse_args(generation_args("musicgen-small", Path("models"), 5, cfg_coef=4.5))
-        with patch.object(synth, "load_runtime", return_value=(Torch(), MusicGen, None)):
-            with self.assertRaisesRegex(AssertionError, "unexpected generate"):
-                synth.generate(args, Path("/checkpoints"), Path("/t5"))
-        self.assertEqual(recorded["cfg_coef"], 4.5)
-        self.assertEqual(recorded["duration"], 5)
-        self.assertEqual(recorded["temperature"], 1.0)
-        self.assertEqual(recorded["seed"], 123)
+        description = "A slowly building instrumental. Funky house, disco strings."
+        for profile, duration, sampling in (("musicgen-small", 5, {"cfg_coef": 4.5}), ("magnet-small-30secs", 30, {})):
+            with self.subTest(profile=profile):
+                recorded.clear()
+                args = synth.parse_args(generation_args(profile, Path("models"), duration, description, **sampling))
+                with patch.object(synth, "load_runtime", return_value=(Torch(), ModelType, ModelType)), self.assertRaises(GenerationStarted):
+                    synth.generate(args, Path("/checkpoints"), Path("/t5"))
+                self.assertEqual(recorded["prompts"], [description])
+                if profile == "musicgen-small":
+                    self.assertEqual(recorded["duration"], 5)
+                    self.assertEqual(recorded["cfg_coef"], 4.5)
+                    self.assertEqual(recorded["temperature"], 1.0)
+                self.assertEqual(recorded["seed"], 123)
 
     def test_accepts_adapter_argv_for_a_non_default_musicgen_request(self):
         args = synth.parse_args([

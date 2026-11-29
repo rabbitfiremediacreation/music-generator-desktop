@@ -3,7 +3,9 @@ use crate::{
     audio_facts,
     catalog::ProviderProfile,
     error::{message, Result},
-    generation_limits::{effective_cfg_scale, effective_configured_steps, validate_request},
+    generation_limits::{
+        effective_cfg_scale, effective_configured_steps, validate_effective_request,
+    },
     types::{GenerateRequest, Settings},
 };
 use serde_json::{json, Value};
@@ -22,7 +24,38 @@ struct Clip<'a> {
     device: &'static str,
 }
 
-impl Clip<'_> {
+impl<'a> Clip<'a> {
+    fn from_params(profile: &ProviderProfile, params: &'a Value, backend: &str) -> Result<Self> {
+        let request: GenerateRequest = serde_json::from_value(params.clone())?;
+        let description = crate::model_conditioning::saved(params)
+            .or_else(|| params["caption"].as_str())
+            .unwrap_or_default()
+            .trim();
+        let capabilities = &profile.capabilities;
+        validate_effective_request(&request, capabilities, description)?;
+        Ok(Self {
+            description,
+            bars: request.bars.ok_or_else(|| message("Missing bar count"))?,
+            bpm: request.bpm,
+            seed: u32::try_from(request.seed)
+                .map_err(|_| message("Invalid saved Mimetic A0 seed"))?,
+            steps: capabilities
+                .step_range()
+                .map(|range| effective_configured_steps(request.inference_steps, range))
+                .unwrap_or(50),
+            cfg_scale: capabilities
+                .cfg_range()
+                .map(|range| effective_cfg_scale(request.cfg_scale, range))
+                .unwrap_or(6.0),
+            device: match backend {
+                "metal" => "mps",
+                "cpu" => "cpu",
+                "cuda" => "cuda",
+                _ => return Err(message("Unknown Mimetic A0 backend")),
+            },
+        })
+    }
+
     fn arguments(&self, models: &Path, output: &Path) -> Vec<String> {
         vec![
             "--model-folder".into(),
@@ -70,40 +103,11 @@ pub(crate) async fn generate(
     cancel: &CancellationToken,
     progress: impl Fn(Progress),
 ) -> Result<(Vec<u8>, String, Value)> {
-    let request: GenerateRequest = serde_json::from_value(params.clone())?;
-    validate_request(&request, &profile.capabilities)?;
     let backend = profile
         .platform(crate::hardware::inspect())?
         .backend
         .as_str();
-    let description = request.caption.trim();
-    if description.is_empty() || description.contains('\0') {
-        return Err(message("Invalid saved short-clip description"));
-    }
-    let steps = profile
-        .capabilities
-        .step_range()
-        .map(|range| effective_configured_steps(request.inference_steps, range))
-        .unwrap_or(50);
-    let cfg_scale = profile
-        .capabilities
-        .cfg_range()
-        .map(|range| effective_cfg_scale(request.cfg_scale, range))
-        .unwrap_or(6.0);
-    let clip = Clip {
-        description,
-        bars: request.bars.ok_or_else(|| message("Missing bar count"))?,
-        bpm: request.bpm,
-        seed: u32::try_from(request.seed).map_err(|_| message("Invalid saved Mimetic A0 seed"))?,
-        steps,
-        cfg_scale,
-        device: match backend {
-            "metal" => "mps",
-            "cpu" => "cpu",
-            "cuda" => "cuda",
-            _ => return Err(message("Unknown Mimetic A0 backend")),
-        },
-    };
+    let clip = Clip::from_params(profile, params, backend)?;
     let executable = profile.runtime.executable(resources);
     let job = WavJob {
         executable: &executable,
@@ -132,6 +136,18 @@ pub(crate) async fn generate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queued_description_and_style_reach_the_clip_runner_in_one_argument() {
+        use super::super::conditioning_tests::{each_profile, TEXT};
+        each_profile("mimetic-a0", |profile, params| {
+            let clip = Clip::from_params(profile, params, "metal").unwrap();
+            assert!(clip
+                .arguments(Path::new("models"), Path::new("clip.wav"))
+                .contains(&format!("--prompt={TEXT}")));
+            assert_eq!(params["model_input"], TEXT);
+        });
+    }
 
     fn wav(rate: u32, channels: u16, bits: u16, frames: u32) -> Vec<u8> {
         let align = channels * bits / 8;

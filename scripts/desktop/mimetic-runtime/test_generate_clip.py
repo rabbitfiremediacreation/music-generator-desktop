@@ -1,6 +1,7 @@
 import contextlib
 import io
 import unittest
+from types import SimpleNamespace
 
 import generate_clip
 
@@ -29,6 +30,18 @@ class GenerateClipArgumentsTest(unittest.TestCase):
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
                     generate_clip.arguments(self.generation_args() + [flag, value])
                 self.assertEqual(error.exception.code, 2)
+
+    def test_rejects_a_clip_description_that_cannot_fit_alongside_the_meter(self):
+        class Tokenizer:
+            is_fast = True
+
+            def __call__(self, text, **_):
+                return {"input_ids": text.split()}
+
+        args = generate_clip.arguments(self.generation_args())
+        conditioner = SimpleNamespace(tokenizer=Tokenizer(), max_length=5)
+        with self.assertRaisesRegex(ValueError, "encoder.*token limit"):
+            generate_clip.conditioned_prompt(args, conditioner)
 
 
 if __name__ == "__main__":

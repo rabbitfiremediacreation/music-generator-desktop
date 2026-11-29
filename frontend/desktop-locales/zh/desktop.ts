@@ -30,6 +30,7 @@ export default {
   provider_style_hint: "请用逗号分隔不同的风格标签。",
   provider_style_description: "风格描述",
   provider_style_description_hint: "描述您想要听到的声音。",
+  stable_audio_prompt_limit_hint: "Stable Audio 3 最多读取描述和风格合计 256 个词元。超出上限的文本不会用于生成。",
   provider_duration_hint: (min: number, max: number) => `${min === max ? max : `${min}–${max}`} 秒`,
   provider_recording_duration: "录音时长",
   clip_description: "描述",

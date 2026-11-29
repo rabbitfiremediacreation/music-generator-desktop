@@ -102,7 +102,9 @@ def conditioned_prompt(args, conditioner):
     if not tokenizer.is_fast:
         raise RuntimeError("Mimetic A0 requires the local fast T5 tokenizer")
     if len(tokenizer(prompt, verbose=False)["input_ids"]) > conditioner.max_length:
-        return f"{meter}, {description}"
+        prompt = f"{meter}, {description}"
+        if len(tokenizer(prompt, verbose=False)["input_ids"]) > conditioner.max_length:
+            raise ValueError("The Mimetic A0 description and meter exceed the encoder's token limit")
     return prompt
 
 

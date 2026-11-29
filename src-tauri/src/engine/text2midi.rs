@@ -217,6 +217,18 @@ fn inspect(bytes: &[u8]) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queued_description_and_style_reach_the_midi_runner_in_one_argument() {
+        use super::super::conditioning_tests::{each_profile, TEXT};
+        each_profile("text2midi", |_, params| {
+            let args = Request::from_params(params)
+                .unwrap()
+                .arguments(Path::new("models"), Path::new("song.mid"));
+            assert!(args.contains(&format!("--prompt={TEXT}")));
+            assert_eq!(params["model_input"], TEXT);
+        });
+    }
     use midly::{Format, Header, Timing, TrackEvent};
 
     fn legacy_params() -> Value {

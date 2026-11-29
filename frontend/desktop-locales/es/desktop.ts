@@ -30,6 +30,7 @@ export default {
   provider_style_hint: "Separe las etiquetas de estilo con comas.",
   provider_style_description: "Descripción del estilo",
   provider_style_description_hint: "Describa el sonido que desea escuchar.",
+  stable_audio_prompt_limit_hint: "Stable Audio 3 admite hasta 256 tokens entre la descripción y el estilo. El texto que exceda ese límite no se usa al generar.",
   provider_duration_hint: (min: number, max: number) => `${min === max ? max : `${min}–${max}`} s`,
   provider_recording_duration: "Duración de la grabación",
   clip_description: "Descripción",

@@ -153,11 +153,17 @@ pub fn retry(state: &AppState, id: &str) -> Result<()> {
                 .inference_options
                 .validate(&selection, &song.params)?;
             request.variants = 1;
-            if !capabilities.prompt || capabilities.bars.is_some() {
-                // These profiles store their composed library caption alongside the input.
-                request.caption.clear();
+            let model_input =
+                crate::model_conditioning::saved(&song.params).unwrap_or(&request.caption);
+            if model_input.is_empty() {
+                crate::generation_limits::validate_request(&request, &capabilities)?;
+            } else {
+                crate::generation_limits::validate_effective_request(
+                    &request,
+                    &capabilities,
+                    model_input,
+                )?;
             }
-            crate::generation_limits::validate_request(&request, &capabilities)?;
             if let Some(reference) = &request.reference_audio {
                 crate::reference_audio::resolve(&state.db.root, reference)?;
             }

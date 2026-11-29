@@ -7,6 +7,10 @@ export const MAX_CLIP_BPM = 300;
 export const DEFAULT_CLIP_BPM = "120";
 export const MAX_EXTENDED_DURATION = 900;
 
+export function hasGenerationText(...inputs: string[]): boolean {
+  return inputs.some(text => /[^\p{White_Space},]/u.test(text));
+}
+
 export const ACE_STEP_ABILITIES: ModelAbilities = {
   min_duration: 10, max_duration: 600, max_variants: 10,
   prompt: true, lyrics: true, lyrics_required: false, instrumental: true,

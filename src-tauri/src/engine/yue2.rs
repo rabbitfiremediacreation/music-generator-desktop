@@ -88,11 +88,9 @@ impl<'a> Request<'a> {
             options.abc = options.abc.and_then(|abc| score::instrumental_score(&abc));
         }
         Ok(Self {
-            style: if instrumental {
-                format!("Instrumental, {}, no vocals", style.trim()).into()
-            } else {
-                style.into()
-            },
+            style: crate::model_conditioning::saved(params)
+                .map(std::borrow::Cow::Borrowed)
+                .unwrap_or_else(|| crate::model_conditioning::yue2_style(style, instrumental)),
             lyrics,
             duration: duration_limit(params["duration"].as_f64().unwrap_or_default())?,
             seed,
@@ -274,6 +272,17 @@ pub(crate) async fn generate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queued_description_and_style_reach_each_yue2_runner_beside_lyrics() {
+        use super::super::conditioning_tests::{each_profile, LYRICS};
+        each_profile("yue2", |_, params| {
+            let runner = serde_json::to_value(Request::from_params(params).unwrap()).unwrap();
+            assert_eq!(runner["style"], "爵士, cello, Slowly builds。");
+            assert_eq!(runner["style"], params["model_input"]);
+            assert_eq!(runner["lyrics"], LYRICS);
+        });
+    }
 
     #[test]
     fn maps_only_supported_inputs_to_one_wav_request() {

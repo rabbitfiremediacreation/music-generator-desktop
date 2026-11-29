@@ -15,9 +15,9 @@ export function GenerationTitleField({ id, diceId, value, onChange }: {
   </div>;
 }
 
-export function GenerationPromptField({ id, diceId, label, hint, title, value, placeholder, rows, required, generated, generatedId, onChange, onRoll }: {
-  id: string; diceId: string; label: string; hint: string; title?: string; value: string; placeholder: string; rows: number;
-  required: boolean; generated?: boolean; generatedId?: string; onChange: (value: string) => void; onRoll?: () => void;
+export function GenerationPromptField({ id, diceId, label, hint, title, value, placeholder, rows, generated, generatedId, onChange, onRoll }: {
+  id: string; diceId: string; label: string; hint: string; title?: string; value: string; placeholder?: string; rows: number;
+  generated?: boolean; generatedId?: string; onChange: (value: string) => void; onRoll?: () => void;
 }) {
   const { t } = useI18n();
   const hintId = `${id}-hint`;
@@ -30,15 +30,15 @@ export function GenerationPromptField({ id, diceId, label, hint, title, value, p
       </div>
       {onRoll && <DiceButton id={diceId} label={t("prompt_dice")} onClick={onRoll} />}
     </div>
-    <textarea id={id} name="prompt" rows={rows} required={required} aria-describedby={hintId}
+    <textarea id={id} name="prompt" rows={rows} aria-describedby={hintId}
       value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)} />
     <span className="small" id={hintId}>{hint}</span>
   </div>;
 }
 
-export function GenerationStyleField({ id, diceId, chipId, label, hint, descriptionId, value, required, onChange, onRoll }: {
+export function GenerationStyleField({ id, diceId, chipId, label, hint, descriptionId, value, onChange, onRoll }: {
   id: string; diceId: string; chipId: string; label: string; hint: string; descriptionId?: string; value: string;
-  required?: boolean; onChange: (value: string) => void; onRoll?: () => void;
+  onChange: (value: string) => void; onRoll?: () => void;
 }) {
   const { t } = useI18n();
   const styles = value.split(",").map(tag => tag.trim()).filter(Boolean);
@@ -48,7 +48,7 @@ export function GenerationStyleField({ id, diceId, chipId, label, hint, descript
       <label className="lbl" htmlFor={id} title={hint}>{label}</label>
       {onRoll && <DiceButton id={diceId} label={t("style_dice")} onClick={onRoll} />}
     </div>
-    <textarea id={id} name="style" required={required} rows={2} aria-describedby={descriptionId ?? hintId}
+    <textarea id={id} name="style" rows={2} aria-describedby={descriptionId ?? hintId}
       value={value} onChange={event => onChange(event.target.value)} />
     {!descriptionId && <span className="small" id={hintId}>{hint}</span>}
     {onRoll && <details className="style-suggestions">

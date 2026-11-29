@@ -229,6 +229,15 @@ fn native_vocal_limits_apply_to_lyrics_tags_seeds_and_supported_controls() {
         ..Default::default()
     };
     validate_request(&request, &caps).unwrap();
+    assert!(validate_request(
+        &GenerateRequest {
+            prompt: "Write a ballad".into(),
+            style: String::new(),
+            ..request.clone()
+        },
+        &caps
+    )
+    .is_ok());
     for invalid in [
         GenerateRequest {
             duration: f64::from(caps.min_duration) - 0.1,
@@ -276,10 +285,6 @@ fn native_vocal_limits_apply_to_lyrics_tags_seeds_and_supported_controls() {
         },
         GenerateRequest {
             bpm: 95,
-            ..request.clone()
-        },
-        GenerateRequest {
-            prompt: "Write a ballad".into(),
             ..request.clone()
         },
         GenerateRequest {

@@ -145,23 +145,16 @@ impl<'a> Request<'a> {
                 .filter(|lyrics| !lyrics.trim().is_empty())
                 .ok_or_else(|| message("HeartMuLa requires lyrics"))?
         };
-        let mut tags = params["style"]
-            .as_str()
-            .into_iter()
-            .flat_map(|style| style.split(','))
-            .map(str::trim)
-            .filter(|tag| !tag.is_empty())
-            .collect::<Vec<_>>()
-            .join(",");
+        let tags = crate::model_conditioning::saved(params)
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                crate::model_conditioning::heartmula_tags(
+                    params["style"].as_str().unwrap_or_default(),
+                    instrumental,
+                )
+            });
         if tags.is_empty() {
             return Err(message("HeartMuLa requires style tags"));
-        }
-        if instrumental
-            && !tags
-                .split(',')
-                .any(|tag| tag.eq_ignore_ascii_case("instrumental"))
-        {
-            tags.push_str(",instrumental");
         }
         let duration_sec = params["duration"]
             .as_f64()

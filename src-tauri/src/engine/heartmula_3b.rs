@@ -197,3 +197,15 @@ mod tests {
         }
     }
 }
+#[test]
+fn queued_description_and_style_reach_every_heartmula_checkpoint_as_tags() {
+    use super::conditioning_tests::{each_profile, option, LYRICS};
+    each_profile("heartmula", |_, params| {
+        let args = super::heartmula::Request::from_params(params)
+            .unwrap()
+            .arguments(std::path::Path::new("model"), None, "metal");
+        assert!(args.contains(&"tags=爵士,cello,Slowly builds。".into()));
+        assert_eq!(option(&args, "--lyrics"), LYRICS);
+        assert_eq!(params["model_input"], "爵士,cello,Slowly builds。");
+    });
+}

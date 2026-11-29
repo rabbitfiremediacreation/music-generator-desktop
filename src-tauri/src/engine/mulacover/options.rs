@@ -91,11 +91,10 @@ pub(crate) struct Request<'a> {
 
 impl<'a> Request<'a> {
     pub(crate) fn from_params(params: &'a Value) -> Result<Self> {
-        let style = params["style"]
-            .as_str()
-            .map(str::trim)
-            .filter(|style| !style.is_empty())
-            .ok_or_else(|| message("MuLaCover requires a style description"))?;
+        let style = crate::model_conditioning::saved_style(params).trim();
+        if style.is_empty() {
+            return Err(message("MuLaCover requires a style description"));
+        }
         let lyrics = if params["instrumental"] == true {
             "[Intro]\n\n[Interlude]\n\n[Outro]"
         } else {
