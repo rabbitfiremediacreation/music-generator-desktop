@@ -5,19 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>399</sparkle:version>
+      <sparkle:version>402</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-390</h2>
+      <description><![CDATA[<h2>Changes since develop-398</h2>
 <ul>
+<li>Fix ACE-Step cancellation before advancing the queue (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/347">#347</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/340">#340 Warteschlange: Nach dem Abbruch eines Auftrags scheitert der nächste nach etwa 2 Minuten</a></li>
 <li>Fix Demucs installation timeouts on Windows (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/346">#346</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/339">#339 Spuren-Trennung: Demucs-Installation unter Windows bricht beim Probelauf nach 30 s ab</a></li>
-<li>Fix update stream selection for installed builds (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/345">#345</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/4138f6cdd884e4ed0759c15bd96b7a1d8bc22dc2...682646e9f509d94765405a9ee3d2df723e3e6bdb">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-399/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="lneL8JDEI9/dG1nXKK9I2wMmyTCIIfUkfOBattWTOiY5smuhQESJ1uzjsH9cj6Ognz4ehxvFGsuEmo4Mkb8AAg==" length="34524638" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/406b363b6fd2cb6458d8a4235cfbd13c3b2f770f...a53fe6eb0cfeebb0c0520ef482fb3d4e7ba7228b">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-402/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="6I5KcsDRiRQ1fBzzaq117iPfm74DBe5eP+NU8iAqfVsSzcAy9X59Wo1Te4D3+r+/erXhWFUBlw5rfqdu+9MNAg==" length="34530264" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ucSSFW013rQv5+DX4OiJtDKD9zNDtTEXF0LOBEFuQfSc+sRd4BWlBXxn2j0vMQ738moW7qc7EU//O0huIflCDw==
-length: 1811
+edSignature: m8/eEEXF4NfC9cPn3S6Tlui/MTXcIYOTZdgvh4/Ont/VVhRW5HWYSUXU74SJvd4hpoambS5wKEWp/GrTIuW2Dg==
+length: 2005
 -->
