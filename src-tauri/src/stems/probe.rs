@@ -68,6 +68,7 @@ async fn verify_in(root: &Path) -> Result<Value> {
     state.db.save_settings(&settings)?;
     state.restore_setup()?;
     let cancel = state.runtime.cancellation();
+    eprintln!("Mega 53 package probe: preparing stem runtime");
     engine::install(&state, &cancel, |_| {}).await?;
     let profile = model::get("mvsep-mega-53")?;
     if let Some(fixture) = std::env::var_os("MUSIC_STEM_MEGA53_QA").map(PathBuf::from) {
@@ -77,9 +78,11 @@ async fn verify_in(root: &Path) -> Result<Value> {
             std::fs::copy(fixture.join(&artifact.file), artifact.path(models))?;
         }
     }
+    eprintln!("Mega 53 package probe: installing and loading the model");
     model::install(&state, &profile.pin(), &cancel, |_| {}).await?;
 
     for (start, end, preview) in [(0.5, 1.5, true), (0.0, f64::from(SECONDS), false)] {
+        eprintln!("Mega 53 package probe: separating {start}–{end}s (preview: {preview})");
         let options: jobs::Options = serde_json::from_value(json!({
             "model_id": profile.id, "start": start, "end": end, "backend": "cpu",
             "preview": preview, "outputs": OUTPUTS,

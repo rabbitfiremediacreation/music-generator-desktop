@@ -18,10 +18,13 @@ const PACKAGES: &[&str] = &[
     "PyYAML==6.0.3",
 ];
 
-const CREATE_VENV: &str = r#"import sys, venv
+// A cold import can scan newly installed native libraries before PyTorch starts.
+const RUNTIME_PROBE_TIMEOUT: Duration = Duration::from_secs(120);
+
+const CREATE_VENV: &str = r#"import os, sys, venv
 if sys.version_info[:2] != (3, 12):
     sys.exit("Stem separation requires Python 3.12")
-venv.EnvBuilder(with_pip=True, symlinks=False).create(sys.argv[1])
+venv.EnvBuilder(with_pip=True, symlinks=False).create(os.path.realpath(sys.argv[1]))
 "#;
 
 async fn bootstrap(root: &Path, env: &Path, cancel: &CancellationToken) -> Result<()> {
@@ -176,7 +179,7 @@ async fn install_python(
             root,
             adapter_command(target, &staging.path().join("runner.py"), probe, &[]),
             cancel,
-            Duration::from_secs(30),
+            RUNTIME_PROBE_TIMEOUT,
             |_| {},
             "stem_engine_install_failed",
         )
@@ -214,7 +217,7 @@ async fn install_python(
         root,
         adapter_command(&env, &env.join("runner.py"), probe, &[]),
         cancel,
-        Duration::from_secs(30),
+        RUNTIME_PROBE_TIMEOUT,
         |_| {},
         "stem_engine_install_failed",
     )

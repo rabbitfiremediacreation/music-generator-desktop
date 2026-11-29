@@ -395,7 +395,10 @@ if __name__ == "__main__":
         threading.Thread(target=watch_parent, daemon=True).start()
     command, *args = sys.argv[1:]
     if command in ("probe", "probe-cuda"):
+        print(f"Stem runtime: starting {command}", file=sys.stderr, flush=True)
         import torch
+
+        print("Stem runtime: PyTorch imported", file=sys.stderr, flush=True)
         from demucs import __version__ as demucs_version
         from demucs.apply import apply_model
         from safetensors import safe_open
@@ -415,6 +418,7 @@ if __name__ == "__main__":
             if (data @ data)[0, 0].item() != 16:
                 raise RuntimeError("CUDA probe produced an invalid result")
         report(engine="demucs", version=demucs_version, torch=torch_version, mega53=True)
+        print("Stem runtime: probe complete", file=sys.stderr, flush=True)
     elif command == "inspect":
         inspect(*args)
     elif command == "check":
