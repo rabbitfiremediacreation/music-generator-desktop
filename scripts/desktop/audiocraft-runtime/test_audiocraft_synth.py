@@ -195,19 +195,24 @@ class RunnerTest(unittest.TestCase):
             def manual_seed(self, seed):
                 recorded["seed"] = seed
 
-        description = "A slowly building instrumental. Funky house, disco strings."
+        descriptions = (
+            "A slowly building instrumental.",
+            "Funky house, disco strings.",
+            "A slowly building instrumental. Funky house, disco strings.",
+        )
         for profile, duration, sampling in (("musicgen-small", 5, {"cfg_coef": 4.5}), ("magnet-small-30secs", 30, {})):
-            with self.subTest(profile=profile):
-                recorded.clear()
-                args = synth.parse_args(generation_args(profile, Path("models"), duration, description, **sampling))
-                with patch.object(synth, "load_runtime", return_value=(Torch(), ModelType, ModelType)), self.assertRaises(GenerationStarted):
-                    synth.generate(args, Path("/checkpoints"), Path("/t5"))
-                self.assertEqual(recorded["prompts"], [description])
-                if profile == "musicgen-small":
-                    self.assertEqual(recorded["duration"], 5)
-                    self.assertEqual(recorded["cfg_coef"], 4.5)
-                    self.assertEqual(recorded["temperature"], 1.0)
-                self.assertEqual(recorded["seed"], 123)
+            for description in descriptions:
+                with self.subTest(profile=profile, description=description):
+                    recorded.clear()
+                    args = synth.parse_args(generation_args(profile, Path("models"), duration, description, **sampling))
+                    with patch.object(synth, "load_runtime", return_value=(Torch(), ModelType, ModelType)), self.assertRaises(GenerationStarted):
+                        synth.generate(args, Path("/checkpoints"), Path("/t5"))
+                    self.assertEqual(recorded["prompts"], [description])
+                    if profile == "musicgen-small":
+                        self.assertEqual(recorded["duration"], 5)
+                        self.assertEqual(recorded["cfg_coef"], 4.5)
+                        self.assertEqual(recorded["temperature"], 1.0)
+                    self.assertEqual(recorded["seed"], 123)
 
     def test_accepts_adapter_argv_for_a_non_default_musicgen_request(self):
         args = synth.parse_args([

@@ -9,11 +9,21 @@ use std::path::Path;
 pub(super) const DESCRIPTION: &str = "  Slowly builds。  ";
 pub(super) const STYLE: &str = "  爵士, cello  ";
 pub(super) const LYRICS: &str = "[Verse]\nWe keep the light on";
-pub(super) const TEXT: &str = "Slowly builds。 爵士, cello";
+pub(super) const TEXT_CASES: [&str; 3] = [
+    "Slowly builds。",
+    "爵士, cello",
+    "Slowly builds。 爵士, cello",
+];
+pub(super) const STYLE_FIRST_CASES: [&str; 3] = [
+    "Slowly builds。",
+    "爵士, cello",
+    "爵士, cello, Slowly builds。",
+];
 
 pub(super) fn each_profile(
     provider: &str,
-    mut assert_runner: impl FnMut(&ProviderProfile, &Value),
+    expected: [&str; 3],
+    mut assert_runner: impl FnMut(&ProviderProfile, &Value, &str),
 ) {
     let root = tempfile::tempdir().unwrap();
     let db = Database::open(root.path()).unwrap();
@@ -37,8 +47,6 @@ pub(super) fn each_profile(
             STYLE
         };
         let request = GenerateRequest {
-            prompt: DESCRIPTION.into(),
-            style: style.into(),
             lyrics: if caps.lyrics {
                 LYRICS.into()
             } else {
@@ -53,16 +61,37 @@ pub(super) fn each_profile(
             reference_audio,
             ..Default::default()
         };
+        each_input(&db, request, style, expected, |params, text| {
+            assert_runner(profile, params, text);
+        });
+    }
+}
+
+fn each_input(
+    db: &Database,
+    mut request: GenerateRequest,
+    style: &str,
+    expected: [&str; 3],
+    mut assert_runner: impl FnMut(&Value, &str),
+) {
+    let selection = request.model_selection.as_ref().unwrap().synthesis.clone();
+    assert!(db.enqueue(&request).is_err(), "Empty input for {selection}");
+    for ((prompt, style), expected) in [(DESCRIPTION, ""), ("", style), (DESCRIPTION, style)]
+        .into_iter()
+        .zip(expected)
+    {
+        request.prompt = prompt.into();
+        request.style = style.into();
         let id = db
             .enqueue(&request)
-            .unwrap_or_else(|error| panic!("{}: {error}", profile.selection.synthesis))
+            .unwrap_or_else(|error| panic!("{selection}: {error}"))
             .remove(0);
         let (claimed, params) = db.claim_next().unwrap().unwrap();
         assert_eq!(id, claimed);
-        assert_eq!(params["prompt"], DESCRIPTION);
+        assert_eq!(params["prompt"], prompt);
         assert_eq!(params["style"], style);
         assert_eq!(params["lyrics"], request.lyrics);
-        assert_runner(profile, &params);
+        assert_runner(&params, expected);
     }
 }
 
@@ -101,8 +130,6 @@ fn all_ace_step_checkpoints_send_the_saved_caption_to_the_runner() {
             language: language.clone(),
         };
         let request = GenerateRequest {
-            prompt: DESCRIPTION.into(),
-            style: STYLE.into(),
             lyrics: LYRICS.into(),
             instrumental: false,
             duration: 60.0,
@@ -110,16 +137,19 @@ fn all_ace_step_checkpoints_send_the_saved_caption_to_the_runner() {
             seed: 42,
             ..Default::default()
         };
-        let id = db
-            .enqueue(&request)
-            .unwrap_or_else(|error| panic!("{}: {error}", model.file))
-            .remove(0);
-        let params = db.song(&id).unwrap().params;
-        let mut runner = json!({"synth_model": model.file});
-        super::ace::overlay_runner_fields(&params, &mut runner);
-        assert_eq!(runner["caption"], "爵士, cello, Slowly builds。");
-        assert_eq!(runner["caption"], params["model_input"]);
-        assert_eq!(runner["lyrics"], LYRICS);
+        each_input(
+            &db,
+            request,
+            STYLE,
+            STYLE_FIRST_CASES,
+            |params, expected| {
+                let mut runner = json!({"synth_model": model.file});
+                super::ace::overlay_runner_fields(params, &mut runner);
+                assert_eq!(runner["caption"], expected);
+                assert_eq!(runner["caption"], params["model_input"]);
+                assert_eq!(runner["lyrics"], LYRICS);
+            },
+        );
     }
 }
 

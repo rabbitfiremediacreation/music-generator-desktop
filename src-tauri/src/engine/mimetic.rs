@@ -139,13 +139,13 @@ mod tests {
 
     #[test]
     fn queued_description_and_style_reach_the_clip_runner_in_one_argument() {
-        use super::super::conditioning_tests::{each_profile, TEXT};
-        each_profile("mimetic-a0", |profile, params| {
+        use super::super::conditioning_tests::{each_profile, TEXT_CASES};
+        each_profile("mimetic-a0", TEXT_CASES, |profile, params, expected| {
             let clip = Clip::from_params(profile, params, "metal").unwrap();
             assert!(clip
                 .arguments(Path::new("models"), Path::new("clip.wav"))
-                .contains(&format!("--prompt={TEXT}")));
-            assert_eq!(params["model_input"], TEXT);
+                .contains(&format!("--prompt={expected}")));
+            assert_eq!(params["model_input"], expected);
         });
     }
 

@@ -311,16 +311,16 @@ mod tests {
 
     #[test]
     fn queued_description_and_style_reach_minimax_as_one_caption_beside_lyrics() {
-        use super::super::conditioning_tests::{each_profile, option, LYRICS, TEXT};
-        each_profile("minimax-music3", |_, params| {
+        use super::super::conditioning_tests::{each_profile, option, LYRICS, TEXT_CASES};
+        each_profile("minimax-music3", TEXT_CASES, |_, params, expected| {
             let args = Request::from_params(params).unwrap().arguments(
                 Path::new("model"),
                 "metal",
                 Path::new("song.wav"),
             );
-            assert_eq!(option(&args, "--text"), TEXT);
+            assert_eq!(option(&args, "--text"), expected);
             assert!(args.contains(&format!("lyrics={LYRICS}")));
-            assert_eq!(params["model_input"], TEXT);
+            assert_eq!(params["model_input"], expected);
         });
     }
 

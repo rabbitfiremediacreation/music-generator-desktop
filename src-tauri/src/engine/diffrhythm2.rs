@@ -131,14 +131,14 @@ mod tests {
 
     #[test]
     fn queued_description_and_style_reach_the_style_encoder_separately_from_lyrics() {
-        use super::super::conditioning_tests::{each_profile, LYRICS, TEXT};
-        each_profile("diffrhythm2", |_, params| {
+        use super::super::conditioning_tests::{each_profile, LYRICS, TEXT_CASES};
+        each_profile("diffrhythm2", TEXT_CASES, |_, params, expected| {
             let args = Job::from_params(params)
                 .unwrap()
                 .arguments(Path::new("models"), Path::new("expected.wav"));
-            assert_eq!(arg(&args, "--style"), TEXT);
+            assert_eq!(arg(&args, "--style"), expected);
             assert_eq!(arg(&args, "--lyrics"), LYRICS);
-            assert_eq!(params["model_input"], TEXT);
+            assert_eq!(params["model_input"], expected);
         });
     }
     use serde_json::json;

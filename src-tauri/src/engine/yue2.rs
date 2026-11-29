@@ -275,10 +275,10 @@ mod tests {
 
     #[test]
     fn queued_description_and_style_reach_each_yue2_runner_beside_lyrics() {
-        use super::super::conditioning_tests::{each_profile, LYRICS};
-        each_profile("yue2", |_, params| {
+        use super::super::conditioning_tests::{each_profile, LYRICS, STYLE_FIRST_CASES};
+        each_profile("yue2", STYLE_FIRST_CASES, |_, params, expected| {
             let runner = serde_json::to_value(Request::from_params(params).unwrap()).unwrap();
-            assert_eq!(runner["style"], "爵士, cello, Slowly builds。");
+            assert_eq!(runner["style"], expected);
             assert_eq!(runner["style"], params["model_input"]);
             assert_eq!(runner["lyrics"], LYRICS);
         });

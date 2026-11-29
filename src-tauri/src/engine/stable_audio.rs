@@ -402,8 +402,8 @@ mod tests {
 
     #[test]
     fn queued_description_and_style_reach_all_music_and_sfx_checkpoints() {
-        use super::super::conditioning_tests::{each_profile, option, TEXT};
-        each_profile("stable-audio-3", |profile, params| {
+        use super::super::conditioning_tests::{each_profile, option, TEXT_CASES};
+        each_profile("stable-audio-3", TEXT_CASES, |profile, params, text| {
             let sfx = profile.selection.synthesis.contains("-sfx-");
             let model = Path::new("model.gguf");
             let spec = Path::new("spec.json");
@@ -419,9 +419,9 @@ mod tests {
             .unwrap()
             .arguments(output);
             let expected = if sfx {
-                TEXT.to_owned()
+                text.to_owned()
             } else {
-                format!("TrackType: Music, VocalType: Instrumental, {TEXT}")
+                format!("TrackType: Music, VocalType: Instrumental, {text}")
             };
             assert_eq!(option(&args, "--text"), expected);
             assert_eq!(params["model_input"], expected);
