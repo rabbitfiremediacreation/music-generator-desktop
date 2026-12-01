@@ -83,7 +83,7 @@ impl Database {
 
     /// Update only this preference; callers serialize admission with configuration writers.
     pub fn set_expert_mode(&self, enabled: bool) -> Result<()> {
-        self.set_preferences(Some(enabled), None, None, None)
+        self.set_preferences(Some(enabled), None, None, None, None)
     }
 
     /// Update only provided preferences atomically, preserving unrelated configuration.
@@ -93,6 +93,7 @@ impl Database {
         cpu: Option<crate::types::CpuIterationBehavior>,
         stream: Option<UpdateStream>,
         cover_art: Option<bool>,
+        stem_engine: Option<crate::types::StemEngine>,
     ) -> Result<()> {
         let mut con = self.lock();
         let tx = con.transaction()?;
@@ -100,6 +101,7 @@ impl Database {
             ("expert_mode", expert.map(serde_json::to_value)),
             ("cpu_iteration_behavior", cpu.map(serde_json::to_value)),
             ("generate_cover_art", cover_art.map(serde_json::to_value)),
+            ("stem_engine", stem_engine.map(serde_json::to_value)),
         ] {
             if let Some(value) = value {
                 tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value?.to_string()])?;

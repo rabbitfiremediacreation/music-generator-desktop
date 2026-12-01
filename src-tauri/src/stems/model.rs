@@ -141,6 +141,8 @@ pub struct FilePin {
     pub file: String,
     pub bytes: u64,
     pub sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) native_config: Option<serde_json::Value>,
 }
 
 impl FilePin {
@@ -224,6 +226,7 @@ impl Artifact {
             file: self.file.into(),
             bytes: self.bytes,
             sha256: self.sha256.into(),
+            native_config: None,
         }
     }
 }
@@ -285,6 +288,8 @@ pub struct Catalog {
     pub accelerator: &'static str,
     pub cuda_available: bool,
     pub cuda_installed: bool,
+    pub native_available: bool,
+    pub preferred_engine: crate::types::StemEngine,
     pub models: Vec<ModelState>,
 }
 
@@ -403,6 +408,8 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
         accelerator: engine::accelerator(state),
         cuda_available: engine::cuda_available(),
         cuda_installed: engine::cuda_installed(state),
+        native_available: super::native::available(state),
+        preferred_engine: settings.stem_engine,
         models,
     })
 }

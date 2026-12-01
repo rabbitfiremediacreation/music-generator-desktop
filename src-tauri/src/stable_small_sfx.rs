@@ -14,10 +14,10 @@ pub const AUDIO_TASK: &str = "sfx";
 pub const AUDIO_CAPABILITY: &str = "prompt_generation";
 pub const SESSION_MODE: &str = "offline";
 
-pub const PINNED_RUNTIME_NAME: &str = "audio.cpp 0.9.5";
-pub const PINNED_RUNTIME_REVISION: &str = "61c7838baf1f7f34769b5b7bd369c0d78edf9535";
+pub const PINNED_RUNTIME_NAME: &str = "audio.cpp 0.9.7";
+pub const PINNED_RUNTIME_REVISION: &str = "b913f2e4cfc731eb97712af5545d80f3dbd68cad";
 pub const PINNED_RUNTIME_SOURCE: &str =
-    "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535";
+    "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad";
 pub const PINNED_CHECKPOINT_REVISION: &str = "05ca3857881c94a2b84026b1111c537d78f5f9f0";
 pub const PINNED_GGUF_REVISION: &str = "33120a4cfdf0d56786db934a03a093d4675de938";
 pub const PINNED_SPEC: &str = "model_specs/stable_audio.json";

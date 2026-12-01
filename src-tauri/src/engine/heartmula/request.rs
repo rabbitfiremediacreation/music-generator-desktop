@@ -1,4 +1,4 @@
-//! HeartMuLa request mapping for the pinned audio.cpp v0.9.5 runner.
+//! HeartMuLa request mapping for the pinned audio.cpp v0.9.7 runner.
 //!
 //! Shared by the Happy New Year profiles (#279) and the earlier 3B GGUFs (#280).
 //! Sampling fields live under `params.heartmula`. Missing fields restore the
@@ -10,7 +10,7 @@ use serde_json::Value;
 use std::path::Path;
 
 #[cfg(test)]
-pub const PINNED_RUNTIME_REVISION: &str = "61c7838baf1f7f34769b5b7bd369c0d78edf9535";
+pub const PINNED_RUNTIME_REVISION: &str = "b913f2e4cfc731eb97712af5545d80f3dbd68cad";
 pub const HNY_SAFETENSORS: &str = "heartmula-oss-3b-hny";
 #[cfg(test)]
 pub const HNY_Q8_0: &str = "heartmula-oss-3b-hny-q8_0";

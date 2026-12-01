@@ -9,6 +9,7 @@ pub mod merge;
 pub mod mix;
 pub mod model;
 pub(crate) mod model_layer;
+mod native;
 pub mod probe;
 mod removal;
 mod resample;

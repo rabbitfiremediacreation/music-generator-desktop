@@ -231,6 +231,13 @@ async fn verify_audio_cpp(resources: &Path, root: &Path) -> Result<()> {
     let expected_version = format!("audio.cpp {}", pin["version"].as_str().unwrap_or_default());
     probe_audio_cpp(&launcher, root, "--version", &expected_version).await?;
     probe_audio_cpp(&launcher, root, "--check-soxr", "libsoxr-0.1.3").await?;
+    probe_audio_cpp(
+        &launcher,
+        root,
+        "--check-separation",
+        "htdemucs htdemucs_6stems",
+    )
+    .await?;
     println!(
         "App Sandbox: native audio.cpp launcher and SoXR work; unselected file access denied."
     );

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { sourceDuration, stemRole, stemApi, stemError, type Pin, type StemRequest, type StemSource } from "../../stems";
-import type { Song } from "../../types";
+import type { Song, StemEngine } from "../../types";
 import { foldersQuery } from "../data";
 import { useI18n } from "../i18n";
 import { useStemCatalog, useStemJob } from "./data";
@@ -9,7 +9,7 @@ import { StemRuntimeRequirement } from "./StemModelTasks";
 import { StemProjectEstimate } from "./StemProjectEstimate";
 import { StemSourcePicker, type SourceRange } from "./StemSourcePicker";
 import { defaults, maxSingleWindow, modelInference, outputSelection, validInference, type OutputSelection } from "./separation-options";
-import { StemBackendField, StemInferenceFields, StemOutputFields } from "./SeparationFields";
+import { StemBackendField, StemEngineField, stemEngineNames, StemInferenceFields, StemOutputFields } from "./SeparationFields";
 
 const steps = ["stem_sources", "stem_goal", "stem_result"] as const;
 
@@ -30,6 +30,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
   const busyRef = useRef(false);
   const [selection, setSelection] = useState<OutputSelection>({ goal: "multitrack" });
   const [modelId, setModelId] = useState("");
+  const [engineOverride, setEngineOverride] = useState<StemEngine>();
   const [userOptions, setOptions] = useState(defaults);
   const [previewPosition, setPreviewPosition] = useState<number>();
   const [previewId, setPreviewId] = useState<string>();
@@ -41,7 +42,10 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
   const models = catalog.data?.models.filter(model => model.status === "ready" && model.active) ?? [];
   const model = models.find(model => model.id === modelId) ?? models[0];
   const mega53 = model?.engine === "bs-roformer";
-  const options = modelInference(userOptions, mega53);
+  const canUseNative = model?.engine === "demucs" && Boolean(catalog.data?.native_available);
+  const selectedEngine = canUseNative ? engineOverride ?? catalog.data?.preferred_engine ?? "pytorch" : "pytorch";
+  const native = selectedEngine === "audio_cpp";
+  const options = native ? defaults : modelInference(userOptions, mega53);
   const pin = model?.active;
   const { outputs, hasSelectedStem } = outputSelection(model?.roles ?? [], selection);
   const source = sources[0];
@@ -107,7 +111,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
       name: sources.length + queued > 1 && !isPreview ? `${title} · ${item.name}`.slice(0, 160) : title,
       folder_id: folder || null, start: isPreview ? previewStart : range.start,
       end: isPreview ? Math.min(previewStart + (options.no_split ? maxSingleWindow(options) : 12), range.end ?? sourceDuration(item)) : range.end,
-      ...options, outputs, preview: isPreview,
+      ...options, engine: selectedEngine, outputs, preview: isPreview,
     };
   }
 
@@ -171,9 +175,13 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
         {models.map(value => <option key={value.id} value={value.id}>{value.name} · {value.roles.length}</option>)}
       </select></label>
       <StemOutputFields native={model.roles} selection={selection} change={setSelection} t={t} />
-      <StemBackendField catalog={catalog.data} backend={options.backend}
-        change={backend => setOptions(current => ({ ...current, backend }))} t={t} />
-      {!mega53 && <StemInferenceFields options={options} change={setOptions} t={t} />}
+      {canUseNative && <StemEngineField label={t("stem_separation_engine")} engine={selectedEngine}
+        nativeAvailable change={setEngineOverride} />}
+      {native ? <p className="small">{t("stem_native_engine_hint")}</p> : <>
+        <StemBackendField catalog={catalog.data} backend={options.backend}
+          change={backend => setOptions(current => ({ ...current, backend }))} t={t} />
+        {!mega53 && <StemInferenceFields options={options} change={setOptions} t={t} />}
+      </>}
       {windowTooShort && <p className="small" role="status">{t("stem_window_range")}</p>}
       {source && <details className="stem-block"><summary>{t("stem_preview")}</summary>
         <div className="stem-detail-body">
@@ -201,6 +209,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
       <dl className="stem-summary stem-block">
         <dt>{t("stem_sources")}</dt><dd>{sources.map(item => `${item.name} (${ranges[item.id]?.start ?? 0}–${(ranges[item.id]?.end ?? sourceDuration(item)).toFixed(2)} s)`).join(", ")}</dd>
         <dt>{t("stem_model")}</dt><dd>{model && `${model.engine} ${model.engine_version} · ${model.name}`}{pin && <> · <code title={pin.revision}>{pin.revision.slice(0, 12)}</code></>}</dd>
+        {canUseNative && <><dt>{t("stem_separation_engine")}</dt><dd>{stemEngineNames[selectedEngine]}</dd></>}
         <dt>{t("stem_roles")}</dt><dd>{outputs.map(role => stemRole(role, t)).join(" · ")}</dd>
         <dt>{t("stem_quality")}</dt><dd>{mega53 ? t("stem_mega53_quality") : <>
           {options.no_split ? t("stem_no_split") : <>{options.segment ?? (options.quality === "fast" ? 4 : 7.8)} s · {t("stem_overlap")} {Math.round(options.overlap * 100)}%</>} · {t("stem_shifts")} {options.shifts}

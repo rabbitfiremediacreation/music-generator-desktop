@@ -1,4 +1,4 @@
-//! MuLaCover request mapping for the pinned audio.cpp v0.9.5 runner.
+//! MuLaCover request mapping for the pinned audio.cpp v0.9.7 runner.
 //!
 //! Sampling and remix fields live under `params.mulacover`. Missing fields restore
 //! the audio.cpp request defaults the previous adapter left implicit. Q8_0 and F16

@@ -5,6 +5,7 @@
 #include <bit>
 #include <cstdint>
 #include <fstream>
+#include <limits>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -27,8 +28,10 @@ Value read_wave_value(std::istream &input) {
     return value;
 }
 
-inline ReferenceAudio read_reference_wav(const char *path) {
-    constexpr std::streamoff maximum_bytes = 60 * 1024 * 1024;
+inline ReferenceAudio read_reference_wav(const char *path, bool float_input = false) {
+    const std::streamoff maximum_bytes = float_input
+        ? std::streamoff{8} + std::numeric_limits<uint32_t>::max()
+        : 60 * 1024 * 1024;
     std::ifstream input(path, std::ios::binary | std::ios::ate);
     const auto file_size = input.tellg();
     if (file_size < 12 || file_size > maximum_bytes) {
@@ -70,10 +73,14 @@ inline ReferenceAudio read_reference_wav(const char *path) {
             const auto byte_rate = read_wave_value<uint32_t>(input);
             const auto align = read_wave_value<uint16_t>(input);
             const auto bits = read_wave_value<uint16_t>(input);
-            if (format != 1 || (channels != 1 && channels != 2) || bits != 16 ||
-                rate < 8000 || rate > 48000 || align != channels * sizeof(int16_t) ||
+            const auto encoding = float_input ? 3 : 1;
+            const auto sample_bytes = float_input ? sizeof(float) : sizeof(int16_t);
+            if (format != encoding || (channels != 1 && channels != 2) || bits != 8 * sample_bytes ||
+                rate < 8000 || rate > 48000 || align != channels * sample_bytes ||
                 byte_rate != rate * align) {
-                throw std::runtime_error("Reference audio must be a 16-bit mono or stereo PCM WAV at 8–48 kHz");
+                throw std::runtime_error(float_input
+                    ? "Separation input must be a float32 mono or stereo WAV at 8–48 kHz"
+                    : "Reference audio must be a 16-bit mono or stereo PCM WAV at 8–48 kHz");
             }
             audio.channels = channels;
             audio.sample_rate = static_cast<int>(rate);
@@ -83,22 +90,27 @@ inline ReferenceAudio read_reference_wav(const char *path) {
             audio_bytes += bytes;
         }
     }
-    if (frame_bytes == 0 || data.empty()) throw std::runtime_error("Reference WAV has no PCM data");
-    if (audio_bytes % frame_bytes != 0) throw std::runtime_error("Reference WAV has incomplete PCM frames");
+    if (frame_bytes == 0 || data.empty()) throw std::runtime_error("WAV has no audio data");
+    if (audio_bytes % frame_bytes != 0) throw std::runtime_error("WAV has incomplete audio frames");
 
-    std::vector<int16_t> pcm(audio_bytes / sizeof(int16_t));
-    auto *destination = reinterpret_cast<char *>(pcm.data());
-    for (const auto &chunk : data) {
-        input.seekg(chunk.offset);
-        if (!input.read(destination, chunk.bytes)) {
-            throw std::runtime_error("Incomplete reference WAV samples");
+    const auto read_samples = [&](char *destination) {
+        for (const auto &chunk : data) {
+            input.seekg(chunk.offset);
+            if (!input.read(destination, chunk.bytes)) throw std::runtime_error("Incomplete WAV samples");
+            destination += chunk.bytes;
         }
-        destination += chunk.bytes;
+    };
+    if (float_input) {
+        audio.samples.resize(audio_bytes / sizeof(float));
+        read_samples(reinterpret_cast<char *>(audio.samples.data()));
+    } else {
+        std::vector<int16_t> pcm(audio_bytes / sizeof(int16_t));
+        read_samples(reinterpret_cast<char *>(pcm.data()));
+        audio.samples.resize(pcm.size());
+        std::transform(pcm.begin(), pcm.end(), audio.samples.begin(), [](int16_t sample) {
+            return static_cast<float>(sample) / 32768.0F;
+        });
     }
-    audio.samples.resize(pcm.size());
-    std::transform(pcm.begin(), pcm.end(), audio.samples.begin(), [](int16_t sample) {
-        return static_cast<float>(sample) / 32768.0F;
-    });
     return audio;
 }
 

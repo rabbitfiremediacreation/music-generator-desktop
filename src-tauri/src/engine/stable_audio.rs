@@ -672,7 +672,7 @@ mod tests {
             assert!(!profile.capabilities.reference_audio);
             assert_eq!(
                 profile.runtime.revision,
-                "61c7838baf1f7f34769b5b7bd369c0d78edf9535"
+                "b913f2e4cfc731eb97712af5545d80f3dbd68cad"
             );
             assert_eq!(
                 profile.runtime.executable,

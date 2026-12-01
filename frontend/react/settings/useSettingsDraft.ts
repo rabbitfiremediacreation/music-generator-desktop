@@ -24,7 +24,7 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
   const invalidateSession = useCallback(() => { revision.current++; }, []);
 
   async function refresh() {
-    await Promise.all([ ["settings"], ["models", "catalog"], ["generation-policy"], ["health"] ].map(queryKey => client.invalidateQueries({ queryKey })));
+    await Promise.all([ ["settings"], ["models", "catalog"], ["generation-policy"], ["health"], ["stem-models"] ].map(queryKey => client.invalidateQueries({ queryKey })));
   }
 
   async function load() {
@@ -99,6 +99,7 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
       export_format: draft.export_format, expert_mode: draft.expert_mode,
       update_stream: draft.update_stream,
       generate_cover_art: draft.generate_cover_art,
+      stem_engine: draft.stem_engine,
     });
     setSaving(true); setFailure(undefined); setStatus("");
     try {

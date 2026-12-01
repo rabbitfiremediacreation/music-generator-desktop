@@ -1,3 +1,4 @@
+use crate::types::StemEngine;
 use serde::{Deserialize, Serialize};
 
 /// Optional overrides keep saved requests compatible with the original CPU adapter.
@@ -11,6 +12,8 @@ pub struct Inference {
     pub num_workers: u8,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backend: Option<Backend>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub engine: Option<StemEngine>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -42,7 +45,7 @@ impl Inference {
             && (!self.no_split || self.segment.is_none())
     }
 
-    pub(super) fn supports_mega53(&self) -> bool {
+    pub(super) fn default_chunking(&self) -> bool {
         self.shifts == 0
             && self.segment.is_none()
             && !self.no_split

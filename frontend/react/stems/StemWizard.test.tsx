@@ -50,7 +50,7 @@ it("queues independent imported sources with the confirmed revision and actual r
   const pin = { model: "htdemucs", repository: "adefossez/HTDemucs", revision: "1".repeat(40) };
   const artifact = { file: "model.safetensors", sha256: "f".repeat(64), bytes: 1024 };
   const profile = {
-    id: "htdemucs", name: "HTDemucs", author: "Meta", repository: pin.repository, revision: pin.revision,
+    id: "htdemucs", name: "HTDemucs", engine: "demucs", author: "Meta", repository: pin.repository, revision: pin.revision,
     roles: ["drums", "bass", "other", "vocals"], active: { ...pin, artifact }, installed: [],
     status: "ready", artifact, configuration: { ...artifact, file: "model.yaml" }, downloaded: 0,
   };
@@ -60,7 +60,8 @@ it("queues independent imported sources with the confirmed revision and actual r
   }));
   invoke.mockImplementation(async (command: string, args) => {
     switch (command) {
-      case "stem_models": return { engine_ready: true, platform_supported: true, models: [profile, { ...profile, id: "htdemucs-6s", name: "HTDemucs 6s", roles: [...profile.roles, "guitar", "piano"], active: { ...pin, model: "htdemucs-6s" } }] };
+      case "stem_models": return { engine_ready: true, platform_supported: true, native_available: true, preferred_engine: "audio_cpp",
+        models: [profile, { ...profile, id: "htdemucs-6s", name: "HTDemucs 6s", roles: [...profile.roles, "guitar", "piano"], active: { ...pin, model: "htdemucs-6s" } }] };
       case "stem_pick_sources": return sources.map(source => ({ name: source.name, source, error: null }));
       case "stem_source_audio": return "source.wav";
       case "stem_preflight": return { frames: 44100, bytes: 4 * 1024 ** 2, seconds: 1 };
@@ -81,6 +82,10 @@ it("queues independent imported sources with the confirmed revision and actual r
   fireEvent.click(screen.getByRole("button", { name: t("stem_continue") }));
   expect(screen.getByText(t("stem_goal"), { selector: "li" }).getAttribute("aria-current")).toBe("step");
   const model = screen.getByRole("combobox", { name: t("stem_model") });
+  const engine = screen.getByRole<HTMLSelectElement>("combobox", { name: t("stem_separation_engine") });
+  expect(engine.value).toBe("audio_cpp");
+  expect(screen.queryByText(t("stem_advanced"))).toBeNull();
+  fireEvent.change(engine, { target: { value: "pytorch" } });
   fireEvent.change(model, { target: { value: "htdemucs-6s" } });
   for (const role of [...profile.roles, "guitar", "piano", "residual"]) {
     expect(screen.getByLabelText<HTMLInputElement>(t(`stem_role_${role}`)).checked).toBe(true);
@@ -114,7 +119,8 @@ it("queues independent imported sources with the confirmed revision and actual r
   await waitFor(() => expect(onQueued).toHaveBeenCalledWith(["job-source-0", "job-source-1"]));
   const enqueued = invoke.mock.calls.filter(([command, args]) => command === "stem_start" && !args.request.preview);
   expect(enqueued.map(([, { request }]) => request)).toEqual(sources.map(source => expect.objectContaining({
-    source_id: source.id, pin: expect.objectContaining(pin), outputs: ["vocals", "instrumental"], preview: false, folder_id: "demo", shifts: 3, segment: 5.5,
+    source_id: source.id, pin: expect.objectContaining(pin), outputs: ["vocals", "instrumental"], preview: false, folder_id: "demo",
+    shifts: 3, segment: 5.5, engine: "pytorch",
   })));
 });
 
