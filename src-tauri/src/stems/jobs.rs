@@ -1,12 +1,13 @@
 mod inference;
 mod queue;
 mod separation;
-use super::{engine, export, managed_dir, model, source};
+mod torch;
+use super::{engine, export, managed_dir, model, native, source};
 use crate::{
     error::{message, Error, Result},
     runtime::Operation,
     state::AppState,
-    types::{id, now},
+    types::{id, now, StemEngine},
 };
 pub(crate) use queue::Work;
 use rusqlite::{params, OptionalExtension, Row};
@@ -157,8 +158,11 @@ pub fn latest_for_song(state: &AppState, song_id: &str) -> Result<Job> {
         .ok_or_else(|| message("stem_project_missing"))
 }
 
-pub fn enqueue(state: &AppState, request: Request) -> Result<String> {
+pub fn enqueue(state: &AppState, mut request: Request) -> Result<String> {
     state.runtime.enqueue(|| {
+        if request.inference.engine.is_none() {
+            request.inference.engine = Some(state.db.settings()?.stem_engine);
+        }
         preflight(state, &request)?;
         if let Some(folder) = &request.folder_id {
             let exists: bool = state.db.lock().query_row("SELECT EXISTS(SELECT 1 FROM folders WHERE id=?1)", [folder], |row| row.get(0))?;
@@ -180,6 +184,16 @@ pub struct Preflight {
     pub source_frames: u64,
     pub bytes: u64,
     pub seconds: f64,
+}
+
+fn use_native(state: &AppState, request: &Request, profile: &model::Profile) -> bool {
+    request.inference.engine == Some(StemEngine::AudioCpp)
+        && request.inference.backend.is_none()
+        && request.inference.default_chunking()
+        && matches!(request.quality, Quality::Standard)
+        && request.overlap == 0.25
+        && native::Model::for_profile(profile).is_some()
+        && native::available(state)
 }
 
 pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
@@ -225,7 +239,7 @@ pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
     let frames = (source_frames * u64::from(model::RATE)).div_ceil(u64::from(source.audio.rate));
     if !request.inference.valid()
         || (profile.is_mega53()
-            && (!request.inference.supports_mega53()
+            && (!request.inference.default_chunking()
                 || request.overlap != 0.5
                 || !matches!(request.quality, Quality::Standard)))
     {
@@ -240,7 +254,15 @@ pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
     let bytes = (frames * 8 + 1024) * (request.outputs.len() as u64 + 1);
     let parent = state.db.root.join("stems").join("projects");
     std::fs::create_dir_all(&parent)?;
-    crate::download::ensure_space(&parent, bytes + artifact.bytes + 8 * 1024 * 1024)?;
+    let native_bytes = if use_native(state, request, profile) {
+        (frames * 8 + 1024) * (profile.roles.len() as u64 + 1)
+    } else {
+        0
+    };
+    crate::download::ensure_space(
+        &parent,
+        bytes + native_bytes + artifact.bytes + 8 * 1024 * 1024,
+    )?;
     drop(tempfile::NamedTempFile::new_in(&parent)?);
     Ok(Preflight {
         frames,
@@ -328,8 +350,13 @@ async fn separate(
     // The Python subprocess reads its weights inside the app container, even when the
     // configured model folder is protected by a macOS security-scoped bookmark.
     let local_weight = staging.path().join(&artifact.file);
-    let local_config = if profile.is_mega53() {
+    let try_native = use_native(state, request, profile);
+    if profile.is_mega53() || try_native {
         engine::copy_verified_asset(&weight, &local_weight, &artifact.sha256, &cancel).await?;
+    } else {
+        engine::copy_asset(&weight, &local_weight, &cancel).await?;
+    }
+    let local_config = if profile.is_mega53() {
         let file = profile.configuration(&request.pin)?;
         let models = state.db.settings()?.models_dir;
         let target = staging.path().join(&file.file);
@@ -342,7 +369,6 @@ async fn separate(
         .await?;
         Some(target)
     } else {
-        engine::copy_asset(&weight, &local_weight, &cancel).await?;
         None
     };
     let config = staging.path().join("request.json");
@@ -365,42 +391,39 @@ async fn separate(
         );
         notify();
     };
-    let backend = std::sync::Mutex::new("unknown");
-    let unavailable = std::sync::atomic::AtomicBool::new(false);
+    let started = tokio::time::Instant::now();
     state.stop_engine();
-    let result = engine::execute(
-        state,
-        "separate",
-        &[config.into_os_string()],
-        &cancel,
-        timeout,
-        |value| {
-            if let Some(device) = value["device"].as_str() {
-                let observed = match device {
-                    "cpu" => "cpu",
-                    "mps" => "metal",
-                    "cuda" => "cuda",
-                    _ => "unknown",
-                };
-                *backend.lock().unwrap() = observed;
+    let native_used = if try_native {
+        let native = native::Separation {
+            profile,
+            weights: &local_weight,
+            artifact: &artifact,
+            config: &config,
+            staging: staging.path(),
+        };
+        match native.run(state, &cancel, timeout, &phase).await {
+            Ok(()) => true,
+            Err(Error::Cancelled) => return Err(Error::Cancelled),
+            Err(error) => {
+                engine::note_native_fallback(state, &error);
+                false
             }
-            if value["error"] == "stem_backend_unavailable" {
-                unavailable.store(true, std::sync::atomic::Ordering::Relaxed);
-            }
-            if let Some(stage @ ("loading" | "preparing" | "separating" | "validating")) =
-                value["phase"].as_str()
-            {
-                phase(stage);
-            }
-        },
-        "stem_engine_failed",
-    )
-    .await;
-    if unavailable.into_inner() {
-        result.map_err(|_| message("stem_backend_unavailable"))?;
+        }
     } else {
-        result?;
-    }
+        false
+    };
+    let backend = if native_used {
+        "metal"
+    } else {
+        torch::separate(
+            state,
+            &config,
+            &cancel,
+            timeout.saturating_sub(started.elapsed()),
+            &phase,
+        )
+        .await?
+    };
     let (original_peak, track_peaks) = {
         let roles = request.outputs.clone();
         let folder = staging.path().to_owned();
@@ -432,10 +455,19 @@ async fn separate(
         source_frames: preflight.source_frames,
         roles: request.outputs.clone(),
         muted_roles,
-        engine: profile.engine.into(),
-        engine_version: profile.engine_version.into(),
+        engine: if native_used {
+            "audio.cpp"
+        } else {
+            profile.engine
+        }
+        .into(),
+        engine_version: if native_used {
+            native::version()
+        } else {
+            profile.engine_version.into()
+        },
         architecture: profile.architecture.into(),
-        backend: backend.into_inner().unwrap().into(),
+        backend: backend.into(),
         weights_sha256: artifact.sha256,
         expected_roles: request.outputs.clone(),
         original_peak,

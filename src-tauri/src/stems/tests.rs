@@ -131,7 +131,9 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
         std::fs::copy(fixture.join(profile.configuration.file), &config_path).unwrap();
         std::fs::copy(fixture.join(profile.artifact.file), &model_path).unwrap();
     }
-    let job_id = mcp_client::install_and_separate(first, &source_file, profile).await;
+    let native = std::env::var("MUSIC_STEM_QA_NATIVE").ok();
+    let job_id =
+        mcp_client::install_and_separate(first, &source_file, profile, native.is_some()).await;
     if online {
         eprintln!("Pinned Hugging Face configuration and checkpoint download verified.");
     }
@@ -190,6 +192,19 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
     );
     let source = &job.source;
     let project = job.complete().unwrap();
+    match native.as_deref() {
+        Some("fallback") => {
+            assert_eq!(project.engine, model::ENGINE);
+            assert_eq!(project.backend, "cpu");
+            let log = std::fs::read_to_string(root.join("logs/stem-separation.log")).unwrap();
+            assert!(log.contains("audio.cpp separation failed, switching to PyTorch"));
+        }
+        Some(_) => {
+            assert_eq!(project.engine, "audio.cpp");
+            assert_eq!(project.backend, "metal");
+        }
+        None => {}
+    }
     assert_eq!(
         (
             project.rate,

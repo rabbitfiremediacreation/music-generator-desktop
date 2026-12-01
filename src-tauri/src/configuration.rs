@@ -33,6 +33,7 @@ pub async fn save_with_progress(
                 values.cpu_iteration_behavior,
                 values.update_stream,
                 values.generate_cover_art,
+                values.stem_engine,
             )?;
             state.db.settings()
         });

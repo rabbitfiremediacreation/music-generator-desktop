@@ -2,6 +2,7 @@ import type { AudioFormat } from "./audio-formats";
 
 export type UpdateStream = "stable" | "daily" | "develop";
 export type CpuIterationBehavior = "ask" | "limit_30" | "continue";
+export type StemEngine = "pytorch" | "audio_cpp";
 export interface McpSettings { enabled: boolean; port: number; scope: "local" | "network" }
 export interface McpHttpConnection { url: string; token: string; client_config: string }
 export interface McpSettingsStatus extends McpSettings {
@@ -20,6 +21,7 @@ export interface Settings {
   cover_art_installed?: boolean;
   update_stream: UpdateStream;
   cpu_iteration_behavior: CpuIterationBehavior;
+  stem_engine?: StemEngine;
   recommended_profiles?: ModelSelection[];
   cpu_only?: boolean;
   poll_interval: number; timeout_minutes: number; mode: "single" | "split";
@@ -242,7 +244,7 @@ export interface ModelCatalog {
   models_dir: string; busy: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art">>;
+export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "stem_engine">>;
 
 /** Export content and dialog labels; the destination is chosen in the backend's native dialog. */
 export interface ExportRequest { kind: "audio" | "midi" | "lyrics" | "zip"; id: string | null; folder: string | null; filename: string; title: string; format?: AudioFormat }

@@ -191,7 +191,7 @@ fn lists_packaged_audio_cpp_version_without_a_minimax_preview() {
         &profiles,
     ))
     .unwrap();
-    assert_eq!(audio["available_version"]["tag"], "v0.9.5");
+    assert_eq!(audio["available_version"]["tag"], "v0.9.7");
     assert!(audio["installed_version"].is_null());
 
     let inventory = serde_json::to_value(status::inventory(&resources, root.path())).unwrap();

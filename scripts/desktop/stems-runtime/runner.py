@@ -252,13 +252,17 @@ def read_waveform(config):
     return waveform
 
 
-def write_wave(path, tensor, expected_shape):
+def write_samples(path, samples, expected_shape):
+    import numpy as np
     import soundfile as sf
-    import torch
 
-    if tensor.shape != expected_shape or not torch.isfinite(tensor).all():
+    if samples.shape != expected_shape or not np.isfinite(samples).all():
         raise ValueError(f"Invalid shape or samples in {Path(path).name}")
-    sf.write(path, tensor.T.contiguous().numpy(), RATE, subtype="FLOAT")
+    sf.write(path, samples, RATE, subtype="FLOAT")
+
+
+def write_wave(path, tensor, expected_shape):
+    write_samples(path, tensor.T.contiguous().numpy(), expected_shape[::-1])
 
 
 def align(request_path):
@@ -269,6 +273,59 @@ def align(request_path):
     waveform = read_waveform(config)
     shape = (2, config["target_frames"])
     write_wave(config["output"], waveform, shape)
+
+
+def save_demucs_project(config, waveform, stems):
+    """Write the selected Demucs roles on the common project timeline."""
+    def save(name, tensor):
+        write_samples(Path(config["output"]) / f"{name}.wav", tensor, waveform.shape)
+
+    report(phase="validating")
+    save("original", waveform)
+    for role in config["outputs"]:
+        if role == "residual":
+            save(role, waveform - sum(stems.values()))
+        elif role == "instrumental" or role.startswith("no_"):
+            excluded = "vocals" if role == "instrumental" else role.removeprefix("no_")
+            save(role, sum(stem for name, stem in stems.items() if name != excluded))
+        else:
+            save(role, stems[role])
+
+
+def prepare_native(request_path, work):
+    """Apply the same range, resampling and channel conversion as the PyTorch path."""
+    import torch
+
+    torch.set_num_threads(4)
+    config = json.loads(Path(request_path).read_text(encoding="utf-8"))
+    waveform = read_waveform(config)
+    write_wave(Path(work) / "input.wav", waveform, waveform.shape)
+
+
+def finish_native(request_path, work):
+    """Reconcile the native DC convention before deriving the requested project tracks."""
+    import numpy as np
+    import soundfile as sf
+
+    config = json.loads(Path(request_path).read_text(encoding="utf-8"))
+
+    def read(name):
+        samples, rate = sf.read(Path(work) / f"{name}.wav", dtype="float32", always_2d=True)
+        if rate != RATE or samples.shape[1] != 2 or not len(samples):
+            raise ValueError(f"Invalid native audio: {name}")
+        return samples
+
+    waveform = read("input")
+    roles = config["roles"]
+    mean = np.float32(waveform.mean(dtype=np.float64))
+    correction = mean - mean / np.float32(len(roles))
+    stems = {}
+    for role in roles:
+        stem = read(role)
+        if stem.shape != waveform.shape or not np.isfinite(stem).all():
+            raise ValueError(f"Invalid native stem: {role}")
+        stems[role] = stem - correction
+    save_demucs_project(config, waveform, stems)
 
 
 def reset_random_state():
@@ -304,9 +361,6 @@ def separate(request_path):
     model = load_model(config["weights"], tuple(config["roles"]))
     report(phase="preparing")
     waveform = read_waveform(config)
-
-    def save(name, tensor):
-        write_wave(Path(config["output"]) / f"{name}.wav", tensor, waveform.shape)
 
     # Use a common affine transform and share the DC offset across the estimates.
     reference = waveform.mean(0)
@@ -344,17 +398,8 @@ def separate(request_path):
             print(f"Demucs MPS segments: {segments}", file=sys.stderr, flush=True)
             report(segments=segments)
         estimates = estimates * scale + mean / len(model.sources)
-        outputs = dict(zip(model.sources, estimates, strict=True))
-        report(phase="validating")
-        save("original", waveform)
-        for role in config["outputs"]:
-            if role == "residual":
-                save(role, waveform - sum(outputs.values()))
-            elif role == "instrumental" or role.startswith("no_"):
-                excluded = "vocals" if role == "instrumental" else role.removeprefix("no_")
-                save(role, sum(stem for name, stem in outputs.items() if name != excluded))
-            else:
-                save(role, outputs[role])
+        stems = {name: stem.T.numpy() for name, stem in zip(model.sources, estimates, strict=True)}
+        save_demucs_project(config, waveform.T.numpy(), stems)
 
 
 def mega53_adapter():
@@ -450,5 +495,9 @@ if __name__ == "__main__":
         separate(*args)
     elif command == "align":
         align(*args)
+    elif command == "prepare-native":
+        prepare_native(*args)
+    elif command == "finish-native":
+        finish_native(*args)
     else:
         raise SystemExit("Unknown adapter operation")

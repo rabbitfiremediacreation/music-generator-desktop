@@ -24,6 +24,14 @@ pub enum UpdateStream {
     Develop,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StemEngine {
+    #[default]
+    Pytorch,
+    AudioCpp,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -40,6 +48,7 @@ pub struct Settings {
     pub expert_mode: bool,
     pub generate_cover_art: bool,
     pub cpu_iteration_behavior: CpuIterationBehavior,
+    pub stem_engine: StemEngine,
     pub poll_interval: f64,
     pub timeout_minutes: f64,
     pub mode: String,
@@ -64,6 +73,7 @@ impl Default for Settings {
             expert_mode: false,
             generate_cover_art: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
+            stem_engine: StemEngine::Pytorch,
             poll_interval: 1.5,
             timeout_minutes: 30.0,
             mode: "single".into(),

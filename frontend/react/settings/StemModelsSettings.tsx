@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import { stemApi, stemError } from "../../stems";
+import type { StemEngine } from "../../types";
 import { useI18n } from "../i18n";
 import { ModelPickerDialog } from "../models/ModelPickerDialog";
 import { StemInstalledModels } from "../stems/StemInstalledModels";
 import { StemModelCatalog } from "../stems/StemModels";
 import { mib, stemInstallLabel, StemRemovalConfirmation, StemRuntimeRequirement, StemTransferProgress } from "../stems/StemModelTasks";
 import { useStemModelManager } from "../stems/useStemModelManager";
+import { StemEngineField } from "../stems/SeparationFields";
 
-export function StemModelsSettings({ active, onOpenEngines }: { active: boolean; onOpenEngines: () => void }) {
+export function StemModelsSettings({ active, engine, onEngineChange, onOpenEngines }: {
+  active: boolean; engine?: StemEngine; onEngineChange: (value: StemEngine) => void; onOpenEngines: () => void;
+}) {
   const { t } = useI18n();
   const manager = useStemModelManager(active);
   const { catalog, error, transfer, working, install, run } = manager;
@@ -16,6 +20,13 @@ export function StemModelsSettings({ active, onOpenEngines }: { active: boolean;
   if (!active) return null;
   return <>
     <div className="settings-section">
+      {catalog.data?.accelerator === "mps" && <>
+        <StemEngineField label={t("stem_default_engine")} engine={engine ?? "pytorch"}
+          nativeAvailable={Boolean(catalog.data.native_available)} change={onEngineChange} />
+        {!catalog.data.native_available && <button type="button" className="sek" onClick={onOpenEngines}>
+          {t("stem_native_engine_package")}
+        </button>}
+      </>}
       <StemInstalledModels manager={manager} onAdd={() => setAdding(true)} />
       {catalog.isPending && <p role="status" className="small">{t("desktop_checking")}</p>}
       {catalog.error && <div>
