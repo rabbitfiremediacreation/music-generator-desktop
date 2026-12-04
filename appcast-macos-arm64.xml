@@ -5,23 +5,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>404</sparkle:version>
+      <sparkle:version>408</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since daily-382</h2>
-<ul>
-<li>MVSep Mega 53 und erweiterter Stem-Mixer (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/344">#344</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/189">#189 MVSep Mega 53 Stems als lokales Trennmodell integrieren und aktualisierbar machen</a></li>
-<li>Fix ACE-Step cancellation before advancing the queue (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/347">#347</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/340">#340 Warteschlange: Nach dem Abbruch eines Auftrags scheitert der nächste nach etwa 2 Minuten</a></li>
-<li>Fix Demucs installation timeouts on Windows (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/346">#346</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/339">#339 Spuren-Trennung: Demucs-Installation unter Windows bricht beim Probelauf nach 30 s ab</a></li>
-<li>Fix update stream selection for installed builds (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/345">#345</a>)</li>
-<li>Prompt und Stil für alle Musikmodelle trennen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/343">#343</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/259">#259 Prompt und Stil bei jedem Musikmodell getrennt im Editor anbieten</a></li>
-<li>Add model-specific generation controls and defaults (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/342">#342</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/258">#258 Alle Inferenzparameter der Musikmodelle im Songeditor bearbeiten</a></li>
-</ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/691d23926415276af9394d35a2652d711a699312...7a093148bad2d1bec066b408057120c2a25813df">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-404/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="8JGipO/iF1hqgUHCueiFzAXoYM6P+f9Br9Xf1aZWGlwMYavI6X0TefCu0Io4Ln4gx1JxPPyK8UkcrcLOXcYSCA==" length="34769078" type="application/octet-stream"></enclosure>
+      <description><![CDATA[<h2>Changes since daily-404</h2>
+<p>No source changes in this build.</p>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7a093148bad2d1bec066b408057120c2a25813df...7a093148bad2d1bec066b408057120c2a25813df">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-408/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="g0eXehLrJTKzFI7+DVvorK/B4ZV3M4VVa6cGv6ebX1/ImnXPjba35x1/3yVZX6eP9Ldce0Ig1diitEj3UeGiDA==" length="34769052" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: wZj//DVKG5lksPuW6+Ng0Oc4EjqSaoPsVZnJJY64S/gdYCWevubsHzDWQ0bW4oPIf6vnvV7BSMpfefcNR7WuBQ==
-length: 3127
+edSignature: i+K1Tl1Mhb41auCmX1d9nO85ekZD2dG1dg3JngLFFr6V9bpgYiXM7n49+L3rxfhObPl5XvU3rxxvgz4c64WaAQ==
+length: 1345
 -->
