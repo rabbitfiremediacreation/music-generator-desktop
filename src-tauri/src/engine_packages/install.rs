@@ -228,7 +228,7 @@ pub(super) fn unpack(
         return Err(message("engine_package_invalid"));
     }
     let staging = tempfile::Builder::new()
-        .prefix(".install-")
+        .prefix(crate::install_staging::PREFIX)
         .tempdir_in(root)?;
     archive.extract(staging.path()).map_err(invalid)?;
     if !package.files_ready(staging.path()) {

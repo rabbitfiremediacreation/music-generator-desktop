@@ -1,6 +1,7 @@
 use crate::{
     download,
     error::{message, Error, Result},
+    install_staging::{ENGINE_PACKAGES_DIR, ENGINE_PACKAGES_VERSION},
     runtime::OperationKind,
     state::AppState,
 };
@@ -83,7 +84,9 @@ const LEGACY_PYTORCH_PACKAGES: [&str; 2] = ["mimetic", "text2midi"];
 const TEXT2MIDI_ENTRY: &str = "engine/text2midi/text2midi-runner";
 
 fn package_root(data: &Path, id: &str) -> PathBuf {
-    data.join("engines/v1").join(id)
+    data.join(ENGINE_PACKAGES_DIR)
+        .join(ENGINE_PACKAGES_VERSION)
+        .join(id)
 }
 
 fn active_installation(data: &Path, id: &str) -> Option<(Installed, PathBuf)> {

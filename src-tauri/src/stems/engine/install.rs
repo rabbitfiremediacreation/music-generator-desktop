@@ -235,7 +235,7 @@ pub(super) async fn install_python(
         crate::download::ensure_space(home, if cuda { 16 } else { 2 } * 1024 * 1024 * 1024)?;
     }
     let staging = tempfile::Builder::new()
-        .prefix(".install-")
+        .prefix(crate::install_staging::PREFIX)
         .tempdir_in(home)?;
     if reuse {
         // Validate the new adapters before replacing the installed scripts.

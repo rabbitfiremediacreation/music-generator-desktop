@@ -23,6 +23,7 @@ pub mod hardware;
 mod hugging_face_token;
 pub mod import;
 pub mod inference_options;
+mod install_staging;
 mod jobs;
 mod lan_tls;
 mod launch_location;
