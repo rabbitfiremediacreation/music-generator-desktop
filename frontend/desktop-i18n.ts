@@ -57,6 +57,21 @@ const translations: Record<string, readonly string[]> = {
   zh: ["欢迎使用 Music Generator", "正在检查配置…", "你的电脑", "导入现有曲库", "曲库已导入", "模型文件夹", "浏览…", "语言模型", "推荐", "同时下载 XL 声音模型", "下载 / 可用空间", "下载模型并测试", "准备就绪 — 开始创作", "正在测试语言模型…", "正在测试 CPU 模式…", "正在验证校验和…", "正在下载…", "在设置向导中测试硬件…", "返回工作室", "有正在进行的任务或下载。退出吗？ 未完成的歌曲将在下次启动时继续。", "最小化", "最大化 / 还原", "关闭", "下载新版应用包", "歌曲保存在应用之外。更改文件夹将移动现有歌曲。", "请在设置 → 模型 → 音乐生成中下载 XL。", "选择文件夹和模型。配置完成后一切都在本地运行。", "选择旧项目文件夹。歌曲和元数据会被复制；现有模型可继续使用。", "正在启动音乐引擎…", "设置存储位置、下载模型并测试运行。完成设置后将启用推荐的 Standard 或 XL 配置。"],
 };
 
+const quitLabels: Record<Language, string> = {
+  de: "Beenden",
+  en: "Quit",
+  es: "Salir",
+  fr: "Quitter",
+  it: "Esci",
+  pt: "Sair",
+  tr: "Çık",
+  pl: "Zakończ",
+  ru: "Выйти",
+  uk: "Вийти",
+  ja: "終了",
+  zh: "退出",
+};
+
 const intelHints: Record<string, string> = {
   de: "Intel-Mac: Sprachmodell und Klangerzeugung rechnen auf der CPU. Ein Song kann viele Minuten dauern. Beginne mit 10 Sekunden und dem 0.6B-Sprachmodell. Der Assistent prüft den Engine-Start, ohne den langen GPU-Test auszuführen.",
   en: "Intel Mac: both language model and sound generation run on the CPU. A song can take many minutes. Start with 10 seconds and the 0.6B language model. Setup checks engine startup without running the lengthy GPU test.",
@@ -74,8 +89,10 @@ const intelHints: Record<string, string> = {
 
 for (const [language, values] of Object.entries(translations)) {
   if (values.length !== keys.length) throw new Error(`Incomplete desktop translation: ${language}`);
-  Object.assign(I18N[language as keyof typeof I18N], Object.fromEntries(keys.map((key, i) => [`desktop_${key}`, values[i]])));
-  Object.assign(I18N[language as keyof typeof I18N], { desktop_intel_cpu_hint: intelHints[language] });
+  Object.assign(I18N[language as Language], Object.fromEntries(keys.map((key, i) => [`desktop_${key}`, values[i]])), {
+    desktop_intel_cpu_hint: intelHints[language],
+    desktop_quit: quitLabels[language as Language],
+  });
 }
 export { keys, translations };
 

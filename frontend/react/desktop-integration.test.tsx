@@ -262,13 +262,23 @@ it("retries failed preferences when request-exit arrives and permits exit after 
   await waitFor(() => expect(calls("exit_app")).toHaveLength(1));
   expect(mocks.savePreferences).toHaveBeenCalledTimes(2);
 });
-it("keeps the studio editable when busy-exit confirmation is declined", async () => {
+it("uses the current app language for the native busy-exit dialog and honors both actions", async () => {
   const { prompt, form } = await mount(); queueActive = true; mocks.confirm.mockResolvedValue(false);
-  await act(async () => handlers.get("request-exit")!({}));
-  await waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(1));
+  await act(async () => setLang("de"));
+  const closeEvent = { preventDefault: vi.fn() };
+  await act(async () => { mocks.nativeClose.mock.calls[0][0](closeEvent); });
+  expect(closeEvent.preventDefault).toHaveBeenCalledTimes(1);
+  expect(mocks.confirm).toHaveBeenCalledExactlyOnceWith(
+    "Es laufen Aufgaben oder Downloads. Beenden? Unfertige Songs werden beim nächsten Start fortgesetzt.",
+    { title: "Music Generator", kind: "warning", okLabel: "Beenden", cancelLabel: "Abbrechen" },
+  );
   expect(calls("exit_app")).toHaveLength(0); expect(form.inert).toBe(false);
   fireEvent.change(prompt, { target: { value: "Still editable" } });
   expect((prompt as HTMLTextAreaElement).value).toBe("Still editable");
+
+  mocks.confirm.mockResolvedValue(true);
+  await act(async () => handlers.get("request-exit")!({}));
+  expect(calls("exit_app")).toHaveLength(1);
 });
 it("keeps detected synthesis availability separate from selected LM device and observed execution", async () => {
   settings.lm_device = "cpu";
