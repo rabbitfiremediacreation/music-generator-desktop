@@ -2,7 +2,7 @@ import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import mega53Overlaps from "../models/mega53-overlaps.json";
 import type { AudioFormat } from "./audio-formats";
 import { initialFxReturns, type FxReturn, type FxSlots } from "./stem-returns";
-import type { JobProgress, ModelSelection } from "./types";
+import type { JobProgress, ModelSelection, StemEngine } from "./types";
 import { trackGroup, type TrackGroup } from "./stem-groups";
 
 export interface StemLayer { role: string; name: string }
@@ -50,6 +50,8 @@ export interface StemCatalog {
   accelerator: StemBackend;
   cuda_available?: boolean;
   cuda_installed?: boolean;
+  native_available?: boolean;
+  preferred_engine?: StemEngine;
   models: StemProfile[];
 }
 export type StemBackend = "cpu" | "mps" | "cuda";
@@ -77,6 +79,7 @@ export interface StemRequest {
   transition_power?: number | null;
   num_workers?: number;
   backend?: StemBackend;
+  engine?: StemEngine;
   outputs: string[];
   preview: boolean;
 }

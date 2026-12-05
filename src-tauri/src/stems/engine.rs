@@ -281,6 +281,38 @@ pub async fn execute(
         .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
 }
 
+pub(super) async fn execute_native(
+    state: &AppState,
+    launcher: &Path,
+    args: &[OsString],
+    cancel: &CancellationToken,
+    timeout: Duration,
+    event: impl Fn(Value),
+) -> Result<()> {
+    #[cfg(target_os = "macos")]
+    let mut child = crate::engine::process::plugin_command(launcher)?;
+    #[cfg(not(target_os = "macos"))]
+    let mut child = command(launcher, &[]);
+    child
+        .args(args)
+        .kill_on_drop(true)
+        .stdout(Stdio::piped())
+        .stderr(open_log(&state.db.root)?);
+    run(child, cancel, timeout, event)
+        .await
+        .map_err(|failure| failure.localized("stem_engine_failed", "stem_engine_timeout"))
+}
+
+pub(super) fn note_native_fallback(state: &AppState, error: &Error) {
+    use std::io::Write;
+    if let Ok(mut log) = open_log(&state.db.root) {
+        let _ = writeln!(
+            log,
+            "audio.cpp separation failed, switching to PyTorch: {error}"
+        );
+    }
+}
+
 fn execution_command(
     state: &AppState,
     action: &str,

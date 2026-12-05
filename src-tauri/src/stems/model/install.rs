@@ -70,7 +70,7 @@ async fn install_revision(
     if !engine::installed(state) {
         return Err(message("stem_engine_missing"));
     }
-    let artifact = resolve(state, profile, pin, cancel).await?;
+    let mut artifact = resolve(state, profile, pin, cancel).await?;
     let settings = state.db.settings()?;
     let models = Path::new(&settings.models_dir);
     let path = artifact.checked_path(models)?;
@@ -168,6 +168,9 @@ async fn install_revision(
         }
     }
     engine::check_weights(state, profile, &path, &configuration, &files, cancel).await?;
+    if let Some(native) = crate::stems::native::Model::for_profile(profile) {
+        artifact.native_config = Some(native.configuration(profile, &path)?);
+    }
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
     }
@@ -179,8 +182,8 @@ async fn install_revision(
     )?;
     tx.execute(
         "INSERT INTO stem_models(model,repository,revision,active,installed_at,artifact) VALUES(?1,?2,?3,1,?4,?5)
-         ON CONFLICT(model,repository,revision) DO UPDATE SET active=1",
-        params![pin.model, pin.repository, pin.revision, crate::types::now(), file_data],
+         ON CONFLICT(model,repository,revision) DO UPDATE SET active=1,artifact=excluded.artifact",
+        params![pin.model, pin.repository, pin.revision, crate::types::now(), serde_json::to_string(&artifact)?],
     )?;
     tx.execute(
         "DELETE FROM stem_model_transfers WHERE model=?1",

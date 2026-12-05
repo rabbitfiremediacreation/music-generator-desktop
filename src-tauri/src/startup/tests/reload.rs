@@ -79,7 +79,7 @@ async fn reloaded_bootstrap_reads_live_settings_without_waiting_for_generation()
     };
     state
         .db
-        .set_preferences(None, None, Some(selected_stream), None)
+        .set_preferences(None, None, Some(selected_stream), None, None)
         .unwrap();
     state.runtime.set_configured(true);
     let generation = state

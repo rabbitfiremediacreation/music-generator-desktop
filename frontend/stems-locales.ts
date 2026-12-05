@@ -13,6 +13,7 @@ const keys = [
   "stem_cancelled", "stem_play", "stem_stop", "stem_original", "stem_mix", "stem_loop",
   "stem_mute", "stem_solo", "stem_mix_version", "stem_export_tracks", "stem_export_mix",
   "stem_export_package", "stem_raw", "stem_processed", "stem_save_version", "stem_export_save",
+  "stem_separation_engine", "stem_default_engine", "stem_native_engine_hint", "stem_native_engine_package",
 ] as const;
 
 const translated: Record<Exclude<Language, "de" | "en">, string> = {
@@ -25,7 +26,8 @@ Estándar|Ajustes avanzados|Previsualizar separación|Continuar|Atrás|Poner en 
 Proyecto de salida|Nombre del proyecto|En cola|En curso|Completado|Fallido
 Cancelado|Reproducir|Pausar|Original|Mezcla|Repetir selección
 Silenciar|Solo|Versión de mezcla|Exportar pistas individuales|Exportar mezcla|Exportar paquete de pistas
-Sin procesar|Procesadas|Guardar como nueva versión|Guardar en carpeta`,
+Sin procesar|Procesadas|Guardar como nueva versión|Guardar en carpeta
+Motor de separación|Motor de separación predeterminado|Usa los ajustes estándar de HTDemucs. Selecciona PyTorch para personalizar la inferencia.|Gestionar el paquete del motor audio.cpp`,
   fr: `Séparation de pistes|Séparer en pistes|Modèles de séparation|Mixeur|Projets multipistes|Nouvelle séparation
 Sources audio|Importer de l’audio|Déposez les fichiers audio ici|Morceau entier|Objectif de séparation|Plusieurs instruments
 Voix et instrumental|Isoler la voix|Créer un instrumental|Modèle
@@ -35,7 +37,8 @@ Standard|Réglages avancés|Aperçu de la séparation|Continuer|Retour|Mettre en
 Projet de sortie|Nom du projet|En attente|En cours|Terminé|Échec
 Annulé|Lire|Pause|Original|Mixage|Boucler la sélection
 Muet|Solo|Version du mixage|Exporter des pistes|Exporter le mixage|Exporter le lot de pistes
-Brutes|Traitées|Enregistrer une nouvelle version|Enregistrer dans un dossier`,
+Brutes|Traitées|Enregistrer une nouvelle version|Enregistrer dans un dossier
+Moteur de séparation|Moteur de séparation par défaut|Utilise les réglages standard de HTDemucs. Sélectionnez PyTorch pour personnaliser l’inférence.|Gérer le paquet du moteur audio.cpp`,
   it: `Separazione delle tracce|Separa in tracce|Modelli di separazione|Mixer|Progetti multitraccia|Nuova separazione
 Sorgenti audio|Importa audio|Trascina qui i file audio|Brano intero|Obiettivo della separazione|Più strumenti
 Voce e strumentale|Isola la voce|Crea lo strumentale|Modello
@@ -45,7 +48,8 @@ Standard|Impostazioni avanzate|Anteprima della separazione|Continua|Indietro|Met
 Progetto di uscita|Nome del progetto|In coda|In corso|Completato|Non riuscito
 Annullato|Riproduci|Pausa|Originale|Mix|Ripeti la selezione
 Muto|Solo|Versione del mix|Esporta singole tracce|Esporta mix|Esporta pacchetto di tracce
-Originali|Elaborate|Salva come nuova versione|Salva nella cartella`,
+Originali|Elaborate|Salva come nuova versione|Salva nella cartella
+Motore di separazione|Motore di separazione predefinito|Usa le impostazioni standard di HTDemucs. Seleziona PyTorch per personalizzare l’inferenza.|Gestisci il pacchetto del motore audio.cpp`,
   pt: `Separação de faixas|Separar em faixas|Modelos de separação|Mesa de mistura|Projetos multifaixa|Nova separação
 Fontes de áudio|Importar áudio|Solte os arquivos de áudio aqui|Música inteira|Objetivo da separação|Vários instrumentos
 Voz e instrumental|Isolar a voz|Criar instrumental|Modelo
@@ -55,7 +59,8 @@ Padrão|Configurações avançadas|Prévia da separação|Continuar|Voltar|Coloc
 Projeto de saída|Nome do projeto|Na fila|Em andamento|Concluído|Falhou
 Cancelado|Reproduzir|Pausar|Original|Mixagem|Repetir seleção
 Silenciar|Solo|Versão da mixagem|Exportar faixas individuais|Exportar mixagem|Exportar pacote de faixas
-Brutas|Processadas|Salvar como nova versão|Salvar na pasta`,
+Brutas|Processadas|Salvar como nova versão|Salvar na pasta
+Motor de separação|Motor de separação padrão|Usa as configurações padrão do HTDemucs. Selecione PyTorch para personalizar a inferência.|Gerenciar o pacote do motor audio.cpp`,
   tr: `Parça ayırma|Parçalara ayır|Ayırma modelleri|Mikser|Çok kanallı projeler|Yeni ayırma
 Ses kaynakları|Ses içe aktar|Ses dosyalarını buraya bırakın|Şarkının tamamı|Ayırma hedefi|Birden çok enstrüman
 Vokal ve enstrümantal|Vokali ayır|Enstrümantal oluştur|Model
@@ -65,7 +70,8 @@ Standart|Gelişmiş ayarlar|Ayırma önizlemesi|Devam|Geri|Kuyruğa ekle
 Çıkış projesi|Proje adı|Kuyrukta|İşleniyor|Tamamlandı|Başarısız
 İptal edildi|Çal|Duraklat|Orijinal|Miks|Seçimi döngüye al
 Sessiz|Solo|Miks sürümü|Parçaları ayrı dışa aktar|Miksi dışa aktar|Parça paketini dışa aktar
-Ham|İşlenmiş|Yeni sürüm olarak kaydet|Klasöre kaydet`,
+Ham|İşlenmiş|Yeni sürüm olarak kaydet|Klasöre kaydet
+Ayırma motoru|Varsayılan ayırma motoru|Standart HTDemucs ayarlarını kullanır. Çıkarımı özelleştirmek için PyTorch’u seçin.|audio.cpp motor paketini yönet`,
   pl: `Separacja ścieżek|Rozdziel na ścieżki|Modele separacji|Mikser|Projekty wielościeżkowe|Nowa separacja
 Źródła dźwięku|Importuj dźwięk|Upuść tutaj pliki audio|Cały utwór|Cel separacji|Wiele instrumentów
 Wokal i podkład|Wyizoluj wokal|Utwórz podkład|Model
@@ -75,7 +81,8 @@ Standardowa|Ustawienia zaawansowane|Podgląd separacji|Dalej|Wstecz|Dodaj do kol
 Projekt wyjściowy|Nazwa projektu|W kolejce|W toku|Ukończono|Niepowodzenie
 Anulowano|Odtwórz|Wstrzymaj|Oryginał|Miks|Zapętl zaznaczenie
 Wycisz|Solo|Wersja miksu|Eksportuj poszczególne ścieżki|Eksportuj miks|Eksportuj pakiet ścieżek
-Surowe|Przetworzone|Zapisz jako nową wersję|Zapisz w folderze`,
+Surowe|Przetworzone|Zapisz jako nową wersję|Zapisz w folderze
+Silnik separacji|Domyślny silnik separacji|Używa standardowych ustawień HTDemucs. Wybierz PyTorch, aby dostosować wnioskowanie.|Zarządzaj pakietem silnika audio.cpp`,
   ru: `Разделение на дорожки|Разделить на дорожки|Модели разделения|Микшер|Многодорожечные проекты|Новое разделение
 Источники звука|Импортировать аудио|Перетащите аудиофайлы сюда|Вся композиция|Цель разделения|Несколько инструментов
 Вокал и инструментал|Выделить вокал|Создать инструментал|Модель
@@ -85,7 +92,8 @@ Surowe|Przetworzone|Zapisz jako nową wersję|Zapisz w folderze`,
 Проект результата|Название проекта|В очереди|Выполняется|Завершено|Ошибка
 Отменено|Воспроизвести|Пауза|Оригинал|Микс|Зациклить выделение
 Заглушить|Соло|Версия микса|Экспорт отдельных дорожек|Экспорт микса|Экспорт пакета дорожек
-Исходные|Обработанные|Сохранить новой версией|Сохранить в папку`,
+Исходные|Обработанные|Сохранить новой версией|Сохранить в папку
+Движок разделения|Движок разделения по умолчанию|Используются стандартные настройки HTDemucs. Чтобы настроить обработку, выберите PyTorch.|Управление пакетом движка audio.cpp`,
   uk: `Розділення на доріжки|Розділити на доріжки|Моделі розділення|Мікшер|Багатодоріжкові проєкти|Нове розділення
 Джерела аудіо|Імпортувати аудіо|Перетягніть аудіофайли сюди|Уся композиція|Мета розділення|Кілька інструментів
 Вокал та інструментал|Виділити вокал|Створити інструментал|Модель
@@ -95,7 +103,8 @@ Surowe|Przetworzone|Zapisz jako nową wersję|Zapisz w folderze`,
 Проєкт результату|Назва проєкту|У черзі|Виконується|Завершено|Помилка
 Скасовано|Відтворити|Пауза|Оригінал|Мікс|Повторювати виділення
 Вимкнути звук|Соло|Версія міксу|Експортувати окремі доріжки|Експортувати мікс|Експортувати пакет доріжок
-Початкові|Оброблені|Зберегти як нову версію|Зберегти в папку`,
+Початкові|Оброблені|Зберегти як нову версію|Зберегти в папку
+Рушій розділення|Типовий рушій розділення|Використовує стандартні налаштування HTDemucs. Щоб налаштувати обробку, виберіть PyTorch.|Керувати пакетом рушія audio.cpp`,
   ja: `ステム分離|ステムに分離|分離モデル|ミキサー|ステムプロジェクト|新しい分離
 音源|音声を読み込む|ここに音声ファイルをドロップ|曲全体|分離の目的|複数の楽器
 ボーカルと伴奏|ボーカルを抽出|伴奏を作成|モデル
@@ -105,7 +114,8 @@ Surowe|Przetworzone|Zapisz jako nową wersję|Zapisz w folderze`,
 出力プロジェクト|プロジェクト名|待機中|処理中|完了|失敗
 キャンセル済み|再生|一時停止|オリジナル|ミックス|選択範囲をループ
 ミュート|ソロ|ミックスのバージョン|個別ステムを書き出す|ミックスを書き出す|ステムパッケージを書き出す
-未加工|加工済み|新しいバージョンとして保存|フォルダーに保存`,
+未加工|加工済み|新しいバージョンとして保存|フォルダーに保存
+分離エンジン|既定の分離エンジン|HTDemucs の標準設定を使用します。推論設定を変更するには PyTorch を選択してください。|audio.cpp エンジンパッケージを管理`,
   zh: `音轨分离|分离音轨|分离模型|混音器|音轨项目|新建分离任务
 音频来源|导入音频|将音频文件拖放到此处|整首歌曲|分离目标|多种乐器
 人声与伴奏|提取人声|生成伴奏|模型
@@ -115,7 +125,8 @@ Surowe|Przetworzone|Zapisz jako nową wersję|Zapisz w folderze`,
 输出项目|项目名称|排队中|处理中|已完成|失败
 已取消|播放|暂停|原始音频|混音|循环所选区域
 静音|独奏|混音版本|导出单独音轨|导出混音|导出音轨包
-原始|已处理|另存为新版本|保存到文件夹`,
+原始|已处理|另存为新版本|保存到文件夹
+分轨引擎|默认分轨引擎|使用 HTDemucs 的标准设置。选择 PyTorch 可自定义推理设置。|管理 audio.cpp 引擎包`,
 };
 
 for (const [language, words] of Object.entries(translated)) {

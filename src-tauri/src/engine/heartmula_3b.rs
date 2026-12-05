@@ -106,7 +106,7 @@ mod tests {
             assert!(profile.capabilities.instrumental_experimental);
             assert_eq!(profile.files, vec![expected.to_string()]);
             assert_eq!(profile.runtime.revision, PINNED_RUNTIME_REVISION);
-            assert_eq!(profile.runtime.name, "audio.cpp v0.9.5");
+            assert_eq!(profile.runtime.name, "audio.cpp v0.9.7");
             assert_eq!(asset.family, "heartmula-oss-3b");
             assert_eq!(asset.precision, precision);
             assert_eq!(asset.file, expected);

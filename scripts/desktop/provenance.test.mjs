@@ -104,6 +104,8 @@ it("requires Mimetic and the pinned audio.cpp runtime resources in Apple Silicon
     await writeFile(path.join(runtime, "LICENSE.soxr"), "test license");
     await writeFile(path.join(runtime, "soxr-0.1.3-Source.tar.xz"), "test source archive");
     await writeFile(path.join(runtime, "model_specs/stable_audio.json"), "test resource");
+    await writeFile(path.join(runtime, "model_specs/htdemucs.json"), "test resource");
+    await writeFile(path.join(runtime, "model_specs/htdemucs_6stems.json"), "test resource");
     await recordHashes(work, metadata);
     await assert.rejects(verifyEngine(work, macos), /Unexpected audio.cpp runtime inventory/);
 

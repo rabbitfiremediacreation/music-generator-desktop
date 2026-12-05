@@ -2,7 +2,7 @@
 //!
 //! Family launcher code stays in `stable_audio`. This module owns Medium's
 //! duration, seed, steps, guidance and audio-input defaults so old jobs keep
-//! the pinned audio.cpp 0.9.5 autos.
+//! the pinned audio.cpp 0.9.7 autos.
 
 use crate::error::{message, Result};
 use serde::{Deserialize, Serialize};
@@ -11,8 +11,8 @@ use std::path::Path;
 
 pub const FAMILY: &str = "stable-audio-3-medium";
 pub const PROVIDER: &str = "stable-audio-3";
-pub const RUNTIME_NAME: &str = "audio.cpp 0.9.5";
-pub const RUNTIME_REVISION: &str = "61c7838baf1f7f34769b5b7bd369c0d78edf9535";
+pub const RUNTIME_NAME: &str = "audio.cpp 0.9.7";
+pub const RUNTIME_REVISION: &str = "b913f2e4cfc731eb97712af5545d80f3dbd68cad";
 pub const CHECKPOINT_REVISION: &str = "d4d3579395a8ac0df4ab13b5b1d7138ce7290f81";
 pub const GGUF_REVISION: &str = "33120a4cfdf0d56786db934a03a093d4675de938";
 pub const MODEL_SPEC_FAMILY: &str = "stable_audio";

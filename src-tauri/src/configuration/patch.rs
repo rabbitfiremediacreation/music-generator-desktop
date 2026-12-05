@@ -1,6 +1,6 @@
 use crate::{
     error::{message, Result},
-    types::{Settings, UpdateStream},
+    types::{Settings, StemEngine, UpdateStream},
 };
 use std::path::Path;
 
@@ -11,6 +11,7 @@ pub struct SettingsPatch {
     pub generate_cover_art: Option<bool>,
     pub update_stream: Option<UpdateStream>,
     pub cpu_iteration_behavior: Option<crate::types::CpuIterationBehavior>,
+    pub stem_engine: Option<StemEngine>,
     pub lm_device: Option<String>,
     pub export_format: Option<String>,
     pub timeout_minutes: Option<f64>,
@@ -24,6 +25,7 @@ impl SettingsPatch {
         (self.expert_mode.is_some()
             || self.generate_cover_art.is_some()
             || self.cpu_iteration_behavior.is_some()
+            || self.stem_engine.is_some()
             || self.update_stream.is_some())
             && self.lm_device.is_none()
             && self.export_format.is_none()
@@ -57,6 +59,9 @@ impl SettingsPatch {
         }
         if let Some(behavior) = self.cpu_iteration_behavior {
             settings.cpu_iteration_behavior = behavior;
+        }
+        if let Some(engine) = self.stem_engine {
+            settings.stem_engine = engine;
         }
         if let Some(stream) = self.update_stream {
             settings.update_stream = stream;

@@ -30,6 +30,7 @@ fn separation() -> Value {
         "quality":{"enum":["fast","standard"],"default":"standard","description":"Fast mode applies to Demucs. MVSep Mega 53 uses standard."},
         "overlap":{"type":"number","minimum":0,"maximum":0.99,"description":"Defaults to 0.25 for Demucs. MVSep Mega 53 uses a fixed 0.5."},
         "backend":{"enum":["cpu","mps","cuda"],"description":"Omit for automatic selection. A requested GPU backend must be available."},
+        "engine":{"enum":["pytorch","audio_cpp"],"description":"Defaults to the desktop preference. audio_cpp uses Metal on Apple Silicon for standard HTDemucs settings, with PyTorch fallback."},
         "shifts":{"type":"integer","minimum":0,"maximum":10,"default":0,"description":"Average shifted predictions. Zero disables shifting."},
         "segment":{"type":"number","minimum":1,"maximum":7.8,"description":"Chunk length in seconds. Overrides the quality preset."},
         "no_split":{"type":"boolean","default":false,"description":"Process one window. Maximum duration 7.8 seconds, or 7.3 with shifts. Omit segment."},

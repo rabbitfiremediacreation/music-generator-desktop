@@ -48,4 +48,8 @@ export async function prepareAudioCpp(engineFolder, cache, work) {
   if (soxr.status !== 0 || soxr.stdout.trim() !== `libsoxr-${soxrVersion}`) {
     throw new Error("Bundled SOXR did not report the expected version");
   }
+  const separation = await probeMacPlugin(launcher, ["--check-separation"], probe);
+  if (separation.status !== 0 || separation.stdout.trim() !== "htdemucs htdemucs_6stems") {
+    throw new Error(`Pinned audio.cpp runtime is missing HTDemucs: ${separation.stderr}`);
+  }
 }

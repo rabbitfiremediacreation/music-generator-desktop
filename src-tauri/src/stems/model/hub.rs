@@ -63,6 +63,7 @@ impl HubModel {
             file: file.rfilename.clone(),
             bytes: lfs.size,
             sha256: lfs.sha256.clone(),
+            native_config: None,
         };
         if !artifact.valid()
             || (self.id != profile.repository && artifact != profile.artifact.pinned())

@@ -7,12 +7,14 @@
 #include <cmath>
 #include <cstdio>
 #include <dlfcn.h>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -22,8 +24,30 @@ void check(audiocpp_status status) {
     }
 }
 
-void stage(const char *name) {
-    std::printf("stage=%s\n", name);
+using Registry = std::unique_ptr<audiocpp_registry, decltype(&audiocpp_registry_free)>;
+
+Registry make_registry() {
+    audiocpp_registry *handle = nullptr;
+    check(audiocpp_registry_create(nullptr, &handle));
+    return Registry(handle, audiocpp_registry_free);
+}
+
+void check_separation() {
+    const auto registry = make_registry();
+    std::unordered_set<std::string_view> families;
+    for (size_t index = 0; index < audiocpp_registry_family_count(registry.get()); ++index) {
+        const char *family = nullptr;
+        check(audiocpp_registry_family(registry.get(), index, &family));
+        families.insert(family);
+    }
+    if (!families.contains("htdemucs") || !families.contains("htdemucs_6stems")) {
+        throw std::runtime_error("Missing native HTDemucs families");
+    }
+    std::puts("htdemucs htdemucs_6stems");
+}
+
+void stage(const char *name, bool separation) {
+    std::printf(separation ? "{\"phase\":\"%s\"}\n" : "stage=%s\n", name);
     std::fflush(stdout);
 }
 
@@ -50,36 +74,48 @@ void write_value(std::ostream &stream, Integer value) {
     stream.write(reinterpret_cast<const char *>(&value), sizeof(value));
 }
 
-void write_wav(const char *path, const audiocpp_result *result) {
-    const float *samples = nullptr;
-    size_t frames = 0;
-    int sample_rate = 0;
-    int channels = 0;
-    check(audiocpp_result_audio(result, &samples, &frames, &sample_rate, &channels));
-    constexpr auto max_wave_bytes = std::numeric_limits<uint32_t>::max() - 36;
+void write_wav(const std::filesystem::path &path, const float *samples, size_t frames,
+               int sample_rate, int channels, bool float_output) {
+    const uint32_t header_bytes = float_output ? 48 : 36;
+    const auto max_wave_bytes = std::numeric_limits<uint32_t>::max() - header_bytes;
+    const auto sample_bytes = float_output ? sizeof(float) : sizeof(int16_t);
     if (!samples || frames == 0 || channels < 1 || channels > 2 || sample_rate <= 0 ||
-        sample_rate > 384000 || frames > max_wave_bytes / (sizeof(int16_t) * channels)) {
+        sample_rate > 384000 || frames > max_wave_bytes / (sample_bytes * channels)) {
         throw std::runtime_error("Invalid audio output");
     }
     const auto sample_count = frames * channels;
-    const auto data_bytes = static_cast<uint32_t>(sample_count * sizeof(int16_t));
-    const auto frame_bytes = static_cast<uint16_t>(channels * sizeof(int16_t));
+    const auto data_bytes = static_cast<uint32_t>(sample_count * sample_bytes);
+    const auto frame_bytes = static_cast<uint16_t>(channels * sample_bytes);
 
     std::ofstream output;
     output.exceptions(std::ios::failbit | std::ios::badbit);
     output.open(path, std::ios::binary | std::ios::trunc);
     output.write("RIFF", 4);
-    write_value(output, data_bytes + uint32_t{36});
+    write_value(output, data_bytes + header_bytes);
     output.write("WAVEfmt ", 8);
     write_value(output, uint32_t{16});
-    write_value(output, uint16_t{1});
+    write_value(output, static_cast<uint16_t>(float_output ? 3 : 1));
     write_value(output, static_cast<uint16_t>(channels));
     write_value(output, static_cast<uint32_t>(sample_rate));
     write_value(output, static_cast<uint32_t>(sample_rate * frame_bytes));
     write_value(output, frame_bytes);
-    write_value(output, uint16_t{16});
+    write_value(output, static_cast<uint16_t>(sample_bytes * 8));
+    if (float_output) {
+        output.write("fact", 4);
+        write_value(output, uint32_t{4});
+        write_value(output, static_cast<uint32_t>(frames));
+    }
     output.write("data", 4);
     write_value(output, data_bytes);
+
+    if (float_output) {
+        if (!std::all_of(samples, samples + sample_count, [](float value) { return std::isfinite(value); })) {
+            throw std::runtime_error("Non-finite audio sample");
+        }
+        output.write(reinterpret_cast<const char *>(samples), data_bytes);
+        output.close();
+        return;
+    }
 
     std::vector<int16_t> pcm(32768);
     for (size_t offset = 0; offset < sample_count; offset += pcm.size()) {
@@ -92,6 +128,25 @@ void write_wav(const char *path, const audiocpp_result *result) {
         output.write(reinterpret_cast<const char *>(pcm.data()), count * sizeof(int16_t));
     }
     output.close();
+}
+
+void write_stems(const std::filesystem::path &directory, const audiocpp_result *result) {
+    const auto count = audiocpp_result_named_audio_count(result);
+    if (count != 4 && count != 6) throw std::runtime_error("Invalid number of HTDemucs stems");
+    const std::unordered_set<std::string_view> roles{"drums", "bass", "other", "vocals", "guitar", "piano"};
+    std::unordered_set<std::string_view> seen;
+    for (size_t index = 0; index < count; ++index) {
+        const char *role = nullptr;
+        const float *samples = nullptr;
+        size_t frames = 0;
+        int sample_rate = 0;
+        int channels = 0;
+        check(audiocpp_result_named_audio(result, index, &role, &samples, &frames, &sample_rate, &channels));
+        if (!role || !roles.contains(role) || !seen.insert(role).second || sample_rate != 44100 || channels != 2) {
+            throw std::runtime_error("Unexpected HTDemucs stem");
+        }
+        write_wav(directory / (std::string(role) + ".wav"), samples, frames, sample_rate, channels, true);
+    }
 }
 
 template <typename SetOption>
@@ -115,6 +170,10 @@ extern "C" int music_generator_engine_main_v1(int argc, char **argv) {
             std::puts(load_reference_resampler());
             return 0;
         }
+        if (argc == 2 && std::string_view(argv[1]) == "--check-separation") {
+            check_separation();
+            return 0;
+        }
         std::unique_ptr<audiocpp_options, decltype(&audiocpp_options_free)> session_options(
             audiocpp_options_create(), audiocpp_options_free);
         std::unique_ptr<audiocpp_request, decltype(&audiocpp_request_free)> request(
@@ -126,6 +185,7 @@ extern "C" int music_generator_engine_main_v1(int argc, char **argv) {
         const char *task = nullptr;
         const char *model_path = nullptr;
         const char *output_path = nullptr;
+        const char *output_directory = nullptr;
         const char *audio_path = nullptr;
         for (int index = 1; index < argc; ++index) {
             const std::string_view flag = argv[index];
@@ -148,25 +208,26 @@ extern "C" int music_generator_engine_main_v1(int argc, char **argv) {
             } else if (flag == "--session-option") {
                 set_option(value, [&](auto key, auto val) { return audiocpp_options_set(session_options.get(), key, val); });
             } else if (flag == "--out") output_path = value;
+            else if (flag == "--out-dir") output_directory = value;
             else if (flag == "--audio") audio_path = value;
             else throw std::runtime_error("Unsupported option " + std::string(flag));
         }
-        if (!task || std::string_view(task) != "gen" || !model_config.family_hint ||
-            !model_path || !backend.backend || !output_path) {
-            throw std::runtime_error("Expected --task gen, --family, --model, --backend and --out");
+        const std::string_view requested_task = task ? task : "";
+        const bool separation = requested_task == "sep";
+        if (!model_config.family_hint || !model_path || !backend.backend ||
+            (separation ? (!audio_path || !output_directory || output_path)
+                        : (requested_task != "gen" || !output_path || output_directory))) {
+            throw std::runtime_error("Expected --task gen with --out or --task sep with --audio and --out-dir, plus --family, --model and --backend");
         }
         if (audio_path) {
             if (std::string_view(model_config.family_hint) == "mulacover") load_reference_resampler();
-            const auto audio = audio_cpp::read_reference_wav(audio_path);
+            const auto audio = audio_cpp::read_reference_wav(audio_path, separation);
             check(audiocpp_request_set_audio(request.get(), audio.samples.data(),
                 audio.samples.size() / audio.channels, audio.sample_rate, audio.channels));
         }
 
-        stage("loading");
-        audiocpp_registry *registry_handle = nullptr;
-        check(audiocpp_registry_create(nullptr, &registry_handle));
-        const std::unique_ptr<audiocpp_registry, decltype(&audiocpp_registry_free)> registry(
-            registry_handle, audiocpp_registry_free);
+        stage("loading", separation);
+        const auto registry = make_registry();
         audiocpp_model *model_handle = nullptr;
         check(audiocpp_model_load(registry.get(), model_path, &model_config, nullptr, &model_handle));
         const std::unique_ptr<audiocpp_model, decltype(&audiocpp_model_free)> model(model_handle, audiocpp_model_free);
@@ -175,14 +236,23 @@ extern "C" int music_generator_engine_main_v1(int argc, char **argv) {
         const std::unique_ptr<audiocpp_session, decltype(&audiocpp_session_free)> session(
             session_handle, audiocpp_session_free);
 
-        stage("generating");
+        stage(separation ? "separating" : "generating", separation);
         audiocpp_result *result_handle = nullptr;
         check(audiocpp_session_run(session.get(), request.get(), &result_handle));
         const std::unique_ptr<audiocpp_result, decltype(&audiocpp_result_free)> result(
             result_handle, audiocpp_result_free);
-        stage("writing");
-        write_wav(output_path, result.get());
-        stage("complete");
+        stage(separation ? "validating" : "writing", separation);
+        if (separation) {
+            write_stems(output_directory, result.get());
+        } else {
+            const float *samples = nullptr;
+            size_t frames = 0;
+            int sample_rate = 0;
+            int channels = 0;
+            check(audiocpp_result_audio(result.get(), &samples, &frames, &sample_rate, &channels));
+            write_wav(output_path, samples, frames, sample_rate, channels, false);
+        }
+        stage("complete", separation);
         return 0;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "audio.cpp: %s\n", error.what());
