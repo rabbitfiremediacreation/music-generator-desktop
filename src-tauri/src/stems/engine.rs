@@ -3,6 +3,7 @@ pub use install::{install, install_cuda};
 
 use crate::{
     error::{message, Error, Result},
+    install_staging::STEM_RUNTIME_DIR,
     state::AppState,
 };
 use serde_json::Value;
@@ -61,11 +62,11 @@ pub fn accelerator(state: &AppState) -> &'static str {
 }
 
 fn directory(root: &Path) -> PathBuf {
-    root.join("stem-runtime").join("demucs-4.0.1")
+    root.join(STEM_RUNTIME_DIR).join("demucs-4.0.1")
 }
 
 fn cuda_directory(root: &Path) -> PathBuf {
-    root.join("stem-runtime").join("demucs-4.0.1-cu128")
+    root.join(STEM_RUNTIME_DIR).join("demucs-4.0.1-cu128")
 }
 
 pub fn cuda_available() -> bool {

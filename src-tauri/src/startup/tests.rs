@@ -7,6 +7,26 @@ use tauri::{
 mod exports;
 mod reload;
 
+#[tokio::test]
+async fn startup_cleans_interrupted_installations_once() {
+    let (temporary, app) = fixture(true);
+    let staging = temporary.path().join("data/stem-runtime/.install-36p3EQ");
+    std::fs::create_dir_all(staging.join("runtime")).unwrap();
+    splash_ready(app.get_webview_window("splash").unwrap(), app.state(), 1)
+        .await
+        .unwrap();
+
+    let startup = app.state::<Startup>();
+    let state = startup.prepare(app.handle(), 1).await.unwrap();
+    assert!(!staging.exists());
+
+    std::fs::create_dir(&staging).unwrap();
+    let reused = startup.prepare(app.handle(), 1).await.unwrap();
+    assert!(Arc::ptr_eq(&state, &reused));
+    assert!(staging.is_dir());
+    state.begin_shutdown();
+}
+
 #[test]
 fn diagnostic_log_identifies_the_process_once_before_any_handshake() {
     let (temporary, app) = fixture(true);
