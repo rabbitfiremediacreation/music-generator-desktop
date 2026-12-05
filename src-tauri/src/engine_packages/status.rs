@@ -66,9 +66,7 @@ pub(super) fn package_status(
         bytes: package.bytes,
         installed: bundled || installed.is_some(),
         update_available: installed.map_or(legacy, |(current, directory)| {
-            current.sha256 != package.sha256
-                || current.revision != package.revision
-                || !package.files_ready(directory)
+            !package.is_current(current, directory)
         }),
         removable: current.is_some() || legacy || package.removed_root(data).exists(),
         installed_version: installed
