@@ -622,11 +622,42 @@ it("shows measured clip seconds and keeps the meter for a new library variant", 
   } }));
 });
 
+it.each([
+  { kind: "song", role: "menuitem", initial: "Delete", confirmation: "Delete song?" },
+  { kind: "folder", role: "button", initial: "Delete folder", confirmation: "Really delete?" },
+])("expires the $kind delete confirmation and its announcement together after five seconds", async ({ kind, role, initial, confirmation }) => {
+  songs[0].folder_id = "ideas";
+  mount();
+  if (kind === "song") await openActions();
+  else fireEvent.click(await screen.findByRole("button", { name: "Ideas 1" }));
+  const button = await screen.findByRole(role, { name: initial });
+
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(button);
+    act(() => vi.advanceTimersByTime(4999));
+    expect(screen.getByRole(role, { name: confirmation })).toBe(button);
+    expect(screen.getByText("Press again to confirm.")).toBeTruthy();
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole(role, { name: initial })).toBe(button);
+    expect(screen.queryByText("Press again to confirm.")).toBeNull();
+
+    fireEvent.click(button);
+    expect(screen.getByRole(role, { name: confirmation })).toBe(button);
+    expect(mocks.invoke).not.toHaveBeenCalledWith(`delete_${kind}`, expect.anything());
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("resets delete confirmation after a keyboard or screenreader click on another action",async()=>{
   mount();fireEvent.click((await openActions()).getByRole("menuitem",{name:"Delete"}));
   expect(screen.getByRole("menuitem",{name:"Delete song?"})).toBeTruthy();
+  expect(screen.getByText("Press again to confirm.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Favorite"}));
   expect(screen.queryByRole("menu")).toBeNull();
+  expect(screen.queryByText("Press again to confirm.")).toBeNull();
   expect((await openActions()).getByRole("menuitem",{name:"Delete"})).toBeTruthy();
 });
 
@@ -673,6 +704,7 @@ it("stops playback and clears the player only after a successful confirmed delet
   expect(mocks.invoke).not.toHaveBeenCalledWith("delete_song", {id:"one"});
   expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(false);
   fireEvent.click(screen.getByRole("menuitem",{name:"Delete song?"}));
+  expect(screen.queryByText("Press again to confirm.")).toBeNull();
   await waitFor(()=>expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(true));
   expect(mocks.invoke).toHaveBeenCalledWith("delete_song", {id:"one"});
   await screen.findByText("Nothing yet");
