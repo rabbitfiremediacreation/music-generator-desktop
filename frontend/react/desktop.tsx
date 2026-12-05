@@ -49,7 +49,13 @@ export function useDesktop(busy:boolean, flush:RefObject<()=>Promise<void>>, con
     if(closing.current)return;closing.current=true;
     try{
       const queue=await backend.queue().catch(()=>null);
-      if((currentBusy.current||queue?.active||queue?.queued||queue?.running.length)&&!await confirm(t("desktop_close_busy"),{title:"Music Generator",kind:"warning"}))return;
+      const hasActiveWork = currentBusy.current || queue?.active || queue?.queued || queue?.running.length;
+      if (hasActiveWork && !await confirm(t("desktop_close_busy"), {
+        title: "Music Generator",
+        kind: "warning",
+        okLabel: t("desktop_quit"),
+        cancelLabel: t("cancel"),
+      })) return;
       if(!await confirmDiscard())return;
       setClosingAccepted(true);
       await flush.current();await backend.exit();
