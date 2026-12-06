@@ -12,21 +12,28 @@ struct Tensor {
     data_offsets: [u64; 2],
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Format {
+    Peft,
+    Yue,
+    MusicGen,
+}
+
 fn invalid() -> crate::error::Error {
     message("lora_invalid_weights")
 }
 
 /// Validate a plain PEFT payload and report the input and output dimensions of each pair.
 pub(super) fn read_pairs(path: &Path) -> Result<BTreeMap<String, [u64; 2]>> {
-    load_pairs(path, false)
+    load_pairs(path, Format::Peft)
 }
 
-pub(super) fn load_pairs(path: &Path, yue: bool) -> Result<BTreeMap<String, [u64; 2]>> {
+pub(super) fn load_pairs(path: &Path, format: Format) -> Result<BTreeMap<String, [u64; 2]>> {
     let file = File::open(path)?;
     let length = file.metadata()?.len();
     let mut prefix = Vec::new();
     file.take(HEADER_LIMIT).read_to_end(&mut prefix)?;
-    prefix_pairs(&prefix, length, yue)
+    prefix_pairs(&prefix, length, format)
 }
 
 pub(super) const HEADER_LIMIT: u64 = 8 + 1024 * 1024;
@@ -34,7 +41,7 @@ pub(super) const HEADER_LIMIT: u64 = 8 + 1024 * 1024;
 pub(super) fn prefix_pairs(
     prefix: &[u8],
     length: u64,
-    yue: bool,
+    format: Format,
 ) -> Result<BTreeMap<String, [u64; 2]>> {
     let size = u64::from_le_bytes(
         prefix
@@ -79,18 +86,30 @@ pub(super) fn prefix_pairs(
         let Some((module, suffix)) = name.rsplit_once(".lora_") else {
             return Err(invalid());
         };
-        let opposite = match suffix {
-            "B.weight" | "B.default.weight" => continue,
-            "B" | "up.weight" if yue => continue,
-            "A.weight" => "B.weight",
-            "A.default.weight" if !yue => "B.default.weight",
-            "A" if yue => "B",
-            "down.weight" if yue => "up.weight",
+        let opposite = match (suffix, format) {
+            ("B.weight" | "B.default.weight", _) => continue,
+            ("B" | "up.weight", Format::Yue) | ("embedding_B", Format::MusicGen) => continue,
+            ("A.weight", _) => "B.weight",
+            ("A.default.weight", Format::Peft | Format::MusicGen) => "B.default.weight",
+            ("A", Format::Yue) => "B",
+            ("down.weight", Format::Yue) => "up.weight",
+            ("embedding_A", Format::MusicGen) => "embedding_B",
             _ => return Err(invalid()),
         };
         let counterpart = format!("{module}.lora_{opposite}");
         let [out, rank] = tensors.get(&counterpart).ok_or_else(invalid)?.shape;
-        if rank != rows || rank > 1024 || pairs.insert(module.to_owned(), [cols, out]).is_some() {
+        if format == Format::MusicGen
+            && (suffix == "embedding_A")
+                != module.starts_with("base_model.model.decoder.model.decoder.embed_tokens.")
+        {
+            return Err(invalid());
+        }
+        let shape = if suffix == "embedding_A" {
+            [out, cols]
+        } else {
+            [cols, out]
+        };
+        if rank != rows || rank > 1024 || pairs.insert(module.to_owned(), shape).is_some() {
             return Err(invalid());
         }
     }

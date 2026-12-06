@@ -45,6 +45,7 @@ fn enqueue(
         }
         catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
+        ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
         Ok(selection)
     };
@@ -56,20 +57,33 @@ fn enqueue(
     }
     state.runtime.enqueue(|| {
         let selection = validate_selection(&request)?;
-        if request.lora.is_some() && selection.provider == "diffrhythm2" {
-            let catalog = catalog::catalog();
-            let profile = catalog
-                .profile(&selection)
-                .ok_or_else(|| message("lora_incompatible"))?;
-            let resources = profile.runtime.resources(&state.resources, &state.db.root);
-            if !crate::engine::diffrhythm2::supports_lora(&profile.runtime.executable(&resources)) {
-                return Err(message("lora_rebuild_runtime"));
-            }
-        }
         let profile = catalog::generation_profile(&selection)?;
         request.model_selection = Some(selection);
         state.db.enqueue_prepared(&request, Some(&profile))
     })
+}
+
+fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool) -> Result<()> {
+    if !requested {
+        return Ok(());
+    }
+    let check = match (selection.provider.as_str(), selection.synthesis.as_str()) {
+        ("audiocraft", "musicgen-small") => crate::engine::audiocraft::require_musicgen_lora,
+        ("diffrhythm2", _) => require_diffrhythm_lora,
+        _ => return Ok(()),
+    };
+    let catalog = catalog::catalog();
+    let profile = catalog
+        .profile(selection)
+        .ok_or_else(|| message("lora_incompatible"))?;
+    let resources = profile.runtime.resources(&state.resources, &state.db.root);
+    check(&profile.runtime.executable(&resources))
+}
+
+fn require_diffrhythm_lora(executable: &Path) -> Result<()> {
+    crate::engine::diffrhythm2::supports_lora(executable)
+        .then_some(())
+        .ok_or_else(|| message("lora_rebuild_runtime"))
 }
 
 fn ensure_cached(state: &AppState, settings: &Settings, selection: &Selection) -> Result<()> {
@@ -156,6 +170,7 @@ pub fn retry(state: &AppState, id: &str) -> Result<()> {
         catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
         validate_saved_profile(&selection, &song.params)?;
+        ensure_lora_runtime(state, &selection, !song.params["lora"].is_null())?;
         if selection.provider == "yue2" {
             crate::lora::yue_adapters(
                 &state.db.root,

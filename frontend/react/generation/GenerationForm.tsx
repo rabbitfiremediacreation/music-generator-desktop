@@ -253,9 +253,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     document.addEventListener("keydown", hotkey); return () => document.removeEventListener("keydown", hotkey);
   }, [settingsBlocked]);
   const errorText = error instanceof Error ? error.message : String(error);
-  const displayedError = errorText.startsWith("lora_") && error instanceof Error ? loraError(error, language)
-    : errorText.startsWith("mulacover_reference_") ? t(errorText)
-    : errorText.startsWith("yue2_") ? yue2ErrorText(errorText, language) : modelErrorText(error, t);
+  const displayedError = errorText.startsWith("mulacover_reference_") ? t(errorText) : errorText.startsWith("yue2_") ? yue2ErrorText(errorText, language) : errorText.startsWith("lora_") ? loraError(new Error(errorText), language) : modelErrorText(error, t);
   const styleLabel = abilities.style_description ? "provider_style_description" : abilities.prompt || abilities.reference_audio ? "style" : "provider_style_tags";
   const styleHint = abilities.style_description ? "provider_style_description_hint" : abilities.reference_audio ? "mulacover_style_hint" : abilities.prompt ? "style_tip" : "provider_style_hint";
   return <form id="genForm" ref={form} onSubmit={event => { event.preventDefault(); void submit(); }} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }} aria-busy={!ready || admission.busy}>
@@ -311,7 +309,8 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         steps={inferenceDraft.ace?.custom_timesteps ? undefined : abilities.advanced || stepsRange} cfg={cfgRange} extras={abilities.advanced}
         ace={ace ? { selection, draft: inferenceDraft, update: changeInference, reuseCodes: typeof sourceCodes === "string" ? sourceCodes : undefined } : undefined}>
         {!ace && <ModelInferenceFields selection={selection} draft={inferenceDraft} update={changeInference} />}
-        {selection?.provider === "diffrhythm2" && <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })} />}
+        {(extraOptions === "musicgen" || selection?.provider === "diffrhythm2") &&
+          <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })} />}
         {yue2 && <>
           <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })}
             nar={inferenceDraft.yue2_nar_lora} onNarChange={yue2_nar_lora => changeInference({ yue2_nar_lora })} />

@@ -6,6 +6,7 @@ from pathlib import Path
 import wave
 
 import magnet_generation
+import musicgen_lora
 
 
 RUNTIME_PROTOCOL = "audiocraft-synth/1"
@@ -49,10 +50,12 @@ def parse_args(argv=None):
     parser.add_argument("--temperature", type=float, default=None)
     parser.add_argument("--cfg-coef", dest="cfg_coef", type=float, default=None)
     parser.add_argument("--two-step-cfg", dest="two_step_cfg", type=parse_bool, default=None)
+    parser.add_argument("--lora-dir", type=Path)
+    parser.add_argument("--lora-strength", type=float)
     magnet_generation.add_cli_arguments(parser)
     args = parser.parse_args(argv)
     generation = (args.profile, args.models_dir, args.prompt, args.duration, args.seed, args.output)
-    sampling = tuple(getattr(args, name) for name in MUSICGEN_SAMPLING)
+    sampling = tuple(getattr(args, name) for name in MUSICGEN_SAMPLING) + (args.lora_dir, args.lora_strength)
     if args.self_test:
         if any(value is not None for value in generation + sampling) or magnet_generation.from_args(args):
             parser.error("--self-test must be used on its own")
@@ -70,6 +73,11 @@ def parse_args(argv=None):
         parser.error(f"{args.profile} supports {supported} seconds")
     if not 0 <= args.seed <= 0xFFFFFFFF:
         parser.error("--seed must be an unsigned 32-bit integer")
+    if args.lora_dir is not None or args.lora_strength is not None:
+        if args.profile != "musicgen-small" or args.lora_dir is None or args.lora_strength is None:
+            parser.error("--lora-dir and --lora-strength are required together for MusicGen Small")
+        if not 0 <= args.lora_strength <= 4:
+            parser.error("--lora-strength must be between 0 and 4")
     if args.profile != "musicgen-small":
         if args.cfg_coef is not None or args.two_step_cfg is not None:
             parser.error("MAGNeT does not accept MusicGen sampling options")
@@ -180,6 +188,9 @@ def generate(args, checkpoints, encoder):
     if model.max_duration != 30:
         raise RuntimeError("The checkpoint did not supply the expected 30-second context")
     if args.profile == "musicgen-small":
+        if args.lora_dir is not None and args.lora_strength != 0:
+            with torch.no_grad():
+                musicgen_lora.merge(model.lm, args.lora_dir, args.lora_strength)
         model.set_generation_params(**musicgen_generation_params(args))
     else:
         magnet_generation.apply(model, magnet_generation.from_args(args))

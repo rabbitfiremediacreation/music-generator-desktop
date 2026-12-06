@@ -13,6 +13,7 @@ use std::{
 pub(crate) mod commands;
 mod hub;
 mod install;
+mod musicgen;
 mod tensors;
 mod yue2;
 
@@ -105,6 +106,9 @@ pub(crate) fn family(selection: &Selection) -> Option<String> {
     if selection.provider == "diffrhythm2" && selection.synthesis == "diffrhythm2/model.safetensors"
     {
         return Some("diffrhythm2".into());
+    }
+    if selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
+        return Some(selection.synthesis.clone());
     }
     if selection.provider == "yue2" {
         return catalog::required(selection)
@@ -206,6 +210,8 @@ pub(crate) fn resolve(
             &models.join(&selection.synthesis),
             "transformer.",
         )?;
+    } else if selection.provider == "audiocraft" {
+        musicgen::verify_dimensions(&weights)?;
     } else {
         tensors::verify_ace_dimensions(&weights, &models.join(&selection.synthesis))?;
     }

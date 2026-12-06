@@ -117,6 +117,11 @@ impl Package {
             .then_some((installed, directory))
     }
 
+    /// Identify a complete installation by its revision, independent of how its ZIP was packed.
+    fn is_current(&self, installed: &Installed, directory: &Path) -> bool {
+        installed.revision == self.revision && self.files_ready(directory)
+    }
+
     fn files_ready(&self, directory: &Path) -> bool {
         directory.join(&self.executable).is_file()
             && self

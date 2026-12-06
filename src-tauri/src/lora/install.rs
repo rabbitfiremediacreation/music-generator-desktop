@@ -63,9 +63,11 @@ pub(super) async fn install(
     )
     .await?;
     if let Some(expected) = adapter.yue_stage {
-        if super::yue2::stage(&tensors::load_pairs(&path, true)?)? != expected {
+        if super::yue2::stage(&tensors::load_pairs(&path, tensors::Format::Yue)?)? != expected {
             return Err(message("lora_invalid_weights"));
         }
+    } else if selection.provider == "audiocraft" {
+        super::musicgen::verify_dimensions(&path)?;
     } else {
         tensors::read_pairs(&path)?;
     }
@@ -116,6 +118,78 @@ mod tests {
     use super::*;
     use crate::{db::Database, types::GenerateRequest};
     use serde_json::json;
+
+    #[tokio::test]
+    #[ignore = "downloads the public MusicGen Small Afrobeats adapter"]
+    async fn installs_and_queues_the_musicgen_decoder() {
+        let work = tempfile::tempdir().unwrap();
+        let models = work.path().join("models");
+        std::fs::create_dir(&models).unwrap();
+        let selection = Selection {
+            provider: "audiocraft".into(),
+            synthesis: "musicgen-small".into(),
+            language: String::new(),
+        };
+        let db = Database::open(work.path()).unwrap();
+        let mut settings = db.settings().unwrap();
+        settings.models_dir = models.to_string_lossy().into_owned();
+        settings.setup_complete = true;
+        db.save_settings(&settings).unwrap();
+        let state = AppState::new(db, work.path().into());
+        state.restore_setup().unwrap();
+        let found = hub::search(
+            &state.db.root,
+            "ogbanugot/musicgen-small-lora-afrobeats",
+            "audiocraft",
+        )
+        .await
+        .unwrap();
+        let adapter = found.first().unwrap();
+        assert_eq!(
+            adapter.source.revision,
+            "a1d4f520944c398aaaef6c1b36b43fe474b06fda"
+        );
+        install(
+            &state,
+            &selection,
+            adapter.source.clone(),
+            &CancellationToken::new(),
+            |_| {},
+        )
+        .await
+        .unwrap();
+        let request = GenerateRequest {
+            model_selection: Some(selection.clone()),
+            prompt: "percussive bass and hand drums".into(),
+            instrumental: false,
+            duration: 1.0,
+            seed: 42,
+            lora: Some(serde_json::from_value(json!({"id": adapter.id, "scale": 0.8})).unwrap()),
+            ..Default::default()
+        };
+        let profile = crate::catalog::generation_profile(&selection).unwrap();
+        let song = state
+            .db
+            .enqueue_prepared(&request, Some(&profile))
+            .unwrap()
+            .remove(0);
+        let params = state.db.song(&song).unwrap().params;
+        assert_eq!(
+            params["lora_adapter"]["source"]["revision"],
+            adapter.source.revision
+        );
+        assert_eq!(params["lora"]["scale"], 0.8);
+        assert!(
+            super::super::saved(&state.db.root, &models, &selection, &params)
+                .unwrap()
+                .is_some()
+        );
+        let magnet = Selection {
+            synthesis: "magnet-small-30secs".into(),
+            ..selection
+        };
+        assert!(super::super::saved(&state.db.root, &models, &magnet, &params).is_err());
+    }
 
     #[tokio::test]
     #[ignore = "downloads two public YuE2 adapters and requires the local YuE2 BF16 GGUF"]

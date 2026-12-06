@@ -8,6 +8,13 @@ import { loraError, loraFamily, loraName, loraTarget } from "./lora-labels";
 import { ModelDownloadProgress } from "./ModelDownloadProgress";
 import { invalidateModels } from "./model-state";
 
+const examples: Record<string, string> = {
+  "ace-step": "TTS-AGI/acestep-vocals-lora",
+  yue2: "monsterovich/yue2-keygen-music-lora",
+  audiocraft: "ogbanugot/musicgen-small-lora-afrobeats",
+  diffrhythm2: "m-a-a-p/DiffRhythm2-MixGRPO-LoRA",
+};
+
 export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCatalog; selection: ModelSelection; disabled: boolean }) {
   const { t, language } = useI18n();
   const de = language === "de";
@@ -17,9 +24,7 @@ export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCa
   const [results, setResults] = useState<LoraAdapter[]>();
   const family = loraFamily(catalog, selection);
   const installed = (catalog.loras ?? []).filter(adapter => selection.provider === "ace-step"
-    ? adapter.base?.startsWith("acestep-v15-") : adapter.base === family);
-  const example = selection.provider === "yue2" ? "monsterovich/yue2-keygen-music-lora"
-    : selection.provider === "diffrhythm2" ? "m-a-a-p/DiffRhythm2-MixGRPO-LoRA" : "TTS-AGI/acestep-vocals-lora";
+    ? adapter.base?.startsWith("acestep-v15-") : family && adapter.base === family);
   const search = useMutation({ mutationFn: (query: string) => backend.searchLoras(query, selection), networkMode: "always", onSuccess: setResults });
   const install = useMutation({
     mutationKey: ["models", "lora-install"], networkMode: "always",
@@ -48,7 +53,7 @@ export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCa
     <summary>LoRA</summary>
     {(open || install.isPending) && <div className="model-download-card">
       <label className="field"><span className="lbl">{de ? "LoRAs auf Hugging Face suchen" : "Search Hugging Face for LoRAs"}</span>
-        <input type="search" value={query} maxLength={150} placeholder={example}
+        <input type="search" value={query} maxLength={150} placeholder={examples[selection.provider]}
           onChange={event => setQuery(event.currentTarget.value)} onKeyDown={event => {
             if (event.key === "Enter") { event.preventDefault(); if (!busy && query.trim()) find(query); }
           }} />

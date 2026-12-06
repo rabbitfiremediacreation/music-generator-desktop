@@ -142,6 +142,13 @@ async fn inspect(
     let base = parsed
         .base_model_name_or_path
         .and_then(|name| {
+            if name == "facebook/musicgen-small" {
+                return parsed
+                    .revision
+                    .as_deref()
+                    .is_none_or(|revision| revision == super::musicgen::BASE_REVISION)
+                    .then(|| "musicgen-small".into());
+            }
             name.strip_prefix("ACE-Step/")
                 .filter(|base| component(base) && base.starts_with("acestep-v15-"))
                 .map(str::to_owned)
@@ -156,12 +163,17 @@ async fn inspect(
                 .then(|| "diffrhythm2".into())
         })
         .filter(|_| standard);
+    let base_revision = if base.as_deref() == Some("musicgen-small") {
+        Some(super::musicgen::BASE_REVISION.into())
+    } else {
+        parsed.revision
+    };
     let adapter = Adapter {
         id: source.id(),
         source,
         license: repository.card.license.clone(),
         base,
-        base_revision: parsed.revision,
+        base_revision,
         yue_stage: None,
         bytes: weights.size + config.len() as u64,
         weights_sha256: weights.sha256.clone(),
@@ -222,7 +234,7 @@ async fn inspect_yue(
                 .await?
                 .error_for_status()?;
         let prefix = hugging_face::bounded_body(response, tensors::HEADER_LIMIT as usize).await?;
-        tensors::prefix_pairs(&prefix, weights.size, true)
+        tensors::prefix_pairs(&prefix, weights.size, tensors::Format::Yue)
             .and_then(|pairs| yue2::stage(&pairs))
             .ok()
     } else {
@@ -270,6 +282,9 @@ pub(super) async fn search(
             url.query_pairs_mut().append_pair("filter", "yue2");
         } else if provider == "diffrhythm2" {
             url.query_pairs_mut().append_pair("filter", "diffrhythm");
+        } else if provider == "audiocraft" {
+            url.query_pairs_mut()
+                .append_pair("filter", "base_model:adapter:facebook/musicgen-small");
         } else {
             url.query_pairs_mut().append_pair("filter", "peft");
         }

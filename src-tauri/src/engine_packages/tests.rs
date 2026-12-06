@@ -1,5 +1,5 @@
 use super::{
-    install::{activate, install_archive, install_from_url, remove},
+    install::{activate, fetch_archive, install_archive, install_from_url, remove},
     *,
 };
 use crate::error::Error;
@@ -32,6 +32,53 @@ fn archive(data: &Path, revision: &str, executable: &[u8]) -> (Package, PathBuf)
         },
         path,
     )
+}
+
+#[tokio::test]
+async fn repacked_engine_with_the_same_revision_needs_no_update() {
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path();
+    let (mut installed, zip) = archive(data, "before", b"runner");
+    installed.revision = "upstream:build".into();
+    fs::create_dir_all(installed.root(data)).unwrap();
+    let token = CancellationToken::new();
+    install_archive(&installed, data, zip.clone(), &token)
+        .await
+        .unwrap();
+
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&zip)
+        .unwrap();
+    let mut archive = zip::ZipWriter::new_append(file).unwrap();
+    archive.set_comment("Repacked for another desktop release");
+    archive.finish().unwrap();
+    let bytes = fs::read(&zip).unwrap();
+    let available = Package {
+        sha256: format!("{:x}", Sha256::digest(&bytes)),
+        bytes: bytes.len() as u64,
+        ..installed.clone()
+    };
+    assert_ne!(installed.sha256, available.sha256);
+    let resources = data.join("app");
+    let engine_status = |package: &Package| {
+        serde_json::to_value(status::package_status(package, &resources, data, &[])).unwrap()
+    };
+    let status = engine_status(&available);
+    assert_eq!(status["installed"], true);
+    assert_eq!(status["update_available"], false);
+    assert_eq!(status["installed_version"], status["available_version"]);
+    assert!(fetch_archive(&available, data, "", &token, |_| {})
+        .await
+        .unwrap()
+        .is_none());
+
+    let next_build = Package {
+        revision: "upstream:next-build".into(),
+        ..installed
+    };
+    assert_eq!(engine_status(&next_build)["update_available"], true);
 }
 
 #[tokio::test]
