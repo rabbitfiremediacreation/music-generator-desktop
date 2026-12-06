@@ -3,18 +3,15 @@ use crate::error::{Error, Result};
 use crate::lora::tensors::{invalid, Tensor};
 use half::{bf16, f16};
 use std::{
-    ffi::CString,
     fs::{File, OpenOptions},
     io::{Read, Seek, SeekFrom, Write},
-    os::unix::{
-        ffi::OsStrExt,
-        fs::{FileExt, OpenOptionsExt, PermissionsExt},
-    },
+    os::unix::fs::FileExt,
     path::{Path, PathBuf},
 };
 use tempfile::TempDir;
 use tokio_util::sync::CancellationToken;
 
+#[cfg(target_os = "macos")]
 #[link(name = "Accelerate", kind = "framework")]
 unsafe extern "C" {
     fn cblas_sgemm(
@@ -43,18 +40,16 @@ pub(in crate::lora) fn apply(
     strength: f32,
     cancel: &CancellationToken,
 ) -> Result<(TempDir, PathBuf)> {
+    let filename = base.file_name().ok_or_else(invalid)?;
     let base = base.canonicalize()?;
     let original = File::open(&base)?;
     let matrices = weights.bind(&original)?;
     let directory = tempfile::Builder::new()
         .prefix("music-job-")
         .tempdir_in(root)?;
-    let target = directory.path().join(base.file_name().ok_or_else(invalid)?);
+    let target = directory.path().join(filename);
     copy_checkpoint(&base, &target, cancel)?;
-    let mut output = OpenOptions::new()
-        .write(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(&target)?;
+    let mut output = OpenOptions::new().write(true).open(&target)?;
     for (name, layer) in &weights.layers {
         check_cancel(cancel)?;
         let matrix = matrices.get(name).ok_or_else(invalid)?;
@@ -98,6 +93,7 @@ pub(in crate::lora) fn apply(
         }
         let limit = match matrix.storage {
             1 => 65_504.0,
+            2 => 65_504.0 * 8.0,
             8 => 65_504.0 * 127.0,
             30 => bf16::MAX.to_f32(),
             _ => f32::MAX,
@@ -118,11 +114,8 @@ pub(in crate::lora) fn apply(
 
 fn copy_checkpoint(source: &Path, target: &Path, cancel: &CancellationToken) -> Result<()> {
     check_cancel(cancel)?;
-    let from = CString::new(source.as_os_str().as_bytes()).map_err(|_| invalid())?;
-    let to = CString::new(target.as_os_str().as_bytes()).map_err(|_| invalid())?;
-    // Both paths are NUL-terminated, and the destination is inside our private directory.
-    if unsafe { libc::clonefile(from.as_ptr(), to.as_ptr(), 0) } == 0 {
-        std::fs::set_permissions(target, std::fs::Permissions::from_mode(0o600))?;
+    #[cfg(target_os = "macos")]
+    if clone_checkpoint(source, target)? {
         return Ok(());
     }
     let mut source = File::open(source)?;
@@ -139,6 +132,25 @@ fn copy_checkpoint(source: &Path, target: &Path, cancel: &CancellationToken) -> 
         }
         destination.write_all(&buf[..bytes])?;
     }
+}
+
+#[cfg(target_os = "macos")]
+fn clone_checkpoint(source: &Path, target: &Path) -> Result<bool> {
+    use std::{
+        ffi::CString,
+        os::unix::{ffi::OsStrExt, fs::PermissionsExt},
+    };
+    let from = CString::new(source.as_os_str().as_bytes()).map_err(|_| invalid())?;
+    let to = CString::new(target.as_os_str().as_bytes()).map_err(|_| invalid())?;
+    // Both paths are NUL-terminated, and the destination is inside our private directory.
+    if unsafe { libc::clonefile(from.as_ptr(), to.as_ptr(), 0) } != 0 {
+        return Ok(false);
+    }
+    if !target.symlink_metadata()?.is_file() {
+        return Err(invalid());
+    }
+    std::fs::set_permissions(target, std::fs::Permissions::from_mode(0o600))?;
+    Ok(true)
 }
 
 fn check_cancel(cancel: &CancellationToken) -> Result<()> {
@@ -180,14 +192,13 @@ fn product(
     assert_eq!(result.len(), rows as usize * cols as usize);
     assert_eq!(up.len(), rows as usize * rank as usize);
     assert_eq!(down.len(), rank as usize * cols as usize);
-    const ROW_MAJOR: i32 = 101;
-    const NO_TRANSPOSE: i32 = 111;
     // Sizes and strides above cover the contiguous row-major arrays passed to BLAS.
     unsafe {
+        #[cfg(target_os = "macos")]
         cblas_sgemm(
-            ROW_MAJOR,
-            NO_TRANSPOSE,
-            NO_TRANSPOSE,
+            101,
+            111,
+            111,
             rows,
             cols,
             rank,
@@ -199,6 +210,23 @@ fn product(
             1.0,
             result.as_mut_ptr(),
             cols,
+        );
+        #[cfg(target_os = "linux")]
+        matrixmultiply::sgemm(
+            rows as usize,
+            rank as usize,
+            cols as usize,
+            scale,
+            up.as_ptr(),
+            rank as isize,
+            1,
+            down.as_ptr(),
+            cols as isize,
+            1,
+            1.0,
+            result.as_mut_ptr(),
+            cols as isize,
+            1,
         );
     }
 }
@@ -222,6 +250,19 @@ fn unpack(raw: &[u8], storage: u32) -> Vec<f32> {
             .0
             .iter()
             .map(|bytes| bf16::from_le_bytes(*bytes).to_f32())
+            .collect(),
+        2 => raw
+            .as_chunks::<18>()
+            .0
+            .iter()
+            .flat_map(|block| {
+                let scale = f16::from_le_bytes([block[0], block[1]]).to_f32();
+                [0, 4].into_iter().flat_map(move |shift| {
+                    block[2..]
+                        .iter()
+                        .map(move |byte| f32::from(((byte >> shift) & 15) as i8 - 8) * scale)
+                })
+            })
             .collect(),
         8 => raw
             .as_chunks::<34>()
@@ -258,6 +299,34 @@ fn pack(values: &[f32], raw: &mut [u8], storage: u32) {
             .iter_mut()
             .zip(values)
             .for_each(|(bytes, value)| *bytes = bf16::from_f32(*value).to_le_bytes()),
+        2 => {
+            for (block, values) in raw
+                .as_chunks_mut::<18>()
+                .0
+                .iter_mut()
+                .zip(values.as_chunks::<32>().0)
+            {
+                let peak = values.iter().copied().fold(0.0_f32, |peak, value| {
+                    if value.abs() > peak.abs() {
+                        value
+                    } else {
+                        peak
+                    }
+                });
+                let scale = peak / -8.0;
+                let stored = f16::from_f32(scale);
+                block[..2].copy_from_slice(&stored.to_le_bytes());
+                let reciprocal = if stored == f16::ZERO {
+                    0.0
+                } else {
+                    scale.recip()
+                };
+                let quantize = |value: f32| (value * reciprocal + 8.5).clamp(0.0, 15.0) as u8;
+                for (index, byte) in block[2..].iter_mut().enumerate() {
+                    *byte = quantize(values[index]) | (quantize(values[index + 16]) << 4);
+                }
+            }
+        }
         8 => {
             for (block, values) in raw
                 .as_chunks_mut::<34>()

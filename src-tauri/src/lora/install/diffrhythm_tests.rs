@@ -52,6 +52,7 @@ fn accepts_only_unspecified_or_catalog_base_revisions_for_diffrhythm_adapters() 
         base: Some("diffrhythm2".into()),
         base_revision: None,
         yue_stage: None,
+        minimax_stage: None,
         bytes: 0,
         weights_sha256: String::new(),
         config_sha256: String::new(),

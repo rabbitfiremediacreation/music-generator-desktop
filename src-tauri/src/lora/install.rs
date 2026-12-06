@@ -68,6 +68,11 @@ pub(super) async fn install(
         }
     } else if selection.provider == "audiocraft" {
         super::musicgen::verify_dimensions(&path)?;
+    } else if selection.provider == super::minimax::PROVIDER {
+        let stage = adapter
+            .minimax_stage
+            .ok_or_else(|| message("lora_incompatible"))?;
+        super::minimax::weights(&path, &serde_json::from_slice(&config)?, stage)?;
     } else if super::uses_gguf_weights(&selection.provider) {
         let family = adapter
             .base

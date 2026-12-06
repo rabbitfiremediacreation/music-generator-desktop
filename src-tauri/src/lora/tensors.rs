@@ -5,7 +5,7 @@ use crate::{
 use serde::Deserialize;
 use std::{collections::BTreeMap, fs::File, io::Read, path::Path};
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub(super) struct Tensor {
     pub dtype: String,
     pub shape: Vec<u64>,
@@ -72,7 +72,7 @@ pub(super) fn header(
             _ => return Err(invalid()),
         };
         let [first, end] = tensor.data_offsets;
-        if !(1..=2).contains(&tensor.shape.len())
+        if tensor.shape.len() > 2
             || tensor.shape.iter().any(|dim| !(1..=32_768).contains(dim))
             || end > body_bytes
             || end.checked_sub(first) != Some(tensor.shape.iter().product::<u64>() * width)

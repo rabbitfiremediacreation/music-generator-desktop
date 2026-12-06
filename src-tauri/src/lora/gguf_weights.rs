@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(super) mod merge;
 
 pub(super) fn checkpoint(selection: &Selection) -> Option<(String, PathBuf)> {
@@ -57,16 +57,16 @@ pub(super) struct Recipe {
 pub(super) struct Layer {
     pub down: Tensor,
     pub up: Tensor,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub magnitude: Option<Tensor>,
 }
 
 pub(super) struct Weights {
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub file: File,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub start: u64,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub scaling: f32,
     pub layers: BTreeMap<String, Layer>,
 }
@@ -74,12 +74,7 @@ pub(super) struct Weights {
 impl Weights {
     /// Validate the complete header and every projection before any model weights are written.
     pub fn open(path: &Path, recipe: impl FnOnce(Value) -> Result<Recipe>) -> Result<Self> {
-        let file = File::open(path)?;
-        let mut prefix = Vec::new();
-        (&file)
-            .take(tensors::HEADER_LIMIT)
-            .read_to_end(&mut prefix)?;
-        let (mut entries, start, metadata) = tensors::header(&prefix, file.metadata()?.len())?;
+        let (file, mut entries, start, metadata) = read_header(path)?;
         let recipe = recipe(metadata)?;
         let rank = recipe
             .rank
@@ -176,12 +171,23 @@ impl Weights {
     }
 }
 
+pub(super) fn read_header(path: &Path) -> Result<(File, BTreeMap<String, Tensor>, u64, Value)> {
+    let file = File::open(path)?;
+    let mut prefix = Vec::new();
+    (&file)
+        .take(tensors::HEADER_LIMIT)
+        .read_to_end(&mut prefix)?;
+    let (entries, start, metadata) = tensors::header(&prefix, file.metadata()?.len())?;
+    Ok((file, entries, start, metadata))
+}
+
 impl gguf::Matrix {
     pub(super) fn bytes(&self) -> Option<u64> {
         let [cols, rows] = self.shape;
         match self.storage {
             0 => cols.checked_mul(rows)?.checked_mul(4),
             1 | 30 => cols.checked_mul(rows)?.checked_mul(2),
+            2 if cols % 32 == 0 => (cols / 32).checked_mul(rows)?.checked_mul(18),
             8 if cols % 32 == 0 => (cols / 32).checked_mul(rows)?.checked_mul(34),
             _ => None,
         }
