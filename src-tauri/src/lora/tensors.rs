@@ -6,10 +6,10 @@ use serde::Deserialize;
 use std::{collections::BTreeMap, fs::File, io::Read, path::Path};
 
 #[derive(Deserialize)]
-struct Tensor {
-    dtype: String,
-    shape: [u64; 2],
-    data_offsets: [u64; 2],
+pub(super) struct Tensor {
+    pub dtype: String,
+    pub shape: Vec<u64>,
+    pub data_offsets: [u64; 2],
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -19,7 +19,7 @@ pub(super) enum Format {
     MusicGen,
 }
 
-fn invalid() -> crate::error::Error {
+pub(super) fn invalid() -> crate::error::Error {
     message("lora_invalid_weights")
 }
 
@@ -38,11 +38,10 @@ pub(super) fn load_pairs(path: &Path, format: Format) -> Result<BTreeMap<String,
 
 pub(super) const HEADER_LIMIT: u64 = 8 + 1024 * 1024;
 
-pub(super) fn prefix_pairs(
+pub(super) fn header(
     prefix: &[u8],
     length: u64,
-    format: Format,
-) -> Result<BTreeMap<String, [u64; 2]>> {
+) -> Result<(BTreeMap<String, Tensor>, u64, serde_json::Value)> {
     let size = u64::from_le_bytes(
         prefix
             .get(..8)
@@ -56,7 +55,7 @@ pub(super) fn prefix_pairs(
     let header = prefix.get(8..8 + size as usize).ok_or_else(invalid)?;
     let mut contents: BTreeMap<String, serde_json::Value> =
         serde_json::from_slice(header).map_err(|_| invalid())?;
-    contents.remove("__metadata__");
+    let metadata = contents.remove("__metadata__").unwrap_or_default();
     let tensors: BTreeMap<_, Tensor> = contents
         .into_iter()
         .map(|(name, tensor)| {
@@ -66,23 +65,47 @@ pub(super) fn prefix_pairs(
         })
         .collect::<Result<_>>()?;
     let mut ranges = Vec::new();
-    let mut pairs = BTreeMap::new();
-    for (name, tensor) in &tensors {
-        let [rows, cols] = tensor.shape;
+    for tensor in tensors.values() {
         let width = match tensor.dtype.as_str() {
             "F32" => 4,
             "F16" | "BF16" => 2,
             _ => return Err(invalid()),
         };
         let [first, end] = tensor.data_offsets;
-        if !(1..=32_768).contains(&rows)
-            || !(1..=32_768).contains(&cols)
+        if !(1..=2).contains(&tensor.shape.len())
+            || tensor.shape.iter().any(|dim| !(1..=32_768).contains(dim))
             || end > body_bytes
-            || end.checked_sub(first) != Some(rows * cols * width)
+            || end.checked_sub(first) != Some(tensor.shape.iter().product::<u64>() * width)
         {
             return Err(invalid());
         }
         ranges.push((first, end));
+    }
+    ranges.sort_unstable();
+    let mut offset = 0;
+    for (start, end) in ranges {
+        if start != offset {
+            return Err(invalid());
+        }
+        offset = end;
+    }
+    if tensors.is_empty() || offset != body_bytes {
+        return Err(invalid());
+    }
+    Ok((tensors, 8 + size, metadata))
+}
+
+pub(super) fn prefix_pairs(
+    prefix: &[u8],
+    length: u64,
+    format: Format,
+) -> Result<BTreeMap<String, [u64; 2]>> {
+    let (tensors, _, _) = header(prefix, length)?;
+    let mut pairs = BTreeMap::new();
+    for (name, tensor) in &tensors {
+        let [rows, cols] = tensor.shape.as_slice() else {
+            return Err(invalid());
+        };
         let Some((module, suffix)) = name.rsplit_once(".lora_") else {
             return Err(invalid());
         };
@@ -97,7 +120,14 @@ pub(super) fn prefix_pairs(
             _ => return Err(invalid()),
         };
         let counterpart = format!("{module}.lora_{opposite}");
-        let [out, rank] = tensors.get(&counterpart).ok_or_else(invalid)?.shape;
+        let [out, rank] = tensors
+            .get(&counterpart)
+            .ok_or_else(invalid)?
+            .shape
+            .as_slice()
+        else {
+            return Err(invalid());
+        };
         if format == Format::MusicGen
             && (suffix == "embedding_A")
                 != module.starts_with("base_model.model.decoder.model.decoder.embed_tokens.")
@@ -105,23 +135,15 @@ pub(super) fn prefix_pairs(
             return Err(invalid());
         }
         let shape = if suffix == "embedding_A" {
-            [out, cols]
+            [*out, *cols]
         } else {
-            [cols, out]
+            [*cols, *out]
         };
-        if rank != rows || rank > 1024 || pairs.insert(module.to_owned(), shape).is_some() {
+        if rank != rows || *rank > 1024 || pairs.insert(module.to_owned(), shape).is_some() {
             return Err(invalid());
         }
     }
-    ranges.sort_unstable();
-    let mut offset = 0;
-    for (start, end) in ranges {
-        if start != offset {
-            return Err(invalid());
-        }
-        offset = end;
-    }
-    if pairs.is_empty() || pairs.len() * 2 != tensors.len() || offset != body_bytes {
+    if pairs.is_empty() || pairs.len() * 2 != tensors.len() {
         return Err(invalid());
     }
     Ok(pairs)

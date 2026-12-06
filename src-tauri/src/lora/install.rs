@@ -23,7 +23,7 @@ pub(super) async fn install(
 ) -> Result<()> {
     let (adapter, config) = tokio::select! {
         _ = cancel.cancelled() => return Err(Error::Cancelled),
-        result = hub::pinned(&state.db.root, source) => result?,
+        result = hub::pinned(&state.db.root, source, &selection.provider) => result?,
     };
     if !adapter.supports(selection) {
         return Err(message("lora_incompatible"));
@@ -68,6 +68,12 @@ pub(super) async fn install(
         }
     } else if selection.provider == "audiocraft" {
         super::musicgen::verify_dimensions(&path)?;
+    } else if selection.provider == super::stable_audio::PROVIDER {
+        let family = adapter
+            .base
+            .as_deref()
+            .ok_or_else(|| message("lora_incompatible"))?;
+        super::stable_audio::Weights::open(&path, &serde_json::from_slice(&config)?, family)?;
     } else {
         tensors::read_pairs(&path)?;
     }
