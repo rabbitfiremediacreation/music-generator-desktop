@@ -15,6 +15,7 @@ const examples: Record<string, string> = {
   diffrhythm2: "m-a-a-p/DiffRhythm2-MixGRPO-LoRA",
   "stable-audio-3": "itslenoid/stable-audio-3-small-music-lofi-jazz-lora",
   heartmula: "HeartMuLa",
+  "minimax-music3": "cowWhySo/MiniMax-Music3-Turbo-MLX-LoRA",
 };
 
 export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCatalog; selection: ModelSelection; disabled: boolean }) {

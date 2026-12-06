@@ -15,6 +15,8 @@ mod gguf_weights;
 mod heartmula;
 mod hub;
 mod install;
+mod minimax;
+pub(crate) use minimax::model as minimax_model;
 mod musicgen;
 mod stable_audio;
 mod tensors;
@@ -25,6 +27,7 @@ const STAGING_FOLDER: &str = "lora-downloads";
 const MANIFEST: &str = "adapter.json";
 const CONFIG: &str = "adapter_config.json";
 const WEIGHTS: &str = "adapter_model.safetensors";
+const DIFFRHYTHM2_CHECKPOINT: &str = "diffrhythm2/model.safetensors";
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -78,6 +81,8 @@ pub(crate) struct Adapter {
     base_revision: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     yue_stage: Option<yue2::Stage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    minimax_stage: Option<minimax::Stage>,
     bytes: u64,
     weights_sha256: String,
     config_sha256: String,
@@ -88,6 +93,8 @@ impl Adapter {
         self.base
             .as_deref()
             .is_some_and(|base| family(selection).as_deref() == Some(base))
+            && (selection.provider != "diffrhythm2"
+                || diffrhythm2_revision_matches(self.base_revision.as_deref()))
     }
 
     fn verified(&self, directory: &Path, verifier: &ModelVerifier) -> bool {
@@ -105,13 +112,26 @@ impl Adapter {
     }
 }
 
+fn diffrhythm2_revision_matches(revision: Option<&str>) -> bool {
+    revision.is_none_or(|revision| {
+        catalog::catalog()
+            .models
+            .into_iter()
+            .find(|asset| asset.provider == "diffrhythm2" && asset.file == DIFFRHYTHM2_CHECKPOINT)
+            .and_then(|asset| asset.source)
+            .is_some_and(|source| source.revision == revision)
+    })
+}
+
 pub(crate) fn family(selection: &Selection) -> Option<String> {
-    if selection.provider == "diffrhythm2" && selection.synthesis == "diffrhythm2/model.safetensors"
-    {
+    if selection.provider == "diffrhythm2" && selection.synthesis == DIFFRHYTHM2_CHECKPOINT {
         return Some("diffrhythm2".into());
     }
     if selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
         return Some(selection.synthesis.clone());
+    }
+    if selection.provider == minimax::PROVIDER && selection.synthesis == "q4-0-q8-0-q4-0" {
+        return Some(minimax::FAMILY.into());
     }
     if uses_gguf_weights(&selection.provider) {
         return gguf_weights::checkpoint(selection).map(|(family, _)| family);
@@ -218,6 +238,14 @@ pub(crate) fn resolve(
         )?;
     } else if selection.provider == "audiocraft" {
         musicgen::verify_dimensions(&weights)?;
+    } else if selection.provider == minimax::PROVIDER {
+        let stage = adapter
+            .minimax_stage
+            .ok_or_else(|| message("lora_incompatible"))?;
+        let folder = models.join(MODEL_FOLDER).join(&adapter.id);
+        let config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG))?)?;
+        let checkpoint = models.join(minimax::MODEL_DIRECTORY).join(stage.file());
+        minimax::weights(&weights, &config, stage)?.bind(&std::fs::File::open(checkpoint)?)?;
     } else if uses_gguf_weights(&selection.provider) {
         let (family, base) =
             gguf_weights::checkpoint(selection).ok_or_else(|| message("lora_incompatible"))?;
