@@ -1,0 +1,116 @@
+name: LoRA Linux CUDA QA runtimes
+
+on:
+  push:
+    branches: [codex/qa-lora-linux-cuda]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lora-linux-cuda-qa
+  cancel-in-progress: true
+
+jobs:
+  diffrhythm2:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install runtime build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends patchelf pigz
+      - name: Prepare and probe the pinned DiffRhythm 2 runtime
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa"
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import path from 'node:path';
+          import { prepareDiffRhythm2 } from './scripts/desktop/prepare-diffrhythm2.mjs';
+
+          const runtime = await prepareDiffRhythm2();
+          const archive = path.join(process.env.RUNNER_TEMP, 'qa', 'diffrhythm2-runtime-linux-x64.tar.gz');
+          try {
+            execFileSync('tar', ['-I', 'pigz -1', '-cf', archive, '-C', runtime.folder, '.'], { stdio: 'inherit' });
+          } finally {
+            await runtime.cleanup();
+          }
+          JS
+          cd "$RUNNER_TEMP/qa"
+          sha256sum diffrhythm2-runtime-linux-x64.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: DiffRhythm2-runtime-linux-x64-cuda-QA
+          path: ${{ runner.temp }}/qa/*
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  minimax:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container: nvidia/cuda:12.8.1-devel-ubuntu22.04@sha256:6617a625f4090c76c545a0e7d63f2e441718ef9af7f4efe7dd1242a29e289fd7
+    defaults:
+      run:
+        shell: bash
+    env:
+      CC: gcc-13
+      CXX: g++-13
+      CUDAHOSTCXX: g++-13
+    steps:
+      - name: Install CUDA host build dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq software-properties-common
+          add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git gcc-13 g++-13 cmake ninja-build libssl-dev
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: 0xShug0/audio.cpp
+          ref: f7ac446fb75e594a6913c846bea6c85b637f6ac0
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build the pinned MiniMax CUDA CLI
+        run: |
+          cmake -S . -B build/cuda -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            '-DCMAKE_CUDA_ARCHITECTURES=75-real;80-virtual;86-real;89-real;90-virtual;120a-real' \
+            '-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc' \
+            -DAUDIOCPP_VERSION=0.9.4 \
+            -DAUDIOCPP_DEPLOYMENT_BUILD=ON \
+            -DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=ON \
+            -DAUDIOCPP_USE_SYSTEM_OPENSSL=ON \
+            -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS=minimax_music3 \
+            -DENGINE_ENABLE_CUDA=ON -DENGINE_ENABLE_VULKAN=OFF \
+            -DENGINE_ENABLE_LLAMAFILE=ON -DENGINE_ENABLE_CUDA_GRAPHS=ON \
+            -DENGINE_ENABLE_NATIVE_CPU=OFF -DENGINE_BUILD_TESTS=OFF -DGGML_CUDA_NCCL=OFF
+          cmake --build build/cuda --parallel 3 --target audiocpp_cli
+      - name: Verify the CLI and archive the executable
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/minimax-cli"
+          stage="$RUNNER_TEMP/minimax-cli"
+          install -m 0755 build/cuda/bin/audiocpp_cli "$stage/audiocpp_cli"
+          install -m 0644 LICENSE "$stage/LICENSE"
+          git rev-parse HEAD > "$stage/SOURCE"
+          ldd "$stage/audiocpp_cli" | tee "$stage/library-dependencies.txt"
+          awk '/libcuda\.so\.1/ && /not found/ { next } /not found/ { bad=1 } END { exit bad ? 1 : 0 }' "$stage/library-dependencies.txt"
+          if ! grep -Eq 'libcuda\.so\.1.*not found' "$stage/library-dependencies.txt"; then
+            "$stage/audiocpp_cli" --version
+          fi
+          cd "$RUNNER_TEMP/qa"
+          tar -czf audio-v0.9.4-minimax-cli-linux-x64-cuda12.8.tar.gz -C "$stage" .
+          sha256sum audio-v0.9.4-minimax-cli-linux-x64-cuda12.8.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MiniMax-Music3-CLI-linux-x64-cuda-QA
+          path: ${{ runner.temp }}/qa/*
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
