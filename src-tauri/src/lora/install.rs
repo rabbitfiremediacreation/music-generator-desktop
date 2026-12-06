@@ -127,6 +127,9 @@ pub(super) async fn install(
 }
 
 #[cfg(all(test, unix))]
+mod diffrhythm_tests;
+
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use crate::{db::Database, types::GenerateRequest};

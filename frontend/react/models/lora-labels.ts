@@ -2,6 +2,7 @@ import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
   if (selection?.provider === "yue2") return "YuE2-3B";
+  if (selection?.provider === "diffrhythm2") return "diffrhythm2";
   if (selection?.provider === "audiocraft" && selection.synthesis === "musicgen-small") return "musicgen-small";
   if (selection?.provider === "minimax-music3" && selection.synthesis === "q4-0-q8-0-q4-0") return "MiniMax-Music3";
   if (selection?.provider === "stable-audio-3" && /-(?:f16|q8_0)$/.test(selection.synthesis)) {
@@ -34,6 +35,7 @@ const errors: Record<string, [string, string]> = {
   lora_missing: ["Die gespeicherte Adapterrevision fehlt oder ist beschädigt.", "The saved adapter revision is missing or damaged."],
   lora_in_use: ["Ein wartender oder laufender Auftrag verwendet diese Revision.", "A queued or running job uses this revision."],
   lora_scale_invalid: ["Die LoRA-Stärke muss zwischen 0 und 4 liegen.", "LoRA strength must be between 0 and 4."],
+  lora_rebuild_runtime: ["Installiere das aktuelle experimentelle DiffRhythm-2-CUDA-Paket mit LoRA-Unterstützung.", "Install the current experimental DiffRhythm 2 CUDA package with LoRA support."],
   lora_musicgen_update_runtime: ["Aktualisiere die AudioCraft-Engine, um MusicGen-LoRAs zu verwenden.", "Update the AudioCraft engine to use MusicGen LoRAs."],
 };
 

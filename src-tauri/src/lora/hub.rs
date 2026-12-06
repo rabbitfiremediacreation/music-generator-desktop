@@ -143,6 +143,13 @@ async fn inspect(
     }
     let config = get(client, root, &source.file_url(CONFIG), MAX_CONFIG).await?;
     let parsed: Configuration = serde_json::from_slice(&config)?;
+    let standard = parsed.peft_type == "LORA"
+        && (1..=1024).contains(&parsed.r)
+        && (1..=4096).contains(&parsed.lora_alpha)
+        && !parsed.use_dora
+        && !parsed.use_rslora
+        && !parsed.fan_in_fan_out
+        && parsed.alpha_pattern.is_empty();
     let heartmula_base = parsed
         .base_model_name_or_path
         .as_deref()
@@ -170,14 +177,19 @@ async fn inspect(
                 .filter(|base| component(base) && base.starts_with("acestep-v15-"))
                 .map(str::to_owned)
         })
-        .filter(|_| {
-            parsed.peft_type == "LORA"
-                && (1..=1024).contains(&parsed.r)
-                && (1..=4096).contains(&parsed.lora_alpha)
-                && !parsed.use_dora
-                && !parsed.use_rslora
-                && !parsed.fan_in_fan_out
-                && parsed.alpha_pattern.is_empty()
+        .or_else(|| {
+            let config: serde_json::Value = serde_json::from_slice(&config).ok()?;
+            let documented_base = repository.card.base_model == "ASLP-lab/DiffRhythm2"
+                || config["base_model_name_or_path"] == "ASLP-lab/DiffRhythm2";
+            (documented_base
+                && config["auto_mapping"]["parent_library"] == "diffrhythm2.backbones.dit"
+                && config["auto_mapping"]["base_model_class"] == "DiT")
+                .then(|| "diffrhythm2".into())
+        })
+        .filter(|base| {
+            standard
+                && (base != "diffrhythm2"
+                    || super::diffrhythm2_revision_matches(parsed.revision.as_deref()))
         });
     let base_revision = if base.as_deref() == Some("musicgen-small") {
         Some(super::musicgen::BASE_REVISION.into())
@@ -367,6 +379,8 @@ pub(super) async fn search(
             .extend_pairs([("search", query), ("limit", "12")]);
         if provider == "yue2" {
             url.query_pairs_mut().append_pair("filter", "yue2");
+        } else if provider == "diffrhythm2" {
+            url.query_pairs_mut().append_pair("filter", "diffrhythm");
         } else if provider == "audiocraft" {
             url.query_pairs_mut()
                 .append_pair("filter", "base_model:adapter:facebook/musicgen-small");

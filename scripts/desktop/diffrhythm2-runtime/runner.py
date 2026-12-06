@@ -81,6 +81,8 @@ def parse_arguments(argv):
     parser.add_argument("--duration", type=float, help="Maximum output duration in seconds")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--steps", type=int, default=DEFAULT_STEPS, help="Euler ODE sample points")
+    parser.add_argument("--lora-dir", type=Path, help="Directory of verified DiT PEFT weights and configuration")
+    parser.add_argument("--lora-strength", type=float, default=1.0)
     parser.add_argument(
         "--cfg-strength",
         type=float,
@@ -91,7 +93,7 @@ def parse_arguments(argv):
     args = parser.parse_args(argv)
     generation_args = (args.models, args.output, args.style, args.duration, args.seed)
     if args.check_runtime:
-        if args.instrumental or args.lyrics is not None or any(value is not None for value in generation_args):
+        if args.instrumental or args.lyrics is not None or args.lora_dir is not None or any(value is not None for value in generation_args):
             parser.error("--check-runtime takes no generation arguments")
         return args
     if any(value is None for value in generation_args) or (args.lyrics is None and not args.instrumental):
@@ -107,6 +109,8 @@ def parse_arguments(argv):
         parser.error(f"Duration must be between {MIN_SECONDS} and {MAX_SECONDS} seconds")
     if not 0 <= args.seed <= MAX_SEED:
         parser.error(f"Seed must be between 0 and {MAX_SEED}")
+    if not 0 <= args.lora_strength <= 4:
+        parser.error("LoRA strength must be between 0 and 4")
     if not MIN_STEPS <= args.steps <= MAX_STEPS:
         parser.error(f"Steps must be between {MIN_STEPS} and {MAX_STEPS}")
     if not math.isfinite(args.cfg_strength) or not MIN_CFG_STRENGTH <= args.cfg_strength <= MAX_CFG_STRENGTH:
@@ -271,6 +275,10 @@ def generate(args):
         config["use_flex_attn"] = False
         model = CFM(transformer=DiT(**config), num_channels=config["mel_dim"], block_size=config["block_size"])
         model.load_state_dict(load_file(str(models / "model.safetensors")))
+        if args.lora_dir is not None and args.lora_strength > 0:
+            from lora import merge_dit_lora
+
+            merge_dit_lora(model.transformer, args.lora_dir, args.lora_strength)
         model = model.to(device=device, dtype=torch.float16).eval()
         text = torch.tensor([tokens], dtype=torch.long, device=device)
         latent_limit = math.ceil(args.duration * LATENT_FRAMES_PER_SECOND)

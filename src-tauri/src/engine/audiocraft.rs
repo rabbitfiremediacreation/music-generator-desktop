@@ -30,9 +30,7 @@ pub(crate) async fn generate(
         crate::lora::saved(data_root, models, &profile.selection, params)?
     {
         require_musicgen_lora(&executable)?;
-        arguments.extend(crate::lora::musicgen_arguments(
-            models, &adapter, &requested,
-        ));
+        arguments.extend(crate::lora::python_arguments(models, &adapter, &requested));
     }
     WavJob {
         executable: &executable,

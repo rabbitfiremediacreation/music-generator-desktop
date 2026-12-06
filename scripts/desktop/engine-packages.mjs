@@ -70,6 +70,8 @@ export async function packageEngines({ source, provenance, version, output, work
       : profile.runtime.revision;
     if (id === "audiocraft") {
       revision += `:${await hash(path.join(source, "audiocraft/audiocraft-runtime.json"))}`;
+    } else if (id === "diffrhythm2") {
+      revision += `:${await hash(path.join(source, "diffrhythm2/DIFFRHYTHM2_RUNTIME.json"))}`;
     }
     specs.push([id, executable, entries.filter(entry => match.test(entry)), revision]);
   }

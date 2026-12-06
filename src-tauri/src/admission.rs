@@ -64,15 +64,26 @@ fn enqueue(
 }
 
 fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool) -> Result<()> {
-    if requested && selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
-        let catalog = catalog::catalog();
-        let profile = catalog
-            .profile(selection)
-            .ok_or_else(|| message("Unknown model profile"))?;
-        let resources = profile.runtime.resources(&state.resources, &state.db.root);
-        crate::engine::audiocraft::require_musicgen_lora(&profile.runtime.executable(&resources))?;
+    if !requested {
+        return Ok(());
     }
-    Ok(())
+    let check = match (selection.provider.as_str(), selection.synthesis.as_str()) {
+        ("audiocraft", "musicgen-small") => crate::engine::audiocraft::require_musicgen_lora,
+        ("diffrhythm2", _) => require_diffrhythm_lora,
+        _ => return Ok(()),
+    };
+    let catalog = catalog::catalog();
+    let profile = catalog
+        .profile(selection)
+        .ok_or_else(|| message("lora_incompatible"))?;
+    let resources = profile.runtime.resources(&state.resources, &state.db.root);
+    check(&profile.runtime.executable(&resources))
+}
+
+fn require_diffrhythm_lora(executable: &Path) -> Result<()> {
+    crate::engine::diffrhythm2::supports_lora(executable)
+        .then_some(())
+        .ok_or_else(|| message("lora_rebuild_runtime"))
 }
 
 fn ensure_cached(state: &AppState, settings: &Settings, selection: &Selection) -> Result<()> {

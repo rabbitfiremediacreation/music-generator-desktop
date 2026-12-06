@@ -8,6 +8,7 @@ import { randomPrompt, randomStyle } from "../../prompts";
 import type { ModelSelection, RemixMode, Song } from "../../types";
 import { generationPolicyQuery } from "../data";
 import { useI18n } from "../i18n";
+import { loraError } from "../models/lora-labels";
 import { useGenerationAdmission } from "./admission";
 import { DEFAULT_PREFERENCES } from "./form-state";
 import { GenerationPromptField, GenerationStyleField, GenerationTitleField } from "./GenerationInputFields";
@@ -132,7 +133,7 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
       }, undefined, () => setSteps(30));
       if (result) setQueued(true);
     } catch (cause) {
-      setError(modelErrorText(cause, t));
+      setError(cause instanceof Error && cause.message.startsWith("lora_") ? loraError(cause, language) : modelErrorText(cause, t));
     }
   }
 

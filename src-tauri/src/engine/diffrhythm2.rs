@@ -99,6 +99,7 @@ pub(crate) async fn generate(
     executable: &Path,
     data_root: &Path,
     settings: &Settings,
+    selection: &crate::catalog::Selection,
     params: &Value,
     cancel: &CancellationToken,
     progress: impl Fn(Progress),
@@ -107,6 +108,15 @@ pub(crate) async fn generate(
     let timeout = Duration::try_from_secs_f64(settings.timeout_minutes * 60.0)
         .map_err(|_| message("Invalid generation timeout"))?;
     let model_folder = Path::new(&settings.models_dir).join("diffrhythm2");
+    let adapter = crate::lora::saved(
+        data_root,
+        Path::new(&settings.models_dir),
+        selection,
+        params,
+    )?;
+    if adapter.is_some() && !supports_lora(executable) {
+        return Err(message("lora_rebuild_runtime"));
+    }
     let (audio, extension, mut meta) = WavJob {
         executable,
         model_folder: &model_folder,
@@ -116,13 +126,29 @@ pub(crate) async fn generate(
         timeout,
     }
     .run(params, cancel, progress, |output| {
-        job.arguments(&model_folder, output)
+        let mut arguments = job.arguments(&model_folder, output);
+        if let Some((adapter, requested)) = &adapter {
+            arguments.extend(crate::lora::python_arguments(
+                Path::new(&settings.models_dir),
+                adapter,
+                requested,
+            ));
+        }
+        arguments
     })
     .await?;
     meta["audio_origin"] = json!("mono");
     meta["effective_inference_steps"] = json!(job.steps);
     meta["cfg_scale"] = json!(job.cfg_strength);
     Ok((audio, extension, meta))
+}
+
+pub(crate) fn supports_lora(executable: &Path) -> bool {
+    executable
+        .parent()
+        .and_then(|parent| std::fs::read(parent.join("DIFFRHYTHM2_RUNTIME.json")).ok())
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .is_some_and(|record| record["peft_lora"] == true)
 }
 
 #[cfg(test)]

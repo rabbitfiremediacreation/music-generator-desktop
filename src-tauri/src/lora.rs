@@ -27,6 +27,7 @@ const STAGING_FOLDER: &str = "lora-downloads";
 const MANIFEST: &str = "adapter.json";
 const CONFIG: &str = "adapter_config.json";
 const WEIGHTS: &str = "adapter_model.safetensors";
+const DIFFRHYTHM2_CHECKPOINT: &str = "diffrhythm2/model.safetensors";
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -92,6 +93,8 @@ impl Adapter {
         self.base
             .as_deref()
             .is_some_and(|base| family(selection).as_deref() == Some(base))
+            && (selection.provider != "diffrhythm2"
+                || diffrhythm2_revision_matches(self.base_revision.as_deref()))
     }
 
     fn verified(&self, directory: &Path, verifier: &ModelVerifier) -> bool {
@@ -109,7 +112,21 @@ impl Adapter {
     }
 }
 
+fn diffrhythm2_revision_matches(revision: Option<&str>) -> bool {
+    revision.is_none_or(|revision| {
+        catalog::catalog()
+            .models
+            .into_iter()
+            .find(|asset| asset.provider == "diffrhythm2" && asset.file == DIFFRHYTHM2_CHECKPOINT)
+            .and_then(|asset| asset.source)
+            .is_some_and(|source| source.revision == revision)
+    })
+}
+
 pub(crate) fn family(selection: &Selection) -> Option<String> {
+    if selection.provider == "diffrhythm2" && selection.synthesis == DIFFRHYTHM2_CHECKPOINT {
+        return Some("diffrhythm2".into());
+    }
     if selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
         return Some(selection.synthesis.clone());
     }
@@ -213,6 +230,12 @@ pub(crate) fn resolve(
             .find(|asset| asset.role == "weights")
             .ok_or_else(|| message("lora_incompatible"))?;
         yue2::verify_dimensions(&weights, &models.join(base.file), adapter.yue_stage)?;
+    } else if selection.provider == "diffrhythm2" {
+        tensors::verify_pytorch_dimensions(
+            &weights,
+            &models.join(&selection.synthesis),
+            "transformer.",
+        )?;
     } else if selection.provider == "audiocraft" {
         musicgen::verify_dimensions(&weights)?;
     } else if selection.provider == minimax::PROVIDER {
@@ -382,7 +405,7 @@ fn yue_adapter(adapter: &Adapter, requested: &LoraUse) -> serde_json::Value {
     serde_json::json!({"name": adapter.id, "scale": requested.scale})
 }
 
-pub(crate) fn musicgen_arguments(
+pub(crate) fn python_arguments(
     models: &Path,
     adapter: &Adapter,
     requested: &LoraUse,

@@ -12,6 +12,7 @@ const examples: Record<string, string> = {
   "ace-step": "TTS-AGI/acestep-vocals-lora",
   yue2: "monsterovich/yue2-keygen-music-lora",
   audiocraft: "ogbanugot/musicgen-small-lora-afrobeats",
+  diffrhythm2: "m-a-a-p/DiffRhythm2-MixGRPO-LoRA",
   "stable-audio-3": "itslenoid/stable-audio-3-small-music-lofi-jazz-lora",
   heartmula: "HeartMuLa",
   "minimax-music3": "cowWhySo/MiniMax-Music3-Turbo-MLX-LoRA",
