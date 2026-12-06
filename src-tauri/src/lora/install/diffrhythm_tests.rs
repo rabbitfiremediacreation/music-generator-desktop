@@ -1,5 +1,5 @@
 use super::*;
-use crate::{db::Database, types::GenerateRequest};
+use crate::{db::Database, types::GenerateRequest, verification::ModelVerifier};
 use serde_json::json;
 
 fn diffrhythm_request() -> (GenerateRequest, Source) {
@@ -102,6 +102,13 @@ async fn diffrhythm_lora_changes_wav_without_affecting_the_next_job() {
     let (request, source) = diffrhythm_request();
     let selection = request.model_selection.as_ref().unwrap();
     let cancel = CancellationToken::new();
+    let mut verifier = ModelVerifier::open(&state.db.root);
+    assert!(
+        crate::catalog::verify(selection, &models, &mut verifier, &cancel)
+            .await
+            .unwrap(),
+        "Expected the complete catalog-pinned DiffRhythm 2 profile"
+    );
     install(&state, selection, source, &cancel, |_| {})
         .await
         .unwrap();

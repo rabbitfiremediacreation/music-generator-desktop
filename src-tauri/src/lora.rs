@@ -14,6 +14,7 @@ pub(crate) mod commands;
 mod hub;
 mod install;
 mod musicgen;
+mod stable_audio;
 mod tensors;
 mod yue2;
 
@@ -109,6 +110,9 @@ pub(crate) fn family(selection: &Selection) -> Option<String> {
     }
     if selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
         return Some(selection.synthesis.clone());
+    }
+    if selection.provider == stable_audio::PROVIDER {
+        return stable_audio::checkpoint(selection).map(|(family, _)| family);
     }
     if selection.provider == "yue2" {
         return catalog::required(selection)
@@ -212,10 +216,55 @@ pub(crate) fn resolve(
         )?;
     } else if selection.provider == "audiocraft" {
         musicgen::verify_dimensions(&weights)?;
+    } else if selection.provider == stable_audio::PROVIDER {
+        let (family, base) =
+            stable_audio::checkpoint(selection).ok_or_else(|| message("lora_incompatible"))?;
+        let folder = models.join(MODEL_FOLDER).join(&adapter.id);
+        let config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG))?)?;
+        stable_audio::Weights::open(&weights, &config, &family)?
+            .bind(&std::fs::File::open(models.join(base))?)?;
     } else {
         tensors::verify_ace_dimensions(&weights, &models.join(&selection.synthesis))?;
     }
     Ok(adapter)
+}
+
+pub(crate) async fn stable_audio_model(
+    data: &Path,
+    models: &Path,
+    selection: &Selection,
+    params: &serde_json::Value,
+    cancel: &tokio_util::sync::CancellationToken,
+) -> Result<Option<(tempfile::TempDir, PathBuf)>> {
+    let Some((adapter, requested)) = saved(data, models, selection, params)? else {
+        return Ok(None);
+    };
+    if requested.scale == 0.0 {
+        return Ok(None);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let Some((family, base)) = stable_audio::checkpoint(selection) else {
+            return Err(message("lora_incompatible"));
+        };
+        let folder = models.join(MODEL_FOLDER).join(&adapter.id);
+        let base = models.join(base);
+        let data = data.to_owned();
+        let cancel = cancel.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            let config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG))?)?;
+            let weights = stable_audio::Weights::open(&folder.join(WEIGHTS), &config, &family)?;
+            stable_audio::merge::apply(&base, &data, weights, requested.scale as f32, &cancel)
+        })
+        .await
+        .map_err(|error| message(error.to_string()))??;
+        Ok(Some(result))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (adapter, cancel);
+        Err(message("lora_incompatible"))
+    }
 }
 
 pub(crate) fn saved(

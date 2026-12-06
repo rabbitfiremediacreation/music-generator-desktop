@@ -11,7 +11,7 @@ import { yue2ErrorText, yue2Text } from "../../yue2/messages";
 import type { ReferenceAudio } from "../audio/useReferenceAudio";
 import { healthQuery, queueQuery } from "../data";
 import { useI18n } from "../i18n";
-import { loraError } from "../models/lora-labels";
+import { loraError, loraFamily } from "../models/lora-labels";
 import { useGenerationAdmission } from "./admission";
 import { analyzedValues, keyscaleForRequest, numericValues, songValues, type FormValues } from "./form-state";
 import { useFormValues } from "./useFormValues";
@@ -309,7 +309,8 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         steps={inferenceDraft.ace?.custom_timesteps ? undefined : abilities.advanced || stepsRange} cfg={cfgRange} extras={abilities.advanced}
         ace={ace ? { selection, draft: inferenceDraft, update: changeInference, reuseCodes: typeof sourceCodes === "string" ? sourceCodes : undefined } : undefined}>
         {!ace && <ModelInferenceFields selection={selection} draft={inferenceDraft} update={changeInference} />}
-        {(extraOptions === "musicgen" || selection?.provider === "diffrhythm2") &&
+        {(extraOptions === "musicgen" || selection?.provider === "diffrhythm2" ||
+          (extraOptions === "stable_audio" && loraFamily(undefined, selection))) &&
           <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })} />}
         {yue2 && <>
           <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })}

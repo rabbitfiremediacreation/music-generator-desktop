@@ -1,4 +1,4 @@
-use super::{digest, hex, tensors, yue2, Adapter, Source, CONFIG, WEIGHTS};
+use super::{digest, hex, stable_audio, tensors, yue2, Adapter, Source, CONFIG, WEIGHTS};
 use crate::{
     catalog::hugging_face,
     error::{message, Result},
@@ -117,6 +117,7 @@ async fn inspect(
     root: &std::path::Path,
     repository: &Repository,
     source: Source,
+    provider: &str,
 ) -> Result<(Adapter, Vec<u8>)> {
     let remote_file = relative(&source.directory, source.weights_name());
     let entry = repository
@@ -127,6 +128,9 @@ async fn inspect(
         .and_then(|file| file.lfs.as_ref().filter(|lfs| file.size == Some(lfs.size)))
         .filter(|lfs| hex(&lfs.sha256, 64) && (1..=4 * 1024_u64.pow(3)).contains(&lfs.size))
         .ok_or_else(|| message("lora_invalid_source"))?;
+    if provider == stable_audio::PROVIDER {
+        return inspect_stable(client, root, repository, source, weights).await;
+    }
     if source.weights.is_some() {
         return inspect_yue(client, root, repository, source, weights).await;
     }
@@ -182,6 +186,66 @@ async fn inspect(
     Ok((adapter, config))
 }
 
+async fn inspect_stable(
+    client: &Client,
+    root: &std::path::Path,
+    repository: &Repository,
+    source: Source,
+    weights: &Lfs,
+) -> Result<(Adapter, Vec<u8>)> {
+    let config_file = if source.weights.is_none() {
+        CONFIG
+    } else {
+        "config.json"
+    };
+    let config = if repository
+        .siblings
+        .iter()
+        .any(|entry| entry.rfilename == relative(&source.directory, config_file))
+    {
+        get(client, root, &source.file_url(config_file), MAX_CONFIG).await?
+    } else {
+        b"{}".to_vec()
+    };
+    let parsed: serde_json::Value = serde_json::from_slice(&config)?;
+    let card = &repository.card.base_model;
+    let reported = if source.weights.is_none() {
+        &parsed["base_model_name_or_path"]
+    } else {
+        &parsed["base_model"]
+    };
+    let mut families = [reported, card]
+        .into_iter()
+        .flat_map(|value| {
+            value
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_else(|| std::slice::from_ref(value))
+        })
+        .filter_map(|value| value.as_str().and_then(stable_audio::published_base));
+    let matched = families
+        .next()
+        .filter(|first| families.all(|other| other == *first))
+        .filter(|(_, revision)| {
+            parsed["revision"]
+                .as_str()
+                .or(parsed["base_model_revision"].as_str())
+                .is_none_or(|declared| Some(declared) == *revision)
+        });
+    let adapter = Adapter {
+        id: source.id(),
+        source,
+        license: repository.card.license.clone(),
+        base: matched.map(|(base, _)| base.into()),
+        base_revision: matched.and_then(|(_, revision)| revision.map(str::to_owned)),
+        yue_stage: None,
+        bytes: weights.size + config.len() as u64,
+        weights_sha256: weights.sha256.clone(),
+        config_sha256: digest(&config),
+    };
+    Ok((adapter, config))
+}
+
 fn relative(directory: &str, file: &str) -> String {
     if directory.is_empty() {
         file.to_owned()
@@ -190,12 +254,18 @@ fn relative(directory: &str, file: &str) -> String {
     }
 }
 
-fn yue_weights(path: &str) -> Option<(&str, &str)> {
+fn safetensors_location(path: &str) -> Option<(&str, &str)> {
     let (directory, file) = path.rsplit_once('/').unwrap_or(("", path));
-    (file.ends_with(".safetensors")
-        && component(file)
-        && (directory.is_empty() || directory.split('/').all(component)))
-    .then_some((directory, file))
+    (weight_file(file) && (directory.is_empty() || directory.split('/').all(component)))
+        .then_some((directory, file))
+}
+
+fn weight_file(name: &str) -> bool {
+    name.ends_with(".safetensors")
+        && name.len() <= 150
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'='))
 }
 
 async fn inspect_yue(
@@ -285,6 +355,8 @@ pub(super) async fn search(
         } else if provider == "audiocraft" {
             url.query_pairs_mut()
                 .append_pair("filter", "base_model:adapter:facebook/musicgen-small");
+        } else if provider == stable_audio::PROVIDER {
+            url.query_pairs_mut().append_pair("filter", "lora");
         } else {
             url.query_pairs_mut().append_pair("filter", "peft");
         }
@@ -314,8 +386,15 @@ pub(super) async fn search(
             .iter()
             .filter_map(|file| {
                 if provider == "yue2" {
-                    yue_weights(&file.rfilename)
+                    safetensors_location(&file.rfilename)
                         .map(|(directory, file)| (directory, Some(file.to_owned())))
+                } else if provider == stable_audio::PROVIDER {
+                    if let Some(directory) = adapter_directory(&file.rfilename) {
+                        Some((directory, None))
+                    } else {
+                        safetensors_location(&file.rfilename)
+                            .map(|(directory, file)| (directory, Some(file.to_owned())))
+                    }
                 } else {
                     adapter_directory(&file.rfilename).map(|directory| (directory, None))
                 }
@@ -332,6 +411,7 @@ pub(super) async fn search(
                         directory: directory.into(),
                         weights,
                     },
+                    provider,
                 )
             });
         result.extend(
@@ -344,7 +424,11 @@ pub(super) async fn search(
     Ok(result)
 }
 
-pub(super) async fn pinned(root: &std::path::Path, source: Source) -> Result<(Adapter, Vec<u8>)> {
+pub(super) async fn pinned(
+    root: &std::path::Path,
+    source: Source,
+    provider: &str,
+) -> Result<(Adapter, Vec<u8>)> {
     if repository_id(&source.repository) != Some(&source.repository[..])
         || !hex(&source.revision, 40)
         || !(source.directory.is_empty() || source.directory.split('/').all(component))
@@ -352,11 +436,11 @@ pub(super) async fn pinned(root: &std::path::Path, source: Source) -> Result<(Ad
         || source
             .weights
             .as_ref()
-            .is_some_and(|file| !component(file) || !file.ends_with(".safetensors"))
+            .is_some_and(|file| !weight_file(file))
     {
         return Err(message("lora_invalid_source"));
     }
     let client = hugging_face::client()?;
     let repository = repository(&client, root, &source.repository, Some(&source.revision)).await?;
-    inspect(&client, root, &repository, source).await
+    inspect(&client, root, &repository, source, provider).await
 }

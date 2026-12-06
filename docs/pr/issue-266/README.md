@@ -14,7 +14,7 @@ The MixGRPO research adapter has 112 matched projection pairs. It was loaded int
 
 ## Linux CUDA WAV acceptance
 
-On Linux x64 with an NVIDIA GPU, prepare the optional DiffRhythm 2 runtime from this revision and download the catalog-pinned base files. Point the test at the extracted model directory and the runtime launcher next to its `DIFFRHYTHM2_RUNTIME.json`. The test downloads and verifies the pinned MixGRPO adapter before generation.
+On Linux x64 with an NVIDIA GPU, [build the optional DiffRhythm 2 runtime and obtain the catalog models](../../qa/issue-131/README.md). Point the test at the extracted model directory and the runtime launcher next to its `DIFFRHYTHM2_RUNTIME.json`. The test verifies every base file against the catalog and downloads and verifies the pinned MixGRPO adapter before generation.
 
 ```sh
 cargo build --manifest-path src-tauri/Cargo.toml --locked --bin music-engine-supervisor

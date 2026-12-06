@@ -67,6 +67,9 @@ export function restoreModelInference(params: Generation, selection: ModelSelect
     const { cfg_coef, ...musicgen } = params.musicgen ?? {};
     return { ...common, cfg_scale: cfg_coef ?? params.cfg_scale, musicgen, ...(params.lora ? { lora: params.lora } : {}) };
   }
+  if (key === "stable_audio") {
+    return { ...common, stable_audio: params.stable_audio, ...(params.lora ? { lora: params.lora } : {}) };
+  }
   return key ? { ...common, [key]: params[key] } : common;
 }
 
@@ -103,9 +106,10 @@ export function modelInferenceOptions(selection: ModelSelection | null | undefin
       return { heartmula: heartmula.infinite_mode ? { ...heartmula, text_chunk_size, infinite_chunk_audio_duration_ms } : heartmula };
     }
     case "stable_audio": {
-      if (!draft.stable_audio) return {};
+      const lora = draft.lora ? { lora: draft.lora } : {};
+      if (!draft.stable_audio) return lora;
       const { negative_prompt, ...options } = draft.stable_audio;
-      return { stable_audio: { ...options, negative_prompt: negativePromptActive(selection, draft) ? negative_prompt?.trim() || undefined : undefined } };
+      return { ...lora, stable_audio: { ...options, negative_prompt: negativePromptActive(selection, draft) ? negative_prompt?.trim() || undefined : undefined } };
     }
     case "mimetic": {
       const negative = negativePromptActive(selection, draft) && draft.mimetic?.negative_prompt?.trim();
