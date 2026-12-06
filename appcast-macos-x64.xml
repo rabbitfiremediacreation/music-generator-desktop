@@ -5,22 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>437</sparkle:version>
+      <sparkle:version>440</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-426</h2>
+      <description><![CDATA[<h2>Changes since develop-437</h2>
 <ul>
-<li>Prepare MiniMax-Music3 LM and DiT LoRA adapters (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/365">#365</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/267">#267 MiniMax Music 3: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/129">#129 MiniMax Music 3 mit lokaler Runtime und Lizenzauflagen integrieren</a></li>
-<li>Support revision-bound LoRA adapters for HeartMuLa GGUF (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/364">#364</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/264">#264 HeartMuLa 3B: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Support LoRA and row-wise DoRA for Stable Audio 3 GGUF (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/363">#363</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/263">#263 Stable Audio 3: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Support LoRA for AudioCraft MusicGen Small (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/362">#362</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/265">#265 MusicGen Small: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Apply pinned YuE2 LoRAs to AR and NAR synthesis (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/360">#360</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/262">#262 YuE2 3B: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
+<li>Apply pinned PEFT adapters in the DiffRhythm 2 runner (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/361">#361</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/266">#266 DiffRhythm 2: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/306f4b90f1bf9f1247ec1b060a3964e81b4ec24d...d1dc3640163a81d4b293b9dd9d9e924ff9b45717">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-437/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="d7/zE1s8IvEMDf+gXHTRYTT68heOEMAryrI6lweEnpzP1tSzCbX9xLhrGYuj21z36AGRz8EUWTSBvtDdhe9CDg==" length="36803404" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/d1dc3640163a81d4b293b9dd9d9e924ff9b45717...7f7eb59c9250d72abc252ad9f55d46d33fd974f1">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-440/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="AC4G4fzFUFu7tPI8jIQVKYelv71NH8V5ViJJ5hdcrf9MpHphZou12rD0V+2LIVa1vtqcvnoRylJL5EscTzyDDA==" length="36847900" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: xarMakN9PBpKaqAzhwUr9WYejrC2R20TP2Y/jyc46Ftf3QFF2EWb8sN7tyaQ8EIbSKvMew8t8abcI5qkZqdUDw==
-length: 3200
+edSignature: kQPJe5/VU+eUz1/1U7Jzc5XFFTTcKZRYSgo12wn03YVlWnSTW9P6SZiioc6iNQBDh4S8xpLuajgrHiJ9waTrDg==
+length: 1665
 -->
