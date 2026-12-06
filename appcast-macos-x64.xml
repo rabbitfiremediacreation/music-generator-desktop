@@ -5,20 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>418</sparkle:version>
+      <sparkle:version>423</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-413</h2>
+      <description><![CDATA[<h2>Changes since develop-418</h2>
 <ul>
-<li>Avoid false updates for identical engine revisions (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/357">#357</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/349">#349 Engines: acestep.cpp zeigt „Update verfügbar“ bei identischer Version</a></li>
-<li>Löschbestätigung in der Bibliothek fünf Sekunden offen halten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/356">#356</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/351">#351 Löschbestätigung springt nach 1–2 Sekunden zurück</a></li>
-<li>Clean up abandoned engine installations at startup (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/355">#355</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/348">#348 Spuren-Trennung: Abgebrochene Demucs-Installation hinterlässt 1 GB Staging-Ordner</a></li>
+<li>Support negative prompts in active generation phases (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/358">#358</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/260">#260 Negativprompt im Songeditor je Modell und Generierungsphase unterstützen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/ebb2de98769e6076d730d62e6ce14717d912e523...6d3670bca96e6b165fd93a1a3634fa2c802d2db8">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-418/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="HoReFMEoUIq54RlAtTGyhcEzqCZCgE/GRGszvS1g5B4kcD/wI2d2spQ20IfLVBuJiHNJf59p5+ssw6cIkfbkCw==" length="36599217" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/6d3670bca96e6b165fd93a1a3634fa2c802d2db8...34e32938b6bcb404ca1aa3839e6cac9729557973">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-423/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="5eTltBRCf3sWOReg7/LW5sX9gazrVLlKW87AAD6ivOR2HrMFJGRnS0y7olA5qoD2bdhfx0piEafiM7wVANSxCQ==" length="36613730" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: u6FJ3H88TbTDwWkTeStGTW4P9Um7r4tuoroStBsDVxG2Y4q1RC3UJVen/FltBkvTsfTq6AP3ELsYjR6sDCaQBQ==
-length: 2316
+edSignature: mRjOeVDdvzNjRaNlQfRucLBBQ2Nzna88GMjHnclr1rOf1LVmig/Ts+OYsPNmI+wuuYISNtcBny3A1793To+XAw==
+length: 1651
 -->
