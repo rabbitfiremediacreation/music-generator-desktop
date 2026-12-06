@@ -5,21 +5,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>432</sparkle:version>
+      <sparkle:version>434</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<h2>Changes since develop-423</h2>
 <ul>
+<li>Support revision-bound LoRA adapters for HeartMuLa GGUF (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/364">#364</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/264">#264 HeartMuLa 3B: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
 <li>Support LoRA and row-wise DoRA for Stable Audio 3 GGUF (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/363">#363</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/263">#263 Stable Audio 3: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
 <li>Support LoRA for AudioCraft MusicGen Small (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/362">#362</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/265">#265 MusicGen Small: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
 <li>Apply pinned YuE2 LoRAs to AR and NAR synthesis (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/360">#360</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/262">#262 YuE2 3B: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
 <li>Install and use pinned ACE-Step PEFT LoRAs (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/359">#359</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/261">#261 ACE-Step 1.5: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/34e32938b6bcb404ca1aa3839e6cac9729557973...7f829c9ad40b75807119fed3e5de8097fe6368d6">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-432/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="EF2azRspIiAWz9IBWJv/IdEg0dFjhS2+r022dFueP4gFzqRrAaAj/wkvsu88RaSnbHI0q6RGJq7V+1x0koasDg==" length="34819520" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/34e32938b6bcb404ca1aa3839e6cac9729557973...851772f1e158f928438e600117227ba4a5ea4ea2">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-434/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="+8aQtBfUPKiVt0R20QNv2KtqGUyDAteIqbGKVZqug63cff9zG9UMUKeLRNgprseIXEo/DgDXpv0fLMSd5avjDw==" length="34784583" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: zaPiU3oz0wE34moQnHKViBmkt2+DGVYlEvwB3dudYQP7YQ1R1gc0Fw9ofvn7UxDShRw+HXRjQ+dU7kXtsFV5DQ==
-length: 2680
+edSignature: moCPgyrC9bof+mr40Gi9J2Q9vlSjYKLL214O8mDXGk3/86R2vm6cbrG5JTl8zDDaT8ivFWPIDrvVkKzMBAc6BQ==
+length: 3029
 -->
