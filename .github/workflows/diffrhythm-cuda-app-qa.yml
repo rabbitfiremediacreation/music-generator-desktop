@@ -36,31 +36,24 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build curl unzip zip patchelf libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libvulkan-dev libfuse2 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
           df -h .
       - run: npm ci
-      - name: Look for a verified native runtime from an earlier release
-        id: restore-runtime
+      - name: Restore and verify the shared CUDA runtime checkpoint
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/desktop/cache-runtime.mjs restore
-      - name: Build and verify the shared Linux CUDA runtime
-        if: steps.restore-runtime.outputs.restored != 'true'
-        run: node scripts/desktop/cache-runtime.mjs prepare
-      - name: Archive the verified shared runtime
-        if: steps.restore-runtime.outputs.restored != 'true'
-        id: native-runtime
-        run: node scripts/desktop/cache-runtime.mjs pack
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: steps.native-runtime.outputs.archive != ''
-        with:
-          name: DiffRhythm-linux-x64-cuda-base-runtime-QA
-          path: ${{ steps.native-runtime.outputs.archive }}
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error
+        run: |
+          archive="$RUNNER_TEMP/cuda-base-runtime.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15973650954/zip" > "$archive"
+          printf '%s  %s\n' a3dbb46cfd538c8acf510019dd90c758b531614967d1c4bab5c8e072a064398c "$archive" | sha256sum --check
+          unzip -p "$archive" runtime.tar.gz | tar -xz -C src-tauri/resources
+          rm "$archive"
+          node scripts/desktop/cache-runtime.mjs prepare
       - name: Build the experimental Linux CUDA AppImage and engine packages
+        id: build
         run: npm run bundle
       - name: Verify the relocated desktop app and installed DiffRhythm engine
         run: node scripts/desktop/verify-bundle.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.build.outcome == 'success'
         with:
           name: Music-Generator-linux-x64-cuda-diffrhythm2-QA
           path: release/*
