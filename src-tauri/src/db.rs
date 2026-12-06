@@ -389,6 +389,16 @@ impl Database {
         {
             return Err(message("lora_missing"));
         }
+        if let Some(requested) = &req.yue2_nar_lora {
+            let settings = self.settings()?;
+            crate::lora::store_nar(
+                &self.root,
+                std::path::Path::new(&settings.models_dir),
+                &selection,
+                &mut params,
+                requested,
+            )?;
+        }
         params["duration"] = json!(duration);
         if let Some(profile) = profile {
             params["generation_profile"] = serde_json::to_value(profile)?;

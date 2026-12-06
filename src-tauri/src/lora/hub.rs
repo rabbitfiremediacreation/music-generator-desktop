@@ -1,4 +1,4 @@
-use super::{digest, hex, Adapter, Source, CONFIG, WEIGHTS};
+use super::{digest, hex, tensors, yue2, Adapter, Source, CONFIG, WEIGHTS};
 use crate::{
     catalog::hugging_face,
     error::{message, Result},
@@ -21,6 +21,8 @@ struct Repository {
 #[derive(Default, Deserialize)]
 struct Card {
     license: Option<String>,
+    #[serde(default)]
+    base_model: serde_json::Value,
 }
 
 #[derive(Deserialize)]
@@ -114,14 +116,18 @@ async fn inspect(
     repository: &Repository,
     source: Source,
 ) -> Result<(Adapter, Vec<u8>)> {
+    let remote_file = relative(&source.directory, source.weights_name());
     let entry = repository
         .siblings
         .iter()
-        .find(|file| adapter_directory(&file.rfilename) == Some(&source.directory[..]));
+        .find(|file| file.rfilename == remote_file);
     let weights = entry
         .and_then(|file| file.lfs.as_ref().filter(|lfs| file.size == Some(lfs.size)))
         .filter(|lfs| hex(&lfs.sha256, 64) && (1..=4 * 1024_u64.pow(3)).contains(&lfs.size))
         .ok_or_else(|| message("lora_invalid_source"))?;
+    if source.weights.is_some() {
+        return inspect_yue(client, root, repository, source, weights).await;
+    }
     let config = get(client, root, &source.file_url(CONFIG), MAX_CONFIG).await?;
     let parsed: Configuration = serde_json::from_slice(&config)?;
     let base = parsed
@@ -145,6 +151,7 @@ async fn inspect(
         license: repository.card.license.clone(),
         base,
         base_revision: parsed.revision,
+        yue_stage: None,
         bytes: weights.size + config.len() as u64,
         weights_sha256: weights.sha256.clone(),
         config_sha256: digest(&config),
@@ -152,7 +159,87 @@ async fn inspect(
     Ok((adapter, config))
 }
 
-pub(super) async fn search(root: &std::path::Path, query: &str) -> Result<Vec<Adapter>> {
+fn relative(directory: &str, file: &str) -> String {
+    if directory.is_empty() {
+        file.to_owned()
+    } else {
+        format!("{directory}/{file}")
+    }
+}
+
+fn yue_weights(path: &str) -> Option<(&str, &str)> {
+    let (directory, file) = path.rsplit_once('/').unwrap_or(("", path));
+    (file.ends_with(".safetensors")
+        && component(file)
+        && (directory.is_empty() || directory.split('/').all(component)))
+    .then_some((directory, file))
+}
+
+async fn inspect_yue(
+    client: &Client,
+    root: &std::path::Path,
+    repository: &Repository,
+    source: Source,
+    weights: &Lfs,
+) -> Result<(Adapter, Vec<u8>)> {
+    let config_file = relative(&source.directory, CONFIG);
+    let config = if repository
+        .siblings
+        .iter()
+        .any(|entry| entry.rfilename == config_file)
+    {
+        get(client, root, &source.file_url(CONFIG), MAX_CONFIG).await?
+    } else {
+        b"{}".to_vec()
+    };
+    let config_metadata: serde_json::Value = serde_json::from_slice(&config)?;
+    let known_base = |base: &serde_json::Value| {
+        matches!(base.as_str(), Some("m-a-p/YuE2-3B" | "Comfy-Org/YuE2"))
+    };
+    let card_base = &repository.card.base_model;
+    let documented = known_base(&config_metadata["base_model"])
+        || known_base(card_base)
+        || card_base
+            .as_array()
+            .is_some_and(|models| models.iter().any(known_base));
+    let yue_stage = if documented {
+        let last = weights.size.min(tensors::HEADER_LIMIT) - 1;
+        let response =
+            hugging_face_token::get(client, &source.file_url(source.weights_name()), root)?
+                .header(reqwest::header::RANGE, format!("bytes=0-{last}"))
+                .send()
+                .await?
+                .error_for_status()?;
+        let prefix = hugging_face::bounded_body(response, tensors::HEADER_LIMIT as usize).await?;
+        tensors::prefix_pairs(&prefix, weights.size, true)
+            .and_then(|pairs| yue2::stage(&pairs))
+            .ok()
+    } else {
+        None
+    };
+    Ok((
+        Adapter {
+            id: source.id(),
+            source,
+            license: repository.card.license.clone(),
+            base: yue_stage.map(|_| "YuE2-3B".into()),
+            base_revision: config_metadata["base_model_revision"]
+                .as_str()
+                .map(str::to_owned),
+            yue_stage,
+            bytes: weights.size + config.len() as u64,
+            weights_sha256: weights.sha256.clone(),
+            config_sha256: digest(&config),
+        },
+        config,
+    ))
+}
+
+pub(super) async fn search(
+    root: &std::path::Path,
+    query: &str,
+    provider: &str,
+) -> Result<Vec<Adapter>> {
     let query = query.trim();
     if query.is_empty() || query.len() > 150 {
         return Err(message("lora_invalid_source"));
@@ -166,11 +253,13 @@ pub(super) async fn search(root: &std::path::Path, query: &str) -> Result<Vec<Ad
             return Err(message("lora_invalid_source"));
         }
         let mut url = Url::parse("https://huggingface.co/api/models").expect("Hub API URL");
-        url.query_pairs_mut().extend_pairs([
-            ("search", query),
-            ("filter", "peft"),
-            ("limit", "12"),
-        ]);
+        url.query_pairs_mut()
+            .extend_pairs([("search", query), ("limit", "12")]);
+        if provider == "yue2" {
+            url.query_pairs_mut().append_pair("filter", "yue2");
+        } else {
+            url.query_pairs_mut().append_pair("filter", "peft");
+        }
         serde_json::from_slice::<Vec<SearchHit>>(
             &get(&client, root, url.as_str(), MAX_METADATA).await?,
         )?
@@ -195,9 +284,16 @@ pub(super) async fn search(root: &std::path::Path, query: &str) -> Result<Vec<Ad
         let inspections = repository
             .siblings
             .iter()
-            .filter_map(|file| adapter_directory(&file.rfilename))
+            .filter_map(|file| {
+                if provider == "yue2" {
+                    yue_weights(&file.rfilename)
+                        .map(|(directory, file)| (directory, Some(file.to_owned())))
+                } else {
+                    adapter_directory(&file.rfilename).map(|directory| (directory, None))
+                }
+            })
             .take(15)
-            .map(|directory| {
+            .map(|(directory, weights)| {
                 inspect(
                     &client,
                     root,
@@ -206,6 +302,7 @@ pub(super) async fn search(root: &std::path::Path, query: &str) -> Result<Vec<Ad
                         repository: name.clone(),
                         revision: repository.sha.clone(),
                         directory: directory.into(),
+                        weights,
                     },
                 )
             });
@@ -224,6 +321,10 @@ pub(super) async fn pinned(root: &std::path::Path, source: Source) -> Result<(Ad
         || !hex(&source.revision, 40)
         || !(source.directory.is_empty() || source.directory.split('/').all(component))
         || source.directory.len() > 350
+        || source
+            .weights
+            .as_ref()
+            .is_some_and(|file| !component(file) || !file.ends_with(".safetensors"))
     {
         return Err(message("lora_invalid_source"));
     }

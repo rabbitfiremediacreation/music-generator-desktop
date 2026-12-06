@@ -14,6 +14,7 @@ pub(crate) mod commands;
 mod hub;
 mod install;
 mod tensors;
+mod yue2;
 
 pub(crate) const MODEL_FOLDER: &str = "loras";
 const STAGING_FOLDER: &str = "lora-downloads";
@@ -33,11 +34,18 @@ pub(crate) struct Source {
     repository: String,
     revision: String,
     directory: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    weights: Option<String>,
 }
 
 impl Source {
     fn id(&self) -> String {
-        digest(format!("{}\n{}\n{}", self.repository, self.revision, self.directory).as_bytes())
+        let mut identity = format!("{}\n{}\n{}", self.repository, self.revision, self.directory);
+        if let Some(weights) = &self.weights {
+            identity.push('\n');
+            identity.push_str(weights);
+        }
+        digest(identity.as_bytes())
     }
 
     fn file_url(&self, file: &str) -> String {
@@ -51,6 +59,10 @@ impl Source {
             self.repository, self.revision
         )
     }
+
+    fn weights_name(&self) -> &str {
+        self.weights.as_deref().unwrap_or(WEIGHTS)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -60,6 +72,8 @@ pub(crate) struct Adapter {
     license: Option<String>,
     base: Option<String>,
     base_revision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    yue_stage: Option<yue2::Stage>,
     bytes: u64,
     weights_sha256: String,
     config_sha256: String,
@@ -88,6 +102,13 @@ impl Adapter {
 }
 
 pub(crate) fn family(selection: &Selection) -> Option<String> {
+    if selection.provider == "yue2" {
+        return catalog::required(selection)
+            .ok()?
+            .into_iter()
+            .find(|asset| asset.role == "weights")
+            .map(|asset| asset.family);
+    }
     if selection.provider != "ace-step" {
         return None;
     }
@@ -168,10 +189,16 @@ pub(crate) fn resolve(
     ) {
         return Err(message("lora_missing"));
     }
-    tensors::verify_ace_dimensions(
-        &models.join(MODEL_FOLDER).join(&adapter.id).join(WEIGHTS),
-        &models.join(&selection.synthesis),
-    )?;
+    let weights = models.join(MODEL_FOLDER).join(&adapter.id).join(WEIGHTS);
+    if selection.provider == "yue2" {
+        let base = catalog::required(selection)?
+            .into_iter()
+            .find(|asset| asset.role == "weights")
+            .ok_or_else(|| message("lora_incompatible"))?;
+        yue2::verify_dimensions(&weights, &models.join(base.file), adapter.yue_stage)?;
+    } else {
+        tensors::verify_ace_dimensions(&weights, &models.join(&selection.synthesis))?;
+    }
     Ok(adapter)
 }
 
@@ -202,6 +229,49 @@ pub(crate) fn saved(
     Ok(Some((adapter, requested)))
 }
 
+pub(crate) fn store_nar(
+    data: &Path,
+    models: &Path,
+    selection: &Selection,
+    params: &mut serde_json::Value,
+    requested: &LoraUse,
+) -> Result<()> {
+    if selection.provider != "yue2" || params["lora_adapter"]["yue_stage"] != "ar" {
+        return Err(message("lora_incompatible"));
+    }
+    let adapter = resolve(data, models, selection, requested)?;
+    if adapter.yue_stage != Some(yue2::Stage::Nar) {
+        return Err(message("lora_incompatible"));
+    }
+    params["yue2_nar_lora_adapter"] = serde_json::to_value(adapter)?;
+    Ok(())
+}
+
+pub(crate) fn yue_adapters(
+    data: &Path,
+    models: &Path,
+    selection: &Selection,
+    params: &serde_json::Value,
+) -> Result<Vec<serde_json::Value>> {
+    if params["lora"].is_null() && params["yue2_nar_lora"].is_null() {
+        return Ok(Vec::new());
+    }
+    let mut adapters = Vec::new();
+    if let Some((adapter, requested)) = saved(data, models, selection, params)? {
+        adapters.push(yue_adapter(&adapter, &requested));
+    }
+    if !params["yue2_nar_lora"].is_null() {
+        let requested: LoraUse = serde_json::from_value(params["yue2_nar_lora"].clone())?;
+        let mut current = serde_json::json!({"lora_adapter": params["lora_adapter"]});
+        store_nar(data, models, selection, &mut current, &requested)?;
+        if current["yue2_nar_lora_adapter"] != params["yue2_nar_lora_adapter"] {
+            return Err(message("lora_missing"));
+        }
+        adapters.push(serde_json::json!({"name": requested.id, "scale": requested.scale}));
+    }
+    Ok(adapters)
+}
+
 /// Route a verified immutable adapter to ACE-Step's DiT registry.
 pub(crate) fn ace_params(params: &mut serde_json::Value, adapter: Option<(&Adapter, &LoraUse)>) {
     for key in ["adapter", "adapter_scale"] {
@@ -216,6 +286,10 @@ pub(crate) fn ace_params(params: &mut serde_json::Value, adapter: Option<(&Adapt
         params["ace"]["adapter"] = serde_json::json!(adapter.id);
         params["ace"]["adapter_scale"] = serde_json::json!(requested.scale);
     }
+}
+
+fn yue_adapter(adapter: &Adapter, requested: &LoraUse) -> serde_json::Value {
+    serde_json::json!({"name": adapter.id, "scale": requested.scale})
 }
 
 fn directory(models: &Path, namespace: &str, id: &str) -> Result<PathBuf> {

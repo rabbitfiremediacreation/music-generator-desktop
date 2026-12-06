@@ -1,13 +1,19 @@
 import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
+  if (selection?.provider === "yue2") return "YuE2-3B";
   if (selection?.provider !== "ace-step") return undefined;
   return catalog?.models.find(file => file.file === selection.synthesis && file.role === "synthesis")?.family;
 }
 
 export function loraName(adapter: LoraAdapter): string {
-  const { repository, directory } = adapter.source;
-  return directory ? `${repository} · ${directory.split("/").at(-1)}` : repository;
+  const { repository, directory, weights } = adapter.source;
+  const suffix = directory.split("/").at(-1) || weights;
+  return suffix ? `${repository} · ${suffix}` : repository;
+}
+
+export function loraTarget(adapter: LoraAdapter): string {
+  return adapter.yue_stage === "ar_nar" ? "AR + NAR" : adapter.yue_stage?.toUpperCase() ?? "DiT";
 }
 
 const errors: Record<string, [string, string]> = {

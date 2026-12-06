@@ -45,6 +45,7 @@ export interface ModelInferenceOptions {
 export interface Generation extends ModelInferenceOptions {
   model_selection?: ModelSelection;
   lora?: LoraUse;
+  yue2_nar_lora?: LoraUse;
   reference_audio?: string;
   remix?: { mode: RemixMode; source_song_id?: string };
   prompt?: string; style?: string; caption?: string; lyrics?: string; instrumental?: boolean;
@@ -231,10 +232,11 @@ export interface CatalogModel {
 }
 export interface TitleModel extends Model { verified: boolean; present: boolean; partial_bytes: number }
 export interface LoraUse { id: string; scale: number }
-export interface LoraSource { repository: string; revision: string; directory: string }
+export interface LoraSource { repository: string; revision: string; directory: string; weights?: string }
 export interface LoraAdapter {
   id: string; source: LoraSource; license: string | null; base: string | null;
   base_revision: string | null; bytes: number; verified?: boolean;
+  yue_stage?: "ar" | "nar" | "ar_nar";
 }
 export interface ModelCatalog {
   title_model: TitleModel;

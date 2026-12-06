@@ -90,6 +90,8 @@ pub struct GenerateRequest {
     pub remix: Option<RemixOptions>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lora: Option<crate::lora::LoraUse>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub yue2_nar_lora: Option<crate::lora::LoraUse>,
     pub prompt: String,
     pub style: String,
     pub caption: String,
@@ -127,6 +129,7 @@ impl Default for GenerateRequest {
             reference_audio: None,
             remix: None,
             lora: None,
+            yue2_nar_lora: None,
             prompt: String::new(),
             style: String::new(),
             caption: String::new(),

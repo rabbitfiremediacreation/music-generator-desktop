@@ -51,7 +51,7 @@ pub(super) async fn install(
         kind: "LoRA".into(),
     };
     let client = download::client()?;
-    let url = adapter.source.file_url(WEIGHTS);
+    let url = adapter.source.file_url(adapter.source.weights_name());
     let path = download::fetch(
         || crate::hugging_face_token::get(&client, &url, &state.db.root),
         Some(weights.estimated_bytes),
@@ -62,7 +62,13 @@ pub(super) async fn install(
         progress,
     )
     .await?;
-    tensors::read_pairs(&path)?;
+    if let Some(expected) = adapter.yue_stage {
+        if super::yue2::stage(&tensors::load_pairs(&path, true)?)? != expected {
+            return Err(message("lora_invalid_weights"));
+        }
+    } else {
+        tensors::read_pairs(&path)?;
+    }
     let configuration = staging.join(CONFIG);
     crate::paths::write_private(&configuration, &config)?;
     if verifier
@@ -109,6 +115,83 @@ mod tests {
     use serde_json::json;
 
     #[tokio::test]
+    #[ignore = "downloads two public YuE2 adapters and requires the local YuE2 BF16 GGUF"]
+    async fn queues_yue_ar_and_nar_with_independent_strengths() {
+        let work = tempfile::tempdir().unwrap();
+        let models = work.path().join("models");
+        std::fs::create_dir_all(models.join("yue2")).unwrap();
+        let checkpoint = std::env::var_os("MUSIC_LORA_QA_YUE_BASE").unwrap();
+        std::os::unix::fs::symlink(checkpoint, models.join("yue2/YuE2-3B-BF16.gguf")).unwrap();
+        let selection = Selection {
+            provider: "yue2".into(),
+            synthesis: "yue2/YuE2-3B-BF16.gguf".into(),
+            language: String::new(),
+        };
+        let db = Database::open(work.path()).unwrap();
+        let mut settings = db.settings().unwrap();
+        settings.models_dir = models.to_string_lossy().into_owned();
+        settings.setup_complete = true;
+        db.save_settings(&settings).unwrap();
+        let state = AppState::new(db, work.path().into());
+        state.restore_setup().unwrap();
+        let candidates = hub::search(
+            &state.db.root,
+            "monsterovich/yue2-keygen-music-lora",
+            "yue2",
+        )
+        .await
+        .unwrap();
+        let ar = candidates
+            .iter()
+            .find(|candidate| candidate.yue_stage == Some(crate::lora::yue2::Stage::Ar))
+            .unwrap();
+        let nar = candidates
+            .iter()
+            .find(|candidate| candidate.yue_stage == Some(crate::lora::yue2::Stage::Nar))
+            .unwrap();
+        let cancel = CancellationToken::new();
+        for candidate in [ar, nar] {
+            assert_eq!(
+                candidate.source.revision,
+                "c1ff6ec5b3907673ece0d245725addce340082ed"
+            );
+            install(
+                &state,
+                &selection,
+                candidate.source.clone(),
+                &cancel,
+                |_| {},
+            )
+            .await
+            .unwrap();
+        }
+        let request = GenerateRequest {
+            model_selection: Some(selection.clone()),
+            prompt: "chiptune".into(),
+            lyrics: "[verse]\nMidnight lights over the skyline".into(),
+            instrumental: false,
+            duration: 10.0,
+            seed: 42,
+            lora: Some(serde_json::from_value(json!({"id": ar.id, "scale": 0.6})).unwrap()),
+            yue2_nar_lora: Some(
+                serde_json::from_value(json!({"id": nar.id, "scale": 0.8})).unwrap(),
+            ),
+            ..Default::default()
+        };
+        let song = state.db.enqueue_prepared(&request, None).unwrap().remove(0);
+        let params = state.db.song(&song).unwrap().params;
+        assert_eq!(params["lora_adapter"]["yue_stage"], "ar");
+        assert_eq!(params["yue2_nar_lora_adapter"]["yue_stage"], "nar");
+        assert_eq!(
+            crate::lora::yue_adapters(&state.db.root, &models, &selection, &params).unwrap(),
+            [
+                json!({"name": ar.id, "scale": 0.6}),
+                json!({"name": nar.id, "scale": 0.8})
+            ]
+        );
+    }
+
+    #[tokio::test]
     #[ignore = "downloads a pinned public LoRA and requires the local ACE-Step SFT Q8_0 GGUF"]
     async fn installs_and_queues_the_exact_revision() {
         let work = tempfile::tempdir().unwrap();
@@ -128,7 +211,7 @@ mod tests {
         db.save_settings(&settings).unwrap();
         let state = AppState::new(db, work.path().into());
         state.restore_setup().unwrap();
-        let choices = hub::search(&state.db.root, "TTS-AGI/acestep-vocals-lora")
+        let choices = hub::search(&state.db.root, "TTS-AGI/acestep-vocals-lora", "ace-step")
             .await
             .unwrap();
         let sft = choices
@@ -139,6 +222,7 @@ mod tests {
             repository: "TTS-AGI/acestep-vocals-lora".into(),
             revision: "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb".into(),
             directory: "variants/D_sft2b_r128".into(),
+            weights: None,
         };
         assert!(sft.supports(&selection));
         let id = source.id();

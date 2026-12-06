@@ -4,7 +4,7 @@ import { confirm } from "@tauri-apps/plugin-dialog";
 import { backend } from "../../backend";
 import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
-import { loraError, loraFamily, loraName } from "./lora-labels";
+import { loraError, loraFamily, loraName, loraTarget } from "./lora-labels";
 import { ModelDownloadProgress } from "./ModelDownloadProgress";
 import { invalidateModels } from "./model-state";
 
@@ -15,9 +15,10 @@ export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCa
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<LoraAdapter[]>();
-  const installed = catalog.loras ?? [];
+  const installed = (catalog.loras ?? []).filter(adapter => selection.provider === "yue2"
+    ? adapter.base === "YuE2-3B" : adapter.base?.startsWith("acestep-v15-"));
   const family = loraFamily(catalog, selection);
-  const search = useMutation({ mutationFn: backend.searchLoras, networkMode: "always", onSuccess: setResults });
+  const search = useMutation({ mutationFn: (query: string) => backend.searchLoras(query, selection), networkMode: "always", onSuccess: setResults });
   const install = useMutation({
     mutationKey: ["models", "lora-install"], networkMode: "always",
     mutationFn: (adapter: LoraAdapter) => backend.installLora(selection, adapter.source),
@@ -45,7 +46,7 @@ export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCa
     <summary>LoRA</summary>
     {(open || install.isPending) && <div className="model-download-card">
       <label className="field"><span className="lbl">{de ? "LoRAs auf Hugging Face suchen" : "Search Hugging Face for LoRAs"}</span>
-        <input type="search" value={query} maxLength={150} placeholder="TTS-AGI/acestep-vocals-lora"
+        <input type="search" value={query} maxLength={150} placeholder={selection.provider === "yue2" ? "monsterovich/yue2-keygen-music-lora" : "TTS-AGI/acestep-vocals-lora"}
           onChange={event => setQuery(event.currentTarget.value)} onKeyDown={event => {
             if (event.key === "Enter") { event.preventDefault(); if (!busy && query.trim()) find(query); }
           }} />
@@ -53,7 +54,7 @@ export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCa
       <button type="button" className="sek" disabled={busy || !query.trim()} onClick={() => find(query)}>{de ? "Suchen" : "Search"}</button>
       {search.isPending && <p className="small" role="status">{t("hf_loading")}</p>}
       {failure && <p className="setup-error" role="alert">{loraError(failure, language)}</p>}
-      {results?.length === 0 && <p className="small">{de ? "Keine PEFT-Adapter gefunden." : "No PEFT adapters found."}</p>}
+      {results?.length === 0 && <p className="small">{de ? "Keine Adapter gefunden." : "No adapters found."}</p>}
       {results?.map(adapter => <article key={adapter.id} className="model-download-card">
         <LoraDetails adapter={adapter} />
         {adapter.base !== family && <p className="small">{adapter.base
@@ -85,7 +86,7 @@ function LoraDetails({ adapter }: { adapter: LoraAdapter }) {
   const size = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(adapter.bytes / 1024 ** 2);
   return <>
     <a href={`https://huggingface.co/${repository}/tree/${revision}`} target="_blank" rel="noreferrer">{loraName(adapter)}</a>
-    <p className="small">PEFT · {size} MiB · {adapter.license ?? (de ? "Lizenz unbekannt" : "License unknown")}</p>
+    <p className="small">{adapter.source.weights ? "Safetensors" : "PEFT"}{adapter.base && ` · ${loraTarget(adapter)}`} · {size} MiB · {adapter.license ?? (de ? "Lizenz unbekannt" : "License unknown")}</p>
     <p className="small">{de ? "Adapterrevision" : "Adapter revision"} <code>{revision.slice(0, 12)}</code></p>
     <p className="small">{de ? "Basis" : "Base model"} {adapter.base ?? "—"} · {adapter.base_revision ?? (de ? "Basisrevision nicht angegeben" : "Base revision unspecified")}</p>
   </>;

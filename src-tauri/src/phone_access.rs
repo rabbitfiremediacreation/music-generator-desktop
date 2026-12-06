@@ -908,6 +908,7 @@ impl PhoneGeneration {
             reference_audio: None,
             remix: None,
             lora: None,
+            yue2_nar_lora: None,
             prompt: self.prompt,
             style: self.style,
             caption: self.caption,

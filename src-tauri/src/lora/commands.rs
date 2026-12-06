@@ -12,8 +12,9 @@ use tauri::{AppHandle, Emitter, State};
 pub(crate) async fn search_loras(
     state: State<'_, Arc<AppState>>,
     query: String,
+    selection: Selection,
 ) -> Result<Vec<Adapter>> {
-    hub::search(&state.db.root, &query).await
+    hub::search(&state.db.root, &query, &selection.provider).await
 }
 
 #[tauri::command]
@@ -51,7 +52,8 @@ pub(crate) fn remove_lora(
     let models = Path::new(&settings.models_dir);
     read(models, &id)?;
     let referenced: bool = state.db.lock().query_row(
-        "SELECT EXISTS(SELECT 1 FROM songs WHERE status IN ('queued','running') AND json_extract(params,'$.lora.id')=?1)",
+        "SELECT EXISTS(SELECT 1 FROM songs WHERE status IN ('queued','running') AND
+             (json_extract(params,'$.lora.id')=?1 OR json_extract(params,'$.yue2_nar_lora.id')=?1))",
         [&id], |row| row.get(0),
     )?;
     if referenced {
