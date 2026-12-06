@@ -55,6 +55,7 @@ def arguments(argv=None):
     parser.add_argument("--model-folder", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--prompt", required=True)
+    parser.add_argument("--negative-prompt", default="")
     parser.add_argument("--bpm", required=True, type=int, choices=range(1, 301), metavar="BPM")
     parser.add_argument("--bars", required=True, type=int, choices=(1, 2, 4))
     parser.add_argument("--seed", required=True, type=int, metavar="SEED")
@@ -68,6 +69,8 @@ def arguments(argv=None):
         parser.error("The seed must fit in an unsigned 32-bit integer")
     if not args.prompt.strip():
         parser.error("The prompt must contain text")
+    if len(args.negative_prompt.encode("utf-8")) > 8192 or "\0" in args.negative_prompt:
+        parser.error("The negative prompt must be at most 8 KiB and contain no NUL characters")
     if not MIN_STEPS <= args.steps <= MAX_STEPS:
         parser.error(f"Steps must be an integer from {MIN_STEPS} to {MAX_STEPS}")
     if not (args.cfg_scale == args.cfg_scale and MIN_CFG_SCALE <= args.cfg_scale <= MAX_CFG_SCALE):
@@ -108,6 +111,17 @@ def conditioned_prompt(args, conditioner):
     return prompt
 
 
+def text_conditioning(args, conditioner, seconds):
+    timing = {"seconds_start": 0, "seconds_total": seconds}
+    positive = [{"prompt": conditioned_prompt(args, conditioner), **timing}]
+    negative = args.negative_prompt.strip()
+    if args.cfg_scale <= 1 or not negative:
+        return {"conditioning": positive}
+    if len(conditioner.tokenizer(negative, verbose=False)["input_ids"]) > conditioner.max_length:
+        raise ValueError("The Mimetic A0 negative prompt exceeds the encoder's token limit")
+    return {"conditioning": positive, "negative_conditioning": [{"prompt": negative, **timing}]}
+
+
 def generate(args, encoder):
     import soundfile
     import torch
@@ -131,7 +145,9 @@ def generate(args, encoder):
     weights = model_asset(folder, "model.fp16.safetensors")
     config = local_model_config(folder, encoder)
     model = create_model_from_config(config)
-    prompt = conditioned_prompt(args, model.conditioner.conditioners["prompt"])
+    beats = args.bars * 4
+    seconds = beats * 60 / args.bpm
+    conditioning = text_conditioning(args, model.conditioner.conditioners["prompt"], seconds)
     model.load_state_dict(load_ckpt_state_dict(str(weights)))
     if args.device != "cpu":
         model = model.half()
@@ -141,19 +157,17 @@ def generate(args, encoder):
             if hasattr(module, "apg_project"):
                 module.apg_project = _apg_on_cpu(module.apg_project)
 
-    beats = args.bars * 4
-    seconds = beats * 60 / args.bpm
     frames = beats * 60 * SAMPLE_RATE // args.bpm
     with torch.no_grad():
         audio = generate_diffusion_cond(
             model,
             steps=args.steps,
             cfg_scale=args.cfg_scale,
-            conditioning=[{"prompt": prompt, "seconds_start": 0, "seconds_total": seconds}],
             sample_size=config["sample_size"],
             seed=args.seed,
             device=args.device,
             apg_scale=FIXED_APG_SCALE,
+            **conditioning,
         )
     if config["sample_rate"] != SAMPLE_RATE or audio.shape[1] != 2 or audio.shape[2] < frames:
         raise ValueError("Mimetic A0 returned an unexpected sample rate, channel count or duration")

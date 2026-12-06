@@ -23,6 +23,22 @@ pub struct StableAudioOptions {
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MimeticOptions {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+}
+
+pub(crate) fn negative_prompt(prompt: Option<&str>) -> Result<Option<&str>> {
+    if prompt.is_some_and(|text| text.len() > 8192 || text.contains('\0')) {
+        return Err(message(
+            "Negative prompts must be at most 8 KiB and cannot contain NUL characters",
+        ));
+    }
+    Ok(prompt.map(str::trim).filter(|text| !text.is_empty()))
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct InferenceOptions {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -31,6 +47,8 @@ pub struct InferenceOptions {
     pub heartmula: Option<HeartMuLaOverrides>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stable_audio: Option<StableAudioOptions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mimetic: Option<MimeticOptions>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub minimax: Option<MiniMaxOptions>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -52,6 +70,7 @@ impl InferenceOptions {
         let active = match provider {
             "ace-step" => "ace",
             "stable-audio-3" => "stable_audio",
+            "mimetic-a0" => "mimetic",
             "minimax-music3" => "minimax",
             "magenta-realtime-2" => "magenta",
             "audiocraft" if crate::magnet::matches(&selection.synthesis) => "magnet",
@@ -62,6 +81,7 @@ impl InferenceOptions {
             ("ace", self.ace.is_some()),
             ("heartmula", self.heartmula.is_some()),
             ("stable_audio", self.stable_audio.is_some()),
+            ("mimetic", self.mimetic.is_some()),
             ("minimax", self.minimax.is_some()),
             ("magenta", self.magenta.is_some()),
             ("musicgen", self.musicgen.is_some()),
@@ -86,6 +106,12 @@ impl InferenceOptions {
                 .stable_audio
                 .as_ref()
                 .map_or(Ok(()), |options| options.validate(&selection.synthesis)),
+            "mimetic" => negative_prompt(
+                self.mimetic
+                    .as_ref()
+                    .and_then(|options| options.negative_prompt.as_deref()),
+            )
+            .map(|_| ()),
             "minimax" => self
                 .minimax
                 .as_ref()
@@ -122,12 +148,8 @@ impl StableAudioOptions {
                 "Stable Audio 3 supports pingpong and euler samplers",
             ));
         }
-        if synthesis.starts_with("stable-audio-3-small-sfx")
-            && (self.apg_scale.is_some() || self.negative_prompt.is_some())
-        {
-            return Err(message(
-                "This SFX profile only supports sampler, steps and guidance options",
-            ));
+        if synthesis.starts_with("stable-audio-3-small-sfx") && self.apg_scale.is_some() {
+            return Err(message("This SFX profile does not support an APG override"));
         }
         if self
             .apg_scale
@@ -135,14 +157,7 @@ impl StableAudioOptions {
         {
             return Err(message("Stable Audio 3 supports APG from 0 to 20"));
         }
-        if self
-            .negative_prompt
-            .as_ref()
-            .is_some_and(|prompt| prompt.len() > 8192 || prompt.contains('\0'))
-        {
-            return Err(message("Stable Audio 3 negative prompts must be at most 8 KiB and cannot contain NUL characters"));
-        }
-        Ok(())
+        negative_prompt(self.negative_prompt.as_deref()).map(|_| ())
     }
 }
 

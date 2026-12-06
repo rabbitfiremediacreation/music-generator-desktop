@@ -10,7 +10,7 @@ import type { Generation, ModelInferenceOptions, ModelSelection, RemixMode } fro
 export type ModelInferenceDraft = ModelInferenceOptions & Pick<Generation, "inference_steps" | "cfg_scale" | "keep_caption">;
 
 const providerOptions: Partial<Record<string, keyof ModelInferenceOptions>> = {
-  "ace-step": "ace", heartmula: "heartmula", "stable-audio-3": "stable_audio", "minimax-music3": "minimax",
+  "ace-step": "ace", heartmula: "heartmula", "stable-audio-3": "stable_audio", "mimetic-a0": "mimetic", "minimax-music3": "minimax",
   "magenta-realtime-2": "magenta", mulacover: "mulacover", text2midi: "text2midi",
 };
 
@@ -30,6 +30,19 @@ export function isBaseAce(selection?: ModelSelection): boolean {
 
 export function defaultAceTrack(mode: "extract" | "complete"): string {
   return mode === "extract" ? "vocals" : "drums";
+}
+
+export function aceUsesPlanning(selection: ModelSelection | null | undefined, draft: ModelInferenceDraft, mode?: RemixMode): boolean {
+  return Boolean(selection?.language && !mode && !draft.ace?.skip_lm && !draft.ace?.audio_codes?.trim());
+}
+
+export function negativePromptActive(selection: ModelSelection | null | undefined, draft: ModelInferenceDraft, mode?: RemixMode): boolean {
+  switch (inferenceOptionKey(selection)) {
+    case "ace": return aceUsesPlanning(selection, draft, mode) && Math.fround(draft.ace?.lm_cfg_scale ?? 2) > 1;
+    case "stable_audio": return Math.fround(draft.cfg_scale ?? 1) !== 1;
+    case "mimetic": return (draft.cfg_scale ?? 6) > 1;
+    default: return false;
+  }
 }
 
 export function aceShiftDefault(selection: ModelSelection | null | undefined, legacy = false): number {
@@ -61,7 +74,7 @@ export function modelInferenceOptions(selection: ModelSelection | null | undefin
       const { shift, guidance_scale: _scale, stork_substeps, audio_cover_strength, cover_noise_strength,
         repainting_start, repainting_end, track, lm_seed, lm_negative_prompt, audio_codes, skip_lm, peak_clip, mp3_bitrate, ...ace } = draft.ace ?? {};
       const codes = audio_codes?.trim();
-      const usesLM = !mode && !skip_lm && !codes;
+      const usesLM = aceUsesPlanning(selection, draft, mode);
       return { ace: {
         ...ace,
         ...(!isContinuousAce(selection) && !ace.custom_timesteps ? { shift: shift ?? aceShiftDefault(selection) } : {}),
@@ -72,13 +85,23 @@ export function modelInferenceOptions(selection: ModelSelection | null | undefin
         ...(mode === "repaint" ? { repainting_start, repainting_end } : {}),
         ...(mode === "extract" || mode === "complete" ? { track: track ?? defaultAceTrack(mode) } : {}),
         ...(!mode && (codes ? { audio_codes: codes } : { skip_lm })),
-        ...(usesLM ? { lm_seed, lm_negative_prompt } : {}),
+        ...(usesLM ? { lm_seed } : {}),
+        ...(negativePromptActive(selection, draft, mode) ? { lm_negative_prompt: lm_negative_prompt?.trim() || undefined } : {}),
       } };
     }
     case "heartmula": {
       if (!draft.heartmula) return {};
       const { text_chunk_size, infinite_chunk_audio_duration_ms, ...heartmula } = draft.heartmula;
       return { heartmula: heartmula.infinite_mode ? { ...heartmula, text_chunk_size, infinite_chunk_audio_duration_ms } : heartmula };
+    }
+    case "stable_audio": {
+      if (!draft.stable_audio) return {};
+      const { negative_prompt, ...options } = draft.stable_audio;
+      return { stable_audio: { ...options, negative_prompt: negativePromptActive(selection, draft) ? negative_prompt?.trim() || undefined : undefined } };
+    }
+    case "mimetic": {
+      const negative = negativePromptActive(selection, draft) && draft.mimetic?.negative_prompt?.trim();
+      return negative ? { mimetic: { negative_prompt: negative } } : {};
     }
     default: return key && draft[key] ? { [key]: draft[key] } : {};
   }
@@ -93,17 +116,19 @@ export function customTimestepsError(value?: string): boolean {
     !entries[index] || !Number.isFinite(time) || time < 0 || time > 1 || (index > 0 && times[index - 1] <= time));
 }
 
-export function inferenceProblem(selection: ModelSelection | null | undefined, draft: ModelInferenceDraft, language: string, hasReference: boolean): string | undefined {
+export function inferenceProblem(selection: ModelSelection | null | undefined, draft: ModelInferenceDraft, language: string, hasReference: boolean, mode?: RemixMode): string | undefined {
   const key = inferenceOptionKey(selection);
   if (key === "ace" && customTimestepsError(draft.ace?.custom_timesteps)) {
     return language === "de"
       ? "Zeitschritte müssen absteigend zwischen 0 und 1 liegen und dürfen höchstens 200 Schritte ergeben."
       : "Custom timesteps must decrease within 0–1 and use at most 200 steps.";
   }
-  const negativePrompt = key === "ace" ? draft.ace?.lm_negative_prompt : undefined;
+  const negativePrompt = negativePromptActive(selection, draft, mode)
+    ? key === "ace" ? draft.ace?.lm_negative_prompt : key === "stable_audio" ? draft.stable_audio?.negative_prompt : draft.mimetic?.negative_prompt
+    : undefined;
   if (negativePrompt && (new TextEncoder().encode(negativePrompt).length > 8192 || negativePrompt.includes("\0"))) {
-    return language === "de" ? "Der LM-Negativprompt darf höchstens 8 KiB und keine Nullzeichen enthalten." :
-      "The LM negative prompt may contain up to 8 KiB and no NUL characters.";
+    return language === "de" ? "Der Negativprompt darf höchstens 8 KiB und keine Nullzeichen enthalten." :
+      "The negative prompt may contain up to 8 KiB and no NUL characters.";
   }
   const codes = key === "ace" ? draft.ace?.audio_codes?.trim() : undefined;
   if (codes) {

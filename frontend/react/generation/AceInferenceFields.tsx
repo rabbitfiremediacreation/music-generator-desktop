@@ -5,7 +5,8 @@ import type { ModelSelection, RemixMode } from "../../types";
 import { useI18n } from "../i18n";
 import { InferenceGroup } from "./InferenceGroup";
 import { InferenceSlider } from "./InferenceSlider";
-import { aceShiftDefault, defaultAceTrack, isContinuousAce, type ModelInferenceDraft } from "./model-inference";
+import { NegativePromptField } from "./NegativePromptField";
+import { aceShiftDefault, defaultAceTrack, isContinuousAce, negativePromptActive, type ModelInferenceDraft } from "./model-inference";
 
 const tracks = ["vocals", "backing_vocals", "drums", "bass", "guitar", "keyboard", "percussion", "strings",
   "synth", "fx", "brass", "woodwinds"];
@@ -82,12 +83,8 @@ export function AceInferenceFields({ selection, draft, update, mode, children, t
           {lmSeed === "fixed" && <InferenceSlider name="lm_seed" label={de ? "LM-Seed" : "LM seed"} min={0} max={9999}
             exactMax={4_294_967_295} value={ace.lm_seed} defaultValue={0} onChange={lm_seed => set({ lm_seed })} />}
         </div>
-        <label className="field"><span className="lbl" title={de
-          ? "Wirkt bei der Audio-Code-Planung mit LM CFG über 1."
-          : "Applies during audio-code planning when LM CFG is above 1."}>{de ? "LM-Negativprompt" : "LM negative prompt"}</span>
-          <textarea name="lm_negative_prompt" rows={2} maxLength={8192} value={ace.lm_negative_prompt ?? ""}
-            onChange={event => set({ lm_negative_prompt: event.currentTarget.value || undefined })} />
-        </label>
+        {negativePromptActive(selection, draft, mode) && <NegativePromptField planning value={ace.lm_negative_prompt}
+          onChange={lm_negative_prompt => set({ lm_negative_prompt })} />}
         <Switch name="use_cot_caption" label={de ? "Beschreibung vom Sprachmodell überarbeiten lassen" : "Let the language model rewrite the description"}
           checked={draft.keep_caption === false} onChange={event => update({ keep_caption: !event.currentTarget.checked })} />
       </>}

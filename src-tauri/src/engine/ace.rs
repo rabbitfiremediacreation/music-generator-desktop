@@ -35,7 +35,6 @@ const TEXT_FIELDS: &[&str] = &[
     "keyscale",
     "timesignature",
     "vocal_language",
-    "lm_negative_prompt",
     "custom_timesteps",
     "solver",
     "dcw_mode",
@@ -443,6 +442,23 @@ pub fn overlay_runner_fields(params: &Value, request: &mut Value) {
             request["guidance_scale"] = cfg.clone();
         }
     }
+    let planning = !params["remix"].is_object()
+        && source["skip_lm"] != true
+        && source["audio_codes"]
+            .as_str()
+            .is_none_or(|codes| codes.trim().is_empty());
+    let lm_cfg = source["lm_cfg_scale"]
+        .as_f64()
+        .unwrap_or(ENGINE_DEFAULT_LM_CFG);
+    if planning && lm_cfg as f32 > 1.0 {
+        if let Some(prompt) = source["lm_negative_prompt"]
+            .as_str()
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+        {
+            request["lm_negative_prompt"] = json!(prompt);
+        }
+    }
 }
 
 /// Restore explicit lyrics and synthesis controls after the language model returns.
@@ -643,6 +659,24 @@ pub fn effective_base_values(params: &Value, synthesis: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn negative_prompt_only_reaches_active_language_planning() {
+        let negative = json!("overdriven guitars");
+        for (overrides, remix, expected) in [
+            (json!({"lm_cfg_scale": 2}), Value::Null, negative.clone()),
+            (json!({"lm_cfg_scale": 1}), Value::Null, Value::Null),
+            (json!({"skip_lm": true}), Value::Null, Value::Null),
+            (json!({"audio_codes": "1,2"}), Value::Null, Value::Null),
+            (json!({}), json!({"mode": "cover"}), Value::Null),
+        ] {
+            let mut params = json!({"ace": overrides, "remix": remix});
+            params["ace"]["lm_negative_prompt"] = negative.clone();
+            let mut request = json!({});
+            overlay_runner_fields(&params, &mut request);
+            assert_eq!(request["lm_negative_prompt"], expected, "{params}");
+        }
+    }
 
     #[test]
     fn base_descriptor_pins_engine_autos_and_catalog_defaults() {

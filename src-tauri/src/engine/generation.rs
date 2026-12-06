@@ -121,6 +121,10 @@ impl EngineClient {
             .as_object_mut()
             .unwrap()
             .remove("inference_steps_limit");
+        enriched
+            .as_object_mut()
+            .unwrap()
+            .remove("lm_negative_prompt");
         crate::engine::ace::restore_synth_fields(&request, &mut enriched);
         if let Some(seed) = request.get("seed") {
             enriched["seed"] = seed.clone();

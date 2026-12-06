@@ -34,6 +34,7 @@ export interface ModelInferenceOptions {
   ace?: import("./ace-parameters").AceOptions;
   heartmula?: import("./heartmula-3b").HeartMuLa3BRequested;
   stable_audio?: { apg_scale?: number; sampler_mode?: "pingpong" | "euler"; negative_prompt?: string };
+  mimetic?: { negative_prompt?: string };
   minimax?: import("./minimax-music3").MiniMaxOptions;
   magenta?: import("./magenta/options").MagentaOptions;
   musicgen?: { use_sampling?: boolean; temperature?: number; top_k?: number; top_p?: number; cfg_coef?: number; two_step_cfg?: boolean };

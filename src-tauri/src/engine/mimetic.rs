@@ -16,6 +16,7 @@ const SAMPLE_RATE: u32 = 48_000;
 
 struct Clip<'a> {
     description: &'a str,
+    negative_prompt: Option<&'a str>,
     bars: u32,
     bpm: u32,
     seed: u32,
@@ -33,8 +34,16 @@ impl<'a> Clip<'a> {
             .trim();
         let capabilities = &profile.capabilities;
         validate_effective_request(&request, capabilities, description)?;
+        let cfg_scale = capabilities
+            .cfg_range()
+            .map(|range| effective_cfg_scale(request.cfg_scale, range))
+            .unwrap_or(6.0);
+        let negative_prompt = crate::inference_options::negative_prompt(
+            params["mimetic"]["negative_prompt"].as_str(),
+        )?;
         Ok(Self {
             description,
+            negative_prompt: negative_prompt.filter(|_| cfg_scale > 1.0),
             bars: request.bars.ok_or_else(|| message("Missing bar count"))?,
             bpm: request.bpm,
             seed: u32::try_from(request.seed)
@@ -43,10 +52,7 @@ impl<'a> Clip<'a> {
                 .step_range()
                 .map(|range| effective_configured_steps(request.inference_steps, range))
                 .unwrap_or(50),
-            cfg_scale: capabilities
-                .cfg_range()
-                .map(|range| effective_cfg_scale(request.cfg_scale, range))
-                .unwrap_or(6.0),
+            cfg_scale,
             device: match backend {
                 "metal" => "mps",
                 "cpu" => "cpu",
@@ -57,7 +63,7 @@ impl<'a> Clip<'a> {
     }
 
     fn arguments(&self, models: &Path, output: &Path) -> Vec<String> {
-        vec![
+        let mut args = vec![
             "--model-folder".into(),
             models.to_string_lossy().into_owned(),
             "--output".into(),
@@ -75,7 +81,11 @@ impl<'a> Clip<'a> {
             self.cfg_scale.to_string(),
             "--device".into(),
             self.device.into(),
-        ]
+        ];
+        if let Some(prompt) = self.negative_prompt {
+            args.push(format!("--negative-prompt={prompt}"));
+        }
+        args
     }
 
     fn check_output(&self, wav: &[u8]) -> Result<()> {
@@ -173,6 +183,7 @@ mod tests {
     fn runner_receives_meter_seed_paths_and_description_as_arguments() {
         let clip = Clip {
             description: "--bpm=33, offene Hi-Hat",
+            negative_prompt: None,
             bars: 1,
             bpm: 124,
             seed: u32::MAX,
@@ -208,6 +219,7 @@ mod tests {
     fn runner_receives_non_default_steps_and_cfg_scale() {
         let clip = Clip {
             description: "house drums",
+            negative_prompt: None,
             bars: 2,
             bpm: 100,
             seed: 17,
@@ -242,6 +254,7 @@ mod tests {
     fn crop_has_exact_frames_and_requires_stereo_48khz_pcm24() {
         let clip = Clip {
             description: "house drums",
+            negative_prompt: None,
             bars: 1,
             bpm: 124,
             seed: 31,
