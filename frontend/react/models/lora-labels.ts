@@ -3,6 +3,7 @@ import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
   if (selection?.provider === "yue2") return "YuE2-3B";
   if (selection?.provider === "audiocraft" && selection.synthesis === "musicgen-small") return "musicgen-small";
+  if (selection?.provider === "minimax-music3" && selection.synthesis === "q4-0-q8-0-q4-0") return "MiniMax-Music3";
   if (selection?.provider === "stable-audio-3" && /-(?:f16|q8_0)$/.test(selection.synthesis)) {
     return selection.synthesis.replace(/-(?:f16|q8_0)$/, "");
   }
@@ -22,6 +23,7 @@ export function loraName(adapter: LoraAdapter): string {
 export function loraTarget(adapter: LoraAdapter): string {
   if (adapter.base === "musicgen-small") return "Decoder";
   if (adapter.base?.startsWith("heartmula-")) return "Backbone";
+  if (adapter.minimax_stage) return adapter.minimax_stage === "lm" ? "LM" : "DiT";
   return adapter.yue_stage === "ar_nar" ? "AR + NAR" : adapter.yue_stage?.toUpperCase() ?? "DiT";
 }
 

@@ -280,9 +280,16 @@ impl AppState {
             }
             "minimax-music3" => {
                 let platform = profile.platform(crate::hardware::inspect())?;
+                let models = std::path::Path::new(&settings.models_dir);
+                let base = models.join("MiniMax-Music3-GGUF");
+                let adapted =
+                    crate::lora::minimax_model(&self.db.root, models, selection, params, cancel)
+                        .await?;
                 let job = crate::engine::native::WavJob {
                     executable: &profile.runtime.executable(&resources),
-                    model_folder: &PathBuf::from(&settings.models_dir).join("MiniMax-Music3-GGUF"),
+                    model_folder: adapted
+                        .as_ref()
+                        .map_or(base.as_path(), tempfile::TempDir::path),
                     data_root: &self.db.root,
                     log_name: "minimax-music3.log",
                     backend: &platform.backend,

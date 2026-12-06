@@ -309,7 +309,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         steps={inferenceDraft.ace?.custom_timesteps ? undefined : abilities.advanced || stepsRange} cfg={cfgRange} extras={abilities.advanced}
         ace={ace ? { selection, draft: inferenceDraft, update: changeInference, reuseCodes: typeof sourceCodes === "string" ? sourceCodes : undefined } : undefined}>
         {!ace && <ModelInferenceFields selection={selection} draft={inferenceDraft} update={changeInference} />}
-        {(extraOptions === "musicgen" || ((extraOptions === "stable_audio" || extraOptions === "heartmula") && loraFamily(undefined, selection))) &&
+        {(extraOptions === "musicgen" || ((extraOptions === "stable_audio" || extraOptions === "heartmula" || extraOptions === "minimax") && loraFamily(undefined, selection))) &&
           <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })} />}
         {yue2 && <>
           <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })}

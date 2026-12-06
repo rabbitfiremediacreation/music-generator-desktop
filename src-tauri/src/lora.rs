@@ -15,6 +15,8 @@ mod gguf_weights;
 mod heartmula;
 mod hub;
 mod install;
+mod minimax;
+pub(crate) use minimax::model as minimax_model;
 mod musicgen;
 mod stable_audio;
 mod tensors;
@@ -78,6 +80,8 @@ pub(crate) struct Adapter {
     base_revision: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     yue_stage: Option<yue2::Stage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    minimax_stage: Option<minimax::Stage>,
     bytes: u64,
     weights_sha256: String,
     config_sha256: String,
@@ -108,6 +112,9 @@ impl Adapter {
 pub(crate) fn family(selection: &Selection) -> Option<String> {
     if selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
         return Some(selection.synthesis.clone());
+    }
+    if selection.provider == minimax::PROVIDER && selection.synthesis == "q4-0-q8-0-q4-0" {
+        return Some(minimax::FAMILY.into());
     }
     if uses_gguf_weights(&selection.provider) {
         return gguf_weights::checkpoint(selection).map(|(family, _)| family);
@@ -208,6 +215,14 @@ pub(crate) fn resolve(
         yue2::verify_dimensions(&weights, &models.join(base.file), adapter.yue_stage)?;
     } else if selection.provider == "audiocraft" {
         musicgen::verify_dimensions(&weights)?;
+    } else if selection.provider == minimax::PROVIDER {
+        let stage = adapter
+            .minimax_stage
+            .ok_or_else(|| message("lora_incompatible"))?;
+        let folder = models.join(MODEL_FOLDER).join(&adapter.id);
+        let config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG))?)?;
+        let checkpoint = models.join(minimax::MODEL_DIRECTORY).join(stage.file());
+        minimax::weights(&weights, &config, stage)?.bind(&std::fs::File::open(checkpoint)?)?;
     } else if uses_gguf_weights(&selection.provider) {
         let (family, base) =
             gguf_weights::checkpoint(selection).ok_or_else(|| message("lora_incompatible"))?;
