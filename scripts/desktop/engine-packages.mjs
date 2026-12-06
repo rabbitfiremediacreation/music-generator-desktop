@@ -65,9 +65,12 @@ export async function packageEngines({ source, provenance, version, output, work
     const profile = catalog.profiles.find(({ runtime }) =>
       (runtime.packaged_executable || runtime.executable) === `engine/${executable}`);
     assert(profile, `Missing catalog entry for ${executable}`);
-    const revision = platform === "macos"
+    let revision = platform === "macos"
       ? `${profile.runtime.revision}:macos-plugin-v1`
       : profile.runtime.revision;
+    if (id === "audiocraft") {
+      revision += `:${await hash(path.join(source, "audiocraft/audiocraft-runtime.json"))}`;
+    }
     specs.push([id, executable, entries.filter(entry => match.test(entry)), revision]);
   }
 

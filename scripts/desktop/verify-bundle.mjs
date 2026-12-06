@@ -161,6 +161,9 @@ try {
     const profiles = catalog.profiles.filter(profile => profile.selection.provider === "audiocraft");
     const runtime = JSON.parse(await readFile(path.join(engines.audiocraft, "audiocraft/audiocraft-runtime.json"), "utf8"));
     assert(profiles.length && profiles.every(profile => profile.runtime.revision === runtime.revision), "Packaged AudioCraft revision differs from the model catalog");
+    const adapterModule = path.join(engines.audiocraft, "audiocraft/python/lib/python3.11/site-packages/musicgen_lora.py");
+    assert.equal(runtime.musicgen_peft_lora, true, "Packaged AudioCraft lacks MusicGen LoRA support");
+    assert.equal(await hash(adapterModule), runtime.musicgen_lora_sha256, "Packaged MusicGen LoRA module differs from the runtime manifest");
   }
   if (shipsYue2()) await verifyYue2Binary(engines.yue2);
   await verifyTitle(path.join(utilities,"title"),false);

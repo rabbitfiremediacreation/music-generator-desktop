@@ -8,6 +8,12 @@ import { loraError, loraFamily, loraName, loraTarget } from "./lora-labels";
 import { ModelDownloadProgress } from "./ModelDownloadProgress";
 import { invalidateModels } from "./model-state";
 
+const examples: Record<string, string> = {
+  "ace-step": "TTS-AGI/acestep-vocals-lora",
+  yue2: "monsterovich/yue2-keygen-music-lora",
+  audiocraft: "ogbanugot/musicgen-small-lora-afrobeats",
+};
+
 export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCatalog; selection: ModelSelection; disabled: boolean }) {
   const { t, language } = useI18n();
   const de = language === "de";
@@ -15,9 +21,9 @@ export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCa
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<LoraAdapter[]>();
-  const installed = (catalog.loras ?? []).filter(adapter => selection.provider === "yue2"
-    ? adapter.base === "YuE2-3B" : adapter.base?.startsWith("acestep-v15-"));
   const family = loraFamily(catalog, selection);
+  const installed = (catalog.loras ?? []).filter(adapter => selection.provider === "ace-step"
+    ? adapter.base?.startsWith("acestep-v15-") : family && adapter.base === family);
   const search = useMutation({ mutationFn: (query: string) => backend.searchLoras(query, selection), networkMode: "always", onSuccess: setResults });
   const install = useMutation({
     mutationKey: ["models", "lora-install"], networkMode: "always",
@@ -46,7 +52,7 @@ export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCa
     <summary>LoRA</summary>
     {(open || install.isPending) && <div className="model-download-card">
       <label className="field"><span className="lbl">{de ? "LoRAs auf Hugging Face suchen" : "Search Hugging Face for LoRAs"}</span>
-        <input type="search" value={query} maxLength={150} placeholder={selection.provider === "yue2" ? "monsterovich/yue2-keygen-music-lora" : "TTS-AGI/acestep-vocals-lora"}
+        <input type="search" value={query} maxLength={150} placeholder={examples[selection.provider]}
           onChange={event => setQuery(event.currentTarget.value)} onKeyDown={event => {
             if (event.key === "Enter") { event.preventDefault(); if (!busy && query.trim()) find(query); }
           }} />

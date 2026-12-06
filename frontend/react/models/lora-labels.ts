@@ -2,6 +2,7 @@ import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
   if (selection?.provider === "yue2") return "YuE2-3B";
+  if (selection?.provider === "audiocraft" && selection.synthesis === "musicgen-small") return "musicgen-small";
   if (selection?.provider !== "ace-step") return undefined;
   return catalog?.models.find(file => file.file === selection.synthesis && file.role === "synthesis")?.family;
 }
@@ -13,6 +14,7 @@ export function loraName(adapter: LoraAdapter): string {
 }
 
 export function loraTarget(adapter: LoraAdapter): string {
+  if (adapter.base === "musicgen-small") return "Decoder";
   return adapter.yue_stage === "ar_nar" ? "AR + NAR" : adapter.yue_stage?.toUpperCase() ?? "DiT";
 }
 
@@ -23,6 +25,7 @@ const errors: Record<string, [string, string]> = {
   lora_missing: ["Die gespeicherte Adapterrevision fehlt oder ist beschädigt.", "The saved adapter revision is missing or damaged."],
   lora_in_use: ["Ein wartender oder laufender Auftrag verwendet diese Revision.", "A queued or running job uses this revision."],
   lora_scale_invalid: ["Die LoRA-Stärke muss zwischen 0 und 4 liegen.", "LoRA strength must be between 0 and 4."],
+  lora_musicgen_update_runtime: ["Aktualisiere die AudioCraft-Engine, um MusicGen-LoRAs zu verwenden.", "Update the AudioCraft engine to use MusicGen LoRAs."],
 };
 
 export function loraError(error: Error, language: string): string {
