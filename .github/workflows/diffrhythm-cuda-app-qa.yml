@@ -1,0 +1,48 @@
+name: DiffRhythm Linux CUDA desktop QA
+
+on:
+  push:
+    branches: [codex/qa-diffrhythm-cuda-app]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diffrhythm-linux-cuda-desktop-qa
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      MUSIC_GENERATOR_LINUX_BACKEND: cuda
+      MUSIC_GENERATOR_DIFFRHYTHM2: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - name: Prepare Linux desktop build dependencies and disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build curl unzip zip patchelf libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libvulkan-dev libfuse2 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+          df -h .
+      - run: npm ci
+      - name: Build the experimental Linux CUDA AppImage and engine packages
+        run: npm run bundle
+      - name: Verify the relocated desktop app and installed DiffRhythm engine
+        run: node scripts/desktop/verify-bundle.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Music-Generator-linux-x64-cuda-diffrhythm2-QA
+          path: release/*
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
