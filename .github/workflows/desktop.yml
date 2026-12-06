@@ -10,27 +10,29 @@ on:
     types: [published]
 permissions:
   contents: read
-# A new push to a pull request replaces its running build. Other events never share a group.
+# A docs-only push must not cancel an in-progress build from a code push.
 concurrency:
-  group: desktop-bundles-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: desktop-bundles-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && format('workflow_dispatch-{0}', github.ref)) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
 env:
   UPDATE_STREAM: ${{ github.event_name == 'schedule' && github.ref == 'refs/heads/main' && 'daily' || github.event_name == 'push' && github.ref == 'refs/heads/main' && 'develop' || '' }}
 jobs:
   update-notes:
-    if: (github.event_name == 'release' && !github.event.release.prerelease) || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'))
+    needs: checks
+    if: needs.checks.outputs.bundles == 'true' && ((github.event_name == 'release' && !github.event.release.prerelease) || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')))
     runs-on: ubuntu-22.04
     permissions:
       contents: read
       issues: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+          package-manager-cache: false
       - name: Generate update notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,11 +48,21 @@ jobs:
   checks:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
+    outputs:
+      bundles: ${{ steps.changes.outputs.bundles }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+          fetch-depth: 0
+      - name: Check whether desktop bundles are needed
+        id: changes
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+        run: bash scripts/desktop/bundle-changes.sh >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: npm
@@ -65,7 +77,7 @@ jobs:
       - run: npm test
   build:
     needs: [update-notes, checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.checks.outputs.bundles == 'true' && (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped') }}
     permissions:
       contents: read
       actions: read
@@ -103,11 +115,11 @@ jobs:
         ${{ matrix.macos_min != '' && (github.event_name == 'release' ||
         (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'))) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: npm
@@ -249,6 +261,7 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.checks.result == 'success'
       && (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped')
+      && needs.checks.outputs.bundles == 'true'
       && (github.event_name == 'release' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'))) }}
     permissions:
       contents: read
@@ -266,12 +279,13 @@ jobs:
       MUSIC_GENERATOR_MAGENTA: ${{ matrix.name == 'macos-arm64' && github.event_name != 'release' && '1' || '' }}
       MUSIC_GENERATOR_AUDIOCRAFT: ${{ matrix.name == 'macos-arm64' && github.event_name != 'release' && '1' || '' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+          package-manager-cache: false
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
@@ -348,12 +362,13 @@ jobs:
       matrix:
         target: [macos-arm64, macos-x64, windows-x64, linux-x64, linux-x64-cuda]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+          package-manager-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: Music-Generator-${{ matrix.target }}
@@ -376,12 +391,13 @@ jobs:
       - name: Require the checks and every platform build to pass
         env:
           CHECKS: ${{ needs.checks.result }}
+          EXPECTED_BUILD: ${{ needs.checks.outputs.bundles == 'true' && 'success' || 'skipped' }}
           BUILD: ${{ needs.build.result }}
           SIGNING: ${{ needs.sign-macos.result }}
-          EXPECTED_SIGNING: ${{ (github.event_name == 'release' || env.UPDATE_STREAM != '') && 'success' || 'skipped' }}
+          EXPECTED_SIGNING: ${{ needs.checks.outputs.bundles == 'true' && (github.event_name == 'release' || env.UPDATE_STREAM != '') && 'success' || 'skipped' }}
         run: |
           echo "checks: $CHECKS, build: $BUILD, signing: $SIGNING (expected $EXPECTED_SIGNING)"
-          [[ "$CHECKS" == success && "$BUILD" == success && "$SIGNING" == "$EXPECTED_SIGNING" ]]
+          [[ "$CHECKS" == success && "$BUILD" == "$EXPECTED_BUILD" && "$SIGNING" == "$EXPECTED_SIGNING" ]]
   publish-stable-notes:
     needs: publish-release
     if: github.event_name == 'release' && !github.event.release.prerelease
@@ -389,12 +405,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+          package-manager-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: Desktop-update-notes
@@ -414,12 +431,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+          package-manager-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: Music-Generator-*
