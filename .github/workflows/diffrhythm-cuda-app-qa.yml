@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: diffrhythm-linux-cuda-desktop-qa
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   desktop:
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       MUSIC_GENERATOR_LINUX_BACKEND: cuda
       MUSIC_GENERATOR_DIFFRHYTHM2: '1'
@@ -35,6 +36,26 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build curl unzip zip patchelf libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libvulkan-dev libfuse2 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
           df -h .
       - run: npm ci
+      - name: Look for a verified native runtime from an earlier release
+        id: restore-runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/desktop/cache-runtime.mjs restore
+      - name: Build and verify the shared Linux CUDA runtime
+        if: steps.restore-runtime.outputs.restored != 'true'
+        run: node scripts/desktop/cache-runtime.mjs prepare
+      - name: Archive the verified shared runtime
+        if: steps.restore-runtime.outputs.restored != 'true'
+        id: native-runtime
+        run: node scripts/desktop/cache-runtime.mjs pack
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.native-runtime.outputs.archive != ''
+        with:
+          name: DiffRhythm-linux-x64-cuda-base-runtime-QA
+          path: ${{ steps.native-runtime.outputs.archive }}
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
       - name: Build the experimental Linux CUDA AppImage and engine packages
         run: npm run bundle
       - name: Verify the relocated desktop app and installed DiffRhythm engine
