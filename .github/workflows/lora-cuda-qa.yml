@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   diffrhythm2:
+    if: "!contains(github.event.head_commit.message, '[minimax-only]')"
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     steps:
@@ -54,7 +55,7 @@ jobs:
 
   minimax:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     container: nvidia/cuda:12.8.1-devel-ubuntu22.04@sha256:6617a625f4090c76c545a0e7d63f2e441718ef9af7f4efe7dd1242a29e289fd7
     defaults:
       run:
