@@ -135,7 +135,7 @@ async fn diffrhythm_lora_changes_wav_without_affecting_the_next_job() {
             );
         });
         assert_eq!(format, "wav");
-        assert_eq!(meta["channels"], 1);
+        assert_eq!(meta["audio_format"]["channels"], 1);
         assert!(audio.len() > 44);
         outputs.push(super::super::digest(&audio));
         println!("DiffRhythm 2 WAV SHA-256 {}", outputs.last().unwrap());
