@@ -14,6 +14,7 @@ const examples: Record<string, string> = {
   audiocraft: "ogbanugot/musicgen-small-lora-afrobeats",
   diffrhythm2: "m-a-a-p/DiffRhythm2-MixGRPO-LoRA",
   "stable-audio-3": "itslenoid/stable-audio-3-small-music-lofi-jazz-lora",
+  heartmula: "HeartMuLa",
 };
 
 export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCatalog; selection: ModelSelection; disabled: boolean }) {

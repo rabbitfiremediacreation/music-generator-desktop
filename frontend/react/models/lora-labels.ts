@@ -7,6 +7,9 @@ export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSe
   if (selection?.provider === "stable-audio-3" && /-(?:f16|q8_0)$/.test(selection.synthesis)) {
     return selection.synthesis.replace(/-(?:f16|q8_0)$/, "");
   }
+  if (selection?.provider === "heartmula" && /-(?:f16|q8_0)$/.test(selection.synthesis)) {
+    return selection.synthesis.startsWith("heartmula-oss-3b-hny") ? "heartmula-hny" : "heartmula-oss-3b";
+  }
   if (selection?.provider !== "ace-step") return undefined;
   return catalog?.models.find(file => file.file === selection.synthesis && file.role === "synthesis")?.family;
 }
@@ -19,6 +22,7 @@ export function loraName(adapter: LoraAdapter): string {
 
 export function loraTarget(adapter: LoraAdapter): string {
   if (adapter.base === "musicgen-small") return "Decoder";
+  if (adapter.base?.startsWith("heartmula-")) return "Backbone";
   return adapter.yue_stage === "ar_nar" ? "AR + NAR" : adapter.yue_stage?.toUpperCase() ?? "DiT";
 }
 

@@ -362,14 +362,9 @@ pub(crate) async fn generate(
         .ok_or_else(|| message("Missing Stable Audio 3 checkpoint pin"))?;
     // Pass the verified checkpoint itself so neighboring files cannot change which format is loaded.
     let model = model_folder.join(checkpoint.file);
-    let adapted = crate::lora::stable_audio_model(
-        data_root,
-        model_folder,
-        &profile.selection,
-        params,
-        cancel,
-    )
-    .await?;
+    let adapted =
+        crate::lora::gguf_model(data_root, model_folder, &profile.selection, params, cancel)
+            .await?;
     let spec = executable
         .parent()
         .ok_or_else(|| message("Invalid Stable Audio 3 runtime location"))?

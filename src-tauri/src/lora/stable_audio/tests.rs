@@ -1,4 +1,5 @@
-use super::{checkpoint, PROVIDER};
+use super::PROVIDER;
+use crate::lora::gguf_weights::checkpoint;
 use crate::{catalog, db::Database, lora, state::AppState, types::GenerateRequest};
 use serde_json::json;
 use std::{
@@ -91,13 +92,13 @@ async fn stable_audio_adapters_change_native_audio_without_touching_the_base() {
             let mut bypass = params.clone();
             bypass["lora"]["scale"] = json!(0);
             assert!(
-                lora::stable_audio_model(work.path(), &models, &selection, &bypass, &cancel)
+                lora::gguf_model(work.path(), &models, &selection, &bypass, &cancel)
                     .await
                     .unwrap()
                     .is_none()
             );
             let (scratch, adapted) =
-                lora::stable_audio_model(work.path(), &models, &selection, &params, &cancel)
+                lora::gguf_model(work.path(), &models, &selection, &params, &cancel)
                     .await
                     .unwrap()
                     .unwrap();

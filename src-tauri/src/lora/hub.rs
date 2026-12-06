@@ -1,4 +1,6 @@
-use super::{digest, hex, stable_audio, tensors, yue2, Adapter, Source, CONFIG, WEIGHTS};
+use super::{
+    digest, heartmula, hex, stable_audio, tensors, yue2, Adapter, Source, CONFIG, WEIGHTS,
+};
 use crate::{
     catalog::hugging_face,
     error::{message, Result},
@@ -143,6 +145,16 @@ async fn inspect(
         && !parsed.use_rslora
         && !parsed.fan_in_fan_out
         && parsed.alpha_pattern.is_empty();
+    let heartmula_base = parsed
+        .base_model_name_or_path
+        .as_deref()
+        .and_then(heartmula::published_base)
+        .filter(|(_, revision)| {
+            parsed
+                .revision
+                .as_deref()
+                .is_none_or(|declared| declared == *revision)
+        });
     let base = parsed
         .base_model_name_or_path
         .and_then(|name| {
@@ -152,6 +164,9 @@ async fn inspect(
                     .as_deref()
                     .is_none_or(|revision| revision == super::musicgen::BASE_REVISION)
                     .then(|| "musicgen-small".into());
+            }
+            if provider == heartmula::PROVIDER {
+                return heartmula_base.map(|(base, _)| base.into());
             }
             name.strip_prefix("ACE-Step/")
                 .filter(|base| component(base) && base.starts_with("acestep-v15-"))
@@ -169,6 +184,8 @@ async fn inspect(
         .filter(|_| standard);
     let base_revision = if base.as_deref() == Some("musicgen-small") {
         Some(super::musicgen::BASE_REVISION.into())
+    } else if provider == heartmula::PROVIDER && base.is_some() {
+        heartmula_base.map(|(_, revision)| revision.into())
     } else {
         parsed.revision
     };
@@ -355,7 +372,7 @@ pub(super) async fn search(
         } else if provider == "audiocraft" {
             url.query_pairs_mut()
                 .append_pair("filter", "base_model:adapter:facebook/musicgen-small");
-        } else if provider == stable_audio::PROVIDER {
+        } else if matches!(provider, stable_audio::PROVIDER | heartmula::PROVIDER) {
             url.query_pairs_mut().append_pair("filter", "lora");
         } else {
             url.query_pairs_mut().append_pair("filter", "peft");
