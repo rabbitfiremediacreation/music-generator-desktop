@@ -5,19 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>403</sparkle:version>
+      <sparkle:version>413</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-399</h2>
+      <description><![CDATA[<h2>Changes since develop-403</h2>
 <ul>
-<li>MVSep Mega 53 und erweiterter Stem-Mixer (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/344">#344</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/189">#189 MVSep Mega 53 Stems als lokales Trennmodell integrieren und aktualisierbar machen</a></li>
-<li>Fix ACE-Step cancellation before advancing the queue (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/347">#347</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/340">#340 Warteschlange: Nach dem Abbruch eines Auftrags scheitert der nächste nach etwa 2 Minuten</a></li>
+<li>Localize busy-exit confirmation buttons (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/354">#354</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/350">#350 Rückfrage beim Beenden mit englischem Text und deutschen Knöpfen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/682646e9f509d94765405a9ee3d2df723e3e6bdb...7a093148bad2d1bec066b408057120c2a25813df">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-403/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="xRyzKZAWHCQxX8hJNoEIYqqnQxAwT15HNvs+MluC3BmsV1hz3AvJ+XlwXIfAfs8X6h4pMjd7y5nt5Qwa0zbPDg==" length="34648105" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7a093148bad2d1bec066b408057120c2a25813df...ebb2de98769e6076d730d62e6ce14717d912e523">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-413/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="DR5Aa5L0u4ibWPx8V8kaDs9ki4qYJyLNN72upUxB5nY8K1H13JQP6r7c7lBWSMn2Ru5AorNi7yjdzo7mO/NRBw==" length="34648057" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: QQjBqKQ260wmWmHOnLi0Oo9XSwjMR4uEDqiKPcIyR3Ob3ozHcXd6QtzQnybKeh/JdXttILlx4dd38f8xViG7DQ==
-length: 1998
+edSignature: NktMxtNftityfC/olHZl825FqqZgyDUOhVrEtntahAuSN3MMrtySAalkGTulEpiNxXgp1HxJwUpt7weAbEFGCw==
+length: 1633
 -->
