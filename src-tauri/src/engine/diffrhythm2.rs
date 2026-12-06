@@ -99,6 +99,7 @@ pub(crate) async fn generate(
     executable: &Path,
     data_root: &Path,
     settings: &Settings,
+    selection: &crate::catalog::Selection,
     params: &Value,
     cancel: &CancellationToken,
     progress: impl Fn(Progress),
@@ -107,11 +108,10 @@ pub(crate) async fn generate(
     let timeout = Duration::try_from_secs_f64(settings.timeout_minutes * 60.0)
         .map_err(|_| message("Invalid generation timeout"))?;
     let model_folder = Path::new(&settings.models_dir).join("diffrhythm2");
-    let selection = crate::catalog::Selection::from_settings(settings);
     let adapter = crate::lora::saved(
         data_root,
         Path::new(&settings.models_dir),
-        &selection,
+        selection,
         params,
     )?;
     if adapter.is_some() && !supports_lora(executable) {

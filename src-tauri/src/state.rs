@@ -188,6 +188,7 @@ impl AppState {
                     &profile.runtime.executable(&resources),
                     &self.db.root,
                     settings,
+                    selection,
                     params,
                     cancel,
                     progress,
