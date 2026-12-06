@@ -14,6 +14,7 @@ import type { StemStudioRequest } from "../stems/StemStudio";
 import { SongRow } from "./SongRow";
 
 const PAGE_SIZE = 50;
+const DELETE_CONFIRMATION_MS = 5000;
 
 export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady,onError,onStems,onCoverModels}: {
   folder:string;onFolderChange:(folder:string)=>void;onReuse:(song:Song)=>void;onRemix?:(song:Song)=>void;selection:ModelSelection|null;onReady?:()=>void;onError?:(error:unknown)=>void;onStems?:(request:StemStudioRequest)=>void;
@@ -56,12 +57,12 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
   },[songs.data,songs.isPlaceholderData,songs.isStale]);
   useEffect(()=>{
     if(!armed)return;
-    const timer=setTimeout(()=>setArmed(""),3000);
+    const timer=setTimeout(()=>setArmed(""),DELETE_CONFIRMATION_MS);
     const cancel=(event:MouseEvent)=>{if(!(event.target instanceof Element)||!event.target.closest("[data-arm]"))setArmed("");};
     document.addEventListener("click",cancel,true);
     return()=>{clearTimeout(timer);document.removeEventListener("click",cancel,true);};
   },[armed]);
-  const arm=(key:string)=>{if(armed===key){setArmed("");return true;}setArmed(key);setAnnouncement({key:"an_armed"});return false;};
+  const arm=(key:string)=>{if(armed===key){setArmed("");return true;}setArmed(key);return false;};
   const current=folders.data?.folders.find(value=>value.id===folder);
   const libraryCount = folders.data?.all ?? 0;
   const libraryBytes = queue.data?.library.bytes ?? 0;
@@ -101,6 +102,7 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
       <button type="button" className="sek mini" aria-controls="library" disabled={page+1>=pageCount} onClick={()=>changePage(page+1)}>{t("lib_next")}</button>
     </nav>}
     <div className="sr-only" role="status" aria-live="polite">{announcement&&t(announcement.key,announcement.title??"")}</div>
+    <div className="sr-only" aria-live="polite">{armed&&t("an_armed")}</div>
     {(error||songs.error||folders.error||queue.error)&&<ErrorState error={error||songs.error||folders.error||queue.error} retry={()=>{setError(null);void invalidateLibrary(client);}}/>}
     {(!songs.data?.songs.some(song=>song.status==="running") || songs.isPlaceholderData) && <GenerationStatus className="library-generation-status" />}
     <div id="library" ref={list} aria-busy={songs.isPending||songs.isPlaceholderData}>{songs.isPending||songs.isPlaceholderData?<LoadingState/>:!songs.data?.songs.length?<div className="empty">{t("empty")}</div>:songs.data.songs.map((song,index)=><SongRow key={song.id} song={song} folders={folders.data?.folders??[]} selection={rememberedAce??selection} onReuse={restore} onRemix={onRemix} armed={armed===`song:${song.id}`} onArm={()=>arm(`song:${song.id}`)} onDisarm={()=>setArmed("")} onError={error=>setError(error)} newGroup={index>0&&songs.data.songs[index-1].group_id!==song.group_id} exportFormats={formats} queueProgress={queue.data?.progress} onStems={onStems} coverModel={coverModel}/>)}</div>
