@@ -1,3 +1,4 @@
+use super::super::Adapter;
 use super::*;
 use crate::{db::Database, types::GenerateRequest, verification::ModelVerifier};
 use serde_json::json;
@@ -40,6 +41,33 @@ fn diffrhythm_state(root: &Path) -> AppState {
     state
 }
 
+#[test]
+fn accepts_only_unspecified_or_catalog_base_revisions_for_diffrhythm_adapters() {
+    let (request, source) = diffrhythm_request();
+    let selection = request.model_selection.as_ref().unwrap();
+    let mut adapter = Adapter {
+        id: source.id(),
+        source,
+        license: None,
+        base: Some("diffrhythm2".into()),
+        base_revision: None,
+        yue_stage: None,
+        bytes: 0,
+        weights_sha256: String::new(),
+        config_sha256: String::new(),
+    };
+    assert!(adapter.supports(selection));
+    let checkpoint = crate::catalog::required(selection)
+        .unwrap()
+        .into_iter()
+        .find(|asset| asset.file == selection.synthesis)
+        .unwrap();
+    adapter.base_revision = Some(checkpoint.source.unwrap().revision);
+    assert!(adapter.supports(selection));
+    adapter.base_revision = Some("0000000000000000000000000000000000000000".into());
+    assert!(!adapter.supports(selection));
+}
+
 #[tokio::test]
 #[ignore = "downloads a pinned public DiffRhythm 2 adapter and requires the local base checkpoint"]
 async fn queues_the_diffrhythm_adapter_for_the_pinned_dit() {
@@ -52,6 +80,12 @@ async fn queues_the_diffrhythm_adapter_for_the_pinned_dit() {
     std::os::unix::fs::symlink(checkpoint, models.join(&selection.synthesis)).unwrap();
     let state = diffrhythm_state(work.path());
     let id = source.id();
+    let matches = hub::search(&state.db.root, "MixGRPO", &selection.provider)
+        .await
+        .unwrap();
+    assert!(matches
+        .iter()
+        .any(|adapter| adapter.id == id && adapter.supports(selection)));
     install(&state, selection, source, &CancellationToken::new(), |_| {})
         .await
         .unwrap();

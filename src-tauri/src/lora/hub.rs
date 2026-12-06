@@ -181,7 +181,11 @@ async fn inspect(
                 && config["auto_mapping"]["base_model_class"] == "DiT")
                 .then(|| "diffrhythm2".into())
         })
-        .filter(|_| standard);
+        .filter(|base| {
+            standard
+                && (base != "diffrhythm2"
+                    || super::diffrhythm2_revision_matches(parsed.revision.as_deref()))
+        });
     let base_revision = if base.as_deref() == Some("musicgen-small") {
         Some(super::musicgen::BASE_REVISION.into())
     } else if provider == heartmula::PROVIDER && base.is_some() {

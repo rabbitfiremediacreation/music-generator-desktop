@@ -25,6 +25,7 @@ const STAGING_FOLDER: &str = "lora-downloads";
 const MANIFEST: &str = "adapter.json";
 const CONFIG: &str = "adapter_config.json";
 const WEIGHTS: &str = "adapter_model.safetensors";
+const DIFFRHYTHM2_CHECKPOINT: &str = "diffrhythm2/model.safetensors";
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -88,6 +89,8 @@ impl Adapter {
         self.base
             .as_deref()
             .is_some_and(|base| family(selection).as_deref() == Some(base))
+            && (selection.provider != "diffrhythm2"
+                || diffrhythm2_revision_matches(self.base_revision.as_deref()))
     }
 
     fn verified(&self, directory: &Path, verifier: &ModelVerifier) -> bool {
@@ -105,9 +108,19 @@ impl Adapter {
     }
 }
 
+fn diffrhythm2_revision_matches(revision: Option<&str>) -> bool {
+    revision.is_none_or(|revision| {
+        catalog::catalog()
+            .models
+            .into_iter()
+            .find(|asset| asset.provider == "diffrhythm2" && asset.file == DIFFRHYTHM2_CHECKPOINT)
+            .and_then(|asset| asset.source)
+            .is_some_and(|source| source.revision == revision)
+    })
+}
+
 pub(crate) fn family(selection: &Selection) -> Option<String> {
-    if selection.provider == "diffrhythm2" && selection.synthesis == "diffrhythm2/model.safetensors"
-    {
+    if selection.provider == "diffrhythm2" && selection.synthesis == DIFFRHYTHM2_CHECKPOINT {
         return Some("diffrhythm2".into());
     }
     if selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
