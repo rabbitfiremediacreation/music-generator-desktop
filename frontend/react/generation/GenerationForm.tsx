@@ -22,7 +22,7 @@ import { allowedLyricsModes, isInstrumentalMode, missingCustomLyrics, resolveLyr
 import { AdvancedFields } from "./AdvancedFields";
 import { ModelInferenceFields } from "./ModelInferenceFields";
 import { LoraFields } from "./LoraFields";
-import { loraError } from "../models/lora-labels";
+import { loraError, loraFamily } from "../models/lora-labels";
 import { inferenceOptionKey, inferenceProblem, modelInferenceOptions, restoreModelInference, type ModelInferenceDraft } from "./model-inference";
 import { analyzedYue2Style } from "../../style-tags";
 import "../../form-preferences-i18n";
@@ -309,7 +309,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         steps={inferenceDraft.ace?.custom_timesteps ? undefined : abilities.advanced || stepsRange} cfg={cfgRange} extras={abilities.advanced}
         ace={ace ? { selection, draft: inferenceDraft, update: changeInference, reuseCodes: typeof sourceCodes === "string" ? sourceCodes : undefined } : undefined}>
         {!ace && <ModelInferenceFields selection={selection} draft={inferenceDraft} update={changeInference} />}
-        {extraOptions === "musicgen" &&
+        {(extraOptions === "musicgen" || (extraOptions === "stable_audio" && loraFamily(undefined, selection))) &&
           <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })} />}
         {yue2 && <>
           <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })}

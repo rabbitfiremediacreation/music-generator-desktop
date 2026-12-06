@@ -3,6 +3,9 @@ import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
   if (selection?.provider === "yue2") return "YuE2-3B";
   if (selection?.provider === "audiocraft" && selection.synthesis === "musicgen-small") return "musicgen-small";
+  if (selection?.provider === "stable-audio-3" && /-(?:f16|q8_0)$/.test(selection.synthesis)) {
+    return selection.synthesis.replace(/-(?:f16|q8_0)$/, "");
+  }
   if (selection?.provider !== "ace-step") return undefined;
   return catalog?.models.find(file => file.file === selection.synthesis && file.role === "synthesis")?.family;
 }
@@ -21,7 +24,7 @@ export function loraTarget(adapter: LoraAdapter): string {
 const errors: Record<string, [string, string]> = {
   lora_invalid_source: ["Ungültige oder unvollständige LoRA-Quelle.", "The LoRA source is invalid or incomplete."],
   lora_incompatible: ["Der Adapter passt nicht zur gewählten Basis.", "The adapter is incompatible with the selected base."],
-  lora_invalid_weights: ["Die Gewichte sind kein unterstützter PEFT-LoRA-Adapter.", "The weights are not a supported PEFT LoRA adapter."],
+  lora_invalid_weights: ["Die Gewichte sind kein unterstützter LoRA-Adapter.", "The weights are not a supported LoRA adapter."],
   lora_missing: ["Die gespeicherte Adapterrevision fehlt oder ist beschädigt.", "The saved adapter revision is missing or damaged."],
   lora_in_use: ["Ein wartender oder laufender Auftrag verwendet diese Revision.", "A queued or running job uses this revision."],
   lora_scale_invalid: ["Die LoRA-Stärke muss zwischen 0 und 4 liegen.", "LoRA strength must be between 0 and 4."],

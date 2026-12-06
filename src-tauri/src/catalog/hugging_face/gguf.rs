@@ -42,33 +42,95 @@ impl<'a> Header<'a> {
 
 /// Read just the matrix shapes from a bounded GGUF header.
 pub(crate) fn matrix_shapes(bytes: &[u8]) -> Option<std::collections::BTreeMap<&str, [u64; 2]>> {
+    Some(
+        matrix_records(bytes, false)?
+            .into_iter()
+            .map(|(name, matrix)| (name, matrix.shape))
+            .collect(),
+    )
+}
+
+pub(crate) struct Matrix {
+    pub shape: [u64; 2],
+    pub storage: u32,
+    pub offset: u64,
+}
+
+/// Read physical matrix locations from an audio.cpp GGUF, including its aliased names.
+pub(crate) fn package_matrices(bytes: &[u8]) -> Option<std::collections::BTreeMap<&str, Matrix>> {
+    matrix_records(bytes, true)
+}
+
+fn matrix_records(bytes: &[u8], package: bool) -> Option<std::collections::BTreeMap<&str, Matrix>> {
     let mut header = Header(bytes);
     if header.take(4)? != b"GGUF" || !matches!(header.u32()?, 2 | 3) {
         return None;
     }
     let tensors = header.u64()?;
     let fields = header.u64()?;
+    let mut aliases = Vec::new();
+    let mut alignment = 32_usize;
     for _ in 0..fields {
-        header.string()?;
+        let name = header.string()?;
         let kind = header.u32()?;
         let (kind, count) = if kind == 9 {
             (header.u32()?, header.u64()?.try_into().ok()?)
         } else {
             (kind, 1)
         };
-        header.skip(kind, count)?;
+        match (package, name, kind) {
+            (true, b"general.alignment", 4) if count == 1 => {
+                alignment = header.u32()?.try_into().ok()?
+            }
+            (true, b"audiocpp.tensor_names", 8) if u64::try_from(count).ok()? == tensors => {
+                for _ in 0..count {
+                    aliases.push(std::str::from_utf8(header.string()?).ok()?);
+                }
+            }
+            _ => header.skip(kind, count)?,
+        }
     }
     let mut matrices = std::collections::BTreeMap::new();
     for _ in 0..tensors {
         let name = std::str::from_utf8(header.string()?).ok()?;
         let dimensions = header.u32()?;
-        if dimensions == 2 {
-            matrices.insert(name, [header.u64()?, header.u64()?]);
+        let shape = if dimensions == 2 {
+            Some([header.u64()?, header.u64()?])
         } else {
             header.take(usize::try_from(dimensions).ok()?.checked_mul(8)?)?;
+            None
+        };
+        let storage = header.u32()?;
+        let offset = header.u64()?;
+        if let Some(shape) = shape {
+            let name = match name.strip_prefix("_audiocpp.") {
+                Some(index) if package => *aliases.get(index.parse::<usize>().ok()?)?,
+                _ => name,
+            };
+            if matrices
+                .insert(
+                    name,
+                    Matrix {
+                        shape,
+                        storage,
+                        offset,
+                    },
+                )
+                .is_some()
+                && package
+            {
+                return None;
+            }
         }
-        header.u32()?;
-        header.u64()?;
+    }
+    if package {
+        if !alignment.is_power_of_two() || alignment > 4096 {
+            return None;
+        }
+        let data = (bytes.len() - header.0.len()).checked_add(alignment - 1)? & !(alignment - 1);
+        for matrix in matrices.values_mut() {
+            matrix.offset = matrix.offset.checked_add(u64::try_from(data).ok()?)?;
+        }
     }
     Some(matrices)
 }
