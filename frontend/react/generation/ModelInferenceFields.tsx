@@ -11,7 +11,8 @@ import { Text2midiFields } from "../../text2midi-fields";
 import type { ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { InferenceSlider } from "./InferenceSlider";
-import { inferenceOptionKey, type ModelInferenceDraft } from "./model-inference";
+import { NegativePromptField } from "./NegativePromptField";
+import { inferenceOptionKey, negativePromptActive, type ModelInferenceDraft } from "./model-inference";
 
 function ChoiceField<T extends string>({ name, label, value, items, onChange }: {
   name: string; label: string; value: T; items: readonly T[]; onChange: (value: T) => void;
@@ -39,18 +40,18 @@ export function ModelInferenceFields({ selection, draft, update }: {
   if (key === "magnet") return <MagnetSmallFields embedded values={{ ...magnetDefaults(), ...draft.magnet }} language={language}
     onChange={magnet => update({ magnet })} />;
   if (key === "text2midi") return <Text2midiFields embedded options={draft.text2midi ?? {}} onChange={text2midi => update({ text2midi })} />;
+  if (key === "mimetic" && negativePromptActive(selection, draft)) {
+    return <NegativePromptField value={draft.mimetic?.negative_prompt} onChange={negative_prompt => update({ mimetic: { negative_prompt } })} />;
+  }
   if (key === "stable_audio") {
     const options = draft.stable_audio ?? {};
     return <>
       <ChoiceField name="sampler_mode" label="Sampler" value={options.sampler_mode ?? "pingpong"}
         items={["pingpong", "euler"] as const} onChange={sampler_mode => update({ stable_audio: { ...options, sampler_mode } })} />
-      {!selection?.synthesis.startsWith("stable-audio-3-small-sfx") && <>
-        <InferenceSlider name="apg_scale" label="APG" min={0} max={20} value={options.apg_scale} defaultValue={1} step={0.1}
-          onChange={apg_scale => update({ stable_audio: { ...options, apg_scale } })} />
-        <label className="field"><span className="lbl">{de ? "Negativer Prompt" : "Negative prompt"}</span>
-          <textarea name="negative_prompt" value={options.negative_prompt ?? ""} maxLength={8192}
-            onChange={event => update({ stable_audio: { ...options, negative_prompt: event.currentTarget.value } })} /></label>
-      </>}
+      {!selection?.synthesis.startsWith("stable-audio-3-small-sfx") && <InferenceSlider name="apg_scale" label="APG" min={0} max={20}
+        value={options.apg_scale} defaultValue={1} step={0.1} onChange={apg_scale => update({ stable_audio: { ...options, apg_scale } })} />}
+      {negativePromptActive(selection, draft) && <NegativePromptField value={options.negative_prompt}
+        onChange={negative_prompt => update({ stable_audio: { ...options, negative_prompt } })} />}
     </>;
   }
   if (key === "minimax") {

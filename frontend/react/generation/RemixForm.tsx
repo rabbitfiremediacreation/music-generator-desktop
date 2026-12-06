@@ -80,7 +80,7 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
   const rangeEnd = draft.ace?.repainting_end ?? -1;
   const invalidRange = mode === "repaint" && rangeEnd !== -1 && (rangeEnd < 0 || rangeEnd <= (draft.ace?.repainting_start ?? 0));
   const problem = invalidRange ? (language === "de" ? "Wähle ein Bereichsende nach dem Anfang oder −1 für Auto." :
-    "Choose a range end after the start, or −1 for Auto.") : inferenceProblem(selection, draft, language, Boolean(source));
+    "Choose a range end after the start, or −1 for Auto.") : inferenceProblem(selection, draft, language, Boolean(source), mode);
   function changeOptions(patch: ModelInferenceDraft) {
     setOptions(current => ({ ...current, [key]: { ...current[key], ...patch } }));
   }

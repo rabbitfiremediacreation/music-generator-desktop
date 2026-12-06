@@ -72,6 +72,12 @@ it("groups ACE-Step controls and submits separate LM, synthesis and output value
   await waitFor(() => expect(requests[0]?.ace).toMatchObject({
     latent_rescale: 1.15, lm_seed: 73, lm_negative_prompt: "distorted vocals", output_format: "mp3", mp3_bitrate: 192,
   }));
+  fireEvent.change(screen.getByRole("slider", { name: "LM CFG" }), { target: { value: "1" } });
+  expect(screen.queryByRole("textbox", { name: "LM-Negativprompt" })).toBeNull();
+  fireEvent.change(screen.getByRole("slider", { name: "LM CFG" }), { target: { value: "2" } });
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "LM-Negativprompt" }).value).toBe("distorted vocals");
+  await user.click(screen.getByRole("switch", { name: "Sprachmodell überspringen" }));
+  expect(screen.queryByRole("textbox", { name: "LM-Negativprompt" })).toBeNull();
 });
 
 it.each(["heartmula-oss-3b-hny-q8_0", "heartmula-oss-3b-f16"])("submits the flat advanced HeartMuLa settings for %s", async synthesis => {
@@ -292,7 +298,7 @@ it("submits restored non-default Mimetic steps and CFG and resets to the model d
   currentPolicy = { ...clipPolicy, recommended_steps: 50, defaults: { ...preferences, inference_steps: 50 }, capabilities: { ...clipPolicy.capabilities!, inference } };
   const song = { id: "clip", title: "House", seed: 17, params: {
     model_selection: clipSelection, prompt: "house drums", bars: 2, bpm: 100, duration: 4.8,
-    inference_steps: 32, cfg_scale: 4.5,
+    inference_steps: 32, cfg_scale: 4.5, mimetic: { negative_prompt: "open hi-hats" },
   } } as Song;
   mount({ selection: clipSelection, reuse: { song, revision: 1 } });
   const description = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Beschreibung" });
@@ -305,17 +311,35 @@ it("submits restored non-default Mimetic steps and CFG and resets to the model d
   const cfg = screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" });
   expect(steps.max).toBe("200");
   expect(cfg.max).toBe("15");
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Negativprompt" }).value).toBe("open hi-hats");
   fireEvent.submit(screen.getByRole("button", { name: "GENERIEREN" }).closest("form")!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toMatchObject({
     model_selection: clipSelection, prompt: "house drums", bars: 2, bpm: 100, duration: 4.8,
-    inference_steps: 32, cfg_scale: 4.5, seed: 17, variants: 1,
+    inference_steps: 32, cfg_scale: 4.5, seed: 17, variants: 1, mimetic: { negative_prompt: "open hi-hats" },
   });
+  fireEvent.change(cfg, { target: { value: "1" } });
+  expect(screen.queryByRole("textbox", { name: "Negativprompt" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Grundeinstellungen zurücksetzen" }));
   await waitFor(() => {
     expect(screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" }).value).toBe("50");
     expect(screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" }).value).toBe("6");
   });
+});
+
+it.each(catalogWithStableAudio().profiles!.map(profile => profile.selection))("uses negative synthesis conditioning for $synthesis only when CFG is active", async model => {
+  const profile = catalogWithStableAudio().profiles!.find(item => item.selection.synthesis === model.synthesis)!;
+  currentPolicy = { ...policy, capabilities: profile.capabilities, available: true };
+  mount({ selection: profile.selection });
+  fireEvent.change(await screen.findByRole("textbox", { name: "Prompt" }), { target: { value: "slow guitar" } });
+  fireEvent.click(screen.getByText("Erweitert"));
+  expect(screen.queryByRole("textbox", { name: "Negativprompt" })).toBeNull();
+  fireEvent.change(screen.getByRole("slider", { name: "Guidance (CFG)" }), { target: { value: "2" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Negativprompt" }), { target: { value: "  distortion  " } });
+  fireEvent.submit(screen.getByRole("button", { name: /GENERIEREN/ }).closest("form")!);
+  await waitFor(() => expect(requests[0]).toMatchObject({
+    prompt: "slow guitar", cfg_scale: 2, stable_audio: { negative_prompt: "distortion" },
+  }));
 });
 it("loads an old Mimetic job without saved inference fields at the catalog defaults", async () => {
   currentPolicy = { ...clipPolicy, recommended_steps: 50, defaults: { ...preferences, inference_steps: 50 }, capabilities: { ...clipPolicy.capabilities!, inference: {

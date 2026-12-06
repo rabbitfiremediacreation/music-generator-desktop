@@ -43,6 +43,22 @@ class GenerateClipArgumentsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "encoder.*token limit"):
             generate_clip.conditioned_prompt(args, conditioner)
 
+    def test_negative_conditioning_matches_clip_timing_and_requires_cfg(self):
+        def tokenizer(text, **_):
+            return {"input_ids": text.split()}
+
+        tokenizer.is_fast = True
+        conditioner = SimpleNamespace(tokenizer=tokenizer, max_length=128)
+        args = generate_clip.arguments(self.generation_args() + ["--negative-prompt", " open hi-hats "])
+        active = generate_clip.text_conditioning(args, conditioner, 2)
+        self.assertEqual(active["conditioning"], [{"prompt": "house drums, 120 BPM, 1 bar", "seconds_start": 0, "seconds_total": 2}])
+        self.assertEqual(active["negative_conditioning"], [{"prompt": "open hi-hats", "seconds_start": 0, "seconds_total": 2}])
+        args.cfg_scale = 1
+        self.assertEqual(generate_clip.text_conditioning(args, conditioner, 2), {"conditioning": active["conditioning"]})
+        args.cfg_scale = 6
+        args.negative_prompt = "  "
+        self.assertEqual(generate_clip.text_conditioning(args, conditioner, 2), {"conditioning": active["conditioning"]})
+
 
 if __name__ == "__main__":
     unittest.main()

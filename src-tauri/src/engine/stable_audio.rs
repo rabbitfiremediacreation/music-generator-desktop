@@ -122,8 +122,12 @@ impl RuntimeRequest {
         )? {
             push_option(&mut args, "sampler_mode", sampler);
         }
-        if let Some(negative) = optional_text(options, "negative_prompt")? {
-            push_option(&mut args, "negative_prompt", negative.replace('|', ","));
+        if guidance as f32 != 1.0 {
+            if let Some(negative) =
+                crate::inference_options::negative_prompt(options["negative_prompt"].as_str())?
+            {
+                push_option(&mut args, "negative_prompt", negative.replace('|', ","));
+            }
         }
         if let Some(padding) = optional_finite(params, "duration_padding_sec")? {
             if padding < 0.0 {
@@ -617,6 +621,19 @@ mod tests {
                     "TrackType: Music, VocalType: Instrumental, small music"
                 ]));
         }
+    }
+
+    #[test]
+    fn skips_negative_conditioning_when_cfg_is_off_or_text_is_blank() {
+        let mut params = json!({"caption": "jazz", "duration": 11, "seed": 3,
+            "cfg_scale": 1, "stable_audio": {"negative_prompt": "noise"}});
+        let args = command(120, &params).unwrap();
+        assert_eq!(option(&args, "negative_prompt"), None);
+
+        params["cfg_scale"] = json!(2);
+        params["stable_audio"]["negative_prompt"] = json!("  ");
+        let args = command(120, &params).unwrap();
+        assert_eq!(option(&args, "negative_prompt"), None);
     }
 
     #[test]
