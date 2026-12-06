@@ -66,8 +66,8 @@ export function restoreModelInference(params: Generation, selection: ModelSelect
     const { cfg_coef, ...musicgen } = params.musicgen ?? {};
     return { ...common, cfg_scale: cfg_coef ?? params.cfg_scale, musicgen, ...(params.lora ? { lora: params.lora } : {}) };
   }
-  if (key === "stable_audio") {
-    return { ...common, stable_audio: params.stable_audio, ...(params.lora ? { lora: params.lora } : {}) };
+  if (key === "stable_audio" || key === "heartmula") {
+    return { ...common, [key]: params[key], ...(params.lora ? { lora: params.lora } : {}) };
   }
   return key ? { ...common, [key]: params[key] } : common;
 }
@@ -99,9 +99,10 @@ export function modelInferenceOptions(selection: ModelSelection | null | undefin
       return { ...(draft.musicgen ? { musicgen: draft.musicgen } : {}), ...(draft.lora ? { lora: draft.lora } : {}) };
     }
     case "heartmula": {
-      if (!draft.heartmula) return {};
+      const lora = draft.lora ? { lora: draft.lora } : {};
+      if (!draft.heartmula) return lora;
       const { text_chunk_size, infinite_chunk_audio_duration_ms, ...heartmula } = draft.heartmula;
-      return { heartmula: heartmula.infinite_mode ? { ...heartmula, text_chunk_size, infinite_chunk_audio_duration_ms } : heartmula };
+      return { ...lora, heartmula: heartmula.infinite_mode ? { ...heartmula, text_chunk_size, infinite_chunk_audio_duration_ms } : heartmula };
     }
     case "stable_audio": {
       const lora = draft.lora ? { lora: draft.lora } : {};

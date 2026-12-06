@@ -13,6 +13,7 @@ const examples: Record<string, string> = {
   yue2: "monsterovich/yue2-keygen-music-lora",
   audiocraft: "ogbanugot/musicgen-small-lora-afrobeats",
   "stable-audio-3": "itslenoid/stable-audio-3-small-music-lofi-jazz-lora",
+  heartmula: "HeartMuLa",
 };
 
 export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCatalog; selection: ModelSelection; disabled: boolean }) {
