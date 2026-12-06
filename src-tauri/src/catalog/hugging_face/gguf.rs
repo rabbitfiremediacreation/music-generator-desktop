@@ -40,6 +40,39 @@ impl<'a> Header<'a> {
     }
 }
 
+/// Read just the matrix shapes from a bounded GGUF header.
+pub(crate) fn matrix_shapes(bytes: &[u8]) -> Option<std::collections::BTreeMap<&str, [u64; 2]>> {
+    let mut header = Header(bytes);
+    if header.take(4)? != b"GGUF" || !matches!(header.u32()?, 2 | 3) {
+        return None;
+    }
+    let tensors = header.u64()?;
+    let fields = header.u64()?;
+    for _ in 0..fields {
+        header.string()?;
+        let kind = header.u32()?;
+        let (kind, count) = if kind == 9 {
+            (header.u32()?, header.u64()?.try_into().ok()?)
+        } else {
+            (kind, 1)
+        };
+        header.skip(kind, count)?;
+    }
+    let mut matrices = std::collections::BTreeMap::new();
+    for _ in 0..tensors {
+        let name = std::str::from_utf8(header.string()?).ok()?;
+        let dimensions = header.u32()?;
+        if dimensions == 2 {
+            matrices.insert(name, [header.u64()?, header.u64()?]);
+        } else {
+            header.take(usize::try_from(dimensions).ok()?.checked_mul(8)?)?;
+        }
+        header.u32()?;
+        header.u64()?;
+    }
+    Some(matrices)
+}
+
 pub(super) fn matches(
     bytes: &[u8],
     architecture: &str,

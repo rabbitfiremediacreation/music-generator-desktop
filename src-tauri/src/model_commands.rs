@@ -74,6 +74,7 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     )
     .backend;
     let mut result = serde_json::to_value(&catalog)?;
+    result["loras"] = json!(crate::lora::installed(root, &verifier));
     result["ace_step_available"] =
         json!(crate::engine::engine_path(&state.ace_resources()).is_file());
     result["models"] = Value::Array(

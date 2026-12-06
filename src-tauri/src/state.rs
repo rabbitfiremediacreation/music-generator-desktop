@@ -103,6 +103,18 @@ impl AppState {
     ) -> Result<(Vec<u8>, String, serde_json::Value)> {
         let cancel = operation.cancellation();
         if selection.provider == "ace-step" {
+            let lora = crate::lora::saved(
+                &self.db.root,
+                std::path::Path::new(&settings.models_dir),
+                selection,
+                params,
+            )?;
+            let mut params = params.clone();
+            crate::lora::ace_params(
+                &mut params,
+                lora.as_ref()
+                    .map(|(adapter, requested)| (adapter, requested)),
+            );
             let engine = self.start_engine(operation, settings).await?;
             if !params["remix"].is_null() {
                 let reference = params["reference_audio"]
@@ -110,12 +122,12 @@ impl AppState {
                     .ok_or_else(|| message("mulacover_reference_required"))?;
                 let source = crate::reference_audio::resolve(&self.db.root, reference)?;
                 return engine
-                    .remix(params, &selection.synthesis, &source, &cancel, progress)
+                    .remix(&params, &selection.synthesis, &source, &cancel, progress)
                     .await;
             }
             return engine
                 .generate(
-                    params,
+                    &params,
                     &selection.language,
                     &selection.synthesis,
                     &cancel,

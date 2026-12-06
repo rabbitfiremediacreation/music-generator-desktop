@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { DownloadProgress } from "../../types";
 import { useI18n } from "../i18n";
 
-export function ModelDownloadProgress({ busy, message, source = "progress" }: { busy: boolean; message?: string; source?: "progress" | "cover-art-progress" }) {
+export function ModelDownloadProgress({ busy, message, source = "progress" }: { busy: boolean; message?: string; source?: "progress" | "cover-art-progress" | "lora-progress" }) {
   const { t, language } = useI18n();
   const progress = useQuery<DownloadProgress | null>({ queryKey: ["models", source], queryFn: async () => null, enabled: false, networkMode: "always" }).data;
   const number = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });

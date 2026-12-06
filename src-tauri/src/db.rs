@@ -374,6 +374,21 @@ impl Database {
             Some(req.lyrics.trim())
         };
         let mut params = serde_json::to_value(req)?;
+        if let Some(requested) = &req.lora {
+            let settings = self.settings()?;
+            let adapter = crate::lora::resolve(
+                &self.root,
+                std::path::Path::new(&settings.models_dir),
+                &selection,
+                requested,
+            )?;
+            params["lora_adapter"] = serde_json::to_value(adapter)?;
+        } else if params["ace"]["adapter"]
+            .as_str()
+            .is_some_and(|adapter| !adapter.trim().is_empty())
+        {
+            return Err(message("lora_missing"));
+        }
         params["duration"] = json!(duration);
         if let Some(profile) = profile {
             params["generation_profile"] = serde_json::to_value(profile)?;

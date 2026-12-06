@@ -7,7 +7,8 @@ import { validate as mulacoverError } from "../../mulacover-options";
 import { text2midiOptionsError } from "../../text2midi";
 import type { Generation, ModelInferenceOptions, ModelSelection, RemixMode } from "../../types";
 
-export type ModelInferenceDraft = ModelInferenceOptions & Pick<Generation, "inference_steps" | "cfg_scale" | "keep_caption">;
+type InferenceRequest = ModelInferenceOptions & Pick<Generation, "lora">;
+export type ModelInferenceDraft = InferenceRequest & Pick<Generation, "inference_steps" | "cfg_scale" | "keep_caption">;
 
 const providerOptions: Partial<Record<string, keyof ModelInferenceOptions>> = {
   "ace-step": "ace", heartmula: "heartmula", "stable-audio-3": "stable_audio", "mimetic-a0": "mimetic", "minimax-music3": "minimax",
@@ -58,7 +59,7 @@ export function restoreModelInference(params: Generation, selection: ModelSelect
   if (key === "ace") {
     const { guidance_scale, ...ace } = params.ace ?? {};
     if (!isContinuousAce(selection) && !ace.custom_timesteps) ace.shift ??= aceShiftDefault(selection, true);
-    return { ...common, cfg_scale: guidance_scale ?? params.cfg_scale ?? 1, keep_caption: params.keep_caption ?? true, ace };
+    return { ...common, cfg_scale: guidance_scale ?? params.cfg_scale ?? 1, keep_caption: params.keep_caption ?? true, ace, lora: params.lora };
   }
   if (key === "musicgen") {
     const { cfg_coef, ...musicgen } = params.musicgen ?? {};
@@ -67,7 +68,7 @@ export function restoreModelInference(params: Generation, selection: ModelSelect
   return key ? { ...common, [key]: params[key] } : common;
 }
 
-export function modelInferenceOptions(selection: ModelSelection | null | undefined, draft: ModelInferenceDraft, mode?: RemixMode): ModelInferenceOptions {
+export function modelInferenceOptions(selection: ModelSelection | null | undefined, draft: ModelInferenceDraft, mode?: RemixMode): InferenceRequest {
   const key = inferenceOptionKey(selection);
   switch (key) {
     case "ace": {
@@ -75,7 +76,7 @@ export function modelInferenceOptions(selection: ModelSelection | null | undefin
         repainting_start, repainting_end, track, lm_seed, lm_negative_prompt, audio_codes, skip_lm, peak_clip, mp3_bitrate, ...ace } = draft.ace ?? {};
       const codes = audio_codes?.trim();
       const usesLM = aceUsesPlanning(selection, draft, mode);
-      return { ace: {
+      return { ...(draft.lora ? { lora: draft.lora } : {}), ace: {
         ...ace,
         ...(!isContinuousAce(selection) && !ace.custom_timesteps ? { shift: shift ?? aceShiftDefault(selection) } : {}),
         ...(ace.solver === "stork4" ? { stork_substeps: stork_substeps ?? 10 } : {}),

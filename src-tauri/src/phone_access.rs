@@ -907,6 +907,7 @@ impl PhoneGeneration {
             model_selection: self.model_selection,
             reference_audio: None,
             remix: None,
+            lora: None,
             prompt: self.prompt,
             style: self.style,
             caption: self.caption,

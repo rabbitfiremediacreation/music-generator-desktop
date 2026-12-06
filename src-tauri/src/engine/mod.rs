@@ -169,6 +169,13 @@ async fn start_one(
             "--max-batch".into(),
             "1".into(),
         ];
+        let loras = Path::new(&settings.models_dir).join(crate::lora::MODEL_FOLDER);
+        if loras
+            .symlink_metadata()
+            .is_ok_and(|metadata| metadata.is_dir())
+        {
+            args.extend(["--adapters".into(), loras.to_string_lossy().into_owned()]);
+        }
         if let Some(chunk) = settings.vae_chunk {
             args.extend(["--vae-chunk".into(), chunk.to_string()]);
         }
