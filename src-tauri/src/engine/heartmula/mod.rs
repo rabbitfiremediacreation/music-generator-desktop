@@ -44,6 +44,9 @@ pub(crate) async fn generate(
     let model_folder = Path::new(&settings.models_dir);
     let package = model_package(profile)?;
     let model = model_folder.join(package.as_deref().unwrap_or("heartmula"));
+    let adapted =
+        crate::lora::gguf_model(data_root, model_folder, &profile.selection, params, cancel)
+            .await?;
     let spec = executable
         .parent()
         .ok_or_else(|| message("Invalid HeartMuLa runtime location"))?
@@ -67,7 +70,9 @@ pub(crate) async fn generate(
         }
     }
     let cli = request.arguments(
-        &model,
+        adapted
+            .as_ref()
+            .map_or(model.as_path(), |(_, file)| file.as_path()),
         package.is_none().then_some(spec.as_path()),
         &platform.backend,
     );

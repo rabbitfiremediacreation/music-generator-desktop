@@ -11,6 +11,8 @@ use std::{
 };
 
 pub(crate) mod commands;
+mod gguf_weights;
+mod heartmula;
 mod hub;
 mod install;
 mod musicgen;
@@ -107,8 +109,8 @@ pub(crate) fn family(selection: &Selection) -> Option<String> {
     if selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
         return Some(selection.synthesis.clone());
     }
-    if selection.provider == stable_audio::PROVIDER {
-        return stable_audio::checkpoint(selection).map(|(family, _)| family);
+    if uses_gguf_weights(&selection.provider) {
+        return gguf_weights::checkpoint(selection).map(|(family, _)| family);
     }
     if selection.provider == "yue2" {
         return catalog::required(selection)
@@ -206,12 +208,12 @@ pub(crate) fn resolve(
         yue2::verify_dimensions(&weights, &models.join(base.file), adapter.yue_stage)?;
     } else if selection.provider == "audiocraft" {
         musicgen::verify_dimensions(&weights)?;
-    } else if selection.provider == stable_audio::PROVIDER {
+    } else if uses_gguf_weights(&selection.provider) {
         let (family, base) =
-            stable_audio::checkpoint(selection).ok_or_else(|| message("lora_incompatible"))?;
+            gguf_weights::checkpoint(selection).ok_or_else(|| message("lora_incompatible"))?;
         let folder = models.join(MODEL_FOLDER).join(&adapter.id);
         let config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG))?)?;
-        stable_audio::Weights::open(&weights, &config, &family)?
+        gguf_adapter_weights(&selection.provider, &weights, &config, &family)?
             .bind(&std::fs::File::open(models.join(base))?)?;
     } else {
         tensors::verify_ace_dimensions(&weights, &models.join(&selection.synthesis))?;
@@ -219,7 +221,24 @@ pub(crate) fn resolve(
     Ok(adapter)
 }
 
-pub(crate) async fn stable_audio_model(
+fn uses_gguf_weights(provider: &str) -> bool {
+    matches!(provider, stable_audio::PROVIDER | heartmula::PROVIDER)
+}
+
+fn gguf_adapter_weights(
+    provider: &str,
+    path: &Path,
+    config: &serde_json::Value,
+    family: &str,
+) -> Result<gguf_weights::Weights> {
+    match provider {
+        stable_audio::PROVIDER => stable_audio::weights(path, config, family),
+        heartmula::PROVIDER => heartmula::weights(path, config, family),
+        _ => Err(message("lora_incompatible")),
+    }
+}
+
+pub(crate) async fn gguf_model(
     data: &Path,
     models: &Path,
     selection: &Selection,
@@ -234,17 +253,18 @@ pub(crate) async fn stable_audio_model(
     }
     #[cfg(target_os = "macos")]
     {
-        let Some((family, base)) = stable_audio::checkpoint(selection) else {
+        let Some((family, base)) = gguf_weights::checkpoint(selection) else {
             return Err(message("lora_incompatible"));
         };
         let folder = models.join(MODEL_FOLDER).join(&adapter.id);
         let base = models.join(base);
         let data = data.to_owned();
+        let provider = selection.provider.clone();
         let cancel = cancel.clone();
         let result = tokio::task::spawn_blocking(move || {
             let config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG))?)?;
-            let weights = stable_audio::Weights::open(&folder.join(WEIGHTS), &config, &family)?;
-            stable_audio::merge::apply(&base, &data, weights, requested.scale as f32, &cancel)
+            let weights = gguf_adapter_weights(&provider, &folder.join(WEIGHTS), &config, &family)?;
+            gguf_weights::merge::apply(&base, &data, weights, requested.scale as f32, &cancel)
         })
         .await
         .map_err(|error| message(error.to_string()))??;

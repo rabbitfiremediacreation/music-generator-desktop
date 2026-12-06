@@ -1,5 +1,6 @@
-use super::{invalid, Weights};
+use super::Weights;
 use crate::error::{Error, Result};
+use crate::lora::tensors::{invalid, Tensor};
 use half::{bf16, f16};
 use std::{
     ffi::CString,
@@ -148,7 +149,7 @@ fn check_cancel(cancel: &CancellationToken) -> Result<()> {
     }
 }
 
-fn read_adapter(weights: &Weights, tensor: &super::Tensor) -> Result<Vec<f32>> {
+fn read_adapter(weights: &Weights, tensor: &Tensor) -> Result<Vec<f32>> {
     let [start, end] = tensor.data_offsets;
     let mut raw = vec![0; usize::try_from(end - start).map_err(|_| invalid())?];
     weights
