@@ -12,15 +12,22 @@ mod plugin;
 #[cfg(target_os = "macos")]
 pub(crate) use plugin::ACE_PLUGIN;
 
-#[cfg(target_os = "macos")]
 fn supervisor() -> std::io::Result<std::path::PathBuf> {
     #[cfg(test)]
-    if let Some(test_binary) = std::env::var_os("MUSIC_STEM_QA_SUPERVISOR") {
+    if let Some(test_binary) = std::env::var_os("MUSIC_ENGINE_QA_SUPERVISOR")
+        .or_else(|| std::env::var_os("MUSIC_STEM_QA_SUPERVISOR"))
+    {
         return Ok(test_binary.into());
     }
     let executable = std::env::current_exe()?;
-    let helper = executable.with_file_name("music-engine-supervisor");
-    Ok(if helper.is_file() { helper } else { executable })
+    #[cfg(target_os = "macos")]
+    {
+        let helper = executable.with_file_name("music-engine-supervisor");
+        if helper.is_file() {
+            return Ok(helper);
+        }
+    }
+    Ok(executable)
 }
 
 #[cfg(target_os = "macos")]
@@ -71,7 +78,7 @@ impl OwnedProcess {
             }
         };
         #[cfg(not(target_os = "macos"))]
-        let mut command = supervisor_command(std::env::current_exe()?, engine);
+        let mut command = supervisor_command(supervisor()?, engine);
         // All owned engines log under the app data root's logs/ directory.
         if let Some(root) = log.parent().and_then(Path::parent) {
             crate::cuda_runtime::configure_command(&mut command, root);
