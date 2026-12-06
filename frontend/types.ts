@@ -237,6 +237,7 @@ export interface LoraAdapter {
   id: string; source: LoraSource; license: string | null; base: string | null;
   base_revision: string | null; bytes: number; verified?: boolean;
   yue_stage?: "ar" | "nar" | "ar_nar";
+  minimax_stage?: "lm" | "dit";
 }
 export interface ModelCatalog {
   title_model: TitleModel;

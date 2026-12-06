@@ -1,5 +1,5 @@
 use super::{
-    digest, heartmula, hex, stable_audio, tensors, yue2, Adapter, Source, CONFIG, WEIGHTS,
+    digest, heartmula, hex, minimax, stable_audio, tensors, yue2, Adapter, Source, CONFIG, WEIGHTS,
 };
 use crate::{
     catalog::hugging_face,
@@ -8,6 +8,8 @@ use crate::{
 };
 use reqwest::{Client, Url};
 use serde::Deserialize;
+
+mod minimax_hub;
 
 const MAX_CONFIG: usize = 64 * 1024;
 const MAX_METADATA: usize = 4 * 1024 * 1024;
@@ -133,6 +135,9 @@ async fn inspect(
     if provider == stable_audio::PROVIDER {
         return inspect_stable(client, root, repository, source, weights).await;
     }
+    if provider == minimax::PROVIDER {
+        return minimax_hub::inspect(client, root, repository, source, weights).await;
+    }
     if source.weights.is_some() {
         return inspect_yue(client, root, repository, source, weights).await;
     }
@@ -188,6 +193,7 @@ async fn inspect(
         base,
         base_revision,
         yue_stage: None,
+        minimax_stage: None,
         bytes: weights.size + config.len() as u64,
         weights_sha256: weights.sha256.clone(),
         config_sha256: digest(&config),
@@ -248,6 +254,7 @@ async fn inspect_stable(
         base: matched.map(|(base, _)| base.into()),
         base_revision: matched.and_then(|(_, revision)| revision.map(str::to_owned)),
         yue_stage: None,
+        minimax_stage: None,
         bytes: weights.size + config.len() as u64,
         weights_sha256: weights.sha256.clone(),
         config_sha256: digest(&config),
@@ -329,6 +336,7 @@ async fn inspect_yue(
                 .as_str()
                 .map(str::to_owned),
             yue_stage,
+            minimax_stage: None,
             bytes: weights.size + config.len() as u64,
             weights_sha256: weights.sha256.clone(),
             config_sha256: digest(&config),
@@ -362,7 +370,10 @@ pub(super) async fn search(
         } else if provider == "audiocraft" {
             url.query_pairs_mut()
                 .append_pair("filter", "base_model:adapter:facebook/musicgen-small");
-        } else if matches!(provider, stable_audio::PROVIDER | heartmula::PROVIDER) {
+        } else if matches!(
+            provider,
+            stable_audio::PROVIDER | heartmula::PROVIDER | minimax::PROVIDER
+        ) {
             url.query_pairs_mut().append_pair("filter", "lora");
         } else {
             url.query_pairs_mut().append_pair("filter", "peft");
@@ -395,7 +406,7 @@ pub(super) async fn search(
                 if provider == "yue2" {
                     safetensors_location(&file.rfilename)
                         .map(|(directory, file)| (directory, Some(file.to_owned())))
-                } else if provider == stable_audio::PROVIDER {
+                } else if matches!(provider, stable_audio::PROVIDER | minimax::PROVIDER) {
                     if let Some(directory) = adapter_directory(&file.rfilename) {
                         Some((directory, None))
                     } else {

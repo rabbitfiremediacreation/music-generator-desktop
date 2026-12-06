@@ -66,7 +66,7 @@ export function restoreModelInference(params: Generation, selection: ModelSelect
     const { cfg_coef, ...musicgen } = params.musicgen ?? {};
     return { ...common, cfg_scale: cfg_coef ?? params.cfg_scale, musicgen, ...(params.lora ? { lora: params.lora } : {}) };
   }
-  if (key === "stable_audio" || key === "heartmula") {
+  if (key === "stable_audio" || key === "heartmula" || key === "minimax") {
     return { ...common, [key]: params[key], ...(params.lora ? { lora: params.lora } : {}) };
   }
   return key ? { ...common, [key]: params[key] } : common;
@@ -97,6 +97,9 @@ export function modelInferenceOptions(selection: ModelSelection | null | undefin
     }
     case "musicgen": {
       return { ...(draft.musicgen ? { musicgen: draft.musicgen } : {}), ...(draft.lora ? { lora: draft.lora } : {}) };
+    }
+    case "minimax": {
+      return { ...(draft.minimax ? { minimax: draft.minimax } : {}), ...(draft.lora ? { lora: draft.lora } : {}) };
     }
     case "heartmula": {
       const lora = draft.lora ? { lora: draft.lora } : {};
