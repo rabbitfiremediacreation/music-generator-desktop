@@ -21,6 +21,7 @@ import { LyricsFields } from "./LyricsFields";
 import { allowedLyricsModes, isInstrumentalMode, missingCustomLyrics, resolveLyricsMode } from "./lyrics-mode";
 import { AdvancedFields } from "./AdvancedFields";
 import { ModelInferenceFields } from "./ModelInferenceFields";
+import { LoraFields } from "./LoraFields";
 import { inferenceOptionKey, inferenceProblem, modelInferenceOptions, restoreModelInference, type ModelInferenceDraft } from "./model-inference";
 import { analyzedYue2Style } from "../../style-tags";
 import "../../form-preferences-i18n";
@@ -307,7 +308,11 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         steps={inferenceDraft.ace?.custom_timesteps ? undefined : abilities.advanced || stepsRange} cfg={cfgRange} extras={abilities.advanced}
         ace={ace ? { selection, draft: inferenceDraft, update: changeInference, reuseCodes: typeof sourceCodes === "string" ? sourceCodes : undefined } : undefined}>
         {!ace && <ModelInferenceFields selection={selection} draft={inferenceDraft} update={changeInference} />}
-        {yue2 && <Yue2Fields embedded options={yue2Options} onChange={setYue2Options} language={language} />}
+        {yue2 && <>
+          <LoraFields selection={selection} value={inferenceDraft.lora} onChange={lora => changeInference({ lora })}
+            nar={inferenceDraft.yue2_nar_lora} onNarChange={yue2_nar_lora => changeInference({ yue2_nar_lora })} />
+          <Yue2Fields embedded options={yue2Options} onChange={setYue2Options} language={language} />
+        </>}
       </AdvancedFields>}
       {!abilities.advanced && <label className="field"><span className="lbl">{yue2 ? yue2Text(language).acousticSeed : "Seed"}</span><input name="seed" type="number" min={-1} max={abilities.max_seed ?? Number.MAX_SAFE_INTEGER} placeholder={t("seed_ph")} value={values.seed} onChange={event => update({ seed: event.target.value })} /></label>}
       <div className="genbar">

@@ -18,22 +18,37 @@ fn invalid() -> crate::error::Error {
 
 /// Validate a plain PEFT payload and report the input and output dimensions of each pair.
 pub(super) fn read_pairs(path: &Path) -> Result<BTreeMap<String, [u64; 2]>> {
-    let mut file = File::open(path)?;
-    let mut size = [0; 8];
-    file.read_exact(&mut size)?;
-    let size = u64::from_le_bytes(size);
+    load_pairs(path, false)
+}
+
+pub(super) fn load_pairs(path: &Path, yue: bool) -> Result<BTreeMap<String, [u64; 2]>> {
+    let file = File::open(path)?;
+    let length = file.metadata()?.len();
+    let mut prefix = Vec::new();
+    file.take(HEADER_LIMIT).read_to_end(&mut prefix)?;
+    prefix_pairs(&prefix, length, yue)
+}
+
+pub(super) const HEADER_LIMIT: u64 = 8 + 1024 * 1024;
+
+pub(super) fn prefix_pairs(
+    prefix: &[u8],
+    length: u64,
+    yue: bool,
+) -> Result<BTreeMap<String, [u64; 2]>> {
+    let size = u64::from_le_bytes(
+        prefix
+            .get(..8)
+            .and_then(|bytes| bytes.try_into().ok())
+            .ok_or_else(invalid)?,
+    );
     if !(2..=1024 * 1024).contains(&size) {
         return Err(invalid());
     }
-    let body_bytes = file
-        .metadata()?
-        .len()
-        .checked_sub(8 + size)
-        .ok_or_else(invalid)?;
-    let mut header = vec![0; size as usize];
-    file.read_exact(&mut header)?;
+    let body_bytes = length.checked_sub(8 + size).ok_or_else(invalid)?;
+    let header = prefix.get(8..8 + size as usize).ok_or_else(invalid)?;
     let mut contents: BTreeMap<String, serde_json::Value> =
-        serde_json::from_slice(&header).map_err(|_| invalid())?;
+        serde_json::from_slice(header).map_err(|_| invalid())?;
     contents.remove("__metadata__");
     let tensors: BTreeMap<_, Tensor> = contents
         .into_iter()
@@ -64,19 +79,19 @@ pub(super) fn read_pairs(path: &Path) -> Result<BTreeMap<String, [u64; 2]>> {
         let Some((module, suffix)) = name.rsplit_once(".lora_") else {
             return Err(invalid());
         };
-        match suffix {
-            "B.weight" | "B.default.weight" => (),
-            "A.weight" | "A.default.weight" => {
-                let b = format!("{module}.lora_B{}", &suffix[1..]);
-                let [out, rank] = tensors.get(&b).ok_or_else(invalid)?.shape;
-                if rank != rows
-                    || rank > 1024
-                    || pairs.insert(module.to_owned(), [cols, out]).is_some()
-                {
-                    return Err(invalid());
-                }
-            }
+        let opposite = match suffix {
+            "B.weight" | "B.default.weight" => continue,
+            "B" | "up.weight" if yue => continue,
+            "A.weight" => "B.weight",
+            "A.default.weight" if !yue => "B.default.weight",
+            "A" if yue => "B",
+            "down.weight" if yue => "up.weight",
             _ => return Err(invalid()),
+        };
+        let counterpart = format!("{module}.lora_{opposite}");
+        let [out, rank] = tensors.get(&counterpart).ok_or_else(invalid)?.shape;
+        if rank != rows || rank > 1024 || pairs.insert(module.to_owned(), [cols, out]).is_some() {
+            return Err(invalid());
         }
     }
     ranges.sort_unstable();

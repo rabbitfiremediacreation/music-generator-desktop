@@ -47,6 +47,8 @@ struct Request<'a> {
     duration: f64,
     seed: i64,
     output_format: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    adapters: Vec<Value>,
     #[serde(flatten)]
     options: Yue2Options,
 }
@@ -95,6 +97,7 @@ impl<'a> Request<'a> {
             duration: duration_limit(params["duration"].as_f64().unwrap_or_default())?,
             seed,
             output_format: "wav16",
+            adapters: Vec::new(),
             options,
         })
     }
@@ -138,6 +141,8 @@ pub(crate) async fn generate(
         .suffix(".json")
         .tempfile_in(data)?;
     let models = Path::new(&settings.models_dir);
+    let selection = crate::catalog::Selection::from_settings(settings);
+    let adapters = crate::lora::yue_adapters(data, models, &selection, params)?;
     let model = models.join(&settings.synthesis_model);
     let model = model.to_string_lossy().into_owned();
     let instrumental = params["instrumental"] == true;
@@ -205,6 +210,7 @@ pub(crate) async fn generate(
             "YuE2 generation timed out before rendering the score",
         ));
     }
+    request.adapters = adapters;
     tokio::fs::write(input.path(), serde_json::to_vec(&request)?).await?;
     let job = WavJob {
         executable,
@@ -222,7 +228,7 @@ pub(crate) async fn generate(
             cancel,
             report,
             |output| {
-                vec![
+                let mut args = vec![
                     "--model".into(),
                     model,
                     "--vae".into(),
@@ -233,7 +239,17 @@ pub(crate) async fn generate(
                     output.to_string_lossy().into(),
                     "--device".into(),
                     "MTL0".into(),
-                ]
+                ];
+                if !request.adapters.is_empty() {
+                    args.extend([
+                        "--adapters".into(),
+                        models
+                            .join(crate::lora::MODEL_FOLDER)
+                            .to_string_lossy()
+                            .into_owned(),
+                    ]);
+                }
+                args
             },
             |line| log.parse(line),
         )

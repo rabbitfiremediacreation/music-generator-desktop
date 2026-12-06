@@ -7,7 +7,7 @@ import { validate as mulacoverError } from "../../mulacover-options";
 import { text2midiOptionsError } from "../../text2midi";
 import type { Generation, ModelInferenceOptions, ModelSelection, RemixMode } from "../../types";
 
-type InferenceRequest = ModelInferenceOptions & Pick<Generation, "lora">;
+type InferenceRequest = ModelInferenceOptions & Pick<Generation, "lora" | "yue2_nar_lora">;
 export type ModelInferenceDraft = InferenceRequest & Pick<Generation, "inference_steps" | "cfg_scale" | "keep_caption">;
 
 const providerOptions: Partial<Record<string, keyof ModelInferenceOptions>> = {
@@ -55,6 +55,7 @@ export function aceShiftDefault(selection: ModelSelection | null | undefined, le
 
 export function restoreModelInference(params: Generation, selection: ModelSelection | null | undefined): ModelInferenceDraft {
   const common = { inference_steps: params.inference_steps, cfg_scale: params.cfg_scale };
+  if (selection?.provider === "yue2") return { ...common, lora: params.lora, yue2_nar_lora: params.yue2_nar_lora };
   const key = inferenceOptionKey(selection);
   if (key === "ace") {
     const { guidance_scale, ...ace } = params.ace ?? {};
@@ -69,6 +70,7 @@ export function restoreModelInference(params: Generation, selection: ModelSelect
 }
 
 export function modelInferenceOptions(selection: ModelSelection | null | undefined, draft: ModelInferenceDraft, mode?: RemixMode): InferenceRequest {
+  if (selection?.provider === "yue2" && draft.lora) return { lora: draft.lora, yue2_nar_lora: draft.yue2_nar_lora };
   const key = inferenceOptionKey(selection);
   switch (key) {
     case "ace": {
