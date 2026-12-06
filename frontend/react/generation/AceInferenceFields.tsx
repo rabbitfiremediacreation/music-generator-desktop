@@ -5,6 +5,7 @@ import type { ModelSelection, RemixMode } from "../../types";
 import { useI18n } from "../i18n";
 import { InferenceGroup } from "./InferenceGroup";
 import { InferenceSlider } from "./InferenceSlider";
+import { LoraFields } from "./LoraFields";
 import { NegativePromptField } from "./NegativePromptField";
 import { aceShiftDefault, defaultAceTrack, isContinuousAce, negativePromptActive, type ModelInferenceDraft } from "./model-inference";
 
@@ -58,6 +59,7 @@ export function AceInferenceFields({ selection, draft, update, mode, children, t
         <input name="custom_timesteps" value={ace.custom_timesteps ?? ""} placeholder="1,0.75,0.5,0.25,0"
           onChange={event => set({ custom_timesteps: event.currentTarget.value || undefined })} />
       </label>
+      {selection?.provider === "ace-step" && <LoraFields selection={selection} value={draft.lora} onChange={lora => update({ lora })} />}
     </InferenceGroup>
     {!mode && <InferenceGroup title={de ? "Sprachmodell und Audio-Codes" : "Language model and audio codes"}>
       {!ace.audio_codes?.trim() && <Switch name="skip_lm" label={de ? "Sprachmodell überspringen" : "Skip language model"}

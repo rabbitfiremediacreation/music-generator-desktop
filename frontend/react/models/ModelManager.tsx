@@ -11,6 +11,7 @@ import { ModelBrowser } from "./ModelBrowser";
 import { ModelProfileFiles } from "./ModelProfileFiles";
 import { ModelProfileDetails } from "./ModelProfileDetails";
 import { ModelLicenseSummary } from "./ModelLicenseSummary";
+import { LoraManager } from "./LoraManager";
 import { TitleModelCard } from "./TitleModelCard";
 import { useModelDialog } from "./useModelDialog";
 
@@ -141,6 +142,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
       {showTitleModel && catalog.expert_mode && !metadata && <TitleModelCard catalog={catalog} disabled={disabled || busy} onDownload={() => state.title.mutate()} />}
       {metadata && <ModelProfileDetails profile={metadata} bytes={bytes} total={selected.models.reduce((total, file) => total + file.estimated_bytes, 0)} folder={evaluation && !canInstall && !verifyOnly ? catalog.models_dir : undefined} />}
       {selected.models.length > 0 && <ModelProfileFiles selected={selected} />}
+      {draft.provider === "ace-step" && <LoraManager catalog={catalog} selection={draft} disabled={disabled || busy} />}
       <details className="model-picker-disclosure">
         <summary>{t("desktop_hardware")}</summary>
         <div className="model-hardware-summary">

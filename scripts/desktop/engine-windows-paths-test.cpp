@@ -1,6 +1,7 @@
 // Runs against the real registry and GGUF loader, using the distributed GGML DLLs.
 #include "model-registry.h"
 #include "gguf-weights.h"
+#include "safetensors.h"
 #include <cstring>
 
 int desktop_main(int argc, char ** argv) {
@@ -24,6 +25,17 @@ int desktop_main(int argc, char ** argv) {
     std::vector<std::string> subdirs;
     registry_list_subdirs(folder.c_str(), &subdirs);
     if (subdirs.size() != 1 || subdirs[0] != filename + ".dir") return 9;
+    const auto adapter_dir = folder + "\\" + subdirs[0];
+    ModelRegistry adapters;
+    if (!registry_scan_adapters(&adapters, folder.c_str()) || adapters.adapters.size() != 1) return 10;
+    auto config = desktop_fopen((adapter_dir + "\\adapter_config.json").c_str(), "rb");
+    if (!config) return 11;
+    fclose(config);
+    STFile tensors;
+    if (!st_open(&tensors, (adapter_dir + "\\adapter_model.safetensors").c_str())) return 12;
+    const bool found_tensor = tensors.entries.size() == 1 && tensors.entries.front().name == "test.weight";
+    st_close(&tensors);
+    if (!found_tensor) return 13;
     printf("Unicode registry, file attributes and mapped GGUF weight passed: %s\n", entry.path.c_str());
     return 0;
 }

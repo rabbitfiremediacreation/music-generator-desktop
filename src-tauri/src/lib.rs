@@ -28,6 +28,7 @@ mod jobs;
 mod lan_tls;
 mod launch_location;
 pub mod library;
+mod lora;
 pub mod magnet;
 pub mod manifest;
 pub mod mcp;
@@ -234,6 +235,9 @@ pub fn run() {
             audio_import::pick_and_analyze_audio,
             reference_audio::pick_reference_audio,
             model_commands::model_catalog,
+            lora::commands::search_loras,
+            lora::commands::install_lora,
+            lora::commands::remove_lora,
             model_commands::preview_models_folder,
             model_commands::change_models_folder,
             model_commands::hugging_face_token_status,
