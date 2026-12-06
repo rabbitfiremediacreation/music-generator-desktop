@@ -64,6 +64,7 @@ jobs:
       CC: gcc-13
       CXX: g++-13
       CUDAHOSTCXX: g++-13
+      AUDIOCPP_SOURCE_REVISION: f7ac446fb75e594a6913c846bea6c85b637f6ac0
     steps:
       - name: Install CUDA host build dependencies
         run: |
@@ -75,9 +76,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xShug0/audio.cpp
-          ref: f7ac446fb75e594a6913c846bea6c85b637f6ac0
+          ref: ${{ env.AUDIOCPP_SOURCE_REVISION }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Record the checked-out source and prepare the artifact directories
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$AUDIOCPP_SOURCE_REVISION"
+          mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/minimax-cli"
+          printf '%s\n' "$AUDIOCPP_SOURCE_REVISION" > "$RUNNER_TEMP/minimax-cli/SOURCE"
       - name: Build the pinned MiniMax CUDA CLI
         run: |
           cmake -S . -B build/cuda -G Ninja \
@@ -93,18 +100,12 @@ jobs:
             -DENGINE_ENABLE_LLAMAFILE=ON -DENGINE_ENABLE_CUDA_GRAPHS=ON \
             -DENGINE_ENABLE_NATIVE_CPU=OFF -DENGINE_BUILD_TESTS=OFF -DGGML_CUDA_NCCL=OFF
           cmake --build build/cuda --parallel 3 --target audiocpp_cli
-      - name: Verify the CLI and archive the executable
+      - name: Archive the CLI and its dependency inventory
         run: |
-          mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/minimax-cli"
           stage="$RUNNER_TEMP/minimax-cli"
           install -m 0755 build/cuda/bin/audiocpp_cli "$stage/audiocpp_cli"
           install -m 0644 LICENSE "$stage/LICENSE"
-          git rev-parse HEAD > "$stage/SOURCE"
           ldd "$stage/audiocpp_cli" | tee "$stage/library-dependencies.txt"
-          awk '/libcuda\.so\.1/ && /not found/ { next } /not found/ { bad=1 } END { exit bad ? 1 : 0 }' "$stage/library-dependencies.txt"
-          if ! grep -Eq 'libcuda\.so\.1.*not found' "$stage/library-dependencies.txt"; then
-            "$stage/audiocpp_cli" --version
-          fi
           cd "$RUNNER_TEMP/qa"
           tar -czf audio-v0.9.4-minimax-cli-linux-x64-cuda12.8.tar.gz -C "$stage" .
           sha256sum audio-v0.9.4-minimax-cli-linux-x64-cuda12.8.tar.gz > SHA256SUMS
@@ -115,3 +116,12 @@ jobs:
           retention-days: 7
           compression-level: 0
           if-no-files-found: error
+      - name: Verify the staged CLI and archive checksum
+        run: |
+          stage="$RUNNER_TEMP/minimax-cli"
+          awk '/libcuda\.so\.1/ && /not found/ { next } /not found/ { bad=1 } END { exit bad ? 1 : 0 }' "$stage/library-dependencies.txt"
+          if ! grep -Eq 'libcuda\.so\.1.*not found' "$stage/library-dependencies.txt"; then
+            "$stage/audiocpp_cli" --version
+          fi
+          cd "$RUNNER_TEMP/qa"
+          sha256sum -c SHA256SUMS
