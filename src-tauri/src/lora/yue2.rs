@@ -81,7 +81,7 @@ pub(super) fn verify_dimensions(
     base: &Path,
     expected: Option<Stage>,
 ) -> Result<()> {
-    let pairs = tensors::load_pairs(adapter, true)?;
+    let pairs = tensors::load_pairs(adapter, tensors::Format::Yue)?;
     let incompatible = || message("lora_incompatible");
     if Some(stage(&pairs)?) != expected {
         return Err(incompatible());

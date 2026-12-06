@@ -45,6 +45,7 @@ fn enqueue(
         }
         catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
+        ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
         Ok(selection)
     };
@@ -60,6 +61,18 @@ fn enqueue(
         request.model_selection = Some(selection);
         state.db.enqueue_prepared(&request, Some(&profile))
     })
+}
+
+fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool) -> Result<()> {
+    if requested && selection.provider == "audiocraft" && selection.synthesis == "musicgen-small" {
+        let catalog = catalog::catalog();
+        let profile = catalog
+            .profile(selection)
+            .ok_or_else(|| message("Unknown model profile"))?;
+        let resources = profile.runtime.resources(&state.resources, &state.db.root);
+        crate::engine::audiocraft::require_musicgen_lora(&profile.runtime.executable(&resources))?;
+    }
+    Ok(())
 }
 
 fn ensure_cached(state: &AppState, settings: &Settings, selection: &Selection) -> Result<()> {
@@ -146,6 +159,7 @@ pub fn retry(state: &AppState, id: &str) -> Result<()> {
         catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
         validate_saved_profile(&selection, &song.params)?;
+        ensure_lora_runtime(state, &selection, !song.params["lora"].is_null())?;
         if selection.provider == "yue2" {
             crate::lora::yue_adapters(
                 &state.db.root,

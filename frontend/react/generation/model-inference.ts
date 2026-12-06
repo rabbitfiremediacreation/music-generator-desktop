@@ -64,7 +64,7 @@ export function restoreModelInference(params: Generation, selection: ModelSelect
   }
   if (key === "musicgen") {
     const { cfg_coef, ...musicgen } = params.musicgen ?? {};
-    return { ...common, cfg_scale: cfg_coef ?? params.cfg_scale, musicgen };
+    return { ...common, cfg_scale: cfg_coef ?? params.cfg_scale, musicgen, ...(params.lora ? { lora: params.lora } : {}) };
   }
   return key ? { ...common, [key]: params[key] } : common;
 }
@@ -91,6 +91,9 @@ export function modelInferenceOptions(selection: ModelSelection | null | undefin
         ...(usesLM ? { lm_seed } : {}),
         ...(negativePromptActive(selection, draft, mode) ? { lm_negative_prompt: lm_negative_prompt?.trim() || undefined } : {}),
       } };
+    }
+    case "musicgen": {
+      return { ...(draft.musicgen ? { musicgen: draft.musicgen } : {}), ...(draft.lora ? { lora: draft.lora } : {}) };
     }
     case "heartmula": {
       if (!draft.heartmula) return {};

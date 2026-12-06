@@ -25,9 +25,18 @@ pub(crate) async fn generate(
     let timeout = Duration::try_from_secs_f64(settings.timeout_minutes * 60.0)
         .map_err(|_| message("Invalid generation timeout"))?;
     let mut arguments = arguments(profile, &settings.models_dir, params)?;
+    let models = Path::new(&settings.models_dir);
+    if let Some((adapter, requested)) =
+        crate::lora::saved(data_root, models, &profile.selection, params)?
+    {
+        require_musicgen_lora(&executable)?;
+        arguments.extend(crate::lora::musicgen_arguments(
+            models, &adapter, &requested,
+        ));
+    }
     WavJob {
         executable: &executable,
-        model_folder: Path::new(&settings.models_dir),
+        model_folder: models,
         data_root,
         log_name: "audiocraft.log",
         backend,
@@ -38,6 +47,16 @@ pub(crate) async fn generate(
         arguments
     })
     .await
+}
+
+pub(crate) fn require_musicgen_lora(executable: &Path) -> Result<()> {
+    let metadata = std::fs::read(executable.with_file_name("audiocraft-runtime.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+    if metadata.is_some_and(|metadata| metadata["musicgen_peft_lora"] == true) {
+        return Ok(());
+    }
+    Err(message("lora_musicgen_update_runtime"))
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
