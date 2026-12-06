@@ -30,6 +30,7 @@ export default {
   provider_style_hint: "Stil etiketlerini virgüllerle ayırın.",
   provider_style_description: "Stil açıklaması",
   provider_style_description_hint: "Duymak istediğiniz sesi açıklayın.",
+  stable_audio_prompt_limit_hint: "Stable Audio 3, açıklama ve stil için toplam en fazla 256 token okur. Bu sınırı aşan metin üretim sırasında yok sayılır.",
   provider_duration_hint: (min: number, max: number) => `${min === max ? max : `${min}–${max}`} sn`,
   provider_recording_duration: "Kayıt süresi",
   clip_description: "Açıklama",

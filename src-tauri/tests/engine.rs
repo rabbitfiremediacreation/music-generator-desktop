@@ -272,6 +272,7 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
             post(|Json(request): Json<Value>| async move {
                 assert_eq!(request["lm_model"], "test.gguf");
                 assert_eq!(request["caption"], "piano");
+                assert_eq!(request["lyrics"], "[Verse]\nÜber dem Fluss");
                 assert_eq!(request["peak_clip"], 0);
                 assert!(request.get("variants").is_none());
                 Json(json!({"id":"lm"}))
@@ -283,6 +284,7 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
                 assert_eq!(request["audio_codes"], "1,2,3");
                 assert_eq!(request["output_format"], "wav16");
                 assert_eq!(request["synth_model"], "sft.gguf");
+                assert_eq!(request["lyrics"], "[Verse]\nÜber dem Fluss");
                 assert_eq!(request["peak_clip"], 0);
                 Json(json!({"id":"synth"}))
             }),
@@ -301,7 +303,7 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
                         (
                             [(CONTENT_TYPE, "application/json")],
                             serde_json::to_vec(
-                                &json!([{"audio_codes":"1,2,3","bpm":90,"peak_clip":10}]),
+                                &json!([{"audio_codes":"1,2,3","bpm":90,"peak_clip":10,"lyrics":"An LM rewrite"}]),
                             )
                             .unwrap(),
                         )
@@ -320,7 +322,7 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
         axum::serve(listener, app).await.unwrap();
     });
     let client = EngineClient::new(base.clone(), base, 0.1, 1.0).unwrap();
-    let params = json!({"caption":"piano","variants":2,"inference_steps":50,"lm_temperature":1.0,"peak_clip":17});
+    let params = json!({"caption":"piano","lyrics":"[Verse]\nÜber dem Fluss","variants":2,"inference_steps":50,"lm_temperature":1.0,"peak_clip":17});
     let original = params.clone();
     let (audio, ext, meta) = client
         .generate(
@@ -341,17 +343,54 @@ async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
 }
 
 async fn pending_server() -> (EngineClient, Arc<AtomicU32>, tokio::task::JoinHandle<()>) {
+    use axum::http::StatusCode;
     let count = Arc::new(AtomicU32::new(0));
-    let cancelled = count.clone();
+    let cancel_requests = count.clone();
+    let received_cancel = count.clone();
+    let cleanup_polls = Arc::new(AtomicU32::new(0));
+    let observed_cleanup = cleanup_polls.clone();
     let app = Router::new()
-        .route("/lm", post(|| async { Json(json!({"id":"pending"})) }))
+        .route(
+            "/lm",
+            post(move |Json(request): Json<Value>| {
+                let observed_cleanup = observed_cleanup.clone();
+                async move {
+                    if request["caption"] != "next piano song" {
+                        return Ok(Json(json!({"id":"pending"})));
+                    }
+                    if observed_cleanup.load(Ordering::SeqCst) < 2 {
+                        return Err(StatusCode::SERVICE_UNAVAILABLE);
+                    }
+                    Ok(Json(json!({"id":"next"})))
+                }
+            }),
+        )
         .route(
             "/job",
-            get(|| async { Json(json!({"status":"running"})) }).post(move || {
-                let count = cancelled.clone();
+            get(
+                move |Query(query): Query<std::collections::HashMap<String, String>>| {
+                    let cleanup_polls = cleanup_polls.clone();
+                    let received_cancel = received_cancel.clone();
+                    async move {
+                        Json(if query["id"] == "next" && query.contains_key("result") {
+                            json!({"caption":"next piano song"})
+                        } else if query["id"] == "next" {
+                            json!({"status":"done"})
+                        } else if received_cancel.load(Ordering::SeqCst) > 0
+                            && cleanup_polls.fetch_add(1, Ordering::SeqCst) > 0
+                        {
+                            json!({"status":"cancelled"})
+                        } else {
+                            json!({"status":"running"})
+                        })
+                    }
+                },
+            )
+            .post(move || {
+                let cancel_requests = cancel_requests.clone();
                 async move {
-                    count.fetch_add(1, Ordering::SeqCst);
-                    Json(json!({"ok":true}))
+                    cancel_requests.fetch_add(1, Ordering::SeqCst);
+                    Json(json!({"status":"cancelled"}))
                 }
             }),
         );
@@ -404,22 +443,38 @@ async fn timeout_cancels_the_engine_job() {
 }
 
 #[tokio::test]
-async fn user_cancellation_cancels_the_engine_job() {
+async fn next_lm_request_waits_for_the_cancelled_engine_job_to_finish() {
+    use tokio::sync::Notify;
     let (client, count, task) = pending_server().await;
     let cancel = CancellationToken::new();
-    let signal = cancel.clone();
-    tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(80)).await;
-        signal.cancel();
-    });
+    let admitted = Notify::new();
+    let first = json!({"caption":"first piano song"});
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(6), async {
+        tokio::join!(
+            client.language_model(&first, &cancel, |_| admitted.notify_one()),
+            async {
+                admitted.notified().await;
+                cancel.cancel();
+            },
+        )
+    })
+    .await
+    .unwrap();
     assert!(matches!(
-        client
-            .language_model(&json!({}), &cancel, |_| {})
-            .await
-            .unwrap_err(),
-        music_generator::error::Error::Cancelled
+        result,
+        Err(music_generator::error::Error::Cancelled)
     ));
     assert_eq!(count.load(Ordering::SeqCst), 1);
+
+    let next = client
+        .language_model(
+            &json!({"caption":"next piano song"}),
+            &CancellationToken::new(),
+            |_| {},
+        )
+        .await
+        .unwrap();
+    assert_eq!(next["caption"], "next piano song");
     task.abort();
 }
 
@@ -620,6 +675,7 @@ async fn an_instrumental_answer_to_a_vocal_request_is_retried() {
     assert_eq!(asked.len(), 2, "the silent answer was not rolled again");
     // The prompt gets the spelled-out name and at most the engine's own variance.
     assert_eq!(asked[0]["vocal_language"], "German");
+    assert!(asked[0].get("lyrics").is_none());
     assert_eq!(asked[0]["lm_temperature"], json!(0.85));
     // The first roll leaves the model's own seed alone; only the retry pins one.
     assert!(asked[0].get("lm_seed").is_none());

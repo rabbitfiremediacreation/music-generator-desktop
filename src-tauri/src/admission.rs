@@ -45,13 +45,15 @@ fn enqueue(
         }
         catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
+        ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
         Ok(selection)
     };
     if request.remix.is_some() {
         state.runtime.check_enqueue()?;
         validate_selection(&request)?;
-        state.db.prepare_generation(&mut request)?;
+        let codec = crate::audio_export::codec_path(&state.resources);
+        state.db.prepare_generation(&mut request, Some(&codec))?;
     }
     state.runtime.enqueue(|| {
         let selection = validate_selection(&request)?;
@@ -59,6 +61,29 @@ fn enqueue(
         request.model_selection = Some(selection);
         state.db.enqueue_prepared(&request, Some(&profile))
     })
+}
+
+fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool) -> Result<()> {
+    if !requested {
+        return Ok(());
+    }
+    let check = match (selection.provider.as_str(), selection.synthesis.as_str()) {
+        ("audiocraft", "musicgen-small") => crate::engine::audiocraft::require_musicgen_lora,
+        ("diffrhythm2", _) => require_diffrhythm_lora,
+        _ => return Ok(()),
+    };
+    let catalog = catalog::catalog();
+    let profile = catalog
+        .profile(selection)
+        .ok_or_else(|| message("lora_incompatible"))?;
+    let resources = profile.runtime.resources(&state.resources, &state.db.root);
+    check(&profile.runtime.executable(&resources))
+}
+
+fn require_diffrhythm_lora(executable: &Path) -> Result<()> {
+    crate::engine::diffrhythm2::supports_lora(executable)
+        .then_some(())
+        .ok_or_else(|| message("lora_rebuild_runtime"))
 }
 
 fn ensure_cached(state: &AppState, settings: &Settings, selection: &Selection) -> Result<()> {
@@ -101,11 +126,21 @@ pub(crate) fn validate_saved_profile(selection: &Selection, params: &Value) -> R
         }
         current["capabilities"]["max_variants"] = 1.into();
     }
-    if selection.provider == "yue2"
-        && params["instrumental"] != true
+    if saved_capabilities.get("inference").is_none() {
+        if let Some(capabilities) = current["capabilities"].as_object_mut() {
+            capabilities.remove("inference");
+        }
+    }
+    if matches!(
+        selection.provider.as_str(),
+        "yue2" | "heartmula" | "minimax-music3" | "mulacover"
+    ) && params["instrumental"] != true
         && saved_capabilities["instrumental"] == false
     {
         current["capabilities"]["instrumental"] = Value::Bool(false);
+        if let Some(capabilities) = current["capabilities"].as_object_mut() {
+            capabilities.remove("instrumental_experimental");
+        }
     }
     let legacy_max_duration: Option<u32> = match selection.provider.as_str() {
         "yue2" => Some(60),
@@ -135,15 +170,40 @@ pub fn retry(state: &AppState, id: &str) -> Result<()> {
         catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
         validate_saved_profile(&selection, &song.params)?;
+        ensure_lora_runtime(state, &selection, !song.params["lora"].is_null())?;
+        if selection.provider == "yue2" {
+            crate::lora::yue_adapters(
+                &state.db.root,
+                Path::new(&settings.models_dir),
+                &selection,
+                &song.params,
+            )?;
+        } else {
+            crate::lora::saved(
+                &state.db.root,
+                Path::new(&settings.models_dir),
+                &selection,
+                &song.params,
+            )?;
+        }
         if selection.provider != "ace-step" || !song.params["remix"].is_null() {
             let capabilities = catalog::capabilities(&selection)?;
-            let mut request: GenerateRequest = serde_json::from_value(song.params)?;
+            let mut request: GenerateRequest = serde_json::from_value(song.params.clone())?;
+            request
+                .inference_options
+                .validate(&selection, &song.params)?;
             request.variants = 1;
-            if !capabilities.prompt || capabilities.bars.is_some() {
-                // These profiles store their composed library caption alongside the input.
-                request.caption.clear();
+            let model_input =
+                crate::model_conditioning::saved(&song.params).unwrap_or(&request.caption);
+            if model_input.is_empty() {
+                crate::generation_limits::validate_request(&request, &capabilities)?;
+            } else {
+                crate::generation_limits::validate_effective_request(
+                    &request,
+                    &capabilities,
+                    model_input,
+                )?;
             }
-            crate::generation_limits::validate_request(&request, &capabilities)?;
             if let Some(reference) = &request.reference_audio {
                 crate::reference_audio::resolve(&state.db.root, reference)?;
             }
@@ -179,8 +239,11 @@ pub(crate) fn generation_policy(
             policy.detected_backend = crate::engine::backend_status::Backend::Metal;
         }
         policy.legacy_inference_steps = 0;
-        policy.recommended_steps = 0;
-        policy.defaults.inference_steps = 0;
+        policy.recommended_steps = capabilities
+            .step_range()
+            .map(|range| range.default)
+            .unwrap_or(0);
+        policy.defaults.inference_steps = policy.recommended_steps;
         policy.defaults.lm_temperature = 0.0;
         policy.defaults.duration = policy.defaults.duration.clamp(
             f64::from(capabilities.min_duration),
@@ -265,5 +328,31 @@ mod tests {
             generate(&state, request).unwrap_err().to_string(),
             "engine_install_required"
         );
+    }
+
+    #[test]
+    fn reopens_mimetic_jobs_saved_before_inference_controls() {
+        let catalog = crate::catalog::catalog();
+        let selection = &catalog
+            .profiles
+            .iter()
+            .find(|profile| profile.selection.provider == "mimetic-a0")
+            .unwrap()
+            .selection;
+        let mut pins =
+            serde_json::to_value(crate::catalog::generation_profile(selection).unwrap()).unwrap();
+        pins["capabilities"]
+            .as_object_mut()
+            .unwrap()
+            .remove("inference");
+        validate_saved_profile(
+            selection,
+            &serde_json::json!({
+                "generation_profile": pins,
+                "bars": 2,
+                "bpm": 100
+            }),
+        )
+        .unwrap();
     }
 }

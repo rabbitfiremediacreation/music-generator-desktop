@@ -4,9 +4,15 @@ use serde_json::{json, Value};
 use std::{
     collections::HashSet,
     path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
     time::{Duration, Instant},
 };
 use tokio_util::sync::CancellationToken;
+
+const CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
 pub struct EngineClient {
@@ -16,6 +22,7 @@ pub struct EngineClient {
     pub poll: Duration,
     pub timeout: Duration,
     pub synth_log: Option<PathBuf>,
+    restart_required: Arc<AtomicBool>,
 }
 
 impl EngineClient {
@@ -30,7 +37,20 @@ impl EngineClient {
             poll: Duration::from_secs_f64(poll),
             timeout: Duration::from_secs_f64(timeout * 60.0),
             synth_log: None,
+            restart_required: Arc::default(),
         })
+    }
+
+    pub(super) fn restart_required(&self) -> bool {
+        self.restart_required.load(Ordering::Acquire)
+    }
+
+    fn require_restart(&self, endpoint: &str) {
+        self.restart_required.store(true, Ordering::Release);
+        tracing::warn!(
+            endpoint,
+            "ACE-Step job state is uncertain; restarting the engine before reuse"
+        );
     }
 
     pub async fn operation(
@@ -41,19 +61,39 @@ impl EngineClient {
         cancel: &CancellationToken,
         progress: impl Fn(Progress),
     ) -> Result<(String, Vec<u8>)> {
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
         let started = Instant::now();
         let admission = async {
             let response = checked(request.send().await?).await?;
             Ok::<Value, Error>(response.json().await?)
         };
         let job = tokio::select! {
-            _ = cancel.cancelled() => return Err(Error::Cancelled),
-            result = tokio::time::timeout(self.timeout, admission) => result.unwrap_or_else(|_|Err(timeout_error(endpoint,started.elapsed())))?,
+            biased;
+            result = tokio::time::timeout(self.timeout, admission) => result.unwrap_or_else(|_| Err(timeout_error(endpoint, started.elapsed()))),
+            _ = cancel.cancelled() => Err(Error::Cancelled),
+        };
+        let job = match job {
+            Ok(job) => job,
+            Err(error) => {
+                if matches!(
+                    error,
+                    Error::Cancelled | Error::EngineTimeout { .. } | Error::Http(_)
+                ) {
+                    // The server may have accepted the POST before we received its job ID.
+                    self.require_restart(endpoint);
+                }
+                return Err(error);
+            }
         };
         let jid = match &job["id"] {
             Value::String(s) => s.clone(),
             Value::Number(n) => n.to_string(),
-            _ => return Err(message("Engine returned no job ID")),
+            _ => {
+                self.require_restart(endpoint);
+                return Err(message("Engine returned no job ID"));
+            }
         };
         let remaining = self.timeout.saturating_sub(started.elapsed());
         let outcome = tokio::select! {
@@ -61,15 +101,55 @@ impl EngineClient {
             r = tokio::time::timeout(remaining, self.track(base, &jid, endpoint, &progress)) => r.unwrap_or_else(|_| Err(timeout_error(endpoint, started.elapsed()))),
         };
         if outcome.is_err() {
-            let _ = self
-                .http
-                .post(format!("{base}/job"))
-                .query(&[("id", jid.as_str()), ("cancel", "1")])
-                .timeout(Duration::from_secs(5))
-                .send()
-                .await;
+            let stopped = self.cancel_job(base, &jid, cancel).await;
+            if !stopped
+                && (cancel.is_cancelled()
+                    || matches!(outcome, Err(Error::EngineTimeout { .. } | Error::Http(_))))
+            {
+                self.require_restart(endpoint);
+            }
         }
         outcome
+    }
+
+    async fn cancel_job(&self, base: &str, jid: &str, cancel: &CancellationToken) -> bool {
+        let url = format!("{base}/job");
+        let wait = async {
+            self.http
+                .post(&url)
+                .query(&[("id", jid), ("cancel", "1")])
+                .send()
+                .await?
+                .error_for_status()?;
+            // A timed-out optional LM retry can fall back to rendering the first
+            // take in this song. The manager handles recovery at the next start.
+            if !cancel.is_cancelled() {
+                return Ok(false);
+            }
+            // POST acknowledges the flag. Only GET reports when the worker has stopped.
+            loop {
+                let job: Value = self
+                    .http
+                    .get(&url)
+                    .query(&[("id", jid)])
+                    .send()
+                    .await?
+                    .error_for_status()?
+                    .json()
+                    .await?;
+                if matches!(
+                    job["status"].as_str(),
+                    Some("cancelled" | "done" | "failed")
+                ) {
+                    return Ok::<_, reqwest::Error>(true);
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        };
+        matches!(
+            tokio::time::timeout(CANCEL_TIMEOUT, wait).await,
+            Ok(Ok(true))
+        )
     }
 
     async fn track(

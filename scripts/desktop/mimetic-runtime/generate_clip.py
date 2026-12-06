@@ -13,6 +13,13 @@ SAMPLE_RATE = 48_000
 MAX_SECONDS = 16
 MODEL_PREFIX = "mimetic-a0-"
 T5_FILES = ("config.json", "model.safetensors", "tokenizer.json")
+DEFAULT_STEPS = 50
+DEFAULT_CFG_SCALE = 6.0
+MIN_STEPS = 1
+MAX_STEPS = 200
+MIN_CFG_SCALE = 1.0
+MAX_CFG_SCALE = 15.0
+FIXED_APG_SCALE = 1.0
 
 
 def configure_environment():
@@ -43,22 +50,31 @@ def self_test():
     }))
 
 
-def arguments():
+def arguments(argv=None):
     parser = argparse.ArgumentParser(description="Generate a local 48 kHz stereo Mimetic A0 clip")
     parser.add_argument("--model-folder", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--prompt", required=True)
+    parser.add_argument("--negative-prompt", default="")
     parser.add_argument("--bpm", required=True, type=int, choices=range(1, 301), metavar="BPM")
     parser.add_argument("--bars", required=True, type=int, choices=(1, 2, 4))
     parser.add_argument("--seed", required=True, type=int, metavar="SEED")
+    parser.add_argument("--steps", type=int, default=DEFAULT_STEPS)
+    parser.add_argument("--cfg-scale", type=float, default=DEFAULT_CFG_SCALE)
     parser.add_argument("--device", required=True, choices=("mps", "cpu", "cuda"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.bars * 240 > MAX_SECONDS * args.bpm:
         parser.error("The requested BPM and bar count exceed 16 seconds")
     if not 0 <= args.seed <= 2**32 - 1:
         parser.error("The seed must fit in an unsigned 32-bit integer")
     if not args.prompt.strip():
         parser.error("The prompt must contain text")
+    if len(args.negative_prompt.encode("utf-8")) > 8192 or "\0" in args.negative_prompt:
+        parser.error("The negative prompt must be at most 8 KiB and contain no NUL characters")
+    if not MIN_STEPS <= args.steps <= MAX_STEPS:
+        parser.error(f"Steps must be an integer from {MIN_STEPS} to {MAX_STEPS}")
+    if not (args.cfg_scale == args.cfg_scale and MIN_CFG_SCALE <= args.cfg_scale <= MAX_CFG_SCALE):
+        parser.error(f"CFG scale must be a finite number from {MIN_CFG_SCALE} to {MAX_CFG_SCALE}")
     return args
 
 
@@ -89,8 +105,21 @@ def conditioned_prompt(args, conditioner):
     if not tokenizer.is_fast:
         raise RuntimeError("Mimetic A0 requires the local fast T5 tokenizer")
     if len(tokenizer(prompt, verbose=False)["input_ids"]) > conditioner.max_length:
-        return f"{meter}, {description}"
+        prompt = f"{meter}, {description}"
+        if len(tokenizer(prompt, verbose=False)["input_ids"]) > conditioner.max_length:
+            raise ValueError("The Mimetic A0 description and meter exceed the encoder's token limit")
     return prompt
+
+
+def text_conditioning(args, conditioner, seconds):
+    timing = {"seconds_start": 0, "seconds_total": seconds}
+    positive = [{"prompt": conditioned_prompt(args, conditioner), **timing}]
+    negative = args.negative_prompt.strip()
+    if args.cfg_scale <= 1 or not negative:
+        return {"conditioning": positive}
+    if len(conditioner.tokenizer(negative, verbose=False)["input_ids"]) > conditioner.max_length:
+        raise ValueError("The Mimetic A0 negative prompt exceeds the encoder's token limit")
+    return {"conditioning": positive, "negative_conditioning": [{"prompt": negative, **timing}]}
 
 
 def generate(args, encoder):
@@ -116,7 +145,9 @@ def generate(args, encoder):
     weights = model_asset(folder, "model.fp16.safetensors")
     config = local_model_config(folder, encoder)
     model = create_model_from_config(config)
-    prompt = conditioned_prompt(args, model.conditioner.conditioners["prompt"])
+    beats = args.bars * 4
+    seconds = beats * 60 / args.bpm
+    conditioning = text_conditioning(args, model.conditioner.conditioners["prompt"], seconds)
     model.load_state_dict(load_ckpt_state_dict(str(weights)))
     if args.device != "cpu":
         model = model.half()
@@ -126,18 +157,17 @@ def generate(args, encoder):
             if hasattr(module, "apg_project"):
                 module.apg_project = _apg_on_cpu(module.apg_project)
 
-    beats = args.bars * 4
-    seconds = beats * 60 / args.bpm
     frames = beats * 60 * SAMPLE_RATE // args.bpm
     with torch.no_grad():
         audio = generate_diffusion_cond(
             model,
-            steps=50,
-            cfg_scale=6.0,
-            conditioning=[{"prompt": prompt, "seconds_start": 0, "seconds_total": seconds}],
+            steps=args.steps,
+            cfg_scale=args.cfg_scale,
             sample_size=config["sample_size"],
             seed=args.seed,
             device=args.device,
+            apg_scale=FIXED_APG_SCALE,
+            **conditioning,
         )
     if config["sample_rate"] != SAMPLE_RATE or audio.shape[1] != 2 or audio.shape[2] < frames:
         raise ValueError("Mimetic A0 returned an unexpected sample rate, channel count or duration")

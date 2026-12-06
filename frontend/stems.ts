@@ -1,7 +1,9 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
+import mega53Overlaps from "../models/mega53-overlaps.json";
 import type { AudioFormat } from "./audio-formats";
 import { initialFxReturns, type FxReturn, type FxSlots } from "./stem-returns";
 import type { JobProgress, ModelSelection } from "./types";
+import { trackGroup, type TrackGroup } from "./stem-groups";
 
 export interface StemLayer { role: string; name: string }
 export interface StemGenerationRequest {
@@ -18,7 +20,7 @@ export type StemGenerationProgress = Pick<JobProgress, "job_id" | "step" | "tota
 
 export interface Pin { model: string; repository: string; revision: string }
 export interface StemFile { file: string; bytes: number; sha256: string }
-export interface StemRevision extends Pin { artifact: StemFile }
+export interface StemRevision extends Pin { artifact: StemFile; configuration?: StemFile }
 export interface StemProfile {
   id: string;
   name: string;
@@ -31,6 +33,9 @@ export interface StemProfile {
   engine_version: string;
   code_license: string;
   weights_license: string;
+  weights_license_url?: string;
+  source_url?: string;
+  recommended_vram_gb?: number;
   artifact: StemFile;
   configuration: StemFile;
   error: string | null;
@@ -42,10 +47,12 @@ export interface StemProfile {
 }
 export interface StemCatalog {
   engine_ready: boolean; python_required: boolean; platform_supported: boolean;
-  /** Preferred inference device; "mps" falls back to the CPU at runtime when Metal fails. */
-  accelerator: "mps" | "cpu";
+  accelerator: StemBackend;
+  cuda_available?: boolean;
+  cuda_installed?: boolean;
   models: StemProfile[];
 }
+export type StemBackend = "cpu" | "mps" | "cuda";
 export interface HubHit { repository: string; revision: string | null; license: string | null; restricted: boolean; pin: Pin | null; artifact: StemFile | null; adapter_check_required: boolean }
 export interface ModelRemoval { bytes: number; files: { file: string; bytes: number; shared: boolean }[]; busy: boolean }
 export interface StemSource {
@@ -69,6 +76,7 @@ export interface StemRequest {
   no_split?: boolean;
   transition_power?: number | null;
   num_workers?: number;
+  backend?: StemBackend;
   outputs: string[];
   preview: boolean;
 }
@@ -79,6 +87,7 @@ export interface StemProject {
   source_start_frame: number;
   source_frames: number;
   roles: string[];
+  muted_roles?: string[];
   engine: string;
   engine_version: string;
   backend: string;
@@ -161,7 +170,9 @@ export interface StemMix {
   tracks: Track[]; master_db: number; first: number; end: number; looping: boolean;
   version?: number; master_comp?: number; master_limit?: number; master_off?: boolean; master_dynamics?: DynamicsSettings;
   fx_returns?: FxSlots<FxReturn>;
+  groups?: Partial<Record<TrackGroup, StemGroupSettings>>;
 }
+export type StemGroupSettings = Partial<Pick<Track, "gain_db" | "gain_off" | "pan" | "mute" | "solo" | "fx">>;
 export interface MixVersion { id: string; name: string; mix: StemMix; updated_at: string }
 export type ExportKind = "raw" | "processed" | "mix" | "package";
 export type WaveFormat = "float32" | "pcm16" | "pcm24";
@@ -185,8 +196,9 @@ export function defaultTrack(role: string): Track {
     fx: { ...neutralFx }, gain_off: false, export: true };
 }
 
-export function defaultMix(project: Pick<StemProject, "roles" | "frames">): StemMix {
-  return { version: 2, tracks: project.roles.map(defaultTrack), master_db: 0, master_comp: 0, master_limit: 0,
+export function defaultMix(project: Pick<StemProject, "roles" | "frames" | "muted_roles">): StemMix {
+  const tracks = project.roles.map(role => ({ ...defaultTrack(role), mute: project.muted_roles?.includes(role) ?? false }));
+  return { version: 2, tracks, master_db: 0, master_comp: 0, master_limit: 0,
     master_off: false, first: 0, end: project.frames, looping: false, fx_returns: initialFxReturns() };
 }
 
@@ -196,15 +208,30 @@ export function upgradeMix(mix: StemMix): StemMix {
     tracks: mix.tracks.map(track => ({ ...defaultTrack(track.role), ...track, fx: { ...neutralFx, ...track.fx } })) };
 }
 
-export function audibleTracks(mix: StemMix) {
-  const solo = mix.tracks.some(track => track.solo);
-  return mix.tracks.filter(track => !track.mute && (!solo || track.solo));
+export function hasStemSolo(mix: StemMix) {
+  return mix.tracks.some(track => track.solo || mix.groups?.[trackGroup(track.role)]?.solo);
 }
 
-export function stemRole(role: string, t: (key: string) => string) {
-  if (role.startsWith("no_")) return t("stem_without").replace("{stem}", t(`stem_role_${role.slice(3)}`));
+export function audibleTracks(mix: StemMix) {
+  const solo = hasStemSolo(mix);
+  return mix.tracks.filter(track => {
+    const group = mix.groups?.[trackGroup(track.role)];
+    return !track.mute && !group?.mute && (!solo || track.solo || group?.solo);
+  });
+}
+
+const mega53AggregateRoles = new Set(Object.keys(mega53Overlaps));
+
+export function isMega53Aggregate(role: string): boolean {
+  return mega53AggregateRoles.has(role);
+}
+
+export function stemRole(role: string, t: (key: string) => string): string {
+  if (role.startsWith("no_")) return t("stem_without").replace("{stem}", stemRole(role.slice(3), t));
   if (role === "original") return t("stem_original");
-  return t(role.startsWith("layer_") ? "stem_imported_track" : `stem_role_${role}`);
+  const key = role.startsWith("layer_") ? "stem_imported_track" : `stem_role_${role}`;
+  const label = t(key);
+  return label === key ? role.replace(/[-_]/g, " ").replace(/^./, first => first.toLocaleUpperCase()) : label;
 }
 
 export function samePin(a: Pin | null | undefined, b: Pin | null | undefined) {
@@ -259,7 +286,7 @@ export const stemApi = {
   cancelSearch: () => invoke("stem_cancel_search"),
   checkConnection: () => invoke("stem_hf_check"),
   checkUpdate: (id: string) => invoke<HubHit>("stem_check_update", { id }),
-  installEngine: () => invoke("stem_install_engine"),
+  installEngine: (cuda?: boolean) => cuda ? invoke("stem_install_engine", { cuda }) : invoke("stem_install_engine"),
   installModel: (pin: Pin) => invoke("stem_install_model", { pin }),
   pause: (id: string) => invoke("stem_pause_transfer", { id }),
   discard: (id: string) => invoke("stem_discard_partial", { id }),
@@ -279,6 +306,7 @@ export const stemApi = {
   sourceAudio: async (id: string) => convertFileSrc(await invoke<string>("stem_source_audio", { id })),
   relink: (id: string, title: string) => invoke<boolean>("stem_relink_source", { id, title }),
   addTrack: (id: string, title: string) => invoke<StemLayer | null>("stem_add_track", { id, title }),
+  mergeTracks: (id: string, name: string, sources: string[]) => invoke<StemLayer>("stem_merge_tracks", { id, request: { name, sources } }),
   generateTrack: (id: string, request: StemGenerationRequest, onProgress: (progress: StemGenerationProgress) => void) =>
     invoke<StemLayer>("stem_generate_track", { id, request, progress: new Channel(onProgress) }),
   cancelTrackGeneration: (id?: string) => invoke<void>("stem_cancel_track_generation", id ? { id } : undefined),

@@ -332,16 +332,19 @@ it("opens settings from the bottom of the workspace sidebar", async () => {
   expect(await screen.findByRole("dialog", { name: t("settings_title") })).toBeTruthy();
 });
 
-it("loads completed jobs and older history without adding them to the running badge", async () => {
+it("loads successful, failed and cancelled jobs without adding them to the running badge", async () => {
   firstRun = false;
   const invoke = mocks.invoke.getMockImplementation()!;
   const finishedAt = "2026-11-22T01:00:00Z";
   mocks.invoke.mockImplementation(async (name, args) => {
     if (name !== "completed_work") return invoke(name, args);
     if (args.offset === 0) return {
-      jobs: [{ id: "recent", label: "Finished remix", kind: "remix", finished_at: finishedAt }], next_offset: 25,
+      jobs: [
+        { id: "recent", label: "Finished remix", kind: "remix", finished_at: finishedAt, status: "done" },
+        { id: "failed", label: "Failed song", kind: "song", finished_at: finishedAt, status: "error" },
+      ], next_offset: 25,
     };
-    return { jobs: [{ id: "older", label: "Earlier export", kind: "export", finished_at: finishedAt }], next_offset: null };
+    return { jobs: [{ id: "older", label: "Earlier export", kind: "export", finished_at: finishedAt, status: "cancelled" }], next_offset: null };
   });
   await mount();
   const queue = screen.getByRole("button", { name: t("workspace_queue") });
@@ -349,18 +352,22 @@ it("loads completed jobs and older history without adding them to the running ba
   const completed = within(await screen.findByRole("region", { name: t("queue_completed") }));
   const recent = await completed.findByText("Finished remix");
   expect(recent.closest("li")?.querySelector("time")?.dateTime).toBe(finishedAt);
+  expect(completed.getByText(`${t("queue_remix")} · ${t("queue_done")}`)).toBeTruthy();
+  expect(completed.getByText(`${t("queue_song")} · ${t("queue_error")}`)).toBeTruthy();
   expect(completed.queryByRole("button", { name: /Cancel/ })).toBeNull();
   fireEvent.click(completed.getByRole("button", { name: t("queue_show_older") }));
   await completed.findByText("Earlier export");
+  expect(completed.getByText(`${t("queue_export")} · ${t("queue_cancelled")}`)).toBeTruthy();
   expect(completed.getByText("Finished remix")).toBeTruthy();
   expect(queue.textContent).toBe("");
   expect(mocks.invoke).toHaveBeenCalledWith("completed_work", { offset: 25 });
 });
-it("queues a library remix with its own model selection and Create-style input fields", async () => {
+it.each([[false, "cover-nofsq"], [true, "repaint"]] as const)("queues a library remix with its own model selection and source lyrics (generated %s, %s)", async (automatic, mode) => {
   firstRun = false;
+  const lyrics = "[Chorus]\nTry again";
   const song: Song = { id: "source-song", title: "Library song", caption: "Acoustic", status: "done", path: "/songs/song.wav",
-    group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: "[Chorus]\nTry again",
-    seed: 1, params: { vocal_language: "en" }, result_meta: null, file: "song.wav", audio_missing: false, favorite: false, folder_id: null };
+    group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: automatic ? "" : lyrics,
+    seed: 1, params: { vocal_language: "en" }, result_meta: automatic ? { lyrics } : null, file: "song.wav", audio_missing: false, favorite: false, folder_id: null };
   const invoke = mocks.invoke.getMockImplementation()!;
   mocks.invoke.mockImplementation(async (name, args) => {
     if (name === "list_song_page") return { songs: [song], total: 1 };
@@ -379,22 +386,60 @@ it("queues a library remix with its own model selection and Create-style input f
   await waitFor(() => expect(model.value).toBe(standardKey));
   expect(Array.from(model.options).map(option => option.value)).toEqual([standardKey, turboKey]);
   fireEvent.change(model, { target: { value: turboKey } });
-  expect(remix.getByRole<HTMLTextAreaElement>("textbox", { name: t("lyrics") }).value).toBe(song.lyrics);
+  expect(remix.getByRole<HTMLTextAreaElement>("textbox", { name: t("lyrics") }).value).toBe(lyrics);
+  expect([...remix.getByRole<HTMLSelectElement>("combobox", { name: "Lyrics mode" }).options].map(option => option.value)).toEqual(["custom", "instrumental"]);
   expect(remix.getByRole<HTMLInputElement>("textbox", { name: t("title") }).value).toBe("Library song (Remix)");
   fireEvent.change(remix.getByRole("textbox", { name: t("title") }), { target: { value: "After Hours" } });
   fireEvent.change(remix.getByRole("textbox", { name: t("remix_prompt") }), { target: { value: "Warm jazz" } });
   fireEvent.change(remix.getByRole("textbox", { name: t("style") }), { target: { value: "Brush drums" } });
-  fireEvent.change(remix.getByRole("combobox", { name: t("remix_mode") }), { target: { value: "cover-nofsq" } });
+  fireEvent.change(remix.getByRole("combobox", { name: t("remix_mode") }), { target: { value: mode } });
+  if (mode === "repaint") {
+    fireEvent.click(remix.getByText(t("advanced")));
+    fireEvent.click(remix.getByText("Reference audio"));
+    fireEvent.change(remix.getByRole("slider", { name: "Range start (s)" }), { target: { value: "-2" } });
+    fireEvent.change(remix.getByRole("slider", { name: "Range end (s)" }), { target: { value: "0" } });
+  }
   const generate = remix.getByRole<HTMLButtonElement>("button", { name: t("remix_submit") });
   await waitFor(() => expect(generate.disabled).toBe(false));
-  fireEvent.click(generate);
+  fireEvent.submit(generate.form!);
   expect(await remix.findByText(t("remix_queued"))).toBeTruthy();
   expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({
-    title: "After Hours", prompt: "Warm jazz", style: "Brush drums", lyrics: song.lyrics, model_selection: turbo,
-    remix: { mode: "cover-nofsq", source_song_id: song.id },
+    title: "After Hours", prompt: "Warm jazz", style: "Brush drums", lyrics, model_selection: turbo,
+    remix: { mode, source_song_id: song.id },
+    ...(mode === "repaint" ? { ace: expect.objectContaining({ repainting_start: -2, repainting_end: 0 }) } : {}),
   }) });
   fireEvent.click(within(screen.getByRole("navigation", { name: "Workspace" })).getByRole("button", { name: "Create" }));
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: t("picker_title") }).value).toBe(standardKey);
+});
+
+it("reopens a saved remix with its original description, style and reference", async () => {
+  firstRun = false;
+  const prompt = "  Build slowly\n雨  ", style = "  Brush drums, jazz  ";
+  const reference = "a".repeat(64);
+  const song: Song = { id: "saved-remix", title: "Saved Remix", caption: "Brush drums, jazz, Build slowly\n雨", status: "done", path: "/songs/remix.wav",
+    group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: "[Instrumental]", seed: 41,
+    params: { model_selection: standard, reference_audio: reference, remix: { mode: "cover-nofsq", source_song_id: "original" }, style, prompt, instrumental: true },
+    result_meta: null, file: "remix.wav", audio_missing: false, favorite: false, folder_id: null };
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name === "list_song_page") return { songs: [song], total: 1 };
+    if (name === "generate") return { ids: ["new-remix"] };
+    return invoke(name, args);
+  });
+  await mount();
+  const row = within(await screen.findByRole("article", { name: song.title! }));
+  fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
+  fireEvent.click(screen.getByRole("menuitem", { name: t("reuse") }));
+  const remix = within(await screen.findByRole("region", { name: "Remix" }));
+  expect(remix.getByRole<HTMLTextAreaElement>("textbox", { name: t("remix_prompt") }).value).toBe(prompt);
+  expect(remix.getByRole<HTMLTextAreaElement>("textbox", { name: t("style") }).value).toBe(style);
+  const submit = remix.getByRole<HTMLButtonElement>("button", { name: t("remix_submit") });
+  await waitFor(() => expect(submit.disabled).toBe(false));
+  fireEvent.submit(submit.form!);
+  await remix.findByText(t("remix_queued"));
+  expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({
+    prompt, style, model_selection: standard, reference_audio: reference, remix: song.params.remix,
+  }) });
 });
 
 it("asks again before staging a replacement WAV for an external remix", async () => {
@@ -433,7 +478,7 @@ it("asks again before staging a replacement WAV for an external remix", async ()
   fireEvent.change(remix.getByRole("textbox", { name: t("remix_prompt") }), { target: { value: "Warm jazz" } });
   const submit = remix.getByRole<HTMLButtonElement>("button", { name: t("remix_submit") });
   await waitFor(() => expect(submit.disabled).toBe(false));
-  fireEvent.click(submit);
+  fireEvent.submit(submit.form!);
   await remix.findByText(t("remix_queued"));
   expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({ reference_audio: "replacement-ref" }) });
 });

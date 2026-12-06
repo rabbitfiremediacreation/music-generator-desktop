@@ -87,6 +87,117 @@ fn metered_clips_store_derived_duration_and_reject_invalid_inputs() {
 }
 
 #[test]
+fn metered_clips_queue_random_variants_as_separate_jobs_in_one_group() {
+    use music_generator::{catalog, generation_limits::RANDOM_SEED_VARIANT_LIMIT};
+    let catalog = catalog::catalog();
+    let profile = catalog
+        .profiles
+        .iter()
+        .find(|profile| profile.selection.provider == "mimetic-a0")
+        .unwrap();
+    let request = GenerateRequest {
+        model_selection: Some(profile.selection.clone()),
+        prompt: "bassline in C minor".into(),
+        bars: Some(4),
+        bpm: 60,
+        variants: RANDOM_SEED_VARIANT_LIMIT,
+        ..Default::default()
+    };
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    assert!(db
+        .enqueue(&GenerateRequest {
+            seed: 42,
+            ..request.clone()
+        })
+        .is_err());
+    assert!(db
+        .enqueue(&GenerateRequest {
+            variants: request.variants + 1,
+            ..request.clone()
+        })
+        .is_err());
+    let ids = db.enqueue(&request).unwrap();
+    assert_eq!(ids.len() as u32, request.variants);
+    let group_id = db.song(&ids[0]).unwrap().group_id;
+    for id in ids {
+        let song = db.song(&id).unwrap();
+        assert_eq!(song.group_id, group_id);
+        assert!((0..=i64::from(u32::MAX)).contains(&song.seed));
+        assert_eq!(song.params["seed"], song.seed);
+    }
+}
+
+#[test]
+fn mimetic_jobs_persist_non_default_steps_and_cfg_and_restore_omitted_defaults() {
+    use music_generator::{catalog, generation_limits::validate_request};
+    let catalog = catalog::catalog();
+    let profile = catalog
+        .profiles
+        .iter()
+        .find(|profile| profile.selection.provider == "mimetic-a0")
+        .unwrap();
+    let caps = &profile.capabilities;
+    let steps = caps
+        .step_range()
+        .expect("Mimetic A0 declares inference steps");
+    let cfg = caps.cfg_range().expect("Mimetic A0 declares CFG scale");
+    assert_eq!((steps.min, steps.max, steps.default), (1, 200, 50));
+    assert_eq!(cfg.default, 6.0);
+    let request = GenerateRequest {
+        model_selection: Some(profile.selection.clone()),
+        prompt: "house drums".into(),
+        bars: Some(2),
+        bpm: 100,
+        inference_steps: 32,
+        cfg_scale: Some(4.5),
+        seed: 17,
+        ..Default::default()
+    };
+    assert_eq!(validate_request(&request, caps).unwrap(), 4.8);
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    let id = db.enqueue(&request).unwrap().remove(0);
+    let song = db.song(&id).unwrap();
+    assert_eq!(song.params["inference_steps"], 32);
+    assert_eq!(song.params["cfg_scale"], 4.5);
+    let omitted = GenerateRequest {
+        inference_steps: 0,
+        cfg_scale: None,
+        ..request.clone()
+    };
+    assert!(validate_request(&omitted, caps).is_ok());
+    let default_id = db.enqueue(&omitted).unwrap().remove(0);
+    let restored = db.song(&default_id).unwrap().params;
+    assert_eq!(restored["inference_steps"], 50);
+    assert_eq!(restored["cfg_scale"], 6.0);
+    for invalid in [
+        GenerateRequest {
+            inference_steps: 201,
+            ..request.clone()
+        },
+        GenerateRequest {
+            cfg_scale: Some(0.5),
+            ..request.clone()
+        },
+        GenerateRequest {
+            cfg_scale: Some(15.1),
+            ..request.clone()
+        },
+    ] {
+        assert!(validate_request(&invalid, caps).is_err(), "{invalid:?}");
+    }
+    assert!(validate_request(
+        &GenerateRequest {
+            cfg_scale: Some(4.5),
+            ..Default::default()
+        },
+        &catalog::GenerationCapabilities::ace_step()
+    )
+    .is_ok());
+}
+
+#[test]
 fn native_vocal_limits_apply_to_lyrics_tags_seeds_and_supported_controls() {
     use music_generator::{catalog::GenerationCapabilities, generation_limits::validate_request};
     let caps = GenerationCapabilities {
@@ -98,6 +209,7 @@ fn native_vocal_limits_apply_to_lyrics_tags_seeds_and_supported_controls() {
         lyrics: true,
         lyrics_required: true,
         instrumental: false,
+        instrumental_experimental: false,
         bpm: false,
         advanced: false,
         analysis: false,
@@ -106,6 +218,7 @@ fn native_vocal_limits_apply_to_lyrics_tags_seeds_and_supported_controls() {
         max_seed: Some(u32::MAX),
         output_kind: Default::default(),
         bars: None,
+        inference: None,
     };
     let request = GenerateRequest {
         style: "folk, mellow".into(),
@@ -116,6 +229,15 @@ fn native_vocal_limits_apply_to_lyrics_tags_seeds_and_supported_controls() {
         ..Default::default()
     };
     validate_request(&request, &caps).unwrap();
+    assert!(validate_request(
+        &GenerateRequest {
+            prompt: "Write a ballad".into(),
+            style: String::new(),
+            ..request.clone()
+        },
+        &caps
+    )
+    .is_ok());
     for invalid in [
         GenerateRequest {
             duration: f64::from(caps.min_duration) - 0.1,
@@ -163,10 +285,6 @@ fn native_vocal_limits_apply_to_lyrics_tags_seeds_and_supported_controls() {
         },
         GenerateRequest {
             bpm: 95,
-            ..request.clone()
-        },
-        GenerateRequest {
-            prompt: "Write a ballad".into(),
             ..request.clone()
         },
         GenerateRequest {

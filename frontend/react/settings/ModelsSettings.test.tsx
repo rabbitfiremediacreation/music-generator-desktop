@@ -11,7 +11,7 @@ import { setLang, t } from "../../i18n.js";
 import { createAppQueryClient } from "../data";
 import { EventBridge } from "../events";
 import { I18nProvider } from "../i18n";
-import { standard } from "../setup/fixtures";
+import { setupFixture, standard } from "../setup/fixtures";
 import { SettingsDialog } from "./SettingsDialog";
 import type { SettingsPage } from "./SettingsNavigation";
 
@@ -59,7 +59,7 @@ afterEach(cleanup);
 function mount(strict = false) {
   const client = createAppQueryClient();
   const view = <QueryClientProvider client={client}><I18nProvider><EventBridge>
-    <SettingsDialog open layout="auto" onClose={onClose} onBusyChange={() => {}} onMoveLibrary={() => {}} onLayoutChange={() => {}}
+    <SettingsDialog open layout="auto" build={setupFixture.installed_build} onClose={onClose} onBusyChange={() => {}} onMoveLibrary={() => {}} onLayoutChange={() => {}}
       modelManager={{ selection: standard, currentSelection: standard, selectionRevision: 1, onUse }} />
   </EventBridge></I18nProvider></QueryClientProvider>;
   render(strict ? <StrictMode>{view}</StrictMode> : view);
@@ -391,6 +391,25 @@ it("opens Engines from the stem catalog and installs Demucs in the engine table"
   goTo("stems");
   expect(screen.queryByText(t("stem_engine_missing"))).toBeNull();
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["stem_engine_probe_timeout", "Der Probelauf der Demucs-Laufzeit hat zu lange gedauert."],
+  ["stem_engine_install_timeout", "Ein Schritt der Demucs-Installation hat zu lange gedauert."],
+  ["stem_python_missing", "starte die App neu"],
+])("shows the Demucs installation error %s in Engines", async (key, expected) => {
+  setLang("de");
+  const original = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation((name, args) => name === "stem_install_engine"
+    ? Promise.reject(key)
+    : original(name, args));
+  mount();
+  await screen.findByRole("spinbutton");
+  goTo("engines");
+  fireEvent.click(await screen.findByRole("button", { name: `${t("engine_install")} · ${t("stem_engine")}` }));
+
+  expect((await screen.findByRole("alert")).textContent).toContain(expected);
+  expect(screen.queryByText(t("stem_engine_timeout"))).toBeNull();
 });
 
 it("lists installed stem revisions and keeps a catalog download visible after closing it", async () => {

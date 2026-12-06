@@ -22,6 +22,7 @@ const audiocraft = {
 const requirements = path.join(recipe, "requirements-macos-arm64.txt");
 const buildRequirements = path.join(recipe, "build-requirements-macos-arm64.txt");
 const patchFile = path.join(recipe, "audiocraft-local.patch");
+const musicgenLora = path.join(recipe, "musicgen_lora.py");
 
 async function extract(source, workspace) {
   const archive = path.join(cache, source.archive);
@@ -82,6 +83,8 @@ export async function prepareAudiocraft(destination) {
     await cp(path.join(source, "audiocraft"), path.join(sitePackages, "audiocraft"), { recursive: true });
     await cp(path.join(source, "LICENSE"), path.join(bundle, "LICENSE-AudioCraft"));
     await cp(path.join(recipe, "audiocraft_synth.py"), path.join(bundle, "audiocraft_synth.py"));
+    await cp(path.join(recipe, "magnet_generation.py"), path.join(sitePackages, "magnet_generation.py"));
+    await cp(musicgenLora, path.join(sitePackages, "musicgen_lora.py"));
 
     const libraryId = "@rpath/libpython3.11.dylib";
     const { stdout } = await exec("/usr/bin/otool", ["-D", library]);
@@ -113,6 +116,8 @@ export async function prepareAudiocraft(destination) {
       patch_sha256: await hash(patchFile),
       requirements_sha256: await hash(requirements),
       build_requirements_sha256: await hash(buildRequirements),
+      musicgen_peft_lora: true,
+      musicgen_lora_sha256: await hash(musicgenLora),
     };
     await writeFile(path.join(bundle, "audiocraft-runtime.json"), JSON.stringify(metadata, null, 2) + "\n");
     await rename(bundle, destination);

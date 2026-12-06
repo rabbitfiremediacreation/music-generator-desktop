@@ -34,7 +34,7 @@ beforeEach(() => {
       const count=songs.filter(song=>song.folder_id==="ideas").length;
       return {folders:count?[{id:"ideas",name:"Ideas",count}]:[],all:songs.length,none:songs.length-count};
     }
-    if(name === "queue") return {running:[],queued:0,active:false,progress:null,library:{count:songs.length,bytes:1000}};
+    if(name === "queue") return {running:[],queued:0,active:false,progress:null,library:{count:songs.filter(song=>song.file && !song.audio_missing).length,bytes:1024**2}};
     if(name === "get_settings") return {export_format:"wav"};
     if(name === "cancel_song") {
       const active = songs.find(song => song.id === args.id && (song.status === "queued" || song.status === "running"));
@@ -70,6 +70,16 @@ async function openActions(name = "A song A") {
   fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
   return within(screen.getByRole("menu", { name: t("song_actions") }));
 }
+
+it("counts cancelled library entries in both the heading and the All filter", async () => {
+  songs[0].file = "one.wav";
+  songs.push({ ...songs[0], id: "cancelled", title: "Cancelled song", status: "cancelled", file: null });
+  mount();
+
+  expect(await screen.findByRole("button", { name: "All 2" })).toBeTruthy();
+  expect(await screen.findByText("2 Songs · 1 MB")).toBeTruthy();
+  expect(await screen.findByRole("article", { name: "Cancelled song A" })).toBeTruthy();
+});
 
 it("opens only the selected song and selects a song when playback starts", async () => {
   songs.push({ ...songs[0], id: "two", title: "Second song", path: "/songs/two.wav" });
@@ -612,11 +622,42 @@ it("shows measured clip seconds and keeps the meter for a new library variant", 
   } }));
 });
 
+it.each([
+  { kind: "song", role: "menuitem", initial: "Delete", confirmation: "Delete song?" },
+  { kind: "folder", role: "button", initial: "Delete folder", confirmation: "Really delete?" },
+])("expires the $kind delete confirmation and its announcement together after five seconds", async ({ kind, role, initial, confirmation }) => {
+  songs[0].folder_id = "ideas";
+  mount();
+  if (kind === "song") await openActions();
+  else fireEvent.click(await screen.findByRole("button", { name: "Ideas 1" }));
+  const button = await screen.findByRole(role, { name: initial });
+
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(button);
+    act(() => vi.advanceTimersByTime(4999));
+    expect(screen.getByRole(role, { name: confirmation })).toBe(button);
+    expect(screen.getByText("Press again to confirm.")).toBeTruthy();
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole(role, { name: initial })).toBe(button);
+    expect(screen.queryByText("Press again to confirm.")).toBeNull();
+
+    fireEvent.click(button);
+    expect(screen.getByRole(role, { name: confirmation })).toBe(button);
+    expect(mocks.invoke).not.toHaveBeenCalledWith(`delete_${kind}`, expect.anything());
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("resets delete confirmation after a keyboard or screenreader click on another action",async()=>{
   mount();fireEvent.click((await openActions()).getByRole("menuitem",{name:"Delete"}));
   expect(screen.getByRole("menuitem",{name:"Delete song?"})).toBeTruthy();
+  expect(screen.getByText("Press again to confirm.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Favorite"}));
   expect(screen.queryByRole("menu")).toBeNull();
+  expect(screen.queryByText("Press again to confirm.")).toBeNull();
   expect((await openActions()).getByRole("menuitem",{name:"Delete"})).toBeTruthy();
 });
 
@@ -663,6 +704,7 @@ it("stops playback and clears the player only after a successful confirmed delet
   expect(mocks.invoke).not.toHaveBeenCalledWith("delete_song", {id:"one"});
   expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(false);
   fireEvent.click(screen.getByRole("menuitem",{name:"Delete song?"}));
+  expect(screen.queryByText("Press again to confirm.")).toBeNull();
   await waitFor(()=>expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(true));
   expect(mocks.invoke).toHaveBeenCalledWith("delete_song", {id:"one"});
   await screen.findByText("Nothing yet");

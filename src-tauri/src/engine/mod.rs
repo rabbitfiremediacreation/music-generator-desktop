@@ -1,11 +1,19 @@
+pub mod ace;
+pub mod ace_sft;
+pub mod ace_turbo;
+pub mod ace_xl_base;
 pub(crate) mod audiocraft;
 pub mod backend_status;
 pub mod client;
+#[cfg(test)]
+mod conditioning_tests;
 pub mod device;
 mod diagnostics;
 pub(crate) mod diffrhythm2;
 mod generation;
 pub(crate) mod heartmula;
+#[cfg(test)]
+mod heartmula_3b;
 pub mod magenta;
 pub(crate) mod manager;
 pub(crate) mod mimetic;
@@ -16,6 +24,7 @@ pub mod process;
 pub mod progress;
 mod response;
 pub(crate) mod stable_audio;
+pub mod stable_audio_medium;
 pub mod text2midi;
 pub(crate) mod yue2;
 use crate::{
@@ -160,6 +169,13 @@ async fn start_one(
             "--max-batch".into(),
             "1".into(),
         ];
+        let loras = Path::new(&settings.models_dir).join(crate::lora::MODEL_FOLDER);
+        if loras
+            .symlink_metadata()
+            .is_ok_and(|metadata| metadata.is_dir())
+        {
+            args.extend(["--adapters".into(), loras.to_string_lossy().into_owned()]);
+        }
         if let Some(chunk) = settings.vae_chunk {
             args.extend(["--vae-chunk".into(), chunk.to_string()]);
         }

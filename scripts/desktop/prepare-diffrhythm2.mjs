@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { chmod, cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -65,14 +65,17 @@ export async function prepareDiffRhythm2() {
       await cp(path.join(upstream, name), path.join(bundledSource, name), { recursive: true });
     }
     await lazyJapaneseImport(bundledSource);
-    for (const name of [launcherName, "runner.py", lockName, buildLockName, phonemizerFiles]) {
+    for (const name of [launcherName, "runner.py", "lora.py", lockName, buildLockName, phonemizerFiles]) {
       await cp(path.join(recipe, name), path.join(folder, name));
     }
     await verifyPhonemizerFiles(folder);
     await chmod(path.join(folder, launcherName), 0o755);
     await writeFile(path.join(folder, recordName), `${JSON.stringify(await runtimeRecord(folder), null, 2)}\n`);
-    await probe(folder);
-    return { folder, cleanup };
+    const installed = path.join(work, "installed engines", "generation state ".repeat(10).trim(), "engine", "diffrhythm2");
+    await mkdir(path.dirname(installed), { recursive: true });
+    await rename(folder, installed);
+    await probe(installed);
+    return { folder: installed, cleanup };
   } catch (error) {
     await cleanup();
     throw error;
@@ -139,10 +142,11 @@ async function lazyJapaneseImport(upstream) {
 }
 
 async function runtimeRecord(folder) {
-  const [requirements, buildRequirements, phonemizerData] = await Promise.all(
-    [lockName, buildLockName, phonemizerFiles].map(name => hash(path.join(folder, name))),
-  );
-  return { ...pins, requirements_sha256: requirements, build_requirements_sha256: buildRequirements, phonemizer_files_sha256: phonemizerData };
+  const [requirements, buildRequirements, phonemizerData, lora, espeakBuild] = await Promise.all([
+    ...[lockName, buildLockName, phonemizerFiles, "lora.py"].map(name => hash(path.join(folder, name))),
+    hash(path.join(recipe, "build-espeak.sh")),
+  ]);
+  return { ...pins, requirements_sha256: requirements, build_requirements_sha256: buildRequirements, phonemizer_files_sha256: phonemizerData, peft_lora: true, lora_sha256: lora, espeak_build_sha256: espeakBuild };
 }
 
 async function verifyPhonemizerFiles(folder) {
@@ -174,7 +178,7 @@ export async function verifyDiffRhythm2(engine, provenance, expected) {
   const folder = path.join(engine, "diffrhythm2");
   assert.equal(await exists(folder), expected, "Unexpected DiffRhythm 2 runtime inventory in the desktop bundle");
   if (!expected) return;
-  for (const name of [launcherName, recordName, lockName, buildLockName, "runner.py", phonemizerFiles, phonemizerSource, "espeak/espeak-ng-corresponding-source.tar.gz"]) {
+  for (const name of [launcherName, recordName, lockName, buildLockName, "runner.py", "lora.py", phonemizerFiles, phonemizerSource, "espeak/espeak-ng-corresponding-source.tar.gz"]) {
     assert(provenance.files[`diffrhythm2/${name}`], `DiffRhythm 2 runtime missing from checksums: ${name}`);
   }
   const record = JSON.parse(await readFile(path.join(folder, recordName), "utf8"));

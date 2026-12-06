@@ -1,6 +1,6 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { audibleTracks, defaultMix, defaultTrack, stemApi, stemError, upgradeMix, type MixVersion, type StemJob, type StemLayer, type StemMix, type StemProject, type StemSource, type Track } from "../../stems";
+import { audibleTracks, defaultMix, defaultTrack, hasStemSolo, isMega53Aggregate, stemApi, stemError, upgradeMix, type MixVersion, type StemGroupSettings, type StemJob, type StemLayer, type StemMix, type StemProject, type StemSource, type Track } from "../../stems";
 import { defaultFxReturns, fxSlots, initialFxReturns, mapFxSlots, returnEnabled, returnSoloActive, type FxReturn, type FxSlot } from "../../stem-returns";
 import { useI18n } from "../i18n";
 import { StemChannel } from "./StemChannel";
@@ -13,10 +13,14 @@ import { StemGenerationStatus } from "./StemGenerationStatus";
 import { SpectralRepair } from "./SpectralRepair";
 import type { RepairTool } from "./repair-tools";
 import { StemExports } from "./StemExports";
+import { StemMergeControls } from "./StemMergeControls";
+import { StemGroupStrip } from "./StemGroupStrip";
 import { useStemJobs } from "./data";
 import { useMixerHistory } from "./useMixerHistory";
 import { useStemGeneration } from "./useStemGeneration";
 import { useStemTransport } from "./useStemTransport";
+import { useStemMerge } from "./useStemMerge";
+import { sortTrackGroups, trackGroup, trackGroups, type TrackGroup } from "../../stem-groups";
 import type { Pcm } from "./transport-core";
 import "./mixer.css";
 
@@ -34,7 +38,7 @@ export function StemMixer({ job, onBack, onClose, onOpenProject, onNewSeparation
 }
 
 const noVersions: MixVersion[] = [];
-type MixerProject = Pick<StemProject, "rate" | "frames" | "source_start_frame" | "source_frames" | "roles">;
+type MixerProject = Pick<StemProject, "rate" | "frames" | "source_start_frame" | "source_frames" | "roles" | "muted_roles">;
 
 export interface OriginalMixAudio {
   pcm: Pcm;
@@ -53,8 +57,9 @@ export function OriginalMixer({ audio, name, active, onBack, onClose, onNewSepar
     active={active} onBack={onBack} onClose={onClose} onNewSeparation={onNewSeparation} />;
 }
 
-function resetTrack(track: Track): Track {
-  return { ...defaultTrack(track.role), name: track.name, replacement: track.replacement };
+function resetTrack(track: Track, mutedRoles?: string[]): Track {
+  return { ...defaultTrack(track.role), name: track.name, replacement: track.replacement,
+    mute: mutedRoles?.includes(track.role) ?? false };
 }
 
 function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, versions, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, onDirtyChange, readError, active }: {
@@ -75,8 +80,12 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
   const related = useStemJobs(job?.source.song_id ?? undefined, job?.source.song_id ? undefined : job?.source.id,
     0, undefined, active && !!onOpenProject && editableProject);
   const projects = related.data?.filter(item => item.status === "done" && !item.request.preview) ?? [];
+  const [expanded, setExpanded] = useState<Set<TrackGroup>>(new Set());
+  const autoGroup = job?.project?.engine === "bs-roformer"
+    && project.roles.some(role => role !== "residual" && !isMega53Aggregate(role));
+  const layout = (mix: StemMix) => autoGroup || mix.groups ? sortTrackGroups({ ...mix, groups: mix.groups ?? {} }) : mix;
   const firstVersion = versions.find(value => (value.mix.version ?? 1) <= 2);
-  const history = useMixerHistory(() => firstVersion ? upgradeMix(firstVersion.mix) : defaultMix(project));
+  const history = useMixerHistory(() => layout(firstVersion ? upgradeMix(firstVersion.mix) : defaultMix(project)));
   const [version, setVersion] = useState(firstVersion?.id ?? "");
   const [name, setName] = useState(firstVersion?.name ?? t("stem_default_mix"));
   const [baseline, setBaseline] = useState(() => ({ mix: JSON.stringify(history.mix), name }));
@@ -91,6 +100,9 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
   const returnToShow = useRef<FxSlot>(undefined);
   const [repairing, setRepairing] = useState<{ track: Track; tool: RepairTool; name: string; frame: number }>();
   const { mix, gesture, edit } = history;
+  const grouped = Boolean(mix.groups);
+  const merge = useStemMerge(job, mix, change => edit(current => layout(change(current))));
+  const trackLimit = Math.max(32, project.roles.length);
   const returns = mix.fx_returns ?? defaultFxReturns;
   useEffect(() => {
     const slot = returnToShow.current;
@@ -99,9 +111,9 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     console.current?.querySelector(`[data-fx-slot="${slot}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [mix.fx_returns]);
   const editedTrack = repairing ? mix.tracks.find(track => track.role === repairing.track.role) : undefined;
-  const transport = useStemTransport(job?.id ?? "original", project, mix, songAudio, active);
+  const transport = useStemTransport(job?.id ?? "original", project, mix, songAudio, active, merge.audition);
   const audible = audibleTracks(mix);
-  const soloTracks = mix.tracks.some(track => track.solo);
+  const soloTracks = hasStemSolo(mix);
   const soloReturns = returnSoloActive(returns);
   const dryExcluded = soloReturns && !soloTracks;
   const selected = mix.tracks.filter(track => track.export !== false).map(track => track.role);
@@ -117,6 +129,19 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
 
   function changeTrack(role: string, patch: Partial<Track>) {
     edit(current => ({ ...current, tracks: current.tracks.map(track => track.role === role ? { ...track, ...patch } : track) }));
+  }
+
+  function changeGroup(group: TrackGroup, patch: Partial<StemGroupSettings>) {
+    edit(current => ({ ...current, groups: { ...current.groups, [group]: { ...current.groups?.[group], ...patch } } }));
+  }
+
+  function toggleGroup(group: TrackGroup) {
+    setExpanded(current => {
+      const next = new Set(current);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
   }
 
   function changeReturn(slot: FxSlot, settings: FxReturn) {
@@ -139,10 +164,21 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     transport.compare(value);
   }
 
+  function auditionTrack(role: string) {
+    if (merge.audition === role) {
+      merge.setAudition(undefined);
+      transport.play(false);
+    } else {
+      compareOriginal(false);
+      merge.setAudition(role);
+      transport.play(true);
+    }
+  }
+
   function load(id: string) {
     const saved = versions.find(value => value.id === id);
     if ((saved?.mix.version ?? 1) > 2) { setError(t("stem_mix_invalid")); return; }
-    const next = saved ? upgradeMix(saved.mix) : defaultMix(project);
+    const next = layout(saved ? upgradeMix(saved.mix) : defaultMix(project));
     const nextName = saved?.name ?? t("stem_default_mix");
     setError(""); setVersion(id); setName(nextName);
     history.load(next);
@@ -169,7 +205,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     }
   });
   const alreadyAdded = mix.tracks.some(track => track.role === generation.result?.role);
-  const canAppendGenerated = !importing && (alreadyAdded || mix.tracks.length < 32);
+  const canAppendGenerated = !importing && !merge.busy && (alreadyAdded || mix.tracks.length < trackLimit);
   useEffect(() => {
     if (generation.result && canAppendGenerated) addGeneratedTrack();
   }, [generation.result, canAppendGenerated]);
@@ -230,6 +266,25 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     }
   }
 
+  function channel(track: Track, index: number) {
+    const failure = transport.missing[track.replacement ?? track.role];
+    return <StemChannel key={track.role} track={track} index={index} rate={project.rate} duration={project.frames / project.rate}
+      store={transport} gesture={gesture} focused={focused === track.role} focus={() => setFocused(track.role)}
+      audible={!dryExcluded && audible.includes(track)} excluded={dryExcluded || (soloTracks && !audible.includes(track))}
+      error={failure ? stemError(failure, t) : undefined} change={patch => changeTrack(track.role, patch)}
+      reset={() => changeTrack(track.role, resetTrack(track))} replace={editableProject && !importing && !merge.busy ? () => void addTrack(track) : undefined}
+      canRestore={editableProject && !importing}
+      repair={!failure ? (tool, name) => {
+        setRepairing({ track, tool, name, frame: transport.getPosition().frame });
+        if (tool === "dynamic_eq") {
+          if (originalSelected) compareOriginal(false);
+        } else transport.play(false);
+      } : undefined}
+      exportable={Boolean(job)} returns={returns} remove={() => removeTrack(track.role)} />;
+  }
+
+  const numberedTracks = mix.tracks.map((track, index) => ({ track, index }));
+
   const projectControls = <div className="mixer-save">
     <label className="field">{t("stem_mix_version")}<select value={version} onChange={event => load(event.target.value)}>
       <option value="">{t("stem_default_mix")}</option>
@@ -264,8 +319,8 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
           <button type="button" className="sek mini" disabled={!history.future.length} onClick={history.redo}>{t("stem_redo")}</button>
           <button type="button" className="sek mini" onClick={() => edit(current => ({
             ...current, master_db: 0, master_comp: 0, master_limit: 0, master_dynamics: undefined, master_off: false,
-            fx_returns: initialFxReturns(),
-            tracks: current.tracks.map(resetTrack),
+            fx_returns: initialFxReturns(), groups: current.groups && {},
+            tracks: current.tracks.map(track => resetTrack(track, project.muted_roles)),
           }))}>{t("stem_reset_mix")}</button>
         </div>
         {job && <div className="mixer-monitor" role="group" aria-label={t("stem_comparing")}>
@@ -290,21 +345,41 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
         <button type="button" className="sek" onClick={onClose}>{t("library")}</button>
       </div>
     </header>
+    <StemMergeControls merge={merge} close={() => {
+      if (merge.audition) transport.play(false);
+      merge.close();
+    }} apply={() => {
+      if (merge.audition) transport.play(false);
+      gesture.end();
+      void merge.apply().then(layer => {
+        if (layer && grouped) setExpanded(current => new Set([...current, trackGroup(layer.role)]));
+      });
+    }} />
     <MixerTransportPanel project={project} source={sourceAudio} mix={mix} transport={transport}
-      change={patch => edit(current => ({ ...current, ...patch }))} />
+      groups={grouped ? { expanded, toggle: toggleGroup } : undefined}
+      change={patch => edit(current => ({ ...current, ...patch }))} changeTrack={changeTrack}
+      selection={merge.selection && { roles: merge.selection.roles, audition: merge.audition, busy: merge.busy,
+        toggle: merge.toggle, play: auditionTrack }} />
     <div className="mixer-tools">
       <button type="button" className="sek mini" disabled={!soloTracks && !returns.some(settings => settings.solo)} onClick={() => edit(current => {
         const fxReturns = current.fx_returns;
         return {
           ...current, tracks: current.tracks.map(track => ({ ...track, solo: false })),
           fx_returns: fxReturns && mapFxSlots(slot => ({ ...fxReturns[slot], solo: false })),
+          groups: current.groups && Object.fromEntries(Object.entries(current.groups).map(([group, settings]) => [group, { ...settings, solo: false }])),
         };
       })}>{t("stem_clear_solos")}</button>
       {(soloTracks || soloReturns) && <span className="mixer-solo-status" role="status">{t("stem_solo_active")}</span>}
-      {editableProject && <button type="button" className="sek mini" disabled={importing || mix.tracks.length >= 32}
+      {job && !grouped && <button type="button" className="sek mini" disabled={merge.busy || mix.tracks.length < 2}
+        onClick={() => { gesture.end(); edit(current => layout({ ...current, groups: {} })); }}>{t("stem_group_sort")}</button>}
+      {editableProject && !merge.selection && <button type="button" className="sek mini"
+        disabled={importing || !mix.tracks.length} onClick={() => merge.start("cleanup")}>{t("stem_cleanup")}</button>}
+      {editableProject && !merge.selection && <button type="button" className="sek mini"
+        disabled={importing || mix.tracks.length < 2} onClick={() => merge.start("merge")}>{t("stem_merge_tracks")}</button>}
+      {editableProject && <button type="button" className="sek mini" disabled={importing || merge.busy || mix.tracks.length >= trackLimit}
         onClick={() => void addTrack()}>{t("stem_add_track")}</button>}
       {editableProject && !generation.running && <button type="button" className="sek mini"
-        disabled={importing || generation.occupied || mix.tracks.length >= 32}
+        disabled={importing || merge.busy || generation.occupied || mix.tracks.length >= trackLimit}
         onClick={() => { gesture.end(); setGenerating(true); }}>{t("stem_layer_generate")}</button>}
       {generation.running && !generating && <div className="mixer-layer-generation">
         <StemGenerationStatus job={generation.running} />
@@ -339,24 +414,16 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
       <div className="mixer-board">
         <div className="mixer-bank" tabIndex={0} aria-label={t("stem_tracks_bank")}>
           {!mix.tracks.length && <p className="mixer-empty">{t("stem_empty_mix")}</p>}
-          {mix.tracks.map((track, index) => {
-            const failure = transport.missing[track.replacement ?? track.role];
-            return <StemChannel key={track.role} track={track} index={index} rate={project.rate} duration={project.frames / project.rate}
-              store={transport} gesture={gesture} focused={focused === track.role} focus={() => setFocused(track.role)}
-              audible={!dryExcluded && audible.includes(track)} excluded={dryExcluded || (soloTracks && !track.solo)}
-              error={failure ? stemError(failure, t) : undefined} change={patch => changeTrack(track.role, patch)}
-              reset={() => changeTrack(track.role, resetTrack(track))} replace={editableProject && !importing ? () => void addTrack(track) : undefined}
-              canRestore={editableProject && !importing}
-              repair={!failure ? (tool, name) => {
-                setRepairing({ track, tool, name, frame: transport.getPosition().frame });
-                if (tool === "dynamic_eq") {
-                  if (originalSelected) compareOriginal(false);
-                } else transport.play(false);
-              } : undefined}
-              exportable={Boolean(job)}
-              returns={returns}
-              remove={() => removeTrack(track.role)} />;
-          })}
+          {grouped ? trackGroups.map(group => {
+            const members = numberedTracks.filter(({ track }) => trackGroup(track.role) === group);
+            if (!members.length) return null;
+            return <Fragment key={group}>
+              <StemGroupStrip group={group} settings={mix.groups?.[group] ?? {}} rate={project.rate}
+                gesture={gesture} store={transport} expanded={expanded.has(group)}
+                toggle={() => toggleGroup(group)} change={patch => changeGroup(group, patch)} />
+              {expanded.has(group) && members.map(({ track, index }) => channel(track, index))}
+            </Fragment>;
+          }) : mix.tracks.map(channel)}
           {fxSlots.filter(slot => returnEnabled(returns[slot])).map(slot => <MixerEffectReturn key={slot} slot={slot}
             settings={returns[slot]} rate={project.rate} store={transport} excluded={soloReturns && !returns[slot].solo}
             gesture={gesture} change={settings => changeReturn(slot, settings)} />)}

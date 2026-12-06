@@ -25,7 +25,7 @@ function startupLocation(app) {
   return JSON.parse(execFileSync(app, ["--startup-location-probe"], { encoding: "utf8", timeout: 15000 }));
 }
 
-// Exercise the distributed files from a relocated directory, without loading any models.
+// Exercise the distributed files from a relocated directory.
 const output = path.resolve(process.env.MUSIC_GENERATOR_RELEASE_DIR || path.join(root, "release"));
 const diskImage = process.argv.includes("--dmg");
 const installer = process.argv.includes("--msi");
@@ -122,6 +122,16 @@ try {
   assert(!extracted.some(file => /^(ace-server(?:\.exe)?|libace-server-plugin\.dylib|yue-synth|mimetic-synth|audiocpp_cli|audiocraft-synth|diffrhythm2-synth|mrt2-record|text2midi-runner|stem-runner)$/.test(path.basename(file))), "An optional engine is still in the application bundle");
   const app = extracted.find(file => path.basename(file) === (platform === "windows" ? (installer ? "music-generator.exe" : "Music Generator.exe") : "music-generator"));
   assert(app, "Application executable is missing");
+  if (!installer && platform !== "macos" && process.env.MUSIC_GENERATOR_VERIFY_MEGA53 === "1") {
+    const result = execFileSync(app, ["--stem-separation-probe"], {
+      cwd: path.dirname(app), encoding: "utf8", timeout: 20 * 60 * 1000,
+    }).trim().split(/\r?\n/).at(-1);
+    const probe = JSON.parse(result);
+    assert.equal(probe.model, "mvsep-mega-53");
+    assert.equal(probe.backend, "cpu");
+    assert.deepEqual(probe.outputs, ["vocal", "lead-vocal", "saxophone", "residual"]);
+    console.log(`Verified Mega 53 ${probe.revision} CPU inference from the relocated ${platform} app`);
+  }
   let engines;
   if (platform === "macos") {
     engines = {};
@@ -151,6 +161,9 @@ try {
     const profiles = catalog.profiles.filter(profile => profile.selection.provider === "audiocraft");
     const runtime = JSON.parse(await readFile(path.join(engines.audiocraft, "audiocraft/audiocraft-runtime.json"), "utf8"));
     assert(profiles.length && profiles.every(profile => profile.runtime.revision === runtime.revision), "Packaged AudioCraft revision differs from the model catalog");
+    const adapterModule = path.join(engines.audiocraft, "audiocraft/python/lib/python3.11/site-packages/musicgen_lora.py");
+    assert.equal(runtime.musicgen_peft_lora, true, "Packaged AudioCraft lacks MusicGen LoRA support");
+    assert.equal(await hash(adapterModule), runtime.musicgen_lora_sha256, "Packaged MusicGen LoRA module differs from the runtime manifest");
   }
   if (shipsYue2()) await verifyYue2Binary(engines.yue2);
   await verifyTitle(path.join(utilities,"title"),false);

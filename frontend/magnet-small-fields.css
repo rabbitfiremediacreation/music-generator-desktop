@@ -1,0 +1,6 @@
+.magnet-small-fields { margin-bottom: 16px; }
+.magnet-small-fields summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13px; }
+.magnet-small-fields[open] > summary { margin-bottom: 10px; }
+.magnet-small-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 0 12px; }
+.magnet-small-field-grid .field { min-width: 0; }
+.magnet-small-fields > .small { margin: 0 0 8px; }

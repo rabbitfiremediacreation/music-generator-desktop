@@ -30,6 +30,40 @@ fn request() -> GenerateRequest {
     }
 }
 
+#[test]
+fn text2midi_options_survive_job_creation_and_are_rejected_by_other_models() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    let catalog = music_generator::catalog::catalog();
+    let profile = catalog
+        .profiles
+        .iter()
+        .find(|profile| profile.selection.provider == "text2midi")
+        .unwrap();
+    let request: GenerateRequest = serde_json::from_value(json!({
+        "model_selection": profile.selection,
+        "prompt": "A slow piano arpeggio",
+        "text2midi": { "max_tokens": 768, "temperature": 0.7 }
+    }))
+    .unwrap();
+    let id = db.enqueue(&request).unwrap().remove(0);
+    let (_, params) = db.claim_next().unwrap().unwrap();
+    assert_eq!(
+        params["text2midi"],
+        json!({ "max_tokens": 768, "temperature": 0.7 })
+    );
+    assert_eq!(db.song(&id).unwrap().params, params);
+    let error = db
+        .enqueue(&GenerateRequest {
+            model_selection: None,
+            ..request
+        })
+        .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("does not support text2midi inference options"));
+}
+
 #[tokio::test]
 async fn device_settings_preserve_queued_parameters_and_the_next_request() {
     let root = tempfile::tempdir().unwrap();

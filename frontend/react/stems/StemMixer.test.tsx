@@ -30,6 +30,97 @@ const job: StemJob = {
   source: { id: "source", song_id: null, name: "Console", hash: "hash", audio: { rate: 44100, channels: 2, frames: 44100, peaks: [] } },
 };
 
+it("changes the same mute and solo state from the waveform lane and channel strip", async () => {
+  setLang("en");
+  mount([]);
+  const lanes = within(await screen.findByRole("list", { name: t("stem_waveform_lanes") }));
+  const mute = lanes.getByRole("button", { name: "Drums · Mute waveform track" });
+  const solo = lanes.getByRole("button", { name: "Drums · Solo waveform track" });
+  fireEvent.click(mute);
+  expect(screen.getByRole("button", { name: "Drums · MUTE" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(solo);
+  expect(screen.getByRole("button", { name: "Drums · SOLO" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Drums · MUTE" }));
+  expect(mute.getAttribute("aria-pressed")).toBe("false");
+});
+
+it("preselects quiet stems for cleanup, accepts manual changes and keeps merge undoable", async () => {
+  setLang("en");
+  const outputs = ["drums", "bass", "guitar", "residual"];
+  mount([], {
+    ...job,
+    project: { ...job.project!, roles: outputs, original_peak: 0.5, track_peaks: [0.2, 0.0001, 0, 0] },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Clean up stems" }));
+  const selection = within(screen.getByRole("group", { name: "Clean up stems" }));
+  const lane = within(screen.getByRole("list", { name: t("stem_waveform_lanes") }));
+  const pick = (name: string) => lane.getByRole<HTMLInputElement>("checkbox", { name: `${name} · Select for merge` });
+  expect(pick("Bass").checked).toBe(true);
+  expect(pick("Guitar").checked).toBe(true);
+  expect(pick("Drums").checked).toBe(false);
+  expect(pick("Reconstruction difference").checked).toBe(false);
+  fireEvent.click(pick("Guitar"));
+  fireEvent.click(pick("Drums"));
+  fireEvent.click(selection.getByRole("button", { name: "Merge selection" }));
+  await screen.findByRole("region", { name: /Leftovers/ });
+  expect(invoke).toHaveBeenCalledWith("stem_merge_tracks", { id: job.id, request: { name: "Leftovers", sources: ["drums", "bass"] } });
+  expect(screen.queryByRole("region", { name: / Bass$/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: t("stem_undo") }));
+  expect(screen.getByRole("region", { name: / Bass$/ })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: /Leftovers/ })).toBeNull();
+});
+
+it("merges a custom selection into a named track from the mixer", async () => {
+  setLang("en");
+  mount([]);
+  fireEvent.click(await screen.findByRole("button", { name: "Merge tracks" }));
+  const selection = within(screen.getByRole("group", { name: "Merge tracks" }));
+  const submit = selection.getByRole<HTMLButtonElement>("button", { name: "Merge selection" });
+  expect(submit.disabled).toBe(true);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Drums · Select for merge" }));
+  expect(submit.disabled).toBe(true);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Bass · Select for merge" }));
+  fireEvent.change(selection.getByLabelText("Merged track name"), { target: { value: "Rhythm" } });
+  fireEvent.click(submit);
+  await screen.findByRole("region", { name: /Rhythm/ });
+  expect(invoke).toHaveBeenCalledWith("stem_merge_tracks", { id: job.id, request: { name: "Rhythm", sources: ["drums", "bass"] } });
+});
+
+it("puts Mega 53 tracks in matching instrument groups in the timeline and channel bank", async () => {
+  setLang("en");
+  mount([], { ...job, project: {
+    ...job.project!, engine: "bs-roformer", roles: ["vocal", "strings", "bass", "saxophone", "drums", "residual"],
+  } });
+  const lanes = within(await screen.findByRole("list", { name: t("stem_waveform_lanes") }));
+  const groups = ["Drums", "Bass", "Lead", "Harmony & pads", "Vocals", "FX & leftovers"];
+  expect(lanes.getAllByRole("heading").map(item => item.textContent)).toEqual(groups);
+  expect(screen.queryByRole("region", { name: "01 Drums" })).toBeNull();
+  for (const name of groups) {
+    const strip = within(screen.getByRole("region", { name: `${name} · Group channel` }));
+    const expand = strip.getByRole("button", { name: `${name} · Show or hide tracks` });
+    expect(expand.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(expand);
+    expect(expand.getAttribute("aria-expanded")).toBe("true");
+  }
+  expect(screen.getAllByRole("region", { name: /^\d\d / })).toHaveLength(6);
+  expect(screen.getByRole("region", { name: "01 Drums" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "03 Saxophone" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "06 Reconstruction difference" })).toBeTruthy();
+});
+
+it("opens aggregate-only Mega 53 projects directly on their channels", async () => {
+  setLang("en");
+  const outputs = ["drums", "guitar", "vocal", "residual"];
+  mount([], { ...job, project: {
+    ...job.project!, engine: "bs-roformer", roles: outputs,
+  } });
+  const lanes = within(await screen.findByRole("list", { name: t("stem_waveform_lanes") }));
+  expect(lanes.queryAllByRole("heading")).toHaveLength(0);
+  expect(screen.queryAllByRole("region", { name: /Group channel$/ })).toHaveLength(0);
+  expect(screen.getAllByRole("region", { name: /^\d\d / })).toHaveLength(outputs.length);
+  expect(screen.getByRole("region", { name: "04 Reconstruction difference" })).toBeTruthy();
+});
+
 const findings = [
   { first: 11025, end: 22050, low_hz: 4900, high_hz: 5100, reduction_db: 9 },
   { first: 30000, end: 41000, low_hz: 8100, high_hz: 8250, reduction_db: 9 },
@@ -49,6 +140,7 @@ function mount(versions: MixVersion[], currentJob = job) {
       return result;
     }
     if (name === "stem_start_export") return "export";
+    if (name === "stem_merge_tracks") return { role: "layer_merged", name: args.request.name };
     if (name === "stem_spectral_preview") return {
       width: 2, height: 2, levels: [0, 32, 96, 255], min_hz: 20, max_hz: 22050, bin_hz: 22,
     };
@@ -331,7 +423,7 @@ it("defaults both individual stem exports to the mixer region and checks package
   </QueryClientProvider>);
   const tracks = screen.getByRole("button", { name: t("stem_export_tracks") });
   fireEvent.click(tracks);
-  expect(screen.getByRole<HTMLInputElement>("checkbox", { name: t("stem_export_region") }).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("switch", { name: t("stem_export_region") }).checked).toBe(true);
   fireEvent.click(screen.getAllByRole("button", { name: t("stem_export_tracks") }).at(-1)!);
   await waitFor(() => expect(tracks.getAttribute("aria-expanded")).toBe("false"));
   fireEvent.click(tracks);
@@ -339,7 +431,7 @@ it("defaults both individual stem exports to the mixer region and checks package
   fireEvent.click(screen.getAllByRole("button", { name: t("stem_export_tracks") }).at(-1)!);
   await waitFor(() => expect(tracks.getAttribute("aria-expanded")).toBe("false"));
   fireEvent.click(screen.getByRole("button", { name: t("stem_export_package") }));
-  fireEvent.click(screen.getByRole("checkbox", { name: t("stem_export_original") }));
+  fireEvent.click(screen.getByRole("switch", { name: t("stem_export_original") }));
   fireEvent.click(screen.getAllByRole("button", { name: t("stem_export_package") }).at(-1)!);
   for (const kind of ["raw", "processed", "package"]) {
     expect(invoke).toHaveBeenCalledWith("stem_start_export", expect.objectContaining({
@@ -498,7 +590,7 @@ it("groups one drag into one undo, keeps legacy gain, and saves the processed tr
   expect(compare.getByRole("button", { name: t("stem_mix") })).toBeTruthy();
   const lanes = within(screen.getByRole("list", { name: t("stem_waveform_lanes") })).getAllByRole("listitem");
   expect(lanes).toHaveLength(roles.length + 1);
-  expect(lanes.slice(0, 3).map(lane => lane.textContent)).toEqual(["Original", "Drums", "Bass"]);
+  expect(lanes.slice(0, 3).map(lane => lane.getAttribute("aria-label"))).toEqual(["Original", "Drums", "Bass"]);
   expect(board.getAllByRole("slider", { name: / · COMP MIX$/ })).toHaveLength(8);
   const drums = within(board.getByRole("region", { name: /Drums/ }));
   expect(drums.getAllByRole("slider", { name: / · (HIGH|MID|LOW)$/ })
@@ -588,7 +680,7 @@ it("groups one drag into one undo, keeps legacy gain, and saves the processed tr
   expect(deEss.getAttribute("aria-valuetext")).toBe("0 %");
   fireEvent.keyDown(deEss, { key: "End" });
   expect(deEss.getAttribute("aria-valuetext")).toBe("100 %");
-  fireEvent.click(drums.getByRole("checkbox"));
+  fireEvent.click(drums.getByRole("switch"));
   fireEvent.click(drums.getByRole("button", { name: /SOLO/ }));
   const saveMenu = titlebar.getByText("Save mix", { selector: "summary" }).closest("details")!;
   saveMenu.open = true;
@@ -644,4 +736,18 @@ it("links the VCA makeup readout to threshold and ratio and restores the manual 
   fireEvent.click(auto);
   expect(makeup.disabled).toBe(false);
   expect(makeup.getAttribute("aria-valuetext")).toBe("-2 dB");
+});
+
+it("restores the project's overlap mutes when the mixer is reset", async () => {
+  setLang("en");
+  mount([], {
+    ...job,
+    project: { ...job.project!, roles: ["vocal", "lead-vocal", "residual"], muted_roles: ["vocal"] },
+  });
+  const combined = await screen.findByRole("button", { name: "Vocals (combined) · MUTE" });
+  expect(combined.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(combined);
+  expect(combined.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(screen.getByRole("button", { name: t("stem_reset_mix") }));
+  expect(combined.getAttribute("aria-pressed")).toBe("true");
 });

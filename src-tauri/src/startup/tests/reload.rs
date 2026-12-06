@@ -70,6 +70,17 @@ async fn reloaded_bootstrap_reads_live_settings_without_waiting_for_generation()
     let mut settings = state.db.settings().unwrap();
     settings.export_format = "flac".into();
     state.db.save_settings(&settings).unwrap();
+    use crate::types::UpdateStream;
+    let installed_stream = crate::updates::bundled_stream();
+    let selected_stream = if installed_stream == UpdateStream::Stable {
+        UpdateStream::Daily
+    } else {
+        UpdateStream::Stable
+    };
+    state
+        .db
+        .set_preferences(None, None, Some(selected_stream), None)
+        .unwrap();
     state.runtime.set_configured(true);
     let generation = state
         .runtime
@@ -86,6 +97,17 @@ async fn reloaded_bootstrap_reads_live_settings_without_waiting_for_generation()
     .unwrap();
 
     assert_eq!(bootstrap["settings"]["export_format"], "flac");
+    assert_eq!(
+        bootstrap["settings"]["update_stream"],
+        serde_json::json!(selected_stream)
+    );
+    assert_eq!(
+        bootstrap["installed_build"],
+        serde_json::json!({
+            "version": crate::updates::installed_version(),
+            "stream": installed_stream,
+        })
+    );
     assert!(state.runtime.is_ready());
     assert!(state.runtime.is_busy());
     assert!(!generation.cancellation().is_cancelled());

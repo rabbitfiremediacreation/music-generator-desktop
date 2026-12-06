@@ -75,7 +75,7 @@ function DesktopShell(){
   const [settingsPage,setSettingsPage]=useState<{page:SettingsPage}>({page:"generation"}),[requestedModel,setRequestedModel]=useState<ModelSelection|null>(null);
   const [reuse,setReuse]=useState<{song:Song;revision:number}>(),[analysis,setAnalysis]=useState<{values:Record<string,unknown>;microphone:boolean;revision:number}>(),[recommendedSteps,setRecommendedSteps]=useState<{steps:number;revision:number}>();
   const [mode, setMode] = useState<WorkspaceMode>("create");
-  const [remixSource, setRemixSource] = useState<{ song: Song; revision: number }>();
+  const [remixSource, setRemixSource] = useState<{ song: Song; revision: number; repeat?: boolean }>();
   const [remixChoice, setRemixChoice] = useState<ModelSelection>();
   const [stemStudio,setStemStudio] = useState<StemStudioRequest | null>(null);
   const [mixerJob,setMixerJob] = useState<StemJob | null>(null);
@@ -239,7 +239,7 @@ function DesktopShell(){
     <SceneContext.Provider value={{bootstrap:{...bootstrap,settings:settings.data??bootstrap.settings},complete,back,ready:setupInitialized,importLibrary}}><Outlet/></SceneContext.Provider>
     <RegionBoundary area="settings" resetKey={settingsOpen} onError={() => setSettingsFailed(true)}
       onRetry={() => setSettingsFailed(false)} onDismiss={settingsOpen ? closeSettings : undefined}>
-      <SettingsDialog open={settingsOpen} pageRequest={settingsPage} onClose={closeSettings} onBusyChange={setSettingsBusy} modelManager={{selection:requestedModel??currentSelection,currentSelection,selectionRevision:intentRevision.current,onUse:acceptSettingsModel,onManage:manage,onRecommendedSteps:steps=>setRecommendedSteps({steps,revision:++intentRevision.current})}} onMoveLibrary={()=>setImportState({mode:"move",target:settings.data?.songs_dir??bootstrap.settings.songs_dir})} layout={layout} onLayoutChange={setLayoutChoice}/>
+      <SettingsDialog open={settingsOpen} pageRequest={settingsPage} onClose={closeSettings} onBusyChange={setSettingsBusy} build={bootstrap.installed_build} modelManager={{selection:requestedModel??currentSelection,currentSelection,selectionRevision:intentRevision.current,onUse:acceptSettingsModel,onManage:manage,onRecommendedSteps:steps=>setRecommendedSteps({steps,revision:++intentRevision.current})}} onMoveLibrary={()=>setImportState({mode:"move",target:settings.data?.songs_dir??bootstrap.settings.songs_dir})} layout={layout} onLayoutChange={setLayoutChoice}/>
     </RegionBoundary>
     {!bootstrap.needs_setup && <div className="workspace" hidden={!studio} inert={closingAccepted || !studio}>
     <WorkspaceNavigation mode={activeMode} active={studio} onChange={navigateWorkspace} onSettings={()=>openSettings()}/>
@@ -265,11 +265,18 @@ function DesktopShell(){
           {remixModels.error
             ? <ErrorState error={remixModels.error} retry={() => void remixModels.retry()} />
             : !remixSelection && !remixModels.loading && <p className="small" role="status">{t("remix_ace_required")}</p>}
-          <RemixForm key={remixSource?.revision} song={remixSource?.song} selection={remixSelection} folder={folder}
+          <RemixForm key={remixSource?.revision} song={remixSource?.repeat ? undefined : remixSource?.song}
+            reuse={remixSource?.repeat ? remixSource.song : undefined} selection={remixSelection} folder={folder}
             blocked={blocked || closingAccepted || mode !== "remix"}/>
         </section>
         <RegionBoundary area="library" onRetry={reloadLibrary}>
           <Library folder={folder} onFolderChange={setFolderChoice} selection={selection} onReuse={song=>{
+            if (song.params.remix) {
+              setRemixChoice(song.params.model_selection);
+              setRemixSource({ song, revision: ++intentRevision.current, repeat: true });
+              changeMode("remix");
+              return;
+            }
             setReuse({song,revision:++intentRevision.current});
             changeMode("create");
           }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onStems={request=>leaveMixer(()=>{

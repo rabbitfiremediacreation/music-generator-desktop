@@ -292,4 +292,12 @@ mod tests {
         let converted = instrumental_score(score).unwrap();
         assert!(converted.contains("V: Ins\nC16-|\n% chorus\nV: Vocal\nz16|\nV: Ins\nC16|"));
     }
+
+    #[test]
+    fn instrumental_score_is_stable_when_a_job_reuses_it() {
+        let score =
+            "X:1\nM:4/4\nL:1/16\nK:Dm\nV: Vocal\n\"Gm7\"z4D4-D8|\"Dm\"z16|\nV: Ins\nA2z2F8z4|A16|";
+        let once = instrumental_score(score).unwrap();
+        assert_eq!(instrumental_score(&once).as_deref(), Some(once.as_str()));
+    }
 }

@@ -30,6 +30,7 @@ export default {
   provider_style_hint: "Отдельные стили разделите запятыми.",
   provider_style_description: "Описание стиля",
   provider_style_description_hint: "Опишите звук, который вы хотите услышать.",
+  stable_audio_prompt_limit_hint: "Stable Audio 3 считывает до 256 токенов описания и стиля в сумме. Текст сверх этого лимита не учитывается при генерации.",
   provider_duration_hint: (min: number, max: number) => `${min === max ? max : `${min}–${max}`} с`,
   provider_recording_duration: "Продолжительность записи",
   clip_description: "Описание",

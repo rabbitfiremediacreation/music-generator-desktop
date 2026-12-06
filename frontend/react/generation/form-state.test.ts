@@ -22,3 +22,11 @@ it("restores MiniMax's canonical caption when it was supplied without a prompt f
   const authored = { ...song, params: { ...params, style: "folk", prompt: "An open road" } };
   expect(songValues(authored, null)).toMatchObject({ prompt: "An open road", style: "folk" });
 });
+
+it.each(["text2midi", "minimax-music3"])("reopens a style-only %s job without copying the effective text into Prompt", provider => {
+  const caption = "巴萨诺瓦, jazz";
+  const params = { model_selection: { provider, synthesis: "model", language: "" },
+    caption, model_input: caption, prompt: "  ", style: "  巴萨诺瓦, jazz  " };
+  const song = { params, caption, title: null, seed: 41, output_kind: provider === "text2midi" ? "midi" : "audio" } as Song;
+  expect(songValues(song, null)).toMatchObject({ prompt: params.prompt, style: params.style });
+});

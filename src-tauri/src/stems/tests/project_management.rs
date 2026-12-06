@@ -103,6 +103,75 @@ fn insert_job(
 }
 
 #[test]
+fn merges_aligned_stereo_tracks_into_a_layer_without_changing_the_originals() {
+    let root = tempfile::tempdir().unwrap();
+    let state = state(root.path(), PathBuf::new());
+    let source = insert_source(&state, "song");
+    let project = insert_job(&state, &source, "done", false, "2026-01-01");
+    state.db.lock().execute(
+        "UPDATE stem_jobs SET result=json_set(result,'$.frames',2,'$.source_frames',2,'$.roles',json('[\"vocals\",\"drums\"]')) WHERE id=?1",
+        [&project],
+    ).unwrap();
+    let folder = root.path().join("stems/projects").join(&project);
+    std::fs::create_dir_all(&folder).unwrap();
+    let store = |role: &str, samples: [f32; 4]| {
+        let mut bytes = Vec::new();
+        wave::header(&mut bytes, wave::WaveFormat::Float32, 2, 44_100, 2).unwrap();
+        for sample in samples {
+            bytes.extend(sample.to_le_bytes());
+        }
+        std::fs::write(folder.join(format!("{role}.wav")), &bytes).unwrap();
+        bytes
+    };
+    let vocals = store("vocals", [0.75, 0.5, -0.125, 0.25]);
+    let drums = store("drums", [0.5, -0.25, -0.125, -0.125]);
+    let result = crate::stems::merge::tracks(
+        &state,
+        &project,
+        crate::stems::merge::Request {
+            name: "Leftovers".into(),
+            sources: vec!["vocals".into(), "drums".into()],
+        },
+    )
+    .unwrap();
+    let merged = std::fs::read(layer::path(&state, &project, &result.role).unwrap()).unwrap();
+    let (_, offset) = crate::audio_facts::float_data(&mut std::io::Cursor::new(&merged)).unwrap();
+    let samples = merged[offset as usize..]
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .copied()
+        .map(f32::from_le_bytes)
+        .collect::<Vec<_>>();
+    assert_eq!(samples, [1.25, 0.25, -0.25, 0.125]);
+    assert_eq!(std::fs::read(folder.join("vocals.wav")).unwrap(), vocals);
+    assert_eq!(std::fs::read(folder.join("drums.wav")).unwrap(), drums);
+    let job = jobs::get(&state, &project).unwrap();
+    let mut mix = mix::Mix::defaults(job.complete().unwrap());
+    mix.tracks = vec![mix::Track::new(&result.role)];
+    assert!(mix::save(&state, &project, None, "Cleaned mix", mix).is_ok());
+}
+
+#[test]
+fn reports_missing_audio_when_a_selected_stem_disappears() {
+    let root = tempfile::tempdir().unwrap();
+    let state = state(root.path(), PathBuf::new());
+    let source = insert_source(&state, "song");
+    let project = insert_job(&state, &source, "done", false, "2026-01-01");
+    let result = crate::stems::merge::tracks(
+        &state,
+        &project,
+        crate::stems::merge::Request {
+            name: "Leftovers".into(),
+            sources: vec!["vocals".into()],
+        },
+    );
+    assert!(
+        matches!(result, Err(crate::error::Error::Message(key)) if key == "stem_asset_missing")
+    );
+}
+
+#[test]
 fn saves_mixes_after_removing_separated_tracks_and_keeps_the_previous_version() {
     let root = tempfile::tempdir().unwrap();
     let state = state(root.path(), PathBuf::new());

@@ -6,11 +6,20 @@ import pickle
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src-tauri/resources/text2midi"))
 
 from convert_vocab import _VocabularyUnpickler, convert
-from text2midi import VOCABULARY, load_vocabulary
+from text2midi import (
+    DEFAULT_MAX_TOKENS,
+    DEFAULT_TEMPERATURE,
+    MAX_TOKENS,
+    VOCABULARY,
+    load_vocabulary,
+    parse_args,
+)
 
 
 class VocabularyTest(unittest.TestCase):
@@ -57,6 +66,49 @@ class VocabularyTest(unittest.TestCase):
         self.assertEqual([notes for notes in tracks_with_notes if notes], [[60], [48]])
         tempos = [message.tempo for track in midi.tracks for message in track if message.type == "set_tempo"]
         self.assertAlmostEqual(mido.tempo2bpm(tempos[0]), 121.29, places=2)
+
+
+class RunnerArgumentsTest(unittest.TestCase):
+    def _args(self, extra=()):
+        return [
+            "--model-dir", "/models",
+            "--prompt", "Slow piano waltz in A minor",
+            "--output", "/tmp/song.mid",
+            "--seed", "133",
+            *extra,
+        ]
+
+    def test_omitted_flags_keep_the_pinned_runner_defaults(self):
+        args = parse_args(self._args())
+        self.assertEqual(args.max_tokens, DEFAULT_MAX_TOKENS)
+        self.assertEqual(args.temperature, DEFAULT_TEMPERATURE)
+
+    def test_accepts_a_non_default_max_token_count(self):
+        args = parse_args(self._args(("--max-tokens", "768")))
+        self.assertEqual(args.max_tokens, 768)
+        self.assertEqual(args.temperature, DEFAULT_TEMPERATURE)
+
+    def test_accepts_a_non_default_temperature(self):
+        args = parse_args(self._args(("--temperature", "0.7")))
+        self.assertEqual(args.temperature, 0.7)
+
+    def test_rejects_token_and_temperature_bounds(self):
+        for extra in (
+            ("--max-tokens", "0"),
+            ("--max-tokens", str(MAX_TOKENS + 1)),
+            ("--temperature", "-0.1"),
+            ("--temperature", "2.01"),
+        ):
+            with self.assertRaises(SystemExit):
+                parse_args(self._args(extra))
+
+    def test_rejects_a_combined_prompt_above_the_encoder_limit(self):
+        from text2midi import encode_prompt
+
+        tokenizer = Mock(return_value={"input_ids": SimpleNamespace(shape=(1, 513))})
+        with self.assertRaisesRegex(ValueError, "512.*tokens"):
+            encode_prompt(tokenizer, "Slowly building piano. Jazz, cello.")
+        tokenizer.assert_called_once_with("Slowly building piano. Jazz, cello.", return_tensors="pt", truncation=False)
 
 
 if __name__ == "__main__":

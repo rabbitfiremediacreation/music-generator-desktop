@@ -665,6 +665,11 @@ fn mimetic_catalog_pins_the_complete_runtime_inputs_to_both_publishers() {
         profile.capabilities.bars.as_deref(),
         Some([1, 2, 4].as_slice())
     );
+    let steps = profile.capabilities.step_range().unwrap();
+    let cfg = profile.capabilities.cfg_range().unwrap();
+    assert_eq!((steps.min, steps.max, steps.default), (1, 200, 50));
+    assert_eq!((cfg.min, cfg.max, cfg.default), (1.0, 15.0, 6.0));
+    assert_eq!(cfg.step, Some(0.5));
     assert_eq!(
         files.iter().map(|file| file.estimated_bytes).sum::<u64>(),
         1_914_701_826
@@ -1057,7 +1062,7 @@ fn text2midi_snapshot_pins_both_upstreams_and_only_runtime_files() {
 }
 
 #[test]
-fn text2midi_admission_requires_caption_and_disallows_audio_controls() {
+fn text2midi_admission_combines_description_and_style_and_disallows_audio_controls() {
     let root = tempfile::tempdir().unwrap();
     let db = Database::open(root.path()).unwrap();
     let mut request = GenerateRequest {
@@ -1069,16 +1074,53 @@ fn text2midi_admission_requires_caption_and_disallows_audio_controls() {
     request.duration = 20.0;
     assert!(db.enqueue(&request).is_err());
     request.duration = 0.0;
-    request.style = "Piano".into();
-    assert!(db.enqueue(&request).is_err());
-    request.style.clear();
+    request.style = "  巴萨诺瓦, jazz  ".into();
     request.prompt.push('\0');
     assert!(db.enqueue(&request).is_err());
     request.prompt.pop();
     let song = db.song(&db.enqueue(&request).unwrap().remove(0)).unwrap();
     assert_eq!(song.output_kind, music_generator::types::OutputKind::Midi);
-    assert_eq!(song.params["caption"], request.prompt);
+    assert_eq!(song.params["prompt"], request.prompt);
+    assert_eq!(song.params["style"], request.style);
+    assert_eq!(
+        song.params["caption"],
+        "--- Quiet piano in G minor. 巴萨诺瓦, jazz"
+    );
+    assert_eq!(song.params["model_input"], song.params["caption"]);
     assert!(song.lyrics.is_none());
+}
+
+#[test]
+fn text2midi_accepts_either_field_or_a_legacy_caption_and_checks_the_combined_byte_limit() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    let mut request = GenerateRequest {
+        model_selection: Some(midi_selection()),
+        ..Default::default()
+    };
+    for (prompt, style, caption, expected) in [
+        ("  A quiet waltz  ", "", "", "A quiet waltz"),
+        (" , \u{2003}", "  jazz, 巴萨诺瓦  ", "", "jazz, 巴萨诺瓦"),
+        ("", "", "A slow piano solo", "A slow piano solo"),
+    ] {
+        request.prompt = prompt.into();
+        request.style = style.into();
+        request.caption = caption.into();
+        let song = db.song(&db.enqueue(&request).unwrap().remove(0)).unwrap();
+        assert_eq!(song.params["prompt"], prompt);
+        assert_eq!(song.params["style"], style);
+        assert_eq!(song.params["model_input"], expected);
+    }
+    request.caption.clear();
+    request.prompt = "雨".repeat(2_000);
+    request.style = "風".repeat(730);
+    assert!(db.enqueue(&request).is_ok());
+    request.style.push('音');
+    assert!(db
+        .enqueue(&request)
+        .unwrap_err()
+        .to_string()
+        .contains("8 KiB"));
 }
 
 #[tokio::test]

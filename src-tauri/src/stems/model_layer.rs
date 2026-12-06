@@ -1,7 +1,7 @@
 use super::{
     jobs,
     layer::{self, Layer, LayerStaging},
-    mix::{Mix, Render, RenderTrack, WaveFormat},
+    mix::{self, Mix, Render, RenderTrack, WaveFormat},
     resample,
 };
 use crate::{
@@ -118,7 +118,7 @@ async fn generate_layer(
     let project = job.complete()?;
     request.mix.validate(project)?;
     request.mix.validate_track_ids(state, project_id)?;
-    if job.request.preview || request.mix.tracks.len() >= 32 {
+    if job.request.preview || request.mix.tracks.len() >= mix::track_limit(project) {
         return Err(message("stem_layer_generated_unavailable"));
     }
     if project.frames > u64::from(project.rate) * 600 {

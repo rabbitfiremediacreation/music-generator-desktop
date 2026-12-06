@@ -9,7 +9,6 @@ const STYLE_GROUPS = {
   mood: ["upbeat", "melancholic", "dreamy"],
 };
 const STYLE_TAGS = [...STYLE_GROUPS.genre, ...STYLE_GROUPS.vocals, ...STYLE_GROUPS.instr, ...STYLE_GROUPS.mood];
-const SECTIONS = ["[intro]", "[verse]", "[pre-chorus]", "[chorus]", "[bridge]", "[outro]", "[instrumental]"];
 
 const R = {
   mood: ["dark", "dreamy", "melancholic", "hypnotic", "warm", "tense", "nostalgic", "euphoric", "lonely", "mysterious", "hopeful", "gritty",
@@ -83,4 +82,4 @@ const randomStyle = (instrumental: boolean) => {
 };
 const randomTitle = () => `${pick(TITLE.adj)} ${pick(TITLE.noun)}`;
 
-export { STYLE_TAGS, SECTIONS, randomPrompt, randomStyle, randomTitle };
+export { STYLE_TAGS, randomPrompt, randomStyle, randomTitle };

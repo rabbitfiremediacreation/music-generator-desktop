@@ -1,4 +1,5 @@
-import { stemRole } from "../../stems";
+import { Switch } from "../../Switch";
+import { isMega53Aggregate, stemRole, type StemBackend, type StemCatalog } from "../../stems";
 import { goals, maxSingleWindow, outputSelection, type InferenceOptions, type OutputSelection, type SeparationGoal } from "./separation-options";
 
 type Translate = (key: string) => string;
@@ -6,7 +7,9 @@ type Translate = (key: string) => string;
 export function StemOutputFields({ native, selection, change, t }: {
   native: string[]; selection: OutputSelection; change: (value: OutputSelection) => void; t: Translate;
 }) {
-  const { roles, outputs, target } = outputSelection(native, selection);
+  const { roles, outputs, target, required } = outputSelection(native, selection);
+  const mega53 = native.includes("vocal");
+  const select = (selected: string[]) => change({ ...selection, selected });
   return <>
     <label className="field"><span className="lbl">{t("stem_goal")}</span><select value={selection.goal}
       onChange={event => change({ goal: event.target.value as SeparationGoal })}>
@@ -18,15 +21,38 @@ export function StemOutputFields({ native, selection, change, t }: {
     </select></label>}
     <fieldset className="stem-output">
       <legend className="lbl">{t("stem_roles")}</legend>
-      <div className="stem-output-grid">{roles.map(role => <label className="stem-check" key={role}>
-        <input type="checkbox" checked={outputs.includes(role)} onChange={event => change({ ...selection,
-          selected: event.target.checked ? [...outputs, role] : outputs.filter(value => value !== role) })} />
-        {stemRole(role, t)}
-      </label>)}</div>
-      {roles.includes("residual") && <p className="small">{t("stem_residual_hint")}</p>}
-      {outputs.includes("instrumental") && <p className="small">{t("stem_derived")}</p>}
+      {mega53 && selection.goal === "multitrack" && <div className="stem-row stem-output-presets">
+        <button type="button" className="sek mini" onClick={() => select(roles)}>{t("stem_select_all")}</button>
+        <button type="button" className="sek mini" onClick={() => select([])}>{t("stem_select_none")}</button>
+        <button type="button" className="sek mini" onClick={() => select(roles.filter(role => !isMega53Aggregate(role)))}>{t("stem_select_without_aggregates")}</button>
+        <button type="button" className="sek mini" onClick={() => select(roles.filter(isMega53Aggregate))}>{t("stem_select_only_aggregates")}</button>
+      </div>}
+      <div className="stem-output-grid">{roles.map(role => {
+        const locked = role === required;
+        const marker = locked ? "stem_role_required" : mega53 && isMega53Aggregate(role) ? "stem_role_aggregate" : undefined;
+        return <Switch className="stem-check" key={role}
+          label={<>{stemRole(role, t)}{marker && <small className="small"> · {t(marker)}</small>}</>}
+          disabled={locked} checked={outputs.includes(role)} onChange={event => select(
+            event.currentTarget.checked ? [...outputs, role] : outputs.filter(value => value !== role))} />;
+      })}</div>
+      {roles.includes("residual") && <p className="small">{t(mega53 ? "stem_mega53_mix_hint" : "stem_residual_hint")}</p>}
+      {outputs.includes("instrumental") && <p className="small">{t(mega53 ? "stem_mega53_instrumental" : "stem_derived")}</p>}
     </fieldset>
   </>;
+}
+
+const backendNames: Record<StemBackend, string> = { cpu: "stem_cpu", mps: "stem_gpu_metal", cuda: "stem_gpu_cuda" };
+
+export function StemBackendField({ catalog, backend, change, t }: {
+  catalog?: StemCatalog; backend?: StemBackend; change: (backend?: StemBackend) => void; t: Translate;
+}) {
+  const devices = catalog?.accelerator === "cpu" || !catalog?.accelerator ? ["cpu"] as const : ["cpu", catalog.accelerator] as const;
+  return <label className="field"><span className="lbl">{t("stem_backend")}</span>
+    <select value={backend || ""} onChange={event => change(event.target.value as StemBackend || undefined)}>
+      <option value="">{t("stem_backend_auto")}</option>
+      {devices.map(device => <option key={device} value={device}>{t(backendNames[device])}</option>)}
+    </select>
+  </label>;
 }
 
 export function StemInferenceFields({ options, change, t }: {
@@ -41,9 +67,8 @@ export function StemInferenceFields({ options, change, t }: {
     </label>;
   return <details className="stem-block"><summary>{t("stem_advanced")}</summary>
     <div className="stem-detail-body">
-      <label className="stem-check"><input type="checkbox" checked={!split}
-        onChange={event => change({ ...options, no_split: event.target.checked, segment: undefined })} />
-        {t("stem_no_split")} (≤ {maxSingleWindow(options)} s)</label>
+      <Switch className="stem-check" label={`${t("stem_no_split")} (≤ ${maxSingleWindow(options)} s)`}
+        checked={!split} onChange={event => change({ ...options, no_split: event.currentTarget.checked, segment: undefined })} />
       <div className="stem-field-grid">
         {split && <>
           <label className="field"><span className="lbl">{t("stem_quality")}</span><select value={options.quality}

@@ -1,9 +1,14 @@
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import catalog from "../models/catalog.json";
+import { bundledProfile } from "./expert-mode";
+import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
-import type { Filter, GenerationFormPreferences, HuggingFaceCandidate, HuggingFacePin, ModelRemoval, ModelSelection, Settings, SettingsPatch, Song } from "./types";
+import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelRemoval, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
+  const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
+  const profiles = catalog.profiles.map(profile => ({ ...profile, available: true, engine_installed: true }));
+  const recommendations = catalog.basic_models.synthesis.map(synthesis => ({ ...standard, synthesis }));
   const [, owner, repository, , revision] = new URL(catalog.base_url).pathname.split("/");
   const discovery = catalog.models.flatMap((model): HuggingFaceCandidate[] => {
     const legacy = model.provider === "ace-step" && (model.role === "synthesis" || model.role === "language");
@@ -16,7 +21,7 @@ export function installBrowserPreview() {
       selection: profile, provider: model.provider, role: model.role, family: model.family, precision: model.precision,
     }];
   });
-  let settings: Settings = { ...setupFixture.settings, setup_complete: true, recommended_profiles: [standard] };
+  let settings: Settings = { ...setupFixture.settings, setup_complete: true, expert_mode: true, recommended_profiles: recommendations };
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;
@@ -50,7 +55,7 @@ export function installBrowserPreview() {
       case "startup_complete":
       case "configure_app_menu":
         return undefined;
-      case "bootstrap": return { ...setupFixture, needs_setup: false, settings };
+      case "bootstrap": return { ...setupFixture, needs_setup: false, hardware, settings, recommended_profiles: recommendations };
       case "get_settings": return settings;
       case "save_settings":
         settings = { ...settings, ...(args.values as SettingsPatch) };
@@ -59,8 +64,13 @@ export function installBrowserPreview() {
       case "save_generation_form_preferences":
         preferences = args.values as GenerationFormPreferences;
         return undefined;
-      case "generation_policy":
-        return { backend: "gpu", detected_backend: "metal", cpu_iteration_behavior: settings.cpu_iteration_behavior, recommended_steps: 30, defaults: preferences };
+      case "generation_policy": {
+        const profile = bundledProfile((args.selection as ModelSelection | null) ?? selection);
+        return {
+          backend: "gpu", detected_backend: "metal", cpu_iteration_behavior: settings.cpu_iteration_behavior,
+          recommended_steps: 30, defaults: preferences, available: true, capabilities: profile?.capabilities ?? ACE_STEP_ABILITIES,
+        } satisfies GenerationPolicy;
+      }
       case "health": {
         const component = { state: "not_started", backend: "unknown", device: null, reason: null };
         return { ok: true, backend_status: { state: "not_started", synthesis: component, language_model: component } };
@@ -79,8 +89,8 @@ export function installBrowserPreview() {
       case "model_catalog": {
         const titlePresent = !removedModels.has(setupFixture.title_model.file);
         return {
-          ...catalog, expert_mode: settings.expert_mode, selection, recommended_profiles: [standard],
-          hardware: setupFixture.hardware, free_bytes: null, models_dir: settings.models_dir, busy: false,
+          ...catalog, profiles, expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
+          hardware, free_bytes: null, models_dir: settings.models_dir, busy: false,
           title_model: { ...setupFixture.title_model, verified: titlePresent, present: titlePresent, partial_bytes: 0 },
           models: catalog.models.map(model => {
             const present = !removedModels.has(model.file);
@@ -117,9 +127,14 @@ export function installBrowserPreview() {
         return undefined;
       }
       case "select_models":
-      case "use_models":
+      case "use_models": {
         selection = args.selection as ModelSelection;
+        settings = {
+          ...settings, model_provider: selection.provider, synthesis_model: selection.synthesis, lm_model: selection.language,
+          model_profiles: { ...settings.model_profiles, [selection.provider]: selection },
+        };
         return selection;
+      }
       default: throw new Error(`Command unavailable in browser preview: ${command}`);
     }
   }, { shouldMockEvents: true });

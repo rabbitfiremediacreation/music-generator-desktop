@@ -5,6 +5,7 @@ from base64 import b64decode
 from contextlib import contextmanager
 from importlib import import_module
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -14,6 +15,9 @@ from tempfile import TemporaryDirectory
 VOCABULARY = Path(__file__).with_name("vocab_remi.json")
 DEFAULT_MAX_TOKENS = 512
 MAX_TOKENS = 2000
+DEFAULT_TEMPERATURE = 1.0
+MAX_TEMPERATURE = 2.0
+MAX_PROMPT_TOKENS = 512
 
 
 @contextmanager
@@ -40,6 +44,13 @@ def model_access():
             url.stopAccessingSecurityScopedResource()
 
 
+def encode_prompt(tokenizer, prompt):
+    inputs = tokenizer(prompt, return_tensors="pt", truncation=False)
+    if inputs["input_ids"].shape[-1] > MAX_PROMPT_TOKENS:
+        raise ValueError(f"The Text2midi encoder accepts at most {MAX_PROMPT_TOKENS} prompt tokens")
+    return inputs
+
+
 def load_vocabulary():
     from miditok import REMI, TokenizerConfig
 
@@ -57,7 +68,7 @@ def load_vocabulary():
     return tokenizer
 
 
-def run(model_dir, prompt, output, seed, max_tokens):
+def run(model_dir, prompt, output, seed, max_tokens, temperature=DEFAULT_TEMPERATURE):
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
@@ -76,6 +87,7 @@ def run(model_dir, prompt, output, seed, max_tokens):
     torch.set_num_threads(min(4, os.cpu_count() or 1))
     remi = load_vocabulary()
     tokenizer = T5Tokenizer.from_pretrained(str(flan_dir), local_files_only=True, legacy=True)
+    inputs = encode_prompt(tokenizer, prompt)
     config = T5Config.from_json_file(flan_dir / "config.json")
 
     # The upstream Text2midi checkpoint includes all FLAN-T5 encoder tensors and
@@ -87,11 +99,16 @@ def run(model_dir, prompt, output, seed, max_tokens):
     )
     model.load_state_dict(weights, strict=True, assign=True)
     model.eval()
-    inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512)
-    print(f"Text2midi: generating {max_tokens} REMI tokens", file=sys.stderr, flush=True)
+    print(
+        f"Text2midi: generating {max_tokens} REMI tokens at temperature {temperature}",
+        file=sys.stderr,
+        flush=True,
+    )
     generator = torch.Generator().manual_seed(seed)
     with torch.inference_mode():
-        tokens = model.generate(inputs, remi.vocab["BOS_None"], max_tokens, generator)
+        tokens = model.generate(
+            inputs, remi.vocab["BOS_None"], max_tokens, generator, temperature
+        )
 
     score = remi.decode(tokens)
     if not any(track.notes for track in score.tracks):
@@ -102,32 +119,48 @@ def run(model_dir, prompt, output, seed, max_tokens):
         staged_output.replace(output)
 
 
-def main():
-    if sys.argv[1:] == ["--self-test"]:
-        with model_access():
-            for module in ("decoder", "miditok", "sentencepiece", "symusic", "torch", "transformers"):
-                import_module(module)
-            load_vocabulary()
-        print("text2midi-runner/1")
-        return 0
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--seed", required=True, type=int)
     parser.add_argument("--max-tokens", default=DEFAULT_MAX_TOKENS, type=int)
-    args = parser.parse_args()
+    parser.add_argument("--temperature", default=DEFAULT_TEMPERATURE, type=float)
+    args = parser.parse_args(argv)
     if not args.prompt.strip():
         parser.error("--prompt must contain a caption")
     if args.output.suffix.lower() != ".mid":
         parser.error("--output must have a .mid extension")
     if not 1 <= args.max_tokens <= MAX_TOKENS:
         parser.error(f"--max-tokens must be between 1 and {MAX_TOKENS}")
+    if not math.isfinite(args.temperature) or not 0 <= args.temperature <= MAX_TEMPERATURE:
+        parser.error(f"--temperature must be between 0 and {MAX_TEMPERATURE}")
     if not 0 <= args.seed < 2**32:
         parser.error("--seed must be between 0 and 4294967295")
+    return args
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv == ["--self-test"]:
+        with model_access():
+            for module in ("decoder", "miditok", "sentencepiece", "symusic", "torch", "transformers"):
+                import_module(module)
+            load_vocabulary()
+        print("text2midi-runner/1")
+        return 0
+    args = parse_args(argv)
     try:
         with model_access():
-            run(args.model_dir, args.prompt, args.output, args.seed, args.max_tokens)
+            run(
+                args.model_dir,
+                args.prompt,
+                args.output,
+                args.seed,
+                args.max_tokens,
+                args.temperature,
+            )
     except Exception as error:
         print(f"Text2midi: {error}", file=sys.stderr)
         return 1

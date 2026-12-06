@@ -40,14 +40,10 @@ pub fn removal(state: &AppState, pin: &Pin) -> Result<Removal> {
         params![pin.model, pin.repository, pin.revision],
         |r| r.get(0),
     )?;
-    let shared_config: bool = con.query_row(
-        "SELECT EXISTS(SELECT 1 FROM stem_models WHERE model=?1 AND NOT(repository=?2 AND revision=?3)
-         UNION ALL SELECT 1 FROM stem_model_transfers WHERE model=?1)",
-        params![pin.model,pin.repository,pin.revision], |r| r.get(0),
-    )?;
+    let shared_config = super::shared_configuration(&con, profile, pin, true)?;
     let mut files = Vec::new();
     for (file, shared) in profile
-        .files(&artifact)
+        .files(pin, &artifact)?
         .into_iter()
         .zip([shared_config, shared])
     {

@@ -22,14 +22,19 @@ pub mod generation_limits;
 pub mod hardware;
 mod hugging_face_token;
 pub mod import;
+pub mod inference_options;
+mod install_staging;
 mod jobs;
 mod lan_tls;
 mod launch_location;
 pub mod library;
+mod lora;
+pub mod magnet;
 pub mod manifest;
 pub mod mcp;
 mod menu;
 mod model_commands;
+mod model_conditioning;
 pub mod models_folder;
 pub mod paths;
 pub mod phone_access;
@@ -142,6 +147,7 @@ pub fn run() {
             stems::desktop::stem_source_audio,
             stems::desktop::stem_project_audio,
             stems::desktop::stem_add_track,
+            stems::desktop::stem_merge_tracks,
             stems::desktop::stem_generate_track,
             stems::desktop::stem_prepare_track_model,
             stems::desktop::stem_cancel_track_generation,
@@ -229,6 +235,9 @@ pub fn run() {
             audio_import::pick_and_analyze_audio,
             reference_audio::pick_reference_audio,
             model_commands::model_catalog,
+            lora::commands::search_loras,
+            lora::commands::install_lora,
+            lora::commands::remove_lora,
             model_commands::preview_models_folder,
             model_commands::change_models_folder,
             model_commands::hugging_face_token_status,

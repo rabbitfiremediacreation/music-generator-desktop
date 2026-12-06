@@ -1,0 +1,6 @@
+.magenta-fields { margin-bottom: 16px; }
+.magenta-fields summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13px; }
+.magenta-fields[open] > summary { margin-bottom: 10px; }
+.magenta-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 0 12px; }
+.magenta-field-grid .field { min-width: 0; }
+.magenta-fields > .small { margin: 0 0 12px; }

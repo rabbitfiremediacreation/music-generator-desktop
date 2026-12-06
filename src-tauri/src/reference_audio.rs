@@ -67,7 +67,11 @@ fn stage(root: &Path, name: String, data: &[u8]) -> Result<ReferenceAudio> {
 }
 
 /// Snapshot the source before queueing so that deleting the original cannot break a retry.
-pub(crate) fn prepare_remix(db: &Database, request: &mut GenerateRequest) -> Result<()> {
+pub(crate) fn prepare_remix(
+    db: &Database,
+    request: &mut GenerateRequest,
+    codec: Option<&Path>,
+) -> Result<()> {
     let remix = request.remix.as_ref().expect("remix options are required");
     let (id, duration) = if let Some(id) = &request.reference_audio {
         let path = resolve(&db.root, id)?;
@@ -85,20 +89,85 @@ pub(crate) fn prepare_remix(db: &Database, request: &mut GenerateRequest) -> Res
             .audio_path()
             .filter(|_| song.status == "done")
             .ok_or_else(|| message("mulacover_reference_missing"))?;
-        let (audio, duration) = read_remix_source(Path::new(path))?;
+        let (audio, duration) = match codec {
+            Some(codec) => read_library_remix_source(&db.root, Path::new(path), codec)?,
+            None => read_remix_source(Path::new(path))?,
+        };
         (stage(&db.root, audio.name, &audio.data)?.id, duration)
     };
     request.reference_audio = Some(id);
-    request.duration = duration;
+    request.duration = crate::engine::ace::edited_duration(
+        remix.mode,
+        request.inference_options.ace.as_ref(),
+        duration,
+    )?;
     request.ignore_recommended_duration = false;
     Ok(())
 }
 
 fn read_remix_source(path: &Path) -> Result<(AudioSelection, f64)> {
-    let audio = read_selection_with_limit(path, MAX_REMIX_BYTES).map_err(|error| match error {
+    let audio = read_remix_file(path, MAX_REMIX_BYTES)?;
+    let duration = validate_remix_duration(&audio.data)?;
+    Ok((audio, duration))
+}
+
+fn read_remix_file(path: &Path, bytes: usize) -> Result<AudioSelection> {
+    read_selection_with_limit(path, bytes).map_err(|error| match error {
         Error::Message(code) if code == "audio_size" => message("remix_source_size"),
         error => error,
-    })?;
+    })
+}
+
+/// Convert a managed copy of the library original to the remix input format.
+fn read_library_remix_source(
+    root: &Path,
+    path: &Path,
+    codec: &Path,
+) -> Result<(AudioSelection, f64)> {
+    let mut audio = read_remix_file(path, 2 * MAX_REMIX_BYTES)?;
+    if !is_reference_wav(&audio.data) {
+        let ext = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+        let input_ext = if ext.eq_ignore_ascii_case("wav") {
+            crate::audio_facts::duration(&audio.data)?;
+            "wav"
+        } else if ext.eq_ignore_ascii_case("mp3") {
+            crate::audio_facts::mp3_duration(&audio.data)?;
+            "mp3"
+        } else {
+            return Err(message("mulacover_reference_format"));
+        };
+        let staging = tempfile::tempdir_in(root)?;
+        let input = staging.path().join(format!("input.{input_ext}"));
+        let output = staging.path().join("reference.wav");
+        std::fs::write(&input, &audio.data)?;
+        let logs = root.join("logs");
+        std::fs::create_dir_all(&logs)?;
+        let mut child = crate::engine::process::OwnedProcess::spawn(
+            codec,
+            &[
+                "-i".into(),
+                input.to_string_lossy().into(),
+                "-o".into(),
+                output.to_string_lossy().into(),
+            ],
+            false,
+            &logs.join("remix-reference.log"),
+        )?;
+        let started = std::time::Instant::now();
+        loop {
+            if let Some(status) = child.status()? {
+                if !status.success() {
+                    return Err(message("mulacover_reference_format"));
+                }
+                break;
+            }
+            if started.elapsed() > std::time::Duration::from_secs(30) {
+                return Err(message("mulacover_reference_format"));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        audio.data = read_remix_file(&output, MAX_REMIX_BYTES)?.data;
+    }
     let duration = validate_remix_duration(&audio.data)?;
     Ok((audio, duration))
 }

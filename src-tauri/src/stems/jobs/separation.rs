@@ -39,7 +39,7 @@ pub enum Input<'a> {
 }
 
 fn output_roles(
-    native: &[&str],
+    profile: &model::Profile,
     selected: Option<Vec<String>>,
     vocal_pair: bool,
 ) -> Result<Vec<String>> {
@@ -49,10 +49,11 @@ fn output_roles(
         }
         return Ok(selected);
     }
+    let vocal_roles = [profile.vocals_role(), "instrumental"];
     let roles = if vocal_pair {
-        &["vocals", "instrumental"][..]
+        &vocal_roles
     } else {
-        native
+        profile.roles
     };
     Ok(roles
         .iter()
@@ -75,11 +76,7 @@ impl Options {
             .filter(|_| model.status == "ready")
             .ok_or_else(|| message("stem_model_missing"))?
             .pin;
-        let outputs = output_roles(
-            model.profile.roles,
-            self.outputs,
-            self.vocals_and_instrumental,
-        )?;
+        let outputs = output_roles(&model.profile, self.outputs, self.vocals_and_instrumental)?;
         let source = match input {
             Input::Song(id) => source::song(state, id).await?,
             Input::Managed(id) => source::get(state, id)?,
@@ -110,7 +107,9 @@ impl Options {
                 })
             }),
             quality: self.quality.unwrap_or(Quality::Standard),
-            overlap: self.overlap.unwrap_or(0.25),
+            overlap: self
+                .overlap
+                .unwrap_or(if model.profile.is_mega53() { 0.5 } else { 0.25 }),
             inference: self.inference,
             outputs,
             preview: self.preview,
@@ -133,16 +132,17 @@ mod tests {
     #[test]
     fn complete_mix_defaults_include_the_difference_and_honor_explicit_selections() {
         for id in ["htdemucs", "htdemucs-6s"] {
-            let native = model::get(id).unwrap().roles;
-            let defaults = output_roles(native, None, false).unwrap();
+            let profile = model::get(id).unwrap();
+            let native = profile.roles;
+            let defaults = output_roles(profile, None, false).unwrap();
             assert_eq!(&defaults[..native.len()], native);
             assert_eq!(&defaults[native.len()..], ["residual"]);
             assert_eq!(
-                output_roles(native, None, true).unwrap(),
+                output_roles(profile, None, true).unwrap(),
                 ["vocals", "instrumental", "residual"]
             );
             assert_eq!(
-                output_roles(native, Some(vec!["vocals".into()]), false).unwrap(),
+                output_roles(profile, Some(vec!["vocals".into()]), false).unwrap(),
                 ["vocals"]
             );
         }

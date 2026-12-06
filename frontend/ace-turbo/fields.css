@@ -1,0 +1,7 @@
+.ace-turbo-fields { margin-bottom: 16px; }
+.ace-turbo-fields summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13px; }
+.ace-turbo-fields[open] > summary, .ace-turbo-advanced[open] > summary { margin-bottom: 10px; }
+.ace-turbo-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 0 12px; }
+.ace-turbo-field-grid .field { min-width: 0; }
+.ace-turbo-advanced { margin-bottom: 12px; }
+.ace-turbo-fields > .small { margin: 0 0 12px; }

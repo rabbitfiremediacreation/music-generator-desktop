@@ -30,6 +30,7 @@ export default {
   provider_style_hint: "Oddzielaj tagi stylu kropek.",
   provider_style_description: "Opis stylu",
   provider_style_description_hint: "Opisz dźwięk, który chcesz usłyszeć.",
+  stable_audio_prompt_limit_hint: "Stable Audio 3 odczytuje do 256 tokenów łącznie z opisu i stylu. Tekst powyżej tego limitu jest pomijany podczas generowania.",
   provider_duration_hint: (min: number, max: number) => `${min === max ? max : `${min}–${max}`} s`,
   provider_recording_duration: "Czas nagrania",
   clip_description: "Opis:",

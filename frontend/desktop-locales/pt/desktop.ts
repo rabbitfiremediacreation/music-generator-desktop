@@ -30,6 +30,7 @@ export default {
   provider_style_hint: "Separe as tags de estilo com vírgulas.",
   provider_style_description: "Descrição do estilo:",
   provider_style_description_hint: "Descreva o som que você deseja ouvir.",
+  stable_audio_prompt_limit_hint: "O Stable Audio 3 lê até 256 tokens entre a descrição e o estilo. O texto acima desse limite é ignorado durante a geração.",
   provider_duration_hint: (min: number, max: number) => `${min === max ? max : `${min}–${max}`} s`,
   provider_recording_duration: "Duração da gravação",
   clip_description: "Descrição",

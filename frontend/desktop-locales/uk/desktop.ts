@@ -30,6 +30,7 @@ export default {
   provider_style_hint: "Відокремлюйте теги стилів за допомогою комівояжних знаків.",
   provider_style_description: "Опис стилю",
   provider_style_description_hint: "Опишіть звук, який ви хочете почути.",
+  stable_audio_prompt_limit_hint: "Stable Audio 3 зчитує до 256 токенів опису й стилю разом. Текст понад цей ліміт не враховується під час генерації.",
   provider_duration_hint: (min: number, max: number) => `${min === max ? max : `${min}–${max}`} с`,
   provider_recording_duration: "Тривалість запису",
   clip_description: "Опис",

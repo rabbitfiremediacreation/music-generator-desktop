@@ -45,6 +45,19 @@ describe("stem clock", () => {
     expect(capture(1)).toMatchObject({ left: [0.125], right: [0], master: 0.125 });
   });
 
+  it("runs the drum group through its stereo effect and fader without changing the vocal", () => {
+    const { graph, capture } = transport();
+    graph.receive({ type: "mix", mix: {
+      ...defaultMix({ roles: ["drums", "vocals"], frames: 8 }),
+      groups: { drums: { gain_db: -6, fx: { width: 0 } } },
+    } });
+    graph.receive({ type: "play", playing: true });
+    const result = capture(1);
+    const drums = .375 * 10 ** (-6 / 20);
+    expect(result.left[0]).toBeCloseTo(.125 + drums, 7);
+    expect(result.right[0]).toBeCloseTo(.25 + drums, 7);
+  });
+
   it("folds the sides before balance and silences a fader at minus infinity", () => {
     const { graph, capture } = transport();
     graph.receive({ type: "mix", mix: { tracks: [

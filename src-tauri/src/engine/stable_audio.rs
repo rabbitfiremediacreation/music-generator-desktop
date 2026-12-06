@@ -2,12 +2,178 @@ use super::{native::WavJob, progress::Progress};
 use crate::{
     catalog::{self, GenerationCapabilities, ProviderProfile},
     error::{message, Result},
+    generation_limits::{effective_cfg_scale, effective_configured_steps, MAX_INFERENCE_STEPS},
     types::Settings,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::{path::Path, time::Duration};
 use tokio_util::sync::CancellationToken;
 
+const DEFAULT_INFERENCE_STEPS: u32 = 8;
+const DEFAULT_GUIDANCE_SCALE: f64 = 1.0;
+
+struct RuntimeRequest {
+    args: Vec<String>,
+    steps: u32,
+    guidance: f64,
+}
+
+impl RuntimeRequest {
+    fn from_params(
+        model: &Path,
+        spec: &Path,
+        backend: &str,
+        capabilities: &GenerationCapabilities,
+        sfx: bool,
+        params: &Value,
+    ) -> Result<Self> {
+        let prompt = params["caption"]
+            .as_str()
+            .filter(|prompt| !prompt.trim().is_empty() && !prompt.contains('\0'))
+            .ok_or_else(|| message("Stable Audio 3 requires a valid prompt"))?;
+        let duration_range =
+            f64::from(capabilities.min_duration)..=f64::from(capabilities.max_duration);
+        let seconds = crate::audio_facts::requested_duration(params)
+            .filter(|seconds| duration_range.contains(seconds))
+            .ok_or_else(|| message("Invalid Stable Audio 3 duration"))?;
+        let seed = params["seed"]
+            .as_u64()
+            .ok_or_else(|| message("Missing Stable Audio 3 seed"))?;
+        if capabilities
+            .max_seed
+            .is_some_and(|maximum| seed > u64::from(maximum))
+        {
+            return Err(message("Invalid Stable Audio 3 seed"));
+        }
+        if matches!(params.get("batch_size"), Some(value) if value.as_u64() != Some(1)) {
+            return Err(message("Stable Audio 3 supports a batch size of 1"));
+        }
+
+        let steps = inference_steps(params, capabilities)?;
+        let guidance = guidance_scale(params, capabilities)?;
+        let text = crate::model_conditioning::saved(params)
+            .map(str::to_owned)
+            .unwrap_or_else(|| crate::model_conditioning::stable_audio_text(prompt, sfx));
+        let audio = optional_path(params, "audio_input")?;
+        let audio_kind = optional_enum(
+            params,
+            "audio_input_kind",
+            &["init_audio", "inpaint_audio"],
+            "Invalid Stable Audio 3 audio input kind",
+        )?;
+        let inpaint_start = optional_text(params, "inpaint_mask_start_sec")?;
+        let inpaint_end = optional_text(params, "inpaint_mask_end_sec")?;
+        if audio.is_none()
+            && (audio_kind.is_some() || inpaint_start.is_some() || inpaint_end.is_some())
+        {
+            return Err(message("Stable Audio 3 audio edits require an audio input"));
+        }
+        if audio_kind == Some("inpaint_audio") && (inpaint_start.is_none() || inpaint_end.is_none())
+        {
+            return Err(message(
+                "Stable Audio 3 inpainting requires start and end times",
+            ));
+        }
+        if audio_kind != Some("inpaint_audio") && (inpaint_start.is_some() || inpaint_end.is_some())
+        {
+            return Err(message(
+                "Stable Audio 3 inpaint masks require audio_input_kind=inpaint_audio",
+            ));
+        }
+        let noise = optional_finite(params, "init_noise_level")?;
+        if let Some(level) = noise {
+            if !(0.0..=1.0).contains(&level) {
+                return Err(message("Invalid Stable Audio 3 init noise level"));
+            }
+            if audio.is_none() {
+                return Err(message("Stable Audio 3 init noise requires an audio input"));
+            }
+        }
+
+        let mut args = vec![
+            "--task".into(),
+            "gen".into(),
+            "--family".into(),
+            "stable_audio".into(),
+            "--backend".into(),
+            backend.into(),
+            "--model".into(),
+            model.to_string_lossy().into(),
+            "--model-spec-override".into(),
+            spec.to_string_lossy().into(),
+            "--text".into(),
+            text,
+        ];
+        if let Some(audio) = audio {
+            args.extend(["--audio".into(), audio.into()]);
+        }
+        push_option(&mut args, "duration_sec", seconds);
+        push_option(&mut args, "num_inference_steps", steps);
+        push_option(&mut args, "guidance_scale", guidance);
+        let options = params.get("stable_audio").unwrap_or(params);
+        if let Some(apg) = optional_finite(options, "apg_scale")? {
+            push_option(&mut args, "apg_scale", apg);
+        }
+        if let Some(sampler) = optional_enum(
+            options,
+            "sampler_mode",
+            &["pingpong", "euler"],
+            "Invalid Stable Audio 3 sampler",
+        )? {
+            push_option(&mut args, "sampler_mode", sampler);
+        }
+        if guidance as f32 != 1.0 {
+            if let Some(negative) =
+                crate::inference_options::negative_prompt(options["negative_prompt"].as_str())?
+            {
+                push_option(&mut args, "negative_prompt", negative.replace('|', ","));
+            }
+        }
+        if let Some(padding) = optional_finite(params, "duration_padding_sec")? {
+            if padding < 0.0 {
+                return Err(message("Invalid Stable Audio 3 duration padding"));
+            }
+            push_option(&mut args, "duration_padding_sec", padding);
+        }
+        if let Some(truncate) = optional_bool(params, "truncate_output_to_duration")? {
+            push_option(&mut args, "truncate_output_to_duration", truncate);
+        }
+        if let Some(chunked) = optional_bool(params, "chunked_decode")? {
+            push_option(&mut args, "chunked_decode", chunked);
+        }
+        if let Some(noise) = noise {
+            push_option(&mut args, "init_noise_level", noise);
+        }
+        if let Some(kind) = audio_kind {
+            push_option(&mut args, "audio_input_kind", kind);
+        }
+        if let Some(start) = inpaint_start {
+            push_option(&mut args, "inpaint_mask_start_sec", start);
+        }
+        if let Some(end) = inpaint_end {
+            push_option(&mut args, "inpaint_mask_end_sec", end);
+        }
+        args.extend([
+            "--session-option".into(),
+            "stable_audio.mem_saver=true".into(),
+            "--seed".into(),
+            seed.to_string(),
+        ]);
+        Ok(Self {
+            args,
+            steps,
+            guidance,
+        })
+    }
+
+    fn arguments(&self, output: &Path) -> Vec<String> {
+        let mut args = self.args.clone();
+        args.extend(["--out".into(), output.to_string_lossy().into()]);
+        args
+    }
+}
+
+#[cfg(test)]
 fn arguments(
     model: &Path,
     spec: &Path,
@@ -16,45 +182,148 @@ fn arguments(
     sfx: bool,
     params: &Value,
 ) -> Result<Vec<String>> {
-    let prompt = params["caption"]
-        .as_str()
-        .filter(|prompt| !prompt.trim().is_empty() && !prompt.contains('\0'))
-        .ok_or_else(|| message("Stable Audio 3 requires a valid prompt"))?;
-    let duration_range =
-        f64::from(capabilities.min_duration)..=f64::from(capabilities.max_duration);
-    let seconds = crate::audio_facts::requested_duration(params)
-        .filter(|seconds| duration_range.contains(seconds))
-        .ok_or_else(|| message("Invalid Stable Audio 3 duration"))?;
-    let seed = params["seed"]
-        .as_u64()
-        .ok_or_else(|| message("Missing Stable Audio 3 seed"))?;
+    Ok(RuntimeRequest::from_params(model, spec, backend, capabilities, sfx, params)?.args)
+}
 
-    let prompt = prompt.trim().replace('|', ",");
-    let text = if sfx {
-        prompt
-    } else {
-        format!("TrackType: Music, VocalType: Instrumental, {prompt}")
-    };
-    Ok(vec![
-        "--task".into(),
-        "gen".into(),
-        "--family".into(),
-        "stable_audio".into(),
-        "--backend".into(),
-        backend.into(),
-        "--model".into(),
-        model.to_string_lossy().into(),
-        "--model-spec-override".into(),
-        spec.to_string_lossy().into(),
-        "--text".into(),
-        text,
-        "--request-option".into(),
-        format!("duration_sec={seconds}"),
-        "--session-option".into(),
-        "stable_audio.mem_saver=true".into(),
-        "--seed".into(),
-        seed.to_string(),
-    ])
+fn inference_steps(params: &Value, capabilities: &GenerationCapabilities) -> Result<u32> {
+    let requested = integer_field(params, &["inference_steps", "num_inference_steps"])?;
+    if let Some(range) = capabilities.step_range() {
+        if let Some(steps) = requested {
+            if !(range.min..=range.max).contains(&steps) {
+                return Err(message("Invalid Stable Audio 3 inference steps"));
+            }
+            return Ok(steps);
+        }
+        return Ok(effective_configured_steps(0, range));
+    }
+    let steps = requested.unwrap_or(DEFAULT_INFERENCE_STEPS);
+    if !(1..=MAX_INFERENCE_STEPS).contains(&steps) {
+        return Err(message("Invalid Stable Audio 3 inference steps"));
+    }
+    Ok(steps)
+}
+
+fn guidance_scale(params: &Value, capabilities: &GenerationCapabilities) -> Result<f64> {
+    let requested = first_finite(params, &["cfg_scale", "guidance_scale"])?;
+    if let Some(range) = capabilities.cfg_range() {
+        if let Some(guidance) = requested {
+            if guidance < range.min || guidance > range.max {
+                return Err(message("Invalid Stable Audio 3 guidance"));
+            }
+            return Ok(guidance);
+        }
+        return Ok(effective_cfg_scale(None, range));
+    }
+    let guidance = requested.unwrap_or(DEFAULT_GUIDANCE_SCALE);
+    if !guidance.is_finite() || guidance < 0.0 {
+        return Err(message("Invalid Stable Audio 3 guidance"));
+    }
+    Ok(guidance)
+}
+
+fn push_option(args: &mut Vec<String>, name: &str, value: impl std::fmt::Display) {
+    args.push("--request-option".into());
+    args.push(format!("{name}={value}"));
+}
+
+fn integer_field(params: &Value, keys: &[&str]) -> Result<Option<u32>> {
+    for key in keys {
+        match params.get(*key) {
+            None | Some(Value::Null) => continue,
+            Some(value) => {
+                let Some(number) = as_u32(value) else {
+                    return Err(message(format!("Invalid Stable Audio 3 {key}")));
+                };
+                if number > 0 {
+                    return Ok(Some(number));
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+fn first_finite(params: &Value, keys: &[&str]) -> Result<Option<f64>> {
+    for key in keys {
+        if let Some(value) = optional_finite(params, key)? {
+            return Ok(Some(value));
+        }
+    }
+    Ok(None)
+}
+
+fn as_u32(value: &Value) -> Option<u32> {
+    value
+        .as_u64()
+        .and_then(|number| u32::try_from(number).ok())
+        .or_else(|| {
+            let number = value.as_f64()?;
+            if number.is_finite()
+                && number >= 0.0
+                && number.fract() == 0.0
+                && number <= f64::from(u32::MAX)
+            {
+                Some(number as u32)
+            } else {
+                None
+            }
+        })
+}
+
+fn optional_finite(params: &Value, key: &str) -> Result<Option<f64>> {
+    match params.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_f64()
+            .filter(|number| number.is_finite())
+            .map(Some)
+            .ok_or_else(|| message(format!("Invalid Stable Audio 3 {key}"))),
+    }
+}
+
+fn optional_bool(params: &Value, key: &str) -> Result<Option<bool>> {
+    match params.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_bool()
+            .map(Some)
+            .ok_or_else(|| message(format!("Invalid Stable Audio 3 {key}"))),
+    }
+}
+
+fn optional_text<'a>(params: &'a Value, key: &str) -> Result<Option<&'a str>> {
+    match params.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_str()
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .ok_or_else(|| message(format!("Invalid Stable Audio 3 {key}")))
+            .and_then(|text| {
+                if text.contains('\0') {
+                    Err(message(format!("Invalid Stable Audio 3 {key}")))
+                } else {
+                    Ok(Some(text))
+                }
+            }),
+    }
+}
+
+fn optional_path<'a>(params: &'a Value, key: &str) -> Result<Option<&'a str>> {
+    optional_text(params, key)
+}
+
+fn optional_enum<'a>(
+    params: &'a Value,
+    key: &str,
+    allowed: &[&str],
+    error: &str,
+) -> Result<Option<&'a str>> {
+    match optional_text(params, key)? {
+        None => Ok(None),
+        Some(value) if allowed.contains(&value) => Ok(Some(value)),
+        Some(_) => Err(message(error)),
+    }
 }
 
 fn verify_output(audio: &[u8], duration: Option<f64>, max_duration: u32) -> Result<()> {
@@ -93,6 +362,9 @@ pub(crate) async fn generate(
         .ok_or_else(|| message("Missing Stable Audio 3 checkpoint pin"))?;
     // Pass the verified checkpoint itself so neighboring files cannot change which format is loaded.
     let model = model_folder.join(checkpoint.file);
+    let adapted =
+        crate::lora::gguf_model(data_root, model_folder, &profile.selection, params, cancel)
+            .await?;
     let spec = executable
         .parent()
         .ok_or_else(|| message("Invalid Stable Audio 3 runtime location"))?
@@ -105,8 +377,10 @@ pub(crate) async fn generate(
         backend: &platform.backend,
         timeout: Duration::from_secs_f64(settings.timeout_minutes * 60.0),
     };
-    let request = arguments(
-        &model,
+    let request = RuntimeRequest::from_params(
+        adapted
+            .as_ref()
+            .map_or(model.as_path(), |(_, file)| file.as_path()),
         &spec,
         &platform.backend,
         &profile.capabilities,
@@ -114,11 +388,7 @@ pub(crate) async fn generate(
         params,
     )?;
     let (audio, format, mut meta) = job
-        .run(params, cancel, progress, |output| {
-            let mut args = request;
-            args.extend(["--out".into(), output.to_string_lossy().into()]);
-            args
-        })
+        .run(params, cancel, progress, |output| request.arguments(output))
         .await?;
     verify_output(
         &audio,
@@ -126,13 +396,52 @@ pub(crate) async fn generate(
         profile.capabilities.max_duration,
     )?;
     meta["generation_profile"] = params["generation_profile"].clone();
+    meta["inference_steps"] = json!(request.steps);
+    meta["effective_inference_steps"] = json!(request.steps);
+    meta["cfg_scale"] = json!(request.guidance);
+    meta["guidance_scale"] = json!(request.guidance);
     Ok((audio, format, meta))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::catalog::{FloatRange, InferenceControls, IntegerRange, Selection};
     use serde_json::json;
+
+    #[test]
+    fn queued_description_and_style_reach_all_music_and_sfx_checkpoints() {
+        use super::super::conditioning_tests::{each_profile, option, TEXT_CASES};
+        each_profile("stable-audio-3", TEXT_CASES, |profile, params, text| {
+            let sfx = profile.selection.synthesis.contains("-sfx-");
+            let model = Path::new("model.gguf");
+            let spec = Path::new("spec.json");
+            let output = Path::new("song.wav");
+            let args = RuntimeRequest::from_params(
+                model,
+                spec,
+                "metal",
+                &profile.capabilities,
+                sfx,
+                params,
+            )
+            .unwrap()
+            .arguments(output);
+            let expected = if sfx {
+                text.to_owned()
+            } else {
+                format!("TrackType: Music, VocalType: Instrumental, {text}")
+            };
+            assert_eq!(option(&args, "--text"), expected);
+            assert_eq!(params["model_input"], expected);
+            if crate::engine::stable_audio_medium::matches(&profile.selection.synthesis) {
+                let args =
+                    crate::engine::stable_audio_medium::cli_arguments(model, spec, "metal", params)
+                        .unwrap();
+                assert_eq!(option(&args, "--text"), expected);
+            }
+        });
+    }
 
     fn capabilities(max_duration: u32) -> GenerationCapabilities {
         GenerationCapabilities {
@@ -144,14 +453,28 @@ mod tests {
             lyrics: false,
             lyrics_required: false,
             instrumental: true,
+            instrumental_experimental: false,
             bpm: false,
             advanced: false,
             analysis: false,
             reference_audio: false,
             yue2_options: false,
-            max_seed: None,
+            max_seed: Some(2_147_483_647),
             output_kind: crate::types::OutputKind::Audio,
             bars: None,
+            inference: Some(InferenceControls {
+                steps: Some(IntegerRange {
+                    min: 1,
+                    max: MAX_INFERENCE_STEPS,
+                    default: DEFAULT_INFERENCE_STEPS,
+                }),
+                cfg_scale: Some(FloatRange {
+                    min: 0.0,
+                    max: 20.0,
+                    default: DEFAULT_GUIDANCE_SCALE,
+                    step: Some(0.1),
+                }),
+            }),
         }
     }
 
@@ -164,6 +487,15 @@ mod tests {
             false,
             params,
         )
+    }
+
+    fn option<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
+        let prefix = format!("{name}=");
+        args.windows(2).find_map(|pair| {
+            (pair[0] == "--request-option")
+                .then_some(())
+                .and_then(|_| pair[1].strip_prefix(&prefix))
+        })
     }
 
     #[test]
@@ -185,6 +517,8 @@ mod tests {
                 "--model",
                 "stable-audio-3-small-sfx/stable-audio-3-small-sfx-q8_0.gguf"
             ]));
+        assert_eq!(option(&args, "num_inference_steps"), Some("8"));
+        assert_eq!(option(&args, "guidance_scale"), Some("1"));
     }
 
     #[test]
@@ -212,12 +546,161 @@ mod tests {
                 "TrackType: Music, VocalType: Instrumental, --drums , café piano",
                 "--request-option",
                 "duration_sec=12.5",
+                "--request-option",
+                "num_inference_steps=8",
+                "--request-option",
+                "guidance_scale=1",
                 "--session-option",
                 "stable_audio.mem_saver=true",
                 "--seed",
                 "42",
             ]
         );
+    }
+
+    #[test]
+    fn forwards_non_default_steps_and_guidance_to_the_runner() {
+        let params = json!({
+            "caption": "warm analog pad",
+            "duration": 24,
+            "seed": 7,
+            "inference_steps": 16,
+            "cfg_scale": 2.5,
+        });
+        let args = command(120, &params).unwrap();
+        assert_eq!(option(&args, "duration_sec"), Some("24"));
+        assert_eq!(option(&args, "num_inference_steps"), Some("16"));
+        assert_eq!(option(&args, "guidance_scale"), Some("2.5"));
+        assert!(args.windows(2).any(|pair| pair == ["--seed", "7"]));
+    }
+
+    #[test]
+    fn omitted_or_zero_steps_keep_the_runner_default() {
+        let mut params =
+            json!({"caption": "ambient", "duration": 12, "seed": 1, "inference_steps": 0});
+        let args = command(120, &params).unwrap();
+        assert_eq!(option(&args, "num_inference_steps"), Some("8"));
+        assert_eq!(option(&args, "guidance_scale"), Some("1"));
+        params["inference_steps"] = json!(201);
+        assert!(command(120, &params).is_err());
+        params["inference_steps"] = json!(8);
+        params["cfg_scale"] = json!(-0.1);
+        assert!(command(120, &params).is_err());
+    }
+
+    #[test]
+    fn every_small_music_precision_forwards_the_same_sampling_options() {
+        let params = json!({
+            "caption": "small music",
+            "duration": 11,
+            "seed": 3,
+            "num_inference_steps": 12,
+            "guidance_scale": 1.5,
+            "sampler_mode": "euler",
+            "apg_scale": 0.8,
+            "negative_prompt": "noise | hiss",
+        });
+        for model in [
+            "stable-audio-3-small-music/model.safetensors",
+            "stable-audio-3-small-music/stable-audio-3-small-music-q8_0.gguf",
+            "stable-audio-3-small-music/stable-audio-3-small-music-f16.gguf",
+        ] {
+            let args = arguments(
+                Path::new(model),
+                Path::new("model_specs/stable_audio.json"),
+                "metal",
+                &capabilities(120),
+                false,
+                &params,
+            )
+            .unwrap();
+            assert!(args.windows(2).any(|pair| pair == ["--model", model]));
+            assert_eq!(option(&args, "num_inference_steps"), Some("12"));
+            assert_eq!(option(&args, "guidance_scale"), Some("1.5"));
+            assert_eq!(option(&args, "sampler_mode"), Some("euler"));
+            assert_eq!(option(&args, "apg_scale"), Some("0.8"));
+            assert_eq!(option(&args, "negative_prompt"), Some("noise , hiss"));
+            assert!(args.windows(2).any(|pair| pair
+                == [
+                    "--text",
+                    "TrackType: Music, VocalType: Instrumental, small music"
+                ]));
+        }
+    }
+
+    #[test]
+    fn skips_negative_conditioning_when_cfg_is_off_or_text_is_blank() {
+        let mut params = json!({"caption": "jazz", "duration": 11, "seed": 3,
+            "cfg_scale": 1, "stable_audio": {"negative_prompt": "noise"}});
+        let args = command(120, &params).unwrap();
+        assert_eq!(option(&args, "negative_prompt"), None);
+
+        params["cfg_scale"] = json!(2);
+        params["stable_audio"]["negative_prompt"] = json!("  ");
+        let args = command(120, &params).unwrap();
+        assert_eq!(option(&args, "negative_prompt"), None);
+    }
+
+    #[test]
+    fn forwards_init_audio_and_inpaint_options() {
+        let mut params = json!({
+            "caption": "extend the piano",
+            "duration": 20,
+            "seed": 4,
+            "audio_input": "reference clip.wav",
+            "audio_input_kind": "init_audio",
+            "init_noise_level": 0.35,
+        });
+        let args = command(120, &params).unwrap();
+        assert!(args
+            .windows(2)
+            .any(|pair| pair == ["--audio", "reference clip.wav"]));
+        assert_eq!(option(&args, "audio_input_kind"), Some("init_audio"));
+        assert_eq!(option(&args, "init_noise_level"), Some("0.35"));
+
+        params["audio_input_kind"] = json!("inpaint_audio");
+        params["inpaint_mask_start_sec"] = json!("1.5");
+        params["inpaint_mask_end_sec"] = json!("4");
+        let inpaint = command(120, &params).unwrap();
+        assert_eq!(option(&inpaint, "audio_input_kind"), Some("inpaint_audio"));
+        assert_eq!(option(&inpaint, "inpaint_mask_start_sec"), Some("1.5"));
+        assert_eq!(option(&inpaint, "inpaint_mask_end_sec"), Some("4"));
+
+        params.as_object_mut().unwrap().remove("audio_input");
+        assert!(command(120, &params).is_err());
+    }
+
+    #[test]
+    fn small_music_profiles_share_runtime_pins_and_duration() {
+        let catalog = catalog::catalog();
+        for synthesis in [
+            "stable-audio-3-small-music",
+            "stable-audio-3-small-music-q8_0",
+            "stable-audio-3-small-music-f16",
+        ] {
+            let profile = catalog
+                .profile(&Selection {
+                    provider: "stable-audio-3".into(),
+                    synthesis: synthesis.into(),
+                    language: String::new(),
+                })
+                .unwrap();
+            assert_eq!(profile.capabilities.min_duration, 5);
+            assert_eq!(profile.capabilities.max_duration, 120);
+            assert_eq!(profile.capabilities.max_seed, Some(2_147_483_647));
+            assert_eq!(profile.capabilities.max_variants, 1);
+            assert!(profile.capabilities.prompt && profile.capabilities.instrumental);
+            assert!(!profile.capabilities.lyrics && !profile.capabilities.advanced);
+            assert!(!profile.capabilities.reference_audio);
+            assert_eq!(
+                profile.runtime.revision,
+                "61c7838baf1f7f34769b5b7bd369c0d78edf9535"
+            );
+            assert_eq!(
+                profile.runtime.executable,
+                "engine/providers/audio.cpp/audiocpp_cli"
+            );
+        }
     }
 
     #[test]

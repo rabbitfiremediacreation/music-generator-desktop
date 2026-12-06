@@ -69,34 +69,15 @@ impl EngineClient {
         cancel: &CancellationToken,
         progress: impl Fn(Progress),
     ) -> Result<(Vec<u8>, String, Value)> {
-        const FIELDS: &[&str] = &[
-            "caption",
-            "lyrics",
-            "bpm",
-            "duration",
-            "keyscale",
-            "timesignature",
-            "vocal_language",
-            "seed",
-            "lm_temperature",
-            "lm_cfg_scale",
-            "inference_steps",
-            "guidance_scale",
-            "use_cot_caption",
-        ];
+        crate::engine::ace::validate_profile_values(dit, params)?;
         // Normalize to the actual peak instead of clipping percentile outliers.
         let mut request = json!({"output_format":"wav16", "peak_clip":0, "lm_model": lm_file, "synth_model": dit});
-        for field in FIELDS {
-            if let Some(value) = params
-                .get(field)
-                .filter(|v| !v.is_null() && v.as_str() != Some(""))
-            {
-                request[field] = value.clone();
-            }
-        }
+        crate::engine::ace::overlay_runner_fields(params, &mut request);
         // The LM sampler uses the low 32 bits. Keep the full song seed for synthesis.
-        if let Some(seed) = request["seed"].as_u64() {
-            request["lm_seed"] = json!(seed as u32);
+        if request["lm_seed"].is_null() {
+            if let Some(seed) = request["seed"].as_u64() {
+                request["lm_seed"] = json!(seed as u32);
+            }
         }
         // The spelled-out name steers the language model's prompt; synthesis and the
         // saved song keep the code the picker produced.
@@ -105,9 +86,16 @@ impl EngineClient {
         let steps =
             crate::generation_limits::effective_steps(params["inference_steps"].as_u64(), dit);
         request["inference_steps"] = json!(steps);
-        let mut enriched = self
-            .complete_codes(&request, params, cancel, &progress)
-            .await?;
+        let has_codes = request["audio_codes"]
+            .as_str()
+            .is_some_and(|codes| !codes.trim().is_empty());
+        let direct = params["ace"]["skip_lm"] == true || has_codes;
+        let mut enriched = if direct {
+            request.clone()
+        } else {
+            self.complete_codes(&request, params, cancel, &progress)
+                .await?
+        };
         if let Some(code) = &language {
             enriched["vocal_language"] = json!(code);
         }
@@ -115,8 +103,10 @@ impl EngineClient {
         // Trim occasional LM overproduction only in this outgoing payload;
         // saved song parameters remain unchanged.
         limit_audio_codes(&mut enriched, params);
-        if let Some(claimed) = enriched.get("duration").cloned() {
-            enriched["lm_duration"] = claimed;
+        if !direct {
+            if let Some(claimed) = enriched.get("duration").cloned() {
+                enriched["lm_duration"] = claimed;
+            }
         }
         if let Some(requested) = crate::audio_facts::requested_duration(params) {
             enriched["duration"] = json!(requested);
@@ -131,16 +121,24 @@ impl EngineClient {
             .as_object_mut()
             .unwrap()
             .remove("inference_steps_limit");
+        enriched
+            .as_object_mut()
+            .unwrap()
+            .remove("lm_negative_prompt");
+        crate::engine::ace::restore_synth_fields(&request, &mut enriched);
         if let Some(seed) = request.get("seed") {
             enriched["seed"] = seed.clone();
         }
-        enriched["output_format"] = json!("wav16");
-        enriched["peak_clip"] = json!(0);
         enriched["synth_model"] = json!(dit);
         let request = self
             .http
             .post(format!("{}/synth", self.synth))
             .json(&enriched);
+        if direct {
+            let metadata = enriched.as_object_mut().unwrap();
+            metadata.remove("duration");
+            metadata.remove("lm_seed");
+        }
         self.render(request, params, enriched, steps, cancel, progress)
             .await
     }
@@ -158,9 +156,10 @@ impl EngineClient {
 
         let options: RemixOptions = serde_json::from_value(params["remix"].clone())?;
         let close = options.mode == RemixMode::Close;
+        crate::engine::ace::validate_profile_values(dit, params)?;
         let steps =
             crate::generation_limits::effective_steps(params["inference_steps"].as_u64(), dit);
-        let request = json!({
+        let mut request = json!({
             "task_type": options.mode,
             "caption": params["caption"],
             "lyrics": params["lyrics"],
@@ -168,10 +167,14 @@ impl EngineClient {
             "seed": params["seed"],
             "synth_model": dit,
             "inference_steps": steps,
-            "audio_cover_strength": if close { 0.4 } else { 0.2 },
             "output_format": "wav16",
             "peak_clip": 0,
         });
+        if matches!(options.mode, RemixMode::Cover | RemixMode::Close) {
+            request["audio_cover_strength"] = json!(if close { 0.4 } else { 0.2 });
+        }
+        crate::engine::ace::overlay_runner_fields(params, &mut request);
+        request["inference_steps"] = json!(steps);
         let mut form = Form::new()
             .text("request", request.to_string())
             .part("audio", Part::file(source).await?);
@@ -248,8 +251,12 @@ impl EngineClient {
                 .unwrap_or(error)
         })?;
         record_iteration_evidence(steps, metadata.as_ref(), &mut enriched)?;
-        let seconds = crate::audio_facts::duration(&audio)?;
-        crate::audio_facts::record_duration(seconds, params, &mut enriched);
+        let seconds = if extension == "mp3" {
+            crate::audio_facts::mp3_duration(&audio)?
+        } else {
+            crate::audio_facts::duration(&audio)?
+        };
+        crate::audio_facts::record_measured_duration(seconds, &extension, params, &mut enriched);
         Ok((audio, extension, enriched))
     }
 }

@@ -1,8 +1,10 @@
 use crate::{
     error::{message, Result},
-    types::{id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage},
+    types::{
+        id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage, UpdateStream,
+    },
 };
-use rusqlite::{params, Connection, ErrorCode, OptionalExtension};
+use rusqlite::{params, Connection, ErrorCode, OptionalExtension, Transaction};
 use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
@@ -51,17 +53,24 @@ impl Database {
 
     pub fn settings(&self) -> Result<Settings> {
         let mut value = serde_json::to_value(Settings::default())?;
+        let mut explicit_stream = false;
         let con = self.lock();
         let mut statement = con.prepare("SELECT key,value FROM settings")?;
         for row in
             statement.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         {
             let (key, text) = row?;
-            if value.get(&key).is_some() {
+            if key == "update_stream_explicit" {
+                explicit_stream = text == "true";
+            } else if value.get(&key).is_some() {
                 value[&key] = serde_json::from_str(&text)?;
             }
         }
         let mut settings: Settings = serde_json::from_value(value)?;
+        // Older builds included their Stable default in every full settings write.
+        if !explicit_stream && settings.update_stream == UpdateStream::Stable {
+            settings.update_stream = crate::updates::bundled_stream();
+        }
         crate::catalog::restore_supported_profile(&mut settings)?;
         if settings.models_dir.is_empty() {
             settings.models_dir = self.root.join("models").to_string_lossy().into();
@@ -82,7 +91,7 @@ impl Database {
         &self,
         expert: Option<bool>,
         cpu: Option<crate::types::CpuIterationBehavior>,
-        stream: Option<crate::types::UpdateStream>,
+        stream: Option<UpdateStream>,
         cover_art: Option<bool>,
     ) -> Result<()> {
         let mut con = self.lock();
@@ -90,24 +99,49 @@ impl Database {
         for (key, value) in [
             ("expert_mode", expert.map(serde_json::to_value)),
             ("cpu_iteration_behavior", cpu.map(serde_json::to_value)),
-            ("update_stream", stream.map(serde_json::to_value)),
             ("generate_cover_art", cover_art.map(serde_json::to_value)),
         ] {
             if let Some(value) = value {
                 tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value?.to_string()])?;
             }
         }
+        if let Some(stream) = stream {
+            Self::write_update_stream(&tx, stream)?;
+        }
         tx.commit()?;
         Ok(())
     }
 
     pub fn save_settings(&self, settings: &Settings) -> Result<()> {
+        self.save_settings_with_stream(settings, None)
+    }
+
+    pub(crate) fn save_settings_with_stream(
+        &self,
+        settings: &Settings,
+        stream: Option<UpdateStream>,
+    ) -> Result<()> {
         let mut con = self.lock();
         let tx = con.transaction()?;
         for (key, value) in serde_json::to_value(settings)?.as_object().unwrap() {
+            if key == "update_stream" {
+                continue;
+            }
             tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value.to_string()])?;
         }
+        if let Some(stream) = stream {
+            Self::write_update_stream(&tx, stream)?;
+        }
         tx.commit()?;
+        Ok(())
+    }
+
+    fn write_update_stream(tx: &Transaction<'_>, stream: UpdateStream) -> Result<()> {
+        tx.execute(
+            "INSERT INTO settings(key,value) VALUES('update_stream',?1),('update_stream_explicit','true')
+             ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            [serde_json::to_string(&stream)?],
+        )?;
         Ok(())
     }
 
@@ -270,7 +304,7 @@ impl Database {
     ) -> Result<Vec<String>> {
         if req.remix.is_some() {
             let mut req = req.clone();
-            self.prepare_generation(&mut req)?;
+            self.prepare_generation(&mut req, None)?;
             self.enqueue_prepared(&req, profile)
         } else {
             self.enqueue_prepared(req, profile)
@@ -278,13 +312,17 @@ impl Database {
     }
 
     /// Snapshot the remix source without holding the runtime admission lock.
-    pub(crate) fn prepare_generation(&self, req: &mut GenerateRequest) -> Result<()> {
+    pub(crate) fn prepare_generation(
+        &self,
+        req: &mut GenerateRequest,
+        codec: Option<&std::path::Path>,
+    ) -> Result<()> {
         if req.remix.is_some() {
             let selection = self.request_selection(req)?;
             if selection.provider != "ace-step" {
                 return Err(message("remix_ace_required"));
             }
-            crate::reference_audio::prepare_remix(self, req)?;
+            crate::reference_audio::prepare_remix(self, req, codec)?;
         }
         Ok(())
     }
@@ -308,7 +346,10 @@ impl Database {
             return Err(message("remix_ace_required"));
         }
         let capabilities = crate::catalog::capabilities(&selection)?;
-        let duration = crate::generation_limits::validate_request(req, &capabilities)?;
+        let caption = crate::model_conditioning::caption(req, &selection.provider);
+        let model_input = crate::model_conditioning::runner_input(req, &selection, &caption);
+        let duration =
+            crate::generation_limits::validate_effective_request(req, &capabilities, &model_input)?;
         if let Some(reference) = &req.reference_audio {
             crate::reference_audio::resolve(&self.root, reference)?;
         }
@@ -321,20 +362,7 @@ impl Database {
         {
             return Err(message("Invalid generation parameters"));
         }
-        let caption = [
-            req.style.trim().trim_matches(','),
-            req.prompt.trim().trim_matches(','),
-        ]
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ");
-        let caption = if caption.is_empty() {
-            req.caption.trim().to_string()
-        } else {
-            caption
-        };
-        if caption.is_empty() {
+        if model_input.is_empty() {
             return Err(message("Please enter a prompt or style"));
         }
         let group = req.group_id.clone().unwrap_or_else(id);
@@ -346,6 +374,31 @@ impl Database {
             Some(req.lyrics.trim())
         };
         let mut params = serde_json::to_value(req)?;
+        if let Some(requested) = &req.lora {
+            let settings = self.settings()?;
+            let adapter = crate::lora::resolve(
+                &self.root,
+                std::path::Path::new(&settings.models_dir),
+                &selection,
+                requested,
+            )?;
+            params["lora_adapter"] = serde_json::to_value(adapter)?;
+        } else if params["ace"]["adapter"]
+            .as_str()
+            .is_some_and(|adapter| !adapter.trim().is_empty())
+        {
+            return Err(message("lora_missing"));
+        }
+        if let Some(requested) = &req.yue2_nar_lora {
+            let settings = self.settings()?;
+            crate::lora::store_nar(
+                &self.root,
+                std::path::Path::new(&settings.models_dir),
+                &selection,
+                &mut params,
+                requested,
+            )?;
+        }
         params["duration"] = json!(duration);
         if let Some(profile) = profile {
             params["generation_profile"] = serde_json::to_value(profile)?;
@@ -357,8 +410,21 @@ impl Database {
             ));
             params["use_cot_caption"] = json!(!req.keep_caption);
         }
+        if let Some(range) = capabilities.step_range() {
+            params["inference_steps"] = json!(
+                crate::generation_limits::effective_configured_steps(req.inference_steps, range,)
+            );
+        }
+        if let Some(range) = capabilities.cfg_range() {
+            params["cfg_scale"] = json!(crate::generation_limits::effective_cfg_scale(
+                req.cfg_scale,
+                range,
+            ));
+        }
         params["caption"] = json!(caption);
+        params["model_input"] = json!(model_input);
         params["lyrics"] = json!(lyrics.unwrap_or_default());
+        req.inference_options.validate(&selection, &params)?;
         let mut con = self.lock();
         let tx = con.transaction()?;
         let folder = req.folder_id.as_ref().filter(|f| {
@@ -380,6 +446,7 @@ impl Database {
                 req.seed + i as i64
             };
             params["seed"] = json!(seed);
+            crate::inference_options::store_effective(&selection, &mut params)?;
             if req.yue2.as_ref().and_then(|options| options.lm_seed) == Some(-1) {
                 params["yue2"]["lm_seed"] = json!(uuid::Uuid::new_v4().as_u128() as u32);
             }

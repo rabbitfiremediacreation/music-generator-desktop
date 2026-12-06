@@ -41,7 +41,7 @@ pub(super) fn tools() -> Vec<Value> {
     let mut generate = originals["generate_music"].clone();
     generate["description"] = json!("Queue music or MIDI and return song IDs. Pass model_selection from list_models(view=installed) to choose a profile for this job. Use get_context with sections=[policy] and the same selection to discover its supported inputs, duration and output type. With source_song_id, inherit that song's parameters, current title, folder and group, use random seeds and default to one variant. Supplied flat parameters override inherited values. Setup and verified models are required. Poll get_song with optional wait_seconds or get_context sections=[queue].");
     generate["inputSchema"]["properties"]["source_song_id"] = id();
-    generate["inputSchema"]["properties"]["variants"]["description"] = json!("Number of versions within the selected profile's limit. Omit for one when reusing a song or using a fixed profile. New ACE-Step requests use the saved preference.");
+    generate["inputSchema"]["properties"]["variants"]["description"] = json!("Queue up to ten versions with random seeds, or use the selected profile's limit with a fixed seed. Omit for one when reusing a song or using a fixed profile. New ACE-Step requests use the saved preference.");
     for name in ["instrumental", "keep_caption", "seed"] {
         generate["inputSchema"]["properties"][name]
             .as_object_mut()

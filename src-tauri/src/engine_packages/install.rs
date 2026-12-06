@@ -72,9 +72,9 @@ pub(super) async fn fetch_archive(
     cancel: &CancellationToken,
     progress: impl Fn(DownloadProgress),
 ) -> Result<Option<PathBuf>> {
-    if package.installed(data).is_some_and(|(current, _)| {
-        current.sha256 == package.sha256 && current.revision == package.revision
-    }) {
+    if active_installation(data, &package.id)
+        .is_some_and(|(current, directory)| package.is_current(&current, &directory))
+    {
         return Ok(None);
     }
     let downloads = package.root(data).join("downloads").join(&package.sha256);
@@ -228,7 +228,7 @@ pub(super) fn unpack(
         return Err(message("engine_package_invalid"));
     }
     let staging = tempfile::Builder::new()
-        .prefix(".install-")
+        .prefix(crate::install_staging::PREFIX)
         .tempdir_in(root)?;
     archive.extract(staging.path()).map_err(invalid)?;
     if !package.files_ready(staging.path()) {

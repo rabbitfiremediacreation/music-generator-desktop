@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { analysisAccept, isAnalysisFile } from "../analysis-audio";
 import { audioFormats, orderedAudioFormats, type AudioFormat } from "../audio-formats";
 import { DownloadFormatMenu } from "../DownloadFormatMenu";
-import { DEFAULT_CLIP_BPM, MAX_CLIP_BPM, MAX_EXTENDED_DURATION, boundedDuration, clipSeconds, supportsExtendedDuration } from "../generation-limits";
+import { DEFAULT_CLIP_BPM, MAX_CLIP_BPM, MAX_EXTENDED_DURATION, boundedDuration, clipSeconds, hasGenerationText, supportsExtendedDuration } from "../generation-limits";
 import { GenerationProgress, WaveLogo } from "../GenerationActivity";
 import { Switch } from "../Switch";
 import { progressText } from "../progress";
+import { randomPrompt } from "../prompts";
 import { analyzedYue2Style } from "../style-tags";
 import { queueActivity } from "./activity";
 import type { ActiveGenerationProfile, Folder, Generation, Queue, Yue2Options } from "../types";
@@ -298,6 +299,7 @@ function NewFolder({ api, t, disabled, onCreated, onError }: { api: RemoteApi; t
 function CreateForm({ active, api, folders, language, t, onQueued }: { active: boolean; api: RemoteApi; folders: Folder[]; language: Language; t: Translate; onQueued: () => void }) {
   const [pending, setPending] = useState(false), [analyzing, setAnalyzing] = useState(false), [error, setError] = useState<string | null>(null), [notice, setNotice] = useState(false);
   const [draft, setDraft] = useState({ title: "", prompt: "", style: "", lyrics: "", instrumental: true, duration: "90", bpm: 0, variants: 1, folder_id: "", seed: "" });
+  const [experimentalInstrumental, setExperimentalInstrumental] = useState(false);
   const [yue2Options, setYue2Options] = useState<Yue2Options>({});
   const [yue2Variants, setYue2Variants] = useState(1);
   const [meter, setMeter] = useState({ bars: 1, tempo: DEFAULT_CLIP_BPM });
@@ -313,17 +315,17 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
   const extendedDuration = canExtend && extendedProfile === profileKey;
   const midi = abilities?.output_kind === "midi";
   const barOptions = abilities?.bars?.length ? abilities.bars : undefined;
-  const promptHint = { id: "remote-prompt-hint", text: t(midi || barOptions ? "promptStyleSingleHint" : "promptStyleCombinedHint") };
+  const promptHint = { id: "remote-prompt-hint", text: t(profile?.selection.provider === "stable-audio-3" ? "stableAudioPromptLimitHint" : "promptStyleCombinedHint") };
   const styleHint = { id: "remote-style-hint", text: t(abilities?.style_description ? "styleDescriptionHint" : "styleTagsHint") };
   const bars = barOptions?.find(count => count === meter.bars) ?? barOptions?.[0];
   const clipDuration = bars === undefined ? undefined : clipSeconds(bars, meter.tempo);
   const clipTooLong = clipDuration !== undefined && abilities !== undefined && clipDuration > abilities.max_duration;
   const maxVariants = Math.min(8, abilities?.max_variants ?? 1);
   const variants = Math.min(maxVariants, yue2 ? yue2Variants : draft.variants);
-  const instrumental = !abilities?.lyrics || (abilities.instrumental && draft.instrumental);
+  const instrumental = !abilities?.lyrics || (abilities.instrumental &&
+    (abilities.instrumental_experimental ? experimentalInstrumental : draft.instrumental));
   const yue2Problem = yue2 ? yue2OptionsError(yue2Options, instrumental) : undefined;
-  const incomplete = (midi && !draft.prompt.trim()) || (barOptions && (!draft.prompt.trim().replace(/^,+|,+$/g, "").trim() || clipDuration === undefined || clipTooLong)) ||
-    (!abilities?.prompt && !draft.style.split(",").some(tag => tag.trim())) ||
+  const incomplete = !hasGenerationText(draft.prompt, draft.style) || (barOptions && (clipDuration === undefined || clipTooLong)) ||
     (abilities?.lyrics_required && !instrumental && (!draft.lyrics.trim() || /^\[instrumental\]$/i.test(draft.lyrics.trim())));
   const [audioIdea, setAudioIdea] = useState<{ api: RemoteApi; file: File }>();
   const selectedAudio = audioIdea?.api === api ? audioIdea.file : undefined;
@@ -360,21 +362,17 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
     event.preventDefault(); if (pending || analyzing || incomplete || yue2Problem || profileError || !profile?.available || !abilities || abilities.reference_audio) return;
     setPending(true); setError(null); setNotice(false);
     const request: Generation = {
-      model_selection: profile.selection, title: draft.title,
+      model_selection: profile.selection, title: draft.title, prompt: draft.prompt, style: draft.style,
       instrumental: abilities.instrumental && instrumental,
       variants,
       folder_id: draft.folder_id || null, keep_caption: true,
     };
     if (!midi) Object.assign(request, { lyrics: instrumental ? "" : draft.lyrics, duration: clipDuration ?? Number(draft.duration) });
     if (extendedDuration) request.ignore_recommended_duration = true;
-    if (abilities.prompt) request.prompt = midi ? draft.prompt.trim() : draft.prompt;
     if (bars !== undefined) {
       request.bars = bars;
       request.bpm = Number(meter.tempo);
-    } else if (!midi) {
-      request.style = draft.style;
-      if (abilities.bpm) request.bpm = draft.bpm;
-    }
+    } else if (abilities.bpm) request.bpm = draft.bpm;
     if (!abilities.advanced) request.seed = draft.seed === "" ? -1 : Number(draft.seed);
     if (yue2 && Object.values(yue2Options).some(value => value !== undefined)) request.yue2 = yue2Options;
     try { await api.write("/api/generate", "POST", request); onQueued(); }
@@ -409,18 +407,34 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
     {profile?.available && abilities?.reference_audio && <p className="notice" role="status">{t("profileDesktopReference")}</p>}
     {abilities && !abilities.reference_audio && <fieldset disabled={pending || analyzing || Boolean(profileError) || !profile?.available}>
       <Field title={t("title")}><input value={draft.title} placeholder={t("titleHint")} onChange={event => setDraft(value => ({ ...value, title: event.target.value }))} /></Field>
-      {abilities.prompt && <Field title={t(barOptions ? "clipDescription" : "prompt")} hint={promptHint}>
-        <textarea rows={3} required={midi || Boolean(barOptions)} aria-describedby={promptHint.id} value={draft.prompt}
-          placeholder={t(barOptions ? "clipDescriptionHint" : midi ? "midiPrompt" : "promptHint")}
-          onChange={event => setDraft(value => ({ ...value, prompt: event.target.value }))} />
-      </Field>}
-      {!midi && !barOptions && <Field title={t(abilities.style_description ? "styleDescription" : abilities.prompt ? "style" : "styleTags")}
+      <div className="prompt-actions">
+        <Field title={t(barOptions ? "clipDescription" : "prompt")} hint={promptHint}>
+          <textarea rows={3} aria-describedby={promptHint.id} value={draft.prompt}
+            placeholder={t(barOptions ? "clipDescriptionHint" : midi ? "midiPrompt" : "promptHint")}
+            onChange={event => setDraft(value => ({ ...value, prompt: event.target.value }))} />
+        </Field>
+        <button type="button" className="icon-button" title={t("randomPrompt")} aria-label={t("randomPrompt")}
+          onClick={() => { const prompt = randomPrompt(instrumental); setDraft(value => ({ ...value, prompt })); }}>⚄</button>
+      </div>
+      <Field title={t(abilities.style_description ? "styleDescription" : abilities.prompt ? "style" : "styleTags")}
         hint={abilities.prompt ? undefined : styleHint}>
-        <input value={draft.style} placeholder={t("styleHint")} required={!abilities.prompt} aria-describedby={abilities.prompt ? promptHint.id : styleHint.id}
+        <input value={draft.style} placeholder={t("styleHint")} aria-describedby={abilities.prompt ? promptHint.id : styleHint.id}
           onChange={event => setDraft(value => ({ ...value, style: event.target.value }))} />
-      </Field>}
-      {abilities.lyrics && abilities.instrumental && !barOptions && <Switch label={t("instrumental")} checked={draft.instrumental}
-        onChange={event => setDraft(value => ({ ...value, instrumental: event.target.checked }))} />}
+      </Field>
+      {abilities.lyrics && abilities.instrumental && !barOptions && <Switch
+        label={abilities.instrumental_experimental ? (language === "de" ? "Instrumental (experimentell)" : "Instrumental (experimental)") : t("instrumental")}
+        checked={instrumental}
+        aria-describedby={abilities.instrumental_experimental && instrumental ? "remote-instrumental-experimental" : undefined}
+        onChange={event => {
+          const checked = event.currentTarget.checked;
+          if (abilities.instrumental_experimental) setExperimentalInstrumental(checked);
+          else setDraft(value => ({ ...value, instrumental: checked }));
+        }} />}
+      {abilities.instrumental_experimental && instrumental && <p className="fine" id="remote-instrumental-experimental">
+        {language === "de"
+          ? "Wortlose Stimmen und gelegentlich verständliche Wörter sind möglich."
+          : "Wordless vocals and occasional intelligible words are possible."}
+      </p>}
       {!instrumental && <Field title={t("lyrics")}><textarea rows={4} required={abilities.lyrics_required} value={draft.lyrics} onChange={event => setDraft(value => ({ ...value, lyrics: event.target.value }))} /></Field>}
       <div className="field-grid">
         {barOptions ? <>

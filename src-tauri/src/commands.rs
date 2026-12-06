@@ -99,7 +99,9 @@ pub async fn bootstrap<R: tauri::Runtime>(
     startup.ensure_current(attempt)?;
     startup.report(&app, attempt, "interface", None);
     Ok(
-        json!({"needs_setup":needs_setup,"optional_engines":crate::engine_packages::managed(),"recommended_profiles":crate::catalog::catalog().recommended_profiles(hardware),"settings":settings,"hardware":hardware,"manifest":crate::manifest::manifest(),"title_model":crate::titles::manifest().model,"error":null,"version":env!("CARGO_PKG_VERSION"),"data_dir":state.db.root}),
+        json!({"needs_setup":needs_setup,"optional_engines":crate::engine_packages::managed(),"recommended_profiles":crate::catalog::catalog().recommended_profiles(hardware),"settings":settings,"hardware":hardware,"manifest":crate::manifest::manifest(),"title_model":crate::titles::manifest().model,"error":null,"version":env!("CARGO_PKG_VERSION"),"data_dir":state.db.root,
+            "installed_build": { "version": crate::updates::installed_version(), "stream": crate::updates::bundled_stream() }
+        }),
     )
 }
 
@@ -595,7 +597,7 @@ pub async fn check_update(
     #[cfg(target_os = "macos")]
     if crate::updates::macos::check(&_app, stream).await? {
         return Ok(
-            json!({"native": true, "available": false, "current": env!("CARGO_PKG_VERSION")}),
+            json!({"native": true, "available": false, "current": crate::updates::installed_version()}),
         );
     }
     crate::updates::check(stream).await

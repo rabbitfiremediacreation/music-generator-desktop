@@ -10,10 +10,10 @@ on:
     types: [published]
 permissions:
   contents: read
-# Supersede older PR and branch runs. Keep release and nightly publications independent.
+# A docs-only push must not cancel an in-progress build from a code push.
 concurrency:
-  group: desktop-bundles-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && format('{0}-{1}', github.event_name, github.ref)) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+  group: desktop-bundles-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && format('workflow_dispatch-{0}', github.ref)) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
 env:
   UPDATE_STREAM: ${{ github.event_name == 'schedule' && github.ref == 'refs/heads/main' && 'daily' || github.event_name == 'push' && github.ref == 'refs/heads/main' && 'develop' || '' }}
 jobs:
@@ -118,10 +118,22 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: npm
+      - name: Detect changes to the stem engine
+        if: github.event_name == 'pull_request' && runner.os != 'macOS'
+        shell: bash
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- src-tauri/src/stems scripts/desktop/stems-runtime; then
+            echo 'MUSIC_GENERATOR_VERIFY_MEGA53=1' >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: env.MUSIC_GENERATOR_VERIFY_MEGA53 == '1'
+        with:
+          python-version: '3.12'
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable

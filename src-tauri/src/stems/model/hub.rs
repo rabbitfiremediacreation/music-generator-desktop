@@ -37,6 +37,9 @@ struct Lfs {
 
 impl HubModel {
     pub fn candidate(&self, profile: &Profile) -> Option<(Pin, FilePin)> {
+        if profile.is_mega53() {
+            return None;
+        }
         let revision = self.sha.as_ref()?;
         if !valid_revision(revision) || repository_id(&self.id).as_deref() != Some(&self.id) {
             return None;
@@ -253,6 +256,17 @@ pub async fn check_connection(root: &Path, cancel: &CancellationToken) -> Result
 
 pub async fn update(state: &AppState, id: &str, cancel: &CancellationToken) -> Result<Hit> {
     let profile = get(id)?;
+    if profile.is_mega53() {
+        return Ok(Hit {
+            repository: profile.repository.into(),
+            revision: Some(profile.revision.into()),
+            license: Some(profile.weights_license.into()),
+            restricted: false,
+            pin: Some(profile.pin()),
+            artifact: Some(profile.artifact.pinned()),
+            adapter_check_required: false,
+        });
+    }
     let repository: Option<String> = state
         .db
         .lock()

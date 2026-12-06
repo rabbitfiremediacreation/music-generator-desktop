@@ -436,7 +436,7 @@ pub(super) fn extend(catalog: &mut Catalog) {
     }
 }
 
-fn client() -> Result<Client> {
+pub(crate) fn client() -> Result<Client> {
     Ok(Client::builder()
         .timeout(Duration::from_secs(15))
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
@@ -456,7 +456,7 @@ fn client() -> Result<Client> {
         .build()?)
 }
 
-async fn bounded_body(mut response: Response, limit: usize) -> Result<Vec<u8>> {
+pub(crate) async fn bounded_body(mut response: Response, limit: usize) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await? {
         if chunk.len() > limit - bytes.len() {
@@ -637,7 +637,7 @@ async fn validate_header(
     Ok(())
 }
 
-mod gguf;
+pub(crate) mod gguf;
 
 #[cfg(test)]
 mod tests {

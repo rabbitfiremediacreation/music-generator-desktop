@@ -1,0 +1,7 @@
+.mulacover-fields { margin-bottom: 16px; }
+.mulacover-fields summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13px; }
+.mulacover-fields[open] > summary, .mulacover-advanced[open] > summary { margin-bottom: 10px; }
+.mulacover-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 0 12px; }
+.mulacover-field-grid .field { min-width: 0; }
+.mulacover-advanced { margin-bottom: 12px; }
+.mulacover-fields > .small { margin: 0 0 12px; }

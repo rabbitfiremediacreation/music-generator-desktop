@@ -30,6 +30,7 @@ export default {
   provider_style_hint: "スタイルタグはコンマで区切ってください。",
   provider_style_description: "スタイル説明",
   provider_style_description_hint: "聞きたい音声について説明してください。",
+  stable_audio_prompt_limit_hint: "Stable Audio 3 が読み取る説明とスタイルは、合わせて最大256トークンです。上限を超えたテキストは生成に使われません。",
   provider_duration_hint: (min: number, max: number) => `${min === max ? max : `${min}–${max}`} 秒`,
   provider_recording_duration: "録音時間",
   clip_description: "説明",

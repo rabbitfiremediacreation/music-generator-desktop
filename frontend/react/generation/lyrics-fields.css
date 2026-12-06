@@ -1,0 +1,5 @@
+.lyrics-settings > summary { min-block-size: 36px; }
+.lyrics-settings .sumhint { margin-inline-start: auto; }
+.lyrics-settings-body { display: grid; gap: 12px; padding-block-start: 8px; }
+.lyrics-settings-body .field, .lyrics-settings-body p { margin: 0; }
+.lyrics-settings-body textarea { min-inline-size: 0; }

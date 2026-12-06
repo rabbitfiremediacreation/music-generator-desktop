@@ -2,11 +2,12 @@ use crate::error::Result;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
-    io::Cursor,
+    io::{BufReader, Cursor},
     path::{Path, PathBuf},
     sync::{Mutex, OnceLock},
     time::SystemTime,
 };
+mod mp3;
 mod wav;
 pub(crate) use wav::WavFacts;
 pub(crate) use wav::{float_data, pcm16_data, WavAssembly};
@@ -23,6 +24,10 @@ struct Cached {
 
 pub fn duration(audio: &[u8]) -> Result<f64> {
     Ok(wav_facts(audio)?.duration_seconds)
+}
+
+pub(crate) fn mp3_duration(audio: &[u8]) -> Result<f64> {
+    mp3::duration(&mut Cursor::new(audio))
 }
 
 pub(crate) fn wav_facts(audio: &[u8]) -> Result<WavFacts> {
@@ -57,7 +62,9 @@ fn remember_claim(meta: &mut Value) {
     if !meta.is_object() {
         *meta = json!({});
     }
-    if meta["duration_source"] != "wav" && meta.get("lm_duration").is_none() {
+    if !matches!(meta["duration_source"].as_str(), Some("wav" | "mp3"))
+        && meta.get("lm_duration").is_none()
+    {
         if let Some(claimed) = meta.get("duration").cloned() {
             meta["lm_duration"] = claimed;
         }
@@ -66,9 +73,18 @@ fn remember_claim(meta: &mut Value) {
 
 /// Record measured facts without changing the submitted request or the audio bytes.
 pub fn record_duration(seconds: f64, params: &Value, meta: &mut Value) {
+    record_measured_duration(seconds, "wav", params, meta);
+}
+
+pub(crate) fn record_measured_duration(
+    seconds: f64,
+    format: &str,
+    params: &Value,
+    meta: &mut Value,
+) {
     remember_claim(meta);
     meta["duration"] = json!(seconds);
-    meta["duration_source"] = json!("wav");
+    meta["duration_source"] = json!(format);
     meta.as_object_mut().unwrap().remove("duration_warning");
     if let Some(requested) = requested_duration(params) {
         meta["requested_duration"] = json!(requested);
@@ -103,7 +119,12 @@ pub fn unknown_duration(params: &Value, meta: &mut Value) {
 pub fn enrich_metadata(path: &Path, params: &Value, meta: &mut Value) -> Result<()> {
     match file_duration(path) {
         Ok(seconds) => {
-            record_duration(seconds, params, meta);
+            record_measured_duration(
+                seconds,
+                if is_mp3(path) { "mp3" } else { "wav" },
+                params,
+                meta,
+            );
             Ok(())
         }
         Err(error) => {
@@ -130,7 +151,12 @@ pub(crate) fn file_duration(path: &Path) -> Result<f64> {
     let seconds = if let Some(seconds) = cached {
         seconds
     } else {
-        let seconds = wav::facts(&mut std::fs::File::open(path)?)?.duration_seconds;
+        let mut file = std::fs::File::open(path)?;
+        let seconds = if is_mp3(path) {
+            mp3::duration(&mut BufReader::new(file))?
+        } else {
+            wav::facts(&mut file)?.duration_seconds
+        };
         let mut cache = cache.lock().unwrap();
         if cache.len() >= 1024 {
             cache.clear();
@@ -139,4 +165,9 @@ pub(crate) fn file_duration(path: &Path) -> Result<f64> {
         seconds
     };
     Ok(seconds)
+}
+
+fn is_mp3(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("mp3"))
 }

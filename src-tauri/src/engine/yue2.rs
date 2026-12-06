@@ -19,7 +19,7 @@ pub(crate) mod options;
 mod progress;
 mod score;
 
-use options::{Yue2Options, DEFAULT_FLOW_STEPS};
+use options::Yue2Options;
 
 pub(crate) const VAE_FILE: &str = "yue2/YuE2-Vae-F32.gguf";
 pub(crate) const MIN_DURATION_SECONDS: u32 = 10;
@@ -47,6 +47,8 @@ struct Request<'a> {
     duration: f64,
     seed: i64,
     output_format: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    adapters: Vec<Value>,
     #[serde(flatten)]
     options: Yue2Options,
 }
@@ -82,22 +84,20 @@ impl<'a> Request<'a> {
         if *lm_seed < 0 {
             return Err(message("YuE2 needs a resolved language model seed"));
         }
-        options.steps.get_or_insert(DEFAULT_FLOW_STEPS);
-        options.peak_clip.get_or_insert(0);
+        options.apply_legacy_defaults();
         options.abc = options.abc.take().filter(|abc| !abc.trim().is_empty());
         if instrumental {
             options.abc = options.abc.and_then(|abc| score::instrumental_score(&abc));
         }
         Ok(Self {
-            style: if instrumental {
-                format!("Instrumental, {}, no vocals", style.trim()).into()
-            } else {
-                style.into()
-            },
+            style: crate::model_conditioning::saved(params)
+                .map(std::borrow::Cow::Borrowed)
+                .unwrap_or_else(|| crate::model_conditioning::yue2_style(style, instrumental)),
             lyrics,
             duration: duration_limit(params["duration"].as_f64().unwrap_or_default())?,
             seed,
             output_format: "wav16",
+            adapters: Vec::new(),
             options,
         })
     }
@@ -141,11 +141,13 @@ pub(crate) async fn generate(
         .suffix(".json")
         .tempfile_in(data)?;
     let models = Path::new(&settings.models_dir);
+    let selection = crate::catalog::Selection::from_settings(settings);
+    let adapters = crate::lora::yue_adapters(data, models, &selection, params)?;
     let model = models.join(&settings.synthesis_model);
     let model = model.to_string_lossy().into_owned();
     let instrumental = params["instrumental"] == true;
     let mut lm_seed = request.options.lm_seed.unwrap_or(request.seed);
-    if instrumental && request.options.abc.is_none() {
+    if request.options.needs_instrumental_planning(instrumental) {
         let planner = executable.with_file_name("yue-plan");
         if !planner.is_file() {
             return Err(message(
@@ -208,6 +210,7 @@ pub(crate) async fn generate(
             "YuE2 generation timed out before rendering the score",
         ));
     }
+    request.adapters = adapters;
     tokio::fs::write(input.path(), serde_json::to_vec(&request)?).await?;
     let job = WavJob {
         executable,
@@ -225,7 +228,7 @@ pub(crate) async fn generate(
             cancel,
             report,
             |output| {
-                vec![
+                let mut args = vec![
                     "--model".into(),
                     model,
                     "--vae".into(),
@@ -236,7 +239,17 @@ pub(crate) async fn generate(
                     output.to_string_lossy().into(),
                     "--device".into(),
                     "MTL0".into(),
-                ]
+                ];
+                if !request.adapters.is_empty() {
+                    args.extend([
+                        "--adapters".into(),
+                        models
+                            .join(crate::lora::MODEL_FOLDER)
+                            .to_string_lossy()
+                            .into_owned(),
+                    ]);
+                }
+                args
             },
             |line| log.parse(line),
         )
@@ -257,6 +270,9 @@ pub(crate) async fn generate(
         meta["planning_seed"] = json!(lm_seed);
     }
     meta["effective_inference_steps"] = json!(request.options.steps);
+    if let Some(abc) = &request.options.abc {
+        meta["abc"] = json!(abc);
+    }
     meta["duration_limit"] = json!(request.duration);
     meta["output_format"] = json!(request.output_format);
     meta["sample_rate"] = json!(SAMPLE_RATE);
@@ -272,6 +288,17 @@ pub(crate) async fn generate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queued_description_and_style_reach_each_yue2_runner_beside_lyrics() {
+        use super::super::conditioning_tests::{each_profile, LYRICS, STYLE_FIRST_CASES};
+        each_profile("yue2", STYLE_FIRST_CASES, |_, params, expected| {
+            let runner = serde_json::to_value(Request::from_params(params).unwrap()).unwrap();
+            assert_eq!(runner["style"], expected);
+            assert_eq!(runner["style"], params["model_input"]);
+            assert_eq!(runner["lyrics"], LYRICS);
+        });
+    }
 
     #[test]
     fn maps_only_supported_inputs_to_one_wav_request() {
@@ -323,6 +350,92 @@ mod tests {
         invalid = params;
         invalid["yue2"]["cot"] = "off".into();
         assert!(Request::from_params(&invalid).is_err());
+    }
+
+    #[test]
+    fn omitted_yue2_options_keep_legacy_peak_and_steps_on_the_runner_request() {
+        let params = json!({
+            "caption": "soul, piano",
+            "lyrics": "[Verse]\nWe keep the light on",
+            "duration": 30,
+            "seed": 7,
+        });
+        let value = serde_json::to_value(Request::from_params(&params).unwrap()).unwrap();
+        assert_eq!(value["steps"], 32);
+        assert_eq!(value["peak_clip"], 0);
+        assert_eq!(value["lm_seed"], 7);
+        assert!(value.get("cot").is_none());
+        assert!(value.get("cfg_scale").is_none());
+        assert!(value.get("abc").is_none());
+        assert!(value.get("abc_sampling").is_none());
+        assert!(value.get("semantic_sampling").is_none());
+    }
+
+    #[test]
+    fn non_default_planning_and_synthesis_reach_the_runner_request_for_every_quant() {
+        let score = "X:1\nM:4/4\nL:1/16\nK:C\nV: Vocal\nC16|\nV: Ins\nE16|";
+        let params = json!({
+            "caption": "soul",
+            "lyrics": "[Verse]\nSing",
+            "duration": 60,
+            "seed": 17,
+            "yue2": {
+                "lm_seed": 99,
+                "steps": 19,
+                "cot": "melody",
+                "cfg_scale": 1.25,
+                "peak_clip": 30,
+                "abc": score,
+                "abc_sampling": {"temperature": 0.5, "top_k": 12, "penalty_window": 40},
+                "semantic_sampling": {"top_p": 0.75, "repetition_penalty": 1.25, "min_tokens": 10, "max_tokens": 100}
+            }
+        });
+        let expected = json!({
+            "style": "soul",
+            "lyrics": "[Verse]\nSing",
+            "duration": 60.0,
+            "seed": 17,
+            "output_format": "wav16",
+            "lm_seed": 99,
+            "steps": 19,
+            "cot": "melody",
+            "cfg_scale": 1.25,
+            "peak_clip": 30,
+            "abc": score,
+            "abc_sampling": {"temperature": 0.5, "top_k": 12, "penalty_window": 40},
+            "semantic_sampling": {"top_p": 0.75, "repetition_penalty": 1.25, "min_tokens": 10, "max_tokens": 100}
+        });
+        for synthesis in [
+            "yue2/YuE2-3B-Q8_0.gguf",
+            "yue2/YuE2-3B-Q6_K.gguf",
+            "yue2/YuE2-3B-Q5_K_M.gguf",
+            "yue2/YuE2-3B-BF16.gguf",
+        ] {
+            let mut variant = params.clone();
+            variant["model_selection"] =
+                json!({"provider": "yue2", "synthesis": synthesis, "language": ""});
+            let request = Request::from_params(&variant).unwrap();
+            assert!(
+                !request.options.needs_instrumental_planning(false),
+                "{synthesis}"
+            );
+            let value = serde_json::to_value(&request).unwrap();
+            assert_eq!(value, expected, "{synthesis}");
+            assert!(value.get("model_selection").is_none(), "{synthesis}");
+        }
+        let mut instrumental = params;
+        instrumental["instrumental"] = true.into();
+        instrumental["lyrics"] = "".into();
+        let request = Request::from_params(&instrumental).unwrap();
+        assert!(!request.options.needs_instrumental_planning(true));
+        let value = serde_json::to_value(&request).unwrap();
+        assert_eq!(value["style"], "Instrumental, soul, no vocals");
+        assert_eq!(value["lyrics"], "");
+        assert_eq!(value["steps"], 19);
+        assert_eq!(value["cfg_scale"], 1.25);
+        assert_eq!(value["semantic_sampling"]["top_p"], 0.75);
+        assert_ne!(value["abc"], score);
+        assert!(value["abc"].as_str().unwrap().contains("V: Ins"));
     }
 
     #[test]

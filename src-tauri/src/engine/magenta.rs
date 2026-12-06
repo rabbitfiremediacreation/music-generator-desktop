@@ -6,6 +6,10 @@ use serde_json::Value;
 use std::{path::Path, time::Duration};
 use tokio_util::sync::CancellationToken;
 
+pub(crate) mod options;
+
+pub use options::MagentaOptions;
+
 const SAMPLE_RATE: u32 = 48_000;
 const MAX_SEED: u32 = 1_000_000_000;
 
@@ -13,6 +17,7 @@ struct Capture<'a> {
     prompt: &'a str,
     frames: u32,
     seed: u32,
+    options: MagentaOptions,
 }
 
 impl<'a> Capture<'a> {
@@ -37,18 +42,21 @@ impl<'a> Capture<'a> {
             prompt,
             frames: (seconds * f64::from(SAMPLE_RATE)).round() as u32,
             seed: seed as u32,
+            options: MagentaOptions::from_params(params)?,
         })
     }
 
     fn arguments(&self, bundle: &Path, output: &Path, report: &Path) -> Vec<String> {
-        vec![
+        let mut arguments = vec![
             bundle.to_string_lossy().into_owned(),
             self.frames.to_string(),
             self.seed.to_string(),
             self.prompt.into(),
             output.to_string_lossy().into_owned(),
             report.to_string_lossy().into_owned(),
-        ]
+        ];
+        self.options.append_arguments(&mut arguments);
+        arguments
     }
 
     fn seconds(&self) -> f64 {

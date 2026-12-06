@@ -148,6 +148,14 @@ it("uses the saved update channel during setup and lets the user open the availa
   expect(calls("check_update")).toEqual([["check_update", { stream: null }]]);
   expect(mocks.confirm).toHaveBeenCalledWith("0.2.0 → 0.2.1", expect.objectContaining({ okLabel: t("desktop_download_release") }));
 });
+it("labels a return to Stable in the native menu confirmation", async () => {
+  const url = "https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/v0.2.0/Music-Generator-0.2.0-macos-arm64.zip";
+  mocks.checkUpdate.mockResolvedValue({ available: true, return_to_stable: true, current: "0.2.0 (develop-288)", latest: "0.2.0", url });
+  await mount();
+  await menuAction("updates");
+  await waitFor(() => expect(mocks.openUrl).toHaveBeenCalledWith(url));
+  expect(mocks.confirm).toHaveBeenCalledWith("Return to Stable · 0.2.0 (develop-288) → 0.2.0", expect.objectContaining({ okLabel: t("download") }));
+});
 it("lets Sparkle present native updates and ignores duplicate requests while checking", async () => {
   let finish!: (result: unknown) => void;
   mocks.checkUpdate.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
@@ -254,13 +262,23 @@ it("retries failed preferences when request-exit arrives and permits exit after 
   await waitFor(() => expect(calls("exit_app")).toHaveLength(1));
   expect(mocks.savePreferences).toHaveBeenCalledTimes(2);
 });
-it("keeps the studio editable when busy-exit confirmation is declined", async () => {
+it("uses the current app language for the native busy-exit dialog and honors both actions", async () => {
   const { prompt, form } = await mount(); queueActive = true; mocks.confirm.mockResolvedValue(false);
-  await act(async () => handlers.get("request-exit")!({}));
-  await waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(1));
+  await act(async () => setLang("de"));
+  const closeEvent = { preventDefault: vi.fn() };
+  await act(async () => { mocks.nativeClose.mock.calls[0][0](closeEvent); });
+  expect(closeEvent.preventDefault).toHaveBeenCalledTimes(1);
+  expect(mocks.confirm).toHaveBeenCalledExactlyOnceWith(
+    "Es laufen Aufgaben oder Downloads. Beenden? Unfertige Songs werden beim nächsten Start fortgesetzt.",
+    { title: "Music Generator", kind: "warning", okLabel: "Beenden", cancelLabel: "Abbrechen" },
+  );
   expect(calls("exit_app")).toHaveLength(0); expect(form.inert).toBe(false);
   fireEvent.change(prompt, { target: { value: "Still editable" } });
   expect((prompt as HTMLTextAreaElement).value).toBe("Still editable");
+
+  mocks.confirm.mockResolvedValue(true);
+  await act(async () => handlers.get("request-exit")!({}));
+  expect(calls("exit_app")).toHaveLength(1);
 });
 it("keeps detected synthesis availability separate from selected LM device and observed execution", async () => {
   settings.lm_device = "cpu";

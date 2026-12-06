@@ -23,6 +23,14 @@ pub(crate) fn managed_files(root: &Path) -> Vec<PathBuf> {
         Path::new(crate::stems::model::MODEL_FOLDER),
         &mut files,
     );
+    let loras = Path::new(crate::lora::MODEL_FOLDER);
+    if root
+        .join(loras)
+        .symlink_metadata()
+        .is_ok_and(|metadata| metadata.is_dir())
+    {
+        collect(root, loras, &mut files);
+    }
     files.into_iter().collect()
 }
 

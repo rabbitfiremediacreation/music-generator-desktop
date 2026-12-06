@@ -29,16 +29,30 @@ export interface Settings {
 export interface GenerationFormPreferences {
   duration: number; bpm: number; inference_steps: number; lm_temperature: number; variants: number;
 }
-export type RemixMode = "cover" | "cover-nofsq";
-export interface Generation {
+export type RemixMode = "cover" | "cover-nofsq" | "repaint" | "extract" | "complete";
+export interface ModelInferenceOptions {
+  ace?: import("./ace-parameters").AceOptions;
+  heartmula?: import("./heartmula-3b").HeartMuLa3BRequested;
+  stable_audio?: { apg_scale?: number; sampler_mode?: "pingpong" | "euler"; negative_prompt?: string };
+  mimetic?: { negative_prompt?: string };
+  minimax?: import("./minimax-music3").MiniMaxOptions;
+  magenta?: import("./magenta/options").MagentaOptions;
+  musicgen?: { use_sampling?: boolean; temperature?: number; top_k?: number; top_p?: number; cfg_coef?: number; two_step_cfg?: boolean };
+  magnet?: import("./magnet-small").MagnetOptions;
+  mulacover?: import("./mulacover-options").MulacoverRequested;
+  text2midi?: import("./text2midi").Text2midiOptions;
+}
+export interface Generation extends ModelInferenceOptions {
   model_selection?: ModelSelection;
+  lora?: LoraUse;
+  yue2_nar_lora?: LoraUse;
   reference_audio?: string;
   remix?: { mode: RemixMode; source_song_id?: string };
   prompt?: string; style?: string; caption?: string; lyrics?: string; instrumental?: boolean;
   keep_caption?: boolean; title?: string; duration?: number; bpm?: number; bars?: number; keyscale?: string;
   ignore_recommended_duration?: boolean;
   timesignature?: string; vocal_language?: string; seed?: number; variants?: number;
-  inference_steps?: number; lm_temperature?: number; group_id?: string; folder_id?: string | null;
+  inference_steps?: number; cfg_scale?: number; lm_temperature?: number; group_id?: string; folder_id?: string | null;
   yue2?: Yue2Options;
 }
 export type Yue2Sampling = Partial<Record<"temperature" | "top_p" | "top_k" | "repetition_penalty" | "penalty_window" | "min_tokens" | "max_tokens", number>>;
@@ -61,7 +75,7 @@ export interface Song {
   started_at?: string | null;
   status: "queued" | "running" | "done" | "error" | "cancelled"; message: string | null;
   title: string | null; caption: string; lyrics: string | null; seed: number;
-  params: Generation & { generation_profile?: { provider?: string; model_revision?: string; capabilities?: Partial<ModelAbilities> } };
+  params: Generation & { model_input?: string; generation_profile?: { provider?: string; model_revision?: string; capabilities?: Partial<ModelAbilities> } };
   result_meta: Record<string, unknown> | null; file: string | null;
   engine?: string | null;
   output_kind?: OutputKind; audio_missing: boolean;
@@ -88,7 +102,7 @@ export interface WorkQueue {
   jobs: WorkJob[]; progress: Pick<JobProgress, "job_id" | "overall_percent"> | null; downloads: QueuedDownload[]; download_limit: number;
 }
 export interface CompletedWorkPage {
-  jobs: { id: string; kind: WorkJob["kind"] | "remix"; label: string | null; finished_at: string }[];
+  jobs: { id: string; kind: WorkJob["kind"] | "remix"; label: string | null; finished_at: string; status: "done" | "error" | "cancelled" }[];
   next_offset: number | null;
 }
 export type BackendReason = "cpu_requested" | "cpu_only" | "lm_selftest_failed" | "cuda_architecture_unsupported" | "cuda_initialization_failed";
@@ -112,12 +126,14 @@ export interface CudaStatus {
   state: "not_applicable" | "unsupported_build" | "unsupported_gpu" | "check_failed" | "driver_error" | "runtime_missing" | "cuda_failed" | "ready";
   download_bytes: number; details: string | null;
 }
-export interface Update { native?: boolean; available: boolean; current: string; latest?: string; url?: string | null; notes?: string | null }
+export interface InstalledBuild { version: string; stream: UpdateStream }
+export interface Update { native?: boolean; available: boolean; return_to_stable?: boolean; current: string; latest?: string; url?: string | null; notes?: string | null }
 export interface Model { file: string; estimated_bytes: number; sha256: string; kind: string }
 export interface Bootstrap {
   recommended_profiles: ModelSelection[];
   optional_engines?: boolean;
   needs_setup: boolean; settings: Settings; version: string; data_dir: string; error: string | null;
+  installed_build: InstalledBuild;
   hardware: {
     ram_bytes: number; gpu: string; vram_bytes: number | null; recommended_lm: string; vae_chunk: number | null; platform: string; cpu_only: boolean;
     nvidia?: { compute_capability: string | null; driver_version: string | null } | null;
@@ -159,6 +175,7 @@ export type ModelRemoval = { kind: "file"; file: string } | { kind: "profile"; s
 export interface ModelAbilities {
   min_duration: number; max_duration: number; max_variants: number;
   prompt: boolean; lyrics: boolean; lyrics_required: boolean; instrumental: boolean;
+  instrumental_experimental?: boolean;
   style_description?: boolean;
   bpm: boolean; advanced: boolean; analysis: boolean;
   reference_audio?: boolean;
@@ -166,6 +183,14 @@ export interface ModelAbilities {
   max_seed?: number;
   bars?: number[];
   output_kind?: OutputKind;
+  inference?: InferenceControls;
+}
+export interface InferenceRange {
+  min: number; max: number; default: number; step?: number;
+}
+export interface InferenceControls {
+  steps?: InferenceRange;
+  cfg_scale?: InferenceRange;
 }
 export interface ProfileSource {
   id: string; role: string; repository: string; revision: string; license: string; license_url: string;
@@ -206,8 +231,17 @@ export interface CatalogModel {
   hf_discovered?: boolean;
 }
 export interface TitleModel extends Model { verified: boolean; present: boolean; partial_bytes: number }
+export interface LoraUse { id: string; scale: number }
+export interface LoraSource { repository: string; revision: string; directory: string; weights?: string }
+export interface LoraAdapter {
+  id: string; source: LoraSource; license: string | null; base: string | null;
+  base_revision: string | null; bytes: number; verified?: boolean;
+  yue_stage?: "ar" | "nar" | "ar_nar";
+  minimax_stage?: "lm" | "dit";
+}
 export interface ModelCatalog {
   title_model: TitleModel;
+  loras?: LoraAdapter[];
   version: number; revision: string; models: CatalogModel[];
   expert_mode: boolean; expert_families: string[];
   basic_models: { synthesis: string[]; language: string[] };

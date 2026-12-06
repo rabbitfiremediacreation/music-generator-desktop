@@ -46,7 +46,7 @@ export function songIterations(song: ResultSong): number | null {
 /** Duration describes the audio only when the backend measured the WAV, never from an LM prediction or request. */
 export function songDuration(song: ResultSong): number | null {
   const meta = song.result_meta;
-  return meta?.duration_source === "wav" && positive(meta.duration) ? meta.duration : null;
+  return (meta?.duration_source === "wav" || meta?.duration_source === "mp3") && positive(meta.duration) ? meta.duration : null;
 }
 
 export function songStreamMetrics(song: ResultSong) {

@@ -60,10 +60,7 @@ impl Default for Settings {
             dit: "standard".into(),
             lm_device: "auto".into(),
             export_format: "wav".into(),
-            #[cfg(target_os = "macos")]
-            update_stream: crate::updates::macos::bundled_stream(),
-            #[cfg(not(target_os = "macos"))]
-            update_stream: UpdateStream::Stable,
+            update_stream: crate::updates::bundled_stream(),
             expert_mode: false,
             generate_cover_art: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
@@ -91,6 +88,10 @@ pub struct GenerateRequest {
     pub reference_audio: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub remix: Option<RemixOptions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lora: Option<crate::lora::LoraUse>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub yue2_nar_lora: Option<crate::lora::LoraUse>,
     pub prompt: String,
     pub style: String,
     pub caption: String,
@@ -112,6 +113,10 @@ pub struct GenerateRequest {
     pub inference_steps: u32,
     pub lm_temperature: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<f64>,
+    #[serde(flatten)]
+    pub inference_options: crate::inference_options::InferenceOptions,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub yue2: Option<Yue2Options>,
     pub group_id: Option<String>,
     pub folder_id: Option<String>,
@@ -123,6 +128,8 @@ impl Default for GenerateRequest {
             model_selection: None,
             reference_audio: None,
             remix: None,
+            lora: None,
+            yue2_nar_lora: None,
             prompt: String::new(),
             style: String::new(),
             caption: String::new(),
@@ -141,6 +148,8 @@ impl Default for GenerateRequest {
             variants: 1,
             inference_steps: 0,
             lm_temperature: None,
+            cfg_scale: None,
+            inference_options: Default::default(),
             yue2: None,
             group_id: None,
             folder_id: None,
@@ -161,6 +170,12 @@ pub enum RemixMode {
     Cover,
     #[serde(rename = "cover-nofsq")]
     Close,
+    #[serde(rename = "repaint")]
+    Repaint,
+    #[serde(rename = "extract")]
+    Extract,
+    #[serde(rename = "complete")]
+    Complete,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
