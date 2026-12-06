@@ -56,6 +56,7 @@ export function aceShiftDefault(selection: ModelSelection | null | undefined, le
 export function restoreModelInference(params: Generation, selection: ModelSelection | null | undefined): ModelInferenceDraft {
   const common = { inference_steps: params.inference_steps, cfg_scale: params.cfg_scale };
   if (selection?.provider === "yue2") return { ...common, lora: params.lora, yue2_nar_lora: params.yue2_nar_lora };
+  if (selection?.provider === "diffrhythm2") return { ...common, lora: params.lora };
   const key = inferenceOptionKey(selection);
   if (key === "ace") {
     const { guidance_scale, ...ace } = params.ace ?? {};
@@ -71,6 +72,7 @@ export function restoreModelInference(params: Generation, selection: ModelSelect
 
 export function modelInferenceOptions(selection: ModelSelection | null | undefined, draft: ModelInferenceDraft, mode?: RemixMode): InferenceRequest {
   if (selection?.provider === "yue2" && draft.lora) return { lora: draft.lora, yue2_nar_lora: draft.yue2_nar_lora };
+  if (selection?.provider === "diffrhythm2" && draft.lora) return { lora: draft.lora };
   const key = inferenceOptionKey(selection);
   switch (key) {
     case "ace": {

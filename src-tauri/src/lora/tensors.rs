@@ -127,3 +127,34 @@ pub(super) fn verify_ace_dimensions(adapter: &Path, base: &Path) -> Result<()> {
     }
     Ok(())
 }
+
+pub(super) fn verify_pytorch_dimensions(adapter: &Path, base: &Path, prefix: &str) -> Result<()> {
+    let mut buffer = Vec::new();
+    File::open(base)?
+        .take(HEADER_LIMIT)
+        .read_to_end(&mut buffer)?;
+    let incompatible = || message("lora_incompatible");
+    let length = u64::from_le_bytes(
+        buffer
+            .get(..8)
+            .and_then(|bytes| bytes.try_into().ok())
+            .ok_or_else(incompatible)?,
+    );
+    let length = usize::try_from(length).map_err(|_| incompatible())?;
+    let end = length.checked_add(8).ok_or_else(incompatible)?;
+    let header = buffer.get(8..end).ok_or_else(incompatible)?;
+    let matrices: BTreeMap<String, serde_json::Value> = serde_json::from_slice(header)?;
+    for (name, [input, output]) in read_pairs(adapter)? {
+        let name = name
+            .strip_prefix("base_model.model.")
+            .ok_or_else(incompatible)?;
+        if matrices
+            .get(&format!("{prefix}{name}.weight"))
+            .map(|entry| &entry["shape"])
+            != Some(&serde_json::json!([output, input]))
+        {
+            return Err(incompatible());
+        }
+    }
+    Ok(())
+}

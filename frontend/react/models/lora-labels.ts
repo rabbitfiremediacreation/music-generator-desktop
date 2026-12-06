@@ -2,6 +2,7 @@ import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
   if (selection?.provider === "yue2") return "YuE2-3B";
+  if (selection?.provider === "diffrhythm2") return "diffrhythm2";
   if (selection?.provider !== "ace-step") return undefined;
   return catalog?.models.find(file => file.file === selection.synthesis && file.role === "synthesis")?.family;
 }
@@ -23,6 +24,7 @@ const errors: Record<string, [string, string]> = {
   lora_missing: ["Die gespeicherte Adapterrevision fehlt oder ist beschädigt.", "The saved adapter revision is missing or damaged."],
   lora_in_use: ["Ein wartender oder laufender Auftrag verwendet diese Revision.", "A queued or running job uses this revision."],
   lora_scale_invalid: ["Die LoRA-Stärke muss zwischen 0 und 4 liegen.", "LoRA strength must be between 0 and 4."],
+  lora_rebuild_runtime: ["Installiere das aktuelle experimentelle DiffRhythm-2-CUDA-Paket mit LoRA-Unterstützung.", "Install the current experimental DiffRhythm 2 CUDA package with LoRA support."],
 };
 
 export function loraError(error: Error, language: string): string {

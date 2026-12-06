@@ -102,6 +102,10 @@ impl Adapter {
 }
 
 pub(crate) fn family(selection: &Selection) -> Option<String> {
+    if selection.provider == "diffrhythm2" && selection.synthesis == "diffrhythm2/model.safetensors"
+    {
+        return Some("diffrhythm2".into());
+    }
     if selection.provider == "yue2" {
         return catalog::required(selection)
             .ok()?
@@ -196,6 +200,12 @@ pub(crate) fn resolve(
             .find(|asset| asset.role == "weights")
             .ok_or_else(|| message("lora_incompatible"))?;
         yue2::verify_dimensions(&weights, &models.join(base.file), adapter.yue_stage)?;
+    } else if selection.provider == "diffrhythm2" {
+        tensors::verify_pytorch_dimensions(
+            &weights,
+            &models.join(&selection.synthesis),
+            "transformer.",
+        )?;
     } else {
         tensors::verify_ace_dimensions(&weights, &models.join(&selection.synthesis))?;
     }
@@ -290,6 +300,22 @@ pub(crate) fn ace_params(params: &mut serde_json::Value, adapter: Option<(&Adapt
 
 fn yue_adapter(adapter: &Adapter, requested: &LoraUse) -> serde_json::Value {
     serde_json::json!({"name": adapter.id, "scale": requested.scale})
+}
+
+pub(crate) fn python_arguments(
+    models: &Path,
+    adapter: &Adapter,
+    requested: &LoraUse,
+) -> [String; 3] {
+    [
+        "--lora-dir".into(),
+        models
+            .join(MODEL_FOLDER)
+            .join(&adapter.id)
+            .to_string_lossy()
+            .into_owned(),
+        format!("--lora-strength={}", requested.scale),
+    ]
 }
 
 fn directory(models: &Path, namespace: &str, id: &str) -> Result<PathBuf> {

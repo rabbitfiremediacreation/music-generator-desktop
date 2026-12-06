@@ -115,6 +115,67 @@ mod tests {
     use serde_json::json;
 
     #[tokio::test]
+    #[ignore = "downloads a pinned public DiffRhythm 2 adapter and requires the local base checkpoint"]
+    async fn queues_the_diffrhythm_adapter_for_the_pinned_dit() {
+        let work = tempfile::tempdir().unwrap();
+        let models = work.path().join("models");
+        std::fs::create_dir_all(models.join("diffrhythm2")).unwrap();
+        let selection = Selection {
+            provider: "diffrhythm2".into(),
+            synthesis: "diffrhythm2/model.safetensors".into(),
+            language: String::new(),
+        };
+        let checkpoint = std::env::var_os("MUSIC_LORA_QA_DIFF_BASE").unwrap();
+        std::os::unix::fs::symlink(checkpoint, models.join(&selection.synthesis)).unwrap();
+        let db = Database::open(work.path()).unwrap();
+        let mut settings = db.settings().unwrap();
+        settings.models_dir = models.to_string_lossy().into_owned();
+        settings.setup_complete = true;
+        db.save_settings(&settings).unwrap();
+        let state = AppState::new(db, work.path().into());
+        state.restore_setup().unwrap();
+        let source = Source {
+            repository: "m-a-a-p/DiffRhythm2-MixGRPO-LoRA".into(),
+            revision: "8e3f4d0c4b492e12029b88554ec926bd32750b3f".into(),
+            directory: String::new(),
+            weights: None,
+        };
+        let id = source.id();
+        install(
+            &state,
+            &selection,
+            source,
+            &CancellationToken::new(),
+            |_| {},
+        )
+        .await
+        .unwrap();
+        let request = GenerateRequest {
+            model_selection: Some(selection.clone()),
+            style: "quiet guitar".into(),
+            lyrics: "[verse]\nMidnight lights over the skyline".into(),
+            instrumental: false,
+            duration: 10.0,
+            seed: 42,
+            lora: Some(serde_json::from_value(json!({"id": id, "scale": 0.8})).unwrap()),
+            ..Default::default()
+        };
+        let song = state.db.enqueue_prepared(&request, None).unwrap().remove(0);
+        let params = state.db.song(&song).unwrap().params;
+        let (adapter, requested) = crate::lora::saved(&state.db.root, &models, &selection, &params)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            params["lora_adapter"]["source"]["revision"],
+            "8e3f4d0c4b492e12029b88554ec926bd32750b3f"
+        );
+        let args = crate::lora::python_arguments(&models, &adapter, &requested);
+        assert_eq!(args[0], "--lora-dir");
+        assert_eq!(args[1], models.join("loras").join(id).to_string_lossy());
+        assert_eq!(args[2], "--lora-strength=0.8");
+    }
+
+    #[tokio::test]
     #[ignore = "downloads two public YuE2 adapters and requires the local YuE2 BF16 GGUF"]
     async fn queues_yue_ar_and_nar_with_independent_strengths() {
         let work = tempfile::tempdir().unwrap();

@@ -65,9 +65,12 @@ export async function packageEngines({ source, provenance, version, output, work
     const profile = catalog.profiles.find(({ runtime }) =>
       (runtime.packaged_executable || runtime.executable) === `engine/${executable}`);
     assert(profile, `Missing catalog entry for ${executable}`);
-    const revision = platform === "macos"
-      ? `${profile.runtime.revision}:macos-plugin-v1`
-      : profile.runtime.revision;
+    let revision = profile.runtime.revision;
+    if (platform === "macos") revision += ":macos-plugin-v1";
+    if (id === "diffrhythm2") {
+      const contract = await readFile(path.join(source, "diffrhythm2/DIFFRHYTHM2_RUNTIME.json"));
+      revision += `:${createHash("sha256").update(contract).digest("hex")}`;
+    }
     specs.push([id, executable, entries.filter(entry => match.test(entry)), revision]);
   }
 

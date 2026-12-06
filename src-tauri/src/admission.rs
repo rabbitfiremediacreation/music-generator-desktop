@@ -56,6 +56,16 @@ fn enqueue(
     }
     state.runtime.enqueue(|| {
         let selection = validate_selection(&request)?;
+        if request.lora.is_some() && selection.provider == "diffrhythm2" {
+            let catalog = catalog::catalog();
+            let profile = catalog
+                .profile(&selection)
+                .ok_or_else(|| message("lora_incompatible"))?;
+            let resources = profile.runtime.resources(&state.resources, &state.db.root);
+            if !crate::engine::diffrhythm2::supports_lora(&profile.runtime.executable(&resources)) {
+                return Err(message("lora_rebuild_runtime"));
+            }
+        }
         let profile = catalog::generation_profile(&selection)?;
         request.model_selection = Some(selection);
         state.db.enqueue_prepared(&request, Some(&profile))

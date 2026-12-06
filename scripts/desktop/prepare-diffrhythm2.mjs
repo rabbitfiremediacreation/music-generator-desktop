@@ -65,7 +65,7 @@ export async function prepareDiffRhythm2() {
       await cp(path.join(upstream, name), path.join(bundledSource, name), { recursive: true });
     }
     await lazyJapaneseImport(bundledSource);
-    for (const name of [launcherName, "runner.py", lockName, buildLockName, phonemizerFiles]) {
+    for (const name of [launcherName, "runner.py", "lora.py", lockName, buildLockName, phonemizerFiles]) {
       await cp(path.join(recipe, name), path.join(folder, name));
     }
     await verifyPhonemizerFiles(folder);
@@ -139,10 +139,10 @@ async function lazyJapaneseImport(upstream) {
 }
 
 async function runtimeRecord(folder) {
-  const [requirements, buildRequirements, phonemizerData] = await Promise.all(
-    [lockName, buildLockName, phonemizerFiles].map(name => hash(path.join(folder, name))),
+  const [requirements, buildRequirements, phonemizerData, lora] = await Promise.all(
+    [lockName, buildLockName, phonemizerFiles, "lora.py"].map(name => hash(path.join(folder, name))),
   );
-  return { ...pins, requirements_sha256: requirements, build_requirements_sha256: buildRequirements, phonemizer_files_sha256: phonemizerData };
+  return { ...pins, requirements_sha256: requirements, build_requirements_sha256: buildRequirements, phonemizer_files_sha256: phonemizerData, peft_lora: true, lora_sha256: lora };
 }
 
 async function verifyPhonemizerFiles(folder) {
@@ -174,7 +174,7 @@ export async function verifyDiffRhythm2(engine, provenance, expected) {
   const folder = path.join(engine, "diffrhythm2");
   assert.equal(await exists(folder), expected, "Unexpected DiffRhythm 2 runtime inventory in the desktop bundle");
   if (!expected) return;
-  for (const name of [launcherName, recordName, lockName, buildLockName, "runner.py", phonemizerFiles, phonemizerSource, "espeak/espeak-ng-corresponding-source.tar.gz"]) {
+  for (const name of [launcherName, recordName, lockName, buildLockName, "runner.py", "lora.py", phonemizerFiles, phonemizerSource, "espeak/espeak-ng-corresponding-source.tar.gz"]) {
     assert(provenance.files[`diffrhythm2/${name}`], `DiffRhythm 2 runtime missing from checksums: ${name}`);
   }
   const record = JSON.parse(await readFile(path.join(folder, recordName), "utf8"));

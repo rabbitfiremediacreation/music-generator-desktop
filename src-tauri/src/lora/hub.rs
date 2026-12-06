@@ -56,6 +56,8 @@ struct Configuration {
     use_rslora: bool,
     #[serde(default)]
     fan_in_fan_out: bool,
+    #[serde(default)]
+    alpha_pattern: std::collections::BTreeMap<String, u32>,
 }
 
 fn component(text: &str) -> bool {
@@ -130,6 +132,13 @@ async fn inspect(
     }
     let config = get(client, root, &source.file_url(CONFIG), MAX_CONFIG).await?;
     let parsed: Configuration = serde_json::from_slice(&config)?;
+    let standard = parsed.peft_type == "LORA"
+        && (1..=1024).contains(&parsed.r)
+        && (1..=4096).contains(&parsed.lora_alpha)
+        && !parsed.use_dora
+        && !parsed.use_rslora
+        && !parsed.fan_in_fan_out
+        && parsed.alpha_pattern.is_empty();
     let base = parsed
         .base_model_name_or_path
         .and_then(|name| {
@@ -137,14 +146,16 @@ async fn inspect(
                 .filter(|base| component(base) && base.starts_with("acestep-v15-"))
                 .map(str::to_owned)
         })
-        .filter(|_| {
-            parsed.peft_type == "LORA"
-                && (1..=1024).contains(&parsed.r)
-                && (1..=4096).contains(&parsed.lora_alpha)
-                && !parsed.use_dora
-                && !parsed.use_rslora
-                && !parsed.fan_in_fan_out
-        });
+        .or_else(|| {
+            let config: serde_json::Value = serde_json::from_slice(&config).ok()?;
+            let documented_base = repository.card.base_model == "ASLP-lab/DiffRhythm2"
+                || config["base_model_name_or_path"] == "ASLP-lab/DiffRhythm2";
+            (documented_base
+                && config["auto_mapping"]["parent_library"] == "diffrhythm2.backbones.dit"
+                && config["auto_mapping"]["base_model_class"] == "DiT")
+                .then(|| "diffrhythm2".into())
+        })
+        .filter(|_| standard);
     let adapter = Adapter {
         id: source.id(),
         source,
@@ -257,6 +268,8 @@ pub(super) async fn search(
             .extend_pairs([("search", query), ("limit", "12")]);
         if provider == "yue2" {
             url.query_pairs_mut().append_pair("filter", "yue2");
+        } else if provider == "diffrhythm2" {
+            url.query_pairs_mut().append_pair("filter", "diffrhythm");
         } else {
             url.query_pairs_mut().append_pair("filter", "peft");
         }
