@@ -131,6 +131,7 @@ async fn server_with(
                             "effective_inference_steps":200,"inference_steps_limit":200
                         });
                         if script.options.silent_first_take {
+                            result["vocal_language"] = json!("hi");
                             result["lyrics"] = if index == 0 {
                                 json!("[Instrumental]")
                             } else {
@@ -196,9 +197,14 @@ fn phone_params(instrumental: bool) -> Value {
 #[tokio::test]
 async fn full_length_instrumental_answer_retries_only_the_phone_vocal_request() {
     for (instrumental, attempts, expected_lyrics) in [
-        (false, 2, "[Verse]\nThe city wakes"),
-        (true, 1, "[Instrumental]"),
+        (Some(false), 2, "[Verse]\nThe city wakes"),
+        (Some(true), 1, "[Instrumental]"),
+        (None, 1, "[Instrumental]"),
     ] {
+        let mut params = phone_params(instrumental.unwrap_or(true));
+        if instrumental.is_none() {
+            params.as_object_mut().unwrap().remove("instrumental");
+        }
         let (client, script, task) = server_with(
             vec![50, 49],
             Options {
@@ -209,7 +215,7 @@ async fn full_length_instrumental_answer_retries_only_the_phone_vocal_request() 
         .await;
         let (_, _, meta) = client
             .generate(
-                &phone_params(instrumental),
+                &params,
                 "lm.gguf",
                 "sft.gguf",
                 &CancellationToken::new(),
@@ -219,14 +225,16 @@ async fn full_length_instrumental_answer_retries_only_the_phone_vocal_request() 
             .unwrap();
         task.abort();
         let lm = script.lm.lock().unwrap();
-        assert_eq!(lm.len(), attempts, "instrumental={instrumental}");
+        assert_eq!(lm.len(), attempts, "instrumental={instrumental:?}");
         assert!(lm
             .iter()
             .all(|request| request.get("vocal_language").is_none()));
-        if instrumental {
+        if instrumental != Some(false) {
             assert_eq!(lm[0]["lyrics"], "[Instrumental]");
+            assert!(meta.get("vocal_language").is_none());
         } else {
             assert!(lm.iter().all(|request| request.get("lyrics").is_none()));
+            assert_eq!(meta["vocal_language"], "hi");
         }
         assert_eq!(meta["lm_attempts"], attempts);
         let synth = script.synth.lock().unwrap();
