@@ -134,8 +134,16 @@ impl EngineClient {
             .http
             .post(format!("{}/synth", self.synth))
             .json(&enriched);
+        let metadata = enriched.as_object_mut().unwrap();
+        // Use the requested lyrics mode when saving the language model's metadata.
+        if params["instrumental"] == true
+            || params["lyrics"]
+                .as_str()
+                .is_some_and(|lyrics| lyrics.trim().eq_ignore_ascii_case("[Instrumental]"))
+        {
+            metadata.remove("vocal_language");
+        }
         if direct {
-            let metadata = enriched.as_object_mut().unwrap();
             metadata.remove("duration");
             metadata.remove("lm_seed");
         }
