@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>440</sparkle:version>
+      <sparkle:version>444</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-437</h2>
+      <description><![CDATA[<h2>Changes since develop-440</h2>
 <ul>
-<li>Apply pinned PEFT adapters in the DiffRhythm 2 runner (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/361">#361</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/266">#266 DiffRhythm 2: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
+<li>ACE-Step: Gesangssprache aus Instrumental-Metadaten entfernen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/368">#368</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/367">#367 Instrumental-Modus: Sprachmodell trägt trotzdem eine Gesangssprache ein</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/d1dc3640163a81d4b293b9dd9d9e924ff9b45717...7f7eb59c9250d72abc252ad9f55d46d33fd974f1">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-440/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="ERJ967+gk5riEMAnKvhfICGgtn77LlqfBv/HRrKUnh4XGc8CARkt8VHc0IcZ4asNwkKF1jreBsqhqbKMegMKBg==" length="34814174" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7f7eb59c9250d72abc252ad9f55d46d33fd974f1...a5a182b093fcf98b46007ab8f7dd16c5340b8b5e">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-444/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="sg4B/triJ/ptzDRv7locGgV7qSoilZv69haCfAbqutZlvLOMAYafz9uczxLnzuZ9kw+ITCjLsrGQlyEnszwaCA==" length="34841409" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ylze6pj1M1HUZfN+xpPUpqrmZ5ODkmcAeFzs8yyYo+uREhyBBaX5wE2kbax744nW7NQ0w9EEY39dyu/2/jNUDA==
-length: 1667
+edSignature: gxM+xRsWkvQmH5k5nZj8zJ/BUQ6JRL43uyHurW/eOy1HnJ4LYLdlCpqs8oY6Ew2k48PegRe+o+Apzy5QwyeRAg==
+length: 1661
 -->
