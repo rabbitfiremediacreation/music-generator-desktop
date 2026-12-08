@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>444</sparkle:version>
+      <sparkle:version>446</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-440</h2>
+      <description><![CDATA[<h2>Changes since develop-444</h2>
 <ul>
-<li>ACE-Step: Gesangssprache aus Instrumental-Metadaten entfernen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/368">#368</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/367">#367 Instrumental-Modus: Sprachmodell trägt trotzdem eine Gesangssprache ein</a></li>
+<li>Add native HTDemucs separation on Apple Silicon (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/353">#353</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/232">#232 Natives HTDemucs über audio.cpp (Metal) als zweite Trenn-Engine – sobald ein audio.cpp-Release beide Metal-Fixes enthält</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7f7eb59c9250d72abc252ad9f55d46d33fd974f1...a5a182b093fcf98b46007ab8f7dd16c5340b8b5e">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-444/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="ek3pHMisBUuLxOuDkueT2zoPFtlKq0zwaAMIZRkwtF5dszTU5IQha7h8lD71T/bbvHUfjwBgULsq8VJhTN0GAQ==" length="36848073" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e...0aa57e203eefc19d2fa5534cd19d9e240e7f9e0d">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-446/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="eo+LyJPDzrN4M/gKelfRbcxeNXdpwN+twnTg7o7A2zaYbyQVL9GPIigxfZdfgMPCUS8aLOAel9YXqkoSVfdkDQ==" length="36876323" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: x4k4gllmIrowjyfaMskkGXr+Xd7hL62P7V7TBI81M2lVe7IT7clpzxgh+yvIkej1ncTh+wCs4BIMXGSUdsowBA==
-length: 1659
+edSignature: GGWFQdplzlEHK7qZcQxjLhF/gZq93cOquJ7N5gkErmjQLDq0gji3oDeUkTBCY9GofzvKsPnOWlVYCEHagWIVCQ==
+length: 1840
 -->
