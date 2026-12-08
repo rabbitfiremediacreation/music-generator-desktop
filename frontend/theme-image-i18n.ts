@@ -1,0 +1,65 @@
+import { I18N } from "./i18n.js";
+import type { Language } from "./locales";
+
+export const themeImageKeys = [
+  "settings_theme_image", "settings_theme_image_pick", "settings_theme_image_remove", "settings_theme_image_loading",
+  "settings_theme_image_too_large", "settings_theme_image_invalid", "settings_theme_image_storage",
+  "settings_theme_image_balance", "settings_theme_image_balance_colors", "settings_theme_image_balance_contrast",
+  "settings_theme_image_detected_colors", "settings_theme_image_applied_colors", "settings_theme_image_color_surface",
+  "settings_theme_image_color_control", "settings_theme_image_color_accent", "settings_theme_image_color_secondary",
+] as const;
+
+const translations: Record<Language, readonly string[]> = {
+  de: ["Eigenes Bild", "Hintergrundbild auswählen …", "Bild entfernen", "Bildfarben werden ausgewertet …",
+    "Das Hintergrundbild darf höchstens 32 MiB groß sein.", "Wähle ein lesbares JPEG-, PNG- oder WebP-Bild mit sichtbarem Inhalt.", "Die Änderung am Hintergrundbild konnte nicht gespeichert werden.",
+    "Bildfarben und Kontrast", "Näher am Bild", "Mehr Kontrast",
+    "Erkannte Bildfarben", "Themefarben", "Fläche", "Schaltfläche", "Akzenttext", "Zweitakzent"],
+  en: ["Custom image", "Choose background image…", "Remove image", "Analyzing image colors…",
+    "The background image must be 32 MiB or smaller.", "Choose a readable JPEG, PNG, or WebP image with visible content.", "The change to the background image could not be saved.",
+    "Image colors and contrast", "Closer to the image", "Higher contrast",
+    "Detected image colors", "Theme colors", "Surface", "Button", "Accent text", "Second accent"],
+  es: ["Imagen personalizada", "Elegir imagen de fondo…", "Quitar imagen", "Analizando los colores de la imagen…",
+    "La imagen de fondo no puede superar los 32 MiB.", "Elige una imagen JPEG, PNG o WebP válida con contenido visible.", "No se pudo guardar el cambio de la imagen de fondo.",
+    "Colores de la imagen y contraste", "Más fiel a la imagen", "Más contraste",
+    "Colores detectados en la imagen", "Colores del tema", "Superficie", "Botón", "Texto destacado", "Acento secundario"],
+  fr: ["Image personnalisée", "Choisir une image de fond…", "Retirer l’image", "Analyse des couleurs de l’image…",
+    "L’image de fond ne doit pas dépasser 32 Mio.", "Choisissez une image JPEG, PNG ou WebP lisible avec un contenu visible.", "La modification de l’image de fond n’a pas pu être enregistrée.",
+    "Couleurs de l’image et contraste", "Plus fidèle à l’image", "Contraste plus élevé",
+    "Couleurs détectées dans l’image", "Couleurs du thème", "Surface", "Bouton", "Texte mis en évidence", "Accent secondaire"],
+  it: ["Immagine personalizzata", "Scegli immagine di sfondo…", "Rimuovi immagine", "Analisi dei colori dell’immagine…",
+    "L’immagine di sfondo non deve superare i 32 MiB.", "Scegli un’immagine JPEG, PNG o WebP leggibile con contenuto visibile.", "Impossibile salvare la modifica all’immagine di sfondo.",
+    "Colori dell’immagine e contrasto", "Più fedele all’immagine", "Più contrasto",
+    "Colori rilevati nell’immagine", "Colori del tema", "Superficie", "Pulsante", "Testo in evidenza", "Accento secondario"],
+  pt: ["Imagem personalizada", "Escolher imagem de fundo…", "Remover imagem", "A analisar as cores da imagem…",
+    "A imagem de fundo não pode exceder 32 MiB.", "Escolhe uma imagem JPEG, PNG ou WebP legível com conteúdo visível.", "Não foi possível guardar a alteração à imagem de fundo.",
+    "Cores da imagem e contraste", "Mais fiel à imagem", "Mais contraste",
+    "Cores detetadas na imagem", "Cores do tema", "Superfície", "Botão", "Texto em destaque", "Cor secundária"],
+  tr: ["Özel görsel", "Arka plan görseli seç…", "Görseli kaldır", "Görselin renkleri analiz ediliyor…",
+    "Arka plan görseli en fazla 32 MiB olabilir.", "Görünür içeriği olan, açılabilir bir JPEG, PNG veya WebP görseli seç.", "Arka plan görselindeki değişiklik kaydedilemedi.",
+    "Görsel renkleri ve kontrast", "Görsele daha yakın", "Daha yüksek kontrast",
+    "Görselde algılanan renkler", "Tema renkleri", "Yüzey", "Düğme", "Vurgulu metin", "İkincil vurgu"],
+  pl: ["Własny obraz", "Wybierz obraz tła…", "Usuń obraz", "Analizowanie kolorów obrazu…",
+    "Obraz tła może mieć najwyżej 32 MiB.", "Wybierz poprawny obraz JPEG, PNG lub WebP z widoczną zawartością.", "Nie udało się zapisać zmiany obrazu tła.",
+    "Kolory obrazu i kontrast", "Bliżej kolorów obrazu", "Wyższy kontrast",
+    "Wykryte kolory obrazu", "Kolory motywu", "Powierzchnia", "Przycisk", "Wyróżniony tekst", "Drugi akcent"],
+  ru: ["Своё изображение", "Выбрать фоновое изображение…", "Убрать изображение", "Анализ цветов изображения…",
+    "Размер фонового изображения не должен превышать 32 МиБ.", "Выберите читаемое изображение JPEG, PNG или WebP с видимым содержимым.", "Не удалось сохранить изменение фонового изображения.",
+    "Цвета изображения и контраст", "Ближе к изображению", "Выше контраст",
+    "Обнаруженные цвета изображения", "Цвета темы", "Поверхность", "Кнопка", "Акцентный текст", "Второй акцент"],
+  uk: ["Власне зображення", "Вибрати фонове зображення…", "Прибрати зображення", "Аналіз кольорів зображення…",
+    "Розмір фонового зображення не може перевищувати 32 МіБ.", "Виберіть придатне для читання зображення JPEG, PNG або WebP із видимим вмістом.", "Не вдалося зберегти зміну фонового зображення.",
+    "Кольори зображення й контраст", "Ближче до зображення", "Вищий контраст",
+    "Виявлені кольори зображення", "Кольори теми", "Поверхня", "Кнопка", "Акцентний текст", "Другий акцент"],
+  ja: ["カスタム画像", "背景画像を選択…", "画像を削除", "画像の色を解析しています…",
+    "背景画像は32 MiB以下にしてください。", "表示できる内容を含む、有効なJPEG、PNG、WebP画像を選択してください。", "背景画像の変更を保存できませんでした。",
+    "画像の色とコントラスト", "画像の色に近づける", "コントラストを強める",
+    "画像から検出した色", "テーマの色", "パネル", "ボタン", "強調文字", "第2アクセント"],
+  zh: ["自定义图片", "选择背景图片…", "移除图片", "正在分析图片颜色…",
+    "背景图片不得超过 32 MiB。", "请选择包含可见内容且可读取的 JPEG、PNG 或 WebP 图片。", "无法保存对背景图片的更改。",
+    "图片颜色和对比度", "更接近原图", "更高对比度",
+    "检测到的图片颜色", "主题颜色", "面板", "按钮", "强调文字", "第二强调色"],
+};
+
+for (const [language, messages] of Object.entries(translations)) {
+  Object.assign(I18N[language as Language], Object.fromEntries(themeImageKeys.map((key, index) => [key, messages[index]])));
+}
