@@ -3,6 +3,7 @@ import catalog from "../models/catalog.json";
 import { bundledProfile } from "./expert-mode";
 import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
+import { previewLoraSuggestions } from "./browser-preview-loras";
 import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelRemoval, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
@@ -98,6 +99,8 @@ export function installBrowserPreview() {
           }),
         };
       }
+      case "list_lora_suggestions":
+        return previewLoraSuggestions(args.selection as ModelSelection);
       case "discover_hugging_face_models":
         return { candidates: discovery, unavailable_repositories: [] };
       case "hugging_face_token_status":

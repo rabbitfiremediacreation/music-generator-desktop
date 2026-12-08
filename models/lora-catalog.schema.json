@@ -1,0 +1,983 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:music-generator-desktop:lora-catalog:1",
+  "title": "Music Generator Desktop reviewed LoRA catalog",
+  "description": "Review metadata is separate from local installed verified and from runtime evidence. Validate semantic invariants with validate_catalog.py.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "const": "./lora-catalog.schema.json"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "catalog_id": {
+      "const": "music-generator-desktop-curated-loras"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "application_snapshot": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "catalog_path": {
+          "type": "string"
+        },
+        "catalog_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "lora_manager_path": {
+          "type": "string"
+        },
+        "issue_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "issue_created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "repository",
+        "revision",
+        "catalog_path",
+        "catalog_sha256",
+        "lora_manager_path",
+        "issue_url",
+        "issue_created_at"
+      ],
+      "additionalProperties": false
+    },
+    "verification_scope": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "inference_performed": {
+          "type": "boolean"
+        },
+        "full_weight_hashes_recomputed": {
+          "type": "boolean"
+        },
+        "community_runtime_test_entry_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations_de": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "method",
+        "inference_performed",
+        "full_weight_hashes_recomputed",
+        "community_runtime_test_entry_ids",
+        "limitations_de"
+      ],
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "default_view": {
+          "enum": [
+            "matching_curated_entries_only"
+          ]
+        },
+        "unknown_compatibility": {
+          "enum": [
+            "exclude_from_default_suggestions"
+          ]
+        },
+        "empty_catalog_does_not_mean_no_adapter_exists": {
+          "const": true
+        },
+        "offline_suggestions": {
+          "const": true
+        },
+        "allow_automatic_base_switch": {
+          "const": false
+        },
+        "allow_automatic_model_or_adapter_update": {
+          "const": false
+        },
+        "runtime_verified_is_separate_from_catalog_review": {
+          "const": true
+        },
+        "candidate_view_requires_explicit_user_action": {
+          "const": true
+        },
+        "all_installs_use_existing_backend_validation": {
+          "const": true
+        }
+      },
+      "required": [
+        "default_view",
+        "unknown_compatibility",
+        "empty_catalog_does_not_mean_no_adapter_exists",
+        "offline_suggestions",
+        "allow_automatic_base_switch",
+        "allow_automatic_model_or_adapter_update",
+        "runtime_verified_is_separate_from_catalog_review",
+        "candidate_view_requires_explicit_user_action",
+        "all_installs_use_existing_backend_validation"
+      ],
+      "additionalProperties": false
+    },
+    "model_families": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "component": {
+            "type": "string"
+          },
+          "synthesis_selections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "language_selection_affects_compatibility": {
+            "type": "boolean"
+          },
+          "architecture": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "architecture_evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "base_repository": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "base_subdirectory": {
+            "type": "string"
+          },
+          "base_repository_aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observed_base_revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "app_base_revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runtime_weights": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "upstream_license_gap": {
+            "type": "boolean"
+          },
+          "requires_profile_availability_check": {
+            "const": true
+          },
+          "curated_entry_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "candidate_entry_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "empty_state_de": {
+            "type": "string"
+          },
+          "evidence_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "component",
+          "synthesis_selections",
+          "language_selection_affects_compatibility",
+          "architecture",
+          "architecture_evidence",
+          "base_repository",
+          "base_subdirectory",
+          "base_repository_aliases",
+          "observed_base_revision",
+          "app_base_revision",
+          "runtime_weights",
+          "upstream_license_gap",
+          "requires_profile_availability_check",
+          "curated_entry_ids",
+          "candidate_entry_ids",
+          "empty_state_de",
+          "evidence_urls"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "variant": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_de": {
+            "type": "string"
+          },
+          "app_adapter_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "repository": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "directory": {
+                "type": "string",
+                "pattern": "^(?:[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)?$"
+              },
+              "weights": {
+                "type": "string",
+                "pattern": "^[^/\\\\]+\\.safetensors$"
+              }
+            },
+            "required": [
+              "repository",
+              "revision",
+              "directory"
+            ],
+            "additionalProperties": false
+          },
+          "source_last_modified": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "access": {
+            "enum": [
+              "public_ungated",
+              "gated"
+            ]
+          },
+          "format": {
+            "enum": [
+              "peft_lora",
+              "native_lora",
+              "native_dora_rows"
+            ]
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          },
+          "alpha": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "component": {
+            "enum": [
+              "dit",
+              "decoder",
+              "ar",
+              "nar",
+              "lm",
+              "backbone_attention"
+            ]
+          },
+          "compatibility": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string"
+              },
+              "family": {
+                "type": "string"
+              },
+              "declared_base_repository": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "canonical_base_repository": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "canonical_base_subdirectory": {
+                "type": "string"
+              },
+              "training_base_revision": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "training_base_revision_status": {
+                "enum": [
+                  "declared",
+                  "not_declared"
+                ]
+              },
+              "app_expected_base_revision": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "eligible_synthesis_files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "excluded_families": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "family": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "incompatible",
+                        "not_approved"
+                      ]
+                    },
+                    "reason_code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "family",
+                    "status",
+                    "reason_code"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "verification_basis": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "requires_local_shape_check": {
+                "const": true
+              },
+              "runtime_revision_policy": {
+                "type": "string"
+              },
+              "stage": {
+                "enum": [
+                  null,
+                  "ar",
+                  "nar",
+                  "ar_nar",
+                  "lm",
+                  "dit"
+                ]
+              }
+            },
+            "required": [
+              "provider",
+              "family",
+              "declared_base_repository",
+              "canonical_base_repository",
+              "canonical_base_subdirectory",
+              "training_base_revision",
+              "training_base_revision_status",
+              "app_expected_base_revision",
+              "eligible_synthesis_files",
+              "excluded_families",
+              "verification_basis",
+              "requires_local_shape_check",
+              "runtime_revision_policy",
+              "stage"
+            ],
+            "additionalProperties": false
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+                },
+                "role": {
+                  "enum": [
+                    "peft_config",
+                    "native_config",
+                    "weights"
+                  ]
+                },
+                "size_bytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "sha256_origin": {
+                  "enum": [
+                    "computed_from_downloaded_bytes",
+                    "huggingface_lfs_metadata"
+                  ]
+                },
+                "full_content_sha256_verified": {
+                  "type": "boolean"
+                },
+                "resolve_url": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://"
+                }
+              },
+              "required": [
+                "path",
+                "role",
+                "size_bytes",
+                "sha256",
+                "sha256_origin",
+                "full_content_sha256_verified",
+                "resolve_url"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "download_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "download_size_definition": {
+            "type": "string"
+          },
+          "license": {
+            "type": "object",
+            "properties": {
+              "spdx_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "declared_identifier": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "custom_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence_status": {
+                "enum": [
+                  "publisher_declared",
+                  "not_declared_in_reviewed_repository"
+                ]
+              },
+              "evidence_url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              },
+              "separate_license_file_present": {
+                "type": "boolean"
+              },
+              "notes_de": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "spdx_id",
+              "declared_identifier",
+              "custom_name",
+              "evidence_status",
+              "evidence_url",
+              "separate_license_file_present",
+              "notes_de"
+            ],
+            "additionalProperties": false
+          },
+          "verification": {
+            "type": "object",
+            "properties": {
+              "metadata": {
+                "enum": [
+                  "checked_at_pinned_revision"
+                ]
+              },
+              "header": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "checked_http_range"
+                    ]
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "size_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "sha256_scope": {
+                    "const": "u64_length_prefix_plus_json_header"
+                  },
+                  "fetched_prefix_size_bytes": {
+                    "type": "integer",
+                    "minimum": 9
+                  },
+                  "tensor_count": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "dtypes": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "full_tensor_values_checked": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "status",
+                  "sha256",
+                  "size_bytes",
+                  "sha256_scope",
+                  "fetched_prefix_size_bytes",
+                  "tensor_count",
+                  "dtypes",
+                  "full_tensor_values_checked"
+                ],
+                "additionalProperties": false
+              },
+              "full_weights_sha256_verified": {
+                "type": "boolean"
+              },
+              "runtime": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "not_run",
+                      "community_reported",
+                      "reproduced"
+                    ]
+                  },
+                  "evidence_url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri",
+                        "pattern": "^https://"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reported_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "app_build": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "os": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "adapter_revision_reported": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{40}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "base_revision_reported": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{40}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "base_synthesis_file_reported": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "engine_revision_reported": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{40}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "performed_by_this_audit": {
+                    "type": "boolean"
+                  },
+                  "notes_de": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status",
+                  "evidence_url",
+                  "reported_at",
+                  "app_build",
+                  "os",
+                  "adapter_revision_reported",
+                  "base_revision_reported",
+                  "base_synthesis_file_reported",
+                  "engine_revision_reported",
+                  "performed_by_this_audit",
+                  "notes_de"
+                ],
+                "additionalProperties": false
+              },
+              "repository_validator_status": {
+                "type": "string"
+              },
+              "reviewed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "metadata",
+              "header",
+              "full_weights_sha256_verified",
+              "runtime",
+              "repository_validator_status",
+              "reviewed_at"
+            ],
+            "additionalProperties": false
+          },
+          "recommendation": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "curated",
+                  "candidate",
+                  "research_only",
+                  "held"
+                ]
+              },
+              "show_by_default": {
+                "type": "boolean"
+              },
+              "priority": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reason_codes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "notes_de": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "show_by_default",
+              "priority",
+              "reason_codes",
+              "notes_de"
+            ],
+            "additionalProperties": false
+          },
+          "settings": {
+            "type": "object"
+          },
+          "evidence_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "entry_id",
+          "name",
+          "variant",
+          "description_de",
+          "app_adapter_id",
+          "source",
+          "source_last_modified",
+          "access",
+          "format",
+          "rank",
+          "alpha",
+          "component",
+          "compatibility",
+          "files",
+          "download_bytes",
+          "download_size_definition",
+          "license",
+          "verification",
+          "recommendation",
+          "settings",
+          "evidence_urls"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "recommendation": {
+                  "properties": {
+                    "show_by_default": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "show_by_default"
+                  ]
+                }
+              },
+              "required": [
+                "recommendation"
+              ]
+            },
+            "then": {
+              "properties": {
+                "recommendation": {
+                  "properties": {
+                    "status": {
+                      "const": "curated"
+                    }
+                  }
+                },
+                "license": {
+                  "properties": {
+                    "evidence_status": {
+                      "const": "publisher_declared"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "not_published": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason_de": {
+            "type": "string"
+          },
+          "evidence_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        },
+        "required": [
+          "repository",
+          "variant",
+          "target",
+          "status",
+          "reason_de",
+          "evidence_url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "discovery_gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "notes_de": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "status",
+          "notes_de"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "audit_artifact": {
+      "const": "model-profile-audit.json"
+    }
+  },
+  "required": [
+    "$schema",
+    "schema_version",
+    "catalog_id",
+    "reviewed_at",
+    "application_snapshot",
+    "verification_scope",
+    "policy",
+    "model_families",
+    "entries",
+    "not_published",
+    "discovery_gaps",
+    "audit_artifact"
+  ],
+  "additionalProperties": false
+}

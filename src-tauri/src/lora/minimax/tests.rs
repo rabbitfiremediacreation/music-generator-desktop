@@ -118,7 +118,7 @@ async fn queues_and_applies_real_minimax_lm_and_dit_adapters() {
             "transformer_blocks.0.attn.to_q.weight",
         ),
     ] {
-        let found = lora::hub::search(data.path(), repository, PROVIDER)
+        let found = lora::hub::search(data.path(), repository, &selection)
             .await
             .unwrap();
         let adapter = found

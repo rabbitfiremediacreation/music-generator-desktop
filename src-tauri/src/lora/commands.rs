@@ -1,20 +1,83 @@
-use super::{directory, hub, install, read, Adapter, Source, MODEL_FOLDER};
+use super::{catalog, directory, hub, install, read, Adapter, Source, MODEL_FOLDER};
 use crate::{
     catalog::Selection,
-    error::{message, Result},
+    error::{message, Error, Result},
     runtime::OperationKind,
     state::AppState,
 };
+use serde::Serialize;
 use std::{path::Path, sync::Arc};
 use tauri::{AppHandle, Emitter, State};
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Compatibility {
+    Compatible,
+    DifferentBase,
+    Unknown,
+    Unavailable,
+}
+
+#[derive(Serialize)]
+pub(crate) struct SearchResult {
+    adapter: Adapter,
+    compatibility: Compatibility,
+}
+
+fn classify(adapter: &Adapter, selection: &Selection, profile_available: bool) -> Compatibility {
+    if adapter.base.is_none() {
+        Compatibility::Unknown
+    } else if !adapter.supports(selection) {
+        Compatibility::DifferentBase
+    } else if !profile_available {
+        Compatibility::Unavailable
+    } else {
+        Compatibility::Compatible
+    }
+}
+
+fn hub_failure(error: Error) -> Error {
+    match &error {
+        Error::Http(cause) if cause.is_connect() || cause.is_timeout() => {
+            message("lora_search_offline")
+        }
+        _ => error,
+    }
+}
+
+#[tauri::command]
+pub(crate) fn list_lora_suggestions(
+    state: State<'_, Arc<AppState>>,
+    selection: Selection,
+) -> Result<catalog::Suggestions> {
+    catalog::suggestions(
+        &selection,
+        state.db.settings()?.expert_mode,
+        crate::hardware::inspect(),
+    )
+}
 
 #[tauri::command]
 pub(crate) async fn search_loras(
     state: State<'_, Arc<AppState>>,
     query: String,
     selection: Selection,
-) -> Result<Vec<Adapter>> {
-    hub::search(&state.db.root, &query, &selection.provider).await
+) -> Result<Vec<SearchResult>> {
+    let available = catalog::profile_available(
+        &selection,
+        state.db.settings()?.expert_mode,
+        crate::hardware::inspect(),
+    );
+    let adapters = hub::search(&state.db.root, &query, &selection)
+        .await
+        .map_err(hub_failure)?;
+    Ok(adapters
+        .into_iter()
+        .map(|adapter| SearchResult {
+            compatibility: classify(&adapter, &selection, available),
+            adapter,
+        })
+        .collect())
 }
 
 #[tauri::command]
@@ -24,21 +87,59 @@ pub(crate) async fn install_lora(
     selection: Selection,
     source: Source,
 ) -> Result<()> {
-    let transfer = state.runtime.transfer("lora", &source.id())?;
-    let progress = crate::download::ProgressEvents::new(&app, "lora-download-progress");
-    let result = install::install(
-        &state,
+    download(&state, &app, &selection, InstallRequest::Manual(source)).await
+}
+
+#[tauri::command]
+pub(crate) async fn install_curated_lora(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+    selection: Selection,
+    catalog_id: String,
+    entry_id: String,
+) -> Result<()> {
+    let entry = catalog::installable_entry(
         &selection,
-        source,
-        &transfer.cancellation(),
-        |update| progress.report(update),
-    )
-    .await;
+        &catalog_id,
+        &entry_id,
+        state.db.settings()?.expert_mode,
+        crate::hardware::inspect(),
+    )?;
+    download(&state, &app, &selection, InstallRequest::Catalog(entry)).await
+}
+
+enum InstallRequest {
+    Manual(Source),
+    Catalog(&'static catalog::Entry),
+}
+
+async fn download(
+    state: &AppState,
+    app: &AppHandle,
+    selection: &Selection,
+    request: InstallRequest,
+) -> Result<()> {
+    let adapter_id = match &request {
+        InstallRequest::Manual(source) => source.id(),
+        InstallRequest::Catalog(entry) => entry.source.id(),
+    };
+    let transfer = state.runtime.transfer("lora", &adapter_id)?;
+    let progress = crate::download::ProgressEvents::new(app, "lora-download-progress");
+    let cancel = transfer.cancellation();
+    let report = |update| progress.report(update);
+    let result = match request {
+        InstallRequest::Manual(source) => {
+            install::install(state, selection, source, &cancel, report).await
+        }
+        InstallRequest::Catalog(entry) => {
+            install::install_pinned(state, selection, entry, &cancel, report).await
+        }
+    };
     drop(transfer);
     drop(progress);
     let _ = app.emit("models-changed", ());
-    state.changed(&app);
-    result
+    state.changed(app);
+    result.map_err(hub_failure)
 }
 
 #[tauri::command]
@@ -67,4 +168,45 @@ pub(crate) fn remove_lora(
     state.refresh_engine_models();
     let _ = app.emit("models-changed", ());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_distinguishes_exact_other_unknown_and_unavailable_bases() {
+        let sft = Selection {
+            provider: "ace-step".into(),
+            synthesis: "acestep-v15-sft-Q8_0.gguf".into(),
+            language: "acestep-5Hz-lm-0.6B-Q8_0.gguf".into(),
+        };
+        let xl = Selection {
+            synthesis: "acestep-v15-xl-sft-Q8_0.gguf".into(),
+            ..sft.clone()
+        };
+        let source = Source {
+            repository: "TTS-AGI/acestep-vocals-lora".into(),
+            revision: "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb".into(),
+            directory: "variants/D_sft2b_r128".into(),
+            weights: None,
+        };
+        let mut adapter = Adapter {
+            id: source.id(),
+            source,
+            license: None,
+            base: Some("acestep-v15-sft".into()),
+            base_revision: None,
+            yue_stage: None,
+            minimax_stage: None,
+            bytes: 0,
+            weights_sha256: String::new(),
+            config_sha256: String::new(),
+        };
+        assert_eq!(classify(&adapter, &sft, true), Compatibility::Compatible);
+        assert_eq!(classify(&adapter, &xl, true), Compatibility::DifferentBase);
+        assert_eq!(classify(&adapter, &sft, false), Compatibility::Unavailable);
+        adapter.base = None;
+        assert_eq!(classify(&adapter, &sft, true), Compatibility::Unknown);
+    }
 }

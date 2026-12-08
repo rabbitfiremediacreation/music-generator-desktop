@@ -37,6 +37,10 @@ const errors: Record<string, [string, string]> = {
   lora_scale_invalid: ["Die LoRA-Stärke muss zwischen 0 und 4 liegen.", "LoRA strength must be between 0 and 4."],
   lora_rebuild_runtime: ["Installiere das aktuelle experimentelle DiffRhythm-2-CUDA-Paket mit LoRA-Unterstützung.", "Install the current experimental DiffRhythm 2 CUDA package with LoRA support."],
   lora_musicgen_update_runtime: ["Aktualisiere die AudioCraft-Engine, um MusicGen-LoRAs zu verwenden.", "Update the AudioCraft engine to use MusicGen LoRAs."],
+  lora_catalog_invalid: ["Der mitgelieferte LoRA-Katalog konnte nicht geladen werden.", "The bundled LoRA catalog could not be loaded."],
+  lora_catalog_entry_unavailable: ["Dieser Katalogeintrag ist für das gewählte Profil nicht verfügbar.", "This catalog entry is unavailable for the selected profile."],
+  lora_catalog_pin_mismatch: ["Die gepinnte Quelle weicht vom LoRA-Katalog ab. Der Download wurde abgebrochen.", "The pinned source differs from the LoRA catalog. The download was stopped."],
+  lora_search_offline: ["Offline. Hugging Face ist derzeit nicht erreichbar.", "Offline. Hugging Face is currently unreachable."],
 };
 
 export function loraError(error: Error, language: string): string {

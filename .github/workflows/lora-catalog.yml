@@ -1,0 +1,65 @@
+name: LoRA catalog review
+
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Open or update the draft review PR from main
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lora-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      review-needed: ${{ steps.audit.outputs.review-needed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Compare Hugging Face metadata
+        id: audit
+        run: node scripts/desktop/lora-catalog/check.mjs "$RUNNER_TEMP/lora-catalog/review.md"
+      - name: Upload the review report
+        if: ${{ !cancelled() && steps.audit.outputs.report-ready == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lora-catalog-review
+          path: ${{ runner.temp }}/lora-catalog/review.md
+          if-no-files-found: error
+
+  review:
+    needs: audit
+    if: >-
+      needs.audit.outputs.review-needed == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: lora-catalog-review
+          path: ${{ runner.temp }}/lora-catalog
+      - name: Open or update the draft review pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/desktop/lora-catalog/publish-review.sh "$RUNNER_TEMP/lora-catalog/review.md"

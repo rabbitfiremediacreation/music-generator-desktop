@@ -1,0 +1,2975 @@
+{
+  "$schema": "./lora-catalog.schema.json",
+  "schema_version": "1.0.0",
+  "catalog_id": "music-generator-desktop-curated-loras",
+  "reviewed_at": "2026-12-08T06:22:24Z",
+  "application_snapshot": {
+    "repository": "rabbitfiremediacreation/music-generator-desktop",
+    "revision": "a5a182b093fcf98b46007ab8f7dd16c5340b8b5e",
+    "catalog_path": "models/catalog.json",
+    "catalog_sha256": "764ea89fd49ccb4a77f539083ed6f8bdbd14adcf6164400379f9450b6f2bd023",
+    "lora_manager_path": "frontend/react/models/LoraManager.tsx",
+    "issue_url": "https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/366",
+    "issue_created_at": "2026-12-06T17:30:22Z"
+  },
+  "verification_scope": {
+    "method": "Pinned source and file metadata review, downloaded config hashes, Safetensors header reads, source-code contract review.",
+    "inference_performed": false,
+    "full_weight_hashes_recomputed": false,
+    "community_runtime_test_entry_ids": [
+      "tts-agi-acestep-vocals-d"
+    ],
+    "limitations_de": [
+      "Lees Test nennt keine exakten Revisionen, Basisdatei oder Generierungsparameter.",
+      "HF-LFS-Hashes sind veröffentlichte Sollwerte; erst der lokale Download prüft den vollständigen Inhalt.",
+      "Aktuelle Originalrevisionen beweisen keine Trainings- oder Konvertierungsrevision.",
+      "Lizenzfelder dokumentieren geprüfte Quellenangaben und sind keine pauschale Freigabe der gesamten Pipeline."
+    ]
+  },
+  "policy": {
+    "default_view": "matching_curated_entries_only",
+    "unknown_compatibility": "exclude_from_default_suggestions",
+    "empty_catalog_does_not_mean_no_adapter_exists": true,
+    "offline_suggestions": true,
+    "allow_automatic_base_switch": false,
+    "allow_automatic_model_or_adapter_update": false,
+    "runtime_verified_is_separate_from_catalog_review": true,
+    "candidate_view_requires_explicit_user_action": true,
+    "all_installs_use_existing_backend_validation": true
+  },
+  "model_families": [
+    {
+      "id": "acestep-v15-base",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-base-BF16.gguf",
+        "acestep-v15-base-Q4_K_M.gguf",
+        "acestep-v15-base-Q5_K_M.gguf",
+        "acestep-v15-base-Q6_K.gguf",
+        "acestep-v15-base-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2048,
+        "num_hidden_layers": 24,
+        "num_attention_heads": 16,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 6144,
+        "encoder_hidden_size": null,
+        "is_turbo": false
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/acestep-v15-base",
+      "base_subdirectory": "",
+      "base_repository_aliases": [
+        "ACE-Step/acestep-v15-base"
+      ],
+      "observed_base_revision": "e432212fec32b8965a14ffa57ae653438d6abd14",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [
+        "tts-agi-acestep-vocals-a",
+        "tts-agi-acestep-vocals-b",
+        "tts-agi-acestep-vocals-f",
+        "tts-agi-acestep-vocals-g",
+        "tts-agi-acestep-vocals-h"
+      ],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/acestep-v15-base/blob/e432212fec32b8965a14ffa57ae653438d6abd14/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-sft",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-sft-BF16.gguf",
+        "acestep-v15-sft-Q4_K_M.gguf",
+        "acestep-v15-sft-Q5_K_M.gguf",
+        "acestep-v15-sft-Q6_K.gguf",
+        "acestep-v15-sft-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2048,
+        "num_hidden_layers": 24,
+        "num_attention_heads": 16,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 6144,
+        "encoder_hidden_size": null,
+        "is_turbo": false
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/acestep-v15-sft",
+      "base_subdirectory": "",
+      "base_repository_aliases": [
+        "ACE-Step/acestep-v15-sft"
+      ],
+      "observed_base_revision": "c410d249e71ea9385a7b586865e65b1473e1098d",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [
+        "tts-agi-acestep-vocals-d"
+      ],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/acestep-v15-sft/blob/c410d249e71ea9385a7b586865e65b1473e1098d/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-turbo",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-turbo-BF16.gguf",
+        "acestep-v15-turbo-Q4_K_M.gguf",
+        "acestep-v15-turbo-Q5_K_M.gguf",
+        "acestep-v15-turbo-Q6_K.gguf",
+        "acestep-v15-turbo-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2048,
+        "num_hidden_layers": 24,
+        "num_attention_heads": 16,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 6144,
+        "encoder_hidden_size": null,
+        "is_turbo": true
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/Ace-Step1.5",
+      "base_subdirectory": "acestep-v15-turbo",
+      "base_repository_aliases": [
+        "ACE-Step/Ace-Step1.5"
+      ],
+      "observed_base_revision": "19671f406d603126926c1b7e2adc169acbcade22",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [
+        "tts-agi-acestep-vocals-c"
+      ],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/Ace-Step1.5/blob/19671f406d603126926c1b7e2adc169acbcade22/acestep-v15-turbo/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-turbo-continuous",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-turbo-continuous-BF16.gguf",
+        "acestep-v15-turbo-continuous-Q4_K_M.gguf",
+        "acestep-v15-turbo-continuous-Q5_K_M.gguf",
+        "acestep-v15-turbo-continuous-Q6_K.gguf",
+        "acestep-v15-turbo-continuous-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2048,
+        "num_hidden_layers": 24,
+        "num_attention_heads": 16,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 6144,
+        "encoder_hidden_size": null,
+        "is_turbo": true
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/acestep-v15-turbo-continuous",
+      "base_subdirectory": "",
+      "base_repository_aliases": [
+        "ACE-Step/acestep-v15-turbo-continuous"
+      ],
+      "observed_base_revision": "f8e893768347fd42f5988e07d1d80675fc3e5718",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/acestep-v15-turbo-continuous/blob/f8e893768347fd42f5988e07d1d80675fc3e5718/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-turbo-shift1",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-turbo-shift1-BF16.gguf",
+        "acestep-v15-turbo-shift1-Q4_K_M.gguf",
+        "acestep-v15-turbo-shift1-Q5_K_M.gguf",
+        "acestep-v15-turbo-shift1-Q6_K.gguf",
+        "acestep-v15-turbo-shift1-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2048,
+        "num_hidden_layers": 24,
+        "num_attention_heads": 16,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 6144,
+        "encoder_hidden_size": null,
+        "is_turbo": true
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/acestep-v15-turbo-shift1",
+      "base_subdirectory": "",
+      "base_repository_aliases": [
+        "ACE-Step/acestep-v15-turbo-shift1"
+      ],
+      "observed_base_revision": "5b86586cc1faecd5214281b05440c8903b6da20f",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/acestep-v15-turbo-shift1/blob/5b86586cc1faecd5214281b05440c8903b6da20f/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-turbo-shift3",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-turbo-shift3-BF16.gguf",
+        "acestep-v15-turbo-shift3-Q4_K_M.gguf",
+        "acestep-v15-turbo-shift3-Q5_K_M.gguf",
+        "acestep-v15-turbo-shift3-Q6_K.gguf",
+        "acestep-v15-turbo-shift3-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2048,
+        "num_hidden_layers": 24,
+        "num_attention_heads": 16,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 6144,
+        "encoder_hidden_size": null,
+        "is_turbo": true
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/acestep-v15-turbo-shift3",
+      "base_subdirectory": "",
+      "base_repository_aliases": [
+        "ACE-Step/acestep-v15-turbo-shift3"
+      ],
+      "observed_base_revision": "625a282f7c8d882c930a5e500be4c82800f84fb4",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/acestep-v15-turbo-shift3/blob/625a282f7c8d882c930a5e500be4c82800f84fb4/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-xl-base",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-xl-base-BF16.gguf",
+        "acestep-v15-xl-base-Q4_K_M.gguf",
+        "acestep-v15-xl-base-Q5_K_M.gguf",
+        "acestep-v15-xl-base-Q6_K.gguf",
+        "acestep-v15-xl-base-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2560,
+        "num_hidden_layers": 32,
+        "num_attention_heads": 32,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 9728,
+        "encoder_hidden_size": 2048,
+        "is_turbo": false
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/acestep-v15-xl-base",
+      "base_subdirectory": "",
+      "base_repository_aliases": [
+        "ACE-Step/acestep-v15-xl-base"
+      ],
+      "observed_base_revision": "220c1166efbdd9583eafcb12eb160594bbfcb241",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/acestep-v15-xl-base/blob/220c1166efbdd9583eafcb12eb160594bbfcb241/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-xl-sft",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-xl-sft-BF16.gguf",
+        "acestep-v15-xl-sft-Q4_K_M.gguf",
+        "acestep-v15-xl-sft-Q5_K_M.gguf",
+        "acestep-v15-xl-sft-Q6_K.gguf",
+        "acestep-v15-xl-sft-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2560,
+        "num_hidden_layers": 32,
+        "num_attention_heads": 32,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 9728,
+        "encoder_hidden_size": 2048,
+        "is_turbo": false
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/acestep-v15-xl-sft",
+      "base_subdirectory": "",
+      "base_repository_aliases": [
+        "ACE-Step/acestep-v15-xl-sft"
+      ],
+      "observed_base_revision": "d06de46b4622f781cf07f4a013a67d591ca52819",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für XL SFT ist in diesem geprüften Katalog derzeit keine passende LoRA enthalten. Die sieben TTS-AGI-Adapter sind für 2B-Checkpoints und passen nicht zu XL SFT.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/acestep-v15-xl-sft/blob/d06de46b4622f781cf07f4a013a67d591ca52819/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-xl-turbo",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-xl-turbo-BF16.gguf",
+        "acestep-v15-xl-turbo-Q4_K_M.gguf",
+        "acestep-v15-xl-turbo-Q5_K_M.gguf",
+        "acestep-v15-xl-turbo-Q6_K.gguf",
+        "acestep-v15-xl-turbo-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": {
+        "hidden_size": 2560,
+        "num_hidden_layers": 32,
+        "num_attention_heads": 32,
+        "num_key_value_heads": 8,
+        "head_dim": 128,
+        "intermediate_size": 9728,
+        "encoder_hidden_size": 2048,
+        "is_turbo": true
+      },
+      "architecture_evidence": "pinned_original_config",
+      "base_repository": "ACE-Music/acestep-v15-xl-turbo",
+      "base_subdirectory": "",
+      "base_repository_aliases": [
+        "ACE-Step/acestep-v15-xl-turbo"
+      ],
+      "observed_base_revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/ACE-Music/acestep-v15-xl-turbo/blob/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/config.json"
+      ]
+    },
+    {
+      "id": "acestep-v15-sftturbo50",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-sftturbo50-BF16.gguf",
+        "acestep-v15-sftturbo50-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": "gguf_model_card_family_classification; exact merge configuration not independently retrieved",
+      "base_repository": "Aryanne/acestep-v15-test-merges",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "b3e56e9a765be4daa5691ff967d6363bf8aaaa2f",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/Aryanne/acestep-v15-test-merges"
+      ]
+    },
+    {
+      "id": "acestep-v15-xl-sftturbo50",
+      "provider": "ace-step",
+      "component": "dit",
+      "synthesis_selections": [
+        "acestep-v15-xl-sftturbo50-BF16.gguf",
+        "acestep-v15-xl-sftturbo50-Q4_K_M.gguf",
+        "acestep-v15-xl-sftturbo50-Q5_K_M.gguf",
+        "acestep-v15-xl-sftturbo50-Q6_K.gguf",
+        "acestep-v15-xl-sftturbo50-Q8_0.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": "gguf_model_card_family_classification; exact merge configuration not independently retrieved",
+      "base_repository": "jeankassio/acestep_v1.5_merge_sft_turbo_xl",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "a482adf54e802fd033dbf109d79450ff7a9bab64",
+      "app_base_revision": null,
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/ACE-Step-1.5-GGUF",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "declared_license_spdx": "MIT",
+          "license_url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/blob/666ac70204440867d8c01ba4b119cc79c95b370a/LICENSE"
+        }
+      ],
+      "upstream_license_gap": true,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://huggingface.co/jeankassio/acestep_v1.5_merge_sft_turbo_xl"
+      ]
+    },
+    {
+      "id": "heartmula-hny",
+      "provider": "heartmula",
+      "component": "backbone_attention",
+      "synthesis_selections": [
+        "heartmula-oss-3b-hny-q8_0"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "0fb70412833981ee706a7254c18c538f9b2dc150",
+      "app_base_revision": "41d4faafc5bde6990bf8505daa70840fb3c4a3e7",
+      "runtime_weights": [
+        {
+          "repository": "themindstudio/HeartMuLa-GGUF",
+          "revision": "b5e55eac99ff25f01608be9d2d978c00a2e8bf63"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/heartmula.rs"
+      ]
+    },
+    {
+      "id": "heartmula-oss-3b",
+      "provider": "heartmula",
+      "component": "backbone_attention",
+      "synthesis_selections": [
+        "heartmula-oss-3b-q8_0",
+        "heartmula-oss-3b-f16"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "HeartMuLa/HeartMuLa-oss-3B",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "19b91086458da4b6d863ef0c79eac033f10eb165",
+      "app_base_revision": "08d8474addce81ccee5f7d3a67a639bfc1f3bce3",
+      "runtime_weights": [
+        {
+          "repository": "audio-cpp/audio.cpp-gguf",
+          "revision": "33120a4cfdf0d56786db934a03a093d4675de938"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/heartmula.rs"
+      ]
+    },
+    {
+      "id": "MiniMax-Music3",
+      "provider": "minimax-music3",
+      "component": "lm_dit",
+      "synthesis_selections": [
+        "q4-0-q8-0-q4-0"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "MiniMaxAI/MiniMax-Music3",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "1b525ccb685ae809f33027c51c351eeb5833cf72",
+      "app_base_revision": "1b525ccb685ae809f33027c51c351eeb5833cf72",
+      "runtime_weights": [
+        {
+          "repository": "audio-cpp/MiniMax-Music3-GGUF",
+          "revision": "46fe77f8bb395ccdbe797d784225f7b84866e7ce"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/hub/minimax_hub.rs"
+      ]
+    },
+    {
+      "id": "musicgen-small",
+      "provider": "audiocraft",
+      "component": "decoder",
+      "synthesis_selections": [
+        "musicgen-small"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "facebook/musicgen-small",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "4c8334b02c6ec4e8664a91979669a501ec497792",
+      "app_base_revision": "4c8334b02c6ec4e8664a91979669a501ec497792",
+      "runtime_weights": [
+        {
+          "repository": "facebook/musicgen-small",
+          "revision": "4c8334b02c6ec4e8664a91979669a501ec497792"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [
+        "candidate-ogbanugot-musicgen-small-lora-afrobeats"
+      ],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/musicgen.rs"
+      ]
+    },
+    {
+      "id": "diffrhythm2",
+      "provider": "diffrhythm2",
+      "component": "dit",
+      "synthesis_selections": [
+        "diffrhythm2/model.safetensors"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "ASLP-lab/DiffRhythm2",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "9aa15742e4889c0eb2e198db6fdab1facf1b6761",
+      "app_base_revision": "9aa15742e4889c0eb2e198db6fdab1facf1b6761",
+      "runtime_weights": [
+        {
+          "repository": "ASLP-lab/DiffRhythm2",
+          "revision": "9aa15742e4889c0eb2e198db6fdab1facf1b6761"
+        },
+        {
+          "repository": "OpenMuQ/MuQ-MuLan-large",
+          "revision": "2e01c796b71dca71b45251384c04cd7b237c9020"
+        },
+        {
+          "repository": "OpenMuQ/MuQ-large-msd-iter",
+          "revision": "0562a57814f6f8bbd9fdea0a25921a2fce1a841a"
+        },
+        {
+          "repository": "FacebookAI/xlm-roberta-base",
+          "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/hub.rs"
+      ]
+    },
+    {
+      "id": "YuE2-3B",
+      "provider": "yue2",
+      "component": "ar_nar",
+      "synthesis_selections": [
+        "yue2/YuE2-3B-Q8_0.gguf",
+        "yue2/YuE2-3B-Q6_K.gguf",
+        "yue2/YuE2-3B-Q5_K_M.gguf",
+        "yue2/YuE2-3B-BF16.gguf"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "m-a-p/YuE2-3B",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "8f24312f187763b9854adeec87e437e2b03bbff1",
+      "app_base_revision": "1a96eca688d6ae5d7f0feb88573fec89920fcd19",
+      "runtime_weights": [
+        {
+          "repository": "Serveurperso/YuE2-GGUF",
+          "revision": "e630f2b8f6aedf8254c3186438633c1b5eeaf80a"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/yue2.rs"
+      ]
+    },
+    {
+      "id": "stable-audio-3-small-music",
+      "provider": "stable-audio-3",
+      "component": "dit",
+      "synthesis_selections": [
+        "stable-audio-3-small-music-q8_0",
+        "stable-audio-3-small-music-f16"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "stabilityai/stable-audio-3-small-music",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "8bdfb53c6b0fbc62113cd571fd37373efe15fa14",
+      "app_base_revision": "8bdfb53c6b0fbc62113cd571fd37373efe15fa14",
+      "runtime_weights": [
+        {
+          "repository": "audio-cpp/audio.cpp-gguf",
+          "revision": "33120a4cfdf0d56786db934a03a093d4675de938"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [
+        "candidate-itslenoid-stable-audio-3-small-music-lofi-jazz-lora"
+      ],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/stable_audio.rs"
+      ]
+    },
+    {
+      "id": "stable-audio-3-medium",
+      "provider": "stable-audio-3",
+      "component": "dit",
+      "synthesis_selections": [
+        "stable-audio-3-medium-q8_0",
+        "stable-audio-3-medium-f16"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "stabilityai/stable-audio-3-medium",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "d4d3579395a8ac0df4ab13b5b1d7138ce7290f81",
+      "app_base_revision": "d4d3579395a8ac0df4ab13b5b1d7138ce7290f81",
+      "runtime_weights": [
+        {
+          "repository": "audio-cpp/audio.cpp-gguf",
+          "revision": "33120a4cfdf0d56786db934a03a093d4675de938"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/stable_audio.rs"
+      ]
+    },
+    {
+      "id": "stable-audio-3-small-sfx",
+      "provider": "stable-audio-3",
+      "component": "dit",
+      "synthesis_selections": [
+        "stable-audio-3-small-sfx-q8_0",
+        "stable-audio-3-small-sfx-f16"
+      ],
+      "language_selection_affects_compatibility": false,
+      "architecture": null,
+      "architecture_evidence": null,
+      "base_repository": "stabilityai/stable-audio-3-small-sfx",
+      "base_subdirectory": "",
+      "base_repository_aliases": [],
+      "observed_base_revision": "05ca3857881c94a2b84026b1111c537d78f5f9f0",
+      "app_base_revision": "05ca3857881c94a2b84026b1111c537d78f5f9f0",
+      "runtime_weights": [
+        {
+          "repository": "audio-cpp/audio.cpp-gguf",
+          "revision": "33120a4cfdf0d56786db934a03a093d4675de938"
+        }
+      ],
+      "upstream_license_gap": false,
+      "requires_profile_availability_check": true,
+      "curated_entry_ids": [],
+      "candidate_entry_ids": [],
+      "empty_state_de": "Für dieses Modell enthält der geprüfte Katalog derzeit keine freigegebene LoRA-Empfehlung.",
+      "evidence_urls": [
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/models/catalog.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/stable_audio.rs"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "entry_id": "tts-agi-acestep-vocals-a",
+      "name": "A_base2b_r128",
+      "variant": "A",
+      "description_de": "A-cappella-Adapter zur Verringerung unerwünschter Begleitung.",
+      "app_adapter_id": "5e92bb84cb2ff4516da331050f6c94e7810148628400720c81549a7750c512d4",
+      "source": {
+        "repository": "TTS-AGI/acestep-vocals-lora",
+        "revision": "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb",
+        "directory": ""
+      },
+      "source_last_modified": "2026-08-14T13:18:28.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 128,
+      "alpha": 256,
+      "component": "dit",
+      "compatibility": {
+        "provider": "ace-step",
+        "family": "acestep-v15-base",
+        "declared_base_repository": "ACE-Step/acestep-v15-base",
+        "canonical_base_repository": "ACE-Music/acestep-v15-base",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": null,
+        "eligible_synthesis_files": [
+          "acestep-v15-base-BF16.gguf",
+          "acestep-v15-base-Q4_K_M.gguf",
+          "acestep-v15-base-Q5_K_M.gguf",
+          "acestep-v15-base-Q6_K.gguf",
+          "acestep-v15-base-Q8_0.gguf"
+        ],
+        "excluded_families": [
+          {
+            "family": "acestep-v15-sft",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-continuous",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift1",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift3",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-base",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-sft",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-turbo",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-sftturbo50",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-sftturbo50",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          }
+        ],
+        "verification_basis": [
+          "publisher_checkpoint_assignment",
+          "adapter_config",
+          "safetensors_header_shapes",
+          "desktop_family_contract"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Exact adapter revision and exact checkpoint family; actual installed GGUF tensor verification remains mandatory. Current upstream HEAD is not the training revision.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1119,
+          "sha256": "15906dfb3b9ac26edb0fb5632366aa42a4d646b7b724d9aa4850427cd0bbd715",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/adapter_config.json"
+        },
+        {
+          "path": "adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 352372056,
+          "sha256": "cc987742b7fa1ff5a5e0331957ae9be410655edd6d65260451726152595a6714",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 352373175,
+      "download_size_definition": "Sum of the remote config and weights only; excludes base model, cache, local manifest and HTTP overhead.",
+      "license": {
+        "spdx_id": "Apache-2.0",
+        "declared_identifier": "apache-2.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Deklaration in Modelcard und Provenance; keine eigenständige LICENSE-Datei.",
+          "Originalbasis und GGUF-Repository erklären MIT. Adapterlizenz und Basislizenz getrennt führen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "eebda3367c9b31379c905fcaea1c04b2594836d6aac9b9d32de20687bd1f22e7",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 50520,
+          "size_bytes": 50512,
+          "tensor_count": 384,
+          "dtypes": {
+            "F32": 384
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "source_reviewed; runtime validation not executed",
+        "reviewed_at": "2026-12-08T06:07:38.753285+00:00"
+      },
+      "recommendation": {
+        "status": "curated",
+        "show_by_default": true,
+        "priority": 10,
+        "reason_codes": [
+          "source_and_header_reviewed"
+        ],
+        "notes_de": "Vom Herausgeber bevorzugte Base-Variante; nur für 2B Base."
+      },
+      "settings": {
+        "suggested_scale": 1.0,
+        "scale_basis": "publisher_recommendation",
+        "author_evaluated_scales": [
+          0.5,
+          0.7,
+          1.0
+        ],
+        "automatic_apply": false,
+        "upstream_cfg_dcw_note": "Python-Pipeline empfiehlt dcw_enabled=False; kein solches Feld an die Desktop-App senden.",
+        "native_dcw_mapping": {
+          "ace.dcw_scaler": 0.0,
+          "ace.dcw_high_scaler": 0.0
+        },
+        "native_dcw_mapping_scope": "Optionaler Hinweis für CFG-Checkpoints; aktuelle App-Defaults sind bereits 0. Turbo nicht pauschal überschreiben.",
+        "steps_cfg_policy": "Bestehende Profilvorgaben beibehalten. Autorwerte 50 Schritte/CFG 7 beziehen sich auf Base und sind kein universelles Preset."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "https://huggingface.co/api/models/TTS-AGI/acestep-vocals-lora/revision/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb?blobs=true",
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/adapter_config.json"
+      ]
+    },
+    {
+      "entry_id": "tts-agi-acestep-vocals-b",
+      "name": "B_base2b_r64",
+      "variant": "B",
+      "description_de": "A-cappella-Adapter zur Verringerung unerwünschter Begleitung.",
+      "app_adapter_id": "7921ab30491b8cedf8b9956ab8ca835fd9f91148bf59bd28aa40162083fde249",
+      "source": {
+        "repository": "TTS-AGI/acestep-vocals-lora",
+        "revision": "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb",
+        "directory": "variants/B_base2b_r64"
+      },
+      "source_last_modified": "2026-08-14T13:18:28.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 64,
+      "alpha": 128,
+      "component": "dit",
+      "compatibility": {
+        "provider": "ace-step",
+        "family": "acestep-v15-base",
+        "declared_base_repository": "ACE-Step/acestep-v15-base",
+        "canonical_base_repository": "ACE-Music/acestep-v15-base",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": null,
+        "eligible_synthesis_files": [
+          "acestep-v15-base-BF16.gguf",
+          "acestep-v15-base-Q4_K_M.gguf",
+          "acestep-v15-base-Q5_K_M.gguf",
+          "acestep-v15-base-Q6_K.gguf",
+          "acestep-v15-base-Q8_0.gguf"
+        ],
+        "excluded_families": [
+          {
+            "family": "acestep-v15-sft",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-continuous",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift1",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift3",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-base",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-sft",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-turbo",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-sftturbo50",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-sftturbo50",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          }
+        ],
+        "verification_basis": [
+          "publisher_checkpoint_assignment",
+          "adapter_config",
+          "safetensors_header_shapes",
+          "desktop_family_contract"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Exact adapter revision and exact checkpoint family; actual installed GGUF tensor verification remains mandatory. Current upstream HEAD is not the training revision.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "variants/B_base2b_r64/adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1118,
+          "sha256": "87835c0f04e929131d192dc9af04bbd54796f7e53328fd9ec07999a546961ce3",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/B_base2b_r64/adapter_config.json"
+        },
+        {
+          "path": "variants/B_base2b_r64/adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 176210656,
+          "sha256": "413e6baa4b720abef071b286d37e97890d974ee3c1ac2e72684fad0ae9c6f892",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/B_base2b_r64/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 176211774,
+      "download_size_definition": "Sum of the remote config and weights only; excludes base model, cache, local manifest and HTTP overhead.",
+      "license": {
+        "spdx_id": "Apache-2.0",
+        "declared_identifier": "apache-2.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Deklaration in Modelcard und Provenance; keine eigenständige LICENSE-Datei.",
+          "Originalbasis und GGUF-Repository erklären MIT. Adapterlizenz und Basislizenz getrennt führen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "5fd22b5c506cab9d51a242db4d8e680af84d3f969fe70dcadb637b2ddfc07244",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 49888,
+          "size_bytes": 49880,
+          "tensor_count": 384,
+          "dtypes": {
+            "F32": 384
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "source_reviewed; runtime validation not executed",
+        "reviewed_at": "2026-12-08T06:07:38.753285+00:00"
+      },
+      "recommendation": {
+        "status": "curated",
+        "show_by_default": true,
+        "priority": 20,
+        "reason_codes": [
+          "source_and_header_reviewed"
+        ],
+        "notes_de": "Kleinere Alternative für 2B Base; vom Herausgeber bei Stärke 0,5 untersucht."
+      },
+      "settings": {
+        "suggested_scale": 0.5,
+        "scale_basis": "publisher_evaluated_value",
+        "author_evaluated_scales": [
+          0.5
+        ],
+        "automatic_apply": false,
+        "upstream_cfg_dcw_note": "Python-Pipeline empfiehlt dcw_enabled=False; kein solches Feld an die Desktop-App senden.",
+        "native_dcw_mapping": {
+          "ace.dcw_scaler": 0.0,
+          "ace.dcw_high_scaler": 0.0
+        },
+        "native_dcw_mapping_scope": "Optionaler Hinweis für CFG-Checkpoints; aktuelle App-Defaults sind bereits 0. Turbo nicht pauschal überschreiben.",
+        "steps_cfg_policy": "Bestehende Profilvorgaben beibehalten. Autorwerte 50 Schritte/CFG 7 beziehen sich auf Base und sind kein universelles Preset."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "https://huggingface.co/api/models/TTS-AGI/acestep-vocals-lora/revision/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb?blobs=true",
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/B_base2b_r64/adapter_config.json"
+      ]
+    },
+    {
+      "entry_id": "tts-agi-acestep-vocals-c",
+      "name": "C_turbo2b_r128",
+      "variant": "C",
+      "description_de": "A-cappella-Adapter zur Verringerung unerwünschter Begleitung.",
+      "app_adapter_id": "bad8a2d7f3c1453359218f71cb362a17a1b4ec19fe852f699055994275f806b1",
+      "source": {
+        "repository": "TTS-AGI/acestep-vocals-lora",
+        "revision": "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb",
+        "directory": "variants/C_turbo2b_r128"
+      },
+      "source_last_modified": "2026-08-14T13:18:28.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 128,
+      "alpha": 256,
+      "component": "dit",
+      "compatibility": {
+        "provider": "ace-step",
+        "family": "acestep-v15-turbo",
+        "declared_base_repository": "ACE-Step/acestep-v15-turbo",
+        "canonical_base_repository": "ACE-Music/Ace-Step1.5",
+        "canonical_base_subdirectory": "acestep-v15-turbo",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": null,
+        "eligible_synthesis_files": [
+          "acestep-v15-turbo-BF16.gguf",
+          "acestep-v15-turbo-Q4_K_M.gguf",
+          "acestep-v15-turbo-Q5_K_M.gguf",
+          "acestep-v15-turbo-Q6_K.gguf",
+          "acestep-v15-turbo-Q8_0.gguf"
+        ],
+        "excluded_families": [
+          {
+            "family": "acestep-v15-base",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-sft",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-continuous",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift1",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift3",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-base",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-sft",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-turbo",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-sftturbo50",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-sftturbo50",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          }
+        ],
+        "verification_basis": [
+          "publisher_checkpoint_assignment",
+          "adapter_config",
+          "safetensors_header_shapes",
+          "desktop_family_contract"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Exact adapter revision and exact checkpoint family; actual installed GGUF tensor verification remains mandatory. Current upstream HEAD is not the training revision.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "variants/C_turbo2b_r128/adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1120,
+          "sha256": "8f96f8ff21232f124dcb29d82a24d1d2d77a7c7c4b71c032d478eb4a303f535b",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/C_turbo2b_r128/adapter_config.json"
+        },
+        {
+          "path": "variants/C_turbo2b_r128/adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 352372056,
+          "sha256": "630a3d28b3672b6d50ea304a6417c9a09c236d57d9236193734dd3fab53e26bc",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/C_turbo2b_r128/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 352373176,
+      "download_size_definition": "Sum of the remote config and weights only; excludes base model, cache, local manifest and HTTP overhead.",
+      "license": {
+        "spdx_id": "Apache-2.0",
+        "declared_identifier": "apache-2.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Deklaration in Modelcard und Provenance; keine eigenständige LICENSE-Datei.",
+          "Originalbasis und GGUF-Repository erklären MIT. Adapterlizenz und Basislizenz getrennt führen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "eebda3367c9b31379c905fcaea1c04b2594836d6aac9b9d32de20687bd1f22e7",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 50520,
+          "size_bytes": 50512,
+          "tensor_count": 384,
+          "dtypes": {
+            "F32": 384
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "source_reviewed; runtime validation not executed",
+        "reviewed_at": "2026-12-08T06:07:38.753285+00:00"
+      },
+      "recommendation": {
+        "status": "curated",
+        "show_by_default": true,
+        "priority": 10,
+        "reason_codes": [
+          "source_and_header_reviewed"
+        ],
+        "notes_de": "Nur für den Standardcheckpoint 2B Turbo; keine Freigabe für Shift-, Continuous- oder Merge-Varianten."
+      },
+      "settings": {
+        "suggested_scale": 0.5,
+        "scale_basis": "publisher_evaluated_value",
+        "author_evaluated_scales": [
+          0.5
+        ],
+        "automatic_apply": false,
+        "upstream_cfg_dcw_note": "Python-Pipeline empfiehlt dcw_enabled=False; kein solches Feld an die Desktop-App senden.",
+        "native_dcw_mapping": {
+          "ace.dcw_scaler": 0.0,
+          "ace.dcw_high_scaler": 0.0
+        },
+        "native_dcw_mapping_scope": "Optionaler Hinweis für CFG-Checkpoints; aktuelle App-Defaults sind bereits 0. Turbo nicht pauschal überschreiben.",
+        "steps_cfg_policy": "Bestehende Profilvorgaben beibehalten. Autorwerte 50 Schritte/CFG 7 beziehen sich auf Base und sind kein universelles Preset."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "https://huggingface.co/api/models/TTS-AGI/acestep-vocals-lora/revision/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb?blobs=true",
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/C_turbo2b_r128/adapter_config.json"
+      ]
+    },
+    {
+      "entry_id": "tts-agi-acestep-vocals-d",
+      "name": "D_sft2b_r128",
+      "variant": "D",
+      "description_de": "A-cappella-Adapter zur Verringerung unerwünschter Begleitung.",
+      "app_adapter_id": "bd874999f88422a4c15fdd31b04fdbdccae37c1b3a19dd240ad5630efdb7943b",
+      "source": {
+        "repository": "TTS-AGI/acestep-vocals-lora",
+        "revision": "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb",
+        "directory": "variants/D_sft2b_r128"
+      },
+      "source_last_modified": "2026-08-14T13:18:28.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 128,
+      "alpha": 256,
+      "component": "dit",
+      "compatibility": {
+        "provider": "ace-step",
+        "family": "acestep-v15-sft",
+        "declared_base_repository": "ACE-Step/acestep-v15-sft",
+        "canonical_base_repository": "ACE-Music/acestep-v15-sft",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": null,
+        "eligible_synthesis_files": [
+          "acestep-v15-sft-BF16.gguf",
+          "acestep-v15-sft-Q4_K_M.gguf",
+          "acestep-v15-sft-Q5_K_M.gguf",
+          "acestep-v15-sft-Q6_K.gguf",
+          "acestep-v15-sft-Q8_0.gguf"
+        ],
+        "excluded_families": [
+          {
+            "family": "acestep-v15-base",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-continuous",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift1",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift3",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-base",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-sft",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-turbo",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-sftturbo50",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-sftturbo50",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          }
+        ],
+        "verification_basis": [
+          "publisher_checkpoint_assignment",
+          "adapter_config",
+          "safetensors_header_shapes",
+          "desktop_family_contract"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Exact adapter revision and exact checkpoint family; actual installed GGUF tensor verification remains mandatory. Current upstream HEAD is not the training revision.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "variants/D_sft2b_r128/adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1118,
+          "sha256": "2efd6e485fa0d7a4c23f173aa5b80f46c5d10ea726aa7c0a3982cc7a321d9252",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/D_sft2b_r128/adapter_config.json"
+        },
+        {
+          "path": "variants/D_sft2b_r128/adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 352372056,
+          "sha256": "bd21220dd2f8945b0f41c018c0e31e265bf66c61c7eb16722ac058878e17dcd2",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/D_sft2b_r128/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 352373174,
+      "download_size_definition": "Sum of the remote config and weights only; excludes base model, cache, local manifest and HTTP overhead.",
+      "license": {
+        "spdx_id": "Apache-2.0",
+        "declared_identifier": "apache-2.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Deklaration in Modelcard und Provenance; keine eigenständige LICENSE-Datei.",
+          "Originalbasis und GGUF-Repository erklären MIT. Adapterlizenz und Basislizenz getrennt führen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "eebda3367c9b31379c905fcaea1c04b2594836d6aac9b9d32de20687bd1f22e7",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 50520,
+          "size_bytes": 50512,
+          "tensor_count": 384,
+          "dtypes": {
+            "F32": 384
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "community_reported",
+          "evidence_url": "https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/366",
+          "reported_at": "2026-12-06T17:30:22Z",
+          "app_build": "daily-442",
+          "os": "Windows",
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "Lee berichtet anonymen Download und fehlerfreie Songgenerierung; exakte Gewichtsrevision, Basisdatei und Parameter fehlen."
+        },
+        "repository_validator_status": "source_reviewed; runtime validation not executed",
+        "reviewed_at": "2026-12-08T06:07:38.753285+00:00"
+      },
+      "recommendation": {
+        "status": "curated",
+        "show_by_default": true,
+        "priority": 10,
+        "reason_codes": [
+          "community_success_report"
+        ],
+        "notes_de": "Für 2B SFT; erfolgreicher Community-Test in Daily 442 unter Windows."
+      },
+      "settings": {
+        "suggested_scale": 0.5,
+        "scale_basis": "publisher_evaluated_value",
+        "author_evaluated_scales": [
+          0.5
+        ],
+        "automatic_apply": false,
+        "upstream_cfg_dcw_note": "Python-Pipeline empfiehlt dcw_enabled=False; kein solches Feld an die Desktop-App senden.",
+        "native_dcw_mapping": {
+          "ace.dcw_scaler": 0.0,
+          "ace.dcw_high_scaler": 0.0
+        },
+        "native_dcw_mapping_scope": "Optionaler Hinweis für CFG-Checkpoints; aktuelle App-Defaults sind bereits 0. Turbo nicht pauschal überschreiben.",
+        "steps_cfg_policy": "Bestehende Profilvorgaben beibehalten. Autorwerte 50 Schritte/CFG 7 beziehen sich auf Base und sind kein universelles Preset."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "https://huggingface.co/api/models/TTS-AGI/acestep-vocals-lora/revision/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb?blobs=true",
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/D_sft2b_r128/adapter_config.json",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/366"
+      ]
+    },
+    {
+      "entry_id": "tts-agi-acestep-vocals-f",
+      "name": "F_base2b_lr5e5",
+      "variant": "F",
+      "description_de": "A-cappella-Adapter zur Verringerung unerwünschter Begleitung.",
+      "app_adapter_id": "be77fbcc790d89ba8a5deb67548db69cb59f89ce77b2c8a8c11ecc8a4b4ec7ed",
+      "source": {
+        "repository": "TTS-AGI/acestep-vocals-lora",
+        "revision": "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb",
+        "directory": "variants/F_base2b_lr5e5"
+      },
+      "source_last_modified": "2026-08-14T13:18:28.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 128,
+      "alpha": 256,
+      "component": "dit",
+      "compatibility": {
+        "provider": "ace-step",
+        "family": "acestep-v15-base",
+        "declared_base_repository": "ACE-Step/acestep-v15-base",
+        "canonical_base_repository": "ACE-Music/acestep-v15-base",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": null,
+        "eligible_synthesis_files": [
+          "acestep-v15-base-BF16.gguf",
+          "acestep-v15-base-Q4_K_M.gguf",
+          "acestep-v15-base-Q5_K_M.gguf",
+          "acestep-v15-base-Q6_K.gguf",
+          "acestep-v15-base-Q8_0.gguf"
+        ],
+        "excluded_families": [
+          {
+            "family": "acestep-v15-sft",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-continuous",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift1",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift3",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-base",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-sft",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-turbo",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-sftturbo50",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-sftturbo50",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          }
+        ],
+        "verification_basis": [
+          "publisher_checkpoint_assignment",
+          "adapter_config",
+          "safetensors_header_shapes",
+          "desktop_family_contract"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Exact adapter revision and exact checkpoint family; actual installed GGUF tensor verification remains mandatory. Current upstream HEAD is not the training revision.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "variants/F_base2b_lr5e5/adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1119,
+          "sha256": "7865f64a88b861d37f30389c9f74d4437c1c9aeafacb34dd4983c30d60581704",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/F_base2b_lr5e5/adapter_config.json"
+        },
+        {
+          "path": "variants/F_base2b_lr5e5/adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 352372056,
+          "sha256": "6ba9809b2741960a8483744161fcf7a84b50d342c0a84c15d3da19827a6141c7",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/F_base2b_lr5e5/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 352373175,
+      "download_size_definition": "Sum of the remote config and weights only; excludes base model, cache, local manifest and HTTP overhead.",
+      "license": {
+        "spdx_id": "Apache-2.0",
+        "declared_identifier": "apache-2.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Deklaration in Modelcard und Provenance; keine eigenständige LICENSE-Datei.",
+          "Originalbasis und GGUF-Repository erklären MIT. Adapterlizenz und Basislizenz getrennt führen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "eebda3367c9b31379c905fcaea1c04b2594836d6aac9b9d32de20687bd1f22e7",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 50520,
+          "size_bytes": 50512,
+          "tensor_count": 384,
+          "dtypes": {
+            "F32": 384
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "source_reviewed; runtime validation not executed",
+        "reviewed_at": "2026-12-08T06:07:38.753285+00:00"
+      },
+      "recommendation": {
+        "status": "curated",
+        "show_by_default": false,
+        "priority": 90,
+        "reason_codes": [
+          "source_and_header_reviewed"
+        ],
+        "notes_de": "Experimentelle Base-Variante; schwächster berichteter Effekt, kein bevorzugter Vorschlag."
+      },
+      "settings": {
+        "suggested_scale": 0.5,
+        "scale_basis": "publisher_evaluated_value",
+        "author_evaluated_scales": [
+          0.5
+        ],
+        "automatic_apply": false,
+        "upstream_cfg_dcw_note": "Python-Pipeline empfiehlt dcw_enabled=False; kein solches Feld an die Desktop-App senden.",
+        "native_dcw_mapping": {
+          "ace.dcw_scaler": 0.0,
+          "ace.dcw_high_scaler": 0.0
+        },
+        "native_dcw_mapping_scope": "Optionaler Hinweis für CFG-Checkpoints; aktuelle App-Defaults sind bereits 0. Turbo nicht pauschal überschreiben.",
+        "steps_cfg_policy": "Bestehende Profilvorgaben beibehalten. Autorwerte 50 Schritte/CFG 7 beziehen sich auf Base und sind kein universelles Preset."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "https://huggingface.co/api/models/TTS-AGI/acestep-vocals-lora/revision/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb?blobs=true",
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/F_base2b_lr5e5/adapter_config.json"
+      ]
+    },
+    {
+      "entry_id": "tts-agi-acestep-vocals-g",
+      "name": "G_base2b_mlp",
+      "variant": "G",
+      "description_de": "A-cappella-Adapter zur Verringerung unerwünschter Begleitung.",
+      "app_adapter_id": "203e53beb59201b916be095fe1552830bcb09ae30f2f72bc64ae7fd1d02ee78c",
+      "source": {
+        "repository": "TTS-AGI/acestep-vocals-lora",
+        "revision": "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb",
+        "directory": "variants/G_base2b_mlp"
+      },
+      "source_last_modified": "2026-08-14T13:18:28.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 128,
+      "alpha": 256,
+      "component": "dit",
+      "compatibility": {
+        "provider": "ace-step",
+        "family": "acestep-v15-base",
+        "declared_base_repository": "ACE-Step/acestep-v15-base",
+        "canonical_base_repository": "ACE-Music/acestep-v15-base",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": null,
+        "eligible_synthesis_files": [
+          "acestep-v15-base-BF16.gguf",
+          "acestep-v15-base-Q4_K_M.gguf",
+          "acestep-v15-base-Q5_K_M.gguf",
+          "acestep-v15-base-Q6_K.gguf",
+          "acestep-v15-base-Q8_0.gguf"
+        ],
+        "excluded_families": [
+          {
+            "family": "acestep-v15-sft",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-continuous",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift1",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift3",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-base",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-sft",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-turbo",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-sftturbo50",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-sftturbo50",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          }
+        ],
+        "verification_basis": [
+          "publisher_checkpoint_assignment",
+          "adapter_config",
+          "safetensors_header_shapes",
+          "desktop_family_contract"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Exact adapter revision and exact checkpoint family; actual installed GGUF tensor verification remains mandatory. Current upstream HEAD is not the training revision.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "variants/G_base2b_mlp/adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1168,
+          "sha256": "790daaf59f61853f27f346daf965a70ad2da2cb9525d563237537018b6ef9a00",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/G_base2b_mlp/adapter_config.json"
+        },
+        {
+          "path": "variants/G_base2b_mlp/adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 654380424,
+          "sha256": "b8998dbbcefac3a403b08f321f9cbc62654c37d5adcb61161534976144b8c6cd",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/G_base2b_mlp/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 654381592,
+      "download_size_definition": "Sum of the remote config and weights only; excludes base model, cache, local manifest and HTTP overhead.",
+      "license": {
+        "spdx_id": "Apache-2.0",
+        "declared_identifier": "apache-2.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Deklaration in Modelcard und Provenance; keine eigenständige LICENSE-Datei.",
+          "Originalbasis und GGUF-Repository erklären MIT. Adapterlizenz und Basislizenz getrennt führen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "b33e966160c1fc41041782c9be9f46d8c47875be8ce8f0f7948eb9daff24eb72",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 69000,
+          "size_bytes": 68992,
+          "tensor_count": 528,
+          "dtypes": {
+            "F32": 528
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "source_reviewed; runtime validation not executed",
+        "reviewed_at": "2026-12-08T06:07:38.753285+00:00"
+      },
+      "recommendation": {
+        "status": "curated",
+        "show_by_default": false,
+        "priority": 80,
+        "reason_codes": [
+          "source_and_header_reviewed"
+        ],
+        "notes_de": "Base-Variante mit zusätzlichen MLP-Modulen und größerem Download; kein bevorzugter Vorschlag."
+      },
+      "settings": {
+        "suggested_scale": 0.5,
+        "scale_basis": "publisher_evaluated_value",
+        "author_evaluated_scales": [
+          0.5
+        ],
+        "automatic_apply": false,
+        "upstream_cfg_dcw_note": "Python-Pipeline empfiehlt dcw_enabled=False; kein solches Feld an die Desktop-App senden.",
+        "native_dcw_mapping": {
+          "ace.dcw_scaler": 0.0,
+          "ace.dcw_high_scaler": 0.0
+        },
+        "native_dcw_mapping_scope": "Optionaler Hinweis für CFG-Checkpoints; aktuelle App-Defaults sind bereits 0. Turbo nicht pauschal überschreiben.",
+        "steps_cfg_policy": "Bestehende Profilvorgaben beibehalten. Autorwerte 50 Schritte/CFG 7 beziehen sich auf Base und sind kein universelles Preset."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "https://huggingface.co/api/models/TTS-AGI/acestep-vocals-lora/revision/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb?blobs=true",
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/G_base2b_mlp/adapter_config.json"
+      ]
+    },
+    {
+      "entry_id": "tts-agi-acestep-vocals-h",
+      "name": "H_base2b_gr90",
+      "variant": "H",
+      "description_de": "A-cappella-Adapter zur Verringerung unerwünschter Begleitung.",
+      "app_adapter_id": "e16d9a14991ce9c932c483ef9283bbb8ee1b98c6864058cc824958b578710dfe",
+      "source": {
+        "repository": "TTS-AGI/acestep-vocals-lora",
+        "revision": "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb",
+        "directory": "variants/H_base2b_gr90"
+      },
+      "source_last_modified": "2026-08-14T13:18:28.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 128,
+      "alpha": 256,
+      "component": "dit",
+      "compatibility": {
+        "provider": "ace-step",
+        "family": "acestep-v15-base",
+        "declared_base_repository": "ACE-Step/acestep-v15-base",
+        "canonical_base_repository": "ACE-Music/acestep-v15-base",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": null,
+        "eligible_synthesis_files": [
+          "acestep-v15-base-BF16.gguf",
+          "acestep-v15-base-Q4_K_M.gguf",
+          "acestep-v15-base-Q5_K_M.gguf",
+          "acestep-v15-base-Q6_K.gguf",
+          "acestep-v15-base-Q8_0.gguf"
+        ],
+        "excluded_families": [
+          {
+            "family": "acestep-v15-sft",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-continuous",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift1",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-turbo-shift3",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-base",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-sft",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-xl-turbo",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          },
+          {
+            "family": "acestep-v15-sftturbo50",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "acestep-v15-xl-sftturbo50",
+            "status": "incompatible",
+            "reason_code": "tensor_shape_mismatch"
+          }
+        ],
+        "verification_basis": [
+          "publisher_checkpoint_assignment",
+          "adapter_config",
+          "safetensors_header_shapes",
+          "desktop_family_contract"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Exact adapter revision and exact checkpoint family; actual installed GGUF tensor verification remains mandatory. Current upstream HEAD is not the training revision.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "variants/H_base2b_gr90/adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1119,
+          "sha256": "fd1a81e61185b35f82be26a1039d6977b1e93cfcd885c9670505066b6902d61a",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/H_base2b_gr90/adapter_config.json"
+        },
+        {
+          "path": "variants/H_base2b_gr90/adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 352372056,
+          "sha256": "c25b472b9f7b7a28db58deeb1f7ec4c6c2e89f71ae841abcb0b09e21cf623eff",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/resolve/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/H_base2b_gr90/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 352373175,
+      "download_size_definition": "Sum of the remote config and weights only; excludes base model, cache, local manifest and HTTP overhead.",
+      "license": {
+        "spdx_id": "Apache-2.0",
+        "declared_identifier": "apache-2.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Deklaration in Modelcard und Provenance; keine eigenständige LICENSE-Datei.",
+          "Originalbasis und GGUF-Repository erklären MIT. Adapterlizenz und Basislizenz getrennt führen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "eebda3367c9b31379c905fcaea1c04b2594836d6aac9b9d32de20687bd1f22e7",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 50520,
+          "size_bytes": 50512,
+          "tensor_count": 384,
+          "dtypes": {
+            "F32": 384
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "source_reviewed; runtime validation not executed",
+        "reviewed_at": "2026-12-08T06:07:38.753285+00:00"
+      },
+      "recommendation": {
+        "status": "curated",
+        "show_by_default": true,
+        "priority": 30,
+        "reason_codes": [
+          "source_and_header_reviewed"
+        ],
+        "notes_de": "Alternative für 2B Base; nur bei Stärke 0,5 dokumentiert."
+      },
+      "settings": {
+        "suggested_scale": 0.5,
+        "scale_basis": "publisher_evaluated_value",
+        "author_evaluated_scales": [
+          0.5
+        ],
+        "automatic_apply": false,
+        "upstream_cfg_dcw_note": "Python-Pipeline empfiehlt dcw_enabled=False; kein solches Feld an die Desktop-App senden.",
+        "native_dcw_mapping": {
+          "ace.dcw_scaler": 0.0,
+          "ace.dcw_high_scaler": 0.0
+        },
+        "native_dcw_mapping_scope": "Optionaler Hinweis für CFG-Checkpoints; aktuelle App-Defaults sind bereits 0. Turbo nicht pauschal überschreiben.",
+        "steps_cfg_policy": "Bestehende Profilvorgaben beibehalten. Autorwerte 50 Schritte/CFG 7 beziehen sich auf Base und sind kein universelles Preset."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md",
+        "https://huggingface.co/api/models/TTS-AGI/acestep-vocals-lora/revision/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb?blobs=true",
+        "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/variants/H_base2b_gr90/adapter_config.json"
+      ]
+    },
+    {
+      "entry_id": "candidate-ogbanugot-musicgen-small-lora-afrobeats",
+      "name": "MusicGen Small Afrobeats",
+      "variant": null,
+      "description_de": "Quellen und 249 Projektionspaare geprüft; aktuelle Desktop-Inferenz noch nicht nachgewiesen. Nur MusicGen Small, nicht MAGNeT.",
+      "app_adapter_id": "94879d2b9edc61f84e66966075cfb9a7e7198990ad849a980eeca15338a2c35a",
+      "source": {
+        "repository": "ogbanugot/musicgen-small-lora-afrobeats",
+        "revision": "a1d4f520944c398aaaef6c1b36b43fe474b06fda",
+        "directory": ""
+      },
+      "source_last_modified": "2024-06-27T17:12:39.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 16,
+      "alpha": 16,
+      "component": "decoder",
+      "compatibility": {
+        "provider": "audiocraft",
+        "family": "musicgen-small",
+        "declared_base_repository": "facebook/musicgen-small",
+        "canonical_base_repository": "facebook/musicgen-small",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": "4c8334b02c6ec4e8664a91979669a501ec497792",
+        "eligible_synthesis_files": [
+          "musicgen-small"
+        ],
+        "excluded_families": [],
+        "verification_basis": [
+          "publisher_metadata",
+          "safetensors_header_shapes",
+          "desktop_validator_source_review"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Declared adapter base revision, app expected base revision and current upstream HEAD are distinct. Preserve existing provider-specific backend checks.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1038,
+          "sha256": "3c64ef3decfc1e9b1ddf1b50284dd28b371173010dd7d970e937d5003395a43d",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/ogbanugot/musicgen-small-lora-afrobeats/resolve/a1d4f520944c398aaaef6c1b36b43fe474b06fda/adapter_config.json"
+        },
+        {
+          "path": "adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 42656200,
+          "sha256": "8fa52a7b8b2827d965e7c559576a61bae81a2da432b1880320d234702c24d276",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/ogbanugot/musicgen-small-lora-afrobeats/resolve/a1d4f520944c398aaaef6c1b36b43fe474b06fda/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 42657238,
+      "download_size_definition": "Remote config and weights only; MiniMax has no remote adapter_config.json and the backend generates its recipe locally.",
+      "license": {
+        "spdx_id": "CC-BY-NC-4.0",
+        "declared_identifier": "cc-by-nc-4.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/ogbanugot/musicgen-small-lora-afrobeats/blob/a1d4f520944c398aaaef6c1b36b43fe474b06fda/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Die Lizenz des Adapters ersetzt die Lizenz der Basismodelle und ihrer Abhängigkeiten nicht."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "efb6a2d35692a8034ec6494eba35b53beadd6f064c8f24e7731b874bb9ba002f",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 73928,
+          "size_bytes": 73920,
+          "tensor_count": 498,
+          "dtypes": {
+            "F32": 498
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "Header compared with current validator rules in Python; Rust and inference not executed.",
+        "reviewed_at": "2026-12-08T06:22:24Z"
+      },
+      "recommendation": {
+        "status": "candidate",
+        "show_by_default": false,
+        "priority": 100,
+        "reason_codes": [
+          "needs_desktop_smoke_test"
+        ],
+        "notes_de": "Quellen und 249 Projektionspaare geprüft; aktuelle Desktop-Inferenz noch nicht nachgewiesen. Nur MusicGen Small, nicht MAGNeT."
+      },
+      "settings": {
+        "suggested_scale": null,
+        "automatic_apply": false,
+        "notes_de": "Keine unbestätigten Desktop-Presets automatisch anwenden."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/ogbanugot/musicgen-small-lora-afrobeats/blob/a1d4f520944c398aaaef6c1b36b43fe474b06fda/README.md",
+        "https://huggingface.co/api/models/ogbanugot/musicgen-small-lora-afrobeats/revision/a1d4f520944c398aaaef6c1b36b43fe474b06fda?blobs=true",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/hub.rs"
+      ]
+    },
+    {
+      "entry_id": "candidate-itslenoid-stable-audio-3-small-music-lofi-jazz-lora",
+      "name": "Stable Audio 3 Small Music LoFi Jazz",
+      "variant": null,
+      "description_de": "Native DoRA-rows-Struktur geprüft. Nur Small-Music-GGUF-Profile; Basislizenz, Zugang und Gemma-Bedingungen separat beachten.",
+      "app_adapter_id": "1d00eb47b8c880dfe3e0324b9c5b56cd0fc55a1912737d1195329fb9e928d73f",
+      "source": {
+        "repository": "itslenoid/stable-audio-3-small-music-lofi-jazz-lora",
+        "revision": "9915faaf1101cde9c09dc1d7c45f63e71c2a4cab",
+        "directory": "",
+        "weights": "lofi-jazz-lora-step=1000-epoch=1.safetensors"
+      },
+      "source_last_modified": "2026-12-02T05:40:24.000Z",
+      "access": "public_ungated",
+      "format": "native_dora_rows",
+      "rank": 8,
+      "alpha": 8,
+      "component": "dit",
+      "compatibility": {
+        "provider": "stable-audio-3",
+        "family": "stable-audio-3-small-music",
+        "declared_base_repository": "sm-music",
+        "canonical_base_repository": "stabilityai/stable-audio-3-small-music",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": "8bdfb53c6b0fbc62113cd571fd37373efe15fa14",
+        "eligible_synthesis_files": [
+          "stable-audio-3-small-music-q8_0",
+          "stable-audio-3-small-music-f16"
+        ],
+        "excluded_families": [
+          {
+            "family": "stable-audio-3-medium",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          },
+          {
+            "family": "stable-audio-3-small-sfx",
+            "status": "not_approved",
+            "reason_code": "different_training_checkpoint"
+          }
+        ],
+        "verification_basis": [
+          "publisher_metadata",
+          "safetensors_header_shapes",
+          "desktop_validator_source_review"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Declared adapter base revision, app expected base revision and current upstream HEAD are distinct. Preserve existing provider-specific backend checks.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "config.json",
+          "role": "native_config",
+          "size_bytes": 723,
+          "sha256": "f580a16e5a50569bde1c963cf2cbd1461a600060d40a62cc88f35e7c92970ed8",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/itslenoid/stable-audio-3-small-music-lofi-jazz-lora/resolve/9915faaf1101cde9c09dc1d7c45f63e71c2a4cab/config.json"
+        },
+        {
+          "path": "lofi-jazz-lora-step=1000-epoch=1.safetensors",
+          "role": "weights",
+          "size_bytes": 9622769,
+          "sha256": "a81c0e1ac769be80ded30f6a7df915f2b2fceadad635d30c5eb232b90ac049a4",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/itslenoid/stable-audio-3-small-music-lofi-jazz-lora/resolve/9915faaf1101cde9c09dc1d7c45f63e71c2a4cab/lofi-jazz-lora-step=1000-epoch=1.safetensors"
+        }
+      ],
+      "download_bytes": 9623492,
+      "download_size_definition": "Remote config and weights only; MiniMax has no remote adapter_config.json and the backend generates its recipe locally.",
+      "license": {
+        "spdx_id": "MIT",
+        "declared_identifier": "mit",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/itslenoid/stable-audio-3-small-music-lofi-jazz-lora/blob/9915faaf1101cde9c09dc1d7c45f63e71c2a4cab/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Die Lizenz des Adapters ersetzt die Lizenz der Basismodelle und ihrer Abhängigkeiten nicht."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "1850331aa1d5ae7e00a28c56ee445c659affb103fbb060288f2c5443d08def66",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 61169,
+          "size_bytes": 61161,
+          "tensor_count": 423,
+          "dtypes": {
+            "F16": 423
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "Header compared with current validator rules in Python; Rust and inference not executed.",
+        "reviewed_at": "2026-12-08T06:22:24Z"
+      },
+      "recommendation": {
+        "status": "candidate",
+        "show_by_default": false,
+        "priority": 100,
+        "reason_codes": [
+          "needs_desktop_smoke_test"
+        ],
+        "notes_de": "Native DoRA-rows-Struktur geprüft. Nur Small-Music-GGUF-Profile; Basislizenz, Zugang und Gemma-Bedingungen separat beachten."
+      },
+      "settings": {
+        "suggested_scale": null,
+        "automatic_apply": false,
+        "notes_de": "Keine unbestätigten Desktop-Presets automatisch anwenden."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/itslenoid/stable-audio-3-small-music-lofi-jazz-lora/blob/9915faaf1101cde9c09dc1d7c45f63e71c2a4cab/README.md",
+        "https://huggingface.co/api/models/itslenoid/stable-audio-3-small-music-lofi-jazz-lora/revision/9915faaf1101cde9c09dc1d7c45f63e71c2a4cab?blobs=true",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/hub.rs"
+      ]
+    },
+    {
+      "entry_id": "candidate-monsterovich-yue2-keygen-music-lora-ar",
+      "name": "YuE2 Keygen AR",
+      "variant": null,
+      "description_de": "Keine Adapterlizenz in den geprüften Quellen. Als Rechercheeintrag erhalten, keine kuratierte Empfehlung.",
+      "app_adapter_id": "66bedde6653cfc98cc124377a765b29f7a24ee64e7a545815fce24649f1b8e6c",
+      "source": {
+        "repository": "monsterovich/yue2-keygen-music-lora",
+        "revision": "c1ff6ec5b3907673ece0d245725addce340082ed",
+        "directory": "adapter-ar",
+        "weights": "lora.safetensors"
+      },
+      "source_last_modified": "2026-10-29T21:11:18.000Z",
+      "access": "public_ungated",
+      "format": "native_lora",
+      "rank": 16,
+      "alpha": 16,
+      "component": "ar",
+      "compatibility": {
+        "provider": "yue2",
+        "family": "YuE2-3B",
+        "declared_base_repository": "m-a-p/YuE2-3B",
+        "canonical_base_repository": "m-a-p/YuE2-3B",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": "1a96eca688d6ae5d7f0feb88573fec89920fcd19",
+        "eligible_synthesis_files": [
+          "yue2/YuE2-3B-Q8_0.gguf",
+          "yue2/YuE2-3B-Q6_K.gguf",
+          "yue2/YuE2-3B-Q5_K_M.gguf",
+          "yue2/YuE2-3B-BF16.gguf"
+        ],
+        "excluded_families": [],
+        "verification_basis": [
+          "publisher_metadata",
+          "safetensors_header_shapes",
+          "desktop_validator_source_review"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Declared adapter base revision, app expected base revision and current upstream HEAD are distinct. Preserve existing provider-specific backend checks.",
+        "stage": "ar"
+      },
+      "files": [
+        {
+          "path": "adapter-ar/adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 274,
+          "sha256": "cb598869923de3284879154eeff5585f6bb2d36f695d8d80fb7d25a443c73bd0",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/monsterovich/yue2-keygen-music-lora/resolve/c1ff6ec5b3907673ece0d245725addce340082ed/adapter-ar/adapter_config.json"
+        },
+        {
+          "path": "adapter-ar/lora.safetensors",
+          "role": "weights",
+          "size_bytes": 69772944,
+          "sha256": "3837637a60d64f132e8a0d6cc8b3097bc76185ba88863f939b62ffae64f3b74c",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/monsterovich/yue2-keygen-music-lora/resolve/c1ff6ec5b3907673ece0d245725addce340082ed/adapter-ar/lora.safetensors"
+        }
+      ],
+      "download_bytes": 69773218,
+      "download_size_definition": "Remote config and weights only; MiniMax has no remote adapter_config.json and the backend generates its recipe locally.",
+      "license": {
+        "spdx_id": null,
+        "declared_identifier": null,
+        "custom_name": null,
+        "evidence_status": "not_declared_in_reviewed_repository",
+        "evidence_url": "https://huggingface.co/monsterovich/yue2-keygen-music-lora/blob/c1ff6ec5b3907673ece0d245725addce340082ed/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Die Lizenz des Adapters ersetzt die Lizenz der Basismodelle und ihrer Abhängigkeiten nicht.",
+          "Modelcard und Dateibaum enthalten keine Adapterlizenz. Die Basislizenz wird nicht auf den Adapter übertragen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "7ac69f100a17fb2b03e63b5a6db647b181584291016fe5083ffad5e034ac4128",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 42640,
+          "size_bytes": 42632,
+          "tensor_count": 392,
+          "dtypes": {
+            "F32": 392
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "Header compared with current validator rules in Python; Rust and inference not executed.",
+        "reviewed_at": "2026-12-08T06:22:24Z"
+      },
+      "recommendation": {
+        "status": "held",
+        "show_by_default": false,
+        "priority": 100,
+        "reason_codes": [
+          "license_unstated"
+        ],
+        "notes_de": "Keine Adapterlizenz in den geprüften Quellen. Als Rechercheeintrag erhalten, keine kuratierte Empfehlung."
+      },
+      "settings": {
+        "suggested_scale": 0.8,
+        "automatic_apply": false,
+        "notes_de": "Keine unbestätigten Desktop-Presets automatisch anwenden.",
+        "scale_basis": "publisher_usage_example"
+      },
+      "evidence_urls": [
+        "https://huggingface.co/monsterovich/yue2-keygen-music-lora/blob/c1ff6ec5b3907673ece0d245725addce340082ed/README.md",
+        "https://huggingface.co/api/models/monsterovich/yue2-keygen-music-lora/revision/c1ff6ec5b3907673ece0d245725addce340082ed?blobs=true",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/hub.rs"
+      ]
+    },
+    {
+      "entry_id": "candidate-monsterovich-yue2-keygen-music-lora-nar",
+      "name": "YuE2 Keygen NAR",
+      "variant": null,
+      "description_de": "Keine Adapterlizenz in den geprüften Quellen. NAR ist eine eigene Stufe und kein Ersatz für AR.",
+      "app_adapter_id": "bd40f2779438b5ff62bad1a9c8dc0c7289284a01f1392f1bc890684bf84aeb0f",
+      "source": {
+        "repository": "monsterovich/yue2-keygen-music-lora",
+        "revision": "c1ff6ec5b3907673ece0d245725addce340082ed",
+        "directory": "adapter-nar",
+        "weights": "lora.safetensors"
+      },
+      "source_last_modified": "2026-10-29T21:11:18.000Z",
+      "access": "public_ungated",
+      "format": "native_lora",
+      "rank": 32,
+      "alpha": 32,
+      "component": "nar",
+      "compatibility": {
+        "provider": "yue2",
+        "family": "YuE2-3B",
+        "declared_base_repository": "m-a-p/YuE2-3B",
+        "canonical_base_repository": "m-a-p/YuE2-3B",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": "1a96eca688d6ae5d7f0feb88573fec89920fcd19",
+        "eligible_synthesis_files": [
+          "yue2/YuE2-3B-Q8_0.gguf",
+          "yue2/YuE2-3B-Q6_K.gguf",
+          "yue2/YuE2-3B-Q5_K_M.gguf",
+          "yue2/YuE2-3B-BF16.gguf"
+        ],
+        "excluded_families": [],
+        "verification_basis": [
+          "publisher_metadata",
+          "safetensors_header_shapes",
+          "desktop_validator_source_review"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Declared adapter base revision, app expected base revision and current upstream HEAD are distinct. Preserve existing provider-specific backend checks.",
+        "stage": "nar"
+      },
+      "files": [
+        {
+          "path": "adapter-nar/adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 242,
+          "sha256": "4352df868aa249059ac7346396b30f66593a7d575263632d8ba692497ba4516f",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/monsterovich/yue2-keygen-music-lora/resolve/c1ff6ec5b3907673ece0d245725addce340082ed/adapter-nar/adapter_config.json"
+        },
+        {
+          "path": "adapter-nar/lora.safetensors",
+          "role": "weights",
+          "size_bytes": 140046120,
+          "sha256": "f098965f5a9c91daa77ff5980d770c658bc4a85360a42b437b42a87f4dc6817b",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/monsterovich/yue2-keygen-music-lora/resolve/c1ff6ec5b3907673ece0d245725addce340082ed/adapter-nar/lora.safetensors"
+        }
+      ],
+      "download_bytes": 140046362,
+      "download_size_definition": "Remote config and weights only; MiniMax has no remote adapter_config.json and the backend generates its recipe locally.",
+      "license": {
+        "spdx_id": null,
+        "declared_identifier": null,
+        "custom_name": null,
+        "evidence_status": "not_declared_in_reviewed_repository",
+        "evidence_url": "https://huggingface.co/monsterovich/yue2-keygen-music-lora/blob/c1ff6ec5b3907673ece0d245725addce340082ed/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Die Lizenz des Adapters ersetzt die Lizenz der Basismodelle und ihrer Abhängigkeiten nicht.",
+          "Modelcard und Dateibaum enthalten keine Adapterlizenz. Die Basislizenz wird nicht auf den Adapter übertragen."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "4ec2db141960739bafef7155be3ae28dbb06b3e6792da6dee48549e27fd9942e",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 44840,
+          "size_bytes": 44832,
+          "tensor_count": 396,
+          "dtypes": {
+            "F32": 396
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "Header compared with current validator rules in Python; Rust and inference not executed.",
+        "reviewed_at": "2026-12-08T06:22:24Z"
+      },
+      "recommendation": {
+        "status": "held",
+        "show_by_default": false,
+        "priority": 100,
+        "reason_codes": [
+          "license_unstated"
+        ],
+        "notes_de": "Keine Adapterlizenz in den geprüften Quellen. NAR ist eine eigene Stufe und kein Ersatz für AR."
+      },
+      "settings": {
+        "suggested_scale": 0.5,
+        "automatic_apply": false,
+        "notes_de": "Keine unbestätigten Desktop-Presets automatisch anwenden.",
+        "scale_basis": "publisher_usage_example"
+      },
+      "evidence_urls": [
+        "https://huggingface.co/monsterovich/yue2-keygen-music-lora/blob/c1ff6ec5b3907673ece0d245725addce340082ed/README.md",
+        "https://huggingface.co/api/models/monsterovich/yue2-keygen-music-lora/revision/c1ff6ec5b3907673ece0d245725addce340082ed?blobs=true",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/hub.rs"
+      ]
+    },
+    {
+      "entry_id": "candidate-m-a-a-p-diffrhythm2-mixgrpo-lora",
+      "name": "DiffRhythm2 MixGRPO final",
+      "variant": null,
+      "description_de": "Herausgeber veröffentlicht ein negatives Forschungsergebnis und empfiehlt den Adapter nicht für Produktion; keine normale Empfehlung.",
+      "app_adapter_id": "e2906c4a04815dbbcb9bc758535e3dd1865afadfc6ebe7db0836e0c9c614e886",
+      "source": {
+        "repository": "m-a-a-p/DiffRhythm2-MixGRPO-LoRA",
+        "revision": "8e3f4d0c4b492e12029b88554ec926bd32750b3f",
+        "directory": ""
+      },
+      "source_last_modified": "2026-07-06T01:53:48.000Z",
+      "access": "public_ungated",
+      "format": "peft_lora",
+      "rank": 32,
+      "alpha": 64,
+      "component": "dit",
+      "compatibility": {
+        "provider": "diffrhythm2",
+        "family": "diffrhythm2",
+        "declared_base_repository": "ASLP-lab/DiffRhythm2",
+        "canonical_base_repository": "ASLP-lab/DiffRhythm2",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": "9aa15742e4889c0eb2e198db6fdab1facf1b6761",
+        "eligible_synthesis_files": [
+          "diffrhythm2/model.safetensors"
+        ],
+        "excluded_families": [],
+        "verification_basis": [
+          "publisher_metadata",
+          "safetensors_header_shapes",
+          "desktop_validator_source_review"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Declared adapter base revision, app expected base revision and current upstream HEAD are distinct. Preserve existing provider-specific backend checks.",
+        "stage": null
+      },
+      "files": [
+        {
+          "path": "adapter_config.json",
+          "role": "peft_config",
+          "size_bytes": 1113,
+          "sha256": "7bd347cf88751436b8f3b427f490adcdb8e6ad5747aece0271d986be6bb64f0b",
+          "sha256_origin": "computed_from_downloaded_bytes",
+          "full_content_sha256_verified": true,
+          "resolve_url": "https://huggingface.co/m-a-a-p/DiffRhythm2-MixGRPO-LoRA/resolve/8e3f4d0c4b492e12029b88554ec926bd32750b3f/adapter_config.json"
+        },
+        {
+          "path": "adapter_model.safetensors",
+          "role": "weights",
+          "size_bytes": 96500080,
+          "sha256": "5db4ed3e1c6383171896b3d1825e67eebf2083a72c8472a5c80f940e1126cb81",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/m-a-a-p/DiffRhythm2-MixGRPO-LoRA/resolve/8e3f4d0c4b492e12029b88554ec926bd32750b3f/adapter_model.safetensors"
+        }
+      ],
+      "download_bytes": 96501193,
+      "download_size_definition": "Remote config and weights only; MiniMax has no remote adapter_config.json and the backend generates its recipe locally.",
+      "license": {
+        "spdx_id": "CC-BY-NC-4.0",
+        "declared_identifier": "cc-by-nc-4.0",
+        "custom_name": null,
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/m-a-a-p/DiffRhythm2-MixGRPO-LoRA/blob/8e3f4d0c4b492e12029b88554ec926bd32750b3f/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Die Lizenz des Adapters ersetzt die Lizenz der Basismodelle und ihrer Abhängigkeiten nicht."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "294e01df0e9133999da21fbf3d3b79ae4453df94b0918ab619692a56f558ca80",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 31088,
+          "size_bytes": 31080,
+          "tensor_count": 224,
+          "dtypes": {
+            "F32": 224
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "Header compared with current validator rules in Python; Rust and inference not executed.",
+        "reviewed_at": "2026-12-08T06:22:24Z"
+      },
+      "recommendation": {
+        "status": "research_only",
+        "show_by_default": false,
+        "priority": 100,
+        "reason_codes": [
+          "publisher_negative_result"
+        ],
+        "notes_de": "Herausgeber veröffentlicht ein negatives Forschungsergebnis und empfiehlt den Adapter nicht für Produktion; keine normale Empfehlung."
+      },
+      "settings": {
+        "suggested_scale": null,
+        "automatic_apply": false,
+        "notes_de": "Keine unbestätigten Desktop-Presets automatisch anwenden."
+      },
+      "evidence_urls": [
+        "https://huggingface.co/m-a-a-p/DiffRhythm2-MixGRPO-LoRA/blob/8e3f4d0c4b492e12029b88554ec926bd32750b3f/README.md",
+        "https://huggingface.co/api/models/m-a-a-p/DiffRhythm2-MixGRPO-LoRA/revision/8e3f4d0c4b492e12029b88554ec926bd32750b3f?blobs=true",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/hub.rs"
+      ]
+    },
+    {
+      "entry_id": "candidate-cowwhyso-minimax-music3-turbo-mlx-lora",
+      "name": "MiniMax Music3 Turbo MLX LoRA",
+      "variant": null,
+      "description_de": "App-Profil bleibt wegen release_hold gesperrt; Codeunterstützung für DiT bedeutet keine veröffentlichte Laufzeitfreigabe.",
+      "app_adapter_id": "52b7c9a4f5529871a50d2de66d50b43fea39cdfb15def13839c34fe8a06443e4",
+      "source": {
+        "repository": "cowWhySo/MiniMax-Music3-Turbo-MLX-LoRA",
+        "revision": "26c94413b40fbb26ebd034a4d05f027f7429194f",
+        "directory": "",
+        "weights": "minimax_music3_turbo_lora_8step.safetensors"
+      },
+      "source_last_modified": "2026-10-20T10:46:36.000Z",
+      "access": "public_ungated",
+      "format": "native_lora",
+      "rank": 64,
+      "alpha": 64,
+      "component": "dit",
+      "compatibility": {
+        "provider": "minimax-music3",
+        "family": "MiniMax-Music3",
+        "declared_base_repository": "mlx-community/MiniMax-Music3-4bit; MiniMaxAI/MiniMax-Music3",
+        "canonical_base_repository": "MiniMaxAI/MiniMax-Music3",
+        "canonical_base_subdirectory": "",
+        "training_base_revision": null,
+        "training_base_revision_status": "not_declared",
+        "app_expected_base_revision": "1b525ccb685ae809f33027c51c351eeb5833cf72",
+        "eligible_synthesis_files": [
+          "q4-0-q8-0-q4-0"
+        ],
+        "excluded_families": [],
+        "verification_basis": [
+          "publisher_metadata",
+          "safetensors_header_shapes",
+          "desktop_validator_source_review"
+        ],
+        "requires_local_shape_check": true,
+        "runtime_revision_policy": "Declared adapter base revision, app expected base revision and current upstream HEAD are distinct. Preserve existing provider-specific backend checks.",
+        "stage": "dit"
+      },
+      "files": [
+        {
+          "path": "minimax_music3_turbo_lora_8step.safetensors",
+          "role": "weights",
+          "size_bytes": 188810064,
+          "sha256": "9722bb8da08da3912a2b6b8fdb173b9d7d4ce01a68818114a8218cfe25d8545a",
+          "sha256_origin": "huggingface_lfs_metadata",
+          "full_content_sha256_verified": false,
+          "resolve_url": "https://huggingface.co/cowWhySo/MiniMax-Music3-Turbo-MLX-LoRA/resolve/26c94413b40fbb26ebd034a4d05f027f7429194f/minimax_music3_turbo_lora_8step.safetensors"
+        }
+      ],
+      "download_bytes": 188810064,
+      "download_size_definition": "Remote config and weights only; MiniMax has no remote adapter_config.json and the backend generates its recipe locally.",
+      "license": {
+        "spdx_id": null,
+        "declared_identifier": "other",
+        "custom_name": "MiniMax-Music3 Community License",
+        "evidence_status": "publisher_declared",
+        "evidence_url": "https://huggingface.co/cowWhySo/MiniMax-Music3-Turbo-MLX-LoRA/blob/26c94413b40fbb26ebd034a4d05f027f7429194f/README.md",
+        "separate_license_file_present": false,
+        "notes_de": [
+          "Die Lizenz des Adapters ersetzt die Lizenz der Basismodelle und ihrer Abhängigkeiten nicht.",
+          "Card deklariert other/minimax-music3-community-license; Herkunftsadapter nennt Apache-2.0. Die kombinierte Nutzung bleibt unter den MiniMax-Bedingungen. Keine pauschale SPDX-Umdeutung."
+        ]
+      },
+      "verification": {
+        "metadata": "checked_at_pinned_revision",
+        "header": {
+          "status": "checked_http_range",
+          "sha256": "b64c55932fa99988cc98295ffca0bcb347b4a7d9ea3b9baccb2ed5d8f5191c2f",
+          "sha256_scope": "u64_length_prefix_plus_json_header",
+          "fetched_prefix_size_bytes": 65808,
+          "size_bytes": 65800,
+          "tensor_count": 432,
+          "dtypes": {
+            "F32": 144,
+            "F16": 288
+          },
+          "full_tensor_values_checked": false
+        },
+        "full_weights_sha256_verified": false,
+        "runtime": {
+          "status": "not_run",
+          "evidence_url": null,
+          "reported_at": null,
+          "app_build": null,
+          "os": null,
+          "adapter_revision_reported": null,
+          "base_revision_reported": null,
+          "base_synthesis_file_reported": null,
+          "engine_revision_reported": null,
+          "performed_by_this_audit": false,
+          "notes_de": "In diesem Audit wurde keine Musikgenerierung ausgeführt."
+        },
+        "repository_validator_status": "Header compared with current validator rules in Python; Rust and inference not executed.",
+        "reviewed_at": "2026-12-08T06:22:24Z"
+      },
+      "recommendation": {
+        "status": "held",
+        "show_by_default": false,
+        "priority": 100,
+        "reason_codes": [
+          "profile_release_hold"
+        ],
+        "notes_de": "App-Profil bleibt wegen release_hold gesperrt; Codeunterstützung für DiT bedeutet keine veröffentlichte Laufzeitfreigabe."
+      },
+      "settings": {
+        "suggested_scale": null,
+        "automatic_apply": false,
+        "notes_de": "Keine unbestätigten Desktop-Presets automatisch anwenden.",
+        "publisher_tested_base": "mlx-community/MiniMax-Music3-4bit",
+        "publisher_tested_base_revision": "c7ea32923b245fe5afc22d740a1936ad2ac590f3",
+        "publisher_target_steps": 8
+      },
+      "evidence_urls": [
+        "https://huggingface.co/cowWhySo/MiniMax-Music3-Turbo-MLX-LoRA/blob/26c94413b40fbb26ebd034a4d05f027f7429194f/README.md",
+        "https://huggingface.co/api/models/cowWhySo/MiniMax-Music3-Turbo-MLX-LoRA/revision/26c94413b40fbb26ebd034a4d05f027f7429194f?blobs=true",
+        "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/a5a182b093fcf98b46007ab8f7dd16c5340b8b5e/src-tauri/src/lora/hub.rs"
+      ]
+    }
+  ],
+  "not_published": [
+    {
+      "repository": "TTS-AGI/acestep-vocals-lora",
+      "variant": "E",
+      "target": "XL/4B base",
+      "status": "no_usable_weights_published",
+      "reason_de": "Laut Herausgeber scheiterte das XL-Training mit NaNs; keine Downloadempfehlung anlegen.",
+      "evidence_url": "https://huggingface.co/TTS-AGI/acestep-vocals-lora/blob/cdc50b6a5a4a384d387dd91adfe47cd10f94aebb/README.md"
+    }
+  ],
+  "discovery_gaps": [
+    {
+      "provider": "heartmula",
+      "status": "no_concrete_adapter_curated_in_this_audit",
+      "notes_de": "Der aktuelle Placeholder HeartMuLa ist ein Suchwort bzw. Organisationsname, keine konkrete Adapterquelle. HNY und Standardbasis bleiben getrennt."
+    },
+    {
+      "provider": "ace-step",
+      "status": "no_curated_xl_adapter",
+      "notes_de": "Alle vier XL-Familien und die nicht ausdrücklich unterstützten Standardcheckpoint-Varianten haben keine TTS-AGI-Empfehlung."
+    }
+  ],
+  "audit_artifact": "model-profile-audit.json"
+}

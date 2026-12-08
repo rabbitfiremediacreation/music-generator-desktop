@@ -42,6 +42,28 @@ test("only publishing jobs on release or main events can write repository conten
   }
 });
 
+test("the LoRA audit is read-only and only a trusted main run with findings can publish a draft review", async () => {
+  const workflow = await readWorkflow("lora-catalog.yml");
+  assert.deepEqual(workflow.permissions, { contents: "read" });
+  assert.deepEqual(Object.keys(workflow.on), ["schedule", "workflow_dispatch"]);
+  assert.equal(workflow.on.workflow_dispatch.inputs.publish.default, false);
+  assert.equal(workflow.jobs.audit.permissions, undefined);
+  assert.equal(workflow.jobs.audit.steps[0].with["persist-credentials"], false);
+  assert.doesNotMatch(JSON.stringify(workflow.jobs.audit), /GH_TOKEN|github\.token|secrets\./);
+
+  const { review } = workflow.jobs;
+  assert.equal(review.needs, "audit");
+  assert.equal(review.if, [
+    "needs.audit.outputs.review-needed == 'true' && github.ref == 'refs/heads/main' &&",
+    "(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))",
+  ].join(" "));
+  assert.deepEqual(review.permissions, { contents: "write", "pull-requests": "write" });
+  assert.equal(review.steps[0].with["persist-credentials"], false);
+  assert.deepEqual(review.steps.filter(step => step.env?.GH_TOKEN).map(step => step.run), [
+    'bash scripts/desktop/lora-catalog/publish-review.sh "$RUNNER_TEMP/lora-catalog/review.md"',
+  ]);
+});
+
 test("only macOS signing receives credentials and publishing waits for the signed packages", async () => {
   const { env, jobs } = await readWorkflow("desktop.yml");
   const signingSecret = /secrets\.(?:APPLE_\w+|SPARKLE_PRIVATE_KEY)\b/;

@@ -1,5 +1,5 @@
 use crate::{
-    catalog::{self, Selection},
+    catalog::{self as model_catalog, Selection},
     error::{message, Result},
     verification::ModelVerifier,
 };
@@ -10,6 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod catalog;
 pub(crate) mod commands;
 mod gguf_weights;
 mod heartmula;
@@ -114,7 +115,7 @@ impl Adapter {
 
 fn diffrhythm2_revision_matches(revision: Option<&str>) -> bool {
     revision.is_none_or(|revision| {
-        catalog::catalog()
+        model_catalog::catalog()
             .models
             .into_iter()
             .find(|asset| asset.provider == "diffrhythm2" && asset.file == DIFFRHYTHM2_CHECKPOINT)
@@ -137,7 +138,7 @@ pub(crate) fn family(selection: &Selection) -> Option<String> {
         return gguf_weights::checkpoint(selection).map(|(family, _)| family);
     }
     if selection.provider == "yue2" {
-        return catalog::required(selection)
+        return model_catalog::required(selection)
             .ok()?
             .into_iter()
             .find(|asset| asset.role == "weights")
@@ -146,7 +147,7 @@ pub(crate) fn family(selection: &Selection) -> Option<String> {
     if selection.provider != "ace-step" {
         return None;
     }
-    catalog::catalog()
+    model_catalog::catalog()
         .models
         .into_iter()
         .find(|asset| {
@@ -225,7 +226,7 @@ pub(crate) fn resolve(
     }
     let weights = models.join(MODEL_FOLDER).join(&adapter.id).join(WEIGHTS);
     if selection.provider == "yue2" {
-        let base = catalog::required(selection)?
+        let base = model_catalog::required(selection)?
             .into_iter()
             .find(|asset| asset.role == "weights")
             .ok_or_else(|| message("lora_incompatible"))?;

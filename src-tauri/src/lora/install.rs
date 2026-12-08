@@ -1,6 +1,6 @@
 use super::{
-    checked, directory, hub, read, tensors, Source, CONFIG, MANIFEST, MODEL_FOLDER, STAGING_FOLDER,
-    WEIGHTS,
+    catalog::Entry, checked, directory, hub, read, tensors, Adapter, Source, CONFIG, MANIFEST,
+    MODEL_FOLDER, STAGING_FOLDER, WEIGHTS,
 };
 use crate::{
     catalog::Selection,
@@ -21,19 +21,82 @@ pub(super) async fn install(
     cancel: &CancellationToken,
     progress: impl Fn(DownloadProgress),
 ) -> Result<()> {
+    install_from(state, selection, source, None, cancel, progress).await
+}
+
+pub(super) async fn install_pinned(
+    state: &AppState,
+    selection: &Selection,
+    entry: &Entry,
+    cancel: &CancellationToken,
+    progress: impl Fn(DownloadProgress),
+) -> Result<()> {
+    install_from(
+        state,
+        selection,
+        entry.source.clone(),
+        Some(entry),
+        cancel,
+        progress,
+    )
+    .await
+}
+
+async fn install_from(
+    state: &AppState,
+    selection: &Selection,
+    source: Source,
+    expected: Option<&Entry>,
+    cancel: &CancellationToken,
+    progress: impl Fn(DownloadProgress),
+) -> Result<()> {
     let (adapter, config) = tokio::select! {
+        biased;
         _ = cancel.cancelled() => return Err(Error::Cancelled),
-        result = hub::pinned(&state.db.root, source, &selection.provider) => result?,
+        result = hub::pinned(&state.db.root, source, &selection.provider, expected) => result?,
     };
     if !adapter.supports(selection) {
         return Err(message("lora_incompatible"));
     }
+    install_adapter(
+        state,
+        selection,
+        adapter,
+        &config,
+        expected.is_some(),
+        cancel,
+        progress,
+    )
+    .await
+}
+
+async fn install_adapter(
+    state: &AppState,
+    selection: &Selection,
+    adapter: Adapter,
+    config: &[u8],
+    curated: bool,
+    cancel: &CancellationToken,
+    progress: impl Fn(DownloadProgress),
+) -> Result<()> {
     let settings = state.db.settings()?;
     let models = Path::new(&settings.models_dir);
     let target = directory(models, MODEL_FOLDER, &adapter.id)?;
     let mut verifier = ModelVerifier::open(&state.db.root);
     if target.exists() {
-        return if read(models, &adapter.id)?.verified(&target, &verifier) {
+        let installed = read(models, &adapter.id)?;
+        if curated
+            && (installed.weights_sha256 != adapter.weights_sha256
+                || installed.config_sha256 != adapter.config_sha256
+                || installed.bytes != adapter.bytes
+                || installed.base != adapter.base
+                || installed.base_revision != adapter.base_revision
+                || installed.yue_stage != adapter.yue_stage
+                || installed.minimax_stage != adapter.minimax_stage)
+        {
+            return Err(message("lora_catalog_pin_mismatch"));
+        }
+        return if installed.verified(&target, &verifier) {
             Ok(())
         } else {
             Err(message("lora_missing"))
@@ -72,23 +135,36 @@ pub(super) async fn install(
         let stage = adapter
             .minimax_stage
             .ok_or_else(|| message("lora_incompatible"))?;
-        super::minimax::weights(&path, &serde_json::from_slice(&config)?, stage)?;
+        super::minimax::weights(&path, &serde_json::from_slice(config)?, stage)?;
     } else if super::uses_gguf_weights(&selection.provider) {
         let family = adapter
             .base
             .as_deref()
             .ok_or_else(|| message("lora_incompatible"))?;
-        super::gguf_adapter_weights(
+        let weights = super::gguf_adapter_weights(
             &selection.provider,
             &path,
-            &serde_json::from_slice(&config)?,
+            &serde_json::from_slice(config)?,
             family,
         )?;
+        if curated {
+            let (_, base) = super::gguf_weights::checkpoint(selection)
+                .ok_or_else(|| message("lora_incompatible"))?;
+            let base = models.join(base);
+            if base.is_file() {
+                weights.bind(&std::fs::File::open(base)?)?;
+            }
+        }
+    } else if curated
+        && selection.provider == "ace-step"
+        && models.join(&selection.synthesis).is_file()
+    {
+        tensors::verify_ace_dimensions(&path, &models.join(&selection.synthesis))?;
     } else {
         tensors::read_pairs(&path)?;
     }
     let configuration = staging.join(CONFIG);
-    crate::paths::write_private(&configuration, &config)?;
+    crate::paths::write_private(&configuration, config)?;
     if verifier
         .verify(&configuration, &adapter.config_sha256, cancel, |_, _| {})
         .await?
@@ -129,6 +205,9 @@ pub(super) async fn install(
 #[cfg(all(test, unix))]
 mod diffrhythm_tests;
 
+#[cfg(test)]
+mod pinned_tests;
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
@@ -156,7 +235,7 @@ mod tests {
         let found = hub::search(
             &state.db.root,
             "ogbanugot/musicgen-small-lora-afrobeats",
-            "audiocraft",
+            &selection,
         )
         .await
         .unwrap();
@@ -230,7 +309,7 @@ mod tests {
         let candidates = hub::search(
             &state.db.root,
             "monsterovich/yue2-keygen-music-lora",
-            "yue2",
+            &selection,
         )
         .await
         .unwrap();
@@ -304,7 +383,7 @@ mod tests {
         db.save_settings(&settings).unwrap();
         let state = AppState::new(db, work.path().into());
         state.restore_setup().unwrap();
-        let choices = hub::search(&state.db.root, "TTS-AGI/acestep-vocals-lora", "ace-step")
+        let choices = hub::search(&state.db.root, "TTS-AGI/acestep-vocals-lora", &selection)
             .await
             .unwrap();
         let sft = choices

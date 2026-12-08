@@ -226,6 +226,14 @@ CI generates update notes from the changes since the previous published release 
 
 Smoke-test each channel with two consecutive notarized builds signed with the same Developer ID and Sparkle keys. Install the older build from the DMG into Applications, then verify background installation on quit and the newer build on the next launch. Use a separate run to verify **Check for updates** and relaunch. For a preview channel, use two builds with the same display version to verify that the workflow run number drives the update.
 
+## LoRA catalog maintenance
+
+**LoRA catalog review** runs Mondays at 04:41 UTC and can also be started from the Actions tab. Manual runs generate an artifact by default. Select **publish** on `main` to open or update the same draft review PR. The scheduled run publishes the draft when it finds actionable changes. GitHub's **Allow GitHub Actions to create and approve pull requests** setting must allow the draft to be opened using the workflow token. The review artifact remains available if PR creation fails.
+
+The check compares the pinned files and current Hugging Face metadata, and looks for standard PEFT candidates for known bases. It reads file metadata and small configuration files. A draft changes `docs/lora-catalog-review.md` for review. Update the bundled `models/lora-catalog.json` after checking the proposed revisions, compatibility, and license evidence.
+
+Run the same read-only check locally with `node scripts/desktop/lora-catalog/check.mjs /tmp/lora-catalog-review.md`.
+
 ## Linux build variants
 
 The Vulkan/CPU and CUDA/CPU AppImages each use a matching ACE-Step download. The CUDA engine ZIP includes the pinned CUDA Runtime and cuBLAS/cuBLASLt libraries. This build targets SM 61, 75, 80, 86, 89, 90 and 120a and requires NVIDIA driver 570.124.06 or newer for CUDA. Choose the Vulkan/CPU image for other GPUs. CPU execution is available in both variants. [NVIDIA release notes](https://docs.nvidia.com/cuda/archive/12.8.1/cuda-toolkit-release-notes/index.html)
