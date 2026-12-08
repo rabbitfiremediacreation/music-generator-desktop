@@ -241,6 +241,59 @@ export interface LoraAdapter {
   yue_stage?: "ar" | "nar" | "ar_nar";
   minimax_stage?: "lm" | "dit";
 }
+export interface LoraSearchResult {
+  adapter: LoraAdapter;
+  compatibility: "compatible" | "different_base" | "unknown" | "unavailable";
+}
+interface LoraLicense {
+  identifier: string | null;
+  evidence_url: string | null;
+}
+export interface LoraRuntimeEvidence {
+  status: "not_run" | "community_reported" | "reproduced";
+  evidence_url: string | null;
+  reported_at: string | null;
+  app_build: string | null;
+  os: string | null;
+  adapter_revision_reported: string | null;
+  base_revision_reported: string | null;
+  base_synthesis_file_reported: string | null;
+  engine_revision_reported: string | null;
+  performed_by_this_audit: boolean;
+}
+export interface LoraSuggestion {
+  entry_id: string;
+  app_adapter_id: string;
+  name: string;
+  source: LoraSource;
+  source_url: string;
+  family: string;
+  download_bytes: number;
+  license: LoraLicense;
+  base_licenses: (LoraLicense & { repository: string })[];
+  training_base_revision: string | null;
+  canonical_base_repository: string | null;
+  canonical_base_subdirectory: string;
+  observed_base_revision: string | null;
+  app_expected_base_revision: string | null;
+  runtime_revisions: { repository: string; revision: string }[];
+  reviewed_at: string;
+  evidence_urls: string[];
+  runtime: LoraRuntimeEvidence;
+  full_weights_sha256_verified: boolean;
+  status: "curated" | "candidate" | "held" | "research_only";
+  show_by_default: boolean;
+  installable: boolean;
+  suggested_scale: number | null;
+  native_dcw_mapping: { "ace.dcw_scaler": number; "ace.dcw_high_scaler": number } | null;
+  notes_de: string;
+}
+export interface LoraSuggestions {
+  catalog_id: string;
+  family: string | null;
+  profile_available: boolean;
+  suggestions: LoraSuggestion[];
+}
 export interface ModelCatalog {
   title_model: TitleModel;
   loras?: LoraAdapter[];

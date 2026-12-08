@@ -36,7 +36,12 @@ async fn stable_audio_adapters_change_native_audio_without_touching_the_base() {
             "3e1d9aa6fcb72a619b4ced00a240c5039f76daf0",
         ),
     ] {
-        let found = lora::hub::search(&state.db.root, repository, PROVIDER)
+        let selection = catalog::Selection {
+            provider: PROVIDER.into(),
+            synthesis: format!("stable-audio-3-{family}-f16"),
+            language: String::new(),
+        };
+        let found = lora::hub::search(&state.db.root, repository, &selection)
             .await
             .unwrap();
         let adapter = found
@@ -46,9 +51,8 @@ async fn stable_audio_adapters_change_native_audio_without_touching_the_base() {
         assert_eq!(adapter.source.revision, revision);
         for precision in ["f16", "q8_0"] {
             let selection = catalog::Selection {
-                provider: PROVIDER.into(),
                 synthesis: format!("stable-audio-3-{family}-{precision}"),
-                language: String::new(),
+                ..selection.clone()
             };
             let (_, base) = checkpoint(&selection).unwrap();
             let base = models.join(base);

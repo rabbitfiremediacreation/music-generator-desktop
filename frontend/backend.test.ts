@@ -65,6 +65,18 @@ describe("desktop contracts", () => {
     await backend.cancelModelDownload();
     expect(invoke).toHaveBeenLastCalledWith("cancel_model_download", undefined);
   });
+  it("sends the full model selection and uses distinct manual and catalog installation commands", async () => {
+    const selection = { provider: "ace-step", synthesis: "acestep-v15-sft-Q8_0.gguf", language: "acestep-5Hz-lm-0.6B-Q8_0.gguf" };
+    await backend.listLoraSuggestions(selection);
+    expect(invoke).toHaveBeenLastCalledWith("list_lora_suggestions", { selection });
+    await backend.searchLoras("vocals", selection);
+    expect(invoke).toHaveBeenLastCalledWith("search_loras", { query: "vocals", selection });
+    const source = { repository: "TTS-AGI/acestep-vocals-lora", revision: "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb", directory: "variants/D_sft2b_r128" };
+    await backend.installLora(selection, source);
+    expect(invoke).toHaveBeenLastCalledWith("install_lora", { selection, source });
+    await backend.installCuratedLora(selection, "catalog", "tts-agi-acestep-vocals-d");
+    expect(invoke).toHaveBeenLastCalledWith("install_curated_lora", { selection, catalogId: "catalog", entryId: "tts-agi-acestep-vocals-d" });
+  });
 });
 
 it("requests a fresh synthesis-device policy for the selected model without altering LM settings", async () => {

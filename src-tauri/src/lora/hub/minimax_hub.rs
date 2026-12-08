@@ -1,6 +1,6 @@
 use super::{
-    digest, get, hugging_face, hugging_face_token, minimax, relative, tensors, Adapter, Client,
-    Lfs, Repository, Result, Source, CONFIG, MAX_CONFIG,
+    curated::FilePin, digest, get_config, hugging_face, hugging_face_token, minimax, relative,
+    tensors, Adapter, Client, Lfs, Repository, Result, Source, CONFIG,
 };
 use serde_json::{json, Value};
 use std::path::Path;
@@ -11,6 +11,7 @@ pub(super) async fn inspect(
     repository: &Repository,
     source: Source,
     weights: &Lfs,
+    expected_config: Option<&FilePin>,
 ) -> Result<(Adapter, Vec<u8>)> {
     let official = |base: &Value| base.as_str() == Some(minimax::BASE_REPOSITORY);
     let card = &repository.card.base_model;
@@ -29,9 +30,17 @@ pub(super) async fn inspect(
                 .error_for_status()?;
         let prefix = hugging_face::bounded_body(response, tensors::HEADER_LIMIT as usize).await?;
         if let Ok((stage, metadata)) = minimax::stage(&prefix, weights.size) {
-            recipe = config(client, root, repository, &source, stage, &metadata)
-                .await?
-                .map(|config| (stage, config));
+            recipe = config(
+                client,
+                root,
+                repository,
+                &source,
+                stage,
+                &metadata,
+                expected_config,
+            )
+            .await?
+            .map(|config| (stage, config));
         }
     }
     let stage = recipe.as_ref().map(|(stage, _)| *stage);
@@ -58,6 +67,7 @@ async fn config(
     source: &Source,
     stage: minimax::Stage,
     metadata: &Value,
+    expected_config: Option<&FilePin>,
 ) -> Result<Option<Value>> {
     let mut config = if repository
         .siblings
@@ -65,7 +75,7 @@ async fn config(
         .any(|entry| entry.rfilename == relative(&source.directory, CONFIG))
     {
         let config: Value = serde_json::from_slice(
-            &get(client, root, &source.file_url(CONFIG), MAX_CONFIG).await?,
+            &get_config(client, root, source, CONFIG, expected_config).await?,
         )?;
         if config["base_model_name_or_path"] != minimax::BASE_REPOSITORY
             || config["revision"]

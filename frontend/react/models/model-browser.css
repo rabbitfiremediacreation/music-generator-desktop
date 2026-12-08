@@ -88,6 +88,13 @@
 .model-picker-disclosure { margin-top: 12px; border: 1px solid var(--model-line); border-radius: 8px; background: var(--model-panel); }
 .model-picker-disclosure > summary { padding: 10px 12px; cursor: pointer; font-size: 12px; font-weight: 650; }
 .model-picker-disclosure > :not(summary) { margin: 0 12px 12px; }
+.lora-panel, .lora-section { display: grid; gap: 8px; min-width: 0; }
+.lora-panel { gap: 16px; }
+.lora-section > h5, .lora-section > .field, .lora-section > .model-picker-disclosure, .lora-section > p { margin: 0; }
+.lora-transfer { margin-top: 12px; }
+.lora-review { margin-block: 8px; }
+.lora-review > summary { cursor: pointer; font-size: 12px; }
+.lora-evidence { overflow-wrap: anywhere; }
 .model-files-card ul { padding: 0; border: 1px solid var(--model-line); border-radius: 9px; background: var(--theme-surface-low, #25252b); list-style: none; }
 .model-files-card li { display: flex; align-items: center; gap: 10px; padding: 12px; }
 .model-files-card li + li { border-top: 1px solid var(--model-line); }

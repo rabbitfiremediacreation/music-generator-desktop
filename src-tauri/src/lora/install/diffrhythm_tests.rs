@@ -81,7 +81,7 @@ async fn queues_the_diffrhythm_adapter_for_the_pinned_dit() {
     std::os::unix::fs::symlink(checkpoint, models.join(&selection.synthesis)).unwrap();
     let state = diffrhythm_state(work.path());
     let id = source.id();
-    let matches = hub::search(&state.db.root, "MixGRPO", &selection.provider)
+    let matches = hub::search(&state.db.root, "MixGRPO", selection)
         .await
         .unwrap();
     assert!(matches

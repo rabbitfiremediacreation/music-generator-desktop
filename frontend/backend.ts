@@ -1,7 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
-import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview } from "./types";
+import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -63,8 +63,11 @@ export const backend = {
   cancelCoverArt: (id: string) => command<void>("cancel_song_cover", { id }),
   selectModels: (selection: ModelSelection) => command<ModelSelection>("select_models", { selection }),
   removeModel: (target: import("./types").ModelRemoval) => command<void>("remove_model", { target }),
-  searchLoras: (query: string, selection: ModelSelection) => command<import("./types").LoraAdapter[]>("search_loras", { query, selection }),
-  installLora: (selection: ModelSelection, source: import("./types").LoraSource) => command<void>("install_lora", { selection, source }),
+  listLoraSuggestions: (selection: ModelSelection) => command<LoraSuggestions>("list_lora_suggestions", { selection }),
+  searchLoras: (query: string, selection: ModelSelection) => command<LoraSearchResult[]>("search_loras", { query, selection }),
+  installLora: (selection: ModelSelection, source: LoraSource) => command<void>("install_lora", { selection, source }),
+  installCuratedLora: (selection: ModelSelection, catalogId: string, entryId: string) =>
+    command<void>("install_curated_lora", { selection, catalogId, entryId }),
   removeLora: (id: string) => command<void>("remove_lora", { id }),
   useModels: (selection: ModelSelection) => command<ModelSelection>("use_models", { selection }),
   verifyImportedModels: (selection: ModelSelection) => command<void>("verify_imported_models", { selection }),
