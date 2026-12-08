@@ -174,6 +174,39 @@
     url("/branding/night-sky.webp") center top / cover no-repeat;
 }
 
+[data-theme="custom-image"] {
+  --bg: var(--image-theme-bg, #1b1b1d);
+  --panel: var(--image-theme-panel, #28282b);
+  --border: var(--image-theme-border, #929294);
+  --text: var(--image-theme-text, #f6f6f7);
+  --muted: var(--image-theme-muted, #cbcbcd);
+  --accent: var(--image-theme-accent, #c5c5c8);
+  --accent2: var(--image-theme-accent2, #e2e2e4);
+  --error: var(--image-theme-error, #ffb2b6);
+  --theme-control-accent: var(--image-theme-fill, var(--accent));
+  --theme-control-accent-hover: color-mix(in srgb, var(--theme-control-accent), white 14%);
+  --theme-gradient-angle: 125deg;
+  --theme-atmosphere:
+    linear-gradient(var(--image-theme-scrim, transparent), var(--image-theme-scrim, transparent)),
+    var(--image-theme-wallpaper, none) center / cover no-repeat;
+}
+
+:root[data-theme="custom-image"] .workspace-content {
+  background: var(--theme-atmosphere) var(--bg);
+}
+
+:root[data-theme="custom-image"] .workspace-content > :is(#studio, .queue-view, .mixer-view) {
+  background: transparent;
+}
+
+:root[data-theme="custom-image"] #studio > .wrap > section[aria-labelledby="libHeading"] {
+  background: color-mix(in srgb, var(--panel) 36%, transparent);
+}
+
+:root[data-theme="custom-image"] #library .song:is(.selected, .playing) {
+  background: color-mix(in srgb, var(--panel), var(--theme-control-accent) 12%);
+}
+
 [data-theme]:not([data-theme="classic"]) {
   --theme-surface-sheen: linear-gradient(
     var(--theme-gradient-angle),
@@ -219,6 +252,14 @@
   --theme-success-wash: color-mix(in srgb, var(--theme-success) 12%, transparent);
   --theme-recording: var(--error);
   --theme-error-surface: color-mix(in srgb, var(--panel), var(--error) 13%);
+}
+
+:root[data-theme="custom-image"] {
+  --theme-accent-wash: color-mix(in srgb, var(--theme-control-accent) 18%, transparent);
+  --theme-card-border: color-mix(in srgb, var(--panel), var(--border) 55%);
+  --theme-warning-text: var(--image-theme-warning);
+  --theme-warning: var(--image-theme-warning);
+  --theme-success: var(--image-theme-success);
 }
 
 :root:is([data-theme="light"], [data-theme="lofi"]) {

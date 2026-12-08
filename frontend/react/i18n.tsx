@@ -24,6 +24,7 @@ import "../cpu-i18n";
 import "../backend-i18n";
 import "../backend-chip-i18n";
 import "../settings-i18n";
+import "../theme-image-i18n";
 import "../models-folder-i18n";
 import "../engine-i18n";
 import "../mcp-i18n";

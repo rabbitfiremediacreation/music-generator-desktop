@@ -7,6 +7,7 @@ import { I18nProvider } from "../i18n";
 import { SettingsDialog } from "./SettingsDialog";
 import type { SettingsPage } from "./SettingsNavigation";
 import type { EnginePackage, ModelCatalog, Settings } from "../../types";
+import { restoreTheme } from "../../desktop-theme";
 import { setLang, t } from "../../i18n.js";
 import source from "../../../models/catalog.json";
 import { setupFixture, standard } from "../setup/fixtures";
@@ -326,7 +327,12 @@ it("discards a native folder reply belonging to a previously closed dialog", asy
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.removeItem("desktop_theme");
+  localStorage.removeItem("desktop_theme_image");
+  localStorage.removeItem("desktop_theme_image_balance");
+  restoreTheme();
   delete document.documentElement.dataset.theme;
 });
 
@@ -561,7 +567,7 @@ it("offers the build themes and saves a selection immediately without committing
   fireEvent.change(await screen.findByRole("spinbutton"), { target: { value: "75" } });
   goTo("appearance");
   const themes = within(screen.getByRole("group", { name: "Theme" }));
-  const names = ["Classic", "Light", "Dark", "Pink", "Green", "Feenwald", "Triphop", "Techno Bunker", "Lofi", "Dev", "Nightly"];
+  const names = ["Classic", "Light", "Dark", "Pink", "Green", "Feenwald", "Triphop", "Techno Bunker", "Lofi", "Dev", "Nightly", "Custom image"];
   expect(themes.getAllByRole("radio")).toEqual(names.map(name => themes.getByRole("radio", { name })));
   expect(themes.getByRole<HTMLInputElement>("radio", { name: "Classic" }).checked).toBe(true);
   const forest = themes.getByRole<HTMLInputElement>("radio", { name: "Feenwald" });
@@ -575,6 +581,131 @@ it("offers the build themes and saves a selection immediately without committing
   dialog.rerender(view(false));
   expect(document.documentElement.dataset.theme).toBe("fairy-forest");
   expect(mocks.saveSettings).not.toHaveBeenCalled();
+});
+
+function mockThemeImage() {
+  const close = vi.fn();
+  const decode = vi.fn().mockResolvedValue({ width: 4000, height: 3000, close });
+  vi.stubGlobal("createImageBitmap", decode);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    fillRect: vi.fn(), drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray([140, 87, 35, 255]) }),
+  } as unknown as CanvasRenderingContext2D);
+  const encode = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/jpeg;base64,/9g=");
+  return { decode, encode, close };
+}
+
+it("applies, replaces, switches back to, and removes a custom background from Appearance", async () => {
+  const { encode, close } = mockThemeImage();
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("appearance");
+  const group = screen.getByRole("group", { name: t("settings_theme") });
+  const custom = within(group).getByRole<HTMLInputElement>("radio", { name: t("settings_theme_image") });
+  const input = group.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const root = document.documentElement;
+  expect(custom.disabled).toBe(true);
+  const balanceName = { name: t("settings_theme_image_balance") };
+  expect(within(group).queryByRole("slider", balanceName)).toBeNull();
+
+  const pick = vi.spyOn(input, "click");
+  fireEvent.click(within(group).getByRole("button", { name: t("settings_theme_image_pick") }));
+  expect(pick).toHaveBeenCalledOnce();
+  fireEvent.change(input, { target: { files: [new File(["image"], "Autumn.png")] } });
+  await within(group).findByText("Autumn.png");
+  expect(custom.checked).toBe(true);
+  expect(root.dataset.theme).toBe("custom-image");
+  expect(root.style.getPropertyValue("--image-theme-wallpaper")).toBe('url("data:image/jpeg;base64,/9g=")');
+  expect(root.style.getPropertyValue("--image-theme-fill")).toMatch(/^#[0-9a-f]{6}$/);
+  expect(localStorage.getItem("desktop_theme")).toBe("custom-image");
+
+  const detected = within(group).getByRole("list", { name: t("settings_theme_image_detected_colors") });
+  expect(within(detected).getByText("#8C5723")).toBeTruthy();
+  expect(within(detected).getByText("100%")).toBeTruthy();
+  const applied = within(group).getByRole("list", { name: t("settings_theme_image_applied_colors") });
+  const buttonColor = within(applied).getByText(t("settings_theme_image_color_control")).closest("li")!;
+  expect(within(buttonColor).getByText(root.style.getPropertyValue("--image-theme-fill").toUpperCase())).toBeTruthy();
+
+  const slider = within(group).getByRole<HTMLInputElement>("slider", balanceName);
+  expect(slider.value).toBe("50");
+  const savedImage = localStorage.getItem("desktop_theme_image");
+  fireEvent.change(slider, { target: { value: "100" } });
+  expect(root.style.getPropertyValue("--image-theme-scrim")).toContain("/ 0.85");
+  expect(localStorage.getItem("desktop_theme_image_balance")).toBe("100");
+  expect(localStorage.getItem("desktop_theme_image")).toBe(savedImage);
+  expect(within(buttonColor).getByText(root.style.getPropertyValue("--image-theme-fill").toUpperCase())).toBeTruthy();
+
+  encode.mockReturnValueOnce("data:image/jpeg;base64,/9k=");
+  fireEvent.change(input, { target: { files: [new File(["image"], "Dusk.webp")] } });
+  await within(group).findByText("Dusk.webp");
+  expect(close).toHaveBeenCalledTimes(2);
+  expect(root.style.getPropertyValue("--image-theme-wallpaper")).toContain("/9k=");
+  expect(localStorage.getItem("desktop_theme_image")).toContain("Dusk.webp");
+  expect(slider.value).toBe("100");
+
+  fireEvent.click(within(group).getByRole("radio", { name: "Feenwald" }));
+  expect(root.dataset.theme).toBe("fairy-forest");
+  expect(custom.disabled).toBe(false);
+  fireEvent.click(custom);
+  expect(root.dataset.theme).toBe("custom-image");
+
+  fireEvent.click(within(group).getByRole("button", { name: t("settings_theme_image_remove") }));
+  expect(custom.disabled).toBe(true);
+  expect(root.dataset.theme).toBe("classic");
+  expect(root.style.getPropertyValue("--image-theme-wallpaper")).toBe("");
+  expect(localStorage.getItem("desktop_theme_image")).toBeNull();
+  expect(within(group).queryByRole("slider", balanceName)).toBeNull();
+  expect(mocks.saveSettings).not.toHaveBeenCalled();
+});
+
+it("extracts the visible palette from the saved background without asking for the file again", async () => {
+  mockThemeImage();
+  vi.spyOn(HTMLImageElement.prototype, "decode").mockResolvedValue(undefined);
+  const image = {
+    name: "Previous.jpg", dataUrl: "data:image/jpeg;base64,/9g=",
+    colors: { base: [50, 50, 50], primary: [50, 50, 50], secondary: [50, 50, 50] },
+  };
+  localStorage.setItem("desktop_theme", "custom-image");
+  localStorage.setItem("desktop_theme_image_balance", "73");
+  localStorage.setItem("desktop_theme_image", JSON.stringify(image));
+  restoreTheme();
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("appearance");
+  const detected = screen.getByRole("list", { name: t("settings_theme_image_detected_colors") });
+  await within(detected).findByText("#8C5723");
+  expect(within(detected).getByText("100%")).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem("desktop_theme_image")!)).toMatchObject({
+    dataUrl: image.dataUrl, swatches: [{ color: [140, 87, 35], share: 1 }],
+  });
+  expect(screen.getByRole<HTMLInputElement>("slider", { name: t("settings_theme_image_balance") }).value).toBe("73");
+});
+
+it("keeps the selected theme when the background is unreadable or the local save fails", async () => {
+  const { decode } = mockThemeImage();
+  decode.mockRejectedValueOnce(new Error("broken image"));
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("appearance");
+  const group = screen.getByRole("group", { name: t("settings_theme") });
+  const input = group.querySelector<HTMLInputElement>('input[type="file"]')!;
+  fireEvent.click(within(group).getByRole("radio", { name: "Feenwald" }));
+
+  const files = [new File(["image"], "Background.jpg")];
+  fireEvent.change(input, { target: { files } });
+  await within(group).findByText(t("settings_theme_image_invalid"));
+  const storage = localStorage;
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.getItem(key),
+    setItem: (key: string, value: string) => {
+      if (key === "desktop_theme_image") throw new DOMException("Storage is full", "QuotaExceededError");
+      storage.setItem(key, value);
+    },
+  });
+  fireEvent.change(input, { target: { files } });
+  await within(group).findByText(t("settings_theme_image_storage"));
+  expect(document.documentElement.dataset.theme).toBe("fairy-forest");
+  expect(localStorage.getItem("desktop_theme")).toBe("fairy-forest");
+  expect(localStorage.getItem("desktop_theme_image")).toBeNull();
 });
 
 it("starts a reopened dialog on generation with a fresh settings draft", async () => {
