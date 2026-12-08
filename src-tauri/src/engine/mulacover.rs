@@ -95,7 +95,7 @@ mod tests {
     use serde_json::json;
     use sha2::{Digest, Sha256};
 
-    const PINNED_RUNTIME_REVISION: &str = "61c7838baf1f7f34769b5b7bd369c0d78edf9535";
+    const PINNED_RUNTIME_REVISION: &str = "b913f2e4cfc731eb97712af5545d80f3dbd68cad";
     const Q8_0: &str = "mulacover-noncommercial";
     const F16: &str = "mulacover-noncommercial-f16";
 

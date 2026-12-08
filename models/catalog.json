@@ -174,11 +174,11 @@
         }
       ],
       "runtime": {
-        "name": "audio.cpp v0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.5",
+        "name": "audio.cpp v0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "usage": {
@@ -257,11 +257,11 @@
         }
       ],
       "runtime": {
-        "name": "audio.cpp v0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.5",
+        "name": "audio.cpp v0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "usage": {
@@ -341,11 +341,11 @@
         }
       ],
       "runtime": {
-        "name": "audio.cpp v0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.5",
+        "name": "audio.cpp v0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "usage": {
@@ -425,11 +425,11 @@
         }
       ],
       "runtime": {
-        "name": "audio.cpp v0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.5",
+        "name": "audio.cpp v0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "usage": {
@@ -483,11 +483,11 @@
         }
       },
       "runtime": {
-        "name": "audio.cpp 0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+        "name": "audio.cpp 0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
@@ -569,11 +569,11 @@
         }
       },
       "runtime": {
-        "name": "audio.cpp 0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+        "name": "audio.cpp 0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
@@ -1104,10 +1104,10 @@
       },
       "runtime": {
         "name": "audio.cpp",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.5",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli",
         "required_files": [
           "engine/providers/audio.cpp/libaudiocpp.0.dylib",
@@ -1647,11 +1647,11 @@
         }
       },
       "runtime": {
-        "name": "audio.cpp 0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+        "name": "audio.cpp 0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
@@ -1736,11 +1736,11 @@
         }
       },
       "runtime": {
-        "name": "audio.cpp 0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+        "name": "audio.cpp 0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
@@ -1825,11 +1825,11 @@
         }
       },
       "runtime": {
-        "name": "audio.cpp 0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+        "name": "audio.cpp 0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
@@ -1914,11 +1914,11 @@
         }
       },
       "runtime": {
-        "name": "audio.cpp 0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+        "name": "audio.cpp 0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
@@ -2003,11 +2003,11 @@
         }
       },
       "runtime": {
-        "name": "audio.cpp 0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+        "name": "audio.cpp 0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
@@ -2092,11 +2092,11 @@
         }
       },
       "runtime": {
-        "name": "audio.cpp 0.9.5",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/tree/61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+        "name": "audio.cpp 0.9.7",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
@@ -2182,10 +2182,10 @@
       },
       "runtime": {
         "name": "audio.cpp",
-        "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
-        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.5",
+        "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
+        "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7",
         "license": "Apache-2.0",
-        "license_url": "https://github.com/0xShug0/audio.cpp/blob/61c7838baf1f7f34769b5b7bd369c0d78edf9535/LICENSE",
+        "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
         "executable": "engine/providers/audio.cpp/audiocpp_cli",
         "required_files": [
           "engine/providers/audio.cpp/libaudiocpp.0.dylib",

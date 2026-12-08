@@ -128,7 +128,7 @@ mod tests {
             };
             let profile = catalog.profile(&selection).unwrap();
             assert_eq!(profile.runtime.revision, PINNED_RUNTIME_REVISION);
-            assert_eq!(profile.runtime.name, "audio.cpp v0.9.5");
+            assert_eq!(profile.runtime.name, "audio.cpp v0.9.7");
             assert_eq!(profile.capabilities.max_duration, 240);
             assert_eq!(profile.capabilities.min_duration, 5);
             assert_eq!(model_package(profile).unwrap().as_deref(), expected);

@@ -256,7 +256,18 @@ const mega53English = {
 
 for (const messages of Object.values(I18N)) Object.assign(messages, mega53English);
 
+Object.assign(I18N.en, {
+  stem_separation_engine: "Separation engine",
+  stem_default_engine: "Default separation engine",
+  stem_native_engine_hint: "Uses standard HTDemucs settings. Switch to PyTorch to customize inference.",
+  stem_native_engine_package: "Manage the audio.cpp engine package",
+});
+
 Object.assign(I18N.de, {
+  stem_separation_engine: "Trenn-Engine",
+  stem_default_engine: "Standard-Engine für die Spurentrennung",
+  stem_native_engine_hint: "Verwendet die HTDemucs-Standardeinstellungen. In PyTorch kannst du die Inferenz anpassen.",
+  stem_native_engine_package: "audio.cpp-Enginepaket verwalten",
   stem_backend: "Rechenbackend",
   stem_backend_auto: "Automatisch",
   stem_backend_unavailable: "Das gewählte Rechenbackend ist nicht verfügbar.",

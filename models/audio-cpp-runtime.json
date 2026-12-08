@@ -1,21 +1,31 @@
 {
-  "version": "0.9.5",
-  "revision": "61c7838baf1f7f34769b5b7bd369c0d78edf9535",
+  "version": "0.9.7",
+  "revision": "b913f2e4cfc731eb97712af5545d80f3dbd68cad",
   "macos_arm64_metal": {
-    "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.5/audio-v0.9.5-lib-macos-arm64-metal.tar.gz",
-    "bytes": 15181943,
-    "sha256": "6c66ce9515c3e0bcf298186f6497881a124e97fd9c986afd25e244f43103bd48"
+    "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.7/audio-v0.9.7-lib-macos-arm64-metal.tar.gz",
+    "bytes": 16782806,
+    "sha256": "1665647b04a3f4692ca659507c954fb2982a8db207665076fbf6bcbbe5d5c2a7"
   },
   "model_specs": [
     {
       "path": "model_specs/heartmula.json",
-      "bytes": 9556,
-      "sha256": "0029cb67e67695a9e62db938d95a0269979b6d1e9a156c30a2d1de8d456cf123"
+      "bytes": 9542,
+      "sha256": "9b09b53da5bfd1b5322deb12f69eb3c077227a6558468ff844f493c51d65db14"
     },
     {
       "path": "model_specs/stable_audio.json",
-      "bytes": 9981,
-      "sha256": "433dec2415fdd85f6685e6d982b801935b4cc5389232deb51949ccc978af9bf2"
+      "bytes": 10052,
+      "sha256": "6f37517d4202665afc73f61eafa9843fb09d46e7b1fd50f0a394551c930b92d4"
+    },
+    {
+      "path": "model_specs/htdemucs.json",
+      "bytes": 2615,
+      "sha256": "b53e8b6eb399c30d8631850f61868bbd5efe7f03c00574ea85ca5a77079e5205"
+    },
+    {
+      "path": "model_specs/htdemucs_6stems.json",
+      "bytes": 2735,
+      "sha256": "a364ea9b7f81d8e697f0523662c8c893eefac61e1325c75bdd4ef680c76f8d8c"
     }
   ]
 }

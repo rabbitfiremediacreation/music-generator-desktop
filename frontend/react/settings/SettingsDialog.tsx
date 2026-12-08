@@ -103,7 +103,8 @@ export function SettingsDialog(props: SettingsDialogProps) {
               {value === "engines" && page === "engines" && <EnginesSettings />}
               {value === "llm" && page === "llm" && <TextModelsSettings state={state} manager={props.modelManager} />}
               {value === "cover_art" && page === "cover_art" && <CoverArtSettings supported={draft?.cover_art_supported} installed={coverArtInstalled} />}
-              {value === "stems" && <StemModelsSettings active={page === "stems"} onOpenEngines={() => selectPage("engines")} />}
+              {value === "stems" && <StemModelsSettings active={page === "stems"} engine={draft?.stem_engine}
+                onEngineChange={stem_engine => state.change({ stem_engine })} onOpenEngines={() => selectPage("engines")} />}
               {value === "library" && <LibrarySettings state={state} onMoveLibrary={() => navigate(props.onMoveLibrary)} />}
               {value === "appearance" && <AppearanceSettings layout={props.layout} onLayoutChange={props.onLayoutChange} />}
               {value === "mcp" && <McpSettings onBusyChange={setMcpSaving} />}
