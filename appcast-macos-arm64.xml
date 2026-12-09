@@ -5,29 +5,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>442</sparkle:version>
+      <sparkle:version>453</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since daily-408</h2>
+      <description><![CDATA[<h2>Changes since daily-442</h2>
 <ul>
-<li>Apply pinned PEFT adapters in the DiffRhythm 2 runner (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/361">#361</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/266">#266 DiffRhythm 2: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Prepare MiniMax-Music3 LM and DiT LoRA adapters (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/365">#365</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/267">#267 MiniMax Music 3: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/129">#129 MiniMax Music 3 mit lokaler Runtime und Lizenzauflagen integrieren</a></li>
-<li>Support revision-bound LoRA adapters for HeartMuLa GGUF (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/364">#364</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/264">#264 HeartMuLa 3B: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Support LoRA and row-wise DoRA for Stable Audio 3 GGUF (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/363">#363</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/263">#263 Stable Audio 3: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Support LoRA for AudioCraft MusicGen Small (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/362">#362</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/265">#265 MusicGen Small: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Apply pinned YuE2 LoRAs to AR and NAR synthesis (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/360">#360</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/262">#262 YuE2 3B: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Install and use pinned ACE-Step PEFT LoRAs (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/359">#359</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/261">#261 ACE-Step 1.5: LoRAs suchen, herunterladen, verwalten und bei der Generierung einsetzen</a></li>
-<li>Support negative prompts in active generation phases (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/358">#358</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/260">#260 Negativprompt im Songeditor je Modell und Generierungsphase unterstützen</a></li>
-<li>Avoid false updates for identical engine revisions (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/357">#357</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/349">#349 Engines: acestep.cpp zeigt „Update verfügbar“ bei identischer Version</a></li>
-<li>Löschbestätigung in der Bibliothek fünf Sekunden offen halten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/356">#356</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/351">#351 Löschbestätigung springt nach 1–2 Sekunden zurück</a></li>
-<li>Clean up abandoned engine installations at startup (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/355">#355</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/348">#348 Spuren-Trennung: Abgebrochene Demucs-Installation hinterlässt 1 GB Staging-Ordner</a></li>
-<li>Localize busy-exit confirmation buttons (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/354">#354</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/350">#350 Rückfrage beim Beenden mit englischem Text und deutschen Knöpfen</a></li>
+<li>Add a custom image theme with contrast controls (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/370">#370</a>)</li>
+<li>Add a reviewed LoRA catalog and weekly source audit (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/369">#369</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/366">#366 LoRA-Suche: Ohne Vorschlagsliste muss man den Repo-Namen kennen</a></li>
+<li>Add native HTDemucs separation on Apple Silicon (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/353">#353</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/232">#232 Natives HTDemucs über audio.cpp (Metal) als zweite Trenn-Engine – sobald ein audio.cpp-Release beide Metal-Fixes enthält</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
+<li>ACE-Step: Gesangssprache aus Instrumental-Metadaten entfernen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/368">#368</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/367">#367 Instrumental-Modus: Sprachmodell trägt trotzdem eine Gesangssprache ein</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7a093148bad2d1bec066b408057120c2a25813df...7f7eb59c9250d72abc252ad9f55d46d33fd974f1">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-442/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="KSN1bHXb/Fe0lnbm7yxOPVm+afGpyMW51DonXjPO4MjxYN4H8wQkitbWrTXj8ZHN98O8RYaIuThkDo2xVwGPDg==" length="34973004" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7f7eb59c9250d72abc252ad9f55d46d33fd974f1...5ef33ffd2f82c466285e0ad21ad290b1f4b655fa">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-453/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="N0rNKCMkAVn46s68uRlWDNdhXd8JMGqCft0zIeVWFqno014JguyoH9hr9P9QAFnLFd7gUoAXddodiECmQhxLBA==" length="35133901" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: gRbbk7RL69DUSQevQcJ5m0KWYRiS7fiDusA9cBKWt0nsZL+EyfwkgmgL2OrHf1ro1qnFkZQs4FuwfJn+D3OiCg==
-length: 5525
+edSignature: hEY9mTZ57n03ts4t7HMZB7h+KTRqRCUNdYlYzsi20QZCA5ihxZkL52kT/AMym2SX6UzBOjEcZUeLZMe4wmC9BQ==
+length: 2655
 -->
