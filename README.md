@@ -29,6 +29,8 @@ Für Vorschauversionen gibt es zwei Kanäle. [Dev](https://github.com/rabbitfire
 
 **Installationsvideos (0.2.0):** [macOS](https://youtu.be/CmuYYZ2FmKg) · [Windows (MSI oder ZIP)](https://youtu.be/6hWMa5771I8)
 
+**Video zu 0.3.0 „fairydust“:** [Remix, Spurtrennung und Mixer im Überblick](https://youtu.be/31z7_N-XWLc)
+
 Intel-Macs verwenden das separate `macos-x64`-Bundle. Sprachmodell und Klangerzeugung rechnen auf der CPU; ein Song kann viele Minuten dauern. Mit 10 Sekunden, dem 0.6B-Sprachmodell und dem Standard-Klangmodell beginnen. Der Assistent prüft den Engine-Start und überspringt den GPU-Test. Native Builds werden auf macOS 15 geprüft; echte Generierung auf weiteren Intel-Macs und der Mindestversion bleibt manuell abzunehmen.
 
 Lokal gebaute Pakete liegen in `release/`. [Veröffentlichte Downloads und Vorschau-Builds](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases)
