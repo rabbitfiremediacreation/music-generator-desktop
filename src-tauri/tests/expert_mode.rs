@@ -311,6 +311,29 @@ async fn forbidden_profile_installation_does_not_download_or_change_settings() {
 }
 
 #[test]
+fn apple_silicon_with_128_gib_supports_both_4b_starters_without_expert_mode() {
+    let mac = Hardware {
+        gpu: "Apple M5 Max".into(),
+        cpu_only: false,
+        ..hardware(128)
+    };
+    assert_eq!(mac.recommended_lm, "4B");
+    let request = SetupRequest {
+        lm: "4B".into(),
+        xl: true,
+        models_dir: "/models".into(),
+        songs_dir: "/songs".into(),
+    };
+    for expert_mode in [false, true] {
+        let settings = Settings {
+            expert_mode,
+            ..Settings::default()
+        };
+        setup::validate_selection(&request, &settings, &mac).unwrap();
+    }
+}
+
+#[test]
 fn wizard_only_accepts_recommended_starter_profiles_without_expert_mode() {
     let settings = Settings::default();
     let mut request = SetupRequest {

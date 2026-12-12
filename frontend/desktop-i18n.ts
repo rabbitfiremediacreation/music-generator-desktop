@@ -72,25 +72,25 @@ const quitLabels: Record<Language, string> = {
   zh: "退出",
 };
 
-const intelHints: Record<string, string> = {
-  de: "Intel-Mac: Sprachmodell und Klangerzeugung rechnen auf der CPU. Ein Song kann viele Minuten dauern. Beginne mit 10 Sekunden und dem 0.6B-Sprachmodell. Der Assistent prüft den Engine-Start, ohne den langen GPU-Test auszuführen.",
-  en: "Intel Mac: both language model and sound generation run on the CPU. A song can take many minutes. Start with 10 seconds and the 0.6B language model. Setup checks engine startup without running the lengthy GPU test.",
-  es: "Mac Intel: el modelo de lenguaje y el sonido usan la CPU. Una canción puede tardar muchos minutos. Empieza con 10 segundos y el modelo 0.6B. La configuración comprueba el arranque sin la larga prueba de GPU.",
-  fr: "Mac Intel : le modèle de langage et le son utilisent le CPU. Un morceau peut prendre plusieurs minutes. Commencez par 10 secondes et le modèle 0.6B. La configuration vérifie le démarrage sans le long test GPU.",
-  it: "Mac Intel: modello linguistico e generazione audio usano la CPU. Un brano può richiedere molti minuti. Inizia con 10 secondi e il modello 0.6B. La configurazione verifica l’avvio senza il lungo test GPU.",
-  pt: "Mac Intel: o modelo de linguagem e o som usam a CPU. Uma música pode demorar muitos minutos. Começa com 10 segundos e o modelo 0.6B. A configuração verifica o arranque sem o longo teste de GPU.",
-  tr: "Intel Mac: dil modeli ve ses üretimi CPU üzerinde çalışır. Bir şarkı uzun dakikalar sürebilir. 10 saniye ve 0.6B modeliyle başlayın. Kurulum uzun GPU testi yerine motorun başlamasını kontrol eder.",
-  pl: "Mac Intel: model językowy i dźwięk korzystają z CPU. Utwór może powstawać wiele minut. Zacznij od 10 sekund i modelu 0.6B. Konfiguracja sprawdza uruchomienie bez długiego testu GPU.",
-  ru: "Intel Mac: языковая модель и синтез звука работают на CPU. Создание песни может занять много минут. Начните с 10 секунд и модели 0.6B. Настройка проверяет запуск без долгого теста GPU.",
-  uk: "Intel Mac: мовна модель та синтез звуку працюють на CPU. Створення пісні може тривати багато хвилин. Почніть із 10 секунд і моделі 0.6B. Налаштування перевіряє запуск без тривалого тесту GPU.",
-  ja: "Intel Macでは言語モデルも音声生成もCPUを使います。1曲に何分もかかる場合があります。まず10秒、0.6Bモデルでお試しください。設定では長いGPUテストを省略し、エンジンの起動を確認します。",
-  zh: "Intel Mac 的语言模型和声音生成都使用 CPU。一首歌可能需要很多分钟。建议先尝试 10 秒和 0.6B 模型。设置只检查引擎启动，不运行耗时的 GPU 测试。",
+const intelHints: Record<Language, string> = {
+  de: "Die Intel-Version (x64) nutzt nur die CPU. Ein Song kann viele Minuten dauern. Wenn dein Mac einen Apple-Chip hat, installiere die Version für Apple Silicon (arm64), um Metal zu nutzen.",
+  en: "The Intel version (x64) uses only the CPU. A song can take many minutes. If your Mac has an Apple chip, install the Apple Silicon version (arm64) to use Metal.",
+  es: "La versión para Intel (x64) solo usa la CPU. Una canción puede tardar muchos minutos. Si tu Mac tiene un chip de Apple, instala la versión para Apple Silicon (arm64) para usar Metal.",
+  fr: "La version Intel (x64) utilise uniquement le CPU. La création d’un morceau peut prendre de longues minutes. Si votre Mac est équipé d’une puce Apple, installez la version Apple Silicon (arm64) pour utiliser Metal.",
+  it: "La versione Intel (x64) usa solo la CPU. La generazione di un brano può richiedere molti minuti. Se il tuo Mac ha un chip Apple, installa la versione per Apple Silicon (arm64) per usare Metal.",
+  pt: "A versão Intel (x64) usa apenas a CPU. Uma música pode demorar muitos minutos. Se o teu Mac tiver um chip Apple, instala a versão para Apple Silicon (arm64) para usar o Metal.",
+  tr: "Intel sürümü (x64) yalnızca CPU kullanır. Bir şarkının oluşturulması dakikalar sürebilir. Mac’inizde Apple çipi varsa Metal’i kullanmak için Apple Silicon (arm64) sürümünü yükleyin.",
+  pl: "Wersja dla procesorów Intel (x64) korzysta tylko z CPU. Tworzenie utworu może potrwać wiele minut. Jeśli Twój Mac ma układ Apple, zainstaluj wersję dla Apple Silicon (arm64), aby korzystać z Metal.",
+  ru: "Версия для Intel (x64) использует только ЦП. Создание песни может занять много минут. Если у вашего Mac чип Apple, установите версию для Apple Silicon (arm64), чтобы использовать Metal.",
+  uk: "Версія для Intel (x64) використовує лише ЦП. Створення пісні може тривати багато хвилин. Якщо ваш Mac має чип Apple, установіть версію для Apple Silicon (arm64), щоб використовувати Metal.",
+  ja: "Intel 版（x64）は CPU のみを使用します。1 曲の生成に何分もかかる場合があります。Apple 製チップ搭載の Mac で Metal を使用するには、Apple Silicon 版（arm64）をインストールしてください。",
+  zh: "Intel 版（x64）仅使用 CPU。生成一首歌可能需要好几分钟。如果你的 Mac 搭载 Apple 芯片，请安装 Apple Silicon 版（arm64）以使用 Metal。",
 };
 
 for (const [language, values] of Object.entries(translations)) {
   if (values.length !== keys.length) throw new Error(`Incomplete desktop translation: ${language}`);
   Object.assign(I18N[language as Language], Object.fromEntries(keys.map((key, i) => [`desktop_${key}`, values[i]])), {
-    desktop_intel_cpu_hint: intelHints[language],
+    desktop_intel_cpu_hint: intelHints[language as Language],
     desktop_quit: quitLabels[language as Language],
   });
 }

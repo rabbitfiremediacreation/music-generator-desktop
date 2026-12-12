@@ -6,8 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "../i18n";
 import { setLang } from "../../i18n.js";
 import { SetupScreen, type SetupScreenProps } from "./SetupScreen";
-import { measuredBackend, setupFixture } from "./fixtures";
-import type { Bootstrap, PhoneAccess } from "../../types";
+import { measuredBackend, setupFixture, standard } from "./fixtures";
+import type { Bootstrap, GenerationPolicy, ModelSelection, PhoneAccess } from "../../types";
 
 const ipc = vi.hoisted(() => ({ invoke: vi.fn(), pick: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: ipc.invoke, convertFileSrc: (path: string) => path }));
@@ -46,6 +46,11 @@ async function next() {
 }
 
 async function reviewSetup() { await next(); await next(); }
+
+function mockPolicy(resolve: (selection: ModelSelection | null) => Pick<GenerationPolicy, "backend" | "available">) {
+  const invoke = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation(async (name, args) => name === "generation_policy" ? resolve(args.selection) : invoke(name, args));
+}
 
 it("shows ACE-Step weight licenses and output guidance before the first-run download", async () => {
   mount();
@@ -211,10 +216,55 @@ it("re-estimates a destination repaired by the import workflow", async () => {
   await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("setup_estimate", { request: expect.objectContaining({ songs_dir: "/repaired" }) }));
 });
 
+it.each([false, true])("offers 4B and optional XL without a CPU warning before ACE-Step is installed on a 128 GiB Mac (expert mode %s)", async expertMode => {
+  mockPolicy(() => ({ backend: "unknown", available: false }));
+  const profile = { ...standard, language: "acestep-5Hz-lm-4B-Q8_0.gguf" };
+  const ready = vi.fn();
+  mount({
+    ...setupFixture, optional_engines: true,
+    settings: { ...setupFixture.settings, expert_mode: expertMode, lm_model: "" },
+    hardware: { ...setupFixture.hardware, gpu: "Apple M5 Max", cpu_only: false, ram_bytes: 128 * 1024 ** 3, recommended_lm: "4B" },
+    recommended_profiles: [profile, { ...profile, synthesis: "acestep-v15-xl-sft-Q8_0.gguf" }],
+  }, ready);
+  await waitFor(() => expect(ready).toHaveBeenCalledOnce());
+  await next();
+  expect(screen.getByText("128 GiB RAM · Apple M5 Max")).toBeVisible();
+  const language = screen.getByRole("combobox", { name: /Sprachmodell/ }) as HTMLSelectElement;
+  expect(language).toHaveValue("4B");
+  expect(language.disabled).toBe(!expertMode);
+  expect(screen.getByRole("switch", { name: "XL-Klangmodell zusätzlich laden" })).not.toBeChecked();
+  expect(screen.queryByText(/10 Sekunden/)).toBeNull();
+});
+
+it.each([false, true])("checks ACE-Step when reopening setup from a different studio engine (manual selection %s)", async manual => {
+  mockPolicy(selection => ({ backend: selection?.provider === "ace-step" ? "gpu" : "unknown", available: true }));
+  const ready = vi.fn();
+  mount({
+    ...setupFixture, needs_setup: false,
+    settings: { ...setupFixture.settings, setup_complete: true, expert_mode: manual, model_provider: "stable-audio-3", synthesis_model: "stable-audio-3-small-music", lm_model: "" },
+    hardware: { ...setupFixture.hardware, gpu: "Apple M5 Pro", cpu_only: false },
+    recommended_profiles: manual ? [] : [standard],
+  }, ready);
+  await waitFor(() => expect(ready).toHaveBeenCalledOnce());
+  await next();
+  expect(screen.getByRole("combobox", { name: /Sprachmodell/ })).toHaveValue("1.7B");
+  expect(screen.queryByText(/10 Sekunden/)).toBeNull();
+});
+
+it("explains the Intel build's CPU limitation without recommending a conflicting language model", async () => {
+  mockPolicy(() => ({ backend: "cpu", available: false }));
+  mount();
+  await next();
+  expect(screen.getByRole("combobox", { name: /Sprachmodell/ })).toHaveValue("1.7B");
+  const hint = screen.getByText(/Intel/);
+  expect(hint).not.toHaveTextContent("0.6B");
+  expect(hint).toHaveTextContent(/x64.*Apple Silicon.*arm64/);
+  expect(await screen.findByText(/Klangerzeugung läuft auf der CPU/)).toBeVisible();
+});
+
 it.each(["cpu", "unknown"] as const)("keeps %s guidance and CUDA compatibility translated together", async device => {
-  const invoke = ipc.invoke.getMockImplementation()!;
-  ipc.invoke.mockImplementation(async (name, args) => name === "generation_policy" ? { backend: device } : invoke(name, args));
-  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, cuda: { minimum_compute_capability: "7.5", architecture_supported: false }, nvidia: { compute_capability: "6.1", driver_version: "580" } } });
+  mockPolicy(() => ({ backend: device, available: true }));
+  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, platform: "windows", cpu_only: false, cuda: { minimum_compute_capability: "7.5", architecture_supported: false }, nvidia: { compute_capability: "6.1", driver_version: "580" } } });
   await next();
   expect(await screen.findByText(/Compute Capability ≥ 7.5/)).toBeTruthy();
   expect(await screen.findByText(device === "cpu" ? /Klangerzeugung läuft auf der CPU/ : /Rechengerät der Klangerzeugung konnte nicht ermittelt werden/)).toBeTruthy();
