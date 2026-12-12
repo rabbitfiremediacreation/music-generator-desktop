@@ -5,6 +5,7 @@ import { backend } from "../../backend";
 import { modelErrorText } from "../../expert-mode";
 import { hasGenerationText } from "../../generation-limits";
 import { randomPrompt, randomStyle } from "../../prompts";
+import { audioTime } from "../../song-result";
 import type { ModelSelection, RemixMode, Song } from "../../types";
 import { generationPolicyQuery } from "../data";
 import { useI18n } from "../i18n";
@@ -18,10 +19,10 @@ import { InferenceSlider } from "./InferenceSlider";
 import { AceInferenceFields } from "./AceInferenceFields";
 import { defaultAceTrack, inferenceProblem, isBaseAce, modelInferenceOptions, restoreModelInference, type ModelInferenceDraft } from "./model-inference";
 import { profileKey } from "../../creator-models";
-import { extensionContext } from "./song-extension";
+import { extensionContext, extensionSettings, extensionSourceDuration, extensionTitle, initialExtension } from "./song-extension";
+import { SongExtensionFields } from "./SongExtensionFields";
 
 type Source = { name: string; song?: Song; songId?: string; reference?: string };
-const sourceTitle = (source?: Source, mode?: RemixMode) => source ? `${source.name} (${mode === "extend" ? "+30 s" : "Remix"})` : "";
 const REMIX_LYRICS_MODES = ["custom", "instrumental"] as const;
 
 function remixLyrics(song?: Song): LyricValues {
@@ -50,7 +51,10 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
     const reference = saved?.reference_audio;
     if (reference || songId) return { name: t("mulacover_previous_reference"), songId, reference };
   });
-  const [title, setTitle] = useState(() => reuse?.title ?? sourceTitle(source, savedMode));
+  const duration = extensionSourceDuration(song, reuse);
+  const [extensionDraft, setExtensionDraft] = useState(() => initialExtension(duration, reuse));
+  const extension = extensionSettings(extensionDraft, duration);
+  const [customTitle, setTitle] = useState<string | null>(null);
   const text = saved ?? (extend ? song?.params : undefined);
   const [prompt, setPrompt] = useState(() => extend && !hasGenerationText(text?.prompt ?? "", text?.style ?? "")
     ? song?.caption ?? "" : text?.prompt ?? "");
@@ -76,6 +80,9 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
   const base = isBaseAce(selection);
   const mode = !base && (requestedMode === "extract" || requestedMode === "complete") ? "cover" : requestedMode;
   const extending = mode === "extend";
+  const defaultTitle = extending && source ? extensionTitle(source.name, extension.seconds, reuse)
+    : reuse?.title ?? (source ? `${source.name} (Remix)` : "");
+  const title = customTitle ?? defaultTitle;
   const trackMode = mode === "extract" || mode === "complete" ? mode : undefined;
   const complete = Boolean(source && selection && modelReady && (trackMode || hasGenerationText(prompt, style)))
     && !missingCustomLyrics(lyricsMode, vocal.lyrics);
@@ -103,7 +110,7 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
         : await backend.pickReferenceAudio(t("remix_source"), permission);
       if (!file) return;
       const next = { name: file.name, reference: file.id };
-      setTitle(current => !current || current === sourceTitle(source) ? sourceTitle(next) : current);
+      if (!title) setTitle(null);
       setSource(next);
       setVocal(remixLyrics());
       setLyricsOpen(false);
@@ -124,9 +131,9 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
     try {
       const result = await admission.start({
         model_selection: selection,
-        remix: { mode, source_song_id: source.song?.id ?? source.songId },
+        remix: { mode, source_song_id: source.song?.id ?? source.songId, ...(extending ? { extension } : {}) },
         reference_audio: source.reference,
-        title: title.trim() || sourceTitle(source, mode),
+        title: title.trim() || defaultTitle,
         ...(extending && sourceSong ? extensionContext(sourceSong) : {}),
         prompt, style, lyrics: instrumental ? "" : vocal.lyrics, instrumental,
         caption: trackMode ? saved?.caption || source.song?.caption || draft.ace?.track || defaultAceTrack(trackMode) : undefined,
@@ -150,6 +157,7 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
         <span className="lbl" id="remix-source-label">{t("remix_source_label")}</span>
         {extending ? <div className="remix-source" role="group" aria-labelledby="remix-source-label">
           <strong>{source?.name}{source?.song?.letter && ` ${source.song.letter}`}</strong>
+          {duration !== null && <span className="small">{t("extend_total", audioTime(duration + extension.seconds))}</span>}
           <span className="small">{t("extend_hint")}</span>
         </div> : <div className="remix-source" role="group" aria-labelledby="remix-source-label" data-dragging={dragging || undefined}
           onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
@@ -165,6 +173,8 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
           <span className="small">{t("remix_pick_hint")}</span>
         </div>}
       </div>
+      {extending && <SongExtensionFields song={source?.song} duration={duration} extension={extension}
+        update={patch => setExtensionDraft(current => ({ ...current, ...patch }))} />}
       <GenerationTitleField id="remix-title" diceId="remix-title-dice" value={title} onChange={setTitle} />
       <GenerationPromptField id="remix-prompt" diceId="remix-prompt-dice" label={t("remix_prompt")}
         hint={t("prompt_style_combined_hint")} value={prompt} rows={2}
@@ -174,11 +184,7 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
         hint={t("style_tip")} descriptionId="remix-prompt-hint" value={style} onChange={setStyle}
         onRoll={() => setStyle(randomStyle(instrumental))} />
       <label className="field"><span className="lbl">{t("remix_mode")}</span>
-        <select value={mode} onChange={event => {
-          const next = event.currentTarget.value as RemixMode;
-          if (title === sourceTitle(source, mode)) setTitle(sourceTitle(source, next));
-          setMode(next);
-        }}>
+        <select value={mode} onChange={event => setMode(event.currentTarget.value as RemixMode)}>
           <option value="cover">{t("remix_cover")}</option>
           <option value="cover-nofsq">{t("remix_close")}</option>
           <option value="repaint">{language === "de" ? "Bereich neu erzeugen oder verlängern" : "Regenerate or extend a region"}</option>

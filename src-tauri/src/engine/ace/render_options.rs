@@ -128,9 +128,6 @@ pub(crate) fn edited_duration(
     options: Option<&AceOptions>,
     source: f64,
 ) -> Result<f64> {
-    if mode == RemixMode::Extend {
-        return Ok(source + f64::from(super::extension::SECONDS));
-    }
     if mode != RemixMode::Repaint {
         return Ok(source);
     }

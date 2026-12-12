@@ -412,14 +412,14 @@ it.each([[false, "cover-nofsq"], [true, "repaint"]] as const)("queues a library 
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: t("picker_title") }).value).toBe(standardKey);
 });
 
-it("extends the selected take into a new song using its ACE model, musical context and generated lyrics", async () => {
+async function openExtension(duration = 60.12) {
   firstRun = false;
   const lyrics = "[Chorus]\nA familiar voice";
   const song: Song = { id: "take", title: "After Hours", caption: "Brush drums, Warm jazz", status: "done",
     path: "/songs/take.wav", file: "take.wav", group_id: "takes", letter: "B", folder_id: "ideas",
     created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: "", seed: 42, audio_missing: false, favorite: false,
     params: { model_selection: turbo, prompt: "Warm jazz", style: "Brush drums", vocal_language: "en", duration: 60, bpm: 0 },
-    result_meta: { duration: 60.12, duration_source: "wav", lyrics, bpm: 95, keyscale: "F# minor", timesignature: "3" } };
+    result_meta: { duration, duration_source: "wav", lyrics, bpm: 95, keyscale: "F# minor", timesignature: "3" } };
   const invoke = mocks.invoke.getMockImplementation()!;
   mocks.invoke.mockImplementation(async (name, args) => {
     if (name === "list_song_page") return { songs: [song], total: 1 };
@@ -430,20 +430,32 @@ it("extends the selected take into a new song using its ACE model, musical conte
   await mount();
   const row = within(await screen.findByRole("article", { name: "After Hours B" }));
   fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Extend by 30 seconds" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Extend song" }));
   const remix = within(screen.getByRole("region", { name: "Remix" }));
+  const submit = remix.getByRole<HTMLButtonElement>("button", { name: "Extend song" });
+  await waitFor(() => expect(submit.disabled).toBe(false));
+  return { remix, lyrics, submit };
+}
+
+it("extends the selected take into a new song using its ACE model, musical context and generated lyrics", async () => {
+  const { remix, lyrics, submit } = await openExtension();
   expect(remix.getByText(/Experimental.*original stays unchanged/)).toBeTruthy();
   expect(remix.getByRole("textbox", { name: t("title") })).toHaveProperty("value", "After Hours (+30 s)");
+  const seconds = remix.getByRole("slider", { name: "Extra seconds" });
+  expect(seconds).toHaveProperty("value", "30");
+  expect(seconds).toHaveProperty("max", "539");
+  fireEvent.change(seconds, { target: { value: "47" } });
+  expect(remix.getByText("New length 1:47")).toBeTruthy();
+  expect(remix.getByRole("textbox", { name: t("title") })).toHaveProperty("value", "After Hours (+47 s)");
   fireEvent.click(remix.getByText(t("advanced")));
   expect(remix.queryByText("Reference audio")).toBeNull();
   expect(remix.queryByText("Output")).toBeNull();
-  const submit = remix.getByRole<HTMLButtonElement>("button", { name: "Extend by 30 seconds" });
-  await waitFor(() => expect(submit.disabled).toBe(false));
   fireEvent.submit(submit.form!);
   expect(await remix.findByText(t("remix_queued"))).toBeTruthy();
   const request = mocks.invoke.mock.calls.find(([name]) => name === "generate")![1].request;
   expect(request).toMatchObject({
-    model_selection: turbo, remix: { mode: "extend", source_song_id: "take" }, title: "After Hours (+30 s)", folder_id: "ideas",
+    model_selection: turbo, title: "After Hours (+47 s)", folder_id: "ideas",
+    remix: { mode: "extend", source_song_id: "take", extension: { seconds: 47, transition: "auto", crossfade_ms: 200 } },
     lyrics, instrumental: false, vocal_language: "en", prompt: "Warm jazz", style: "Brush drums",
     bpm: 95, keyscale: "F# minor", timesignature: "3", ace: { output_format: "wav16" },
   });
@@ -452,14 +464,72 @@ it("extends the selected take into a new song using its ACE model, musical conte
   expect(request.ace.repainting_end).toBeUndefined();
 });
 
-it("explains an unusable continuation and reopens the same source snapshot for another attempt", async () => {
+it("accepts a precise cut and crossfade without changing the total length or a custom title", async () => {
+  const { remix, submit } = await openExtension(583.84);
+  const title = remix.getByRole("textbox", { name: t("title") });
+  expect(title).toHaveProperty("value", "After Hours (+16 s)");
+  fireEvent.change(title, { target: { value: "Long version" } });
+  fireEvent.change(remix.getByRole("slider", { name: "Extra seconds" }), { target: { value: "9" } });
+  fireEvent.change(remix.getByRole("combobox", { name: "Transition" }), { target: { value: "manual" } });
+  const cut = remix.getByRole("slider", { name: "Cut point (s)" });
+  expect(cut).toHaveProperty("max", "583.84");
+  fireEvent.keyDown(cut, { key: "Enter" });
+  const input = remix.getByRole("spinbutton", { name: /Cut point/ });
+  fireEvent.change(input, { target: { value: "577.35" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  fireEvent.change(remix.getByRole("slider", { name: "Crossfade (ms)" }), { target: { value: "450" } });
+  expect(remix.getByText("New length 9:52")).toBeTruthy();
+  fireEvent.submit(submit.form!);
+  expect(await remix.findByText(t("remix_queued"))).toBeTruthy();
+  expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({
+    title: "Long version", remix: { mode: "extend", source_song_id: "take",
+      extension: { seconds: 9, transition: "manual", cut_seconds: 577.35, crossfade_ms: 450 } },
+  }) });
+});
+
+it("previews the last five seconds before a manual cut in the library player", async () => {
+  const { remix } = await openExtension();
+  const waveform = { loadBlob: vi.fn(), play: vi.fn().mockResolvedValue(undefined), pause: vi.fn(), destroy: vi.fn(),
+    on: () => () => {}, setVolume: vi.fn(), playPause: vi.fn(), getCurrentTime: () => 0, getDuration: () => 60.12, setOptions: vi.fn() };
+  vi.stubGlobal("WaveSurfer", { create: () => waveform });
+  fireEvent.change(remix.getByRole("combobox", { name: "Transition" }), { target: { value: "manual" } });
+  const cut = remix.getByRole("slider", { name: "Cut point (s)" });
+  fireEvent.change(cut, { target: { value: "56.75" } });
+  const listen = remix.getByRole("button", { name: "Listen up to cut point" });
+  fireEvent.click(listen);
+  await waitFor(() => expect(waveform.play).toHaveBeenCalledWith(51.75, 56.75));
+  expect(mocks.invoke).toHaveBeenCalledWith("read_song_audio", { id: "take" });
+  fireEvent.change(cut, { target: { value: "3" } });
+  fireEvent.click(listen);
+  expect(waveform.play).toHaveBeenLastCalledWith(0, 3);
+  expect(waveform.loadBlob).toHaveBeenCalledOnce();
+});
+
+it("limits the overlap to the cut and drops both when keeping the full original", async () => {
+  const { remix, submit } = await openExtension(599);
+  const transition = remix.getByRole("combobox", { name: "Transition" });
+  fireEvent.change(transition, { target: { value: "manual" } });
+  fireEvent.change(remix.getByRole("slider", { name: "Cut point (s)" }), { target: { value: "0.12" } });
+  expect(remix.getByRole("slider", { name: "Crossfade (ms)" })).toHaveProperty("value", "120");
+  fireEvent.change(transition, { target: { value: "end" } });
+  expect(remix.queryByRole("slider", { name: "Cut point (s)" })).toBeNull();
+  expect(remix.queryByRole("slider", { name: "Crossfade (ms)" })).toBeNull();
+  fireEvent.submit(submit.form!);
+  expect(await remix.findByText(t("remix_queued"))).toBeTruthy();
+  expect(mocks.invoke.mock.calls.find(([name]) => name === "generate")![1].request.remix.extension)
+    .toEqual({ seconds: 1, transition: "end" });
+});
+
+it.each([undefined, { seconds: 17, transition: "manual" as const, cut_seconds: 57.35, crossfade_ms: 0 }])(
+  "reopens the staged source and its original transition after a failed extension (%o)", async extension => {
   firstRun = false;
   const reference = "d".repeat(64);
-  const song: Song = { id: "failed", title: "Night (+30 s)", caption: "Acoustic", status: "error", path: null,
+  const song: Song = { id: "failed", title: extension ? "Night (+17 s)" : "Night (+30 s)", caption: "Acoustic", status: "error", path: null,
     group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: "extend_result_invalid",
     lyrics: "[Instrumental]", seed: 42, result_meta: { bpm: true, keyscale: "unknown", timesignature: [3] },
     file: null, audio_missing: false, favorite: false, folder_id: null,
-    params: { model_selection: standard, reference_audio: reference, remix: { mode: "extend", source_song_id: "original" },
+    params: { model_selection: standard, reference_audio: reference, remix: { mode: "extend", source_song_id: "original", extension },
+      duration: extension ? 76.84 : 89.84,
       prompt: "Acoustic", instrumental: true, keyscale: "D minor", timesignature: "6", bpm: 105 } };
   const invoke = mocks.invoke.getMockImplementation()!;
   mocks.invoke.mockImplementation(async (name, args) => {
@@ -475,11 +545,21 @@ it("explains an unusable continuation and reopens the same source snapshot for a
   const remix = within(screen.getByRole("region", { name: "Remix" }));
   const submit = remix.getByRole<HTMLButtonElement>("button", { name: t("extend_song") });
   await waitFor(() => expect(submit.disabled).toBe(false));
+  expect(remix.getByRole("combobox", { name: "Transition" })).toHaveProperty("value", extension ? "manual" : "end");
+  if (extension) {
+    expect(remix.getByRole("slider", { name: "Crossfade (ms)" })).toHaveProperty("value", "0");
+    expect(remix.getByRole("slider", { name: "Cut point (s)" })).toHaveProperty("max", "59.84");
+  } else {
+    expect(remix.queryByRole("slider", { name: "Crossfade (ms)" })).toBeNull();
+  }
   fireEvent.submit(submit.form!);
   expect((await remix.findByRole("alert")).textContent).toContain(t("extend_source_format"));
   expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({
-    title: song.title, reference_audio: reference, remix: song.params.remix, instrumental: true, bpm: 105, keyscale: "D minor", timesignature: "6",
+    title: song.title, reference_audio: reference, instrumental: true, bpm: 105, keyscale: "D minor", timesignature: "6",
+    remix: { mode: "extend", source_song_id: "original", extension: extension ?? { seconds: 30, transition: "end" } },
   }) });
+  fireEvent.change(remix.getByRole("slider", { name: "Extra seconds" }), { target: { value: "5" } });
+  expect(remix.getByRole("textbox", { name: t("title") })).toHaveProperty("value", "Night (+5 s)");
 });
 
 it("reopens a saved remix with its original description, style and reference", async () => {

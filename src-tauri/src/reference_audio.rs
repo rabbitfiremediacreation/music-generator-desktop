@@ -78,7 +78,7 @@ pub(crate) fn prepare_remix(
     let (id, duration) = if let Some(id) = &request.reference_audio {
         let path = resolve(&db.root, id)?;
         let duration = if extend {
-            Extension::read(&mut std::fs::File::open(path)?)?.source_duration()
+            Extension::read(&mut std::fs::File::open(path)?, remix.extension)?.output_duration()
         } else {
             remix_duration(crate::audio_facts::file_duration(&path)?)?
         };
@@ -96,8 +96,9 @@ pub(crate) fn prepare_remix(
         let (audio, duration) = match codec {
             _ if extend => {
                 let audio = read_remix_file(Path::new(path), MAX_REMIX_BYTES)?;
-                let source = Extension::read(&mut std::io::Cursor::new(&audio.data))?;
-                (audio, source.source_duration())
+                let source =
+                    Extension::read(&mut std::io::Cursor::new(&audio.data), remix.extension)?;
+                (audio, source.output_duration())
             }
             Some(codec) => read_library_remix_source(&db.root, Path::new(path), codec)?,
             None => read_remix_source(Path::new(path))?,
@@ -358,6 +359,7 @@ mod tests {
             .enqueue(&GenerateRequest {
                 prompt: "Acoustic arrangement".into(),
                 remix: Some(RemixOptions {
+                    extension: None,
                     mode: RemixMode::Cover,
                     source_song_id: Some(source.clone()),
                 }),

@@ -184,7 +184,8 @@ impl EngineClient {
         crate::engine::ace::overlay_runner_fields(params, &mut request);
         request["inference_steps"] = json!(steps);
         let extension = if options.mode == RemixMode::Extend {
-            let extension = super::ace::Extension::read(&mut std::fs::File::open(source)?)?;
+            let extension =
+                super::ace::Extension::read(&mut std::fs::File::open(source)?, options.extension)?;
             extension.configure(&mut request);
             Some(extension)
         } else {

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Song } from "../types";
 import { audioTime } from "../song-result";
 import { backend } from "../backend";
@@ -6,9 +6,10 @@ import { subscribeTheme } from "../desktop-theme";
 import { useI18n } from "./i18n";
 
 type WaveformColors = { waveColor: string; progressColor: string };
+type PlaybackRange = [start: number, end: number];
 
 interface Waveform {
-  loadBlob(blob: Blob): Promise<void>; play(): Promise<void>; pause(): void; playPause(): Promise<void>;
+  loadBlob(blob: Blob): Promise<void>; play(start?: number, end?: number): Promise<void>; pause(): void; playPause(): Promise<void>;
   destroy(): void; on(event: string, callback: (error?: Error) => void): () => void; setVolume(volume: number): void;
   getCurrentTime(): number; getDuration(): number;
   setOptions(options: WaveformColors): void;
@@ -27,7 +28,8 @@ function saved<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback; } catch { return fallback; }
 }
 const PlayerContext = createContext<{
-  song: Song | null; playing: boolean; played: Set<string>; play: (song: Song) => void; clear: (id: string) => void;
+  song: Song | null; playing: boolean; played: Set<string>; range?: PlaybackRange;
+  play: (song: Song, range?: PlaybackRange) => void; clear: (id: string) => void;
   selectedSongId: string | null; selectSong: (id: string | null) => void;
   loadRevision: React.RefObject<number>;
   playback: React.RefObject<"loading" | "ready" | "error">;
@@ -37,6 +39,7 @@ const PlayerContext = createContext<{
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [song, setSong] = useState<Song | null>(null), [playing, setPlaying] = useState(false), [error, setError] = useState("");
   const [selectedSongId, selectSong] = useState<string | null>(null);
+  const [range, setRange] = useState<PlaybackRange>();
   const [played, setPlayed] = useState(() => {
     const value=saved<unknown>("played",[]);
     return new Set<string>(Array.isArray(value)?value.filter((id):id is string=>typeof id==="string"):[]);
@@ -44,12 +47,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const engine = useRef<Waveform | null>(null);
   const current = useRef<Song | null>(null), loadRevision = useRef(0);
   const playback = useRef<"loading" | "ready" | "error">("loading");
-  const play = useCallback((next: Song) => {
+  const play = useCallback((next: Song, range?: PlaybackRange) => {
+    setRange(range);
     if (!playing || next.id !== current.current?.id) selectSong(next.id);
     if (current.current?.id === next.id && engine.current && playback.current !== "error") {
       if (playback.current === "ready") {
         const version = loadRevision.current;
-        void engine.current.playPause().catch(cause => {
+        const action = range ? engine.current.play(...range) : engine.current.playPause();
+        void action.catch(cause => {
           if (version !== loadRevision.current) return;
           playback.current = "error"; engine.current?.pause(); setPlaying(false); setError(String(cause));
         });
@@ -67,7 +72,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     loadRevision.current++; current.current = null; engine.current?.pause();
     setSong(null); setPlaying(false); setError("");
   }, []);
-  return <PlayerContext.Provider value={{ song, playing, played, play, clear, selectedSongId, selectSong, loadRevision, playback, engine, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
+  return <PlayerContext.Provider value={{ song, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, playback, engine, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
 }
 export function usePlayer() {
   const player = useContext(PlayerContext);
@@ -78,7 +83,7 @@ export function usePlayer() {
 /** Keep playback across route changes; isolate each song's media events and pending reads. */
 export function Player({ mixerOpen = false }: { mixerOpen?: boolean }) {
   const { t } = useI18n();
-  const { song, playing, play, playback, engine, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
+  const { song, playing, play, range, playback, engine, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
   const waveform = useRef<HTMLDivElement>(null), footer = useRef<HTMLElement>(null);
   const [time, setTime] = useState("0:00 / 0:00");
   const [volume, setVolume] = useState(() => {
@@ -87,8 +92,9 @@ export function Player({ mixerOpen = false }: { mixerOpen?: boolean }) {
   });
   const [muted, setMuted] = useState(() => saved<number>("muted", 0) === 1);
   const active = song !== null;
-  const inMixer = useRef(mixerOpen);
-  inMixer.current = mixerOpen;
+  const playLoaded = useEffectEvent(async (instance: Waveform) => {
+    if (!mixerOpen) await instance.play(...(range ?? []));
+  });
   useEffect(() => {
     if (!song || !waveform.current) return;
     const loadSequence = sequence;
@@ -114,7 +120,7 @@ export function Player({ mixerOpen = false }: { mixerOpen?: boolean }) {
       await instance.loadBlob(new Blob([bytes]));
       if (version !== sequence.current) return;
       playback.current = "ready";
-      if (!inMixer.current) await instance.play();
+      await playLoaded(instance);
     }).catch(fail);
     const resize = new ResizeObserver(() => document.documentElement.style.setProperty("--player-h", `${footer.current?.offsetHeight ?? 0}px`));
     if (footer.current) resize.observe(footer.current);

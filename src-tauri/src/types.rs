@@ -172,6 +172,26 @@ pub struct RemixOptions {
     pub mode: RemixMode,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_song_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extension: Option<ExtensionOptions>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct ExtensionOptions {
+    pub seconds: u32,
+    pub transition: ExtensionTransition,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cut_seconds: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub crossfade_ms: Option<u32>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExtensionTransition {
+    Auto,
+    Manual,
+    End,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

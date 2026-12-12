@@ -56,6 +56,48 @@ fn queues_a_separate_extension_from_measured_frames_and_keeps_a_retry_snapshot()
     assert_eq!(std::fs::read(path).unwrap(), wav);
 }
 
+#[test]
+fn custom_duration_uses_the_snapshot_length_and_enforces_the_output_limit() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    let mut params = queue_extension(&db, &stereo_wav(54_000, 3));
+    params["remix"]["extension"] = json!({"seconds": 7, "transition": "end"});
+    let enqueue = |params: &Value| db.enqueue(&serde_json::from_value(params.clone()).unwrap());
+    let id = enqueue(&params).unwrap().remove(0);
+    let saved = db.song(&id).unwrap().params;
+    assert_eq!(saved["duration"], 8.125);
+    assert_eq!(saved["remix"]["extension"]["seconds"], 7);
+    for seconds in [0, 599, u32::MAX] {
+        params["remix"]["extension"]["seconds"] = json!(seconds);
+        assert_eq!(
+            enqueue(&params).unwrap_err().to_string(),
+            "extend_source_duration"
+        );
+    }
+}
+
+#[test]
+fn rejects_unusable_cuts_and_excessive_crossfades_before_queueing() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    let mut params = queue_extension(&db, &stereo_wav(48_000, 3));
+    for (cut, fade) in [
+        (None, 0),
+        (Some(0.0), 0),
+        (Some(1.01), 0),
+        (Some(0.5), 2_001),
+    ] {
+        params["remix"]["extension"] = json!({
+            "seconds": 1, "transition": "manual", "cut_seconds": cut, "crossfade_ms": fade
+        });
+        let request = serde_json::from_value(params.clone()).unwrap();
+        assert_eq!(
+            db.enqueue(&request).unwrap_err().to_string(),
+            "extend_transition_invalid"
+        );
+    }
+}
+
 #[tokio::test]
 async fn repaints_after_the_last_frame_and_restores_the_original_pcm_after_normalization() {
     use axum::{
@@ -131,9 +173,40 @@ async fn repaints_after_the_last_frame_and_restores_the_original_pcm_after_norma
 }
 
 #[tokio::test]
+async fn manual_cut_crossfades_both_channels_and_replaces_the_tail_without_shortening_the_song() {
+    let source = stereo_wav(48_000, 0);
+    let options = serde_json::from_value(json!({
+        "seconds": 2, "transition": "manual", "cut_seconds": 0.75, "crossfade_ms": 100
+    }))
+    .unwrap();
+    let extension =
+        super::Extension::read(&mut std::io::Cursor::new(&source), Some(options)).unwrap();
+    let mut request = json!({});
+    extension.configure(&mut request);
+    assert_eq!(request["repainting_start"], 0.65);
+
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), source).unwrap();
+    let mut render = stereo_wav(150_000, 0);
+    for frame in render[44..].as_chunks_mut::<4>().0 {
+        frame[..2].copy_from_slice(&10_000i16.to_le_bytes());
+        frame[2..].copy_from_slice(&(-10_000i16).to_le_bytes());
+    }
+    extension.finish(file.path(), &mut render).await.unwrap();
+    assert_eq!(crate::audio_facts::duration(&render).unwrap(), 3.0);
+    assert!(render[44..44 + 31_200 * 4].iter().all(|&b| b == 0));
+    let stereo = |i: usize| {
+        let p = 44 + i * 4;
+        [p, p + 2].map(|n| i16::from_le_bytes([render[n], render[n + 1]]))
+    };
+    assert_eq!(stereo(33_600), [5_001, -5_001]);
+    assert_eq!(stereo(36_000), [10_000, -10_000]);
+}
+
+#[tokio::test]
 async fn rejects_truncated_or_silent_continuations() {
     let source = stereo_wav(48_000, 1);
-    let extension = super::Extension::read(&mut std::io::Cursor::new(&source)).unwrap();
+    let extension = super::Extension::read(&mut std::io::Cursor::new(&source), None).unwrap();
     let file = tempfile::NamedTempFile::new().unwrap();
     std::fs::write(file.path(), &source).unwrap();
     for (frames, sample) in [(31 * 48_000 - 1, 2), (31 * 48_000, 0)] {
@@ -151,9 +224,42 @@ async fn rejects_truncated_or_silent_continuations() {
 }
 
 #[test]
+fn auto_replaces_a_quiet_tail_but_keeps_short_breaks_and_active_endings() {
+    let options = serde_json::from_value(json!({"seconds": 15, "transition": "auto"})).unwrap();
+    for (quiet, start) in [(0, 1.8), (9_600, 1.8), (48_000, 0.8)] {
+        let mut source = stereo_wav(96_000, 32);
+        let end = source.len();
+        source[end - quiet * 4..].fill(1);
+        let extension =
+            super::Extension::read(&mut std::io::Cursor::new(source), Some(options)).unwrap();
+        let mut request = json!({});
+        extension.configure(&mut request);
+        assert_eq!(request["repainting_start"], start);
+        assert_eq!(extension.output_duration(), 17.0);
+    }
+}
+
+#[test]
+fn auto_follows_a_fading_note_back_to_the_last_active_phrase() {
+    let mut source = stereo_wav(144_000, 32);
+    source[44 + 48_000 * 4..].fill(6);
+    source[44 + 96_000 * 4..].fill(1);
+    let options = serde_json::from_value(json!({
+        "seconds": 1, "transition": "auto", "crossfade_ms": 0
+    }))
+    .unwrap();
+    let extension =
+        super::Extension::read(&mut std::io::Cursor::new(source), Some(options)).unwrap();
+    let mut request = json!({});
+    extension.configure(&mut request);
+    assert_eq!(request["repainting_start"], 1.0);
+    assert_eq!(extension.output_duration(), 4.0);
+}
+
+#[test]
 fn fractional_seconds_do_not_round_the_engine_padding_below_thirty_seconds() {
     let source = stereo_wav(2_008_320, 1);
-    let extension = super::Extension::read(&mut std::io::Cursor::new(&source)).unwrap();
+    let extension = super::Extension::read(&mut std::io::Cursor::new(&source), None).unwrap();
     let mut request = json!({});
     extension.configure(&mut request);
     let start = request["repainting_start"].as_f64().unwrap() as f32;

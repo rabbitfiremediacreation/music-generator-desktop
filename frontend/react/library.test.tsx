@@ -130,8 +130,8 @@ it("offers continuation for finished WAVs unless the known duration or format ru
   const cases: [string, Partial<Song>, boolean][] = [
     ["unknown", { result_meta: null }, true],
     ["legacy WAV", { result_meta: { output_format: "wav" } }, true],
-    ["limit", { result_meta: { duration: 570, duration_source: "wav" } }, true],
-    ["too long", { result_meta: { duration: 570.01, duration_source: "wav" } }, false],
+    ["limit", { result_meta: { duration: 599, duration_source: "wav" } }, true],
+    ["too long", { result_meta: { duration: 599.01, duration_source: "wav" } }, false],
     ["high precision", { params: { ace: { output_format: "wav24" } } }, false],
     ["mono", { result_meta: { audio_format: { container: "wav", encoding: "pcm", channels: 1, sample_rate_hz: 48000, bits_per_sample: 16 } } }, false],
     ["compressed", { path: "/songs/take.mp3" }, false],
@@ -143,7 +143,7 @@ it("offers continuation for finished WAVs unless the known duration or format ru
   mount();
   for (const [name, , available] of cases) {
     const menu = await openActions(name);
-    const action = menu.queryByRole("menuitem", { name: "Extend by 30 seconds" });
+    const action = menu.queryByRole("menuitem", { name: "Extend song" });
     expect(Boolean(action), name).toBe(available);
     fireEvent.keyDown(menu.getByRole("menuitem", { name: "Rename" }), { key: "Escape" });
   }

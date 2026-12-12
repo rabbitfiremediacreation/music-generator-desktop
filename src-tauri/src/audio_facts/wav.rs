@@ -120,6 +120,26 @@ fn parse(
     })
 }
 
+/// Blend equally long, interleaved PCM regions with one linear gain per frame.
+pub(crate) fn crossfade_pcm16(outgoing: &mut [u8], incoming: &[u8], channels: usize) {
+    debug_assert_eq!(outgoing.len(), incoming.len());
+    let overlap = outgoing.len() / (channels * 2);
+    for (i, (old, new)) in outgoing
+        .as_chunks_mut::<2>()
+        .0
+        .iter_mut()
+        .zip(incoming.as_chunks::<2>().0)
+        .enumerate()
+    {
+        let weight = (i / channels + 1) as i64;
+        let total = overlap as i64 + 1;
+        let a = i64::from(i16::from_le_bytes(*old));
+        let b = i64::from(i16::from_le_bytes(*new));
+        let sample = (a * (total - weight) + b * weight) / total;
+        old.copy_from_slice(&(sample as i16).to_le_bytes());
+    }
+}
+
 /// Assemble PCM16 sections in one WAV, blending up to 30 ms at each seam.
 #[derive(Default)]
 pub(crate) struct WavAssembly {
@@ -147,20 +167,11 @@ impl WavAssembly {
             .min(first.len() / align / 2);
         let overlap_bytes = overlap * align;
         let start = self.samples.len() - overlap_bytes;
-        for (i, (old, new)) in self.samples[start..]
-            .as_chunks_mut::<2>()
-            .0
-            .iter_mut()
-            .zip(first.as_chunks::<2>().0)
-            .enumerate()
-        {
-            let weight = (i / facts.channels as usize + 1) as i64;
-            let total = overlap as i64 + 1;
-            let a = i64::from(i16::from_le_bytes(*old));
-            let b = i64::from(i16::from_le_bytes(*new));
-            let sample = (a * (total - weight) + b * weight) / total;
-            old.copy_from_slice(&(sample as i16).to_le_bytes());
-        }
+        crossfade_pcm16(
+            &mut self.samples[start..],
+            &first[..overlap_bytes],
+            facts.channels as usize,
+        );
         self.samples.extend_from_slice(&first[overlap_bytes..]);
         for chunk in &chunks[1..] {
             self.samples.extend_from_slice(chunk);

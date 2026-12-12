@@ -90,12 +90,22 @@ Beim Ausschalten des Expert Mode bleibt eine zuvor aktive erweiterte Modellauswa
 
 - Für **Cover-Art** installierst du unter **Einstellungen → Modelle → Cover-Art** das Bildmodell SDXS-512 DreamShaper (rund 883 MB). Dort kannst du alle fehlenden Cover der Bibliothek erzeugen. Ein abgebrochener Lauf lässt sich dort für die übrigen Tracks erneut starten. Für einen einzelnen Track findest du **Cover-Art erzeugen** unter **•••**. Automatische Cover für neue Tracks aktivierst du unter **Einstellungen → Generierung**. Die Liste zeigt Miniaturen. Beim Überfahren des Covers oder beim Tastaturfokus erscheint das 512 × 512 Pixel große Original. Die PNGs entstehen offline aus Titel und Beschreibung und liegen neben der Audiodatei.
 - **Abspielen und verwalten:** Play startet den Waveform-Player. Mit dem Stern favorisieren, über die Suche filtern, Titel umbenennen und Songs in Ordnern organisieren.
-- Unter **••• → Um 30 Sekunden verlängern** öffnest du den gewählten Take im Remix-Formular. ACE-Step speichert eine längere Kopie im selben Ordner. Die bisherigen Samples bleiben unverändert, auch wenn der Song schon ausklingt oder mit einer Pause endet. Die Funktion ist experimentell und unterstützt Stereo-WAVs mit 48 kHz und 16 Bit PCM bis 9 Minuten 30 Sekunden. Gesang und Takt können sich im neuen Teil ändern.
+- Unter **••• → Song verlängern** stellst du die zusätzlichen Sekunden ein. ACE-Step speichert die längere Version im selben Ordner und lässt das Original unverändert. [So wählst du den Übergang](#song-verlängern)
 - **Varianten und Einstellungen:** **+** an einem Song erzeugt eine weitere Variante. Der Pfeil nach oben übernimmt dessen Vorgaben ins Formular; neue Songs speichern auch ihre Modellkombination.
 - **Audio exportieren:** Die Bibliothek bietet Originaldatei und WAV sowie MP3 mit 128, 192 oder 320 kbit/s über den mitgelieferten Encoder oder FFmpeg mit `libmp3lame`. AAC mit 192 kbit/s braucht FFmpeg mit AAC-Encoder oder den macOS-Systemencoder. Ogg/Opus mit 160 kbit/s benötigt FFmpeg mit `libopus`. Das Standardformat stellst du unter **Einstellungen → Bibliothek & Export** ein. **Alle laden** und der Ordnerdownload sammeln fertige Audiodateien im ZIP.
 - **Lyrics und MIDI exportieren:** **TXT** zeigt vorhandene Lyrics mit Textdownload. Text2midi-Ergebnisse lassen sich als `.mid` speichern.
 - **Audio als Anregung:** Eine Datei auf das Wellenform-Logo oben links ziehen oder das Logo anklicken. Die lokale Analyse liefert Vorschläge für Beschreibung, Stil, Tempo und weitere Songparameter.
 - **Idee aufnehmen:** Den Mikrofonknopf für eine 5–30 Sekunden lange Aufnahme gedrückt halten und summen, pfeifen oder singen. Beschreibung, Tempo und Tonart dienen als Anregung; die Melodie selbst wird nicht übernommen. Stil und Länge bleiben frei wählbar.
+
+### Song verlängern
+
+Die experimentelle Funktion unterstützt Stereo-WAVs mit 48 kHz und 16 Bit PCM. Du kannst mindestens eine ganze Sekunde hinzufügen, bis die neue Version zehn Minuten lang ist. Auch wenn du das Ende neu erzeugen lässt, zählt die Verlängerung ab der ursprünglichen Länge. Aus einer Minute werden mit 30 zusätzlichen Sekunden also immer 1:30 Minuten.
+
+- **Leises Ende automatisch kürzen** erkennt Schlussstille und leise Ausklänge. Die neue Version blendet standardmäßig über 200 Millisekunden in die Fortsetzung über.
+- **Schnittpunkt wählen** legt fest, wo die Überblendung endet. Mit **Bis zum Schnitt anhören** hörst du beim ausgewählten Bibliothekstitel die letzten fünf Sekunden vor dieser Stelle. Für eine genaue Eingabe doppelklicke auf den Regler oder drücke die Eingabetaste. Du kannst die Überblendung zwischen 0 und 2.000 Millisekunden einstellen.
+- **Original vollständig behalten** übernimmt die ganze Aufnahme einschließlich aller Pausen unverändert und setzt die Fortsetzung dahinter.
+
+Wenn die Automatik eine gewollte Pause entfernt oder der Song noch hörbar ausklingt, wähle einen eigenen Schnittpunkt. Stimme und Takt können sich im neuen Teil ändern.
 
 ### Stem-Separation
 
