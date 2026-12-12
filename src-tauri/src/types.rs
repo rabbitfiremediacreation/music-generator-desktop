@@ -182,6 +182,8 @@ pub enum RemixMode {
     Close,
     #[serde(rename = "repaint")]
     Repaint,
+    #[serde(rename = "extend")]
+    Extend,
     #[serde(rename = "extract")]
     Extract,
     #[serde(rename = "complete")]

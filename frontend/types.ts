@@ -31,7 +31,8 @@ export interface Settings {
 export interface GenerationFormPreferences {
   duration: number; bpm: number; inference_steps: number; lm_temperature: number; variants: number;
 }
-export type RemixMode = "cover" | "cover-nofsq" | "repaint" | "extract" | "complete";
+export type RemixMode = "cover" | "cover-nofsq" | "repaint" | "extend" | "extract" | "complete";
+export type OpenRemix = (song: Song, mode?: "extend") => void;
 export interface ModelInferenceOptions {
   ace?: import("./ace-parameters").AceOptions;
   heartmula?: import("./heartmula-3b").HeartMuLa3BRequested;

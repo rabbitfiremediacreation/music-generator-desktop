@@ -98,7 +98,7 @@ export function AceInferenceFields({ selection, draft, update, mode, children, t
         {de ? "Audio-Codes der Vorlage übernehmen" : "Reuse audio codes from the source song"}
       </button>}
     </InferenceGroup>}
-    {mode && <InferenceGroup title={de ? "Audio-Referenz" : "Reference audio"}>
+    {mode && mode !== "extend" && <InferenceGroup title={de ? "Audio-Referenz" : "Reference audio"}>
       <div className="inference-grid">
         {cover && <>
           <InferenceSlider name="audio_cover_strength" label={de ? "Stärke der Audio-Referenz" : "Audio reference strength"}
@@ -124,7 +124,7 @@ export function AceInferenceFields({ selection, draft, update, mode, children, t
         </label>}
       </div>
     </InferenceGroup>}
-    <InferenceGroup title={de ? "Ausgabe" : "Output"}>
+    {mode !== "extend" && <InferenceGroup title={de ? "Ausgabe" : "Output"}>
       <div className="inference-grid">
         <label className="field"><span className="lbl">{de ? "Audioformat" : "Audio format"}</span>
           <select name="output_format" value={ace.output_format ?? "wav16"} onChange={event => set({
@@ -144,6 +144,6 @@ export function AceInferenceFields({ selection, draft, update, mode, children, t
           </select>
         </label>}
       </div>
-    </InferenceGroup>
+    </InferenceGroup>}
   </div>;
 }

@@ -51,7 +51,7 @@ function mount(withPlayer=false, selection: ModelSelection | null = null) {
   const client = createAppQueryClient();
   function TestLibrary({ model }: { model: ModelSelection | null }) {
     const [folder,setFolder]=useState("");
-    return <Library folder={folder} onFolderChange={setFolder} onReuse={() => {}} selection={model}/>;
+    return <Library folder={folder} onFolderChange={setFolder} onReuse={() => {}} onRemix={() => {}} selection={model}/>;
   }
   const tree = (model: ModelSelection | null) => <QueryClientProvider client={client}><I18nProvider><GenerationAdmissionProvider><PlayerProvider><TestLibrary model={model}/>{withPlayer&&<Player/>}</PlayerProvider></GenerationAdmissionProvider></I18nProvider></QueryClientProvider>;
   const view = render(tree(selection));
@@ -123,6 +123,30 @@ it("uses the ellipsis as a keyboard-accessible action menu independently of song
   expect(row.getByRole("textbox")).toHaveProperty("value", "A song");
   expect(row.getByText("Iterations 200")).toBeTruthy();
   expect(mocks.invoke).not.toHaveBeenCalledWith("read_song_audio", expect.anything());
+});
+
+it("offers continuation for finished WAVs unless the known duration or format rules it out", async () => {
+  const take = { ...songs[0], path: "/songs/take.WAV", file: "take.WAV" };
+  const cases: [string, Partial<Song>, boolean][] = [
+    ["unknown", { result_meta: null }, true],
+    ["legacy WAV", { result_meta: { output_format: "wav" } }, true],
+    ["limit", { result_meta: { duration: 570, duration_source: "wav" } }, true],
+    ["too long", { result_meta: { duration: 570.01, duration_source: "wav" } }, false],
+    ["high precision", { params: { ace: { output_format: "wav24" } } }, false],
+    ["mono", { result_meta: { audio_format: { container: "wav", encoding: "pcm", channels: 1, sample_rate_hz: 48000, bits_per_sample: 16 } } }, false],
+    ["compressed", { path: "/songs/take.mp3" }, false],
+    ["missing", { audio_missing: true }, false],
+    ["unfinished", { status: "running" }, false],
+    ["MIDI", { output_kind: "midi" }, false],
+  ];
+  songs = cases.map(([id, patch]) => ({ ...take, ...patch, id, title: id, letter: "" }));
+  mount();
+  for (const [name, , available] of cases) {
+    const menu = await openActions(name);
+    const action = menu.queryByRole("menuitem", { name: "Extend by 30 seconds" });
+    expect(Boolean(action), name).toBe(available);
+    fireEvent.keyDown(menu.getByRole("menuitem", { name: "Rename" }), { key: "Escape" });
+  }
 });
 
 it("moves a song from its action menu only after the destination is confirmed", async () => {

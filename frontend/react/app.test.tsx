@@ -412,6 +412,76 @@ it.each([[false, "cover-nofsq"], [true, "repaint"]] as const)("queues a library 
   expect(screen.getByRole<HTMLSelectElement>("combobox", { name: t("picker_title") }).value).toBe(standardKey);
 });
 
+it("extends the selected take into a new song using its ACE model, musical context and generated lyrics", async () => {
+  firstRun = false;
+  const lyrics = "[Chorus]\nA familiar voice";
+  const song: Song = { id: "take", title: "After Hours", caption: "Brush drums, Warm jazz", status: "done",
+    path: "/songs/take.wav", file: "take.wav", group_id: "takes", letter: "B", folder_id: "ideas",
+    created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: "", seed: 42, audio_missing: false, favorite: false,
+    params: { model_selection: turbo, prompt: "Warm jazz", style: "Brush drums", vocal_language: "en", duration: 60, bpm: 0 },
+    result_meta: { duration: 60.12, duration_source: "wav", lyrics, bpm: 95, keyscale: "F# minor", timesignature: "3" } };
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name === "list_song_page") return { songs: [song], total: 1 };
+    if (name === "generate") return { ids: ["longer"] };
+    if (name === "get_settings") return { ...setupFixture.settings, recommended_profiles: [standard, turbo] };
+    return invoke(name, args);
+  });
+  await mount();
+  const row = within(await screen.findByRole("article", { name: "After Hours B" }));
+  fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Extend by 30 seconds" }));
+  const remix = within(screen.getByRole("region", { name: "Remix" }));
+  expect(remix.getByText(/Experimental.*original stays unchanged/)).toBeTruthy();
+  expect(remix.getByRole("textbox", { name: t("title") })).toHaveProperty("value", "After Hours (+30 s)");
+  fireEvent.click(remix.getByText(t("advanced")));
+  expect(remix.queryByText("Reference audio")).toBeNull();
+  expect(remix.queryByText("Output")).toBeNull();
+  const submit = remix.getByRole<HTMLButtonElement>("button", { name: "Extend by 30 seconds" });
+  await waitFor(() => expect(submit.disabled).toBe(false));
+  fireEvent.submit(submit.form!);
+  expect(await remix.findByText(t("remix_queued"))).toBeTruthy();
+  const request = mocks.invoke.mock.calls.find(([name]) => name === "generate")![1].request;
+  expect(request).toMatchObject({
+    model_selection: turbo, remix: { mode: "extend", source_song_id: "take" }, title: "After Hours (+30 s)", folder_id: "ideas",
+    lyrics, instrumental: false, vocal_language: "en", prompt: "Warm jazz", style: "Brush drums",
+    bpm: 95, keyscale: "F# minor", timesignature: "3", ace: { output_format: "wav16" },
+  });
+  expect(request.duration).toBeUndefined();
+  expect(request.ace.repainting_start).toBeUndefined();
+  expect(request.ace.repainting_end).toBeUndefined();
+});
+
+it("explains an unusable continuation and reopens the same source snapshot for another attempt", async () => {
+  firstRun = false;
+  const reference = "d".repeat(64);
+  const song: Song = { id: "failed", title: "Night (+30 s)", caption: "Acoustic", status: "error", path: null,
+    group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: "extend_result_invalid",
+    lyrics: "[Instrumental]", seed: 42, result_meta: { bpm: true, keyscale: "unknown", timesignature: [3] },
+    file: null, audio_missing: false, favorite: false, folder_id: null,
+    params: { model_selection: standard, reference_audio: reference, remix: { mode: "extend", source_song_id: "original" },
+      prompt: "Acoustic", instrumental: true, keyscale: "D minor", timesignature: "6", bpm: 105 } };
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name === "list_song_page") return { songs: [song], total: 1 };
+    if (name === "generate") throw new Error("extend_source_format");
+    return invoke(name, args);
+  });
+  await mount();
+  const row = within(await screen.findByRole("article", { name: song.title! }));
+  expect(row.getByText(/ACE-Step could not generate a usable continuation/)).toBeTruthy();
+  fireEvent.click(row.getByRole("button", { name: t("song_actions") }));
+  fireEvent.click(screen.getByRole("menuitem", { name: t("reuse") }));
+  const remix = within(screen.getByRole("region", { name: "Remix" }));
+  const submit = remix.getByRole<HTMLButtonElement>("button", { name: t("extend_song") });
+  await waitFor(() => expect(submit.disabled).toBe(false));
+  fireEvent.submit(submit.form!);
+  expect((await remix.findByRole("alert")).textContent).toContain(t("extend_source_format"));
+  expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({
+    title: song.title, reference_audio: reference, remix: song.params.remix, instrumental: true, bpm: 105, keyscale: "D minor", timesignature: "6",
+  }) });
+});
+
 it("reopens a saved remix with its original description, style and reference", async () => {
   firstRun = false;
   const prompt = "  Build slowly\n雨  ", style = "  Brush drums, jazz  ";
