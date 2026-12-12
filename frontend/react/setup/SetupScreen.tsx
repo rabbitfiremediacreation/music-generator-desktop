@@ -91,7 +91,7 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
             <section className="import-card"><button type="button" className="sek" hidden={imported} onClick={() => onImport?.(request.songs_dir, songsDir => { setDraft(current => ({ ...current, songs_dir: songsDir })); setImported(true); })}>{t("desktop_import")}</button><p className="small">{t("desktop_import_hint")}</p>{imported && <p role="status">{t("desktop_import_done")}</p>}</section>
           </div>}
           {step === 2 && <div className="setup-models">
-            <div className="setup-hardware"><HardwareCard hardware={bootstrap.hardware} backend={state.policy.data?.backend || "unknown"} /><CudaSetup state={state.cuda} disabled={busy} /></div>
+            <div className="setup-hardware"><HardwareCard hardware={bootstrap.hardware} policy={state.policy.data} /><CudaSetup state={state.cuda} disabled={busy} /></div>
             <div className="setup-model-options">
               <label className="field"><span className="lbl">{t("desktop_language_model")}</span><select value={request.lm} disabled={!bootstrap.settings.expert_mode} onChange={event => setDraft(current => ({ ...current, lm: event.target.value }))}>{(bootstrap.settings.expert_mode ? ["0.6B", "1.7B", "4B"] : [request.lm]).map(size => <option key={size}>{size}</option>)}</select><span className="small">{t("desktop_recommended")}: {bootstrap.hardware.recommended_lm}</span></label>
               {state.canUseXl && <Switch label={t("desktop_xl")} checked={draft.xl}

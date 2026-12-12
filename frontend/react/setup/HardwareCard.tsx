@@ -1,7 +1,7 @@
-import type { Bootstrap } from "../../types";
+import type { Bootstrap, GenerationPolicy } from "../../types";
 import { useI18n } from "../i18n";
 
-export function HardwareCard({ hardware, backend }: { hardware: Bootstrap["hardware"]; backend: "cpu" | "gpu" | "unknown" }) {
+export function HardwareCard({ hardware, policy }: { hardware: Bootstrap["hardware"]; policy?: GenerationPolicy }) {
   const { t, language } = useI18n();
   const bytes = (value: number) => `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / 1024 ** 3)} GiB`;
   return <section className="hardware-card">
@@ -13,7 +13,8 @@ export function HardwareCard({ hardware, backend }: { hardware: Bootstrap["hardw
       {hardware.nvidia?.compute_capability && <p>{t("backend_compute_capability")}: {hardware.nvidia.compute_capability}</p>}
       {hardware.nvidia?.driver_version && <p>{t("backend_driver")}: {hardware.nvidia.driver_version}</p>}
     </div>}
-    {backend !== "gpu" && <p className="cpu-warning">{t(backend === "cpu" ? "cpu_setup" : "cpu_unknown_setup")}</p>}
+    {policy?.backend === "cpu" && <p className="cpu-warning">{t("cpu_setup")}</p>}
+    {policy?.backend === "unknown" && policy.available !== false && <p className="cpu-warning">{t("cpu_unknown_setup")}</p>}
     {hardware.cpu_only && <p className="small">{t("desktop_intel_cpu_hint")}</p>}
   </section>;
 }

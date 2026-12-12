@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
-import type { Bootstrap, CudaStatus, DownloadProgress } from "../../types";
+import type { Bootstrap, CudaStatus, DownloadProgress, ModelSelection } from "../../types";
+import { queryKeys } from "../data";
 
-export function useCudaSetup(hardware: Bootstrap["hardware"], resetFeedback: () => void) {
+export function useCudaSetup(hardware: Bootstrap["hardware"], starter: ModelSelection, resetFeedback: () => void) {
   const client = useQueryClient();
   const enabled = hardware.platform === "windows" && hardware.gpu.toLowerCase().includes("nvidia") && hardware.cuda?.architecture_supported !== false;
   const key = ["cuda", "status", hardware] as const;
@@ -21,7 +22,7 @@ export function useCudaSetup(hardware: Bootstrap["hardware"], resetFeedback: () 
     onSuccess: (value: CudaStatus) => { client.setQueryData(key, value); },
     onSettled: async (_data, error, install) => {
       if (error && install) await client.refetchQueries({ queryKey: key });
-      await client.fetchQuery({ queryKey: ["generation-policy", null], queryFn: () => backend.generationPolicy(undefined, true), staleTime: 0 }).catch(() => {});
+      await client.fetchQuery({ queryKey: queryKeys.policy(starter), queryFn: () => backend.generationPolicy(starter, true), staleTime: 0 }).catch(() => {});
       await Promise.all(["setup-estimate", "generation-policy", "health", "models"].map(domain => client.invalidateQueries({ queryKey: [domain] })));
       locked.current = false;
     },

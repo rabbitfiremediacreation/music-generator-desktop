@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import catalog from "../../../models/catalog.json";
+import { generationPolicyQuery } from "../data";
 import { useCudaSetup } from "./useCudaSetup";
 import { backend } from "../../backend";
 import { modelLabel } from "../../expert-mode";
@@ -27,7 +29,13 @@ export function useSetup(bootstrap: Bootstrap, onReady?: () => void) {
   const debouncing = paths.models_dir !== request.models_dir || paths.songs_dir !== request.songs_dir;
   const unsupported = !bootstrap.settings.expert_mode && !aceRecommendations.length;
   const estimate = useQuery({ queryKey: ["setup-estimate", { ...request, ...paths }], queryFn: () => backend.estimate({ ...request, ...paths }), networkMode: "always", enabled: !unsupported, retry: false });
-  const policy = useQuery({ queryKey: ["generation-policy", null], queryFn: () => backend.generationPolicy(), networkMode: "always", retry: false });
+  const [standard, xl] = catalog.basic_models.synthesis;
+  const starter = {
+    provider: "ace-step",
+    synthesis: request.xl ? xl : standard,
+    language: bootstrap.manifest.models.find(model => model.kind === request.lm)?.file ?? "",
+  };
+  const policy = useQuery({ ...generationPolicyQuery(starter), networkMode: "always", retry: false });
   const progress = useQuery<DownloadProgress | null>({ queryKey: ["setup", "progress"], queryFn: async () => null, enabled: false, networkMode: "always" }).data;
   const stage = useQuery<string | null>({ queryKey: ["setup", "stage"], queryFn: async () => null, enabled: false, networkMode: "always" }).data;
   const setup = useMutation({
@@ -42,7 +50,7 @@ export function useSetup(bootstrap: Bootstrap, onReady?: () => void) {
     onSettled: () => client.invalidateQueries({ queryKey: ["setup-estimate"] }),
   });
   const cancel = useMutation({ mutationFn: backend.cancelSetup, networkMode: "always" });
-  const cuda = useCudaSetup(bootstrap.hardware, () => { cancel.reset(); setup.reset(); });
+  const cuda = useCudaSetup(bootstrap.hardware, starter, () => { cancel.reset(); setup.reset(); });
   const initialized = useRef(false);
   useEffect(() => {
     if (!initialized.current && (!estimate.isPending || unsupported) && !policy.isPending && (!cuda.enabled || !cuda.status.isPending)) { initialized.current = true; onReady?.(); }

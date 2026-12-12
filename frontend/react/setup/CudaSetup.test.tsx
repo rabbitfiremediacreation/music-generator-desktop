@@ -6,7 +6,7 @@ import { I18nProvider } from "../i18n";
 import { createAppQueryClient } from "../data";
 import { EventBridge } from "../events";
 import { SetupScreen } from "./SetupScreen";
-import { setupFixture } from "./fixtures";
+import { setupFixture, standard } from "./fixtures";
 import { setLang } from "../../i18n.js";
 import type { CudaStatus } from "../../types";
 const mocks=vi.hoisted(()=>({invoke:vi.fn(),listen:vi.fn(),openUrl:vi.fn()}));
@@ -83,7 +83,7 @@ it("downloads only on request, blocks competing setup and refreshes policy after
   current=status("ready");await act(async()=>finish(current));
   await screen.findByText(/CUDA ist verfügbar/);
   await waitFor(()=>expect(client.isMutating({mutationKey:["setup"]})).toBe(0));
-  expect(mocks.invoke).toHaveBeenCalledWith("generation_policy",{selection:null,refresh:true});
+  expect(mocks.invoke).toHaveBeenCalledWith("generation_policy",{selection:standard,refresh:true});
   expect(screen.queryByText(/Klangerzeugung läuft auf der CPU/)).toBeNull();
   expect(client.getQueryState(["generation-policy", {synthesis:"other.gguf"}])?.isInvalidated).toBe(true);
 });
