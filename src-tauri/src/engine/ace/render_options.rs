@@ -5,7 +5,7 @@ use crate::{
 };
 use serde_json::Value;
 
-const MAX_SECONDS: f64 = 600.0;
+pub(super) const MAX_SECONDS: f64 = 600.0;
 const MAX_AUDIO_CODES: usize = 3_000;
 
 pub(super) fn validate(synthesis: &str, source: &Value) -> Result<()> {
@@ -65,6 +65,9 @@ pub(super) fn validate(synthesis: &str, source: &Value) -> Result<()> {
         ));
     }
     let remix = source["remix"]["mode"].as_str();
+    if remix == Some("extend") && output != "wav16" {
+        return Err(message("extend_source_format"));
+    }
     let cover = matches!(remix, Some("cover" | "cover-nofsq"));
     let repaint = remix == Some("repaint");
     let track_mode = matches!(remix, Some("extract" | "complete"));

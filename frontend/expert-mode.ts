@@ -29,6 +29,7 @@ export function modelErrorText(error: unknown, translate: (key: string) => strin
   return [
     "expert_mode_required", "model_setup_required", "text2midi_runtime_required", "model_remove_active", "model_remove_queued",
     "model_remove_unsafe", "model_remove_use_profile", "hf_download_auth", "hf_token_read_failed", "engine_install_required",
+    "extend_source_format", "extend_source_duration", "extend_transition_invalid", "extend_result_invalid",
   ].includes(message) ? translate(message) : message;
 }
 

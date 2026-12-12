@@ -10,7 +10,7 @@ use std::{
 mod mp3;
 mod wav;
 pub(crate) use wav::WavFacts;
-pub(crate) use wav::{float_data, pcm16_data, WavAssembly};
+pub(crate) use wav::{crossfade_pcm16, float_data, pcm16_data, WavAssembly};
 
 #[derive(PartialEq, Eq)]
 struct Signature {

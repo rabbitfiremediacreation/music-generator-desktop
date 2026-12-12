@@ -5,6 +5,7 @@ import { backend } from "../../backend";
 import { modelErrorText } from "../../expert-mode";
 import { hasGenerationText } from "../../generation-limits";
 import { randomPrompt, randomStyle } from "../../prompts";
+import { audioTime } from "../../song-result";
 import type { ModelSelection, RemixMode, Song } from "../../types";
 import { generationPolicyQuery } from "../data";
 import { useI18n } from "../i18n";
@@ -18,9 +19,10 @@ import { InferenceSlider } from "./InferenceSlider";
 import { AceInferenceFields } from "./AceInferenceFields";
 import { defaultAceTrack, inferenceProblem, isBaseAce, modelInferenceOptions, restoreModelInference, type ModelInferenceDraft } from "./model-inference";
 import { profileKey } from "../../creator-models";
+import { extensionContext, extensionSettings, extensionSourceDuration, extensionTitle, initialExtension } from "./song-extension";
+import { SongExtensionFields } from "./SongExtensionFields";
 
 type Source = { name: string; song?: Song; songId?: string; reference?: string };
-const sourceTitle = (source?: Source) => source ? `${source.name} (Remix)` : "";
 const REMIX_LYRICS_MODES = ["custom", "instrumental"] as const;
 
 function remixLyrics(song?: Song): LyricValues {
@@ -35,13 +37,13 @@ function remixLyrics(song?: Song): LyricValues {
   };
 }
 
-export function RemixForm({ song, reuse, selection, folder, blocked }: {
-  song?: Song; reuse?: Song; selection?: ModelSelection; folder: string; blocked: boolean;
+export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
+  song?: Song; reuse?: Song; extend?: boolean; selection?: ModelSelection; folder: string; blocked: boolean;
 }) {
   const { t, language } = useI18n();
   const admission = useGenerationAdmission();
   const saved = reuse?.params;
-  const savedMode = saved?.remix?.mode ?? "cover";
+  const savedMode = saved?.remix?.mode ?? (extend ? "extend" : "cover");
   const savedSelection = saved?.model_selection;
   const [source, setSource] = useState<Source | undefined>(() => {
     if (song) return { name: song.title || song.caption, song };
@@ -49,9 +51,14 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
     const reference = saved?.reference_audio;
     if (reference || songId) return { name: t("mulacover_previous_reference"), songId, reference };
   });
-  const [title, setTitle] = useState(() => reuse?.title ?? sourceTitle(source));
-  const [prompt, setPrompt] = useState(saved?.prompt ?? "");
-  const [style, setStyle] = useState(saved?.style ?? "");
+  const duration = extensionSourceDuration(song, reuse);
+  const [extensionDraft, setExtensionDraft] = useState(() => initialExtension(duration, reuse));
+  const extension = extensionSettings(extensionDraft, duration);
+  const [customTitle, setTitle] = useState<string | null>(null);
+  const text = saved ?? (extend ? song?.params : undefined);
+  const [prompt, setPrompt] = useState(() => extend && !hasGenerationText(text?.prompt ?? "", text?.style ?? "")
+    ? song?.caption ?? "" : text?.prompt ?? "");
+  const [style, setStyle] = useState(text?.style ?? "");
   const [generated, setGenerated] = useState(false);
   const [vocal, setVocal] = useState(() => remixLyrics(reuse ?? song));
   const [lyricsOpen, setLyricsOpen] = useState(() => vocal.lyricsMode === "custom");
@@ -72,6 +79,10 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
   const instrumental = lyricsMode === "instrumental";
   const base = isBaseAce(selection);
   const mode = !base && (requestedMode === "extract" || requestedMode === "complete") ? "cover" : requestedMode;
+  const extending = mode === "extend";
+  const defaultTitle = extending && source ? extensionTitle(source.name, extension.seconds, reuse)
+    : reuse?.title ?? (source ? `${source.name} (Remix)` : "");
+  const title = customTitle ?? defaultTitle;
   const trackMode = mode === "extract" || mode === "complete" ? mode : undefined;
   const complete = Boolean(source && selection && modelReady && (trackMode || hasGenerationText(prompt, style)))
     && !missingCustomLyrics(lyricsMode, vocal.lyrics);
@@ -99,7 +110,7 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
         : await backend.pickReferenceAudio(t("remix_source"), permission);
       if (!file) return;
       const next = { name: file.name, reference: file.id };
-      setTitle(current => !current || current === sourceTitle(source) ? sourceTitle(next) : current);
+      if (!title) setTitle(null);
       setSource(next);
       setVocal(remixLyrics());
       setLyricsOpen(false);
@@ -120,9 +131,10 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
     try {
       const result = await admission.start({
         model_selection: selection,
-        remix: { mode, source_song_id: source.song?.id ?? source.songId },
+        remix: { mode, source_song_id: source.song?.id ?? source.songId, ...(extending ? { extension } : {}) },
         reference_audio: source.reference,
-        title: title.trim() || sourceTitle(source),
+        title: title.trim() || defaultTitle,
+        ...(extending && sourceSong ? extensionContext(sourceSong) : {}),
         prompt, style, lyrics: instrumental ? "" : vocal.lyrics, instrumental,
         caption: trackMode ? saved?.caption || source.song?.caption || draft.ace?.track || defaultAceTrack(trackMode) : undefined,
         vocal_language: instrumental ? "" : vocal.vocal_language,
@@ -143,7 +155,11 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
     <fieldset disabled={busy} className="generation-fields">
       <div className="field">
         <span className="lbl" id="remix-source-label">{t("remix_source_label")}</span>
-        <div className="remix-source" role="group" aria-labelledby="remix-source-label" data-dragging={dragging || undefined}
+        {extending ? <div className="remix-source" role="group" aria-labelledby="remix-source-label">
+          <strong>{source?.name}{source?.song?.letter && ` ${source.song.letter}`}</strong>
+          {duration !== null && <span className="small">{t("extend_total", audioTime(duration + extension.seconds))}</span>}
+          <span className="small">{t("extend_hint")}</span>
+        </div> : <div className="remix-source" role="group" aria-labelledby="remix-source-label" data-dragging={dragging || undefined}
           onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={event => {
@@ -155,8 +171,10 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
           <button type="button" className="sek" onClick={() => void pick()}>{t("remix_source")}</button>
           {source && <strong>{source.name}</strong>}
           <span className="small">{t("remix_pick_hint")}</span>
-        </div>
+        </div>}
       </div>
+      {extending && <SongExtensionFields song={source?.song} duration={duration} extension={extension}
+        update={patch => setExtensionDraft(current => ({ ...current, ...patch }))} />}
       <GenerationTitleField id="remix-title" diceId="remix-title-dice" value={title} onChange={setTitle} />
       <GenerationPromptField id="remix-prompt" diceId="remix-prompt-dice" label={t("remix_prompt")}
         hint={t("prompt_style_combined_hint")} value={prompt} rows={2}
@@ -170,6 +188,7 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
           <option value="cover">{t("remix_cover")}</option>
           <option value="cover-nofsq">{t("remix_close")}</option>
           <option value="repaint">{language === "de" ? "Bereich neu erzeugen oder verlängern" : "Regenerate or extend a region"}</option>
+          {savedMode === "extend" && (source?.song || source?.songId) && <option value="extend">{t("extend_song")}</option>}
           {base && <>
             <option value="extract">{language === "de" ? "Spur isolieren (ACE-Step)" : "Isolate track (ACE-Step)"}</option>
             <option value="complete">{language === "de" ? "Mix aus einer Spur vervollständigen" : "Complete a mix from a track"}</option>
@@ -198,7 +217,7 @@ export function RemixForm({ song, reuse, selection, folder, blocked }: {
         {selection && policy.isError && <p className="setup-error" role="alert">{modelErrorText(policy.error, t)}</p>}
         {policy.data?.available === false && <p className="setup-error" role="status">{t(policy.data.unavailable_reason || "provider_unavailable")}</p>}
         <div className="genrow">
-          <button type="submit" className="aktion big" disabled={busy || !complete || Boolean(problem)}>{t("remix_submit")}</button>
+          <button type="submit" className="aktion big" disabled={busy || !complete || Boolean(problem)}>{t(extending ? "extend_song" : "remix_submit")}</button>
         </div>
         {error && <p className="setup-error" role="alert">{t("error")} {error}</p>}
         {problem && <p className="setup-error" role="alert">{problem}</p>}

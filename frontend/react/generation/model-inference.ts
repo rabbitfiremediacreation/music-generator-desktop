@@ -85,6 +85,7 @@ export function modelInferenceOptions(selection: ModelSelection | null | undefin
       const usesLM = aceUsesPlanning(selection, draft, mode);
       return { ...(draft.lora ? { lora: draft.lora } : {}), ace: {
         ...ace,
+        ...(mode === "extend" ? { output_format: "wav16" } : {}),
         ...(!isContinuousAce(selection) && !ace.custom_timesteps ? { shift: shift ?? aceShiftDefault(selection) } : {}),
         ...(ace.solver === "stork4" ? { stork_substeps: stork_substeps ?? 10 } : {}),
         ...(ace.output_format === undefined || ace.output_format === "wav16" || ace.output_format === "wav24" ? { peak_clip } : {}),

@@ -31,7 +31,14 @@ export interface Settings {
 export interface GenerationFormPreferences {
   duration: number; bpm: number; inference_steps: number; lm_temperature: number; variants: number;
 }
-export type RemixMode = "cover" | "cover-nofsq" | "repaint" | "extract" | "complete";
+export type RemixMode = "cover" | "cover-nofsq" | "repaint" | "extend" | "extract" | "complete";
+export type OpenRemix = (song: Song, mode?: "extend") => void;
+export interface SongExtension {
+  seconds: number;
+  transition: "auto" | "manual" | "end";
+  cut_seconds?: number;
+  crossfade_ms?: number;
+}
 export interface ModelInferenceOptions {
   ace?: import("./ace-parameters").AceOptions;
   heartmula?: import("./heartmula-3b").HeartMuLa3BRequested;
@@ -49,7 +56,7 @@ export interface Generation extends ModelInferenceOptions {
   lora?: LoraUse;
   yue2_nar_lora?: LoraUse;
   reference_audio?: string;
-  remix?: { mode: RemixMode; source_song_id?: string };
+  remix?: { mode: RemixMode; source_song_id?: string; extension?: SongExtension };
   prompt?: string; style?: string; caption?: string; lyrics?: string; instrumental?: boolean;
   keep_caption?: boolean; title?: string; duration?: number; bpm?: number; bars?: number; keyscale?: string;
   ignore_recommended_duration?: boolean;

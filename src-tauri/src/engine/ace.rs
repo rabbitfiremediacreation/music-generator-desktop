@@ -10,6 +10,10 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+mod extension;
+pub(crate) use extension::Extension;
+#[cfg(test)]
+mod extension_tests;
 mod render_options;
 pub(crate) use render_options::edited_duration;
 

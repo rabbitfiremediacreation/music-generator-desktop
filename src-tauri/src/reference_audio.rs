@@ -4,9 +4,10 @@ use crate::{
         read_selection, read_selection_with_limit, AudioPermissionPrompt, AudioSelection,
     },
     db::Database,
+    engine::ace::Extension,
     error::{message, Error, Result},
     state::AppState,
-    types::GenerateRequest,
+    types::{GenerateRequest, RemixMode},
 };
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -73,12 +74,15 @@ pub(crate) fn prepare_remix(
     codec: Option<&Path>,
 ) -> Result<()> {
     let remix = request.remix.as_ref().expect("remix options are required");
+    let extend = remix.mode == RemixMode::Extend;
     let (id, duration) = if let Some(id) = &request.reference_audio {
         let path = resolve(&db.root, id)?;
-        (
-            id.clone(),
-            remix_duration(crate::audio_facts::file_duration(&path)?)?,
-        )
+        let duration = if extend {
+            Extension::read(&mut std::fs::File::open(path)?, remix.extension)?.output_duration()
+        } else {
+            remix_duration(crate::audio_facts::file_duration(&path)?)?
+        };
+        (id.clone(), duration)
     } else {
         let source = remix
             .source_song_id
@@ -90,6 +94,12 @@ pub(crate) fn prepare_remix(
             .filter(|_| song.status == "done")
             .ok_or_else(|| message("mulacover_reference_missing"))?;
         let (audio, duration) = match codec {
+            _ if extend => {
+                let audio = read_remix_file(Path::new(path), MAX_REMIX_BYTES)?;
+                let source =
+                    Extension::read(&mut std::io::Cursor::new(&audio.data), remix.extension)?;
+                (audio, source.output_duration())
+            }
             Some(codec) => read_library_remix_source(&db.root, Path::new(path), codec)?,
             None => read_remix_source(Path::new(path))?,
         };
@@ -307,6 +317,25 @@ mod tests {
     }
 
     #[test]
+    fn rejects_extensions_over_ten_minutes_even_with_extended_generation_enabled() {
+        let root = tempfile::tempdir().unwrap();
+        let db = Database::open(root.path()).unwrap();
+        let folder = root.path().join("reference-audio");
+        std::fs::create_dir_all(&folder).unwrap();
+        let id = "a".repeat(64);
+        write_ten_minute_wav(&folder.join(format!("{id}.wav")));
+        let request = serde_json::from_value(serde_json::json!({
+            "remix":{"mode":"extend"}, "reference_audio":id, "prompt":"Funk",
+            "ignore_recommended_duration":true
+        }))
+        .unwrap();
+        assert_eq!(
+            db.enqueue(&request).unwrap_err().to_string(),
+            "extend_source_duration"
+        );
+    }
+
+    #[test]
     fn queued_remix_keeps_a_ten_minute_wav_after_removing_the_library_source() {
         use crate::types::{RemixMode, RemixOptions};
         let root = tempfile::tempdir().unwrap();
@@ -330,6 +359,7 @@ mod tests {
             .enqueue(&GenerateRequest {
                 prompt: "Acoustic arrangement".into(),
                 remix: Some(RemixOptions {
+                    extension: None,
                     mode: RemixMode::Cover,
                     source_song_id: Some(source.clone()),
                 }),

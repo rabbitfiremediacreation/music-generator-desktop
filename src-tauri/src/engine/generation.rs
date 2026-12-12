@@ -183,18 +183,36 @@ impl EngineClient {
         }
         crate::engine::ace::overlay_runner_fields(params, &mut request);
         request["inference_steps"] = json!(steps);
+        let extension = if options.mode == RemixMode::Extend {
+            let extension =
+                super::ace::Extension::read(&mut std::fs::File::open(source)?, options.extension)?;
+            extension.configure(&mut request);
+            Some(extension)
+        } else {
+            None
+        };
         let mut form = Form::new()
             .text("request", request.to_string())
             .part("audio", Part::file(source).await?);
-        if close {
+        if close || extension.is_some() {
             form = form.part("ref_audio", Part::file(source).await?);
         }
         let http = self
             .http
             .post(format!("{}/synth", self.synth))
             .multipart(form);
-        self.render(http, params, request, steps, cancel, progress)
-            .await
+        let (mut audio, format, mut meta) = self
+            .render(http, params, request, steps, cancel, progress)
+            .await?;
+        if let Some(extension) = extension {
+            extension.finish(source, &mut audio).await?;
+            crate::audio_facts::record_duration(
+                crate::audio_facts::duration(&audio)?,
+                params,
+                &mut meta,
+            );
+        }
+        Ok((audio, format, meta))
     }
 
     /// Generate one instrument in the context of the supplied backing mix.

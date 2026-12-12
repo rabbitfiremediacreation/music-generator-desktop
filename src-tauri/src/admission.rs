@@ -319,6 +319,7 @@ mod tests {
         let request = GenerateRequest {
             prompt: "New arrangement".into(),
             remix: Some(RemixOptions {
+                extension: None,
                 mode: RemixMode::Cover,
                 source_song_id: Some("unavailable-source".into()),
             }),

@@ -10,7 +10,7 @@ import { songErrorKey } from "../../song-errors";
 import { songModel } from "../../song-model";
 import { audioTime, songDuration, songDurationWarning, songMachineGeneratedBy } from "../../song-result";
 import { songUsage } from "../../song-usage";
-import type { Folder, JobProgress, ModelSelection, Song } from "../../types";
+import type { Folder, JobProgress, ModelSelection, OpenRemix, Song } from "../../types";
 import { invalidateLibrary, queryKeys } from "../data";
 import { useGenerationAdmission } from "../generation/admission";
 import { useI18n } from "../i18n";
@@ -24,7 +24,7 @@ import { SongExportDialog, SongUsageBadges } from "./SongUsage";
 import "./song-row.css";
 
 interface Props {
-  song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: (song: Song) => void; onRemix?: (song: Song) => void;
+  song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: (song: Song) => void; onRemix?: OpenRemix;
   armed: boolean; onArm: () => boolean; onDisarm: () => void; onError: (error: unknown) => void; newGroup: boolean; exportFormats: AudioFormat[];
   queueProgress?: JobProgress | null; onStems?: (request: StemStudioRequest) => void; coverModel?: CoverModel;
 }

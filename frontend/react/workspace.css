@@ -63,6 +63,11 @@
 }
 .remix-source { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; overflow-wrap: anywhere; }
 .remix-source[data-dragging] { outline: 2px dashed currentColor; outline-offset: 4px; border-radius: 4px; }
+.extension-cut { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.extension-cut > .field { flex: 1 0 11rem; margin: 0; }
+.extension-cut button { min-height: 44px; }
+.extension-cut .slider { --knob: 68px; }
+.extension-cut .slider .knob { height: var(--slider-h); margin-top: calc(var(--slider-h) / -2); border-radius: 999px; }
 
 .queue-view {
   flex: 1;

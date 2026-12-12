@@ -5,7 +5,7 @@ import { backend } from "../../backend";
 import { DownloadFormatMenu } from "../../DownloadFormatMenu";
 import { bundledProfile } from "../../expert-mode";
 import { exportFolder } from "../../exports";
-import type { ModelSelection, Song } from "../../types";
+import type { ModelSelection, OpenRemix, Song } from "../../types";
 import { useI18n } from "../i18n";
 import { foldersQuery, invalidateLibrary, queueQuery, settingsQuery, songPageQuery } from "../data";
 import { GenerationStatus } from "../generation/GenerationStatus";
@@ -17,7 +17,7 @@ const PAGE_SIZE = 50;
 const DELETE_CONFIRMATION_MS = 5000;
 
 export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady,onError,onStems,onCoverModels}: {
-  folder:string;onFolderChange:(folder:string)=>void;onReuse:(song:Song)=>void;onRemix?:(song:Song)=>void;selection:ModelSelection|null;onReady?:()=>void;onError?:(error:unknown)=>void;onStems?:(request:StemStudioRequest)=>void;
+  folder:string;onFolderChange:(folder:string)=>void;onReuse:(song:Song)=>void;onRemix?:OpenRemix;selection:ModelSelection|null;onReady?:()=>void;onError?:(error:unknown)=>void;onStems?:(request:StemStudioRequest)=>void;
   onCoverModels?: () => void;
 }) {
   const {t,language}=useI18n(),client=useQueryClient();
