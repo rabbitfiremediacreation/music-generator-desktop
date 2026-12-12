@@ -5,21 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>453</sparkle:version>
+      <sparkle:version>461</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since daily-442</h2>
+      <description><![CDATA[<h2>Changes since daily-453</h2>
 <ul>
-<li>Add a custom image theme with contrast controls (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/370">#370</a>)</li>
-<li>Add a reviewed LoRA catalog and weekly source audit (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/369">#369</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/366">#366 LoRA-Suche: Ohne Vorschlagsliste muss man den Repo-Namen kennen</a></li>
-<li>Add native HTDemucs separation on Apple Silicon (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/353">#353</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/232">#232 Natives HTDemucs über audio.cpp (Metal) als zweite Trenn-Engine – sobald ein audio.cpp-Release beide Metal-Fixes enthält</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
-<li>ACE-Step: Gesangssprache aus Instrumental-Metadaten entfernen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/368">#368</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/367">#367 Instrumental-Modus: Sprachmodell trägt trotzdem eine Gesangssprache ein</a></li>
+<li>Songs mit ACE-Step verlängern und den Übergang automatisch oder manuell setzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/384">#384</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/250">#250 Einen bestehenden Song musikalisch verlängern</a></li>
+<li>Einrichtung prüft ACE-Step vor der 10-Sekunden-Empfehlung (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/383">#383</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/377">#377 Mac-Modellwahl: Empfehlung von 10 Sekunden bei gemeldeten 128 GB prüfen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7f7eb59c9250d72abc252ad9f55d46d33fd974f1...5ef33ffd2f82c466285e0ad21ad290b1f4b655fa">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-453/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="tYLEj53Q+iitUwB6E7i2rlePAlWPYXM/klBJMa3wfpOynbCV/6RPcdFN9XRyk6kSzG9e3770HpVbPc43ECXnAQ==" length="37114885" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/5ef33ffd2f82c466285e0ad21ad290b1f4b655fa...bdc8f0071e25f794a5fb41de2513bdfe3d5da197">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-461/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="17dcw3YTR0WEahwtCfdTIzVpMyLQc8X5UH0Xb89ihFuzQzAXt6ghS9gsFNIQ1F6CnuZjSOXzvClk1Vtg/wecBQ==" length="37159786" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: V9jIuQd78U4Wfm7DQhA/Fp9OeoxJNsLklLMOTc+MeeTj4cDv/i3lUKJG/QX+Wlb+AVhWEBYzFqsjUZH2VzlNBg==
-length: 2653
+edSignature: 5L2KlSkJFN1Ba6AFZwrXOyNdsTprBqkRvXVaE6Q6XrxJxtXb27QdOFkDDAnF6rHXCsefs2DXyOMWIm1+KhU0Cg==
+length: 1986
 -->
