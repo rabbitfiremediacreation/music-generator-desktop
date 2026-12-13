@@ -5,19 +5,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>461</sparkle:version>
+      <sparkle:version>462</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since daily-453</h2>
-<ul>
-<li>Songs mit ACE-Step verlängern und den Übergang automatisch oder manuell setzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/384">#384</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/250">#250 Einen bestehenden Song musikalisch verlängern</a></li>
-<li>Einrichtung prüft ACE-Step vor der 10-Sekunden-Empfehlung (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/383">#383</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/377">#377 Mac-Modellwahl: Empfehlung von 10 Sekunden bei gemeldeten 128 GB prüfen</a></li>
-</ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/5ef33ffd2f82c466285e0ad21ad290b1f4b655fa...bdc8f0071e25f794a5fb41de2513bdfe3d5da197">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-461/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="7MfxQyKVJ2pCqlw19QppgrGSeCTCyTnQcGGId3YIVm5qpxhqhb8dReeVhVkBwGO8lIH68KKOsytLEAKWX6eyCQ==" length="35152690" type="application/octet-stream"></enclosure>
+      <description><![CDATA[<h2>Changes since daily-461</h2>
+<p>No source changes in this build.</p>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/bdc8f0071e25f794a5fb41de2513bdfe3d5da197...bdc8f0071e25f794a5fb41de2513bdfe3d5da197">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-462/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="r8VOENnmy3r1hzO9pljJN57iCTm/7s1220XXCbhB7X6mm4KlKI54bLKSCLdamMGVx9HA4uSiEcsJ0Unr7BREBQ==" length="35130528" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: qlOaA1dwkEdOQQopVSepvR1LO3p6uYevhqUG6+Rw4JPv/iZCEwHb5ZubEOJlwp351fzNoxOD2An4z69KxmLMCg==
-length: 1988
+edSignature: xkVHDphRu7yfc5H802WZSBw+HfvGs6YmlcpCg4qdHUUHCbWGFrepcEEi4l7hWGtxZsBigjK7UttnlA9usjhQCw==
+length: 1345
 -->
