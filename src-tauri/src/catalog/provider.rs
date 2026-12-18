@@ -179,15 +179,20 @@ pub struct NativeRuntime {
 
 impl NativeRuntime {
     pub(crate) fn resources(&self, bundled: &Path, data_root: &Path) -> PathBuf {
-        let executable = self
-            .packaged_executable
-            .as_ref()
-            .map_or_else(|| self.executable(Path::new("")), PathBuf::from);
-        crate::engine_packages::resources_for(bundled, data_root, &executable)
+        crate::engine_packages::resources_for(bundled, data_root, &self.packaged_entry())
     }
 
-    pub(crate) fn packaged_plugin(&self, resources: &Path) -> Option<PathBuf> {
-        let path = resources.join(self.packaged_executable.as_ref()?);
+    /// Runner path inside an engine package, with the Windows suffix.
+    pub(crate) fn packaged_entry(&self) -> PathBuf {
+        self.packaged_executable.as_ref().map_or_else(
+            || self.executable(Path::new("")),
+            |path| format!("{path}{}", std::env::consts::EXE_SUFFIX).into(),
+        )
+    }
+
+    pub(crate) fn packaged_runner(&self, resources: &Path) -> Option<PathBuf> {
+        self.packaged_executable.as_ref()?;
+        let path = resources.join(self.packaged_entry());
         path.is_file().then_some(path)
     }
 
@@ -206,7 +211,7 @@ impl NativeRuntime {
 
     fn files_ready(&self, resources: &Path) -> bool {
         if self.packaged_executable.is_some() && crate::engine_packages::managed() {
-            return self.packaged_plugin(resources).is_some();
+            return self.packaged_runner(resources).is_some();
         }
         self.executable(resources).is_file()
             && self
@@ -216,7 +221,7 @@ impl NativeRuntime {
     }
 
     fn interpreter_ready(&self, resources: &Path, data_root: &Path) -> bool {
-        if self.packaged_plugin(resources).is_some() {
+        if self.packaged_runner(resources).is_some() {
             return true;
         }
         let Some(executable) = self.interpreter(data_root) else {
@@ -235,11 +240,14 @@ impl NativeRuntime {
             })
     }
 
+    /// Terminal command for a development checkout. The setup script supports only macOS.
     pub fn install_command(&self, resources: &Path, data_root: &Path) -> Option<String> {
         fn quote(path: &Path) -> String {
             format!("'{}'", path.to_string_lossy().replace('\'', "'\\''"))
         }
-        if self.packaged_executable.is_some() && crate::engine_packages::managed() {
+        if !cfg!(target_os = "macos")
+            || (self.packaged_executable.is_some() && crate::engine_packages::managed())
+        {
             return None;
         }
         let setup = resources.join(self.installer.as_ref()?);

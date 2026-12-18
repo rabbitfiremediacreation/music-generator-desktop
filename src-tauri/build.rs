@@ -95,60 +95,17 @@ fn main() {
             files.keys().all(|file| !file.starts_with("heartmula/")),
             "Retired provider resources must not be bundled"
         );
-        let mut provider_files: Vec<_> = files
-            .keys()
-            .filter(|file| file.starts_with("providers/audio.cpp/"))
-            .map(String::as_str)
-            .collect();
-        provider_files.sort_unstable();
-        let mut expected_provider_files = Vec::new();
+        let extension = if platform == "windows" { ".exe" } else { "" };
+        if platform != "macos" || arch == "aarch64" {
+            check_native_engines(files, extension);
+        }
         if platform == "macos" && arch == "aarch64" {
-            let yue2: serde_json::Value =
-                serde_json::from_str(include_str!("../models/yue2-runtime.json"))
-                    .expect("Invalid YuE2 runtime pin");
-            for key in ["executable", "planner"] {
-                assert!(
-                    files.contains_key(yue2[key].as_str().expect("Missing YuE2 runtime path")),
-                    "YuE2 runtime is missing: run npm run engine:prepare"
-                );
-            }
             assert!(
                 files.contains_key("mimetic-synth")
                     && files.contains_key("pytorch/PYTORCH_RUNTIME.json"),
                 "Shared PyTorch runtime is missing: run npm run engine:prepare"
             );
-            assert!(
-                files.contains_key("text2midi/text2midi-runner"),
-                "Text2midi plug-in is missing: run npm run engine:prepare"
-            );
-            let pin: serde_json::Value =
-                serde_json::from_str(include_str!("../models/audio-cpp-runtime.json"))
-                    .expect("Invalid audio.cpp runtime pin");
-            expected_provider_files.extend(
-                [
-                    "LICENSE",
-                    "LICENSE.soxr",
-                    "audiocpp_cli",
-                    "libaudiocpp.0.dylib",
-                    "libsoxr.dylib",
-                    "soxr-0.1.3-Source.tar.xz",
-                ]
-                .into_iter()
-                .chain(
-                    pin["model_specs"]
-                        .as_array()
-                        .expect("Missing audio.cpp model specs")
-                        .iter()
-                        .map(|spec| spec["path"].as_str().expect("Missing audio.cpp spec path")),
-                )
-                .map(|path| format!("providers/audio.cpp/{path}")),
-            );
-            expected_provider_files.sort_unstable();
         }
-        assert_eq!(
-            provider_files, expected_provider_files,
-            "Unexpected audio.cpp runtime inventory: run npm run engine:prepare"
-        );
         assert!(
             files.contains_key(executable),
             "Engine executable missing from manifest"
@@ -172,7 +129,6 @@ fn main() {
         assert_eq!(title["revision"], pin["engine"]["revision"]);
         assert_eq!(title["platform"], metadata["platform"]);
         assert_eq!(title["arch"], metadata["arch"]);
-        let extension = if platform == "windows" { ".exe" } else { "" };
         for helper in ["music-title", "music-vision"] {
             let name = format!("{helper}{extension}");
             assert!(
@@ -201,6 +157,38 @@ fn main() {
         println!("cargo:rerun-if-changed=resources/engine/VERSION.desktop.json");
     }
     tauri_build::build();
+}
+
+/// Require every runner and model spec. `npm run engine:prepare` checks the complete inventory.
+fn check_native_engines(files: &serde_json::Map<String, serde_json::Value>, extension: &str) {
+    let yue2: serde_json::Value = serde_json::from_str(include_str!("../models/yue2-runtime.json"))
+        .expect("Invalid YuE2 runtime pin");
+    let audio_cpp: serde_json::Value =
+        serde_json::from_str(include_str!("../models/audio-cpp-runtime.json"))
+            .expect("Invalid audio.cpp runtime pin");
+    let runners = [
+        yue2["executable"]
+            .as_str()
+            .expect("Missing YuE2 runtime path"),
+        yue2["planner"].as_str().expect("Missing YuE2 planner path"),
+        "providers/audio.cpp/audiocpp_cli",
+        "text2midi/text2midi-runner",
+    ]
+    .map(|runner| format!("{runner}{extension}"));
+    let specs = audio_cpp["model_specs"]
+        .as_array()
+        .expect("Missing audio.cpp model specs")
+        .iter()
+        .map(|spec| {
+            let path = spec["path"].as_str().expect("Missing audio.cpp spec path");
+            format!("providers/audio.cpp/{path}")
+        });
+    for file in runners.into_iter().chain(specs) {
+        assert!(
+            files.contains_key(&file),
+            "{file} is missing: run npm run engine:prepare"
+        );
+    }
 }
 
 /// Only the separately built remote UI is exposed by the phone server. Embedding the

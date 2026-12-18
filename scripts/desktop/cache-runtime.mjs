@@ -79,6 +79,12 @@ export async function verifyArchive(archive, digest) {
   if (digest !== `sha256:${await hash(archive)}`) throw Error("Runtime cache archive checksum mismatch");
 }
 
+/** Components that compile Vulkan shaders and therefore need the Vulkan SDK. */
+export function vulkanComponents({ platform: system, backend } = target) {
+  if (system === "windows") return ["yue2"];
+  return backend === "vulkan" ? ["ace-step", "audio-cpp", "yue2"] : ["audio-cpp", "yue2"];
+}
+
 async function output(name, value) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
@@ -137,11 +143,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await prepareEngine();
     if (platform === "windows") await prepareWebView();
   }
-  else if (command === "check-ace") {
+  else if (command === "check-compilation") {
     const previous = await readFile(path.join(engineFolder, "VERSION.desktop.json"), "utf8").then(JSON.parse).catch(() => undefined);
-    const { "ace-step": ace } = await componentRecipes();
-    const reusable = await reusableComponents(engineFolder, { "ace-step": ace }, previous);
-    await output("build", String(!reusable.has("ace-step")));
+    const reusable = await reusableComponents(engineFolder, await componentRecipes(), previous);
+    await output("ace", String(!reusable.has("ace-step")));
+    await output("vulkan", String(vulkanComponents().some(id => !reusable.has(id))));
   }
   else if (command === "restore") await restore();
   else if (command === "pack") await pack();

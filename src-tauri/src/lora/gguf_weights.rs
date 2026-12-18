@@ -11,7 +11,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(super) mod merge;
 
 pub(super) fn checkpoint(selection: &Selection) -> Option<(String, PathBuf)> {
@@ -57,16 +56,12 @@ pub(super) struct Recipe {
 pub(super) struct Layer {
     pub down: Tensor,
     pub up: Tensor,
-    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub magnitude: Option<Tensor>,
 }
 
 pub(super) struct Weights {
-    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub file: File,
-    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub start: u64,
-    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
     pub scaling: f32,
     pub layers: BTreeMap<String, Layer>,
 }

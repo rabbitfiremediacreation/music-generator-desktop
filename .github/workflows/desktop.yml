@@ -149,7 +149,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build curl unzip patchelf libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libvulkan-dev libfuse2 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+          sudo apt-get install -y build-essential g++-12 cmake ninja-build curl unzip patchelf libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libvulkan-dev libfuse2 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
       - run: npm ci
       - name: Verify native build architecture
         run: node -e "if (process.arch !== '${{ matrix.arch }}') throw new Error('Wrong native runner architecture')"
@@ -186,15 +186,16 @@ jobs:
           RUNTIME_CACHE_KEY: ${{ steps.runtime-key.outputs.key }}
           RUNTIME_CACHE_HIT: ${{ steps.runtime-cache.outputs.cache-hit }}
         run: node scripts/desktop/cache-runtime.mjs restore
-      - name: Check whether the Linux engine needs compilation
-        id: linux-engine
-        if: runner.os == 'Linux' && steps.shared-runtime.outputs.restored != 'true'
-        run: node scripts/desktop/cache-runtime.mjs check-ace
-      - name: Pinned Vulkan SDK for Ubuntu 22.04
-        if: matrix.linux_backend == 'vulkan' && steps.linux-engine.outputs.build == 'true'
+      - name: Check which native engines need compilation
+        id: compilation
+        if: runner.os != 'macOS' && steps.shared-runtime.outputs.restored != 'true'
+        run: node scripts/desktop/cache-runtime.mjs check-compilation
+      - name: Pinned Vulkan SDK
+        if: steps.compilation.outputs.vulkan == 'true'
+        shell: bash
         run: bash scripts/desktop/prepare-vulkan.sh
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: matrix.linux_backend == 'cuda' && steps.linux-engine.outputs.build == 'true'
+        if: matrix.linux_backend == 'cuda' && steps.compilation.outputs.ace == 'true'
         with:
           path: .cache/desktop/cuda
           key: cuda-linux-x64-${{ hashFiles('models/cuda-linux.json', 'scripts/desktop/prepare-cuda.mjs') }}

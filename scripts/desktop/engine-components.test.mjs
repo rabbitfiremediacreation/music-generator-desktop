@@ -28,8 +28,8 @@ test("changing CUDA compilation flags invalidates only ACE-Step", async () => {
   const recipes = await componentRecipes(cuda);
   const changed = await componentRecipes({ ...cuda, cmake: [...cuda.cmake, "-DGGML_CUDA_F16=ON"] });
   assert.notEqual(changed["ace-step"], recipes["ace-step"]);
-  assert.equal(changed.title, recipes.title);
-  assert.deepEqual(Object.keys(recipes).sort(), ["ace-step", "title"]);
+  assert.deepEqual(changed, { ...recipes, "ace-step": changed["ace-step"] });
+  assert.deepEqual(Object.keys(recipes).sort(), ["ace-step", "audio-cpp", "pytorch", "title", "yue2"]);
 });
 
 test("title and PyTorch source edits invalidate exactly their own components", async t => {

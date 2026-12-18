@@ -222,6 +222,7 @@ impl AppState {
             "yue2" => {
                 crate::engine::yue2::generate(
                     &profile.runtime.executable(&resources),
+                    &profile.platform(crate::hardware::inspect())?.backend,
                     &self.db.root,
                     settings,
                     params,

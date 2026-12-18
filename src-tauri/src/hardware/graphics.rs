@@ -2,12 +2,15 @@
 //! Runs in a disposable child process because graphics drivers can crash or hang.
 use ash::vk;
 use serde::{Deserialize, Serialize};
-use std::{ffi::OsStr, process::Command, time::Duration};
+use std::{ffi::OsStr, process::Command, sync::OnceLock, time::Duration};
 
 const PROBE: &str = "--graphics-probe";
+const VISIBLE_DEVICES: &str = "GGML_VK_VISIBLE_DEVICES";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct GraphicsAdapter {
+    /// Position in the Vulkan loader's device list, which GGML uses as well.
+    pub index: usize,
     pub name: String,
     pub integrated: bool,
     /// Device-local memory. Integrated graphics report shared system memory here.
@@ -22,6 +25,21 @@ pub(super) fn detect() -> Option<GraphicsAdapter> {
         .lines()
         .rev()
         .find_map(|line| serde_json::from_str(line).ok())
+}
+
+/// Run GGML's Vulkan backend on the adapter from the hardware check. Integrated graphics can
+/// be listed first. Short peaks may use system memory instead of ending the job.
+pub(crate) fn vulkan_environment() -> &'static [(&'static str, String)] {
+    static ENVIRONMENT: OnceLock<Vec<(&str, String)>> = OnceLock::new();
+    ENVIRONMENT.get_or_init(|| {
+        let mut environment = vec![("GGML_VK_ALLOW_SYSMEM_FALLBACK", "1".to_owned())];
+        // Respect a card that the user selected for this app.
+        if std::env::var_os(VISIBLE_DEVICES).is_none() {
+            environment
+                .extend(detect().map(|adapter| (VISIBLE_DEVICES, adapter.index.to_string())));
+        }
+        environment
+    })
 }
 
 /// Run before Tauri/single-instance initialization, like the synthesis backend probe.
@@ -57,8 +75,10 @@ unsafe fn adapters() -> Result<Vec<GraphicsAdapter>, Box<dyn std::error::Error>>
     let adapters = devices.map(|devices| {
         devices
             .into_iter()
-            .filter_map(|device| {
+            .enumerate()
+            .filter_map(|(index, device)| {
                 adapter(
+                    index,
                     &instance.get_physical_device_properties(device),
                     &instance.get_physical_device_memory_properties(device),
                 )
@@ -71,6 +91,7 @@ unsafe fn adapters() -> Result<Vec<GraphicsAdapter>, Box<dyn std::error::Error>>
 
 /// Software rasterizers and virtual devices are not graphics cards.
 fn adapter(
+    index: usize,
     properties: &vk::PhysicalDeviceProperties,
     memory: &vk::PhysicalDeviceMemoryProperties,
 ) -> Option<GraphicsAdapter> {
@@ -80,6 +101,7 @@ fn adapter(
         _ => return None,
     };
     Some(GraphicsAdapter {
+        index,
         name: properties
             .device_name_as_c_str()
             .ok()?
@@ -102,6 +124,14 @@ mod tests {
     const GIB: u64 = 1024 * 1024 * 1024;
 
     fn device(kind: vk::PhysicalDeviceType, name: &str) -> Option<GraphicsAdapter> {
+        device_at(0, kind, name)
+    }
+
+    fn device_at(
+        index: usize,
+        kind: vk::PhysicalDeviceType,
+        name: &str,
+    ) -> Option<GraphicsAdapter> {
         let mut properties = vk::PhysicalDeviceProperties {
             device_type: kind,
             ..Default::default()
@@ -118,7 +148,7 @@ mod tests {
             flags: vk::MemoryHeapFlags::DEVICE_LOCAL,
         };
         memory.memory_heaps[1].size = 16 * GIB;
-        adapter(&properties, &memory)
+        adapter(index, &properties, &memory)
     }
 
     #[test]
@@ -126,6 +156,7 @@ mod tests {
         assert_eq!(
             device(vk::PhysicalDeviceType::DISCRETE_GPU, "AMD Radeon RX 7600"),
             Some(GraphicsAdapter {
+                index: 0,
                 name: "AMD Radeon RX 7600".into(),
                 integrated: false,
                 local_bytes: 8 * GIB,
@@ -147,8 +178,9 @@ mod tests {
     #[test]
     fn prefers_the_first_dedicated_card_over_integrated_graphics() {
         let integrated = device(vk::PhysicalDeviceType::INTEGRATED_GPU, "AMD Radeon 780M").unwrap();
-        let first = device(vk::PhysicalDeviceType::DISCRETE_GPU, "first").unwrap();
-        let second = device(vk::PhysicalDeviceType::DISCRETE_GPU, "second").unwrap();
+        let first = device_at(1, vk::PhysicalDeviceType::DISCRETE_GPU, "first").unwrap();
+        let second = device_at(2, vk::PhysicalDeviceType::DISCRETE_GPU, "second").unwrap();
+        assert_eq!(first.index, 1);
         assert_eq!(
             preferred(vec![integrated.clone(), first.clone(), second]),
             Some(first)

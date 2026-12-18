@@ -47,7 +47,7 @@ ChordNet's five folds are published by Music X Lab under MIT at commit `481f4ce7
 
 Three sampled YourMT3 FP32 tensors match the published checkpoint byte for byte. For ChordNet, all 160 tensors across the five folds reproduce the embedded GGUF bytes using the appropriate FP32, FP16, or Q8_0 conversion.
 
-The macOS arm64 runtime uses the shared [pinned audio.cpp C SDK package](../models/audio-cpp-runtime.json) and a bundled SoXR 0.1.3 dylib. The SoXR build verifies the [publisher's source tarball](https://downloads.sourceforge.net/project/soxr/soxr-0.1.3-Source.tar.xz) (94,384 bytes, SHA-256 `b111c15fdc8c029989330ff559184198c161100a59312f5dc19ddeb9b5a15889`) and includes its LGPL-2.1-or-later license and corresponding source.
+The macOS arm64 runtime uses the shared [pinned audio.cpp C SDK package](../models/audio-cpp-runtime.json) and a bundled SoXR 0.1.3 dylib. The SoXR build verifies the [publisher's source tarball](https://downloads.sourceforge.net/project/soxr/soxr-0.1.3-Source.tar.xz) (94,384 bytes, SHA-256 `b111c15fdc8c029989330ff559184198c161100a59312f5dc19ddeb9b5a15889`) and includes its LGPL-2.1-or-later license and corresponding source. Windows x64 and Linux x64 use the same SoXR source as `soxr.dll` and `libsoxr.so.0` together with the Vulkan build of audio.cpp.
 
 ## Hardware acceptance
 
@@ -67,4 +67,4 @@ On 2026-11-19, the pinned launcher ran on an Apple M5 Pro (20 GPU cores, 64 GiB 
 
 The test reference was the public high-quality preview of a CC0 vocal performance by buggly, transcoded to mono PCM16 at 44.1 kHz. Its WAV SHA-256 is `a728b5d3868b6c7363ed28a5bbd56ce0286f398808404b16ecc3d0fe8ecb81d6`. A separate synthetic reference reached transcription, yielded no recognized lead notes, and returned a model error without a WAV. [CC0 reference](https://freesound.org/people/buggly/sounds/748552/)
 
-The measured path covers the first short audio remix on Apple Silicon and Metal. MIDI, Intel Mac, Windows, Linux, CPU inference, and other memory configurations have no hardware acceptance in this change.
+The measured path covers the first short audio remix on Apple Silicon and Metal. MIDI, Intel Mac, CPU inference, and other memory configurations have no hardware acceptance in this change. Windows and Linux are [enabled through Vulkan](model-picker.md#windows-and-linux-targets), and their hardware acceptance is pending.

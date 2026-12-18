@@ -1,5 +1,7 @@
 import { verifyTitle } from "./prepare-title.mjs";
 import { verifyYue2Binary } from "./prepare-yue2.mjs";
+import { verifyAudioCpp } from "./prepare-audio-cpp.mjs";
+import { verifyPortableText2midi } from "./prepare-portable-text2midi.mjs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { execFileSync, spawn } from "node:child_process";
@@ -9,7 +11,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
-import { architecture, audioCppDirectory, audioCppSupported, exists, files, hash, platform, root, run, shipsYue2, target } from "./common.mjs";
+import { architecture, audioCppDirectory, executableName, exists, files, hash, platform, root, run, shipsNativeEngines, target } from "./common.mjs";
 import { releaseTarget } from "./engine-packages.mjs";
 import { engineManifestName } from "./release-assets.mjs";
 import { verifyMacSandbox } from "./verify-macos-sandbox.mjs";
@@ -119,7 +121,7 @@ try {
   const record = extracted.find(file => path.basename(file) === "TITLE_RUNTIME.json");
   assert(record, "Bundled title runtime manifest is missing");
   const utilities = path.dirname(path.dirname(record));
-  assert(!extracted.some(file => /^(ace-server(?:\.exe)?|libace-server-plugin\.dylib|yue-synth|mimetic-synth|audiocpp_cli|audiocraft-synth|diffrhythm2-synth|mrt2-record|text2midi-runner|stem-runner)$/.test(path.basename(file))), "An optional engine is still in the application bundle");
+  assert(!extracted.some(file => /^(libace-server-plugin\.dylib|(ace-server|yue-synth|mimetic-synth|audiocpp_cli|audiocraft-synth|diffrhythm2-synth|mrt2-record|text2midi-runner|stem-runner)(?:\.exe)?)$/.test(path.basename(file))), "An optional engine is still in the application bundle");
   const app = extracted.find(file => path.basename(file) === (platform === "windows" ? (installer ? "music-generator.exe" : "Music Generator.exe") : "music-generator"));
   assert(app, "Application executable is missing");
   if (!installer && platform !== "macos" && process.env.MUSIC_GENERATOR_VERIFY_MEGA53 === "1") {
@@ -165,7 +167,11 @@ try {
     assert.equal(runtime.musicgen_peft_lora, true, "Packaged AudioCraft lacks MusicGen LoRA support");
     assert.equal(await hash(adapterModule), runtime.musicgen_lora_sha256, "Packaged MusicGen LoRA module differs from the runtime manifest");
   }
-  if (shipsYue2()) await verifyYue2Binary(engines.yue2);
+  if (shipsNativeEngines()) await verifyYue2Binary(engines.yue2);
+  if (platform !== "macos") {
+    await verifyAudioCpp(path.join(engines["audio-cpp"], audioCppDirectory, executableName("audiocpp_cli")));
+    verifyPortableText2midi(path.join(engines.text2midi, "text2midi"));
+  }
   await verifyTitle(path.join(utilities,"title"),false);
   if (platform !== "macos") {
     for (const name of ["music-title", "music-vision"]) {
@@ -190,7 +196,7 @@ try {
   }
   if (platform === "macos") {
     assert.equal(startupLocation(app).installation_required, false, "Copied app must start after ejecting the DMG");
-    if (audioCppSupported(target)) await run("codesign", ["--verify", "--strict", path.join(engines["audio-cpp"], audioCppDirectory, "libsoxr.dylib")]);
+    if (shipsNativeEngines()) await run("codesign", ["--verify", "--strict", path.join(engines["audio-cpp"], audioCppDirectory, "libsoxr.dylib")]);
     const expectedArch = architecture === "x64" ? "x86_64" : "arm64";
     const bundledPython = audioCraft ? path.join(engines.audiocraft, "audiocraft", "python") + path.sep : null;
     const packagedFiles = [...extracted, ...(await Promise.all(Object.values(engines).map(files))).flat()];

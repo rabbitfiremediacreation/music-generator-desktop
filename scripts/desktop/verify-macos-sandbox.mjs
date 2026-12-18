@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import yue2 from "../../models/yue2-runtime.json" with { type: "json" };
-import { aceMacPlugin, audioCppDirectory, audioCppSupported, run, shipsYue2, target } from "./common.mjs";
+import { aceMacPlugin, audioCppDirectory, run, shipsNativeEngines, target } from "./common.mjs";
 
 export async function verifyMacSandbox(app, engines, utilities, probeWithArchives) {
   const entitlements = file => execFileSync("codesign",["-d","--entitlements",":-","--xml",file],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
@@ -17,13 +17,13 @@ export async function verifyMacSandbox(app, engines, utilities, probeWithArchive
   const helpers = [path.join(cover, "sd-cli"), path.join(path.dirname(app), "music-engine-supervisor"),
     path.join(utilities, "mp3-codec"), path.join(utilities, "title/music-title"), path.join(utilities, "title/music-vision")];
   const plugins = [path.join(engines["ace-step"], aceMacPlugin)];
-  if (audioCppSupported(target)) plugins.push(path.join(engines["audio-cpp"], audioCppDirectory, "audiocpp_cli"));
+  if (shipsNativeEngines()) plugins.push(path.join(engines["audio-cpp"], audioCppDirectory, "audiocpp_cli"));
   if (engines.magenta) plugins.push(path.join(engines.magenta, "magenta/mrt2-record"));
   if (engines.audiocraft) plugins.push(path.join(engines.audiocraft, "audiocraft/audiocraft-synth"));
   if (target.arch === "arm64") {
     plugins.push(path.join(engines.pytorch, "mimetic-synth"), path.join(engines.pytorch, "text2midi/text2midi-runner"), path.join(engines.pytorch, "pytorch/stem-runner"));
   }
-  if (shipsYue2()) plugins.push(path.join(engines.yue2, yue2.executable), path.join(engines.yue2, yue2.planner));
+  if (shipsNativeEngines()) plugins.push(path.join(engines.yue2, yue2.executable), path.join(engines.yue2, yue2.planner));
   for (const file of plugins) {
     await run("codesign", ["--verify", "--strict", file]);
     const exports = execFileSync("nm", ["-gU", file], { encoding: "utf8" });

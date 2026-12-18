@@ -1,12 +1,12 @@
 #include <audiocpp.h>
 
+#include "audio-cpp-resampler.h"
 #include "audio-cpp-wav.h"
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdio>
-#include <dlfcn.h>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -53,19 +53,6 @@ void stage(const char *name, bool separation) {
 
 void log_message(audiocpp_log_level, const char *text, void *) {
     std::fputs(text, stderr);
-}
-
-const char *load_reference_resampler() {
-    // The native runtime resolves SOXR by its install name. Load the signed sibling first.
-    auto *bundled = dlopen("@loader_path/libsoxr.dylib", RTLD_NOW | RTLD_LOCAL);
-    if (!bundled) throw std::runtime_error("Could not load bundled libsoxr.dylib");
-    auto *resolved = dlopen("libsoxr.dylib", RTLD_NOW | RTLD_NOLOAD);
-    if (resolved != bundled) throw std::runtime_error("Could not resolve the bundled SOXR install name");
-    dlclose(resolved);
-
-    auto version = reinterpret_cast<const char *(*)()>(dlsym(bundled, "soxr_version"));
-    if (!version) throw std::runtime_error("Bundled SOXR did not report its version");
-    return version();
 }
 
 template <typename Integer>
@@ -160,14 +147,18 @@ void set_option(std::string_view pair, SetOption set) {
 }
 }
 
+#ifdef __APPLE__
 extern "C" int music_generator_engine_main_v1(int argc, char **argv) {
+#else
+int main(int argc, char **argv) {
+#endif
     try {
         if (argc == 2 && std::string_view(argv[1]) == "--version") {
             std::printf("audio.cpp %s\n", audiocpp_build_version());
             return 0;
         }
         if (argc == 2 && std::string_view(argv[1]) == "--check-soxr") {
-            std::puts(load_reference_resampler());
+            std::puts(audio_cpp::load_reference_resampler());
             return 0;
         }
         if (argc == 2 && std::string_view(argv[1]) == "--check-separation") {
@@ -220,7 +211,7 @@ extern "C" int music_generator_engine_main_v1(int argc, char **argv) {
             throw std::runtime_error("Expected --task gen with --out or --task sep with --audio and --out-dir, plus --family, --model and --backend");
         }
         if (audio_path) {
-            if (std::string_view(model_config.family_hint) == "mulacover") load_reference_resampler();
+            if (std::string_view(model_config.family_hint) == "mulacover") audio_cpp::load_reference_resampler();
             const auto audio = audio_cpp::read_reference_wav(audio_path, separation);
             check(audiocpp_request_set_audio(request.get(), audio.samples.data(),
                 audio.samples.size() / audio.channels, audio.sample_rate, audio.channels));

@@ -226,10 +226,7 @@ fn lists_packaged_audio_cpp_version_without_a_minimax_preview() {
         .unwrap()
         .runtime;
     let (mut package, _) = archive(root.path(), "audio", b"payload");
-    package.executable = runtime
-        .packaged_executable
-        .clone()
-        .unwrap_or_else(|| runtime.executable.clone());
+    package.executable = runtime.packaged_entry().to_string_lossy().into_owned();
     package.revision = format!("{}:macos-plugin-v1", runtime.revision);
     let audio = serde_json::to_value(status::package_status(
         &package,

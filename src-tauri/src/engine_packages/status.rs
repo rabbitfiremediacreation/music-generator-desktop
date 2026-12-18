@@ -52,11 +52,7 @@ pub(super) fn package_status(
         .iter()
         .map(|profile| &profile.runtime)
         .find(|runtime| {
-            let executable = runtime
-                .packaged_executable
-                .as_ref()
-                .unwrap_or(&runtime.executable);
-            executable == &package.executable
+            runtime.packaged_entry() == Path::new(&package.executable)
                 && package.revision.split(':').next() == Some(runtime.revision.as_str())
                 && (runtime.version.is_some() || runtime.source.contains("/releases/tag/"))
         });

@@ -3,12 +3,13 @@ import { createHash } from "node:crypto";
 import { cp, lstat, mkdir, readFile, readdir, readlink, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import catalog from "../../models/catalog.json" with { type: "json" };
-import { aceMacPlugin, architecture, exists, hash, platform, root, run, target } from "./common.mjs";
+import { aceMacPlugin, architecture, executableName, exists, hash, platform, root, run, target } from "./common.mjs";
 import { engineManifestName, engineAssetName } from "./release-assets.mjs";
 
 const optional = [
   ["audio-cpp", "providers/audio.cpp/audiocpp_cli", /^providers\/audio\.cpp$/],
   ["yue2", "yue2/yue-synth", /^(yue2|LICENSE-yue2.*)$/],
+  ["text2midi", "text2midi/text2midi-runner", /^text2midi$/],
   ["magenta", "magenta/mrt2-record", /^magenta$/],
   ["audiocraft", "audiocraft/audiocraft-synth", /^audiocraft$/],
   ["diffrhythm2", "diffrhythm2/diffrhythm2-synth", /^diffrhythm2$/],
@@ -55,16 +56,19 @@ export async function packageEngines({ source, provenance, version, output, work
     !(platform === "macos" && entry === "ace-server")
   );
   const specs = [["ace-step", ace, aceFiles, `${provenance.revision}:${provenance.components["ace-step"]}`]];
-  if (await exists(path.join(source, "pytorch/PYTORCH_RUNTIME.json"))) {
+  // On Apple Silicon, Text2midi shares the PyTorch package.
+  const sharedPyTorch = await exists(path.join(source, "pytorch/PYTORCH_RUNTIME.json"));
+  if (sharedPyTorch) {
     const { details, recipe } = JSON.parse(await readFile(path.join(source, "pytorch/PYTORCH_RUNTIME.json"), "utf8"));
     const revision = `${details.torch}:${createHash("sha256").update(JSON.stringify(recipe)).digest("hex")}`;
     specs.push(["pytorch", "mimetic-synth", entries.filter(entry => pytorchFiles.test(entry)), revision, ["text2midi/text2midi-runner", "pytorch/stem-runner"]]);
   }
-  for (const [id, executable, match] of optional) {
-    if (!await exists(path.join(source, executable))) continue;
+  for (const [id, entry, match] of optional) {
+    const executable = executableName(entry);
+    if ((id === "text2midi" && sharedPyTorch) || !await exists(path.join(source, executable))) continue;
     const profile = catalog.profiles.find(({ runtime }) =>
-      (runtime.packaged_executable || runtime.executable) === `engine/${executable}`);
-    assert(profile, `Missing catalog entry for ${executable}`);
+      (runtime.packaged_executable || runtime.executable) === `engine/${entry}`);
+    assert(profile, `Missing catalog entry for ${entry}`);
     let revision = platform === "macos"
       ? `${profile.runtime.revision}:macos-plugin-v1`
       : profile.runtime.revision;
@@ -72,6 +76,9 @@ export async function packageEngines({ source, provenance, version, output, work
       revision += `:${await hash(path.join(source, "audiocraft/audiocraft-runtime.json"))}`;
     } else if (id === "diffrhythm2") {
       revision += `:${await hash(path.join(source, "diffrhythm2/DIFFRHYTHM2_RUNTIME.json"))}`;
+    } else if (platform !== "macos") {
+      const component = id === "text2midi" ? "pytorch" : id;
+      revision += `:${provenance.components[component]}`;
     }
     specs.push([id, executable, entries.filter(entry => match.test(entry)), revision]);
   }

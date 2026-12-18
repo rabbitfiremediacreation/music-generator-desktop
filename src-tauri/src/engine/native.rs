@@ -141,11 +141,16 @@ impl NativeJob<'_> {
             None
         };
         let mut line = Vec::new();
+        let environment = if self.backend == "vulkan" {
+            crate::hardware::vulkan_environment()
+        } else {
+            &[]
+        };
         let started = Instant::now();
         let mut process = OwnedProcess::spawn_with_model_folder(
             self.executable,
             &args,
-            false,
+            environment,
             &log,
             Some(self.model_folder),
         )?;
