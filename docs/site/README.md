@@ -32,6 +32,7 @@ Preview the production output at the same paths. Check both languages, the langu
 | `src/content/docs/de/index.md` | German landing-page metadata |
 | `src/content/docs/en/index.md` | English landing-page metadata |
 | `src/data/landing.ts` | German and English product-page copy |
+| `src/data/tour.ts` | Features on the product page with text, links and media |
 | `src/content/docs/{de,en}/releases/` | Release notes with showcase data in the `release` frontmatter |
 | `src/data/releaseSchema.ts` | Fields of the `release` frontmatter |
 | `src/data/releases.ts` | Verified release, platform requirements, download and checksum links |
@@ -65,7 +66,9 @@ Each guide page has an **Edit page / Seite bearbeiten** link to its source on `m
 
 The two landing pages use `template: splash`; `PageFrame.astro` renders the custom product page at the two language home URLs and the release layout for `releases/`. Other routes, including 404 pages, retain Starlight's page frame. Edit the bilingual product text in `src/data/landing.ts`. Regular guide pages keep Starlight navigation, search, language selection and Markdown editing. For the download section, update `src/data/releases.ts` only after checking that every package and `.sha256` URL exists in the published release; missing editions must not receive guessed URLs.
 
-The full-viewport feature tour advances with document scrolling, with a fixed stage for the active screenshot and anchors for direct navigation. Reduced-motion mode switches immediately. Short viewports and browsers without JavaScript get a normal sequence of articles. The tour uses the current app captures in `docs/screenshots/fairydust/`. They were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The Themes slide shows Feenwald. All other captures use Classic. The masthead uses the native app icon. Update the bilingual descriptions in `src/data/tour.ts` alongside the images.
+The feature tour is a long page with one section per feature. Text, bullets, documentation links and media are in `src/data/tour.ts`. Create, Remix, Mix, Themes and Offline use short silent clips that play while they are on screen. Each clip has a pause button, and reduced motion keeps it on its poster until someone presses play. Without JavaScript, the native video controls remain.
+
+The stills in `docs/screenshots/fairydust/` were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The clips in `docs/screenshots/fairydust/clips/` were recorded on 18 December 2026 from the `v0.3.0` tag in the same way. Their generation progress is simulated and sped up, the mixer meters react to synthesized stems, and the theme clip blends captures of five themes. Each `.webp` is the poster for the `.mp4` of the same name. The masthead uses the native app icon.
 
 ## Add release notes
 
