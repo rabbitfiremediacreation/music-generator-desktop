@@ -19,6 +19,10 @@ const builds = {
   linux: { library: "libsoxr.so.0", options: [] },
 };
 
+/**
+ * Build the pinned SOXR library and keep its license and source next to it.
+ * CMake unpacks the archive because the tar.exe of Windows Server 2022 hangs on .tar.xz files.
+ */
 export async function prepareAudioCppSoxr(folder, cache, work) {
   const archive = path.join(cache, sourceArchive);
   await download(sourceUrl, archive, sourceSha256);
@@ -27,7 +31,7 @@ export async function prepareAudioCppSoxr(folder, cache, work) {
   const { library, options } = builds[target.platform];
   const source = path.join(work, sourceFolder);
   const build = path.join(work, "soxr-build");
-  await run(target.platform === "windows" ? "tar.exe" : "tar", ["-xf", archive, "-C", work]);
+  await run("cmake", ["-E", "tar", "xf", archive], { cwd: work });
   await run("cmake", [
     "-S", source, "-B", build, "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
     ...options,
