@@ -1,0 +1,49 @@
+---
+title: Engines and models
+description: Install engines, choose music models and free up storage.
+sidebar:
+  order: 1
+---
+
+An **engine** is the program that does the computing. A **model** holds what has been learned. You need both. The wizard sets up ACE-Step on the first launch. That is enough for most songs.
+
+## Install another engine
+
+Open **Settings → Models → Engines** and click **Install**. When there is a new version, the button says **Update**.
+
+![Engine management with installed and available engines. Versions and sizes are sample values.](../../../../../assets/screenshots/manual/en/settings-engines.webp)
+
+| Engine | Used for | Runs on |
+| --- | --- | --- |
+| **ACE-Step** | Songs with vocals, instrumentals, remixes | macOS, Windows, Linux |
+| **YuE2** | Songs with vocals | Apple Silicon with 16 GiB RAM or more |
+| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Vocals, instrumentals, sound effects, remixes | Apple Silicon with 64 GiB RAM or more |
+| **PyTorch** (Mimetic A0, Text2midi) | Short clips from 16 GiB, MIDI files from 8 GiB RAM | Apple Silicon |
+
+## Add a model
+
+1. Open **Settings → Models → Music generation** and click **Add model**.
+2. Choose a model family on the left. Size, estimated memory and license are on the right.
+3. Click **Download and use**.
+
+Read the license if you plan to publish your music. Some models are free for non-commercial use only.
+
+## Switch models
+
+Use the **Models** selection right in the studio. **Standard** is faster. **XL** sounds better according to its developers, but takes about twice as long and needs more memory. XL only appears if your computer has enough of it.
+
+## Expert Mode
+
+Expert Mode unlocks all variants: Turbo models, other language model sizes and smaller or more precise versions (quantizations). Turn it on under **Settings → General → App settings** and click **Apply Expert Mode**.
+
+Turbo models need different iteration counts. Click **Apply recommended steps** in the model window.
+
+## Download gated models
+
+Some models on Hugging Face require you to sign in. Accept the terms there, create a read token and enter it under **Settings → General → App settings**.
+
+## Free up storage
+
+**Music generation** shows how much space each model uses and lets you delete it. You can only delete the active model after switching to another one. Your songs are kept.
+
+Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.3.0/README.md#engines-und-voraussetzungen-in-030) (in German).

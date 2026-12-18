@@ -32,52 +32,84 @@ Preview the production output at the same paths. Check both languages, the langu
 | `src/content/docs/de/index.md` | German landing-page metadata |
 | `src/content/docs/en/index.md` | English landing-page metadata |
 | `src/data/landing.ts` | German and English product-page copy |
+| `src/data/tour.ts` | Sections of the product page in order, with text, links and clips |
+| `src/data/{studioDemo,themes,conversation,engines,network}.ts` | Hero copy and tracks, theme palettes, MCP example, engine table and what works offline |
+| `src/content/docs/{de,en}/releases/` | Release notes with showcase data in the `release` frontmatter |
+| `src/data/releaseSchema.ts` | Fields of the `release` frontmatter |
 | `src/data/releases.ts` | Verified release, platform requirements, download and checksum links |
-| `src/components/ProductLanding.astro` | Product page, screenshot preview and section layout |
+| `src/components/ProductLanding.astro`, `src/components/landing/` | Order of the sections and one component per section |
+| `src/scripts/studioDemo/` | Stem player, meter movement and the `<studio-demo>` element of the hero |
+| `src/assets/studio/` | Mixer pictures, the positions of their controls and three stems of the demo song |
 | `src/components/Downloads.astro` | Platform downloads and optional alternative packages |
-| `src/styles/landing.css` | Custom studio design and responsive landing-page layout |
+| `src/components/ReleaseOverview.astro`, `ReleasePage.astro` | Release list and page for a single version |
+| `src/scripts/auroraSky.ts` | Animated sky behind the page headers, drawn with slop3.js |
+| `src/styles/landing.css`, `src/styles/landing/` | Shared product and release page styles, and one stylesheet per landing section |
 | `src/styles/docs.css` | Matching documentation theme, including light mode |
-| `src/content/docs/de/guides/` | German guides |
-| `src/content/docs/en/guides/` | English guides with matching filenames |
-| `src/assets/screenshots/` | Screenshots, processed by Astro, with provenance notes |
+| `src/content/docs/{de,en}/guides/` | Manual, one directory per sidebar group and matching filenames in both languages |
+| `src/assets/screenshots/` | Screenshots, processed by Astro, with provenance notes; the manual uses `manual/{de,en}/` |
 | `astro.config.mjs` | Site URL, language selection and navigation |
 
-For example, add `guides/first-song.md` to both language directories. Use matching paths so the language selector stays on the same topic. Start each Markdown file with:
+For example, add `guides/music/first-song.md` to both language directories. Use matching paths so the language selector stays on the same topic. Start each Markdown file with:
 
 ```yaml
 ---
 title: First song
 description: Create your first song with Music Generator Desktop.
 sidebar:
-  order: 2
+  order: 1
 ---
 ```
 
-Translate the title, description, prose and image descriptions. The sidebar automatically lists files under `guides/`; adding a guide does not require editing application code or navigation configuration. Starlight uses German as the fallback if a translation is still pending; say so in the PR and complete the English counterpart as a follow-up.
+Translate the title, description, prose and image descriptions. Keep one task per page and use the exact labels of the app in that language. The sidebar lists every file in an existing group automatically; only a new group needs an entry in `astro.config.mjs`. Also link the page from `guides/index.md`. Starlight uses German as the fallback if a translation is still pending; say so in the PR and complete the English counterpart as a follow-up.
 
-Use relative links between pages, including a trailing slash: from a landing page, `./guides/installation/`; from one guide to another, `../first-song/`. Do not link to Markdown source files for navigation. Relative links preserve the language and the GitHub Pages `/music-generator-desktop/` base path.
+Use relative links between pages, including a trailing slash: from a landing page, `./guides/installation/`; from one guide to another in the same group, `../first-song/`, and in another group, `../../stems/mixer/`. Do not link to Markdown source files for navigation. Relative links preserve the language and the GitHub Pages `/music-generator-desktop/` base path.
 
 Each guide page has an **Edit page / Seite bearbeiten** link to its source on `main`. You can use GitHub's editor to propose a pull request. Existing technical references under `docs/` remain outside this site; link to them on GitHub when needed.
 
-The two landing pages use `template: splash`; `PageFrame.astro` renders the custom product page only at the two language home URLs. Other routes, including 404 pages, retain Starlight's page frame. Edit the bilingual product text in `src/data/landing.ts`. Regular guide pages keep Starlight navigation, search, language selection and Markdown editing. For the download section, update `src/data/releases.ts` only after checking that every package and `.sha256` URL exists in the published release; missing editions must not receive guessed URLs.
+The two landing pages use `template: splash`; `PageFrame.astro` renders the custom product page at the two language home URLs and the release layout for `releases/`. Other routes, including 404 pages, retain Starlight's page frame. Edit the bilingual product text in `src/data/landing.ts`. Regular guide pages keep Starlight navigation, search, language selection and Markdown editing. For the download section, update `src/data/releases.ts` only after checking that every package and `.sha256` URL exists in the published release; missing editions must not receive guessed URLs.
 
-The full-viewport feature tour advances with document scrolling, with a fixed stage for the active screenshot and anchors for direct navigation. Reduced-motion mode switches immediately. Short viewports and browsers without JavaScript get a normal sequence of articles. The tour uses the current app captures in `docs/screenshots/fairydust/`. They were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The Themes slide shows Feenwald. All other captures use Classic. The masthead uses the native app icon. Update the bilingual descriptions in `src/data/tour.ts` alongside the images.
+The hero shows the app's real mixer with a real song, and it can be played. `mixer-<locale>.webp` is the mixer at rest; `mixer-<locale>-lit.webp` holds the same controls with lamps and meters lit. The element lays crops of the lit picture over the first one, using the positions in `layout.json` (left, top, width and height in percent). Play, seek and mute work, and the meters show the measured level of each track with the app's fall time. The audio loads only after someone presses play. With reduced motion the meters stay still, and without JavaScript the picture remains.
+
+Create, Remix and Mix use short silent clips that play while they are on screen. Each clip has a pause button, and reduced motion keeps it on its poster until someone presses play. Without JavaScript, the native video controls remain. The theme picker works with CSS only.
+
+### Demo song
+
+`src/assets/studio/` holds a real song, generated on 18 December 2026 on a Mac with an M5 Pro (64 GB) with the ACE-Step engine `b7ba6d9`:
+
+- Caption: `Ein Sommerabend auf dem Dach. Besenschlagzeug, warmer Kontrabass und ein leises Klavier. jazz trio, warm, laid-back`, lyrics `[Instrumental]`
+- `acestep-v15-sft-Q8_0` with the 4B Q8_0 language model, 60 seconds, 80 steps, guidance 7, shift 1, seed 1107, chosen from seven seeds. The run took 47 seconds including model loading.
+- Separated with `scripts/desktop/stems-runtime/runner.py` and HTDemucs (`955717e8`). The piano track is the sum of the accompaniment, the near-silent vocal estimate and the reconstruction difference, so the three tracks add up to the original.
+- Cut to 54 seconds, a common gain, a 1.5-second fade-out and AAC encoding at 96 kbit/s are the only processing.
+
+The mixer pictures show the same stems in the v0.3.0 interface at 1080 × 810 points. The accompaniment track was renamed to Klavier/Piano in the app, the "unsaved mix" note is hidden, and the lit picture has all tracks muted and all meters forced to full. When the song or the pictures change, replace the stems, all four pictures, `layout.json` and the copy in `src/data/studioDemo.ts` together.
+
+### Captures
+
+The stills in `docs/screenshots/fairydust/` were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The clips in `docs/screenshots/fairydust/clips/` and the theme pictures in `src/assets/themes/` were recorded on 18 December 2026 from the `v0.3.0` tag in the same way. Their generation progress is simulated and sped up, and the mixer plays the stems of the demo song. Each `.webp` is the poster for the `.mp4` of the same name.
+
+## Add release notes
+
+Add `releases/<major>-<minor>-<patch>.md` in both languages with `template: splash` and the `release` fields from `src/data/releaseSchema.ts`. The overview and version links pick the page up automatically. Release notes are not part of the manual sidebar. Each highlight's `section` must match the ID of a heading on that page. Put the stories first and fold long lists and pull request links into `<details>`.
+
+Keep `draft: true` until the version is published; drafts only appear in `astro dev`. For the release, add `date`, `downloadUrl` and `compareUrl`, remove `draft`, and update `src/data/releases.ts`. Notes for 0.2.0 and 0.3.0 used to live under `guides/`; `astro.config.mjs` redirects those URLs.
+
+The sky uses [slop3.js](https://github.com/frankhildebrandt/slop3.js), installed from GitHub and pinned to a commit in `package.json`. It stops when off-screen, shows a still frame with reduced motion and leaves the CSS background when WebGL 2 is missing.
 
 ## Add real installation screenshots
 
-Put PNG, JPEG or WebP files in `src/assets/screenshots/`, with descriptive names such as `windows-0.1.2-smartscreen-de.png`. From a guide in `de/guides/` or `en/guides/`, embed an image using:
+Put PNG, JPEG or WebP files in `src/assets/screenshots/`, with descriptive names such as `windows-0.1.2-smartscreen-de.png`. From a manual page such as `de/guides/installation/windows.md`, embed an image using:
 
 ```md
-![Describe the visible step in the page's language.](../../../../assets/screenshots/windows-0.1.2-smartscreen-de.png)
+![Describe the visible step in the page's language.](../../../../../assets/screenshots/windows-0.1.2-smartscreen-de.png)
 ```
 
 Add the file only when you have the real screenshot; this example filename is not a bundled asset. Record the app version, OS version, hardware, UI language, capture date and the step shown in `src/assets/screenshots/README.md`. Include a translated caption when sharing an image across languages. Remove private paths or personal data before committing. Do not present existing development/PR images as evidence of a fresh installation. M1, Intel, Windows and M4 Mini walkthroughs can be added independently.
 
 ## Sources and versions
 
-The installation guides and latest bilingual release notes cover **v0.3.0 fairydust**. The release event builds eight desktop packages across five platform targets as well as engine packages and checksum files. Before merging new direct download links, compare the published package filenames and their SHA-256 digests with the uploaded checksum files. Develop and Daily preview lists use channel searches because individual preview tags expire.
+The manual and latest published release notes cover **v0.3.0 fairydust**. Manual pages for features of the next version carry `draft: true` and a version badge, so they only appear in `astro dev`. When that version is published, remove both, link the pages from `guides/index.md` and update version numbers, package names and tagged links in `guides/`. The release event builds eight desktop packages across five platform targets as well as engine packages and checksum files. Before merging new direct download links, compare the published package filenames and their SHA-256 digests with the uploaded checksum files. Develop and Daily preview lists use channel searches because individual preview tags expire.
 
-Keep the checked date and release links on both installation pages current when updating download examples. Verify the actual release and asset filenames; a version in `main` alone does not prove that a download contains a feature. Use tagged source links for release-specific instructions. Historical `0.2.6` and `0.2.7` claims from the old desktop prose were not adopted: they did not match the desktop version, and the original feature introduction versions were not established. Do not assign a new introduction version without evidence.
+Keep the release links on the installation pages current when updating download examples. Verify the actual release and asset filenames; a version in `main` alone does not prove that a download contains a feature. Use tagged source links for release-specific instructions. Historical `0.2.6` and `0.2.7` claims from the old desktop prose were not adopted: they did not match the desktop version, and the original feature introduction versions were not established. Do not assign a new introduction version without evidence.
 
 Keep later hardware timings, download sizes and acceptance results tied to their exact version, model and computer. Do not turn an individual test result into a general performance promise.
 

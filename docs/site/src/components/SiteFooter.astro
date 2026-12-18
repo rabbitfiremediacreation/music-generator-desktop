@@ -1,0 +1,17 @@
+---
+import { landingCopy } from "../data/landing";
+import { releasesHref } from "../data/releaseNotes";
+import { repositoryUrl, type Locale } from "../data/releases";
+import Brand from "./Brand.astro";
+
+interface Props { locale: Locale; note?: string; }
+const { locale, note } = Astro.props;
+const copy = landingCopy[locale];
+const home = `${import.meta.env.BASE_URL}${locale}/`;
+---
+<footer class="product-footer shell"><Brand href={home} /><nav aria-label="Footer">
+  <a href={releasesHref(locale)}>{copy.releases}</a>
+  <a href={`${home}guides/`}>{copy.guide}</a>
+  <a href={repositoryUrl}>{copy.code} ↗</a>
+  <a href={`${repositoryUrl}/blob/main/LICENSE`}>{copy.license}</a>
+</nav>{note && <p class="footer-note">{note}</p>}</footer>

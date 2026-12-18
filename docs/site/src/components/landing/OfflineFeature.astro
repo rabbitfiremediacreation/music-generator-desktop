@@ -1,0 +1,20 @@
+---
+import { networkTasks } from "../../data/network";
+import type { Locale } from "../../data/releases";
+import { features } from "../../data/tour";
+import FeatureCopy from "./FeatureCopy.astro";
+import "../../styles/landing/offline.css";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const needsInternet = locale === "de" ? "braucht Internet" : "needs internet";
+---
+<section id="offline" class="feature offline-feature" aria-labelledby="title-offline" data-feature>
+  <div class="shell">
+    <FeatureCopy id="offline" text={features.offline[locale]} />
+    <div class="network">
+      <label class="network-switch"><input type="checkbox" role="switch" /><span aria-hidden="true"></span>Internet</label>
+      <ul>{networkTasks.map(({ name, online }) => <li class:list={{ online }}>{name[locale]}{online && <small>{needsInternet}</small>}</li>)}</ul>
+    </div>
+  </div>
+</section>

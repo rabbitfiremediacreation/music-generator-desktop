@@ -8,7 +8,7 @@ Lokale Musikgenerierung als rahmenlose **Tauri-Desktop-App** für macOS, Windows
 
 **Quellstand 0.3.0** · Stable **fairydust**, veröffentlicht am 29. November 2026.
 
-[Stable-Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.3.0) · [Versionshinweise](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/guides/release-0-3-0/) · [Interaktiver Studio-Rundgang](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/#features)
+[Stable-Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.3.0) · [Versionshinweise](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/releases/0-3-0/) · [Interaktiver Studio-Rundgang](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/#features)
 
 Für Vorschauversionen gibt es zwei Kanäle. [Dev](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases?q=develop&expanded=false) folgt Änderungen auf main. [Nightly](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases?q=daily&expanded=false) erscheint täglich als **Daily**. Die Web-App wird im Repository [music-generator](https://github.com/rabbitfiremediacreation/music-generator) weiter gepflegt.
 
@@ -171,7 +171,7 @@ React-Einstiegspunkte, Zustandsgrenzen, Event-Synchronisierung und Frontend-Test
 
 ## Dokumentation
 
-Die eigenständige [Astro-/Starlight-Website](docs/site/README.md) unter `docs/site/` enthält deutsche und englische Installationsseiten sowie Versionshinweise zu v0.3.0 und v0.2.0. Dort stehen auch Vorschau-Befehle und Hinweise, um Texte und Bilder echter Installationen per Pull Request zu ergänzen. Der separate Workflow `.github/workflows/docs.yml` prüft und veröffentlicht die Dokumentation über GitHub Pages; die einmalige Pages-Einrichtung ist in der Beitragsanleitung beschrieben.
+Die eigenständige [Astro-/Starlight-Website](docs/site/README.md) unter `docs/site/` enthält die [Anleitung](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/guides/) zur App auf Deutsch und Englisch sowie die Versionshinweise. Dort stehen auch Vorschau-Befehle und Hinweise, um Texte und Bilder echter Installationen per Pull Request zu ergänzen. Der separate Workflow `.github/workflows/docs.yml` prüft und veröffentlicht die Dokumentation über GitHub Pages; die einmalige Pages-Einrichtung ist in der Beitragsanleitung beschrieben.
 
 ## Aufbau
 

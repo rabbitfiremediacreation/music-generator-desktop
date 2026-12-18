@@ -1,0 +1,25 @@
+---
+import { landingCopy } from "../data/landing";
+import { releasesHref } from "../data/releaseNotes";
+import type { Locale } from "../data/releases";
+import Brand from "./Brand.astro";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const copy = landingCopy[locale];
+const home = `${import.meta.env.BASE_URL}${locale}/`;
+const releases = releasesHref(locale);
+const { pathname } = Astro.url;
+const translatedPath = (target: Locale) => pathname.replace(`/${locale}/`, `/${target}/`);
+---
+<header class="product-header shell">
+  <Brand href={home} />
+  <nav class="primary-nav" aria-label={locale === "de" ? "Hauptnavigation" : "Main navigation"}>
+    <a href={`${home}#features`}>{copy.features}</a>
+    <a href={releases} aria-current={pathname.startsWith(releases) ? "true" : undefined}>{copy.releases}</a>
+    <a href={`${home}guides/`}>{copy.guide}</a>
+    <a href={`${home}#download`}>{copy.download}</a>
+  </nav>
+  <nav class="language-links" aria-label={copy.language}>{(["de", "en"] as const).map(lang =>
+    <a href={translatedPath(lang)} lang={lang} hreflang={lang} aria-current={locale === lang ? "page" : undefined}>{lang.toUpperCase()}</a>)}</nav>
+</header>
