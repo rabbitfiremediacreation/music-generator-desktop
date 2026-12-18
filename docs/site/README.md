@@ -39,7 +39,7 @@ Preview the production output at the same paths. Check both languages, the langu
 | `src/data/releases.ts` | Verified release, platform requirements, download and checksum links |
 | `src/components/ProductLanding.astro`, `src/components/landing/` | Order of the sections and one component per section |
 | `src/scripts/studioDemo/` | Stem player, meter movement and the `<studio-demo>` element of the hero |
-| `src/assets/studio/` | Mixer pictures, the positions of their controls and three stems of the demo song |
+| `src/assets/studio/` | Mixer pictures, the positions of their controls and five stems of the demo song |
 | `src/components/Downloads.astro` | Platform downloads and optional alternative packages |
 | `src/components/ReleaseOverview.astro`, `ReleasePage.astro` | Release list and page for a single version |
 | `src/scripts/auroraSky.ts` | Animated sky behind the page headers, drawn with slop3.js |
@@ -68,24 +68,26 @@ Each guide page has an **Edit page / Seite bearbeiten** link to its source on `m
 
 The two landing pages use `template: splash`; `PageFrame.astro` renders the custom product page at the two language home URLs and the release layout for `releases/`. Other routes, including 404 pages, retain Starlight's page frame. Edit the bilingual product text in `src/data/landing.ts`. Regular guide pages keep Starlight navigation, search, language selection and Markdown editing. For the download section, update `src/data/releases.ts` only after checking that every package and `.sha256` URL exists in the published release; missing editions must not receive guessed URLs.
 
-The hero shows the app's real mixer with a real song, and it can be played. `mixer-<locale>.webp` is the mixer at rest; `mixer-<locale>-lit.webp` holds the same controls with lamps and meters lit. The element lays crops of the lit picture over the first one, using the positions in `layout.json` (left, top, width and height in percent). Play, seek and mute work, and the meters show the measured level of each track with the app's fall time. The audio loads only after someone presses play. With reduced motion the meters stay still, and without JavaScript the picture remains.
+The hero shows the app's real mixer with a real song, and it can be played. `mixer-<locale>.webp` is the mixer at rest; `mixer-<locale>-lit.webp` holds the same controls with lamps and meters lit. The element lays crops of the lit picture over the first one, using the positions in `layout.json` (left, top, width and height in percent). Play, seek and mute work, with one mute switch per track in the waveform row and one in the channel strip, and the meters show the measured level of each track with the app's fall time. The audio loads only after someone presses play. The line “New in …” above the mixer lists the highlights from the release notes of the current version. With reduced motion the meters stay still, and without JavaScript the picture remains.
 
 Create, Remix and Mix use short silent clips that play while they are on screen. Each clip has a pause button, and reduced motion keeps it on its poster until someone presses play. Without JavaScript, the native video controls remain. The theme picker works with CSS only.
 
 ### Demo song
 
-`src/assets/studio/` holds a real song, generated on 18 December 2026 on a Mac with an M5 Pro (64 GB) with the ACE-Step engine `b7ba6d9`:
+`src/assets/studio/` holds a real song, generated on 18 December 2026 on a Mac with an M5 Pro (64 GB) in the app, version 0.4.0, over MCP:
 
-- Caption: `Ein Sommerabend auf dem Dach. Besenschlagzeug, warmer Kontrabass und ein leises Klavier. jazz trio, warm, laid-back`, lyrics `[Instrumental]`
-- `acestep-v15-sft-Q8_0` with the 4B Q8_0 language model, 60 seconds, 80 steps, guidance 7, shift 1, seed 1107, chosen from seven seeds. The run took 47 seconds including model loading.
-- Separated with `scripts/desktop/stems-runtime/runner.py` and HTDemucs (`955717e8`). The piano track is the sum of the accompaniment, the near-silent vocal estimate and the reconstruction difference, so the three tracks add up to the original.
-- Cut to 54 seconds, a common gain, a 1.5-second fade-out and AAC encoding at 96 kbit/s are the only processing.
+- “Immer für euch da”, YuE2 3B (`YuE2-3B-BF16.gguf`), 54 seconds, seed 1803546410, chosen by ear from seven versions. The run took 77 seconds including model loading.
+- Style: `German trip hop, lo-fi hip hop, vocals enter right away, smoky intimate female lead vocal singing in German, clear close-up diction, dusty vinyl crackle, slow swinging boom bap breakbeat with crisp snare, deep warm electric bass, mellow Rhodes electric piano chords, clean jazzy electric guitar licks, late-night city mood, hypnotic and warm, 86 bpm`
+- Lyrics, with `[Verse 1]`, `[Chorus]` and `[Outro]` before the three parts: `Music Generator, alles offline / Keine Abogebühren / Du entscheidest, was du möchtest / und wie viel`, `Abonniere uns auf YouTube / und gib dem Repo einen Star / Music Generator / ist immer für euch da`, `Music Generator / ist immer für euch da`
+- Separated in the app with MVSep Mega 53 into `vocal`, `bass`, `guitar`, `keys` and the reconstruction difference in 33 seconds. The drums are that difference, because the model finds little of this breakbeat beyond the kick. All five tracks add up to the original.
+- A common gain, a 1.5-second fade-out and AAC encoding at 96 kbit/s are the only processing.
+- The YuE2 weights are licensed under CC BY-NC 4.0. Check their terms before using the song elsewhere.
 
-The mixer pictures show the same stems in the v0.3.0 interface at 1080 × 810 points. The accompaniment track was renamed to Klavier/Piano in the app, the "unsaved mix" note is hidden, and the lit picture has all tracks muted and all meters forced to full. When the song or the pictures change, replace the stems, all four pictures, `layout.json` and the copy in `src/data/studioDemo.ts` together.
+The mixer pictures show the same stems in the v0.4.0 interface at 1640 × 1000 points. The vocal and difference tracks were renamed to Gesang/Vocals and Schlagzeug/Drums in the app, the "unsaved mix" note is hidden, and the lit picture has all tracks muted and all meters forced to full. When the song or the pictures change, replace the stems, all four pictures, `layout.json` and the copy in `src/data/studioDemo.ts` together.
 
 ### Captures
 
-The stills in `docs/screenshots/fairydust/` were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The clips in `docs/screenshots/fairydust/clips/` and the theme pictures in `src/assets/themes/` were recorded on 18 December 2026 from the `v0.3.0` tag in the same way. Their generation progress is simulated and sped up, and the mixer plays the stems of the demo song. Each `.webp` is the poster for the `.mp4` of the same name.
+The stills in `docs/screenshots/fairydust/` were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The clips in `docs/screenshots/fairydust/clips/` and the theme pictures in `src/assets/themes/` were recorded on 18 December 2026 from the `v0.3.0` tag in the same way. Their generation progress is simulated and sped up, and the mixer plays the stems of “Rooftop Season”, an earlier demo song made with ACE-Step. Each `.webp` is the poster for the `.mp4` of the same name.
 
 ## Add release notes
 
