@@ -20,3 +20,14 @@ The images in `0.4.0/` show the React interface with a simulated desktop backend
 | `music-from-images.webp` | `docs/pr/music-from-images/creator.png`, PR #387. Suggestions from a local model run on frames from the Resolve plugin demo video | German | 2026-12-18 |
 | `lora-suggestions.webp` | `docs/pr/issue-366/standard-sft-lora.png`, PR #369 | German | 2026-12-08 |
 | `mega-53-mixer.webp` | `docs/pr/issue-189/grouped-mixer.png`, PR #344. Synthetic test audio | English | 2026-11-29 |
+
+## Earlier release notes
+
+Development captures from the repository, converted to WebP. The 0.3.0 page uses `docs/screenshots/fairydust/`, described in `docs/site/README.md`.
+
+| File | Source | UI language | Committed |
+| --- | --- | --- | --- |
+| `0.1/studio.webp` | `assets/music-generator-overview.png`, commit `b0a4156` (tag v0.1.0) | German | 2026-10-25 |
+| `0.1/splash.webp` | `docs/pr/startup-splash/loading.png`, commit `5db313f` | German | 2026-10-25 |
+| `0.2.0/phone-access.webp` | `docs/pr/phone-access/pwa-connection.jpg`, commit `7ed7bd5` | German | 2026-11-05 |
+| `0.2.0/mcp.webp` | `docs/pr/mcp/settings/settings-de.png`, cropped, commit `ce4c23c` | German | 2026-11-05 |

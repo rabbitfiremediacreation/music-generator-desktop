@@ -19,14 +19,15 @@
 .product-page :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .product-page .shell { width: min(90%, 88rem); margin-inline: auto; }
 .product-header, .product-footer, .product-footer nav, .primary-nav, .language-links, .hero-actions { display: flex; align-items: center; gap: 1.5rem; }
-.product-header { padding-block: 1.1rem; border-bottom: 1px solid var(--border); }
+.product-header { position: relative; z-index: 1; padding-block: 1.1rem; border-bottom: 1px solid var(--border); }
 .product-brand { display: inline-flex; gap: .65rem; align-items: center; font-weight: 650; letter-spacing: -.035em; white-space: nowrap; }
 .primary-nav, .language-links, .product-footer nav, .notes-link { font-size: .875rem; }
 .primary-nav { margin-left: auto; }
 .language-links { margin-left: auto; gap: .6rem; }
+.primary-nav [aria-current] { color: var(--gold); }
 .language-links a { color: var(--muted); }
 .language-links [aria-current] { color: var(--text); text-decoration: underline; text-underline-offset: .3em; text-decoration-color: var(--gold); }
-.hero { display: grid; grid-template-columns: minmax(0,.78fr) minmax(0,1.22fr); align-items: center; gap: clamp(2rem,5vw,5.5rem); padding-block: clamp(4rem,8vw,8rem); }
+.hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0,.78fr) minmax(0,1.22fr); align-items: center; gap: clamp(2rem,5vw,5.5rem); padding-block: clamp(4rem,8vw,8rem); }
 .release-line, .hero-shot figcaption, .version-link { font: 600 .76rem/1.5 ui-monospace, monospace; letter-spacing: .055em; }
 .release-line { color: var(--gold); display: flex; gap: .75rem; align-items: center; }
 .release-line span { width: 2rem; height: 2px; background: var(--gold); }
@@ -70,7 +71,7 @@
 }
 @media (max-width: 37rem) {
   .product-header { flex-wrap: wrap; gap: .6rem 1rem; }
-  .primary-nav { order: 1; width: 100%; gap: 1rem; }
+  .primary-nav { order: 1; width: 100%; flex-wrap: wrap; gap: .3rem .75rem; font-size: .75rem; white-space: nowrap; }
   .hero { padding-block: 2.5rem; }
   .heading-line, .product-footer { align-items: flex-start; flex-direction: column; }
   .preview-builds { grid-template-columns: 1fr; }

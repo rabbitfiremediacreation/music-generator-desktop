@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Stand: **29. November 2026**. Diese Anleitung gilt für **Music Generator 0.3.0**. Die [Release-Seite](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.3.0) enthält die Pakete nach Abschluss der Plattform-Builds. [Was ist neu in v0.3.0?](../release-0-3-0/)
+Stand: **29. November 2026**. Diese Anleitung gilt für **Music Generator 0.3.0**. Die [Release-Seite](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.3.0) enthält die Pakete nach Abschluss der Plattform-Builds. [Was ist neu in v0.3.0?](../../releases/0-3-0/)
 
 ## Passendes Paket herunterladen
 
@@ -71,7 +71,7 @@ Wenn FUSE nicht verfügbar ist:
 
 Nach erfolgreicher Einrichtung öffnet die App bei späteren Starts das Studio direkt. Musikgenerierung und Wiedergabe laufen lokal; die Engine startet bei Bedarf. Weitere Modelle findest du unter **Einstellungen → Modelle → Musikerzeugung**. Den vollständigen Assistenten erreichst du dort über **Hardwaretest im Einrichtungsassistenten …**; beim Abschließen wird ein empfohlenes Standard- oder XL-Profil eingerichtet.
 
-Optional lassen sich **Handy-Zugriff** und **MCP & Integrationen** in den Einstellungen aktivieren. Für die Web-App/PWA zuerst das lokale Zertifikat prüfen und vertrauen. [Einrichtung und Hinweise zu v0.3.0](../release-0-3-0/).
+Optional lassen sich **Handy-Zugriff** und **MCP & Integrationen** in den Einstellungen aktivieren. Für die Web-App/PWA zuerst das lokale Zertifikat prüfen und vertrauen. [Einrichtung und Hinweise zu v0.3.0](../../releases/0-3-0/).
 
 ## Daten sichern und aktualisieren
 

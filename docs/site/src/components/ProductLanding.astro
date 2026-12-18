@@ -1,36 +1,29 @@
 ---
 import mix from "../../../screenshots/fairydust/mix.webp";
 import { landingCopy } from "../data/landing";
-import { desktopRelease, repositoryUrl, type Locale } from "../data/releases";
-import Brand from "./Brand.astro";
+import { currentReleaseHref } from "../data/releaseNotes";
+import { desktopRelease, type Locale } from "../data/releases";
+import AuroraSky from "./AuroraSky.astro";
 import Downloads from "./Downloads.astro";
 import FeatureTour from "./FeatureTour.astro";
+import SiteFooter from "./SiteFooter.astro";
+import SiteHeader from "./SiteHeader.astro";
 import "../styles/landing.css";
 
 const locale: Locale = Astro.locals.starlightRoute.lang === "en" ? "en" : "de";
 const copy = landingCopy[locale];
-const root = import.meta.env.BASE_URL;
-const home = `${root}${locale}/`;
-const guide = `${home}guides/installation/`;
-const notes = `${home}guides/release-0-3-0/`;
 ---
 <div class="product-page">
-  <header class="product-header shell">
-    <Brand href={home} />
-    <nav class="primary-nav" aria-label={locale === "de" ? "Hauptnavigation" : "Main navigation"}>
-      <a href="#features">{copy.features}</a><a href={guide}>{copy.guide}</a><a href="#download">{copy.download}</a>
-    </nav>
-    <nav class="language-links" aria-label={copy.language}>{(["de","en"] as const).map(lang =>
-      <a href={`${root}${lang}/`} lang={lang} hreflang={lang} aria-current={locale === lang ? "page" : undefined}>{lang.toUpperCase()}</a>)}</nav>
-  </header>
+  <SiteHeader locale={locale} />
   <main id="_top" data-pagefind-body>
     <section class="hero shell" aria-labelledby="release-title">
+      <AuroraSky violet={0.75} />
       <div class="hero-copy">
         <p class="release-line"><span aria-hidden="true"></span>v{desktopRelease.version} · {desktopRelease.codename}</p>
         <h1 id="release-title">Music<br />Generator</h1>
         <p class="hero-intro">{copy.intro}</p>
         <div class="hero-actions"><a class="download-button" href="#download">{copy.download} ↓</a><a href="#features">{copy.tour} ↓</a></div>
-        <a class="notes-link" href={notes}>{copy.notes} ↗</a>
+        <a class="notes-link" href={currentReleaseHref(locale)}>{copy.notes} →</a>
       </div>
       <figure class="hero-shot">
         <a href={mix.src} aria-label={copy.zoom}>
@@ -42,7 +35,5 @@ const notes = `${home}guides/release-0-3-0/`;
     <FeatureTour locale={locale} />
     <div class="shell"><Downloads locale={locale} /></div>
   </main>
-  <footer class="product-footer shell"><Brand href={home} /><nav aria-label="Footer">
-    <a href={guide}>{copy.guide}</a><a href={repositoryUrl}>{copy.code} ↗</a><a href={`${repositoryUrl}/blob/main/LICENSE`}>{copy.license}</a>
-  </nav></footer>
+  <SiteFooter locale={locale} />
 </div>

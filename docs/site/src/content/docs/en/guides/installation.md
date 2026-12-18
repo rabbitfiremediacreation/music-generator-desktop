@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Updated **29 November 2026**. This guide covers **Music Generator 0.3.0**. The [release page](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.3.0) lists packages after their platform builds finish. [What is new in v0.3.0?](../release-0-3-0/)
+Updated **29 November 2026**. This guide covers **Music Generator 0.3.0**. The [release page](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.3.0) lists packages after their platform builds finish. [What is new in v0.3.0?](../../releases/0-3-0/)
 
 ## Download the right package
 
@@ -71,7 +71,7 @@ If FUSE is unavailable:
 
 After successful setup, later launches open the studio directly. Generation and playback run locally; the engine starts when needed. Find additional models under **Settings → Models → Music generation**. Use **Hardware test in setup wizard…** on that page to repeat the complete assistant; completing it activates a recommended Standard or XL profile.
 
-Optionally enable **Phone access** and **MCP & integrations** in settings. For the web app/PWA, check and trust the local certificate first. [Setup and notes for v0.3.0](../release-0-3-0/).
+Optionally enable **Phone access** and **MCP & integrations** in settings. For the web app/PWA, check and trust the local certificate first. [Setup and notes for v0.3.0](../../releases/0-3-0/).
 
 ## Back up data and update
 

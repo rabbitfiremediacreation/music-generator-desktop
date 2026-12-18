@@ -1,12 +1,21 @@
 ---
 import DefaultPageFrame from "@astrojs/starlight/components/PageFrame.astro";
+import { isReleaseEntry } from "../data/releaseNotes";
 import ProductLanding from "./ProductLanding.astro";
-const homePath = `${import.meta.env.BASE_URL}${Astro.locals.starlightRoute.locale}/`;
+import ReleaseOverview from "./ReleaseOverview.astro";
+import ReleasePage from "./ReleasePage.astro";
+
+const { entry, locale } = Astro.locals.starlightRoute;
+const homePath = `${import.meta.env.BASE_URL}${locale}/`;
 const isLanding = Astro.url.pathname === homePath;
+const isOverview = Astro.url.pathname === `${homePath}releases/`;
 ---
 
-{isLanding ? <ProductLanding /> : <DefaultPageFrame>
-  <slot name="header" slot="header" />
-  <slot name="sidebar" slot="sidebar" />
-  <slot />
-</DefaultPageFrame>}
+{isLanding ? <ProductLanding />
+  : isOverview ? <ReleaseOverview />
+  : isReleaseEntry(entry) ? <ReleasePage entry={entry} />
+  : <DefaultPageFrame>
+    <slot name="header" slot="header" />
+    <slot name="sidebar" slot="sidebar" />
+    <slot />
+  </DefaultPageFrame>}

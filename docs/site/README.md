@@ -32,9 +32,13 @@ Preview the production output at the same paths. Check both languages, the langu
 | `src/content/docs/de/index.md` | German landing-page metadata |
 | `src/content/docs/en/index.md` | English landing-page metadata |
 | `src/data/landing.ts` | German and English product-page copy |
+| `src/content/docs/{de,en}/releases/` | Release notes with showcase data in the `release` frontmatter |
+| `src/data/releaseSchema.ts` | Fields of the `release` frontmatter |
 | `src/data/releases.ts` | Verified release, platform requirements, download and checksum links |
 | `src/components/ProductLanding.astro` | Product page, screenshot preview and section layout |
 | `src/components/Downloads.astro` | Platform downloads and optional alternative packages |
+| `src/components/ReleaseOverview.astro`, `ReleasePage.astro` | Release list and page for a single version |
+| `src/scripts/auroraSky.ts` | Animated sky behind the page headers, drawn with slop3.js |
 | `src/styles/landing.css` | Custom studio design and responsive landing-page layout |
 | `src/styles/docs.css` | Matching documentation theme, including light mode |
 | `src/content/docs/de/guides/` | German guides |
@@ -59,9 +63,17 @@ Use relative links between pages, including a trailing slash: from a landing pag
 
 Each guide page has an **Edit page / Seite bearbeiten** link to its source on `main`. You can use GitHub's editor to propose a pull request. Existing technical references under `docs/` remain outside this site; link to them on GitHub when needed.
 
-The two landing pages use `template: splash`; `PageFrame.astro` renders the custom product page only at the two language home URLs. Other routes, including 404 pages, retain Starlight's page frame. Edit the bilingual product text in `src/data/landing.ts`. Regular guide pages keep Starlight navigation, search, language selection and Markdown editing. For the download section, update `src/data/releases.ts` only after checking that every package and `.sha256` URL exists in the published release; missing editions must not receive guessed URLs.
+The two landing pages use `template: splash`; `PageFrame.astro` renders the custom product page at the two language home URLs and the release layout for `releases/`. Other routes, including 404 pages, retain Starlight's page frame. Edit the bilingual product text in `src/data/landing.ts`. Regular guide pages keep Starlight navigation, search, language selection and Markdown editing. For the download section, update `src/data/releases.ts` only after checking that every package and `.sha256` URL exists in the published release; missing editions must not receive guessed URLs.
 
 The full-viewport feature tour advances with document scrolling, with a fixed stage for the active screenshot and anchors for direct navigation. Reduced-motion mode switches immediately. Short viewports and browsers without JavaScript get a normal sequence of articles. The tour uses the current app captures in `docs/screenshots/fairydust/`. They were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The Themes slide shows Feenwald. All other captures use Classic. The masthead uses the native app icon. Update the bilingual descriptions in `src/data/tour.ts` alongside the images.
+
+## Add release notes
+
+Add `releases/<major>-<minor>-<patch>.md` in both languages with `template: splash` and the `release` fields from `src/data/releaseSchema.ts`. The overview, version links and sidebar pick the page up automatically. Each highlight's `section` must match the ID of a heading on that page. Put the stories first and fold long lists and pull request links into `<details>`.
+
+Keep `draft: true` until the version is published; drafts only appear in `astro dev`. For the release, add `date`, `downloadUrl` and `compareUrl`, remove `draft`, and update `src/data/releases.ts`. Notes for 0.2.0 and 0.3.0 used to live under `guides/`; `astro.config.mjs` redirects those URLs.
+
+The sky uses [slop3.js](https://github.com/frankhildebrandt/slop3.js), installed from GitHub and pinned to a commit in `package.json`. It stops when off-screen, shows a still frame with reduced motion and leaves the CSS background when WebGL 2 is missing.
 
 ## Add real installation screenshots
 

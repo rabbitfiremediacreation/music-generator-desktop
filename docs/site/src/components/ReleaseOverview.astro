@@ -1,0 +1,44 @@
+---
+import { Image } from "astro:assets";
+import { formatReleaseDate, listReleases, releaseCopy, releaseHref } from "../data/releaseNotes";
+import type { Locale } from "../data/releases";
+import AuroraSky from "./AuroraSky.astro";
+import SiteFooter from "./SiteFooter.astro";
+import SiteHeader from "./SiteHeader.astro";
+import "../styles/landing.css";
+import "../styles/releases.css";
+
+const locale: Locale = Astro.locals.starlightRoute.lang === "en" ? "en" : "de";
+const copy = releaseCopy[locale];
+const releases = await listReleases(locale);
+---
+<div class="product-page">
+  <SiteHeader locale={locale} />
+  <main id="_top" data-pagefind-body>
+    <section class="release-hero release-hero-overview">
+      <AuroraSky violet={0.75} />
+      <div class="shell"><h1>{copy.title}</h1><p class="hero-intro">{copy.intro}</p></div>
+    </section>
+    <ol class="release-list shell">
+      {releases.map(entry => {
+        const { release, description, draft } = entry.data;
+        return <li><a href={releaseHref(entry)}>
+          <Image src={release.cover} alt="" widths={[480, 960]} sizes="(max-width: 52rem) 90vw, 42vw" />
+          <div>
+            <p class="release-line">
+              {[`v${release.version}`, release.codename].filter(Boolean).join(" · ")}
+              {draft && <strong class="draft-badge">{copy.draft}</strong>}
+            </p>
+            <h2>{release.headline}</h2>
+            <p>{description}</p>
+            <p class="release-list-footer">
+              {release.date && <time datetime={release.date.toISOString().slice(0, 10)}>{formatReleaseDate(release.date, locale)}</time>}
+              <strong>{copy.read} →</strong>
+            </p>
+          </div>
+        </a></li>;
+      })}
+    </ol>
+  </main>
+  <SiteFooter locale={locale} />
+</div>
