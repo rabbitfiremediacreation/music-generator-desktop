@@ -5,20 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>480</sparkle:version>
+      <sparkle:version>483</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-473</h2>
+      <description><![CDATA[<h2>Changes since develop-480</h2>
 <ul>
-<li>Unbeschrifteten Ordnerpfad aus den Modelllisten entfernen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/388">#388</a>)</li>
-<li>Aus bis zu fünf Bildern lokal zwei Musikvorschläge erstellen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/387">#387</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/1">#1 UI auf React mit TanStack Router, TanStack Query und Tailwind CSS umstellen</a></li>
-<li>Studio: Beispiel-Prompts mit Stil-Tags und Zufallsprompts mit 128 Bit Min-Entropie (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/391">#391</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/257">#257 Einsteigern im Studio vollständige Beispielprompts anbieten</a></li>
+<li>Labs: Neuen Text auf vorhandener Melodie singen (experimentell) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/392">#392</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/253">#253 Neuen Liedtext auf einer bestehenden Melodie ausprobieren</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/ed331d5d0adbbe5d367ba1509c32dd1dc9db4a9b...8db1d0a4285448ab29a0621f2df11988df7f4833">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-480/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="PP9mTJCsIqjbKsjZRcOzSJ3kixlw80TM+0AEYFwPlIukfBoAgBdDFjrV4uK7CmtOaGdmVGbMTk1Sbcyan6vTCQ==" length="40086941" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/8db1d0a4285448ab29a0621f2df11988df7f4833...185204bfa4d2b678f0dadd9b7646c31114161371">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-483/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="a1hCUQcZhQNe8/WODbogjXu85epNNtIyfDswgooOgRLQXhwNRGRbdFbWwLfMT26keYGm9P0bSf2CCcINw3z5Dw==" length="40071570" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: Ibo0J5KqTmeOG9P3Kk5ySd/nblw0eyjPzNND66y1VGETdqcdz+TxKYcTU/DThFZjCIyMgGmfBIerJLHd6s/eCA==
-length: 2175
+edSignature: 6pgcD+0YsWFHM3oHiFKbzsbo515GgRslPfT/fEpaxVo6ARqVflAyGq+WT+JcsyGq7w++kYnlYGQ0YfMNvl6FBQ==
+length: 1648
 -->
