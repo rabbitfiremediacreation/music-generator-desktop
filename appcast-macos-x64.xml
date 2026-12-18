@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>483</sparkle:version>
+      <sparkle:version>486</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-480</h2>
+      <description><![CDATA[<h2>Changes since develop-483</h2>
 <ul>
-<li>Labs: Neuen Text auf vorhandener Melodie singen (experimentell) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/392">#392</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/253">#253 Neuen Liedtext auf einer bestehenden Melodie ausprobieren</a></li>
+<li>Modelle nach echtem Grafikspeicher und realistischem Speicherbedarf empfehlen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/393">#393</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/373">#373 Kompatibilität prüfen: ACE-Step auf AMD Radeon 780M (RDNA-iGPU)</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/8db1d0a4285448ab29a0621f2df11988df7f4833...185204bfa4d2b678f0dadd9b7646c31114161371">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-483/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="TMnoi69wBAfaGe3L2gCsHDwNQPuLVggWsQCPWNrMezQMXEWQrCqHl6uT8+2pTvCQZYjqqbeA6hwjId/2ht46Ag==" length="40343510" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/185204bfa4d2b678f0dadd9b7646c31114161371...7539aa97bc72ce8bb0ecc0e4b90f90567a2c8f71">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-486/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="DeqggUdp0976sAyJOxJ52U89aR+ap/1whZCJobuAPe7ZVYkcQSwqDHSZFv7aF0XTB10Nv4pQX5+NXtYeuclADA==" length="40367669" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: G6/OzipFRsWZTVLPU/3+f4TVKQ3fG4Lau3iy/dPuslDzgTxuGOHuhpXmAnhSIOLNzO9rjsx3tf/V3W1FRM27Ag==
-length: 1646
+edSignature: agz4Kf1/BUTc5sBICPzjgVgSVf3RNDqBSavJoz1sGWJs90LlUXBuoaNn4jCRO3lXK6BZZ6gp4EQAvrdpyRFKDA==
+length: 1668
 -->
