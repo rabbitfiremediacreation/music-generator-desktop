@@ -2,36 +2,33 @@
 import { desktopRelease, previewBuilds, downloads, type Locale } from "../data/releases";
 import { landingCopy } from "../data/landing";
 import PlatformIcon from "./PlatformIcon.astro";
+import "../styles/landing/arrival.css";
 
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const copy = landingCopy[locale];
 ---
-<section id="download" class="download-section product-section" aria-labelledby="download-title">
-  <div class="section-heading">
-    <div class="heading-line">
-      <h2 id="download-title">{copy.downloadTitle}</h2>
-      <a class="version-link" href={desktopRelease.url}><span class="status-dot"></span>{copy.release} · {desktopRelease.version} <span aria-hidden="true">↗</span></a>
-    </div>
-    <p class="section-intro">{copy.downloadIntro}</p>
+<section id="download" class="arrival" aria-labelledby="download-title" data-feature>
+  <div class="shell">
+    <h2 id="download-title">{copy.downloadTitle}</h2>
+    <p class="arrival-intro">{copy.downloadIntro}</p>
+    <ul class="platforms">
+      {downloads.map(platform => <li>
+        <div class="platform-name"><PlatformIcon platform={platform.id} /><h3>{platform.name}</h3></div>
+        <div class="platform-facts">
+          <p>{platform.requirements[locale]}</p>
+          {platform.note && <p class="platform-note">{platform.note[locale]}</p>}
+        </div>
+        <div class="platform-files">
+          <a class="download-button" href={platform.primary.url}>{platform.primary.label[locale]} <span aria-hidden="true">↓</span></a>
+          <a class="checksum" href={platform.primary.checksumUrl}>{copy.checksum}</a>
+          <details>
+            <summary>{copy.alternatives}</summary>
+            <ul>{platform.alternatives.map(asset => <li><a href={asset.url}>{asset.label[locale]} <span aria-hidden="true">↓</span></a> <a class="checksum" href={asset.checksumUrl} aria-label={`${asset.label[locale]}: SHA-256`}>SHA-256</a></li>)}</ul>
+          </details>
+        </div>
+      </li>)}
+    </ul>
+    <p class="more-builds"><a href={desktopRelease.url}>{copy.releaseNotes} ({desktopRelease.version})</a><span>{copy.builds}: <a href={previewBuilds.dev}>Develop</a>, <a href={previewBuilds.nightly}>Daily</a></span></p>
   </div>
-  <div class="download-grid">
-    {downloads.map((platform) => <article class="platform-download">
-      <div class="platform-heading"><PlatformIcon platform={platform.id} /><h3>{platform.name}</h3></div>
-      <p class="platform-requirements">{platform.requirements[locale]}</p>
-      <a class="download-button" href={platform.primary.url}>{platform.primary.label[locale]} <span aria-hidden="true">↓</span></a>
-      <a class="checksum-link" href={platform.primary.checksumUrl}>{copy.checksum} <span aria-hidden="true">↗</span></a>
-      {platform.alternatives.length > 0 && <details class="download-alternatives">
-        <summary>{copy.alternatives}</summary>
-        <ul>{platform.alternatives.map((asset) => <li><a href={asset.url}>{asset.label[locale]} <span aria-hidden="true">↓</span></a><a class="alternative-checksum" href={asset.checksumUrl} aria-label={`${asset.label[locale]}: SHA-256`}>SHA-256</a></li>)}</ul>
-      </details>}
-      {platform.note && <p class="platform-note">{platform.note[locale]}</p>}
-    </article>)}
-  </div>
-  <div class="download-footnote"><a class="text-link" href={desktopRelease.url}>{copy.releaseNotes} <span aria-hidden="true">↗</span></a></div>
-  <aside class="preview-builds" aria-labelledby="preview-title">
-    <h3 id="preview-title">{copy.builds}</h3>
-    <div><a href={previewBuilds.dev}>Dev ↗</a><p>{copy.dev}</p></div>
-    <div><a href={previewBuilds.nightly}>Nightly ↗</a><p>{copy.nightly}</p></div>
-  </aside>
 </section>

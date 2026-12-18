@@ -1,39 +1,36 @@
 ---
-import mix from "../../../screenshots/fairydust/mix.webp";
+import type { Locale } from "../data/releases";
 import { landingCopy } from "../data/landing";
-import { currentReleaseHref } from "../data/releaseNotes";
-import { desktopRelease, type Locale } from "../data/releases";
-import AuroraSky from "./AuroraSky.astro";
+import AssistantFeature from "./landing/AssistantFeature.astro";
+import ClipFeature from "./landing/ClipFeature.astro";
+import EngineFeature from "./landing/EngineFeature.astro";
+import OfflineFeature from "./landing/OfflineFeature.astro";
+import SectionNav from "./landing/SectionNav.astro";
+import StudioHero from "./landing/StudioHero.astro";
+import ThemeFeature from "./landing/ThemeFeature.astro";
 import Downloads from "./Downloads.astro";
-import FeatureTour from "./FeatureTour.astro";
 import SiteFooter from "./SiteFooter.astro";
 import SiteHeader from "./SiteHeader.astro";
 import "../styles/landing.css";
+import "../styles/landing/features.css";
 
 const locale: Locale = Astro.locals.starlightRoute.lang === "en" ? "en" : "de";
-const copy = landingCopy[locale];
 ---
 <div class="product-page">
   <SiteHeader locale={locale} />
   <main id="_top" data-pagefind-body>
-    <section class="hero shell" aria-labelledby="release-title">
-      <AuroraSky violet={0.75} />
-      <div class="hero-copy">
-        <p class="release-line"><span aria-hidden="true"></span>v{desktopRelease.version} · {desktopRelease.codename}</p>
-        <h1 id="release-title">Music<br />Generator</h1>
-        <p class="hero-intro">{copy.intro}</p>
-        <div class="hero-actions"><a class="download-button" href="#download">{copy.download} ↓</a><a href="#features">{copy.tour} ↓</a></div>
-        <a class="notes-link" href={currentReleaseHref(locale)}>{copy.notes} →</a>
-      </div>
-      <figure class="hero-shot">
-        <a href={mix.src} aria-label={copy.zoom}>
-          <img src={mix.src} width={mix.width} height={mix.height} alt={copy.heroAlt} fetchpriority="high" />
-        </a>
-        <figcaption><span>Multitrack Mix</span><span>Classic</span></figcaption>
-      </figure>
-    </section>
-    <FeatureTour locale={locale} />
-    <div class="shell"><Downloads locale={locale} /></div>
+    <StudioHero locale={locale} />
+    <div id="features">
+      <SectionNav locale={locale} />
+      <ClipFeature id="create" layout="wide" locale={locale} />
+      <ClipFeature id="mix" layout="bleed" locale={locale} />
+      <ClipFeature id="remix" layout="facing" locale={locale} />
+      <ThemeFeature locale={locale} />
+      <AssistantFeature locale={locale} />
+      <EngineFeature locale={locale} />
+      <OfflineFeature locale={locale} />
+      <Downloads locale={locale} />
+    </div>
   </main>
-  <SiteFooter locale={locale} />
+  <SiteFooter locale={locale} note={landingCopy[locale].imageNote} />
 </div>

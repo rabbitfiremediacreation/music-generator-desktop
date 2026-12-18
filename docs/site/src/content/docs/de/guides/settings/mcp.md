@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-Über MCP steuert ein KI-Assistent dein laufendes Studio. Du sagst zum Beispiel: *Erzeuge drei ruhige Klavierstücke mit je 60 Sekunden und exportiere das beste als MP3.* Alles, was der Assistent tut, siehst du auch in der App.
+Über MCP steuert ein KI-Assistent dein laufendes Studio. Du sagst zum Beispiel: *Erzeuge drei ruhige Klavierstücke mit je 60 Sekunden und exportiere sie als MP3.* Alles, was der Assistent tut, siehst du auch in der App.
 
 ## Einrichten
 

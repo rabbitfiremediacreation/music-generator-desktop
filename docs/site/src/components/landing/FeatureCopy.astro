@@ -1,0 +1,12 @@
+---
+import type { FeatureText } from "../../data/tour";
+
+interface Props { id: string; text: FeatureText; }
+const { id, text } = Astro.props;
+---
+<div class="feature-copy">
+  <h2 id={`title-${id}`}>{text.title}</h2>
+  <p class="feature-lead">{text.lead}</p>
+  <ul class="feature-points">{text.points.map(point => <li>{point}</li>)}</ul>
+  <a class="feature-link" href={text.link.href}>{text.link.label} <span aria-hidden="true">→</span></a>
+</div>

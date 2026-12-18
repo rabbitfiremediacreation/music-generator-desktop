@@ -1,0 +1,20 @@
+---
+import { landingCopy } from "../../data/landing";
+import type { Locale } from "../../data/releases";
+import { features } from "../../data/tour";
+import "../../styles/landing/sectionNav.css";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const copy = landingCopy[locale];
+const sections = [
+  ...Object.entries(features).map(([id, { name }]) => ({ id, name: name[locale] })),
+  { id: "download", name: copy.download },
+];
+---
+<section-nav>
+  <nav aria-label={copy.features}>
+    <ol class="shell">{sections.map(({ id, name }) => <li><a href={`#${id}`}>{name}</a></li>)}</ol>
+  </nav>
+</section-nav>
+<script>import "../../scripts/sectionNav";</script>

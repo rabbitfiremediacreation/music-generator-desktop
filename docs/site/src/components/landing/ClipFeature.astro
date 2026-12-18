@@ -1,0 +1,21 @@
+---
+import type { Locale } from "../../data/releases";
+import { clips, features } from "../../data/tour";
+import TourClip from "../TourClip.astro";
+import FeatureCopy from "./FeatureCopy.astro";
+
+interface Props {
+  id: keyof typeof clips;
+  locale: Locale;
+  /** wide puts the clip across the page, bleed runs it off the right edge, facing puts it on the left. */
+  layout: "wide" | "bleed" | "facing";
+}
+const { id, locale, layout } = Astro.props;
+const { source, poster, description } = clips[id];
+---
+<section id={id} class:list={["feature", "clip-feature", `clip-${layout}`]} aria-labelledby={`title-${id}`} data-feature>
+  <div class="shell">
+    <FeatureCopy id={id} text={features[id][locale]} />
+    <div class="clip-frame"><TourClip clip={source} poster={poster} description={description[locale]} locale={locale} /></div>
+  </div>
+</section>

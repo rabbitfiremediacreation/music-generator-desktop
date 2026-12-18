@@ -1,0 +1,20 @@
+---
+import { engineRows } from "../../data/engines";
+import type { Locale } from "../../data/releases";
+import { features } from "../../data/tour";
+import FeatureCopy from "./FeatureCopy.astro";
+import "../../styles/landing/engines.css";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const heading = locale === "de" ? ["Modell", "Macht daraus", "Läuft auf"] : ["Model", "Creates", "Runs on"];
+---
+<section id="engines" class="feature engine-feature" aria-labelledby="title-engines" data-feature>
+  <div class="shell">
+    <FeatureCopy id="engines" text={features.engines[locale]} />
+    <table class="engine-table" aria-labelledby="title-engines">
+      <thead><tr>{heading.map(name => <th scope="col">{name}</th>)}</tr></thead>
+      <tbody>{engineRows.map(({ name, creates, runsOn }) => <tr><th scope="row">{name}</th><td>{creates[locale]}</td><td>{runsOn[locale]}</td></tr>)}</tbody>
+    </table>
+  </div>
+</section>

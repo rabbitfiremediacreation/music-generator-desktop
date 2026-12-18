@@ -32,15 +32,18 @@ Preview the production output at the same paths. Check both languages, the langu
 | `src/content/docs/de/index.md` | German landing-page metadata |
 | `src/content/docs/en/index.md` | English landing-page metadata |
 | `src/data/landing.ts` | German and English product-page copy |
-| `src/data/tour.ts` | Features on the product page with text, links and media |
+| `src/data/tour.ts` | Sections of the product page in order, with text, links and clips |
+| `src/data/{studioDemo,themes,conversation,engines,network}.ts` | Hero copy and tracks, theme palettes, MCP example, engine table and what works offline |
 | `src/content/docs/{de,en}/releases/` | Release notes with showcase data in the `release` frontmatter |
 | `src/data/releaseSchema.ts` | Fields of the `release` frontmatter |
 | `src/data/releases.ts` | Verified release, platform requirements, download and checksum links |
-| `src/components/ProductLanding.astro` | Product page, screenshot preview and section layout |
+| `src/components/ProductLanding.astro`, `src/components/landing/` | Order of the sections and one component per section |
+| `src/scripts/studioDemo/` | Stem player, meter movement and the `<studio-demo>` element of the hero |
+| `src/assets/studio/` | Mixer pictures, the positions of their controls and three stems of the demo song |
 | `src/components/Downloads.astro` | Platform downloads and optional alternative packages |
 | `src/components/ReleaseOverview.astro`, `ReleasePage.astro` | Release list and page for a single version |
 | `src/scripts/auroraSky.ts` | Animated sky behind the page headers, drawn with slop3.js |
-| `src/styles/landing.css` | Custom studio design and responsive landing-page layout |
+| `src/styles/landing.css`, `src/styles/landing/` | Shared product and release page styles, and one stylesheet per landing section |
 | `src/styles/docs.css` | Matching documentation theme, including light mode |
 | `src/content/docs/{de,en}/guides/` | Manual, one directory per sidebar group and matching filenames in both languages |
 | `src/assets/screenshots/` | Screenshots, processed by Astro, with provenance notes; the manual uses `manual/{de,en}/` |
@@ -65,9 +68,24 @@ Each guide page has an **Edit page / Seite bearbeiten** link to its source on `m
 
 The two landing pages use `template: splash`; `PageFrame.astro` renders the custom product page at the two language home URLs and the release layout for `releases/`. Other routes, including 404 pages, retain Starlight's page frame. Edit the bilingual product text in `src/data/landing.ts`. Regular guide pages keep Starlight navigation, search, language selection and Markdown editing. For the download section, update `src/data/releases.ts` only after checking that every package and `.sha256` URL exists in the published release; missing editions must not receive guessed URLs.
 
-The feature tour is a long page with one section per feature. Text, bullets, documentation links and media are in `src/data/tour.ts`. Create, Remix, Mix, Themes and Offline use short silent clips that play while they are on screen. Each clip has a pause button, and reduced motion keeps it on its poster until someone presses play. Without JavaScript, the native video controls remain.
+The hero shows the app's real mixer with a real song, and it can be played. `mixer-<locale>.webp` is the mixer at rest; `mixer-<locale>-lit.webp` holds the same controls with lamps and meters lit. The element lays crops of the lit picture over the first one, using the positions in `layout.json` (left, top, width and height in percent). Play, seek and mute work, and the meters show the measured level of each track with the app's fall time. The audio loads only after someone presses play. With reduced motion the meters stay still, and without JavaScript the picture remains.
 
-The stills in `docs/screenshots/fairydust/` were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The clips in `docs/screenshots/fairydust/clips/` were recorded on 18 December 2026 from the `v0.3.0` tag in the same way. Their generation progress is simulated and sped up, the mixer meters react to synthesized stems, and the theme clip blends captures of five themes. Each `.webp` is the poster for the `.mp4` of the same name. The masthead uses the native app icon.
+Create, Remix and Mix use short silent clips that play while they are on screen. Each clip has a pause button, and reduced motion keeps it on its poster until someone presses play. Without JavaScript, the native video controls remain. The theme picker works with CSS only.
+
+### Demo song
+
+`src/assets/studio/` holds a real song, generated on 18 December 2026 on a Mac with an M5 Pro (64 GB) with the ACE-Step engine `b7ba6d9`:
+
+- Caption: `Ein Sommerabend auf dem Dach. Besenschlagzeug, warmer Kontrabass und ein leises Klavier. jazz trio, warm, laid-back`, lyrics `[Instrumental]`
+- `acestep-v15-sft-Q8_0` with the 4B Q8_0 language model, 60 seconds, 80 steps, guidance 7, shift 1, seed 1107, chosen from seven seeds. The run took 47 seconds including model loading.
+- Separated with `scripts/desktop/stems-runtime/runner.py` and HTDemucs (`955717e8`). The piano track is the sum of the accompaniment, the near-silent vocal estimate and the reconstruction difference, so the three tracks add up to the original.
+- Cut to 54 seconds, a common gain, a 1.5-second fade-out and AAC encoding at 96 kbit/s are the only processing.
+
+The mixer pictures show the same stems in the v0.3.0 interface at 1080 × 810 points. The accompaniment track was renamed to Klavier/Piano in the app, the "unsaved mix" note is hidden, and the lit picture has all tracks muted and all meters forced to full. When the song or the pictures change, replace the stems, all four pictures, `layout.json` and the copy in `src/data/studioDemo.ts` together.
+
+### Captures
+
+The stills in `docs/screenshots/fairydust/` were taken on 29 November 2026 from the v0.3.0 React frontend (commit `2ecb583`) in Chromium, German UI, with fixture IPC responses, a local sample library and synthesized test audio for the mixer. The clips in `docs/screenshots/fairydust/clips/` and the theme pictures in `src/assets/themes/` were recorded on 18 December 2026 from the `v0.3.0` tag in the same way. Their generation progress is simulated and sped up, and the mixer plays the stems of the demo song. Each `.webp` is the poster for the `.mp4` of the same name.
 
 ## Add release notes
 

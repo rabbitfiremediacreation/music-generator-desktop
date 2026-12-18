@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-MCP lets an AI assistant control your running studio. You might say: *Create three calm piano pieces of 60 seconds each and export the best one as MP3.* Everything the assistant does is visible in the app too.
+MCP lets an AI assistant control your running studio. You might say: *Create three calm piano pieces of 60 seconds each and export them as MP3.* Everything the assistant does is visible in the app too.
 
 ## Set it up
 
