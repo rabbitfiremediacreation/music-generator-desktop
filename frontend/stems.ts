@@ -6,12 +6,15 @@ import type { JobProgress, ModelSelection, StemEngine } from "./types";
 import { trackGroup, type TrackGroup } from "./stem-groups";
 
 export interface StemLayer { role: string; name: string }
+/** Labs: replacement lyrics for the isolated vocal in `source`. */
+export interface StemNewLyrics { source: string; text: string; vocal_language: string }
 export interface StemGenerationRequest {
   selection: ModelSelection;
   track: string;
   name: string;
   prompt: string;
   mix: StemMix;
+  new_lyrics?: StemNewLyrics;
 }
 export type StemGenerationProgress = Pick<JobProgress, "job_id" | "step" | "total_steps"> & {
   phase: JobProgress["phase"] | "context";

@@ -228,5 +228,23 @@ async fn queued_description_and_style_reach_each_ace_remix_mode_as_one_caption()
         assert_eq!(runner["lyrics"], LYRICS);
         assert_eq!(runner["task_type"], json!(mode));
     }
+    let song = json!({"lyrics": LYRICS, "vocal_language": "de", "bpm": 92, "keyscale": "G major"});
+    let sung = client
+        .new_lyrics(
+            "acestep-v15-xl-sft-Q8_0.gguf",
+            song.clone(),
+            &path,
+            &CancellationToken::new(),
+            |_| {},
+        )
+        .await;
+    assert!(sung.is_err());
+    let runner = requests.try_recv().unwrap();
+    assert_eq!(runner["task_type"], "cover");
+    assert_eq!(runner["audio_cover_strength"], 0.5);
+    assert_eq!(runner["inference_steps"], 50);
+    for (field, value) in song.as_object().unwrap() {
+        assert_eq!(&runner[field], value);
+    }
     server.abort();
 }

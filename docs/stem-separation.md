@@ -87,6 +87,14 @@ MUSIC_STEM_MEGA53_QA=/path/to/mega53-fixtures MUSIC_STEM_MEGA53_BACKEND=mps \
   separates_and_exports_mega53_with_overlapping_outputs -- --ignored --nocapture
 ```
 
+## Labs: neuer Text auf vorhandener Melodie
+
+**Experimentell. Die Ergebnisse entsprechen bisher noch nicht dem, was wir uns vorstellen.** Oft passt entweder der Text oder die Melodie, selten beides. Messwerte und Hörproben stehen im [Bericht zu #253](issue-253/README.md).
+
+Die Funktion ist standardmäßig aus. Schalte sie unter **Einstellungen → Labs** ein. Danach bietet **KI-Spur erzeugen** im Mixer zusätzlich **Gesang mit neuem Text (Labs)** an. Wähle die Gesangsspur als Melodievorlage und gib den neuen Text ein. Die Originalspur wird nach der Generierung stummgeschaltet, **Rückgängig** stellt sie wieder her.
+
+Die App nutzt ACE-Step 1.5 SFT oder XL SFT im Modus `cover` mit Referenzstärke 0,5 und 50 Schritten. Als Quelle dient die unbearbeitete Gesangsspur. Stammt sie aus einem Bibliothekssong, gehen dessen Tonart, Tempo und Taktart mit an das Modell. Das Backend lehnt die Generierung ab, solange der Schalter aus ist. [Anfrage](../src-tauri/src/stems/new_lyrics.rs) · [Eingabefelder](../frontend/react/stems/NewLyricsFields.tsx)
+
 ## Zeitbasis, Mix und Export
 
 Die Architektur verwendet einen Sample-Zähler für sämtliche Spuren. Die Quellgrenzen werden auf native Frames gerundet. Demucs resampelt den ausgewählten Bereich auf 44,1 kHz und dupliziert Mono auf zwei Kanäle. Alle Ausgaben besitzen denselben Zeitoffset, dieselbe Framezahl und Stereo. Die überlappenden Modellsegmente werden durch Demucs zusammengeführt. Der Adapter verwendet vor der Trennung gemeinsamen Mittelwert und Standardabweichung und stellt den gemeinsamen Pegelbezug anschließend wieder her. Die gespeicherten IEEE-Float-WAVs behalten Spitzen außerhalb ±1.0. Die App prüft Header, Framezahl und endliche Samples vor der Übernahme.

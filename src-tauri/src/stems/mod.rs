@@ -10,6 +10,7 @@ pub mod mix;
 pub mod model;
 pub(crate) mod model_layer;
 mod native;
+mod new_lyrics;
 pub mod probe;
 mod removal;
 mod resample;
