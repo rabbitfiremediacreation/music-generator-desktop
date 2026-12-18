@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>460</sparkle:version>
+      <sparkle:version>467</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-458</h2>
+      <description><![CDATA[<h2>Changes since develop-460</h2>
 <ul>
-<li>Songs mit ACE-Step verlängern und den Übergang automatisch oder manuell setzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/384">#384</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/250">#250 Einen bestehenden Song musikalisch verlängern</a></li>
+<li>Docs: Video zu 0.3.0 „fairydust“ verlinken (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/375">#375</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/708b7f55a56551f4efe4ebe301fb6c3b44595d7c...bdc8f0071e25f794a5fb41de2513bdfe3d5da197">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-460/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="5om3NMCJDZEVWDsDBUG675scXubnLAxa4Ptk+fVviEVzgJX6+vRT3rl7MALExpeafk47xFD0uVMEleQYo8vQCw==" length="37039112" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/bdc8f0071e25f794a5fb41de2513bdfe3d5da197...63d4b8bdae58edbd29f1543ee05c79060281f1be">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-467/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="XqE+sU1I2HqFgE2InLbyCVWTMkHpyVHsUcvK3XAbJ6vWKk804cjv99mS5QSxUBi0APnuQo3r2iMUK7oyqRlODQ==" length="37039075" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: DYqkPYQvCU9fA+jyWoSGk8yVldrX07Ls8yHvRMPa8DpR9aL5dagSpwtl3pFQFTeffCTCm8DcLlWgQDvT8Mr2AQ==
-length: 1652
+edSignature: SjiPTGs/gnqupg/l6Gcav6hhKtkh+4ooResmFRxG/6NAn00Ws/MYcHVo+DnGmKvE6fD7KR+3XP9ThvpmaLx4Cg==
+length: 1471
 -->
