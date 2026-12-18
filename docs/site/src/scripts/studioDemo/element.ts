@@ -23,8 +23,8 @@ class StudioDemo extends HTMLElement {
     this.#player = new StemPlayer(Object.fromEntries(tracks.map(({ dataset }) => [dataset.track!, dataset.source!])), Number(this.#seek.max));
 
     for (const track of tracks) {
-      const mute = track.querySelector<HTMLButtonElement>("[data-mute]")!;
-      mute.addEventListener("click", () => this.#toggleMute(track, mute), { signal });
+      const switches = track.querySelectorAll<HTMLButtonElement>("[data-mute]");
+      for (const mute of switches) mute.addEventListener("click", () => this.#toggleMute(track.dataset.track!, switches), { signal });
     }
     for (const button of this.#playButtons) button.addEventListener("click", () => void this.#togglePlay(), { signal });
     this.#seek.addEventListener("input", () => { this.#player.seek(this.#seek.valueAsNumber); this.#draw(performance.now()); }, { signal });
@@ -48,10 +48,10 @@ class StudioDemo extends HTMLElement {
     return this.querySelectorAll<HTMLButtonElement>("[data-play]");
   }
 
-  #toggleMute(track: HTMLElement, button: HTMLButtonElement) {
-    const name = track.dataset.track!;
+  /** A track has one switch in its waveform row and one in its channel strip, so both show the new state. */
+  #toggleMute(name: string, switches: Iterable<HTMLButtonElement>) {
     this.#player.toggle(name);
-    button.setAttribute("aria-pressed", String(this.#player.isMuted(name)));
+    for (const button of switches) button.setAttribute("aria-pressed", String(this.#player.isMuted(name)));
     this.toggleAttribute("data-explored", true);
   }
 

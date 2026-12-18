@@ -5,6 +5,7 @@ import { currentReleaseHref } from "../../data/releaseNotes";
 import { desktopRelease, type Locale } from "../../data/releases";
 import { mixerImages, song, studioDemoCopy, tracks } from "../../data/studioDemo";
 import AuroraSky from "../AuroraSky.astro";
+import HeroNews from "./HeroNews.astro";
 import "../../styles/landing/studioHero.css";
 
 interface Props { locale: Locale; }
@@ -33,6 +34,7 @@ const cropLit = (area: number[]) => {
           <a class="notes-link" href={currentReleaseHref(locale)}>{desktopRelease.version} {desktopRelease.codename}: {notes}</a>
         </div>
       </div>
+      <HeroNews locale={locale} />
     </div>
     <figure class="shell studio">
       <div class="stage-light" aria-hidden="true">{tracks.map(({ id, color }) =>
@@ -50,8 +52,10 @@ const cropLit = (area: number[]) => {
             <button type="button" class="hotspot" data-play aria-label={copy.play} style={place(layout.play)}></button>
             <span class="clock" style={place(layout.time)}><span data-clock>00:00</span> / 00:{Math.floor(song.seconds)}</span>
             {tracks.map(({ id, source, name }) => <div data-track={id} data-source={source}>
-              <button type="button" class="hotspot mute" data-mute aria-pressed="false" aria-label={locale === "de" ? `${name.de} ${copy.mute}` : `${copy.mute} ${name.en}`} style={place(layout.tracks[id].mute)}></button>
-              <span class="lit lit-mute" style={cropLit(layout.tracks[id].lamps)}></span>
+              {layout.tracks[id].switches.map(({ button, lamps }) => <>
+                <button type="button" class="hotspot mute" data-mute aria-pressed="false" aria-label={locale === "de" ? `${name.de} ${copy.mute}` : `${copy.mute} ${name.en}`} style={place(button)}></button>
+                <span class="lit lit-mute" style={cropLit(lamps)}></span>
+              </>)}
               {layout.tracks[id].meters.map(bar => <span class="lit lit-meter" data-level={id} style={cropLit(bar)}></span>)}
             </div>)}
             {layout.master.map(bar => <span class="lit lit-meter" data-level="" style={cropLit(bar)}></span>)}

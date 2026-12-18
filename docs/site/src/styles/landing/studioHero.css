@@ -6,11 +6,16 @@ studio-demo { display: block; --progress: 0; }
 .hero-pitch p { max-width: 35rem; font-size: clamp(1rem, 1.25vw, 1.15rem); }
 .studio-hero .hero-actions { margin-block: 1.2rem 0; gap: .8rem 1.4rem; }
 @media (min-width: 60rem) { .hero-copy { grid-template-columns: auto minmax(0, 1fr); } }
+.hero-news { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem 1.2rem; grid-column: 1 / -1; font-size: .9375rem; }
+.studio-hero .hero-news h2 { color: var(--gold); font-size: 1em; letter-spacing: 0; }
+.hero-news ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.hero-news a { display: block; padding: .3rem .8rem; border: 1px solid #414a62; border-radius: 2rem; background: #0c0e1299; text-decoration: none; transition: border-color .2s; }
+.hero-news a:hover { border-color: var(--gold); }
 
 .studio { position: relative; margin-top: clamp(3.2rem, 7svh, 4.6rem) !important; }
 .studio figcaption { max-width: 48rem; margin-top: 1.4rem; color: var(--muted); font-size: .9375rem; }
 .studio-scroller { position: relative; border-radius: .8rem; box-shadow: 0 0 0 1px #414a62, 0 3rem 7rem #000a; overflow: auto hidden; scrollbar-width: none; }
-.studio-window { position: relative; container-type: inline-size; min-width: 46rem; }
+.studio-window { position: relative; container-type: inline-size; min-width: 56rem; }
 .studio-window > img { display: block; width: 100%; height: auto; }
 .window-buttons { position: absolute; left: 1.1%; top: 1.75%; display: flex; gap: .55cqw; }
 .window-buttons i { width: .95cqw; aspect-ratio: 1; border-radius: 50%; background: #ff5f57; }
@@ -27,9 +32,11 @@ studio-demo { display: block; --progress: 0; }
 .playhead { overflow: visible; pointer-events: none; }
 .playhead::before { content: ""; position: absolute; inset: 0 auto 0 calc(var(--progress) * 100%); width: max(1px, .12cqw); background: #eef0f4; box-shadow: 0 0 .8cqw #eef0f4; }
 .studio-controls input { z-index: 1; margin: 0; opacity: 0; cursor: crosshair; }
-.clock { display: flex; align-items: center; justify-content: center; color: #a7adbd; font-size: .9375cqw; font-variant-numeric: tabular-nums; white-space: pre; }
+.clock { display: flex; align-items: center; justify-content: center; color: #a7adbd; font-size: .85cqw; font-variant-numeric: tabular-nums; white-space: pre; }
 .hotspot { z-index: 1; padding: 0; border: 0; border-radius: .4cqw; background: none; cursor: pointer; }
 .hotspot::after { content: ""; position: absolute; inset: -.55rem -.2rem; }
+/* The waveform rows are close together, so their switches share the gap. */
+[data-track] > .mute:first-child::after { inset: -.32cqw -.2rem; }
 .hotspot:hover { background: #ffffff1f; }
 studio-demo:not([data-ready]) :is(.studio-controls, .listen) { display: none; }
 @media (prefers-reduced-motion: no-preference) {

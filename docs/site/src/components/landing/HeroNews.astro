@@ -1,0 +1,13 @@
+---
+import { landingCopy } from "../../data/landing";
+import { currentHighlights } from "../../data/releaseNotes";
+import { desktopRelease, type Locale } from "../../data/releases";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const highlights = await currentHighlights(locale);
+---
+<nav class="hero-news" aria-labelledby="hero-news-title">
+  <h2 id="hero-news-title">{landingCopy[locale].newIn} {desktopRelease.version}</h2>
+  <ul>{highlights.map(({ title, href }) => <li><a href={href}>{title}</a></li>)}</ul>
+</nav>

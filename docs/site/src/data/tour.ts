@@ -31,7 +31,7 @@ export const features = {
     name: { de: "Erstellen", en: "Create" },
     de: {
       title: "Vom Satz zum Song",
-      lead: "So ist Rooftop Season entstanden: Satz eintippen, Stil ergänzen, generieren. Dein Rechner macht daraus Musik, mit Gesang oder als Instrumental.",
+      lead: "So entsteht ein Song wie Rooftop Season aus dem Video: Satz eintippen, Stil ergänzen, generieren. Dein Rechner macht daraus Musik, mit Gesang oder als Instrumental.",
       points: [
         "Gib Prompt, Stil und eigene Lyrics ein oder lass dir vom Würfel etwas vorschlagen.",
         "Erzeuge bis zu zehn Versionen auf einmal und behalte die beste.",
@@ -43,7 +43,7 @@ export const features = {
     },
     en: {
       title: "From a sentence to a song",
-      lead: "This is how Rooftop Season was made: type a sentence, add a style, generate. Your computer turns it into music, with vocals or as an instrumental.",
+      lead: "This is how a song like Rooftop Season in the clip is made: type a sentence, add a style, generate. Your computer turns it into music, with vocals or as an instrumental.",
       points: [
         "Enter a prompt, a style and your own lyrics, or let the dice suggest something.",
         "Create up to ten versions at once and keep the best one.",

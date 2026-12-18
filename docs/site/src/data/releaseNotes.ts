@@ -43,6 +43,12 @@ export function releasesHref(locale: Locale): string {
   return `${import.meta.env.BASE_URL}${locale}/releases/`;
 }
 
+/** The highlights of the version offered for download, each with a link to its section. */
+export async function currentHighlights(locale: Locale): Promise<{ title: string; href: string }[]> {
+  const current = (await listReleases(locale)).find(({ data }) => data.release.version === desktopRelease.version);
+  return current?.data.release.highlights.map(({ title, section }) => ({ title, href: `${releaseHref(current)}#${section}` })) ?? [];
+}
+
 /** Links to the notes of the version offered for download. */
 export function currentReleaseHref(locale: Locale): string {
   return `${releasesHref(locale)}${desktopRelease.version.replaceAll(".", "-")}/`;
