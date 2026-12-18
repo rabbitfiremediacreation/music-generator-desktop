@@ -5,18 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.3.0</title>
-      <sparkle:version>467</sparkle:version>
+      <sparkle:version>473</sparkle:version>
       <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-460</h2>
+      <description><![CDATA[<h2>Changes since develop-467</h2>
 <ul>
-<li>Docs: Video zu 0.3.0 „fairydust“ verlinken (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/375">#375</a>)</li>
+<li>Audioanalyse: FLAC, M4A und Ogg Vorbis im Speicher nach WAV wandeln (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/390">#390</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/196">#196 Audioanalyse: FLAC, M4A und Ogg Vorbis per symphonia nach WAV wandeln</a></li>
+<li>Desktop-Paketbau bei reinen Doku- und CI-Änderungen überspringen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/338">#338</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/bdc8f0071e25f794a5fb41de2513bdfe3d5da197...63d4b8bdae58edbd29f1543ee05c79060281f1be">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-467/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="XqE+sU1I2HqFgE2InLbyCVWTMkHpyVHsUcvK3XAbJ6vWKk804cjv99mS5QSxUBi0APnuQo3r2iMUK7oyqRlODQ==" length="37039075" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/63d4b8bdae58edbd29f1543ee05c79060281f1be...ed331d5d0adbbe5d367ba1509c32dd1dc9db4a9b">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-473/Music-Generator-0.3.0-macos-x64.zip" sparkle:edSignature="bZBeiK2MlMakZUsqQrQZkRLIZaki9hvqCBNOVXUIqzW+qtig9ZbI7hbWrLCUVv1KhEklTBfNsgiGC9CZ/ao0CA==" length="37468878" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: SjiPTGs/gnqupg/l6Gcav6hhKtkh+4ooResmFRxG/6NAn00Ws/MYcHVo+DnGmKvE6fD7KR+3XP9ThvpmaLx4Cg==
-length: 1471
+edSignature: +cRveMt9kA00aJve2utv+j7mbohwF2yWlEbiBe393onQDS45U5ZlZEMqEviwXWygujO7TZlv7oR/OcHx5B5dCA==
+length: 1835
 -->
