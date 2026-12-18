@@ -23,7 +23,9 @@ Without further input you get an **instrumental**. [Lyrics and vocals](../lyrics
 
 ## No idea?
 
+- **Examples** next to the prompt inserts a complete prompt with a style, for example for Indie Rock or Lo-Fi.
 - The **dice** next to a field makes a suggestion.
+- Do you have pictures that set the mood? Get suggestions for [music from images](../images/).
 - Leave the **Prompt** empty and the app inserts a random one when you generate.
 - Leave the **Title** empty and a small local language model names the finished song. It is downloaded once (about 640 MB).
 

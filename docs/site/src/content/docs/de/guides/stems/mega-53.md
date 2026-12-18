@@ -1,10 +1,8 @@
 ---
 title: Bis zu 53 Spuren trennen
 description: Mit MVSep Mega 53 einzelne Instrumente trennen, gruppieren und zusammenführen.
-draft: true
 sidebar:
   order: 5
-  badge: "0.4.0"
 ---
 
 Ab Version 0.4.0 trennt **MVSep Mega 53** Aufnahmen in bis zu 53 Spuren, von Kick und Snare bis Saxofon und Leadgesang. Du findest das Modell unter **Einstellungen → Modelle → Trennmodelle → Modell hinzufügen** (rund 1,4 GB).

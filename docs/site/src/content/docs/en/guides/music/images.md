@@ -1,10 +1,8 @@
 ---
 title: Music from images
 description: Get suggestions for an instrumental piece from one to five images.
-draft: true
 sidebar:
   order: 7
-  badge: "0.4.0"
 ---
 
 From version 0.4.0, a local vision model looks at your images and suggests two instrumental pieces. This helps when you need music for a film scene or a game.

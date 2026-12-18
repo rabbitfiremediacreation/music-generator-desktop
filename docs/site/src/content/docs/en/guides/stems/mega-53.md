@@ -1,10 +1,8 @@
 ---
 title: Separate up to 53 stems
 description: Separate, group and merge individual instruments with MVSep Mega 53.
-draft: true
 sidebar:
   order: 5
-  badge: "0.4.0"
 ---
 
 From version 0.4.0, **MVSep Mega 53** separates recordings into up to 53 stems, from kick and snare to saxophone and lead vocals. You will find the model under **Settings → Models → Separation models → Add model** (about 1.4 GB).

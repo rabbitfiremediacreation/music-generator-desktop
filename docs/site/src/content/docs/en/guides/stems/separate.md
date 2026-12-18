@@ -14,6 +14,7 @@ Music Generator splits a recording into individual stems such as vocals, drums, 
 3. Open **Separation models → Add model** and install one of these models:
    - **HTDemucs** separates vocals, drums, bass and the remaining accompaniment.
    - **HTDemucs 6s** also separates guitar and piano. Piano is experimental.
+   - **MVSep Mega 53** separates [up to 53 stems](../mega-53/).
 
 ## Separate
 

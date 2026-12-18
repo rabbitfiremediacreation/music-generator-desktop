@@ -2,15 +2,19 @@ import type { LocalizedText } from "./releases";
 
 interface EngineRow { name: string; creates: LocalizedText; runsOn: LocalizedText }
 
-const appleSilicon = (gigabytes: number): LocalizedText => ({ de: `Apple Silicon ab ${gigabytes} GiB`, en: `Apple Silicon, ${gigabytes} GiB and up` });
+const everySystem: LocalizedText = { de: "macOS, Windows, Linux", en: "macOS, Windows, Linux" };
+const everySystemFrom = (macMemory: number, graphicsMemory: number): LocalizedText => ({
+  de: `Apple Silicon ab ${macMemory} GiB, Windows und Linux ab ${graphicsMemory} GB VRAM`,
+  en: `Apple Silicon, ${macMemory} GiB and up; Windows and Linux, ${graphicsMemory} GB VRAM and up`,
+});
 
-/** Models of v0.3.0 with their platforms, as listed in the tagged README. */
+/** Models of v0.4.0 with their smallest supported configuration, as listed in the tagged README. */
 export const engineRows: readonly EngineRow[] = [
-  { name: "ACE-Step 1.5", creates: { de: "Gesang, Instrumental, Remix", en: "Vocals, instrumentals, remixes" }, runsOn: { de: "macOS, Windows, Linux", en: "macOS, Windows, Linux" } },
-  { name: "YuE2", creates: { de: "Songs mit Gesang", en: "Songs with vocals" }, runsOn: appleSilicon(16) },
-  { name: "HeartMuLa", creates: { de: "Songs mit Gesang", en: "Songs with vocals" }, runsOn: appleSilicon(64) },
-  { name: "Stable Audio 3", creates: { de: "Instrumental, Soundeffekte", en: "Instrumentals, sound effects" }, runsOn: appleSilicon(64) },
-  { name: "MuLaCover", creates: { de: "Remix aus einer Aufnahme", en: "Remixes from a recording" }, runsOn: appleSilicon(64) },
-  { name: "Mimetic A0", creates: { de: "Kurze Clips", en: "Short clips" }, runsOn: appleSilicon(16) },
-  { name: "Text2midi", creates: { de: "MIDI-Dateien", en: "MIDI files" }, runsOn: appleSilicon(8) },
+  { name: "ACE-Step 1.5", creates: { de: "Gesang, Instrumental, Remix", en: "Vocals, instrumentals, remixes" }, runsOn: everySystem },
+  { name: "YuE2", creates: { de: "Songs mit Gesang", en: "Songs with vocals" }, runsOn: everySystemFrom(16, 8) },
+  { name: "HeartMuLa", creates: { de: "Songs mit Gesang", en: "Songs with vocals" }, runsOn: everySystemFrom(24, 12) },
+  { name: "Stable Audio 3", creates: { de: "Instrumental, Soundeffekte", en: "Instrumentals, sound effects" }, runsOn: everySystemFrom(16, 6) },
+  { name: "MuLaCover", creates: { de: "Remix aus einer Aufnahme", en: "Remixes from a recording" }, runsOn: everySystemFrom(24, 12) },
+  { name: "Mimetic A0", creates: { de: "Kurze Clips", en: "Short clips" }, runsOn: { de: "Apple Silicon ab 16 GiB", en: "Apple Silicon, 16 GiB and up" } },
+  { name: "Text2midi", creates: { de: "MIDI-Dateien", en: "MIDI files" }, runsOn: { de: "Apple Silicon, Windows, Linux ab 8 GB RAM", en: "Apple Silicon, Windows, Linux, 8 GB RAM and up" } },
 ];

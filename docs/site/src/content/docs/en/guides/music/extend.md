@@ -1,10 +1,8 @@
 ---
 title: Extend a song
 description: Continue a song with ACE-Step and choose the transition.
-draft: true
 sidebar:
   order: 6
-  badge: "0.4.0"
 ---
 
 From version 0.4.0, ACE-Step can add a continuation to a song, up to a total of ten minutes. The original is kept. The feature is experimental: voice and beat may change in the new part.

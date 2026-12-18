@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Lade das Paket für deinen Rechner von der [Release-Seite von 0.3.0](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.3.0) herunter. Du findest es dort unter **Assets**.
+Lade das Paket für deinen Rechner von der [Release-Seite von 0.4.0](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.4.0) herunter. Du findest es dort unter **Assets**.
 
 | Rechner | Paket | Voraussetzungen |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Lade das Paket für deinen Rechner von der [Release-Seite von 0.3.0](https://git
 | Linux-PC | `linux-x64.AppImage` | x64, Ubuntu 22.04 oder kompatible neuere Distribution, aktueller Grafiktreiber |
 | Linux-PC mit NVIDIA-Karte | `linux-x64-cuda.AppImage` | wie oben, dazu ein NVIDIA-Treiber ab 570.124.06 |
 
-Alle Dateinamen beginnen mit `Music-Generator-0.3.0-`.
+Alle Dateinamen beginnen mit `Music-Generator-0.4.0-`.
 
 ## Weiter geht es mit deinem System
 

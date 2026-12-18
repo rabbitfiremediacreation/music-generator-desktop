@@ -35,4 +35,4 @@ Deleting a finished song requires a confirmation.
 
 ## From another computer
 
-**Local network** makes the studio available to other computers. The connection is encrypted, so the client has to trust the app's certificate. The [technical MCP guide](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.3.0/docs/mcp.md) (in German) explains how and lists all tools.
+**Local network** makes the studio available to other computers. The connection is encrypted, so the client has to trust the app's certificate. The [technical MCP guide](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.0/docs/mcp.md) (in German) explains how and lists all tools.

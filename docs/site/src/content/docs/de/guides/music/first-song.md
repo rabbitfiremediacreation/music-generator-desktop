@@ -23,7 +23,9 @@ Ohne weitere Angaben entsteht ein **Instrumental**. Wie du Gesang bekommst, steh
 
 ## Keine Idee?
 
+- **Beispiele** neben dem Prompt setzt einen fertigen Prompt mit Stil ein, zum Beispiel für Indie Rock oder Lo-Fi.
 - Der **Würfel** neben einem Feld schlägt etwas vor.
+- Hast du ein Bild im Kopf oder auf dem Rechner? Lass dir [Musik aus Bildern](../images/) vorschlagen.
 - Lässt du den **Prompt** leer, setzt die App beim Generieren einen zufälligen ein.
 - Lässt du den **Titel** leer, benennt ein kleines lokales Sprachmodell den fertigen Song. Es wird einmalig geladen (rund 640 MB).
 

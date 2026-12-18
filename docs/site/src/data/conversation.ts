@@ -1,6 +1,6 @@
 import type { LocalizedText } from "./releases";
 
-/** An example request and the MCP tools of v0.3.0 that answer it. */
+/** An example request and the MCP tools of v0.4.0 that answer it. */
 export const request: LocalizedText = {
   de: "Erzeuge drei ruhige Klavierstücke mit je 60 Sekunden und exportiere sie als MP3.",
   en: "Create three calm piano pieces of 60 seconds each and export them as MP3.",

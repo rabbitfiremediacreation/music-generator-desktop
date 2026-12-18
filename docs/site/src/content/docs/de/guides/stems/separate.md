@@ -14,6 +14,7 @@ Music Generator zerlegt eine Aufnahme in einzelne Spuren, zum Beispiel Gesang, S
 3. Öffne **Trennmodelle → Modell hinzufügen** und installiere eins der Modelle:
    - **HTDemucs** trennt Gesang, Schlagzeug, Bass und übrige Begleitung.
    - **HTDemucs 6s** trennt zusätzlich Gitarre und Klavier. Das Klavier ist experimentell.
+   - **MVSep Mega 53** trennt [bis zu 53 Spuren](../mega-53/).
 
 ## Trennen
 

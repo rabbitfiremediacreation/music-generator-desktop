@@ -37,6 +37,7 @@ export const features = {
         "Erzeuge bis zu zehn Versionen auf einmal und behalte die beste.",
         "Wähle eine Länge zwischen zehn Sekunden und zehn Minuten.",
         "Summ eine Idee ein oder lade eine Aufnahme. Die Analyse schlägt Beschreibung und Tempo vor.",
+        "Neu in 0.4.0: Lass dir aus bis zu fünf Bildern Musik vorschlagen oder verlängere einen fertigen Song.",
       ],
       link: { label: "So entsteht dein erster Song", href: guide("de", "music/first-song") },
     },
@@ -48,6 +49,7 @@ export const features = {
         "Create up to ten versions at once and keep the best one.",
         "Choose a length between ten seconds and ten minutes.",
         "Hum an idea or load a recording. The analysis suggests a description and tempo.",
+        "New in 0.4.0: get music ideas from up to five images, or extend a finished song.",
       ],
       link: { label: "Create your first song", href: guide("en", "music/first-song") },
     },
@@ -59,6 +61,7 @@ export const features = {
       lead: "Was du oben ausprobiert hast, geht in der App mit jeder Aufnahme: in Spuren trennen und neu mischen.",
       points: [
         "Trenne Gesang, Schlagzeug, Bass und Begleitung, auf Wunsch auch Gitarre und Klavier.",
+        "Neu in 0.4.0: Hol mit MVSep Mega 53 bis zu 53 Spuren aus einer Aufnahme, von der Kick bis zum Saxofon.",
         "Höre Spuren solo und forme sie mit EQ, Kompressor, Panorama und Effekten.",
         "Füge eigene Audiospuren oder KI-Instrumente hinzu.",
         "Exportiere einzelne Spuren, den fertigen Mix oder alles zusammen als ZIP.",
@@ -71,6 +74,7 @@ export const features = {
       lead: "What you tried above works with any recording in the app: separate it into tracks and mix it again.",
       points: [
         "Separate vocals, drums, bass and accompaniment, plus guitar and piano if you like.",
+        "New in 0.4.0: pull up to 53 stems out of a recording with MVSep Mega 53, from the kick to the saxophone.",
         "Solo tracks and shape them with EQ, compression, panning and effects.",
         "Add audio tracks of your own or AI instruments.",
         "Export individual tracks, the finished mix or everything together as a ZIP.",
@@ -109,6 +113,7 @@ export const features = {
       lead: "Nachts im Bunker oder morgens im Feenwald: Du entscheidest, wie dein Studio aussieht.",
       points: [
         "Wähle aus elf Themes, darunter Feenwald, Triphop, Lofi und Techno Bunker.",
+        "Neu in 0.4.0: Wähle ein eigenes Bild, und das Studio übernimmt seine Farben.",
         "Ordne Formular und Bibliothek nebeneinander oder untereinander an.",
         "Nutze die Oberfläche in einer von zwölf Sprachen.",
       ],
@@ -119,6 +124,7 @@ export const features = {
       lead: "Late nights in the bunker or mornings in the Fairy Forest: you decide what your studio looks like.",
       points: [
         "Choose from eleven themes, including Fairy Forest, Triphop, Lofi and Techno Bunker.",
+        "New in 0.4.0: pick an image of your own and the studio takes on its colors.",
         "Place the form and library side by side or on top of each other.",
         "Use the interface in one of twelve languages.",
       ],
@@ -157,7 +163,8 @@ export const features = {
       lead: "Gesang, Instrumental, Soundeffekt oder MIDI: Installiere nur die Engines und Modelle, die du brauchst.",
       points: [
         "ACE-Step läuft auf macOS, Windows und Linux.",
-        "Auf Apple Silicon kommen unter anderem YuE2, HeartMuLa, Stable Audio 3 und Text2midi dazu.",
+        "Neu in 0.4.0: YuE2, HeartMuLa, Stable Audio 3 und Text2midi laufen auch unter Windows und Linux. Dort sind sie noch nicht auf echten Grafikkarten getestet.",
+        "Neu in 0.4.0: Lenke den Klang vieler Modelle mit LoRAs.",
         "Der Katalog zeigt vor dem Download, wie viel Arbeitsspeicher ein Modell braucht und unter welcher Lizenz es steht.",
         "Unterbrochene Downloads setzt die App fort und prüft die Dateien danach.",
       ],
@@ -168,7 +175,8 @@ export const features = {
       lead: "Vocals, instrumentals, sound effects or MIDI: install only the engines and models you need.",
       points: [
         "ACE-Step runs on macOS, Windows and Linux.",
-        "Apple Silicon adds YuE2, HeartMuLa, Stable Audio 3 and Text2midi, among others.",
+        "New in 0.4.0: YuE2, HeartMuLa, Stable Audio 3 and Text2midi also run on Windows and Linux. They have not been tested on real graphics cards there yet.",
+        "New in 0.4.0: steer the sound of many models with LoRAs.",
         "Before you download, the catalog shows how much memory a model needs and which license applies.",
         "The app resumes interrupted downloads and verifies the files afterwards.",
       ],

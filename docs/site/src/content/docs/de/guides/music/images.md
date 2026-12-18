@@ -1,10 +1,8 @@
 ---
 title: Musik aus Bildern
 description: Aus ein bis fünf Bildern Vorschläge für ein Instrumentalstück ableiten.
-draft: true
 sidebar:
   order: 7
-  badge: "0.4.0"
 ---
 
 Ab Version 0.4.0 schaut sich ein lokales Bildmodell deine Bilder an und schlägt dazu zwei Instrumentalstücke vor. Das hilft, wenn du Musik für eine Filmszene oder ein Spiel suchst.
