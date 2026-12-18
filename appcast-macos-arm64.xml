@@ -4,19 +4,20 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Music Generator</title>
     <item>
-      <title>Music Generator 0.3.0</title>
-      <sparkle:version>486</sparkle:version>
-      <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
+      <title>Music Generator 0.4.0</title>
+      <sparkle:version>491</sparkle:version>
+      <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-483</h2>
+      <description><![CDATA[<h2>Changes since develop-486</h2>
 <ul>
-<li>Modelle nach echtem Grafikspeicher und realistischem Speicherbedarf empfehlen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/393">#393</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/373">#373 Kompatibilität prüfen: ACE-Step auf AMD Radeon 780M (RDNA-iGPU)</a></li>
+<li>Release 0.4.0 „4u“ vorbereiten: Version, Release Notes, Handbuch und neue Landingpage (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/395">#395</a>)</li>
+<li>Stable Audio 3, HeartMuLa, MuLaCover, YuE2 und Text2midi für Windows und Linux freischalten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/394">#394</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/185204bfa4d2b678f0dadd9b7646c31114161371...7539aa97bc72ce8bb0ecc0e4b90f90567a2c8f71">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-486/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="YBVqFVF9XZ3/itgitD591U5S7eCyswUfsec/kzFHW4yB+dMBp4+6aJQ5FGU6V8/FUyaB0gScFIDMF0+75QHyDg==" length="40109455" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7539aa97bc72ce8bb0ecc0e4b90f90567a2c8f71...55471539aa008d51a80252bb5e370734825af08c">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-491/Music-Generator-0.4.0-macos-arm64.zip" sparkle:edSignature="+ZMgOs/Hpw1vbfBZFO4F4W2F8axZiOmpZ9OuIjqBQBOOJkw1BbYZvRmOQlW5wHAR+95BMv0PRkslThxPi+pyDQ==" length="40088170" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 7SRtDQy/gTSkieKqb0mi4sJcSuSN/AfpLnFr7SNfxdvVTxs22zzfu8xz46H3/JErWJ8tiZU1QAjZHz4RNW1CCg==
-length: 1670
+edSignature: s31uykZVB7DTW3wv+YdNQ1c08zO8EU/Rl7nSKtWlDSQ37tBoFDbeFQSg++A3UgqDaC4Spk2oUQsxXdp2ngAqBQ==
+length: 1715
 -->
