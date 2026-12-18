@@ -14,6 +14,7 @@ import "../model-inventory-i18n";
 import "../hugging-face-i18n";
 import "../expert-i18n";
 import "../title-i18n";
+import "../vision-i18n";
 import "../cover-art-i18n";
 import "../model-folder-i18n";
 import "../import-i18n";

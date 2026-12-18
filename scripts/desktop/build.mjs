@@ -63,7 +63,7 @@ try {
     }
 
     await withMacSigning(signing, async (sign, notarize) => {
-      const executableNames = ["mp3-codec", "music-title"];
+      const executableNames = ["mp3-codec", "music-title", "music-vision"];
       const inherit = ["--entitlements", path.join(root, "src-tauri/Engine.entitlements")];
       const stagingRoot = await realpath(signedEngine);
       const codeFiles = new Map();

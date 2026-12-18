@@ -86,6 +86,16 @@ impl Database {
         self.set_preferences(Some(enabled), None, None, None, None)
     }
 
+    /// Only the desktop model manager can grant image analysis consent.
+    pub(crate) fn set_vision_enabled(&self, enabled: bool) -> Result<()> {
+        self.lock().execute(
+            "INSERT INTO settings(key,value) VALUES('vision_enabled',?1)
+             ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            [enabled.to_string()],
+        )?;
+        Ok(())
+    }
+
     /// Update only provided preferences atomically, preserving unrelated configuration.
     pub fn set_preferences(
         &self,
@@ -126,7 +136,7 @@ impl Database {
         let mut con = self.lock();
         let tx = con.transaction()?;
         for (key, value) in serde_json::to_value(settings)?.as_object().unwrap() {
-            if key == "update_stream" {
+            if matches!(key.as_str(), "update_stream" | "vision_enabled") {
                 continue;
             }
             tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value.to_string()])?;

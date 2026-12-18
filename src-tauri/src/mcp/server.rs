@@ -116,6 +116,9 @@ impl<R: Runtime> MusicServer<R> {
             .get(name)
             .ok_or_else(|| ErrorData::invalid_params(format!("Unknown tool: {name}"), None))?;
         if let Err(error) = definition.validator.validate(&args) {
+            if name == "suggest_music_from_images" {
+                return Ok(Err(error::message("Expected 1–5 base64 JPEG frames (up to 96 KiB each) and a duration of up to 900 seconds")));
+            }
             return Ok(Err(error::message(format!(
                 "Invalid arguments at {}: {error}",
                 error.instance_path()

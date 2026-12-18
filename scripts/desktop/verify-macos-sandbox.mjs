@@ -14,7 +14,8 @@ export async function verifyMacSandbox(app, engines, utilities, probeWithArchive
   assert(!enabled(parent,"com.apple.security.inherit"), "Main app must not use child inheritance");
   const cover = path.resolve(utilities, "../cover-art");
   await run("codesign", ["--verify", "--strict", path.join(cover, "libstable-diffusion.dylib")]);
-  const helpers = [path.join(cover, "sd-cli"),path.join(path.dirname(app),"music-engine-supervisor"),path.join(utilities,"mp3-codec"),path.join(utilities,"title/music-title")];
+  const helpers = [path.join(cover, "sd-cli"), path.join(path.dirname(app), "music-engine-supervisor"),
+    path.join(utilities, "mp3-codec"), path.join(utilities, "title/music-title"), path.join(utilities, "title/music-vision")];
   const plugins = [path.join(engines["ace-step"], aceMacPlugin)];
   if (audioCppSupported(target)) plugins.push(path.join(engines["audio-cpp"], audioCppDirectory, "audiocpp_cli"));
   if (engines.magenta) plugins.push(path.join(engines.magenta, "magenta/mrt2-record"));

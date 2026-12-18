@@ -2,7 +2,7 @@ import { modelName, profile, profileModels } from "./model-options";
 import type { CatalogModel, CatalogProfile, ModelCatalog, ModelSelection } from "./types";
 
 export interface InstalledModel {
-  file: string; role: CatalogModel["role"] | "title";
+  file: string; role: CatalogModel["role"] | "title" | "vision";
   category?: CatalogModel["category"];
   precision: string; estimated_bytes: number; verified: boolean;
   profile?: CatalogProfile; complete?: boolean;
@@ -10,7 +10,7 @@ export interface InstalledModel {
 
 export type ModelInventorySection = "music" | "text";
 
-/** Include local files awaiting verification, but exclude incomplete downloads. */
+/** Show local models, including any partial vision installation the user can remove. */
 export function installedModels(catalog: ModelCatalog, section: ModelInventorySection) {
   const local = catalog.models.filter(model => model.present || model.verified);
   const grouped = new Set<CatalogModel>();
@@ -43,7 +43,14 @@ export function installedModels(catalog: ModelCatalog, section: ModelInventorySe
     rows.push({ ...catalog.title_model, role: "title", category: "llm", precision: catalog.title_model.file.match(/-(BF16|Q\d_[\w]+)\.gguf$/)?.[1] ?? "—" });
     localSizes.set(catalog.title_model.file, catalog.title_model.estimated_bytes);
   }
-  const order = { synthesis: 0, weights: 0, language: 1, dependency: 2, codec: 2, tokenizer: 2, config: 2, license: 2, title: 3 };
+  const vision = catalog.vision_model;
+  if (vision?.present) {
+    const file = vision.files[0].file;
+    rows.push({ file, role: "vision", category: "llm", precision: "Q4_K_M + Q8_0",
+      estimated_bytes: vision.local_bytes, verified: vision.verified, complete: vision.download_bytes === 0 });
+    localSizes.set(file, vision.local_bytes);
+  }
+  const order = { synthesis: 0, weights: 0, language: 1, dependency: 2, codec: 2, tokenizer: 2, config: 2, license: 2, title: 3, vision: 4 };
   rows.sort((a, b) => order[a.role] - order[b.role] || (a.profile?.name ?? modelName(a.file)).localeCompare(b.profile?.name ?? modelName(b.file)));
   const visible = rows.filter(row => Boolean(row.category) === (section === "text"));
   const files = new Set(visible.flatMap(row => row.profile?.files ?? [row.file]));

@@ -16,6 +16,18 @@ Use this workflow when a user describes a song, clip or MIDI idea and wants a fi
 3. Call `get_context` with `{"sections":["policy"],"selection":<selection>}` to learn the supported
    inputs, duration limits, variants and defaults of that profile.
 
+### Optional scene brief
+
+For a user-requested scene score, check `vision_model.enabled`, `verified` and `runtime_available`
+in the installed models response before collecting images. The user can opt in under
+**Settings → Models → Text & images → Music from images**. Only use the selected frames.
+Call `suggest_music_from_images` with `duration` in seconds and `frames` containing 1–5 ordered
+base64 JPEGs without a data URL prefix (16–512 pixels per edge, at most 96 KiB per JPEG).
+Poll `get_operations` with the returned `operation_id`. On completion, read
+`operations[0].result.suggestions` and offer the two ideas. If the user wants only suggestions,
+stop here. For a requested generation, use the chosen prompt, style and supported tempo and meter
+settings with `instrumental` enabled.
+
 ## 2. Queue the generation
 
 Translate the brief into explicit `generate_music` arguments and pass `model_selection`:

@@ -24,10 +24,12 @@ Linux AppImage media support includes the GStreamer base/good plugins supplied b
 
 The separate NVIDIA build bundles CUDA Runtime and cuBLAS/cuBLASLt from CUDA Toolkit 12.8.1 under the [NVIDIA CUDA EULA](https://docs.nvidia.com/cuda/archive/12.8.1/eula/index.html). Exact component versions, official archive URLs, SHA-256 checksums and runtime SONAMEs are pinned in `models/cuda-linux.json`. The component license files accompany the libraries under `engine/cuda/licenses/`. The NVIDIA driver, driver stubs and compiler are not distributed in the AppImage. The Vulkan/CPU build contains no CUDA redistributables.
 
-## Shared local title model
+## Local title and image analysis models
 
-- llama.cpp v0.7.0 (MIT): https://github.com/ggml-org/llama.cpp. The statically linked CPU-only `music-title` helper uses the pinned source revision and archive checksum in `models/title-model.json`. Its runtime checksums and build recipe are in `engine/title/TITLE_RUNTIME.json`; the llama.cpp/ggml and nlohmann/json MIT license texts accompany the helper.
+- llama.cpp v0.7.0 (MIT): https://github.com/ggml-org/llama.cpp. The statically linked `music-title` and `music-vision` helpers use the pinned source revision and archive checksum in `models/title-model.json`. Runtime checksums and the build recipe are in `engine/title/TITLE_RUNTIME.json`. The helpers include license texts for llama.cpp/ggml, nlohmann/json, xxHash (BSD-2-Clause) and rotate-bits (MIT). The multimodal library also uses public domain code from stb_image, miniaudio, sheredom/subprocess.h, Steve Reid's SHA-1 and Igor Pavlov's SHA-256.
 - Qwen3-0.6B-GGUF (Apache-2.0): https://huggingface.co/Qwen/Qwen3-0.6B-GGUF. Model weights are downloaded separately to the selected model folder, never fetched by the inference helper. The exact Q8 model revision, byte size and SHA-256 are pinned in `models/title-model.json`. Upstream license: https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/blob/main/LICENSE.
+
+- [Qwen3-VL-2B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) (Apache-2.0) provides optional local image analysis. The Q4_K_M weights and Q8_0 visual projector are downloaded on request. `models/vision-model.json` pins the revision, sizes and SHA-256 digests of both files.
 
 ## Optional local cover art
 

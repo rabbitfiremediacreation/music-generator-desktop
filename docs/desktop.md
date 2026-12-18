@@ -52,6 +52,14 @@ The assistant downloads the approximately 640 MB title model alongside the chose
 
 After music generation the app releases resident music weights, then runs a bounded CPU-only native `music-title` subprocess. It uses the same macOS sandbox inheritance and owned-process shutdown mechanism as the music engines. It has no network client or Python/Node dependency. If title inference fails, the song is still saved with a visible warning and can be renamed manually. Existing completed songs are never renamed or backfilled. The immutable model URL, revision and SHA-256, plus the pinned llama.cpp source archive hash, are recorded in `models/title-model.json`.
 
+## Music from images
+
+1. Open **Settings → Models → Text & images → Music from images** and choose **Install and enable** (about 1.55 GB). This also allows authenticated MCP clients to submit images when MCP is enabled. The [model manager](model-picker.md) can disable or remove this feature at any time when idle.
+2. Select a music profile with instrumental generation and text prompts. In the Creator, open **Music from images** and choose one to five JPEG, PNG or WebP files. Reorder or remove frames to match the scene.
+3. Choose **Suggest music**. The app analyzes the sequence together. Apply either suggestion to replace the prompt and style and switch to instrumental mode. Tempo and meter are applied when supported. Review the text and choose **Generate** to queue the music.
+
+The desktop app reduces each image to a JPEG up to 512 pixels on the longest edge. The native `music-vision` helper receives decoded RGB pixels over a pipe, runs the local vision model and exits. It uses Metal on Apple silicon when available and CPU elsewhere. No image files are added to the library. Changing the sequence or duration, closing the section or cancelling discards pending suggestions. The [Resolve integration](mcp.md#musik-aus-bildern) uses the same analysis through MCP.
+
 ## Settings and remote access
 
 Use **Settings → Models → Engines** and select **Install**, **Update** or **Remove**. Each entry shows the installed or available version. When there is an update, both versions are shown. Each download matches the application build, platform and architecture. For an offline install or an artifact from GitHub Actions, keep the engine ZIP's original name and select it with **Install engine from ZIP…**. The app checks the archive against the SHA-256 recorded in the application before activating it. It stores each engine under `engines` in the app's data directory, alongside the library database.
@@ -86,7 +94,7 @@ The assistant saves its completion status in SQLite only after downloads, integr
 
 When choosing a different song folder, the assistant explains that existing songs will be moved to the new location. When repeating setup with a different song folder, the app keeps the existing folder and settings until the hardware test succeeds and the new folder is authorized for playback. Cancelling or failing that validation leaves the existing library playable.
 
-Settings → Models → LLM - Text → Language model runs on offers Automatic and CPU only. The choice is saved in SQLite and survives setup, restarts and bundle replacement. CPU only keeps synthesis on the accelerated engine and starts a separate CPU language-model process; Automatic still respects a CPU fallback detected by the hardware test. Changes take effect at the next generation/analysis without an app restart. Newer engines receive `--device CPU` when supported; older engines retain `GGML_BACKEND=CPU`. Engine readiness allows up to two minutes, with cancellation and process supervision intact.
+Settings → Models → Text & images → Language model runs on offers Automatic and CPU only. The choice is saved in SQLite and survives setup, restarts and bundle replacement. CPU only keeps synthesis on the accelerated engine and starts a separate CPU language-model process; Automatic still respects a CPU fallback detected by the hardware test. Changes take effect at the next generation/analysis without an app restart. Newer engines receive `--device CPU` when supported; older engines retain `GGML_BACKEND=CPU`. Engine readiness allows up to two minutes, with cancellation and process supervision intact.
 
 Setup now keeps its measured backend result visible until **Go to studio** is selected. The Studio's compute-backend details distinguish language-model and synthesis execution, using only the current processes' model-execution logs. An idle server is not a confirmed GPU backend. See [backend evidence, pinned Windows CUDA architectures and the outstanding Pascal acceptance](backend-status.md) for details.
 

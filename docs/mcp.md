@@ -120,6 +120,7 @@ Es ist keine Node-/Python-Installation nötig. stdout enthält ausschließlich M
 | Ordner | `save_folder`, `delete_folder` | Anlegen, umbenennen, entfernen; Liste über `get_context`, Songs bleiben beim Entfernen erhalten |
 | Modelle | `list_models`, `set_models`, `download_title_model` | Katalog und Auswahl; `set_models` erlaubt Downloads nur mit `download_missing: true` |
 | Einstellungen | `update_settings`, `preview_library_move` | Expert Mode, CPU-Verhalten, Sprachmodellgerät, Exportformat, Timeout und vorab prüfbarer Bibliotheksort |
+| Bildanalyse | `suggest_music_from_images` | Eine Bildfolge lokal auswerten und zwei Instrumentalvorschläge für dieselbe Szene zurückgeben |
 | Audio | `analyze_audio`, `export_file` | Analyse lokaler Dateien; Audio, Lyrics und ZIP exportieren, mit `format` pro Export als WAV, MP3 (128/192/320 kbit/s), AAC, Ogg oder Original |
 | Übernahme | `preview_import`, `import_library` | Bestehende Installation prüfen und in eine leere Bibliothek importieren |
 | Stem-Modelle | `list_stem_models`, `set_stem_model` | Trennprofile und Engine prüfen, installierte Revision aktivieren oder die Katalogrevision samt Engine einrichten |
@@ -139,7 +140,18 @@ Die Fähigkeiten des gewählten Profils bestimmen Dauer, Varianten und Eingaben.
 
 `list_songs` bietet `limit` (1–100, Standard 25), `offset`, `total` und `next_offset`; auch Bibliotheken mit mehr als 500 Einträgen sind vollständig erreichbar. `folder: "none"` wählt unzugeordnete Songs. `get_song` liest standardmäßig sofort und wartet mit `wait_seconds` höchstens 30 Sekunden. Die Ergebnisstruktur bleibt gleich; `completed`, `timed_out` und `progress` ergänzen die Songdaten. Ein Timeout beendet keinen Song.
 
-Modellinstallation, Titelmodelldownload, Audioanalyse, Import und Export liefern sofort eine `operation_id`. `get_operations` liefert immer eine `operations`-Liste mit `running`, `cancelling`, `completed`, `cancelled` oder `failed`, Fortschritt und Ergebnis. Mit `operation_id` enthält sie nur diesen Auftrag, ohne Filter alle verfügbaren Aufträge. Die letzten 100 Operationsdatensätze werden bis zum App-Neustart aufbewahrt; Songaufträge sind unabhängig davon dauerhaft in der Bibliothek gespeichert. `cancel_job` erwartet `target: "song"` oder `"operation"` und die passende `id`. Abbruch betrifft nur diesen Auftrag; fertige Songs werden dabei niemals gelöscht.
+Modellinstallation, Titelmodelldownload, Bild- und Audioanalyse, Import und Export liefern sofort eine `operation_id`. `get_operations` liefert immer eine `operations`-Liste mit `running`, `cancelling`, `completed`, `cancelled` oder `failed`, Fortschritt und Ergebnis. Mit `operation_id` enthält sie nur diesen Auftrag, ohne Filter alle verfügbaren Aufträge. Die letzten 100 Operationsdatensätze werden bis zum App-Neustart aufbewahrt; Songaufträge sind unabhängig davon dauerhaft in der Bibliothek gespeichert. `cancel_job` erwartet `target: "song"` oder `"operation"` und die passende `id`. Abbruch betrifft nur diesen Auftrag; fertige Songs werden dabei niemals gelöscht.
+
+### Musik aus Bildern
+
+Die Bildanalyse ist standardmäßig ausgeschaltet. Nur in der App lässt sie sich unter **Einstellungen → Modelle → Text & Bild → Musik aus Bildern** installieren und aktivieren. Wenn MCP ebenfalls aktiv ist, können authentifizierte Clients die Analyse nutzen. Das [DaVinci-Resolve-Plugin](https://github.com/rabbitfiremediacreation/music-generator-davinci-resolve-plugin) überträgt Standbilder ausschließlich über eine lokale MCP-Verbindung.
+
+1. Vor dem Lesen der Bilder über `tools/list` das Werkzeug prüfen. Bei `list_models` mit `{"view":"installed"}` müssen unter `vision_model` die Felder `enabled`, `verified` und `runtime_available` wahr sein.
+2. `suggest_music_from_images` mit `frames` und `duration` aufrufen. `frames` enthält ein bis fünf JPEGs als Base64-Zeichenketten in zeitlicher Reihenfolge, ohne Data-URL-Präfix. Pro JPEG sind 16 bis 512 Pixel je Kante und maximal 96 KiB vor der Kodierung erlaubt. Die gewünschte Musikdauer in Sekunden muss größer als 0 und höchstens 900 sein.
+3. Mit der zurückgegebenen `operation_id` über `get_operations` warten. Bei `completed` enthält `operations[0].result.suggestions` zwei Vorschläge mit `prompt`, `style`, `bpm` und `timesignature`. Zum Abbrechen `cancel_job` mit `{"target":"operation","id":"<operation_id>"}` aufrufen.
+4. Eine Idee auswählen und gegebenenfalls bearbeiten. Erst ein eigener Aufruf von `generate_music` erzeugt Musik. Nur vom aktiven Profil unterstützte Parameter übernehmen.
+
+Die Analyse verarbeitet die Bilddaten im Arbeitsspeicher. Im Auftragsverlauf stehen die Musikvorschläge ohne JPEGs. Wie bei anderen MCP-Werkzeugen kann der Client eigene Protokolle anlegen.
 
 ## Typischer Ablauf
 

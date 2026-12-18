@@ -1,0 +1,7 @@
+root ::= "{\"subjects\":" ws text ",\"era\":" ws text ",\"visual_feel\":" ws text ",\"energy\":" ws text ",\"acoustic\":{\"style\":" ws acoustic details ",\"modern\":{\"style\":" ws modern details "}"
+details ::= ",\"mood\":" ws text ",\"ensemble\":" ws text ",\"opening\":" ws text ",\"development\":" ws text ",\"ending\":" ws text ",\"bpm\":" ws tempo ",\"timesignature\":" ws "\"" [2346] "\"}"
+text ::= "\"" [a-zA-Z0-9] [-a-zA-Z0-9 ,.+/()'&:!?]{1,140} "\""
+tempo ::= "5" [1-9] | [6-9] [0-9] | "1" [0-7] [0-9] | "180"
+ws ::= " "?
+acoustic ::= "\"" ("romantic chamber music" | "impressionist piano" | "baroque strings" | "silent film ragtime" | "orchestral adventure" | "cool jazz" | "early swing jazz" | "dramatic orchestral score" | "acoustic folk" | "bossa nova" | "neoclassical minimalism" | "playful cartoon score" | "chamber suspense" | "flamenco" | "symphonic fantasy" | "blues" | "bluegrass" | "rock and roll" | "pastoral woodwinds" | "traditional percussion") "\""
+modern ::= "\"" ("ambient electronica" | "downtempo trip hop" | "synthwave" | "cinematic post-rock" | "lo-fi hip hop" | "melodic techno" | "dark industrial" | "epic hybrid orchestral" | "funk breakbeat" | "ambient drone" | "jazz fusion" | "indie pop" | "drum and bass" | "minimal electronica" | "contemporary piano" | "electro swing" | "atmospheric house" | "dream pop" | "electronic suspense" | "experimental soundscape") "\""

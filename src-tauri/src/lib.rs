@@ -54,6 +54,7 @@ pub mod titles;
 pub mod types;
 mod updates;
 pub mod verification;
+mod vision;
 mod windows;
 
 use std::sync::Arc;
@@ -64,6 +65,7 @@ pub fn run() {
     #[cfg(windows)]
     windows::configure_runtime();
     let app = tauri::Builder::default()
+        .manage(vision::DesktopRequest::default())
         .register_asynchronous_uri_scheme_protocol("cover-thumb", cover_art::thumbnail::handle)
         .register_asynchronous_uri_scheme_protocol("audio-analysis", audio_upload::handle)
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -251,6 +253,10 @@ pub fn run() {
             model_commands::select_models,
             model_commands::remove_model,
             model_commands::download_title_model,
+            vision::install::download_vision_model,
+            vision::install::disable_vision_model,
+            vision::suggest_music_from_images,
+            vision::cancel_image_analysis,
             model_commands::cancel_model_download
         ])
         .build(tauri::generate_context!())

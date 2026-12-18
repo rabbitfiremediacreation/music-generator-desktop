@@ -77,6 +77,14 @@ pub fn run(forbidden: &Path) -> Result<()> {
         let title = crate::titles::probe(&resources,&CancellationToken::new()).await?;
         if !title.contains("[Desktop Sandbox] Unselected file access denied") || !title.contains("music-title=ready") { return Err(message("Title runtime sandbox enforcement was not confirmed")); }
         println!("App Sandbox: native title runtime starts; unselected file access denied.");
+        let mut vision = tokio::process::Command::new(crate::vision::model::executable(&resources));
+        vision.arg("--self-test").env("PATH", "");
+        let result = probe_output(vision).await?;
+        if !result.status.success() || !String::from_utf8_lossy(&result.stdout).contains("music-vision=ready")
+            || !String::from_utf8_lossy(&result.stderr).contains("[Desktop Sandbox] Unselected file access denied")
+        {
+            return Err(message("Image analysis sandbox enforcement was not confirmed"));
+        }
         let runtime = |entry| crate::engine_packages::resources_for(&resources, &root, Path::new(entry));
         verify_audiocraft(&runtime("engine/audiocraft/audiocraft-synth")).await?;
         let magenta = "engine/magenta/mrt2-record";

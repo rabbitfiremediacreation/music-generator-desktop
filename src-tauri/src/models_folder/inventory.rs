@@ -18,6 +18,19 @@ pub(crate) fn managed_files(root: &Path) -> Vec<PathBuf> {
         )))
         .filter(|file| is_relative(file) && is_regular_file(&root.join(file)))
         .collect();
+    let vision = crate::vision::model::manifest();
+    if root
+        .join(crate::vision::model::FOLDER)
+        .symlink_metadata()
+        .is_ok_and(|m| m.is_dir())
+    {
+        files.extend(
+            vision
+                .relative_paths()
+                .into_iter()
+                .filter(|file| is_regular_file(&root.join(file))),
+        );
+    }
     collect(
         root,
         Path::new(crate::stems::model::MODEL_FOLDER),

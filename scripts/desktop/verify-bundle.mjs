@@ -167,7 +167,13 @@ try {
   }
   if (shipsYue2()) await verifyYue2Binary(engines.yue2);
   await verifyTitle(path.join(utilities,"title"),false);
-  if(platform!=="macos") { const text=execFileSync(path.join(utilities,"title",platform==="windows"?"music-title.exe":"music-title"),["--self-test"],{encoding:"utf8",timeout:30000});assert(text.includes("music-title=ready"),"Title runtime did not start"); }
+  if (platform !== "macos") {
+    for (const name of ["music-title", "music-vision"]) {
+      const executable = path.join(utilities, "title", platform === "windows" ? name + ".exe" : name);
+      const text = execFileSync(executable, ["--self-test"], { encoding: "utf8", timeout: 30000 });
+      assert(text.includes(`${name}=ready`), `${name} did not start`);
+    }
+  }
   if(platform==="linux")await verifyLinuxRuntime(engine,target.backend,path.join(work,"squashfs-root"));
   if (platform !== "macos") {
     await verifyIterationContract(path.join(engine, platform === "windows" ? "ace-server.exe" : "ace-server"), app);

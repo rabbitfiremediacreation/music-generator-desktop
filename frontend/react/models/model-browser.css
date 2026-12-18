@@ -84,7 +84,7 @@
 .model-browser .model-download-actions .aktion, #settingsDlg .model-browser .model-download-actions .aktion { display: inline-flex; justify-content: center; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid transparent; border-radius: 6px; background: var(--model-accent); color: var(--theme-on-accent, white); text-shadow: none; font-size: 11px; letter-spacing: 0; }
 .model-browser .model-download-actions .aktion:hover:not(:disabled), #settingsDlg .model-browser .model-download-actions .aktion:hover:not(:disabled) { background: var(--theme-accent-hover, #8575ff); }
 .model-download-actions .aktion svg { width: 14px; height: 14px; flex: none; }
-.model-browser #modelProgress { width: 100%; margin-top: 8px; accent-color: var(--model-accent); }
+.model-browser .model-progress { width: 100%; margin-top: 8px; accent-color: var(--model-accent); }
 .model-picker-disclosure { margin-top: 12px; border: 1px solid var(--model-line); border-radius: 8px; background: var(--model-panel); }
 .model-picker-disclosure > summary { padding: 10px 12px; cursor: pointer; font-size: 12px; font-weight: 650; }
 .model-picker-disclosure > :not(summary) { margin: 0 12px 12px; }
