@@ -1,0 +1,31 @@
+---
+import { Image } from "astro:assets";
+import { formatReleaseDate, releaseCopy, type ReleaseEntry } from "../data/releaseNotes";
+import type { Locale } from "../data/releases";
+import AuroraSky from "./AuroraSky.astro";
+
+interface Props { entry: ReleaseEntry; locale: Locale; }
+const { entry, locale } = Astro.props;
+const { release, description, draft } = entry.data;
+const copy = releaseCopy[locale];
+---
+<section class="release-hero" aria-labelledby="release-title">
+  <AuroraSky violet={release.violet} />
+  <div class="release-hero-grid shell">
+    <div>
+      <p class="release-line">
+        <span aria-hidden="true"></span>
+        {[`v${release.version}`, release.codename, release.date && formatReleaseDate(release.date, locale)].filter(Boolean).join(" · ")}
+        {draft && <strong class="draft-badge">{copy.draft}</strong>}
+      </p>
+      <h1 id="release-title">{release.headline}</h1>
+      <p class="hero-intro">{description}</p>
+      <div class="hero-actions">
+        {release.downloadUrl && <a class="download-button" href={release.downloadUrl}>{copy.download}</a>}
+        {release.videoUrl && <a href={release.videoUrl}>{copy.video} ↗</a>}
+        {release.compareUrl && <a class="notes-link" href={release.compareUrl}>{copy.compare} ↗</a>}
+      </div>
+    </div>
+    <Image class="release-cover" src={release.cover} alt={release.coverAlt} widths={[480, 800, 1280]} sizes="(max-width: 52rem) 90vw, 50vw" loading="eager" fetchpriority="high" />
+  </div>
+</section>

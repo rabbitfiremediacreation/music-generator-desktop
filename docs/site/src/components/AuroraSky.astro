@@ -1,0 +1,13 @@
+---
+interface Props { violet: number; }
+---
+<aurora-sky data-violet={Astro.props.violet} aria-hidden="true"></aurora-sky>
+<script>import "../scripts/auroraSky";</script>
+<style>
+  aurora-sky {
+    position: absolute; inset: -8rem calc(50% - 50vw) 0; z-index: -1; display: block; pointer-events: none;
+    background: radial-gradient(ellipse 70% 60% at 70% 30%, #242b43, transparent);
+    mask-image: linear-gradient(#000 55%, transparent);
+  }
+  aurora-sky :global(canvas) { display: block; width: 100%; height: 100%; }
+</style>

@@ -6,6 +6,7 @@
   --sl-content-gap-y: 1.25rem;
   --sl-text-body: 1.0625rem;
   --sl-text-h2: 1.75rem;
+  --sl-text-h3: 1.25rem;
   --sl-line-height: 1.8;
   --sl-color-white: #eef0f4;
   --sl-color-gray-1: #dce0ea;
@@ -76,6 +77,8 @@ html[data-has-sidebar] .sl-markdown-content table { width: 100%; margin-block: 1
 html[data-has-sidebar] .sl-markdown-content th { color: var(--sl-color-accent-high); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 html[data-has-sidebar] .sl-markdown-content :is(th, td) { padding-block: 1rem; border-bottom-color: var(--sl-color-hairline); }
 html[data-has-sidebar] .sl-markdown-content code { border-radius: 0.2rem; overflow-wrap: anywhere; }
+html[data-has-sidebar] .sl-markdown-content td code { overflow-wrap: break-word; }
+html[data-has-sidebar] .sl-markdown-content kbd { padding: 0.1rem 0.45rem; border: 1px solid var(--sl-color-gray-5); border-bottom-width: 2px; border-radius: 0.3rem; color: var(--sl-color-white); background: var(--sl-color-bg-sidebar); font-family: inherit; font-size: 0.875em; white-space: nowrap; }
 html[data-has-sidebar] .expressive-code { margin-block: 1.75rem; }
 html[data-has-sidebar] .expressive-code .frame { box-shadow: none; }
 html[data-has-sidebar] .pagination-links a { border-color: var(--sl-color-hairline); border-radius: 0.35rem; padding: 1.5rem; box-shadow: none; }

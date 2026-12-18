@@ -1,0 +1,31 @@
+.feature { position: relative; padding-block: clamp(5rem, 11vw, 10rem); scroll-margin-top: 2.5rem; }
+.feature-copy { display: grid; gap: 1.2rem; align-content: start; }
+.product-page .feature h2 { max-width: 13ch; font: 600 clamp(2.4rem, 5vw, 4.6rem)/1.04 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+.feature-lead { max-width: 36rem; font-size: clamp(1.05rem, 1.35vw, 1.25rem); }
+.feature-points { display: grid; gap: .6rem; max-width: 40rem; padding: 0; color: var(--muted); list-style: none; }
+.feature-points li { position: relative; padding-left: 1.5rem; }
+.feature-points li::before { content: "–"; position: absolute; left: 0; color: var(--accent, var(--gold)); }
+.product-page .feature-link { justify-self: start; color: var(--accent, var(--gold)); font-weight: 650; text-underline-offset: .25em; }
+.product-page .feature-link:hover { text-decoration: underline; }
+.clip-frame video { display: block; width: 100%; height: auto; border-radius: .6rem; box-shadow: 0 0 0 1px #3b4357, 0 2rem 5rem #0009; }
+
+.clip-wide .shell { display: grid; gap: clamp(2rem, 4vw, 4rem); }
+.clip-facing .shell, .clip-bleed .shell { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5.5rem); }
+
+tour-clip { position: relative; display: block; }
+tour-clip button { position: absolute; right: .8rem; bottom: .8rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid #51576a; border-radius: 50%; background: #0c0e12d9; color: #eef0f4; cursor: pointer; }
+tour-clip button[hidden] { display: none; }
+tour-clip button:hover { border-color: var(--gold); color: var(--gold); }
+tour-clip button::before { content: ""; width: .9rem; height: .9rem; background: currentColor; clip-path: polygon(15% 0, 100% 50%, 15% 100%); }
+tour-clip[data-playing] button::before { clip-path: polygon(8% 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 92% 0, 92% 100%, 8% 100%); }
+
+@media (min-width: 60rem) {
+  .clip-wide .feature-copy { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: clamp(2rem, 6vw, 6rem); }
+  .clip-wide h2 { grid-row: span 3; }
+  .clip-wide .feature-copy > :not(h2) { grid-column: 2; }
+  .clip-bleed .shell { grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); }
+  .clip-bleed .clip-frame { width: calc(100% + (100vw - min(90vw, 88rem)) / 2 + 9vw); }
+  .clip-bleed tour-clip button { right: calc(9vw + 1.5rem); }
+  .clip-facing .shell { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+  .clip-facing .clip-frame { order: -1; }
+}

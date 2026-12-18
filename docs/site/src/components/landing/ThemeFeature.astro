@@ -1,0 +1,31 @@
+---
+import type { Locale } from "../../data/releases";
+import { studioThemes } from "../../data/themes";
+import { features } from "../../data/tour";
+import FeatureCopy from "./FeatureCopy.astro";
+import "../../styles/landing/themes.css";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const legend = locale === "de" ? "Theme ausprobieren" : "Try a theme";
+const alt = (name: string) => locale === "de" ? `Das Studio im Theme ${name}.` : `The studio in the ${name} theme. German interface.`;
+const palette = studioThemes.map(({ id, colors }) =>
+  `.theme-feature:has([value="${id}"]:checked){--scene:${colors.background};--ink:${colors.text};--accent:${colors.accent}}.theme-feature:has([value="${id}"]:checked) [data-theme-image="${id}"]{opacity:1;visibility:visible}`).join("");
+---
+<style is:inline set:html={palette}></style>
+<section id="themes" class="feature theme-feature" aria-labelledby="title-themes" data-feature>
+  <div class="shell">
+    <FeatureCopy id="themes" text={features.themes[locale]} />
+    <fieldset class="theme-picker">
+      <legend>{legend}</legend>
+      {studioThemes.map(({ id, name, colors }, index) => <label style={`--swatch:${colors.background};--dot:${colors.accent}`}>
+        <input type="radio" name="studio-theme" value={id} checked={index === 0} />
+        <span class="swatch" aria-hidden="true"></span>{name[locale]}
+      </label>)}
+    </fieldset>
+    <div class="theme-window">
+      {studioThemes.map(({ id, name, image }) =>
+        <img data-theme-image={id} src={image.src} width={image.width} height={image.height} alt={alt(name[locale])} loading="lazy" />)}
+    </div>
+  </div>
+</section>

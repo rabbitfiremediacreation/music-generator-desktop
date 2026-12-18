@@ -1,0 +1,36 @@
+---
+title: Manual
+description: Install Music Generator Desktop, create songs, mix stems and set up your studio.
+sidebar:
+  label: Overview
+---
+
+From download to finished mix: this manual covers **Music Generator 0.3.0** on macOS, Windows and Linux. New here? Three steps are enough:
+
+1. [Install the right package](./installation/)
+2. [Run the first setup](./installation/first-setup/)
+3. [Create your first song](./music/first-song/)
+
+![Studio with the completed form on the left and the library on the right.](../../../../assets/screenshots/manual/en/studio.webp)
+
+## How the app is organized
+
+Switch between the work areas on the left edge:
+
+| Area | What you do there |
+| --- | --- |
+| **Create** | [Create songs from text](./music/first-song/) |
+| **Remix** | [Turn a song into a new version](./music/remix/) |
+| **Mix** | [Mix individual stems](./stems/mixer/) |
+| **Job queue** | [Follow running jobs and downloads](./library/queue/) |
+| **Settings** (gear) | Set up [models](./settings/models/), [appearance](./settings/appearance/), [phone access](./settings/phone/) and [MCP](./settings/mcp/) |
+
+## Everything at a glance
+
+- **Installation:** [macOS](./installation/macos/), [Windows](./installation/windows/), [Linux](./installation/linux/), [update and back up](./installation/update/), [uninstall](./installation/uninstall/)
+- **Making music:** [first song](./music/first-song/), [lyrics and vocals](./music/lyrics/), [fine-tuning](./music/fine-tuning/), [ideas from audio](./music/audio-ideas/), [remix](./music/remix/)
+- **Library & export:** [organize songs](./library/organize/), [export](./library/export/), [job queue](./library/queue/)
+- **Stems & mixer:** [separate a song](./stems/separate/), [mix](./stems/mixer/), [repair noise](./stems/repair/), [export stems](./stems/export/)
+- **Help:** [troubleshooting](./help/troubleshooting/), [keyboard shortcuts](./help/shortcuts/)
+
+The pictures show the 0.3.0 interface with sample data.

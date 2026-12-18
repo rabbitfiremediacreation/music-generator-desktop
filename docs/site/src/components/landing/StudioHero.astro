@@ -1,0 +1,70 @@
+---
+import layout from "../../assets/studio/layout.json";
+import { landingCopy } from "../../data/landing";
+import { currentReleaseHref } from "../../data/releaseNotes";
+import { desktopRelease, type Locale } from "../../data/releases";
+import { mixerImages, song, studioDemoCopy, tracks } from "../../data/studioDemo";
+import AuroraSky from "../AuroraSky.astro";
+import "../../styles/landing/studioHero.css";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const copy = studioDemoCopy[locale];
+const { download, notes } = landingCopy[locale];
+const { rest, lit } = mixerImages[locale];
+
+/** Places an element over a control of the picture. Rectangles are [left, top, width, height] in percent. */
+const place = ([left, top, width, height]: number[]) => `left:${left}%;top:${top}%;width:${width}%;height:${height}%`;
+/** Places an element and shows the same part of the lit picture in it. */
+const cropLit = (area: number[]) => {
+  const [left, top, width, height] = area as [number, number, number, number];
+  return `${place(area)};background-size:${1e4 / width}% ${1e4 / height}%;background-position:${left / (100 - width) * 100}% ${top / (100 - height) * 100}%`;
+};
+---
+<studio-demo data-state="paused" data-play-label={copy.play} data-pause-label={copy.pause}>
+  <section class="studio-hero" aria-labelledby="hero-title">
+    <AuroraSky violet={0.75} />
+    <div class="shell hero-copy">
+      <h1 id="hero-title">{copy.title.map(line => <span>{line} </span>)}</h1>
+      <div class="hero-pitch">
+        <p>{copy.pitch}</p>
+        <div class="hero-actions">
+          <a class="download-button" href="#download">{download} <span aria-hidden="true">↓</span></a>
+          <a class="notes-link" href={currentReleaseHref(locale)}>{desktopRelease.version} {desktopRelease.codename}: {notes}</a>
+        </div>
+      </div>
+    </div>
+    <figure class="shell studio">
+      <div class="stage-light" aria-hidden="true">{tracks.map(({ id, color }) =>
+        <i data-level={id} style={`--light:${color};left:${layout.tracks[id].strip[0]}%;width:${layout.tracks[id].strip[2]}%`}></i>)}
+      </div>
+      <button type="button" class="listen" data-play aria-label={copy.play}><span class="play-icon" aria-hidden="true"></span><span class="when-paused">{copy.listen}</span><span class="when-playing">{copy.stop}</span></button>
+      <div class="studio-scroller">
+        <div class="studio-window" style={`--lit:url(${lit.src})`}>
+          <img src={rest.src} width={rest.width} height={rest.height} alt={copy.alt} fetchpriority="high" />
+          <span class="window-buttons" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="studio-controls">
+            <div class="playhead" style={place(layout.wave)} aria-hidden="true"></div>
+            <input type="range" data-seek min="0" max={song.seconds} step="0.1" value="0" aria-label={copy.seek} style={place(layout.wave)} />
+            <span class="lit lit-play" style={cropLit(layout.play)}></span>
+            <button type="button" class="hotspot" data-play aria-label={copy.play} style={place(layout.play)}></button>
+            <span class="clock" style={place(layout.time)}><span data-clock>00:00</span> / 00:{Math.floor(song.seconds)}</span>
+            {tracks.map(({ id, source, name }) => <div data-track={id} data-source={source}>
+              <button type="button" class="hotspot mute" data-mute aria-pressed="false" aria-label={locale === "de" ? `${name.de} ${copy.mute}` : `${copy.mute} ${name.en}`} style={place(layout.tracks[id].mute)}></button>
+              <span class="lit lit-mute" style={cropLit(layout.tracks[id].lamps)}></span>
+              {layout.tracks[id].meters.map(bar => <span class="lit lit-meter" data-level={id} style={cropLit(bar)}></span>)}
+            </div>)}
+            {layout.master.map(bar => <span class="lit lit-meter" data-level="" style={cropLit(bar)}></span>)}
+          </div>
+        </div>
+      </div>
+      <p class="studio-error" role="status">{copy.error}</p>
+      <figcaption>{copy.caption}</figcaption>
+    </figure>
+  </section>
+  <div class="mini-player" hidden>
+    <button type="button" class="play-button" data-play aria-label={copy.pause}><span class="play-icon" aria-hidden="true"></span></button>
+    <span>{song.title}</span>
+  </div>
+</studio-demo>
+<script>import "../../scripts/studioDemo/element";</script>

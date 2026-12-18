@@ -1,0 +1,52 @@
+---
+import { render } from "astro:content";
+import { listReleases, releaseCopy, releaseHref, type ReleaseEntry } from "../data/releaseNotes";
+import type { Locale } from "../data/releases";
+import ReleaseHero from "./ReleaseHero.astro";
+import SiteFooter from "./SiteFooter.astro";
+import SiteHeader from "./SiteHeader.astro";
+import "../styles/landing.css";
+import "../styles/releases.css";
+
+interface Props { entry: ReleaseEntry; }
+const { entry } = Astro.props;
+const { lang, editUrl } = Astro.locals.starlightRoute;
+const locale: Locale = lang === "en" ? "en" : "de";
+const copy = releaseCopy[locale];
+const { Content, headings } = await render(entry);
+const releases = await listReleases(locale);
+const previous = releases[releases.findIndex(({ id }) => id === entry.id) + 1];
+---
+<div class="product-page">
+  <SiteHeader locale={locale} />
+  <main id="_top" data-pagefind-body>
+    <ReleaseHero entry={entry} locale={locale} />
+    <section class="shell" aria-labelledby="highlights-title">
+      <h2 id="highlights-title" class="release-label">{copy.highlights}</h2>
+      <ul class="release-highlights">
+        {entry.data.release.highlights.map(({ title, text, section }) =>
+          <li><a href={`#${section}`}><h3>{title}</h3><p>{text}</p></a></li>)}
+      </ul>
+    </section>
+    <div class="release-body shell">
+      <aside data-pagefind-ignore>
+        <nav aria-labelledby="versions-title">
+          <h2 id="versions-title" class="release-label">{copy.versions}</h2>
+          <ul class="release-versions">{releases.map(item =>
+            <li><a href={releaseHref(item)} aria-current={item.id === entry.id ? "page" : undefined}>{item.data.release.version}</a></li>)}</ul>
+        </nav>
+        <nav class="release-contents" aria-labelledby="contents-title">
+          <h2 id="contents-title" class="release-label">{copy.contents}</h2>
+          <ul>{headings.filter(({ depth }) => depth === 2).map(({ slug, text }) =>
+            <li><a href={`#${slug}`}>{text}</a></li>)}</ul>
+        </nav>
+      </aside>
+      <article class="release-prose"><Content /></article>
+    </div>
+    <nav class="release-next shell" aria-label={copy.versions}>
+      {previous && <a href={releaseHref(previous)}><span class="release-label">{copy.previous}</span>{previous.data.title} →</a>}
+      {editUrl && <a class="notes-link" href={editUrl}>{copy.edit} ↗</a>}
+    </nav>
+  </main>
+  <SiteFooter locale={locale} />
+</div>

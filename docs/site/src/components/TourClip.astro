@@ -1,0 +1,14 @@
+---
+import type { ImageMetadata } from "astro";
+import { landingCopy } from "../data/landing";
+import type { Locale } from "../data/releases";
+
+interface Props { clip: string; poster: ImageMetadata; description: string; locale: Locale; }
+const { clip, poster, description, locale } = Astro.props;
+const copy = landingCopy[locale];
+---
+<tour-clip data-play={copy.play} data-pause={copy.pause}>
+  <video src={clip} poster={poster.src} width={poster.width} height={poster.height} aria-label={description} muted loop playsinline controls preload="none"></video>
+  <button type="button" hidden></button>
+</tour-clip>
+<script>import "../scripts/tourClip";</script>
