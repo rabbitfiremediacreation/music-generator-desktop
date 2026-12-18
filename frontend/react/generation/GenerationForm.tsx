@@ -15,6 +15,7 @@ import { loraError, loraFamily } from "../models/lora-labels";
 import { useGenerationAdmission } from "./admission";
 import { analyzedValues, keyscaleForRequest, numericValues, songValues, type FormValues } from "./form-state";
 import { useFormValues } from "./useFormValues";
+import { PromptExamples } from "./PromptExamples";
 import { Slider } from "./Slider";
 import { InferenceSlider } from "./InferenceSlider";
 import { GenerationPromptField, GenerationStyleField, GenerationTitleField } from "./GenerationInputFields";
@@ -269,6 +270,8 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         generated={values.generated} generatedId="promptGenerated"
         onChange={prompt => update({ prompt, generated: values.generated && prompt === values.prompt })}
         onRoll={() => update({ prompt: randomPrompt(instrumental), generated: true })} />
+      {autoPrompt && !sfx && <PromptExamples promptId="generation-prompt" value={values.prompt} generated={values.generated}
+        onChange={prompt => update({ prompt, generated: false })} />}
       <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
         label={t(styleLabel)} hint={t(styleHint)} descriptionId={autoPrompt ? "generation-prompt-hint" : undefined}
         value={values.style} onChange={style => update({ style })}

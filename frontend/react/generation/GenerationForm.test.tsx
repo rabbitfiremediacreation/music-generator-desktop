@@ -561,6 +561,25 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: "Zufälligen Prompt würfeln" }));
   expect(prompt.value).toBe("A victory anthem for a losing team, warm tape saturation, with a long atmospheric intro");
   expect(style.value).toBe("piano");
+  expect(screen.queryByRole("group", { name: "Beispiele" })).toBeNull();
+});
+it("inserts an editable example without generating and submits the edited text", async () => {
+  const { container } = mount();
+  const user = userEvent.setup();
+  const prompt = container.querySelector<HTMLTextAreaElement>("#generation-prompt")!;
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: /GENERIEREN/ });
+  await waitFor(() => expect(generate.disabled).toBe(false));
+  await user.click(screen.getByRole("button", { name: "Zufälligen Prompt würfeln" }));
+  expect(screen.getByText("GENERATED")).toBeTruthy();
+  await user.click(within(screen.getByRole("group", { name: "Beispiele" })).getByRole("button", { name: "Lo-Fi" }));
+  expect(prompt.value).toMatch(/^Relaxed lo-fi hip hop/);
+  expect(screen.queryByText("GENERATED")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Eigenen Prompt wiederherstellen" })).toBeNull();
+  expect(requests).toEqual([]);
+  await user.type(prompt, " Add rain.");
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0].prompt).toMatch(/^Relaxed lo-fi hip hop.* Add rain\.$/);
 });
 it.each([
   { mode: "custom", instrumental: false },

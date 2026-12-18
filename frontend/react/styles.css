@@ -160,6 +160,7 @@
 .col-title { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 .lbl[title] { cursor: help; }
 textarea { resize: vertical; line-height: 1.45; }
+textarea[name=prompt] { field-sizing: content; min-height: 4.4em; max-height: 18em; }
 textarea[name=lyrics] { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
 input::placeholder, textarea::placeholder { color: var(--theme-muted, #7f8596); }
 input:hover, textarea:hover, select:hover { border-color: var(--theme-line-strong, #3a4050); }
@@ -184,6 +185,9 @@ select.mini { width: auto; padding: 3px 6px; font-size: 12px; text-transform: no
 @media (prefers-reduced-motion: reduce) { .dice.roll svg { animation: none; } }
 textarea.dim { opacity: .5; cursor: pointer; }
 textarea.auto::placeholder { color: var(--accent2); }
+.prompt-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -6px 0 14px; }
+.prompt-examples .chips { align-items: center; margin: 0; }
+.prompt-examples p { margin: 0; }
 details > textarea { margin-top: 10px; }
 details > .chips { margin: 10px 0 0; }
 .style-suggestions { margin: 2px 0 0; }
