@@ -1,4 +1,5 @@
 use crate::{
+    configuration::SettingsPatch,
     error::{message, Result},
     types::{
         id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage, UpdateStream,
@@ -83,7 +84,10 @@ impl Database {
 
     /// Update only this preference; callers serialize admission with configuration writers.
     pub fn set_expert_mode(&self, enabled: bool) -> Result<()> {
-        self.set_preferences(Some(enabled), None, None, None, None)
+        self.set_preferences(&SettingsPatch {
+            expert_mode: Some(enabled),
+            ..Default::default()
+        })
     }
 
     /// Only the desktop model manager can grant image analysis consent.
@@ -97,27 +101,30 @@ impl Database {
     }
 
     /// Update only provided preferences atomically, preserving unrelated configuration.
-    pub fn set_preferences(
-        &self,
-        expert: Option<bool>,
-        cpu: Option<crate::types::CpuIterationBehavior>,
-        stream: Option<UpdateStream>,
-        cover_art: Option<bool>,
-        stem_engine: Option<crate::types::StemEngine>,
-    ) -> Result<()> {
+    pub fn set_preferences(&self, values: &SettingsPatch) -> Result<()> {
         let mut con = self.lock();
         let tx = con.transaction()?;
         for (key, value) in [
-            ("expert_mode", expert.map(serde_json::to_value)),
-            ("cpu_iteration_behavior", cpu.map(serde_json::to_value)),
-            ("generate_cover_art", cover_art.map(serde_json::to_value)),
-            ("stem_engine", stem_engine.map(serde_json::to_value)),
+            ("expert_mode", values.expert_mode.map(serde_json::to_value)),
+            (
+                "cpu_iteration_behavior",
+                values.cpu_iteration_behavior.map(serde_json::to_value),
+            ),
+            (
+                "generate_cover_art",
+                values.generate_cover_art.map(serde_json::to_value),
+            ),
+            (
+                "labs_new_lyrics",
+                values.labs_new_lyrics.map(serde_json::to_value),
+            ),
+            ("stem_engine", values.stem_engine.map(serde_json::to_value)),
         ] {
             if let Some(value) = value {
                 tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value?.to_string()])?;
             }
         }
-        if let Some(stream) = stream {
+        if let Some(stream) = values.update_stream {
             Self::write_update_stream(&tx, stream)?;
         }
         tx.commit()?;

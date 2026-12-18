@@ -58,6 +58,7 @@ pub(in crate::mcp::operations) fn generate<R: tauri::Runtime>(
             name: input.name,
             prompt: input.prompt,
             mix,
+            new_lyrics: None,
         };
         let layer = model_layer::generate(
             &state,
