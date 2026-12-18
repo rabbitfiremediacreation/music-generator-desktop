@@ -39,7 +39,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Musikerzeugung", "Verwalte deine Musikmodelle.",
     "Update-Stream", "Veröffentlichte stabile Versionen.", "Ein automatischer Build pro Tag von main.", "Verifizierte Builds nach Änderungen auf main.", "Für diesen Stream ist derzeit kein passendes Paket verfügbar.",
     "App-Einstellungen", "Verwalte erweiterte Optionen und den Zugriff auf geschützte Modell-Downloads.",
-    "Modelle", "LLM - Text", "Verwalte Textmodelle und wähle die Recheneinheit für das Sprachmodell.", "Trennmodelle", "Installiere und aktualisiere Modelle zum Aufteilen von Audio in einzelne Spuren.",
+    "Modelle", "Text & Bild", "Verwalte Text- und Bildmodelle und wähle die Recheneinheit für das Sprachmodell.", "Trennmodelle", "Installiere und aktualisiere Modelle zum Aufteilen von Audio in einzelne Spuren.",
   ],
   en: [
     "General", "Connections", "Information",
@@ -49,7 +49,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Music generation", "Manage your music models.",
     "Update stream", "Published stable releases.", "One automated build per day from main.", "Verified builds after changes to main.", "No compatible package is available for this stream yet.",
     "App settings", "Manage advanced options and access to restricted model downloads.",
-    "Models", "LLM - Text", "Manage text models and choose the processing device for the language model.", "Separation models", "Install and update models that split audio into individual tracks.",
+    "Models", "Text & images", "Manage text and image models and choose the processing device for the language model.", "Separation models", "Install and update models that split audio into individual tracks.",
   ],
   es: [
     "General", "Conexiones", "Información",
@@ -59,7 +59,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Generación musical", "Gestiona tus modelos musicales.",
     "Canal de actualización", "Versiones estables publicadas.", "Una compilación automática diaria de main.", "Compilaciones verificadas tras cambios en main.", "Aún no hay un paquete compatible para este canal.",
     "Ajustes de la app", "Gestiona las opciones avanzadas y el acceso a descargas de modelos restringidos.",
-    "Modelos", "LLM - Texto", "Gestiona los modelos de texto y elige el dispositivo de procesamiento del modelo de lenguaje.", "Modelos de separación", "Instala y actualiza modelos para separar el audio en pistas individuales.",
+    "Modelos", "Texto e imágenes", "Gestiona los modelos de texto e imagen y elige el dispositivo de procesamiento del modelo de lenguaje.", "Modelos de separación", "Instala y actualiza modelos para separar el audio en pistas individuales.",
   ],
   fr: [
     "Général", "Connexions", "Informations",
@@ -69,7 +69,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Génération musicale", "Gérez vos modèles musicaux.",
     "Canal de mise à jour", "Versions stables publiées.", "Une compilation automatique de main par jour.", "Compilations vérifiées après chaque modification de main.", "Aucun paquet compatible n’est encore disponible sur ce canal.",
     "Paramètres de l’app", "Gérez les options avancées et l’accès aux téléchargements de modèles restreints.",
-    "Modèles", "LLM - Texte", "Gérez les modèles de texte et choisissez le périphérique de calcul du modèle de langage.", "Modèles de séparation", "Installez et mettez à jour les modèles qui séparent l’audio en pistes individuelles.",
+    "Modèles", "Texte et images", "Gérez les modèles de texte et d’image et choisissez le périphérique de calcul du modèle de langage.", "Modèles de séparation", "Installez et mettez à jour les modèles qui séparent l’audio en pistes individuelles.",
   ],
   it: [
     "Generale", "Connessioni", "Informazioni",
@@ -79,7 +79,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Generazione musicale", "Gestisci i tuoi modelli musicali.",
     "Canale di aggiornamento", "Versioni stabili pubblicate.", "Una build automatica di main al giorno.", "Build verificate dopo le modifiche a main.", "Nessun pacchetto compatibile è ancora disponibile per questo canale.",
     "Impostazioni app", "Gestisci le opzioni avanzate e l’accesso ai download di modelli con restrizioni.",
-    "Modelli", "LLM - Testo", "Gestisci i modelli di testo e scegli il dispositivo di elaborazione del modello linguistico.", "Modelli di separazione", "Installa e aggiorna i modelli che separano l’audio in singole tracce.",
+    "Modelli", "Testo e immagini", "Gestisci i modelli di testo e immagini e scegli il dispositivo di elaborazione del modello linguistico.", "Modelli di separazione", "Installa e aggiorna i modelli che separano l’audio in singole tracce.",
   ],
   pt: [
     "Geral", "Ligações", "Informações",
@@ -89,7 +89,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Geração musical", "Gere os teus modelos musicais.",
     "Canal de atualização", "Versões estáveis publicadas.", "Uma compilação automática diária de main.", "Compilações verificadas após alterações em main.", "Ainda não há um pacote compatível para este canal.",
     "Definições da app", "Gere as opções avançadas e o acesso a transferências de modelos restritos.",
-    "Modelos", "LLM - Texto", "Gere os modelos de texto e escolhe o dispositivo de processamento do modelo de linguagem.", "Modelos de separação", "Instala e atualiza os modelos que separam o áudio em faixas individuais.",
+    "Modelos", "Texto e imagens", "Gere os modelos de texto e imagem e escolhe o dispositivo de processamento do modelo de linguagem.", "Modelos de separação", "Instala e atualiza os modelos que separam o áudio em faixas individuais.",
   ],
   tr: [
     "Genel", "Bağlantılar", "Bilgi",
@@ -99,7 +99,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Müzik üretimi", "Müzik modellerinizi yönetin.",
     "Güncelleme kanalı", "Yayımlanmış kararlı sürümler.", "Her gün main dalından otomatik derleme.", "main dalındaki değişikliklerden sonra doğrulanmış derlemeler.", "Bu kanal için henüz uyumlu paket yok.",
     "Uygulama ayarları", "Gelişmiş seçenekleri ve kısıtlı model indirmelerine erişimi yönetin.",
-    "Modeller", "LLM - Metin", "Metin modellerini yönetin ve dil modeli için işlem aygıtını seçin.", "Ayırma modelleri", "Sesi ayrı parçalara bölen modelleri kurun ve güncelleyin.",
+    "Modeller", "Metin ve görüntü", "Metin ve görüntü modellerini yönetin ve dil modeli için işlem aygıtını seçin.", "Ayırma modelleri", "Sesi ayrı parçalara bölen modelleri kurun ve güncelleyin.",
   ],
   pl: [
     "Ogólne", "Połączenia", "Informacje",
@@ -109,7 +109,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Generowanie muzyki", "Zarządzaj modelami muzycznymi.",
     "Kanał aktualizacji", "Opublikowane stabilne wersje.", "Jedna automatyczna kompilacja dziennie z main.", "Zweryfikowane kompilacje po zmianach w main.", "Dla tego kanału nie ma jeszcze zgodnego pakietu.",
     "Ustawienia aplikacji", "Zarządzaj opcjami zaawansowanymi i dostępem do pobierania modeli z ograniczeniami.",
-    "Modele", "LLM - Tekst", "Zarządzaj modelami tekstowymi i wybierz urządzenie obliczeniowe dla modelu językowego.", "Modele separacji", "Instaluj i aktualizuj modele dzielące dźwięk na osobne ścieżki.",
+    "Modele", "Tekst i obrazy", "Zarządzaj modelami tekstowymi i graficznymi oraz wybierz urządzenie obliczeniowe dla modelu językowego.", "Modele separacji", "Instaluj i aktualizuj modele dzielące dźwięk na osobne ścieżki.",
   ],
   ru: [
     "Общие", "Подключения", "Информация",
@@ -119,7 +119,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Генерация музыки", "Управляйте музыкальными моделями.",
     "Канал обновлений", "Опубликованные стабильные версии.", "Ежедневная автоматическая сборка из main.", "Проверенные сборки после изменений в main.", "Для этого канала пока нет совместимого пакета.",
     "Настройки приложения", "Управляйте расширенными параметрами и доступом к загрузке моделей с ограничениями.",
-    "Модели", "LLM - Текст", "Управляйте текстовыми моделями и выбирайте вычислительное устройство языковой модели.", "Модели разделения", "Устанавливайте и обновляйте модели, разделяющие аудио на отдельные дорожки.",
+    "Модели", "Текст и изображения", "Управляйте моделями текста и изображений и выбирайте устройство для языковой модели.", "Модели разделения", "Устанавливайте и обновляйте модели, разделяющие аудио на отдельные дорожки.",
   ],
   uk: [
     "Загальні", "Підключення", "Інформація",
@@ -129,7 +129,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "Генерація музики", "Керуйте музичними моделями.",
     "Канал оновлень", "Опубліковані стабільні версії.", "Щоденна автоматична збірка з main.", "Перевірені збірки після змін у main.", "Для цього каналу ще немає сумісного пакета.",
     "Налаштування застосунку", "Керуйте розширеними параметрами й доступом до завантаження моделей з обмеженнями.",
-    "Моделі", "LLM - Текст", "Керуйте текстовими моделями й вибирайте обчислювальний пристрій для мовної моделі.", "Моделі розділення", "Встановлюйте й оновлюйте моделі, що розділяють аудіо на окремі доріжки.",
+    "Моделі", "Текст і зображення", "Керуйте моделями тексту й зображень та вибирайте пристрій для мовної моделі.", "Моделі розділення", "Встановлюйте й оновлюйте моделі, що розділяють аудіо на окремі доріжки.",
   ],
   ja: [
     "一般", "接続", "情報",
@@ -139,7 +139,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "音楽生成", "音楽モデルを管理します。",
     "更新チャンネル", "公開済みの安定版リリース。", "main から毎日自動ビルドします。", "main が更新されるたびに検証済みビルドを公開します。", "このチャンネルには対応パッケージがまだありません。",
     "アプリ設定", "詳細設定とアクセス制限付きモデルのダウンロード権限を管理します。",
-    "モデル", "LLM - テキスト", "テキストモデルを管理し、言語モデルの処理デバイスを選択します。", "音源分離モデル", "音声を個別のトラックに分離するモデルをインストールまたは更新します。",
+    "モデル", "テキストと画像", "テキストと画像のモデルを管理し、言語モデルの処理デバイスを選択します。", "音源分離モデル", "音声を個別のトラックに分離するモデルをインストールまたは更新します。",
   ],
   zh: [
     "常规", "连接", "信息",
@@ -149,7 +149,7 @@ export const settingsPageTranslations: Record<Language, readonly string[]> = {
     "音乐生成", "管理音乐模型。",
     "更新渠道", "已发布的稳定版本。", "每天从 main 自动构建一次。", "main 更新后的已验证构建。", "此渠道暂时没有兼容的软件包。",
     "应用设置", "管理高级选项和受限模型的下载权限。",
-    "模型", "LLM - 文本", "管理文本模型并选择语言模型的计算设备。", "音源分离模型", "安装和更新用于将音频拆分为独立音轨的模型。",
+    "模型", "文本和图片", "管理文本和图片模型，并选择语言模型的计算设备。", "音源分离模型", "安装和更新用于将音频拆分为独立音轨的模型。",
   ],
 };
 for (const [language, values] of Object.entries(settingsPageTranslations)) {

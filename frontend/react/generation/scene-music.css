@@ -1,0 +1,16 @@
+.scene-music { margin-bottom: 10px; min-width: 0; }
+.scene-music .scene-toggle { display: inline-flex; align-items: center; gap: 7px; }
+.scene-toggle[aria-expanded=true] { border-color: var(--theme-accent, currentColor); }
+.scene-picker { display: grid; justify-items: start; gap: 10px; padding: 12px; margin-top: 8px; border-radius: 9px; background: var(--theme-surface-low, #222226); }
+.scene-picker p { margin: 0; line-height: 1.5; }
+.scene-picker fieldset { border: 0; padding: 0; margin: 0; min-width: 0; width: 100%; }
+.scene-frames { list-style: none; display: flex; padding: 0; flex-wrap: wrap; gap: 8px; margin: 0; }
+.scene-frames li { flex: 1 1 80px; min-width: 0; max-width: 96px; padding-bottom: 6px; }
+.scene-frames img { width: 100%; height: 60px; object-fit: contain; background: #111; border-radius: 5px; }
+.scene-frames li > div, .scene-running { display: flex; gap: 3px; align-items: center; }
+.scene-frames button { flex: 1; min-width: 0; padding: 4px; font-size: 15px; }
+.scene-select { display: inline-block; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+.scene-select:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.scene-idea { display: grid; gap: 5px; justify-items: start; border-top: 1px solid var(--theme-border, #ffffff24); padding-top: 10px; overflow-wrap: anywhere; min-width: 0; }
+.scene-idea p { font-size: 13px; }
+.scene-idea button { margin-top: 3px; }

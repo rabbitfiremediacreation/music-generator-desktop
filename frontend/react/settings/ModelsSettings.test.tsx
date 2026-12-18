@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { catalogFixture, catalogWithNativeProfiles, saved, xl } from "../models/model-fixtures";
 import { StrictMode } from "react";
+import visionPin from "../../../models/vision-model.json";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -92,6 +93,13 @@ it("sets and removes a masked Hugging Face token without submitting the settings
   expect(ipc.invoke.mock.calls.some(([command]) => command === "save_settings")).toBe(false);
   goTo("generation");
   expect(screen.getByRole<HTMLInputElement>("spinbutton").value).toBe("75");
+});
+
+it.each(["models", "llm"] as const)("keeps the local folder path out of the %s inventory", async page => {
+  catalog.models_dir = "/Volumes/External/AI Models";
+  mount(); await screen.findByRole("spinbutton"); goTo(page);
+  await screen.findByRole("table", { name: t(page === "models" ? "models_music" : "models_llm_embeddings") });
+  expect(screen.queryAllByText(catalog.models_dir)).toHaveLength(0);
 });
 
 it("lists local models first and opens the catalog only from Add model", async () => {
@@ -501,4 +509,72 @@ it("labels separation models with the inference device reported by the runtime",
   await screen.findByText(t("models_installed_empty"));
   dialog = await addModel();
   expect(await within(dialog).findByText(new RegExp(` · ${t("stem_cpu")} · `))).toBeTruthy();
+});
+
+function visionFixture() {
+  const files = [visionPin.model, visionPin.projector];
+  const size = files.reduce((total, file) => total + file.estimated_bytes, 0);
+  return {
+    enabled: false, verified: false, runtime_available: true, files,
+    present: false, estimated_bytes: size, download_bytes: size, local_bytes: 0,
+  };
+}
+
+it("installs, disables, enables and removes the optional vision pair without changing the music profile", async () => {
+  const model = catalog.vision_model = visionFixture();
+  const size = model.estimated_bytes;
+  const original = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation(async (name, args) => {
+    if (name === "download_vision_model") return Object.assign(model, { enabled: true, present: true, verified: true, download_bytes: 0, local_bytes: size });
+    if (name === "disable_vision_model") return Object.assign(model, { enabled: false });
+    if (name === "remove_model") return Object.assign(model, { enabled: false, present: false, verified: false, download_bytes: size, local_bytes: 0 });
+    return original(name, args);
+  });
+  ipc.confirm.mockResolvedValue(true);
+  mount(); await screen.findByRole("spinbutton"); goTo("llm");
+  const button = (name: string) => screen.findByRole<HTMLButtonElement>("button", { name });
+  const install = await button("Install and enable");
+  expect(ipc.invoke.mock.calls.some(([name]) => name === "download_vision_model")).toBe(false);
+  fireEvent.click(install);
+  const disable = await button("Disable image analysis");
+  expect(ipc.invoke.mock.calls.filter(([name]) => name === "download_vision_model")).toHaveLength(1);
+  const table = screen.getByRole("table", { name: t("models_llm_embeddings") });
+  expect(within(table).getAllByText(/Qwen3-VL 2B/)).toHaveLength(1);
+  await waitFor(() => expect(disable.disabled).toBe(false));
+  fireEvent.click(disable);
+  const enable = await button("Enable image analysis");
+  await waitFor(() => expect(enable.disabled).toBe(false));
+  fireEvent.click(enable);
+  await button("Disable image analysis");
+  const remove = await button(`${t("model_remove")} · Qwen3-VL 2B`);
+  await waitFor(() => expect(remove.disabled).toBe(false));
+  fireEvent.click(remove);
+  await button("Install and enable");
+  expect(ipc.invoke).toHaveBeenCalledWith("remove_model", { target: { kind: "vision" } });
+  expect(onUse).not.toHaveBeenCalled();
+});
+
+it("shows only the scene download's progress and cancels that transfer by key", async () => {
+  catalog.vision_model = visionFixture();
+  let abort!: (reason: Error) => void;
+  const original = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation((name, args) => {
+    if (name === "download_vision_model") return new Promise((_, reject) => { abort = reject; });
+    if (name === "cancel_model_download") {
+      abort(new Error("Operation cancelled"));
+      return Promise.resolve();
+    }
+    return original(name, args);
+  });
+  mount(); await screen.findByRole("spinbutton"); goTo("llm");
+  fireEvent.click(await screen.findByRole("button", { name: t("vision_install") }));
+  const cancel = await screen.findByRole("button", { name: t("picker_cancel_download") });
+  const payload = { file: "vision.gguf", phase: "downloading", downloaded: 22, total: 40, bytes_per_second: 0 };
+  act(() => handlers.get("vision-download-progress")!({ payload }));
+  act(() => handlers.get("model-download-progress")!({ payload: { ...payload, file: "music.gguf" } }));
+  expect(await screen.findByText(/vision\.gguf/)).toBeTruthy();
+  fireEvent.click(cancel);
+  await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("cancel_model_download", { scope: "models", key: "vision" }));
+  await screen.findByRole("button", { name: t("vision_install") });
+  expect(screen.queryByRole("alert")).toBeNull();
 });

@@ -12,6 +12,7 @@ pub(super) const FORWARDED: &[&str] = &[
     "list_models",
     "download_title_model",
     "update_settings",
+    "suggest_music_from_images",
     "analyze_audio",
     "export_file",
     "preview_import",
@@ -85,7 +86,11 @@ pub(super) fn tools() -> Vec<Value> {
         }
         if matches!(
             *name,
-            "download_title_model" | "analyze_audio" | "export_file" | "import_library"
+            "download_title_model"
+                | "suggest_music_from_images"
+                | "analyze_audio"
+                | "export_file"
+                | "import_library"
         ) {
             let description = definition["description"].as_str().unwrap();
             definition["description"] = json!(format!("{description} Poll get_operations for progress/results or use cancel_job with target=operation."));

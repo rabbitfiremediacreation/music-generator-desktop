@@ -54,6 +54,11 @@ export const backend = {
   adoptHuggingFaceModel: (pin: import("./types").HuggingFacePin, draft: ModelSelection) =>
     command<ModelSelection>("adopt_hugging_face_model", { pin, draft }),
   downloadTitleModel: () => command<void>("download_title_model"),
+  downloadVisionModel: () => command<void>("download_vision_model"),
+  disableVisionModel: () => command<void>("disable_vision_model"),
+  suggestMusicFromImages: (frames: string[], duration: number | null, requestId: string) =>
+    command<{ suggestions: import("./types").MusicSuggestion[] }>("suggest_music_from_images", { request: { frames, duration }, requestId }),
+  cancelImageAnalysis: (requestId: string) => command<void>("cancel_image_analysis", { requestId }),
   installCoverArt: () => command<void>("install_cover_art"),
   generateCoverArt: (id: string) => command<void>("generate_song_cover", { id }),
   missingCoverCount: () => command<number>("missing_cover_count"),

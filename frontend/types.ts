@@ -181,7 +181,7 @@ export interface HuggingFaceDiscovery {
   candidates: HuggingFaceCandidate[];
   unavailable_repositories: string[];
 }
-export type ModelRemoval = { kind: "file"; file: string } | { kind: "profile"; selection: ModelSelection };
+export type ModelRemoval = { kind: "file"; file: string } | { kind: "profile"; selection: ModelSelection } | { kind: "vision" };
 export interface ModelAbilities {
   min_duration: number; max_duration: number; max_variants: number;
   prompt: boolean; lyrics: boolean; lyrics_required: boolean; instrumental: boolean;
@@ -241,6 +241,13 @@ export interface CatalogModel {
   hf_discovered?: boolean;
 }
 export interface TitleModel extends Model { verified: boolean; present: boolean; partial_bytes: number }
+export interface VisionModel {
+  files: Model[]; enabled: boolean; runtime_available: boolean; verified: boolean; present: boolean;
+  estimated_bytes: number; download_bytes: number; local_bytes: number;
+}
+export interface MusicSuggestion {
+  prompt: string; style: string; bpm: number; timesignature: "2" | "3" | "4" | "6";
+}
 export interface LoraUse { id: string; scale: number }
 export interface LoraSource { repository: string; revision: string; directory: string; weights?: string }
 export interface LoraAdapter {
@@ -304,6 +311,7 @@ export interface LoraSuggestions {
 }
 export interface ModelCatalog {
   title_model: TitleModel;
+  vision_model?: VisionModel;
   loras?: LoraAdapter[];
   version: number; revision: string; models: CatalogModel[];
   expert_mode: boolean; expert_families: string[];

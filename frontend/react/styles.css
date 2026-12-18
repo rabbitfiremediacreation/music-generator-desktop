@@ -160,6 +160,7 @@
 .col-title { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 .lbl[title] { cursor: help; }
 textarea { resize: vertical; line-height: 1.45; }
+textarea[name=prompt] { field-sizing: content; min-height: 4.4em; max-height: 18em; }
 textarea[name=lyrics] { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
 input::placeholder, textarea::placeholder { color: var(--theme-muted, #7f8596); }
 input:hover, textarea:hover, select:hover { border-color: var(--theme-line-strong, #3a4050); }
@@ -184,6 +185,9 @@ select.mini { width: auto; padding: 3px 6px; font-size: 12px; text-transform: no
 @media (prefers-reduced-motion: reduce) { .dice.roll svg { animation: none; } }
 textarea.dim { opacity: .5; cursor: pointer; }
 textarea.auto::placeholder { color: var(--accent2); }
+.lblrow:has(.prompt-examples-trigger) { flex-wrap: wrap; gap: 4px 8px; }
+.prompt-examples-trigger { display: inline-flex; align-items: center; gap: .6em; min-height: 30px; padding: 4px 9px; font-size: 12px; white-space: nowrap; }
+.prompt-examples-trigger::after { content: ""; width: .35em; height: .35em; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-25%) rotate(45deg); }
 details > textarea { margin-top: 10px; }
 details > .chips { margin: 10px 0 0; }
 .style-suggestions { margin: 2px 0 0; }
@@ -517,8 +521,7 @@ html[data-platform=macos] .titlebar nav { display: none; }
 .title-model-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 16px 0; }
 .title-model-card h3 { margin: 0 0 8px; font-size: 14px; }
 .title-model-card button { max-width: 100%; white-space: normal; }
-#modelProgress { width: 100%; accent-color: var(--accent2); }
-#modelFolder { opacity: .75; }
+.model-progress { width: 100%; accent-color: var(--accent2); }
 @media (max-width: 390px) { .model-bar { grid-template-columns: minmax(0, 1fr); } }
 .titlebar { flex: 0 0 42px; }
 .region-failure { flex-shrink: 0; }

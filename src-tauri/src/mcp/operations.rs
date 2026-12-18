@@ -61,6 +61,7 @@ pub async fn call<R: tauri::Runtime>(
         "cancel_operation" => {
             string(&args, "operation_id").and_then(|id| tasks::for_app(app).cancel(id))
         }
+        "suggest_music_from_images" => files::suggest_music(&state, app, args),
         "analyze_audio" => files::analyze(state, app, args),
         "export_file" => files::export(state, app, args),
         "preview_import" => files::preview_import(state, args).await,

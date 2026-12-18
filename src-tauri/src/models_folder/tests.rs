@@ -64,8 +64,15 @@ fn models_dir(fixture: &Fixture) -> PathBuf {
 #[test]
 fn only_app_managed_model_files_are_part_of_a_move() {
     let fixture = fixture();
+    let vision = crate::vision::model::manifest().relative_paths();
+    for path in &vision {
+        write(&fixture.old.join(path), b"vision");
+    }
+    write(&fixture.old.join("vision/other.gguf"), b"foreign");
+    write(&fixture.old.join("vision/incomplete.part"), b"partial");
     let files = inventory::managed_files(&fixture.old);
     let mut expected = vec![fixture.model.clone(), fixture.stem.clone()];
+    expected.extend(vision);
     expected.sort();
     assert_eq!(files, expected);
 }

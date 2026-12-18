@@ -13,6 +13,7 @@ import { ModelProfileDetails } from "./ModelProfileDetails";
 import { ModelLicenseSummary } from "./ModelLicenseSummary";
 import { LoraManager } from "./LoraManager";
 import { TitleModelCard } from "./TitleModelCard";
+import { VisionModelCard } from "./VisionModelCard";
 import { useModelDialog } from "./useModelDialog";
 
 export interface ModelManagerProps {
@@ -139,6 +140,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
           {metadata && missingFiles && <button type="button" className="sek" disabled={busy || disabled || state.catalog.isFetching} onClick={() => void state.catalog.refetch()}>{t("provider_refresh_files")}</button>}
         </>}
       </section>
+      {showTitleModel && <VisionModelCard catalog={catalog} disabled={disabled || busy} />}
       {showTitleModel && catalog.expert_mode && !metadata && <TitleModelCard catalog={catalog} disabled={disabled || busy} onDownload={() => state.title.mutate()} />}
       {metadata && <ModelProfileDetails profile={metadata} bytes={bytes} total={selected.models.reduce((total, file) => total + file.estimated_bytes, 0)} folder={evaluation && !canInstall && !verifyOnly ? catalog.models_dir : undefined} />}
       {selected.models.length > 0 && <ModelProfileFiles selected={selected} />}
@@ -150,7 +152,6 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
           {catalog.hardware.cpu_only && <p className="small">{t("desktop_intel_cpu_hint")}</p>}
           <p className="small">{t("picker_memory_hint")}</p>
           {catalog.expert_mode && !metadata && <>
-            <p id="modelFolder" className="small">{catalog.models_dir}</p>
             <div className="model-step-row">
               <span className="small">{selected.steps ? `${t("iterations")}: ${selected.steps}` : ""}</span>
               <button type="button" className="sek" disabled={disabled || busy || loadingSteps || !selected.allowed || !selected.valid || !onRecommendedSteps} onClick={() => void recommendedSteps()}>{t("picker_steps")}</button>

@@ -15,6 +15,7 @@ use std::{
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ModelRemoval {
+    Vision,
     File { file: String },
     Profile { selection: Selection },
 }
@@ -22,6 +23,11 @@ pub enum ModelRemoval {
 impl ModelRemoval {
     fn files(&self, catalog: &Catalog, root: &Path) -> Result<Vec<String>> {
         match self {
+            Self::Vision => Ok(crate::vision::model::manifest()
+                .relative_paths()
+                .into_iter()
+                .map(|path| path.to_string_lossy().into_owned())
+                .collect()),
             Self::File { file } => {
                 if catalog
                     .profiles
@@ -72,6 +78,10 @@ pub fn remove_installed(
     let catalog = catalog();
     let models_dir = Path::new(&settings.models_dir);
     let files = target.files(&catalog, models_dir)?;
+    if matches!(target, ModelRemoval::Vision) {
+        db.set_vision_enabled(false)?;
+        return remove_files(db, models_dir, files, || {});
+    }
     let uses_files = |selection: &Selection| -> Result<bool> {
         Ok(catalog
             .required(selection)?
@@ -89,6 +99,15 @@ pub fn remove_installed(
             return Err(message("model_remove_queued"));
         }
     }
+    remove_files(db, models_dir, files, stop_engine)
+}
+
+fn remove_files(
+    db: &Database,
+    models_dir: &Path,
+    files: Vec<String>,
+    stop_engine: impl FnOnce(),
+) -> Result<()> {
     let root = match models_dir.canonicalize() {
         Ok(root) => root,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),

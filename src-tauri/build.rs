@@ -172,14 +172,14 @@ fn main() {
         assert_eq!(title["revision"], pin["engine"]["revision"]);
         assert_eq!(title["platform"], metadata["platform"]);
         assert_eq!(title["arch"], metadata["arch"]);
-        assert!(
-            files.contains_key(if platform == "windows" {
-                "title/music-title.exe"
-            } else {
-                "title/music-title"
-            }),
-            "Title executable missing from resources"
-        );
+        let extension = if platform == "windows" { ".exe" } else { "" };
+        for helper in ["music-title", "music-vision"] {
+            let name = format!("{helper}{extension}");
+            assert!(
+                files.contains_key(&format!("title/{name}")) && title["files"][&name].is_string(),
+                "{name} missing from resources: run npm run engine:prepare"
+            );
+        }
         println!("cargo:rerun-if-changed=../models/title-model.json");
         for (name, checksum) in files {
             assert!(
