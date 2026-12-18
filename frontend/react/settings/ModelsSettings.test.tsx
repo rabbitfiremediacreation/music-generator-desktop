@@ -95,6 +95,13 @@ it("sets and removes a masked Hugging Face token without submitting the settings
   expect(screen.getByRole<HTMLInputElement>("spinbutton").value).toBe("75");
 });
 
+it.each(["models", "llm"] as const)("keeps the local folder path out of the %s inventory", async page => {
+  catalog.models_dir = "/Volumes/External/AI Models";
+  mount(); await screen.findByRole("spinbutton"); goTo(page);
+  await screen.findByRole("table", { name: t(page === "models" ? "models_music" : "models_llm_embeddings") });
+  expect(screen.queryAllByText(catalog.models_dir)).toHaveLength(0);
+});
+
 it("lists local models first and opens the catalog only from Add model", async () => {
   catalog.models = catalog.models.map(model => ({
     ...model, verified: model.file === standard.synthesis,

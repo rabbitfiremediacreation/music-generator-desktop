@@ -416,6 +416,13 @@ it("downloads the shared title model without replacing a restored song profile",
   expect((screen.getByRole("combobox", { name: "Modelle" }) as HTMLSelectElement).value).toBe(profileKey(turbo));
 });
 
+it("keeps the local folder path out of the hardware summary", async () => {
+  mountControls();
+  const dialog = within(await open());
+  await dialog.findByRole("button", { name: "Empfohlene Iterationen übernehmen" });
+  expect(dialog.queryByText(catalogFixture.models_dir)).toBeNull();
+});
+
 it("only applies recommended iterations after an explicit click for the active model", async () => {
   const recommended = vi.fn(); mountControls(recommended);
   const dialog = await open();
