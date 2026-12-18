@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { backend } from "../../backend";
+import { profileKey } from "../../creator-models";
 import { modelErrorText } from "../../expert-mode";
 import { profile } from "../../model-options";
 import { profileUnavailableText } from "../../model-unavailable";
@@ -46,6 +47,8 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
   const bytes = (value: number) => `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / 1024 ** 3)} GiB`;
   const selected = catalog && draft ? profile(catalog, draft) : null;
   const metadata = selected?.metadata;
+  const formerStarter = !!catalog && !!draft && !metadata && !catalog.expert_mode && !!selected?.allowed &&
+    !catalog.recommended_profiles.some(item => profileKey(item) === profileKey(draft));
   const showLicense = !!metadata || draft?.provider === "ace-step";
   const manual = metadata?.acquisition === "manual";
   const yue2 = metadata?.selection.provider === "yue2";
@@ -132,7 +135,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
           }}>{t("settings_retry")}</button>}
         </div>}
         {canApply && <>
-          {!verifyOnly && !selected.allowed && <div role="status"><p className="small">{t("expert_mode_required")}</p>{catalog.recommended_profiles.length > 0 && <button type="button" className="sek" disabled={busy} onClick={() => state.setDraft(catalog.recommended_profiles.find(item => item.synthesis === draft.synthesis) || catalog.recommended_profiles[0])}>{t("expert_use_recommended")}</button>}{onOpenSettings && <button type="button" className="sek" onClick={onOpenSettings}>{t("expert_settings")}</button>}</div>}
+          {!verifyOnly && (!selected.allowed || formerStarter) && <div role="status">{!selected.allowed && <p className="small">{t("expert_mode_required")}</p>}{catalog.recommended_profiles.length > 0 && <button type="button" className="sek" disabled={busy} onClick={() => state.setDraft(catalog.recommended_profiles.find(item => item.synthesis === draft.synthesis) || catalog.recommended_profiles[0])}>{t("expert_use_recommended")}</button>}{!selected.allowed && onOpenSettings && <button type="button" className="sek" onClick={onOpenSettings}>{t("expert_settings")}</button>}</div>}
           {!metadata && !catalog.expert_mode && !catalog.recommended_profiles.length && <p className="setup-error" role="status">{t("expert_no_recommendation")}</p>}
           {metadata && (manual || missingFiles) && <p className="small">{t("provider_model_folder")} <code>{catalog.models_dir}</code></p>}
           {yue2 && !selected.verified && <p className="small">{t("yue2_local_import")}</p>}
@@ -149,6 +152,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
         <summary>{t("desktop_hardware")}</summary>
         <div className="model-hardware-summary">
           <span>{catalog.hardware.gpu} · RAM {bytes(catalog.hardware.ram_bytes)}{catalog.hardware.vram_bytes ? ` · VRAM ${bytes(catalog.hardware.vram_bytes)}` : ""}</span>
+          {catalog.hardware.integrated_gpu && <p className="small">{t("integrated_gpu_hint")}</p>}
           {catalog.hardware.cpu_only && <p className="small">{t("desktop_intel_cpu_hint")}</p>}
           <p className="small">{t("picker_memory_hint")}</p>
           {catalog.expert_mode && !metadata && <>

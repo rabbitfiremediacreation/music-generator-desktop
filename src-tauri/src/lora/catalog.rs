@@ -103,14 +103,6 @@ fn profile_is_available(
     expert_mode: bool,
     hardware: &Hardware,
 ) -> bool {
-    if selection.provider == "ace-step" && !expert_mode {
-        let basic = &models.basic_models;
-        return basic.synthesis.contains(&selection.synthesis)
-            && basic.language.contains(&selection.language)
-            && models
-                .required(selection)
-                .is_ok_and(|assets| models::memory_bytes(&assets) <= hardware.ram_bytes);
-    }
     models
         .ensure_allowed(selection, expert_mode, Some(hardware))
         .is_ok()

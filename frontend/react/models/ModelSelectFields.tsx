@@ -1,5 +1,6 @@
 import { nativeProfileFamily } from "../../model-browser";
 import { aceStepMemory, modelOptions, modelName, profile, profileModels } from "../../model-options";
+import { profileKey } from "../../creator-models";
 import { modelLabel } from "../../expert-mode";
 import type { CatalogProfile, HuggingFaceCandidate, HuggingFacePin, ModelCatalog, ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
@@ -84,7 +85,8 @@ export function ModelSelectFields({ catalog, draft, metadata, onChange, compatib
 
   const family = catalog.models.find(model => model.file === draft.synthesis && model.provider === draft.provider)?.family;
   const currentModels = profileModels(catalog, draft);
-  const recommended = catalog.recommended_profiles.find(item => item.provider === draft.provider && item.synthesis === draft.synthesis);
+  const recommended = catalog.recommended_profiles.some(item => profileKey(item) === profileKey(draft));
+  const allowed = profile(catalog, draft).allowed;
   function nextSelection(role: "synthesis" | "language", value: string) {
     const next = { ...draft, [role]: value };
     if (role === "synthesis" && !catalog.expert_mode) {
@@ -96,7 +98,7 @@ export function ModelSelectFields({ catalog, draft, metadata, onChange, compatib
     {(["synthesis", "language"] as const).map(role => {
       const label = t(role === "synthesis" ? "browser_precision" : "desktop_language_model");
       if (role === "language" && !catalog.expert_mode) return <div className="field" key={role}>
-        <span className="lbl">{label}</span><span className="small">{recommended ? `${modelLabel(recommended.language, false)} · ${t("desktop_recommended")}` : "—"}</span>
+        <span className="lbl">{label}</span><span className="small">{allowed ? `${modelLabel(draft.language, false)}${recommended ? ` · ${t("desktop_recommended")}` : ""}` : "—"}</span>
       </div>;
       const options = modelOptions(catalog, draft, role, compatibleOnly)
         .filter(model => role !== "synthesis" || model.family === family)
@@ -110,7 +112,7 @@ export function ModelSelectFields({ catalog, draft, metadata, onChange, compatib
         });
       return <QuantizationList key={role} label={label} name={`precision-${role}`} options={options} value={draft[role]}
         online={online.filter(item => item.role === role && (role === "language" || item.family === family))
-          .map(item => ({ ...item, memory: aceStepMemory(currentModels, { role, estimated_bytes: item.pin.bytes }) }))}
+          .map(item => ({ ...item, memory: aceStepMemory(currentModels, { role, file: item.pin.source.path, estimated_bytes: item.pin.bytes }) }))}
         expert={catalog.expert_mode} onAdopt={onAdopt}
         onChange={value => onChange(nextSelection(role, value))} disabled={busy} />;
     })}

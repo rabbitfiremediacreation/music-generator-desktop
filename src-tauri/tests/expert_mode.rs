@@ -14,18 +14,52 @@ use std::{path::Path, sync::Arc, time::UNIX_EPOCH};
 
 fn hardware(gib: u64) -> Hardware {
     let ram = gib * 1024u64.pow(3);
-    let (lm, chunk) = hardware::recommend(ram, None);
+    let (lm, chunk) = hardware::recommend(ram, hardware::GpuMemory::Unified);
     Hardware {
         ram_bytes: ram,
-        gpu: "CPU".into(),
+        gpu: "Apple M4".into(),
+        integrated_gpu: false,
         vram_bytes: None,
         recommended_lm: lm.into(),
         vae_chunk: chunk,
         platform: "macos",
-        cpu_only: true,
+        cpu_only: false,
         nvidia: None,
         cuda: None,
     }
+}
+
+/// A Windows computer whose GPU memory decides the recommendation.
+fn windows(gib: u64, vram_gib: Option<u64>) -> Hardware {
+    let ram = gib * 1024u64.pow(3);
+    let vram = vram_gib.map(|gib| gib * 1024u64.pow(3));
+    let memory = vram.map_or(hardware::GpuMemory::Shared, |bytes| {
+        hardware::GpuMemory::Dedicated { bytes, cuda: false }
+    });
+    Hardware {
+        gpu: "AMD Radeon".into(),
+        integrated_gpu: vram.is_none(),
+        vram_bytes: vram,
+        recommended_lm: hardware::recommend(ram, memory).0.into(),
+        platform: "windows",
+        ..hardware(gib)
+    }
+}
+
+fn starter(xl: bool, lm: &str) -> Selection {
+    Selection {
+        provider: "ace-step".into(),
+        synthesis: format!("acestep-v15-{}sft-Q8_0.gguf", if xl { "xl-" } else { "" }),
+        language: music_generator::manifest::lm_file(lm),
+    }
+}
+
+fn ace_recommendations(hardware: &Hardware) -> Vec<Selection> {
+    catalog::catalog()
+        .recommended_profiles(hardware)
+        .into_iter()
+        .filter(|profile| profile.provider == "ace-step")
+        .collect()
 }
 
 fn turbo() -> Selection {
@@ -103,7 +137,7 @@ fn defaults_and_legacy_settings_are_disabled_and_both_values_survive_restart() {
 }
 
 #[test]
-fn all_ace_step_families_and_precisions_require_expert_mode_except_hardware_recommendations() {
+fn all_ace_step_families_and_precisions_require_expert_mode_except_starters_that_fit_the_ram() {
     let catalog = catalog::catalog();
     assert_eq!(catalog.expert_families.len(), 7);
     for family in [
@@ -122,6 +156,10 @@ fn all_ace_step_families_and_precisions_require_expert_mode_except_hardware_reco
     for gib in [8, 16, 32] {
         let hw = hardware(gib);
         let recommendations = catalog.recommended_profiles(&hw);
+        let starters = catalog.starter_profiles(&hw);
+        assert!(ace_recommendations(&hw)
+            .iter()
+            .all(|recommended| starters.contains(recommended)));
         let ace_step_models = catalog.models.iter().filter(|m| m.provider == "ace-step");
         for synthesis in ace_step_models.clone().filter(|m| m.role == "synthesis") {
             for language in ace_step_models.clone().filter(|m| m.role == "language") {
@@ -134,7 +172,7 @@ fn all_ace_step_families_and_precisions_require_expert_mode_except_hardware_reco
                 let result = catalog.ensure_allowed(&selection, false, Some(&hw));
                 assert_eq!(
                     result.is_ok(),
-                    recommendations.contains(&selection),
+                    starters.contains(&selection),
                     "{selection:?} on {gib} GiB"
                 );
                 if let Err(error) = result {
@@ -153,11 +191,7 @@ fn recommendations_use_complete_profile_ram_and_recommended_language_size() {
     let catalog = catalog::catalog();
     for (gib, lm, count) in [(8, "0.6B", 1), (16, "1.7B", 2), (32, "4B", 2)] {
         let hw = hardware(gib);
-        let profiles: Vec<_> = catalog
-            .recommended_profiles(&hw)
-            .into_iter()
-            .filter(|profile| profile.provider == "ace-step")
-            .collect();
+        let profiles = ace_recommendations(&hw);
         assert_eq!(profiles.len(), count);
         assert!(profiles
             .iter()
@@ -179,6 +213,56 @@ fn recommendations_use_complete_profile_ram_and_recommended_language_size() {
     assert!(!catalog.recommended_profiles(&hw).contains(&xl));
     hw.recommended_lm = "unknown".into();
     assert!(catalog.recommended_profiles(&hw).is_empty());
+}
+
+#[test]
+fn integrated_or_unknown_graphics_recommend_only_the_smallest_starter() {
+    for ram in [16, 32, 96] {
+        assert_eq!(
+            ace_recommendations(&windows(ram, None)),
+            [starter(false, "0.6B")]
+        );
+    }
+    let intel_mac = Hardware {
+        cpu_only: true,
+        recommended_lm: "0.6B".into(),
+        ..hardware(32)
+    };
+    assert_eq!(ace_recommendations(&intel_mac), [starter(false, "0.6B")]);
+}
+
+#[test]
+fn dedicated_graphics_memory_decides_about_xl_and_the_language_model() {
+    for (vram, expected) in [
+        (2, vec![starter(false, "0.6B")]),
+        (6, vec![starter(false, "0.6B")]),
+        (8, vec![starter(false, "0.6B"), starter(true, "0.6B")]),
+        (16, vec![starter(false, "4B"), starter(true, "4B")]),
+    ] {
+        assert_eq!(
+            ace_recommendations(&windows(32, Some(vram))),
+            expected,
+            "{vram} GiB"
+        );
+    }
+}
+
+#[test]
+fn starters_chosen_before_the_gpu_was_detected_stay_usable_without_expert_mode() {
+    let catalog = catalog::catalog();
+    let former = starter(true, "4B");
+    let integrated = windows(32, None);
+    assert!(!catalog.recommended_profiles(&integrated).contains(&former));
+    assert!(catalog
+        .ensure_allowed(&former, false, Some(&integrated))
+        .is_ok());
+    assert_eq!(
+        catalog
+            .ensure_allowed(&former, false, Some(&windows(8, None)))
+            .unwrap_err()
+            .to_string(),
+        "expert_mode_required"
+    );
 }
 
 #[tokio::test]
@@ -314,7 +398,6 @@ async fn forbidden_profile_installation_does_not_download_or_change_settings() {
 fn apple_silicon_with_128_gib_supports_both_4b_starters_without_expert_mode() {
     let mac = Hardware {
         gpu: "Apple M5 Max".into(),
-        cpu_only: false,
         ..hardware(128)
     };
     assert_eq!(mac.recommended_lm, "4B");
@@ -334,7 +417,7 @@ fn apple_silicon_with_128_gib_supports_both_4b_starters_without_expert_mode() {
 }
 
 #[test]
-fn wizard_only_accepts_recommended_starter_profiles_without_expert_mode() {
+fn wizard_only_accepts_starters_that_fit_the_ram_without_expert_mode() {
     let settings = Settings::default();
     let mut request = SetupRequest {
         lm: "0.6B".into(),
@@ -352,7 +435,8 @@ fn wizard_only_accepts_recommended_starter_profiles_without_expert_mode() {
     );
     request.lm = "1.7B".into();
     assert!(setup::validate_selection(&request, &settings, &hardware(16)).is_ok());
-    assert!(setup::validate_selection(&request, &settings, &hardware(32)).is_err());
+    request.lm = "4B".into();
+    assert!(setup::validate_selection(&request, &settings, &hardware(8)).is_err());
     let expert = Settings {
         expert_mode: true,
         ..settings

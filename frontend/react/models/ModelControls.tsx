@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
 import { creatorOptions, profileKey, selectionFromSettings } from "../../creator-models";
-import { modelAllowed, modelErrorText } from "../../expert-mode";
+import { allowedProfiles, modelAllowed, modelErrorText } from "../../expert-mode";
 import { hasModelEngine } from "../../model-options";
 import type { ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
@@ -59,7 +59,7 @@ export function ModelControls({ selection, selectionRevision, onSelectionChange,
   useEffect(() => { if (settings.isError && !initialized.current) { initialized.current = true; onReady?.(); } }, [settings.isError, onReady]);
   const recommendations = settings.data?.recommended_profiles || [];
   const chosen = selection || (settings.data ? selectionFromSettings(settings.data) : undefined);
-  const allowed = modelAllowed(chosen, settings.data?.expert_mode || false, recommendations);
+  const allowed = modelAllowed(chosen, settings.data?.expert_mode || false, allowedProfiles(settings.data ?? {}));
   const options = catalog.data && settings.data
     ? creatorOptions({ ...catalog.data, recommended_profiles: recommendations, expert_mode: settings.data.expert_mode }, chosen)
     : [];

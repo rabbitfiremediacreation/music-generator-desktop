@@ -5,10 +5,11 @@ use std::{fs, time::UNIX_EPOCH};
 
 fn hardware(ram_gib: u64) -> Hardware {
     let ram_bytes = ram_gib * 1024 * 1024 * 1024;
-    let (lm, vae_chunk) = hardware::recommend(ram_bytes, None);
+    let (lm, vae_chunk) = hardware::recommend(ram_bytes, hardware::GpuMemory::Unified);
     Hardware {
         ram_bytes,
         gpu: "Apple GPU".into(),
+        integrated_gpu: false,
         vram_bytes: None,
         recommended_lm: lm.into(),
         vae_chunk,

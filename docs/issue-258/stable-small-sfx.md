@@ -11,7 +11,7 @@ Issue [#292](https://github.com/rabbitfiremediacreation/music-generator-desktop/
 | Model spec | bundled `model_specs/stable_audio.json` |
 | Checkpoint | `stabilityai/stable-audio-3-small-sfx` @ `05ca3857881c94a2b84026b1111c537d78f5f9f0` |
 | GGUF packages | `audio-cpp/audio.cpp-gguf` @ `33120a4cfdf0d56786db934a03a093d4675de938` |
-| Platform | macOS arm64 Metal, 64 GiB unified memory |
+| Platform | macOS arm64 Metal, 16 GiB unified memory |
 | Acquisition | manual import of the listed GGUF |
 
 Precision variants share this contract: `Q8_0`, `F16`. Catalog files `stable-audio-3-small-sfx/stable-audio-3-small-sfx-{q8_0,f16}.gguf`. The desktop catalog does not offer the safetensors SFX package.

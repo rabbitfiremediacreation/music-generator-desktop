@@ -1,4 +1,4 @@
-import { modelAllowed, modelLabel } from "./expert-mode";
+import { allowedProfiles, modelAllowed, modelLabel } from "./expert-mode";
 import type { CatalogModel, CatalogProfile, ModelCatalog, ModelSelection } from "./types";
 
 export function modelProfile(catalog: ModelCatalog, selection: ModelSelection): CatalogProfile | undefined {
@@ -19,10 +19,19 @@ export function profileModels(catalog: ModelCatalog, selection: ModelSelection):
     (m.role === "dependency" || m.file === selection.synthesis || m.file === selection.language));
 }
 
-export function aceStepMemory(models: CatalogModel[], replacement?: Pick<CatalogModel, "role" | "estimated_bytes">) {
-  const weights = models.reduce((total, model) => total + (model.role === replacement?.role ? replacement.estimated_bytes : model.estimated_bytes), 0);
-  const xl = models.some(model => model.role === "synthesis" && model.file.includes("-xl-"));
-  return weights + (xl ? 4 : 3) * 1024 ** 3;
+/** Runtime buffers beside the weights. Mirrors `runtime_bytes` in `src-tauri/src/catalog/memory.rs`. */
+function aceStepRuntimeMiB({ role, file }: Pick<CatalogModel, "role" | "file">): number {
+  if (role === "language") return file.includes("-4B-") ? 2816 : 2304;
+  if (role === "synthesis") return file.includes("-xl-") ? 1536 : 720;
+  return 0;
+}
+
+/** ACE-Step loads one module at a time, so its largest stage plus 4 GiB for the system decides. */
+export function aceStepMemory(models: CatalogModel[], replacement?: Pick<CatalogModel, "role" | "file" | "estimated_bytes">): number {
+  const stages = models
+    .map(model => model.role === replacement?.role ? replacement : model)
+    .map(model => aceStepRuntimeMiB(model) * 1024 ** 2 + model.estimated_bytes);
+  return Math.max(0, ...stages) + 4 * 1024 ** 3;
 }
 
 export function profile(catalog: ModelCatalog, selection: ModelSelection) {
@@ -40,7 +49,7 @@ export function profile(catalog: ModelCatalog, selection: ModelSelection) {
   const minimumRam = metadata ? (platforms.length ? Math.min(...platforms.map(platform => platform.minimum_ram_bytes)) : 0) : memory;
   const synthesis = models.find(m => m.role === "synthesis");
   return {
-    models, metadata, complete, valid, filesVerified, allowed: modelAllowed(selection, catalog.expert_mode, catalog.recommended_profiles), memory, compatible: valid && minimumRam <= catalog.hardware.ram_bytes,
+    models, metadata, complete, valid, filesVerified, allowed: modelAllowed(selection, catalog.expert_mode, allowedProfiles(catalog)), memory, compatible: valid && minimumRam <= catalog.hardware.ram_bytes,
     verified: valid && filesVerified,
     download: models.filter(m => !m.present).reduce((n, m) => n + Math.max(0, m.estimated_bytes - m.partial_bytes), 0),
     steps: synthesis?.suggested_steps ?? synthesis?.recommended_steps,
@@ -59,11 +68,13 @@ export function modelRoleLabel(role: CatalogModel["role"] | "title" | "vision"):
   }[role];
 }
 
+/** List what Simple Mode recommends, plus the current starter while it is still allowed. */
 export function modelOptions(catalog: ModelCatalog, selection: ModelSelection, role: "synthesis" | "language", compatibleOnly: boolean): CatalogModel[] {
   const field = role === "synthesis" ? "synthesis" : "language";
   return catalog.models.filter(m => {
     if (m.provider !== selection.provider || m.role !== role) return false;
     if (!catalog.expert_mode) {
+      if (m.file === selection[field] && profile(catalog, selection).allowed) return true;
       return catalog.recommended_profiles.some(p => p.provider === selection.provider &&
         (role === "synthesis" ? p.synthesis === m.file : p.synthesis === selection.synthesis && p.language === m.file));
     }

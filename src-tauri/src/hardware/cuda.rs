@@ -41,33 +41,56 @@ fn capability(value: &str) -> Option<(u16, u16)> {
 }
 
 /// Optional NVIDIA columns must never discard a valid adapter name or VRAM reading.
-pub(super) fn adapter(text: &str) -> Option<(String, Option<u64>, Option<NvidiaGpu>)> {
+pub(super) fn adapter(text: &str) -> Option<super::Adapter> {
     let lines: Vec<_> = text
         .lines()
         .filter(|line| !line.trim().is_empty())
         .collect();
-    let first = lines.first()?;
-    let columns: Vec<_> = first.split(',').map(str::trim).collect();
+    let columns: Vec<_> = lines.first()?.split(',').map(str::trim).collect();
     if columns.len() < 2 || columns[0].is_empty() {
         return None;
     }
-    let vram = columns[1].parse::<u64>().ok().map(|m| m * 1024 * 1024);
-    // Device-to-adapter attribution is ambiguous on machines with multiple NVIDIA GPUs.
-    let nvidia = (lines.len() == 1).then(|| NvidiaGpu {
-        compute_capability: columns
-            .get(2)
-            .filter(|s| capability(s).is_some())
-            .map(|s| (*s).into()),
-        driver_version: columns
-            .get(3)
-            .filter(|s| s.chars().any(|c| c.is_ascii_digit()) && !s.contains("N/A"))
-            .map(|s| (*s).into()),
-    });
-    let names = lines
-        .iter()
-        .filter_map(|line| line.split(',').next())
-        .map(str::trim)
-        .collect::<Vec<_>>()
-        .join(", ");
-    Some((names, vram, nvidia))
+    // Compute details cannot be attributed to one device on machines with several NVIDIA GPUs.
+    let detail = |index: usize| columns.get(index).filter(|_| lines.len() == 1);
+    Some(super::Adapter {
+        name: lines
+            .iter()
+            .filter_map(|line| line.split(',').next())
+            .map(str::trim)
+            .collect::<Vec<_>>()
+            .join(", "),
+        integrated: false,
+        vram_bytes: columns[1].parse::<u64>().ok().map(|m| m * 1024 * 1024),
+        nvidia: Some(NvidiaGpu {
+            compute_capability: detail(2)
+                .filter(|s| capability(s).is_some())
+                .map(|s| (*s).into()),
+            driver_version: detail(3)
+                .filter(|s| s.chars().any(|c| c.is_ascii_digit()) && !s.contains("N/A"))
+                .map(|s| (*s).into()),
+        }),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_every_nvidia_card_recognizable() {
+        let single = adapter("NVIDIA GeForce RTX 4070, 12282, 8.9, 571.96\n").unwrap();
+        assert_eq!(single.vram_bytes, Some(12282 * 1024 * 1024));
+        assert_eq!(
+            single.nvidia.unwrap().compute_capability.as_deref(),
+            Some("8.9")
+        );
+
+        let several = adapter("RTX 4090, 24564, 8.9, 571.96\nGTX 1060, 6144, 6.1, 571.96").unwrap();
+        assert_eq!(several.name, "RTX 4090, GTX 1060");
+        assert_eq!(several.nvidia.unwrap().compute_capability, None);
+
+        let legacy = adapter("GeForce GTX 1060, 6144").unwrap();
+        assert!(legacy.nvidia.is_some());
+        assert!(adapter("").is_none());
+    }
 }

@@ -313,6 +313,14 @@ it("announces cancellation, preserves selections and allows a translated retry",
   expect(requests[1][1]).toEqual(requests[0][1]);
 });
 
+it.each([true, false])("explains integrated graphics only when the GPU shares the RAM: %s", async integrated_gpu => {
+  const ready = vi.fn();
+  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, platform: "windows", gpu: "AMD Radeon 780M", cpu_only: false, integrated_gpu } }, ready);
+  await waitFor(() => expect(ready).toHaveBeenCalledOnce());
+  await next();
+  expect(screen.queryAllByText(/Integrierte Grafik hat keinen eigenen Speicher/)).toHaveLength(integrated_gpu ? 1 : 0);
+});
+
 it("does not preselect an additional XL download just because XL files exist on a 6 GiB GPU", async () => {
   const bootstrap:Bootstrap={...setupFixture,settings:{...setupFixture.settings,dit_xl_available:true},hardware:{...setupFixture.hardware,platform:"windows",gpu:"NVIDIA GTX 1060",cpu_only:false,vram_bytes:6*1024**3},recommended_profiles:[...setupFixture.recommended_profiles,{...setupFixture.recommended_profiles[0],synthesis:"acestep-v15-xl-sft-Q8_0.gguf"}]};
   const ready=vi.fn();mount(bootstrap,ready);

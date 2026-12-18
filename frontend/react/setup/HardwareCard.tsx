@@ -15,6 +15,7 @@ export function HardwareCard({ hardware, policy }: { hardware: Bootstrap["hardwa
     </div>}
     {policy?.backend === "cpu" && <p className="cpu-warning">{t("cpu_setup")}</p>}
     {policy?.backend === "unknown" && policy.available !== false && <p className="cpu-warning">{t("cpu_unknown_setup")}</p>}
+    {hardware.integrated_gpu && <p className="small">{t("integrated_gpu_hint")}</p>}
     {hardware.cpu_only && <p className="small">{t("desktop_intel_cpu_hint")}</p>}
   </section>;
 }

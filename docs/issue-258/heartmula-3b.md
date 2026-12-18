@@ -24,7 +24,7 @@ There is no F32 Safetensors profile for this earlier checkpoint. Happy New Year 
 | `heartmula-oss-3b-q8_0` | Q8_0 | `heartmula-gguf/HeartMuLa-oss-3B-Q8_0.gguf` | 7,659,762,592 | `5c3e42171ec012ba7420e3841e2a36e68e36177863b5e76793393afecd10cfbd` | 15 GiB | Expert |
 | `heartmula-oss-3b-f16` | F16 | `heartmula-gguf/HeartMuLa-oss-3B-F16.gguf` | 11,204,759,552 | `77d47b5c4ffd93ac839c95761c881dac7f0732ef144ea74ab1e7d4bbb9c1fdf3` | 19 GiB | Expert |
 
-Both profiles use Metal on macOS aarch64 with 64 GiB unified memory and share the lyrics contract. Vocal generation requires lyrics. The experimental instrumental mode sends section tags and appends `instrumental` to the style tags. See the [lyrics guide and test results](lyrics.md#heartmula-instrumentaltest).
+Both profiles use Metal on macOS aarch64 with at least 24 GiB (Q8_0) or 32 GiB (F16) unified memory and share the lyrics contract. Vocal generation requires lyrics. The experimental instrumental mode sends section tags and appends `instrumental` to the style tags. See the [lyrics guide and test results](lyrics.md#heartmula-instrumentaltest).
 
 ## Modes
 

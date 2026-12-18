@@ -22,6 +22,7 @@ fn hardware() -> Hardware {
     Hardware {
         ram_bytes: 128 * 1024 * 1024 * 1024,
         gpu: "Apple GPU".into(),
+        integrated_gpu: false,
         vram_bytes: None,
         recommended_lm: "4B".into(),
         vae_chunk: None,

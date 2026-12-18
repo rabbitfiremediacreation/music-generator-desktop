@@ -2,12 +2,18 @@ use serde::Serialize;
 use std::{process::Command, sync::OnceLock};
 use sysinfo::{MemoryRefreshKind, System};
 mod cuda;
+mod graphics;
+mod recommendation;
 pub use cuda::{CudaCompatibility, NvidiaGpu};
+pub use graphics::cli;
+pub use recommendation::{recommend, GpuMemory};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Hardware {
     pub ram_bytes: u64,
     pub gpu: String,
+    /// True when the GPU has no memory of its own and shares the system RAM.
+    pub integrated_gpu: bool,
     pub vram_bytes: Option<u64>,
     pub recommended_lm: String,
     pub vae_chunk: Option<u32>,
@@ -19,8 +25,26 @@ pub struct Hardware {
 
 impl Hardware {
     pub(crate) fn has_nvidia(&self) -> bool {
-        // Multiple NVIDIA devices retain the nvidia-smi VRAM reading, but no single driver record.
-        self.nvidia.is_some() || (self.vram_bytes.is_some() && self.gpu != "AMD")
+        self.nvidia.is_some()
+    }
+
+    pub(crate) fn gpu_memory(&self) -> GpuMemory {
+        match self.vram_bytes {
+            _ if self.cpu_only => GpuMemory::Shared,
+            _ if self.platform == "macos" => GpuMemory::Unified,
+            Some(bytes) => GpuMemory::Dedicated {
+                bytes,
+                cuda: self.platform == "windows" && self.has_nvidia() && !self.lacks_cuda_support(),
+            },
+            None => GpuMemory::Shared,
+        }
+    }
+
+    /// Cards older than the engine's CUDA build fall back to Vulkan.
+    fn lacks_cuda_support(&self) -> bool {
+        self.cuda
+            .as_ref()
+            .is_some_and(|cuda| cuda.architecture_supported == Some(false))
     }
 }
 
@@ -32,52 +56,6 @@ pub fn cpu_only() -> bool {
     cpu_only_target(std::env::consts::OS, std::env::consts::ARCH)
 }
 
-pub fn recommend(ram: u64, vram: Option<u64>) -> (&'static str, Option<u32>) {
-    let gb = 1024 * 1024 * 1024;
-    let ram_gb = ram / gb;
-    let ram_size = if ram_gb < 12 {
-        0
-    } else if ram_gb < 24 {
-        1
-    } else {
-        2
-    };
-    let gpu_size = vram
-        .map(|v| {
-            if v / gb < 6 {
-                0
-            } else if v / gb < 8 {
-                1
-            } else {
-                2
-            }
-        })
-        .unwrap_or(2);
-    let size = ["0.6B", "1.7B", "4B"][ram_size.min(gpu_size)];
-    let chunk = if cfg!(target_os = "macos") {
-        if ram_gb < 12 {
-            Some(256)
-        } else if ram_gb < 16 {
-            Some(512)
-        } else {
-            None
-        }
-    } else if let Some(v) = vram {
-        if v / gb < 8 {
-            Some(128)
-        } else if v / gb < 12 {
-            Some(256)
-        } else if v / gb < 16 {
-            Some(512)
-        } else {
-            None
-        }
-    } else {
-        Some(256)
-    };
-    (size, chunk)
-}
-
 /// Hardware capacity is stable for an app session; ordinary commands reuse this snapshot.
 pub fn inspect() -> &'static Hardware {
     static SNAPSHOT: OnceLock<Hardware> = OnceLock::new();
@@ -87,26 +65,59 @@ pub fn inspect() -> &'static Hardware {
 fn detect() -> Hardware {
     let mut sys = System::new();
     sys.refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
-    let ram = sys.total_memory();
-    let (gpu, vram, nvidia) = adapter();
-    let (lm, chunk) = recommend(ram, vram);
-    Hardware {
-        ram_bytes: ram,
-        gpu,
-        vram_bytes: vram,
-        recommended_lm: lm.into(),
-        vae_chunk: chunk,
+    let adapter = adapter();
+    let mut hardware = Hardware {
+        ram_bytes: sys.total_memory(),
+        gpu: adapter.name,
+        integrated_gpu: adapter.integrated,
+        vram_bytes: adapter.vram_bytes,
+        recommended_lm: String::new(),
+        vae_chunk: None,
         platform: std::env::consts::OS,
         cpu_only: cpu_only(),
         cuda: if cfg!(windows) {
             CudaCompatibility::for_engine(
                 &crate::manifest::manifest().engines["windows"],
-                nvidia.as_ref(),
+                adapter.nvidia.as_ref(),
             )
         } else {
             None
         },
-        nvidia,
+        nvidia: adapter.nvidia,
+    };
+    let (lm, vae_chunk) = recommend(hardware.ram_bytes, hardware.gpu_memory());
+    hardware.recommended_lm = lm.into();
+    hardware.vae_chunk = vae_chunk;
+    hardware
+}
+
+/// The graphics adapter as far as the available system tools describe it.
+#[derive(Default)]
+struct Adapter {
+    name: String,
+    integrated: bool,
+    vram_bytes: Option<u64>,
+    nvidia: Option<NvidiaGpu>,
+}
+
+impl Adapter {
+    fn named(name: String) -> Self {
+        Self {
+            name,
+            ..Self::default()
+        }
+    }
+}
+
+impl From<graphics::GraphicsAdapter> for Adapter {
+    /// Shared memory of integrated graphics must never count as dedicated VRAM.
+    fn from(adapter: graphics::GraphicsAdapter) -> Self {
+        Self {
+            name: adapter.name,
+            integrated: adapter.integrated,
+            vram_bytes: (!adapter.integrated).then_some(adapter.local_bytes),
+            nvidia: None,
+        }
     }
 }
 
@@ -117,70 +128,117 @@ fn output(program: &str, args: &[&str]) -> Option<String> {
     )
 }
 
-fn adapter() -> (String, Option<u64>, Option<NvidiaGpu>) {
+/// Prefer exact vendor data, then the driver-independent Vulkan view, then a bare name.
+fn adapter() -> Adapter {
     if cfg!(target_os = "macos") {
-        let chip = output("/usr/sbin/sysctl", &["-n", "machdep.cpu.brand_string"])
-            .unwrap_or_else(|| std::env::consts::ARCH.into());
-        return (chip, None, None);
+        return Adapter::named(
+            output("/usr/sbin/sysctl", &["-n", "machdep.cpu.brand_string"])
+                .unwrap_or_else(|| std::env::consts::ARCH.into()),
+        );
     }
-    let nvidia = output(
-        "nvidia-smi",
+    nvidia_adapter()
+        .or_else(|| graphics::detect().map(Adapter::from))
+        .or_else(|| windows_adapter_names().map(Adapter::named))
+        .unwrap_or_else(|| Adapter::named(std::env::consts::ARCH.into()))
+}
+
+/// Older drivers reject the compute columns, so retry with the two basic ones.
+fn nvidia_adapter() -> Option<Adapter> {
+    [
+        "name,memory.total,compute_cap,driver_version",
+        "name,memory.total",
+    ]
+    .iter()
+    .find_map(|columns| {
+        let query = format!("--query-gpu={columns}");
+        cuda::adapter(&output(
+            "nvidia-smi",
+            &[&query, "--format=csv,noheader,nounits"],
+        )?)
+    })
+}
+
+fn windows_adapter_names() -> Option<String> {
+    if !cfg!(windows) {
+        return None;
+    }
+    output(
+        "powershell.exe",
         &[
-            "--query-gpu=name,memory.total,compute_cap,driver_version",
-            "--format=csv,noheader,nounits",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "(Get-CimInstance Win32_VideoController).Name -join ', '",
         ],
     )
-    .and_then(|text| cuda::adapter(&text))
-    .or_else(|| {
-        output(
-            "nvidia-smi",
-            &[
-                "--query-gpu=name,memory.total",
-                "--format=csv,noheader,nounits",
-            ],
-        )
-        .and_then(|text| cuda::adapter(&text))
-    });
-    if let Some(adapter) = nvidia {
-        return adapter;
-    }
-    #[cfg(windows)]
-    {
-        if let Some(name) = output(
-            "powershell.exe",
-            &[
-                "-NoProfile",
-                "-NonInteractive",
-                "-Command",
-                "(Get-CimInstance Win32_VideoController).Name -join ', '",
-            ],
-        ) {
-            return (name.trim().into(), None, None);
-        }
-    }
-    #[cfg(target_os = "linux")]
-    {
-        if let Ok(entries) = std::fs::read_dir("/sys/class/drm") {
-            for entry in entries.flatten() {
-                if let Ok(bytes) =
-                    std::fs::read_to_string(entry.path().join("device/mem_info_vram_total"))
-                {
-                    return ("AMD".into(), bytes.trim().parse().ok(), None);
-                }
-            }
-        }
-    }
-    (std::env::consts::ARCH.into(), None, None)
+    .filter(|names| !names.is_empty())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    const GIB: u64 = 1024 * 1024 * 1024;
+
+    #[test]
+    fn integrated_graphics_never_report_shared_memory_as_vram() {
+        let adapter = Adapter::from(graphics::GraphicsAdapter {
+            name: "AMD Radeon 780M".into(),
+            integrated: true,
+            local_bytes: 16 * GIB,
+        });
+        assert!(adapter.integrated);
+        assert_eq!(adapter.vram_bytes, None);
+    }
+
+    #[test]
+    fn gpu_memory_follows_platform_and_known_vram() {
+        let hardware = |platform, vram_bytes, nvidia| Hardware {
+            platform,
+            cpu_only: false,
+            vram_bytes,
+            nvidia,
+            ..inspect().clone()
+        };
+        let nvidia = NvidiaGpu {
+            compute_capability: None,
+            driver_version: None,
+        };
+        let card = |cuda| GpuMemory::Dedicated {
+            bytes: 8 * GIB,
+            cuda,
+        };
+        let vram = Some(8 * GIB);
+        for (hardware, expected) in [
+            (hardware("macos", None, None), GpuMemory::Unified),
+            (hardware("windows", None, None), GpuMemory::Shared),
+            (hardware("windows", vram, None), card(false)),
+            (hardware("windows", vram, Some(nvidia.clone())), card(true)),
+            (hardware("linux", vram, Some(nvidia.clone())), card(false)),
+        ] {
+            assert_eq!(hardware.gpu_memory(), expected);
+        }
+        let pascal = Hardware {
+            cuda: Some(CudaCompatibility {
+                minimum_compute_capability: "7.5".into(),
+                architecture_supported: Some(false),
+            }),
+            ..hardware("windows", vram, Some(nvidia))
+        };
+        assert_eq!(pascal.gpu_memory(), card(false));
+        let intel_mac = Hardware {
+            cpu_only: true,
+            ..hardware("macos", None, None)
+        };
+        assert_eq!(intel_mac.gpu_memory(), GpuMemory::Shared);
+    }
+
     #[test]
     fn settings_and_admission_share_one_immutable_hardware_snapshot() {
-        let snapshot = super::inspect();
-        assert!(std::ptr::eq(snapshot, super::inspect()));
+        let snapshot = inspect();
+        assert!(std::ptr::eq(snapshot, inspect()));
         assert!(
-            std::thread::spawn(move || std::ptr::eq(snapshot, super::inspect()))
+            std::thread::spawn(move || std::ptr::eq(snapshot, inspect()))
                 .join()
                 .unwrap()
         );

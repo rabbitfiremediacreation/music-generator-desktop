@@ -5,20 +5,36 @@ Object.assign(I18N.de, { picker_no_ready_models: "Keine einsatzbereiten Modelle"
 Object.assign(I18N.en, { picker_no_ready_models: "No ready-to-use models" });
 
 export const xlMemoryHints: Record<Language, string> = {
-  de: "XL benötigt mehr Arbeitsspeicher und wird für diesen Computer nicht empfohlen.",
-  en: "XL needs more memory and is not recommended for this computer.",
-  es: "XL necesita más memoria y no se recomienda para este equipo.",
-  fr: "XL nécessite plus de mémoire et n’est pas recommandé pour cet ordinateur.",
-  it: "XL richiede più memoria e non è consigliato per questo computer.",
-  pt: "XL precisa de mais memória e não é recomendado para este computador.",
-  tr: "XL daha fazla bellek gerektirir ve bu bilgisayar için önerilmez.",
-  pl: "XL wymaga więcej pamięci i nie jest zalecany dla tego komputera.",
-  ru: "XL требует больше оперативной памяти и не рекомендуется для этого компьютера.",
-  uk: "XL потребує більше оперативної пам’яті й не рекомендовано для цього комп’ютера.",
-  ja: "XLにはより多くのメモリが必要なため、このコンピューターには推奨されません。",
-  zh: "XL 需要更多内存，不建议在这台电脑上使用。",
+  de: "XL braucht mehr Speicher oder eine schnellere Grafikkarte und wird für diesen Computer nicht empfohlen.",
+  en: "XL needs more memory or a faster graphics card and is not recommended for this computer.",
+  es: "XL necesita más memoria o una tarjeta gráfica más rápida y no se recomienda para este equipo.",
+  fr: "XL nécessite plus de mémoire ou une carte graphique plus rapide et n’est pas recommandé pour cet ordinateur.",
+  it: "XL richiede più memoria o una scheda grafica più veloce e non è consigliato per questo computer.",
+  pt: "XL precisa de mais memória ou de uma placa gráfica mais rápida e não é recomendado para este computador.",
+  tr: "XL daha fazla bellek veya daha hızlı bir ekran kartı gerektirir ve bu bilgisayar için önerilmez.",
+  pl: "XL wymaga więcej pamięci lub szybszej karty graficznej i nie jest zalecany dla tego komputera.",
+  ru: "XL требует больше памяти или более быстрой видеокарты и не рекомендуется для этого компьютера.",
+  uk: "XL потребує більше пам’яті або швидшої відеокарти й не рекомендовано для цього комп’ютера.",
+  ja: "XLにはより多くのメモリまたはより高速なグラフィックカードが必要なため、このコンピューターには推奨されません。",
+  zh: "XL 需要更多内存或更快的显卡，不建议在这台电脑上使用。",
 };
-for (const [language, text] of Object.entries(xlMemoryHints)) Object.assign(I18N[language as Language], { creator_xl_ram_hint: text });
+export const integratedGpuHints: Record<Language, string> = {
+  de: "Integrierte Grafik hat keinen eigenen Speicher und nutzt den Arbeitsspeicher mit. Sie rechnet deutlich langsamer als eine Grafikkarte. Beginne mit Standard, dem 0.6B-Sprachmodell und einem kurzen Song.",
+  en: "Integrated graphics has no memory of its own and shares the system RAM. It is much slower than a graphics card. Start with Standard, the 0.6B language model and a short song.",
+  es: "Los gráficos integrados no tienen memoria propia y comparten la RAM del sistema. Son mucho más lentos que una tarjeta gráfica. Empieza con Standard, el modelo de lenguaje 0.6B y una canción corta.",
+  fr: "Un circuit graphique intégré n’a pas de mémoire propre et partage la RAM du système. Il est beaucoup plus lent qu’une carte graphique. Commencez avec Standard, le modèle de langage 0.6B et un morceau court.",
+  it: "La grafica integrata non ha memoria propria e condivide la RAM di sistema. È molto più lenta di una scheda grafica. Inizia con Standard, il modello linguistico 0.6B e un brano breve.",
+  pt: "Os gráficos integrados não têm memória própria e partilham a RAM do sistema. São muito mais lentos do que uma placa gráfica. Começa com Standard, o modelo de linguagem 0.6B e uma música curta.",
+  tr: "Tümleşik grafik biriminin kendi belleği yoktur ve sistem RAM’ini paylaşır. Bir ekran kartından çok daha yavaştır. Standard, 0.6B dil modeli ve kısa bir şarkıyla başlayın.",
+  pl: "Zintegrowana grafika nie ma własnej pamięci i korzysta z pamięci RAM komputera. Jest znacznie wolniejsza od karty graficznej. Zacznij od Standard, modelu językowego 0.6B i krótkiego utworu.",
+  ru: "Встроенная графика не имеет собственной памяти и использует оперативную память компьютера. Она намного медленнее видеокарты. Начните со Standard, языковой модели 0.6B и короткой песни.",
+  uk: "Вбудована графіка не має власної пам’яті й використовує оперативну пам’ять комп’ютера. Вона значно повільніша за відеокарту. Почніть зі Standard, мовної моделі 0.6B і короткої пісні.",
+  ja: "内蔵グラフィックスは専用メモリを持たず、システムのRAMを共有します。グラフィックカードよりかなり低速です。まずStandard、0.6B言語モデル、短い曲から始めてください。",
+  zh: "集成显卡没有独立显存，与系统共用内存，速度明显慢于独立显卡。建议先使用 Standard、0.6B 语言模型和较短的歌曲。",
+};
+for (const language of Object.keys(xlMemoryHints) as Language[]) {
+  Object.assign(I18N[language], { creator_xl_ram_hint: xlMemoryHints[language], integrated_gpu_hint: integratedGpuHints[language] });
+}
 
 const keys = ["title", "choose", "provider", "compatible", "planned", "installed", "missing", "verify", "memory", "download", "low_ram", "dependencies", "use", "download_use", "verify_use", "steps", "selected", "select_first", "memory_hint", "sampling_hint"] as const;
 export const modelTranslations: Record<string, readonly string[]> = {

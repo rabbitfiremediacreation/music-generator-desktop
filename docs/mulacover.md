@@ -51,7 +51,7 @@ The macOS arm64 runtime uses the shared [pinned audio.cpp C SDK package](../mode
 
 ## Hardware acceptance
 
-On 2026-11-19, the pinned launcher ran on an Apple M5 Pro (20 GPU cores, 64 GiB unified memory, macOS 26.6.2, build 25G83) with the Metal backend. A macOS sandbox denied external outbound connections and permitted loopback. The GGUF had already passed its full-file SHA-256 check. The picker enables the profile for macOS arm64 with the bundled runtime and at least 64 GiB of memory.
+On 2026-11-19, the pinned launcher ran on an Apple M5 Pro (20 GPU cores, 64 GiB unified memory, macOS 26.6.2, build 25G83) with the Metal backend. A macOS sandbox denied external outbound connections and permitted loopback. The GGUF had already passed its full-file SHA-256 check. The picker enables the profile for macOS arm64 with the bundled runtime and at least 24 GiB (Q8_0) or 32 GiB (F16) of memory.
 
 | Check | Observed result |
 | --- | --- |

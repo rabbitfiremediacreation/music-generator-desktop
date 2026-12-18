@@ -60,6 +60,6 @@ Das HNY-Q8_0-Paket ließ sich mit dem veröffentlichten GGUF-Header und den gepi
 
 Der eigenständige CPU-Launcher lud beide originalen Gewichtspuffer und erreichte die autoregressive Generierung. Beim Zeitlimit nach 260 Sekunden lag kein WAV vor.
 
-CUDA-Laufzeit und VRAM auf einem NVIDIA-System sowie die Vulkan-Inferenz auf Linux und Windows sind offen. Für HeartMuLa gibt der ModelPicker den Metal-Pfad auf Apple Silicon mit mindestens 64 GiB frei. Der Bereich von 5 bis 30 Sekunden ist die getestete App-Grenze. Die Upstream-Langform gehört zu einer eigenen Hardware-Abnahme.
+CUDA-Laufzeit und VRAM auf einem NVIDIA-System sowie die Vulkan-Inferenz auf Linux und Windows sind offen. Für HeartMuLa gibt der ModelPicker den Metal-Pfad auf Apple Silicon frei. Die Mindestwerte von 24 GiB (Q8_0), 32 GiB (F16) und 48 GiB (F32) sind berechnet und auf kleineren Macs noch nicht getestet. Der Bereich von 5 bis 30 Sekunden ist die getestete App-Grenze. Die Upstream-Langform gehört zu einer eigenen Hardware-Abnahme.
 
 Bestanden haben 536 Frontend-Tests, TypeScript, ESLint, die Desktop- und PWA-Produktionsbuilds sowie 39 Tests für die Paketierung. Die gezielten Rust-Suiten für Katalog, Downloads, Profil- und Seed-Snapshots, ACE-Step-Expert Mode, Auftragsvalidierung und die autorisierten Handy- und MCP-Endpunkte bestanden. Die breiteren Rust-Tests hatten Start-Timeouts in vier MP3-Lifecycle-Fixtures sowie in den MCP-Konsolen- und macOS-Syntheseprobe-Fixtures. Regulärer Export, Bibliothek und Wiedergabe bestanden.
