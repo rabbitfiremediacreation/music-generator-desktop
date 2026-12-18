@@ -39,8 +39,9 @@ pub(super) fn analyze<R: tauri::Runtime>(
     task.spawn(async move {
         let _operation = operation;
         progress.progress(json!({"phase":"reading"}));
-        let audio = tauri::async_runtime::spawn_blocking(move || {
-            crate::audio_import::read_selection(&path)
+        let (data, filename) = tauri::async_runtime::spawn_blocking(move || {
+            let audio = crate::audio_import::read_selection(&path)?;
+            crate::analysis_format::engine_input(audio.data, audio.name)
         })
         .await
         .map_err(|error| message(error.to_string()))??;
@@ -52,8 +53,8 @@ pub(super) fn analyze<R: tauri::Runtime>(
         let _awake = crate::power::KeepAwake::new();
         engine
             .analyze(
-                audio.data,
-                audio.name,
+                data,
+                filename,
                 &crate::catalog::Selection::from_settings(&settings),
                 &cancel,
             )

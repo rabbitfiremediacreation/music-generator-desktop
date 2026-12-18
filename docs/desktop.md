@@ -293,6 +293,8 @@ Auf macOS sind diese Pfade nur Vorschläge, keine Zugriffsberechtigungen. Ein ex
 
 Klick, Enter und Leertaste auf das Upload-Logo öffnen einen nativen Audio-Dateidialog für WAV, MP3, FLAC, M4A und OGG. Rust liest ausschließlich dessen bestätigte Datei und begrenzt sie auf 60 MiB, bevor sie denselben Analyseablauf wie Drag-and-drop und Mikrofonaufnahmen durchläuft.
 
+ace-server liest nur WAV und MP3. Diese Dateien gehen unverändert an die Engine. FLAC, M4A (AAC-LC oder ALAC) und Ogg Vorbis wandelt Rust vorher im Speicher in ein WAV mit 16 Bit, ohne externe Programme und ohne temporäre Dateien. Abtastrate sowie Mono oder Stereo bleiben erhalten, bei mehr Kanälen zählen wie in der Engine nur die ersten beiden. Das dekodierte Audio darf höchstens 128 MiB belegen, das sind gut elf Minuten Stereo bei 48 kHz. Über die Ablehnung entscheidet der Codec und nicht die Dateiendung: Opus, AC-3 oder AAC-ELD lehnt die App ab, bevor die Engine startet.
+
 ## Windows window placement (#89)
 
 The tester reported 31 physical pixels of height growth per normal relaunch on

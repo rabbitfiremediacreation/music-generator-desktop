@@ -597,7 +597,12 @@ fn failure(error: Error) -> Response {
     };
     let text = match error.to_string().as_str() {
         "audio_size" => "The audio file is larger than 60 MB.".to_string(),
-        "audio_analysis_type" => "Only WAV or MP3 files can be analyzed.".to_string(),
+        "audio_analysis_type" => {
+            "Only WAV, MP3, FLAC, M4A (AAC-LC or ALAC) and Ogg Vorbis files can be analyzed."
+                .to_string()
+        }
+        "audio_read" => "The audio file is damaged or incomplete.".to_string(),
+        "audio_analysis_length" => "The recording is too long to analyze.".to_string(),
         "mp3_failed" => "MP3 conversion failed.".to_string(),
         "audio_conversion_failed" => "Audio conversion failed.".to_string(),
         other => other.to_string(),

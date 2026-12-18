@@ -142,7 +142,7 @@ impl WaveFormat {
     }
 }
 
-pub(super) fn header(
+pub(crate) fn header(
     file: &mut impl Write,
     format: WaveFormat,
     frames: u64,

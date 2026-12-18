@@ -121,10 +121,10 @@ async fn analysis_errors_are_observable_and_release_the_runtime() {
 }
 
 #[tokio::test]
-async fn analysis_rejects_formats_the_engine_cannot_decode() {
+async fn analysis_rejects_other_file_types_before_registering_an_operation() {
     let (root, state, app) = fixture();
-    let path = root.path().join("idea.flac");
-    std::fs::write(&path, b"fLaC").unwrap();
+    let path = root.path().join("idea.aiff");
+    std::fs::write(&path, b"FORM").unwrap();
     let rejected = call(
         "analyze_audio",
         json!({"path":path}),
