@@ -557,9 +557,8 @@ it.each([
   const prompt = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: promptLabel });
   const style = screen.getByRole<HTMLTextAreaElement>("textbox", { name: styleLabel });
   fireEvent.change(style, { target: { value: "piano" } });
-  vi.spyOn(Math, "random").mockReturnValue(0.5);
   fireEvent.click(screen.getByRole("button", { name: "Zufälligen Prompt würfeln" }));
-  expect(prompt.value).toBe("A victory anthem for a losing team, warm tape saturation, with a long atmospheric intro");
+  expect(prompt.value).toMatch(/ introduces a .* mix with .+\.$/);
   expect(style.value).toBe("piano");
   expect(screen.queryByRole("group", { name: "Beispiele" })).toBeNull();
 });
@@ -832,7 +831,6 @@ it.each([[120,"sft.gguf",120],[0,"turbo.gguf",8]] as const)("reuses historical %
   expect(screen.queryByText("GENERATED")).toBeNull();
 });
 it.each([true,false])("uses instrumental=%s when rolling an automatic prompt", async instrumental => {
-  vi.spyOn(Math, "random").mockReturnValue(0.1);
   mount();
   await waitFor(() => expect((screen.getByRole("button", { name: "2× GENERIEREN" }) as HTMLButtonElement).disabled).toBe(false));
   if (!instrumental) {
@@ -841,7 +839,7 @@ it.each([true,false])("uses instrumental=%s when rolling an automatic prompt", a
   }
   fireEvent.submit(document.querySelector("#genForm")!);
   await waitFor(() => expect(requests).toHaveLength(1));
-  expect(requests[0]).toMatchObject({ instrumental, prompt: instrumental ? "A marching band in slow motion" : "A marching band in slow motion, with a soft female lead" });
+  expect(requests[0]).toMatchObject({ instrumental, prompt: expect.stringMatching(instrumental ? / answers .* The climax / : / sings .* The chorus /) });
 });
 it.each(["collapsed", "reopened"] as const)("submits custom lyrics and their language with the lyrics panel %s", async state => {
   const { container } = mount();

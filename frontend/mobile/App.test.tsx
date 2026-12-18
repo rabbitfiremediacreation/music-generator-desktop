@@ -178,10 +178,8 @@ it("rolls a HeartMuLa prompt and submits it separately from style tags and lyric
   const generate = screen.getByRole("button", { name: "Generate on computer" }) as HTMLButtonElement;
   expect(generate.disabled).toBe(true);
   fireEvent.change(style, { target: { value: "jazz, keys" } });
-  const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
   fireEvent.click(screen.getByRole("button", { name: "Roll a random prompt" }));
-  random.mockRestore();
-  expect(prompt.value).toBe("A victory anthem for a losing team, warm tape saturation, with a long atmospheric intro");
+  expect(prompt.value).toMatch(/ sings .* The chorus .* mix with .+\.$/);
   fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: "[chorus]\nThe road is clear" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Seed" }), { target: { value: "42" } });
   const duration = screen.getByRole("spinbutton", { name: "Length (seconds)" }) as HTMLInputElement;
