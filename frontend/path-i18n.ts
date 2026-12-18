@@ -5,7 +5,7 @@ export const pathKeys = [
   "dialog_models", "dialog_songs", "dialog_import_root", "dialog_import_songs", "dialog_audio_import",
   "dialog_export_audio", "dialog_export_lyrics", "dialog_export_zip", "dialog_audio_filter",
   "path_absolute", "path_not_directory", "path_access", "path_unavailable", "path_hint",
-  "audio_size", "audio_type", "audio_read", "dialog_failed", "path_hint_plain", "audio_analysis_type", "path_select",
+  "audio_size", "audio_type", "audio_read", "dialog_failed", "path_hint_plain", "audio_analysis_type", "audio_analysis_length", "path_select",
 ] as const;
 export const pathTranslations: Record<Language, readonly string[]> = {
   de: [
@@ -18,7 +18,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Neue Ordner bitte über „Auswählen…“ festlegen; dort lässt sich auch ein Ordner anlegen. Eingetippte Pfade gelten nur für bereits ausgewählte oder eingerichtete Ordner. Auf macOS erteilt die Auswahl zugleich den Ordnerzugriff.",
     "Die Audiodatei darf höchstens 60 MiB groß sein.", "Bitte eine WAV-, MP3-, FLAC-, M4A- oder OGG-Datei auswählen.", "Die Audiodatei konnte nicht gelesen werden. Bitte erneut auswählen und die Dateirechte prüfen.", "Der Dateidialog konnte nicht geöffnet werden. Bitte erneut versuchen.",
     "Neue Ordner bitte über „Auswählen…“ festlegen; dort lässt sich auch ein Ordner anlegen. Eingetippte Pfade gelten nur für bereits ausgewählte oder eingerichtete Ordner.",
-    "Für die Analyse bitte eine WAV- oder MP3-Datei auswählen.",
+    "Die Analyse unterstützt WAV, MP3, FLAC, M4A (AAC-LC oder ALAC) und Ogg Vorbis. Andere Codecs wie Opus bitte vorher umwandeln.",
+    "Die Aufnahme ist für die Analyse zu lang. Bitte einen kürzeren Ausschnitt auswählen.",
     "Dieser Ordner wurde noch nicht ausgewählt. Bitte über „Auswählen…“ festlegen.",
   ],
   en: [
@@ -28,7 +29,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Choose new folders using Browse; you can also create a folder there. Typed paths are accepted only for folders already selected or in use. On macOS, selecting a folder also grants access to it.",
     "Audio files must be no larger than 60 MiB.", "Choose a WAV, MP3, FLAC, M4A or OGG file.", "Cannot read the audio file. Select it again and check file permissions.", "Cannot open the file dialog. Please try again.",
     "Choose new folders using Browse; you can also create a folder there. Typed paths are accepted only for folders already selected or in use.",
-    "Choose a WAV or MP3 file to analyze.",
+    "Analysis supports WAV, MP3, FLAC, M4A (AAC-LC or ALAC) and Ogg Vorbis. Convert other codecs such as Opus first.",
+    "The recording is too long to analyze. Choose a shorter excerpt.",
     "This folder has not been selected yet. Choose it using Browse.",
   ],
   es: [
@@ -38,7 +40,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Elige las carpetas nuevas con Examinar; allí también puedes crear una carpeta. Las rutas escritas solo se aceptan para carpetas ya seleccionadas o en uso. En macOS, la selección también concede el acceso a la carpeta.",
     "El archivo de audio no debe superar los 60 MiB.", "Elige un archivo WAV, MP3, FLAC, M4A u OGG.", "No se puede leer el audio. Selecciónalo de nuevo y revisa los permisos.", "No se puede abrir el diálogo. Inténtalo de nuevo.",
     "Elige las carpetas nuevas con Examinar; allí también puedes crear una carpeta. Las rutas escritas solo se aceptan para carpetas ya seleccionadas o en uso.",
-    "Elige un archivo WAV o MP3 para analizar.",
+    "El análisis admite WAV, MP3, FLAC, M4A (AAC-LC o ALAC) y Ogg Vorbis. Convierte antes otros códecs, como Opus.",
+    "La grabación es demasiado larga para analizarla. Elige un fragmento más corto.",
     "Esta carpeta aún no se ha seleccionado. Elígela con Examinar.",
   ],
   fr: [
@@ -48,7 +51,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Choisissez les nouveaux dossiers avec Parcourir ; vous pouvez aussi y créer un dossier. Les chemins saisis ne sont acceptés que pour les dossiers déjà sélectionnés ou utilisés. Sous macOS, la sélection accorde aussi l’accès au dossier.",
     "Le fichier audio ne doit pas dépasser 60 Mio.", "Choisissez un fichier WAV, MP3, FLAC, M4A ou OGG.", "Lecture du fichier audio impossible. Sélectionnez-le à nouveau et vérifiez les permissions.", "Impossible d’ouvrir la boîte de dialogue. Réessayez.",
     "Choisissez les nouveaux dossiers avec Parcourir ; vous pouvez aussi y créer un dossier. Les chemins saisis ne sont acceptés que pour les dossiers déjà sélectionnés ou utilisés.",
-    "Choisissez un fichier WAV ou MP3 à analyser.",
+    "L’analyse prend en charge WAV, MP3, FLAC, M4A (AAC-LC ou ALAC) et Ogg Vorbis. Convertissez d’abord les autres codecs, comme Opus.",
+    "L’enregistrement est trop long pour être analysé. Choisissez un extrait plus court.",
     "Ce dossier n’a pas encore été sélectionné. Choisissez-le avec Parcourir.",
   ],
   it: [
@@ -58,7 +62,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Scegli le nuove cartelle con Sfoglia; lì puoi anche creare una cartella. I percorsi digitati sono accettati solo per cartelle già selezionate o in uso. Su macOS, la selezione concede anche l’accesso alla cartella.",
     "Il file audio non deve superare 60 MiB.", "Scegli un file WAV, MP3, FLAC, M4A o OGG.", "Impossibile leggere il file audio. Selezionalo di nuovo e verifica i permessi.", "Impossibile aprire la finestra di selezione. Riprova.",
     "Scegli le nuove cartelle con Sfoglia; lì puoi anche creare una cartella. I percorsi digitati sono accettati solo per cartelle già selezionate o in uso.",
-    "Scegli un file WAV o MP3 da analizzare.",
+    "L’analisi supporta WAV, MP3, FLAC, M4A (AAC-LC o ALAC) e Ogg Vorbis. Converti prima gli altri codec, come Opus.",
+    "La registrazione è troppo lunga per l’analisi. Scegli un estratto più breve.",
     "Questa cartella non è ancora stata selezionata. Sceglila con Sfoglia.",
   ],
   pt: [
@@ -68,7 +73,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Escolha novas pastas com Procurar; aí também pode criar uma pasta. Os caminhos digitados só são aceites para pastas já selecionadas ou em uso. No macOS, a seleção também concede acesso à pasta.",
     "O ficheiro de áudio não pode exceder 60 MiB.", "Escolha um ficheiro WAV, MP3, FLAC, M4A ou OGG.", "Não foi possível ler o áudio. Selecione-o novamente e verifique as permissões.", "Não foi possível abrir o diálogo. Tente novamente.",
     "Escolha novas pastas com Procurar; aí também pode criar uma pasta. Os caminhos digitados só são aceites para pastas já selecionadas ou em uso.",
-    "Escolha um ficheiro WAV ou MP3 para analisar.",
+    "A análise suporta WAV, MP3, FLAC, M4A (AAC-LC ou ALAC) e Ogg Vorbis. Converta primeiro outros codecs, como Opus.",
+    "A gravação é demasiado longa para analisar. Escolha um excerto mais curto.",
     "Esta pasta ainda não foi selecionada. Escolha-a com Procurar.",
   ],
   tr: [
@@ -78,7 +84,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Yeni klasörleri Gözat ile seçin; orada klasör de oluşturabilirsiniz. Yazılan yollar yalnızca önceden seçilmiş veya kullanılan klasörler için kabul edilir. macOS’ta seçim aynı zamanda klasöre erişim izni verir.",
     "Ses dosyası en fazla 60 MiB olabilir.", "WAV, MP3, FLAC, M4A veya OGG dosyası seçin.", "Ses dosyası okunamıyor. Yeniden seçin ve dosya izinlerini kontrol edin.", "Dosya iletişim kutusu açılamıyor. Yeniden deneyin.",
     "Yeni klasörleri Gözat ile seçin; orada klasör de oluşturabilirsiniz. Yazılan yollar yalnızca önceden seçilmiş veya kullanılan klasörler için kabul edilir.",
-    "Analiz için bir WAV veya MP3 dosyası seçin.",
+    "Analiz WAV, MP3, FLAC, M4A (AAC-LC veya ALAC) ve Ogg Vorbis destekler. Opus gibi diğer codec’leri önce dönüştürün.",
+    "Kayıt analiz için çok uzun. Daha kısa bir bölüm seçin.",
     "Bu klasör henüz seçilmedi. Gözat ile seçin.",
   ],
   pl: [
@@ -88,7 +95,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Nowe foldery wybieraj przez Przeglądaj; można tam też utworzyć folder. Wpisane ścieżki są akceptowane tylko dla folderów już wybranych lub używanych. W macOS wybór przyznaje też dostęp do folderu.",
     "Plik audio nie może przekraczać 60 MiB.", "Wybierz plik WAV, MP3, FLAC, M4A lub OGG.", "Nie można odczytać audio. Wybierz plik ponownie i sprawdź uprawnienia.", "Nie można otworzyć okna wyboru. Spróbuj ponownie.",
     "Nowe foldery wybieraj przez Przeglądaj; można tam też utworzyć folder. Wpisane ścieżki są akceptowane tylko dla folderów już wybranych lub używanych.",
-    "Wybierz plik WAV lub MP3 do analizy.",
+    "Analiza obsługuje WAV, MP3, FLAC, M4A (AAC-LC lub ALAC) i Ogg Vorbis. Inne kodeki, np. Opus, najpierw przekonwertuj.",
+    "Nagranie jest za długie do analizy. Wybierz krótszy fragment.",
     "Ten folder nie został jeszcze wybrany. Wybierz go przez Przeglądaj.",
   ],
   ru: [
@@ -98,7 +106,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Новые папки выбирайте через «Обзор»; там же можно создать папку. Введённые пути принимаются только для уже выбранных или используемых папок. В macOS выбор также даёт доступ к папке.",
     "Размер аудиофайла не должен превышать 60 МиБ.", "Выберите файл WAV, MP3, FLAC, M4A или OGG.", "Не удалось прочитать аудиофайл. Выберите его снова и проверьте права.", "Не удалось открыть диалог выбора. Повторите попытку.",
     "Новые папки выбирайте через «Обзор»; там же можно создать папку. Введённые пути принимаются только для уже выбранных или используемых папок.",
-    "Для анализа выберите файл WAV или MP3.",
+    "Анализ поддерживает WAV, MP3, FLAC, M4A (AAC-LC или ALAC) и Ogg Vorbis. Другие кодеки, например Opus, сначала преобразуйте.",
+    "Запись слишком длинная для анализа. Выберите более короткий фрагмент.",
     "Эта папка ещё не выбрана. Выберите её через «Обзор».",
   ],
   uk: [
@@ -108,7 +117,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "Нові папки вибирайте через «Огляд»; там також можна створити папку. Введені шляхи приймаються лише для вже вибраних або використовуваних папок. У macOS вибір також надає доступ до папки.",
     "Розмір аудіофайлу не має перевищувати 60 МіБ.", "Виберіть файл WAV, MP3, FLAC, M4A або OGG.", "Не вдалося прочитати аудіофайл. Виберіть його знову та перевірте права.", "Не вдалося відкрити діалог вибору. Спробуйте ще раз.",
     "Нові папки вибирайте через «Огляд»; там також можна створити папку. Введені шляхи приймаються лише для вже вибраних або використовуваних папок.",
-    "Для аналізу виберіть файл WAV або MP3.",
+    "Аналіз підтримує WAV, MP3, FLAC, M4A (AAC-LC або ALAC) та Ogg Vorbis. Інші кодеки, як-от Opus, спершу перетворіть.",
+    "Запис задовгий для аналізу. Виберіть коротший фрагмент.",
     "Цю папку ще не вибрано. Виберіть її через «Огляд».",
   ],
   ja: [
@@ -118,7 +128,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "新しいフォルダーは「参照」で選択してください。そこでフォルダーを作成することもできます。入力したパスは、選択済みまたは使用中のフォルダーにのみ有効です。macOSでは、選択するとフォルダーへのアクセスも許可されます。",
     "音声ファイルは60 MiB以下にしてください。", "WAV、MP3、FLAC、M4A、OGGファイルを選択してください。", "音声ファイルを読み込めません。再選択してアクセス権を確認してください。", "ファイル選択を開けません。もう一度お試しください。",
     "新しいフォルダーは「参照」で選択してください。そこでフォルダーを作成することもできます。入力したパスは、選択済みまたは使用中のフォルダーにのみ有効です。",
-    "解析するWAVまたはMP3ファイルを選択してください。",
+    "解析はWAV、MP3、FLAC、M4A（AAC-LCまたはALAC）、Ogg Vorbisに対応しています。Opusなど他のコーデックは先に変換してください。",
+    "録音が長すぎて解析できません。短い部分を選択してください。",
     "このフォルダーはまだ選択されていません。「参照」で選択してください。",
   ],
   zh: [
@@ -128,7 +139,8 @@ export const pathTranslations: Record<Language, readonly string[]> = {
     "请通过“浏览”选择新文件夹，也可以在其中新建文件夹。手动输入的路径仅适用于已选择或正在使用的文件夹。在macOS上，选择文件夹的同时也会授予访问权限。",
     "音频文件不能超过60 MiB。", "请选择WAV、MP3、FLAC、M4A或OGG文件。", "无法读取音频文件。请重新选择并检查文件权限。", "无法打开文件选择对话框。请重试。",
     "请通过“浏览”选择新文件夹，也可以在其中新建文件夹。手动输入的路径仅适用于已选择或正在使用的文件夹。",
-    "请选择要分析的WAV或MP3文件。",
+    "分析支持WAV、MP3、FLAC、M4A（AAC-LC或ALAC）和Ogg Vorbis。Opus等其他编解码器请先转换。",
+    "录音过长，无法分析。请选择较短的片段。",
     "尚未选择此文件夹。请通过“浏览”选择。",
   ],
 };
