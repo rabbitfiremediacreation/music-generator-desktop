@@ -86,7 +86,6 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
         })}</tbody>
       </table></div>
     </div> : <p className="installed-models-empty">{t(onAdd ? "models_installed_empty" : "models_category_empty")}</p>)}
-    {catalog && <p className="small installed-models-path">{catalog.models_dir}</p>}
     {section === "text" && catalog && <VisionModelCard catalog={catalog} disabled={manager.disabled} />}
     {section === "text" && catalog && !catalog.title_model.verified && <TitleModelCard catalog={catalog} disabled={title.isPending || !!manager.disabled} onDownload={() => title.mutate()} />}
     {!adding && downloading && <div className="installed-models-progress"><ModelDownloadProgress busy /><button type="button" className="sek" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{t("picker_cancel_download")}</button></div>}

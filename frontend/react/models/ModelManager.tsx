@@ -152,7 +152,6 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
           {catalog.hardware.cpu_only && <p className="small">{t("desktop_intel_cpu_hint")}</p>}
           <p className="small">{t("picker_memory_hint")}</p>
           {catalog.expert_mode && !metadata && <>
-            <p id="modelFolder" className="small">{catalog.models_dir}</p>
             <div className="model-step-row">
               <span className="small">{selected.steps ? `${t("iterations")}: ${selected.steps}` : ""}</span>
               <button type="button" className="sek" disabled={disabled || busy || loadingSteps || !selected.allowed || !selected.valid || !onRecommendedSteps} onClick={() => void recommendedSteps()}>{t("picker_steps")}</button>

@@ -518,7 +518,6 @@ html[data-platform=macos] .titlebar nav { display: none; }
 .title-model-card h3 { margin: 0 0 8px; font-size: 14px; }
 .title-model-card button { max-width: 100%; white-space: normal; }
 .model-progress { width: 100%; accent-color: var(--accent2); }
-#modelFolder { opacity: .75; }
 @media (max-width: 390px) { .model-bar { grid-template-columns: minmax(0, 1fr); } }
 .titlebar { flex: 0 0 42px; }
 .region-failure { flex-shrink: 0; }
