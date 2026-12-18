@@ -16,9 +16,12 @@ Open **Settings → Models → Engines** and click **Install**. When there is a 
 | Engine | Used for | Runs on |
 | --- | --- | --- |
 | **ACE-Step** | Songs with vocals, instrumentals, remixes | macOS, Windows, Linux |
-| **YuE2** | Songs with vocals | Apple Silicon with 16 GiB RAM or more |
-| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Vocals, instrumentals, sound effects, remixes | Apple Silicon with 64 GiB RAM or more |
-| **PyTorch** (Mimetic A0, Text2midi) | Short clips from 16 GiB, MIDI files from 8 GiB RAM | Apple Silicon |
+| **YuE2** | Songs with vocals | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 8 GB of graphics memory or more |
+| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Vocals, instrumentals, sound effects, remixes | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 6 GB of graphics memory or more |
+| **Mimetic A0** | Short clips | Apple Silicon with 16 GiB RAM or more |
+| **Text2midi** | MIDI files | Apple Silicon, Windows and Linux with 8 GB RAM or more |
+
+Larger models need more memory. HeartMuLa, for example, needs at least 24 GiB RAM on a Mac or 12 GB of graphics memory. On Windows and Linux, none of these models except ACE-Step has been tested on real graphics cards yet.
 
 ## Add a model
 
@@ -46,4 +49,4 @@ Some models on Hugging Face require you to sign in. Accept the terms there, crea
 
 **Music generation** shows how much space each model uses and lets you delete it. You can only delete the active model after switching to another one. Your songs are kept.
 
-Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.3.0/README.md#engines-und-voraussetzungen-in-030) (in German).
+Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.0/README.md#engines-und-voraussetzungen-in-040) (in German).

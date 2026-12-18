@@ -16,9 +16,12 @@ Eine **Engine** ist das Programm, das rechnet. Ein **Modell** enthält das geler
 | Engine | Wofür | Läuft auf |
 | --- | --- | --- |
 | **ACE-Step** | Songs mit Gesang, Instrumentals, Remixe | macOS, Windows, Linux |
-| **YuE2** | Songs mit Gesang | Apple Silicon ab 16 GiB RAM |
-| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Gesang, Instrumentals, Soundeffekte, Remixe | Apple Silicon ab 64 GiB RAM |
-| **PyTorch** (Mimetic A0, Text2midi) | Kurze Clips ab 16 GiB, MIDI-Dateien ab 8 GiB RAM | Apple Silicon |
+| **YuE2** | Songs mit Gesang | Apple Silicon ab 16 GiB RAM, Windows und Linux ab 8 GB Grafikspeicher |
+| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Gesang, Instrumentals, Soundeffekte, Remixe | Apple Silicon ab 16 GiB RAM, Windows und Linux ab 6 GB Grafikspeicher |
+| **Mimetic A0** | Kurze Clips | Apple Silicon ab 16 GiB RAM |
+| **Text2midi** | MIDI-Dateien | Apple Silicon, Windows und Linux ab 8 GB RAM |
+
+Größere Modelle brauchen mehr Speicher, HeartMuLa zum Beispiel mindestens 24 GiB RAM auf dem Mac oder 12 GB Grafikspeicher. Unter Windows und Linux sind außer ACE-Step alle diese Modelle noch nicht auf echten Grafikkarten getestet.
 
 ## Modell hinzufügen
 
@@ -46,4 +49,4 @@ Manche Modelle auf Hugging Face verlangen eine Anmeldung. Stimme dort den Beding
 
 Unter **Musikerzeugung** siehst du, wie viel Platz jedes Modell belegt, und kannst es löschen. Das aktive Modell lässt sich erst löschen, wenn du zu einem anderen gewechselt bist. Deine Songs bleiben erhalten.
 
-Ausführliche technische Angaben stehen in der [Modellübersicht auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.3.0/README.md#engines-und-voraussetzungen-in-030).
+Ausführliche technische Angaben stehen in der [Modellübersicht auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.0/README.md#engines-und-voraussetzungen-in-040).

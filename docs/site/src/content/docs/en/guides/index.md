@@ -5,7 +5,7 @@ sidebar:
   label: Overview
 ---
 
-From download to finished mix: this manual covers **Music Generator 0.3.0** on macOS, Windows and Linux. New here? Three steps are enough:
+From download to finished mix: this manual covers **Music Generator 0.4.0** on macOS, Windows and Linux. New here? Three steps are enough:
 
 1. [Install the right package](./installation/)
 2. [Run the first setup](./installation/first-setup/)
@@ -28,9 +28,10 @@ Switch between the work areas on the left edge:
 ## Everything at a glance
 
 - **Installation:** [macOS](./installation/macos/), [Windows](./installation/windows/), [Linux](./installation/linux/), [update and back up](./installation/update/), [uninstall](./installation/uninstall/)
-- **Making music:** [first song](./music/first-song/), [lyrics and vocals](./music/lyrics/), [fine-tuning](./music/fine-tuning/), [ideas from audio](./music/audio-ideas/), [remix](./music/remix/)
+- **Making music:** [first song](./music/first-song/), [lyrics and vocals](./music/lyrics/), [fine-tuning](./music/fine-tuning/), [ideas from audio](./music/audio-ideas/), [remix](./music/remix/), [extend a song](./music/extend/), [music from images](./music/images/)
 - **Library & export:** [organize songs](./library/organize/), [export](./library/export/), [job queue](./library/queue/)
-- **Stems & mixer:** [separate a song](./stems/separate/), [mix](./stems/mixer/), [repair noise](./stems/repair/), [export stems](./stems/export/)
+- **Stems & mixer:** [separate a song](./stems/separate/), [up to 53 stems](./stems/mega-53/), [mix](./stems/mixer/), [repair noise](./stems/repair/), [export stems](./stems/export/)
+- **Settings:** [engines and models](./settings/models/), [LoRAs](./settings/loras/), [appearance](./settings/appearance/), [phone access](./settings/phone/), [MCP](./settings/mcp/)
 - **Help:** [troubleshooting](./help/troubleshooting/), [keyboard shortcuts](./help/shortcuts/)
 
-The pictures show the 0.3.0 interface with sample data.
+The pictures show the 0.3.0 interface with sample data. Some details look slightly different in 0.4.0.

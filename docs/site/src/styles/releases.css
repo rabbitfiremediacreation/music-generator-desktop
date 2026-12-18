@@ -34,6 +34,10 @@
 .release-prose li + li { margin-top: .65rem; }
 .release-prose li::marker { color: var(--gold); }
 .release-prose code { padding: .1em .35em; border-radius: .25rem; background: #222735; font-size: .875em; overflow-wrap: anywhere; }
+.release-prose table { width: 100%; border-collapse: collapse; font-size: .94rem; line-height: 1.5; text-align: left; }
+.release-prose :is(th, td) { padding: .65rem 1rem .65rem 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.release-prose th { color: var(--muted); font-weight: 500; }
+.release-prose td + td { white-space: nowrap; }
 .release-prose img { display: block; width: auto; max-width: 100%; height: auto; max-height: 46rem; margin-top: 2rem; border: 1px solid var(--border); border-radius: .75rem; }
 .product-page .release-prose p:has(> img) + p:has(> em:only-child) { margin-top: .6rem; color: var(--muted); font-size: .8125rem; }
 .release-prose em:only-child { font-style: normal; }

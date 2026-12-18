@@ -17,7 +17,7 @@ Beschreibung, Tempo und Tonart stehen danach im Formular. Stil und Länge bestim
 
 ## Eine Datei analysieren
 
-Klicke auf **Audiodatei analysieren** oder ziehe eine Datei auf das Wellenform-Logo. Möglich sind **WAV** und **MP3** bis 60 MiB. Bestätige, dass du die Aufnahme verwenden darfst. Danach übernimmt die App Vorschläge für Beschreibung, Stil und Tempo.
+Klicke auf **Audiodatei analysieren** oder ziehe eine Datei auf das Wellenform-Logo. Möglich sind **WAV**, **MP3**, **FLAC**, **M4A** und **Ogg Vorbis** bis 60 MiB. FLAC, M4A und Ogg dürfen gut elf Minuten lang sein. Bestätige, dass du die Aufnahme verwenden darfst. Danach übernimmt die App Vorschläge für Beschreibung, Stil und Tempo.
 
 ## Was die Analyse nicht macht
 

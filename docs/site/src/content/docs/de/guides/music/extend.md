@@ -1,10 +1,8 @@
 ---
 title: Song verlängern
 description: Einen Song mit ACE-Step fortsetzen und den Übergang festlegen.
-draft: true
 sidebar:
   order: 6
-  badge: "0.4.0"
 ---
 
 Ab Version 0.4.0 hängt ACE-Step eine Fortsetzung an einen Song an, bis er zehn Minuten lang ist. Das Original bleibt erhalten. Die Funktion ist experimentell: Stimme und Takt können sich im neuen Teil ändern.

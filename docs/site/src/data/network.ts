@@ -1,6 +1,6 @@
 import type { LocalizedText } from "./releases";
 
-/** What v0.3.0 does on its own, and what needs a connection. */
+/** What v0.4.0 does on its own, and what needs a connection. */
 export const networkTasks: readonly { name: LocalizedText; online: boolean }[] = [
   { name: { de: "Songs erzeugen", en: "Create songs" }, online: false },
   { name: { de: "Spuren trennen", en: "Separate stems" }, online: false },
