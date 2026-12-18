@@ -15,7 +15,8 @@ import { loraError, loraFamily } from "../models/lora-labels";
 import { useGenerationAdmission } from "./admission";
 import { analyzedValues, keyscaleForRequest, numericValues, songValues, type FormValues } from "./form-state";
 import { useFormValues } from "./useFormValues";
-import { PromptExamples } from "./PromptExamples";
+import { PromptExamplesMenu, ReplacedDraftNotice } from "./PromptExamples";
+import { usePromptExamples } from "./usePromptExamples";
 import { Slider } from "./Slider";
 import { InferenceSlider } from "./InferenceSlider";
 import { GenerationPromptField, GenerationStyleField, GenerationTitleField } from "./GenerationInputFields";
@@ -110,6 +111,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const available = policy?.available !== false && (!fixedProfile || Boolean(policy?.capabilities));
   const hasDescription = hasGenerationText(values.prompt, values.style);
   const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax;
+  const offersExamples = autoPrompt && !sfx;
   const incomplete = (!autoPrompt && !hasDescription) || (barOptions && (clipDuration === undefined || clipTooLong)) ||
     missingCustomLyrics(lyricsMode, values.lyrics) ||
     (abilities.reference_audio && (!reference?.file || !reference.approved || reference.picking));
@@ -120,6 +122,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const form = useRef<HTMLFormElement>(null), submitting = useRef(false), hasReady = useRef(false);
   const readyCallback = useRef(onReady); readyCallback.current = onReady;
   const update = useCallback((patch: Partial<FormValues>) => setValues(current => ({ ...current, ...patch })), [setValues]);
+  const examples = usePromptExamples(values, update);
   function updateVariants(count: number) {
     if (fixedProfile) setProfileVariants(current => ({ ...current, [durationKey]: count }));
     else update({ variants: count });
@@ -268,10 +271,10 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         value={values.prompt} rows={midi || minimax ? 3 : 2}
         placeholder={barOptions ? t("clip_description_example") : minimax ? t("minimax_music3_prompt_placeholder") : midi ? t("midi_prompt_placeholder") : autoPrompt && !hasGenerationText(values.style) ? t("prompt_ph") : undefined}
         generated={values.generated} generatedId="promptGenerated"
+        actions={offersExamples && <PromptExamplesMenu onChoose={examples.insert} />}
         onChange={prompt => update({ prompt, generated: values.generated && prompt === values.prompt })}
         onRoll={() => update({ prompt: randomPrompt(instrumental), generated: true })} />
-      {autoPrompt && !sfx && <PromptExamples promptId="generation-prompt" value={values.prompt} generated={values.generated}
-        onChange={prompt => update({ prompt, generated: false })} />}
+      {offersExamples && <ReplacedDraftNotice promptId="generation-prompt" visible={examples.canRestore} onRestore={examples.restore} />}
       <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
         label={t(styleLabel)} hint={t(styleHint)} descriptionId={autoPrompt ? "generation-prompt-hint" : undefined}
         value={values.style} onChange={style => update({ style })}

@@ -560,25 +560,32 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: "Zufälligen Prompt würfeln" }));
   expect(prompt.value).toMatch(/ introduces a .* mix with .+\.$/);
   expect(style.value).toBe("piano");
-  expect(screen.queryByRole("group", { name: "Beispiele" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Beispiele" })).toBeNull();
 });
-it("inserts an editable example without generating and submits the edited text", async () => {
+it("inserts an editable example with its style tags without generating", async () => {
   const { container } = mount();
   const user = userEvent.setup();
   const prompt = container.querySelector<HTMLTextAreaElement>("#generation-prompt")!;
   const generate = screen.getByRole<HTMLButtonElement>("button", { name: /GENERIEREN/ });
+  const pressedTags = () => [...container.querySelectorAll("#tagChips [aria-pressed=true]")].map(tag => tag.textContent);
   await waitFor(() => expect(generate.disabled).toBe(false));
   await user.click(screen.getByRole("button", { name: "Zufälligen Prompt würfeln" }));
   expect(screen.getByText("GENERATED")).toBeTruthy();
-  await user.click(within(screen.getByRole("group", { name: "Beispiele" })).getByRole("button", { name: "Lo-Fi" }));
+  await user.click(screen.getByRole("button", { name: "Beispiele" }));
+  await user.click(screen.getByRole("menuitem", { name: "Indie Rock" }));
+  expect(pressedTags()).toEqual(["rock", "guitar", "upbeat"]);
+  await user.click(screen.getByRole("button", { name: "Beispiele" }));
+  await user.click(screen.getByRole("menuitem", { name: "Lo-Fi" }));
   expect(prompt.value).toMatch(/^Relaxed lo-fi hip hop/);
+  expect(pressedTags()).toEqual(["hip hop", "lo-fi", "chillout"]);
   expect(screen.queryByText("GENERATED")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Eigenen Prompt wiederherstellen" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Eigene Eingaben wiederherstellen" })).toBeNull();
   expect(requests).toEqual([]);
   await user.type(prompt, " Add rain.");
   fireEvent.submit(generate.form!);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0].prompt).toMatch(/^Relaxed lo-fi hip hop.* Add rain\.$/);
+  expect(requests[0].style).toBe("lo-fi, hip hop, chillout");
 });
 it.each([
   { mode: "custom", instrumental: false },
