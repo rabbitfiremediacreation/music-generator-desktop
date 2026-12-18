@@ -6,6 +6,7 @@ mod graphics;
 mod recommendation;
 pub use cuda::{CudaCompatibility, NvidiaGpu};
 pub use graphics::cli;
+pub(crate) use graphics::vulkan_environment;
 pub use recommendation::{recommend, GpuMemory};
 
 #[derive(Debug, Clone, Serialize)]
@@ -183,6 +184,7 @@ mod tests {
     #[test]
     fn integrated_graphics_never_report_shared_memory_as_vram() {
         let adapter = Adapter::from(graphics::GraphicsAdapter {
+            index: 0,
             name: "AMD Radeon 780M".into(),
             integrated: true,
             local_bytes: 16 * GIB,

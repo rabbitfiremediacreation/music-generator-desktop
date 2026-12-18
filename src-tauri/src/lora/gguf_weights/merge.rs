@@ -5,7 +5,6 @@ use half::{bf16, f16};
 use std::{
     fs::{File, OpenOptions},
     io::{Read, Seek, SeekFrom, Write},
-    os::unix::fs::FileExt,
     path::{Path, PathBuf},
 };
 use tempfile::TempDir;
@@ -57,7 +56,7 @@ pub(in crate::lora) fn apply(
         let up = read_adapter(&weights, &layer.up)?;
         let mut raw =
             vec![0; usize::try_from(matrix.bytes().ok_or_else(invalid)?).map_err(|_| invalid())?];
-        original.read_exact_at(&mut raw, matrix.offset)?;
+        read_at(&original, &mut raw, matrix.offset)?;
         let mut base_values = unpack(&raw, matrix.storage);
         let rank = i32::try_from(layer.down.shape[0]).map_err(|_| invalid())?;
         let [cols, rows] = matrix.shape.map(|dim| dim as i32);
@@ -161,12 +160,15 @@ fn check_cancel(cancel: &CancellationToken) -> Result<()> {
     }
 }
 
+fn read_at(mut file: &File, bytes: &mut [u8], offset: u64) -> Result<()> {
+    file.seek(SeekFrom::Start(offset))?;
+    Ok(file.read_exact(bytes)?)
+}
+
 fn read_adapter(weights: &Weights, tensor: &Tensor) -> Result<Vec<f32>> {
     let [start, end] = tensor.data_offsets;
     let mut raw = vec![0; usize::try_from(end - start).map_err(|_| invalid())?];
-    weights
-        .file
-        .read_exact_at(&mut raw, weights.start + start)?;
+    read_at(&weights.file, &mut raw, weights.start + start)?;
     let storage = match tensor.dtype.as_str() {
         "F32" => 0,
         "F16" => 1,
@@ -211,7 +213,7 @@ fn product(
             result.as_mut_ptr(),
             cols,
         );
-        #[cfg(target_os = "linux")]
+        #[cfg(not(target_os = "macos"))]
         matrixmultiply::sgemm(
             rows as usize,
             rank as usize,
@@ -349,5 +351,29 @@ fn pack(values: &[f32], raw: &mut [u8], storage: u32) {
             }
         }
         _ => unreachable!("checked GGUF storage"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adds_the_scaled_low_rank_product_to_the_base() {
+        let mut base = vec![1.0; 6];
+        product(&mut base, &[1.0, 2.0], &[3.0, 4.0, 5.0], 2, 3, 1, 0.5);
+        assert_eq!(base, [2.5, 3.0, 3.5, 4.0, 5.0, 6.0]);
+    }
+
+    #[test]
+    fn reads_tensors_in_any_order() {
+        let mut file = tempfile::tempfile().unwrap();
+        file.write_all(b"0123456789").unwrap();
+        let mut bytes = [0; 3];
+        read_at(&file, &mut bytes, 6).unwrap();
+        assert_eq!(&bytes, b"678");
+        read_at(&file, &mut bytes, 1).unwrap();
+        assert_eq!(&bytes, b"123");
+        assert!(read_at(&file, &mut bytes, 8).is_err());
     }
 }

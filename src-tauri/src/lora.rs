@@ -290,30 +290,22 @@ pub(crate) async fn gguf_model(
     if requested.scale == 0.0 {
         return Ok(None);
     }
-    #[cfg(target_os = "macos")]
-    {
-        let Some((family, base)) = gguf_weights::checkpoint(selection) else {
-            return Err(message("lora_incompatible"));
-        };
-        let folder = models.join(MODEL_FOLDER).join(&adapter.id);
-        let base = models.join(base);
-        let data = data.to_owned();
-        let provider = selection.provider.clone();
-        let cancel = cancel.clone();
-        let result = tokio::task::spawn_blocking(move || {
-            let config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG))?)?;
-            let weights = gguf_adapter_weights(&provider, &folder.join(WEIGHTS), &config, &family)?;
-            gguf_weights::merge::apply(&base, &data, weights, requested.scale as f32, &cancel)
-        })
-        .await
-        .map_err(|error| message(error.to_string()))??;
-        Ok(Some(result))
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = (adapter, cancel);
-        Err(message("lora_incompatible"))
-    }
+    let Some((family, base)) = gguf_weights::checkpoint(selection) else {
+        return Err(message("lora_incompatible"));
+    };
+    let folder = models.join(MODEL_FOLDER).join(&adapter.id);
+    let base = models.join(base);
+    let data = data.to_owned();
+    let provider = selection.provider.clone();
+    let cancel = cancel.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        let config = serde_json::from_slice(&std::fs::read(folder.join(CONFIG))?)?;
+        let weights = gguf_adapter_weights(&provider, &folder.join(WEIGHTS), &config, &family)?;
+        gguf_weights::merge::apply(&base, &data, weights, requested.scale as f32, &cancel)
+    })
+    .await
+    .map_err(|error| message(error.to_string()))??;
+    Ok(Some(result))
 }
 
 pub(crate) fn saved(

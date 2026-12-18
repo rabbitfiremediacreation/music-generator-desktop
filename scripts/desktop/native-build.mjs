@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { desktopTarget } from "./targets.mjs";
-import yue2 from "../../models/yue2-runtime.json" with { type: "json" };
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
 export const manifest = JSON.parse(await readFile(path.join(root, "models/manifest.json"), "utf8"));
@@ -16,12 +15,17 @@ export const aceMacPlugin = "libace-server-plugin.dylib";
 export const audioCppDirectory = "providers/audio.cpp";
 export const audioCppRuntime = JSON.parse(await readFile(path.join(root, "models/audio-cpp-runtime.json"), "utf8"));
 
-export function audioCppSupported(buildTarget) {
-  return buildTarget.platform === "macos" && buildTarget.arch === "arm64";
+export function isAppleSilicon({ platform, arch } = target) {
+  return platform === "macos" && arch === "arm64";
 }
 
-export function shipsYue2(buildTarget = target) {
-  return buildTarget.platform === yue2.platform && buildTarget.arch === yue2.arch;
+/** The audio.cpp, YuE2 and Text2midi engines ship for every target except Intel Macs. */
+export function shipsNativeEngines(buildTarget = target) {
+  return isAppleSilicon(buildTarget) || buildTarget.platform !== "macos";
+}
+
+export function executableName(name, buildTarget = target) {
+  return buildTarget.platform === "windows" ? `${name}.exe` : name;
 }
 
 export function run(command, args, options = {}) {

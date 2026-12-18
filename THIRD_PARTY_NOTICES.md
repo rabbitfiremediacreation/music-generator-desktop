@@ -3,7 +3,7 @@
 Music Generator is distributed under the MIT license; see LICENSE.
 
 - acestep.cpp by ServeurpersoCom: https://github.com/ServeurpersoCom/acestep.cpp (MIT). Upstream licenses are preserved. Platform source revisions and Windows archive checksums are in models/manifest.json; final bundled-file checksums are in engine/VERSION.desktop.json. The macOS source build includes the project's small Objective-C++ sandbox bookmark bridge; its SHA-256 and build-recipe hash are recorded in that provenance file.
-- `yue2.cpp` by ServeurpersoCom and its GGML and yyjson dependencies are MIT-licensed. The Apple Silicon bundle includes `yue-synth` and the license texts under `engine/LICENSE-yue2*`. Source revisions are pinned in `models/yue2-runtime.json`. The linked minimp3 decoder is dedicated to the public domain under CC0 1.0. [yue2.cpp](https://github.com/ServeurpersoCom/yue2.cpp/tree/e646d5228911ae1b81ac2a261115a255848ce85f) · [minimp3 notice](https://github.com/ServeurpersoCom/yue2.cpp/blob/e646d5228911ae1b81ac2a261115a255848ce85f/vendor/minimp3/minimp3.h#L3-L8)
+- `yue2.cpp` by ServeurpersoCom and its GGML and yyjson dependencies are MIT-licensed. The Apple Silicon, Windows x64 and Linux x64 engine packages include `yue-synth`, `yue-plan` and the license texts under `engine/LICENSE-yue2*`. Source revisions are pinned in `models/yue2-runtime.json`. The linked minimp3 decoder is dedicated to the public domain under CC0 1.0. [yue2.cpp](https://github.com/ServeurpersoCom/yue2.cpp/tree/e646d5228911ae1b81ac2a261115a255848ce85f) · [minimp3 notice](https://github.com/ServeurpersoCom/yue2.cpp/blob/e646d5228911ae1b81ac2a261115a255848ce85f/vendor/minimp3/minimp3.h#L3-L8)
 - GGML and its CPU/GPU backends: https://github.com/ggml-org/ggml (MIT). See the engine's bundled license files.
 - wavesurfer.js by katspaugh and contributors: https://github.com/katspaugh/wavesurfer.js (BSD-3-Clause). Its full license is in `vendor/wavesurfer.LICENSE` in the bundled frontend assets and `static/vendor/wavesurfer.LICENSE` in the source tree.
 - qrcode-generator 1.4.4 by Kazuhiko Arase: https://github.com/kazuhikoarase/qrcode-generator (MIT). Bundled into the frontend for the phone-access QR code.
@@ -44,13 +44,13 @@ The separate NVIDIA build bundles CUDA Runtime and cuBLAS/cuBLASLt from CUDA Too
 
 ## Optional HeartMuLa profile
 
-- audio.cpp v0.9.7 by 0xShug0 and contributors (Apache-2.0). The Apple Silicon package includes the upstream C ABI library and its license under `engine/providers/audio.cpp/`. The app supplies the launcher and uses the sandbox bookmark bridge described above. [Pinned runtime source and license](https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad) · [SDK archive and spec pins](models/audio-cpp-runtime.json)
+- audio.cpp v0.9.7 by 0xShug0 and contributors (Apache-2.0). The Apple Silicon, Windows x64 and Linux x64 packages include the upstream C ABI library and its license under `engine/providers/audio.cpp/`. The Windows package keeps the Microsoft Visual C++ runtime files of the upstream archive, the Linux library is built from the pinned source. The app supplies the launcher and uses the sandbox bookmark bridge described above. [Pinned runtime source and license](https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad) · [SDK archive and spec pins](models/audio-cpp-runtime.json)
 - HeartMuLa HNY, HeartCodec 20260123 and HeartMuLaGen (Apache-2.0). These files are acquired separately through the ModelPicker. [Model revisions and licenses](docs/model-picker.md#heartmula-3b-happy-new-year)
 
 ## MuLaCover
 
 - MuLaCover by MuLa Labs. The quantized checkpoint is acquired separately by the user. The weights are CC BY-NC 4.0, and MuLa Labs restricts generated outputs to noncommercial use. [Official project](https://github.com/HeartMuLa/MuLaCover) · [Weight and output terms](https://huggingface.co/HeartMuLa/MuLaCover/blob/0f5ca612a41134738a14a28f95ed80bfa9b52adc/MODEL_LICENSE)
-- SoXR 0.1.3 by Rob Sykes is used for reference-audio resampling. The Apple Silicon runtime includes the dynamically loaded `libsoxr.dylib`, `LICENSE.soxr` (LGPL-2.1-or-later), and the corresponding `soxr-0.1.3-Source.tar.xz`. [SoX Resampler project](https://sourceforge.net/projects/soxr/)
+- SoXR 0.1.3 by Rob Sykes is used for reference-audio resampling. The Apple Silicon, Windows and Linux runtimes include the dynamically loaded `libsoxr.dylib`, `soxr.dll` or `libsoxr.so.0`, `LICENSE.soxr` (LGPL-2.1-or-later), and the corresponding `soxr-0.1.3-Source.tar.xz`. [SoX Resampler project](https://sourceforge.net/projects/soxr/)
 - The native GGUF carries its upstream component notices. See the checkpoint pins, source comparison, and YourMT3 source-license status in [MuLaCover provenance](docs/mulacover.md).
 
 ## MiniMax-Music3 development profile
@@ -67,6 +67,7 @@ The separate NVIDIA build bundles CUDA Runtime and cuBLAS/cuBLASLt from CUDA Too
 ## Text2midi
 
 - Text2midi inference code by AMAAI Lab (MIT) is adapted from the pinned [upstream repository](https://github.com/AMAAI-Lab/Text2midi/tree/f3245ee402b29ba00b86c6eb9813032f3f05954f). Its original license accompanies the runtime in `text2midi/LICENSE.upstream`.
+- The Windows x64 and Linux x64 package contains a standalone CPython 3.12.14 and the PyTorch 2.8.0 CPU wheel. Their licenses and the notices of all pinned Python packages remain in the package. [Python Build Standalone](https://github.com/astral-sh/python-build-standalone/releases/tag/20260825) · [Pinned wheels](scripts/desktop/text2midi-runtime)
 - MIDI file validation uses [midly](https://crates.io/crates/midly), distributed under the Unlicense.
 - The Text2midi checkpoint and Google FLAN-T5 Base configuration and tokenizer (Apache-2.0) are obtained separately at the repository revisions and SHA-256 values in `models/catalog.json`. The bundled REMI vocabulary is a JSON conversion of the original tokenizer. The license and change notice accompany it in `text2midi/LICENSE.vocab` and `text2midi/NOTICE`.
 

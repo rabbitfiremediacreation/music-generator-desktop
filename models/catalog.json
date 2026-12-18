@@ -192,6 +192,20 @@
           "arch": "aarch64",
           "backend": "metal",
           "minimum_ram_bytes": 51539607552
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 32212254720,
+          "minimum_vram_bytes": 25232932864
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 32212254720,
+          "minimum_vram_bytes": 25232932864
         }
       ],
       "acquisition": "download"
@@ -275,6 +289,20 @@
           "arch": "aarch64",
           "backend": "metal",
           "minimum_ram_bytes": 25769803776
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
         }
       ],
       "acquisition": "download",
@@ -359,6 +387,20 @@
           "arch": "aarch64",
           "backend": "metal",
           "minimum_ram_bytes": 25769803776
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
         }
       ],
       "acquisition": "download",
@@ -443,6 +485,20 @@
           "arch": "aarch64",
           "backend": "metal",
           "minimum_ram_bytes": 34359738368
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 16642998272
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 16642998272
         }
       ],
       "acquisition": "download",
@@ -530,6 +586,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
         }
       ],
       "acquisition": "manual"
@@ -616,6 +686,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 25769803776,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
         }
       ],
       "acquisition": "manual"
@@ -1071,6 +1155,20 @@
           "backend": "cpu",
           "minimum_ram_bytes": 8589934592,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "cpu",
+          "minimum_ram_bytes": 8053063680,
+          "minimum_vram_bytes": null
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "cpu",
+          "minimum_ram_bytes": 8053063680,
+          "minimum_vram_bytes": null
         }
       ]
     },
@@ -1179,6 +1277,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 25769803776,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
         }
       ]
     },
@@ -1383,6 +1495,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
         }
       ],
       "acquisition": "download"
@@ -1460,6 +1586,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
         }
       ],
       "acquisition": "download"
@@ -1537,6 +1677,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
         }
       ],
       "acquisition": "download"
@@ -1614,6 +1768,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 21474836480,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
         }
       ],
       "acquisition": "download"
@@ -1703,6 +1871,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
         }
       ],
       "acquisition": "manual"
@@ -1792,6 +1974,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
         }
       ],
       "acquisition": "manual"
@@ -1881,6 +2077,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
         }
       ],
       "acquisition": "manual"
@@ -1970,6 +2180,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 12348030976
         }
       ],
       "acquisition": "manual"
@@ -2059,6 +2283,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
         }
       ],
       "acquisition": "manual"
@@ -2148,6 +2386,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 5905580032
         }
       ],
       "acquisition": "manual"
@@ -2257,6 +2509,20 @@
           "backend": "metal",
           "minimum_ram_bytes": 34359738368,
           "minimum_vram_bytes": null
+        },
+        {
+          "os": "windows",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 16642998272
+        },
+        {
+          "os": "linux",
+          "arch": "x86_64",
+          "backend": "vulkan",
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 16642998272
         }
       ]
     }

@@ -260,7 +260,7 @@ async fn probe_audio_cpp(launcher: &Path, root: &Path, option: &str, expected: &
     let mut process = OwnedProcess::spawn_with_model_folder(
         launcher,
         &[option.into()],
-        false,
+        &[],
         &log,
         Some(&root.join("models")),
     )?;

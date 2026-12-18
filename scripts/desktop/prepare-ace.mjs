@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { cudaBuildOptions, prepareCuda } from "./prepare-cuda.mjs";
@@ -7,6 +7,7 @@ import { checkoutEngineSource } from "./engine-source.mjs";
 import { prepareWindowsEngine } from "./prepare-windows-engine.mjs";
 import { verifyIterationContract } from "./engine-contract.mjs";
 import { verifyRegistryContract } from "./registry-contract.mjs";
+import { copyWindowsCrt } from "./windows-crt.mjs";
 import { exists, files, manifest, platform, root, run, target } from "./common.mjs";
 
 export async function prepareAce(engineFolder, cache, work) {
@@ -50,15 +51,6 @@ export async function prepareAce(engineFolder, cache, work) {
   if (target.backend === "cuda") await copyCudaRuntime(engineFolder, await prepareCuda());
   if (platform === "linux") await relocateLinuxRuntime(engineFolder);
   return iterationLimit;
-}
-
-async function copyWindowsCrt(engineFolder) {
-  const vswhere = path.join(process.env["ProgramFiles(x86)"] || "C:/Program Files (x86)","Microsoft Visual Studio/Installer/vswhere.exe");
-  const installation = execFileSync(vswhere,["-latest","-property","installationPath"],{encoding:"utf8"}).trim();
-  const redistRoot = path.join(installation,"VC/Redist/MSVC");
-  const versions=(await readdir(redistRoot)).filter(n=>/^\d/.test(n)).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
-  const candidates=await files(path.join(redistRoot,versions[0],"x64"));
-  for (const file of candidates) if (/^(vcruntime140(?:_1)?|msvcp140(?:_[12])?|concrt140)\.dll$/i.test(path.basename(file))) await cp(file,path.join(engineFolder,path.basename(file)));
 }
 
 async function relocateMac(engineFolder) {

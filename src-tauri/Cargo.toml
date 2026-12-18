@@ -55,6 +55,7 @@ jsonschema = { version = "0.46", default-features = false }
 lofty = "0.24.0"
 symphonia = { version = "0.6.1", default-features = false, features = ["flac", "isomp4", "aac", "alac", "ogg", "vorbis"] }
 png = "0.18"
+half = "2.7.1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 
 [target.'cfg(target_arch = "aarch64")'.dependencies]
@@ -64,10 +65,7 @@ sha2 = { version = "0.10", features = ["asm"] }
 windows-sys = { version = "0.59", features = ["Win32_System_Power"] }
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
 
-[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
-half = "2.7.1"
-
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(not(target_os = "macos"))'.dependencies]
 matrixmultiply = "0.3.10"
 
 [target.'cfg(target_os = "macos")'.dependencies]

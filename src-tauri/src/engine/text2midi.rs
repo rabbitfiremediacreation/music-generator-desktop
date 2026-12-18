@@ -132,8 +132,11 @@ pub async fn generate(
     cancel: &CancellationToken,
     progress: impl Fn(Progress),
 ) -> Result<(Vec<u8>, String, Value)> {
-    let (runner, mut args) = match profile.runtime.packaged_plugin(resources) {
-        Some(plugin) => (plugin, Vec::new()),
+    let (runner, mut args) = match profile.runtime.packaged_runner(resources) {
+        Some(runner) => {
+            let args = packaged_arguments(&runner);
+            (runner, args)
+        }
         None => {
             let python = profile
                 .runtime
@@ -177,6 +180,17 @@ pub async fn generate(
         meta["text2midi"] = serde_json::to_value(&request.options)?;
     }
     Ok((midi, "mid".into(), meta))
+}
+
+/// The macOS plug-in starts its own script. Elsewhere the runner is a plain bundled CPython.
+fn packaged_arguments(runner: &Path) -> Vec<String> {
+    if cfg!(target_os = "macos") {
+        return Vec::new();
+    }
+    let script = runner.with_file_name("text2midi.py");
+    ["-I", "-B", "-X", "utf8", &script.to_string_lossy()]
+        .map(String::from)
+        .into()
 }
 
 fn inspect(bytes: &[u8]) -> Result<Value> {

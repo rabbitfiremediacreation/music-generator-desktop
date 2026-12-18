@@ -6,6 +6,15 @@
     "bytes": 16782806,
     "sha256": "1665647b04a3f4692ca659507c954fb2982a8db207665076fbf6bcbbe5d5c2a7"
   },
+  "windows_x64_vulkan": {
+    "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.7/audio-v0.9.7-lib-windows-x64-vulkan-portable.zip",
+    "bytes": 35585676,
+    "sha256": "ae0fefbb604ee45857c8254bb3cce3d1fa566efe0f4255a89184f2077ff7ff64"
+  },
+  "linux_x64_vulkan": {
+    "repository": "https://github.com/0xShug0/audio.cpp.git",
+    "models": ["heartmula", "stable_audio", "mulacover", "htdemucs"]
+  },
   "model_specs": [
     {
       "path": "model_specs/heartmula.json",

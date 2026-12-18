@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import catalog from "../../models/catalog.json" with { type: "json" };
 import titlePin from "../../models/title-model.json" with { type: "json" };
-import { audioCppSupported, files, hash, manifest, root, shipsYue2, target } from "./native-build.mjs";
+import { files, hash, isAppleSilicon, manifest, root, shipsNativeEngines, target } from "./native-build.mjs";
 
 const scripts = (...names) => names.map(name => `scripts/desktop/${name}`);
 const sandbox = "scripts/desktop/engine-sandbox.mm";
 const plugin = scripts("macos-plugin.mjs", "macos-plugin-probe.cpp");
+const text2midi = ["text2midi.py", "decoder.py", "vocab_remi.json", "LICENSE.upstream", "LICENSE.vocab", "NOTICE"]
+  .map(name => `src-tauri/resources/text2midi/${name}`);
 const magentaRevision = catalog.profiles.find(profile => profile.selection.provider === "magenta-realtime-2").runtime.revision;
 
 async function tree(directory) {
@@ -36,7 +38,7 @@ export async function componentRecipes(build = target) {
     "patches/acestep-title-registry.patch", `patches/${source.iterations_patch || "acestep-iterations.patch"}`);
   if (platform === "macos") ace.push(sandbox, ...scripts("ace-server-macos-main.cpp",
     "patches/acestep-macos-compat.patch", "patches/acestep-macos-plugin.patch"));
-  if (platform === "windows") ace.push(...scripts("prepare-windows-engine.mjs", "windows-ggml-imports.cmake",
+  if (platform === "windows") ace.push(...scripts("windows-crt.mjs", "prepare-windows-engine.mjs", "windows-ggml-imports.cmake",
     "patches/acestep-windows-unicode.patch", "engine-windows-paths.h", "engine-windows-cli.cpp",
     "engine-windows-paths-test.cpp", "windows-unicode.mjs"));
   if (platform === "linux") ace.push(...scripts("linux-runtime.mjs"));
@@ -46,15 +48,21 @@ export async function componentRecipes(build = target) {
     "ace-step": await fingerprint({ ...host, backend, cmake, source, registryTitle: titlePin.model.file }, ace),
     title: await titleRecipe(build),
   };
-  if (shipsYue2(build)) recipes.yue2 = await fingerprint(host, ["models/yue2-runtime.json", sandbox,
-    ...plugin, ...scripts("prepare-yue2.mjs", "macos-plugin-main.cpp")]);
-  if (audioCppSupported(build)) recipes["audio-cpp"] = await fingerprint(host, ["models/audio-cpp-runtime.json",
-    sandbox, ...plugin, ...scripts("prepare-audio-cpp.mjs", "prepare-audio-cpp-soxr.mjs", "audio-cpp-launcher.cpp", "audio-cpp-wav.h")]);
-  if (platform === "macos" && arch === "arm64") recipes.pytorch = await fingerprint(host, [sandbox, ...plugin,
+  if (shipsNativeEngines(build)) {
+    const toolchain = [sandbox, ...plugin, ...scripts("git-checkout.mjs", "prepare-vulkan.sh", "windows-utf8.manifest")];
+    recipes.yue2 = await fingerprint(host, ["models/yue2-runtime.json", ...toolchain,
+      ...scripts("prepare-yue2.mjs", "yue2-macos.mjs", "yue2-vulkan.mjs", "macos-plugin-main.cpp")]);
+    recipes["audio-cpp"] = await fingerprint(host, ["models/audio-cpp-runtime.json", ...toolchain,
+      ...scripts("audio-cpp-sdk.mjs", "prepare-audio-cpp.mjs", "prepare-audio-cpp-soxr.mjs", "audio-cpp-launcher.cpp",
+        "audio-cpp-resampler.h", "audio-cpp-wav.h"), ...await tree("scripts/desktop/audio-cpp-runtime")]);
+  }
+  if (platform !== "macos") recipes.pytorch = await fingerprint(host, [...text2midi,
+    ...scripts("prepare-portable-text2midi.mjs", "windows-crt.mjs", `text2midi-runtime/requirements-${platform}-x64.txt`)]);
+  if (isAppleSilicon(build)) recipes.pytorch = await fingerprint(host, [sandbox, ...plugin,
     ...scripts("prepare-pytorch.mjs", "prepare-stems.mjs", "prepare-text2midi.mjs", "embedded-python-plugin.cpp"),
     ...await tree("scripts/desktop/mimetic-runtime"), ...await tree("scripts/desktop/stems-runtime"),
-    ...["text2midi.py", "decoder.py", "vocab_remi.json", "LICENSE.upstream", "LICENSE.vocab", "NOTICE"].map(name => `src-tauri/resources/text2midi/${name}`)]);
-  if (platform === "macos" && arch === "arm64" && process.env.MUSIC_GENERATOR_MAGENTA === "1") {
+    ...text2midi]);
+  if (isAppleSilicon(build) && process.env.MUSIC_GENERATOR_MAGENTA === "1") {
     recipes.magenta = await fingerprint({ ...host, revision: magentaRevision },
       [sandbox, ...scripts("prepare-magenta.mjs"), ...await tree("scripts/desktop/magenta-runtime")]);
   }

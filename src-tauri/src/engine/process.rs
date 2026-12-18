@@ -54,13 +54,18 @@ impl OwnedProcess {
             .position(|arg| arg == "--models" || arg == "--model")
             .and_then(|index| args.get(index + 1))
             .map(Path::new);
-        Self::spawn_with_model_folder(engine, args, cpu, log, models)
+        let environment = if cpu {
+            vec![("GGML_BACKEND", "CPU".to_owned())]
+        } else {
+            Vec::new()
+        };
+        Self::spawn_with_model_folder(engine, args, &environment, log, models)
     }
 
     pub fn spawn_with_model_folder(
         engine: &Path,
         args: &[String],
-        cpu: bool,
+        environment: &[(&str, String)],
         log: &Path,
         #[cfg_attr(not(target_os = "macos"), allow(unused_variables))] model_folder: Option<&Path>,
     ) -> Result<Self> {
@@ -96,10 +101,8 @@ impl OwnedProcess {
             )
             .stdin(Stdio::piped())
             .stdout(stdout.try_clone()?)
-            .stderr(stdout);
-        if cpu {
-            command.env("GGML_BACKEND", "CPU");
-        }
+            .stderr(stdout)
+            .envs(environment.iter().map(|(name, value)| (name, value)));
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;

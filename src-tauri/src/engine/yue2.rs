@@ -117,9 +117,19 @@ fn verify_stereo_wav(audio: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// GGML name of the GPU. The job environment lists only the selected Vulkan adapter.
+fn device(backend: &str) -> &'static str {
+    if backend == "vulkan" {
+        "Vulkan0"
+    } else {
+        "MTL0"
+    }
+}
+
 /// Run one native synthesis job in the app's data folder and return its verified stereo WAV.
 pub(crate) async fn generate(
     executable: &Path,
+    backend: &str,
     data: &Path,
     settings: &Settings,
     params: &Value,
@@ -148,7 +158,8 @@ pub(crate) async fn generate(
     let instrumental = params["instrumental"] == true;
     let mut lm_seed = request.options.lm_seed.unwrap_or(request.seed);
     if request.options.needs_instrumental_planning(instrumental) {
-        let planner = executable.with_file_name("yue-plan");
+        let planner =
+            executable.with_file_name(format!("yue-plan{}", std::env::consts::EXE_SUFFIX));
         if !planner.is_file() {
             return Err(message(
                 "The YuE2 instrumental planner is missing. Prepare the engine resources again.",
@@ -163,7 +174,7 @@ pub(crate) async fn generate(
                 model_folder: models,
                 data_root: data,
                 log_name: "yue-plan.log",
-                backend: "metal",
+                backend,
                 timeout: timeout.saturating_sub(started.elapsed()),
             };
             let (abc, _) = planning
@@ -181,7 +192,7 @@ pub(crate) async fn generate(
                             "--out".into(),
                             output.to_string_lossy().into(),
                             "--device".into(),
-                            "MTL0".into(),
+                            device(backend).into(),
                             "--lm-seed".into(),
                             planning_seed.to_string(),
                         ]
@@ -217,7 +228,7 @@ pub(crate) async fn generate(
         model_folder: models,
         data_root: data,
         log_name: "yue-synth.log",
-        backend: "metal",
+        backend,
         timeout: remaining,
     };
     let mut log = self::progress::Yue2Progress::default();
@@ -238,7 +249,7 @@ pub(crate) async fn generate(
                     "--out".into(),
                     output.to_string_lossy().into(),
                     "--device".into(),
-                    "MTL0".into(),
+                    device(backend).into(),
                 ];
                 if !request.adapters.is_empty() {
                     args.extend([
@@ -288,6 +299,22 @@ pub(crate) async fn generate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_the_gpu_of_every_catalog_backend() {
+        for profile in crate::catalog::catalog().profiles {
+            if profile.selection.provider != "yue2" {
+                continue;
+            }
+            for platform in &profile.platforms {
+                let expected = match platform.os.as_str() {
+                    "macos" => "MTL0",
+                    _ => "Vulkan0",
+                };
+                assert_eq!(device(&platform.backend), expected);
+            }
+        }
+    }
 
     #[test]
     fn queued_description_and_style_reach_each_yue2_runner_beside_lyrics() {

@@ -21,7 +21,13 @@ The engine ZIP supplies the Text2midi and Mimetic A0 runners with one CPython 3.
 and PyTorch 2.7.1 installation. Open the model picker after installation and choose
 the Text2midi weights.
 
-For a development checkout without a release engine manifest, install arm64
+On Windows x64 and Linux x64, install **Text2midi** from the same page. Its ZIP contains a
+standalone CPython 3.12 with the CPU build of PyTorch 2.8.0 and runs as `text2midi-runner`.
+`requirements-windows-x64.txt` and `requirements-linux-x64.txt` pin every wheel by SHA-256.
+The versions match the macOS development runtime. CI runs the package self-test; generating
+MIDI on these systems still needs a hardware test.
+
+For a macOS development checkout without a release engine manifest, install arm64
 CPython 3.12 and run the following command with the app data directory. The
 command uses PyPI by default and accepts a local wheel directory as its second
 argument.
