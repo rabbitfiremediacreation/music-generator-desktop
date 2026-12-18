@@ -19,7 +19,7 @@ fn fixture() -> (tempfile::TempDir, MusicServer<tauri::test::MockRuntime>) {
 fn complete_catalog_has_valid_unique_strict_schemas() {
     let tools = surface::tools();
     assert_eq!(definitions().len(), tools.len(), "duplicate tool names");
-    assert_eq!(tools.len(), 20 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(tools.len(), 21 + crate::mcp::operations::stems::NAMES.len());
     for obsolete in [
         "get_status",
         "get_settings",
@@ -47,6 +47,53 @@ fn complete_catalog_has_valid_unique_strict_schemas() {
             .validator
             .is_valid(&json!({"unexpected":true})));
     }
+}
+
+#[tokio::test]
+async fn scene_scoring_is_local_only_and_requires_desktop_consent() {
+    let (root, server) = fixture();
+    let name = "suggest_music_from_images";
+    let installed = server
+        .dispatch("list_models", json!({"view":"installed"}))
+        .await
+        .unwrap();
+    assert_eq!(installed["vision_model"]["enabled"], false);
+    assert!(!definitions().contains_key("download_vision_model"));
+    let tool = &definitions()[name];
+    assert!(tool
+        .validator
+        .is_valid(&json!({"frames":["ZGF0YQ=="],"duration":30})));
+    for args in [
+        json!({"frames":[],"duration":20}),
+        json!({"frames":vec!["private"; 6],"duration":20}),
+        json!({"frames":["private".repeat(20000)],"duration":20}),
+        json!({"frames":["private"],"duration":0}),
+        json!({"frames":["private"],"duration":901}),
+        json!({"frames":["private"],"path":"/tmp/image.jpg","duration":20}),
+    ] {
+        let response = server.invoke(name, args).await.unwrap();
+        assert_eq!(response.is_error, Some(true));
+        assert!(!serde_json::to_string(&response)
+            .unwrap()
+            .contains("private"));
+    }
+    let result = server
+        .execute(name, json!({"frames":["ZGF0YQ=="],"duration":30}))
+        .await
+        .unwrap();
+    assert!(result.unwrap_err().to_string().contains("vision_disabled"));
+    assert!(server
+        .execute("update_settings", json!({"vision_enabled":true}))
+        .await
+        .unwrap()
+        .is_err());
+    assert!(!server.state.db.settings().unwrap().vision_enabled);
+    assert!(!root.path().join("models/vision").exists());
+    assert!(!server.state.runtime.is_busy());
+    assert_eq!(
+        server.dispatch("get_operations", json!({})).await.unwrap()["operations"],
+        json!([])
+    );
 }
 
 #[tokio::test]

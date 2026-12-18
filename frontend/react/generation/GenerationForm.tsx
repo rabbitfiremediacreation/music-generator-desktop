@@ -21,6 +21,7 @@ import { Slider } from "./Slider";
 import { InferenceSlider } from "./InferenceSlider";
 import { GenerationPromptField, GenerationStyleField, GenerationTitleField } from "./GenerationInputFields";
 import { LyricsFields } from "./LyricsFields";
+import { SceneMusic } from "./SceneMusic";
 import { allowedLyricsModes, isInstrumentalMode, missingCustomLyrics, resolveLyricsMode } from "./lyrics-mode";
 import { AdvancedFields } from "./AdvancedFields";
 import { ModelInferenceFields } from "./ModelInferenceFields";
@@ -265,6 +266,14 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       {midi && <h3 className="col-title">{t("midi_mode")}</h3>}
       {minimax && <strong>MiniMax-Music3</strong>}
       <GenerationTitleField id="generation-title" diceId="titleDice" value={values.title} onChange={title => update({ title })} />
+      {abilities.prompt && abilities.instrumental && !midi && !barOptions && !sfx && !abilities.reference_audio &&
+        <SceneMusic key={durationKey} duration={duration} disabled={settingsBlocked || admission.busy}
+          onApply={idea => update({
+            prompt: idea.prompt, style: idea.style, generated: true,
+            lyricsMode: abilities.instrumental_experimental ? "experimental-instrumental" : "instrumental",
+            ...(abilities.bpm && { bpm: idea.bpm }),
+            ...(abilities.advanced && { timesignature: idea.timesignature }),
+          })} />}
       <GenerationPromptField id="generation-prompt" diceId="diceBtn" label={promptLabel}
         title={midi || minimax || barOptions ? undefined : t("prompt_tip")}
         hint={promptHint}

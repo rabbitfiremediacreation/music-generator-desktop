@@ -51,7 +51,8 @@ static int run(int argc,char**argv) {
         if(!file||raw.size()>65536)throw std::runtime_error("Invalid title request");
         auto data=nlohmann::json::parse(raw,nullptr,false);
         if(data.is_discarded()||!data.is_object()||!data.contains("lyrics")||!data.contains("prompt")||!data["lyrics"].is_string()||!data["prompt"].is_string())throw std::runtime_error("Invalid title request");
-        auto mp=llama_model_default_params();mp.n_gpu_layers=0;
+        ggml_backend_dev_t cpu_only[] = {nullptr};
+        auto mp=llama_model_default_params();mp.n_gpu_layers=0;mp.devices=cpu_only;
         std::unique_ptr<llama_model,decltype(&llama_model_free)> weights(llama_model_load_from_file(model.c_str(),mp),llama_model_free);
         if(!weights)throw std::runtime_error("Title model could not be loaded");
         auto cp=llama_context_default_params();cp.n_ctx=4096;cp.n_batch=512;cp.n_ubatch=512;

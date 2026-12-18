@@ -67,5 +67,9 @@ pub(super) fn list(state: &AppState) -> Result<Value> {
             "output_kind":profile.map(|p| p.capabilities.output_kind).unwrap_or_default()
         }));
     }
-    Ok(json!({"selection":Selection::from_settings(&settings),"profiles":profiles}))
+    let vision = crate::vision::model::manifest().status(&settings, &state.resources, &verifier);
+    Ok(
+        json!({"selection":Selection::from_settings(&settings),"profiles":profiles,
+        "vision_model":{"enabled":vision.enabled, "verified":vision.verified, "runtime_available":vision.runtime_available}}),
+    )
 }

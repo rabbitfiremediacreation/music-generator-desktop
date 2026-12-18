@@ -10,6 +10,7 @@ import { useReferenceAudio } from "../audio/useReferenceAudio";
 import { I18N, LANGS, setLang } from "../../i18n.js";
 import { GenerationAdmissionProvider } from "./admission";
 import { GenerationForm, type GenerationFormProps } from "./GenerationForm";
+import * as sceneImages from "./scene-images";
 import type { Generation, GenerationPolicy, Song } from "../../types";
 import { catalogWithNativeProfiles, catalogWithAudioCraft, catalogWithDiffRhythm2, catalogWithHeartMuLa, catalogWithMagenta, catalogWithMiniMax, catalogWithMuLaCover, catalogWithStableAudio } from "../models/model-fixtures";
 
@@ -1125,4 +1126,44 @@ it("queues multiple YuE2 versions with independent planning and synthesis contro
   fireEvent.change(screen.getByLabelText("Partiturplanung"), { target: { value: "off" } });
   await waitFor(() => expect(generate.disabled).toBe(true));
   expect(screen.getByText(/Wähle für eine ABC-Partitur/)).toBeTruthy();
+});
+
+it("scores ordered stills together and applies only the chosen instrumental suggestion", async () => {
+  const convert = vi.spyOn(sceneImages, "prepareFrame").mockImplementation(async file => file.name === "a.png" ? "AAAA" : "BBBB");
+  const original = ipc.invoke.getMockImplementation()!;
+  const suggestions = [
+    { prompt: "Calm harp", style: "acoustic folk", bpm: 86, timesignature: "3" },
+    { prompt: "Slow pulse", style: "synthwave", bpm: 92, timesignature: "4" },
+  ];
+  ipc.invoke.mockImplementation(async (name, args) => {
+    if (name === "get_generation_form_preferences") return { ...preferences, lm_temperature: 0.8 };
+    if (name === "model_catalog") return { vision_model: { enabled: true, verified: true, runtime_available: true } };
+    if (name === "suggest_music_from_images") return { suggestions };
+    return original(name, args);
+  });
+  const { container } = mount();
+  const user = userEvent.setup();
+  const open = await screen.findByRole<HTMLButtonElement>("button", { name: "Musik aus Bildern" });
+  await waitFor(() => expect(open.disabled).toBe(false));
+  const prompt = container.querySelector<HTMLTextAreaElement>("#generation-prompt")!;
+  fireEvent.change(prompt, { target: { value: "Mein Entwurf" } });
+  await user.click(open);
+  const input = await screen.findByLabelText("Bilder auswählen");
+  await user.upload(input, ["a.png", "b.png"].map(name => new File(["photo"], name, { type: "image/png" })));
+  await waitFor(() => expect(convert).toHaveBeenCalledTimes(2));
+  await user.click(await screen.findByRole("button", { name: "Nach vorn · 2" }));
+  await user.click(screen.getByRole("button", { name: "Musik vorschlagen" }));
+  const apply = await screen.findByRole("button", { name: "B übernehmen" });
+  expect(ipc.invoke).toHaveBeenCalledWith("suggest_music_from_images", {
+    request: { frames: ["BBBB", "AAAA"], duration: 90 }, requestId: expect.any(String),
+  });
+  expect(prompt.value).toBe("Mein Entwurf");
+  await user.click(apply);
+  expect(prompt.value).toBe("Slow pulse");
+  expect(requests).toEqual([]);
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: /GENERIEREN/ });
+  expect(generate.disabled).toBe(false);
+  await user.click(generate);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).toMatchObject({ ...suggestions[1], instrumental: true, duration: 90 });
 });

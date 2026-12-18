@@ -18,6 +18,7 @@ pub(super) fn title(name: &str) -> Option<&'static str> {
         "list_models" => "List music models",
         "download_title_model" => "Download title model",
         "update_settings" => "Update settings",
+        "suggest_music_from_images" => "Suggest music for a scene",
         "analyze_audio" => "Analyze audio file",
         "export_file" => "Export song or library",
         "preview_import" => "Preview library import",

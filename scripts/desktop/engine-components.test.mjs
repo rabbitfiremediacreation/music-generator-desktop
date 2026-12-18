@@ -8,8 +8,21 @@ import { manifest, recordHashes, root } from "./common.mjs";
 import { componentRecipes } from "./engine-recipes.mjs";
 import { removeChangedComponents, reusableComponents } from "./engine-components.mjs";
 import { desktopTarget } from "./targets.mjs";
+import { recordTitle, verifyTitle } from "./prepare-title.mjs";
 
 const cuda = desktopTarget("linux", "x64", "cuda");
+
+test("the desktop helpers must include both title and scene analysis executables", async t => {
+  const folder = await mkdtemp(path.join(tmpdir(), "desktop-helpers-"));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const extension = process.platform === "win32" ? ".exe" : "";
+  await writeFile(path.join(folder, "music-title" + extension), "title");
+  await recordTitle(folder);
+  await assert.rejects(verifyTitle(folder), /runtime/i);
+  await writeFile(path.join(folder, "music-vision" + extension), "vision");
+  await recordTitle(folder);
+  await verifyTitle(folder);
+});
 
 test("changing CUDA compilation flags invalidates only ACE-Step", async () => {
   const recipes = await componentRecipes(cuda);

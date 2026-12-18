@@ -123,6 +123,7 @@ export function installBrowserPreview() {
       }
       case "remove_model": {
         const target = args.target as ModelRemoval;
+        if (target.kind === "vision") return;
         const files = target.kind === "file" ? [target.file] : catalog.profiles.find(({ selection }) =>
           selection.provider === target.selection.provider && selection.synthesis === target.selection.synthesis &&
           selection.language === target.selection.language)?.files ?? [];

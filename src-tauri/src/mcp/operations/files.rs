@@ -15,6 +15,18 @@ use tauri::{AppHandle, Emitter};
 mod export_target;
 pub(super) use export_target::preview_directory;
 
+pub(super) fn suggest_music<R: tauri::Runtime>(
+    state: &AppState,
+    app: &AppHandle<R>,
+    args: Value,
+) -> Result<Value> {
+    let analysis = crate::vision::Analysis::begin(state, serde_json::from_value(args)?)?;
+    let task = tasks::for_app(app).begin("suggest_music_from_images", analysis.cancellation())?;
+    let accepted = task.accepted();
+    task.spawn(async move { analysis.run().await });
+    Ok(accepted)
+}
+
 pub(super) fn analyze<R: tauri::Runtime>(
     state: Arc<AppState>,
     app: &AppHandle<R>,
