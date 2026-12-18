@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { I18N, LANGS, setLang } from "../../i18n.js";
 import { PROMPT_EXAMPLES } from "../../prompt-examples";
 import { STYLE_TAGS } from "../../prompts";
-import { PromptExamplesMenu, ReplacedDraftNotice } from "./PromptExamples";
+import { PromptExamples } from "./PromptExamples";
 import { usePromptExamples } from "./usePromptExamples";
 
 beforeEach(() => { setLang("en"); });
@@ -16,11 +16,10 @@ function DraftForm({ prompt = "", style = "", generated = false }) {
   const [draft, setDraft] = useState({ prompt, style, generated });
   const examples = usePromptExamples(draft, setDraft);
   return <>
-    <PromptExamplesMenu onChoose={examples.insert} />
+    <PromptExamples promptId="prompt" examples={examples} />
     <textarea id="prompt" aria-label="Prompt" value={draft.prompt} onChange={event => setDraft({ ...draft, prompt: event.target.value, generated: false })} />
     <input aria-label="Style" value={draft.style} onChange={event => setDraft({ ...draft, style: event.target.value })} />
     <span data-testid="generated">{String(draft.generated)}</span>
-    <ReplacedDraftNotice promptId="prompt" visible={examples.canRestore} onRestore={examples.restore} />
   </>;
 }
 const field = (name: string) => screen.getByRole<HTMLTextAreaElement>("textbox", { name });
@@ -43,14 +42,12 @@ it("offers three examples in a menu that works with the keyboard", async () => {
   expect(screen.queryByRole("menu")).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Examples" }));
   expect(restoreButton()).toBeNull();
-  expect(screen.getByRole("status").textContent).toBe("");
 });
 
-it("announces a replaced draft and restores its prompt and style after switching examples", async () => {
+it("restores a replaced draft with its prompt and style after switching examples", async () => {
   render(<DraftForm prompt="My song about rain" style="techno" />);
   await choose("Indie Rock");
   expect(draft()).toEqual(example("Indie Rock"));
-  expect(screen.getByRole("status").textContent).toBe("Your input was replaced.");
   await choose("Acoustic Folk");
   restoreButton()!.focus();
   await userEvent.keyboard("{Enter}");
@@ -92,7 +89,7 @@ it("leaves vocals open and selects only offered style tags", () => {
 });
 
 it("translates the example controls into all twelve languages", () => {
-  for (const language of Object.keys(LANGS)) for (const key of ["prompt_examples", "prompt_replaced", "prompt_restore"]) {
+  for (const language of Object.keys(LANGS)) for (const key of ["prompt_examples", "prompt_restore"]) {
     expect((I18N as Record<string, Record<string, unknown>>)[language][key], `${language}:${key}`).toBeTruthy();
   }
 });

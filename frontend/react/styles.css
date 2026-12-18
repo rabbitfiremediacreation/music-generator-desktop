@@ -185,11 +185,9 @@ select.mini { width: auto; padding: 3px 6px; font-size: 12px; text-transform: no
 @media (prefers-reduced-motion: reduce) { .dice.roll svg { animation: none; } }
 textarea.dim { opacity: .5; cursor: pointer; }
 textarea.auto::placeholder { color: var(--accent2); }
+.lblrow:has(.prompt-examples-trigger) { flex-wrap: wrap; gap: 4px 8px; }
 .prompt-examples-trigger { display: inline-flex; align-items: center; gap: .6em; min-height: 30px; padding: 4px 9px; font-size: 12px; white-space: nowrap; }
 .prompt-examples-trigger::after { content: ""; width: .35em; height: .35em; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-25%) rotate(45deg); }
-.replaced-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.replaced-draft:has(button) { margin: -6px 0 14px; }
-.replaced-draft p { margin: 0; }
 details > textarea { margin-top: 10px; }
 details > .chips { margin: 10px 0 0; }
 .style-suggestions { margin: 2px 0 0; }

@@ -15,7 +15,7 @@ import { loraError, loraFamily } from "../models/lora-labels";
 import { useGenerationAdmission } from "./admission";
 import { analyzedValues, keyscaleForRequest, numericValues, songValues, type FormValues } from "./form-state";
 import { useFormValues } from "./useFormValues";
-import { PromptExamplesMenu, ReplacedDraftNotice } from "./PromptExamples";
+import { PromptExamples } from "./PromptExamples";
 import { usePromptExamples } from "./usePromptExamples";
 import { Slider } from "./Slider";
 import { InferenceSlider } from "./InferenceSlider";
@@ -271,10 +271,9 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         value={values.prompt} rows={midi || minimax ? 3 : 2}
         placeholder={barOptions ? t("clip_description_example") : minimax ? t("minimax_music3_prompt_placeholder") : midi ? t("midi_prompt_placeholder") : autoPrompt && !hasGenerationText(values.style) ? t("prompt_ph") : undefined}
         generated={values.generated} generatedId="promptGenerated"
-        actions={offersExamples && <PromptExamplesMenu onChoose={examples.insert} />}
+        actions={offersExamples && <PromptExamples promptId="generation-prompt" examples={examples} />}
         onChange={prompt => update({ prompt, generated: values.generated && prompt === values.prompt })}
         onRoll={() => update({ prompt: randomPrompt(instrumental), generated: true })} />
-      {offersExamples && <ReplacedDraftNotice promptId="generation-prompt" visible={examples.canRestore} onRestore={examples.restore} />}
       <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
         label={t(styleLabel)} hint={t(styleHint)} descriptionId={autoPrompt ? "generation-prompt-hint" : undefined}
         value={values.style} onChange={style => update({ style })}
