@@ -9,6 +9,10 @@ For each file record:
 
 Use the filename in the first column and an issue or PR link in the last column when available. Include the locale in filenames if the screenshot contains localized UI. The site's contributor guide explains relative image paths and translated alt text.
 
+## Manual
+
+The images in `manual/de/` and `manual/en/` show the React frontend of tag `v0.3.0` in Chromium with a simulated desktop backend and sample data, captured on 2026-12-18 in the language of their directory. Addresses, keys, versions and sizes in them are examples. They are not captures of an installed release.
+
 ## 0.4.0 release notes
 
 The images in `0.4.0/` show the React interface with a simulated desktop backend and sample data. They are not captures of an installed release.

@@ -11,7 +11,7 @@ import themesClip from "../../../screenshots/fairydust/clips/themes.mp4";
 import themesPoster from "../../../screenshots/fairydust/clips/themes.webp";
 import engines from "../../../screenshots/fairydust/engines.webp";
 import mcp from "../../../screenshots/fairydust/mcp.webp";
-import { desktopRelease, repositoryUrl, type Locale } from "./releases";
+import type { Locale } from "./releases";
 
 interface FeatureText {
   title: string;
@@ -19,13 +19,12 @@ interface FeatureText {
   points: readonly string[];
   /** Describes the screenshot, or what happens in the clip. */
   alt: string;
-  link?: { label: string; href: string };
+  link: { label: string; href: string };
 }
 
 type Feature = Record<Locale, FeatureText> & { id: string; name: string; image: ImageMetadata; clip?: string };
 
-const source = (path: string) => `${repositoryUrl}/blob/${desktopRelease.tag}/${path}`;
-const guide = (locale: Locale, section: string) => `${import.meta.env.BASE_URL}${locale}/guides/installation/#${section}`;
+const guide = (locale: Locale, page: string) => `${import.meta.env.BASE_URL}${locale}/guides/${page}/`;
 
 export const features: readonly Feature[] = [
   {
@@ -40,7 +39,7 @@ export const features: readonly Feature[] = [
         "Summ eine Idee ein oder lade eine Aufnahme. Die Analyse schlägt Beschreibung und Tempo vor.",
       ],
       alt: "Im Studio werden Prompt und Stil eingegeben. Nach dem Klick auf Generieren entstehen zwei Songs in der Bibliothek.",
-      link: { label: "So entsteht dein erster Song", href: source("README.md#erster-song") },
+      link: { label: "So entsteht dein erster Song", href: guide("de", "music/first-song") },
     },
     en: {
       title: "From a sentence to a song",
@@ -52,7 +51,7 @@ export const features: readonly Feature[] = [
         "Hum an idea or load a recording. The analysis suggests a description and tempo.",
       ],
       alt: "A prompt and style are entered in the studio. After clicking Generate, two songs appear in the library. German interface.",
-      link: { label: "Create your first song (in German)", href: source("README.md#erster-song") },
+      link: { label: "Create your first song", href: guide("en", "music/first-song") },
     },
   },
   {
@@ -66,6 +65,7 @@ export const features: readonly Feature[] = [
         "Finde alle Fassungen in deiner Bibliothek wieder und vergleiche sie.",
       ],
       alt: "Aus dem Songmenü wird Remix geöffnet und eine akustische Fassung von Night Train beschrieben.",
+      link: { label: "So gelingt dein Remix", href: guide("de", "music/remix") },
     },
     en: {
       title: "One song, many versions",
@@ -76,6 +76,7 @@ export const features: readonly Feature[] = [
         "Find every version in your library and compare them.",
       ],
       alt: "Remix is opened from the song menu and an acoustic version of Night Train is described. German interface.",
+      link: { label: "How to make a remix", href: guide("en", "music/remix") },
     },
   },
   {
@@ -91,7 +92,7 @@ export const features: readonly Feature[] = [
         "Die Trennung läuft auf Apple Silicon, Windows und Linux.",
       ],
       alt: "Der Mixer spielt vier Spuren mit laufenden Pegeln ab. Der Bass wird solo gehört, danach der Gesang stummgeschaltet.",
-      link: { label: "Anleitung zu Spurtrennung und Mixer", href: source("docs/stem-separation.md") },
+      link: { label: "So mischst du deine Spuren", href: guide("de", "stems/mixer") },
     },
     en: {
       title: "Take the song apart",
@@ -104,7 +105,7 @@ export const features: readonly Feature[] = [
         "Separation runs on Apple Silicon, Windows and Linux.",
       ],
       alt: "The mixer plays four tracks with moving level meters. The bass is soloed, then the vocals are muted. German interface.",
-      link: { label: "Stem separation and mixer guide (in German)", href: source("docs/stem-separation.md") },
+      link: { label: "How to mix your stems", href: guide("en", "stems/mixer") },
     },
   },
   {
@@ -118,6 +119,7 @@ export const features: readonly Feature[] = [
         "Nutze die Oberfläche in einer von zwölf Sprachen.",
       ],
       alt: "Das Studio wechselt durch die Themes Classic, Feenwald, Triphop, Lofi und Techno Bunker.",
+      link: { label: "Theme, Anordnung und Sprache wählen", href: guide("de", "settings/appearance") },
     },
     en: {
       title: "A studio that suits you",
@@ -128,6 +130,7 @@ export const features: readonly Feature[] = [
         "Use the interface in one of twelve languages.",
       ],
       alt: "The studio changes through the Classic, Fairy Forest, Triphop, Lofi and Techno Bunker themes. German interface.",
+      link: { label: "Choose theme, layout and language", href: guide("en", "settings/appearance") },
     },
   },
   {
@@ -142,7 +145,7 @@ export const features: readonly Feature[] = [
         "Behalte die Kontrolle: MCP ist zunächst aus und durch einen Schlüssel geschützt.",
       ],
       alt: "MCP-Einstellungen mit aktivem Dienst auf diesem Computer und lokaler Verbindungsadresse.",
-      link: { label: "MCP einrichten und alle Werkzeuge", href: source("docs/mcp.md") },
+      link: { label: "MCP einrichten", href: guide("de", "settings/mcp") },
     },
     en: {
       title: "Let your AI assistant play along",
@@ -154,7 +157,7 @@ export const features: readonly Feature[] = [
         "Stay in control: MCP is off by default and protected by an access key.",
       ],
       alt: "MCP settings showing an active service on this computer and its local connection address. German interface.",
-      link: { label: "MCP setup and all tools (in German)", href: source("docs/mcp.md") },
+      link: { label: "Set up MCP", href: guide("en", "settings/mcp") },
     },
   },
   {
@@ -169,7 +172,7 @@ export const features: readonly Feature[] = [
         "Unterbrochene Downloads setzt die App fort und prüft die Dateien danach.",
       ],
       alt: "Engine-Verwaltung mit ACE-Step, audio.cpp, YuE2 und PyTorch.",
-      link: { label: "Engines und Voraussetzungen im Überblick", href: source("README.md#engines-und-voraussetzungen-in-030") },
+      link: { label: "Engines und Modelle verwalten", href: guide("de", "settings/models") },
     },
     en: {
       title: "The right model for every idea",
@@ -181,7 +184,7 @@ export const features: readonly Feature[] = [
         "The app resumes interrupted downloads and verifies the files afterwards.",
       ],
       alt: "Engine settings listing ACE-Step, audio.cpp, YuE2 and PyTorch. German interface.",
-      link: { label: "Engines and requirements (in German)", href: source("README.md#engines-und-voraussetzungen-in-030") },
+      link: { label: "Manage engines and models", href: guide("en", "settings/models") },
     },
   },
   {
@@ -195,7 +198,7 @@ export const features: readonly Feature[] = [
         "Exportiere als WAV oder MP3, mit passendem Encoder auch als AAC und Ogg/Opus.",
       ],
       alt: "Night Train wird in der lokalen Bibliothek abgespielt, und die Wiedergabe springt in der Wellenform weiter.",
-      link: { label: "Daten sichern und aktualisieren", href: guide("de", "daten-sichern-und-aktualisieren") },
+      link: { label: "Daten sichern und aktualisieren", href: guide("de", "installation/update") },
     },
     en: {
       title: "Your music stays with you",
@@ -206,7 +209,7 @@ export const features: readonly Feature[] = [
         "Export as WAV or MP3, or as AAC and Ogg/Opus with a suitable encoder.",
       ],
       alt: "Night Train plays in the local library, and playback jumps ahead in the waveform. German interface.",
-      link: { label: "Back up data and update", href: guide("en", "back-up-data-and-update") },
+      link: { label: "Back up data and update", href: guide("en", "installation/update") },
     },
   },
 ];

@@ -17,7 +17,7 @@ const translatedPath = (target: Locale) => pathname.replace(`/${locale}/`, `/${t
   <nav class="primary-nav" aria-label={locale === "de" ? "Hauptnavigation" : "Main navigation"}>
     <a href={`${home}#features`}>{copy.features}</a>
     <a href={releases} aria-current={pathname.startsWith(releases) ? "true" : undefined}>{copy.releases}</a>
-    <a href={`${home}guides/installation/`}>{copy.guide}</a>
+    <a href={`${home}guides/`}>{copy.guide}</a>
     <a href={`${home}#download`}>{copy.download}</a>
   </nav>
   <nav class="language-links" aria-label={copy.language}>{(["de", "en"] as const).map(lang =>

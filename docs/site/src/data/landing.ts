@@ -1,6 +1,6 @@
 export const landingCopy = {
   de: {
-    features: "Studio-Rundgang", releases: "Release Notes", guide: "Installation", language: "Sprache", download: "Downloads",
+    features: "Studio-Rundgang", releases: "Release Notes", guide: "Anleitung", language: "Sprache", download: "Downloads",
     intro: "Erzeuge Songs aus Text, arrangiere WAV-Dateien neu und mische einzelne Spuren. Nach der Einrichtung läuft das Studio vollständig offline.",
     tourIntro: "Von der ersten Idee bis zum fertigen Mix: Das kannst du mit dem Music Generator machen.", play: "Aufnahme abspielen", pause: "Aufnahme anhalten",
     tour: "Studio entdecken", notes: "Was ist neu?", heroAlt: "Vier Spuren mit Stereo-Wellenformen und eigenem Kanalzug im Classic-Mixer.",
@@ -11,7 +11,7 @@ export const landingCopy = {
     code: "Quellcode", license: "MIT-Lizenz",
   },
   en: {
-    features: "Studio tour", releases: "Release notes", guide: "Installation", language: "Language", download: "Downloads",
+    features: "Studio tour", releases: "Release notes", guide: "Manual", language: "Language", download: "Downloads",
     intro: "Generate songs from text, rearrange WAV files and mix individual tracks. Once set up, your studio runs entirely offline.",
     tourIntro: "From the first idea to the finished mix: here is what you can do with Music Generator.", play: "Play clip", pause: "Pause clip",
     tour: "Explore the studio", notes: "What’s new?", heroAlt: "Four tracks with stereo waveforms and individual channel strips in the Classic mixer.",

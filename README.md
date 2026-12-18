@@ -168,7 +168,7 @@ React-Einstiegspunkte, Zustandsgrenzen, Event-Synchronisierung und Frontend-Test
 
 ## Dokumentation
 
-Die eigenständige [Astro-/Starlight-Website](docs/site/README.md) unter `docs/site/` enthält deutsche und englische Installationsseiten sowie Versionshinweise zu v0.3.0 und v0.2.0. Dort stehen auch Vorschau-Befehle und Hinweise, um Texte und Bilder echter Installationen per Pull Request zu ergänzen. Der separate Workflow `.github/workflows/docs.yml` prüft und veröffentlicht die Dokumentation über GitHub Pages; die einmalige Pages-Einrichtung ist in der Beitragsanleitung beschrieben.
+Die eigenständige [Astro-/Starlight-Website](docs/site/README.md) unter `docs/site/` enthält die [Anleitung](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/guides/) zur App auf Deutsch und Englisch sowie die Versionshinweise. Dort stehen auch Vorschau-Befehle und Hinweise, um Texte und Bilder echter Installationen per Pull Request zu ergänzen. Der separate Workflow `.github/workflows/docs.yml` prüft und veröffentlicht die Dokumentation über GitHub Pages; die einmalige Pages-Einrichtung ist in der Beitragsanleitung beschrieben.
 
 ## Aufbau
 

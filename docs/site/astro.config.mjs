@@ -13,6 +13,14 @@ const movedReleaseNotes = Object.fromEntries(
   ),
 );
 
+/** Sidebar group that lists every page of one guide directory. */
+const guideGroup = (directory, label, de) => ({
+  label,
+  translations: { de },
+  collapsed: true,
+  items: [{ autogenerate: { directory: `guides/${directory}` } }],
+});
+
 export default defineConfig({
   site: "https://rabbitfiremediacreation.github.io",
   base,
@@ -26,7 +34,6 @@ export default defineConfig({
       customCss: ["./src/styles/docs.css"],
       components: {
         PageFrame: "./src/components/PageFrame.astro",
-        SocialIcons: "./src/components/SocialIcons.astro",
       },
       defaultLocale: "de",
       locales: {
@@ -34,17 +41,13 @@ export default defineConfig({
         en: { label: "English", lang: "en" },
       },
       sidebar: [
-        { slug: "" },
-        {
-          label: "Release notes",
-          translations: { de: "Release Notes" },
-          items: [{ autogenerate: { directory: "releases" } }],
-        },
-        {
-          label: "Guides",
-          translations: { de: "Anleitungen" },
-          items: [{ autogenerate: { directory: "guides" } }],
-        },
+        { slug: "guides" },
+        guideGroup("installation", "Installation", "Installation"),
+        guideGroup("music", "Making music", "Musik machen"),
+        guideGroup("library", "Library & export", "Bibliothek & Export"),
+        guideGroup("stems", "Stems & mixer", "Spuren & Mixer"),
+        guideGroup("settings", "Settings", "Einstellungen"),
+        guideGroup("help", "Help", "Hilfe"),
       ],
       editLink: {
         baseUrl: "https://github.com/rabbitfiremediacreation/music-generator-desktop/edit/main/docs/site/",

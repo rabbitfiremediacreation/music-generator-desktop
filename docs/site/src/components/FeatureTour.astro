@@ -21,7 +21,7 @@ const copy = landingCopy[locale];
         <h3 id={`title-${id}`}>{text.title}</h3>
         <p>{text.lead}</p>
         <ul>{text.points.map(point => <li>{point}</li>)}</ul>
-        {text.link && <a class="feature-link" href={text.link.href}>{text.link.label} →</a>}
+        <a class="feature-link" href={text.link.href}>{text.link.label} →</a>
       </div>
       <div class="feature-media">
         {clip

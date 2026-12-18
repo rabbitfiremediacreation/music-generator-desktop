@@ -42,25 +42,24 @@ Preview the production output at the same paths. Check both languages, the langu
 | `src/scripts/auroraSky.ts` | Animated sky behind the page headers, drawn with slop3.js |
 | `src/styles/landing.css` | Custom studio design and responsive landing-page layout |
 | `src/styles/docs.css` | Matching documentation theme, including light mode |
-| `src/content/docs/de/guides/` | German guides |
-| `src/content/docs/en/guides/` | English guides with matching filenames |
-| `src/assets/screenshots/` | Screenshots, processed by Astro, with provenance notes |
+| `src/content/docs/{de,en}/guides/` | Manual, one directory per sidebar group and matching filenames in both languages |
+| `src/assets/screenshots/` | Screenshots, processed by Astro, with provenance notes; the manual uses `manual/{de,en}/` |
 | `astro.config.mjs` | Site URL, language selection and navigation |
 
-For example, add `guides/first-song.md` to both language directories. Use matching paths so the language selector stays on the same topic. Start each Markdown file with:
+For example, add `guides/music/first-song.md` to both language directories. Use matching paths so the language selector stays on the same topic. Start each Markdown file with:
 
 ```yaml
 ---
 title: First song
 description: Create your first song with Music Generator Desktop.
 sidebar:
-  order: 2
+  order: 1
 ---
 ```
 
-Translate the title, description, prose and image descriptions. The sidebar automatically lists files under `guides/`; adding a guide does not require editing application code or navigation configuration. Starlight uses German as the fallback if a translation is still pending; say so in the PR and complete the English counterpart as a follow-up.
+Translate the title, description, prose and image descriptions. Keep one task per page and use the exact labels of the app in that language. The sidebar lists every file in an existing group automatically; only a new group needs an entry in `astro.config.mjs`. Also link the page from `guides/index.md`. Starlight uses German as the fallback if a translation is still pending; say so in the PR and complete the English counterpart as a follow-up.
 
-Use relative links between pages, including a trailing slash: from a landing page, `./guides/installation/`; from one guide to another, `../first-song/`. Do not link to Markdown source files for navigation. Relative links preserve the language and the GitHub Pages `/music-generator-desktop/` base path.
+Use relative links between pages, including a trailing slash: from a landing page, `./guides/installation/`; from one guide to another in the same group, `../first-song/`, and in another group, `../../stems/mixer/`. Do not link to Markdown source files for navigation. Relative links preserve the language and the GitHub Pages `/music-generator-desktop/` base path.
 
 Each guide page has an **Edit page / Seite bearbeiten** link to its source on `main`. You can use GitHub's editor to propose a pull request. Existing technical references under `docs/` remain outside this site; link to them on GitHub when needed.
 
@@ -72,7 +71,7 @@ The stills in `docs/screenshots/fairydust/` were taken on 29 November 2026 from 
 
 ## Add release notes
 
-Add `releases/<major>-<minor>-<patch>.md` in both languages with `template: splash` and the `release` fields from `src/data/releaseSchema.ts`. The overview, version links and sidebar pick the page up automatically. Each highlight's `section` must match the ID of a heading on that page. Put the stories first and fold long lists and pull request links into `<details>`.
+Add `releases/<major>-<minor>-<patch>.md` in both languages with `template: splash` and the `release` fields from `src/data/releaseSchema.ts`. The overview and version links pick the page up automatically. Release notes are not part of the manual sidebar. Each highlight's `section` must match the ID of a heading on that page. Put the stories first and fold long lists and pull request links into `<details>`.
 
 Keep `draft: true` until the version is published; drafts only appear in `astro dev`. For the release, add `date`, `downloadUrl` and `compareUrl`, remove `draft`, and update `src/data/releases.ts`. Notes for 0.2.0 and 0.3.0 used to live under `guides/`; `astro.config.mjs` redirects those URLs.
 
@@ -80,19 +79,19 @@ The sky uses [slop3.js](https://github.com/frankhildebrandt/slop3.js), installed
 
 ## Add real installation screenshots
 
-Put PNG, JPEG or WebP files in `src/assets/screenshots/`, with descriptive names such as `windows-0.1.2-smartscreen-de.png`. From a guide in `de/guides/` or `en/guides/`, embed an image using:
+Put PNG, JPEG or WebP files in `src/assets/screenshots/`, with descriptive names such as `windows-0.1.2-smartscreen-de.png`. From a manual page such as `de/guides/installation/windows.md`, embed an image using:
 
 ```md
-![Describe the visible step in the page's language.](../../../../assets/screenshots/windows-0.1.2-smartscreen-de.png)
+![Describe the visible step in the page's language.](../../../../../assets/screenshots/windows-0.1.2-smartscreen-de.png)
 ```
 
 Add the file only when you have the real screenshot; this example filename is not a bundled asset. Record the app version, OS version, hardware, UI language, capture date and the step shown in `src/assets/screenshots/README.md`. Include a translated caption when sharing an image across languages. Remove private paths or personal data before committing. Do not present existing development/PR images as evidence of a fresh installation. M1, Intel, Windows and M4 Mini walkthroughs can be added independently.
 
 ## Sources and versions
 
-The installation guides and latest bilingual release notes cover **v0.3.0 fairydust**. The release event builds eight desktop packages across five platform targets as well as engine packages and checksum files. Before merging new direct download links, compare the published package filenames and their SHA-256 digests with the uploaded checksum files. Develop and Daily preview lists use channel searches because individual preview tags expire.
+The manual and latest published release notes cover **v0.3.0 fairydust**. Manual pages for features of the next version carry `draft: true` and a version badge, so they only appear in `astro dev`. When that version is published, remove both, link the pages from `guides/index.md` and update version numbers, package names and tagged links in `guides/`. The release event builds eight desktop packages across five platform targets as well as engine packages and checksum files. Before merging new direct download links, compare the published package filenames and their SHA-256 digests with the uploaded checksum files. Develop and Daily preview lists use channel searches because individual preview tags expire.
 
-Keep the checked date and release links on both installation pages current when updating download examples. Verify the actual release and asset filenames; a version in `main` alone does not prove that a download contains a feature. Use tagged source links for release-specific instructions. Historical `0.2.6` and `0.2.7` claims from the old desktop prose were not adopted: they did not match the desktop version, and the original feature introduction versions were not established. Do not assign a new introduction version without evidence.
+Keep the release links on the installation pages current when updating download examples. Verify the actual release and asset filenames; a version in `main` alone does not prove that a download contains a feature. Use tagged source links for release-specific instructions. Historical `0.2.6` and `0.2.7` claims from the old desktop prose were not adopted: they did not match the desktop version, and the original feature introduction versions were not established. Do not assign a new introduction version without evidence.
 
 Keep later hardware timings, download sizes and acceptance results tied to their exact version, model and computer. Do not turn an individual test result into a general performance promise.
 
