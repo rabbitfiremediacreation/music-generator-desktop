@@ -589,6 +589,7 @@ fn diffrhythm2_pins_each_required_file_and_keeps_evaluation_out_of_recommendatio
     let mut target = profile.evaluation_platforms[0].clone();
     target.os = hardware.platform.into();
     target.arch = std::env::consts::ARCH.into();
+    hardware.ram_bytes = target.minimum_ram_bytes;
     hardware.gpu = "AMD".into();
     hardware.vram_bytes = Some(24 * 1024u64.pow(3));
     hardware.nvidia = None;
