@@ -548,6 +548,11 @@ pub(crate) async fn analyze_audio(
     }
     let settings = crate::admission::analysis_settings(state, selection)?;
     let cancel = operation.cancellation();
+    let (data, filename) = tauri::async_runtime::spawn_blocking(move || {
+        crate::analysis_format::engine_input(data, filename)
+    })
+    .await
+    .map_err(|_| message("audio_read"))??;
     let engine = state.start_engine(&operation, &settings).await?;
     let _awake = crate::power::KeepAwake::new();
     engine

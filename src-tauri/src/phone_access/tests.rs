@@ -869,7 +869,7 @@ async fn generation_and_analysis_report_desktop_errors_as_json() {
         .send(reqwest::Method::POST, "/api/analyze")
         .multipart(reqwest::multipart::Form::new().part(
             "audio",
-            reqwest::multipart::Part::bytes(wav(100)).file_name("Sprachmemo.m4a"),
+            reqwest::multipart::Part::bytes(wav(100)).file_name("Sprachmemo.aiff"),
         ))
         .send()
         .await
@@ -877,7 +877,7 @@ async fn generation_and_analysis_report_desktop_errors_as_json() {
     assert_eq!(undecodable.status(), 400);
     assert_eq!(
         undecodable.json::<Value>().await.unwrap()["detail"],
-        "Only WAV or MP3 files can be analyzed."
+        "Only WAV, MP3, FLAC, M4A (AAC-LC or ALAC) and Ogg Vorbis files can be analyzed."
     );
     let empty = f
         .send(reqwest::Method::POST, "/api/analyze")
