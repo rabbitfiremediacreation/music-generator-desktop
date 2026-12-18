@@ -57,13 +57,16 @@ it("provides turbo's eight steps without changing the caller's selection", () =>
 });
 
 it("uses each native variant's RAM estimate independently of the platform threshold", () => {
-  const c = catalogWithStableAudio();
+  const c = catalogWithStableAudio(true);
   const gib = 1024 ** 3;
   c.hardware.ram_bytes = 16 * gib;
   const small = c.profiles!.find(p => p.selection.synthesis === "stable-audio-3-small-music-q8_0")!;
   const medium = c.profiles!.find(p => p.selection.synthesis === "stable-audio-3-medium-f16")!;
   expect(profile(c, small.selection).memory).toBe(7 * gib);
   expect(profile(c, medium.selection).memory).toBe(12 * gib);
+  expect(profile(c, small.selection).compatible).toBe(true);
+  expect(profile(c, medium.selection).compatible).toBe(true);
+  c.hardware.ram_bytes = 15 * gib;
   expect(profile(c, small.selection).compatible).toBe(false);
 });
 
@@ -71,7 +74,36 @@ it("includes the current ACE-Step companion and dependencies when estimating an 
   const c = catalog();
   const selected = profile(c, selection());
   const weight = selected.models.find(model => model.role === "synthesis")!;
-  expect(aceStepMemory(selected.models, { role: "synthesis", estimated_bytes: weight.estimated_bytes + 512 })).toBe(selected.memory + 512);
+  expect(aceStepMemory(selected.models, { role: "synthesis", file: weight.file, estimated_bytes: weight.estimated_bytes + 512 })).toBe(selected.memory + 512);
+});
+
+it("plans ACE-Step memory for the largest stage instead of adding every file", () => {
+  const c = catalog();
+  const gib = (synthesis: string, lm: string) => profile(c, {
+    provider: "ace-step", synthesis: `acestep-v15-${synthesis}-Q8_0.gguf`, language: `acestep-5Hz-lm-${lm}-Q8_0.gguf`,
+  }).memory / 1024 ** 3;
+  expect(gib("sft", "0.6B")).toBeCloseTo(7.1, 1);
+  expect(gib("sft", "1.7B")).toBeCloseTo(8.1, 1);
+  expect(gib("sft", "4B")).toBeCloseTo(10.9, 1);
+  expect(gib("xl-sft", "0.6B")).toBeCloseTo(10.4, 1);
+  expect(gib("xl-sft", "4B")).toBe(gib("sft", "4B"));
+});
+
+it("keeps a starter that fits the RAM usable after the recommendation became smaller", () => {
+  const c = catalog();
+  c.expert_mode = false;
+  const former = { ...selection(), language: "acestep-5Hz-lm-4B-Q8_0.gguf" };
+  expect(profile(c, former).allowed).toBe(false);
+  c.starter_profiles = [selection(), former];
+  expect(profile(c, former).allowed).toBe(true);
+  expect(modelOptions(c, selection(), "language", false).map(m => m.file)).toEqual([selection().language]);
+  expect(modelOptions(c, former, "language", false).map(m => m.file)).toContain(former.language);
+});
+
+it("sizes the runtime buffers of an online variant by its own file", () => {
+  const { models } = profile(catalog(), selection());
+  const large = { role: "language" as const, file: "acestep-5Hz-lm-4B-Q8_0.gguf", estimated_bytes: 4 * 1024 ** 3 };
+  expect(aceStepMemory(models, large)).toBe((4 + 2.75 + 4) * 1024 ** 3);
 });
 
 it("shows only recommended Standard/XL profiles and their automatic language model in simple mode", () => {

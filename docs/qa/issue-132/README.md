@@ -27,7 +27,7 @@ node scripts/desktop/verify-bundle.mjs --audiocraft
 node scripts/desktop/verify-bundle.mjs --audiocraft --dmg
 ```
 
-The catalog targets macOS arm64 on CPU and uses the test machine's 64 GiB RAM as the availability threshold. The embedded runtime uses approximately 565 MiB on disk. The native dependency inspection found a minimum macOS version of 14.0 or earlier on every bundled arm64 Mach-O. The inference test host runs macOS 26.6.2 on an Apple M5 Pro.
+The catalog targets macOS arm64 on CPU. The availability threshold is 16 GiB RAM, calculated from the peaks below and not yet tested on a smaller Mac. The embedded runtime uses approximately 565 MiB on disk. The native dependency inspection found a minimum macOS version of 14.0 or earlier on every bundled arm64 Mach-O. The inference test host runs macOS 26.6.2 on an Apple M5 Pro.
 
 The local ZIP and DMG checks start the relocated, ad hoc signed application. The AudioCraft launcher starts with an empty `PATH`, inherits the App Sandbox and is denied access to an unselected test file.
 

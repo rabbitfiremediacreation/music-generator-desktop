@@ -12,9 +12,11 @@ use std::path::Path;
 use tokio_util::sync::CancellationToken;
 
 pub(crate) mod hugging_face;
+mod memory;
 mod platform;
 mod provider;
 mod removal;
+pub use memory::memory_bytes;
 pub use platform::TestedPlatform;
 pub use provider::*;
 pub use removal::{remove_installed, ModelRemoval};
@@ -190,12 +192,26 @@ impl Catalog {
             }
             return Ok(());
         }
-        if !expert_mode
-            && !hardware.is_some_and(|hw| self.recommended_profiles(hw).contains(selection))
+        if !expert_mode && !hardware.is_some_and(|hw| self.starter_profiles(hw).contains(selection))
         {
             return Err(message("expert_mode_required"));
         }
         Ok(())
+    }
+
+    /// Starter combinations that fit the RAM, smallest language model first. They stay usable without Expert Mode even when
+    /// the GPU makes a smaller one the better recommendation.
+    pub fn starter_profiles(&self, hardware: &Hardware) -> Vec<Selection> {
+        let starters = self.basic_models.synthesis.iter().flat_map(|synthesis| {
+            self.basic_models.language.iter().map(|language| Selection {
+                provider: "ace-step".into(),
+                synthesis: synthesis.clone(),
+                language: language.clone(),
+            })
+        });
+        starters
+            .filter(|selection| self.compatible(selection, hardware).unwrap_or(false))
+            .collect()
     }
 
     /// Recommend compatible profiles and select a supported language model for each ACE-Step starter.
@@ -209,23 +225,18 @@ impl Catalog {
         else {
             return Vec::new();
         };
+        let languages = &self.basic_models.language[..=limit];
+        let starters = self.starter_profiles(hardware);
         let ace_step = self.basic_models.synthesis.iter().filter_map(|synthesis| {
-            self.basic_models.language[..=limit]
+            starters
                 .iter()
                 .rev()
-                .find_map(|language| {
-                    let selection = Selection {
-                        provider: "ace-step".into(),
-                        synthesis: synthesis.clone(),
-                        language: language.clone(),
-                    };
-                    let models = self.required(&selection).ok()?;
-                    (!models
-                        .iter()
-                        .any(|m| self.expert_families.contains(&m.family))
-                        && memory_bytes(&models) <= hardware.ram_bytes)
-                        .then_some(selection)
+                .find(|starter| {
+                    &starter.synthesis == synthesis
+                        && languages.contains(&starter.language)
+                        && self.suits_gpu(starter, hardware)
                 })
+                .cloned()
         });
         let native = self
             .profiles
@@ -237,6 +248,16 @@ impl Catalog {
             })
             .map(|profile| profile.selection.clone());
         ace_step.chain(native).collect()
+    }
+
+    /// The smallest starter is always worth a try: the engine can fall back to the CPU.
+    fn suits_gpu(&self, starter: &Selection, hardware: &Hardware) -> bool {
+        let smallest = self.basic_models.synthesis.first() == Some(&starter.synthesis)
+            && self.basic_models.language.first() == Some(&starter.language);
+        smallest
+            || self
+                .required(starter)
+                .is_ok_and(|models| memory::fits_gpu(&models, hardware))
     }
 
     /// Keep hardware-compatible profiles discoverable while limiting recommendations to this build's runtimes.
@@ -496,21 +517,6 @@ fn activate_installed(
     }
     selection.apply(settings)?;
     db.save_settings(settings)
-}
-
-/// Conservative weight footprint plus runtime/OS headroom; duration can require more.
-/// A small dedicated GPU does not make a model incompatible: the engine supports CPU.
-pub fn memory_bytes(models: &[Asset]) -> u64 {
-    let weights: u64 = models.iter().map(|m| m.estimated_bytes).sum();
-    let reserve = if models
-        .iter()
-        .any(|m| m.role == "synthesis" && m.file.contains("-xl-"))
-    {
-        4
-    } else {
-        3
-    };
-    weights.saturating_add(reserve * 1024 * 1024 * 1024)
 }
 
 /// Jobs created before model snapshots always use an ACE-Step selection.

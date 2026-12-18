@@ -13,7 +13,7 @@ Issue [#286](https://github.com/rabbitfiremediacreation/music-generator-desktop/
 | Sampling API | `MAGNeT.set_generation_params` in `audiocraft/models/magnet.py` |
 | Seed API | `torch.manual_seed` in `scripts/desktop/audiocraft-runtime/audiocraft_synth.py` before `model.generate` |
 | Precision | PyTorch FP32 on CPU. The catalog ships one PyTorch archive pair. No AMP, GGUF or quantized MAGNeT variant. |
-| Device | Apple Silicon CPU only (`platforms.backend = cpu`, 64 GiB RAM gate) |
+| Device | Apple Silicon CPU only (`platforms.backend = cpu`, 16 GiB RAM gate) |
 
 MAGNeT is a non-autoregressive masked transformer over 32 kHz EnCodec with **four RVQ codebooks at 50 Hz**. `MAGNeT.__init__` sets `self.duration = self.lm.cfg.dataset.segment_duration` (30 s for this checkpoint) and then calls `set_generation_params()` with the signature defaults. The current desktop runner does not call `set_generation_params` for MAGNeT, so those signature defaults are the values that actually run today.
 

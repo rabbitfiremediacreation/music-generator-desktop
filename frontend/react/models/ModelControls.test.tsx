@@ -61,13 +61,13 @@ it("explains missing XL support in simple and Expert Mode", async () => {
   const invoke = ipc.invoke.getMockImplementation()!;
   ipc.invoke.mockImplementation(async (name, args) => name === "get_settings" ? current : invoke(name, args));
   mountControls(); await ready();
-  expect(screen.getByText(/XL benötigt mehr Arbeitsspeicher/)).toBeTruthy();
+  expect(screen.getByText(/XL braucht mehr Speicher/)).toBeTruthy();
   expect(modelSelect().getAttribute("aria-describedby")).toContain("creatorXlRamHint");
   current = { ...current, expert_mode: true }; emit("settings-changed");
   await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("get_settings", undefined));
-  expect(screen.getByText(/XL benötigt mehr Arbeitsspeicher/)).toBeTruthy();
+  expect(screen.getByText(/XL braucht mehr Speicher/)).toBeTruthy();
   current = saved(); emit("settings-changed");
-  await waitFor(() => expect(screen.queryByText(/XL benötigt mehr Arbeitsspeicher/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/XL braucht mehr Speicher/)).toBeNull());
   expect(modelSelect().getAttribute("aria-describedby")).toBe("currentModels");
 });
 

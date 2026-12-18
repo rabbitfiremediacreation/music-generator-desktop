@@ -4,7 +4,7 @@ import { createHashHistory, createRootRouteWithContext, createRoute, createRoute
 import { invoke } from "@tauri-apps/api/core";
 import { waitForPaint } from "../startup-paint";
 import { selectionFromSettings } from "../creator-models";
-import { modelAllowed } from "../expert-mode";
+import { allowedProfiles, modelAllowed } from "../expert-mode";
 import type { StemJob } from "../stems";
 import type { Bootstrap, ModelSelection, Song } from "../types";
 import { I18nProvider, useI18n } from "./i18n";
@@ -227,8 +227,7 @@ function DesktopShell(){
     document.addEventListener("keydown",keyboard);return()=>document.removeEventListener("keydown",keyboard);
   },[studio,focusArea]);
   const preferences = settings.data ?? bootstrap.settings;
-  const recommended = preferences.recommended_profiles ?? bootstrap.recommended_profiles;
-  const allowed = modelAllowed(selection ?? undefined, preferences.expert_mode, recommended);
+  const allowed = modelAllowed(selection ?? undefined, preferences.expert_mode, allowedProfiles(preferences.recommended_profiles ? preferences : bootstrap));
   const remixModels = useRemixModels(studio && activeMode === "remix", remixChoice, selection, preferences);
   const remixSelection = remixModels.selection;
   const currentSelection = activeMode === "remix" ? remixSelection ?? null : selection;

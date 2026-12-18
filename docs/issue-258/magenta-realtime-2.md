@@ -11,7 +11,7 @@ Inventory of every generation value the pinned Magenta RealTime 2 C++/MLX record
 | Catalog profile | `mrt2_small` only | 230M Small. `mrt2_base` (2.4B) is not admitted |
 | Precision | exported `.mlxfn` + `mrt2_small_state.safetensors` | No Q8/FP16/GGUF variants. Inference is MLX on Metal |
 | Output | 48 kHz stereo PCM16 WAV | Fixed recorder header |
-| Platforms | macOS aarch64, 64 GiB unified memory | Catalog `platforms`; other OS/arch stay empty |
+| Platforms | macOS aarch64, 16 GiB unified memory | Catalog `platforms`; other OS/arch stay empty |
 
 The native recipe hash in `MAGENTA_RUNTIME.json` includes [`record.cpp`](../../scripts/desktop/magenta-runtime/record.cpp). Changing optional flags requires rebuilding the Magenta engine package.
 

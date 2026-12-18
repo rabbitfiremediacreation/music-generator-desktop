@@ -24,6 +24,7 @@ export interface Settings {
   cpu_iteration_behavior: CpuIterationBehavior;
   stem_engine?: StemEngine;
   recommended_profiles?: ModelSelection[];
+  starter_profiles?: ModelSelection[];
   cpu_only?: boolean;
   poll_interval: number; timeout_minutes: number; mode: "single" | "split";
   vae_chunk: number | null; tested_fingerprint: string; setup_complete: boolean;
@@ -141,11 +142,12 @@ export interface Update { native?: boolean; available: boolean; return_to_stable
 export interface Model { file: string; estimated_bytes: number; sha256: string; kind: string }
 export interface Bootstrap {
   recommended_profiles: ModelSelection[];
+  starter_profiles?: ModelSelection[];
   optional_engines?: boolean;
   needs_setup: boolean; settings: Settings; version: string; data_dir: string; error: string | null;
   installed_build: InstalledBuild;
   hardware: {
-    ram_bytes: number; gpu: string; vram_bytes: number | null; recommended_lm: string; vae_chunk: number | null; platform: string; cpu_only: boolean;
+    ram_bytes: number; gpu: string; vram_bytes: number | null; recommended_lm: string; vae_chunk: number | null; platform: string; cpu_only: boolean; integrated_gpu?: boolean;
     nvidia?: { compute_capability: string | null; driver_version: string | null } | null;
     cuda?: { minimum_compute_capability: string; architecture_supported: boolean | null } | null;
   };
@@ -317,6 +319,7 @@ export interface ModelCatalog {
   expert_mode: boolean; expert_families: string[];
   basic_models: { synthesis: string[]; language: string[] };
   recommended_profiles: ModelSelection[];
+  starter_profiles?: ModelSelection[];
   profiles?: CatalogProfile[];
   providers: { id: string; name: string; status: "available" | "planned" | "preview"; adapter: string | null; source: string }[];
   ace_step_available?: boolean;

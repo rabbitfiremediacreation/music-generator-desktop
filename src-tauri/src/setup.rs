@@ -38,7 +38,7 @@ pub fn plan(request: &SetupRequest) -> Result<Vec<(manifest::Model, String)>> {
     Ok(selected)
 }
 
-/// The wizard cannot activate or download non-recommended profiles outside Expert Mode.
+/// Outside Expert Mode the wizard accepts only starter models that fit the RAM.
 pub fn validate_selection(
     request: &SetupRequest,
     settings: &Settings,

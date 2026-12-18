@@ -2,7 +2,7 @@
 
 The optional `mrt2_small` profile records a local text-conditioned stream as 48 kHz stereo PCM WAV. In Studio, set **Recording duration** between 10 and 120 seconds and enter a prompt or style. The normal queue and cancellation controls apply. Each recording starts a fresh native process and produces its own WAV in the library. A finished take shows time to first audio, the number of missing 40 ms blocks, peak resident RAM of the recorder and whether it kept pace with the capture clock. The library measures WAV duration separately from elapsed job time.
 
-The recorder targets Apple Silicon on macOS 14 or newer using C++ and MLX. Profile admission is limited to the verified Apple Silicon path with at least 64 GiB of unified memory and the recorder files in the app bundle. `mrt2_base`, other platforms, live controls and MIDI are disabled.
+The recorder targets Apple Silicon on macOS 14 or newer using C++ and MLX. Profile admission is limited to the verified Apple Silicon path with at least 16 GiB of unified memory (calculated, see [RAM estimates](model-picker.md#ram-estimates-for-native-profiles)) and the recorder files in the app bundle. `mrt2_base`, other platforms, live controls and MIDI are disabled.
 
 ## Acquire the weights
 

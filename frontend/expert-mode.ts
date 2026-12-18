@@ -8,12 +8,17 @@ export function bundledProfile(selection: ModelSelection | null | undefined) {
     profile.selection.synthesis === selection.synthesis && profile.selection.language === selection.language);
 }
 
+/** Starter models that fit the RAM stay usable even when the GPU makes a smaller one the recommendation. */
+export function allowedProfiles(source: { recommended_profiles?: ModelSelection[]; starter_profiles?: ModelSelection[] }): ModelSelection[] {
+  return [...(source.recommended_profiles ?? []), ...(source.starter_profiles ?? [])];
+}
+
 // Studio runtime availability is checked separately by the generation policy.
-export function modelAllowed(selection: ModelSelection | undefined, expertMode: boolean, recommendations: readonly ModelSelection[]): boolean {
+export function modelAllowed(selection: ModelSelection | undefined, expertMode: boolean, allowed: readonly ModelSelection[]): boolean {
   if (!selection || expertMode) return true;
   const profile = bundledProfile(selection);
   if (profile) return !profile.expert_only;
-  return recommendations.some(profile =>
+  return allowed.some(profile =>
     profile.provider === selection.provider && profile.synthesis === selection.synthesis && profile.language === selection.language);
 }
 

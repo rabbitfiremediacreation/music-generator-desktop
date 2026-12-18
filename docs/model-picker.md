@@ -12,9 +12,9 @@ Install the engine you need under **Settings → Models → Engines**, then open
 
 ## Simple selection and Expert Mode
 
-When no XL recommendation fits this computer's RAM budget, a visible hint beside the Creator drop-down explains that XL requires more memory and is not recommended. This also appears in Expert Mode: installing an XL file or enabling that mode does not add an XL recommendation or remove the backend's memory checks. The hint and all Settings labels/status messages are localized in all twelve UI languages and update when the language changes.
+When this computer has no XL recommendation, a visible hint beside the Creator drop-down explains that XL needs more memory or a faster graphics card. This also appears in Expert Mode: installing an XL file or enabling that mode does not add an XL recommendation or remove the backend's memory checks. The hint and all Settings labels/status messages are localized in all twelve UI languages and update when the language changes.
 
-Every Creator drop-down entry starts with its model family (for example **ACE-Step 1.5 · Standard** or **AudioCraft · MusicGen Small**) unless the profile name already begins with it, as in **YuE2 3B · BF16**. For ACE-Step, the Creator drop-down offers **Standard** and, only when its complete profile fits the detected RAM budget, **XL**. These use SFT Q8_0. Each profile has exactly one automatically recommended Q8_0 language model; there is no manual size selector. Recommendations use the existing RAM/VRAM language-size guidance (0.6B, 1.7B or 4B), lowering the size if needed to fit synthesis, language weights, fixed dependencies and runtime headroom together. If no starter profile fits, the drop-down explains that no recommendation is available. The first-run assistant follows the same rules.
+Every Creator drop-down entry starts with its model family (for example **ACE-Step 1.5 · Standard** or **AudioCraft · MusicGen Small**) unless the profile name already begins with it, as in **YuE2 3B · BF16**. For ACE-Step, the Creator drop-down offers **Standard** and, only when its largest stage fits the RAM and the graphics memory, **XL**. These use SFT Q8_0. Each profile has exactly one automatically recommended Q8_0 language model; there is no manual size selector. Recommendations follow the [hardware rules](#ace-step-hardware-recommendations) below. If no starter profile fits, the drop-down explains that no recommendation is available. The first-run assistant follows the same rules.
 
 The Creator drop-down uses `select_models`, which activates only already verified local files and persists the choice without downloading. If files are missing or need verification, the previous selection stays active and an inline hint links to Settings. The requested profile is preselected in the model manager, where download/verification needs an explicit action. Advanced profiles selected in Settings or restored from songs remain visible as the current drop-down entry; the Creator does not expand into a full catalog when Expert Mode is enabled.
 
@@ -22,26 +22,55 @@ Enable **Expert Mode** under **Settings → General → App settings**, then cli
 
 The boolean `expert_mode` is stored in the existing SQLite settings table. New installations and old configurations without the key default to `false`. Saving the switch updates availability immediately without restarting. Pure Expert Mode changes are serialized with queue admission and can be saved while generation or analysis runs; mixed settings edits keep the existing exclusive configuration rules.
 
-Every ACE-Step profile outside this computer's recommendations requires Expert Mode in the backend too: other families (including all seven Turbo families), other quantizations and non-recommended language sizes. The policy guards activation/download, generation, retry, analysis and wizard requests. `models/catalog.json` centrally declares starter assets and Turbo-family membership; the backend supplies the actual hardware-specific profiles to the UI. RAM filtering cannot reveal a restricted saved choice.
+Other ACE-Step families (including all seven Turbo families), other quantizations and starter combinations above the RAM estimate require Expert Mode in the backend too. A Standard or XL Q8_0 starter that fits the RAM stays usable without Expert Mode even when a smaller one is recommended, so a changed recommendation never blocks an existing setup. The model manager then offers the recommended selection as an alternative. After switching away, returning to the larger starter needs Expert Mode. Repeating the setup wizard activates the recommendation. The policy guards activation/download, generation, retry, analysis and wizard requests. `models/catalog.json` centrally declares starter assets and Turbo-family membership; the backend supplies the actual hardware-specific profiles to the UI. RAM filtering cannot reveal a restricted saved choice.
 
 Disabling the mode preserves an advanced selection and shows a recovery hint. Enable Expert Mode or explicitly adopt a recommendation; neither the switch nor opening the picker changes models or downloads anything. Reusing a song keeps its saved profile and sampling values and shows the same hint if necessary. Background model events and delayed activation replies cannot replace a newer form choice; only a subsequent explicit selection or completed setup replaces it. New jobs and retries are rejected with `expert_mode_required` when restricted. Already accepted running/queued jobs finish with their original snapshots, including after restart. Existing files, songs, playback and exports remain available.
 
-The estimate sums both selected model weights, the fixed text encoder and VAE, plus 3 GiB of OS/runtime headroom (4 GiB for XL). It does not mistake unknown VRAM for an unsupported GPU. The engine's existing CPU language-model preference/fallback remains available in Settings. A small GPU may require a smaller synthesis model; the picker does not promise automatic CPU synthesis fallback on every GPU configuration.
+The engine's CPU language-model preference and fallback remain available in Settings. The picker does not promise automatic CPU synthesis fallback on every GPU configuration.
+
+## ACE-Step hardware recommendations
+
+ACE-Step loads one module at a time and releases it before the next stage. The RAM estimate is therefore the largest stage (weights plus runtime buffers) plus 4 GiB for the operating system and other programs. Q8_0 stages for songs up to ten minutes:
+
+| Stage | Planned peak | Basis |
+| --- | ---: | --- |
+| Language model 0.6B / 1.7B / 4B | 2.9 / 4.1 / 6.9 GiB | 4B measured at 6.88 GiB on Metal, the others derived from weights, the fixed 8,192-token key-value cache and compute buffers |
+| Standard synthesis | 3.1 GiB | 1.77 GiB at 4 minutes and 2.29 GiB at 10 minutes with guidance 5 measured on Metal. Vulkan and CUDA derived at 3.07 GiB |
+| XL synthesis | 6.4 GiB | Derived for Vulkan and CUDA without guidance. Guidance at 10 minutes can need 8.0–8.5 GiB |
+
+The Metal values were measured on 2026-12-18 on an Apple M5 Pro with 64 GiB. CPU synthesis needs more for long songs: the derived compute buffers at 10 minutes are 4.5 GiB for Standard and 8.3 GiB for XL.
+
+Windows and Linux report only the usable part of the installed RAM, so the 12 and 24 GiB tiers start at 11 and 22 GiB of reported RAM. Measured or derived memory does not show how fast a computer is. Recommendations follow these rules:
+
+| Computer | Language model | XL |
+| --- | --- | --- |
+| Apple Silicon | 0.6B below 12 GiB RAM, 1.7B below 24 GiB, then 4B | when the RAM estimate fits, about 10.5 GiB |
+| Windows with an NVIDIA card that supports the engine's CUDA build | the RAM rule, limited to 0.6B below 6 GiB VRAM and 1.7B below 10 GiB | from 8 GiB VRAM |
+| Other graphics cards on Windows, any graphics card on Linux | 4B from 10 GiB VRAM and 24 GiB RAM, otherwise 0.6B | from 8 GiB VRAM |
+| Integrated graphics, unknown graphics memory, Intel Mac | 0.6B | not recommended |
+
+A stage counts as fitting a graphics card when it uses at most 85 % of its memory. 1.7B is skipped on Vulkan because the pinned engines lack [acestep.cpp `ad20825824`](https://github.com/ServeurpersoCom/acestep.cpp/commit/ad20825824): the model can overflow half precision there and return unusable results. An NVIDIA card can still meet this problem while its optional CUDA libraries are not installed. Remove the exception when both engine pins contain the fix.
+
+Graphics detection asks `nvidia-smi` first and the system's Vulkan loader second. The Vulkan query runs in a short-lived child process and works before an engine is installed. Integrated graphics such as the AMD Radeon 780M report shared system memory, which the app never counts as VRAM. Fast integrated graphics with much memory, such as Strix Halo, are under-recommended by this rule. Larger starters and all other models remain available.
 
 ## RAM estimates for native profiles
 
-Each native variant has its own planning estimate in [the model catalog](../models/catalog.json). The picker shows it for every selection, including profiles that need another platform. The platform section lists the RAM and VRAM thresholds used for activation. Estimates include headroom, and longer clips can increase usage. For new Hugging Face files, the estimate adjusts for the size of the replacement weights.
+Each native variant has its own planning estimate in [the model catalog](../models/catalog.json). The picker shows it for every selection, including profiles that need another platform. The platform section lists the RAM and VRAM thresholds used for activation. Estimates include headroom, and longer clips can increase usage.
+
+A RAM threshold leaves at least 6 GiB beside the peak and keeps the peak below 85 % of the memory Metal offers to one process. **All thresholds above 8 GiB are calculated from measurements on one Apple M5 Pro with 64 GiB; none of these profiles has run on a smaller Mac yet.** They are 16 GiB for Stable Audio 3 (24 GiB for Medium Safetensors), Magenta RealTime 2, MusicGen and MAGNeT; 24 GiB for HeartMuLa Q8_0 and MuLaCover Q8_0; 32 GiB for their F16 variants; and 48 GiB for HeartMuLa F32. Very long or low-bitrate MuLaCover references can exceed the estimate.
+
+For new Hugging Face files, the estimate adjusts for the size of the replacement weights.
 
 | Model family | Estimated RAM | Basis |
 | --- | --- | --- |
 | Stable Audio 3 | Small Music and Small SFX 7–8 GiB, Medium 10–14 GiB | [Metal measurements](qa/stable-audio-3.md) for the Safetensors profiles and GGUF weight-size differences |
-| HeartMuLa | 15 GiB for Q8_0, 19 GiB for F16, 28 GiB for F32 | [Generator and codec buffers](qa/issue-125/README.md), GGUF package sizes and runtime headroom |
+| HeartMuLa | 15 GiB for Q8_0, 19 GiB for F16, 28 GiB for F32 | Q8_0 measured at 10.9 GiB for a 150-second song on 2026-12-18 (older audio.cpp build `1b003e7`), [generator and codec buffers](qa/issue-125/README.md) and GGUF package sizes |
 | YuE2 3B | 8 GiB for Q5_K_M and Q6_K, 9 GiB for Q8_0, 13 GiB for BF16 | [Q8_0 peak RSS](#platform-and-offline-checks) and weight-size differences |
 | MuLaCover | 14 GiB for Q8_0, 19 GiB for F16 | [Q8_0 peak RSS](mulacover.md#hardware-acceptance) and the F16 weight-size difference |
-| MiniMax-Music3 | 16 GiB | [Physical peak for the 180-second Metal run](qa/issue-129/README.md) plus headroom |
+| MiniMax-Music3 | 19 GiB | [Physical peak for the 180-second Metal run](qa/issue-129/README.md) extrapolated to 300 seconds |
 | MusicGen Small and MAGNeT Small | 9 and 10 GiB | [30-second CPU peak RSS](qa/issue-132/README.md#offline-inference) plus headroom |
 | Magenta RealTime 2 Small and Mimetic A0 | 6 and 8 GiB | [Magenta recorder RSS](magenta-realtime-2.md#hardware-acceptance), [Mimetic process footprint](mimetic-a0.md), and runtime headroom |
-| Text2midi and DiffRhythm 2 | 4 and 20 GiB | Provisional estimates from the local weight sets and runtime buffers. [DiffRhythm 2 hardware test scope](qa/issue-131/README.md) |
+| Text2midi and DiffRhythm 2 | 4 and 20 GiB | Provisional estimates from the local weight sets and runtime buffers. The DiffRhythm 2 evaluation target asks for 15 GiB RAM and 7.5 GiB VRAM. [DiffRhythm 2 hardware test scope](qa/issue-131/README.md) |
 
 ## Screenshots of the Creator and Settings flows
 
@@ -84,7 +113,7 @@ Open **Settings → Models → Music generation → Add model** and select Heart
 
 Enter your own lyrics and comma-separated style tags such as `acoustic, indie pop, warm vocals`. Specify a duration cap and optionally a seed from 0 to 4,294,967,295. The model can finish early and the codec rounds to audio frames. The library reads the stored WAV to determine its playback duration and keeps native runtime separately. Studio, phone access and MCP share the same limits and use the existing queue and cancellation controls. The first-run assistant continues to install the ACE-Step starter profile.
 
-HeartMuLa profiles accept a duration limit from 5 seconds to 4 minutes per vocal track. They are offered on macOS arm64 with Metal and at least 64 GiB of unified memory. The hardware acceptance report records the tested computer and WAV measurements. [Hardware acceptance](qa/issue-125/README.md)
+HeartMuLa profiles accept a duration limit from 5 seconds to 4 minutes per vocal track. They are offered on macOS arm64 with Metal and at least 24 GiB of unified memory for Q8_0, 32 GiB for F16 or 48 GiB for F32. The hardware acceptance report records the tested computer and WAV measurements. [Hardware acceptance](qa/issue-125/README.md)
 
 Expert Mode offers the MindMuse Q8_0 package alongside the original F32 files under **HeartMuLa 3B Happy New Year**. The **HeartMuLa 3B** family contains the audio.cpp Q8_0 and F16 packages for the earlier checkpoint. Each GGUF has its own exact file pin and includes its codec and tokenizer. [MindMuse package](https://huggingface.co/themindstudio/HeartMuLa-GGUF/tree/b5e55eac99ff25f01608be9d2d978c00a2e8bf63) · [audio.cpp packages](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/33120a4cfdf0d56786db934a03a093d4675de938/HeartMuLa-GGUF)
 

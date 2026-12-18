@@ -108,6 +108,7 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     let hardware = crate::hardware::inspect();
     result["recommended_profiles"] =
         json!(catalog.recommendations_for_build(hardware, &state.resources, &state.db.root));
+    result["starter_profiles"] = json!(catalog.starter_profiles(hardware));
     result["profiles"] = Value::Array(
         catalog
             .profiles

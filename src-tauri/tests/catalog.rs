@@ -288,6 +288,7 @@ fn audiocraft_profiles_stay_out_of_automatic_and_legacy_selection() {
     let hardware = Hardware {
         ram_bytes: u64::MAX,
         gpu: "CPU".into(),
+        integrated_gpu: false,
         vram_bytes: None,
         recommended_lm: "0.6B".into(),
         vae_chunk: None,
@@ -456,7 +457,7 @@ fn mulacover_resolves_only_the_pinned_native_package_and_never_becomes_a_starter
     unsupported.platform = "windows";
     assert!(!catalog::compatible(&profile.selection, &unsupported).unwrap());
     unsupported.platform = "macos";
-    unsupported.ram_bytes = 32 * 1024u64.pow(3);
+    unsupported.ram_bytes = 16 * 1024u64.pow(3);
     assert!(!catalog::compatible(&profile.selection, &unsupported).unwrap());
     assert_eq!(
         catalog
@@ -588,11 +589,15 @@ fn diffrhythm2_pins_each_required_file_and_keeps_evaluation_out_of_recommendatio
     let mut target = profile.evaluation_platforms[0].clone();
     target.os = hardware.platform.into();
     target.arch = std::env::consts::ARCH.into();
+    hardware.ram_bytes = target.minimum_ram_bytes;
     hardware.gpu = "AMD".into();
     hardware.vram_bytes = Some(24 * 1024u64.pow(3));
     hardware.nvidia = None;
     assert!(!target.matches(&hardware));
-    hardware.gpu = "NVIDIA RTX 4090, NVIDIA RTX 4090".into();
+    hardware.nvidia = Some(music_generator::hardware::NvidiaGpu {
+        compute_capability: None,
+        driver_version: None,
+    });
     assert!(target.matches(&hardware));
     assert!(profile.capabilities.style_description && profile.capabilities.lyrics_required);
     assert!(!profile.capabilities.analysis && !profile.capabilities.instrumental);
@@ -807,6 +812,7 @@ fn compatibility_uses_the_complete_profile_and_keeps_cpu_only_intel_available() 
     let mut hw = Hardware {
         ram_bytes: 8 * 1024u64.pow(3),
         gpu: "CPU".into(),
+        integrated_gpu: false,
         vram_bytes: None,
         recommended_lm: "0.6B".into(),
         vae_chunk: Some(256),

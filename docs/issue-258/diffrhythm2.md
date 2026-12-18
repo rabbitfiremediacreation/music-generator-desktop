@@ -21,7 +21,7 @@ DiffRhythm uses the common `inference_steps` and `cfg_scale` fields from the Mim
 
 ## Evaluation status
 
-- Catalog: `expert_only`, `noncommercial_evaluation`, empty `platforms`, one `evaluation_platforms` target (`linux` / `x86_64` / `cuda`). RAM/VRAM minima unset.
+- Catalog: `expert_only`, `noncommercial_evaluation`, empty `platforms`, one `evaluation_platforms` target (`linux` / `x86_64` / `cuda`). Provisional minima are 15 GiB RAM and 7.5 GiB VRAM.
 - Bundle: `MUSIC_GENERATOR_DIFFRHYTHM2=1` and `MUSIC_GENERATOR_LINUX_BACKEND=cuda` on Linux x64 only.
 - Adapter backend is always `"cuda"`. The runner refuses a CPU-only PyTorch build and refuses generation without `torch.cuda.is_available()`.
 - Precision is forced **CUDA float16**. Hardware acceptance and packed CUDA lyrics-to-WAV timing remain pending. [Issue #131 notes](../qa/issue-131/README.md).

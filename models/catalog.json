@@ -191,7 +191,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736
+          "minimum_ram_bytes": 51539607552
         }
       ],
       "acquisition": "download"
@@ -274,7 +274,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736
+          "minimum_ram_bytes": 25769803776
         }
       ],
       "acquisition": "download",
@@ -358,7 +358,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736
+          "minimum_ram_bytes": 25769803776
         }
       ],
       "acquisition": "download",
@@ -442,7 +442,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736
+          "minimum_ram_bytes": 34359738368
         }
       ],
       "acquisition": "download",
@@ -528,7 +528,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -614,7 +614,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 25769803776,
           "minimum_vram_bytes": null
         }
       ],
@@ -627,7 +627,7 @@
         "language": ""
       },
       "name": "MiniMax-Music3",
-      "estimated_ram_bytes": 17179869184,
+      "estimated_ram_bytes": 20401094656,
       "files": [
         "MiniMax-Music3-GGUF/language_model_q4_0.gguf",
         "MiniMax-Music3-GGUF/config.json",
@@ -759,7 +759,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "mlx",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -836,7 +836,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "cpu",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ]
@@ -908,7 +908,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "cpu",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ]
@@ -1177,7 +1177,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 25769803776,
           "minimum_vram_bytes": null
         }
       ]
@@ -1304,8 +1304,8 @@
           "os": "linux",
           "arch": "x86_64",
           "backend": "cuda",
-          "minimum_ram_bytes": 0,
-          "minimum_vram_bytes": null
+          "minimum_ram_bytes": 16106127360,
+          "minimum_vram_bytes": 8053063680
         }
       ],
       "expert_only": true
@@ -1701,7 +1701,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -1790,7 +1790,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -1879,7 +1879,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -1968,7 +1968,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -2057,7 +2057,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -2146,7 +2146,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -2255,7 +2255,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 68719476736,
+          "minimum_ram_bytes": 34359738368,
           "minimum_vram_bytes": null
         }
       ]
