@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { randomTitle, STYLE_TAGS } from "../../prompts";
 import { useI18n } from "../i18n";
 import { DiceButton } from "./DiceButton";
@@ -15,9 +16,9 @@ export function GenerationTitleField({ id, diceId, value, onChange }: {
   </div>;
 }
 
-export function GenerationPromptField({ id, diceId, label, hint, title, value, placeholder, rows, generated, generatedId, onChange, onRoll }: {
+export function GenerationPromptField({ id, diceId, label, hint, title, value, placeholder, rows, generated, generatedId, actions, onChange, onRoll }: {
   id: string; diceId: string; label: string; hint: string; title?: string; value: string; placeholder?: string; rows: number;
-  generated?: boolean; generatedId?: string; onChange: (value: string) => void; onRoll?: () => void;
+  generated?: boolean; generatedId?: string; actions?: ReactNode; onChange: (value: string) => void; onRoll?: () => void;
 }) {
   const { t } = useI18n();
   const hintId = `${id}-hint`;
@@ -28,7 +29,10 @@ export function GenerationPromptField({ id, diceId, label, hint, title, value, p
         {generated && <span id={generatedId} className="generated-chip" role="status"
           title={t("prompt_generated")} aria-label={t("prompt_generated")}>GENERATED</span>}
       </div>
-      {onRoll && <DiceButton id={diceId} label={t("prompt_dice")} onClick={onRoll} />}
+      <div className="dice-wrap">
+        {actions}
+        {onRoll && <DiceButton id={diceId} label={t("prompt_dice")} onClick={onRoll} />}
+      </div>
     </div>
     <textarea id={id} name="prompt" rows={rows} aria-describedby={hintId}
       value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)} />

@@ -557,10 +557,35 @@ it.each([
   const prompt = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: promptLabel });
   const style = screen.getByRole<HTMLTextAreaElement>("textbox", { name: styleLabel });
   fireEvent.change(style, { target: { value: "piano" } });
-  vi.spyOn(Math, "random").mockReturnValue(0.5);
   fireEvent.click(screen.getByRole("button", { name: "Zufälligen Prompt würfeln" }));
-  expect(prompt.value).toBe("A victory anthem for a losing team, warm tape saturation, with a long atmospheric intro");
+  expect(prompt.value).toMatch(/ introduces a .* mix with .+\.$/);
   expect(style.value).toBe("piano");
+  expect(screen.queryByRole("button", { name: "Beispiele" })).toBeNull();
+});
+it("inserts an editable example with its style tags without generating", async () => {
+  const { container } = mount();
+  const user = userEvent.setup();
+  const prompt = container.querySelector<HTMLTextAreaElement>("#generation-prompt")!;
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: /GENERIEREN/ });
+  const pressedTags = () => [...container.querySelectorAll("#tagChips [aria-pressed=true]")].map(tag => tag.textContent);
+  await waitFor(() => expect(generate.disabled).toBe(false));
+  await user.click(screen.getByRole("button", { name: "Zufälligen Prompt würfeln" }));
+  expect(screen.getByText("GENERATED")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Beispiele" }));
+  await user.click(screen.getByRole("menuitem", { name: "Indie Rock" }));
+  expect(pressedTags()).toEqual(["rock", "guitar", "upbeat"]);
+  await user.click(screen.getByRole("button", { name: "Beispiele" }));
+  await user.click(screen.getByRole("menuitem", { name: "Lo-Fi" }));
+  expect(prompt.value).toMatch(/^Relaxed lo-fi hip hop/);
+  expect(pressedTags()).toEqual(["hip hop", "lo-fi", "chillout"]);
+  expect(screen.queryByText("GENERATED")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Eigene Eingaben wiederherstellen" })).toBeNull();
+  expect(requests).toEqual([]);
+  await user.type(prompt, " Add rain.");
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0].prompt).toMatch(/^Relaxed lo-fi hip hop.* Add rain\.$/);
+  expect(requests[0].style).toBe("lo-fi, hip hop, chillout");
 });
 it.each([
   { mode: "custom", instrumental: false },
@@ -813,7 +838,6 @@ it.each([[120,"sft.gguf",120],[0,"turbo.gguf",8]] as const)("reuses historical %
   expect(screen.queryByText("GENERATED")).toBeNull();
 });
 it.each([true,false])("uses instrumental=%s when rolling an automatic prompt", async instrumental => {
-  vi.spyOn(Math, "random").mockReturnValue(0.1);
   mount();
   await waitFor(() => expect((screen.getByRole("button", { name: "2× GENERIEREN" }) as HTMLButtonElement).disabled).toBe(false));
   if (!instrumental) {
@@ -822,7 +846,7 @@ it.each([true,false])("uses instrumental=%s when rolling an automatic prompt", a
   }
   fireEvent.submit(document.querySelector("#genForm")!);
   await waitFor(() => expect(requests).toHaveLength(1));
-  expect(requests[0]).toMatchObject({ instrumental, prompt: instrumental ? "A marching band in slow motion" : "A marching band in slow motion, with a soft female lead" });
+  expect(requests[0]).toMatchObject({ instrumental, prompt: expect.stringMatching(instrumental ? / answers .* The climax / : / sings .* The chorus /) });
 });
 it.each(["collapsed", "reopened"] as const)("submits custom lyrics and their language with the lyrics panel %s", async state => {
   const { container } = mount();
