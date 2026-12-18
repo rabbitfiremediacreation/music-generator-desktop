@@ -9,6 +9,8 @@ sidebar:
 
 [Alle 242 Commits zwischen den Release-Tags](https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/v0.2.0...v0.3.0)
 
+**Video:** [0.3.0 „fairydust“ im Überblick auf YouTube](https://youtu.be/31z7_N-XWLc) (Deutsch)
+
 ## Studio, Generierung und Wiedergabe
 
 - **Create, Remix, Mix und Queue** haben eigene Ansichten. Öffne einen fertigen WAV-Song über sein Bibliotheksmenü in Remix oder wähle eine WAV-Datei. Mit einem neuen Prompt, Stil oder Text erzeugst du eine weitere Fassung. Die gemeinsame Warteschlange unterscheidet Songs, Trennungen, Exporte und Downloads. Das Studio bleibt während der Remix-Vorbereitung bedienbar.
