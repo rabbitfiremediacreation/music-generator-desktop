@@ -211,6 +211,48 @@ it("offers only Base models, adds the result to the mix and supports undo", asyn
   expect(screen.queryByRole("region", { name: /Strings/ })).toBeNull();
 });
 
+it("hides vocals with new lyrics until Labs enables them", async () => {
+  setLang("en");
+  mount([]);
+  fireEvent.click(await screen.findByRole("button", { name: t("stem_layer_generate") }));
+  const dialog = within(await screen.findByRole("dialog", { name: t("stem_layer_generate") }));
+  await waitFor(() => expect(invoke.mock.calls.some(([name]) => name === "get_settings")).toBe(true));
+  expect(dialog.queryByRole("option", { name: t("stem_new_lyrics") })).toBeNull();
+});
+
+it("sings new lyrics along a vocal track with an SFT model and mutes that track in one undo step", async () => {
+  setLang("en");
+  const roles = ["drums", "vocals"];
+  mount([], { ...job, project: { ...job.project!, roles } });
+  const local = invoke.getMockImplementation()!;
+  invoke.mockImplementation(async (name, args) => name === "get_settings" ? { export_formats: ["wav"], labs_new_lyrics: true } : local(name, args));
+  const title = t("stem_layer_generate");
+  fireEvent.click(await screen.findByRole("button", { name: title }));
+  const dialog = within(await screen.findByRole("dialog", { name: title }));
+  await dialog.findByRole("option", { name: t("stem_new_lyrics") });
+  fireEvent.change(dialog.getByLabelText(t("stem_layer_instrument")), { target: { value: "vocals" } });
+  expect(dialog.getByRole("note").textContent).toBe(t("labs_new_lyrics_warning"));
+  const models = dialog.getByRole<HTMLSelectElement>("combobox", { name: t("picker_title") });
+  expect([...models.options].every(option => /acestep-v15-(xl-)?sft-/.test(option.value))).toBe(true);
+  const submit = dialog.getByRole<HTMLButtonElement>("button", { name: title });
+  expect(submit.disabled).toBe(true);
+  fireEvent.change(dialog.getByLabelText(t("stem_new_lyrics_text")), { target: { value: "A brand new line" } });
+  expect(submit.disabled).toBe(false);
+  fireEvent.click(submit);
+  await screen.findByRole("region", { name: /New vocals/ });
+  expect(invoke).toHaveBeenCalledWith("stem_generate_track", expect.objectContaining({
+    request: expect.objectContaining({
+      selection: expect.objectContaining({ synthesis: expect.stringMatching(/xl-sft/) }),
+      track: "vocals", name: "New vocals", new_lyrics: { source: "vocals", text: "A brand new line", vocal_language: "en" },
+    }),
+  }));
+  const mute = screen.getByRole("button", { name: "Vocals · MUTE" });
+  expect(mute.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: t("stem_undo") }));
+  expect(mute.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.queryByRole("region", { name: /New vocals/ })).toBeNull();
+});
+
 it("keeps AI generation and progress running while the user edits the mixer", async () => {
   setLang("en");
   mount([]);

@@ -9,7 +9,9 @@ export interface RunningStemGeneration {
   cancelError?: unknown;
 }
 
-type Task = RunningStemGeneration | { status: "done"; layer: StemLayer } | { status: "error"; cause: unknown };
+/** A finished layer, with the audio role it replaces when it sings new lyrics. */
+type GeneratedLayer = StemLayer & { replaces?: string };
+type Task = RunningStemGeneration | { status: "done"; layer: GeneratedLayer } | { status: "error"; cause: unknown };
 type Tasks = Partial<Record<string, Task>>;
 const key = ["stem-generation"] as const;
 const anyRunning = (tasks: Tasks) => Object.values(tasks).some(task => task?.status === "running");
@@ -49,7 +51,7 @@ export function useStemGeneration(id?: string) {
         const active = activeAttempt(id, attempt);
         if (active) update(id, { ...active, progress });
       });
-      if (activeAttempt(id, attempt)) update(id, { status: "done", layer });
+      if (activeAttempt(id, attempt)) update(id, { status: "done", layer: { ...layer, replaces: request.new_lyrics?.source } });
     } catch (cause) {
       if (!activeAttempt(id, attempt)) return;
       const message = cause instanceof Error ? cause.message : String(cause);

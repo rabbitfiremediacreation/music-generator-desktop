@@ -293,6 +293,24 @@ async fn a_song_folder_from_the_webview_is_authorized_only_after_a_native_select
 }
 
 #[tokio::test]
+async fn labs_features_stay_off_until_their_preference_is_saved() {
+    let library = Library::new();
+    assert!(!library.db.settings().unwrap().labs_new_lyrics);
+    for enabled in [true, false] {
+        let patch = SettingsPatch {
+            labs_new_lyrics: Some(enabled),
+            ..Default::default()
+        };
+        assert!(patch.preferences_only());
+        let saved = save(library.state.clone(), patch, |_| Ok(()))
+            .await
+            .unwrap();
+        assert_eq!(saved.labs_new_lyrics, enabled);
+        assert_eq!(library.db.settings().unwrap().labs_new_lyrics, enabled);
+    }
+}
+
+#[tokio::test]
 async fn resetting_the_song_folder_to_its_default_needs_no_new_selection() {
     let library = Library::new();
     let external = library.proposed.songs_dir.clone();

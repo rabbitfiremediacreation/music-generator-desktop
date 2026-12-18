@@ -185,8 +185,10 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     setBaseline({ mix: JSON.stringify(next), name: nextName });
   }
 
-  function appendTrack(layer: StemLayer) {
-    edit(current => ({ ...current, tracks: [...current.tracks, { ...defaultTrack(layer.role), name: layer.name.slice(0, 80) }] }));
+  /** Add a layer and silence the track it replaces, as one undoable step. */
+  function appendTrack(layer: StemLayer, replaces?: string) {
+    const kept = (track: Track) => replaces && (track.replacement ?? track.role) === replaces ? { ...track, mute: true } : track;
+    edit(current => ({ ...current, tracks: [...current.tracks.map(kept), { ...defaultTrack(layer.role), name: layer.name.slice(0, 80) }] }));
   }
 
   function closeGeneration() {
@@ -198,7 +200,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     const layer = generation.takeResult();
     if (!layer || mix.tracks.some(track => track.role === layer.role)) return;
     gesture.end();
-    appendTrack(layer);
+    appendTrack(layer, layer.replaces);
     if (generating) {
       compareOriginal(false);
       setGenerating(false);

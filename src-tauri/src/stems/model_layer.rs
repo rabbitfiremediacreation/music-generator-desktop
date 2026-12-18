@@ -2,6 +2,7 @@ use super::{
     jobs,
     layer::{self, Layer, LayerStaging},
     mix::{self, Mix, Render, RenderTrack, WaveFormat},
+    new_lyrics::{self, NewLyrics},
     resample,
 };
 use crate::{
@@ -25,6 +26,8 @@ pub struct Request {
     pub name: String,
     pub prompt: String,
     pub mix: Mix,
+    #[serde(default)]
+    pub new_lyrics: Option<NewLyrics>,
 }
 
 pub(crate) const INSTRUMENTS: &[&str] = &[
@@ -40,6 +43,8 @@ pub(crate) const INSTRUMENTS: &[&str] = &[
     "woodwinds",
 ];
 
+const INSTRUMENT_FAMILIES: &[&str] = &["acestep-v15-base", "acestep-v15-xl-base"];
+
 pub async fn prepare(
     state: &AppState,
     selection: &Selection,
@@ -50,7 +55,8 @@ pub async fn prepare(
         .transfer("stem-model", &serde_json::to_string(selection)?)?;
     let settings = state.db.settings()?;
     let catalog = catalog::catalog();
-    validate_model(&catalog, &settings, selection)?;
+    let families = [INSTRUMENT_FAMILIES, new_lyrics::FAMILIES].concat();
+    validate_model(&catalog, &settings, selection, &families)?;
     catalog::ensure_runtime(selection, &state.resources, &state.db.root)?;
     catalog::prepare_profile(
         &catalog,
@@ -69,15 +75,13 @@ fn validate_model(
     catalog: &catalog::Catalog,
     settings: &Settings,
     selection: &Selection,
+    families: &[&str],
 ) -> Result<()> {
     if selection.provider != "ace-step"
         || !catalog.models.iter().any(|model| {
             model.provider == selection.provider
                 && model.file == selection.synthesis
-                && matches!(
-                    model.family.as_str(),
-                    "acestep-v15-base" | "acestep-v15-xl-base"
-                )
+                && families.contains(&model.family.as_str())
         })
     {
         return Err(message("stem_layer_generated_model"));
@@ -126,15 +130,22 @@ async fn generate_layer(
     }
     let name = request.name.trim();
     let prompt = request.prompt.trim();
-    if !INSTRUMENTS.contains(&request.track.as_str())
-        || !(1..=80).contains(&name.chars().count())
-        || prompt.chars().count() > 1000
-    {
+    let mut settings = state.db.settings()?;
+    let (families, known_track) = match &request.new_lyrics {
+        Some(lyrics) => {
+            lyrics.validate(&settings)?;
+            (new_lyrics::FAMILIES, request.track == new_lyrics::TRACK)
+        }
+        None => (
+            INSTRUMENT_FAMILIES,
+            INSTRUMENTS.contains(&request.track.as_str()),
+        ),
+    };
+    if !known_track || !(1..=80).contains(&name.chars().count()) || prompt.chars().count() > 1000 {
         return Err(message("stem_layer_generated_invalid"));
     }
     let selection = &request.selection;
-    let mut settings = state.db.settings()?;
-    validate_model(&catalog::catalog(), &settings, selection)?;
+    validate_model(&catalog::catalog(), &settings, selection, families)?;
     selection.apply(&mut settings)?;
     operation.start_stem_generation(name);
     let report = |update: Progress| {
@@ -155,35 +166,44 @@ async fn generate_layer(
     let frames = project.frames;
     let source_id = job.source.id.clone();
     let staging = LayerStaging::new(state, frames)?.mark_generated();
-    let context = staging.audio().with_file_name("context.wav");
-    let store = Arc::clone(state);
-    let mix = request.mix;
-    let render_path = context.clone();
-    let render_cancel = cancel.clone();
-    report(Progress::new("context"));
-    blocking(move || write_context(&store, &job, &mix, &render_path, &render_cancel)).await?;
-    let caption = if prompt.is_empty() {
-        &request.track
+    let audio = if let Some(lyrics) = &request.new_lyrics {
+        let source = layer::audio_path(state, &job, &lyrics.source)?;
+        let song = lyrics.request(prompt, job.source.song_id.as_deref(), state);
+        client
+            .new_lyrics(&selection.synthesis, song, &source, &cancel, &report)
+            .await?
     } else {
-        prompt
+        let context = staging.audio().with_file_name("context.wav");
+        let store = Arc::clone(state);
+        let mix = request.mix;
+        let render_path = context.clone();
+        let render_cancel = cancel.clone();
+        report(Progress::new("context"));
+        blocking(move || write_context(&store, &job, &mix, &render_path, &render_cancel)).await?;
+        let caption = if prompt.is_empty() {
+            &request.track
+        } else {
+            prompt
+        };
+        let audio = client
+            .lego(
+                &selection.synthesis,
+                &request.track,
+                caption,
+                &context,
+                &cancel,
+                &report,
+            )
+            .await?;
+        std::fs::remove_file(context)?;
+        audio
     };
-    let audio = client
-        .lego(
-            &selection.synthesis,
-            &request.track,
-            caption,
-            &context,
-            &cancel,
-            &report,
-        )
-        .await?;
     report(Progress::new("saving"));
     let store = Arc::clone(state);
     let project_id = project_id.to_owned();
     let name = name.to_owned();
     let render_cancel = cancel.clone();
     let layer = blocking(move || {
-        std::fs::remove_file(context)?;
         resample::align_generated(&audio, &staging.audio(), frames, &render_cancel)?;
         staging.publish(
             &store,

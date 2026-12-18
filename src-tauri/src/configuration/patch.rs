@@ -9,6 +9,7 @@ use std::path::Path;
 pub struct SettingsPatch {
     pub expert_mode: Option<bool>,
     pub generate_cover_art: Option<bool>,
+    pub labs_new_lyrics: Option<bool>,
     pub update_stream: Option<UpdateStream>,
     pub cpu_iteration_behavior: Option<crate::types::CpuIterationBehavior>,
     pub stem_engine: Option<StemEngine>,
@@ -24,6 +25,7 @@ impl SettingsPatch {
     pub(super) fn preferences_only(&self) -> bool {
         (self.expert_mode.is_some()
             || self.generate_cover_art.is_some()
+            || self.labs_new_lyrics.is_some()
             || self.cpu_iteration_behavior.is_some()
             || self.stem_engine.is_some()
             || self.update_stream.is_some())
@@ -56,6 +58,9 @@ impl SettingsPatch {
         }
         if let Some(enabled) = self.generate_cover_art {
             settings.generate_cover_art = enabled;
+        }
+        if let Some(enabled) = self.labs_new_lyrics {
+            settings.labs_new_lyrics = enabled;
         }
         if let Some(behavior) = self.cpu_iteration_behavior {
             settings.cpu_iteration_behavior = behavior;

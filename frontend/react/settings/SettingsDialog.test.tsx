@@ -47,6 +47,18 @@ it("opts in to automatic cover art only when generation settings are saved", asy
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ generate_cover_art: true }));
 });
 
+it("turns on new lyrics in Labs only after showing that the results are experimental", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_new_lyrics") });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(/^Experimental: the results do not yet match what we have in mind/)).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_new_lyrics: true }));
+});
+
 it("installs the fixed cover model from model settings without opting into automatic covers", async () => {
   let installed = false;
   mocks.settings.mockImplementation(async () => ({ ...settings, cover_art_supported: true, cover_art_installed: installed }));
@@ -495,7 +507,7 @@ it("shows one settings page at a time and marks the selected navigation entry", 
   render(view());
   await screen.findByRole("spinbutton");
   const navigation = screen.getByRole("navigation", { name: t("settings_title") });
-  expect(navigation.querySelectorAll("button")).toHaveLength(12);
+  expect(navigation.querySelectorAll("button")).toHaveLength(13);
   expect(screen.getByRole("button", { name: t("settings_page_generation") }).getAttribute("aria-current")).toBe("page");
   expect(screen.queryByRole("button", { name: t("settings_open_folder") })).toBeNull();
   expect(screen.queryByRole("switch", { name: t("remote") })).toBeNull();

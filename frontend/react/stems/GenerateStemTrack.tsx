@@ -6,11 +6,14 @@ import { useI18n } from "../i18n";
 import { ModelPickerBar } from "../models/ModelPickerBar";
 import { ModelDownloadProgress } from "../models/ModelDownloadProgress";
 import { Dialog } from "../ui";
-import { layerModels } from "./layer-models";
+import { settingsQuery } from "../data";
+import { instrumentFamilies, layerModels, lyricsFamilies } from "./layer-models";
+import { initialNewLyrics, NewLyricsFields } from "./NewLyricsFields";
 import { StemGenerationStatus } from "./StemGenerationStatus";
 import type { useStemGeneration } from "./useStemGeneration";
 
 const instruments = ["drums", "bass", "guitar", "keyboard", "percussion", "strings", "synth", "brass", "woodwinds", "fx"];
+const newLyricsTrack = "vocals";
 
 export function GenerateStemTrack({ mix, generation, onClose, onManage }: {
   mix: StemMix; generation: ReturnType<typeof useStemGeneration>; onClose: () => void; onManage?: () => void;
@@ -19,12 +22,16 @@ export function GenerateStemTrack({ mix, generation, onClose, onManage }: {
   const catalog = useQuery({
     queryKey: ["models", "catalog"], queryFn: backend.modelCatalog, networkMode: "always", retry: false,
   });
+  const labs = useQuery(settingsQuery()).data?.labs_new_lyrics === true;
   const [choice, setChoice] = useState("");
   const [track, setTrack] = useState(instruments[0]);
   const [prompt, setPrompt] = useState("");
+  const [lyrics, setLyrics] = useState(() => initialNewLyrics(mix.tracks, language));
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<unknown>();
-  const choices = useMemo(() => catalog.data ? layerModels(catalog.data) : undefined, [catalog.data]);
+  const singing = labs && track === newLyricsTrack;
+  const choices = useMemo(() => catalog.data ? layerModels(catalog.data, singing ? lyricsFamilies : instrumentFamilies) : undefined,
+    [catalog.data, singing]);
   const options = choices?.options ?? [];
   const model = options.find(option => option.value === choice) ?? options[0];
   const offer = choices?.prepare;
@@ -34,6 +41,7 @@ export function GenerateStemTrack({ mix, generation, onClose, onManage }: {
   });
   const active = generation.running;
   const running = !!active || prepare.isPending;
+  const ready = !!model && (!singing || Boolean(lyrics.source && lyrics.text.trim()));
   const title = t("stem_layer_generate");
   const failure = error || generation.error || active?.cancelError;
   const download = offer && offer.download > 0
@@ -41,9 +49,12 @@ export function GenerateStemTrack({ mix, generation, onClose, onManage }: {
 
   function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (running || generation.occupied || !model) return;
+    if (running || generation.occupied || !model || !ready) return;
     setError(undefined);
-    void generation.start({ selection: model.selection, track, name: t(`stem_role_${track}`), prompt: prompt.trim(), mix });
+    void generation.start({
+      selection: model.selection, track, name: t(singing ? "stem_new_lyrics_track" : `stem_role_${track}`), prompt: prompt.trim(), mix,
+      ...(singing ? { new_lyrics: lyrics } : {}),
+    });
   }
 
   async function prepareModel() {
@@ -83,15 +94,17 @@ export function GenerateStemTrack({ mix, generation, onClose, onManage }: {
           {" "}<button type="button" className="sek mini" onClick={() => void catalog.refetch()}>{t("retry")}</button></p>}
         <label className="field">{t("stem_layer_instrument")}<select value={track} disabled={running} onChange={event => setTrack(event.target.value)}>
           {instruments.map(name => <option key={name} value={name}>{t(`stem_role_${name}`)}</option>)}
+          {labs && <option value={newLyricsTrack}>{t("stem_new_lyrics")}</option>}
         </select></label>
-        <label className="field">{t("stem_layer_prompt")}<textarea value={prompt} maxLength={1000} rows={3} disabled={running}
-          onChange={event => setPrompt(event.target.value)} placeholder={t("stem_layer_prompt_example")} /></label>
-        <p className="small">{t("stem_layer_context_hint")}</p>
+        {singing && <NewLyricsFields value={lyrics} tracks={mix.tracks} disabled={running} onChange={setLyrics} />}
+        <label className="field">{t(singing ? "stem_new_lyrics_voice" : "stem_layer_prompt")}<textarea value={prompt} maxLength={1000} rows={3} disabled={running}
+          onChange={event => setPrompt(event.target.value)} placeholder={singing ? undefined : t("stem_layer_prompt_example")} /></label>
+        {!singing && <p className="small">{t("stem_layer_context_hint")}</p>}
       </>}
       {active && <StemGenerationStatus job={active} />}
       {Boolean(failure) && <p className="err" role="alert">{stemError(failure, t)}</p>}
       <div className="stem-row">
-        {!active && <button type="submit" className="aktion" disabled={running || generation.occupied || !model}>{title}</button>}
+        {!active && <button type="submit" className="aktion" disabled={running || generation.occupied || !ready}>{title}</button>}
         <button type="button" className="sek" disabled={cancelling || active?.cancelling || (!!active && !active.progress)} onClick={() => void cancel()}>{t("cancel")}</button>
         {running && <button type="button" className={active ? "aktion" : "sek"} onClick={onClose}>{t(active ? "stem_layer_background" : "queue_background")}</button>}
       </div>

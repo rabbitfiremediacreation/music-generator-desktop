@@ -99,6 +99,7 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
       export_format: draft.export_format, expert_mode: draft.expert_mode,
       update_stream: draft.update_stream,
       generate_cover_art: draft.generate_cover_art,
+      labs_new_lyrics: draft.labs_new_lyrics,
       stem_engine: draft.stem_engine,
     });
     setSaving(true); setFailure(undefined); setStatus("");

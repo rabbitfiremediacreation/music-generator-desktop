@@ -225,21 +225,48 @@ impl EngineClient {
         cancel: &CancellationToken,
         progress: impl Fn(Progress),
     ) -> Result<Vec<u8>> {
-        use reqwest::multipart::{Form, Part};
-
-        let steps = 50;
         let request = json!({
             "task_type": "lego",
             "track": track,
             "caption": caption,
             "lyrics": "[Instrumental]",
             "synth_model": dit,
-            "inference_steps": steps,
-            "guidance_scale": 1.0,
-            "shift": 1.0,
-            "output_format": "wav16",
-            "peak_clip": 0,
         });
+        self.mixer_track(request, source, cancel, progress).await
+    }
+
+    /// Sing new lyrics along an isolated vocal. The source guides the first half of the steps.
+    pub(crate) async fn new_lyrics(
+        &self,
+        dit: &str,
+        song: Value,
+        source: &Path,
+        cancel: &CancellationToken,
+        progress: impl Fn(Progress),
+    ) -> Result<Vec<u8>> {
+        let mut request = song;
+        request["task_type"] = json!("cover");
+        request["audio_cover_strength"] = json!(0.5);
+        request["synth_model"] = json!(dit);
+        self.mixer_track(request, source, cancel, progress).await
+    }
+
+    /// Render one mixer track with the sampling settings shared by every track task.
+    async fn mixer_track(
+        &self,
+        mut request: Value,
+        source: &Path,
+        cancel: &CancellationToken,
+        progress: impl Fn(Progress),
+    ) -> Result<Vec<u8>> {
+        use reqwest::multipart::{Form, Part};
+
+        let steps = 50;
+        request["inference_steps"] = json!(steps);
+        request["guidance_scale"] = json!(1.0);
+        request["shift"] = json!(1.0);
+        request["output_format"] = json!("wav16");
+        request["peak_clip"] = json!(0);
         let form = Form::new()
             .text("request", request.to_string())
             .part("audio", Part::file(source).await?);
