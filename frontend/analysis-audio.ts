@@ -1,9 +1,9 @@
-/** File picker filter for audio ideas; the engine decodes only WAV and MP3. */
-export const analysisAccept = ".wav,.mp3,audio/wav,audio/mpeg";
+/** File picker filter for audio ideas; the app converts FLAC, M4A and Ogg Vorbis for the engine. */
+export const analysisAccept = ".wav,.mp3,.flac,.m4a,.ogg,audio/wav,audio/mpeg,audio/flac,audio/mp4,audio/x-m4a,audio/ogg";
 
-/** Whether the engine can analyze a file with this name. */
+/** Whether a file with this name can be analyzed; the desktop app checks the codec after the upload. */
 export function isAnalysisFile(name: string): boolean {
-  return /\.(wav|mp3)$/i.test(name);
+  return /\.(wav|mp3|flac|m4a|ogg)$/i.test(name);
 }
 
 /** Name an upload for analysis; recordings without an extension are WAV. */

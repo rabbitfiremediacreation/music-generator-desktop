@@ -15,7 +15,7 @@ mod removal;
 mod resample;
 pub mod source;
 pub(crate) mod spectral;
-mod wave;
+pub(crate) mod wave;
 
 #[cfg(test)]
 mod tests;

@@ -1,16 +1,38 @@
-use crate::error::{message, Result};
+use crate::{
+    audio_import::AUDIO_EXTENSIONS,
+    error::{message, Result},
+};
 use std::path::Path;
+
+mod transcode;
 
 /// Formats ace-server `/understand` can decode: acestep.cpp reads RIFF WAV and
 /// passes everything else to minimp3.
-pub const ANALYSIS_EXTENSIONS: &[&str] = &["wav", "mp3"];
+const ENGINE_EXTENSIONS: &[&str] = &["wav", "mp3"];
 
-/// Reject files the engine cannot decode before an analysis starts.
+/// Reject other file types by name before an analysis starts.
 pub(crate) fn ensure_supported(filename: &str) -> Result<()> {
-    match extension(filename) {
-        Some(extension) if ANALYSIS_EXTENSIONS.contains(&extension.as_str()) => Ok(()),
-        _ => Err(message("audio_analysis_type")),
+    if has_extension(filename, AUDIO_EXTENSIONS) {
+        Ok(())
+    } else {
+        Err(message("audio_analysis_type"))
     }
+}
+
+/// Prepare the upload for ace-server: WAV and MP3 stay untouched, other supported recordings
+/// become WAV. The content decides, so a codec without a decoder fails under any file name.
+pub(crate) fn engine_input(data: Vec<u8>, filename: String) -> Result<(Vec<u8>, String)> {
+    if has_extension(&filename, ENGINE_EXTENSIONS) && !transcode::is_container(&data) {
+        return Ok((data, filename));
+    }
+    let wav = transcode::to_wav(data)?;
+    Ok((
+        wav,
+        Path::new(&filename)
+            .with_extension("wav")
+            .to_string_lossy()
+            .into_owned(),
+    ))
 }
 
 /// Name an uploaded file for analysis; recordings without an extension are WAV.
@@ -20,6 +42,10 @@ pub(crate) fn upload_filename(filename: String) -> String {
     } else {
         format!("{filename}.wav")
     }
+}
+
+fn has_extension(filename: &str, allowed: &[&str]) -> bool {
+    extension(filename).is_some_and(|extension| allowed.contains(&extension.as_str()))
 }
 
 /// Lower-case file extension, if the name has one.
@@ -35,16 +61,45 @@ mod tests {
     use super::*;
 
     #[test]
-    fn accepts_only_formats_the_engine_decodes() {
-        for name in ["idea.wav", "IDEA.MP3", "雨.mp3"] {
+    fn accepts_the_audio_formats_of_the_studio_by_name() {
+        for name in ["idea.wav", "IDEA.MP3", "雨.flac", "memo.m4a", "loop.ogg"] {
             assert!(ensure_supported(name).is_ok(), "{name}");
         }
-        for name in ["idea.flac", "memo.m4a", "loop.ogg", "notes.txt", "wav"] {
+        for name in ["idea.aiff", "voice.opus", "notes.txt", "wav"] {
             assert_eq!(
                 ensure_supported(name).unwrap_err().to_string(),
                 "audio_analysis_type",
                 "{name}"
             );
+        }
+    }
+
+    #[test]
+    fn wav_and_mp3_reach_the_engine_unchanged() {
+        let mp3 = include_bytes!("../tests/fixtures/silent.mp3").to_vec();
+        for (data, name) in [(b"RIFF1234WAVE".to_vec(), "雨.WAV"), (mp3, "idea.mp3")] {
+            let (sent, filename) = engine_input(data.clone(), name.into()).unwrap();
+            assert_eq!(sent, data);
+            assert_eq!(filename, name);
+        }
+    }
+
+    #[test]
+    fn converted_recordings_are_sent_as_wav_whatever_their_name() {
+        let memo = include_bytes!("../tests/fixtures/analysis/tone-aac.m4a");
+        for name in ["Neue Aufnahme 1.m4a", "Neue Aufnahme 1.mp3"] {
+            let (sent, filename) = engine_input(memo.to_vec(), name.into()).unwrap();
+            assert!(sent.starts_with(b"RIFF"), "{name}");
+            assert_eq!(filename, "Neue Aufnahme 1.wav");
+        }
+    }
+
+    #[test]
+    fn opus_is_refused_by_its_codec_under_any_supported_name() {
+        let opus = include_bytes!("../tests/fixtures/analysis/tone-opus.ogg");
+        for name in ["voice.ogg", "voice.mp3", "voice.wav", "voice.m4a"] {
+            let error = engine_input(opus.to_vec(), name.into()).unwrap_err();
+            assert_eq!(error.to_string(), "audio_analysis_type", "{name}");
         }
     }
 
