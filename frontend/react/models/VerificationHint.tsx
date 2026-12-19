@@ -1,11 +1,14 @@
-import { unverifiedSection, type ModelInventorySection } from "../../installed-models";
-import type { ModelCatalog } from "../../types";
+import { unverifiedSection } from "../../creator-models";
+import type { ModelInventorySection } from "../../installed-models";
+import type { ModelCatalog, ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 
 /** Explain why installed models are missing from the picker and lead to the list that can check them. */
-export function VerificationHint({ catalog, onOpen }: { catalog: ModelCatalog; onOpen: (section: ModelInventorySection) => void }) {
+export function VerificationHint({ catalog, chosen, onOpen }: {
+  catalog: ModelCatalog; chosen: ModelSelection | undefined; onOpen: (section: ModelInventorySection) => void;
+}) {
   const { t } = useI18n();
-  const section = unverifiedSection(catalog);
+  const section = unverifiedSection(catalog, chosen);
   if (!section) return null;
   return <div role="status">
     <p className="small">{t("model_verify_hint")}</p>

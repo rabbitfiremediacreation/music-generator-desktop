@@ -341,12 +341,16 @@ it("shows the progress of a check and cancels it without an error", async () => 
   mount(); await screen.findByRole("spinbutton"); goTo("models");
   fireEvent.click(await screen.findByRole("button", { name }));
   const cancel = await screen.findByRole("button", { name: t("provider_cancel_verification") });
+  const add = screen.getByRole<HTMLButtonElement>("button", { name: t("models_add") });
+  expect(add.disabled).toBe(true);
+  expect(screen.getByRole("progressbar", { name: t("model_verify") })).toBeTruthy();
   act(() => handlers.get("model-download-progress")!({ payload: { file: "weights.gguf", phase: "verifying", downloaded: 1, total: 2, bytes_per_second: 0 } }));
   expect(await screen.findByText(/weights.gguf/)).toBeTruthy();
   fireEvent.click(cancel);
   await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("cancel_model_download", { scope: "models", key: "verify" }));
   fail(new Error("Operation cancelled"));
   await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  expect(add.disabled).toBe(false);
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByRole("button", { name })).toBeTruthy();
 });

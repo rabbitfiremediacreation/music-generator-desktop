@@ -1,7 +1,7 @@
 import { modelLabel } from "./expert-mode";
-import { installedSelection } from "./installed-models";
+import { installedModels, installedSelection, needsVerification, type ModelInventorySection } from "./installed-models";
 import { modelFamilyName, withModelFamily } from "./model-family";
-import { modelProfile, profile } from "./model-options";
+import { modelProfile, profile, profileModels } from "./model-options";
 import type { ModelCatalog, ModelSelection, Settings } from "./types";
 
 function variantLabel(catalog: ModelCatalog, selection: ModelSelection, recommended: boolean): string {
@@ -56,4 +56,15 @@ export function creatorOptions(catalog: ModelCatalog, chosen: ModelSelection | u
     }
   }
   return [...options.values()];
+}
+
+/** Find the list whose check adds an option to the picker. Local files are all the check can settle. */
+export function unverifiedSection(catalog: ModelCatalog, chosen: ModelSelection | undefined): ModelInventorySection | undefined {
+  const checked = { ...catalog, models: catalog.models.map(model => ({ ...model, verified: model.verified || model.present })) };
+  const offered = new Set(creatorOptions(catalog, chosen).map(option => option.value));
+  const gained = creatorOptions(checked, chosen).filter(option => !offered.has(option.value));
+  const waiting = new Set(gained.flatMap(({ selection }) => profileModels(catalog, selection))
+    .filter(model => !model.verified).map(model => model.file));
+  return (["music", "text"] as const).find(section => installedModels(catalog, section).rows.some(row =>
+    needsVerification(row) && (row.files ?? [row.file]).some(file => waiting.has(file))));
 }

@@ -125,14 +125,17 @@ async fn damaged_files_are_named_kept_and_stay_unverified() {
     let library = Library::with(&files);
     library.check(&target).await.unwrap();
     let damaged = files.last().unwrap();
-    std::fs::write(library.path(damaged), b"damaged").unwrap();
+    std::fs::write(library.path(damaged), b"damaged copy").unwrap();
 
     assert_eq!(
         library.check(&target).await.unwrap_err(),
         format!("model_verify_damaged:{damaged}")
     );
     assert!(!library.is_verified(damaged));
-    assert_eq!(std::fs::read(library.path(damaged)).unwrap(), b"damaged");
+    assert_eq!(
+        std::fs::read(library.path(damaged)).unwrap(),
+        b"damaged copy"
+    );
 }
 
 #[tokio::test]

@@ -94,14 +94,6 @@ export function needsVerification(model: InstalledModel): boolean {
   return model.complete !== false && !model.verified;
 }
 
-/** Find where complete models wait for their check. Only models the music picker offers count. */
-export function unverifiedSection(catalog: ModelCatalog): ModelInventorySection | undefined {
-  const leftover = (model: InstalledModel) => !model.profile &&
-    catalog.profiles?.some(({ files }) => files.length > 1 && files.includes(model.file));
-  return (["music", "text"] as const).find(section => installedModels(catalog, section).rows.some(model =>
-    model.role !== "title" && model.role !== "vision" && needsVerification(model) && !leftover(model)));
-}
-
 /** Installed-row activation must use an entirely verified, permitted local profile. */
 export function installedSelection(catalog: ModelCatalog, file: string, current: ModelSelection, bundle?: CatalogProfile): ModelSelection | undefined {
   const model = catalog.models.find(item => item.file === file);

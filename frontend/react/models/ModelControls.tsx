@@ -63,9 +63,8 @@ export function ModelControls({ selection, selectionRevision, onSelectionChange,
   const recommendations = settings.data?.recommended_profiles || [];
   const chosen = selection || (settings.data ? selectionFromSettings(settings.data) : undefined);
   const allowed = modelAllowed(chosen, settings.data?.expert_mode || false, allowedProfiles(settings.data ?? {}));
-  const options = catalog.data && settings.data
-    ? creatorOptions({ ...catalog.data, recommended_profiles: recommendations, expert_mode: settings.data.expert_mode }, chosen)
-    : [];
+  const pickerCatalog = catalog.data && settings.data && { ...catalog.data, recommended_profiles: recommendations, expert_mode: settings.data.expert_mode };
+  const options = pickerCatalog ? creatorOptions(pickerCatalog, chosen) : [];
   const missingEngine = Boolean(catalog.data && chosen && !hasModelEngine(catalog.data, chosen));
   const showXlHint = !missingEngine && chosen?.provider === "ace-step" && !recommendations.some(profile => profile.synthesis.includes("-xl-"));
   const loading = settings.isPending || catalog.isPending;
@@ -89,7 +88,7 @@ export function ModelControls({ selection, selectionRevision, onSelectionChange,
       disabled={!!loadError || activate.isPending} allowed={allowed} hintId={showXlHint ? "creatorXlRamHint" : undefined}
       onChange={choose} onManage={() => onOpenManager ? onOpenManager(pending || chosen || null) : setOpen(true)} />
     {showXlHint && <p id="creatorXlRamHint" className="small">{t("creator_xl_ram_hint")}</p>}
-    {catalog.data && onOpenInstalled && <VerificationHint catalog={catalog.data} onOpen={onOpenInstalled} />}
+    {pickerCatalog && onOpenInstalled && <VerificationHint catalog={pickerCatalog} chosen={chosen} onOpen={onOpenInstalled} />}
     {(error || loadError) && <div><p className="setup-error" role="alert">{modelErrorText(error || loadError, t)}</p>{loadError && <button type="button" className="sek" onClick={() => { if (settings.isError) void settings.refetch(); if (catalog.isError) void catalog.refetch(); }}>{t("settings_retry")}</button>}<button type="button" className="sek" onClick={error instanceof Error && error.message === "expert_mode_required" ? openExpertSettings : openSettings}>{t("expert_settings")}</button></div>}
     {missingEngine && <div role="status"><p className="small">{t("engine_install_required")}</p>{onOpenEngines && <button type="button" className="sek" onClick={onOpenEngines}>{t("settings_page_engines")}</button>}</div>}
     {!missingEngine && !allowed && <div role="status"><p className="small">{t("expert_mode_required")}</p><button type="button" className="sek" onClick={openExpertSettings}>{t("expert_settings")}</button></div>}

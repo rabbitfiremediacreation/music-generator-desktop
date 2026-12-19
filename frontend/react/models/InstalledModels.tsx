@@ -63,7 +63,7 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
   return <section className="installed-models" aria-labelledby={heading}>
     <div className="installed-models-heading"><div><h4 id={heading}>{t("models_installed_title")} {inventory && <span>{inventory.rows.length}</span>}</h4>
       {inventory && <p className="small">{t("models_total_size")}: {bytes(inventory.totalBytes)}</p>}
-    </div>{onAdd && <button type="button" className="aktion" disabled={manager.disabled || remove.isPending} onClick={onAdd}><span aria-hidden="true">＋ </span>{t("models_add")}</button>}</div>
+    </div>{onAdd && <button type="button" className="aktion" disabled={manager.disabled || remove.isPending || verifying} onClick={onAdd}><span aria-hidden="true">＋ </span>{t("models_add")}</button>}</div>
     {query.isPending && <p role="status" className="small">{t("desktop_checking")}</p>}
     {query.error && <div><p role="alert" className="setup-error">{modelErrorText(query.error, t)}</p><button type="button" className="sek" onClick={() => void query.refetch()}>{t("settings_retry")}</button></div>}
     {catalog && inventory && (inventory.rows.length ? <div className="installed-models-category">
@@ -97,7 +97,7 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
     </div> : <p className="installed-models-empty">{t(onAdd ? "models_installed_empty" : "models_category_empty")}</p>)}
     {section === "text" && catalog && <VisionModelCard catalog={catalog} disabled={manager.disabled} />}
     {section === "text" && catalog && !catalog.title_model.verified && <TitleModelCard catalog={catalog} disabled={busy || !!manager.disabled} onDownload={() => start(() => title.mutate())} />}
-    {!adding && downloading && <div className="installed-models-progress"><ModelDownloadProgress busy /><button type="button" className="sek" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{t(verifying ? "provider_cancel_verification" : "picker_cancel_download")}</button></div>}
+    {!adding && downloading && <div className="installed-models-progress"><ModelDownloadProgress busy label={verifying ? t("model_verify") : undefined} /><button type="button" className="sek" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{t(verifying ? "provider_cancel_verification" : "picker_cancel_download")}</button></div>}
     {failure && <p role="alert" className="setup-error">{modelErrorText(failure, t)}</p>}
   </section>;
 }
