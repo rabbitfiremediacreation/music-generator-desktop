@@ -6,13 +6,15 @@ import { useI18n } from "../react/i18n";
 import { usePlayer } from "../react/player";
 import { songDuration } from "../song-result";
 import type { Song } from "../types";
+import { FlashScoreMidi } from "./FlashScoreMidi";
 import { flashText } from "./messages";
 import { reusedFlashOptions } from "./options";
 import { FlashRenditions } from "./FlashRenditions";
 import { flashResult } from "./profile";
+import { FlashOrigin } from "./FlashVersion";
 import "./flash.css";
 
-function FlashScore({ score, onReuse }: { score: string; onReuse: () => void }) {
+function FlashScore({ song, score, onReuse }: { song: Song; score: string; onReuse: () => void }) {
   const text = flashText(useI18n().language);
   const copy = useMutation({ mutationFn: () => navigator.clipboard.writeText(score) });
   return <details className="flash-score">
@@ -23,6 +25,7 @@ function FlashScore({ score, onReuse }: { score: string; onReuse: () => void }) 
       <button type="button" className="sek mini" onClick={onReuse}>{text.score_reuse}</button>
       {copy.isSuccess && <span className="small" role="status">{text.score_copied}</span>}
     </div>
+    <FlashScoreMidi song={song} />
   </details>;
 }
 
@@ -65,7 +68,8 @@ export function FlashSongDetails({ song, onReuse }: { song: Song; onReuse: (song
     <FlashRenditions song={song} />
     {result.draft && <p className="small" role="note"><strong>{text.draft}</strong> · {text.draft_hint}</p>}
     {retake && <p className="small">{text.retake_of(retake.seconds.toLocaleString(language))}</p>}
-    {result.score && <FlashScore score={result.score}
+    <FlashOrigin options={song.params.flash} />
+    {result.score && <FlashScore song={song} score={result.score}
       onReuse={() => onReuse({ ...song, params: { ...song.params, flash: reusedFlashOptions(song, true) } })} />}
     {result.session_id && duration && <FlashRetake song={song} duration={duration} />}
   </div>;

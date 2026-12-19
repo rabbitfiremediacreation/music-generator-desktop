@@ -18,7 +18,10 @@ export function flashRequest(options: FlashOptions, instrumental: boolean): Flas
   const { retake: _retake, ...request } = options;
   if (request.score?.trim()) delete request.compose;
   else delete request.score;
-  if (!request.score) delete request.score_semitones;
+  if (!request.score) {
+    delete request.score_semitones;
+    delete request.source_song_id;
+  }
   if (instrumental) delete request.language;
   if (!request.auto_duration) delete request.auto_duration;
   const entries = Object.entries(request).filter(([, value]) => value !== undefined && value !== "");

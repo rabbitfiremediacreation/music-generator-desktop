@@ -2,6 +2,7 @@ use crate::{
     audio_export::{self, AudioFormat},
     db::Database,
     error::{message, Result},
+    flash::score::Score,
     types::OutputKind,
 };
 use rusqlite::OptionalExtension;
@@ -19,6 +20,8 @@ pub(crate) enum ExportSelection {
     Zip(Option<AudioFormat>),
     Lyrics,
     Midi,
+    /// The planned score of a Flash song as MIDI.
+    ScoreMidi,
 }
 
 impl ExportSelection {
@@ -27,6 +30,7 @@ impl ExportSelection {
             ("audio", format) => Ok(Self::Audio(format)),
             ("zip", format) => Ok(Self::Zip(format)),
             ("midi", None) => Ok(Self::Midi),
+            ("score_midi", None) => Ok(Self::ScoreMidi),
             ("lyrics", None) => Ok(Self::Lyrics),
             _ => Err(message("Unknown export format")),
         }
@@ -94,15 +98,7 @@ impl Database {
     }
 
     pub fn export_midi(&self, sid: &str, destination: &Path) -> Result<()> {
-        if !destination
-            .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("mid"))
-        {
-            return Err(message("Destination must have the .mid extension"));
-        }
-        if destination.is_dir() {
-            return Err(message("Export destination is a directory"));
-        }
+        ensure_midi_destination(destination)?;
         let song = self.song(sid)?;
         let path = song
             .path
@@ -113,6 +109,21 @@ impl Database {
         }
         let temp = staging::StagedExport::new(destination)?;
         std::fs::copy(path, temp.path())?;
+        temp.commit(destination)
+    }
+
+    /// Write the stored score of a Flash song. It is the plan for the music, not a transcription.
+    pub(crate) fn export_score_midi(&self, sid: &str, destination: &Path) -> Result<()> {
+        ensure_midi_destination(destination)?;
+        let song = self.song(sid)?;
+        let score = song
+            .result_meta
+            .as_ref()
+            .and_then(|meta| meta["flash"]["score"].as_str())
+            .ok_or_else(|| message("flash_score_missing"))?;
+        let midi = Score::read(score)?.midi()?;
+        let temp = staging::StagedExport::new(destination)?;
+        std::fs::write(temp.path(), midi)?;
         temp.commit(destination)
     }
 
@@ -198,6 +209,19 @@ impl Database {
         temp.commit(destination)?;
         Ok(())
     }
+}
+
+fn ensure_midi_destination(destination: &Path) -> Result<()> {
+    if !destination
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("mid"))
+    {
+        return Err(message("Destination must have the .mid extension"));
+    }
+    if destination.is_dir() {
+        return Err(message("Export destination is a directory"));
+    }
+    Ok(())
 }
 
 pub async fn export(
@@ -330,6 +354,10 @@ pub(crate) async fn export_contents(
             &destination,
         ),
         ExportSelection::Midi => db.export_midi(
+            sid.as_deref().ok_or_else(|| message("Missing song"))?,
+            &destination,
+        ),
+        ExportSelection::ScoreMidi => db.export_score_midi(
             sid.as_deref().ok_or_else(|| message("Missing song"))?,
             &destination,
         ),

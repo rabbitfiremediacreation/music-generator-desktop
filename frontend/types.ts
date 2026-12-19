@@ -36,6 +36,9 @@ export interface GenerationFormPreferences {
 }
 export type RemixMode = "cover" | "cover-nofsq" | "repaint" | "extend" | "extract" | "complete";
 export type OpenRemix = (song: Song, mode?: "extend") => void;
+/** The form field the user most likely wants to change after a song was taken over. */
+export type ReuseFocus = "style" | "lyrics";
+export type ReuseSong = (song: Song, focus?: ReuseFocus) => void;
 export interface SongExtension {
   seconds: number;
   transition: "auto" | "manual" | "end";
@@ -340,7 +343,7 @@ export interface ModelCatalog {
 export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "stem_engine">>;
 
 /** Export content and dialog labels; the destination is chosen in the backend's native dialog. */
-export interface ExportRequest { kind: "audio" | "midi" | "lyrics" | "zip"; id: string | null; folder: string | null; filename: string; title: string; format?: AudioFormat }
+export interface ExportRequest { kind: "audio" | "midi" | "score_midi" | "lyrics" | "zip"; id: string | null; folder: string | null; filename: string; title: string; format?: AudioFormat }
 export interface ImportRequest { root: string; songs_source: string | null; songs_dir: string; allow_partial: boolean }
 export interface MissingAudio { id: string; title: string; file: string | null }
 export interface ImportIssue { code: string; path: string }
