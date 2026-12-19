@@ -211,10 +211,13 @@ In den Songdetails steht unter **Partitur anzeigen** der Knopf **Als MIDI export
 | Spur | Inhalt |
 | --- | --- |
 | Score | Tempo, Taktart, Tonart und die Songparts als Marker |
-| Vocal, Ins | je eine Stimme mit Noten, Pausen und zusammengefassten Haltebögen |
+| Vocal | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
+| Ins | die Instrumentalmelodie wie notiert |
 | Chords | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
 
 Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
+
+Die Pausen und Haltebögen bleiben erhalten. Die Gesangsoktave ist an fünf verschiedenen Partituren im Klang der Aufnahmen geprüft, dazu an acht Aufnahmen im [Versuch zur Erkennung](issue-422/README.md). Für die Instrumentalstimme ist sie nicht geprüft.
 
 Songs ohne gespeicherte Partitur unterstützt die App nicht. Ein [Versuch zur Erkennung aus dem Audio](issue-422/README.md) ergab noch zu viele Fehler für einen Einbau.
 
