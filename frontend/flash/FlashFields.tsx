@@ -12,6 +12,8 @@ const meters = { "4": "4/4", "3": "3/4", "6": "6/8", "2": "2/4" };
 const composeModes = { auto: undefined, on: true, off: false } as const;
 type ComposeMode = keyof typeof composeModes;
 
+const withoutScore: FlashOptions = { score: undefined, score_semitones: undefined, source_song_id: undefined };
+
 /** Tempo, key, meter and language are written into the model's plan, so they are labelled as hints. */
 export function FlashFields({ options, onChange, instrumental }: {
   options: FlashOptions; onChange: (options: FlashOptions) => void; instrumental: boolean;
@@ -35,16 +37,16 @@ export function FlashFields({ options, onChange, instrumental }: {
       <label className="field"><span className="lbl">{text.score}</span>
         <textarea name="flash_score" rows={hasScore ? 10 : 3} spellCheck={false} className="flash-score-input" aria-describedby="flash-score-hint"
           placeholder={"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc|"} value={options.score ?? ""}
-          onChange={event => update({ score: event.currentTarget.value || undefined })} />
+          onChange={event => update(event.currentTarget.value.trim() ? { score: event.currentTarget.value } : withoutScore)} />
       </label>
       <p className="small" id="flash-score-hint">{text.score_hint}</p>
       <div className="settings-actions">
         <input ref={file} type="file" hidden accept=".abc,text/plain,text/vnd.abc" aria-label={text.score_import} onChange={event => {
           const input = event.currentTarget, selected = input.files?.[0];
-          void selected?.text().then(score => { update({ score }); input.value = ""; });
+          void selected?.text().then(score => { update({ score, source_song_id: undefined }); input.value = ""; });
         }} />
         <button type="button" className="sek" onClick={() => file.current?.click()}>{text.score_import}</button>
-        {hasScore && <button type="button" className="sek" onClick={() => update({ score: undefined, score_semitones: undefined })}>{text.score_remove}</button>}
+        {hasScore && <button type="button" className="sek" onClick={() => update(withoutScore)}>{text.score_remove}</button>}
       </div>
       {hasScore && <InferenceSlider name="flash_semitones" label={text.transpose} min={-12} max={12} defaultValue={0}
         value={options.score_semitones} onChange={semitones => update({ score_semitones: semitones || undefined })} />}
