@@ -6,15 +6,22 @@ const PLACEHOLDERS: [&str; 3] = ["n/a", "none", "null"];
 
 /// Control words of the model, such as `</think>` or `<|im_end|>`, would end the plan early.
 fn has_marker(text: &str) -> bool {
-    let closes = |rest: &str| {
-        rest.split_once('|')
+    let closes = |(start, mark): (usize, &str)| {
+        text[start + mark.len()..]
+            .split_once('|')
             .is_some_and(|(_, after)| after.starts_with('>'))
     };
-    text.contains("<think>") || text.contains("</think>") || text.split("<|").skip(1).any(closes)
+    text.contains("<think>") || text.contains("</think>") || text.match_indices("<|").any(closes)
 }
 
-/// One line without surplus spaces, or nothing for an empty description.
+/// Marks without a glyph, such as the byte order mark of a pasted file.
+fn is_invisible(character: char) -> bool {
+    character == '\u{feff}' || (character.is_control() && !character.is_whitespace())
+}
+
+/// One line without surplus spaces and invisible marks, or nothing for an empty description.
 pub(super) fn normalized(caption: &str) -> Option<String> {
+    let caption = caption.replace(is_invisible, "");
     let caption = caption.split_whitespace().collect::<Vec<_>>().join(" ");
     (!caption.is_empty()).then_some(caption)
 }
@@ -28,10 +35,12 @@ pub(super) fn is_valid(caption: &str) -> bool {
 }
 
 /// Whether the description still fits when it also replaces the one the model reads first.
+/// The engines drop the spaces around every line of the lyrics.
 pub(super) fn fits_prompt(caption: &str, lyrics: &str) -> bool {
-    let lyrics = match lyrics.trim() {
-        "" => "[Instrumental]",
-        lyrics => lyrics,
+    let lines: Vec<_> = lyrics.trim().lines().map(str::trim).collect();
+    let lyrics = match lines.as_slice() {
+        [] => "[Instrumental]".into(),
+        lines => lines.join("\n"),
     };
     let prompt = format!("# Caption\n{caption}\n\n# Lyric\n{lyrics}\n");
     prompt.chars().count() <= MAX_PROMPT_CHARACTERS
@@ -45,6 +54,10 @@ mod tests {
     fn captions_follow_the_rules_of_the_service() {
         assert_eq!(normalized(" warm \n\t jazz ").as_deref(), Some("warm jazz"));
         assert_eq!(normalized(" \n "), None);
+        assert_eq!(
+            normalized("\u{feff}Warm\u{7} jazz").as_deref(),
+            Some("Warm jazz")
+        );
         for valid in ["", "warm jazz", "none of it", "a <| b", &"ä".repeat(2048)] {
             assert!(is_valid(valid));
         }
@@ -55,6 +68,8 @@ mod tests {
             "a </think> b",
             "<think>",
             "a <|im_end|>",
+            "<|abc<|>",
+            "\u{feff}none",
             &"ä".repeat(2049),
         ] {
             assert!(!is_valid(invalid), "{invalid}");
@@ -66,5 +81,7 @@ mod tests {
         let frame = "# Caption\n\n\n# Lyric\n\n".chars().count();
         assert!(fits_prompt("ab", &"x".repeat(4096 - frame - 2)));
         assert!(!fits_prompt("abc", &"x".repeat(4096 - frame - 2)));
+        let indented = format!("a\n{}b \r\nc", " ".repeat(4096));
+        assert!(fits_prompt("ab", &indented));
     }
 }

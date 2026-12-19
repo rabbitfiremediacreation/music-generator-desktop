@@ -135,8 +135,14 @@ pub fn with_duration(text: &str, seconds: f64) -> String {
         .collect()
 }
 
-/// A description for the plan on one line, or `None` for an empty one.
+/// Marks without a glyph, such as the byte order mark of a pasted file.
+fn is_invisible(character: char) -> bool {
+    character == '\u{feff}' || (character.is_control() && !character.is_whitespace())
+}
+
+/// A description for the plan on one line without invisible marks, or `None` for an empty one.
 pub fn usable_caption(caption: &str) -> Result<Option<String>> {
+    let caption = caption.replace(is_invisible, "");
     let caption = caption.split_whitespace().collect::<Vec<_>>().join(" ");
     if caption.is_empty() {
         return Ok(None);
@@ -149,19 +155,16 @@ pub fn usable_caption(caption: &str) -> Result<Option<String>> {
         !PLACEHOLDERS.contains(&caption.to_lowercase().as_str()),
         "plan_caption must be a description, not a placeholder such as N/A"
     );
-    let closes = |rest: &str| {
-        rest.split_once('|')
+    let closes = |(start, mark): (usize, &str)| {
+        caption[start + mark.len()..]
+            .split_once('|')
             .is_some_and(|(_, after)| after.starts_with('>'))
     };
     ensure!(
         !caption.contains(THINK)
             && !caption.contains(THINK_END)
-            && !caption.split("<|").skip(1).any(closes),
+            && !caption.match_indices("<|").any(closes),
         "plan_caption cannot contain model markers such as </think>"
-    );
-    ensure!(
-        !caption.contains(|c: char| c.is_control() || c == '\u{feff}'),
-        "plan_caption cannot contain control characters"
     );
     Ok(Some(caption))
 }
@@ -330,7 +333,17 @@ mod tests {
         let usable = |caption: &str| usable_caption(caption).ok().flatten();
         assert_eq!(usable(" warm \n jazz ").as_deref(), Some("warm jazz"));
         assert!(usable_caption(" \n").unwrap().is_none());
-        for invalid in ["N/A", "a </think>", "<|im_end|>", &"ä".repeat(2049)] {
+        assert_eq!(
+            usable("\u{feff}Warm\u{7} jazz").as_deref(),
+            Some("Warm jazz")
+        );
+        for invalid in [
+            "N/A",
+            "a </think>",
+            "<|im_end|>",
+            "<|abc<|>",
+            &"ä".repeat(2049),
+        ] {
             assert!(usable_caption(invalid).is_err(), "{invalid}");
         }
         assert!(fits_prompt("warm", &"x".repeat(4000)));
