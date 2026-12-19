@@ -5,7 +5,9 @@ import { setLang } from "../i18n.js";
 import { catalogWithFlash, saved } from "../react/models/model-fixtures";
 import { ModelManager } from "../react/models/ModelManager";
 import { ModelPickerBar } from "../react/models/ModelPickerBar";
+import { EnginesSettings } from "../react/settings/EnginesSettings";
 import { standard } from "../react/setup/fixtures";
+import type { EnginePackage } from "../types";
 import { AceMusicCredits, FlashModelName } from "./AceMusicLink";
 import { FlashEngineRow } from "./FlashEngineRow";
 import { FlashTermsDialog } from "./FlashTermsDialog";
@@ -16,17 +18,18 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.openUrl }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: mocks.confirm }));
 
-let catalog = catalogWithFlash(), terms = termsFixture, status = statusFixture;
+let catalog = catalogWithFlash(), terms = termsFixture, status = statusFixture, packages: EnginePackage[] = [];
 const commands = () => mocks.invoke.mock.calls.map(([name]) => name as string);
 const changes = () => commands().filter(name => /^flash_(accept|install|reset|remove|clear)|use_models|select_models/.test(name));
 beforeEach(() => {
   setLang("de");
-  catalog = catalogWithFlash(); terms = termsFixture; status = statusFixture;
+  catalog = catalogWithFlash(); terms = termsFixture; status = statusFixture; packages = [];
   mocks.openUrl.mockReset().mockResolvedValue(undefined); mocks.confirm.mockReset().mockResolvedValue(true);
   mocks.invoke.mockReset().mockImplementation(async (name: string, args?: Record<string, unknown>) => {
     if (name === "model_catalog") return catalog;
     if (name === "get_settings") return { ...saved(), expert_mode: false };
     if (name === "discover_hugging_face_models") return { candidates: [], unavailable_repositories: [] };
+    if (name === "engine_package_status") return packages;
     if (name === "flash_terms") return terms;
     if (name === "flash_status") return status;
     if (name === "flash_accept_terms") { terms = acceptedTerms; return terms; }
@@ -165,4 +168,17 @@ it("manages an installed runtime and resets the agreement only after confirmatio
   await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Reparieren" }).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Reparieren" }));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("flash_install_runtime", { repair: true }));
+});
+
+it("installs the engine package of the runtime only through its own row with the license", async () => {
+  const engine = { bytes: 1024 ** 2, installed: false, update_available: false, removable: false };
+  packages = ["flash-mlx", "flash-runtime"].map(id => ({ ...engine, id }) as EnginePackage);
+  status = { ...statusFixture, components: [{ name: "package", version: "0.3.2", source: "https://github.com/ACE-Music", license: "Apache-2.0", bytes: 220 * 1024 ** 2 }] };
+  renderFlash(<EnginesSettings onOpenModels={() => {}} />);
+  expect(await screen.findByRole("button", { name: "Installieren · MLX · ACE Music v1 Flash · Native MLX" })).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Installieren · ACE Music v1 Flash" }));
+  expect(await screen.findByRole("dialog", { hidden: true })).toBeTruthy();
+  expect(screen.getByText("220 MiB")).toBeTruthy();
+  expect(screen.queryByText("flash-runtime")).toBeNull();
+  expect(changes()).toEqual([]);
 });

@@ -13,6 +13,7 @@ mod jobs;
 mod layout;
 mod live;
 mod options;
+pub(crate) mod package;
 mod release;
 mod retake;
 pub(crate) mod runtime;
@@ -51,6 +52,13 @@ impl Flash {
     pub fn stop(&self) {
         self.live.clear();
         self.service.stop();
+    }
+
+    /// Free the model memory if the running service was started from `folder`.
+    pub fn stop_from(&self, folder: &std::path::Path) {
+        if self.service.stop_from(folder) {
+            self.live.clear();
+        }
     }
 }
 

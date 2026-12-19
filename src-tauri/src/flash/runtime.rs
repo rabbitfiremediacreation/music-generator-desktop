@@ -1,5 +1,5 @@
 //! Install, check and remove the isolated runtime. Nothing here touches another engine.
-use super::{consent, environment, layout::Layout, release, PROVIDER};
+use super::{consent, environment, layout::Layout, package, release, PROVIDER};
 use crate::{
     download::{self, DownloadProgress},
     error::{message, Error, Result},
@@ -34,16 +34,19 @@ struct Prepared {
 
 #[derive(Serialize)]
 pub(crate) struct Component {
-    name: &'static str,
-    version: &'static str,
-    source: &'static str,
-    license: &'static str,
+    pub name: &'static str,
+    pub version: &'static str,
+    pub source: &'static str,
+    pub license: &'static str,
     /// Unknown sizes stay empty.
-    bytes: Option<u64>,
+    pub bytes: Option<u64>,
 }
 
 /// Components outside the model files, with the sizes their publishers state.
 pub(crate) fn components() -> Vec<Component> {
+    if package::offered() {
+        return vec![package::component()];
+    }
     let Ok(release) = release::current() else {
         return Vec::new();
     };
@@ -85,11 +88,17 @@ fn ready(layout: &Layout) -> Option<Ready> {
 }
 
 pub(crate) fn installed(data: &Path) -> bool {
+    if package::offered() {
+        return package::folder(data).is_some();
+    }
     ready(&Layout::new(data)).is_some()
 }
 
 /// Another version's folder means that this app version brought a newer runtime.
 pub(crate) fn has_other_version(data: &Path) -> bool {
+    if package::offered() {
+        return package::has_other_version(data);
+    }
     !other_versions(&Layout::new(data)).is_empty()
 }
 
@@ -103,24 +112,30 @@ fn other_versions(layout: &Layout) -> Vec<PathBuf> {
         .collect()
 }
 
-/// App Sandbox blocks programs that were downloaded at run time, so a Mac release build would
-/// fail at the first start. Report that before anything is downloaded.
+/// App Sandbox blocks programs that were downloaded at run time, so a Mac release build needs the
+/// signed engine package. Report its absence before anything is downloaded.
 pub(crate) fn ensure_supported() -> Result<()> {
     release::current()?;
-    if cfg!(target_os = "macos") && std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some() {
+    let sandboxed =
+        cfg!(target_os = "macos") && std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some();
+    if sandboxed && !package::offered() {
         return Err(message("flash_macos_release_pending"));
     }
     Ok(())
 }
 
-/// Download the pinned programs and let the official setup build its locked environment.
+/// Install the engine package, or download the pinned programs and let the official setup build
+/// its locked environment.
 pub(crate) async fn install(
     data: &Path,
     cancel: &CancellationToken,
-    progress: impl Fn(DownloadProgress),
+    progress: impl Fn(DownloadProgress) + Send + Sync,
 ) -> Result<()> {
     consent::ensure(PROVIDER, data)?;
     ensure_supported()?;
+    if package::offered() {
+        return package::install(data, cancel, progress).await;
+    }
     let layout = Layout::new(data);
     if ready(&layout).is_some() {
         return Ok(());
@@ -158,16 +173,15 @@ pub(crate) async fn install(
     )
 }
 
-/// Start over with fresh files. The weights and all songs stay where they are.
-pub(crate) async fn repair(
-    data: &Path,
-    cancel: &CancellationToken,
-    progress: impl Fn(DownloadProgress),
-) -> Result<()> {
+/// Remove damaged programs for a fresh installation, but only where that one is possible.
+/// The weights and all songs stay where they are.
+pub(crate) fn discard(data: &Path) -> Result<()> {
     consent::ensure(PROVIDER, data)?;
     ensure_supported()?;
-    remove_folder(&Layout::new(data).runtime())?;
-    install(data, cancel, progress).await
+    if package::offered() {
+        package::remove(data)?;
+    }
+    remove_folder(&Layout::new(data).runtime())
 }
 
 async fn install_program(
@@ -285,7 +299,10 @@ async fn prepare_environment(layout: &Layout, cancel: &CancellationToken) -> Res
 }
 
 /// Wait for a short-lived helper; cancelling ends it together with the programs it started.
-async fn run(mut command: std::process::Command, cancel: &CancellationToken) -> Result<String> {
+pub(super) async fn run(
+    mut command: std::process::Command,
+    cancel: &CancellationToken,
+) -> Result<String> {
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -354,6 +371,10 @@ fn activate(layout: &Layout, ready: &Ready) -> Result<()> {
 /// Check both programs against the recorded hashes and import the engine's Python package.
 pub(crate) async fn verify(data: &Path, cancel: &CancellationToken) -> Result<()> {
     let layout = Layout::new(data);
+    if package::offered() {
+        let folder = package::folder(data).ok_or_else(|| message("engine_install_required"))?;
+        return package::verify(&folder, &layout, cancel).await;
+    }
     let ready = ready(&layout).ok_or_else(|| message("engine_install_required"))?;
     for (path, expected) in [
         (layout.service(), &ready.service_sha256),
@@ -381,6 +402,9 @@ pub(crate) async fn verify(data: &Path, cancel: &CancellationToken) -> Result<()
 
 /// Remove programs, environment and caches. Consent, weights, sessions and songs stay.
 pub(crate) fn remove(data: &Path) -> Result<()> {
+    if package::offered() {
+        package::remove(data)?;
+    }
     let layout = Layout::new(data);
     for folder in [
         layout.runtimes(),
@@ -406,6 +430,11 @@ fn remove_folder(path: &Path) -> Result<()> {
         Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
         _ => Ok(()),
     }
+}
+
+/// Space the installed runtime takes, as a package or from its own setup.
+pub(crate) fn bytes(data: &Path) -> u64 {
+    folder_bytes(&Layout::new(data).runtimes()) + package::bytes(data)
 }
 
 /// Size of a managed folder; links are counted, never followed.

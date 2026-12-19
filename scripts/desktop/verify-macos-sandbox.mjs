@@ -21,6 +21,7 @@ export async function verifyMacSandbox(app, engines, utilities, probeWithArchive
   if (shipsNativeEngines()) plugins.push(path.join(engines["audio-cpp"], audioCppDirectory, "audiocpp_cli"));
   if (engines.magenta) plugins.push(path.join(engines.magenta, "magenta/mrt2-record"));
   if (engines["flash-mlx"]) plugins.push(...flashMlxBuilds.map(build => path.join(engines["flash-mlx"], "flash-mlx", build.folder, "flash-mlx")));
+  if (engines["flash-runtime"]) plugins.push(...["flash-service", "flash-python"].map(name => path.join(engines["flash-runtime"], "flash-runtime", name)));
   if (engines.audiocraft) plugins.push(path.join(engines.audiocraft, "audiocraft/audiocraft-synth"));
   if (target.arch === "arm64") {
     plugins.push(path.join(engines.pytorch, "mimetic-synth"), path.join(engines.pytorch, "text2midi/text2midi-runner"), path.join(engines.pytorch, "pytorch/stem-runner"));

@@ -2599,7 +2599,8 @@
         "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash/tree/9ceb015365da1b90dbeaab9e64f8e75ca6db1e83",
         "license": "Apache-2.0",
         "license_url": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/9ceb015365da1b90dbeaab9e64f8e75ca6db1e83/LICENSE",
-        "executable": "flash/acemusic"
+        "executable": "flash/acemusic",
+        "packaged_executable": "engine/flash-runtime/flash-service"
       },
       "upstream_sources": [
         {
@@ -2702,7 +2703,8 @@
         "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash/tree/9ceb015365da1b90dbeaab9e64f8e75ca6db1e83",
         "license": "Apache-2.0",
         "license_url": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/9ceb015365da1b90dbeaab9e64f8e75ca6db1e83/LICENSE",
-        "executable": "flash/acemusic"
+        "executable": "flash/acemusic",
+        "packaged_executable": "engine/flash-runtime/flash-service"
       },
       "upstream_sources": [
         {

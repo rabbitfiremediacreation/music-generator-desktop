@@ -11,9 +11,9 @@ Optionale, lokal rechnende Engine mit dem Modell von [ACE Music](https://acemusi
 | Automatisierte Tests mit nachgebildetem Dienst und erzeugten Audiosignalen | vorhanden |
 | Vertragstest gegen das offizielle Programm `acemusic` 0.3.2 mit der synthetischen Testumgebung des Herstellers | auf Apple Silicon bestanden |
 | Echte Gewichte auf Apple Silicon | Ein Song mit MLX 4-bit am 2026-12-19 auf einem M5 Pro mit 64 GB: 74,1 s Audio in 99,9 s einschließlich Modellstart. Lief über Warteschlange und Bibliothek, aber **nicht über die Oberfläche und nicht mit getrenntem Internet** |
-| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. **Oberfläche, App-Sandbox, signiertes Paket und andere Macs als der M5 Pro sind nicht geprüft** |
+| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. In der App-Sandbox besteht sie den Selbsttest. **Oberfläche, ein Song aus dem signierten Paket und andere Macs als der M5 Pro sind nicht geprüft** |
 | Windows und Linux auf NVIDIA-Hardware | **nicht geprüft** |
-| Release-Paket für macOS | **gesperrt**, siehe [macOS](#macos-release-pakete) |
+| Release-Paket für macOS | Beide Enginepakete starten in der App-Sandbox einer lokal ad hoc signierten App (2026-12-19, macOS 26.6.2). Die offizielle Runtime erzeugte in einer Sandbox-Testapp einen Song mit dem synthetischen Testmodell des Herstellers. **Echte Gewichte aus dem signierten Paket, Notarisierung, externe Modellordner und macOS 14 und 15 sind nicht geprüft**, siehe [macOS](#macos-release-pakete) |
 
 ## Feste Versionen
 
@@ -108,10 +108,10 @@ Bauen braucht Rust, CMake und Xcode mit der Metal Toolchain:
 
 ```sh
 node scripts/desktop/prepare-flash-mlx.mjs   # für die Entwicklung, nach src-tauri/resources/engine
-MUSIC_GENERATOR_FLASH_MLX=1 npm run bundle    # als eigenes Enginepaket
+MUSIC_GENERATOR_FLASH=1 npm run bundle        # beide Flash-Engines als Enginepakete
 ```
 
-Ohne diese Variable enthält ein Release-Paket die Engine nicht, und die Modellauswahl zeigt sie nicht an. Das Enginepaket enthält das Programm, die MLX-Kernel und die Lizenztexte, aber keine Modelldateien. Als Plug-in mit der Sandbox-Brücke der App ist es dafür vorbereitet, in der App-Sandbox zu laufen. `logs/flash-mlx.log` enthält Fehler, aber keine Liedtexte und Partituren.
+Ohne diese Variable enthält ein Release-Paket die Engine nicht, und die Modellauswahl zeigt sie nicht an. Das Enginepaket enthält das Programm, die MLX-Kernel und die Lizenztexte, aber keine Modelldateien. Als Plug-in mit der Sandbox-Brücke der App startet es in der App-Sandbox. `logs/flash-mlx.log` enthält Fehler, aber keine Liedtexte und Partituren.
 
 ## Ablauf
 
@@ -126,6 +126,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | --- | --- |
 | `src-tauri/src/flash/consent.rs` | Lizenztext, Zustimmung, zentrale Prüfung |
 | `release.rs`, `runtime.rs`, `layout.rs` | Versionen, Installation, Ordner |
+| `package.rs` | offizielle Runtime als signiertes Enginepaket für macOS |
 | `environment.rs`, `service.rs` | abgeschottete Umgebung, Start, Identität, Beenden |
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
@@ -150,7 +151,7 @@ Alles liegt im [Datenordner der App](../README.md#daten-und-updates), die Gewich
 | Pfad | Inhalt |
 | --- | --- |
 | `flash/consent.json` | Lizenz- und AUP-Stand, Hash, Modellrevision, UTC-Zeitpunkt |
-| `flash/runtime/0.3.2/` | Dienst, uv und Python-Umgebung |
+| `flash/runtime/0.3.2/` | Dienst, uv und Python-Umgebung. Im Mac-Paket ersetzt sie das Enginepaket `flash-runtime`. |
 | `flash/sessions/`, `flash/native-sessions/` | Audio und Zwischenergebnisse für Retakes, je Runtime |
 | `flash/jobs/`, `flash/config/`, `flash/cache/`, `flash/work/` | Jobzuordnung und private Arbeitsordner |
 | `<Modelle>/ace-music-flash/24af681c6be5/` | Modelldateien |
@@ -348,9 +349,53 @@ Veröffentlichte Modellversionen behalten nach Abschnitt 11 ihren Lizenzstand. �
 
 ## macOS-Release-Pakete
 
-Die Release-Pakete laufen in der App-Sandbox. Eine Messung mit einer Test-App hat gezeigt, dass macOS dort nachträglich geladene Programme nicht startet. Die App meldet das vor jedem Download und installiert nichts.
+Die Release-Pakete laufen in der App-Sandbox. macOS startet dort keine nachträglich geladenen Programme. Für Apple Silicon gibt es deshalb zwei signierte Enginepakete, gebaut mit demselben Schalter:
 
-Für eine Freigabe braucht es ein signiertes und notarisiertes Enginepaket mit Dienst und Python-Umgebung, ähnlich den bestehenden Enginepaketen. Es darf keine Gewichte enthalten. Die Apache-2.0-Pflichten und die Lizenzen aller Python-Pakete sind dafür gesondert zu prüfen. Eine selbst gebaute Version ohne Sandbox nutzt den oben beschriebenen Weg.
+```sh
+MUSIC_GENERATOR_FLASH=1 npm run bundle
+MUSIC_GENERATOR_FLASH=1 node scripts/desktop/verify-bundle.mjs
+```
+
+| Paket | Inhalt |
+| --- | --- |
+| `flash-runtime` | offizielle Runtime (empfohlen). Download 229 MB, installiert 742 MB. |
+| `flash-mlx` | [experimentelle Engine](#experimentelle-engine-ohne-python). Download 14 MB, installiert 50 MB. |
+
+Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_FLASH_XCODE` nennt dafür ein zweites Xcode, die übrigen Engines behalten den Standard.
+
+### Offizielle Runtime als Paket
+
+`scripts/desktop/prepare-flash-runtime.mjs` baut das Paket aus den Quellen in `scripts/desktop/flash-runtime/sources.json`. Jede Datei hat eine feste Prüfsumme, die Python-Pakete kommen aus der `uv.lock` des Herstellers.
+
+| Teil | Aufgabe |
+| --- | --- |
+| `flash-service` | Dienst `acemusic` aus dem unveränderten Quelltext des Herstellers, als Bibliothek gebunden |
+| `flash-python` | startet CPython 3.13 mit der Umgebung aus `python/` |
+| `python/macos26/` | MLX für macOS 26.2 und neuer. Ältere Systeme nutzen den Build für macOS 14. |
+| `licenses/` | Lizenztexte, dazu die Quellen und Buildskripte von libsndfile und aller darin enthaltenen Bibliotheken |
+
+Beide Programme laufen im signierten Hilfsprogramm `music-engine-supervisor` der App. Der Dienst startet Python über `ACEMUSIC_PYTHON`. Das zeigt auf dasselbe Hilfsprogramm, und `MUSIC_PYTHON_PLUGIN` nennt ihm `flash-python`. Die Berechtigungen der App und des Hilfsprogramms sind unverändert.
+
+Abweichungen von der Installation des Herstellers:
+
+- Der Dienst ist selbst gebaut, nicht das fertige Programm des Herstellers.
+- `datasets`, `mlx-audio`, `opencv-python`, `pandas`, `pyarrow` und `sounddevice` fehlen samt ihren eigenen Abhängigkeiten. Die Engine lädt sie nicht, und einige enthalten FFmpeg oder andere Bibliotheken mit eigenen Pflichten.
+- `scipy.odr` fehlt. Nur dieser Teil braucht die Fortran-Bibliothek unter GPL mit Ausnahme.
+
+`verify-bundle.mjs` startet beide Pakete in der App-Sandbox. Auf einem Mac mit aktivem Gatekeeper scheitert dieser Schritt bei lokalen Builds: macOS lädt ad hoc signierte Bibliotheken nicht, wenn eine App in der Sandbox sie ausgepackt hat.
+
+Die App bietet die Runtime an, sobald ihre Version das Enginepaket enthält. Die Zustimmung zur Lizenz kommt weiterhin vor dem Download. Fehlt das Paket, meldet die App das vorher und lädt nichts. Eine selbst gebaute Version ohne Enginepakete nutzt den oben beschriebenen Weg.
+
+### Song aus einem signierten Paket
+
+Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
+
+1. Die signierte App der CI installieren und öffnen.
+2. **Einstellungen → Engines → ACE Music v1 Flash → Installieren** wählen, die Lizenz lesen und zustimmen. In derselben Tabelle **MLX · ACE Music v1 Flash · Native MLX** installieren.
+3. In der Modellauswahl **ACE Music v1 Flash** mit MLX 4-bit laden und einen kurzen Song erzeugen. Beide Engines nutzen dieselben Modelldateien.
+4. Mit **ACE Music v1 Flash · Native MLX** denselben Song erzeugen.
+5. Den Modellordner auf ein externes Laufwerk legen, in der App neu wählen und je einen weiteren Song erzeugen. Das prüft die Ordnerfreigabe für die Python-Prozesse.
+6. Bei einem Fehler `logs/flash.log` oder `logs/flash-mlx.log` ansehen.
 
 ## Typische Fehler
 

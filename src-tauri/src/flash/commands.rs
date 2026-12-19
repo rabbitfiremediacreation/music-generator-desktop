@@ -74,7 +74,7 @@ pub(crate) async fn flash_status(state: Desktop<'_>) -> Result<Value> {
             "running": state.flash.service.is_running(),
             "unsupported_reason": unsupported.map(|error| error.to_string()),
             "components": runtime::components(),
-            "runtime_bytes": runtime::folder_bytes(&layout.runtimes()),
+            "runtime_bytes": runtime::bytes(data),
             "sessions_bytes": runtime::folder_bytes(&layout.sessions())
                 + runtime::folder_bytes(&layout.native_sessions()),
             "free_bytes": fs2::available_space(data).ok(),
@@ -90,27 +90,17 @@ pub(crate) async fn flash_install_runtime(
     app: AppHandle,
     repair: bool,
 ) -> Result<()> {
-    let state = state.inner().clone();
     if repair {
-        ensure_unused(&state)?;
-        let state = state.clone();
-        blocking(move || {
-            state.flash.stop();
-            Ok(())
-        })
-        .await?;
+        while_unused(&state, |state| runtime::discard(&state.db.root)).await?;
     }
+    let state = state.inner().clone();
     let transfer = state.runtime.transfer(TRANSFER.0, TRANSFER.1)?;
     let cancel = transfer.cancellation();
     // Spawned, so closing the settings page does not abandon a half-finished installation.
     tokio::spawn(async move {
         let progress = ProgressEvents::new(&app, "flash-install-progress");
-        let data = &state.db.root;
-        let result = if repair {
-            runtime::repair(data, &cancel, |update| progress.report(update)).await
-        } else {
-            runtime::install(data, &cancel, |update| progress.report(update)).await
-        };
+        let report = |update| progress.report(update);
+        let result = runtime::install(&state.db.root, &cancel, report).await;
         drop(progress);
         drop(transfer);
         let _ = app.emit("models-changed", ());

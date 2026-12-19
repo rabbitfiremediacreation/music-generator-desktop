@@ -4,6 +4,24 @@ use serde_json::json;
 #[cfg(unix)]
 mod foreign;
 
+#[cfg(unix)]
+impl Service {
+    /// Pretend that `program` runs as the service until its control pipe closes.
+    pub(crate) fn occupy(&self, program: &Path) {
+        let (_, launch) = launch(Path::new("/data"));
+        *self.running.lock().unwrap() = Some(Running {
+            launch: Launch {
+                program: program.into(),
+                ..launch
+            },
+            process: foreign::helper("read line"),
+            client: Client::new(1).unwrap(),
+            port: 1,
+            verified: false,
+        });
+    }
+}
+
 fn launch(data: &Path) -> (Layout, Launch) {
     let layout = Layout::new(data);
     let launch = Launch::new(&layout, &data.join("models"), "ace-music-flash-mlx-4bit").unwrap();
@@ -22,6 +40,28 @@ fn the_service_is_started_with_explicit_app_owned_paths() {
     }
     assert!(!arguments.iter().any(|argument| argument == "--host"));
     assert!(Launch::new(&layout, Path::new("/m"), "ace-music-flash-unknown").is_err());
+}
+
+#[test]
+fn the_engine_package_replaces_only_the_programs() {
+    let (layout, own) = launch(Path::new("/data"));
+    let packaged = own
+        .clone()
+        .packaged(Path::new("/p/flash-runtime"), Path::new("/models"));
+    assert_eq!(
+        packaged.program,
+        Path::new("/p/flash-runtime/flash-service")
+    );
+    assert_eq!(
+        packaged.python.as_deref(),
+        Some(Path::new("/p/flash-runtime/flash-python"))
+    );
+    assert_eq!(packaged.model_folder.as_deref(), Some(Path::new("/models")));
+    assert_eq!(
+        packaged.arguments(&layout.sessions(), 24_000),
+        own.arguments(&layout.sessions(), 24_000)
+    );
+    assert_eq!((own.python, own.model_folder), (None, None));
 }
 
 /// Contract test against the official v0.3.2 program with its own synthetic model fixture.

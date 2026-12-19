@@ -3,10 +3,10 @@ use super::{
     api::{Client, Info},
     environment,
     layout::Layout,
-    release,
+    package, release,
 };
 use crate::{
-    engine::process::OwnedProcess,
+    engine::process::{self, OwnedProcess},
     error::{message, Error, Result},
 };
 use std::{
@@ -78,8 +78,10 @@ pub(super) struct Launch {
     pub version: String,
     /// Precision switch of the selected variant.
     pub precision: Vec<String>,
-    /// Folder the sandbox has to open for the native engine: the user's model folder.
+    /// Folder the sandbox has to open for an engine package: the user's model folder.
     model_folder: Option<PathBuf>,
+    /// Python of the publisher's engine package; without it the service uses its own setup.
+    python: Option<PathBuf>,
 }
 
 impl Launch {
@@ -92,14 +94,29 @@ impl Launch {
             Some("bf16") => ["--precision", "bf16"],
             _ => return Err(message("Unknown model profile")),
         };
-        Ok(Self {
+        let launch = Self {
             engine: Engine::Official,
             program: layout.service(),
             models: models_dir.join(release::MODEL_FOLDER),
             version: release::VERSION.into(),
             precision: precision.map(str::to_owned).into(),
             model_folder: None,
+            python: None,
+        };
+        Ok(match package::folder(layout.data()) {
+            Some(folder) => launch.packaged(&folder, models_dir),
+            None => launch,
         })
+    }
+
+    /// The same service from the engine package in `folder`.
+    fn packaged(self, folder: &Path, models_dir: &Path) -> Self {
+        Self {
+            program: package::service(folder),
+            python: Some(package::python(folder)),
+            model_folder: Some(models_dir.into()),
+            ..self
+        }
     }
 
     /// The app's own engine at `program`, in the version its catalog entry names.
@@ -116,6 +133,7 @@ impl Launch {
             version: version.into(),
             precision: vec!["--bits".into(), bits.into()],
             model_folder: Some(models_dir.into()),
+            python: None,
         })
     }
 
@@ -145,8 +163,14 @@ impl Launch {
         let arguments = self.arguments(&self.engine.sessions(layout), port);
         match self.engine {
             Engine::Official => {
+                let host = process::supervisor()?;
+                let access = process::model_access(self.model_folder.as_deref())?;
                 OwnedProcess::spawn_configured(&self.program, &arguments, &log, |command| {
-                    environment::for_service(command, layout)
+                    environment::for_service(command, layout);
+                    command.envs(access);
+                    if let Some(python) = &self.python {
+                        environment::for_package(command, &host, python);
+                    }
                 })
             }
             Engine::Native => OwnedProcess::spawn_with_model_folder(
@@ -293,6 +317,16 @@ impl Service {
     pub fn stop(&self) {
         let running = self.running.lock().unwrap().take();
         drop(running);
+    }
+
+    /// End the service only if its program lies in `folder`, and report whether it did.
+    pub fn stop_from(&self, folder: &Path) -> bool {
+        let running = self
+            .running
+            .lock()
+            .unwrap()
+            .take_if(|running| running.launch.program.starts_with(folder));
+        running.is_some()
     }
 
     fn reusable(&self, launch: &Launch) -> Option<Client> {

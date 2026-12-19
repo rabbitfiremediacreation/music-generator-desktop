@@ -16,7 +16,7 @@ import type { FlashStatus } from "./types";
 import { flashSetupKey, useFlashSetup } from "./useFlashSetup";
 import "./flash.css";
 
-const componentLabels = { acemusic: "component_acemusic", uv: "component_uv", python: "component_python" } as const;
+const componentLabels = { acemusic: "component_acemusic", uv: "component_uv", python: "component_python", package: "component_package" } as const;
 const backends: Record<string, string> = { metal: "MLX · Apple Metal", cuda: "vLLM + PyTorch · NVIDIA CUDA" };
 
 function statusKey(status: FlashStatus, accepted: boolean) {
