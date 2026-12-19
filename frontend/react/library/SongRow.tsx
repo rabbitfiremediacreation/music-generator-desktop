@@ -8,7 +8,7 @@ import { exportSong } from "../../exports";
 import { progressText } from "../../progress";
 import { songErrorKey } from "../../song-errors";
 import { songModel } from "../../song-model";
-import { audioTime, songDuration, songDurationWarning, songMachineGeneratedBy } from "../../song-result";
+import { audioTime, songDuration, songDurationWarning, songLabel, songMachineGeneratedBy } from "../../song-result";
 import { songUsage } from "../../song-usage";
 import { FlashModelName } from "../../flash/AceMusicLink";
 import { FlashLive } from "../../flash/FlashLive";
@@ -18,7 +18,7 @@ import { flashText } from "../../flash/messages";
 import { reusedFlashOptions } from "../../flash/options";
 import { flashResult, isFlashSong } from "../../flash/profile";
 import { isRendering } from "../../flash/quality";
-import type { Folder, JobProgress, ModelSelection, OpenRemix, Song } from "../../types";
+import type { Folder, JobProgress, ModelSelection, OpenRemix, ReuseSong, Song } from "../../types";
 import { invalidateLibrary, queryKeys } from "../data";
 import { useGenerationAdmission } from "../generation/admission";
 import { useI18n } from "../i18n";
@@ -32,7 +32,7 @@ import { SongExportDialog, SongUsageBadges } from "./SongUsage";
 import "./song-row.css";
 
 interface Props {
-  song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: (song: Song) => void; onRemix?: OpenRemix;
+  song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: ReuseSong; onRemix?: OpenRemix;
   armed: boolean; onArm: () => boolean; onDisarm: () => void; onError: (error: unknown) => void; newGroup: boolean; exportFormats: AudioFormat[];
   queueProgress?: JobProgress | null; onStems?: (request: StemStudioRequest) => void; coverModel?: CoverModel;
 }
@@ -86,7 +86,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
   const generatedBy = songMachineGeneratedBy(song);
   const canExport = song.status === "done" && !song.audio_missing;
   const usage = songUsage(song, language, t);
-  const label = `${song.title || song.caption.split(",").slice(0, 3).join(",")}${song.letter ? ` ${song.letter}` : ""}`;
+  const label = songLabel(song);
   const current = player.song?.id === song.id;
 
   return <article className={`song${current ? " playing" : ""}${expanded ? " selected" : ""}${newGroup ? " new-group" : ""}`} data-id={song.id} aria-label={label}

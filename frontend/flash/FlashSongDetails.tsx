@@ -10,6 +10,7 @@ import { flashText } from "./messages";
 import { reusedFlashOptions } from "./options";
 import { FlashRenditions } from "./FlashRenditions";
 import { flashResult } from "./profile";
+import { FlashOrigin } from "./FlashVersion";
 import "./flash.css";
 
 function FlashScore({ score, onReuse }: { score: string; onReuse: () => void }) {
@@ -65,6 +66,7 @@ export function FlashSongDetails({ song, onReuse }: { song: Song; onReuse: (song
     <FlashRenditions song={song} />
     {result.draft && <p className="small" role="note"><strong>{text.draft}</strong> · {text.draft_hint}</p>}
     {retake && <p className="small">{text.retake_of(retake.seconds.toLocaleString(language))}</p>}
+    <FlashOrigin options={song.params.flash} />
     {result.score && <FlashScore score={result.score}
       onReuse={() => onReuse({ ...song, params: { ...song.params, flash: reusedFlashOptions(song, true) } })} />}
     {result.session_id && duration && <FlashRetake song={song} duration={duration} />}

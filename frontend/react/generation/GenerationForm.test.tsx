@@ -11,6 +11,8 @@ import { I18N, LANGS, setLang } from "../../i18n.js";
 import { GenerationAdmissionProvider } from "./admission";
 import { GenerationForm, type GenerationFormProps } from "./GenerationForm";
 import * as sceneImages from "./scene-images";
+import { flashSong } from "../../flash/test-support";
+import { flashVersion } from "../../flash/versions";
 import type { Generation, GenerationPolicy, Song } from "../../types";
 import { catalogWithNativeProfiles, catalogWithAudioCraft, catalogWithDiffRhythm2, catalogWithFlash, catalogWithHeartMuLa, catalogWithMagenta, catalogWithMiniMax, catalogWithMuLaCover, catalogWithStableAudio } from "../models/model-fixtures";
 
@@ -1228,4 +1230,29 @@ it("keeps Flash options apart from other engines and sends only documented field
   currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
   view.changeProps({ selection: flash.selection });
   expect((await screen.findByRole<HTMLInputElement>("switch", { name: "Länge vom Modell bestimmen lassen" })).checked).toBe(true);
+});
+
+it("prepares a linked Flash version, focuses the field to change and waits for the user", async () => {
+  const flash = catalogWithFlash(null).profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
+  const song = flashSong({ lyrics: "[Verse]\nOld words", params: { model_selection: flash.selection, style: "folk", lyrics: "[Verse]\nOld words", instrumental: false, duration: 60 } });
+  const view = mount();
+  const lyrics = { song: flashVersion(song, "lyrics", "de"), revision: 1, focus: "lyrics" as const };
+  view.changeProps({ reuse: lyrics });
+  view.changeProps({ reuse: lyrics, selection: flash.selection });
+  const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" });
+  await waitFor(() => expect(document.activeElement).toBe(text));
+  expect(text.value).toBe("[Verse]\nOld words");
+  expect(screen.getByText(/Es entsteht eine neue Aufnahme/)).toBeTruthy();
+  expect(requests).toEqual([]);
+  fireEvent.change(text, { target: { value: "[Verse]\nNew words" } });
+  expect(document.activeElement).toBe(text);
+  fireEvent.submit(text.form!);
+  await waitFor(() => expect(requests[0]).toMatchObject({ title: "Harbour (Neuer Text)", style: "folk", lyrics: "[Verse]\nNew words", duration: 60, seed: -1,
+    flash: { score: "X:1\nK:C\nCDEF|", source_song_id: "song" } }));
+
+  view.changeProps({ reuse: { song: flashVersion(song, "style", "de"), revision: 2, focus: "style" }, selection: flash.selection });
+  await waitFor(() => expect(document.activeElement?.getAttribute("name")).toBe("style"));
+  fireEvent.click(screen.getByRole("button", { name: "Partitur entfernen", hidden: true }));
+  expect(screen.queryByText(/Es entsteht eine neue Aufnahme/)).toBeNull();
 });

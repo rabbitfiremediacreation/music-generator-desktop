@@ -174,6 +174,7 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | BPM, Tonart, Takt, Sprache | Hinweise für die Planung. Das Modell kann davon abweichen. |
 | Vorhören, Pause, Fortsetzen, Stoppen | unterstützt. Teilaudio lässt sich als Entwurf behalten. |
 | ABC-Partitur | anzeigen, kopieren, einfügen, bearbeiten und neu erzeugen. Die App prüft die Grundform, der Dienst den Inhalt. |
+| Remix über die Partitur, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
 | Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
 | ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
@@ -193,6 +194,21 @@ Die Stufen ändern nur die Schrittzahl der Klangerzeugung. Plan, Partitur und Mu
 | Extra hoch | 32 | 53,1 s und 42,5 s | 34,4 und 33,4 dB |
 
 Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35,6 und 35,2 dB bei 72,9 s und 59,7 s und sind deshalb keine eigene Stufe. Der Löser AB3 des Herstellers war mit 15 Schritten so schnell und so genau wie 8 Schritte mit dem Standardlöser und ist nicht eingebaut. Ob ein Unterschied hörbar ist, sagen diese Werte nicht.
+
+### Neue Fassungen über die Partitur
+
+Das Menü **•••** eines fertigen Flash-Songs bietet zwei Wege zu einer neuen Fassung. Beide füllen nur das Formular mit Partitur, Stil, Liedtext und Länge. Gestartet wird von Hand.
+
+| Aktion | Was du änderst | Fokus |
+| --- | --- | --- |
+| **Über die Partitur remixen** | Stil, Instrumente oder Stimme | Stil |
+| **Neuer Liedtext, gleiche Melodie** | den Liedtext | Liedtext |
+
+- **Neue Aufnahme:** Das Modell folgt der Partitur, nimmt aber alles neu auf, auch die Begleitung. Der Hinweis steht neben dem Startknopf.
+- **Länge und Seed:** Es gilt die geplante Länge des Originals. Der Seed ist wieder zufällig. Beim neuen Liedtext bestimmt das Modell auch die Gesangssprache neu.
+- **Verknüpfung:** `params.flash.source_song_id` nennt das Original, wie bei Remixen anderer Engines. Die Details zeigen dessen Titel. Wird das Original gelöscht, bleibt die neue Fassung unverändert nutzbar. Wer die Partitur entfernt oder durch eine Datei ersetzt, löst die Verknüpfung.
+- **Nicht angeboten** für Songs ohne Partitur. Instrumentals bekommen keinen neuen Liedtext, weil ihre Partitur keine Gesangsmelodie enthält.
+- **Remix** im selben Menü bleibt der audiobasierte Weg über ACE-Step.
 
 ### Songs neu rechnen
 
@@ -318,7 +334,8 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 7. Zwei Varianten erzeugen und die Seeds in den Songdetails vergleichen.
 8. App während einer Erzeugung beenden und neu starten. Der Song darf nur einmal in der Bibliothek erscheinen.
 9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und in den Details zwischen den Fassungen wechseln.
-10. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-11. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
+10. Einen Song über die Partitur remixen und einen neuen Liedtext zur selben Melodie erzeugen. Das Original bleibt gleich. Danach das Original löschen: Die neuen Fassungen bleiben abspielbar.
+11. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
+12. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
 
 Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

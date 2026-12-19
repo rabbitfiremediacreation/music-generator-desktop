@@ -12,6 +12,8 @@ export interface FlashOptions {
   timesignature?: string;
   language?: string;
   retake?: FlashRetake;
+  /** The song whose score this version follows. It may have been deleted since. */
+  source_song_id?: string;
 }
 export interface FlashConsent {
   license: string; license_sha256: string; policy_revision: string; model_revision: string; accepted_at: string;

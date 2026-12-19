@@ -1,0 +1,23 @@
+import { useEffect, useRef, type RefObject } from "react";
+import { profileKey } from "../../creator-models";
+import type { ModelSelection, ReuseFocus, Song } from "../../types";
+
+export interface ReuseRequest { song: Song; revision: number; focus?: ReuseFocus }
+
+/**
+ * Move the focus to the field a reused song was taken over for, once per request.
+ * The form is locked while it loads the song's model, so this runs after every render until the field is there.
+ */
+export function useReuseFocus(form: RefObject<HTMLFormElement | null>, reuse: ReuseRequest | undefined, ready: boolean, selection: ModelSelection | null) {
+  const focused = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready || !reuse?.focus || focused.current === reuse.revision) return;
+    const saved = reuse.song.params.model_selection;
+    if (saved && (!selection || profileKey(saved) !== profileKey(selection))) return;
+    const field = form.current?.elements.namedItem(reuse.focus);
+    if (!(field instanceof HTMLElement)) return;
+    focused.current = reuse.revision;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  });
+}

@@ -41,10 +41,10 @@ export function FlashFields({ options, onChange, instrumental }: {
       <div className="settings-actions">
         <input ref={file} type="file" hidden accept=".abc,text/plain,text/vnd.abc" aria-label={text.score_import} onChange={event => {
           const input = event.currentTarget, selected = input.files?.[0];
-          void selected?.text().then(score => { update({ score }); input.value = ""; });
+          void selected?.text().then(score => { update({ score, source_song_id: undefined }); input.value = ""; });
         }} />
         <button type="button" className="sek" onClick={() => file.current?.click()}>{text.score_import}</button>
-        {hasScore && <button type="button" className="sek" onClick={() => update({ score: undefined, score_semitones: undefined })}>{text.score_remove}</button>}
+        {hasScore && <button type="button" className="sek" onClick={() => update({ score: undefined, score_semitones: undefined, source_song_id: undefined })}>{text.score_remove}</button>}
       </div>
       {hasScore && <InferenceSlider name="flash_semitones" label={text.transpose} min={-12} max={12} defaultValue={0}
         value={options.score_semitones} onChange={semitones => update({ score_semitones: semitones || undefined })} />}

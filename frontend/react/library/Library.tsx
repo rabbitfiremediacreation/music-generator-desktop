@@ -5,7 +5,7 @@ import { backend } from "../../backend";
 import { DownloadFormatMenu } from "../../DownloadFormatMenu";
 import { bundledProfile } from "../../expert-mode";
 import { exportFolder } from "../../exports";
-import type { ModelSelection, OpenRemix, Song } from "../../types";
+import type { ModelSelection, OpenRemix, ReuseFocus, ReuseSong, Song } from "../../types";
 import { useI18n } from "../i18n";
 import { foldersQuery, invalidateLibrary, queueQuery, settingsQuery, songPageQuery } from "../data";
 import { GenerationStatus } from "../generation/GenerationStatus";
@@ -17,7 +17,7 @@ const PAGE_SIZE = 50;
 const DELETE_CONFIRMATION_MS = 5000;
 
 export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady,onError,onStems,onCoverModels}: {
-  folder:string;onFolderChange:(folder:string)=>void;onReuse:(song:Song)=>void;onRemix?:OpenRemix;selection:ModelSelection|null;onReady?:()=>void;onError?:(error:unknown)=>void;onStems?:(request:StemStudioRequest)=>void;
+  folder:string;onFolderChange:(folder:string)=>void;onReuse:ReuseSong;onRemix?:OpenRemix;selection:ModelSelection|null;onReady?:()=>void;onError?:(error:unknown)=>void;onStems?:(request:StemStudioRequest)=>void;
   onCoverModels?: () => void;
 }) {
   const {t,language}=useI18n(),client=useQueryClient();
@@ -73,8 +73,8 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
   const rememberedAce = selection && (!selection.language || bundledProfile(selection)?.capabilities.output_kind === "midi")
     ? settings.data?.model_profiles?.["ace-step"] ?? settings.data?.recommended_profiles?.find(profile => profile.provider === "ace-step")
     : undefined;
-  function restore(song: Song) {
-    onReuse(rememberedAce && !song.params.model_selection ? { ...song, params: { ...song.params, model_selection: rememberedAce } } : song);
+  function restore(song: Song, focus?: ReuseFocus) {
+    onReuse(rememberedAce && !song.params.model_selection ? { ...song, params: { ...song.params, model_selection: rememberedAce } } : song, focus);
   }
   const chip=(id:string,name:string,count:number)=><button key={id} type="button" className={`chip fold ${id===folder?"on":""}`} aria-pressed={id===folder} title={name} onClick={()=>onFolderChange(id)}
     onDragOver={event=>{if(id&&event.dataTransfer.types.includes("text/song"))event.preventDefault();}}
