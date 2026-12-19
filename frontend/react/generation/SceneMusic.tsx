@@ -1,50 +1,21 @@
-import { useQuery } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
-import { backend } from "../../backend";
-import { modelErrorText } from "../../expert-mode";
+import { useRef, useState } from "react";
 import type { MusicSuggestion } from "../../types";
 import { useI18n } from "../i18n";
-import { VisionModelCard } from "../models/VisionModelCard";
 import { SceneIdeas } from "./SceneIdeas";
 import { ACCEPT_IMAGES, MAX_FRAMES, prepareFrame } from "./scene-images";
 import "./scene-music.css";
 
 interface Props {
+  id: string;
   duration: number;
   disabled: boolean;
   onApply: (idea: MusicSuggestion) => void;
 }
 
-export function SceneMusic(props: Props) {
-  const { t } = useI18n();
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  return <div className="scene-music">
-    <button type="button" className="sek scene-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-        <path d="M12 19H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M2 16l5-5 4 4 3-3" />
-        <circle cx="11" cy="8" r="1.3" /><circle cx="17" cy="18" r="3" /><path d="M20 18V8l3 2" />
-      </svg>
-      {t("vision_model")}
-    </button>
-    <div id={id}>{open && <ScenePanel {...props} />}</div>
-  </div>;
-}
-
-function ScenePanel(props: Props) {
-  const { t } = useI18n();
-  const catalog = useQuery({ queryKey: ["models", "catalog"], queryFn: backend.modelCatalog, networkMode: "always", retry: false });
-  if (catalog.isPending) return <p role="status">{t("desktop_checking")}</p>;
-  if (catalog.error) return <p role="alert">{modelErrorText(catalog.error, t)}</p>;
-  const model = catalog.data.vision_model;
-  if (!model) return <p role="alert">{t("vision_runtime_missing")}</p>;
-  if (!model.enabled || !model.runtime_available) return <VisionModelCard catalog={catalog.data} disabled={props.disabled} />;
-  return <FramePicker {...props} />;
-}
-
 interface Frame { id: number; jpeg: string }
 
-function FramePicker({ duration, disabled, onApply }: Props) {
+/** Order a few stills of a scene and turn them into music suggestions. */
+export function SceneMusic({ id, duration, disabled, onApply }: Props) {
   const { t } = useI18n();
   const nextId = useRef(0);
   const [frames, setFrames] = useState<Frame[]>([]);
@@ -70,7 +41,7 @@ function FramePicker({ duration, disabled, onApply }: Props) {
     setFrames(next);
     setError("");
   }
-  return <div className="scene-picker">
+  return <div id={id} className="scene-picker">
     <p className="small">{t("vision_hint")}</p>
     <fieldset disabled={disabled || preparing}>
       <ol className="scene-frames">{frames.map((frame, i) => <li key={frame.id}>

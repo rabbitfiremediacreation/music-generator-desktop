@@ -22,6 +22,8 @@ import { InferenceSlider } from "./InferenceSlider";
 import { GenerationPromptField, GenerationStyleField, GenerationTitleField } from "./GenerationInputFields";
 import { LyricsFields } from "./LyricsFields";
 import { SceneMusic } from "./SceneMusic";
+import { SceneMusicToggle } from "./SceneMusicToggle";
+import { useSceneMusic } from "./useSceneMusic";
 import { allowedLyricsModes, isInstrumentalMode, missingCustomLyrics, resolveLyricsMode } from "./lyrics-mode";
 import { AdvancedFields } from "./AdvancedFields";
 import { ModelInferenceFields } from "./ModelInferenceFields";
@@ -113,6 +115,8 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const hasDescription = hasGenerationText(values.prompt, values.style);
   const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax;
   const offersExamples = autoPrompt && !sfx;
+  const scene = useSceneMusic(durationKey,
+    abilities.prompt && abilities.instrumental && !midi && !barOptions && !sfx && !abilities.reference_audio);
   const incomplete = (!autoPrompt && !hasDescription) || (barOptions && (clipDuration === undefined || clipTooLong)) ||
     missingCustomLyrics(lyricsMode, values.lyrics) ||
     (abilities.reference_audio && (!reference?.file || !reference.approved || reference.picking));
@@ -266,23 +270,26 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       {midi && <h3 className="col-title">{t("midi_mode")}</h3>}
       {minimax && <strong>MiniMax-Music3</strong>}
       <GenerationTitleField id="generation-title" diceId="titleDice" value={values.title} onChange={title => update({ title })} />
-      {abilities.prompt && abilities.instrumental && !midi && !barOptions && !sfx && !abilities.reference_audio &&
-        <SceneMusic key={durationKey} duration={duration} disabled={settingsBlocked || admission.busy}
-          onApply={idea => update({
-            prompt: idea.prompt, style: idea.style, generated: true,
-            lyricsMode: abilities.instrumental_experimental ? "experimental-instrumental" : "instrumental",
-            ...(abilities.bpm && { bpm: idea.bpm }),
-            ...(abilities.advanced && { timesignature: idea.timesignature }),
-          })} />}
       <GenerationPromptField id="generation-prompt" diceId="diceBtn" label={promptLabel}
         title={midi || minimax || barOptions ? undefined : t("prompt_tip")}
         hint={promptHint}
         value={values.prompt} rows={midi || minimax ? 3 : 2}
         placeholder={barOptions ? t("clip_description_example") : minimax ? t("minimax_music3_prompt_placeholder") : midi ? t("midi_prompt_placeholder") : autoPrompt && !hasGenerationText(values.style) ? t("prompt_ph") : undefined}
         generated={values.generated} generatedId="promptGenerated"
-        actions={offersExamples && <PromptExamples promptId="generation-prompt" examples={examples} />}
+        actions={<>
+          {scene.available && <SceneMusicToggle panelId="scene-music" open={scene.open} onToggle={scene.toggle} />}
+          {offersExamples && <PromptExamples promptId="generation-prompt" examples={examples} />}
+        </>}
         onChange={prompt => update({ prompt, generated: values.generated && prompt === values.prompt })}
-        onRoll={() => update({ prompt: randomPrompt(instrumental), generated: true })} />
+        onRoll={() => update({ prompt: randomPrompt(instrumental), generated: true })}>
+        {scene.open && <SceneMusic id="scene-music" duration={duration} disabled={settingsBlocked || admission.busy}
+          onApply={idea => update({
+            prompt: idea.prompt, style: idea.style, generated: true,
+            lyricsMode: abilities.instrumental_experimental ? "experimental-instrumental" : "instrumental",
+            ...(abilities.bpm && { bpm: idea.bpm }),
+            ...(abilities.advanced && { timesignature: idea.timesignature }),
+          })} />}
+      </GenerationPromptField>
       <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
         label={t(styleLabel)} hint={t(styleHint)} descriptionId={autoPrompt ? "generation-prompt-hint" : undefined}
         value={values.style} onChange={style => update({ style })}
