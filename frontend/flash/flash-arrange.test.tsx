@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang } from "../i18n.js";
 import type { Song } from "../types";
-import { FlashArrange } from "./FlashArrange";
+import { FlashSongDetails } from "./FlashSongDetails";
 import { flashRequest } from "./options";
 import { flashSong, renderFlash } from "./test-support";
 
@@ -18,11 +18,8 @@ const sung = (lyrics = "[Verse]\nWaves\n\n[Chorus]\nShore", patch: Partial<Song>
 });
 
 async function open(song: Song, onReuse = vi.fn()) {
-  renderFlash(<FlashArrange song={song} onReuse={onReuse} />);
-  const details = document.querySelector("details")!;
-  details.open = true;
-  fireEvent(details, new Event("toggle"));
-  await screen.findByRole("list");
+  renderFlash(<FlashSongDetails song={song} onReuse={onReuse} showVersions />);
+  fireEvent.click(await screen.findByRole("radio", { name: "Songparts umstellen" }));
   return onReuse;
 }
 const order = () => within(screen.getByRole("list")).getAllByRole("listitem").map(item => item.querySelector("span")!.textContent);
@@ -59,7 +56,7 @@ it("fills the form with the new score, length and lyrics and starts nothing", as
   const song = sung(), before = structuredClone(song), onReuse = await open(song);
   press("Wiederholen: Refrain, Position 3");
   expect(screen.getByText("Geplante Länge: etwa 1:20")).toBeTruthy();
-  expect(screen.getByText(/Auch Songparts, die du nicht änderst, klingen danach anders/)).toBeTruthy();
+  expect(screen.getByText(/Der ganze Song wird neu aufgenommen/)).toBeTruthy();
   expect(screen.getByText(/Der Liedtext folgt der neuen Reihenfolge/)).toBeTruthy();
   press("Ins Formular übernehmen");
   await waitFor(() => expect(onReuse).toHaveBeenCalledOnce());
@@ -126,12 +123,12 @@ it("explains a refused order and leaves the form alone", async () => {
 });
 
 it("is offered only with a score and names an unreadable one when opened", async () => {
-  const view = renderFlash(<FlashArrange song={flashSong({ result_meta: { flash: { score: null } } })} onReuse={() => {}} />);
-  expect(document.querySelector("details")).toBeNull();
+  const view = renderFlash(<FlashSongDetails showVersions song={flashSong({ result_meta: { flash: { score: null } } })} onReuse={() => {}} />);
+  expect(screen.queryByRole("radio", { name: "Songparts umstellen" })).toBeNull();
   mocks.invoke.mockRejectedValue("flash_score_bar:4:");
-  view.update(<FlashArrange song={sung()} onReuse={() => {}} />);
+  view.update(<FlashSongDetails showVersions={false} song={sung()} onReuse={() => {}} />);
   expect(mocks.invoke).not.toHaveBeenCalledWith("flash_score_parts", expect.anything());
-  document.querySelector("details")!.open = true;
-  fireEvent(document.querySelector("details")!, new Event("toggle"));
-  expect((await screen.findByRole("alert")).textContent).toContain("Zeile 4");
+  view.update(<FlashSongDetails showVersions song={sung()} onReuse={() => {}} />);
+  expect(await screen.findByText(/Zeile 4/)).toBeTruthy();
+  expect(screen.queryByRole("radio", { name: "Songparts umstellen" })).toBeNull();
 });

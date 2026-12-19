@@ -7,6 +7,7 @@ import { flashApi } from "./api";
 import { flashText } from "./messages";
 import { flashResult } from "./profile";
 import { isRendering, qualitySteps, rerenderLevels } from "./quality";
+import { QualityMeter } from "./QualityMeter";
 
 /** Offer the levels a finished song does not have yet. The result joins the same song. */
 export function FlashRerenderMenu({ song, onError }: { song: Song; onError: (error: unknown) => void }) {
@@ -20,10 +21,14 @@ export function FlashRerenderMenu({ song, onError }: { song: Song; onError: (err
   const missing = rerenderLevels.filter(level => !present.includes(qualitySteps[level]));
   const result = flashResult(song);
   if (song.status !== "done" || song.audio_missing || !result || result.draft || song.params.flash?.retake || !missing.length) return null;
-  return <PopupMenu label={text.rerender} className="sek icon download fmt download-format-trigger flash-rerender-trigger"
+  return <PopupMenu label={text.rerender} className="sek icon download fmt download-format-trigger flash-rerender-trigger" menuClassName="flash-rerender-menu"
     disabled={start.isPending || renditions.some(isRendering)} triggerContent="HQ">
-    {close => missing.map(level => <PopupMenuItem key={level} close={close} data-level={level} onChoose={() => start.mutate(qualitySteps[level])}>
-      {text.quality_levels[level]}<span className="download-format-metadata">{text.rerender_steps(qualitySteps[level])}</span>
-    </PopupMenuItem>)}
+    {close => <>
+      <div aria-hidden="true" className="small">{text.rerender}</div>
+      {missing.map(level => <PopupMenuItem key={level} close={close} data-level={level} onChoose={() => start.mutate(qualitySteps[level])}>
+        <QualityMeter steps={qualitySteps[level]} />{text.quality_levels[level]}
+        <span className="small">{text.rerender_steps(qualitySteps[level])}</span>
+      </PopupMenuItem>)}
+    </>}
   </PopupMenu>;
 }

@@ -90,12 +90,23 @@
 .song-fact-line { column-gap: 12px; font-variant-numeric: tabular-nums; }
 .song-fact-line:empty { display: none; }
 .song-cover-error { flex-basis: 100%; font-size: .8rem; color: var(--error); overflow-wrap: anywhere; }
-@container library (max-width: 620px) {
-  .song-title-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+@container library (min-width: 521px) and (max-width: 760px) {
+  .song[data-flash] { row-gap: 3px; }
+  .song[data-flash] .song-heading { display: contents; }
+  .song[data-flash] .song-heading > * { grid-column: 2 / -1; margin: 0; }
+  .song[data-flash] .song-heading > :is(h3, .t-edit) { grid-column: 2; }
+  .song[data-flash] .song-artwork { grid-row: 1 / 4; }
+  .song[data-flash] .actions { grid-column: 3; grid-row: 1; }
+  .song[data-flash] .song-panel { margin-top: 6px; }
 }
-@container library (max-width: 440px) {
+@container library (max-width: 620px) {
+  .song-title-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: pretty; overflow-wrap: anywhere; }
+}
+@container library (max-width: 520px) {
   .song { grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; }
-  .song-artwork { grid-row: span 2; }
+  .song-artwork { grid-row: span 2; align-self: start; }
   .song .actions { grid-column: 2; justify-content: flex-start; }
   .song-panel { grid-column: 1 / -1; margin-top: 6px; }
 }
+.song .actions .download-format-trigger svg { width: 14px; height: 14px; }
+.song .actions .flash-rerender-trigger { color: var(--text); }

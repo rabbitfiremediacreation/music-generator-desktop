@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GenerationProgress } from "../GenerationActivity";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { modelErrorText } from "../expert-mode";
 import { progressText } from "../progress";
-import { invalidateLibrary, queryKeys } from "../react/data";
+import { invalidateLibrary } from "../react/data";
+import { useJobProgress } from "../react/generation/GenerationStatus";
 import { useI18n } from "../react/i18n";
+import { audioTime } from "../song-result";
 import type { JobProgress, Rendition } from "../types";
 import { flashApi } from "./api";
 import { flashText } from "./messages";
@@ -12,20 +13,24 @@ import { RenderAnimation } from "./RenderAnimation";
 import "./flash.css";
 
 /** Progress of a song being rendered in another quality. The song stays playable meanwhile. */
-export function FlashRendering({ rendition }: { rendition: Rendition }) {
+export function FlashRendering({ rendition, queueProgress }: { rendition: Rendition; queueProgress?: JobProgress | null }) {
   const { t, language } = useI18n(), client = useQueryClient();
   const text = flashText(language), name = qualityName(rendition.steps, text);
-  const progress = useQuery<Record<string, JobProgress>>({ queryKey: queryKeys.progress, queryFn: async () => ({}), enabled: false }).data?.[rendition.id];
+  const progress = useJobProgress(rendition.id, queueProgress);
   const cancel = useMutation({ mutationFn: () => flashApi.cancelRerender(rendition.id), onSuccess: () => invalidateLibrary(client) });
-  const waiting = rendition.status === "queued", label = text.rerendering(name);
-  return <div className="flash-rendering" role="group" aria-label={label}>
-    <RenderAnimation percent={progress?.overall_percent ?? 0} ultra={rendition.steps === qualitySteps.ultra} waiting={waiting} />
+  const waiting = rendition.status === "queued", label = waiting ? `${name} · ${t("waiting")}` : text.rerendering(name);
+  const percent = progress?.overall_percent, remaining = progress?.estimated_remaining_seconds;
+  const estimate = remaining && remaining > 0 ? `${t("desktop_progress_remaining")} ≈ ${audioTime(remaining)}` : undefined;
+  return <div className="flash-rendering">
+    <div role="progressbar" aria-label={label} aria-valuenow={percent} title={progress && progressText(progress, t)}>
+      <RenderAnimation percent={percent ?? 0} ultra={rendition.steps === qualitySteps.ultra} waiting={waiting} />
+    </div>
     <div className="flash-rendering-status">
       <strong>{label}</strong>
+      {percent !== undefined && <span>{percent > 0 && percent < 100 && "≈ "}{percent}%</span>}
+      {estimate && <span className="small">{estimate}</span>}
       <button type="button" className="sek mini" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{t("cancel")}</button>
     </div>
-    {waiting ? <p className="small" role="status">{t("waiting")}</p> : <GenerationProgress wave={false} progress={progress} label={label}
-      remainingLabel={t("desktop_progress_remaining")} details={progress ? progressText(progress, t) : label} />}
     {cancel.error && <p className="setup-error" role="alert">{modelErrorText(cancel.error, t)}</p>}
   </div>;
 }

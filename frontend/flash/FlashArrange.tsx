@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useI18n } from "../react/i18n";
 import { audioTime } from "../song-result";
 import type { Song } from "../types";
@@ -9,7 +9,6 @@ import { arrangedSong, MAX_FLASH_SECONDS, planArrangement } from "./arrangement"
 import { scoreProblem } from "./score-messages";
 import { sectionName, sectionText } from "./section-messages";
 import type { FlashScorePart } from "./types";
-import { flashVersionKinds } from "./versions";
 import "./arrange.css";
 
 interface Props { song: Song; onReuse: (song: Song) => void }
@@ -17,21 +16,8 @@ type Action = "up" | "down" | "repeat" | "remove";
 /** One place in the new order. The key stays with the section while it moves. */
 interface Place { key: number; part: number }
 
-/** Offer a new order of the sections wherever a version over the score is possible. */
-export function FlashArrange({ song, onReuse }: Props) {
-  const [open, setOpen] = useState(false), { language } = useI18n(), text = arrangeText(language);
-  const parts = useQuery({
-    queryKey: ["flash", "score-parts", song.id, song.file], queryFn: () => flashApi.scoreParts(song.id), enabled: open, retry: false, staleTime: Infinity,
-  });
-  if (!flashVersionKinds(song).length) return null;
-  return <details className="flash-arrange" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{text.title}</summary>
-    {parts.error && <p className="setup-error" role="alert">{scoreProblem(parts.error, language)}</p>}
-    {parts.data && (parts.data.length ? <ArrangeParts song={song} parts={parts.data} onReuse={onReuse} /> : <p className="small">{text.none}</p>)}
-  </details>;
-}
-
-function ArrangeParts({ song, parts, onReuse }: Props & { parts: FlashScorePart[] }) {
+/** Keep a separate order of the sections until the user applies it to the form. */
+export function FlashArrange({ song, parts, onReuse }: Props & { parts: FlashScorePart[] }) {
   const { language } = useI18n(), text = arrangeText(language), names = sectionText(language);
   const original = parts.map((_, part) => ({ key: part, part }));
   const [places, setPlaces] = useState<Place[]>(original), [change, setChange] = useState("");
@@ -73,8 +59,7 @@ function ArrangeParts({ song, parts, onReuse }: Props & { parts: FlashScorePart[
     ["up", "↑", index => index > 0], ["down", "↓", index => index < places.length - 1], ["repeat", "+", () => true], ["remove", "×", () => places.length > 1],
   ];
   return <>
-    <p className="small">{text.hint}</p>
-    <p className="small"><strong>{text.new_recording}</strong></p>
+    <p className="small">{text.new_recording}</p>
     <ol ref={list} className="flash-arrange-parts" aria-label={text.order}>
       {places.map((place, index) => <li key={place.key}>
         <span className="flash-arrange-name">{name(place)}</span>
@@ -83,13 +68,13 @@ function ArrangeParts({ song, parts, onReuse }: Props & { parts: FlashScorePart[
           aria-label={`${text[action]}: ${text.place(name(place), index + 1)}`} disabled={!possible(index) || apply.isPending} onClick={() => act(action, index)}>{symbol}</button>)}
       </li>)}
     </ol>
-    <p className="flash-arrange-change" role="status">{change}</p>
-    <p className="small">{text.length(audioTime(plan.seconds))}</p>
+    <p className="sr-only" role="status">{change}</p>
     {changed && plan.lyrics !== null && <p className="small">{plan.lyrics === undefined ? text.lyrics_unclear : text.lyrics_follow}</p>}
     {tooLong && <p className="setup-error" role="alert">{text.too_long}</p>}
     <div className="flash-live-actions">
-      <button type="button" className="sek mini" disabled={!changed || tooLong || apply.isPending} onClick={fill}>{text.apply}</button>
-      <button type="button" className="sek mini" disabled={!changed || apply.isPending} onClick={reset}>{text.reset}</button>
+      <span className="flash-time-change">{text.length(audioTime(plan.seconds))}</span>
+      <button type="button" className="sek flash-version-start" disabled={!changed || tooLong || apply.isPending} onClick={fill}>{text.apply}</button>
+      {changed && <button type="button" className="sek mini" disabled={apply.isPending} onClick={reset}>{text.reset}</button>}
     </div>
     {apply.error && <p className="setup-error" role="alert">{scoreProblem(apply.error, language)}</p>}
   </>;

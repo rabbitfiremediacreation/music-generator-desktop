@@ -1,37 +1,63 @@
-import { useState } from "react";
 import { exportSong } from "../../exports";
+import { FlashRenditions } from "../../flash/FlashRenditions";
 import { FlashSongDetails } from "../../flash/FlashSongDetails";
-import { isFlashSong } from "../../flash/profile";
-import type { SongUsage } from "../../song-usage";
-import type { Song } from "../../types";
+import { flashText } from "../../flash/messages";
+import { flashResult, isFlashSong } from "../../flash/profile";
+import { canMakeFlashVersion } from "../../flash/versions";
+import type { ReuseSong, Song } from "../../types";
 import { useI18n } from "../i18n";
+import { CopyableSongText } from "./CopyableSongText";
 import { SongFacts } from "./SongFacts";
-import { SongUsageDetails } from "./SongUsage";
+import { SongIcon } from "./SongIcon";
+import "./song-details.css";
+
+export type SongPane = "version" | "score" | "lyrics" | "info" | null;
 
 interface Props {
-  song: Song; usage: SongUsage | null; onReuse: (song: Song) => void;
+  song: Song; onReuse: ReuseSong;
+  pane: SongPane; onPane: (pane: SongPane) => void;
   change: (action: () => Promise<unknown>) => void;
 }
 
-export function SongDetails({ song, usage, onReuse, change }: Props) {
-  const { t } = useI18n();
-  const [lyricsOpen, setLyricsOpen] = useState(false);
+export function SongDetails({ song, pane, onPane, onReuse, change }: Props) {
+  const { t, language } = useI18n();
   const audio = song.status === "done" && song.output_kind !== "midi";
   const flash = isFlashSong(song);
+  const result = audio && flash ? flashResult(song) : undefined;
+  const score = result?.score;
+  const canVersion = canMakeFlashVersion(song);
+  const labels = flashText(language);
   const supplied = song.engine === "yue2" || flash;
   const text = supplied ? song.lyrics : song.result_meta?.lyrics;
   const lyrics = audio && song.lyrics !== "[Instrumental]" && typeof text === "string" && text.replace(/\[[^\]]*\]/g, "").trim() ? text.trim() : "";
+  const toggle = (target: NonNullable<SongPane>, label: string) =>
+    <button type="button" className="sek song-detail-toggle" data-pane={target} aria-expanded={pane === target}
+      title={target === "info" ? label : undefined} aria-label={target === "info" ? label : undefined}
+      onClick={() => onPane(pane === target ? null : target)}>
+      <SongIcon name={target} />{target !== "info" && label}
+    </button>;
   return <>
-    <SongFacts song={song} />
-    {flash && <FlashSongDetails song={song} onReuse={onReuse} />}
-    {usage && <SongUsageDetails usage={usage} />}
+    {(result || lyrics) && <div className="song-detail-actions">
+      {result && <FlashRenditions song={song} />}
+      <div className="song-detail-buttons">
+        {canVersion && toggle("version", labels.new_version)}
+        {lyrics && toggle("lyrics", t(supplied ? "lyrics" : "show_lyrics"))}
+        {score?.trim() && toggle("score", labels.score_group)}
+        {result && toggle("info", labels.recording_details)}
+      </div>
+    </div>}
+    {result && <FlashSongDetails song={song} onReuse={onReuse} showVersions={pane === "version"} />}
+    {pane === "lyrics" && lyrics && <div className="lyr-wrap">
+      <CopyableSongText text={lyrics} label={t("lyrics_copy")} copied={t("lyrics_copied")} />
+      <button type="button" className="download mini lyr-dl" title={t("lyrics_dl")} aria-label={t("lyrics_dl")} onClick={() => change(() => exportSong(song, true))}>TXT ↓</button>
+    </div>}
+    {pane === "score" && score && <div className="flash-score">
+      <CopyableSongText text={score} label={labels.score_copy} copied={labels.score_copied} />
+    </div>}
+    {(!result || pane === "info") && <SongFacts song={song} />}
+    {song.status === "done" && Boolean(song.result_meta?.title_generation_error) &&
+      <span className="err" title={String(song.result_meta?.title_generation_error)}>{t("title_failed")}</span>}
     {song.stem_project_count && song.stem_status && ["queued", "running", "error"].includes(song.stem_status)
       ? <p className="small">{t("stem_jobs")} · {t(`stem_${song.stem_status}`)}</p> : null}
-    {lyrics && <div>
-      <button type="button" className="sek mini" aria-expanded={lyricsOpen} onClick={() => setLyricsOpen(!lyricsOpen)}>{t(supplied ? "lyrics" : "show_lyrics")}</button>
-      {lyricsOpen && <div className="lyr-wrap"><pre className="lyr">{lyrics}</pre>
-        <button type="button" className="download mini lyr-dl" title={t("lyrics_dl")} aria-label={t("lyrics_dl")} onClick={() => change(() => exportSong(song, true))}>TXT ↓</button>
-      </div>}
-    </div>}
   </>;
 }

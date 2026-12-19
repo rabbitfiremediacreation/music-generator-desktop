@@ -92,10 +92,10 @@ it("leaves songs without a readable score as they were", async () => {
 
 it("shows any section name as text and calculates anew for another version", async () => {
   mocks.invoke.mockImplementation(async (name: string) => name === "flash_sections" ? [{ name: "__proto__", start: 0, end: 60 }] : new ArrayBuffer(4));
-  const view = renderFlash(<FlashSongDetails song={flashSong({ file: "a.wav" })} onReuse={() => {}} />);
+  const view = renderFlash(<FlashSongDetails showVersions song={flashSong({ file: "a.wav" })} onReuse={() => {}} />);
   const requests = () => mocks.invoke.mock.calls.filter(([name]) => name === "flash_sections").length;
   await waitFor(() => expect(requests()).toBe(1));
-  view.update(<FlashSongDetails song={flashSong({ file: "b.wav" })} onReuse={() => {}} />);
+  view.update(<FlashSongDetails showVersions song={flashSong({ file: "b.wav" })} onReuse={() => {}} />);
   await waitFor(() => expect(requests()).toBe(2));
   cleanup();
   await load(flashSong());
@@ -103,8 +103,11 @@ it("shows any section name as text and calculates anew for another version", asy
 });
 
 it("starts a retake at a section", async () => {
-  renderFlash(<FlashSongDetails song={flashSong()} onReuse={() => {}} />);
-  fireEvent.click(await screen.findByRole("button", { name: "Refrain · 0:08", hidden: true }));
-  expect(screen.getByRole<HTMLInputElement>("spinbutton", { hidden: true }).value).toBe("8.2");
-  expect(screen.queryByRole("button", { name: /Intro ·/, hidden: true })).toBeNull();
+  renderFlash(<FlashSongDetails showVersions song={flashSong()} onReuse={() => {}} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Ab einer Stelle neu" }));
+  const chorus = await screen.findByRole("button", { name: "Refrain · ≈ 0:08" });
+  fireEvent.click(chorus);
+  expect(chorus.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole<HTMLInputElement>("spinbutton").value).toBe("8.2");
+  expect(screen.queryByRole("button", { name: /Intro ·/ })).toBeNull();
 });

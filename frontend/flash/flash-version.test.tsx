@@ -5,7 +5,8 @@ import { setLang } from "../i18n.js";
 import { queryKeys } from "../react/data";
 import type { Song } from "../types";
 import { FlashFields } from "./FlashFields";
-import { FlashOrigin, FlashVersionItems, FlashVersionNote } from "./FlashVersion";
+import { FlashOrigin, FlashVersionNote } from "./FlashVersion";
+import { FlashVersionPicker } from "./FlashVersionPicker";
 import { flashRequest } from "./options";
 import { flashSong, renderFlash } from "./test-support";
 import { flashVersion } from "./versions";
@@ -19,7 +20,7 @@ const sung = (patch: Partial<Song> = {}) => flashSong({
   params: { ...flashSong().params, style: "folk", lyrics: "[Verse]\nOld words", instrumental: false, duration: 600, seed: 7, variants: 4,
     flash: { auto_duration: true, bpm: 90, language: "de", score: "K:D\nA|", score_semitones: 2, retake: { song_id: "older", seconds: 3 } } }, ...patch,
 });
-const labels = () => screen.queryAllByRole("menuitem").map(item => item.textContent);
+const labels = () => screen.queryAllByRole("radio").map(item => item.closest("label")!.textContent);
 beforeEach(() => { setLang("de"); mocks.invoke.mockReset(); });
 afterEach(cleanup);
 
@@ -39,21 +40,23 @@ it("drops the link together with the score", () => {
 });
 
 it("hands the prepared form and its first field to the caller", () => {
-  const onReuse = vi.fn(), close = vi.fn();
-  renderFlash(<FlashVersionItems song={sung()} close={close} onReuse={onReuse} />);
-  fireEvent.click(screen.getByRole("menuitem", { name: "Neuer Liedtext, gleiche Melodie" }));
+  const onReuse = vi.fn();
+  renderFlash(<FlashVersionPicker song={sung()} parts={[]} onReuse={onReuse} />);
+  expect(labels()).toEqual(["Anderer Stil", "Neuer Liedtext"]);
+  fireEvent.click(screen.getByRole("radio", { name: "Neuer Liedtext" }));
+  expect(onReuse).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Liedtext im Formular ändern" }));
   expect(onReuse).toHaveBeenCalledWith(expect.objectContaining({ title: "Harbour (Neuer Text)" }), "lyrics");
-  expect(close).toHaveBeenCalled();
   expect(mocks.invoke).not.toHaveBeenCalledWith("generate", expect.anything());
 });
 
 it("offers only what the score of the song allows", () => {
-  const view = renderFlash(<FlashVersionItems song={flashSong()} close={() => {}} onReuse={() => {}} />);
-  expect(labels()).toEqual(["Über die Partitur remixen"]);
+  const view = renderFlash(<FlashVersionPicker song={flashSong()} parts={[]} onReuse={() => {}} />);
+  expect(labels()).toEqual(["Anderer Stil", "Ab einer Stelle neu"]);
   const others = [sung({ result_meta: { flash: { score: null } } }), sung({ status: "running" }),
     sung({ params: { model_selection: { provider: "yue2", synthesis: "a", language: "" } } })];
   for (const song of others) {
-    view.update(<FlashVersionItems song={song} close={() => {}} onReuse={() => {}} />);
+    view.update(<FlashVersionPicker song={song} parts={[]} onReuse={() => {}} />);
     expect(labels()).toEqual([]);
   }
 });
@@ -79,9 +82,16 @@ it("notices that the original was deleted while its name is shown", async () => 
 
 it("forgets the original once the score was cleared by hand", () => {
   const onChange = vi.fn();
-  renderFlash(<FlashFields options={{ score, score_semitones: 2, source_song_id: "song", bpm: 90 }} onChange={onChange} instrumental={false} />);
-  fireEvent.change(document.querySelector("textarea[name=flash_score]")!, { target: { value: "" } });
-  expect(flashRequest({ ...onChange.mock.calls[0][0], score }, false)).toEqual({ bpm: 90, score });
+  const view = renderFlash(<FlashFields options={{ score, score_semitones: 2, source_song_id: "song", bpm: 90 }} onChange={onChange} instrumental={false} />);
+  const field = document.querySelector("textarea[name=flash_score]")!;
+  fireEvent.change(field, { target: { value: "K:C\nD4|" } });
+  expect(onChange.mock.calls[0][0]).toMatchObject({ score: "K:C\nD4|", source_song_id: "song" });
+  fireEvent.change(field, { target: { value: "" } });
+  const cleared = onChange.mock.calls[1][0];
+  view.update(<FlashFields options={cleared} onChange={onChange} instrumental={false} />);
+  screen.getByRole("button", { name: "ABC-Datei importieren" }).focus();
+  expect(field.closest("details")?.open).toBe(true);
+  expect(flashRequest({ ...cleared, score }, false)).toEqual({ bpm: 90, score });
 });
 
 it("announces the new recording only while the form follows the score", async () => {

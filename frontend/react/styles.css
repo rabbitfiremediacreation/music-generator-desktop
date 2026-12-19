@@ -260,8 +260,6 @@ summary > :first-child:not(:only-child) { margin-right: auto; }
   border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; width: 100%; max-width: 280px; }
 .song .generated-disclosure { margin-top: 4px; font-size: .75rem; color: var(--muted); }
 .song .generated-disclosure strong { color: var(--text); }
-.song-usage-details { max-width: 72ch; font-size: .8rem; line-height: 1.5; color: var(--muted); }
-.song-usage-details h4 { margin: 0 0 3px; font: inherit; font-weight: 600; color: var(--text); }
 .song-usage-text { display: grid; gap: 6px; overflow-wrap: anywhere; }
 .song-usage-text p, .song-usage-text ul { margin: 0; }
 .song-usage-text ul { display: flex; gap: 12px; flex-wrap: wrap; padding: 0; list-style: none; }
@@ -295,7 +293,6 @@ dialog .col-title { margin-bottom: 16px; }
   border-radius: 0 0 10px 10px; }
 .genbar .aktion.big { border-color: var(--accent2); color: var(--theme-text, #f0dcba); font-size: 14px; min-width: 190px; }
 .library-generation-status { margin: 0 0 10px; flex-shrink: 0; }
-.dialog-generation-status { margin-bottom: 14px; max-width: 260px; }
 .genbar > .field { margin-bottom: 0; }
 .genrow .aktion.big:only-child { flex: 1; min-width: 0; }
 @media (max-width: 620px) { .genbar .aktion.big { min-width: 0; padding: 0 1rem; font-size: 13px; } .genrow { gap: 10px; } }
