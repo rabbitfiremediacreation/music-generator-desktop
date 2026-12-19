@@ -16,6 +16,11 @@ export async function exportSong(song: Song, lyrics = false, format?: AudioForma
   await performExport({ kind, id: song.id, folder: null, filename: `${safeName(song.title || song.caption)}.${ext}`, title: t(`dialog_${purpose}`), ...(kind === "audio" && format ? { format } : {}) });
 }
 
+/** Export the score the model planned for a song as MIDI. */
+export async function exportScoreMidi(song: Song): Promise<void> {
+  await performExport({ kind: "score_midi", id: song.id, folder: null, filename: `${safeName(song.title || song.caption)}.mid`, title: t("dialog_export_midi") });
+}
+
 export async function exportFolder(folder: string, format?: AudioFormat): Promise<void> {
   await performExport({ kind: "zip", id: null, folder, filename: "Music Generator.zip", title: t("dialog_export_zip"), ...(format ? { format } : {}) });
 }

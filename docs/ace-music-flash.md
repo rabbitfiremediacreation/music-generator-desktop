@@ -128,6 +128,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | `environment.rs`, `service.rs` | abgeschottete Umgebung, Start, Identität, Beenden |
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
+| `score.rs`, `score/` | liest die ABC-Partitur und schreibt sie als MIDI |
 | `system.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python und Wahl ihres Builds |
 | `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
 
@@ -174,12 +175,25 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | BPM, Tonart, Takt, Sprache | Hinweise für die Planung. Das Modell kann davon abweichen. |
 | Vorhören, Pause, Fortsetzen, Stoppen | unterstützt. Teilaudio lässt sich als Entwurf behalten. |
 | ABC-Partitur | anzeigen, kopieren, einfügen, bearbeiten und neu erzeugen. Die App prüft die Grundform, der Dienst den Inhalt. |
+| Partitur als MIDI | siehe [Partitur als MIDI](#partitur-als-midi) |
 | Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
 | ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
 | Beschleunigung mit dem optionalen NVIDIA-Drafter | nicht installiert |
 
 Die Vorschau gibt das rohe Signal wieder. Der gespeicherte Song ist auf −16 LUFS gebracht und kann deshalb etwas anders laut sein.
+
+### Partitur als MIDI
+
+In den Songdetails steht unter **Partitur anzeigen** der Knopf **Als MIDI exportieren**. Die Datei enthält die Partitur, die das Modell vor der Musik geschrieben hat. Sie ist keine Mitschrift der Aufnahme, und die Aufnahme kann davon abweichen.
+
+| Spur | Inhalt |
+| --- | --- |
+| Score | Tempo, Taktart, Tonart und die Songparts als Marker |
+| Vocal, Ins | je eine Stimme mit Noten, Pausen und zusammengefassten Haltebögen |
+| Chords | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
+
+Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
 
 ### Qualitätsstufen
 
@@ -319,6 +333,7 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 8. App während einer Erzeugung beenden und neu starten. Der Song darf nur einmal in der Bibliothek erscheinen.
 9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und in den Details zwischen den Fassungen wechseln.
 10. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-11. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
+11. Die Partitur als MIDI exportieren und in einer DAW öffnen.
+12. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
 
 Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

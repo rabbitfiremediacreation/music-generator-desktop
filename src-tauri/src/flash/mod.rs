@@ -16,6 +16,7 @@ mod options;
 mod release;
 mod retake;
 pub(crate) mod runtime;
+pub(crate) mod score;
 mod service;
 mod system;
 
