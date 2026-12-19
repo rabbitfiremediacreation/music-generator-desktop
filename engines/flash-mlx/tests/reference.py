@@ -13,7 +13,7 @@ import sys
 
 models, session, output = map(Path, sys.argv[1:4])
 lora = dict(file=sys.argv[4], scale=float(sys.argv[5])) if len(sys.argv) > 4 else None
-BITS = 4
+BITS = int(os.environ.get("ACEMUSIC_WEIGHT_BITS", 4))
 os.environ["ACEMUSIC_WEIGHT_BITS"] = str(BITS)
 
 import mlx.core as mx
