@@ -9,7 +9,7 @@ Du hast die Wahl: Der **MSI-Installer** richtet die App mit Startmenüeintrag ei
 
 ## Mit dem Installer
 
-1. Öffne die Datei `Music-Generator-0.4.0-windows-x64.msi`.
+1. Öffne die Datei `Music-Generator-0.4.1-windows-x64.msi`.
 2. Folge dem Assistenten und bestätige die Frage nach Administratorrechten.
 3. Starte **Music Generator** über das Startmenü.
 
@@ -21,7 +21,7 @@ Du hast die Wahl: Der **MSI-Installer** richtet die App mit Startmenüeintrag ei
 
 ## Wenn SmartScreen warnt
 
-Windows kann beim ersten Start eine Warnung anzeigen. Prüfe zuerst, ob die Datei von der [offiziellen Release-Seite](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.4.0) stammt. Wähle dann **Weitere Informationen → Trotzdem ausführen**.
+Windows kann beim ersten Start eine Warnung anzeigen. Prüfe zuerst, ob die Datei von der [offiziellen Release-Seite](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.4.1) stammt. Wähle dann **Weitere Informationen → Trotzdem ausführen**.
 
 Beim ersten Start öffnet sich die [Ersteinrichtung](../first-setup/).
 
