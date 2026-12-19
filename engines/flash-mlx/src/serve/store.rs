@@ -297,4 +297,28 @@ mod tests {
         let retake = store.retake(&take.id, 10.0, 9, None).unwrap();
         assert_eq!(retake.snapshot().0.extends, None);
     }
+
+    #[test]
+    fn an_extension_does_not_pass_on_the_old_score() {
+        let store = Store::open(folder("old-score")).unwrap();
+        let source = rendered(&store);
+        let mut state = source.snapshot().0.state;
+        state.score = Some("X:1\n".into());
+        source.checkpoint(&state).unwrap();
+        source.set_status(Status::Complete).unwrap();
+        let scores = |extension| {
+            let take = store.retake(&source.id, 50.0, 9, extension).unwrap();
+            let events = take.events(0)["events"].as_array().unwrap().clone();
+            let scores = events.iter().filter(|event| event["event"] == "abc_final");
+            scores.count()
+        };
+        assert_eq!(scores(None), 1);
+        assert_eq!(
+            scores(Some(Extension {
+                duration: 80.0,
+                lyrics: None
+            })),
+            0
+        );
+    }
 }

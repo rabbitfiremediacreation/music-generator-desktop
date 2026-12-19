@@ -45,6 +45,9 @@ pub(super) fn source(db: &Database, retake: &Retake, length: f64) -> Result<(Str
     }
     let source = session_of(&song, &Layout::new(&db.root));
     if retake.extend {
+        if is_draft(&song) {
+            return Err(message("flash_retake_unavailable"));
+        }
         if source.as_ref().is_some_and(|(_, engine)| !extends(*engine)) {
             return Err(message("flash_extend_unsupported"));
         }
@@ -53,6 +56,12 @@ pub(super) fn source(db: &Database, retake: &Retake, length: f64) -> Result<(Str
         }
     }
     source.ok_or_else(|| message("flash_retake_unavailable"))
+}
+
+/// A draft may have been stopped before its music was written.
+fn is_draft(song: &Song) -> bool {
+    let meta = song.result_meta.as_ref();
+    meta.is_some_and(|meta| meta["flash"]["draft"] == true)
 }
 
 /// The publisher's service cannot write past the end of a song.
@@ -64,7 +73,8 @@ fn extends(engine: Engine) -> bool {
 pub(super) fn is_extendable(db: &Database, id: &str) -> Result<bool> {
     let song = db.song(id)?;
     let source = session_of(&song, &Layout::new(&db.root));
-    Ok(song.status == "done" && source.is_some_and(|(_, engine)| extends(engine)))
+    let finished = song.status == "done" && !is_draft(&song);
+    Ok(finished && source.is_some_and(|(_, engine)| extends(engine)))
 }
 
 /// A session the service can still finish, as opposed to one that has to be generated again.
@@ -127,6 +137,19 @@ pub(super) mod tests {
         }
         assert!(is_extendable(&db, "native").unwrap());
         assert!(!is_extendable(&db, "official").unwrap());
+        let draft = |value: bool| {
+            db.lock()
+                .execute(
+                    "UPDATE songs SET result_meta=json_set(result_meta,'$.flash.draft',json(?1)) WHERE id='native'",
+                    [value.to_string()],
+                )
+                .unwrap();
+        };
+        draft(true);
+        assert!(!is_extendable(&db, "native").unwrap());
+        assert!(check("native", true, 90.0).is_err());
+        draft(false);
+        assert!(is_extendable(&db, "native").unwrap());
         std::fs::remove_dir_all(Layout::new(&db.root).native_sessions()).unwrap();
         assert!(!is_extendable(&db, "native").unwrap());
         let gone = check("native", true, 90.0);

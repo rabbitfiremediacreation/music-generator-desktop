@@ -74,7 +74,7 @@ impl Renderer {
             let stable = timeline.accept(&window, latent.as_slice(), audio)?;
             sink.audio(&stable, timeline)?;
         }
-        if closed && !sink.cancelled() && timeline.frames() == take.music.len() {
+        if closed && timeline.frames() == take.music.len() {
             let rest = timeline.finish()?;
             sink.audio(&rest, timeline)?;
         }

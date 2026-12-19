@@ -198,12 +198,15 @@ impl Session {
         write_json(&self.directory.join(RECORD), &self.inner().record)
     }
 
-    /// Tell a new listener what the song already has: plan, score and finished audio.
+    /// Tell a new listener what the song already has: plan, score and finished audio. An
+    /// extension still has the score of its source until it is cut, which is not its own.
     fn recall(&self) {
         let (plan, score, committed) = {
             let inner = self.inner();
-            let score = inner.record.state.score.clone();
-            (inner.record.plan.clone(), score, inner.timeline.committed())
+            let record = &inner.record;
+            let foreign = record.cut.is_some() && record.extends.is_some();
+            let score = record.state.score.clone().filter(|_| !foreign);
+            (record.plan.clone(), score, inner.timeline.committed())
         };
         if let Some(plan) = plan {
             self.emit(json!({"event": "metadata", "metadata": plan}));
