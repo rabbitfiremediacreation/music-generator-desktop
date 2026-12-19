@@ -270,6 +270,8 @@ pub fn run() {
             flash::commands::flash_cancel_rerender,
             flash::commands::flash_select_quality,
             flash::commands::flash_sections,
+            flash::commands::flash_score_parts,
+            flash::commands::flash_arrange_score,
             vision::install::download_vision_model,
             vision::install::disable_vision_model,
             vision::suggest_music_from_images,

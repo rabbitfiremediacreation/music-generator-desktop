@@ -28,6 +28,8 @@ pub(crate) enum Problem {
     },
     Empty,
     Size,
+    /// The sections cannot take this order without changing their music.
+    Arrangement,
 }
 
 impl fmt::Display for Problem {
@@ -42,6 +44,7 @@ impl fmt::Display for Problem {
             Self::Voices { line } => write!(formatter, "flash_score_voices:{line}:"),
             Self::Chord { line, name } => write!(formatter, "flash_score_chord:{line}:{name}"),
             Self::Empty => write!(formatter, "flash_score_empty::"),
+            Self::Arrangement => write!(formatter, "flash_score_arrangement::"),
             Self::Size => write!(formatter, "flash_score_size::"),
         }
     }

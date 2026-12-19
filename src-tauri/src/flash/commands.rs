@@ -1,6 +1,6 @@
 use super::{
     consent, live, runtime,
-    score::{Position, Score},
+    score::{self, Part, Position, Score},
     Layout, PROVIDER,
 };
 use crate::{
@@ -182,9 +182,31 @@ pub(crate) fn flash_select_quality(
 #[tauri::command]
 pub(crate) fn flash_sections(state: Desktop<'_>, id: String) -> Result<Vec<Position>> {
     let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
-    let score = meta["flash"]["score"].as_str();
-    let score = Score::read(score.ok_or_else(|| message("flash_score_missing"))?)?;
+    let score = Score::read(stored_score(&meta)?)?;
     Ok(score.positions(meta["duration"].as_f64().unwrap_or_default()))
+}
+
+/// The sections a score consists of, independent of the length of the recording.
+#[tauri::command]
+pub(crate) fn flash_score_parts(state: Desktop<'_>, id: String) -> Result<Vec<Part>> {
+    let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
+    Ok(Score::read(stored_score(&meta)?)?.parts())
+}
+
+/// The score of a song with its sections in another order. The song itself stays unchanged.
+#[tauri::command]
+pub(crate) fn flash_arrange_score(
+    state: Desktop<'_>,
+    id: String,
+    order: Vec<usize>,
+) -> Result<String> {
+    let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
+    Ok(score::arrange(stored_score(&meta)?, &order)?)
+}
+
+fn stored_score(meta: &Value) -> Result<&str> {
+    let score = meta["flash"]["score"].as_str();
+    score.ok_or_else(|| message("flash_score_missing"))
 }
 
 /// Queued songs of this engine still need its files.

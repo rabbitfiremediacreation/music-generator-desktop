@@ -10,6 +10,7 @@ const en = {
     chord: (line: string, detail: string) => `Line ${line} of the score contains a chord the app does not know: ${detail}`,
     empty: () => "The score contains no notes.",
     size: () => "The score is too large for the app to read.",
+    arrangement: () => "The sections cannot take this order without changing their music, for example because a held note reaches into the next section. Try another order.",
     missing: () => "This song has no stored score.",
   },
 };
@@ -26,6 +27,7 @@ const de: typeof en = {
     chord: (line, detail) => `Zeile ${line} der Partitur enthält einen Akkord, den die App nicht kennt: ${detail}`,
     empty: () => "Die Partitur enthält keine Noten.",
     size: () => "Die Partitur ist zu groß für die App.",
+    arrangement: () => "In dieser Reihenfolge würde sich die Musik der Songparts ändern, zum Beispiel weil ein gehaltener Ton in den nächsten Songpart reicht. Versuche eine andere Reihenfolge.",
     missing: () => "Zu diesem Song ist keine Partitur gespeichert.",
   },
 };
