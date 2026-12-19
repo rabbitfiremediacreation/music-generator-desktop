@@ -1,6 +1,6 @@
 import { stormFlash } from "slop3.js/simulation/lightning";
 import { glProgram } from "slop3.js/webgl/program";
-import { curvePoints } from "./fft";
+import { curvePoints } from "./song-curve";
 import { cyberEffects, type CyberCharacter, type CyberScene, type CyberSettings } from "./settings";
 import type { SceneColors } from "./scene-colors";
 import { fragment, vertex } from "./scene-shader";

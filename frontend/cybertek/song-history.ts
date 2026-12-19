@@ -1,4 +1,4 @@
-import { curvePoints } from "./fft";
+import { curvePoints } from "./song-curve";
 import { Swell } from "./swell";
 
 export const historyRows = 80;

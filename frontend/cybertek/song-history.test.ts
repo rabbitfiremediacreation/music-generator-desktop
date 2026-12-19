@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { curvePoints } from "./fft";
+import { curvePoints } from "./song-curve";
 import { historyRows, rowsPerSecond, SongHistory } from "./song-history";
 
 const calm = 255 * .44;

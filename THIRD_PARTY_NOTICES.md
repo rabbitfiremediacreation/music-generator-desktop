@@ -8,7 +8,7 @@ Music Generator is distributed under the MIT license; see LICENSE.
 - wavesurfer.js by katspaugh and contributors: https://github.com/katspaugh/wavesurfer.js (BSD-3-Clause). Its full license is in `vendor/wavesurfer.LICENSE` in the bundled frontend assets and `static/vendor/wavesurfer.LICENSE` in the source tree.
 - qrcode-generator 1.4.4 by Kazuhiko Arase: https://github.com/kazuhikoarase/qrcode-generator (MIT). Bundled into the frontend for the phone-access QR code.
 - jsQR 1.4.0 by Cosmo Wolfe and contributors: https://github.com/cozmo/jsQR (Apache-2.0). Used for camera-based pairing in the mobile PWA. The full license is served as `mobile/jsqr.LICENSE.txt`.
-- slop3.js 0.30.0 by Frank Hildebrandt and Browsercraft contributors: https://github.com/frankhildebrandt/slop3.js (MIT). Shader and lightning modules bundled into the frontend for the CyberTek theme.
+- slop3.js 0.30.0 by Frank Hildebrandt and Browsercraft contributors: https://github.com/frankhildebrandt/slop3.js (MIT). Shader, lightning and spectrum modules bundled into the frontend for the CyberTek theme.
 - Sparkle 2.10.1, macOS Stable updater. Its license is included in `Contents/Resources/Sparkle-LICENSE.txt`. https://github.com/sparkle-project/Sparkle
 - Tauri: https://github.com/tauri-apps/tauri (MIT or Apache-2.0). JavaScript packages retain license files in their source distributions; Rust dependencies and versions are recorded in Cargo.lock.
 - Lofty 0.24.0 by Serial and contributors (MIT or Apache-2.0). It writes WAV, MP3 and Ogg metadata. The MIT license is included in `static/vendor/lofty.LICENSE.txt` and shipped as `vendor/lofty.LICENSE.txt`. [Lofty source](https://github.com/Serial-ATA/lofty-rs/tree/2341386035be969a5590cd1c488bf91786fc365a)

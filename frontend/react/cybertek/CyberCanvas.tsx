@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { SceneClock } from "../../cybertek/scene-clock";
-import { curvePoints, readCurve } from "../../cybertek/fft";
 import { fadeColors, readSceneColors, type SceneColors } from "../../cybertek/scene-colors";
 import { SceneRenderer } from "../../cybertek/scene-renderer";
 import { currentCyberSettings, hasFourColors, nextCharacter, nextColorTurn, nextScene, showColorTurn, subscribeCyberSettings } from "../../cybertek/settings";
+import { readCurve } from "../../cybertek/song-curve";
 import { bandCount, readSpectrum } from "../../cybertek/spectrum";
 import { usePlayer } from "../player";
 import { useMediaQuery } from "./useMediaQuery";
@@ -20,7 +20,6 @@ export default function CyberCanvas() {
   const clock = useRef<SceneClock>(null);
   const renderer = useRef<SceneRenderer>(null);
   const [bands] = useState(() => ({ heard: new Float32Array(bandCount), shown: new Float32Array(bandCount) }));
-  const [curve] = useState(() => new Float32Array(curvePoints));
   const [contextRevision, setContextRevision] = useState(0);
   const [ready, setReady] = useState(false);
   const motion = reducedMotion ? "off" : settings.motion;
@@ -32,13 +31,12 @@ export default function CyberCanvas() {
   /** The bands rise with the music at once and fall slowly, like a meter. Returns the exact curve, or null without music. */
   function listen(elapsed: number) {
     const audio = playing && !still && settings.effects.includes("music") ? engine.current?.getDecodedData() : null;
-    if (audio) {
-      readSpectrum(audio, engine.current!.getCurrentTime(), bands.heard);
-      readCurve(audio, engine.current!.getCurrentTime(), curve);
-    } else bands.heard.fill(0);
+    const position = engine.current?.getCurrentTime() ?? 0;
+    if (audio) readSpectrum(audio, position, bands.heard);
+    else bands.heard.fill(0);
     const keep = still ? 0 : Math.exp(-elapsed * bandFallPerSecond);
     bands.shown.forEach((value, index) => { bands.shown[index] = Math.max(bands.heard[index], value * keep); });
-    return audio ? curve : null;
+    return audio ? readCurve(audio, position) : null;
   }
 
   const colors = useRef<{ shown: SceneColors; target: SceneColors }>(null);
