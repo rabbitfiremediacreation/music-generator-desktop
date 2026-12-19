@@ -140,7 +140,7 @@ impl OwnedProcess {
             child: command.spawn()?,
         })
     }
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) fn from_child(child: Child) -> Self {
         Self { child }
     }

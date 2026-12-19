@@ -1,9 +1,22 @@
 import assert from "node:assert/strict";
-import { stat } from "node:fs/promises";
+import { open, stat } from "node:fs/promises";
 import path from "node:path";
 
 const program = /^acemusic(\.exe)?$/i;
-const mail = /\.(eml|msg|mbox|emlx)$/i;
+const mail = /\.(eml|mbox|emlx)$/i;
+const outlookHeader = Buffer.from("d0cf11e0a1b11ae1", "hex");
+
+/** Outlook shares the ending `.msg` with text catalogs such as those of Tcl, so its header decides. */
+async function isMail(file) {
+  if (!/\.msg$/i.test(file)) return mail.test(file);
+  const handle = await open(file);
+  try {
+    const { buffer } = await handle.read(Buffer.alloc(outlookHeader.length), 0, outlookHeader.length, 0);
+    return buffer.equals(outlookHeader);
+  } finally {
+    await handle.close();
+  }
+}
 
 /** SHA-256 digests of the official Flash weights, grouped by file size. */
 export function flashWeights(catalog) {
@@ -25,7 +38,7 @@ export async function verifyFlashBoundary(files, catalog, hash) {
   for (const file of files) {
     const name = path.basename(file);
     assert(!program.test(name), `The Flash program must not be distributed: ${file}`);
-    assert(!mail.test(name), `Correspondence must not be distributed: ${file}`);
+    assert(!await isMail(file), `Correspondence must not be distributed: ${file}`);
     const info = await stat(file).catch(() => null);
     const digests = info?.isFile() && weights.get(info.size);
     assert(!digests || !digests.includes(await hash(file)), `Flash weights must not be distributed: ${file}`);
