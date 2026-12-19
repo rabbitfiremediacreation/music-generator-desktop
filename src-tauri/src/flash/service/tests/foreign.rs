@@ -28,7 +28,7 @@ async fn impostor(identity: Value, config: Value) -> (u16, Arc<AtomicUsize>) {
 }
 
 /// A helper that lives until its control pipe closes, like the real supervisor.
-fn helper(script: &str) -> OwnedProcess {
+pub(super) fn helper(script: &str) -> OwnedProcess {
     let child = std::process::Command::new("/bin/sh")
         .args(["-c", script])
         .stdin(std::process::Stdio::piped())

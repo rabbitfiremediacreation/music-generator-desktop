@@ -10,6 +10,7 @@ import { preparePyTorch } from "./prepare-pytorch.mjs";
 import { preparePortableText2midi } from "./prepare-portable-text2midi.mjs";
 import { prepareMagenta, verifyMagenta } from "./prepare-magenta.mjs";
 import { prepareFlashMlx } from "./prepare-flash-mlx.mjs";
+import { prepareFlashRuntime } from "./prepare-flash-runtime.mjs";
 import { prepareAce } from "./prepare-ace.mjs";
 import { componentRecipes } from "./engine-recipes.mjs";
 import { reusableComponents, removeChangedComponents } from "./engine-components.mjs";
@@ -60,6 +61,7 @@ export async function prepareEngine() {
       else await preparePortableText2midi(engineFolder, cache);
     }
     if (recipes["flash-mlx"] && !reusable.has("flash-mlx")) await prepareFlashMlx(engineFolder);
+    if (recipes["flash-runtime"] && !reusable.has("flash-runtime")) await prepareFlashRuntime(engineFolder);
     if (magenta && !validMagenta) {
       await prepareMagenta();
       await verifyMagenta();

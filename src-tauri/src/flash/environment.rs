@@ -1,8 +1,11 @@
 use super::layout::Layout;
-use std::{ffi::OsStr, process::Command};
+use crate::engine::process::PYTHON_PLUGIN;
+use std::{ffi::OsStr, path::Path, process::Command};
 
 /// Settings of other installations that would redirect downloads, models or the interpreter.
-const FOREIGN: [&str; 11] = [
+/// `__PYVENV_LAUNCHER__` replaces `sys.executable` on macOS, even in an isolated Python.
+const FOREIGN: [&str; 12] = [
+    "__PYVENV_LAUNCHER__",
     "ACEMUSIC_",
     "CONDA_",
     "HF_",
@@ -62,10 +65,17 @@ pub(super) fn for_service(command: &mut Command, layout: &Layout) {
     command.envs(OFFLINE);
 }
 
+/// Let the service start the packaged Python through `host`, the signed helper of this app.
+pub(super) fn for_package(command: &mut Command, host: &Path, python: &Path) {
+    command
+        .env("ACEMUSIC_PYTHON", host)
+        .env(PYTHON_PLUGIN, python);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{collections::HashMap, path::Path};
+    use std::collections::HashMap;
 
     fn values(command: &Command) -> HashMap<String, Option<String>> {
         command
@@ -98,6 +108,21 @@ mod tests {
     }
 
     #[test]
+    fn the_packaged_python_runs_inside_the_signed_helper() {
+        let mut command = Command::new("helper");
+        for_service(&mut command, &Layout::new(Path::new("/data")));
+        for_package(
+            &mut command,
+            Path::new("/app/helper"),
+            Path::new("/p/flash-python"),
+        );
+        let values = values(&command);
+        assert_eq!(values["ACEMUSIC_PYTHON"].as_deref(), Some("/app/helper"));
+        assert_eq!(values[PYTHON_PLUGIN].as_deref(), Some("/p/flash-python"));
+        assert_eq!(values["HF_HUB_OFFLINE"].as_deref(), Some("1"));
+    }
+
+    #[test]
     fn foreign_installations_cannot_redirect_the_engine() {
         for name in [
             "ACEMUSIC_HOST",
@@ -105,6 +130,7 @@ mod tests {
             "HF_ENDPOINT",
             "UV_DEFAULT_INDEX",
             "PYTHONPATH",
+            "__PYVENV_LAUNCHER__",
             "CONDA_PREFIX",
         ] {
             assert!(is_foreign(OsStr::new(name)), "{name}");

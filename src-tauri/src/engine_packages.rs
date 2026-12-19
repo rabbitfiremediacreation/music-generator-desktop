@@ -83,7 +83,7 @@ pub(crate) fn managed() -> bool {
 const LEGACY_PYTORCH_PACKAGES: [&str; 2] = ["mimetic", "text2midi"];
 const TEXT2MIDI_ENTRY: &str = "engine/text2midi/text2midi-runner";
 
-fn package_root(data: &Path, id: &str) -> PathBuf {
+pub(crate) fn package_root(data: &Path, id: &str) -> PathBuf {
     data.join(ENGINE_PACKAGES_DIR)
         .join(ENGINE_PACKAGES_VERSION)
         .join(id)
@@ -164,8 +164,34 @@ impl Package {
     }
 }
 
+fn find(id: &str) -> Option<&'static Package> {
+    release().packages.iter().find(|package| package.id == id)
+}
+
 pub(crate) fn contains(id: &str) -> bool {
-    release().packages.iter().any(|package| package.id == id)
+    find(id).is_some()
+}
+
+/// Folder of the package if it is installed in exactly the revision this app was built with.
+pub(crate) fn current(data: &Path, id: &str) -> Option<PathBuf> {
+    let package = find(id)?;
+    let (installed, directory) = package.installed(data)?;
+    package
+        .is_current(&installed, &directory)
+        .then_some(directory)
+}
+
+/// Whether any revision of the package is installed.
+pub(crate) fn is_active(data: &Path, id: &str) -> bool {
+    active_installation(data, id).is_some()
+}
+
+pub(crate) fn download_bytes(id: &str) -> Option<u64> {
+    find(id).map(|package| package.bytes)
+}
+
+pub(crate) fn uninstall(data: &Path, id: &str) -> Result<()> {
+    find(id).map_or(Ok(()), |package| remove(package, data))
 }
 
 pub(crate) fn resources_for(bundled: &Path, data: &Path, executable: &Path) -> PathBuf {
@@ -208,22 +234,33 @@ pub(crate) async fn remove_engine_package(
         .iter()
         .find(|package| package.id == id)
         .ok_or_else(|| message("engine_package_unavailable"))?;
-    let operation = state.runtime.try_begin(OperationKind::Models)?;
     let state = state.inner().clone();
     tokio::task::spawn_blocking(move || {
-        if package.id == "ace-step" {
-            state.stop_engine();
-        }
-        let result = remove(package, &state.db.root);
-        if package.id == "ace-step" {
-            state.synthesis_probe.clear();
-        }
-        drop(operation);
+        let result = remove_stopped(&state, package);
         let _ = app.emit("models-changed", ());
         result
     })
     .await
     .map_err(|error| message(error.to_string()))?
+}
+
+/// Stop the engine of this package before its files change. The caller holds the operation permit.
+fn stop_package(state: &AppState, id: &str) {
+    if id == "ace-step" {
+        state.stop_engine();
+    } else {
+        state.flash.stop_from(&package_root(&state.db.root, id));
+    }
+}
+
+fn remove_stopped(state: &AppState, package: &Package) -> Result<()> {
+    let _operation = state.runtime.try_begin(OperationKind::Models)?;
+    stop_package(state, &package.id);
+    let result = remove(package, &state.db.root);
+    if package.id == "ace-step" {
+        state.synthesis_probe.clear();
+    }
+    result
 }
 
 #[tauri::command]
@@ -308,9 +345,7 @@ async fn import_archive(
     fs::create_dir_all(&root)?;
     download::ensure_space(&root, package.unpacked_bytes)?;
     progress(installing(&package.file));
-    if package.id == "ace-step" {
-        state.stop_engine();
-    }
+    stop_package(state, &package.id);
     install_archive(package, &state.db.root, archive, &operation.cancellation()).await?;
     if package.id == "ace-step" {
         state.synthesis_probe.clear();
@@ -342,8 +377,8 @@ pub(crate) async fn install_background(
         _ = cancel.cancelled() => return Err(Error::Cancelled),
         operation = state.runtime.begin(OperationKind::ModelActivation) => operation?,
     };
-    if id == "ace-step" && file.is_some() {
-        state.stop_engine();
+    if file.is_some() {
+        stop_package(state, id);
     }
     install::publish_archive(package, &state.db.root, file, cancel, &progress).await?;
     if id == "ace-step" {

@@ -109,7 +109,7 @@ async fn nothing_is_downloaded_without_consent() {
     let cancel = CancellationToken::new();
     for result in [
         install(data.path(), &cancel, |_| panic!("download started")).await,
-        repair(data.path(), &cancel, |_| panic!("download started")).await,
+        discard(data.path()),
     ] {
         assert_eq!(result.unwrap_err().to_string(), consent::REQUIRED);
     }

@@ -11,6 +11,9 @@ import { EngineTable } from "./EngineTable";
 
 type EngineAction = { id: string } | { title: string } | { remove: string } | { stems: true; cuda?: boolean };
 
+/** The publisher's Flash runtime needs its license first, so its own row installs it. */
+const FLASH_RUNTIME = "flash-runtime";
+
 export function EnginesSettings({ onOpenModels }: { onOpenModels: () => void }) {
   const { t } = useI18n(), client = useQueryClient();
   const packages = useQuery({ queryKey: ["engines"], queryFn: backend.enginePackages, networkMode: "always", retry: false });
@@ -62,7 +65,7 @@ export function EnginesSettings({ onOpenModels }: { onOpenModels: () => void }) 
     {packages.error && <p role="alert" className="setup-error">{packages.error.message}</p>}
     {stems.error && <p role="alert" className="setup-error">{t("stem_engine")} · {stemError(stems.error, t)}</p>}
     {packages.data?.length === 0 && !stems.isPending && !stems.data?.platform_supported && <p role="status">{t("engine_package_unavailable")}</p>}
-    {(packages.data || stems.data) && <EngineTable packages={packages.data ?? []} busy={modelBusy}
+    {(packages.data || stems.data) && <EngineTable packages={packages.data?.filter(engine => engine.id !== FLASH_RUNTIME) ?? []} busy={modelBusy}
       installing={installing} installBlocked={changingFiles}
       onInstall={id => change.mutate({ id })} onRemove={id => change.mutate({ remove: id })}>
       {stems.data && <DemucsEngineRow catalog={stems.data} busy={changingFiles || installingStems || installing.has("pytorch")} installing={installingStems}

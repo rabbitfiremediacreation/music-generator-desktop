@@ -33,10 +33,14 @@ export async function prepareFlashMlx(engine) {
   await verifyFlashMlx(engine);
 }
 
+/** Xcode with the SDK for macOS 26.2, where the default one of the build host is older. */
+const xcode = process.env.MUSIC_GENERATOR_FLASH_XCODE;
+
 /** Compile one build and put its plug-in and kernel library into its folder. */
 async function prepareBuild(folder, build) {
   const target = path.join(crate, build.target);
-  const env = { ...process.env, MACOSX_DEPLOYMENT_TARGET: build.deployment, MLX_RS_METAL_PATH: path.join(target, "metal") };
+  const env = { ...process.env, MACOSX_DEPLOYMENT_TARGET: build.deployment, MLX_RS_METAL_PATH: path.join(target, "metal"),
+    ...(xcode && { DEVELOPER_DIR: xcode }) };
   await run("cargo", ["build", "--release", "--locked", "--lib", "--target-dir", target], { cwd: crate, env });
   const destination = path.join(folder, build.folder);
   await mkdir(destination, { recursive: true });

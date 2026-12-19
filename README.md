@@ -65,10 +65,10 @@ Entwicklungsstand nach 0.4.0. Das Modell stammt von [ACE Music](https://acemusic
 
 | Plattform | Stand |
 | --- | --- |
-| macOS, Apple Silicon ab 24 GiB RAM | Nur in selbst gebauten Versionen. Die App-Sandbox der Release-Pakete blockiert die Runtime. |
+| macOS, Apple Silicon ab 24 GiB RAM | Als signiertes Enginepaket vorgesehen. Ein Song aus dem signierten Paket ist noch nicht geprüft. |
 | Windows x64 und Linux x64, NVIDIA ab 7,5 GB VRAM | Implementiert, noch nicht auf echter Hardware getestet. |
 
-Für Apple Silicon gibt es zusätzlich eine [experimentelle Engine ohne Python](docs/ace-music-flash.md#experimentelle-engine-ohne-python) mit denselben Funktionen. Auf einem M5 Pro brauchte sie für denselben Song 42 % weniger Zeit ab Programmstart und 17 bis 18 % weniger bei geladenem Modell, bei 2 bis 4 GB mehr Speicher. Release-Pakete enthalten sie bisher nicht.
+Für Apple Silicon gibt es zusätzlich eine [experimentelle Engine ohne Python](docs/ace-music-flash.md#experimentelle-engine-ohne-python) mit denselben Funktionen. Auf einem M5 Pro brauchte sie für denselben Song 42 % weniger Zeit ab Programmstart und 17 bis 18 % weniger bei geladenem Modell, bei 2 bis 4 GB mehr Speicher. Sie ist ein eigenes Enginepaket.
 
 [Installation, Grenzen und Lizenzpflichten](docs/ace-music-flash.md)
 
