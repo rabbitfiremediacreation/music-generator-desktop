@@ -474,3 +474,27 @@ fn options_reach_the_documented_request_fields() {
     assert_eq!((request.abc, request.score_semitones), (None, Some(3)));
     assert_eq!(request.duration, Some(10.0));
 }
+
+#[test]
+fn model_settings_are_sent_only_when_they_were_chosen() {
+    let body = |flash: Value| {
+        let params = json!({"caption": "Piano", "seed": 1, "duration": 10.0, "flash": flash});
+        serde_json::to_value(create_request(&params).unwrap()).unwrap()
+    };
+    assert_eq!(
+        body(Value::Null),
+        json!({"caption": "Piano", "lyrics": "", "seed": 1, "duration": 10.0, "steps": 16, "cfg_scale": 1.0})
+    );
+    let settings = json!({
+        "score": "K:C\nCDEF|", "score_octaves": 1,
+        "plan_caption": "warm jazz", "plan_caption_prompt": true,
+        "sampling": {"abc": {"temperature": 0.5}, "music": {"top_k": 50, "window": 0}},
+        "sampler": "ab3", "redo": 32, "streaming": false
+    });
+    let sent = body(settings.clone());
+    for (name, value) in settings.as_object().unwrap() {
+        assert_eq!(&sent[name], value, "{name}");
+    }
+    let without_effect = body(json!({"score_octaves": 1, "plan_caption": "  "}));
+    assert_eq!(without_effect, body(Value::Null));
+}

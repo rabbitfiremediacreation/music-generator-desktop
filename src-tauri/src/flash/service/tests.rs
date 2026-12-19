@@ -93,14 +93,11 @@ async fn official_service_contract() {
         steps: 16,
         cfg_scale: 1.0,
         duration: Some(4.0),
-        max_duration: None,
-        abc: None,
-        score: None,
-        score_semitones: None,
         bpm: Some(90.0),
         keyscale: Some("A minor".into()),
         timesignature: Some("4".into()),
         language: Some("en".into()),
+        ..Default::default()
     };
     let session = client.create(&request).await.unwrap();
     let (mut cursor, mut frames) = (0, 0);

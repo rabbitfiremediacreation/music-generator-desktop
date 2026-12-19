@@ -2,16 +2,35 @@ import type { DownloadProgress } from "../types";
 
 /** With `extend`, the new version goes past the old end, up to the duration of the request. */
 export interface FlashRetake { song_id: string; seconds: number; extend?: boolean }
+/** The parts the language model writes one after another: song plan, ABC score and music. */
+export type FlashStage = "plan" | "abc" | "music";
+export interface FlashStageSampling { temperature?: number; top_k?: number; top_p?: number; penalty?: number; window?: number }
+export type FlashSampling = Partial<Record<FlashStage, FlashStageSampling>>;
+export type FlashSampler = "midpoint" | "euler" | "ab3";
 /** Mirrors `FlashOptions` in `src-tauri/src/flash/options.rs`. */
 export interface FlashOptions {
   auto_duration?: boolean;
   compose?: boolean;
   score?: string;
   score_semitones?: number;
+  /** Moves only the vocal line, from -2 to 2 octaves. Needs a score. */
+  score_octaves?: number;
   bpm?: number;
   keyscale?: string;
   timesignature?: string;
   language?: string;
+  /** Replaces the description in the song plan, up to 2,048 characters. */
+  plan_caption?: string;
+  /** Score and music then follow only `plan_caption`. */
+  plan_caption_prompt?: boolean;
+  /** Only values that differ from the model's own. */
+  sampling?: FlashSampling;
+  /** Without one the song is rendered with `midpoint`. */
+  sampler?: FlashSampler;
+  /** Overlap of two pieces in frames, 25 per second. Without one it is 16. */
+  redo?: 12 | 16 | 32;
+  /** `false` renders the whole song at once after its last note is written. */
+  streaming?: boolean;
   retake?: FlashRetake;
   /** The song whose score this version follows. It may have been deleted since. */
   source_song_id?: string;

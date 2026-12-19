@@ -28,9 +28,9 @@ export function FlashRenditions({ song }: { song: Song }) {
   const finished = renditions.filter(item => item.status === "done").map(item => item.steps);
   const failed = renditions.filter(item => item.status === "error");
   return <>
-    {finished.length > 1 && <QualityLevels name={`rendition-${song.id}`} steps={finished} value={song.params.inference_steps ?? 0}
+    {finished.length > 1 && <QualityLevels name={`rendition-${song.id}`} steps={finished} sampler={song.params.flash?.sampler} value={song.params.inference_steps ?? 0}
       disabled={select.isPending} hint={text.renditions_hint} onChange={steps => select.mutate(steps)} />}
-    {failed.map(item => <p key={item.id} className="setup-error">{text.rerender_failed(qualityName(item.steps, text))} {t(item.error ?? "")}</p>)}
+    {failed.map(item => <p key={item.id} className="setup-error">{text.rerender_failed(qualityName(item.steps, text, item.sampler))} {t(item.error ?? "")}</p>)}
     {select.error && <p className="setup-error" role="alert">{modelErrorText(select.error, t)}</p>}
   </>;
 }

@@ -4,6 +4,7 @@
 use crate::{
     db::{safe_song_path, Database},
     error::{message, Error, Result},
+    flash::Sampler,
     types::{id, now, Song},
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -15,11 +16,14 @@ use std::path::{Path, PathBuf};
 mod tests;
 
 /// Steps of the levels offered for an existing song: standard, high, very high and ultra.
-pub(crate) const STEPS: [u32; 4] = [16, 24, 32, 100];
+/// They count for the default method; others take as many steps as cost the same.
+const STEPS: [u32; 4] = [16, 24, 32, 100];
 /// The cover belongs to the song and may have changed since a rendition was made.
 const SONG_METADATA: [&str; 2] = ["cover_art", "cover_art_error"];
-/// Columns of one rendition as the interface sees it, for `json_object`.
-pub(crate) const SUMMARY: &str = "'id',id,'steps',steps,'status',status,'error',error";
+/// Columns of one rendition as the interface sees it, for `json_object` inside a query of `songs`.
+/// All renditions of a song share its method.
+pub(crate) const SUMMARY: &str = "'id',id,'steps',steps,'status',status,'error',error,\
+     'sampler',json_extract(songs.params,'$.flash.sampler')";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct Rendition {
@@ -27,7 +31,17 @@ pub struct Rendition {
     pub steps: u32,
     pub status: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sampler: Option<Sampler>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+}
+
+/// Whether `steps` is one of the levels for the method the song was rendered with.
+fn is_level(song: &Song, steps: u32) -> bool {
+    let sampler = Sampler::deserialize(&song.params["flash"]["sampler"]).unwrap_or_default();
+    STEPS
+        .iter()
+        .any(|level| sampler.equivalent(*level) == steps)
 }
 
 /// Only complete songs of the engine repeat exactly. A retake also depends on its source.
@@ -88,7 +102,7 @@ fn activate(con: &Connection, song: &str, steps: u32) -> Result<()> {
 impl Database {
     /// Queue a song for another number of steps. A failed attempt may be repeated.
     pub(crate) fn enqueue_rendition(&self, song: &Song, steps: u32) -> Result<()> {
-        if !STEPS.contains(&steps) {
+        if !is_level(song, steps) {
             return Err(message("flash_quality_unavailable"));
         }
         let mut con = self.lock();

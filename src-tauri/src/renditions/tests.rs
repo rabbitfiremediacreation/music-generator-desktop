@@ -113,6 +113,33 @@ fn a_rendition_is_queued_once_and_can_be_repeated_after_a_failure() {
 }
 
 #[test]
+fn the_levels_take_the_steps_of_the_method_the_song_was_rendered_with() {
+    let (_root, db) = library();
+    let mut song = db.song(SONG).unwrap();
+    for (sampler, levels) in [
+        (Value::Null, [16, 24, 32, 100]),
+        (json!("midpoint"), [16, 24, 32, 100]),
+        (json!("euler"), [32, 48, 64, 100]),
+        (json!("ab3"), [31, 47, 63, 100]),
+    ] {
+        song.params["flash"] = json!({ "sampler": sampler });
+        let offered = |steps: &u32| is_level(&song, *steps);
+        assert_eq!((1..=100).filter(offered).collect::<Vec<_>>(), levels);
+    }
+    let refusal = db.enqueue_rendition(&song, 24).unwrap_err();
+    assert_eq!(refusal.to_string(), "flash_quality_unavailable");
+    db.enqueue_rendition(&song, 63).unwrap();
+    db.lock()
+        .execute(
+            "UPDATE songs SET params=json_set(params,'$.flash.sampler','ab3')",
+            [],
+        )
+        .unwrap();
+    let listed = db.song(SONG).unwrap().renditions;
+    assert!(listed.iter().all(|item| item.sampler == Some(Sampler::Ab3)));
+}
+
+#[test]
 fn an_interrupted_rendition_returns_to_the_queue() {
     let (root, db) = library();
     db.enqueue_rendition(&db.song(SONG).unwrap(), 24).unwrap();

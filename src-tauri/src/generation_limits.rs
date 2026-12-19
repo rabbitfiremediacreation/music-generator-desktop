@@ -65,6 +65,7 @@ pub(crate) fn validate_effective_request(
             return Err(message("flash_options_unsupported"));
         }
         options.validate()?;
+        options.validate_prompt(&request.lyrics)?;
     }
     if capabilities.flash_options {
         crate::flash::validate_text(model_input, &request.lyrics)?;
