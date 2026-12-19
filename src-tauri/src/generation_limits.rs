@@ -241,7 +241,7 @@ pub(crate) fn validate_effective_request(
 
 /// Flash always computes with a guidance scale; without a range it accepts only 1, which is off.
 /// Songs made before the range was removed state that value.
-fn validate_missing_cfg(requested: Option<f64>, flash: bool) -> Result<()> {
+pub(crate) fn validate_missing_cfg(requested: Option<f64>, flash: bool) -> Result<()> {
     match requested {
         None => Ok(()),
         Some(1.0) if flash => Ok(()),

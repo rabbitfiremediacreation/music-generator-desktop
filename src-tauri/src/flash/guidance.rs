@@ -62,6 +62,10 @@ fn songs_saved_with_a_guidance_range_still_match_their_profile() {
         saved["capabilities"]["inference"]["cfg_scale"] =
             json!({"min": 1.0, "max": 20.0, "default": 1.0, "step": 0.1});
         is_current(&saved).unwrap();
+        for (cfg_scale, accepted) in [(1.0, true), (2.0, false)] {
+            let params = json!({"generation_profile": saved, "cfg_scale": cfg_scale});
+            assert_eq!(validate_saved_profile(selection, &params).is_ok(), accepted);
+        }
         saved["capabilities"]["max_duration"] = json!(1);
         assert!(is_current(&saved).is_err());
     }

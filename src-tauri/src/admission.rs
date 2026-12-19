@@ -147,6 +147,7 @@ pub(crate) fn validate_saved_profile(selection: &Selection, params: &Value) -> R
         && !saved_cfg.is_null()
         && current["capabilities"]["inference"]["cfg_scale"].is_null()
     {
+        crate::generation_limits::validate_missing_cfg(params["cfg_scale"].as_f64(), true)?;
         current["capabilities"]["inference"]["cfg_scale"] = saved_cfg.clone();
     }
     if matches!(
