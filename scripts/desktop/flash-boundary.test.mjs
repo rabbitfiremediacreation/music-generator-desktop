@@ -28,6 +28,8 @@ test("a package with Flash weights, its program or mails is rejected", async t =
   await assert.rejects(verifyFlashBoundary([renamed], fixture, sha256), /weights must not/);
   await assert.rejects(verifyFlashBoundary([await put("acemusic.exe", "")], fixture, sha256), /program must not/);
   await assert.rejects(verifyFlashBoundary([await put("approval.eml", "")], fixture, sha256), /Correspondence/);
+  await assert.rejects(verifyFlashBoundary([await put("approval.msg", Buffer.from("d0cf11e0a1b11ae1", "hex"))], fixture, sha256), /Correspondence/);
+  await verifyFlashBoundary([await put("de.msg", "namespace eval ::tcl::clock {}"), await put("empty.msg", "")], fixture, sha256);
 });
 
 test("the repository contains no Flash weights, program or mails", async () => {
