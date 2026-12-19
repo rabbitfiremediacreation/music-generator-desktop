@@ -34,6 +34,5 @@ export function SongFacts({ song }: { song: Song }) {
       <span>{t("stream_peak_ram", metric.format(stream.peak_rss_bytes / 1024 ** 3))}</span>
       <span>{t(stream.realtime ? "stream_realtime_met" : "stream_realtime_missed")}</span>
     </div>}
-    {song.status === "done" && Boolean(meta.title_generation_error) && <span className="err" title={String(meta.title_generation_error)}>{t("title_failed")}</span>}
   </div>;
 }

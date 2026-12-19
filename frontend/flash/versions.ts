@@ -10,6 +10,14 @@ export function flashVersionKinds(song: Song): ReuseFocus[] {
   return song.params.instrumental || song.lyrics === "[Instrumental]" ? ["style"] : ["style", "lyrics"];
 }
 
+/** A new ending must keep at least one second and start before the end of the recording. */
+export function retakeDuration(song: Song) {
+  const duration = songDuration(song);
+  return song.status === "done" && isFlashSong(song) && flashResult(song)?.session_id && duration && duration > 1 ? duration : null;
+}
+
+export const canMakeFlashVersion = (song: Song) => flashVersionKinds(song).length > 0 || retakeDuration(song) !== null;
+
 /**
  * The form contents for a new version over the score of a song, linked to that song.
  * The planned length belongs to the score, and a new seed leaves room for a different recording.

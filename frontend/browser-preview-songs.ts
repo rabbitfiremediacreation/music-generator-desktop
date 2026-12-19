@@ -1,0 +1,85 @@
+import { extensionStart } from "./flash/extension";
+import { FLASH_PROVIDER, flashResult } from "./flash/profile";
+import type { Song } from "./types";
+
+const original = "demo-vocals";
+const verse = "[Verse]\nAuf den Dächern liegt der Abend\nund die Fähre legt schon ab.";
+const chorus = "[Chorus]\nLichter am Kai, wir bleiben noch hier.\nDer Hafen wird leise, die Nacht gehört dir.";
+const structure = ["intro", "verse", "chorus", "outro"];
+const extended = ["intro", "verse", "chorus", "chorus", "outro"];
+
+/** The demo score uses four-bar phrases at 120 BPM. */
+export function previewParts(id: string) {
+  const names = id === "demo-extended" ? extended : structure;
+  return names.map(name => ({ name, seconds: name === "intro" || name === "outro" ? 8 : 16 }));
+}
+
+export function previewSections(id: string) {
+  let end = 0;
+  return previewParts(id).map(({ name, seconds }) => {
+    const start = end;
+    end += seconds;
+    return { name, start, end };
+  });
+}
+
+export function previewScore(id: string, order?: number[]) {
+  const parts = previewParts(id), instrumental = id === "demo-instrumental";
+  const voices = instrumental ? "V: Ins" : "V: Vocal\nV: Ins";
+  const lines = ["X:1", "M:4/4", "L:1/8", "Q:1/4=120", voices, "K:C"];
+  for (const index of order ?? parts.keys()) {
+    const { name, seconds } = parts[index];
+    lines.push(`% ${name}`);
+    if (!instrumental) {
+      const melody = name === "verse" ? "E2G2A4|G4E4|F2A2G4|D4C4|" : "G2A2c4|B2G2E4|A2G2F4|E4D4|";
+      lines.push("V: Vocal", seconds === 8 ? "Z4|" : melody.repeat(2));
+    }
+    lines.push("V: Ins", '"C"C2E2G2E2|"Am"A,2C2E2C2|"F"F,2A,2C2A,2|"G"G,2B,2D2B,2|'.repeat(seconds / 8));
+  }
+  return lines.join("\n");
+}
+
+function example(id: string, title: string, steps = [16]): Song {
+  const instrumental = id === "demo-instrumental", draft = id === "demo-draft", official = id === "demo-official";
+  const longer = id === "demo-extended", rendering = id === "demo-rendering";
+  const duration = draft ? 18 : previewSections(id).at(-1)!.end;
+  const lyrics = instrumental ? "[Instrumental]" : [verse, chorus, ...(longer ? [chorus] : [])].join("\n\n");
+  const style = instrumental ? "Ambient piano, brushed drums, warm bass" : "Indie pop, soft vocals, electric piano";
+  const synthesis = official ? "ace-music-flash-mlx-4bit" : "ace-music-flash-native-4bit";
+  const score = draft ? null : previewScore(id);
+  const file = `${id}-${steps.at(-1)}.wav`;
+  return {
+    id, title: `Demo · ${title}`, group_id: longer ? original : id, letter: longer ? "B" : "A",
+    created_at: "2026-12-19T10:00:00Z", finished_at: "2026-12-19T10:00:39Z", status: "done", message: null,
+    caption: style, lyrics, seed: 42, favorite: id === original, folder_id: null, file, path: `/preview/${file}`, audio_missing: false,
+    engine: FLASH_PROVIDER,
+    params: {
+      model_selection: { provider: FLASH_PROVIDER, synthesis, language: "" }, style, instrumental,
+      lyrics: instrumental ? undefined : lyrics, duration, seed: 42, inference_steps: steps.at(-1),
+      flash: {
+        retake: longer ? { song_id: original, seconds: extensionStart(48), extend: true } : undefined,
+        source_song_id: rendering ? original : undefined, score: rendering && score ? score : undefined,
+      },
+    },
+    result_meta: {
+      duration, duration_source: "wav", bpm: 120, keyscale: "C major", runtime: official ? "acemusic" : "flash-mlx",
+      audio_format: { container: "wav", encoding: "pcm", sample_rate_hz: 48000, channels: 2, bits_per_sample: 16 },
+      flash: { session_id: id, score, draft, plan: { duration } },
+    },
+    renditions: [
+      ...steps.map(steps => ({ id: `${id}-${steps}`, steps, status: "done" as const })),
+      ...(rendering ? [{ id: "demo-ultra", steps: 100, status: "running" as const }] : []),
+    ],
+  };
+}
+
+export const previewFlashSongs = [
+  example(original, "Lichter am Kai", [8, 16, 24]),
+  example("demo-extended", "Lichter am Kai (verlängert)"),
+  example("demo-instrumental", "Glasmeer (Instrumental)", [8, 16, 24, 32, 100]),
+  example("demo-draft", "Uferlicht (Entwurf)", [8]),
+  example("demo-official", "Funkstille (offizielle Engine)"),
+  example("demo-rendering", "Lichter am Kai (Remix)", [16, 32]),
+];
+
+export const previewExtendable = (song: Song) => song.result_meta?.runtime === "flash-mlx" && !flashResult(song)?.draft;

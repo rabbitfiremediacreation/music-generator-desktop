@@ -4,7 +4,6 @@ import { backend } from "../../backend";
 import { Switch } from "../../Switch";
 import type { CpuIterationBehavior, GenerationPolicy } from "../../types";
 import { useI18n } from "../i18n";
-import { GenerationStatus } from "./GenerationStatus";
 import type { CpuChoice } from "./admission";
 import "../../cpu-i18n";
 
@@ -27,7 +26,6 @@ export function CpuConfirmation({ device, onChoice }: { device: GenerationPolicy
     onChoice(choice);
   }
   return <dialog ref={dialog} className="cpu-dialog" aria-labelledby="cpuDialogTitle" aria-describedby="cpuDialogText" onCancel={event => { event.preventDefault(); if (!saving.current) onChoice(null); }}>
-    <GenerationStatus className="dialog-generation-status" />
     <h2 id="cpuDialogTitle">{t("cpu_title")}</h2><p id="cpuDialogText">{t(device === "cpu" ? "cpu_warning" : "cpu_unknown_warning")}</p>
     <form onSubmit={event => event.preventDefault()} aria-busy={mutation.isPending}>
       <Switch className="check-row" label={t("cpu_remember")} name="remember_cpu_decision" checked={remember}

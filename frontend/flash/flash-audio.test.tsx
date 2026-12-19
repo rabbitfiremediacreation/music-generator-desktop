@@ -128,9 +128,10 @@ it("continues the saved song at the position the preview reached", async () => {
 it("queues a retake as a linked version and leaves the original untouched", async () => {
   const song = flashSong();
   const before = structuredClone(song);
-  renderFlash(<FlashSongDetails song={song} onReuse={() => {}} />);
-  const start = screen.getByRole<HTMLButtonElement>("button", { name: "Neues Ende erzeugen", hidden: true });
-  const seconds = screen.getByRole("spinbutton", { hidden: true });
+  renderFlash(<FlashSongDetails showVersions song={song} onReuse={() => {}} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Ab einer Stelle neu" }));
+  const start = screen.getByRole<HTMLButtonElement>("button", { name: "Neues Ende erzeugen" });
+  const seconds = screen.getByRole("spinbutton");
   fireEvent.change(seconds, { target: { value: "60" } });
   expect(start.disabled).toBe(true);
   fireEvent.change(seconds, { target: { value: "12.5" } });
@@ -143,11 +144,11 @@ it("queues a retake as a linked version and leaves the original untouched", asyn
 
 it("hands the generated score to a new song and marks drafts", () => {
   const onReuse = vi.fn();
-  renderFlash(<FlashSongDetails song={flashSong({ result_meta: { duration: 9, duration_source: "wav", flash: { score: "K:C\nCDEF|", draft: true } } })} onReuse={onReuse} />);
+  renderFlash(<FlashSongDetails showVersions song={flashSong({ result_meta: { duration: 9, duration_source: "wav", flash: { score: "K:C\nCDEF|", draft: true } } })} onReuse={onReuse} />);
   expect(screen.getByText("Entwurf")).toBeTruthy();
-  expect(screen.queryByText("Ab einer Position neu erzeugen")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Partitur für neuen Song verwenden", hidden: true }));
-  expect(onReuse.mock.calls[0][0].params.flash.score).toBe("K:C\nCDEF|");
+  expect(screen.queryByRole("radio", { name: "Ab einer Stelle neu" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Stil im Formular ändern" }));
+  expect(onReuse.mock.calls[0][0].params).toMatchObject({ seed: -1, flash: { score: "K:C\nCDEF|", source_song_id: "song" } });
 });
 
 it("sends only options that have an effect and checks scores before the request", () => {

@@ -1,4 +1,6 @@
 const en = {
+  midi_menu: "MIDI · Score",
+  midi_description: "Planned notes and chords",
   midi_export: "Export as MIDI",
   midi_hint: "The MIDI file contains the planned score: vocals, instrument melody and chords on separate tracks. It is not a transcription of the recording, which can differ from it.",
   problems: {
@@ -16,6 +18,8 @@ const en = {
 };
 
 const de: typeof en = {
+  midi_menu: "MIDI · Partitur",
+  midi_description: "Geplante Noten und Akkorde",
   midi_export: "Als MIDI exportieren",
   midi_hint: "Die MIDI-Datei enthält die geplante Partitur: Gesang, Instrumentalmelodie und Akkorde auf eigenen Spuren. Sie ist keine Mitschrift der Aufnahme, die davon abweichen kann.",
   problems: {
