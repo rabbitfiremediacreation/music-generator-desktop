@@ -7,6 +7,8 @@ use std::collections::HashMap;
 
 /// Longest supported voice. Far above the song length, below the limits of MIDI and of `u32`.
 const MAX_TICKS: u32 = 1 << 26;
+/// Twice what a request may contain. Imported songs can carry a score of any size.
+const MAX_BYTES: usize = 64 * 1024;
 
 struct Header {
     quarters_per_minute: f64,
@@ -37,6 +39,9 @@ struct Reader {
 }
 
 pub(super) fn read(text: &str) -> Result<Score, Problem> {
+    if text.len() > MAX_BYTES {
+        return Err(Problem::Size);
+    }
     let mut lines = text.lines().enumerate();
     let mut fields = HashMap::new();
     let mut voices = Vec::new();

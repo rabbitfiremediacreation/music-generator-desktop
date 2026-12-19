@@ -9,6 +9,7 @@ const en = {
     voices: (line: string) => `The voices of the score have different lengths before the section in line ${line}.`,
     chord: (line: string, detail: string) => `Line ${line} of the score contains a chord the app does not know: ${detail}`,
     empty: () => "The score contains no notes.",
+    size: () => "The score is too large for the app to read.",
     missing: () => "This song has no stored score.",
   },
 };
@@ -24,6 +25,7 @@ const de: typeof en = {
     voices: line => `Die Stimmen der Partitur sind vor dem Abschnitt in Zeile ${line} unterschiedlich lang.`,
     chord: (line, detail) => `Zeile ${line} der Partitur enthält einen Akkord, den die App nicht kennt: ${detail}`,
     empty: () => "Die Partitur enthält keine Noten.",
+    size: () => "Die Partitur ist zu groß für die App.",
     missing: () => "Zu diesem Song ist keine Partitur gespeichert.",
   },
 };
