@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { backend } from "../../backend";
 import { PopupMenu, PopupMenuItem } from "../../PopupMenu";
-import type { Folder, OpenRemix, Song } from "../../types";
+import { FlashVersionItems } from "../../flash/FlashVersion";
+import type { Folder, OpenRemix, ReuseSong, Song } from "../../types";
 import { canExtendWav } from "../generation/song-extension";
 import { useI18n } from "../i18n";
 import type { StemStudioRequest } from "../stems/StemStudio";
@@ -10,7 +11,7 @@ import type { useSongCoverAction } from "./useSongCoverAction";
 
 interface Props {
   song: Song; folders: Folder[]; cover: ReturnType<typeof useSongCoverAction>["action"];
-  onRename: () => void; onReuse: (song: Song) => void; onRemix?: OpenRemix; onStems?: (request: StemStudioRequest) => void;
+  onRename: () => void; onReuse: ReuseSong; onRemix?: OpenRemix; onStems?: (request: StemStudioRequest) => void;
   onVariant: () => void; variantBusy: boolean; onDelete: () => void; onDisarm: () => void; armed: boolean; busy: boolean;
   change: (action: () => Promise<unknown>) => void;
 }
@@ -27,6 +28,7 @@ export function SongActionMenu({ song, folders, cover, onRename, onReuse, onRemi
         <PopupMenuItem close={close} onChoose={onRename}>{t("f_rename")}</PopupMenuItem>
         <PopupMenuItem close={close} onChoose={() => onReuse(song)}>{t("reuse")}</PopupMenuItem>
         <PopupMenuItem close={close} onChoose={onVariant} disabled={variantBusy}>{t("more")}</PopupMenuItem>
+        <FlashVersionItems song={song} close={close} onReuse={onReuse} />
         {onRemix && audio && audio.toLowerCase().endsWith(".wav") && <>
           <PopupMenuItem close={close} onChoose={() => onRemix(song)}>{t("workspace_remix")}</PopupMenuItem>
           {canExtendWav(song) && <PopupMenuItem close={close} onChoose={() => onRemix(song, "extend")}>{t("extend_song")}</PopupMenuItem>}

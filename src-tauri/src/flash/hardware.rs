@@ -1,4 +1,5 @@
 //! Acceptance with the real model. Runs only by hand and never creates a license decision itself.
+//! Unix only, because this project has Tauri's test app only there.
 use super::{consent, runtime, Layout, PROVIDER};
 use crate::{catalog, db::Database, state::AppState, types::GenerateRequest, types::Song};
 use std::{path::PathBuf, sync::Arc, time::Duration};

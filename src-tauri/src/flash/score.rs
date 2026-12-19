@@ -1,0 +1,83 @@
+//! The ABC score of a Flash song: voices, chords and sections on one timeline.
+//! Reads the notation the model writes. Anything else is a `Problem`, never a guess.
+
+mod chord;
+mod key;
+mod midi;
+mod notation;
+mod problem;
+mod reader;
+#[cfg(test)]
+mod tests;
+mod timeline;
+
+pub(crate) use problem::Problem;
+pub(crate) use timeline::Position;
+
+/// Ticks of a whole note. A MIDI quarter note has 480 of them.
+const WHOLE: u32 = 1920;
+
+#[derive(Debug)]
+pub(crate) struct Score {
+    pub quarters_per_minute: f64,
+    pub metre: Metre,
+    pub key: key::Key,
+    pub voices: Vec<Voice>,
+    pub chords: Vec<Chord>,
+    pub sections: Vec<Section>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Metre {
+    pub beats: u8,
+    /// Note value of a beat: 4 for a quarter note.
+    pub unit: u8,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct Voice {
+    pub name: String,
+    pub notes: Vec<Note>,
+    /// Length including rests, in ticks.
+    pub end: u32,
+}
+
+/// Tied notes are one note.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Note {
+    pub pitch: u8,
+    pub start: u32,
+    pub end: u32,
+}
+
+#[derive(Debug)]
+pub(crate) struct Chord {
+    pub name: String,
+    pub start: u32,
+    pub line: usize,
+}
+
+/// A named part such as `verse`. It lasts until the next one starts.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Section {
+    pub name: String,
+    /// Counted from zero.
+    pub first_bar: u32,
+}
+
+impl Metre {
+    pub fn bar_ticks(self) -> u32 {
+        WHOLE * u32::from(self.beats) / u32::from(self.unit)
+    }
+}
+
+impl Score {
+    pub fn read(text: &str) -> Result<Self, Problem> {
+        reader::read(text)
+    }
+
+    /// Length of the longest voice in ticks.
+    pub fn end(&self) -> u32 {
+        self.voices.iter().map(|voice| voice.end).max().unwrap_or(0)
+    }
+}

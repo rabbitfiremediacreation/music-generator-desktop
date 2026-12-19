@@ -128,6 +128,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | `environment.rs`, `service.rs` | abgeschottete Umgebung, Start, Identität, Beenden |
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
+| `score.rs`, `score/` | liest die ABC-Partitur, schreibt sie als MIDI und berechnet die Positionen der Songparts |
 | `system.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python und Wahl ihres Builds |
 | `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
 
@@ -174,6 +175,9 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | BPM, Tonart, Takt, Sprache | Hinweise für die Planung. Das Modell kann davon abweichen. |
 | Vorhören, Pause, Fortsetzen, Stoppen | unterstützt. Teilaudio lässt sich als Entwurf behalten. |
 | ABC-Partitur | anzeigen, kopieren, einfügen, bearbeiten und neu erzeugen. Die App prüft die Grundform, der Dienst den Inhalt. |
+| Partitur als MIDI | siehe [Partitur als MIDI](#partitur-als-midi) |
+| Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
+| Remix über die Partitur, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
 | Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Fertigen Song verlängern | nicht in der App. Versuch in der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern-versuch) |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
@@ -181,6 +185,33 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Beschleunigung mit dem optionalen NVIDIA-Drafter | nicht installiert |
 
 Die Vorschau gibt das rohe Signal wieder. Der gespeicherte Song ist auf −16 LUFS gebracht und kann deshalb etwas anders laut sein.
+
+### Songparts
+
+Unter der Wellenform zeigt der Player die Abschnitte der Partitur. Ein Klick springt zum Abschnitt, **Songpart wiederholen** spielt ihn als Schleife. Unter **Ab einer Position neu erzeugen** lässt sich der Anfang eines Abschnitts als Position übernehmen. Songs ohne lesbare Partitur zeigen keine Abschnitte.
+
+Die App berechnet die Positionen aus Takten und Tempo. Das Modell lässt die Pause vor dem ersten Ton oder Akkord der Partitur meist weg, deshalb zieht die App sie ab. Alle Positionen sind als ungefähr gekennzeichnet.
+
+Gemessen am 2026-12-19 an 15 Songs von 20 bis 180 s mit Tempi von 78 bis 186 BPM. Verglichen wurden Tonhöhen und Einsätze der Partitur mit denen im Audio, je Abschnitt in einem Fenster von 16 s und mit einem Suchbereich von ±4 s:
+
+| | Abweichung |
+| --- | --- |
+| Verschiebung ohne Abzug der Pause | +0,1 bis −2,5 s, innerhalb eines Songs meist auf 0,1 s konstant |
+| Mit Abzug der Pause | 14 von 15 Songs höchstens 0,5 s, ein Song 1,0 s |
+
+Das Tempo der Songs stimmt also mit der Partitur überein, auch nach drei Minuten. In einzelnen Abschnitten mit Wiederholungen war der Vergleich mehrdeutig. Nicht gemessen sind Songs mit neuem Ende, mit eigener Partitur und die Genauigkeit nach Gehör.
+
+### Partitur als MIDI
+
+In den Songdetails steht unter **Partitur anzeigen** der Knopf **Als MIDI exportieren**. Die Datei enthält die Partitur, die das Modell vor der Musik geschrieben hat. Sie ist keine Mitschrift der Aufnahme, und die Aufnahme kann davon abweichen.
+
+| Spur | Inhalt |
+| --- | --- |
+| Score | Tempo, Taktart, Tonart und die Songparts als Marker |
+| Vocal, Ins | je eine Stimme mit Noten, Pausen und zusammengefassten Haltebögen |
+| Chords | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
+
+Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
 
 ### Qualitätsstufen
 
@@ -194,6 +225,21 @@ Die Stufen ändern nur die Schrittzahl der Klangerzeugung. Plan, Partitur und Mu
 | Extra hoch | 32 | 53,1 s und 42,5 s | 34,4 und 33,4 dB |
 
 Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35,6 und 35,2 dB bei 72,9 s und 59,7 s und sind deshalb keine eigene Stufe. Der Löser AB3 des Herstellers war mit 15 Schritten so schnell und so genau wie 8 Schritte mit dem Standardlöser und ist nicht eingebaut. Ob ein Unterschied hörbar ist, sagen diese Werte nicht.
+
+### Neue Fassungen über die Partitur
+
+Das Menü **•••** eines fertigen Flash-Songs bietet zwei Wege zu einer neuen Fassung. Beide füllen nur das Formular mit Partitur, Stil, Liedtext und Länge. Gestartet wird von Hand.
+
+| Aktion | Was du änderst | Fokus |
+| --- | --- | --- |
+| **Über die Partitur remixen** | Stil, Instrumente oder Stimme | Stil |
+| **Neuer Liedtext, gleiche Melodie** | den Liedtext | Liedtext |
+
+- **Neue Aufnahme:** Das Modell folgt der Partitur, nimmt aber alles neu auf, auch die Begleitung. Der Hinweis steht neben dem Startknopf.
+- **Länge und Seed:** Es gilt die geplante Länge des Originals. Der Seed ist wieder zufällig. Beim neuen Liedtext bestimmt das Modell auch die Gesangssprache neu.
+- **Verknüpfung:** `params.flash.source_song_id` nennt das Original, wie bei Remixen anderer Engines. Die Details zeigen dessen Titel. Wird das Original gelöscht, bleibt die neue Fassung unverändert nutzbar. Wer die Partitur entfernt oder durch eine Datei ersetzt, löst die Verknüpfung.
+- **Nicht angeboten** für Songs ohne Partitur. Instrumentals bekommen keinen neuen Liedtext, weil ihre Partitur keine Gesangsmelodie enthält.
+- **Remix** im selben Menü bleibt der audiobasierte Weg über ACE-Step.
 
 ### Songs neu rechnen
 
@@ -345,7 +391,9 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 7. Zwei Varianten erzeugen und die Seeds in den Songdetails vergleichen.
 8. App während einer Erzeugung beenden und neu starten. Der Song darf nur einmal in der Bibliothek erscheinen.
 9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und in den Details zwischen den Fassungen wechseln.
-10. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-11. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
+10. Einen Song über die Partitur remixen und einen neuen Liedtext zur selben Melodie erzeugen. Das Original bleibt gleich. Danach das Original löschen: Die neuen Fassungen bleiben abspielbar.
+11. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
+12. Die Partitur als MIDI exportieren und in einer DAW öffnen.
+13. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
 
 Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

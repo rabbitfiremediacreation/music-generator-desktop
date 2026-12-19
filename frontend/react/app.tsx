@@ -6,12 +6,13 @@ import { waitForPaint } from "../startup-paint";
 import { selectionFromSettings } from "../creator-models";
 import { allowedProfiles, modelAllowed } from "../expert-mode";
 import type { StemJob } from "../stems";
-import type { Bootstrap, ModelSelection, Song } from "../types";
+import type { Bootstrap, ModelSelection, ReuseFocus, Song } from "../types";
 import { I18nProvider, useI18n } from "./i18n";
 import { bootstrapQuery, startupAttempt, queryKeys, settingsQuery } from "./data";
 import { EventBridge } from "./events";
 import { DesktopFrame, useDesktopFrame } from "./desktop";
 import { AppFailureProvider, RegionBoundary, RouteFailure, useAppFailures } from "./app-failures";
+import { FlashSections } from "../flash/FlashSections";
 import { Header } from "./Header";
 import { useReferenceAudio } from "./audio/useReferenceAudio";
 import { Library } from "./library/Library";
@@ -74,7 +75,7 @@ function DesktopShell(){
   const [folder,setFolder]=useState(()=>stored("folder","")),[settingsOpen,setSettingsOpen]=useState(false),[settingsBusy,setSettingsBusy]=useState(false);
   const [settingsFailed, setSettingsFailed] = useState(false);
   const [settingsPage,setSettingsPage]=useState<{page:SettingsPage}>({page:"generation"}),[requestedModel,setRequestedModel]=useState<ModelSelection|null>(null);
-  const [reuse,setReuse]=useState<{song:Song;revision:number}>(),[analysis,setAnalysis]=useState<{values:Record<string,unknown>;microphone:boolean;revision:number}>(),[recommendedSteps,setRecommendedSteps]=useState<{steps:number;revision:number}>();
+  const [reuse,setReuse]=useState<{song:Song;revision:number;focus?:ReuseFocus}>(),[analysis,setAnalysis]=useState<{values:Record<string,unknown>;microphone:boolean;revision:number}>(),[recommendedSteps,setRecommendedSteps]=useState<{steps:number;revision:number}>();
   const [mode, setMode] = useState<WorkspaceMode>("create");
   const [remixSource, setRemixSource] = useState<{ song: Song; revision: number; action?: "extend" | "reuse" }>();
   const [remixChoice, setRemixChoice] = useState<ModelSelection>();
@@ -273,16 +274,16 @@ function DesktopShell(){
             blocked={blocked || closingAccepted || mode !== "remix"}/>
         </section>
         <RegionBoundary area="library" onRetry={reloadLibrary}>
-          <Library folder={folder} onFolderChange={setFolderChoice} selection={selection} onReuse={song=>{
+          <Library folder={folder} onFolderChange={setFolderChoice} selection={selection} onReuse={(song,focus)=>{
             if (song.params.remix) return remixSong(song, "reuse");
-            setReuse({song,revision:++intentRevision.current});
+            setReuse({song,focus,revision:++intentRevision.current});
             changeMode("create");
           }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onStems={request=>leaveMixer(()=>{
             setMixerJob(null);
             setStemStudio(request);
           })}/>
         </RegionBoundary>
-      </div><Player mixerOpen={mixVisible}/>
+      </div><Player mixerOpen={mixVisible}><FlashSections/></Player>
     </main>
     {queueVisible && <QueueView onModels={()=>openSettings("models")} onEngines={()=>openSettings("engines")}/>}
     {mixSong && <main className="mixer-view" hidden={!originalMixVisible} inert={closingAccepted || !originalMixVisible}>

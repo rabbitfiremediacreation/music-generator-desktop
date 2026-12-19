@@ -43,7 +43,7 @@ export function isFlashSong(song: Pick<Song, "engine" | "params">): boolean {
   return (song.params.model_selection?.provider ?? song.engine) === FLASH_PROVIDER;
 }
 
-interface FlashResult { session_id?: string; score?: string | null; draft?: boolean }
+interface FlashResult { session_id?: string; score?: string | null; draft?: boolean; plan?: { duration?: number } | null }
 
 export function flashResult(song: Pick<Song, "result_meta">): FlashResult | undefined {
   const value = song.result_meta?.flash;

@@ -7,7 +7,7 @@ mod environment;
 #[cfg(test)]
 mod gates;
 mod generation;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod hardware;
 mod jobs;
 mod layout;
@@ -16,6 +16,7 @@ mod options;
 mod release;
 mod retake;
 pub(crate) mod runtime;
+pub(crate) mod score;
 mod service;
 mod system;
 
