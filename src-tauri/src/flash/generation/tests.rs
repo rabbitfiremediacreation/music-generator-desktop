@@ -119,8 +119,14 @@ async fn session(State(fake): State<Shared>, Segment(id): Segment<String>) -> Re
 async fn control(
     State(fake): State<Shared>,
     Segment((id, action)): Segment<(String, String)>,
+    Json(body): Json<Value>,
 ) -> Json<Value> {
     let mut fake = fake.lock().unwrap();
+    if action == "retake" {
+        let take = add_session(&mut fake, body["seed"].as_i64().unwrap());
+        fake.created.push(body);
+        return Json(json!({"id": take, "status": "queued"}));
+    }
     let session = fake.sessions.get_mut(&id).unwrap();
     match action.as_str() {
         "stop" => {
@@ -360,6 +366,38 @@ async fn stop_and_keep_exports_a_marked_draft() {
 }
 
 #[tokio::test]
+async fn an_extension_sends_its_length_and_text_and_a_retake_does_not() {
+    use super::super::{retake::tests::store, service::Engine};
+    for (extend, expected) in [
+        (
+            true,
+            json!({"seconds": 50.0, "seed": 7, "extend": {"duration": 90.0, "lyrics": "[Verse]\nHallo Öl"}}),
+        ),
+        (false, json!({"seconds": 50.0, "seed": 7})),
+    ] {
+        let mut setup = Setup::new(finished_script()).await;
+        store(&setup.db, "source", Engine::Native);
+        setup.params["duration"] = 90.0.into();
+        setup.params["flash"] =
+            json!({"retake": {"song_id": "source", "seconds": 50.0, "extend": extend}});
+        // The publisher's service never continues a song of the native engine.
+        let refused = setup.run().execute(|_| {}).await.unwrap_err();
+        assert_eq!(refused.to_string(), "flash_retake_unavailable");
+        let mut run = setup.run();
+        run.launch = Launch::native(
+            Path::new("/p"),
+            "1",
+            Path::new("/m"),
+            "ace-music-flash-native-4bit",
+        )
+        .unwrap();
+        let (_, _, meta) = run.execute(|_| {}).await.unwrap();
+        assert_eq!(setup.fake.lock().unwrap().created, [expected]);
+        assert_eq!(meta["flash"]["retake"]["song_id"], "source");
+    }
+}
+
+#[tokio::test]
 async fn failures_name_the_reason_and_memory_errors_are_recognised() {
     for (reason, expected) in [
         (
@@ -367,6 +405,10 @@ async fn failures_name_the_reason_and_memory_errors_are_recognised() {
             "flash_out_of_memory",
         ),
         ("bad plan", "ACE Music v1 Flash: bad plan"),
+        (
+            "The model wrote no new music past the old end",
+            "flash_no_new_music",
+        ),
     ] {
         let error = json!({"seq": 1, "event": "error", "message": reason});
         let setup = Setup::new(vec![("failed", vec![error])]).await;

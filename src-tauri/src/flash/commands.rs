@@ -1,5 +1,7 @@
 use super::{
-    consent, live, runtime,
+    consent, live,
+    retake::is_extendable,
+    runtime,
     score::{Position, Score},
     Layout, PROVIDER,
 };
@@ -185,6 +187,12 @@ pub(crate) fn flash_sections(state: Desktop<'_>, id: String) -> Result<Vec<Posit
     let score = meta["flash"]["score"].as_str();
     let score = Score::read(score.ok_or_else(|| message("flash_score_missing"))?)?;
     Ok(score.positions(meta["duration"].as_f64().unwrap_or_default()))
+}
+
+/// Whether the song can be continued past its end.
+#[tauri::command]
+pub(crate) fn flash_extendable(state: Desktop<'_>, id: String) -> Result<bool> {
+    is_extendable(&state.db, &id)
 }
 
 /// Queued songs of this engine still need its files.

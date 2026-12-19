@@ -6,6 +6,7 @@ import { useI18n } from "../react/i18n";
 import { usePlayer } from "../react/player";
 import { songDuration } from "../song-result";
 import type { Song } from "../types";
+import { FlashExtend, FlashExtended } from "./FlashExtend";
 import { FlashScoreMidi } from "./FlashScoreMidi";
 import { FlashSectionChoice } from "./FlashSectionChoice";
 import { flashText } from "./messages";
@@ -69,10 +70,12 @@ export function FlashSongDetails({ song, onReuse }: { song: Song; onReuse: (song
   return <div className="flash-song">
     <FlashRenditions song={song} />
     {result.draft && <p className="small" role="note"><strong>{text.draft}</strong> · {text.draft_hint}</p>}
-    {retake && <p className="small">{text.retake_of(retake.seconds.toLocaleString(language))}</p>}
+    {retake && !retake.extend && <p className="small">{text.retake_of(retake.seconds.toLocaleString(language))}</p>}
+    <FlashExtended song={song} />
     <FlashOrigin options={song.params.flash} />
     {result.score && <FlashScore song={song} score={result.score}
       onReuse={() => onReuse({ ...song, params: { ...song.params, flash: reusedFlashOptions(song, true) } })} />}
     {result.session_id && duration && <FlashRetake song={song} duration={duration} />}
+    {result.session_id && duration && <FlashExtend key={song.id} song={song} duration={duration} />}
   </div>;
 }

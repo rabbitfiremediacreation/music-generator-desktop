@@ -145,19 +145,20 @@ impl Worker {
         session.set_status(Status::Running)?;
         let models = self.loaded(models)?;
         let (record, mut timeline) = session.snapshot();
-        let (song, mut state) = (record.request.song, record.state);
+        let (song, mut state) = (&record.request.song, record.state.clone());
         if let Some(frames) = record.cut {
             state.rewind(frames, models.composer.text().music())?;
-            if record.extends {
+            if record.extends.is_some() {
                 let seconds = frames as f64 / FRAME_RATE;
-                models.composer.extend(&song, &mut state, seconds)?;
+                models.composer.extend(song, &mut state, seconds)?;
             }
             session.checkpoint(&state)?;
         }
         let mut follower = Follower(session);
-        if models.composer.write(&song, &mut state, &mut follower)? == Outcome::Paused {
+        if models.composer.write(song, &mut state, &mut follower)? == Outcome::Paused {
             return session.settle();
         }
+        record.ensure_extended(&state)?;
         let plan: Plan = serde_json::from_value(session.plan().context("The song has no plan")?)?;
         let texts = Texts::new(&plan, &song.caption, &song.lyrics);
         let text = models.composer.text();

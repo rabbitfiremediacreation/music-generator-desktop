@@ -69,7 +69,7 @@ impl Store {
             request,
             state: State::default(),
             cut: None,
-            extends: false,
+            extends: None,
             plan: None,
             error: None,
         };
@@ -85,10 +85,7 @@ impl Store {
         extension: Option<Extension>,
     ) -> Result<Arc<Session>> {
         let source = self.get(source).context("The song to retake is gone")?;
-        let (mut record, timeline, audio) = source.fork(new_id()?, now(), seconds, seed)?;
-        if let Some(extension) = extension {
-            record.extend(extension)?;
-        }
+        let (record, timeline, audio) = source.fork(new_id()?, now(), seconds, seed, extension)?;
         self.add(record, timeline, &audio)
     }
 
@@ -275,11 +272,12 @@ mod tests {
                 lyrics: Some("[Verse]\nMore".into()),
             })
         };
-        assert!(store.retake(&source.id, 50.0, 9, extension(50.0)).is_err());
+        // The song has 51.2 s: past the cut is not enough.
+        assert!(store.retake(&source.id, 50.0, 9, extension(51.2)).is_err());
         assert!(store.retake(&source.id, 50.0, 9, extension(601.0)).is_err());
         let take = store.retake(&source.id, 50.0, 9, extension(80.0)).unwrap();
-        let (record, timeline) = take.snapshot();
-        assert_eq!((record.cut, record.extends), (Some(1250), true));
+        let (mut record, timeline) = take.snapshot();
+        assert_eq!((record.cut, record.extends), (Some(1250), Some(1280)));
         assert_eq!(record.request.song.given.duration, Some(80.0));
         assert_eq!(record.request.song.lyrics, "[Verse]\nMore");
         assert_eq!(record.plan, Some(json!({"duration": 80.0})));
@@ -289,5 +287,14 @@ mod tests {
             take.pcm(0, usize::MAX).unwrap(),
             source.pcm(0, kept).unwrap()
         );
+        assert!(record.ensure_extended(&record.state).is_err());
+        record.state.music.push(0);
+        assert!(record.ensure_extended(&record.state).is_ok());
+        record.state.music.truncate(1250);
+        take.checkpoint(&record.state).unwrap();
+        take.set_status(Status::Complete).unwrap();
+        assert_eq!(take.snapshot().0.extends, Some(1280));
+        let retake = store.retake(&take.id, 10.0, 9, None).unwrap();
+        assert_eq!(retake.snapshot().0.extends, None);
     }
 }

@@ -11,6 +11,9 @@ const MAX_SCORE_BYTES: usize = 32 * 1024;
 pub struct Retake {
     pub song_id: String,
     pub seconds: f64,
+    /// Go on past the old end, up to the request's duration and with its lyrics.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub extend: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -115,6 +118,7 @@ mod tests {
             json!({"score": "  "}),
             json!({"bpm": 90, "keyscale": "A minor", "timesignature": "4", "language": "de"}),
             json!({"retake": {"song_id": "a", "seconds": 12.0}}),
+            json!({"retake": {"song_id": "a", "seconds": 12.0, "extend": true}}),
             json!({"score": "X:1\nK:C\nCDEF|", "source_song_id": "deleted"}),
         ] {
             assert!(options(valid).validate().is_ok());

@@ -75,7 +75,7 @@ impl Renderer {
             sink.audio(&stable, timeline)?;
         }
         if closed && !sink.cancelled() && timeline.frames() == take.music.len() {
-            let rest = timeline.finish();
+            let rest = timeline.finish()?;
             sink.audio(&rest, timeline)?;
         }
         Ok(())

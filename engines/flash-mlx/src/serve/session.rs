@@ -79,30 +79,39 @@ pub struct Record {
     pub state: State,
     /// A new take that still has to go back to this many frames of music.
     pub cut: Option<usize>,
-    /// The new take goes past the old end, so its prompt has to be written anew.
+    /// Frames of the song this take has to go past.
     #[serde(default)]
-    pub extends: bool,
+    pub extends: Option<usize>,
     pub plan: Option<Value>,
     pub error: Option<String>,
 }
 
 impl Record {
-    /// Give a new take the length and text of `extension`.
-    pub fn extend(&mut self, extension: Extension) -> Result<()> {
-        let kept = self.cut.unwrap_or_default() as f64 / FRAME_RATE;
+    /// Give a new take of a song of `old` frames the length and text of `extension`.
+    fn extend(&mut self, old: usize, extension: Extension) -> Result<()> {
+        let frames = extension.duration * FRAME_RATE;
         ensure!(
-            extension.duration > kept && extension.duration <= MAX_SECONDS,
-            "The new length is outside the possible range"
+            frames >= (old + 1) as f64 && extension.duration <= MAX_SECONDS,
+            "The new length has to be past the end of the song and at most {MAX_SECONDS} s"
         );
         let song = &mut self.request.song;
         song.given.duration = Some(extension.duration);
         if let Some(lyrics) = extension.lyrics {
-            song.lyrics = lyrics;
+            song.lyrics = lyrics.trim().to_owned();
         }
         if let Some(plan) = &mut self.plan {
             plan["duration"] = json!(extension.duration);
         }
-        self.extends = true;
+        self.extends = Some(old);
+        Ok(())
+    }
+
+    /// The model may end the music early; a song that did not get longer is no extension.
+    pub fn ensure_extended(&self, state: &State) -> Result<()> {
+        ensure!(
+            self.extends.is_none_or(|old| state.music.len() > old),
+            "The model wrote no new music past the old end"
+        );
         Ok(())
     }
 }
@@ -289,7 +298,6 @@ impl Session {
             let mut inner = self.inner();
             inner.record.state = state.clone();
             inner.record.cut = None;
-            inner.record.extends = false;
         }
         self.save()
     }
@@ -361,13 +369,15 @@ impl Session {
         Ok(std::fs::read(path)?)
     }
 
-    /// The record and timeline of a new take that keeps this song up to `seconds`.
+    /// The record and timeline of a new take that keeps this song up to `seconds` and goes
+    /// past its end with an `extension`.
     pub fn fork(
         &self,
         id: String,
         created: u64,
         seconds: f64,
         seed: u64,
+        extension: Option<Extension>,
     ) -> Result<(Record, Timeline, Vec<u8>)> {
         let (mut record, timeline) = self.snapshot();
         let committed = timeline.committed();
@@ -389,6 +399,10 @@ impl Session {
         record.request.song.seed = seed;
         record.cut = Some(frame);
         record.error = None;
+        record.extends = None;
+        if let Some(extension) = extension {
+            record.extend(committed / SAMPLES_PER_FRAME, extension)?;
+        }
         Ok((record, branch, audio[..kept].to_vec()))
     }
 

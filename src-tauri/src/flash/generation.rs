@@ -1,6 +1,6 @@
 //! Run one accepted song: find or create its session, follow it and take over the result.
 use super::{
-    api::{Action, Client, Create, Event, EventKind, Info, Status, SAMPLE_RATE},
+    api::{Action, Client, Create, Event, EventKind, Extension, Info, Status, SAMPLE_RATE},
     jobs::{Job, Jobs},
     layout::Layout,
     release,
@@ -114,6 +114,10 @@ impl Track {
         let lower = reason.to_ascii_lowercase();
         if lower.contains("out of memory") || lower.contains("insufficient memory") {
             return message("flash_out_of_memory");
+        }
+        // The native engine's word for a new take in which the model ended the song at once.
+        if lower.contains("wrote no new music") {
+            return message("flash_no_new_music");
         }
         if reason.is_empty() {
             return message("flash_generation_failed");
@@ -259,13 +263,23 @@ impl Run<'_> {
     async fn request(&self) -> Result<String> {
         let session = match requested(self.params) {
             Some(retake) => {
-                let (source, engine) = source(self.db, &retake)?;
+                let duration = self.params["duration"].as_f64().unwrap_or_default();
+                let (source, engine) = source(self.db, &retake, duration)?;
                 // Each engine can only continue the songs it wrote itself.
                 if engine != self.launch.engine {
                     return Err(message("flash_retake_unavailable"));
                 }
                 let seed = self.params["seed"].as_i64().unwrap_or_default();
-                self.client.retake(&source, retake.seconds, seed).await?
+                let extension = match retake.extend {
+                    true => Some(Extension {
+                        duration,
+                        lyrics: create_request(self.params)?.lyrics,
+                    }),
+                    false => None,
+                };
+                self.client
+                    .retake(&source, retake.seconds, seed, extension.as_ref())
+                    .await?
             }
             None => self.client.create(&create_request(self.params)?).await?,
         };

@@ -26,54 +26,66 @@ pub fn complete_bars(score: &str) -> Option<&str> {
     end.map(|end| &score[..end])
 }
 
-/// The score up to the last group of voices that ends by `seconds`. A score groups a few bars
-/// of every voice, the first voice leading; a score without tempo or metre is kept whole.
-pub fn until(score: &str, seconds: f64) -> &str {
-    let Some(bar) = bar_seconds(score) else {
-        return score;
+/// Repeats and changes inside a line, which counting bar by bar does not follow.
+const UNCOUNTED: [&str; 6] = [":|", "|:", "::", "[V:", "[M:", "[Q:"];
+
+/// The score up to the last group of bars that ends by `seconds`, so that it can be written on
+/// from there. A group is a stretch of the first voice with what the other voices play to it.
+/// `None` when its length cannot be counted: without tempo or metre, or with one of
+/// the `UNCOUNTED` marks.
+pub fn until(score: &str, seconds: f64) -> Option<&str> {
+    let is_key = |line: &str| line.starts_with("K:");
+    let voices = || {
+        let body = score.lines().skip_while(|line| !is_key(line)).skip(1);
+        body.filter_map(voice)
     };
-    let mut groups = score.match_indices("\nV: Vocal\n").map(|(at, _)| at + 1);
-    let Some(mut start) = groups.next() else {
-        return score;
-    };
-    let mut bars = 0;
-    for end in groups.chain([score.len()]) {
-        bars += leading_bars(&score[start..end]);
-        if bars as f64 * bar > seconds {
-            return without_section(&score[..start]);
+    let first = voices().next();
+    let (mut metre, mut bpm) = (None, None);
+    let (mut body, mut leads) = (false, first.is_none());
+    let (mut position, mut start, mut time) = (0, 0, 0.0);
+    for line in score.split_inclusive('\n') {
+        let text = line.trim();
+        if let Some(value) = text.strip_prefix("M:").filter(|_| leads || !body) {
+            metre = fraction(value);
+        } else if let Some(value) = text.strip_prefix("Q:").filter(|_| leads || !body) {
+            bpm = tempo(value).filter(|bpm| *bpm > 0.0);
+        } else if body && first.is_some() && voice(text).is_some() {
+            leads = voice(text) == first;
+            start = if leads { position } else { start };
+        } else if body && leads && !is_field(text) && !text.starts_with('%') {
+            if UNCOUNTED.iter().any(|mark| text.contains(mark)) {
+                return None;
+            }
+            let (beats, unit) = metre?;
+            start = if first.is_none() { position } else { start };
+            time += bars(text) as f64 * f64::from(beats) * 4.0 / f64::from(unit) * 60.0 / bpm?;
+            if time > seconds {
+                return Some(without_section(&score[..start]));
+            }
         }
-        start = end;
+        body |= is_key(text);
+        position += line.len();
     }
-    score
+    Some(score)
 }
 
-fn bar_seconds(score: &str) -> Option<f64> {
-    let field = |name: &str| score.lines().find_map(|line| line.strip_prefix(name));
-    let (beats, unit) = field("M:").and_then(fraction)?;
-    let bpm = field("Q:").and_then(tempo).filter(|bpm| *bpm > 0.0)?;
-    Some(f64::from(beats) * 4.0 / f64::from(unit) * 60.0 / bpm)
+/// The name in a line that changes the voice, such as `V: Vocal`.
+fn voice(line: &str) -> Option<&str> {
+    line.trim().strip_prefix("V:")?.split_whitespace().next()
 }
 
-/// Bars of a group's first voice. `Z4|` rests for four bars.
-fn leading_bars(group: &str) -> usize {
-    let voice = group
-        .lines()
-        .skip(1)
-        .take_while(|line| !line.starts_with("V:"));
-    voice
-        .map(|line| {
-            let bars: String = notation(line).map(|(_, character)| character).collect();
-            let bars = bars.split_inclusive('|').filter(|bar| bar.ends_with('|'));
-            bars.map(rested_bars).sum::<usize>()
+/// Complete bars of a line. `Z4|` rests for four bars, and a double bar line closes only one.
+fn bars(line: &str) -> usize {
+    let music: String = notation(line).map(|(_, character)| character).collect();
+    let complete = music.split_inclusive('|').filter(|bar| bar.ends_with('|'));
+    complete
+        .map(|bar| bar.trim_matches(['|', ']', '[', ' ']))
+        .filter(|bar| bar.contains(|character: char| character.is_ascii_alphabetic()))
+        .map(|bar| {
+            let rests = bar.strip_prefix('Z').and_then(|count| count.parse().ok());
+            rests.unwrap_or(1)
         })
         .sum()
-}
-
-fn rested_bars(bar: &str) -> usize {
-    let count = bar
-        .strip_prefix('Z')
-        .and_then(|rest| rest.strip_suffix('|'));
-    count.and_then(|count| count.parse().ok()).unwrap_or(1)
 }
 
 /// Drop a closing `% section` line, so that the next section can be chosen anew.
@@ -174,16 +186,53 @@ mod tests {
         }
     }
 
+    const HEAD: &str = "X:1\nM:2/4\nQ:1/4=60\nV: Vocal clef=treble\nV: Ins\nK:F\n% verse\n";
+    const VERSE: &str = "V: Vocal\nz2|\"F|x\"z2|Z2|\nV: Ins\nZ4|\n";
+    const OUTRO: &str = "% outro\nV: Vocal\nZ4|\nV: Ins\nZ4|\n";
+
     #[test]
     fn a_score_is_cut_before_the_group_that_passes_the_time() {
-        let head = "X:1\nM:2/4\nQ:1/4=60\nV: Vocal clef=treble\nK:F\n% verse\n";
-        let verse = "V: Vocal\nz2|\"F|x\"z2|Z2|\nV: Ins\nZ4|\n";
-        let outro = "% outro\nV: Vocal\nZ4|\nV: Ins\nZ4|\n";
-        let score = format!("{head}{verse}{outro}");
-        assert_eq!(until(&score, 16.0), score);
-        assert_eq!(until(&score, 15.9), format!("{head}{verse}"));
-        assert_eq!(until(&score, 7.9), head.replace("% verse\n", ""));
-        assert_eq!(until("K:C\nCDEF|", 1.0), "K:C\nCDEF|");
+        let score = format!("{HEAD}{VERSE}{OUTRO}");
+        let verse = format!("{HEAD}{VERSE}");
+        assert_eq!(until(&score, 16.0), Some(score.as_str()));
+        assert_eq!(until(&score, 15.9), Some(verse.as_str()));
+        assert_eq!(until(&score, 7.9), HEAD.strip_suffix("% verse\n"));
+    }
+
+    #[test]
+    fn scores_written_by_hand_are_cut_like_the_models_own() {
+        let windows = format!("{HEAD}{VERSE}{OUTRO}").replace('\n', "\r\n");
+        let verse = format!("{HEAD}{VERSE}").replace('\n', "\r\n");
+        assert_eq!(until(&windows, 15.9), Some(verse.as_str()));
+        let close = |text: &str| text.replace("V: ", "V:");
+        let verse = close(&format!("{HEAD}{VERSE}"));
+        assert_eq!(
+            until(&close(&format!("{HEAD}{VERSE}{OUTRO}")), 15.9),
+            Some(verse.as_str())
+        );
+        let single = "M:4/4\nQ:1/4=60\nK:C\nCDEF|GABc||\nw: la la\nc4|]\n";
+        assert_eq!(until(single, 12.0), Some(single));
+        assert_eq!(until(single, 11.0), single.strip_suffix("c4|]\n"));
+    }
+
+    #[test]
+    fn a_new_metre_counts_from_where_it_stands() {
+        let score = "M:4/4\nQ:1/4=60\nK:C\nV:1\nM:1/4\nC|\nV:2\nM:1/4\nC|\nV:1\nM:4/4\nC4|\n";
+        assert_eq!(until(score, 5.0), Some(score));
+        assert_eq!(until(score, 4.9), score.strip_suffix("V:1\nM:4/4\nC4|\n"));
+    }
+
+    #[test]
+    fn a_score_of_unknown_length_is_not_cut() {
+        for score in [
+            "K:C\nCDEF|",
+            "M:4/4\nK:C\nCDEF|",
+            "M:4/4\nQ:Allegro\nK:C\nCDEF|",
+            "M:4/4\nQ:1/4=60\nK:C\n|:CDEF:|",
+            "M:4/4\nQ:1/4=60\nK:C\n[V:1]CDEF|",
+        ] {
+            assert_eq!(until(score, 60.0), None, "{score}");
+        }
     }
 
     #[test]

@@ -527,17 +527,22 @@ impl Composer {
     }
 
     /// Prepare a rewound `state` to go on past the song's old end. The prompt states the new
-    /// length of `song`, and the score is written on from its last part before `seconds`.
+    /// length of `song`, and the score is written on from its last part before `seconds`. Where
+    /// the score cannot be cut, the music goes on without one: the old score would end it.
     pub fn extend(&self, song: &Song, state: &mut State, seconds: f64) -> Result<()> {
         let length = song.given.duration.context("The new length is missing")?;
         let plan = state.plan.as_deref().context("The plan is missing")?;
         let plan = plan::with_duration(plan, length);
         state.kept = std::mem::take(&mut state.ids);
-        match state.score.take() {
+        let score = state.score.take();
+        match score
+            .as_deref()
+            .and_then(|score| score::until(score, seconds))
+        {
             Some(score) => {
                 let prompt = format!("{}{plan}\n<abc>\n", song.chat(true));
                 self.start(state, Step::Score, &prompt)?;
-                state.ids = self.text.encode(score::until(&score, seconds))?;
+                state.ids = self.text.encode(score)?;
             }
             None => {
                 let prompt = format!("{}{plan}\n\n", song.chat(false));

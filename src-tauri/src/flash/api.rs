@@ -151,6 +151,21 @@ pub(super) struct Create {
     pub language: Option<String>,
 }
 
+/// Length and text of the whole song when a retake goes past the old end.
+#[derive(Debug, PartialEq, Serialize)]
+pub(super) struct Extension {
+    pub duration: f64,
+    pub lyrics: String,
+}
+
+#[derive(Serialize)]
+struct Retake<'a> {
+    seconds: f64,
+    seed: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    extend: Option<&'a Extension>,
+}
+
 #[derive(Deserialize)]
 struct Refusal {
     error: String,
@@ -273,10 +288,21 @@ impl Client {
             .await
     }
 
-    pub async fn retake(&self, id: &str, seconds: f64, seed: i64) -> Result<Session> {
+    pub async fn retake(
+        &self,
+        id: &str,
+        seconds: f64,
+        seed: i64,
+        extend: Option<&Extension>,
+    ) -> Result<Session> {
+        let request = Retake {
+            seconds,
+            seed,
+            extend,
+        };
         self.post(
             &format!("/api/sessions/{id}/retake"),
-            json!({"seconds": seconds, "seed": seed}),
+            serde_json::to_value(request)?,
         )
         .await
     }
