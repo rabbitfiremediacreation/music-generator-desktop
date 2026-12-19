@@ -5,22 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>504</sparkle:version>
+      <sparkle:version>511</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-491</h2>
+      <description><![CDATA[<h2>Changes since develop-504</h2>
 <ul>
-<li>Release 0.4.1 „4u“ vorbereiten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/401">#401</a>)</li>
-<li>Show music from images in the prompt row once its model is ready (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/400">#400</a>)</li>
-<li>Mention model licenses on the website landing page (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/398">#398</a>)</li>
-<li>Show a YuE2 song in five stems in the website hero (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/397">#397</a>)</li>
-<li>Website auf 0.4.0 „4u“ umstellen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/396">#396</a>)</li>
+<li>Release-Theme „CyberTek“ für 0.5.0 (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/415">#415</a>)</li>
+<li>Website auf 0.4.1 umstellen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/414">#414</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/55471539aa008d51a80252bb5e370734825af08c...dbfbe36afb17af4a9ca00beee74b38b95b95909e">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-504/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="Fu1jJg/l8VO+sk7YGRiWeKb4BxUAM/ForGJmszqyeAsAWv3MswSmnbvMbsbjPloHTmWYKWNePHn5DWgo3yrJDQ==" length="40112707" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/dbfbe36afb17af4a9ca00beee74b38b95b95909e...5aff94dca3fdc9a313bc1ff7cc29d7cc4ed70eca">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-511/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="v0Q8C9hAeTFwnW2i67M2V110bSl+h6eug1vbBu2cfEGxPzet1hLzTRAaKTx7O+kIZ1l0VOF02i7aktWGek7mAg==" length="41697582" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: o3AQ+RSDLWyChFMSUfSU4LNmAq5dE1qS2JWtQpMyfAZmPCkOBk9X1GZcEmraVXjm37iYqVfn4BYpYDl0QxRLCw==
-length: 2089
+edSignature: YxolVzLDVwwWfYa0B7okN/ExLDBBm9WqojzRUL2cbeSKGBFhjH2e4eehk/S/sJrM3UEhBVnMynxVzovG+hEjDw==
+length: 1600
 -->
