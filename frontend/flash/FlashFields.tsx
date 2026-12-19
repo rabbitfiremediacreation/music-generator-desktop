@@ -4,11 +4,12 @@ import { InferenceSlider } from "../react/generation/InferenceSlider";
 import { VOCAL_LANGUAGES } from "../react/generation/form-state";
 import { useI18n } from "../react/i18n";
 import { Switch } from "../Switch";
-import { FlashCreativity } from "./FlashCreativity";
+import { FlashSamplingFields } from "./FlashCreativity";
 import { FlashMethod } from "./FlashMethod";
 import { FlashOctaves } from "./FlashOctaves";
 import { FlashPlanCaption } from "./FlashPlanCaption";
 import { flashText } from "./messages";
+import { tuningText } from "./tuning-messages";
 import type { FlashOptions } from "./types";
 
 const notes = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
@@ -32,18 +33,21 @@ export function FlashFields({ options, onChange, instrumental }: {
   if (options.keyscale && !keys.some(key => key.value === options.keyscale)) keys.push({ value: options.keyscale, label: options.keyscale });
   const compose = (Object.keys(composeModes) as ComposeMode[]).find(mode => composeModes[mode] === options.compose) ?? "auto";
   return <div className="inference-settings-groups" role="group" aria-label={text.options}>
-    <InferenceGroup title={text.score_group} open={options.score !== undefined}>
+    <InferenceGroup title={text.score_group} open={options.score !== undefined} help={<>
+      <p id="flash-score-hint">{text.score_hint}</p>
+      {hasScore && <p>{text.transpose_hint} {tuningText(language).octaves_hint}</p>}
+    </>}>
       {!hasScore && <label className="field"><span className="lbl">{text.compose}</span>
         <select name="flash_compose" value={compose} onChange={event => update({ compose: composeModes[event.currentTarget.value as ComposeMode] })}>
           <option value="auto">{text.compose_auto}</option><option value="on">{text.compose_on}</option><option value="off">{text.compose_off}</option>
         </select>
       </label>}
       <label className="field"><span className="lbl">{text.score}</span>
-        <textarea name="flash_score" rows={hasScore ? 10 : 3} spellCheck={false} className="flash-score-input" aria-describedby="flash-score-hint"
+        <textarea name="flash_score" rows={hasScore ? 10 : 3} spellCheck={false} className="flash-score-input" aria-describedby="flash-score-hint flash-score-rights"
           placeholder={"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc|"} value={options.score ?? ""}
           onChange={event => update(event.currentTarget.value.trim() ? { score: event.currentTarget.value } : { ...withoutScore, score: "" })} />
       </label>
-      <p className="small" id="flash-score-hint">{text.score_hint}</p>
+      <p className="small" id="flash-score-rights">{text.score_rights}</p>
       <div className="settings-actions">
         <input ref={file} type="file" hidden accept=".abc,text/plain,text/vnd.abc" aria-label={text.score_import} onChange={event => {
           const input = event.currentTarget, selected = input.files?.[0];
@@ -52,12 +56,13 @@ export function FlashFields({ options, onChange, instrumental }: {
         <button type="button" className="sek" onClick={() => file.current?.click()}>{text.score_import}</button>
         {hasScore && <button type="button" className="sek" onClick={() => update(withoutScore)}>{text.score_remove}</button>}
       </div>
-      {hasScore && <InferenceSlider name="flash_semitones" label={text.transpose} min={-12} max={12} defaultValue={0}
-        value={options.score_semitones} onChange={semitones => update({ score_semitones: semitones || undefined })} />}
-      {hasScore && <FlashOctaves options={options} update={update} />}
+      {hasScore && <div className="inference-grid">
+        <InferenceSlider name="flash_semitones" size="S" label={text.transpose} title={text.transpose_hint} min={-12} max={12} defaultValue={0}
+          value={options.score_semitones} onChange={semitones => update({ score_semitones: semitones || undefined })} />
+        <FlashOctaves options={options} update={update} />
+      </div>}
     </InferenceGroup>
-    <InferenceGroup title={text.hints_group}>
-      <p className="small">{text.hints_text}</p>
+    <InferenceGroup title={text.hints_group} help={text.hints_text}>
       <div className="inference-grid">
         <label className="field"><span className="lbl">{text.bpm}</span>
           <input name="flash_bpm" type="number" min={1} max={300} placeholder={text.auto} value={options.bpm ?? ""}
@@ -81,7 +86,7 @@ export function FlashFields({ options, onChange, instrumental }: {
       </div>
     </InferenceGroup>
     <FlashPlanCaption options={options} update={update} />
-    <FlashCreativity options={options} update={update} />
+    <FlashSamplingFields options={options} update={update} />
     <FlashMethod options={options} update={update} />
   </div>;
 }

@@ -1,0 +1,31 @@
+.flash-lora-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.flash-lora-choice > .field { min-width: 0; margin: 0; gap: 10px; }
+.flash-lora-choice > .sek { min-height: 44px; }
+.flash-lora-dialog { width: min(540px, calc(100vw - 32px)); }
+.flash-lora-dialog .model-picker-head { margin-bottom: 14px; }
+.flash-loras { display: grid; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.flash-loras p { margin: 0; line-height: 1.5; }
+.flash-loras .flash-lora-rights { padding-inline-start: 10px; border-inline-start: 2px solid var(--accent2); }
+.flash-lora-import { display: flex; flex-wrap: wrap; gap: 8px; }
+.flash-loras h5 { margin: 4px 0 8px; font-size: 13px; font-weight: 600; }
+.flash-loras article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  border-top: 1px solid var(--model-line, var(--border));
+}
+.flash-loras article strong { font-weight: 600; }
+.flash-loras article .sek { min-height: 32px; padding: 5px 10px; }
+.flash-loras code, .flash-lora-checksum { user-select: text; overflow-wrap: anywhere; }
+.flash-song-lora { overflow-wrap: anywhere; }
+.flash-song-lora strong { color: var(--text); font-weight: 600; }
+@container (max-width: 290px) {
+  .flash-lora-choice { grid-template-columns: minmax(0, 1fr); }
+}

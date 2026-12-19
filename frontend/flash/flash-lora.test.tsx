@@ -1,15 +1,18 @@
 // @vitest-environment happy-dom
 import "@testing-library/jest-dom/vitest";
+import { confirm } from "@tauri-apps/plugin-dialog";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang } from "../i18n.js";
+import { DEFAULT_PREFERENCES } from "../react/generation/form-state";
+import { GenerationForm } from "../react/generation/GenerationForm";
 import { LoraFields } from "../react/generation/LoraFields";
 import { modelInferenceOptions, restoreModelInference } from "../react/generation/model-inference";
+import { SongDetails, type SongPane } from "../react/library/SongDetails";
 import { LoraManager } from "../react/models/LoraManager";
 import { songErrorKey } from "../song-errors";
 import type { LoraAdapter, ModelCatalog } from "../types";
 import { FlashRetake } from "./FlashRetake";
-import { FlashSongLora } from "./FlashSongLora";
 import { flashSong, renderFlash } from "./test-support";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -31,6 +34,8 @@ beforeEach(() => {
   failure = undefined;
   mocks.invoke.mockReset().mockImplementation(async (name: string) => {
     if (name === "model_catalog") return catalog(own, other);
+    if (name === "get_generation_form_preferences") return DEFAULT_PREFERENCES;
+    if (name === "generation_policy") return { defaults: DEFAULT_PREFERENCES };
     if (failure) throw failure;
   });
 });
@@ -71,13 +76,64 @@ it("lists and removes only the LoRAs of Flash", async () => {
   await waitFor(() => expect(called("remove_lora")).toEqual([{ id }]));
 });
 
+it("identifies the local copy and respects a cancelled deletion", async () => {
+  vi.mocked(confirm).mockResolvedValueOnce(false);
+  manager(own);
+  const remove = screen.getByRole("button", { name: "Löschen" });
+  fireEvent.click(remove);
+  await waitFor(() => expect(confirm).toHaveBeenCalledWith(
+    expect.stringContaining(`„Meine Stimme“ aus der App löschen? Die Originaldatei bleibt erhalten.\n\nPrüfsumme ${id.slice(0, 12)}`),
+    expect.objectContaining({ kind: "warning", cancelLabel: "Abbrechen" })));
+  await waitFor(() => expect(remove).toBeEnabled());
+  expect(called("remove_lora")).toEqual([]);
+});
+
 it("offers the official range of strengths", async () => {
   const change = vi.fn();
   renderFlash(<LoraFields selection={selection} value={{ id, scale: 1 }} onChange={change} />);
   const slider = await screen.findByRole("slider", { name: "LoRA-Stärke" });
   expect(slider).toHaveAttribute("min", "0.05");
   expect(slider).toHaveAttribute("max", "2");
-  expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual(["Ohne LoRA", "Meine Stimme · LM · ab12ab1"]);
+  expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual(["Ohne LoRA", "Meine Stimme"]);
+});
+
+it("distinguishes local copies sharing a name by the checksum shown in the manager", async () => {
+  const second = "ba43".repeat(16);
+  mocks.invoke.mockResolvedValueOnce(catalog(own, { ...own, id: second, source: { ...own.source, revision: second } }));
+  renderFlash(<LoraFields selection={selection} onChange={vi.fn()} />);
+  expect(await screen.findByRole("option", { name: "Meine Stimme · ab12ab12ab12" })).toHaveValue(id);
+  expect(screen.getByRole("option", { name: "Meine Stimme · ba43ba43ba43" })).toHaveValue(second);
+});
+
+it("shows creativity just below quality and keeps LoRA and stage settings in Advanced", async () => {
+  renderFlash(<GenerationForm selection={selection} settingsBlocked={false} />);
+  const creativity = await screen.findByRole("slider", { name: "Kreativität" });
+  const quality = screen.getByRole("group", { name: "Qualität" });
+  expect(quality.nextElementSibling).toContainElement(creativity);
+  const advanced = screen.getByText("Erweitert").closest("details")!;
+  expect(advanced.open).toBe(false);
+  expect(advanced).not.toContainElement(creativity);
+  fireEvent.click(screen.getByText("Erweitert"));
+  const lora = await within(advanced).findByRole("combobox", { name: "LoRA" });
+  fireEvent.change(lora, { target: { value: id } });
+  expect(within(advanced).getByRole("slider", { name: "LoRA-Stärke" })).toBeVisible();
+  expect(within(advanced).getByText("Kreativität pro Stufe")).toBeVisible();
+});
+
+it("blocks the generation shortcut while managing Flash LoRAs", async () => {
+  setLang("en");
+  renderFlash(<GenerationForm selection={selection} settingsBlocked={false} />);
+  fireEvent.click(await screen.findByText("Advanced"));
+  const manage = await screen.findByRole("button", { name: "Manage" });
+  const submit = vi.spyOn(manage.closest("form")!, "requestSubmit").mockImplementation(() => {});
+  const generate = () => fireEvent.keyDown(document, { altKey: true, code: "KeyG" });
+  fireEvent.click(manage);
+  const dialog = within(await screen.findByRole("dialog", { name: "Manage Flash LoRAs" }));
+  generate();
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.click(dialog.getByRole("button", { name: "Close" }));
+  generate();
+  expect(submit).toHaveBeenCalledOnce();
 });
 
 it("sends a chosen LoRA and nothing for songs without one", () => {
@@ -87,12 +143,54 @@ it("sends a chosen LoRA and nothing for songs without one", () => {
   expect(modelInferenceOptions(selection, {})).toEqual({});
 });
 
-it("names LoRA, strength and checksum of a song", () => {
-  const { params } = flashSong();
-  const { container, update } = renderFlash(<FlashSongLora params={params} />);
-  expect(container).toBeEmptyDOMElement();
-  update(<FlashSongLora params={{ ...params, lora: { id, scale: 0.7 }, lora_adapter: own }} />);
-  expect(container).toHaveTextContent("LoRA: Meine Stimme · Stärke 0,7 · Prüfsumme ab12ab12ab12");
+it("keeps the name and strength visible and shows the full checksum only in recording details", () => {
+  const song = flashSong();
+  song.params = { ...song.params, lora: { id, scale: 0.7 }, lora_adapter: own };
+  const details = (pane: SongPane) => <SongDetails song={song} pane={pane} onPane={vi.fn()} onReuse={vi.fn()} change={vi.fn()} />;
+  const { container, update } = renderFlash(details(null));
+  expect(container).toHaveTextContent("LoRA · Meine Stimme · Stärke 0,7");
+  expect(container).not.toHaveTextContent("Prüfsumme");
+  expect(container).not.toHaveTextContent(id.slice(0, 12));
+  update(details("info"));
+  expect(screen.getByText(id)).toBeVisible();
+  update(details("score"));
+  expect(screen.queryByText(id)).toBeNull();
+});
+
+it("lets users manage the first local adapter without selecting it or offering downloads", async () => {
+  let installed = false;
+  mocks.invoke.mockImplementation(async (name: string) => {
+    if (name === "model_catalog") return installed ? catalog(own) : catalog(other);
+    if (name === "import_flash_lora") { installed = true; return id; }
+  });
+  const change = vi.fn();
+  renderFlash(<LoraFields selection={selection} onChange={change} />);
+  const select = screen.getByRole("combobox", { name: "LoRA" });
+  expect(select).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Verwalten" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Flash-LoRAs verwalten" }));
+  expect(await dialog.findByText(/noch keine Flash-LoRA/)).toBeVisible();
+  expect(dialog.getByText(/Exhibit A/)).toBeVisible();
+  expect(dialog.queryByRole("searchbox")).toBeNull();
+  expect(dialog.queryByRole("link")).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: "Datei wählen" }));
+  expect(await dialog.findByRole("article", { name: "Meine Stimme" })).toBeVisible();
+  fireEvent.click(dialog.getByRole("button", { name: "Schließen" }));
+  expect(select).toBeEnabled();
+  expect(select).toHaveValue("");
+  expect(change).not.toHaveBeenCalled();
+  expect(called("list_lora_suggestions")).toEqual([]);
+});
+
+it("offers a retry instead of an empty list when the local catalog failed to load", async () => {
+  mocks.invoke.mockRejectedValueOnce(new Error("Catalog unavailable"));
+  renderFlash(<LoraFields selection={selection} onChange={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Verwalten" }));
+  const error = await screen.findByRole("alert");
+  expect(error).toHaveTextContent("Catalog unavailable");
+  expect(screen.queryByText(/noch keine Flash-LoRA/)).toBeNull();
+  fireEvent.click(within(error).getByRole("button"));
+  expect(await screen.findByRole("article", { name: "Meine Stimme" })).toBeVisible();
 });
 
 it("takes the LoRA along to a new ending and says when it is missing", async () => {

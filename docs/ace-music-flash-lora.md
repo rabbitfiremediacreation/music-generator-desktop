@@ -6,11 +6,13 @@ Du kannst **eine eigene LoRA** vom Computer laden und ihre Stärke je Song einst
 
 ## Verwenden
 
-1. **Modelle wählen** öffnen, eine Flash-Variante wählen und **LoRA** aufklappen.
-2. **Datei wählen** für eine einzelne `.safetensors`-Datei oder **Ordner wählen** für einen PEFT-Ordner mit `adapter_model.safetensors` und `adapter_config.json`.
-3. Im Formular unter den erweiterten Einstellungen die LoRA und ihre Stärke wählen.
+1. Öffne im Flash-Songformular **Erweitert** und klicke neben **LoRA** auf **Verwalten**. Das geht auch vor dem ersten Import.
+2. Klicke auf **Datei wählen** für eine einzelne `.safetensors`-Datei oder auf **Ordner wählen** für einen PEFT-Ordner mit `adapter_model.safetensors` und `adapter_config.json`.
+3. Schließe die Verwaltung und wähle die LoRA im Formular aus. Darunter erscheint der Regler für die Stärke. Der Import allein ändert deine Auswahl nicht.
 
-Die Stärke liegt über 0 und geht bis 2, die Vorgabe ist 1, wie in der offiziellen Runtime. Für einen Song ohne LoRA wählst du **Ohne LoRA**.
+Die Stärke lässt sich von 0,05 bis 2 in Schritten von 0,05 einstellen. Die Vorgabe ist 1. Für einen Song ohne LoRA wählst du **Ohne LoRA**.
+
+Im Modellmanager findest du dieselbe Liste, wenn du eine Flash-Variante wählst und **LoRA** aufklappst. An beiden Stellen kannst du eigene LoRAs hinzufügen und nach Rückfrage löschen. Die Originaldatei bleibt erhalten.
 
 Die App kopiert die LoRA in den Modellordner unter `loras/<Prüfsumme>/`. Das Original kannst du danach verschieben oder löschen. Verknüpfungen wie im Hugging-Face-Cache sind erlaubt, sie müssen auf normale Dateien zeigen. Unpassende Dateien lehnt die App schon vor dem Kopieren ab.
 
@@ -38,7 +40,7 @@ Strenger als die offizielle Runtime ist die App an einer Stelle: Fehlt zu `adapt
 
 ## Was im Song steht
 
-Jeder Song speichert Name, Prüfsumme und Stärke der LoRA, sichtbar in den Songdetails. Die Prüfsumme ist SHA-256 über die Gewichte und ihre Konfiguration. Sie bleibt gleich, wenn du dieselbe LoRA später unter anderem Namen erneut hinzufügst.
+In den Songdetails stehen Name und Stärke der verwendeten LoRA. Unter **ⓘ Aufnahmedetails** findest du die vollständige Prüfsumme, auch wenn du die LoRA inzwischen entfernt hast. Die Prüfsumme ist SHA-256 über die Gewichte und ihre Konfiguration. Sie bleibt gleich, wenn du dieselbe LoRA später unter anderem Namen erneut hinzufügst.
 
 | Aktion | Regel |
 | --- | --- |

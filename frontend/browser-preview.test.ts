@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 import { clearMocks } from "@tauri-apps/api/mocks";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { backend } from "./backend";
 import { installBrowserPreview } from "./browser-preview";
 import { flashApi } from "./flash/api";
 import { flashResult } from "./flash/profile";
+import { creativityOf } from "./flash/sampling";
+import { flashVersion } from "./flash/versions";
 
 beforeEach(installBrowserPreview);
-afterEach(clearMocks);
+afterEach(() => { clearMocks(); vi.unstubAllGlobals(); });
 
 it("keeps Flash unlicensed in the preview even after model selection", async () => {
   const song = await backend.song("demo-vocals");
@@ -15,6 +17,40 @@ it("keeps Flash unlicensed in the preview even after model selection", async () 
   expect(await flashApi.terms()).toMatchObject({ accepted: false, record: null });
   await expect(flashApi.acceptTerms("preview")).rejects.toThrow("flash_consent_required");
   await expect(backend.generate(song.params)).rejects.toThrow("flash_consent_required");
+  expect(await flashApi.terms()).toMatchObject({ accepted: false, record: null });
+});
+
+it("restores the demo LoRA, score and creativity for new lyrics", async () => {
+  const song = await backend.song("demo-vocals");
+  const { params } = flashVersion(song, "lyrics", "de");
+  const adapter = (await backend.modelCatalog()).loras?.find(item => item.id === params.lora?.id);
+  expect(adapter).toMatchObject({ base: "ace-music-flash", verified: true, source: { local: true } });
+  expect(params.lora_adapter).toEqual(adapter);
+  expect(params.lora?.scale).toBe(0.75);
+  expect(params.flash?.score).toContain("V: Vocal");
+  expect(params.flash?.plan_caption).toBeTruthy();
+  expect(creativityOf(params.flash?.sampling)).toBe(2);
+});
+
+it("keeps the song's LoRA metadata when removing a demo adapter", async () => {
+  const { params } = await backend.song("demo-vocals");
+  const id = params.lora!.id;
+  await backend.removeLora(id);
+  expect((await backend.modelCatalog()).loras?.some(item => item.id === id)).toBe(false);
+  expect((await backend.song("demo-vocals")).params.lora_adapter?.id).toBe(id);
+});
+
+it("simulates a local file or folder in memory without granting consent or adding duplicates", async () => {
+  vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValue(true));
+  expect(await flashApi.importLora("Demo", false)).toBeNull();
+  const file = await flashApi.importLora("Demo", false);
+  const folder = await flashApi.importLora("Demo", true);
+  expect(await flashApi.importLora("Demo", true)).toBe(folder);
+  expect(file).not.toBe(folder);
+  const adapters = (await backend.modelCatalog()).loras!;
+  expect(adapters.map(adapter => adapter.id)).toEqual(expect.arrayContaining([file, folder]));
+  expect(adapters).toHaveLength(4);
+  expect(adapters.every(adapter => adapter.source.local)).toBe(true);
   expect(await flashApi.terms()).toMatchObject({ accepted: false, record: null });
 });
 
