@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { audioFormats, type AudioFormat } from "../../audio-formats";
 import { backend } from "../../backend";
 import { DownloadFormatMenu } from "../../DownloadFormatMenu";
 import { GenerationProgress } from "../../GenerationActivity";
-import { exportSong } from "../../exports";
+import { exportScoreMidi, exportSong } from "../../exports";
 import { progressText } from "../../progress";
 import { songErrorKey } from "../../song-errors";
 import { songModel } from "../../song-model";
@@ -18,17 +19,20 @@ import { flashText } from "../../flash/messages";
 import { reusedFlashOptions } from "../../flash/options";
 import { flashResult, isFlashSong } from "../../flash/profile";
 import { isRendering } from "../../flash/quality";
+import { scoreProblem, scoreText } from "../../flash/score-messages";
 import type { Folder, JobProgress, ModelSelection, OpenRemix, ReuseSong, Song } from "../../types";
-import { invalidateLibrary, queryKeys } from "../data";
+import { invalidateLibrary } from "../data";
 import { useGenerationAdmission } from "../generation/admission";
+import { useJobProgress } from "../generation/GenerationStatus";
 import { useI18n } from "../i18n";
 import { usePlayer } from "../player";
 import type { StemStudioRequest } from "../stems/StemStudio";
 import { SongArtwork } from "./SongArtwork";
 import { useSongCoverAction, type CoverModel } from "./useSongCoverAction";
 import { SongActionMenu } from "./SongActionMenu";
-import { SongDetails } from "./SongDetails";
-import { SongExportDialog, SongUsageBadges } from "./SongUsage";
+import { SongDetails, type SongPane } from "./SongDetails";
+import { SongIcon } from "./SongIcon";
+import { type SongExportFormat, SongUsageBadges, SongUsageDialog } from "./SongUsage";
 import "./song-row.css";
 
 interface Props {
@@ -41,13 +45,26 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
   const { t, language } = useI18n(), client = useQueryClient(), player = usePlayer(), admission = useGenerationAdmission();
   const publicDisclosureId = useId(), panelId = useId();
   const expanded = player.selectedSongId === song.id;
-  const toggleDetails = () => player.selectSong(expanded ? null : song.id);
+  const [pane, setPane] = useState<SongPane>(null);
+  const toggleDetails = () => {
+    setPane(null);
+    player.selectSong(expanded ? null : song.id);
+  };
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (expanded && pane) panel.current?.scrollIntoView?.({ block: "nearest" });
+  }, [expanded, pane]);
+  function showVersion() {
+    flushSync(() => { player.selectSong(song.id); setPane("version"); });
+    const choice = panel.current?.querySelector<HTMLInputElement>(".flash-versions input:checked");
+    choice?.focus({ preventScroll: true });
+    choice?.closest("fieldset")?.scrollIntoView?.({ block: "nearest" });
+  }
   const [editing, setEditing] = useState(false), [title, setTitle] = useState("");
   const [dragAllowed, setDragAllowed] = useState(true);
-  const [pendingExport, setPendingExport] = useState<AudioFormat | null>(null);
+  const [dialog, setDialog] = useState<SongExportFormat | "terms" | null>(null);
   const edit = useRef<HTMLInputElement>(null);
-  const liveProgress = useQuery<Record<string, JobProgress>>({ queryKey: queryKeys.progress, queryFn: async () => ({}), enabled: false }).data?.[song.id];
-  const progress = liveProgress ?? (queueProgress?.job_id === song.id ? queueProgress : undefined);
+  const progress = useJobProgress(song.id, queueProgress);
   const change = useMutation({ mutationFn: (action: () => Promise<unknown>) => action(), onSuccess: () => invalidateLibrary(client), onError });
   const cover = useSongCoverAction(song, coverModel);
   const midi = song.output_kind === "midi", flash = isFlashSong(song);
@@ -85,11 +102,21 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
     .filter((part): part is string => typeof part === "string" && !!part);
   const generatedBy = songMachineGeneratedBy(song);
   const canExport = song.status === "done" && !song.audio_missing;
+  const score = flash && song.status === "done" && flashResult(song)?.score?.trim() ? scoreText(language) : null;
+  const save = (format: SongExportFormat) => {
+    setDialog(null);
+    if (format !== "score_midi") return change.mutate(() => exportSong(song, false, format));
+    change.mutate(async () => {
+      try { await exportScoreMidi(song); }
+      catch (error) { throw new Error(scoreProblem(error, language)); }
+    });
+  };
   const usage = songUsage(song, language, t);
   const label = songLabel(song);
   const current = player.song?.id === song.id;
 
-  return <article className={`song${current ? " playing" : ""}${expanded ? " selected" : ""}${newGroup ? " new-group" : ""}`} data-id={song.id} aria-label={label}
+  return <article className={`song${current ? " playing" : ""}${expanded ? " selected" : ""}${newGroup ? " new-group" : ""}`} data-id={song.id}
+    data-flash={flash && song.status === "done" || undefined} aria-label={label}
     onClick={event => {
       const target = event.target;
       if (target instanceof Element && event.currentTarget.contains(target) && !target.closest("button,input,a,select,dialog,.song-panel")) toggleDetails();
@@ -118,15 +145,18 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
     <div className="actions">
       {song.status === "done" && <button type="button" className={`sek icon song-favorite${song.favorite ? " on" : ""}`} aria-label={t("fav")} title={t("fav")}
         aria-pressed={song.favorite} disabled={change.isPending} onClick={() => change.mutate(() => backend.patch(song.id, { favorite: !song.favorite }))}>{song.favorite ? "★" : "☆"}</button>}
-      {canExport && (midi
+      {(canExport || score) && (midi
         ? <button type="button" className="sek icon download fmt" aria-label={t("midi_export")} title={t("midi_export")} aria-describedby={generatedBy ? publicDisclosureId : undefined}
             disabled={change.isPending} onClick={() => change.mutate(() => exportSong(song))}>MIDI</button>
-        : <DownloadFormatMenu formats={exportFormats} label={t("download")} menuLabel={t("download_format")} originalLabel={t("download_original")} language={language}
-            className="sek icon download fmt" descriptionId={generatedBy ? publicDisclosureId : undefined} disabled={change.isPending} onChoose={setPendingExport}>{audioFormat}</DownloadFormatMenu>)}
+        : <DownloadFormatMenu formats={canExport ? exportFormats : []} label={t("download")} menuLabel={t("download_format")} originalLabel={t("download_original")} language={language}
+            extra={score ? { label: score.midi_menu, hint: score.midi_description, onChoose: () => setDialog("score_midi") } : undefined}
+            className="sek icon download fmt" descriptionId={generatedBy ? publicDisclosureId : undefined} disabled={change.isPending} onChoose={setDialog}>
+            <SongIcon name="download" />{canExport ? audioFormat : "MIDI"}
+          </DownloadFormatMenu>)}
       {flash && <FlashRerenderMenu song={song} onError={onError} />}
       {canCancel && <button type="button" className="sek mini" disabled={change.isPending} onClick={() => change.mutate(() => backend.cancel(song.id))}>{t("cancel")}</button>}
       {["error", "cancelled"].includes(song.status) && <button type="button" className="sek mini" disabled={admission.busy} onClick={() => void more(true)}>{t("retry")}</button>}
-      <SongActionMenu song={song} folders={folders} cover={cover.action} onReuse={onReuse} onRemix={onRemix} onStems={onStems}
+      <SongActionMenu song={song} onUsage={() => setDialog("terms")} folders={folders} cover={cover.action} onReuse={onReuse} onVersion={showVersion} onRemix={onRemix} onStems={onStems}
         onRename={() => { setTitle(song.title || ""); setEditing(true); }} onVariant={() => void more()} variantBusy={admission.busy}
         change={change.mutate} busy={change.isPending || cover.pending} armed={armed} onDisarm={onDisarm}
         onDelete={() => { if (onArm()) change.mutate(async () => { await backend.remove(song.id); player.clear(song.id); }); }} />
@@ -135,11 +165,16 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
       label={t("desktop_progress_generation")} remainingLabel={t("desktop_progress_remaining")}
       details={progress ? progressText(progress, t) : song.message || t("desktop_progress_generation")} />}
     {flash && <FlashLive song={song} />}
-    {song.renditions?.filter(isRendering).map(item => <FlashRendering key={item.id} rendition={item} />)}
-    <div id={panelId} className="song-panel" hidden={!expanded}>
-      {expanded && <SongDetails song={song} usage={song.status === "done" ? usage : null} onReuse={onReuse} change={change.mutate} />}
+    {song.renditions?.filter(isRendering).map(item => <FlashRendering key={item.id} rendition={item} queueProgress={queueProgress} />)}
+    <div ref={panel} id={panelId} className="song-panel" hidden={!expanded} onKeyDown={event => {
+      if (event.key !== "Escape" || event.defaultPrevented || !pane) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.currentTarget.querySelector<HTMLButtonElement>(`[data-pane="${pane}"]`)?.focus();
+      setPane(null);
+    }}>
+      {expanded && <SongDetails song={song} pane={pane} onPane={setPane} onReuse={onReuse} change={change.mutate} />}
     </div>
-    {canExport && !midi && <SongExportDialog usage={usage} format={pendingExport} label={label} onClose={() => setPendingExport(null)}
-      onExport={format => { setPendingExport(null); change.mutate(() => exportSong(song, false, format)); }} />}
+    {song.status === "done" && <SongUsageDialog usage={usage} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
   </article>;
 }

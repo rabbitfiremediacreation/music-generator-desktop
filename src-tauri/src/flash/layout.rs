@@ -11,6 +11,9 @@ impl Layout {
     pub fn new(data: &Path) -> Self {
         Self { data: data.into() }
     }
+    pub fn data(&self) -> &Path {
+        &self.data
+    }
     pub fn root(&self) -> PathBuf {
         self.data.join("flash")
     }

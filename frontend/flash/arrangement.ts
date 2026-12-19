@@ -29,8 +29,9 @@ export function planArrangement(song: Song, parts: FlashScorePart[], order: numb
 export function arrangedSong(song: Song, score: string, { seconds, lyrics }: Arrangement, language: string): Song {
   const version = flashVersion(song, "style", language);
   const text = lyrics ?? version.params.lyrics;
+  const { plan_caption, plan_caption_prompt } = song.params.flash ?? {};
   return {
     ...version, title: song.title && arrangeText(language).song_title(song.title), lyrics: lyrics ?? version.lyrics,
-    params: { ...version.params, lyrics: text, duration: seconds, flash: { ...version.params.flash, score } },
+    params: { ...version.params, lyrics: text, duration: seconds, flash: { ...version.params.flash, plan_caption, plan_caption_prompt, score } },
   };
 }

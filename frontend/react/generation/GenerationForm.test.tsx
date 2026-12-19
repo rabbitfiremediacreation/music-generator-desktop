@@ -1198,6 +1198,56 @@ it("offers Flash quality levels that set the same steps as the advanced settings
   await waitFor(() => expect(screen.queryByRole("radio", { name: "Extra hoch" })).toBeNull());
 });
 
+it("keeps the Flash quality when the method changes and starts a new method at the standard level", async () => {
+  const flash = catalogWithFlash(null).profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
+  const view = mount({ selection: flash.selection });
+  const user = userEvent.setup();
+  const level = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
+  const steps = () => view.container.querySelector<HTMLInputElement>('input[name="inference_steps"]')!.value;
+  const method = (value: string) => fireEvent.change(screen.getByRole("combobox", { name: "Verfahren", hidden: true }), { target: { value } });
+  expect((await screen.findByRole<HTMLInputElement>("radio", { name: "Standard" })).checked).toBe(true);
+  method("euler");
+  expect([level("Standard").checked, steps()]).toEqual([true, "32"]);
+  await user.click(level("Hoch"));
+  method("ab3");
+  expect([level("Hoch").checked, steps()]).toEqual([true, "47"]);
+  fireEvent.change(screen.getByRole("textbox", { name: /Prompt/ }), { target: { value: "warm soul" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: "[Verse]\nBonjour" } });
+  fireEvent.submit(view.container.querySelector("form")!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).toMatchObject({ inference_steps: 47, flash: { sampler: "ab3" } });
+});
+
+it("keeps the quality of every Flash engine when the method changes in another one", async () => {
+  const flash = catalogWithFlash(null).profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
+  const view = mount({ selection: flash.selection });
+  const checked = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name }).checked;
+  const steps = () => view.container.querySelector<HTMLInputElement>('input[name="inference_steps"]')?.value;
+  await userEvent.setup().click(await screen.findByRole("radio", { name: "Extra hoch" }));
+  expect(steps()).toBe("32");
+  view.changeProps({ selection: { ...flash.selection, synthesis: "ace-music-flash-mlx-8bit" } });
+  await waitFor(() => expect(checked("Standard")).toBe(true));
+  fireEvent.change(screen.getByRole("combobox", { name: "Verfahren", hidden: true }), { target: { value: "euler" } });
+  view.changeProps({ selection: flash.selection });
+  await waitFor(() => expect([checked("Extra hoch"), steps()]).toEqual([true, "64"]));
+});
+
+it("drops a saved guidance scale where the Flash engine offers none", async () => {
+  const flash = catalogWithFlash(null).profiles![0];
+  const { cfg_scale: _cfg, ...inference } = flash.capabilities.inference!;
+  currentPolicy = { ...policy, available: true, capabilities: { ...flash.capabilities, inference } };
+  const song = flashSong({ lyrics: "[Verse]\nOld words", params: { model_selection: flash.selection, style: "folk", lyrics: "[Verse]\nOld words", instrumental: false, duration: 60, cfg_scale: 2 } });
+  const view = mount({ selection: flash.selection, reuse: { song, revision: 1 } });
+  const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics" });
+  await waitFor(() => expect(text.value).toBe("[Verse]\nOld words"));
+  expect(view.container.querySelector('input[name="cfg_scale"]')).toBeNull();
+  fireEvent.submit(text.form!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).not.toHaveProperty("cfg_scale");
+});
+
 it("keeps Flash options apart from other engines and sends only documented fields", async () => {
   const flash = catalogWithFlash(null).profiles![0];
   currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };

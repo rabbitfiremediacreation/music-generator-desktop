@@ -86,7 +86,7 @@ fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool)
 fn ensure_flash_source(state: &AppState, request: &GenerateRequest) -> Result<()> {
     let options = request.flash.as_ref();
     if let Some(retake) = options.and_then(|options| options.retake.as_ref()) {
-        crate::flash::ensure_source(&state.db, retake)?;
+        crate::flash::ensure_source(&state.db, retake, request.duration, request.lora.as_ref())?;
     }
     Ok(())
 }
@@ -141,6 +141,14 @@ pub(crate) fn validate_saved_profile(selection: &Selection, params: &Value) -> R
         if let Some(capabilities) = current["capabilities"].as_object_mut() {
             capabilities.remove("inference");
         }
+    }
+    let saved_cfg = &saved_capabilities["inference"]["cfg_scale"];
+    if selection.provider == crate::flash::PROVIDER
+        && !saved_cfg.is_null()
+        && current["capabilities"]["inference"]["cfg_scale"].is_null()
+    {
+        crate::generation_limits::validate_missing_cfg(params["cfg_scale"].as_f64(), true)?;
+        current["capabilities"]["inference"]["cfg_scale"] = saved_cfg.clone();
     }
     if matches!(
         selection.provider.as_str(),

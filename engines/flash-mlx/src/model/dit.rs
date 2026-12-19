@@ -6,6 +6,7 @@ use super::{
     qwen::{gated_delta_kernel, Format, Layer, Mixed},
     weights::{Linear, Norm, Weights},
 };
+use crate::solver::{solve, Method, Point};
 use anyhow::{bail, ensure, Context, Result};
 use mlx_rs::{
     error::Exception,
@@ -175,6 +176,7 @@ fn weights_file(directory: &Path) -> PathBuf {
 }
 
 pub struct Sampler {
+    pub method: Method,
     pub seed: u64,
     pub steps: u32,
     pub guidance: f32,
@@ -435,7 +437,7 @@ impl Dit {
         condition: &Condition,
         sampler: &Sampler,
         stretch: Stretch,
-        mut progress: impl FnMut(u32),
+        progress: impl FnMut(u32),
     ) -> Result<Array> {
         ensure!(
             !tokens.is_empty() && tokens.iter().all(|token| *token < MUSIC_TOKENS),
@@ -480,33 +482,27 @@ impl Dit {
             Ok(ops::concatenate(&[known, state.index(held..)], 0)?)
         };
 
-        let velocity =
-            |state: &Array, time: f32, momentum: &Array| -> Result<(Array, Option<Array>)> {
-                let state = hold(state, time)?;
-                let conditioned = self.velocity(&state, &song, &text, time)?;
-                if sampler.guidance == 1.0 {
-                    return Ok((conditioned.as_dtype(Dtype::Float32)? * &valid, None));
-                }
-                let free = self.velocity(&state, &song, &null, time)?;
-                let (guided, delta) =
-                    guide(&conditioned, &free, momentum, &valid, sampler.guidance)?;
-                Ok((guided, Some(delta)))
-            };
-        let steps = sampler.steps;
-        let time = |step: u32| 1.0 - step as f32 / steps as f32;
-        let mut state = noise.clone();
-        for step in 0..steps {
-            let (start, width) = (time(step), time(step) - time(step + 1));
-            let half = Array::from_f32(width / 2.0);
-            let (first, delta) = velocity(&state, start, &momentum)?;
-            let middle = &state - first * half;
-            momentum = delta.unwrap_or(momentum);
-            eval([&middle, &momentum])?;
-            let (second, _) = velocity(&middle, start - width / 2.0, &momentum)?;
-            state -= second * Array::from_f32(width);
-            state.eval()?;
-            progress(step + 1);
-        }
+        let velocity = |state: &Array, time: f32, point: Point| -> Result<Array> {
+            let state = hold(state, time)?;
+            let conditioned = self.velocity(&state, &song, &text, time)?;
+            if sampler.guidance == 1.0 {
+                return Ok(conditioned.as_dtype(Dtype::Float32)? * &valid);
+            }
+            let free = self.velocity(&state, &song, &null, time)?;
+            let (guided, delta) = guide(&conditioned, &free, &momentum, &valid, sampler.guidance)?;
+            if point == Point::Start {
+                eval([&guided, &delta])?;
+                momentum = delta;
+            }
+            Ok(guided)
+        };
+        let state = solve(
+            sampler.method,
+            noise.clone(),
+            sampler.steps,
+            velocity,
+            progress,
+        )?;
         let latent = match overlap {
             Some(overlap) => join(overlap, &state.index(..frames))?,
             None => state.index(..frames),

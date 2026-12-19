@@ -1,13 +1,10 @@
 //! The one thread that owns the models: it loads them when a song needs them, keeps them
 //! between songs and releases them after a while without work.
 
-use super::session::{Session, Status, Wish};
+use super::session::{Session, Status, Wish, FRAME_RATE};
 use crate::{
     condition::Texts,
-    model::{
-        decoder::SAMPLES_PER_FRAME,
-        dit::{Condition, Sampler},
-    },
+    model::{decoder::SAMPLES_PER_FRAME, dit::Condition, lora::Source},
     plan::Plan,
     render::{Renderer, Sink, Take},
     stages::{Composer, Event, Listener, Outcome},
@@ -60,6 +57,8 @@ pub struct Worker {
     pub models: PathBuf,
     /// Precision of the language model and the text encoders: 4 or 8.
     pub bits: i32,
+    /// Stays in the language model for as long as the service runs.
+    pub lora: Option<Source>,
     pub readiness: Arc<Readiness>,
 }
 
@@ -124,17 +123,22 @@ impl Worker {
     fn loaded<'a>(&self, models: &'a mut Option<Models>) -> Result<&'a Models> {
         if models.is_none() {
             self.readiness.set("loading");
-            let language = self.models.join(format!("lm-mlx-{}bit", self.bits));
-            let opened = Composer::open(&language, &self.models.join("drafter"), self.bits)
-                .and_then(|composer| {
-                    let renderer = Renderer::open(&self.models)?;
-                    Ok(Models { composer, renderer })
-                });
+            let opened = self.open();
             self.readiness
                 .set(if opened.is_ok() { "ready" } else { "failed" });
             *models = Some(opened?);
         }
         models.as_ref().context("The models are not loaded")
+    }
+
+    fn open(&self) -> Result<Models> {
+        let language = self.models.join(format!("lm-mlx-{}bit", self.bits));
+        let drafter = self.models.join("drafter");
+        let adapter = self.lora.as_ref().map(Source::load).transpose()?;
+        Ok(Models {
+            composer: Composer::open(&language, &drafter, self.bits, adapter)?,
+            renderer: Renderer::open(&self.models)?,
+        })
     }
 
     /// Compute a song from where it stands until it is complete or the user interrupts it.
@@ -145,15 +149,20 @@ impl Worker {
         session.set_status(Status::Running)?;
         let models = self.loaded(models)?;
         let (record, mut timeline) = session.snapshot();
-        let (song, mut state) = (record.request.song, record.state);
+        let (song, mut state) = (&record.request.song, record.state.clone());
         if let Some(frames) = record.cut {
             state.rewind(frames, models.composer.text().music())?;
+            if record.extends.is_some() {
+                let seconds = frames as f64 / FRAME_RATE;
+                models.composer.extend(song, &mut state, seconds)?;
+            }
             session.checkpoint(&state)?;
         }
         let mut follower = Follower(session);
-        if models.composer.write(&song, &mut state, &mut follower)? == Outcome::Paused {
+        if models.composer.write(song, &mut state, &mut follower)? == Outcome::Paused {
             return session.settle();
         }
+        record.ensure_extended(&state)?;
         let plan: Plan = serde_json::from_value(session.plan().context("The song has no plan")?)?;
         let texts = Texts::new(&plan, &song.caption, &song.lyrics);
         let text = models.composer.text();
@@ -166,15 +175,16 @@ impl Worker {
         let take = Take {
             music: &state.music,
             condition: &condition,
-            sampler: &Sampler {
-                seed: song.seed,
-                steps: record.request.steps,
-                guidance: record.request.cfg_scale,
-            },
+            sampler: &record.request.sampler(),
+            redo: record.request.redo,
         };
-        models
-            .renderer
-            .windows(&take, &mut timeline, true, &mut follower)?;
+        // A new take keeps rendered audio, which only a window can go on from.
+        match record.request.streaming || !timeline.is_empty() {
+            true => models
+                .renderer
+                .windows(&take, &mut timeline, true, &mut follower)?,
+            false => models.renderer.whole(&take, &mut timeline, &mut follower)?,
+        }
         mlx_rs::memory::clear_cache()?;
         match timeline.committed() == state.music.len() * SAMPLES_PER_FRAME {
             true => session.set_status(Status::Complete),

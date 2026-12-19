@@ -1,6 +1,7 @@
 //! Run one accepted song: find or create its session, follow it and take over the result.
 use super::{
-    api::{Action, Client, Create, Event, EventKind, Info, Status, SAMPLE_RATE},
+    adapter::Adapter,
+    api::{Action, Client, Create, Event, EventKind, Extension, Info, Status, SAMPLE_RATE},
     jobs::{Job, Jobs},
     layout::Layout,
     release,
@@ -13,6 +14,7 @@ use crate::{
     db::Database,
     engine::{native::wav_metadata, progress::Progress},
     error::{message, Error, Result},
+    lora::LoraUse,
     runtime::Operation,
     types::Settings,
 };
@@ -35,6 +37,7 @@ pub(super) fn create_request(params: &Value) -> Result<Create> {
     };
     let duration = params["duration"].as_f64();
     let score = options.score().map(str::to_owned);
+    let plan_caption = options.plan_caption();
     let lyrics = params["lyrics"].as_str().unwrap_or_default();
     Ok(Create {
         caption: crate::model_conditioning::saved(params)
@@ -56,7 +59,14 @@ pub(super) fn create_request(params: &Value) -> Result<Create> {
         max_duration: duration.filter(|_| options.auto_duration),
         abc: options.compose.filter(|_| score.is_none()),
         score_semitones: options.score_semitones.filter(|_| score.is_some()),
+        score_octaves: options.score_octaves.filter(|_| score.is_some()),
         score,
+        plan_caption_prompt: options.plan_caption_prompt && plan_caption.is_some(),
+        plan_caption,
+        sampling: options.sampling,
+        sampler: options.sampler,
+        redo: options.redo,
+        streaming: options.streaming,
         bpm: options.bpm,
         keyscale: options.keyscale.filter(|value| !value.trim().is_empty()),
         timesignature: options
@@ -115,6 +125,10 @@ impl Track {
         if lower.contains("out of memory") || lower.contains("insufficient memory") {
             return message("flash_out_of_memory");
         }
+        // The native engine's word for a new take in which the model ended the song at once.
+        if lower.contains("wrote no new music") {
+            return message("flash_no_new_music");
+        }
         if reason.is_empty() {
             return message("flash_generation_failed");
         }
@@ -153,7 +167,8 @@ pub(crate) async fn generate(
     let launch = match native {
         Some(engine) => Launch::native(engine.program, engine.version, models, variant)?,
         None => Launch::new(&layout, models, variant)?,
-    };
+    }
+    .with_lora(Adapter::saved(&db.root, models, selection, params)?);
     progress(Progress::new("loading"));
     let client = flash
         .service
@@ -227,18 +242,8 @@ impl Run<'_> {
             Ok(id) => id,
             Err(error) => self.recover_request(error, &earlier).await?,
         };
-        self.remember(&id)?;
+        self.jobs.confirm(&self.song, &id)?;
         Ok(id)
-    }
-
-    fn remember(&self, session: &str) -> Result<()> {
-        self.jobs.put(
-            &self.song,
-            &Job {
-                session: Some(session.into()),
-                ..Default::default()
-            },
-        )
     }
 
     async fn continue_session(&self, id: &str) -> Result<Option<String>> {
@@ -249,7 +254,7 @@ impl Run<'_> {
             let _ = self.client.delete(id).await;
             return Ok(None);
         }
-        self.remember(id)?;
+        self.jobs.confirm(&self.song, id)?;
         if matches!(session.status, Status::Paused | Status::Pausing) {
             self.client.control(id, Action::Resume).await?;
         }
@@ -259,13 +264,24 @@ impl Run<'_> {
     async fn request(&self) -> Result<String> {
         let session = match requested(self.params) {
             Some(retake) => {
-                let (source, engine) = source(self.db, &retake)?;
+                let duration = self.params["duration"].as_f64().unwrap_or_default();
+                let lora: Option<LoraUse> = serde_json::from_value(self.params["lora"].clone())?;
+                let (source, engine) = source(self.db, &retake, duration, lora.as_ref())?;
                 // Each engine can only continue the songs it wrote itself.
                 if engine != self.launch.engine {
                     return Err(message("flash_retake_unavailable"));
                 }
                 let seed = self.params["seed"].as_i64().unwrap_or_default();
-                self.client.retake(&source, retake.seconds, seed).await?
+                let extension = match retake.extend {
+                    true => Some(Extension {
+                        duration,
+                        lyrics: create_request(self.params)?.lyrics,
+                    }),
+                    false => None,
+                };
+                self.client
+                    .retake(&source, retake.seconds, seed, extension.as_ref())
+                    .await?
             }
             None => self.client.create(&create_request(self.params)?).await?,
         };

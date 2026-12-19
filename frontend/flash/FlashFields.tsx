@@ -4,6 +4,10 @@ import { InferenceSlider } from "../react/generation/InferenceSlider";
 import { VOCAL_LANGUAGES } from "../react/generation/form-state";
 import { useI18n } from "../react/i18n";
 import { Switch } from "../Switch";
+import { FlashCreativity } from "./FlashCreativity";
+import { FlashMethod } from "./FlashMethod";
+import { FlashOctaves } from "./FlashOctaves";
+import { FlashPlanCaption } from "./FlashPlanCaption";
 import { flashText } from "./messages";
 import type { FlashOptions } from "./types";
 
@@ -12,7 +16,7 @@ const meters = { "4": "4/4", "3": "3/4", "6": "6/8", "2": "2/4" };
 const composeModes = { auto: undefined, on: true, off: false } as const;
 type ComposeMode = keyof typeof composeModes;
 
-const withoutScore: FlashOptions = { score: undefined, score_semitones: undefined, source_song_id: undefined };
+const withoutScore: FlashOptions = { score: undefined, score_semitones: undefined, score_octaves: undefined, source_song_id: undefined };
 
 /** Tempo, key, meter and language are written into the model's plan, so they are labelled as hints. */
 export function FlashFields({ options, onChange, instrumental }: {
@@ -28,7 +32,7 @@ export function FlashFields({ options, onChange, instrumental }: {
   if (options.keyscale && !keys.some(key => key.value === options.keyscale)) keys.push({ value: options.keyscale, label: options.keyscale });
   const compose = (Object.keys(composeModes) as ComposeMode[]).find(mode => composeModes[mode] === options.compose) ?? "auto";
   return <div className="inference-settings-groups" role="group" aria-label={text.options}>
-    <InferenceGroup title={text.score_group} open={hasScore}>
+    <InferenceGroup title={text.score_group} open={options.score !== undefined}>
       {!hasScore && <label className="field"><span className="lbl">{text.compose}</span>
         <select name="flash_compose" value={compose} onChange={event => update({ compose: composeModes[event.currentTarget.value as ComposeMode] })}>
           <option value="auto">{text.compose_auto}</option><option value="on">{text.compose_on}</option><option value="off">{text.compose_off}</option>
@@ -37,7 +41,7 @@ export function FlashFields({ options, onChange, instrumental }: {
       <label className="field"><span className="lbl">{text.score}</span>
         <textarea name="flash_score" rows={hasScore ? 10 : 3} spellCheck={false} className="flash-score-input" aria-describedby="flash-score-hint"
           placeholder={"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc|"} value={options.score ?? ""}
-          onChange={event => update(event.currentTarget.value.trim() ? { score: event.currentTarget.value } : withoutScore)} />
+          onChange={event => update(event.currentTarget.value.trim() ? { score: event.currentTarget.value } : { ...withoutScore, score: "" })} />
       </label>
       <p className="small" id="flash-score-hint">{text.score_hint}</p>
       <div className="settings-actions">
@@ -50,6 +54,7 @@ export function FlashFields({ options, onChange, instrumental }: {
       </div>
       {hasScore && <InferenceSlider name="flash_semitones" label={text.transpose} min={-12} max={12} defaultValue={0}
         value={options.score_semitones} onChange={semitones => update({ score_semitones: semitones || undefined })} />}
+      {hasScore && <FlashOctaves options={options} update={update} />}
     </InferenceGroup>
     <InferenceGroup title={text.hints_group}>
       <p className="small">{text.hints_text}</p>
@@ -75,6 +80,9 @@ export function FlashFields({ options, onChange, instrumental }: {
         </label>}
       </div>
     </InferenceGroup>
+    <FlashPlanCaption options={options} update={update} />
+    <FlashCreativity options={options} update={update} />
+    <FlashMethod options={options} update={update} />
   </div>;
 }
 

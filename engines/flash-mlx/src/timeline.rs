@@ -12,8 +12,6 @@ pub const HOP: usize = 512;
 /// Frames of a full window. The official service renders every window at this size
 /// (its `fixed-window` mode, always on), the first one included.
 pub const WINDOW: usize = CONTEXT + HOP;
-/// Frames of the overlap that are rendered again and faded in.
-const REDO: usize = 16;
 const CHANNELS: usize = 2;
 const WIDTH: usize = LATENT_WIDTH as usize;
 
@@ -70,6 +68,16 @@ impl Timeline {
         self.latent.len() / WIDTH
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.latent.is_empty()
+    }
+
+    /// Take a song rendered in one piece: all of its audio is final.
+    pub fn complete(&mut self, latent: &[f32]) {
+        self.latent = latent.to_vec();
+        self.committed = self.frames() * SAMPLES_PER_FRAME;
+    }
+
     pub fn committed(&self) -> usize {
         self.committed
     }
@@ -118,8 +126,9 @@ impl Timeline {
     }
 
     /// The next window once `available` frames of music are written; `closed` means no more
-    /// will follow. `None` while there is nothing to render yet.
-    pub fn next(&self, available: usize, closed: bool) -> Option<Window> {
+    /// will follow. Up to `redo` frames of its overlap are rendered again and faded in.
+    /// `None` while there is nothing to render yet.
+    pub fn next(&self, available: usize, closed: bool, redo: usize) -> Option<Window> {
         let rendered = self.frames();
         if available <= rendered {
             return None;
@@ -134,7 +143,7 @@ impl Timeline {
             start: rendered - overlap,
             end,
             overlap,
-            redo: if self.retake { 0 } else { overlap.min(REDO) },
+            redo: if self.retake { 0 } else { overlap.min(redo) },
             last: closed && end == available,
         })
     }
@@ -180,10 +189,15 @@ impl Timeline {
         Ok(audio)
     }
 
-    /// The music ended exactly on a rendered window: what was held back is final.
-    pub fn finish(&mut self) -> Vec<f32> {
+    /// The music ended exactly on a rendered window: what was held back is final. A new take
+    /// without new music holds only the old ending, which does not belong to it.
+    pub fn finish(&mut self) -> Result<Vec<f32>> {
+        ensure!(
+            !self.retake,
+            "The model wrote no new music after the kept part"
+        );
         self.committed += self.pending.len() / CHANNELS;
-        std::mem::take(&mut self.pending)
+        Ok(std::mem::take(&mut self.pending))
     }
 
     /// A new take from `frame` on. `audio` is the song so far; its samples after the cut fade
@@ -222,10 +236,10 @@ mod tests {
     #[test]
     fn windows_follow_the_official_schedule() {
         let mut timeline = Timeline::default();
-        assert_eq!(timeline.next(767, false), None);
+        assert_eq!(timeline.next(767, false, 16), None);
         let mut windows = Vec::new();
         let mut written = 0;
-        while let Some(window) = timeline.next(1853, true) {
+        while let Some(window) = timeline.next(1853, true, 16) {
             written += render(&mut timeline, &window).len() / CHANNELS;
             windows.push((window.start, window.end, window.overlap, window.redo));
         }
@@ -240,13 +254,37 @@ mod tests {
         );
         assert_eq!(written, 1853 * SAMPLES_PER_FRAME);
         assert_eq!(timeline.committed(), written);
-        assert!(timeline.finish().is_empty());
+        assert!(timeline.finish().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_song_rendered_in_one_piece_can_be_taken_up_again() {
+        let mut timeline = Timeline::default();
+        assert!(timeline.is_empty());
+        timeline.complete(&vec![0.0; 1001 * WIDTH]);
+        assert_eq!(timeline.committed(), 1001 * SAMPLES_PER_FRAME);
+        assert_eq!(timeline.next(1001, true, 16), None);
+        let audio = vec![0.5; 1001 * SAMPLES_PER_FRAME * CHANNELS];
+        let take = timeline.fork(300, &audio).unwrap();
+        assert!(!take.is_empty());
+        let window = take.next(1001, true, 32).unwrap();
+        assert_eq!((window.start, window.redo), (44, 0));
+    }
+
+    #[test]
+    fn the_overlap_renders_as_many_frames_again_as_asked() {
+        let mut timeline = Timeline::default();
+        let first = timeline.next(768, false, 32).unwrap();
+        render(&mut timeline, &first);
+        for redo in [12, 16, 32] {
+            assert_eq!(timeline.next(1280, false, redo).unwrap().redo, redo);
+        }
     }
 
     #[test]
     fn the_held_back_audio_fades_into_the_next_window() {
         let mut timeline = Timeline::default();
-        let first = timeline.next(768, false).unwrap();
+        let first = timeline.next(768, false, 16).unwrap();
         timeline
             .accept(
                 &first,
@@ -255,7 +293,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(timeline.committed(), 512 * SAMPLES_PER_FRAME);
-        let second = timeline.next(1280, false).unwrap();
+        let second = timeline.next(1280, false, 16).unwrap();
         let stable = render(&mut timeline, &second);
         let last = CONTEXT * SAMPLES_PER_FRAME - 1;
         assert_eq!((stable[0], stable[last * CHANNELS]), (0.0, 1.0));
@@ -269,7 +307,7 @@ mod tests {
         std::fs::create_dir_all(&directory).unwrap();
         assert_eq!(Timeline::load(&directory).unwrap().frames(), 0);
         let mut timeline = Timeline::default();
-        let first = timeline.next(768, false).unwrap();
+        let first = timeline.next(768, false, 16).unwrap();
         render(&mut timeline, &first);
         timeline.save(&directory).unwrap();
         let loaded = Timeline::load(&directory).unwrap();
@@ -288,13 +326,13 @@ mod tests {
                 &timeline.pending
             )
         );
-        assert_eq!(loaded.next(1280, false), timeline.next(1280, false));
+        assert_eq!(loaded.next(1280, false, 16), timeline.next(1280, false, 16));
     }
 
     #[test]
     fn a_retake_keeps_the_audio_before_the_cut() {
         let mut timeline = Timeline::default();
-        while let Some(window) = timeline.next(1000, true) {
+        while let Some(window) = timeline.next(1000, true, 16) {
             render(&mut timeline, &window);
         }
         let audio = vec![0.5; 1000 * SAMPLES_PER_FRAME * CHANNELS];
@@ -303,8 +341,25 @@ mod tests {
             (take.frames(), take.committed()),
             (300, 300 * SAMPLES_PER_FRAME)
         );
-        let window = take.next(1000, true).unwrap();
+        let window = take.next(1000, true, 16).unwrap();
         assert_eq!((window.start, window.end, window.redo), (44, 812, 0));
         assert!(timeline.fork(301, &audio).is_err());
+    }
+
+    #[test]
+    fn a_retake_without_new_music_is_refused_and_a_short_one_fits_its_music() {
+        let mut timeline = Timeline::default();
+        while let Some(window) = timeline.next(1000, true, 16) {
+            render(&mut timeline, &window);
+        }
+        let audio = vec![0.5; 1000 * SAMPLES_PER_FRAME * CHANNELS];
+        let mut empty = timeline.fork(300, &audio).unwrap();
+        assert_eq!(empty.next(300, true, 16), None);
+        assert!(empty.finish().is_err());
+        let mut short = timeline.fork(300, &audio).unwrap();
+        let window = short.next(301, true, 16).unwrap();
+        render(&mut short, &window);
+        assert!(short.finish().unwrap().is_empty());
+        assert_eq!(short.committed(), 301 * SAMPLES_PER_FRAME);
     }
 }

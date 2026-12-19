@@ -10,7 +10,8 @@ use std::path::PathBuf;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(super) struct Job {
     pub session: Option<String>,
-    /// Sessions with the same seed that existed before the request was sent.
+    /// Sessions that cannot answer this request: those with the same seed that existed before it
+    /// was sent, and those confirmed for other songs since.
     #[serde(default)]
     pub earlier: Vec<String>,
 }
@@ -41,6 +42,35 @@ impl Jobs {
         std::fs::write(&temporary, serde_json::to_vec(job)?)?;
         std::fs::rename(temporary, self.file(song))?;
         Ok(())
+    }
+
+    /// Link `song` to its session, which no other song may take for its own lost request.
+    pub fn confirm(&self, song: &str, session: &str) -> Result<()> {
+        for (other, mut job) in self.unconfirmed() {
+            if other != song && !job.earlier.iter().any(|known| known == session) {
+                job.earlier.push(session.into());
+                self.put(&other, &job)?;
+            }
+        }
+        let job = Job {
+            session: Some(session.into()),
+            ..Default::default()
+        };
+        self.put(song, &job)
+    }
+
+    /// Songs whose request may or may not have arrived.
+    fn unconfirmed(&self) -> Vec<(String, Job)> {
+        let entries = std::fs::read_dir(&self.folder).into_iter().flatten();
+        entries
+            .flatten()
+            .filter_map(|entry| {
+                let file = entry.file_name().into_string().ok()?;
+                let song = file.strip_suffix(".json")?;
+                let job = self.get(song).filter(|job| job.session.is_none())?;
+                Some((song.to_owned(), job))
+            })
+            .collect()
     }
 
     pub fn remove(&self, song: &str) {

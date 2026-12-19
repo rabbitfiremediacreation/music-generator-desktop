@@ -4,4 +4,3 @@
 .flash-arrange-parts li::before { content: counter(place); color: var(--muted); font-size: 12px; }
 .flash-arrange-parts button { min-height: 30px; padding: 0; text-align: center; }
 .flash-arrange-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.flash-arrange-change { min-height: 1.4em; font-size: 12px; }

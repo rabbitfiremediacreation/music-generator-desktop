@@ -14,6 +14,7 @@ fn diffrhythm_request() -> (GenerateRequest, Source) {
         revision: "8e3f4d0c4b492e12029b88554ec926bd32750b3f".into(),
         directory: String::new(),
         weights: None,
+        local: false,
     };
     let request = GenerateRequest {
         model_selection: Some(selection),

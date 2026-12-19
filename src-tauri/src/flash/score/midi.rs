@@ -11,6 +11,10 @@ const CHORD_CHANNEL: u8 = 15;
 const VOICE_VELOCITY: u8 = 96;
 const CHORD_VELOCITY: u8 = 64;
 
+/// The model writes the vocal line an octave above the voice in the recording.
+const VOCAL_VOICE: &str = "Vocal";
+const OCTAVE: u8 = 12;
+
 /// What happens in a track, with the tick it happens at.
 type Event<'a> = (u32, TrackEventKind<'a>);
 
@@ -20,11 +24,13 @@ impl Score {
         for (index, voice) in self.voices.iter().enumerate() {
             // The first nine channels, since the tenth is reserved for drums.
             let channel = (index % 9) as u8;
+            let lowered = if voice.name == VOCAL_VOICE { OCTAVE } else { 0 };
             let notes = voice
                 .notes
                 .iter()
                 .flat_map(|note| {
-                    sounding(channel, note.pitch, VOICE_VELOCITY, note.start, note.end)
+                    let pitch = note.pitch.saturating_sub(lowered);
+                    sounding(channel, pitch, VOICE_VELOCITY, note.start, note.end)
                 })
                 .collect();
             tracks.push(track(&voice.name, notes, voice.end));

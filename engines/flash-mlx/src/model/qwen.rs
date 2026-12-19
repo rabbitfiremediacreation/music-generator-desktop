@@ -2,9 +2,10 @@
 
 use super::{
     kernel::{Call, Kernel},
+    lora::Pair,
     weights::{Linear, Norm, Weights},
 };
-use anyhow::Result;
+use anyhow::{Context, Result};
 use mlx_rs::{
     fast::{self, ScaledDotProductAttentionMask as Mask, TemplateArg},
     nn, ops,
@@ -363,6 +364,33 @@ impl Layer {
         // Materialize layer by layer so the original tensors are freed as loading goes on.
         mlx_rs::transforms::eval(layer.arrays())?;
         Ok(layer)
+    }
+
+    /// The projection `name` of this layer, such as `mlp.up_proj`.
+    fn projection(&mut self, name: &str) -> Option<&mut Linear> {
+        let projection = match (name, &mut self.mixer) {
+            ("mlp.gate_proj", _) => &mut self.gate,
+            ("mlp.up_proj", _) => &mut self.up,
+            ("mlp.down_proj", _) => &mut self.down,
+            ("self_attn.q_proj", Mixer::Attention(attention)) => &mut attention.q,
+            ("self_attn.k_proj", Mixer::Attention(attention)) => &mut attention.k,
+            ("self_attn.v_proj", Mixer::Attention(attention)) => &mut attention.v,
+            ("self_attn.o_proj", Mixer::Attention(attention)) => &mut attention.o,
+            ("linear_attn.in_proj_qkv", Mixer::GatedDelta(delta)) => &mut delta.qkv,
+            ("linear_attn.in_proj_z", Mixer::GatedDelta(delta)) => &mut delta.z,
+            ("linear_attn.in_proj_a", Mixer::GatedDelta(delta)) => &mut delta.a,
+            ("linear_attn.in_proj_b", Mixer::GatedDelta(delta)) => &mut delta.b,
+            ("linear_attn.out_proj", Mixer::GatedDelta(delta)) => &mut delta.out,
+            _ => return None,
+        };
+        Some(projection)
+    }
+
+    /// Change the projection `name` by a LoRA pair.
+    pub fn adapt(&mut self, name: &str, pair: &Pair) -> Result<()> {
+        self.projection(name)
+            .context("The language model has no such projection")?
+            .adapt(pair)
     }
 
     pub fn is_attention(&self) -> bool {

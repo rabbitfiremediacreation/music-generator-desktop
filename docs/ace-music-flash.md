@@ -11,9 +11,9 @@ Optionale, lokal rechnende Engine mit dem Modell von [ACE Music](https://acemusi
 | Automatisierte Tests mit nachgebildetem Dienst und erzeugten Audiosignalen | vorhanden |
 | Vertragstest gegen das offizielle Programm `acemusic` 0.3.2 mit der synthetischen Testumgebung des Herstellers | auf Apple Silicon bestanden |
 | Echte Gewichte auf Apple Silicon | Ein Song mit MLX 4-bit am 2026-12-19 auf einem M5 Pro mit 64 GB: 74,1 s Audio in 99,9 s einschließlich Modellstart. Lief über Warteschlange und Bibliothek, aber **nicht über die Oberfläche und nicht mit getrenntem Internet** |
-| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. **Oberfläche, App-Sandbox, signiertes Paket und andere Macs als der M5 Pro sind nicht geprüft** |
+| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. In der App-Sandbox besteht sie den Selbsttest. **Oberfläche, ein Song aus dem signierten Paket und andere Macs als der M5 Pro sind nicht geprüft** |
 | Windows und Linux auf NVIDIA-Hardware | **nicht geprüft** |
-| Release-Paket für macOS | **gesperrt**, siehe [macOS](#macos-release-pakete) |
+| Release-Paket für macOS | Beide Enginepakete starten in der App-Sandbox einer lokal ad hoc signierten App (2026-12-19, macOS 26.6.2). Die offizielle Runtime erzeugte in einer Sandbox-Testapp einen Song mit dem synthetischen Testmodell des Herstellers. **Echte Gewichte aus dem signierten Paket, Notarisierung, externe Modellordner und macOS 14 und 15 sind nicht geprüft**, siehe [macOS](#macos-release-pakete) |
 
 ## Feste Versionen
 
@@ -60,7 +60,10 @@ Die Engine läuft wie der offizielle Dienst als eigener Prozess, der nur auf `12
 | Vorhören, Pause, Fortsetzen, auch nach einem Neustart der App | ja | ja |
 | Stoppen und Entwurf behalten | ja | ja |
 | Retake ab Zeitposition | ja | ja, aber nur von Songs derselben Engine |
+| Fertigen Song verlängern | nein | ja |
 | Partitur transponieren | ja | ja |
+| Gesangsoktave, Kreativität, Beschreibung im Songplan, Rechenverfahren | ja | ja |
+| Eigene LoRA | ja | ja |
 | Schnelleres Schreiben mit dem Drafter | ja | ja |
 | Eigene Partitur, Tempo, Tonart, Takt, Sprache | ja | ja |
 | Modell zwischen zwei Songs geladen | Sprachmodell und Klangerzeugung wechseln sich je Song ab | ja, alle Teile zugleich |
@@ -73,7 +76,7 @@ Bekannte Unterschiede:
 
 ### Gleichheit mit der offiziellen Runtime
 
-Auf einem Mac mit M5 und macOS 26.2 oder neuer schreibt die Engine bei gleichem Seed dieselben Token für Plan, Partitur und Musik wie die offizielle Runtime, mit 4-bit und mit 8-bit. Der Audiodecoder rechnet mit den Metal-Kerneln des Herstellers und liefert bei gleicher Eingabe dieselben Samples. Der verbleibende Unterschied entsteht in der Klangerzeugung (DiT) durch Rundung: rund 1,4 % Abweichung im Zwischenergebnis.
+Auf einem Mac mit M5 und macOS 26.2 oder neuer schrieb die Engine für den Song der Tabelle dieselben Token für Plan, Partitur und Musik wie die offizielle Runtime, mit 4-bit und mit 8-bit. Das gilt **nicht für jeden Song**: Die Werte des Sprachmodells weichen durch Rundung um rund 0,05 % ab. Liegen zwei Token fast gleichauf, wählen die Runtimes verschieden, und ab dort entsteht ein anderer Song. Am 2026-12-19 traf das bei 3 von 4 Anfragen zu, zum Teil schon im Plan, zum Teil erst in der Musik. Der Audiodecoder rechnet mit den Metal-Kerneln des Herstellers und liefert bei gleicher Eingabe dieselben Samples. Der verbleibende Unterschied entsteht in der Klangerzeugung (DiT) durch Rundung: rund 1,4 % Abweichung im Zwischenergebnis.
 
 | Vergleich der fertigen WAV-Dateien, 74 s, Seed 42 | 4-bit | 8-bit |
 | --- | --- | --- |
@@ -107,10 +110,10 @@ Bauen braucht Rust, CMake und Xcode mit der Metal Toolchain:
 
 ```sh
 node scripts/desktop/prepare-flash-mlx.mjs   # für die Entwicklung, nach src-tauri/resources/engine
-MUSIC_GENERATOR_FLASH_MLX=1 npm run bundle    # als eigenes Enginepaket
+MUSIC_GENERATOR_FLASH=1 npm run bundle        # beide Flash-Engines als Enginepakete
 ```
 
-Ohne diese Variable enthält ein Release-Paket die Engine nicht, und die Modellauswahl zeigt sie nicht an. Das Enginepaket enthält das Programm, die MLX-Kernel und die Lizenztexte, aber keine Modelldateien. Als Plug-in mit der Sandbox-Brücke der App ist es dafür vorbereitet, in der App-Sandbox zu laufen. `logs/flash-mlx.log` enthält Fehler, aber keine Liedtexte und Partituren.
+Ohne diese Variable enthält ein Release-Paket die Engine nicht, und die Modellauswahl zeigt sie nicht an. Das Enginepaket enthält das Programm, die MLX-Kernel und die Lizenztexte, aber keine Modelldateien. Als Plug-in mit der Sandbox-Brücke der App startet es in der App-Sandbox. `logs/flash-mlx.log` enthält Fehler, aber keine Liedtexte und Partituren.
 
 ## Ablauf
 
@@ -125,6 +128,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | --- | --- |
 | `src-tauri/src/flash/consent.rs` | Lizenztext, Zustimmung, zentrale Prüfung |
 | `release.rs`, `runtime.rs`, `layout.rs` | Versionen, Installation, Ordner |
+| `package.rs` | offizielle Runtime als signiertes Enginepaket für macOS |
 | `environment.rs`, `service.rs` | abgeschottete Umgebung, Start, Identität, Beenden |
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
@@ -149,11 +153,11 @@ Alles liegt im [Datenordner der App](../README.md#daten-und-updates), die Gewich
 | Pfad | Inhalt |
 | --- | --- |
 | `flash/consent.json` | Lizenz- und AUP-Stand, Hash, Modellrevision, UTC-Zeitpunkt |
-| `flash/runtime/0.3.2/` | Dienst, uv und Python-Umgebung |
+| `flash/runtime/0.3.2/` | Dienst, uv und Python-Umgebung. Im Mac-Paket ersetzt sie das Enginepaket `flash-runtime`. |
 | `flash/sessions/`, `flash/native-sessions/` | Audio und Zwischenergebnisse für Retakes, je Runtime |
 | `flash/jobs/`, `flash/config/`, `flash/cache/`, `flash/work/` | Jobzuordnung und private Arbeitsordner |
 | `<Modelle>/ace-music-flash/24af681c6be5/` | Modelldateien |
-| `logs/flash.log`, `logs/flash-mlx.log`, `logs/flash-setup.log` | Diagnose ohne Songtexte und Audiodaten |
+| `logs/flash.log`, `logs/flash-mlx.log`, `logs/flash-setup.log` | Diagnose ohne Songtexte und Audiodaten. `flash.log` enthält die Start- und Lademeldungen des Dienstes und alle Fehler. Die Python-Prozesse schreiben nur Fehler, weil sie sonst Songbeschreibungen und Token mitschreiben. Statt des Modellordners steht dort `<models>`. Andere Pfade, etwa von Programmdateien, können in Fehlermeldungen vorkommen. |
 
 ### Deinstallation
 
@@ -169,8 +173,10 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | --- | --- |
 | Beschreibung, mehrsprachiger Text, Instrumental | unterstützt. Gesangssongs brauchen einen Text. |
 | Länge | 5 bis 600 Sekunden oder vom Modell bestimmt |
-| Seed, Schritte, CFG | unterstützt. Schritte 1 bis 100, CFG 1 bis 20. |
-| Qualitätsstufen | Schnell, Standard, Hoch und Extra hoch setzen 8, 16, 24 und 32 Schritte, siehe [Qualitätsstufen](#qualitätsstufen) |
+| Seed und Schritte | unterstützt, 1 bis 100 Schritte |
+| CFG | 1 bis 20 auf Apple Silicon. Mit NVIDIA rechnet die Runtime nur mit 1, deshalb fehlt der Regler dort. |
+| Gesangsoktave, Kreativität, Beschreibung im Songplan, Rechenverfahren | unterstützt, siehe [Weitere Einstellungen](#weitere-einstellungen) |
+| Qualitätsstufen | Schnell, Standard, Hoch und Extra hoch setzen 8, 16, 24 und 32 Schritte, bei anderen Rechenverfahren entsprechend mehr, siehe [Qualitätsstufen](#qualitätsstufen) |
 | Fertigen Song in anderer Qualität neu rechnen | Standard, Hoch, Extra hoch und Ultra mit 100 Schritten, siehe [Songs neu rechnen](#songs-neu-rechnen) |
 | BPM, Tonart, Takt, Sprache | Hinweise für die Planung. Das Modell kann davon abweichen. |
 | Vorhören, Pause, Fortsetzen, Stoppen | unterstützt. Teilaudio lässt sich als Entwurf behalten. |
@@ -178,17 +184,30 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Partitur als MIDI | siehe [Partitur als MIDI](#partitur-als-midi) |
 | Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
 | Songparts umstellen, wiederholen und entfernen | füllt das Formular vor, siehe [Songparts umstellen](#songparts-umstellen) |
-| Remix über die Partitur, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
-| Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
+| Anderer Stil, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
+| Ab einer Stelle neu | neues Ende als verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
+| Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
-| ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
+| Eigene LoRA für das Sprachmodell | eine zur Zeit, nur als lokale Datei, mit Stärke bis 2, siehe [Eigene LoRAs](ace-music-flash-lora.md) |
+| LoRAs für ACE-Step, YuE2 oder den Klangteil, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel. Die App lehnt solche LoRAs ab und blendet den Rest aus. |
 | Beschleunigung mit dem optionalen NVIDIA-Drafter | nicht installiert |
 
 Die Vorschau gibt das rohe Signal wieder. Der gespeicherte Song ist auf −16 LUFS gebracht und kann deshalb etwas anders laut sein.
 
+### Songdetails
+
+Ein Klick auf den Titel öffnet die Details. Neben der aktiven **Qualität** findest du je nach Song **Neue Version**, **Lyrics**, **Partitur** und unter **ⓘ** die Aufnahmedetails. Bei einer neuen Fassung siehst du hier auch, von welchem Song sie stammt.
+
+- **Neue Version** öffnet die passenden Möglichkeiten für diesen Song. Du erreichst sie auch über **••• → Neue Version …**. Die Auswahl allein startet keine Berechnung. Du kannst zwischen den Möglichkeiten wechseln, ohne deine Eingaben zu verlieren, solange die Songdetails offen bleiben.
+- **Lyrics** und **Partitur** zeigen den gespeicherten Text. Ein Klick in den Text kopiert ihn vollständig. Mit der Tastatur geht das über die Eingabetaste oder die Leertaste. Wer nur einen Ausschnitt braucht, kann ihn markieren und wie gewohnt kopieren.
+- **Esc** schließt den geöffneten Bereich und setzt den Fokus zurück auf den zugehörigen Knopf.
+- Unter **••• → Nutzungsbedingungen** stehen bei jedem fertigen Song die Hinweise zur Nutzung und die verfügbaren Quellen. Die kurzen Lizenzhinweise bleiben in der Songzeile sichtbar.
+
 ### Songparts
 
-Unter der Wellenform zeigt der Player die Abschnitte der Partitur. Ein Klick springt zum Abschnitt, **Songpart wiederholen** spielt ihn als Schleife. Unter **Ab einer Position neu erzeugen** lässt sich der Anfang eines Abschnitts als Position übernehmen. Songs ohne lesbare Partitur zeigen keine Abschnitte.
+Unter der Wellenform zeigt der Player die Abschnitte der Partitur. Ein Klick springt zum Abschnitt, **Songpart wiederholen** spielt ihn als Schleife. Songs ohne lesbare Partitur zeigen keine Abschnitte.
+
+Unter **Neue Version → Ab einer Stelle neu** wählst du den Anfang eines Abschnitts, übernimmst die aktuelle Position des Players oder gibst die Sekunde selbst ein. Die erste Sekunde bleibt immer erhalten. **Neues Ende erzeugen** legt eine verknüpfte Fassung an. Das Original bleibt unverändert.
 
 Die App berechnet die Positionen aus Takten und Tempo. Das Modell lässt die Pause vor dem ersten Ton oder Akkord der Partitur meist weg, deshalb zieht die App sie ab. Alle Positionen sind als ungefähr gekennzeichnet.
 
@@ -203,15 +222,18 @@ Das Tempo der Songs stimmt also mit der Partitur überein, auch nach drei Minute
 
 ### Partitur als MIDI
 
-In den Songdetails steht unter **Partitur anzeigen** der Knopf **Als MIDI exportieren**. Die Datei enthält die Partitur, die das Modell vor der Musik geschrieben hat. Sie ist keine Mitschrift der Aufnahme, und die Aufnahme kann davon abweichen.
+Öffne in der Songzeile das Downloadmenü mit dem Audioformat, etwa **WAV** oder **MP3**, und wähle **MIDI · Partitur**. Der Eintrag erscheint bei Songs mit gespeicherter Partitur. Fehlt die Audiodatei, bleibt der MIDI-Export verfügbar. Die Datei enthält die geplanten Noten und Akkorde. Die Aufnahme kann davon abweichen.
 
 | Spur | Inhalt |
 | --- | --- |
 | Score | Tempo, Taktart, Tonart und die Songparts als Marker |
-| Vocal, Ins | je eine Stimme mit Noten, Pausen und zusammengefassten Haltebögen |
+| Vocal | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
+| Ins | die Instrumentalmelodie wie notiert |
 | Chords | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
 
 Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
+
+Die Pausen und Haltebögen bleiben erhalten. Die Gesangsoktave ist an fünf verschiedenen Partituren im Klang der Aufnahmen geprüft, dazu an acht Aufnahmen im [Versuch zur Erkennung](issue-422/README.md). Für die Instrumentalstimme ist sie nicht geprüft.
 
 Songs ohne gespeicherte Partitur unterstützt die App nicht. Ein [Versuch zur Erkennung aus dem Audio](issue-422/README.md) ergab noch zu viele Fehler für einen Einbau.
 
@@ -226,26 +248,100 @@ Die Stufen ändern nur die Schrittzahl der Klangerzeugung. Plan, Partitur und Mu
 | Hoch | 24 | 45,4 s und 37,8 s | 31,0 und 30,6 dB |
 | Extra hoch | 32 | 53,1 s und 42,5 s | 34,4 und 33,4 dB |
 
-Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35,6 und 35,2 dB bei 72,9 s und 59,7 s und sind deshalb keine eigene Stufe. Der Löser AB3 des Herstellers war mit 15 Schritten so schnell und so genau wie 8 Schritte mit dem Standardlöser und ist nicht eingebaut. Ob ein Unterschied hörbar ist, sagen diese Werte nicht.
+Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35,6 und 35,2 dB bei 72,9 s und 59,7 s und sind deshalb keine eigene Stufe. Die Schrittzahlen gelten für das Verfahren Midpoint. Andere Verfahren stehen unter [Rechenverfahren](#rechenverfahren). Ob ein Unterschied hörbar ist, sagen diese Werte nicht.
+
+### Weitere Einstellungen
+
+Alle Einstellungen stehen im Songformular, die seltenen im Expertenbereich. Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie bisher. Die App schickt nur geänderte Werte an die Engine. Beide Engines verstehen dieselben Werte.
+
+| Einstellung | Wirkung auf den Song | Zeit | Feld und Grenzen |
+| --- | --- | --- | --- |
+| Oktave des Gesangs | verschiebt nur die Gesangsmelodie der Partitur, zusätzlich zum Transponieren. Nur mit Partitur. | gleich | `score_octaves`, −2 bis 2 |
+| Kreativität | links bleibt das Modell beim Naheliegenden, rechts wagt es mehr und kann auch danebenliegen | gleich | `sampling`, siehe unten |
+| Eigene Beschreibung für den Songplan | ersetzt die Beschreibung, die das Modell sonst selbst in den Plan schreibt | gleich | `plan_caption`, höchstens 2048 Zeichen |
+| Nach dem Plan nur dieser Beschreibung folgen | Partitur und Musik sehen die Beschreibung oben im Formular nicht mehr | gleich | `plan_caption_prompt`, nur mit eigener Beschreibung |
+| Verfahren | wie aus der fertigen Musik Klang wird, Melodie und Text bleiben gleich | je Qualitätsstufe etwa gleich | `sampler`: `midpoint`, `euler`, `ab3` |
+| Überlappung der Abschnitte | wie viel vom vorigen Abschnitt für den Übergang noch einmal gerechnet wird | kein messbarer Unterschied bei 45 s | `redo`: 12, 16 oder 32 |
+| Song am Stück rendern | der ganze Song entsteht auf einmal, ohne Übergänge und ohne Live-Vorschau | bei 45 s kürzer, braucht bei langen Songs mehr Speicher | `streaming: false` |
+
+#### Kreativität
+
+Der Regler geht von −5 bis 5. Er multipliziert die Temperatur aller drei Stufen mit `1 + Wert / 10`. Bei 0 schickt die App nichts, es gelten also genau die Vorgaben des Modells. Ein gemeinsamer Faktor erhält das Verhältnis der Stufen: Die Partitur bleibt vorsichtiger als die Musik. Die übrigen Werte lassen sich darunter einzeln setzen.
+
+| Wert | Plan | Partitur | Musik | Grenzen |
+| --- | --- | --- | --- | --- |
+| Temperatur (`temperature`) | 1 | 0,7 | 1 | 0,05 bis 2 |
+| Top-K (`top_k`) | 30 | 30 | 100 | 1 bis 1000 |
+| Top-P (`top_p`) | 0,9 | 0,9 | 0,95 | 0,01 bis 1 |
+| Wiederholungsstrafe (`penalty`) | 1 | 1,005 | 1,2 | 1 bis 2 |
+| Wiederholungsfenster (`window`) | 0 | 100 | 50 | 0 bis 100 |
+
+Geprüft am 2026-12-19 mit der experimentellen Engine, 4-bit, ein Gesangssong mit 45 s: −5, −3, 0, 3 und 5 mit je drei Seeds. Alle 15 Songs wurden vollständig (39,9 bis 45,0 s), hatten eine Partitur und höchstens 4 s mit sehr leisem Ton, bei der Mittelstellung waren es bis zu 3 s. Angehört hat sie noch niemand.
+
+#### Rechenverfahren
+
+Midpoint rechnet je Schritt zweimal, Euler und AB3 einmal. Damit eine Stufe mit jedem Verfahren etwa gleich lange dauert, gehören zu ihr verschiedene Schrittzahlen. Beim Wechsel des Verfahrens bleibt die Stufe erhalten.
+
+| Stufe | Midpoint | Euler | AB3 |
+| --- | --- | --- | --- |
+| Schnell | 8 | 16 | 15 |
+| Standard | 16 | 32 | 31 |
+| Hoch | 24 | 48 | 47 |
+| Extra hoch | 32 | 64 | 63 |
+| Ultra | 100 | 100 | 100 |
+
+Gemessen am 2026-12-19 mit der experimentellen Engine, 4-bit, M5 Pro, ein Gesangssong mit 30 s, je ein Lauf. Verglichen wird mit Midpoint und 100 Schritten. Kleinere Werte bedeuten einen kleineren Unterschied:
+
+| Stufe | Midpoint | Euler | AB3 |
+| --- | --- | --- | --- |
+| Schnell | 2,6 s, 0,113 | 2,6 s, 0,213 | 2,6 s, 0,120 |
+| Standard | 4,9 s, 0,044 | 4,9 s, 0,126 | 4,7 s, 0,045 |
+| Extra hoch | 9,9 s, 0,021 | 10,3 s, 0,067 | 9,3 s, 0,018 |
+| Ultra | 29,1 s, Bezug | 15,6 s, 0,044 | nicht gemessen |
+
+Die Zeit zählt nur die Klangerzeugung. AB3 liegt gleichauf mit Midpoint, Euler ist bei gleicher Zeit ungenauer. Midpoint bleibt die Vorgabe. Ob ein Unterschied hörbar ist, sagen die Werte nicht.
+
+Beide Engines rechnen gleich: Bei gleichen Token unterscheiden sich die Zwischenergebnisse von Midpoint, Euler und AB3 um weniger als ein Millionstel. Ein Song mit 45 s hatte in beiden Runtimes eine Korrelation von 0,9999 (Midpoint, AB3 mit Überlappung 32), 1,0000 (Euler) und 0,9996 (am Stück).
+
+Am Stück gerechnet dauerte ein Song mit 45 s 6,7 s statt 8,8 s. Er klingt dabei im Detail anders als in Abschnitten, nicht nur an den Übergängen. Eine andere Überlappung ändert dagegen wenig.
+
+#### Wiederverwenden und neue Fassungen
+
+- **Wiederverwenden, Varianten und Songparts umstellen** übernehmen alle Einstellungen. Wer die Partitur entfernt, verliert auch die Gesangsoktave.
+- **Neue Version → Anderer Stil** lässt die Beschreibung im Songplan weg, weil sie noch den alten Stil beschreibt.
+- **HQ** behält das Verfahren des Songs und bietet die dazu passenden Schrittzahlen an.
+- **Ab einer Stelle neu** und **Verlängern** rechnen mit den Einstellungen des Originals weiter. Ändern lassen sich nur Stelle und Seed, beim Verlängern auch Länge und Text. Die Einstellungen im Formular haben darauf keinen Einfluss. Der Retake eines am Stück gerenderten Songs wird in Abschnitten gerechnet.
+- **Alte Songs mit CFG auf NVIDIA** öffnen sich weiterhin. Das Formular lässt den alten Wert weg.
+
+#### Nicht angeboten
+
+| Option der Runtime | Grund |
+| --- | --- |
+| `euler16`, `euler50` | Euler mit 16 oder 50 Schritten. Die Schrittzahl wählt man in der App selbst. |
+| `fixed_window` | Startoption des Dienstes, betrifft nur die Größe des ersten Abschnitts der Vorschau |
+| `loop_depth` | Startoption, braucht einen Neustart des Dienstes |
+| `score_batch` | bestimmt nur, wie oft die entstehende Partitur angezeigt wird |
+| `concurrency` | verteilt nur die Arbeit des Dienstes, der Song bleibt gleich |
+| Negativ-Prompt | kennt das Modell nicht |
 
 ### Neue Fassungen über die Partitur
 
-Das Menü **•••** eines fertigen Flash-Songs bietet zwei Wege zu einer neuen Fassung. Beide füllen nur das Formular mit Partitur, Stil, Liedtext und Länge. Gestartet wird von Hand.
+Unter **Neue Version** füllen beide Aktionen das Formular mit Partitur, Stil, Liedtext und Länge. Dort kannst du auch die ABC-Partitur bearbeiten und anschließend die Aufnahme starten.
 
 | Aktion | Was du änderst | Fokus |
 | --- | --- | --- |
-| **Über die Partitur remixen** | Stil, Instrumente oder Stimme | Stil |
-| **Neuer Liedtext, gleiche Melodie** | den Liedtext | Liedtext |
+| **Anderer Stil** | Stil, Instrumente, Stimme oder Partitur | Stil |
+| **Neuer Liedtext** | den Liedtext zur vorhandenen Melodie | Liedtext |
 
 - **Neue Aufnahme:** Das Modell folgt der Partitur, nimmt aber alles neu auf, auch die Begleitung. Der Hinweis steht neben dem Startknopf.
 - **Länge und Seed:** Es gilt die geplante Länge des Originals. Der Seed ist wieder zufällig. Beim neuen Liedtext bestimmt das Modell auch die Gesangssprache neu.
 - **Verknüpfung:** `params.flash.source_song_id` nennt das Original, wie bei Remixen anderer Engines. Die Details zeigen dessen Titel. Wird das Original gelöscht, bleibt die neue Fassung unverändert nutzbar. Wer die Partitur entfernt oder durch eine Datei ersetzt, löst die Verknüpfung.
 - **Nicht angeboten** für Songs ohne Partitur. Instrumentals bekommen keinen neuen Liedtext, weil ihre Partitur keine Gesangsmelodie enthält.
-- **Remix** im selben Menü bleibt der audiobasierte Weg über ACE-Step.
+- **••• → Remix aus der Aufnahme** verwendet die WAV-Datei als Vorlage für ACE-Step.
 
 ### Songparts umstellen
 
-In den Songdetails öffnet **Songparts umstellen** die Abschnitte der Partitur als Liste. Jeder Abschnitt lässt sich mit Knöpfen nach oben oder unten schieben, wiederholen und entfernen. **Ins Formular übernehmen** füllt das Formular wie eine [neue Fassung über die Partitur](#neue-fassungen-über-die-partitur), mit Verweis auf das Original. Gestartet wird von Hand.
+**Neue Version → Songparts umstellen** öffnet die Abschnitte der Partitur als Liste. Jeder Abschnitt lässt sich mit Knöpfen nach oben oder unten schieben, wiederholen und entfernen. **Ins Formular übernehmen** füllt das Formular wie eine [neue Fassung über die Partitur](#neue-fassungen-über-die-partitur), mit Verweis auf das Original. Gestartet wird von Hand.
 
 Das Modell nimmt den ganzen Song neu auf. Auch unveränderte Abschnitte klingen danach anders.
 
@@ -258,16 +354,57 @@ Geprüft am 2026-12-19 mit der experimentellen Engine (4-bit) an einem Song: Aus
 
 ### Songs neu rechnen
 
-**HQ** in der Songzeile rechnet einen fertigen Song in einer weiteren Stufe. Es entsteht kein neuer Eintrag, die Fassungen gehören zum selben Song.
+Unter **HQ** in der Songzeile wählst du eine noch fehlende Qualitätsstufe. Während die App sie berechnet, bleibt der Song abspielbar. Den Fortschritt siehst du direkt am Song. Alle Stufen gehören zum selben Bibliothekseintrag.
 
-- **Aktive Fassung:** Nach dem Rechnen ist die Fassung mit den meisten Schritten aktiv. In den Details lässt sie sich wechseln. Sie gilt für Wiedergabe, Export, Stems und jede andere Weiterverarbeitung.
+- Nach dem Rechnen ist die Fassung mit den meisten Schritten aktiv. Sobald mehrere Stufen fertig sind, kannst du in den Songdetails am Regler **Qualität** zwischen ihnen wechseln. Ziehe den Regler und lass ihn los oder nutze die Pfeiltasten. Die Auswahl gilt für Wiedergabe, Audioexport, Stems und weitere Bearbeitung.
 - **Gleiche Musik:** Die App wiederholt die gespeicherte Anfrage und vergleicht Plan, Partitur und Länge. Weicht etwas ab, verwirft sie das Ergebnis und der Song bleibt, wie er ist.
 - **Nicht angeboten** für Entwürfe und für Songs, die ab einer Zeitposition neu erzeugt wurden.
 - **Voraussetzung** sind die Modelldateien und die Version der Runtime, mit der der Song entstanden ist.
+- **Verfahren:** Jede Fassung nutzt das [Rechenverfahren](#rechenverfahren) des Songs.
 - **Ultra** rechnet 100 Schritte. Gemessen unter den Bedingungen der Tabelle oben: 129,2 s für den Gesangssong und 99,1 s für das Instrumental, also rund dreimal so lange wie Standard. Auf der Skala oben ändert sich ab Extra hoch nur noch wenig.
 - **Löschen** des Songs entfernt alle Fassungen.
 
 Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ältere App-Versionen öffnen eine so aktualisierte Bibliothek nicht mehr. Die App legt vor der Umstellung eine Sicherung an.
+
+### Songs verlängern
+
+Unter **Neue Version → Verlängern** wählst du die neue Gesamtlänge und kannst bei Songs mit Gesang am Ende Text ergänzen. Vorgeschlagen sind 30 s mehr, möglich sind mindestens 10 s mehr und höchstens 600 s insgesamt. **Song verlängern** startet die Berechnung.
+
+- **Neue Version:** Das Original bleibt unverändert, die Verlängerung erscheint als verknüpfte Version. **Neuer Versuch mit neuem Seed** startet sie mit denselben Angaben noch einmal.
+- **Letzte Sekunden neu:** Die App setzt 10 s vor dem Ende an, bei Songs unter 20 s in der Mitte. Ab dort ist alles neu, auch der alte Schluss.
+- **Ergebnis schwankt:** Im Hörvergleich mit vier Songs fand der Maintainer manche Verlängerungen besser als andere. Ein zweiter Versuch kann sich lohnen.
+- **Länge ist ein Ziel:** Die neuen Songs endeten in den Messungen unten bis zu 5,5 s früher.
+- **Nur experimentelle Engine:** Der offizielle Dienst kann nicht über das Ende hinaus schreiben. Für seine Songs erscheint die Funktion nicht, und die App lehnt sie auch im Backend ab. Sie wechselt die Engine nicht von selbst. Die Zwischenergebnisse des Songs müssen noch da sein.
+
+Die Verlängerung nutzt die Retake-Adresse des lokalen Dienstes mit einem zusätzlichen Feld:
+
+```json
+{"seconds": 49.9, "seed": 77, "extend": {"duration": 90, "lyrics": "Text des ganzen Songs"}}
+```
+
+`seconds` ist die Stelle, ab der neu geschrieben wird, `duration` die neue Gesamtlänge. `lyrics` ist optional. Die Engine trägt die neue Länge in den Plan ein, schneidet die Partitur an derselben Stelle und lässt das Modell erst die Partitur und dann die Musik weiterschreiben.
+
+- **Eigene Partituren:** Eine oder mehrere Stimmen, Windows-Zeilenenden und Wechsel von Takt oder Tempo auf eigenen Zeilen werden richtig geschnitten. Fehlen Takt oder Tempo, oder enthält die Partitur Wiederholungen oder Wechsel mitten in einer Zeile, lässt sich die Stelle nicht berechnen. Das Modell schreibt dann nur die Musik weiter, und die neue Version hat keine Partitur.
+- **Kein neuer Teil:** Beendet das Modell den Song, bevor er länger ist als das Original, bricht die Engine mit einer Meldung ab. Dasselbe gilt für einen Retake, der gar keine neue Musik enthält.
+
+Gemessen am 2026-12-19 mit 4-bit auf einem M5 Pro: zwei Songs mit Gesang (Pop, Rock) und zwei Instrumentals (Lo-Fi, Klavier mit Streichern), je rund 60 s lang, Ziel 90 s.
+
+| Versuch | Ergebnis |
+| --- | --- |
+| Nur die erlaubte Länge erhöhen, ab dem Ende oder 10 s davor | **Keine Verlängerung** in allen 8 Läufen. Der Song endet wieder bei rund 60 s, wie in Plan und Partitur vorgesehen. |
+| Länge und Partitur ergänzen, ab dem Ende | 89 bis 90 s in allen 4 Läufen. Der alte Ausklang bleibt als Loch im Song: 0,5 bis 1,5 s Stille, beim ausgeblendeten Klavierstück rund 6 s. |
+| Länge und Partitur ergänzen, ab 10 s vor dem Ende | 85 bis 90 s in allen 12 Läufen (je Song drei Seeds), ohne Stille am Übergang |
+| Wie zuvor, Gesang ohne neuen Text | 85 s in einem Lauf |
+| Verlängerte Songs noch einmal verlängern, Ziel 120 s | 114,6 s (Pop) und 115,0 s (Klavier) |
+| Pausieren, Engine neu starten, fortsetzen | Vollständiger Song in beiden Läufen. Eine Pause während der Klangerzeugung ändert nichts, eine Pause während des Schreibens ergibt wie sonst auch einen anderen Song. |
+| Eigene Partitur mit einer Stimme und Windows-Zeilenenden, Ziel 79 s | 78,6 s statt vorher 49,3 s |
+| Eigene Partitur mit Wiederholungen, Ziel 84 s | 83,4 s statt vorher 54,2 s, neue Version ohne Partitur |
+| 8-bit, Pop, Ziel 89 s | 88,8 s in einem Lauf |
+
+- **Behaltener Anfang:** Token und rohe Samples sind in allen Läufen identisch. Die WAV-Datei wird als Ganzes auf −16 LUFS gebracht. Ihr Anfang war nach dem Verlängern deshalb bis zu 1,3 dB leiser oder 0,4 dB lauter als vorher (8 Läufe).
+- **Übergang** ab 10 s vor dem Ende: Die ersten 3 s danach sind 0,4 bis 5,0 dB leiser als die letzten 3 s davor. Einen auffälligen Sprung zwischen den Samples gab es nicht. Wie beim Retake blendet das alte Ende bis zu 10 s lang in die neue Musik über.
+- **Tempo** ab 10 s vor dem Ende: höchstens 1 % Abweichung zwischen altem und neuem Teil. Ob der Takt ohne Versatz weiterläuft, ließ sich nicht sicher messen.
+- **Nicht angehört** sind mehrfach verlängerte und pausierte Songs, Verlängerungen eigener Partituren und 8-bit.
 
 ## Schutz der lokalen Schnittstelle
 
@@ -300,15 +437,60 @@ Die Erlaubnis gilt für dieses Projekt. Sie gilt nicht automatisch für Forks, a
 - **Umsatzgrenze nach Abschnitt 4.2:** Maßgeblich ist der Bruttogesamtumsatz aller Quellen der letzten zwölf Monate, einschließlich verbundener Unternehmen. Übersteigt er erstmals 500.000 USD, ist binnen 30 Tagen eine schriftliche Meldung an support@acemusic.ai nötig. Laufende Nutzungen dürfen 90 Tage weitergehen, danach ist eine separate Lizenz nötig.
 - Auch der Umsatz von Geschäftskunden kann zählen, wenn du das Modell für sie betreibst oder ihnen eine Kopie gibst. Wer nur fertige Ergebnisse liefert, löst diese Zurechnung nicht aus. Maßgeblich ist der Originaltext.
 - Ergebnisse dürfen nach Abschnitt 5.3 keine anderen KI-Modelle trainieren oder verbessern. Die Ausnahmen stehen im Originaltext. Die App übergibt Songs an keine Trainingsdatensätze.
+- Was die Lizenz für eigene LoRAs und Songs damit sagt, steht unter [Eigene LoRAs](ace-music-flash-lora.md#was-die-lizenz-dazu-sagt).
 - Die App fragt keinen Umsatz ab und sendet keine Zustimmung.
 
 Veröffentlichte Modellversionen behalten nach Abschnitt 11 ihren Lizenzstand. Ändert sich der Lizenztext oder die Modellrevision in einer neuen App-Version, fragt die App erneut. Einen Online-Abgleich beim Start gibt es nicht.
 
 ## macOS-Release-Pakete
 
-Die Release-Pakete laufen in der App-Sandbox. Eine Messung mit einer Test-App hat gezeigt, dass macOS dort nachträglich geladene Programme nicht startet. Die App meldet das vor jedem Download und installiert nichts.
+Die Release-Pakete laufen in der App-Sandbox. macOS startet dort keine nachträglich geladenen Programme. Für Apple Silicon gibt es deshalb zwei signierte Enginepakete, gebaut mit demselben Schalter:
 
-Für eine Freigabe braucht es ein signiertes und notarisiertes Enginepaket mit Dienst und Python-Umgebung, ähnlich den bestehenden Enginepaketen. Es darf keine Gewichte enthalten. Die Apache-2.0-Pflichten und die Lizenzen aller Python-Pakete sind dafür gesondert zu prüfen. Eine selbst gebaute Version ohne Sandbox nutzt den oben beschriebenen Weg.
+```sh
+MUSIC_GENERATOR_FLASH=1 npm run bundle
+MUSIC_GENERATOR_FLASH=1 node scripts/desktop/verify-bundle.mjs
+```
+
+| Paket | Inhalt |
+| --- | --- |
+| `flash-runtime` | offizielle Runtime (empfohlen). Download 229 MB, installiert 742 MB. |
+| `flash-mlx` | [experimentelle Engine](#experimentelle-engine-ohne-python). Download 14 MB, installiert 50 MB. |
+
+Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_FLASH_XCODE` nennt dafür ein zweites Xcode, die übrigen Engines behalten den Standard.
+
+### Offizielle Runtime als Paket
+
+`scripts/desktop/prepare-flash-runtime.mjs` baut das Paket aus den Quellen in `scripts/desktop/flash-runtime/sources.json`. Jede Datei hat eine feste Prüfsumme, die Python-Pakete kommen aus der `uv.lock` des Herstellers.
+
+| Teil | Aufgabe |
+| --- | --- |
+| `flash-service` | Dienst `acemusic` aus dem unveränderten Quelltext des Herstellers, als Bibliothek gebunden |
+| `flash-python` | startet CPython 3.13 mit der Umgebung aus `python/` |
+| `python/macos26/` | MLX für macOS 26.2 und neuer. Ältere Systeme nutzen den Build für macOS 14. |
+| `licenses/` | Lizenztexte, dazu die Quellen und Buildskripte von libsndfile und aller darin enthaltenen Bibliotheken |
+
+Beide Programme laufen im signierten Hilfsprogramm `music-engine-supervisor` der App. Der Dienst startet Python über `ACEMUSIC_PYTHON`. Das zeigt auf dasselbe Hilfsprogramm, und `MUSIC_PYTHON_PLUGIN` nennt ihm `flash-python`. Die Berechtigungen der App und des Hilfsprogramms sind unverändert.
+
+Abweichungen von der Installation des Herstellers:
+
+- Der Dienst ist selbst gebaut, nicht das fertige Programm des Herstellers.
+- `datasets`, `mlx-audio`, `opencv-python`, `pandas`, `pyarrow` und `sounddevice` fehlen samt ihren eigenen Abhängigkeiten. Die Engine lädt sie nicht, und einige enthalten FFmpeg oder andere Bibliotheken mit eigenen Pflichten.
+- `scipy.odr` fehlt. Nur dieser Teil braucht die Fortran-Bibliothek unter GPL mit Ausnahme.
+
+`verify-bundle.mjs` startet beide Pakete in der App-Sandbox. Auf einem Mac mit aktivem Gatekeeper scheitert dieser Schritt bei lokalen Builds: macOS lädt ad hoc signierte Bibliotheken nicht, wenn eine App in der Sandbox sie ausgepackt hat.
+
+Die App bietet die Runtime an, sobald ihre Version das Enginepaket enthält. Die Zustimmung zur Lizenz kommt weiterhin vor dem Download. Fehlt das Paket, meldet die App das vorher und lädt nichts. Eine selbst gebaute Version ohne Enginepakete nutzt den oben beschriebenen Weg.
+
+### Song aus einem signierten Paket
+
+Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
+
+1. Die signierte App der CI installieren und öffnen.
+2. **Einstellungen → Engines → ACE Music v1 Flash → Installieren** wählen, die Lizenz lesen und zustimmen. In derselben Tabelle **MLX · ACE Music v1 Flash · Native MLX** installieren.
+3. In der Modellauswahl **ACE Music v1 Flash** mit MLX 4-bit laden und einen kurzen Song erzeugen. Beide Engines nutzen dieselben Modelldateien.
+4. Mit **ACE Music v1 Flash · Native MLX** denselben Song erzeugen.
+5. Den Modellordner auf ein externes Laufwerk legen, in der App neu wählen und je einen weiteren Song erzeugen. Das prüft die Ordnerfreigabe für die Python-Prozesse.
+6. Bei einem Fehler `logs/flash.log` oder `logs/flash-mlx.log` ansehen.
 
 ## Typische Fehler
 
@@ -321,8 +503,15 @@ Für eine Freigabe braucht es ein signiertes und notarisiertes Enginepaket mit D
 | Zu wenig Grafikspeicher | Andere Programme schließen, kleinere Variante oder kürzeren Song wählen. |
 | Song wurde nicht bestätigt | Bewusst wiederholen. Die App sendet ihn nicht von selbst ein zweites Mal. |
 | Retake nicht möglich | Die Zwischenergebnisse wurden gelöscht oder gehören zu einer anderen Modellrevision. |
+| Song lässt sich nur mit derselben LoRA fortsetzen | LoRA und Stärke des Originals verwenden. Fehlt sie, die LoRA erneut hinzufügen. |
+| Start mit LoRA schlägt fehl | Denselben Song ohne LoRA testen. Läuft er, ist die LoRA beschädigt. |
+| **Verlängern** fehlt unter **Neue Version** | Der Song stammt von der offiziellen Runtime, ist ein Entwurf, seine Zwischenergebnisse fehlen oder er ist schon fast 600 s lang. |
+| NVIDIA-Varianten rechnen ohne CFG | Der Auftrag enthält einen anderen CFG-Wert als 1. Song neu aus dem Formular starten, dort fehlt der Regler. |
+| Modell hat den Song sofort beendet | Am Original noch einmal starten. Der neue Versuch bekommt einen neuen Seed. |
 
 ## Tests
+
+Für eine Runde im Browser reicht `npx vite --port 1421` im Projektordner. Öffne [das Studio](http://localhost:1421/#/studio). Die sechs mit „Demo ·“ markierten Flash-Songs, das Hörbeispiel und der Fortschritt sind simuliert. Ein Neuladen setzt die Beispiele zurück. Die Vorschau zeigt die Lizenz, kann keine Zustimmung speichern und startet keine Modelle.
 
 ```sh
 npm run build && npm test && npm run test:desktop
@@ -379,11 +568,12 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 
 7. Zwei Varianten erzeugen und die Seeds in den Songdetails vergleichen.
 8. App während einer Erzeugung beenden und neu starten. Der Song darf nur einmal in der Bibliothek erscheinen.
-9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und in den Details zwischen den Fassungen wechseln.
-10. Einen Song über die Partitur remixen und einen neuen Liedtext zur selben Melodie erzeugen. Das Original bleibt gleich. Danach das Original löschen: Die neuen Fassungen bleiben abspielbar.
-11. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
-12. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-13. Die Partitur als MIDI exportieren und in einer DAW öffnen.
-14. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
+9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und am Regler **Qualität** mit Maus und Pfeiltasten zwischen den Fassungen wechseln.
+10. Einen Song der experimentellen Engine verlängern, das Ergebnis mit neuem Seed wiederholen und die verlängerte Version noch einmal verlängern. Das Original bleibt gleich. Bei einem Song der offiziellen Runtime darf **Neue Version** die Option **Verlängern** nicht anbieten.
+11. Unter **Neue Version** zuerst **Anderer Stil** und dann beim Original **Neuer Liedtext** ausprobieren. Beide Male die Partitur im Formular prüfen und die Aufnahme starten. Das Original bleibt gleich. Nach dem Löschen des Originals bleiben die neuen Fassungen abspielbar.
+12. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
+13. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
+14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen.
+15. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
 
 Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

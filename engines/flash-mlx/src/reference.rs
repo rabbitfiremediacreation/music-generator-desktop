@@ -6,9 +6,12 @@ use crate::{
         decoder::Decoder,
         dit::{Condition, Dit, Sampler, Stretch},
         language::LanguageModel,
+        lora::{Pairs, Source},
     },
     plan::{self, Plan},
     rounds::Call,
+    sampling::Stages,
+    solver::Method,
     stages::{Composer, Step},
     tokens::Text,
 };
@@ -43,6 +46,14 @@ impl Reference {
         serde_json::from_value(value.clone()).unwrap()
     }
 
+    /// The adapter the reference was recorded with, if any.
+    fn adapter(&self) -> Option<Pairs> {
+        let lora = &self.values["lora"];
+        let file = PathBuf::from(lora["file"].as_str()?);
+        let scale = lora["scale"].as_f64().unwrap() as f32;
+        Some(Source::open(file, scale).unwrap().load().unwrap())
+    }
+
     fn bits(&self) -> i32 {
         self.values["bits"].as_i64().unwrap() as i32
     }
@@ -70,7 +81,7 @@ impl Reference {
         error
     }
 
-    fn generate(&self, guidance: f32) -> Array {
+    fn generate(&self, method: Method, guidance: f32) -> Array {
         // Start from the recorded texts so that only the diffusion transformer is compared.
         let text = |name: &str| self.arrays[name].as_dtype(Dtype::Bfloat16).unwrap();
         let condition = Condition {
@@ -78,6 +89,7 @@ impl Reference {
             lyrics: text("lyrics"),
         };
         let sampler = Sampler {
+            method,
             seed: self.values["seed"].as_u64().unwrap(),
             steps: self.values["steps"].as_u64().unwrap() as u32,
             guidance,
@@ -126,7 +138,7 @@ fn texts_and_tokens_match() {
 #[ignore = "needs the model files and a recorded reference"]
 fn language_model_matches() {
     let reference = Reference::open();
-    let model = LanguageModel::open(&reference.language_model()).unwrap();
+    let model = LanguageModel::open(&reference.language_model(), reference.adapter()).unwrap();
     let head = model.masked_head(1, 0).unwrap();
     let mut sequence = model.sequence();
     let mut rows = Vec::new();
@@ -170,9 +182,15 @@ fn text_encoders_match() {
 #[ignore = "needs the model files and a recorded reference"]
 fn diffusion_matches() {
     let reference = Reference::open();
-    assert!(reference.error("latent", &reference.generate(1.0)) < 0.02);
+    for (name, method) in [
+        ("latent", Method::Midpoint),
+        ("latent_euler", Method::Euler),
+        ("latent_ab3", Method::Ab3),
+    ] {
+        assert!(reference.error(name, &reference.generate(method, 1.0)) < 0.02);
+    }
     // Guidance amplifies rounding: one BF16 step of input noise moves the original by 0.069.
-    assert!(reference.error("latent_guided", &reference.generate(3.0)) < 0.1);
+    assert!(reference.error("latent_guided", &reference.generate(Method::Midpoint, 3.0)) < 0.1);
 }
 
 #[test]
@@ -194,6 +212,9 @@ struct Sampled {
     limit: usize,
     prefix: Vec<u32>,
     history: Vec<u32>,
+    /// What the recorded song changed, nothing for the published defaults.
+    #[serde(default)]
+    sampling: Stages,
     ids: Vec<u32>,
 }
 
@@ -210,20 +231,23 @@ fn drafter_rounds_match() {
         &models.join(format!("lm-mlx-{bits}bit")),
         &models.join("drafter"),
         bits,
+        None,
     )
     .unwrap();
     let mut equal = true;
     for (index, sampled) in calls.iter().enumerate() {
-        let step = match sampled.stage.as_str() {
-            "plan" => Step::Plan,
-            "abc" => Step::Score,
-            _ => Step::Music,
+        let stages = &sampled.sampling;
+        let (step, sampling) = match sampled.stage.as_str() {
+            "plan" => (Step::Plan, stages.plan()),
+            "abc" => (Step::Score, stages.score()),
+            _ => (Step::Music, stages.music()),
         };
         let expected = &sampled.ids[sampled.history.len()..];
         let prompt = [sampled.prefix.as_slice(), &sampled.history].concat();
         let call = Call {
             prompt: &prompt,
             earlier: &sampled.history,
+            sampling,
             limit: sampled.limit - sampled.history.len(),
             seed: sampled.seed,
             ends: &composer.text().stops(),

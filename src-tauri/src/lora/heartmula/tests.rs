@@ -101,6 +101,7 @@ async fn register_fixture(
         revision: "0101010101010101010101010101010101010101".into(),
         directory: String::new(),
         weights: None,
+        local: false,
     };
     let folder = models.join(lora::MODEL_FOLDER).join(source.id());
     std::fs::create_dir_all(&folder).unwrap();

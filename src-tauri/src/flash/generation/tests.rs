@@ -119,8 +119,14 @@ async fn session(State(fake): State<Shared>, Segment(id): Segment<String>) -> Re
 async fn control(
     State(fake): State<Shared>,
     Segment((id, action)): Segment<(String, String)>,
+    Json(body): Json<Value>,
 ) -> Json<Value> {
     let mut fake = fake.lock().unwrap();
+    if action == "retake" {
+        let take = add_session(&mut fake, body["seed"].as_i64().unwrap());
+        fake.created.push(body);
+        return Json(json!({"id": take, "status": "queued"}));
+    }
     let session = fake.sessions.get_mut(&id).unwrap();
     match action.as_str() {
         "stop" => {
@@ -297,6 +303,34 @@ async fn a_lost_answer_is_looked_up_and_never_sent_twice() {
     assert_eq!(setup.created(), 1);
 }
 
+/// The song itself may be gone from the library by then, but its session stays in the service.
+#[tokio::test]
+async fn a_lost_request_never_takes_the_session_of_another_song() {
+    let setup = Setup::new(finished_script()).await;
+    let lost = Job::default();
+    setup.run().jobs.put("song", &lost).unwrap();
+    let mut other = setup.run();
+    other.song = "other".into();
+    let (_, _, theirs) = other.execute(|_| {}).await.unwrap();
+    other.jobs.remove("other");
+    let (_, _, own) = setup.run().execute(|_| {}).await.unwrap();
+    assert_ne!(own["flash"]["session_id"], theirs["flash"]["session_id"]);
+    assert_eq!(setup.created(), 2);
+}
+
+#[tokio::test]
+async fn a_lost_request_is_still_found_after_another_song() {
+    let setup = Setup::new(finished_script()).await;
+    setup.run().jobs.put("song", &Job::default()).unwrap();
+    let mut other = setup.run();
+    other.song = "other".into();
+    other.execute(|_| {}).await.unwrap();
+    let late = add_session(&mut setup.fake.lock().unwrap(), 7);
+    let (_, _, own) = setup.run().execute(|_| {}).await.unwrap();
+    assert_eq!(own["flash"]["session_id"], late);
+    assert_eq!(setup.created(), 1);
+}
+
 #[tokio::test]
 async fn a_paused_session_resumes_after_a_restart() {
     let setup = Setup::new(vec![]).await;
@@ -307,7 +341,7 @@ async fn a_paused_session_resumes_after_a_restart() {
         session.status = "paused";
         session.script = finished_script();
     }
-    setup.run().remember(&id).unwrap();
+    setup.run().jobs.confirm("song", &id).unwrap();
     setup.run().execute(|_| {}).await.unwrap();
     assert_eq!(setup.created(), 0);
     assert_eq!(setup.actions(), ["resume"]);
@@ -360,6 +394,38 @@ async fn stop_and_keep_exports_a_marked_draft() {
 }
 
 #[tokio::test]
+async fn an_extension_sends_its_length_and_text_and_a_retake_does_not() {
+    use super::super::{retake::tests::store, service::Engine};
+    for (extend, expected) in [
+        (
+            true,
+            json!({"seconds": 50.0, "seed": 7, "extend": {"duration": 90.0, "lyrics": "[Verse]\nHallo Öl"}}),
+        ),
+        (false, json!({"seconds": 50.0, "seed": 7})),
+    ] {
+        let mut setup = Setup::new(finished_script()).await;
+        store(&setup.db, "source", Engine::Native);
+        setup.params["duration"] = 90.0.into();
+        setup.params["flash"] =
+            json!({"retake": {"song_id": "source", "seconds": 50.0, "extend": extend}});
+        // The publisher's service never continues a song of the native engine.
+        let refused = setup.run().execute(|_| {}).await.unwrap_err();
+        assert_eq!(refused.to_string(), "flash_retake_unavailable");
+        let mut run = setup.run();
+        run.launch = Launch::native(
+            Path::new("/p"),
+            "1",
+            Path::new("/m"),
+            "ace-music-flash-native-4bit",
+        )
+        .unwrap();
+        let (_, _, meta) = run.execute(|_| {}).await.unwrap();
+        assert_eq!(setup.fake.lock().unwrap().created, [expected]);
+        assert_eq!(meta["flash"]["retake"]["song_id"], "source");
+    }
+}
+
+#[tokio::test]
 async fn failures_name_the_reason_and_memory_errors_are_recognised() {
     for (reason, expected) in [
         (
@@ -367,6 +433,10 @@ async fn failures_name_the_reason_and_memory_errors_are_recognised() {
             "flash_out_of_memory",
         ),
         ("bad plan", "ACE Music v1 Flash: bad plan"),
+        (
+            "The model wrote no new music past the old end",
+            "flash_no_new_music",
+        ),
     ] {
         let error = json!({"seq": 1, "event": "error", "message": reason});
         let setup = Setup::new(vec![("failed", vec![error])]).await;
@@ -431,4 +501,28 @@ fn options_reach_the_documented_request_fields() {
     .unwrap();
     assert_eq!((request.abc, request.score_semitones), (None, Some(3)));
     assert_eq!(request.duration, Some(10.0));
+}
+
+#[test]
+fn model_settings_are_sent_only_when_they_were_chosen() {
+    let body = |flash: Value| {
+        let params = json!({"caption": "Piano", "seed": 1, "duration": 10.0, "flash": flash});
+        serde_json::to_value(create_request(&params).unwrap()).unwrap()
+    };
+    assert_eq!(
+        body(Value::Null),
+        json!({"caption": "Piano", "lyrics": "", "seed": 1, "duration": 10.0, "steps": 16, "cfg_scale": 1.0})
+    );
+    let settings = json!({
+        "score": "K:C\nCDEF|", "score_octaves": 1,
+        "plan_caption": "warm jazz", "plan_caption_prompt": true,
+        "sampling": {"abc": {"temperature": 0.5}, "music": {"top_k": 50, "window": 0}},
+        "sampler": "ab3", "redo": 32, "streaming": false
+    });
+    let sent = body(settings.clone());
+    for (name, value) in settings.as_object().unwrap() {
+        assert_eq!(&sent[name], value, "{name}");
+    }
+    let without_effect = body(json!({"score_octaves": 1, "plan_caption": "  "}));
+    assert_eq!(without_effect, body(Value::Null));
 }

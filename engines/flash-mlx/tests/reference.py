@@ -1,7 +1,7 @@
 """Record what the official Python runtime computes, for `src/reference.rs`.
 
 Run with the interpreter of an installed ACE Music 0.3.2 runtime:
-    python -I tests/reference.py MODEL_FOLDER SESSION_FOLDER OUTPUT_FOLDER
+    python -I tests/reference.py MODEL_FOLDER SESSION_FOLDER OUTPUT_FOLDER [LORA_FILE STRENGTH]
 
 SESSION_FOLDER is a finished session of that runtime. No model output leaves this computer.
 """
@@ -11,8 +11,9 @@ import os
 from pathlib import Path
 import sys
 
-models, session, output = map(Path, sys.argv[1:])
-BITS = 4
+models, session, output = map(Path, sys.argv[1:4])
+lora = dict(file=sys.argv[4], scale=float(sys.argv[5])) if len(sys.argv) > 4 else None
+BITS = int(os.environ.get("ACEMUSIC_WEIGHT_BITS", 4))
 os.environ["ACEMUSIC_WEIGHT_BITS"] = str(BITS)
 
 import mlx.core as mx
@@ -22,6 +23,11 @@ from acemusic.backend.mlx.audio_decoder import AceMusicFlashAudioDecoder
 from acemusic.backend.mlx.dit import AceMusicFlashDiT
 from acemusic.backend.mlx.lm_runtime import LoopLMRuntime
 from acemusic.lm.conditions import Condition, format_condition
+
+if lora:
+    from acemusic.lora import configure
+
+    configure(lora["file"], lora["scale"], "flash")
 
 FRAMES = 251
 STEPS = 3
@@ -50,10 +56,12 @@ dit = AceMusicFlashDiT(models / "dit")
 arrays["caption"], arrays["lyrics"] = caption.astype(mx.float32), lyrics.astype(mx.float32)
 texts = format_condition(Condition(**state["condition"]))
 music = state["music_tokens"][:FRAMES]
-for name, scale in (("latent", 1.0), ("latent_guided", 3.0)):
+for name, sampler, scale in (
+    ("latent", "midpoint", 1.0), ("latent_euler", "euler", 1.0), ("latent_ab3", "ab3", 1.0), ("latent_guided", "midpoint", 3.0),
+):
     arrays[name], _ = dit.generate(
         music, state["condition"], mx.zeros((0, 128)), seed=options["seed"], redo=0, steps=STEPS, scale=scale,
-        full_context=True,
+        sampler=sampler, full_context=True,
     )
 mx.eval(arrays)
 text_ids = [dit.tokenizer(text)["input_ids"] for text in texts]
@@ -70,7 +78,7 @@ mx.save_safetensors(str(output / "reference.safetensors"), arrays)
         {
             "options": options, "prompt": prompt_text, "prefix": prefix, "ids": ids, "plan": state["plan"],
             "score": state.get("abc"), "texts": texts, "text_ids": text_ids, "music": music, "steps": STEPS,
-            "seed": options["seed"], "bits": BITS,
+            "seed": options["seed"], "bits": BITS, "lora": lora,
         },
         ensure_ascii=False,
     )

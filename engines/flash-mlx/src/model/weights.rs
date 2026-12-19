@@ -1,7 +1,9 @@
-use anyhow::{Context, Result};
+use super::lora::{Branch, Pair};
+use anyhow::{ensure, Context, Result};
 use mlx_rs::{
     fast, ops,
     ops::{indexing::IndexOp, QuantizedMatmulOptions},
+    transforms::eval,
     Array, Dtype,
 };
 use std::{collections::HashMap, path::Path};
@@ -43,6 +45,8 @@ pub struct Quantized {
     scales: Array,
     biases: Array,
     bits: i32,
+    /// Computed next to the packed weights, which stay as they are.
+    adapter: Option<Branch>,
 }
 
 impl Quantized {
@@ -59,6 +63,7 @@ impl Quantized {
             scales,
             biases,
             bits,
+            adapter: None,
         })
     }
 
@@ -72,16 +77,24 @@ impl Quantized {
             scales,
             biases,
             bits,
+            adapter: None,
         })
     }
 
+    /// Only tables are read by row, and adapters change projections only.
     fn rows(&self, ids: &Array) -> Self {
         Self {
             weight: self.weight.index(ids),
             scales: self.scales.index(ids),
             biases: self.biases.index(ids),
             bits: self.bits,
+            adapter: None,
         }
+    }
+
+    /// `[output, input]` of the weight before it was packed.
+    fn shape(&self) -> [i32; 2] {
+        [self.scales.dim(0), self.scales.dim(1) * GROUP_SIZE]
     }
 
     fn matmul(&self, x: &Array) -> Result<Array> {
@@ -91,13 +104,11 @@ impl Quantized {
             bits: Some(self.bits),
             ..Default::default()
         };
-        Ok(ops::quantized_matmul(
-            x,
-            &self.weight,
-            &self.scales,
-            &self.biases,
-            options,
-        )?)
+        let output = ops::quantized_matmul(x, &self.weight, &self.scales, &self.biases, options)?;
+        Ok(match &self.adapter {
+            Some(branch) => output + branch.forward(x)?,
+            None => output,
+        })
     }
 
     fn dequantize(&self) -> Result<Array> {
@@ -135,6 +146,27 @@ impl Linear {
         }
     }
 
+    /// Change what the layer computes by a LoRA pair: worked into a full-precision weight, next
+    /// to a quantized one.
+    pub fn adapt(&mut self, pair: &Pair) -> Result<()> {
+        let shape = match self {
+            Self::Full(weight) => [weight.dim(0), weight.dim(1)],
+            Self::Quantized(quantized) => quantized.shape(),
+        };
+        ensure!(
+            pair.shape() == shape,
+            "The matrices give {:?}, the model has {shape:?}",
+            pair.shape()
+        );
+        match self {
+            Self::Full(weight) => *weight = pair.merged(weight)?,
+            Self::Quantized(quantized) => {
+                quantized.adapter = Some(pair.beside(quantized.scales.dtype())?);
+            }
+        }
+        Ok(eval(self.arrays())?)
+    }
+
     /// Keep only these output rows. Quantization is per row, so the kept rows stay exact.
     pub fn rows(&self, ids: &Array) -> Self {
         match self {
@@ -158,7 +190,10 @@ impl Linear {
     pub fn arrays(&self) -> Vec<&Array> {
         match self {
             Self::Full(weight) => vec![weight],
-            Self::Quantized(q) => vec![&q.weight, &q.scales, &q.biases],
+            Self::Quantized(q) => [&q.weight, &q.scales, &q.biases]
+                .into_iter()
+                .chain(q.adapter.iter().flat_map(Branch::arrays))
+                .collect(),
         }
     }
 }

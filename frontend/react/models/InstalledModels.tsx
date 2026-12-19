@@ -62,18 +62,17 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
       <div className="settings-inventory-table installed-models-table"><table aria-labelledby={label}>
         <thead><tr><th>{t("picker_title")}</th><th>{t("browser_precision")}</th><th>{t("browser_size")}</th><th><span className="sr-only">{t("model_actions")}</span></th></tr></thead>
         <tbody>{inventory.rows.map(model => {
-          const selected = model.profile ? model.profile === activeFixed : !!current && (model.file === current.synthesis || model.file === current.language || model.file === (activeFixed && activeFixed.files[0]));
-          const next = current && installedSelection(catalog, model.file, current, model.profile);
+          const selected = model.profiles ? !!activeFixed && model.profiles.includes(activeFixed) : !!current && (model.file === current.synthesis || model.file === current.language || model.file === (activeFixed && activeFixed.files[0]));
+          const next = current && (model.profiles ?? [undefined]).map(bundle => installedSelection(catalog, model.file, current, bundle)).find(Boolean);
           const vision = model.role === "vision";
           const name = vision ? "Qwen3-VL 2B" : model.profile?.name ?? modelName(model.file);
           const family = model.profile && nativeProfileFamily(model.profile);
           const hasVariants = family && (catalog.profiles ?? []).filter(item => nativeProfileFamily(item) === family).length > 1;
-          const removeName = hasVariants ? `${name} · ${model.precision}` : name;
+          const removeName = hasVariants && model.precision ? `${name} · ${model.precision}` : name;
           const protectedModel = selected || activeFiles?.has(model.file);
           const target: ModelRemoval = vision ? { kind: "vision" } : model.profile ? { kind: "profile", selection: model.profile.selection } : { kind: "file", file: model.file };
           const status = model.complete === false ? "picker_missing" : model.verified ? "picker_installed" : "picker_verify";
-          const files = vision ? catalog.vision_model?.files.map(file => file.file) : model.profile?.files;
-          return <tr key={model.profile ? JSON.stringify(model.profile.selection) : model.file}><td><span className="settings-inventory-name" title={files?.join("\n") ?? model.file}>{name} {(selected || (vision && catalog.vision_model?.enabled)) && <span className="installed-active">{t("browser_active")}</span>}</span>
+          return <tr key={model.profile ? JSON.stringify(model.profile.selection) : model.file}><td><span className="settings-inventory-name" title={model.files?.join("\n") ?? model.file}>{name} {(selected || (vision && catalog.vision_model?.enabled)) && <span className="installed-active">{t("browser_active")}</span>}</span>
             <span className="small">{t(modelRoleLabel(model.role))} · {t(status)}</span></td>
             <td><code>{model.precision}</code></td><td>{bytes(model.estimated_bytes)}</td>
             <td><div className="settings-inventory-actions">

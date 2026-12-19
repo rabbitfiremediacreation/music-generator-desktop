@@ -8,7 +8,7 @@ import type { Song } from "../types";
 import { flashApi } from "./api";
 import { flashText } from "./messages";
 import { qualityName } from "./quality";
-import { QualityLevels } from "./QualityLevels";
+import { RenditionSlider } from "./RenditionSlider";
 
 /** Switch between the finished renditions of a song. A playing song continues at the same position. */
 export function FlashRenditions({ song }: { song: Song }) {
@@ -25,12 +25,13 @@ export function FlashRenditions({ song }: { song: Song }) {
       return invalidateLibrary(client);
     },
   });
-  const finished = renditions.filter(item => item.status === "done").map(item => item.steps);
+  const finished = renditions.filter(item => item.status === "done").map(item => item.steps).sort((a, b) => a - b);
   const failed = renditions.filter(item => item.status === "error");
+  const current = song.params.inference_steps || finished[0];
   return <>
-    {finished.length > 1 && <QualityLevels name={`rendition-${song.id}`} steps={finished} value={song.params.inference_steps ?? 0}
-      disabled={select.isPending} hint={text.renditions_hint} onChange={steps => select.mutate(steps)} />}
-    {failed.map(item => <p key={item.id} className="setup-error">{text.rerender_failed(qualityName(item.steps, text))} {t(item.error ?? "")}</p>)}
+    {current > 0 && <RenditionSlider levels={finished} sampler={song.params.flash?.sampler} value={select.isPending ? select.variables : current}
+      busy={select.isPending} onSelect={steps => select.mutate(steps)} />}
+    {failed.map(item => <p key={item.id} className="setup-error">{text.rerender_failed(qualityName(item.steps, text, item.sampler))} {t(item.error ?? "")}</p>)}
     {select.error && <p className="setup-error" role="alert">{modelErrorText(select.error, t)}</p>}
   </>;
 }

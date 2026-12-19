@@ -22,6 +22,7 @@ fn stage(state: &AppState) -> (Adapter, Selection, Vec<u8>) {
         revision: "a".repeat(40),
         directory: String::new(),
         weights: None,
+        local: false,
     };
     let config = b"{}".to_vec();
     let header = serde_json::to_vec(&json!({

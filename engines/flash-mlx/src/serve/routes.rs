@@ -6,8 +6,11 @@ use super::{
     worker::{Job, Readiness, Worker},
     Arguments,
 };
-use crate::Request;
-use anyhow::{Context, Result};
+use crate::{
+    model::lora::{Identity, Source},
+    Request,
+};
+use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
 use std::{
     path::PathBuf,
@@ -53,6 +56,7 @@ pub struct Service {
     models: PathBuf,
     out: PathBuf,
     bits: i32,
+    lora: Option<Identity>,
     store: Store,
     readiness: Arc<Readiness>,
     jobs: Mutex<Sender<Job>>,
@@ -74,11 +78,17 @@ impl Service {
     /// Take over the saved songs and start the thread that owns the models.
     pub fn open(arguments: &Arguments) -> Result<Self> {
         let store = Store::open(arguments.out.clone())?;
+        let lora = arguments.lora.clone();
+        let lora = lora
+            .map(|(file, scale)| Source::open(file, scale))
+            .transpose()?;
+        let identity = lora.as_ref().map(|source| source.identity.clone());
         let readiness = Arc::new(Readiness::default());
         let (jobs, queue) = channel();
         let worker = Worker {
             models: arguments.models.clone(),
             bits: arguments.bits,
+            lora,
             readiness: readiness.clone(),
         };
         std::thread::Builder::new()
@@ -88,6 +98,7 @@ impl Service {
             models: arguments.models.clone(),
             out: arguments.out.clone(),
             bits: arguments.bits,
+            lora: identity,
             store,
             readiness,
             jobs: Mutex::new(jobs),
@@ -157,6 +168,7 @@ impl Service {
 
     fn info(&self) -> Value {
         json!({
+            "lora": self.lora,
             "readiness": self.readiness.name(),
             "lm_backend": "mlx",
             "flash_precision": format!("{}-bit", self.bits),
@@ -194,21 +206,34 @@ impl Service {
     }
 
     fn create(&self, body: &[u8]) -> Result<Value> {
-        let mut request: Request = serde_json::from_slice(body)?;
-        request.song = request.song.prepared()?;
-        self.start(self.store.create(request)?)
+        let request: Request = serde_json::from_slice(body)?;
+        self.start(self.store.create(request.prepared()?, self.lora.clone())?)
+    }
+
+    /// What is written with one adapter cannot go on with another, or without one.
+    fn ensure_same_lora(&self, session: &Session) -> Result<()> {
+        ensure!(
+            session.lora() == self.lora,
+            "Select the original LoRA and strength before continuing this song"
+        );
+        Ok(())
     }
 
     fn retake(&self, source: &Session, body: &[u8]) -> Result<Value> {
+        self.ensure_same_lora(source)?;
         let body: Value = serde_json::from_slice(body)?;
         let seconds = body["seconds"]
             .as_f64()
             .context("A retake needs its position")?;
         let seed = body["seed"].as_u64().context("A retake needs a seed")?;
-        self.start(self.store.retake(&source.id, seconds, seed)?)
+        let extension = serde_json::from_value(body["extend"].clone())?;
+        self.start(self.store.retake(&source.id, seconds, seed, extension)?)
     }
 
     fn ask(&self, session: &Arc<Session>, wish: Wish) -> Result<Value> {
+        if wish == Wish::Run {
+            self.ensure_same_lora(session)?;
+        }
         if session.ask(wish)? == Status::Queued && wish == Wish::Run {
             return self.start(session.clone());
         }
@@ -219,14 +244,14 @@ impl Service {
     fn delete(&self, body: &[u8]) -> Result<Value> {
         let body: Value = serde_json::from_slice(body)?;
         let id = body["id"].as_str().context("Which song?")?;
-        anyhow::ensure!(body["action"] == "delete_song", "Unknown action");
+        ensure!(body["action"] == "delete_song", "Unknown action");
         if let Some(session) = self.store.get(id) {
             session.ask(Wish::Stop)?;
             let deadline = Instant::now() + CLOSE_TIMEOUT;
             while session.status().is_active() && Instant::now() < deadline {
                 std::thread::sleep(Duration::from_millis(50));
             }
-            anyhow::ensure!(
+            ensure!(
                 !session.status().is_active(),
                 "The song is still being computed"
             );

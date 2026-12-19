@@ -17,6 +17,8 @@ pub struct Take<'a> {
     pub music: &'a [u32],
     pub condition: &'a Condition,
     pub sampler: &'a Sampler,
+    /// Frames each window renders again of the one before it.
+    pub redo: usize,
 }
 
 /// Receives what a rendering produces.
@@ -59,7 +61,7 @@ impl Renderer {
     ) -> Result<()> {
         let steps = take.sampler.steps as usize;
         let total = windows(take.music.len()) * steps;
-        while let Some(window) = timeline.next(take.music.len(), closed) {
+        while let Some(window) = timeline.next(take.music.len(), closed, take.redo) {
             if sink.cancelled() {
                 return Ok(());
             }
@@ -74,8 +76,8 @@ impl Renderer {
             let stable = timeline.accept(&window, latent.as_slice(), audio)?;
             sink.audio(&stable, timeline)?;
         }
-        if closed && !sink.cancelled() && timeline.frames() == take.music.len() {
-            let rest = timeline.finish();
+        if closed && timeline.frames() == take.music.len() {
+            let rest = timeline.finish()?;
             sink.audio(&rest, timeline)?;
         }
         Ok(())
@@ -106,7 +108,7 @@ impl Renderer {
     }
 
     /// Render the song in one pass, every frame in view of every other.
-    pub fn whole(&self, take: &Take, sink: &mut dyn Sink) -> Result<()> {
+    pub fn whole(&self, take: &Take, timeline: &mut Timeline, sink: &mut dyn Sink) -> Result<()> {
         let steps = take.sampler.steps as usize;
         let latent = self.dit.generate(
             take.music,
@@ -116,9 +118,14 @@ impl Renderer {
             |step| sink.rendered(step as usize, steps),
         )?;
         mlx_rs::memory::clear_cache()?;
+        if sink.cancelled() {
+            return Ok(());
+        }
         let audio = self.decoder.decode(&latent, 0, |_, _| {})?;
+        mlx_rs::memory::clear_cache()?;
         debug_assert_eq!(audio.len(), take.music.len() * SAMPLES_PER_FRAME * 2);
-        sink.audio(&audio, &Timeline::default())
+        timeline.complete(latent.as_slice());
+        sink.audio(&audio, timeline)
     }
 }
 

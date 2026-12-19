@@ -1,5 +1,5 @@
 use std::{
-    ffi::{c_char, CString, OsString},
+    ffi::{c_char, CString, OsStr, OsString},
     io::Read,
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
@@ -23,6 +23,8 @@ pub(super) fn is_plugin(path: &Path) -> bool {
                 | "audiocraft-synth"
                 | "mrt2-record"
                 | "flash-mlx"
+                | "flash-service"
+                | "flash-python"
                 | "text2midi-runner"
                 | "stem-runner"
         )
@@ -37,20 +39,22 @@ pub(super) fn command(host: PathBuf, path: &Path, supervised: bool) -> Command {
     command
 }
 
+/// The packaged Python for every command line that does not name a mode of this helper.
+fn python(mode: &OsStr, plugin: Option<OsString>) -> Option<PathBuf> {
+    let known = mode.to_str().is_some_and(|mode| mode.starts_with("--"));
+    plugin.filter(|_| !known).map(PathBuf::from)
+}
+
 pub(super) fn cli() -> Option<i32> {
     let mut args = std::env::args_os().skip(1);
     let mode = args.next()?;
+    if let Some(path) = python(&mode, std::env::var_os(super::PYTHON_PLUGIN)) {
+        return Some(run(&path, std::iter::once(mode).chain(args)));
+    }
     if mode != RUN && mode != SUPERVISE {
         return None;
     }
-    let Some(path) = args
-        .next()
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute() && is_plugin(path))
-    else {
-        eprintln!("Invalid engine plug-in path");
-        return Some(2);
-    };
+    let path = PathBuf::from(args.next().unwrap_or_default());
     if mode == SUPERVISE {
         // The model server lives in this process. Closing the control pipe must
         // stop it even when it is stuck in native code.
@@ -59,10 +63,19 @@ pub(super) fn cli() -> Option<i32> {
             unsafe { libc::_exit(0) }
         });
     }
-    if let Err(error) = load(&path, args) {
+    Some(run(&path, args))
+}
+
+/// Returns only when the plug-in did not start.
+fn run(path: &Path, args: impl Iterator<Item = OsString>) -> i32 {
+    if !path.is_absolute() || !is_plugin(path) {
+        eprintln!("Invalid engine plug-in path");
+        return 2;
+    }
+    if let Err(error) = load(path, args) {
         eprintln!("Engine plug-in {}: {error}", path.display());
     }
-    Some(1)
+    1
 }
 
 fn load(
@@ -86,5 +99,29 @@ fn load(
         let library = libloading::Library::new(path)?;
         let entry = library.get::<Entry>(ENTRY)?;
         std::process::exit(entry(argc, argv.as_mut_ptr()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_foreign_command_line_reaches_the_packaged_python() {
+        let plugin = || Some(OsString::from("/p/flash-python"));
+        for mode in ["-m", "-c", "/p/self_test.py"] {
+            assert_eq!(python(OsStr::new(mode), plugin()), plugin().map(Into::into));
+        }
+        for mode in [RUN, SUPERVISE, "--engine-supervisor"] {
+            assert_eq!(python(OsStr::new(mode), plugin()), None);
+        }
+        assert_eq!(python(OsStr::new("-m"), None), None);
+    }
+
+    #[test]
+    fn only_known_absolute_plugins_are_loaded() {
+        for path in ["flash-python", "/p/other"] {
+            assert_eq!(run(Path::new(path), std::iter::empty()), 2);
+        }
     }
 }

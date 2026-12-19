@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { catalogFixture, catalogWithNativeProfiles, saved, xl } from "../models/model-fixtures";
+import { catalogFixture, catalogWithFlash, catalogWithNativeProfiles, saved, xl } from "../models/model-fixtures";
 import { StrictMode } from "react";
 import visionPin from "../../../models/vision-model.json";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -57,11 +57,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function mount(strict = false) {
+function mount(strict = false, currentSelection = standard) {
   const client = createAppQueryClient();
   const view = <QueryClientProvider client={client}><I18nProvider><EventBridge>
     <SettingsDialog open layout="auto" build={setupFixture.installed_build} onClose={onClose} onBusyChange={() => {}} onMoveLibrary={() => {}} onLayoutChange={() => {}}
-      modelManager={{ selection: standard, currentSelection: standard, selectionRevision: 1, onUse }} />
+      modelManager={{ selection: standard, currentSelection, selectionRevision: 1, onUse }} />
   </EventBridge></I18nProvider></QueryClientProvider>;
   render(strict ? <StrictMode>{view}</StrictMode> : view);
 }
@@ -202,6 +202,45 @@ it("lists each multi-file profile once and only activates complete, verified pro
   expect(within(incompleteRow).queryByRole("button", { name: t("picker_use") })).toBeNull();
   fireEvent.click(within(completeRow).getByRole("button", { name: t("picker_use") }));
   await waitFor(() => expect(onUse).toHaveBeenCalledWith(heartmula.selection, 1));
+});
+
+function installFlash(available: (synthesis: string) => boolean = () => true) {
+  catalog = catalogWithFlash(null);
+  const eight = catalog.profiles!.filter(({ selection }) => selection.synthesis.endsWith("-8bit"));
+  catalog.profiles = catalog.profiles!.map(profile => ({ ...profile, available: profile.available && available(profile.selection.synthesis) }));
+  catalog.models = catalog.models.map(model => eight[0].files.includes(model.file) ? { ...model, present: true, verified: true } : model);
+  return eight.map(profile => profile.selection);
+}
+
+const flashRow = async () => within((await screen.findByText("ACE Music v1 Flash")).closest("tr")!);
+
+it("marks and protects the shared Flash weights whichever engine is active", async () => {
+  for (const selection of installFlash()) {
+    catalog.selection = selection;
+    mount(false, selection); await screen.findByRole("spinbutton"); goTo("models");
+    const row = await flashRow();
+    expect(row.getByText(t("browser_active"))).toBeTruthy();
+    expect(row.queryByRole("button", { name: t("picker_use") })).toBeNull();
+    expect(row.getByRole<HTMLButtonElement>("button", { name: `${t("model_remove")} · ACE Music v1 Flash · MLX 8-bit` }).disabled).toBe(true);
+    cleanup();
+  }
+});
+
+it.each([["official", 0, () => true], ["native", 1, (synthesis: string) => synthesis.includes("native")]] as const)(
+  "uses the %s engine for installed Flash weights", async (_, engine, available) => {
+    const selection = installFlash(available)[engine];
+    mount(); await screen.findByRole("spinbutton"); goTo("models");
+    fireEvent.click((await flashRow()).getByRole("button", { name: t("picker_use") }));
+    await waitFor(() => expect(onUse).toHaveBeenCalledWith(selection, 1));
+  });
+
+it("names only the files that shared Flash leftovers consist of", async () => {
+  installFlash();
+  const own = (file: string) => file.includes("/lm-mlx-8bit/");
+  catalog.models = catalog.models.map(model => own(model.file) ? { ...model, present: false, verified: false } : model);
+  mount(); await screen.findByRole("spinbutton"); goTo("models");
+  const files = (await screen.findByText("ACE Music v1 Flash")).title.split("\n");
+  expect(files.sort()).toEqual(catalog.profiles!.find(({ selection }) => selection.synthesis.endsWith("mlx-8bit"))!.files.filter(file => !own(file)).sort());
 });
 
 it("protects active model files and removes a multi-file model only after confirmation", async () => {

@@ -8,12 +8,14 @@ use crate::{
     model::{
         drafter::Drafter,
         language::{LanguageModel, CONTEXT},
+        lora::Pairs,
     },
     plan::{self, Given, Plan, MAX_SECONDS, TOKENS_PER_SECOND},
     rounds::{Call, End, Scope, Speculator, Stage},
-    sampling, score,
+    sampling::{Sampling, Stages},
+    score,
     tokens::Text,
-    transpose::transpose,
+    transpose::{shift_vocal, transpose},
 };
 use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -30,6 +32,7 @@ const STUCK_RECOVERIES: u64 = 3;
 const TEXT_DRAFT: usize = 7;
 const MUSIC_DRAFT: usize = 4;
 const MAX_SEMITONES: i32 = 12;
+const MAX_OCTAVES: i32 = 2;
 
 /// One song with the field names of the publisher's service.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -45,6 +48,17 @@ pub struct Song {
     /// Move a given score to another key before it is used; the moved score is what is kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub score_semitones: Option<i32>,
+    /// Move the sung voice of a given score by octaves, kept the same way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score_octaves: Option<i32>,
+    /// Stands in the plan in place of the description the model writes there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_caption: Option<String>,
+    /// Let the prompts after the plan quote `plan_caption` in place of `caption`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub plan_caption_prompt: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sampling: Option<Stages>,
     /// Upper limit when the model chooses the length.
     pub max_duration: Option<f64>,
     #[serde(flatten)]
@@ -66,13 +80,21 @@ impl Song {
             .given
             .duration
             .map(|seconds| self.longest().min(seconds));
+        self.prepare_plan_caption()?;
+        self.sampling().validate()?;
         let semitones = self.score_semitones.take().unwrap_or(0);
         ensure!(
             semitones.abs() <= MAX_SEMITONES,
             "score_semitones must be a whole number from -12 to 12"
         );
+        let octaves = self.score_octaves.take().unwrap_or(0);
+        ensure!(
+            octaves.abs() <= MAX_OCTAVES,
+            "score_octaves must be a whole number from -2 to 2"
+        );
         if let Some(written) = self.score.take() {
-            let written = format!("{}\n", transpose(written.trim(), semitones));
+            let moved = shift_vocal(&transpose(written.trim(), semitones), octaves);
+            let written = format!("{moved}\n");
             let complete = score::complete_bars(&written)
                 .context("The musical score needs a K: header and at least one complete bar")?;
             self.given = self.given.or(score::given(complete));
@@ -82,12 +104,40 @@ impl Song {
         Ok(self)
     }
 
+    fn prepare_plan_caption(&mut self) -> Result<()> {
+        let caption = self.plan_caption.take().unwrap_or_default();
+        self.plan_caption = plan::usable_caption(&caption)?;
+        if self.plan_caption_prompt {
+            let caption = self.plan_caption.as_deref();
+            let caption = caption.context("plan_caption_prompt needs plan_caption")?;
+            ensure!(
+                plan::fits_prompt(caption, &self.lyrics),
+                "The description and lyrics must fit 4096 characters with their headings"
+            );
+        }
+        Ok(())
+    }
+
+    pub fn sampling(&self) -> Stages {
+        self.sampling.unwrap_or_default()
+    }
+
     pub fn longest(&self) -> f64 {
         self.max_duration.unwrap_or(MAX_SECONDS).min(MAX_SECONDS)
     }
 
     fn chat(&self, with_score: bool) -> String {
         plan::chat_prompt(&self.caption, &self.lyrics, with_score)
+    }
+
+    /// The prompt of the stages after the plan.
+    fn later_chat(&self, with_score: bool) -> String {
+        match &self.plan_caption {
+            Some(caption) if self.plan_caption_prompt => {
+                plan::chat_prompt(caption, &self.lyrics, with_score)
+            }
+            _ => self.chat(with_score),
+        }
     }
 }
 
@@ -114,6 +164,9 @@ pub struct State {
     attempt: u64,
     #[serde(default)]
     recoveries: u64,
+    /// Music tokens of an earlier version that the music step goes on from.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    kept: Vec<u32>,
     /// The closed plan as the later prompts quote it.
     pub plan: Option<String>,
     /// The score with its final line break, without the end mark.
@@ -174,6 +227,7 @@ pub enum Outcome {
 /// One sampling pass of a step: where it ends and how much it may write.
 struct Pass<'a> {
     stage: &'a Stage,
+    sampling: Sampling,
     mark: Option<&'a str>,
     seed: u64,
     limit: usize,
@@ -201,29 +255,35 @@ pub struct Composer {
 
 impl Composer {
     /// `drafter` is the folder of the draft model; it is quantized to `bits` like the model.
-    pub fn open(directory: &Path, drafter: &Path, bits: i32) -> Result<Self> {
-        let model = LanguageModel::open(directory)?;
+    /// `adapter` changes the language model only.
+    pub fn open(
+        directory: &Path,
+        drafter: &Path,
+        bits: i32,
+        adapter: Option<Pairs>,
+    ) -> Result<Self> {
+        let model = LanguageModel::open(directory, adapter)?;
         let text = Text::open(directory)?;
         let drafter = Drafter::open(drafter, bits)?;
         let music = text.music();
-        let stage = |scope, sampling, draft| Stage {
-            scope,
-            sampling,
-            draft,
-        };
         // The plan may close with a control token, so only the music tokens are ruled out; a
         // score is plain text and leaves out every control token from `<|endoftext|>` on.
         let plan_head = model.masked_head(music.start, music.end - 1)?;
         let score_head = model.masked_head(text.stops()[0], music.end - 1)?;
         let allowed = music.clone().chain(text.stops()).collect();
         Ok(Self {
-            plan: stage(Scope::Every(plan_head), sampling::PLAN, TEXT_DRAFT),
-            score: stage(Scope::Every(score_head), sampling::SCORE, TEXT_DRAFT),
-            music: stage(
-                Scope::rows(&model, &drafter, allowed)?,
-                sampling::MUSIC,
-                MUSIC_DRAFT,
-            ),
+            plan: Stage {
+                scope: Scope::Every(plan_head),
+                draft: TEXT_DRAFT,
+            },
+            score: Stage {
+                scope: Scope::Every(score_head),
+                draft: TEXT_DRAFT,
+            },
+            music: Stage {
+                scope: Scope::rows(&model, &drafter, allowed)?,
+                draft: MUSIC_DRAFT,
+            },
             model,
             drafter,
             text,
@@ -261,9 +321,8 @@ impl Composer {
         state: &mut State,
         listener: &mut dyn Listener,
     ) -> Result<Outcome> {
-        let chat = song.chat(song.compose);
         if state.prefix.is_empty() {
-            state.prefix = self.text.encode(&chat)?;
+            state.prefix = self.text.encode(&song.chat(song.compose))?;
         }
         listener.event(Event::Checkpoint(state))?;
         let mut corrections = 0;
@@ -273,8 +332,8 @@ impl Composer {
             }
             listener.event(Event::Step(state.step))?;
             let paused = match state.step {
-                Step::Plan => self.plan(song, &chat, state, &mut corrections, listener)?,
-                Step::Score => self.score(song, &chat, state, listener)?,
+                Step::Plan => self.plan(song, state, &mut corrections, listener)?,
+                Step::Score => self.score(song, state, listener)?,
                 Step::Music => self.music(song, state, listener)?,
             };
             if paused {
@@ -300,6 +359,7 @@ impl Composer {
     ) -> Result<Ended> {
         let Pass {
             stage,
+            sampling,
             mark,
             seed,
             limit,
@@ -326,6 +386,7 @@ impl Composer {
         let call = Call {
             prompt: &prompt,
             earlier: &earlier,
+            sampling,
             limit: remaining,
             seed,
             ends: &stops,
@@ -403,7 +464,6 @@ impl Composer {
     fn plan(
         &self,
         song: &Song,
-        chat: &str,
         state: &mut State,
         corrections: &mut usize,
         listener: &mut dyn Listener,
@@ -421,6 +481,7 @@ impl Composer {
         let ended = self.sample(
             Pass {
                 stage: &self.plan,
+                sampling: song.sampling().plan(),
                 mark: Some(PLAN_END),
                 seed,
                 limit: PLAN_LIMIT,
@@ -439,7 +500,7 @@ impl Composer {
             Read::Closed(text, plan) => {
                 listener.event(Event::Planned(&plan))?;
                 state.plan = Some(text);
-                self.after_plan(song, chat, state, listener)?;
+                self.after_plan(song, state, listener)?;
             }
             Read::Corrected(prefix) => state.ids = self.text.encode(&prefix)?,
             Read::Broken(error) => {
@@ -472,7 +533,12 @@ impl Composer {
             }
             return Ok(Read::Corrected(prefix));
         }
-        let plan = match Plan::parse(text) {
+        // The music tokens and the diffusion transformer follow a given description.
+        let text = match &song.plan_caption {
+            Some(caption) => plan::with_caption(text, caption),
+            None => text.to_owned(),
+        };
+        let plan = match Plan::parse(&text) {
             Ok(plan) => plan,
             Err(error) => return Ok(Read::Broken(error)),
         };
@@ -480,10 +546,10 @@ impl Composer {
             .seconds(song.given.duration.is_some())
             .min(song.longest());
         if seconds == plan.duration {
-            return Ok(Read::Closed(text.to_owned(), plan));
+            return Ok(Read::Closed(text, plan));
         }
         // The later prompts state the length that is really used.
-        let text = plan::with_duration(text, seconds);
+        let text = plan::with_duration(&text, seconds);
         let plan = Plan::parse(&text)?;
         Ok(Read::Closed(text, plan))
     }
@@ -492,11 +558,11 @@ impl Composer {
     fn after_plan(
         &self,
         song: &Song,
-        chat: &str,
         state: &mut State,
         listener: &mut dyn Listener,
     ) -> Result<()> {
         let plan = state.plan.clone().context("The plan is missing")?;
+        let chat = song.later_chat(song.compose);
         state.ids.clear();
         match &song.score {
             Some(score) => {
@@ -516,21 +582,46 @@ impl Composer {
     fn start(&self, state: &mut State, step: Step, prompt: &str) -> Result<()> {
         state.step = step;
         state.prefix = self.text.encode(prompt)?;
-        state.ids.clear();
+        state.ids = match step {
+            Step::Music => std::mem::take(&mut state.kept),
+            _ => Vec::new(),
+        };
+        Ok(())
+    }
+
+    /// Prepare a rewound `state` to go on past the song's old end. The prompt states the new
+    /// length of `song`, and the score is written on from its last part before `seconds`. Where
+    /// the score cannot be cut, the music goes on without one: the old score would end it.
+    pub fn extend(&self, song: &Song, state: &mut State, seconds: f64) -> Result<()> {
+        let length = song.given.duration.context("The new length is missing")?;
+        let plan = state.plan.as_deref().context("The plan is missing")?;
+        let plan = plan::with_duration(plan, length);
+        state.kept = std::mem::take(&mut state.ids);
+        let score = state.score.take();
+        match score
+            .as_deref()
+            .and_then(|score| score::until(score, seconds))
+        {
+            Some(score) => {
+                let prompt = format!("{}{plan}\n<abc>\n", song.later_chat(true));
+                self.start(state, Step::Score, &prompt)?;
+                state.ids = self.text.encode(score)?;
+            }
+            None => {
+                let prompt = format!("{}{plan}\n\n", song.later_chat(false));
+                self.start(state, Step::Music, &prompt)?;
+            }
+        }
+        state.plan = Some(plan);
         Ok(())
     }
 
     /// Write the score. Returns whether it was paused.
-    fn score(
-        &self,
-        song: &Song,
-        chat: &str,
-        state: &mut State,
-        listener: &mut dyn Listener,
-    ) -> Result<bool> {
+    fn score(&self, song: &Song, state: &mut State, listener: &mut dyn Listener) -> Result<bool> {
         let ended = self.sample(
             Pass {
                 stage: &self.score,
+                sampling: song.sampling().score(),
                 mark: Some(SCORE_END),
                 seed: song.seed,
                 limit: SCORE_LIMIT,
@@ -553,7 +644,7 @@ impl Composer {
             let Some(complete) = score::complete_bars(&written) else {
                 listener.event(Event::Warning("The score has no complete bar".into()))?;
                 state.score = None;
-                let prompt = format!("{}{plan}\n\n", song.chat(false));
+                let prompt = format!("{}{plan}\n\n", song.later_chat(false));
                 self.start(state, Step::Music, &prompt)?;
                 return Ok(false);
             };
@@ -564,6 +655,7 @@ impl Composer {
         }
         let score = written.strip_suffix(SCORE_END).unwrap_or(&written);
         state.score = Some(score.to_owned());
+        let chat = song.later_chat(song.compose);
         let prompt = format!("{chat}{plan}\n<abc>\n{written}\n\n");
         self.start(state, Step::Music, &prompt)?;
         Ok(false)
@@ -574,11 +666,13 @@ impl Composer {
         let seconds = song.given.duration.unwrap_or_else(|| song.longest());
         let limit = (seconds * TOKENS_PER_SECOND).floor() as usize;
         ensure!(limit >= 2, "The song is too short");
-        let mut guard = RepeatGuard::new(&self.music.sampling, state.ids.len());
+        let sampling = song.sampling().music();
+        let mut guard = RepeatGuard::new(&sampling, state.ids.len());
         let seed = song.seed.wrapping_add(1 + state.recoveries);
         let ended = self.sample(
             Pass {
                 stage: &self.music,
+                sampling,
                 mark: None,
                 seed,
                 limit,
@@ -595,13 +689,13 @@ impl Composer {
             })?;
         }
         if guard.tripped() {
-            let (token, count) = guard.rewind(&mut state.ids);
+            let count = guard.rewind(&mut state.ids);
             state.music.truncate(self.text.codes(&state.ids).len());
             if listener.cancelled() {
                 return Ok(true);
             }
             let message = format!(
-                "The language model wrote token {token} {count} times in a row after {} music tokens",
+                "The language model wrote the same token {count} times in a row after {} music tokens",
                 state.ids.len()
             );
             if state.recoveries >= STUCK_RECOVERIES {

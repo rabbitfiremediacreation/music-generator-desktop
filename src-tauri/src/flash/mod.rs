@@ -1,5 +1,6 @@
 //! Optional local engine "ACE Music v1 Flash": consent, isolated runtime, owned service, adapter.
 //! The service is the publisher's Python program or the app's own engine plug-in.
+mod adapter;
 mod api;
 pub(crate) mod commands;
 pub(crate) mod consent;
@@ -7,15 +8,21 @@ mod environment;
 #[cfg(test)]
 mod gates;
 mod generation;
+#[cfg(test)]
+mod guidance;
 #[cfg(all(test, unix))]
 mod hardware;
 mod jobs;
 mod layout;
 mod live;
 mod options;
+pub(crate) mod package;
+mod plan_caption;
 mod release;
 mod retake;
 pub(crate) mod runtime;
+mod sampler;
+mod sampling;
 pub(crate) mod score;
 mod service;
 mod system;
@@ -29,6 +36,7 @@ pub(crate) use layout::Layout;
 pub(crate) use options::validate_text;
 pub use options::FlashOptions;
 pub(crate) use retake::ensure_source;
+pub(crate) use sampler::Sampler;
 
 pub(crate) const PROVIDER: &str = "ace-music-flash";
 
@@ -51,6 +59,13 @@ impl Flash {
     pub fn stop(&self) {
         self.live.clear();
         self.service.stop();
+    }
+
+    /// Free the model memory if the running service was started from `folder`.
+    pub fn stop_from(&self, folder: &std::path::Path) {
+        if self.service.stop_from(folder) {
+            self.live.clear();
+        }
     }
 }
 

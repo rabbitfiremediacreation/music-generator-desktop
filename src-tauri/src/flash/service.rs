@@ -1,22 +1,26 @@
 //! Start, verify and stop the one service process the app owns.
 use super::{
+    adapter::{self, Adapter},
     api::{Client, Info},
     environment,
     layout::Layout,
-    release,
+    package, release,
 };
 use crate::{
-    engine::process::OwnedProcess,
+    engine::process::{self, OwnedProcess},
     error::{message, Error, Result},
 };
 use std::{
     io::{Read, Write},
     net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
+    process::{Command, Stdio},
     sync::Mutex,
     time::{Duration, Instant},
 };
 use tokio_util::sync::CancellationToken;
+
+mod log;
 
 const PORT_ATTEMPTS: u32 = 3;
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(60);
@@ -78,8 +82,12 @@ pub(super) struct Launch {
     pub version: String,
     /// Precision switch of the selected variant.
     pub precision: Vec<String>,
-    /// Folder the sandbox has to open for the native engine: the user's model folder.
-    model_folder: Option<PathBuf>,
+    /// The user's model folder, which also holds the files of other models and LoRAs.
+    models_dir: PathBuf,
+    /// Python of the publisher's engine package; without it the service uses its own setup.
+    python: Option<PathBuf>,
+    /// Loaded into the language model at the start, so another one needs another service.
+    lora: Option<Adapter>,
 }
 
 impl Launch {
@@ -92,14 +100,29 @@ impl Launch {
             Some("bf16") => ["--precision", "bf16"],
             _ => return Err(message("Unknown model profile")),
         };
-        Ok(Self {
+        let launch = Self {
             engine: Engine::Official,
             program: layout.service(),
             models: models_dir.join(release::MODEL_FOLDER),
             version: release::VERSION.into(),
             precision: precision.map(str::to_owned).into(),
-            model_folder: None,
+            models_dir: models_dir.into(),
+            python: None,
+            lora: None,
+        };
+        Ok(match package::folder(layout.data()) {
+            Some(folder) => launch.packaged(&folder),
+            None => launch,
         })
+    }
+
+    /// The same service from the engine package in `folder`.
+    fn packaged(self, folder: &Path) -> Self {
+        Self {
+            program: package::service(folder),
+            python: Some(package::python(folder)),
+            ..self
+        }
     }
 
     /// The app's own engine at `program`, in the version its catalog entry names.
@@ -115,8 +138,28 @@ impl Launch {
             models: models_dir.join(release::MODEL_FOLDER),
             version: version.into(),
             precision: vec!["--bits".into(), bits.into()],
-            model_folder: Some(models_dir.into()),
+            models_dir: models_dir.into(),
+            python: None,
+            lora: None,
         })
+    }
+
+    pub fn with_lora(self, lora: Option<Adapter>) -> Self {
+        Self { lora, ..self }
+    }
+
+    /// A service that ends or fails while it starts. With a LoRA that is the likely reason.
+    fn failure(&self) -> Error {
+        message(match self.lora {
+            Some(_) => "flash_lora_failed",
+            None => "flash_start_failed",
+        })
+    }
+
+    /// Folder the sandbox of an engine package has to open; the publisher's own setup has none.
+    fn sandboxed_folder(&self) -> Option<&Path> {
+        let packaged = self.engine == Engine::Native || self.python.is_some();
+        packaged.then_some(self.models_dir.as_path())
     }
 
     fn arguments(&self, sessions: &Path, port: u16) -> Vec<String> {
@@ -134,6 +177,7 @@ impl Launch {
             arguments.extend(["--model".into(), "flash".into()]);
         }
         arguments.extend(self.precision.iter().cloned());
+        arguments.extend(self.lora.iter().flat_map(Adapter::arguments));
         arguments
     }
 
@@ -145,16 +189,26 @@ impl Launch {
         let arguments = self.arguments(&self.engine.sessions(layout), port);
         match self.engine {
             Engine::Official => {
-                OwnedProcess::spawn_configured(&self.program, &arguments, &log, |command| {
-                    environment::for_service(command, layout)
-                })
+                let host = process::supervisor()?;
+                let access = process::model_access(self.sandboxed_folder())?;
+                let configure = |command: &mut Command| {
+                    environment::for_service(command, layout);
+                    command.envs(access).stderr(Stdio::piped());
+                    if let Some(python) = &self.python {
+                        environment::for_package(command, &host, python);
+                    }
+                };
+                let mut process =
+                    OwnedProcess::spawn_configured(&self.program, &arguments, &log, configure)?;
+                log::follow(&mut process, &log, &self.models_dir)?;
+                Ok(process)
             }
             Engine::Native => OwnedProcess::spawn_with_model_folder(
                 &self.program,
                 &arguments,
                 &[],
                 &log,
-                self.model_folder.as_deref(),
+                self.sandboxed_folder(),
             ),
         }
     }
@@ -295,6 +349,16 @@ impl Service {
         drop(running);
     }
 
+    /// End the service only if its program lies in `folder`, and report whether it did.
+    pub fn stop_from(&self, folder: &Path) -> bool {
+        let running = self
+            .running
+            .lock()
+            .unwrap()
+            .take_if(|running| running.launch.program.starts_with(folder));
+        running.is_some()
+    }
+
     fn reusable(&self, launch: &Launch) -> Option<Client> {
         let mut running = self.running.lock().unwrap();
         let current = running.as_mut()?;
@@ -352,9 +416,7 @@ async fn connect(
         match running.verify(layout).await? {
             Ownership::Own => return Ok(()),
             Ownership::Foreign => return Err(Attempt::PortTaken),
-            Ownership::Silent if !running.alive() => {
-                return Err(message("flash_start_failed").into())
-            }
+            Ownership::Silent if !running.alive() => return Err(running.launch.failure().into()),
             Ownership::Silent if started.elapsed() > ANSWER_TIMEOUT => {
                 return Err(message("flash_start_timeout").into())
             }
@@ -367,14 +429,16 @@ async fn wait_ready(running: &mut Running, cancel: &CancellationToken) -> Result
     let started = Instant::now();
     let mut woken = false;
     loop {
-        let readiness = match running.client.info().await {
-            Ok(Info { readiness, .. }) => readiness,
-            Err(_) if !running.alive() => return Err(message("flash_start_failed")),
+        let Info {
+            readiness, lora, ..
+        } = match running.client.info().await {
+            Ok(info) => info,
+            Err(_) if !running.alive() => return Err(running.launch.failure()),
             Err(error) => return Err(error),
         };
         match readiness.as_str() {
-            "ready" => return Ok(()),
-            "failed" => return Err(message("flash_start_failed")),
+            "ready" => return adapter::ensure_applied(running.launch.lora.as_ref(), lora.as_ref()),
+            "failed" => return Err(running.launch.failure()),
             "cold" if !woken => {
                 running.client.wake().await?;
                 woken = true;

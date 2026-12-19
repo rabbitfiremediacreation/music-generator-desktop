@@ -16,7 +16,7 @@ mod pin;
 mod search;
 pub(super) use search::search;
 
-const MAX_CONFIG: usize = 64 * 1024;
+pub(super) const MAX_CONFIG: usize = 64 * 1024;
 const MAX_METADATA: usize = 4 * 1024 * 1024;
 
 #[derive(Deserialize)]
@@ -62,6 +62,13 @@ struct Configuration {
     fan_in_fan_out: bool,
     #[serde(default)]
     alpha_pattern: std::collections::BTreeMap<String, u32>,
+}
+
+/// LoRAs for ACE Music v1 Flash come from the user's computer only.
+fn ensure_offered(provider: &str) -> Result<()> {
+    (provider != crate::flash::PROVIDER)
+        .then_some(())
+        .ok_or_else(|| message("flash_lora_local_only"))
 }
 
 fn component(text: &str) -> bool {
@@ -385,6 +392,7 @@ pub(super) async fn pinned(
     provider: &str,
     expected: Option<&curated::Entry>,
 ) -> Result<(Adapter, Vec<u8>)> {
+    ensure_offered(provider)?;
     if !valid_source(&source) {
         return Err(message("lora_invalid_source"));
     }
@@ -419,7 +427,8 @@ pub(super) async fn pinned(
 }
 
 pub(super) fn valid_source(source: &Source) -> bool {
-    repository_id(&source.repository) == Some(source.repository.as_str())
+    !source.local
+        && repository_id(&source.repository) == Some(source.repository.as_str())
         && hex(&source.revision, 40)
         && (source.directory.is_empty() || source.directory.split('/').all(component))
         && source.directory.len() <= 350
