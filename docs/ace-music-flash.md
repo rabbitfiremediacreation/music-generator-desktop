@@ -129,7 +129,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | `environment.rs`, `service.rs` | abgeschottete Umgebung, Start, Identität, Beenden |
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
-| `score.rs`, `score/` | liest die ABC-Partitur, schreibt sie als MIDI und berechnet die Positionen der Songparts |
+| `score.rs`, `score/` | liest die ABC-Partitur, schreibt sie als MIDI, berechnet die Positionen der Songparts und stellt sie um |
 | `system.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python und Wahl ihres Builds |
 | `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
 
@@ -178,6 +178,7 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | ABC-Partitur | anzeigen, kopieren, einfügen, bearbeiten und neu erzeugen. Die App prüft die Grundform, der Dienst den Inhalt. |
 | Partitur als MIDI | siehe [Partitur als MIDI](#partitur-als-midi) |
 | Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
+| Songparts umstellen, wiederholen und entfernen | füllt das Formular vor, siehe [Songparts umstellen](#songparts-umstellen) |
 | Remix über die Partitur, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
 | Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
@@ -241,6 +242,19 @@ Das Menü **•••** eines fertigen Flash-Songs bietet zwei Wege zu einer neu
 - **Verknüpfung:** `params.flash.source_song_id` nennt das Original, wie bei Remixen anderer Engines. Die Details zeigen dessen Titel. Wird das Original gelöscht, bleibt die neue Fassung unverändert nutzbar. Wer die Partitur entfernt oder durch eine Datei ersetzt, löst die Verknüpfung.
 - **Nicht angeboten** für Songs ohne Partitur. Instrumentals bekommen keinen neuen Liedtext, weil ihre Partitur keine Gesangsmelodie enthält.
 - **Remix** im selben Menü bleibt der audiobasierte Weg über ACE-Step.
+
+### Songparts umstellen
+
+In den Songdetails öffnet **Songparts umstellen** die Abschnitte der Partitur als Liste. Jeder Abschnitt lässt sich mit Knöpfen nach oben oder unten schieben, wiederholen und entfernen. **Ins Formular übernehmen** füllt das Formular wie eine [neue Fassung über die Partitur](#neue-fassungen-über-die-partitur), mit Verweis auf das Original. Gestartet wird von Hand.
+
+Das Modell nimmt den ganzen Song neu auf. Auch unveränderte Abschnitte klingen danach anders.
+
+- **Partitur:** Die App setzt die Abschnitte mit allen Stimmen neu zusammen. Reicht ein Haltebogen in einen Abschnitt, der nicht mehr folgt, endet der Ton an der Grenze. Beginnt ein Abschnitt noch unter dem Akkord des vorigen, schreibt die App diesen Akkord an seinen Anfang.
+- **Prüfung:** Die App liest das Ergebnis erneut. Sie übernimmt es nur, wenn alle Stimmen gleich lang sind und jeder Abschnitt dieselben Noten enthält wie im Original. Sonst lehnt sie die Reihenfolge ab. Das betrifft zum Beispiel ein Vorzeichen, das nur über den Haltebogen in den nächsten Abschnitt reicht, und eigene Partituren, deren Stimmen sich nicht trennen lassen.
+- **Länge:** Vorgeschlagen wird die geplante Länge des Originals, verändert um die Dauer der wiederholten und entfernten Abschnitte. Mehr als 600 Sekunden und mehr als 32 KiB Partitur lehnt die App ab.
+- **Liedtext:** Er folgt der neuen Reihenfolge, wenn seine Abschnitte wie `[Verse 1]` und `[Final Chorus]` in Art und Reihenfolge zur Partitur passen. Nur Intro, Zwischenspiel und Outro dürfen ohne Text sein. Ein `[Outro]` ohne eigenen Abschnitt in der Partitur gehört zum letzten Abschnitt. Es bleibt am Ende, solange dieser Abschnitt am Ende steht. In allen anderen Fällen bleibt der Text unverändert, und die App sagt das.
+
+Geprüft am 2026-12-19 mit der experimentellen Engine (4-bit) an einem Song: Aus Strophe, Refrain, Outro wurde Refrain, Strophe, Refrain, Outro. Verglichen wurden die Tonklassen der Partitur mit denen im Audio. Alle vier Abschnitte lagen innerhalb von 0,1 s an der geplanten Stelle, die Aufnahme dauerte 110,6 s statt geplanter 111 s. Ein Hörvergleich und weitere Songs fehlen.
 
 ### Songs neu rechnen
 
@@ -410,8 +424,9 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und in den Details zwischen den Fassungen wechseln.
 10. Einen Song der experimentellen Engine verlängern, das Ergebnis mit neuem Seed wiederholen und die verlängerte Version noch einmal verlängern. Das Original bleibt gleich. Bei einem Song der offiziellen Runtime darf **Song verlängern** nicht erscheinen.
 11. Einen Song über die Partitur remixen und einen neuen Liedtext zur selben Melodie erzeugen. Das Original bleibt gleich. Danach das Original löschen: Die neuen Fassungen bleiben abspielbar.
-12. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-13. Die Partitur als MIDI exportieren und in einer DAW öffnen.
-14. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
+12. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
+13. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
+14. Die Partitur als MIDI exportieren und in einer DAW öffnen.
+15. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
 
 Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

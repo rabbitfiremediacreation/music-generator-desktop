@@ -1,6 +1,6 @@
 //! Where the sections of a score are in the recording.
 
-use super::{chord, Score, WHOLE};
+use super::{chord, Score};
 use serde::Serialize;
 
 /// A section in seconds of the recording. The position is calculated, not measured.
@@ -15,8 +15,6 @@ impl Score {
     /// Sections within a recording of this length in seconds. The model keeps the tempo of the
     /// score but leaves out the rests before its first note or chord.
     pub fn positions(&self, duration: f64) -> Vec<Position> {
-        let seconds =
-            |ticks: u32| f64::from(ticks) / f64::from(WHOLE / 4) * 60.0 / self.quarters_per_minute;
         let notes = self.voices.iter().filter_map(|voice| voice.notes.first());
         let mut chords = self.chords.iter();
         let chord = chords.find(|chord| !chord::is_silence(&chord.name));
@@ -24,11 +22,11 @@ impl Score {
             .map(|note| note.start)
             .chain(chord.map(|chord| chord.start))
             .min();
-        let lead = seconds(lead.unwrap_or(0));
+        let lead = self.seconds(lead.unwrap_or(0));
         let starts: Vec<f64> = self
             .sections
             .iter()
-            .map(|section| seconds(section.first_bar * self.metre.bar_ticks()) - lead)
+            .map(|section| self.seconds(section.first_bar * self.metre.bar_ticks()) - lead)
             .map(|start| start.clamp(0.0, duration))
             .collect();
         let ends = starts.iter().skip(1).copied().chain([duration]);

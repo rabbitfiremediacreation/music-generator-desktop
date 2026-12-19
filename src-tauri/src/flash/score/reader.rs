@@ -27,6 +27,8 @@ struct Part {
     accidentals: HashMap<(char, i32), i32>,
     /// The note whose tie is still open. It is the last one of the voice.
     tied: Option<Written>,
+    /// Where the last note is written, counted from one.
+    line: usize,
 }
 
 struct Reader {
@@ -34,8 +36,8 @@ struct Reader {
     parts: Vec<Part>,
     current: usize,
     chords: Vec<Chord>,
-    /// Names with their starts in ticks.
-    sections: Vec<(String, u32)>,
+    /// Sections with their starts in ticks.
+    sections: Vec<(u32, Section)>,
 }
 
 pub(super) fn read(text: &str) -> Result<Score, Problem> {
@@ -76,8 +78,14 @@ fn field(line: &str) -> Option<(char, &str)> {
     Some((name, without_comment(value).trim()))
 }
 
-fn without_comment(line: &str) -> &str {
+pub(super) fn without_comment(line: &str) -> &str {
     line.split_once('%').map_or(line, |(text, _)| text)
+}
+
+/// Whether a line after the header contains music.
+pub(super) fn is_music(line: &str) -> bool {
+    let line = line.trim();
+    field(line).is_none() && !without_comment(line).is_empty()
 }
 
 fn fraction(value: &str) -> Option<(u32, u32)> {
@@ -188,8 +196,15 @@ impl Reader {
         if !sounding.all(|part| part.voice.end == start && part.bar_start == start) {
             return Err(Problem::Voices { line });
         }
-        self.sections.retain(|(_, known)| *known != start);
-        self.sections.push((name.to_owned(), start));
+        let tied = self.parts.iter().filter(|part| part.tied.is_some());
+        let section = Section {
+            name: name.to_owned(),
+            first_bar: start / self.header.metre.bar_ticks(),
+            line: line - 1,
+            ties: tied.map(|part| part.line - 1).collect(),
+        };
+        self.sections.retain(|(known, _)| *known != start);
+        self.sections.push((start, section));
         Ok(())
     }
 
@@ -224,6 +239,7 @@ impl Reader {
                 let length = self.header.ticks(length, line)?;
                 part.sound(pitch, length, line)?;
                 part.tied = tied.then_some(note);
+                part.line = line;
             }
             Symbol::Rest(length) => part.rest(self.header.ticks(length, line)?, line)?,
             Symbol::BarRest(bars) => {
@@ -240,7 +256,6 @@ impl Reader {
     }
 
     fn finish(self) -> Result<Score, Problem> {
-        let bar_ticks = self.header.metre.bar_ticks();
         let voices: Vec<Voice> = self
             .parts
             .into_iter()
@@ -252,11 +267,8 @@ impl Reader {
         let sections = self
             .sections
             .into_iter()
-            .filter(|(_, start)| *start < end)
-            .map(|(name, start)| Section {
-                name,
-                first_bar: start / bar_ticks,
-            })
+            .filter(|(start, _)| *start < end)
+            .map(|(_, section)| section)
             .collect();
         let mut chords = self.chords;
         chords.retain(|chord| chord.start < end);

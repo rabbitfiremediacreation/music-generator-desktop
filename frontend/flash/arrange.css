@@ -1,0 +1,7 @@
+.flash-song .flash-arrange > * + * { margin-top: 8px; }
+.flash-arrange-parts { display: grid; gap: 4px; max-width: 460px; margin: 0; padding: 0; counter-reset: place; list-style: none; }
+.flash-arrange-parts li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto repeat(4, 30px); align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; counter-increment: place; }
+.flash-arrange-parts li::before { content: counter(place); color: var(--muted); font-size: 12px; }
+.flash-arrange-parts button { min-height: 30px; padding: 0; text-align: center; }
+.flash-arrange-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flash-arrange-change { min-height: 1.4em; font-size: 12px; }

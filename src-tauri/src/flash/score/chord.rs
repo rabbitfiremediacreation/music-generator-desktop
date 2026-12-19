@@ -37,9 +37,11 @@ const TYPES: [(&str, &[u8]); 33] = [
     ("7#9", &[0, 4, 7, 10, 15]),
 ];
 
-/// A name that asks for no chord.
+/// The name that asks for no chord.
+pub(super) const SILENCE: &str = "N.C.";
+
 pub(super) fn is_silence(name: &str) -> bool {
-    matches!(name, "N.C." | "NC")
+    matches!(name, SILENCE | "NC")
 }
 
 /// Root position from C3, with the bass note of a name such as `C/E` an octave below.

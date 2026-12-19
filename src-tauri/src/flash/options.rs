@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 /// Limit of the service for description and lyrics together, in characters.
 const MAX_TEXT_CHARACTERS: usize = 4096;
-const MAX_SCORE_BYTES: usize = 32 * 1024;
+pub(super) const MAX_SCORE_BYTES: usize = 32 * 1024;
 
 /// Continue an earlier Flash song from a position. The earlier song stays unchanged.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
