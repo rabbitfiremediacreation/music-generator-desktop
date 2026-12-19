@@ -1,4 +1,4 @@
-use super::{Note, Problem, Score, Section};
+use super::{arrange, Note, Problem, Score};
 use midly::{MetaMessage, MidiMessage, Smf, TrackEventKind};
 
 const HEADER: &str = "X:1\nT:\nM:4/4\nL:1/8\nQ:1/4=120\nV: Vocal clef=treble name=\"Vocal Melody\"\nV: Ins clef=treble\nK:D\n";
@@ -57,14 +57,12 @@ fn notes_rests_and_ties_keep_their_pitch_and_time() {
 
 #[test]
 fn sections_keep_their_bars() {
-    let section = |name: &str, first_bar| Section {
-        name: name.to_owned(),
-        first_bar,
-    };
-    assert_eq!(
-        read(SCORE).unwrap().sections,
-        [section("intro", 0), section("pre-chorus", 2)]
-    );
+    let sections = read(SCORE).unwrap().sections;
+    let bars: Vec<_> = sections
+        .iter()
+        .map(|section| (section.name.as_str(), section.first_bar))
+        .collect();
+    assert_eq!(bars, [("intro", 0), ("pre-chorus", 2)]);
 }
 
 #[test]
@@ -231,4 +229,111 @@ fn positions_skip_the_opening_rests_and_stay_inside_the_recording() {
         [span("intro", 0.0, 2.5), span("verse", 2.5, 4.0)],
         "a draft that was stopped early"
     );
+}
+
+/// Four bars: the chorus starts under the chord of the verse and holds its last note.
+const PARTS: &str = "% intro
+V: Vocal
+Z|
+V: Ins
+\"D\"D8|
+% verse
+V: Vocal
+\"G\"G8|
+V: Ins
+Z|
+% chorus
+V: Vocal
+z4\"A\"A4|B8-|
+V: Ins
+Z2|
+% outro
+V: Vocal
+B8|
+V: Ins
+\"D\"D8|";
+
+fn rearranged(order: &[usize]) -> String {
+    let text = arrange(&format!("{HEADER}{PARTS}\n\n"), order).unwrap();
+    text.strip_prefix(HEADER).unwrap().to_owned()
+}
+
+#[test]
+fn the_old_order_is_the_same_score() {
+    assert_eq!(rearranged(&[0, 1, 2, 3]), PARTS);
+}
+
+#[test]
+fn a_repeated_section_brings_its_chord_and_ends_its_ties() {
+    let chorus = |opening: &str, tie: &str| {
+        format!("% chorus\nV: Vocal\n{opening}z4\"A\"A4|B8{tie}|\nV: Ins\nZ2|\n")
+    };
+    let expected = PARTS.replace(&chorus("", "-"), &(chorus("", "") + &chorus("\"G\"", "-")));
+    assert_eq!(rearranged(&[0, 1, 2, 2, 3]), expected);
+}
+
+#[test]
+fn sections_move_and_disappear_with_voices_of_equal_length() {
+    for (order, bars) in [
+        (&[3, 2, 1, 0][..], 5),
+        (&[2], 2),
+        (&[0, 1, 3], 3),
+        (&[1, 1, 1], 3),
+    ] {
+        let score = read(&rearranged(order)).unwrap();
+        let ticks = bars * score.metre.bar_ticks();
+        assert!(score.voices.iter().all(|voice| voice.end == ticks));
+        assert_eq!(score.voices.len(), 2);
+    }
+    let parts = read(PARTS).unwrap().parts();
+    let seconds: Vec<_> = parts.iter().map(|part| part.seconds).collect();
+    assert_eq!(seconds, [2.0, 2.0, 4.0, 2.0]);
+}
+
+#[test]
+fn an_order_that_would_change_the_music_is_refused() {
+    let change = |text: &str, order: &[usize]| arrange(&format!("{HEADER}{text}"), order);
+    let refused = Err(Problem::Arrangement);
+    for order in [&[][..], &[4]] {
+        assert_eq!(change(PARTS, order), refused);
+    }
+    let sharp = PARTS.replace("B8-|", "^B8-|");
+    assert!(change(&sharp, &[0, 2, 3]).is_ok());
+    assert_eq!(
+        change(&sharp, &[0, 3]),
+        refused,
+        "the sharp only comes with the tie"
+    );
+    let open = PARTS.replace("\"D\"D8|\n% verse", "\"D\"D8|\n% verse\nC8|");
+    assert!(
+        change(&open, &[0, 1]).is_err(),
+        "voices of different length"
+    );
+    let unnamed = "% a\nV: Vocal\nZ|\nV: Ins\nC8|\n% b\nD8|\nV: Vocal\nZ|";
+    assert!(change(unnamed, &[0, 1]).is_ok());
+    assert_eq!(
+        change(unnamed, &[1, 0]),
+        refused,
+        "the voice is only named in the section before"
+    );
+    let short = PARTS.strip_suffix("\nV: Ins\n\"D\"D8|").unwrap();
+    assert!(matches!(change(short, &[0]), Err(Problem::Voices { .. })));
+    assert_eq!(change(PARTS, &[1; 2000]), Err(Problem::Size));
+}
+
+#[test]
+fn a_section_before_the_first_chord_stays_without_one() {
+    let text = format!("{HEADER}% intro\nC8|\n% verse\n\"G\"D8|");
+    let swapped = arrange(&text, &[1, 0]).unwrap();
+    assert!(swapped.ends_with("% verse\n\"G\"D8|\n% intro\n\"N.C.\"C8|"));
+    let plain = text.replace("\"G\"", "");
+    assert!(!arrange(&plain, &[1, 0]).unwrap().contains("N.C."));
+}
+
+#[test]
+fn a_hyphen_in_an_annotation_is_not_the_tie() {
+    let text = format!("{HEADER}% a\nC8-\"^let-ring\"|\n% b\nC8|");
+    let repeated = arrange(&text, &[0, 0, 1]).unwrap();
+    let sections = "% a\nC8\"^let-ring\"|\n% a\nC8-\"^let-ring\"|\n% b\nC8|";
+    assert!(repeated.ends_with(sections));
 }

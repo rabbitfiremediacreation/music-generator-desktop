@@ -1,6 +1,7 @@
 //! The ABC score of a Flash song: voices, chords and sections on one timeline.
 //! Reads the notation the model writes. Anything else is a `Problem`, never a guess.
 
+mod arrange;
 mod chord;
 mod key;
 mod midi;
@@ -11,6 +12,7 @@ mod reader;
 mod tests;
 mod timeline;
 
+pub(crate) use arrange::{arrange, Part};
 pub(crate) use problem::Problem;
 pub(crate) use timeline::Position;
 
@@ -63,6 +65,10 @@ pub(crate) struct Section {
     pub name: String,
     /// Counted from zero.
     pub first_bar: u32,
+    /// The line with its name, counted from zero.
+    pub line: usize,
+    /// Lines whose last note is tied into this section, counted from zero.
+    pub ties: Vec<usize>,
 }
 
 impl Metre {
@@ -74,6 +80,11 @@ impl Metre {
 impl Score {
     pub fn read(text: &str) -> Result<Self, Problem> {
         reader::read(text)
+    }
+
+    /// Duration at the tempo of the score.
+    pub fn seconds(&self, ticks: u32) -> f64 {
+        f64::from(ticks) / f64::from(WHOLE / 4) * 60.0 / self.quarters_per_minute
     }
 
     /// Length of the longest voice in ticks.

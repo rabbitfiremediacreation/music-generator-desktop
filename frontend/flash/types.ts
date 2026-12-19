@@ -39,3 +39,5 @@ export type FlashInstallProgress = DownloadProgress | null;
 
 /** A part of a finished song in seconds, calculated from its score. */
 export interface FlashSection { name: string; start: number; end: number }
+/** A section as the score writes it. Its index names it when the score is rearranged. */
+export interface FlashScorePart { name: string; seconds: number }
