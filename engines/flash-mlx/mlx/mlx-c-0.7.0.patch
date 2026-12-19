@@ -1,0 +1,57 @@
+diff --git a/mlx/fast.h b/mlx/fast.h
+index 7e6819c..27926f8 100644
+--- a/mlx/fast.h
++++ b/mlx/fast.h
+@@ -64,6 +64,22 @@ MLX_API array scaled_dot_product_attention(
+     bool force_fused = false,
+     StreamOrDevice s = {});
+ 
++/** The signature of MLX 0.32.2, which mlx-c 0.7.0 calls. */
++inline array scaled_dot_product_attention(
++    const array& queries,
++    const array& keys,
++    const array& values,
++    const float scale,
++    const std::string& mask_mode,
++    std::optional<array> mask_arr = {},
++    const std::optional<array>& sinks = {},
++    bool force_fused = false,
++    StreamOrDevice s = {}) {
++  return scaled_dot_product_attention(
++      queries, keys, values, scale, -1, mask_mode, mask_arr, sinks,
++      force_fused, s);
++}
++
+ /** Updates recurrent state with the gated delta rule. */
+ MLX_API std::vector<array> gated_delta_update(
+     const array& queries,
+diff --git a/mlx/ops.h b/mlx/ops.h
+index 46ed1d3..f6b375f 100644
+--- a/mlx/ops.h
++++ b/mlx/ops.h
+@@ -1672,6 +1672,25 @@ MLX_API array gather_qmm(
+     bool sorted_indices = false,
+     StreamOrDevice s = {});
+ 
++/** The signature of MLX 0.32.2, which mlx-c 0.7.0 calls. */
++inline array gather_qmm(
++    const array& x,
++    const array& w,
++    const array& scales,
++    const std::optional<array>& biases,
++    std::optional<array> lhs_indices,
++    std::optional<array> rhs_indices,
++    bool transpose,
++    std::optional<int> group_size,
++    std::optional<int> bits,
++    const std::string& mode,
++    bool sorted_indices,
++    StreamOrDevice s = {}) {
++  return gather_qmm(
++      x, w, scales, biases, lhs_indices, rhs_indices, transpose, group_size,
++      bits, mode, std::nullopt, sorted_indices, s);
++}
++
+ MLX_API array gather_qqmm(
+     const array& x,
+     const array& w,

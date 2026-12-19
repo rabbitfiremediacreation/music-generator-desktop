@@ -1,0 +1,36 @@
+import type { DownloadProgress } from "../types";
+
+export interface FlashRetake { song_id: string; seconds: number }
+/** Mirrors `FlashOptions` in `src-tauri/src/flash/options.rs`. */
+export interface FlashOptions {
+  auto_duration?: boolean;
+  compose?: boolean;
+  score?: string;
+  score_semitones?: number;
+  bpm?: number;
+  keyscale?: string;
+  timesignature?: string;
+  language?: string;
+  retake?: FlashRetake;
+}
+export interface FlashConsent {
+  license: string; license_sha256: string; policy_revision: string; model_revision: string; accepted_at: string;
+}
+export interface FlashTerms {
+  license: string; text: string; sha256: string; policy_revision: string; model_revision: string;
+  source_url: string; accepted: boolean; record: FlashConsent | null;
+}
+export interface FlashComponent { name: string; version: string; source: string; license: string; bytes: number | null }
+export interface FlashStatus {
+  installed: boolean; update_available: boolean; installing: boolean; running: boolean;
+  unsupported_reason: string | null;
+  components: FlashComponent[];
+  runtime_bytes: number; sessions_bytes: number; free_bytes: number | null; folder: string;
+}
+export interface FlashLiveStatus {
+  song_id: string;
+  status: "created" | "queued" | "running" | "pausing" | "paused" | "stopped" | "complete" | "failed" | "unknown";
+  frames: number; sample_rate: number; score: string | null; keep: boolean;
+}
+export type FlashControl = "pause" | "resume" | "stop_and_keep";
+export type FlashInstallProgress = DownloadProgress | null;

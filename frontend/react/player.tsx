@@ -27,6 +27,12 @@ function waveformColors(): WaveformColors {
 function saved<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback; } catch { return fallback; }
 }
+/** Volume the listener chose, also for players outside the footer. */
+export function playerVolume(): number {
+  const volume = saved<unknown>("volume", 1);
+  if (saved<number>("muted", 0) === 1) return 0;
+  return typeof volume === "number" && Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
+}
 const PlayerContext = createContext<{
   song: Song | null; playing: boolean; played: Set<string>; range?: PlaybackRange;
   play: (song: Song, range?: PlaybackRange) => void; clear: (id: string) => void;
@@ -50,7 +56,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const play = useCallback((next: Song, range?: PlaybackRange) => {
     setRange(range);
     if (!playing || next.id !== current.current?.id) selectSong(next.id);
-    if (current.current?.id === next.id && engine.current && playback.current !== "error") {
+    if (current.current?.id === next.id && current.current.file === next.file && engine.current && playback.current !== "error") {
       if (playback.current === "ready") {
         const version = loadRevision.current;
         const action = range ? engine.current.play(...range) : engine.current.playPause();

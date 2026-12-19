@@ -101,7 +101,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
               {value === "generation" && <GenerationSettings state={state} onCoverModels={() => selectPage("cover_art")} />}
               {value === "models" && <ModelsSettings state={state} active={page === "models"} manager={props.modelManager}
                 onOpenEngines={() => selectPage("engines")} onOpenExpertSettings={() => selectPage("general")} />}
-              {value === "engines" && page === "engines" && <EnginesSettings />}
+              {value === "engines" && page === "engines" && <EnginesSettings onOpenModels={() => selectPage("models")} />}
               {value === "llm" && page === "llm" && <TextModelsSettings state={state} manager={props.modelManager} />}
               {value === "cover_art" && page === "cover_art" && <CoverArtSettings supported={draft?.cover_art_supported} installed={coverArtInstalled} />}
               {value === "stems" && <StemModelsSettings active={page === "stems"} engine={draft?.stem_engine}

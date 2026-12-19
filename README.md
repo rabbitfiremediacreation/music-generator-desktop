@@ -57,7 +57,20 @@ Unter **Einstellungen → Modelle → Engines** kannst du Engines herunterladen,
 
 ACE-Step ist die reguläre Musik-Engine auf Intel-Macs, Windows und Linux. Für CUDA unter Windows braucht das Enginepaket eine kompatible NVIDIA-GPU ab Compute Capability 7.5 sowie passende Treiber und CUDA-Bibliotheken. Die Linux-CUDA-Ausgabe braucht eine unterstützte NVIDIA-GPU und einen Treiber ab 570.124.06. [Backend-Details und Hardwaretests](docs/backend-status.md#untersuchter-windows-build) · [Linux-Buildvarianten](docs/desktop.md#linux-build-variants)
 
-Der [Modellkatalog](models/catalog.json) enthält 25 zusätzliche Profile. 23 haben reguläre Apple-Silicon-Ziele mit Mindestwerten zwischen 8 und 48 GiB RAM, 19 davon zusätzlich Ziele für Windows x64 und Linux x64. DiffRhythm 2 hat ein separates Linux-Evaluationsziel. MiniMax-Music3 bleibt bis zur Lizenz- und Offline-CUDA-Abnahme gesperrt. Im [ModelPicker](docs/model-picker.md#ram-estimates-for-native-profiles) stehen RAM-Schätzungen für die Modellwahl. Die Plattformanforderungen in den Modellkarten geben die Grenzen für die Aktivierung an.
+Der [Modellkatalog](models/catalog.json) enthält 25 zusätzliche Profile. 23 haben reguläre Apple-Silicon-Ziele mit Mindestwerten zwischen 8 und 48 GiB RAM, 19 davon zusätzlich Ziele für Windows x64 und Linux x64. DiffRhythm 2 hat ein separates Linux-Evaluationsziel. MiniMax-Music3 bleibt bis zur Lizenz- und Offline-CUDA-Abnahme gesperrt. Dazu kommen sieben Profile für ACE Music v1 Flash, vier für Apple Silicon, davon zwei mit einer experimentellen eigenen Engine, und drei für NVIDIA-Karten unter Windows und Linux. Im [ModelPicker](docs/model-picker.md#ram-estimates-for-native-profiles) stehen RAM-Schätzungen für die Modellwahl. Die Plattformanforderungen in den Modellkarten geben die Grenzen für die Aktivierung an.
+
+### ACE Music v1 Flash (optional)
+
+Entwicklungsstand nach 0.4.0. Das Modell stammt von [ACE Music](https://acemusic.ai) und rechnet vollständig auf deinem Gerät. Du stimmst in der App der Community License samt Acceptable Use Policy zu und lädst die Gewichte danach direkt aus dem [offiziellen Repository](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash). Dieses Projekt verteilt sie nicht.
+
+| Plattform | Stand |
+| --- | --- |
+| macOS, Apple Silicon ab 24 GiB RAM | Nur in selbst gebauten Versionen. Die App-Sandbox der Release-Pakete blockiert die Runtime. |
+| Windows x64 und Linux x64, NVIDIA ab 7,5 GB VRAM | Implementiert, noch nicht auf echter Hardware getestet. |
+
+Für Apple Silicon gibt es zusätzlich eine [experimentelle Engine ohne Python](docs/ace-music-flash.md#experimentelle-engine-ohne-python) mit denselben Funktionen. Auf einem M5 Pro brauchte sie für denselben Song 42 % weniger Zeit ab Programmstart und 17 bis 18 % weniger bei geladenem Modell, bei 2 bis 4 GB mehr Speicher. Release-Pakete enthalten sie bisher nicht.
+
+[Installation, Grenzen und Lizenzpflichten](docs/ace-music-flash.md)
 
 ## Funktionen
 

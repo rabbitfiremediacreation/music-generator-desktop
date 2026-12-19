@@ -4,7 +4,7 @@ use crate::{
     error::{message, Result},
     state::AppState,
     synthesis_policy::{self, Backend, Policy},
-    types::{GenerateRequest, Settings},
+    types::{GenerateRequest, Settings, Song},
     verification::ModelVerifier,
 };
 use serde_json::Value;
@@ -22,6 +22,7 @@ pub(crate) fn generate_for_current_profile(
     state: &AppState,
     request: GenerateRequest,
 ) -> Result<Vec<String>> {
+    crate::flash::ensure_local_only(&Selection::from_settings(&state.db.settings()?))?;
     enqueue(state, request, true)
 }
 
@@ -47,6 +48,7 @@ fn enqueue(
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
         ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
+        ensure_flash_source(state, request)?;
         Ok(selection)
     };
     if request.remix.is_some() {
@@ -78,6 +80,15 @@ fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool)
         .ok_or_else(|| message("lora_incompatible"))?;
     let resources = profile.runtime.resources(&state.resources, &state.db.root);
     check(&profile.runtime.executable(&resources))
+}
+
+/// A retake needs the intermediate results of its source, which the user may have removed.
+fn ensure_flash_source(state: &AppState, request: &GenerateRequest) -> Result<()> {
+    let options = request.flash.as_ref();
+    if let Some(retake) = options.and_then(|options| options.retake.as_ref()) {
+        crate::flash::ensure_source(&state.db, retake)?;
+    }
+    Ok(())
 }
 
 fn require_diffrhythm_lora(executable: &Path) -> Result<()> {
@@ -162,55 +173,71 @@ pub(crate) fn validate_saved_profile(selection: &Selection, params: &Value) -> R
 }
 
 pub fn retry(state: &AppState, id: &str) -> Result<()> {
-    let hardware = crate::hardware::inspect();
     state.runtime.enqueue(|| {
-        let settings = state.db.settings()?;
-        let song = state.db.song(id)?;
-        let selection = profile_for_song(&settings, &song.params)?;
-        catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
-        catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
-        validate_saved_profile(&selection, &song.params)?;
-        ensure_lora_runtime(state, &selection, !song.params["lora"].is_null())?;
-        if selection.provider == "yue2" {
-            crate::lora::yue_adapters(
-                &state.db.root,
-                Path::new(&settings.models_dir),
-                &selection,
-                &song.params,
-            )?;
-        } else {
-            crate::lora::saved(
-                &state.db.root,
-                Path::new(&settings.models_dir),
-                &selection,
-                &song.params,
-            )?;
-        }
-        if selection.provider != "ace-step" || !song.params["remix"].is_null() {
-            let capabilities = catalog::capabilities(&selection)?;
-            let mut request: GenerateRequest = serde_json::from_value(song.params.clone())?;
-            request
-                .inference_options
-                .validate(&selection, &song.params)?;
-            request.variants = 1;
-            let model_input =
-                crate::model_conditioning::saved(&song.params).unwrap_or(&request.caption);
-            if model_input.is_empty() {
-                crate::generation_limits::validate_request(&request, &capabilities)?;
-            } else {
-                crate::generation_limits::validate_effective_request(
-                    &request,
-                    &capabilities,
-                    model_input,
-                )?;
-            }
-            if let Some(reference) = &request.reference_audio {
-                crate::reference_audio::resolve(&state.db.root, reference)?;
-            }
-            ensure_cached(state, &settings, &selection)?;
-        }
+        ensure_saved_request(state, &state.db.song(id)?)?;
         state.db.retry(id)
     })
+}
+
+/// Queue a finished song for another number of steps.
+pub(crate) fn rerender(state: &AppState, id: &str, steps: u32) -> Result<()> {
+    state.runtime.enqueue(|| {
+        let song = state.db.song(id)?;
+        crate::renditions::ensure_repeatable(&song)?;
+        ensure_saved_request(state, &song)?;
+        state.db.enqueue_rendition(&song, steps)
+    })
+}
+
+/// Check that the model, runtime and inputs of a stored song can still be used.
+fn ensure_saved_request(state: &AppState, song: &Song) -> Result<()> {
+    let hardware = crate::hardware::inspect();
+    let settings = state.db.settings()?;
+    let selection = profile_for_song(&settings, &song.params)?;
+    catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
+    catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
+    validate_saved_profile(&selection, &song.params)?;
+    ensure_lora_runtime(state, &selection, !song.params["lora"].is_null())?;
+    if selection.provider == "yue2" {
+        crate::lora::yue_adapters(
+            &state.db.root,
+            Path::new(&settings.models_dir),
+            &selection,
+            &song.params,
+        )?;
+    } else {
+        crate::lora::saved(
+            &state.db.root,
+            Path::new(&settings.models_dir),
+            &selection,
+            &song.params,
+        )?;
+    }
+    if selection.provider != "ace-step" || !song.params["remix"].is_null() {
+        let capabilities = catalog::capabilities(&selection)?;
+        let mut request: GenerateRequest = serde_json::from_value(song.params.clone())?;
+        request
+            .inference_options
+            .validate(&selection, &song.params)?;
+        request.variants = 1;
+        let model_input =
+            crate::model_conditioning::saved(&song.params).unwrap_or(&request.caption);
+        if model_input.is_empty() {
+            crate::generation_limits::validate_request(&request, &capabilities)?;
+        } else {
+            crate::generation_limits::validate_effective_request(
+                &request,
+                &capabilities,
+                model_input,
+            )?;
+        }
+        if let Some(reference) = &request.reference_audio {
+            crate::reference_audio::resolve(&state.db.root, reference)?;
+        }
+        ensure_cached(state, &settings, &selection)?;
+        ensure_flash_source(state, &request)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn generation_policy(
@@ -277,7 +304,8 @@ pub(crate) fn active_profile(state: &AppState) -> Result<Value> {
                 .map(|p| p.name.as_str())
         })
         .unwrap_or(&selection.provider);
-    let available = state.runtime.is_ready()
+    let available = crate::flash::ensure_local_only(&selection).is_ok()
+        && state.runtime.is_ready()
         && catalog
             .ensure_allowed(
                 &selection,

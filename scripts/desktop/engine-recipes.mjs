@@ -11,6 +11,12 @@ const text2midi = ["text2midi.py", "decoder.py", "vocab_remi.json", "LICENSE.ups
   .map(name => `src-tauri/resources/text2midi/${name}`);
 const magentaRevision = catalog.profiles.find(profile => profile.selection.provider === "magenta-realtime-2").runtime.revision;
 
+const flashMlxSources = ["Cargo.toml", "Cargo.lock", "build.rs", ".cargo/config.toml", "LICENSE", "NOTICE", "mlx/toolchain.cmake", "mlx/mlx-c-0.7.0.patch"]
+  .map(name => `engines/flash-mlx/${name}`);
+
+/** The experimental native runtime for ACE Music v1 Flash is only built on request. */
+export const shipsFlashMlx = (build = target) => isAppleSilicon(build) && process.env.MUSIC_GENERATOR_FLASH_MLX === "1";
+
 async function tree(directory) {
   return (await files(path.join(root, directory))).map(file => path.relative(root, file).split(path.sep).join("/"));
 }
@@ -65,6 +71,10 @@ export async function componentRecipes(build = target) {
   if (isAppleSilicon(build) && process.env.MUSIC_GENERATOR_MAGENTA === "1") {
     recipes.magenta = await fingerprint({ ...host, revision: magentaRevision },
       [sandbox, ...scripts("prepare-magenta.mjs"), ...await tree("scripts/desktop/magenta-runtime")]);
+  }
+  if (shipsFlashMlx(build)) {
+    recipes["flash-mlx"] = await fingerprint(host, [sandbox, ...plugin, ...scripts("prepare-flash-mlx.mjs", "flash-mlx-notices.mjs", "flash-mlx-source.mjs"),
+      ...flashMlxSources, ...await tree("engines/flash-mlx/src")]);
   }
   return recipes;
 }

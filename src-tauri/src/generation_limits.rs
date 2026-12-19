@@ -17,6 +17,7 @@ pub(crate) fn supports_extended_duration(capabilities: &GenerationCapabilities) 
     capabilities.output_kind.is_audio()
         && capabilities.bars.is_none()
         && !capabilities.reference_audio
+        && !capabilities.flash_options
         && capabilities.min_duration < capabilities.max_duration
         && capabilities.max_duration >= 30
 }
@@ -58,6 +59,15 @@ pub(crate) fn validate_effective_request(
             ));
         }
         options.validate(request.instrumental)?;
+    }
+    if let Some(options) = &request.flash {
+        if !capabilities.flash_options {
+            return Err(message("flash_options_unsupported"));
+        }
+        options.validate()?;
+    }
+    if capabilities.flash_options {
+        crate::flash::validate_text(model_input, &request.lyrics)?;
     }
     match (
         capabilities.reference_audio || request.remix.is_some(),

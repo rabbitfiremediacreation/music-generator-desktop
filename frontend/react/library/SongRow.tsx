@@ -10,6 +10,14 @@ import { songErrorKey } from "../../song-errors";
 import { songModel } from "../../song-model";
 import { audioTime, songDuration, songDurationWarning, songMachineGeneratedBy } from "../../song-result";
 import { songUsage } from "../../song-usage";
+import { FlashModelName } from "../../flash/AceMusicLink";
+import { FlashLive } from "../../flash/FlashLive";
+import { FlashRendering } from "../../flash/FlashRendering";
+import { FlashRerenderMenu } from "../../flash/FlashRerenderMenu";
+import { flashText } from "../../flash/messages";
+import { reusedFlashOptions } from "../../flash/options";
+import { flashResult, isFlashSong } from "../../flash/profile";
+import { isRendering } from "../../flash/quality";
 import type { Folder, JobProgress, ModelSelection, OpenRemix, Song } from "../../types";
 import { invalidateLibrary, queryKeys } from "../data";
 import { useGenerationAdmission } from "../generation/admission";
@@ -42,7 +50,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
   const progress = liveProgress ?? (queueProgress?.job_id === song.id ? queueProgress : undefined);
   const change = useMutation({ mutationFn: (action: () => Promise<unknown>) => action(), onSuccess: () => invalidateLibrary(client), onError });
   const cover = useSongCoverAction(song, coverModel);
-  const midi = song.output_kind === "midi";
+  const midi = song.output_kind === "midi", flash = isFlashSong(song);
   const audioExtension = audioFormats[exportFormats[0] ?? "wav"].extension ?? song.file?.split(".").pop();
   const audioFormat = audioExtension?.toUpperCase() || t("download_original");
   const canCancel = song.status === "queued" || song.status === "running";
@@ -60,9 +68,10 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
         generation.model_selection = params.model_selection ?? selection ?? undefined;
         if (midi) generation.prompt = params.prompt || params.caption || song.caption;
         if (midi || capabilities?.prompt === false || params.bars !== undefined) delete generation.caption;
-        const instrumental = generation.model_selection?.provider === "yue2" || params.remix
+        const instrumental = generation.model_selection?.provider === "yue2" || flash || params.remix
           ? params.instrumental === true || song.lyrics === "[Instrumental]"
           : midi || params.bars !== undefined || (capabilities?.instrumental === true && capabilities.lyrics === false);
+        if (flash) generation.flash = reusedFlashOptions(song);
         Object.assign(generation, { instrumental, keep_caption: params.use_cot_caption !== true, seed: -1, variants: 1, group_id: song.group_id });
       }
       await admission.start(generation,retry?song.id:undefined);
@@ -71,7 +80,8 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
   const meta = song.result_meta ?? {}, duration = songDuration(song), warning = songDurationWarning(song);
   const durationText = duration && (song.params.bars === undefined ? audioTime(meta.duration_limit ? Math.round(duration) : duration)
     : `${duration.toLocaleString(language, { maximumFractionDigits: 3 })} s`);
-  const summary = [midi ? t("midi_format") : durationText, meta.bpm ? `${meta.bpm} BPM` : null, meta.keyscale, songModel(song).name]
+  const model = songModel(song).name;
+  const summary = [midi ? t("midi_format") : durationText, meta.bpm ? `${meta.bpm} BPM` : null, meta.keyscale, model]
     .filter((part): part is string => typeof part === "string" && !!part);
   const generatedBy = songMachineGeneratedBy(song);
   const canExport = song.status === "done" && !song.audio_missing;
@@ -93,9 +103,10 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
         onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); commit(); } if (event.key === "Escape") { event.preventDefault(); setEditing(false); } }} /> :
         <h3><button type="button" className="t song-title" title={label} aria-controls={panelId} aria-expanded={expanded}
           onClick={toggleDetails}><span className="song-title-label">{label}</span></button></h3>}
-      {summary.length > 0 && <div className="song-summary">{summary.map((part, i) => <span key={i} title={part}>{part}</span>)}</div>}
+      {summary.length > 0 && <div className="song-summary">{summary.map((part, i) => <span key={i} title={part}>{flash && part === model ? <FlashModelName name={part} /> : part}</span>)}</div>}
       <SongUsageBadges usage={usage} hasOutput={song.status === "done"} />
       {generatedBy && <div className="generated-disclosure" id={publicDisclosureId} role="note"><strong>{t("result_machine_generated", generatedBy)}</strong>{canExport && ` · ${t("result_public_disclosure")}`}</div>}
+      {flash && flashResult(song)?.draft && <div className="s">{flashText(language).draft}</div>}
       {song.status === "queued" && <div className="s">{t("waiting")}</div>}
       {song.status === "cancelled" && <div className="s">{t("cancelled")}</div>}
       {song.status === "error" && <div className="s err" title={song.message ?? undefined}>{t("error")} · {t(songErrorKey(song.message || ""))}</div>}
@@ -112,6 +123,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
             disabled={change.isPending} onClick={() => change.mutate(() => exportSong(song))}>MIDI</button>
         : <DownloadFormatMenu formats={exportFormats} label={t("download")} menuLabel={t("download_format")} originalLabel={t("download_original")} language={language}
             className="sek icon download fmt" descriptionId={generatedBy ? publicDisclosureId : undefined} disabled={change.isPending} onChoose={setPendingExport}>{audioFormat}</DownloadFormatMenu>)}
+      {flash && <FlashRerenderMenu song={song} onError={onError} />}
       {canCancel && <button type="button" className="sek mini" disabled={change.isPending} onClick={() => change.mutate(() => backend.cancel(song.id))}>{t("cancel")}</button>}
       {["error", "cancelled"].includes(song.status) && <button type="button" className="sek mini" disabled={admission.busy} onClick={() => void more(true)}>{t("retry")}</button>}
       <SongActionMenu song={song} folders={folders} cover={cover.action} onReuse={onReuse} onRemix={onRemix} onStems={onStems}
@@ -122,8 +134,10 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
     {song.status === "running" && <GenerationProgress wave={false} className="song-generation-status" progress={progress}
       label={t("desktop_progress_generation")} remainingLabel={t("desktop_progress_remaining")}
       details={progress ? progressText(progress, t) : song.message || t("desktop_progress_generation")} />}
+    {flash && <FlashLive song={song} />}
+    {song.renditions?.filter(isRendering).map(item => <FlashRendering key={item.id} rendition={item} />)}
     <div id={panelId} className="song-panel" hidden={!expanded}>
-      {expanded && <SongDetails song={song} usage={song.status === "done" ? usage : null} change={change.mutate} />}
+      {expanded && <SongDetails song={song} usage={song.status === "done" ? usage : null} onReuse={onReuse} change={change.mutate} />}
     </div>
     {canExport && !midi && <SongExportDialog usage={usage} format={pendingExport} label={label} onClose={() => setPendingExport(null)}
       onExport={format => { setPendingExport(null); change.mutate(() => exportSong(song, false, format)); }} />}

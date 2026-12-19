@@ -12,6 +12,7 @@ use tokio_util::sync::CancellationToken;
 mod extended;
 mod output;
 mod progress;
+mod rendition;
 use progress::{render_percent, RENDERED_PERCENT};
 
 #[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
@@ -96,9 +97,21 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
                     .await;
                 continue;
             }
+            Some(Work::Rendition(id)) => {
+                operation.start_song(&id);
+                state.changed(&app);
+                let _awake = crate::power::KeepAwake::new();
+                let report = |progress, percent| {
+                    report_progress(&state, &app, &operation, progress, percent)
+                };
+                rendition::run(&state, &id, &operation, report).await;
+                drop(operation);
+                state.changed(&app);
+                continue;
+            }
             None => {
                 drop(operation);
-                state.runtime.wait().await;
+                state.wait_for_work().await;
                 continue;
             }
         };
@@ -312,6 +325,7 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
                 }
             }
             if finish? {
+                crate::flash::finished(&state.db.root, &sid);
                 report(Progress::new("complete"), 100);
             }
             Ok::<_, Error>(())

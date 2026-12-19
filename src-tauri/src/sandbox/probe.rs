@@ -89,6 +89,8 @@ pub fn run(forbidden: &Path) -> Result<()> {
         verify_audiocraft(&runtime("engine/audiocraft/audiocraft-synth")).await?;
         let magenta = "engine/magenta/mrt2-record";
         verify_plugin(&runtime(magenta).join(magenta), "--runtime-probe", "mrt2-record/1", None).await?;
+        let flash = "engine/flash-mlx/flash-mlx";
+        verify_plugin(&runtime(flash).join(flash), "--self-test", "flash-mlx/1", None).await?;
         #[cfg(target_arch = "aarch64")]
         verify_audio_cpp(&runtime("engine/providers/audio.cpp/audiocpp_cli"), &root).await?;
         #[cfg(target_arch = "aarch64")]

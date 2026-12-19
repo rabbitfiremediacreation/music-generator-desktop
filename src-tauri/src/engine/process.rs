@@ -69,6 +69,24 @@ impl OwnedProcess {
         log: &Path,
         #[cfg_attr(not(target_os = "macos"), allow(unused_variables))] model_folder: Option<&Path>,
     ) -> Result<Self> {
+        #[cfg(target_os = "macos")]
+        let bookmark = model_folder.map(crate::sandbox::transfer).transpose()?;
+        Self::spawn_configured(engine, args, log, |command| {
+            #[cfg(target_os = "macos")]
+            if let Some(bookmark) = bookmark {
+                command.env("MUSIC_MODEL_BOOKMARK", bookmark);
+            }
+            command.envs(environment.iter().map(|(name, value)| (name, value)));
+        })
+    }
+
+    /// Start below the supervisor after the caller adjusted environment and working directory.
+    pub(crate) fn spawn_configured(
+        engine: &Path,
+        args: &[String],
+        log: &Path,
+        configure: impl FnOnce(&mut Command),
+    ) -> Result<Self> {
         let stdout = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -88,10 +106,6 @@ impl OwnedProcess {
         if let Some(root) = log.parent().and_then(Path::parent) {
             crate::cuda_runtime::configure_command(&mut command, root);
         }
-        #[cfg(target_os = "macos")]
-        if let Some(folder) = model_folder {
-            command.env("MUSIC_MODEL_BOOKMARK", crate::sandbox::transfer(folder)?);
-        }
         command
             .args(args)
             .current_dir(
@@ -101,8 +115,8 @@ impl OwnedProcess {
             )
             .stdin(Stdio::piped())
             .stdout(stdout.try_clone()?)
-            .stderr(stdout)
-            .envs(environment.iter().map(|(name, value)| (name, value)));
+            .stderr(stdout);
+        configure(&mut command);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -111,6 +125,10 @@ impl OwnedProcess {
         Ok(Self {
             child: command.spawn()?,
         })
+    }
+    #[cfg(all(test, unix))]
+    pub(crate) fn from_child(child: Child) -> Self {
+        Self { child }
     }
     pub fn alive(&mut self) -> Result<bool> {
         Ok(self.child.try_wait()?.is_none())

@@ -1,0 +1,316 @@
+//! Experimental native runtime for ACE Music v1 Flash: one request in, one WAV file out.
+//!
+//! The app loads it as an engine plug-in; `main.rs` offers the same command line for development.
+
+mod audio;
+mod condition;
+mod events;
+mod guard;
+mod model;
+mod plan;
+mod plugin;
+#[cfg(test)]
+mod reference;
+mod render;
+mod rounds;
+mod sampling;
+mod score;
+mod serve;
+mod stages;
+mod timeline;
+mod tokens;
+mod transpose;
+
+use anyhow::{bail, Context, Result};
+use condition::Texts;
+use events::{Progress, Step};
+use model::dit::{Condition, Sampler};
+use plan::Plan;
+use render::{Renderer, Sink, Take};
+use serde::{Deserialize, Serialize};
+use stages::{Composer, Event, Listener, Outcome, Song, State};
+use std::{iter::Peekable, path::PathBuf, time::Instant};
+use timeline::Timeline;
+
+/// Printed by `--self-test`, so that the app and the packaging recognise a working plug-in.
+const PROTOCOL: &str = "flash-mlx/1";
+
+#[derive(Clone, Deserialize, Serialize)]
+pub(crate) struct Request {
+    #[serde(flatten)]
+    pub song: Song,
+    #[serde(default = "default_steps")]
+    pub steps: u32,
+    #[serde(default = "default_guidance")]
+    pub cfg_scale: f32,
+    /// Render window by window, as the official runtime does while it plays; `false` renders
+    /// the whole song in one pass, which is its other mode.
+    #[serde(default = "yes")]
+    streaming: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn default_steps() -> u32 {
+    16
+}
+
+fn default_guidance() -> f32 {
+    1.0
+}
+
+/// What the model planned. Kept apart from the progress output, which ends up in a log.
+#[derive(Serialize)]
+struct Report<'a> {
+    plan: &'a Plan,
+    score: Option<&'a str>,
+    /// Seconds each part took, in the order they ran.
+    seconds: &'a [(&'static str, f64)],
+    /// Most memory MLX held at once, in bytes.
+    peak_memory: usize,
+}
+
+/// Measures the parts of a run one after the other.
+struct Stopwatch {
+    last: Instant,
+    parts: Vec<(&'static str, f64)>,
+}
+
+impl Default for Stopwatch {
+    fn default() -> Self {
+        Self {
+            last: Instant::now(),
+            parts: Vec::new(),
+        }
+    }
+}
+
+impl Stopwatch {
+    /// Add the time since the last call to `part`.
+    fn lap(&mut self, part: &'static str) {
+        let seconds = self.last.elapsed().as_secs_f64();
+        self.last = Instant::now();
+        match self.parts.last_mut() {
+            Some((last, total)) if *last == part => *total += seconds,
+            _ => self.parts.push((part, seconds)),
+        }
+    }
+}
+
+struct Arguments {
+    /// Folder of the official model files.
+    models: PathBuf,
+    /// Precision of the language model and the text encoders: 4 or 8.
+    bits: i32,
+    request: PathBuf,
+    out: PathBuf,
+    report: PathBuf,
+}
+
+impl Arguments {
+    fn parse(mut values: impl Iterator<Item = String>) -> Result<Self> {
+        let (mut models, mut bits, mut request, mut out, mut report) =
+            (None, None, None, None, None);
+        while let Some(name) = values.next() {
+            let value = values
+                .next()
+                .with_context(|| format!("{name} needs a value"))?;
+            match name.as_str() {
+                "--models" => models = Some(value),
+                "--bits" => bits = Some(value.parse().context("--bits needs a number")?),
+                "--request" => request = Some(value),
+                "--out" => out = Some(value),
+                "--report" => report = Some(value),
+                _ => bail!("Unknown option {name}"),
+            }
+        }
+        Ok(Self {
+            models: models.context("--models is missing")?.into(),
+            bits: bits.context("--bits is missing")?,
+            request: request.context("--request is missing")?.into(),
+            out: out.context("--out is missing")?.into(),
+            report: report.context("--report is missing")?.into(),
+        })
+    }
+
+    fn language_model(&self) -> PathBuf {
+        self.models.join(format!("lm-mlx-{}bit", self.bits))
+    }
+}
+
+/// Prints progress and keeps what the report needs.
+#[derive(Default)]
+struct Console {
+    plan: Option<Plan>,
+    step: Option<Step>,
+    written: usize,
+    audio: Vec<f32>,
+    watch: Stopwatch,
+}
+
+impl Listener for Console {
+    fn cancelled(&self) -> bool {
+        false
+    }
+
+    fn event(&mut self, event: Event) -> Result<()> {
+        match event {
+            Event::Step(step) => {
+                let step = match step {
+                    stages::Step::Plan => Step::Plan,
+                    stages::Step::Score => Step::Score,
+                    stages::Step::Music => Step::Music,
+                };
+                if let Some(before) = self.step.replace(step) {
+                    self.watch.lap(before.name());
+                }
+                Progress::new(step, 0, 1).print();
+            }
+            Event::Planned(plan) => self.plan = Some(plan.clone()),
+            Event::Music { codes, limit } if !codes.is_empty() => {
+                self.written += codes.len();
+                Progress::new(Step::Music, self.written, limit).print();
+            }
+            Event::Warning(warning) => eprintln!("flash-mlx: {warning}"),
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+/// The language model is released before the models that render are loaded.
+fn run(arguments: &Arguments) -> Result<()> {
+    let request: Request = serde_json::from_slice(&std::fs::read(&arguments.request)?)?;
+    let song = request.song.clone().prepared()?;
+    let composer = Composer::open(
+        &arguments.language_model(),
+        &arguments.models.join("drafter"),
+        arguments.bits,
+    )?;
+    let (mut state, mut console) = (State::default(), Console::default());
+    console.watch.lap("load_language_model");
+    let outcome = composer.write(&song, &mut state, &mut console)?;
+    console.watch.lap(Step::Music.name());
+    anyhow::ensure!(outcome == Outcome::Complete, "The song was not completed");
+    let plan = console
+        .plan
+        .take()
+        .context("The language model wrote no plan")?;
+    let texts = Texts::new(&plan, &song.caption, &song.lyrics);
+    let (caption, lyrics) = (
+        composer.text().encode(&texts.caption)?,
+        composer.text().encode(&texts.lyrics)?,
+    );
+    drop(composer);
+    mlx_rs::memory::clear_cache()?;
+
+    let condition = Condition::encode(
+        &arguments.models.join("dit"),
+        caption,
+        lyrics,
+        arguments.bits,
+    )?;
+    let take = Take {
+        music: &state.music,
+        condition: &condition,
+        sampler: &Sampler {
+            seed: request.song.seed,
+            steps: request.steps,
+            guidance: request.cfg_scale,
+        },
+    };
+    console.watch.lap("text_encoders");
+    let renderer = Renderer::open(&arguments.models)?;
+    console.watch.lap("load_renderer");
+    match request.streaming {
+        true => renderer.windows(&take, &mut Timeline::default(), true, &mut console)?,
+        false => renderer.whole(&take, &mut console)?,
+    }
+    audio::write_wav(&console.audio, &arguments.out)?;
+    console.watch.lap("export");
+    let report = Report {
+        plan: &plan,
+        score: state.score.as_deref(),
+        seconds: &console.watch.parts,
+        peak_memory: mlx_rs::memory::peak_memory()?,
+    };
+    Ok(std::fs::write(
+        &arguments.report,
+        serde_json::to_vec(&report)?,
+    )?)
+}
+
+impl Sink for Console {
+    fn cancelled(&self) -> bool {
+        false
+    }
+
+    fn rendered(&mut self, done: usize, total: usize) {
+        self.watch.lap(Step::Render.name());
+        Progress::new(Step::Render, done, total).print();
+    }
+
+    fn audio(&mut self, samples: &[f32], _: &Timeline) -> Result<()> {
+        self.watch.lap(Step::Decode.name());
+        self.audio.extend_from_slice(samples);
+        Ok(())
+    }
+}
+
+/// The freed buffers MLX may keep for reuse, as in the official workers. Without a limit
+/// the cache grows with every song.
+const CACHE_LIMIT: usize = 2 << 30;
+
+/// Run one command line without the program name and return the exit code.
+pub fn cli(values: impl Iterator<Item = String>) -> i32 {
+    let mut values = values.peekable();
+    if values.peek().is_some_and(|value| value == "--self-test") {
+        println!("{PROTOCOL}");
+        return 0;
+    }
+    match command(values) {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("flash-mlx: {error:#}");
+            1
+        }
+    }
+}
+
+/// Serve songs, or write the one song of the command line.
+fn command(mut values: Peekable<impl Iterator<Item = String>>) -> Result<()> {
+    mlx_rs::memory::set_cache_limit(CACHE_LIMIT)?;
+    match values.next_if(|value| value == "serve") {
+        Some(_) => serve::run(&serve::Arguments::parse(values)?),
+        None => run(&Arguments::parse(values)?),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    fn parse(line: &str) -> Result<Arguments> {
+        Arguments::parse(line.split(' ').map(str::to_owned))
+    }
+
+    #[test]
+    fn every_option_is_required_and_known() {
+        let line = "--models m --bits 8 --request r --out o --report p";
+        assert_eq!(
+            parse(line).unwrap().language_model(),
+            Path::new("m/lm-mlx-8bit")
+        );
+        for invalid in [
+            "--models m",
+            "--models",
+            &line.replace("8", "x"),
+            &line.replace("out", "output"),
+        ] {
+            assert!(parse(invalid).is_err(), "{invalid}");
+        }
+    }
+}

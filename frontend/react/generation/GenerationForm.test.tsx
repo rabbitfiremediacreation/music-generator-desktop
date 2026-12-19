@@ -12,7 +12,7 @@ import { GenerationAdmissionProvider } from "./admission";
 import { GenerationForm, type GenerationFormProps } from "./GenerationForm";
 import * as sceneImages from "./scene-images";
 import type { Generation, GenerationPolicy, Song } from "../../types";
-import { catalogWithNativeProfiles, catalogWithAudioCraft, catalogWithDiffRhythm2, catalogWithHeartMuLa, catalogWithMagenta, catalogWithMiniMax, catalogWithMuLaCover, catalogWithStableAudio } from "../models/model-fixtures";
+import { catalogWithNativeProfiles, catalogWithAudioCraft, catalogWithDiffRhythm2, catalogWithFlash, catalogWithHeartMuLa, catalogWithMagenta, catalogWithMiniMax, catalogWithMuLaCover, catalogWithStableAudio } from "../models/model-fixtures";
 
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: ipc.invoke, convertFileSrc: (p: string) => p, Channel: class {} }));
@@ -1167,4 +1167,65 @@ it("scores ordered stills together and applies only the chosen instrumental sugg
   await user.click(generate);
   await waitFor(() => expect(requests).toHaveLength(1));
   expect(requests[0]).toMatchObject({ ...suggestions[1], instrumental: true, duration: 90 });
+});
+
+it("offers Flash quality levels that set the same steps as the advanced settings", async () => {
+  const flash = catalogWithFlash(null).profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
+  const view = mount({ selection: flash.selection });
+  const user = userEvent.setup();
+  const level = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
+  expect((await screen.findByRole<HTMLInputElement>("radio", { name: "Standard" })).checked).toBe(true);
+  await user.click(level("Extra hoch"));
+  expect(level("Extra hoch").checked).toBe(true);
+  const steps = view.container.querySelector<HTMLInputElement>('input[name="inference_steps"]')!;
+  expect(steps.value).toBe("32");
+  fireEvent.change(steps, { target: { value: "40" } });
+  expect(screen.getAllByRole<HTMLInputElement>("radio").some(radio => radio.name === "flash_quality" && radio.checked)).toBe(false);
+  expect(screen.getByText("Eigener Wert aus den erweiterten Einstellungen: 40 Schritte")).toBeTruthy();
+  await user.click(level("Schnell"));
+  fireEvent.change(screen.getByRole("textbox", { name: /Prompt/ }), { target: { value: "warm soul" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: "[Verse]\nBonjour" } });
+  fireEvent.submit(view.container.querySelector("form")!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0].inference_steps).toBe(8);
+
+  currentPolicy = policy;
+  view.client.clear();
+  view.changeProps({ selection });
+  await waitFor(() => expect(screen.queryByRole("radio", { name: "Extra hoch" })).toBeNull());
+});
+
+it("keeps Flash options apart from other engines and sends only documented fields", async () => {
+  const flash = catalogWithFlash(null).profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
+  const view = mount({ selection: flash.selection });
+  const user = userEvent.setup();
+  fireEvent.change(await screen.findByRole("textbox", { name: /Prompt/ }), { target: { value: "warm soul" } });
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: "GENERIEREN" });
+  expect(generate.disabled).toBe(true);
+  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: "[Verse]\nBonjour" } });
+  expect(screen.queryByRole("slider", { name: "BPM" })).toBeNull();
+  await user.click(screen.getByRole("switch", { name: "Länge vom Modell bestimmen lassen" }));
+  await user.click(screen.getByText("Erweitert"));
+  expect(screen.getByText("Diese Werte lenken die Songplanung. Das Modell kann davon abweichen.")).toBeTruthy();
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Tempo (BPM)", hidden: true }), { target: { value: "92" } });
+  const score = screen.getByRole("textbox", { name: "Eigene ABC-Partitur", hidden: true });
+  fireEvent.change(score, { target: { value: "CDEF" } });
+  expect(screen.getByText(/Prüfe die ABC-Partitur/)).toBeTruthy();
+  expect(generate.disabled).toBe(true);
+  fireEvent.change(score, { target: { value: "K:C\nCDEF|" } });
+  fireEvent.submit(generate.closest("form")!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).toMatchObject({ model_selection: flash.selection, instrumental: false, lyrics: "[Verse]\nBonjour", inference_steps: 16, cfg_scale: 1,
+    flash: { auto_duration: true, bpm: 92, score: "K:C\nCDEF|" } });
+  for (const field of ["bpm", "keyscale", "timesignature", "lm_temperature", "lora"]) expect(requests[0]).not.toHaveProperty(field);
+
+  currentPolicy = policy;
+  view.client.clear();
+  view.changeProps({ selection });
+  await waitFor(() => expect(screen.queryByRole("switch", { name: "Länge vom Modell bestimmen lassen" })).toBeNull());
+  currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
+  view.changeProps({ selection: flash.selection });
+  expect((await screen.findByRole<HTMLInputElement>("switch", { name: "Länge vom Modell bestimmen lassen" })).checked).toBe(true);
 });

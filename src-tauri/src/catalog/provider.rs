@@ -84,6 +84,11 @@ pub struct GenerationCapabilities {
     pub reference_audio: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub yue2_options: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub flash_options: bool,
+    /// Flash through the publisher's service, which also offers retakes and transposition.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub flash_service: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_seed: Option<u32>,
     #[serde(default, skip_serializing_if = "OutputKind::is_audio")]
@@ -112,6 +117,8 @@ impl GenerationCapabilities {
             analysis: true,
             reference_audio: false,
             yue2_options: false,
+            flash_options: false,
+            flash_service: false,
             max_seed: None,
             output_kind: OutputKind::Audio,
             bars: None,
@@ -298,10 +305,15 @@ pub struct ProviderProfile {
     pub acquisition: Acquisition,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub expert_only: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub experimental: bool,
 }
 
 impl ProviderProfile {
     pub(crate) fn engine_installed(&self, bundled: &Path, data_root: &Path) -> bool {
+        if self.capabilities.flash_service {
+            return crate::flash::runtime::installed(data_root);
+        }
         let resources = self.runtime.resources(bundled, data_root);
         self.runtime.files_ready(&resources)
             && self.runtime.interpreter_ready(&resources, data_root)
@@ -327,6 +339,12 @@ impl ProviderProfile {
     ) -> Result<()> {
         self.ensure_released()?;
         self.platform(hardware)?;
+        crate::flash::consent::ensure(&self.selection.provider, data_root)?;
+        if self.capabilities.flash_service {
+            return crate::flash::runtime::installed(data_root)
+                .then_some(())
+                .ok_or_else(|| message("engine_install_required"));
+        }
         let resources = self.runtime.resources(resources, data_root);
         if !self.runtime.files_ready(&resources) {
             if !self.evaluation_platforms.is_empty() {

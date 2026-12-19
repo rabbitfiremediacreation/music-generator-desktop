@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../backend";
+import { flashApi } from "../flash/api";
 import { stemApi } from "../stems";
 import type { WorkJob, QueuedDownload } from "../types";
 import { workQueueQuery } from "./data";
@@ -18,6 +19,7 @@ export function QueueView({ onModels, onEngines }: { onModels: () => void; onEng
     mutationFn: async (item: Item) => {
       if ("download" in item) await backend.cancelDownload(item.download.id);
       else if (item.job.kind === "song") await backend.cancel(item.job.id);
+      else if (item.job.kind === "quality") await flashApi.cancelRerender(item.job.id);
       else if (item.job.kind === "separation") await stemApi.cancel(item.job.id);
       else if (item.job.kind === "stem_generation") await stemApi.cancelTrackGeneration(item.job.id);
       else await stemApi.cancelExport(item.job.id);

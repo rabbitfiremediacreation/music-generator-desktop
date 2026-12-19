@@ -9,6 +9,7 @@ import { createAppQueryClient } from "./data";
 import { Player, PlayerProvider } from "./player";
 import { GenerationAdmissionProvider } from "./generation/admission";
 import { setLang, t } from "../i18n.js";
+import { flashSong } from "../flash/test-support";
 import type { ModelSelection, Song } from "../types";
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc:(path:string, scheme = "asset")=>`${scheme}:${path}` }));
@@ -763,4 +764,28 @@ it("shows the supplied lyrics for a YuE2 song", async () => {
   await openDetails();
   fireEvent.click(screen.getByRole("button", { name: "Lyrics" }));
   expect(screen.getByText(/I hear the ocean roar/)).toBeTruthy();
+});
+
+it("links ACE Music in the row of a Flash song without opening it", async () => {
+  songs[0] = flashSong({ title: "A song" });
+  mount();
+  const link = await screen.findByRole("link", { name: "ACE Music" });
+  expect(link.getAttribute("href")).toBe("https://acemusic.ai");
+  expect(link.closest("details, [hidden]")).toBeNull();
+  expect(link.parentElement!.textContent).toBe("ACE Music v1 Flash · MLX 4-bit");
+});
+
+it("starts a Flash variant as a new song instead of repeating the retake", async () => {
+  songs[0] = flashSong({ title: "A song", params: { ...flashSong().params, flash: { bpm: 90, retake: { song_id: "older", seconds: 4 } } } });
+  const original = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation((name, args) => {
+    if (name === "generation_policy") return Promise.resolve({ backend: "gpu", cpu_iteration_behavior: "ask" });
+    if (name === "generate") return Promise.resolve({ ids: ["new"] });
+    return original(name, args);
+  });
+  mount();
+  fireEvent.click((await openActions()).getByRole("menuitem", { name: "Another variant (new seed)" }));
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("generate", { request: expect.objectContaining({
+    instrumental: true, seed: -1, variants: 1, flash: { bpm: 90 },
+  }) }));
 });

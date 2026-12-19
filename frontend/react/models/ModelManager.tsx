@@ -4,6 +4,9 @@ import { profileKey } from "../../creator-models";
 import { modelErrorText } from "../../expert-mode";
 import { profile } from "../../model-options";
 import { profileUnavailableText } from "../../model-unavailable";
+import { FlashSetup } from "../../flash/FlashSetup";
+import { needsFlashRuntime, needsFlashSetup, recommendedFlashVariant } from "../../flash/profile";
+import { useFlashSetup } from "../../flash/useFlashSetup";
 import type { ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { ModelSelectFields } from "./ModelSelectFields";
@@ -28,8 +31,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
   const { t, language } = useI18n();
   const licenseId = useId();
   const state = useModelDialog(selection, selectionRevision, onUse);
-  const { draft, busy } = state;
-  const downloadBusy = busy && !state.adopt.isPending;
+  const { draft } = state;
   const snapshot = state.catalog.data;
   const catalog = snapshot && state.settings.data ? { ...snapshot, expert_mode: state.settings.data.expert_mode, recommended_profiles: state.settings.data.recommended_profiles ?? snapshot.recommended_profiles } : snapshot;
   const [compatible, setCompatible] = useState(true), [error, setError] = useState<unknown>(null), [loadingSteps, setLoadingSteps] = useState(false);
@@ -47,6 +49,11 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
   const bytes = (value: number) => `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / 1024 ** 3)} GiB`;
   const selected = catalog && draft ? profile(catalog, draft) : null;
   const metadata = selected?.metadata;
+  const flashPending = needsFlashSetup(metadata);
+  const withRuntime = flashPending && needsFlashRuntime(metadata);
+  const flash = useFlashSetup({ enabled: flashPending, withRuntime, onReady: () => state.apply(false) });
+  const busy = state.busy || flash.setup.isPending;
+  const downloadBusy = state.busy && !state.adopt.isPending;
   const formerStarter = !!catalog && !!draft && !metadata && !catalog.expert_mode && !!selected?.allowed &&
     !catalog.recommended_profiles.some(item => profileKey(item) === profileKey(draft));
   const showLicense = !!metadata || draft?.provider === "ace-step";
@@ -85,20 +92,22 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
     <div className="model-download-footer">
       <dl className="model-requirements">
         {selected.complete && <div><dt>{t("picker_memory")}</dt><dd>{bytes(selected.memory)}</dd></div>}
-        {canInstall && !manual && selected.download > 0 && <>
+        {(canInstall || flashPending) && !manual && selected.download > 0 && <>
           <div><dt>{t("picker_download")}</dt><dd>{bytes(selected.download)}</dd></div>
           <div><dt>{t("browser_free_space")}</dt><dd>{catalog.free_bytes === null ? "—" : bytes(catalog.free_bytes)}</dd></div>
         </>}
       </dl>
-      {canApply && <div className="model-download-actions">
+      {canApply && !flashPending && <div className="model-download-actions">
         {downloadBusy && <button type="button" className="sek" disabled={state.cancel.isPending} onClick={() => state.cancel.mutate()}>{t(manual ? "provider_cancel_verification" : "picker_cancel_download")}</button>}
         <button type="button" className="aktion" aria-describedby={showLicense ? licenseId : undefined} disabled={blocked} onClick={() => state.apply(verifyOnly)}>
           {!manual && selected.download > 0 && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>}
           {t(actionLabel)}
         </button>
       </div>}
+      {flashPending && <FlashSetup flash={flash} modelBytes={selected.download} modelSpaceLow={spaceLow} disabled={disabled || busy || !selected.allowed}
+        withRuntime={withRuntime} recommended={withRuntime ? recommendedFlashVariant(catalog) : undefined} />}
     </div>
-    {canApply && <>
+    {canApply && !flashPending && <>
       {!verifyOnly && selected.allowed && !selected.compatible && <p className="setup-error">{t("picker_low_ram")}</p>}
       {spaceLow && <p className="setup-error">{t("browser_space_low")}</p>}
       <ModelDownloadProgress busy={downloadBusy} message={state.message === "picker_selected" || state.message === "provider_import_verified" ? t(state.message) : state.message} />
@@ -115,7 +124,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
           ? t("clip_duration_hint", metadata.capabilities.bars.join(" / "), metadata.capabilities.max_duration)
           : `${t(yue2 ? "provider_duration_limit" : metadata.capabilities.reference_audio ? "mulacover_maximum_duration" : "length")} · ${t("provider_duration_hint", metadata.capabilities.min_duration, metadata.capabilities.max_duration)}`}</p>
         {metadata.runtime_note && <p className="small" role="note">{t(metadata.runtime_note)}</p>}
-        {!metadata.available && <p className="setup-error" role="status">{profileUnavailableText(metadata, t, bytes)}</p>}
+        {!metadata.available && !flashPending && <p className="setup-error" role="status">{profileUnavailableText(metadata, t, bytes)}</p>}
       </>}
       <section className="model-download-card" aria-label={t("browser_download_options")}>
         <h5>{t("browser_download_options")}</h5>

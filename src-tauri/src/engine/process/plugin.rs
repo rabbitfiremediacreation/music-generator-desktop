@@ -22,6 +22,7 @@ pub(super) fn is_plugin(path: &Path) -> bool {
                 | "mimetic-synth"
                 | "audiocraft-synth"
                 | "mrt2-record"
+                | "flash-mlx"
                 | "text2midi-runner"
                 | "stem-runner"
         )

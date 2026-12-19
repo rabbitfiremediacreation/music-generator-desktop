@@ -1,0 +1,324 @@
+# ACE Music v1 Flash
+
+Optionale, lokal rechnende Engine mit dem Modell von [ACE Music](https://acemusic.ai). Sie ergänzt ACE-Step und die übrigen Engines. Ohne Auswahl und Zustimmung lädt, startet und installiert die App dafür nichts. Standardauswahl, Songs, Presets und installierte Modelle bleiben unverändert.
+
+[Aufgaben vor einer Veröffentlichung und Zuordnung der Auflagen](ace-music-flash-release.md)
+
+## Stand der Prüfung
+
+| Nachweis | Stand |
+| --- | --- |
+| Automatisierte Tests mit nachgebildetem Dienst und erzeugten Audiosignalen | vorhanden |
+| Vertragstest gegen das offizielle Programm `acemusic` 0.3.2 mit der synthetischen Testumgebung des Herstellers | auf Apple Silicon bestanden |
+| Echte Gewichte auf Apple Silicon | Ein Song mit MLX 4-bit am 2026-12-19 auf einem M5 Pro mit 64 GB: 74,1 s Audio in 99,9 s einschließlich Modellstart. Lief über Warteschlange und Bibliothek, aber **nicht über die Oberfläche und nicht mit getrenntem Internet** |
+| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. **Oberfläche, App-Sandbox, signiertes Paket und andere Macs als der M5 Pro sind nicht geprüft** |
+| Windows und Linux auf NVIDIA-Hardware | **nicht geprüft** |
+| Release-Paket für macOS | **gesperrt**, siehe [macOS](#macos-release-pakete) |
+
+## Feste Versionen
+
+| Bestandteil | Version | Lizenz |
+| --- | --- | --- |
+| [Dienst `acemusic`](https://github.com/ACE-Music/ACE-Music-V1-Flash/tree/9ceb015365da1b90dbeaab9e64f8e75ca6db1e83) | 0.3.2, Commit `9ceb015365da1b90dbeaab9e64f8e75ca6db1e83` | Apache-2.0 |
+| [Modellrepository](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/tree/24af681c6be59f85cca8213a898de2e0b854ea04) | Revision `24af681c6be59f85cca8213a898de2e0b854ea04` | Community License |
+| Lizenztext | SHA-256 `a1a67b8bb86ac2b13a203a5029acf119c79b72f6e7c8715d848d5fe1316a4f16`, AUP-Stand 2026-12-08 | |
+| uv | 0.13.12 | MIT oder Apache-2.0 |
+
+Downloadadressen, Größen und Prüfsummen der Programme stehen in `src-tauri/src/flash/release.rs`, die der Modelldateien in `models/catalog.json`. Es gibt keine Einstellung für andere Quellen. Die Python-Umgebung baut das offizielle Setup aus seiner eigenen `uv.lock`.
+
+## Hardware und Downloadgrößen
+
+| Variante | System | Mindestspeicher | Modell |
+| --- | --- | --- | --- |
+| MLX 4-bit | Apple Silicon | 24 GiB gemeinsamer Speicher | 10,87 GB |
+| MLX 8-bit | Apple Silicon | 32 GiB gemeinsamer Speicher | 11,84 GB |
+| INT4 | Windows/Linux x64, NVIDIA | 15 GiB RAM, 7,5 GiB VRAM | 8,60 GB |
+| INT8 | Windows/Linux x64, NVIDIA | 15 GiB RAM, 9,5 GiB VRAM | 9,27 GB |
+| BF16 | Windows/Linux x64, NVIDIA | 23 GiB RAM, 22,5 GiB VRAM | 10,55 GB |
+
+Die App empfiehlt die kleinste passende Variante. Das entspricht der Vorgabe des Herstellers.
+
+Nutzer müssen kein Python installieren. Die App legt einmalig eine eigene Python-Umgebung an: rund 0,2 GB unter macOS und 3,9 GB unter Linux. Für Windows nennt die Sperrdatei des Herstellers nicht alle Größen. Die App zeigt die Angabe deshalb als unbekannt.
+
+Nicht angeboten werden:
+
+- **Intel-Macs und Windows mit AMD-Grafik:** vom Hersteller nicht unterstützt.
+- **ROCm und MUSA:** hier nicht geprüft.
+- **C++ mit Metal, Vulkan oder CPU:** Der Hersteller hat dafür eigene Programme, veröffentlicht aber keine fertigen GGUF-Gewichte. Nutzer müssten sie mit Python selbst umwandeln. Auch dieser Weg braucht Python-Worker, und die Klangerzeugung ist laut Hersteller auf derselben Karte mehrfach langsamer als mit PyTorch. [Beschreibung des Herstellers](https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/9ceb015365da1b90dbeaab9e64f8e75ca6db1e83/acemusic/backend/README.md#run-the-c-backend)
+
+## Experimentelle Engine ohne Python
+
+`engines/flash-mlx` ist unsere eigene Umsetzung in Rust mit MLX und Metal. In der Modellauswahl heißt sie **ACE Music v1 Flash · Native MLX** und trägt das Kennzeichen **Experimentell**. Empfohlen wird weiterhin die offizielle Runtime. ACE Music hat unsere Engine weder entwickelt noch geprüft.
+
+Sie rechnet mit denselben offiziellen Dateien wie die offizielle Runtime, einschließlich Drafter, ohne Umwandlung. Lizenzdialog, Zustimmung und die Sperre für MCP und Handyzugriff gelten genauso. Die App lädt dafür weder Python noch den Dienst.
+
+Die Engine läuft wie der offizielle Dienst als eigener Prozess, der nur auf `127.0.0.1` lauscht und dieselben Adressen für Sessions anbietet. Die App nutzt für beide denselben Code für Warteschlange, Vorschau, Pause und Retake. Die Modelle bleiben zwischen zwei Songs geladen und werden nach zehn Minuten Leerlauf entladen.
+
+| | Offizielle Runtime | Experimentelle Engine |
+| --- | --- | --- |
+| System | Apple Silicon, NVIDIA | nur Apple Silicon |
+| Vorhören, Pause, Fortsetzen, auch nach einem Neustart der App | ja | ja |
+| Stoppen und Entwurf behalten | ja | ja |
+| Retake ab Zeitposition | ja | ja, aber nur von Songs derselben Engine |
+| Partitur transponieren | ja | ja |
+| Schnelleres Schreiben mit dem Drafter | ja | ja |
+| Eigene Partitur, Tempo, Tonart, Takt, Sprache | ja | ja |
+| Modell zwischen zwei Songs geladen | Sprachmodell und Klangerzeugung wechseln sich je Song ab | ja, alle Teile zugleich |
+
+Bekannte Unterschiede:
+
+- Eine Pause, während das Sprachmodell schreibt, ergibt nach dem Fortsetzen einen anderen Song als ohne Pause. Eine Pause während der Klangerzeugung ändert nichts.
+- Die Vorschau beginnt mit dem ersten ganzen Fenster von 30,7 s. Der offizielle Dienst liefert davor ein kurzes Stück von 4,5 s.
+- Jede Engine setzt nur ihre eigenen Songs fort. Die Zwischenergebnisse liegen getrennt in `flash/native-sessions/`.
+
+### Gleichheit mit der offiziellen Runtime
+
+Auf einem Mac mit M5 und macOS 26.2 oder neuer schreibt die Engine bei gleichem Seed dieselben Token für Plan, Partitur und Musik wie die offizielle Runtime, mit 4-bit und mit 8-bit. Der Audiodecoder rechnet mit den Metal-Kerneln des Herstellers und liefert bei gleicher Eingabe dieselben Samples. Der verbleibende Unterschied entsteht in der Klangerzeugung (DiT) durch Rundung: rund 1,4 % Abweichung im Zwischenergebnis.
+
+| Vergleich der fertigen WAV-Dateien, 74 s, Seed 42 | 4-bit | 8-bit |
+| --- | --- | --- |
+| Länge | gleich | gleich |
+| Abstand des Unterschieds zum Signal | 31,5 dB | 32,7 dB |
+| Korrelation | 0,99965 | 0,99973 |
+| Lautheit, Spitzenpegel | −16,0 LUFS und −1,5 dBTP in beiden | −16,0 LUFS und −1,3 dBTP in beiden |
+
+Der Unterschied ist von der ersten Sekunde an vorhanden und bleibt über den Song gleich (28 bis 36 dB je 5 s). Ob er hörbar ist, hat noch niemand im Hörvergleich geprüft.
+
+MLX übersetzt seine Kernel für M5-Chips erst ab macOS 26.2 so wie die offizielle Runtime. Das Enginepaket enthält deshalb zwei Builds, und die App wählt nach der Systemversion. Auf älteren Systemen und älteren Chips rechnen beide Runtimes mit anderen Kerneln. Dort ist die Gleichheit **nicht geprüft**. Auf dem M5 ergab der Build für macOS 14 einen anderen Song als die offizielle Runtime.
+
+### Messung
+
+M5 Pro, 64 GB, macOS 26.6.2, MLX 0.32.5 in beiden Runtimes. Ein Auftrag mit Gesang, 75 s gewünscht, 16 Schritte, CFG 1,0, Seed 42. Ergebnis: 74,1 s Audio mit 4-bit und 74,6 s mit 8-bit. Je Zelle der Median, darunter die einzelnen Läufe. „Kalt“ zählt vom Start des Prozesses bis zur fertigen WAV-Datei, mit Modelldateien im Dateicache des Systems. „Warm“ ist ein weiterer Song im selben Prozess. Während der Messung liefen andere Programme des Nutzers mit einer Last von 1 bis 4 Prozessorkernen, aber keine andere Engine.
+
+| | Offizielle Runtime | Experimentelle Engine | Unterschied |
+| --- | --- | --- | --- |
+| 4-bit kalt | 68,7 s (70,7 · 68,7 · 66,9) | 39,6 s (39,6 · 39,8 · 38,5) | −42 % |
+| 4-bit warm | 45,0 s (46,1 · 43,2 · 45,0 · 46,7 · 44,3 · 44,9) | 37,1 s (36,5 · 36,3 · 38,2 · 37,0 · 40,2 · 37,1) | −18 % |
+| 8-bit kalt | 76,2 s (76,2 · 76,2 · 78,5) | 44,1 s (46,5 · 44,1 · 43,8) | −42 % |
+| 8-bit warm | 50,1 s (48,9 · 50,3 · 49,8 · 48,6 · 50,3 · 50,4) | 41,4 s (41,7 · 43,5 · 40,7 · 39,4 · 41,1 · 43,6) | −17 % |
+| Rechenzeit je Sekunde Audio, 4-bit warm | 0,61 s | 0,50 s | |
+| Erstes Audio, 4-bit warm | 20,3 bis 23,5 s | 18,6 bis 21,8 s | |
+| Höchster Speicherbedarf 4-bit | 6,9 bis 7,3 GB | 9,0 bis 9,5 GB | |
+| Höchster Speicherbedarf 8-bit | 7,2 bis 7,3 GB | 10,9 bis 11,3 GB | |
+
+Sprachmodell, Klangerzeugung und Decoder rechnen in beiden Runtimes gleich schnell: rund 11 s, 18 bis 21 s und 6 s für diesen Song. Die Engine spart den Start von Python, das Nachladen der Modelle vor jedem Song und das Auffüllen des letzten Fensters. Sie braucht mehr Speicher, weil alle Modelle zugleich geladen bleiben.
+
+Bauen braucht Rust, CMake und Xcode mit der Metal Toolchain:
+
+```sh
+node scripts/desktop/prepare-flash-mlx.mjs   # für die Entwicklung, nach src-tauri/resources/engine
+MUSIC_GENERATOR_FLASH_MLX=1 npm run bundle    # als eigenes Enginepaket
+```
+
+Ohne diese Variable enthält ein Release-Paket die Engine nicht, und die Modellauswahl zeigt sie nicht an. Das Enginepaket enthält das Programm, die MLX-Kernel und die Lizenztexte, aber keine Modelldateien. Als Plug-in mit der Sandbox-Brücke der App ist es dafür vorbereitet, in der App-Sandbox zu laufen. `logs/flash-mlx.log` enthält Fehler, aber keine Liedtexte und Partituren.
+
+## Ablauf
+
+```text
+Modellauswahl → Lizenzdialog → Zustimmung (Rust) → Runtime → Gewichte
+Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 starten → Identität prüfen
+             → Session anlegen und der Job-ID zuordnen → Ereignisse und PCM-Vorschau
+             → WAV abrufen und prüfen → Bibliothek
+```
+
+| Modul | Aufgabe |
+| --- | --- |
+| `src-tauri/src/flash/consent.rs` | Lizenztext, Zustimmung, zentrale Prüfung |
+| `release.rs`, `runtime.rs`, `layout.rs` | Versionen, Installation, Ordner |
+| `environment.rs`, `service.rs` | abgeschottete Umgebung, Start, Identität, Beenden |
+| `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
+| `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
+| `system.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python und Wahl ihres Builds |
+| `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
+
+## Installation und Offline-Betrieb
+
+1. In der Modellauswahl **ACE Music v1 Flash** und eine Variante wählen.
+2. Lizenz lesen, das Häkchen setzen und **Zustimmen und installieren** wählen.
+3. Die App lädt den Dienst, uv, die Python-Umgebung und die Modelldateien. Ein Abbruch ist jederzeit möglich. Angefangene Dateien werden fortgesetzt.
+
+Danach braucht die Songerzeugung kein Internet. Der Dienst startet erst bei Bedarf, bekommt `HF_HUB_OFFLINE=1` und entlädt sich nach zehn Minuten Leerlauf. Vor anderen Engines wird er beendet. Abgeschlossene Songs brauchen ihn nicht.
+
+Unter **Einstellungen → Engines** lässt sich die Runtime prüfen, reparieren, aktualisieren und entfernen. Bei einem Update bleibt die alte Runtime erhalten, bis die neue vollständig installiert ist.
+
+### Datenpfade
+
+Alles liegt im [Datenordner der App](../README.md#daten-und-updates), die Gewichte im gewählten Modellordner.
+
+| Pfad | Inhalt |
+| --- | --- |
+| `flash/consent.json` | Lizenz- und AUP-Stand, Hash, Modellrevision, UTC-Zeitpunkt |
+| `flash/runtime/0.3.2/` | Dienst, uv und Python-Umgebung |
+| `flash/sessions/`, `flash/native-sessions/` | Audio und Zwischenergebnisse für Retakes, je Runtime |
+| `flash/jobs/`, `flash/config/`, `flash/cache/`, `flash/work/` | Jobzuordnung und private Arbeitsordner |
+| `<Modelle>/ace-music-flash/24af681c6be5/` | Modelldateien |
+| `logs/flash.log`, `logs/flash-mlx.log`, `logs/flash-setup.log` | Diagnose ohne Songtexte und Audiodaten |
+
+### Deinstallation
+
+1. **Einstellungen → Engines → ACE Music v1 Flash:** Runtime entfernen und bei Bedarf Zwischenergebnisse löschen.
+2. **Einstellungen → Modelle:** Gewichte entfernen.
+3. Auf Wunsch die Zustimmung zurücksetzen.
+
+Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen, ist das Entfernen der Runtime gesperrt.
+
+## Funktionsumfang der angebundenen Version
+
+| Funktion | Stand |
+| --- | --- |
+| Beschreibung, mehrsprachiger Text, Instrumental | unterstützt. Gesangssongs brauchen einen Text. |
+| Länge | 5 bis 600 Sekunden oder vom Modell bestimmt |
+| Seed, Schritte, CFG | unterstützt. Schritte 1 bis 100, CFG 1 bis 20. |
+| Qualitätsstufen | Schnell, Standard, Hoch und Extra hoch setzen 8, 16, 24 und 32 Schritte, siehe [Qualitätsstufen](#qualitätsstufen) |
+| Fertigen Song in anderer Qualität neu rechnen | Standard, Hoch, Extra hoch und Ultra mit 100 Schritten, siehe [Songs neu rechnen](#songs-neu-rechnen) |
+| BPM, Tonart, Takt, Sprache | Hinweise für die Planung. Das Modell kann davon abweichen. |
+| Vorhören, Pause, Fortsetzen, Stoppen | unterstützt. Teilaudio lässt sich als Entwurf behalten. |
+| ABC-Partitur | anzeigen, kopieren, einfügen, bearbeiten und neu erzeugen. Die App prüft die Grundform, der Dienst den Inhalt. |
+| Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
+| Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
+| ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
+| Beschleunigung mit dem optionalen NVIDIA-Drafter | nicht installiert |
+
+Die Vorschau gibt das rohe Signal wieder. Der gespeicherte Song ist auf −16 LUFS gebracht und kann deshalb etwas anders laut sein.
+
+### Qualitätsstufen
+
+Die Stufen ändern nur die Schrittzahl der Klangerzeugung. Plan, Partitur und Musiktoken bleiben bei gleichem Seed gleich. Gemessen mit der experimentellen Engine, 4-bit, warm, auf einem M5 Pro am 2026-12-19, je ein Lauf mit einem Gesangssong (74 s) und einem Instrumental (59 s):
+
+| Stufe | Schritte | Gesamtzeit | Abstand zum Ergebnis mit 100 Schritten |
+| --- | --- | --- | --- |
+| Schnell | 8 | 29,0 s und 23,0 s | 17,8 und 18,5 dB |
+| Standard | 16 | 37,2 s und 32,9 s | 25,9 und 26,4 dB |
+| Hoch | 24 | 45,4 s und 37,8 s | 31,0 und 30,6 dB |
+| Extra hoch | 32 | 53,1 s und 42,5 s | 34,4 und 33,4 dB |
+
+Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35,6 und 35,2 dB bei 72,9 s und 59,7 s und sind deshalb keine eigene Stufe. Der Löser AB3 des Herstellers war mit 15 Schritten so schnell und so genau wie 8 Schritte mit dem Standardlöser und ist nicht eingebaut. Ob ein Unterschied hörbar ist, sagen diese Werte nicht.
+
+### Songs neu rechnen
+
+**HQ** in der Songzeile rechnet einen fertigen Song in einer weiteren Stufe. Es entsteht kein neuer Eintrag, die Fassungen gehören zum selben Song.
+
+- **Aktive Fassung:** Nach dem Rechnen ist die Fassung mit den meisten Schritten aktiv. In den Details lässt sie sich wechseln. Sie gilt für Wiedergabe, Export, Stems und jede andere Weiterverarbeitung.
+- **Gleiche Musik:** Die App wiederholt die gespeicherte Anfrage und vergleicht Plan, Partitur und Länge. Weicht etwas ab, verwirft sie das Ergebnis und der Song bleibt, wie er ist.
+- **Nicht angeboten** für Entwürfe und für Songs, die ab einer Zeitposition neu erzeugt wurden.
+- **Voraussetzung** sind die Modelldateien und die Version der Runtime, mit der der Song entstanden ist.
+- **Ultra** rechnet 100 Schritte. Gemessen unter den Bedingungen der Tabelle oben: 129,2 s für den Gesangssong und 99,1 s für das Instrumental, also rund dreimal so lange wie Standard. Auf der Skala oben ändert sich ab Extra hoch nur noch wenig.
+- **Löschen** des Songs entfernt alle Fassungen.
+
+Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ältere App-Versionen öffnen eine so aktualisierte Bibliothek nicht mehr. Die App legt vor der Umstellung eine Sicherung an.
+
+## Schutz der lokalen Schnittstelle
+
+- Der Dienst lauscht nur auf `127.0.0.1` und einem freien Port, den die App bei jedem Start neu wählt.
+- Vor jeder Eingabe prüft die App Identität, Version und Datenordner des Dienstes. Antwortet ein fremdes Programm, erhält es keine Songdaten und läuft weiter.
+- Beide Dienste weisen Anfragen fremder Webseiten ab. Die experimentelle Engine beantwortet nur Anfragen an ihre genaue lokale Adresse ohne Browserherkunft.
+- Die Oberfläche spricht nur über Tauri mit Rust. Adresse und Port des Dienstes bekommt sie nicht.
+- **MCP und Handyzugriff sind für Flash gesperrt.** Beide wären ein Netzwerkzugang zur Generierung, und den deckt die Freigabe nicht ab. Andere Engines lassen sich dort weiter nutzen.
+
+## Lizenz und Umfang der Freigabe
+
+Vier Rechtsbereiche bleiben getrennt:
+
+1. Der Integrationscode steht unter der MIT-Lizenz dieses Projekts.
+2. Der Dienst `acemusic` steht unter Apache-2.0.
+3. Gewichte, Modellkonfiguration und Ableitungen stehen unter der ACE Music v1 Flash Community License.
+4. Python-Pakete und uv behalten ihre eigenen Lizenzen.
+
+ACE Music hat dem Projektinhaber schriftlich erlaubt, Flash nach Abschnitt 4.3 in dieser kostenlosen Open-Source-Desktop-App als optionale lokale Engine für macOS, Windows und Linux anzubieten. Sie schreibt keine bestimmte Runtime vor und setzt die Kennzeichnung nach Abschnitt 3 voraus. Der Nachweis ist beim Projektinhaber archiviert und liegt nicht im Repository.
+
+Die Erlaubnis gilt für dieses Projekt. Sie gilt nicht automatisch für Forks, andere Apps, kommerzielle Ausgaben oder Plugins. Vor diesen Änderungen muss der Projektinhaber erneut mit ACE Music sprechen:
+
+- kostenpflichtige Funktionen
+- gehostete Generierung
+- eigene Verteilung der Gewichte, auch in umgewandelter Form
+
+### Hinweise für Nutzer und Betreiber
+
+- Lokale kommerzielle Nutzung ist unter den Lizenzbedingungen erlaubt. ACE Music beansprucht keine Rechte an den Ergebnissen. Exklusivität, Urheberrechtsschutz oder Rechtefreiheit sind nicht zugesichert.
+- **Umsatzgrenze nach Abschnitt 4.2:** Maßgeblich ist der Bruttogesamtumsatz aller Quellen der letzten zwölf Monate, einschließlich verbundener Unternehmen. Übersteigt er erstmals 500.000 USD, ist binnen 30 Tagen eine schriftliche Meldung an support@acemusic.ai nötig. Laufende Nutzungen dürfen 90 Tage weitergehen, danach ist eine separate Lizenz nötig.
+- Auch der Umsatz von Geschäftskunden kann zählen, wenn du das Modell für sie betreibst oder ihnen eine Kopie gibst. Wer nur fertige Ergebnisse liefert, löst diese Zurechnung nicht aus. Maßgeblich ist der Originaltext.
+- Ergebnisse dürfen nach Abschnitt 5.3 keine anderen KI-Modelle trainieren oder verbessern. Die Ausnahmen stehen im Originaltext. Die App übergibt Songs an keine Trainingsdatensätze.
+- Die App fragt keinen Umsatz ab und sendet keine Zustimmung.
+
+Veröffentlichte Modellversionen behalten nach Abschnitt 11 ihren Lizenzstand. Ändert sich der Lizenztext oder die Modellrevision in einer neuen App-Version, fragt die App erneut. Einen Online-Abgleich beim Start gibt es nicht.
+
+## macOS-Release-Pakete
+
+Die Release-Pakete laufen in der App-Sandbox. Eine Messung mit einer Test-App hat gezeigt, dass macOS dort nachträglich geladene Programme nicht startet. Die App meldet das vor jedem Download und installiert nichts.
+
+Für eine Freigabe braucht es ein signiertes und notarisiertes Enginepaket mit Dienst und Python-Umgebung, ähnlich den bestehenden Enginepaketen. Es darf keine Gewichte enthalten. Die Apache-2.0-Pflichten und die Lizenzen aller Python-Pakete sind dafür gesondert zu prüfen. Eine selbst gebaute Version ohne Sandbox nutzt den oben beschriebenen Weg.
+
+## Typische Fehler
+
+| Meldung oder Symptom | Vorgehen |
+| --- | --- |
+| Zustimmung fehlt oder ist ungültig | Modellauswahl öffnen und die Lizenz erneut prüfen. |
+| Runtime ließ sich nicht einrichten | `logs/flash-setup.log` ansehen, dann erneut installieren. Geladene Dateien werden weiterverwendet. |
+| Dateien fehlen oder sind verändert | Runtime unter **Einstellungen → Engines** reparieren. |
+| Anderes Programm hat geantwortet | Erneut versuchen. Die App wählt einen neuen Port. |
+| Zu wenig Grafikspeicher | Andere Programme schließen, kleinere Variante oder kürzeren Song wählen. |
+| Song wurde nicht bestätigt | Bewusst wiederholen. Die App sendet ihn nicht von selbst ein zweites Mal. |
+| Retake nicht möglich | Die Zwischenergebnisse wurden gelöscht oder gehören zu einer anderen Modellrevision. |
+
+## Tests
+
+```sh
+npm run build && npm test && npm run test:desktop
+cargo test --manifest-path src-tauri/Cargo.toml --locked
+```
+
+Die Tests laden keine Gewichte und stimmen keiner echten Lizenz zu. Die Zustimmung in Tests betrifft nur temporäre Testordner ohne echten Download.
+
+Der Vertragstest braucht ein Startskript für `acemusic` 0.3.2 mit der synthetischen Testumgebung aus dem Herstellerrepository:
+
+```sh
+cargo build --manifest-path src-tauri/Cargo.toml
+FLASH_CONTRACT_PROGRAM=/pfad/zum/startskript \
+MUSIC_ENGINE_QA_SUPERVISOR="$PWD/src-tauri/target/debug/music-generator" \
+cargo test --manifest-path src-tauri/Cargo.toml --lib official_service_contract -- --ignored --nocapture
+```
+
+Der Test mit dem echten Modell lädt rund 11 GB. Er bricht ab, wenn im Testordner keine Zustimmung gespeichert ist. Diese entsteht nur im Lizenzdialog: Dafür die App einmal mit `MUSIC_GENERATOR_DEV_DATA_DIR=<Testordner>/data` starten.
+
+```sh
+FLASH_QA_ROOT=/pfad/zum/testordner \
+FLASH_QA_VARIANT=ace-music-flash-mlx-4bit \
+FLASH_QA_REQUEST='{"style":"warm indie pop","instrumental":true,"duration":30,"seed":42,"keep_caption":true}' \
+MUSIC_ENGINE_QA_SUPERVISOR="$PWD/src-tauri/target/debug/music-generator" \
+cargo test --manifest-path src-tauri/Cargo.toml --lib a_song_from_the_real_model -- --ignored --nocapture
+```
+
+Ein zweiter Test rechnet einen fertigen Song dieses Testordners in einer anderen Stufe. Die App darf dabei nicht laufen:
+
+```sh
+FLASH_QA_ROOT=/pfad/zum/testordner \
+FLASH_QA_SONG=<Song-ID> \
+FLASH_QA_STEPS=100 \
+MUSIC_ENGINE_QA_SUPERVISOR="$PWD/src-tauri/target/debug/music-generator" \
+cargo test --manifest-path src-tauri/Cargo.toml --lib a_finished_song_gets_another_quality -- --ignored --nocapture
+```
+
+### Manueller Test je Plattform
+
+Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustimmt. Verwende ein frisches Benutzerkonto oder einen leeren Datenordner.
+
+1. App starten und einen Song mit ACE-Step erzeugen. Im Datenordner darf kein Ordner `flash` mit Runtime entstehen und kein Prozess `acemusic` laufen.
+2. Flash wählen und im Lizenzdialog **Abbrechen**. Es darf kein Download starten.
+3. Erneut wählen, zustimmen und installieren. Den Download einmal abbrechen und fortsetzen.
+4. Internetverbindung trennen und die App neu starten.
+5. Einen Song mit Gesang und ein Instrumental erzeugen. Dabei vorhören, pausieren, fortsetzen und einmal mit Entwurf stoppen.
+6. Während der Erzeugung die Bindung prüfen. Nur `127.0.0.1` darf erscheinen:
+
+   | System | Befehl |
+   | --- | --- |
+   | macOS | `lsof -nP -iTCP -sTCP:LISTEN \| grep -i acemusic` |
+   | Linux | `ss -ltnp \| grep -i acemusic` |
+   | Windows (PowerShell) | `Get-NetTCPConnection -State Listen -OwningProcess (Get-Process acemusic).Id` |
+
+7. Zwei Varianten erzeugen und die Seeds in den Songdetails vergleichen.
+8. App während einer Erzeugung beenden und neu starten. Der Song darf nur einmal in der Bibliothek erscheinen.
+9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und in den Details zwischen den Fassungen wechseln.
+10. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
+11. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
+
+Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

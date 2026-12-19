@@ -24,7 +24,7 @@ pub struct NativeJob<'a> {
 
 pub type WavJob<'a> = NativeJob<'a>;
 
-type ProgressParser<'a> = &'a mut (dyn FnMut(&str) -> Option<Progress> + Send);
+pub type ProgressParser<'a> = &'a mut (dyn FnMut(&str) -> Option<Progress> + Send);
 
 #[derive(Default)]
 struct RunOptions<'a> {
@@ -90,11 +90,13 @@ impl NativeJob<'_> {
         Ok((bytes, metadata))
     }
 
+    /// Return the WAV with the engine's JSON report. `parse` reads progress from the log.
     pub async fn run_with_report(
         &self,
         params: &Value,
         cancel: &CancellationToken,
         progress: impl Fn(Progress),
+        parse: Option<ProgressParser<'_>>,
         arguments: impl FnOnce(&Path, &Path) -> Vec<String>,
     ) -> Result<(Vec<u8>, String, Value, Vec<u8>)> {
         let (audio, metadata, report) = self
@@ -105,7 +107,7 @@ impl NativeJob<'_> {
                 progress,
                 RunOptions {
                     with_report: true,
-                    ..Default::default()
+                    parse,
                 },
                 arguments,
             )
@@ -236,7 +238,7 @@ async fn open_log_tail(path: &Path) -> Option<BufReader<tokio::fs::File>> {
     Some(BufReader::new(file))
 }
 
-pub(super) fn wav_metadata(audio: &[u8], params: &Value, mut metadata: Value) -> Result<Value> {
+pub(crate) fn wav_metadata(audio: &[u8], params: &Value, mut metadata: Value) -> Result<Value> {
     let wav = audio_facts::wav_facts(audio)?;
     metadata["audio_format"] = json!({
         "container": "wav",

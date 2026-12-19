@@ -1,0 +1,352 @@
+[
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+-12,
+"X:1\nM:4/4\nL:1/8\nK:C\nC,D,E,F, G,A,B,C | c2 B,,2 A,,,2 z2 | \"C\"E,2 \"G/B\"D,2 \"Am7\"C,4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+-7,
+"X:1\nM:4/4\nL:1/8\nK:F\nF,G,A,B, CDEF | f2 E,2 D,,2 z2 | \"F\"A,2 \"C/E\"G,2 \"Dm7\"F,4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+-5,
+"X:1\nM:4/4\nL:1/8\nK:G\nG,A,B,C DEFG | g2 F,2 E,,2 z2 | \"G\"B,2 \"D/F#\"A,2 \"Em7\"G,4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+-2,
+"X:1\nM:4/4\nL:1/8\nK:Bb\nB,CDE FGAB | b2 A,2 G,,2 z2 | \"Bb\"D2 \"F/A\"C2 \"Gm7\"B,4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+-1,
+"X:1\nM:4/4\nL:1/8\nK:B\nB,CDE FGAB | b2 A,2 G,,2 z2 | \"B\"D2 \"F#/A#\"C2 \"G#m7\"B,4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+1,
+"X:1\nM:4/4\nL:1/8\nK:Db\nDEFG ABcd | d'2 C2 B,,2 z2 | \"Db\"F2 \"Ab/C\"E2 \"Bbm7\"D4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+3,
+"X:1\nM:4/4\nL:1/8\nK:Eb\nEFGA Bcde | e'2 D2 C,2 z2 | \"Eb\"G2 \"Bb/D\"F2 \"Cm7\"E4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+6,
+"X:1\nM:4/4\nL:1/8\nK:F#\nFGAB cdef | f'2 E2 D,2 z2 | \"F#\"A2 \"C#/E#\"G2 \"D#m7\"F4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+11,
+"X:1\nM:4/4\nL:1/8\nK:B\nBcde fgab | b'2 A2 G,2 z2 | \"B\"d2 \"F#/A#\"c2 \"G#m7\"B4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+12,
+"X:1\nM:4/4\nL:1/8\nK:C\ncdef gabc' | c''2 B2 A,2 z2 | \"C\"e2 \"G/B\"d2 \"Am7\"c4 |]\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+-12,
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D,2 F,2 A,2 D2 | ^C2 =C2 B,2 A,2 | % a comment with C and D\nV:2\n[D,,F,,A,,]4 [K:F] \"Bb\"B,,4 | \"^annotation\" F,4 !fermata! C4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+-7,
+"X:1\nK:Gm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Gm\"G,2 B,2 D2 G2 | ^F2 =F2 E2 D2 | % a comment with C and D\nV:2\n[G,,B,,D,]4 [K:Bb] \"Eb\"E,4 | \"^annotation\" B,4 !fermata! F4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+-5,
+"X:1\nK:Am\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Am\"A,2 C2 E2 A2 | ^G2 =G2 F2 E2 | % a comment with C and D\nV:2\n[A,,C,E,]4 [K:C] \"F\"F,4 | \"^annotation\" C4 !fermata! G4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+-2,
+"X:1\nK:Cm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Cm\"C2 E2 G2 c2 | =B2 _B2 A2 G2 | % a comment with C and D\nV:2\n[C,E,G,]4 [K:Eb] \"Ab\"A,4 | \"^annotation\" E4 !fermata! B4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+-1,
+"X:1\nK:C#m\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"C#m\"C2 E2 G2 c2 | ^B2 =B2 A2 G2 | % a comment with C and D\nV:2\n[C,E,G,]4 [K:E] \"A\"A,4 | \"^annotation\" E4 !fermata! B4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+1,
+"X:1\nK:D#m\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"D#m\"D2 F2 A2 d2 | =d2 c2 B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F#] \"B\"B,4 | \"^annotation\" F4 !fermata! c4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+3,
+"X:1\nK:Fm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Fm\"F2 A2 c2 f2 | =e2 _e2 d2 c2 | % a comment with C and D\nV:2\n[F,A,C]4 [K:Ab] \"Db\"D4 | \"^annotation\" A4 !fermata! e4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+6,
+"X:1\nK:G#m\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"G#m\"G2 B2 d2 g2 | =g2 f2 e2 d2 | % a comment with C and D\nV:2\n[G,B,D]4 [K:B] \"E\"E4 | \"^annotation\" B4 !fermata! f4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+11,
+"X:1\nK:C#m\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"C#m\"c2 e2 g2 c'2 | ^b2 =b2 a2 g2 | % a comment with C and D\nV:2\n[CEG]4 [K:E] \"A\"A4 | \"^annotation\" e4 !fermata! b4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+12,
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"d2 f2 a2 d'2 | ^c'2 =c'2 b2 a2 | % a comment with C and D\nV:2\n[DFA]4 [K:F] \"Bb\"B4 | \"^annotation\" f4 !fermata! c'4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+-12,
+"K:F#\n=G,2 ^G,2 | =A,2 =e2 | \"F#m7/C#\"F4 +trill+ G4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+-7,
+"K:B\n^B,2 C2 | =D2 =a2 | \"Bm7/F#\"B4 +trill+ c4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+-5,
+"K:Db\n=D2 E2 | _F2 _c'2 | \"Dbm7/Ab\"d4 +trill+ e4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+-2,
+"K:E\n^E2 F2 | =G2 =d'2 | \"Em7/B\"e4 +trill+ f4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+-1,
+"K:F\n^F2 G2 | _A2 _e'2 | \"Fm7/C\"f4 +trill+ g4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+1,
+"K:G\n^G2 A2 | _B2 =f'2 | \"Gm7/D\"g4 +trill+ a4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+3,
+"K:A\n^A2 B2 | =c2 =g'2 | \"Am7/E\"a4 +trill+ b4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+6,
+"K:C\n^c2 d2 | _e2 _b'2 | \"Cm7/G\"c'4 +trill+ d'4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+11,
+"K:F\n^f2 g2 | _a2 _e''2 | \"Fm7/C\"f'4 +trill+ g'4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+12,
+"K:F#\n=g2 ^g2 | =a2 =e''2 | \"F#m7/C#\"f'4 +trill+ g'4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+-12,
+"K:Bbmix\nB,,2 A,2 | \"Eb\"E2 \"F7\"F2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+-7,
+"K:Ebmix\nE,2 D2 | \"Ab\"A2 \"Bb7\"B2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+-5,
+"K:Fmix\nF,2 E2 | \"Bb\"B2 \"C7\"c2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+-2,
+"K:Abmix\nA,2 G2 | \"Db\"d2 \"Eb7\"e2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+-1,
+"K:Amix\nA,2 G2 | \"D\"d2 \"E7\"e2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+1,
+"K:Bmix\nB,2 A2 | \"E\"e2 \"F#7\"f2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+3,
+"K:C#mix\nC2 B2 | \"F#\"f2 \"G#7\"g2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+6,
+"K:Emix\nE2 d2 | \"A\"a2 \"B7\"b2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+11,
+"K:Amix\nA2 g2 | \"D\"d'2 \"E7\"e'2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+12,
+"K:Bbmix\nB2 a2 | \"Eb\"e'2 \"F7\"f'2 | \"N.C.\" z4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+-12,
+"K:none\nC,2 ^C,2 D,2 _E,2 | \"C\"C4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+-7,
+"K:none\nF,2 ^F,2 G,2 _A,2 | \"F\"F4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+-5,
+"K:none\nG,2 ^G,2 A,2 _B,2 | \"G\"G4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+-2,
+"K:none\n_B,2 =B,2 C2 _D2 | \"Bb\"_B4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+-1,
+"K:none\nB,2 ^B,2 ^C2 D2 | \"B\"B4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+1,
+"K:none\n_D2 =D2 _E2 _F2 | \"Db\"_d4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+3,
+"K:none\n_E2 =E2 F2 _G2 | \"Eb\"_e4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+6,
+"K:none\n_G2 =G2 _A2 =A2 | \"Gb\"_g4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+11,
+"K:none\nB2 ^B2 ^c2 d2 | \"B\"b4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+12,
+"K:none\nc2 ^c2 d2 _e2 | \"C\"c'4 |\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+-12,
+"X:2\nT:Title\nK:Abmajor clef=bass\nA,,2 B,,2 C,2 D,2 | [K:C#m] ^B,2 C2 | \"Ab/C\"E4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+-7,
+"X:2\nT:Title\nK:Dbmajor clef=bass\nD,2 E,2 F,2 G,2 | [K:F#m] ^E2 F2 | \"Db/F\"A4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+-5,
+"X:2\nT:Title\nK:Ebmajor clef=bass\nE,2 F,2 G,2 A,2 | [K:G#m] =G2 ^G2 | \"Eb/G\"B4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+-2,
+"X:2\nT:Title\nK:F#major clef=bass\nF,2 G,2 A,2 B,2 | [K:Bm] ^A2 B2 | \"Gb/Bb\"d4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+-1,
+"X:2\nT:Title\nK:Gmajor clef=bass\nG,2 A,2 B,2 C2 | [K:Cm] =B2 c2 | \"Abb/Cb\"e4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+1,
+"X:2\nT:Title\nK:Amajor clef=bass\nA,2 B,2 C2 D2 | [K:Dm] ^c2 d2 | \"Bbb/Db\"f4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+3,
+"X:2\nT:Title\nK:Bmajor clef=bass\nB,2 C2 D2 E2 | [K:Em] ^d2 e2 | \"Cb/Eb\"g4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+6,
+"X:2\nT:Title\nK:Dmajor clef=bass\nD2 E2 F2 G2 | [K:Gm] ^f2 g2 | \"Ebb/Gb\"b4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+11,
+"X:2\nT:Title\nK:Gmajor clef=bass\nG2 A2 B2 c2 | [K:Cm] =b2 c'2 | \"Abb/Cb\"e'4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+12,
+"X:2\nT:Title\nK:Abmajor clef=bass\nA2 B2 c2 d2 | [K:C#m] ^b2 c'2 | \"Ab/C\"e'4 |]\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+-12,
+"K:Edor\nE,2 F,2 G,2 A,2 | B,2 C2 D2 E2 | \"Em\"E8 |\n|: \"A\"A,2 C2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+-7,
+"K:Ador\nA,2 B,2 C2 D2 | E2 F2 G2 A2 | \"Am\"A8 |\n|: \"D\"D2 F2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+-5,
+"K:Bdor\nB,2 C2 D2 E2 | F2 G2 A2 B2 | \"Bm\"B8 |\n|: \"E\"E2 G2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+-2,
+"K:Ddor\nD2 E2 F2 G2 | A2 B2 c2 d2 | \"Dm\"d8 |\n|: \"G\"G2 B2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+-1,
+"K:Ebdor\nE2 F2 G2 A2 | B2 c2 d2 e2 | \"Ebm\"e8 |\n|: \"Ab\"A2 c2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+1,
+"K:Fdor\nF2 G2 A2 B2 | c2 d2 e2 f2 | \"Fm\"f8 |\n|: \"Bb\"B2 d2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+3,
+"K:Gdor\nG2 A2 B2 c2 | d2 e2 f2 g2 | \"Gm\"g8 |\n|: \"C\"c2 e2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+6,
+"K:Bbdor\nB2 c2 d2 e2 | f2 g2 a2 b2 | \"Bbm\"b8 |\n|: \"Eb\"e2 g2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+11,
+"K:Ebdor\ne2 f2 g2 a2 | b2 c'2 d'2 e'2 | \"Ebm\"e'8 |\n|: \"Ab\"a2 c'2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+12,
+"K:Edor\ne2 f2 g2 a2 | b2 c'2 d'2 e'2 | \"Em\"e'8 |\n|: \"A\"a2 c'2 :|\n"
+]
+]

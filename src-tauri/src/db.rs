@@ -40,6 +40,10 @@ impl Database {
             "UPDATE songs SET status='queued', message=NULL WHERE status='running'",
             [],
         )?;
+        con.execute(
+            "UPDATE song_renditions SET status='queued' WHERE status='running'",
+            [],
+        )?;
         let db = Self {
             connection: Mutex::new(con),
             root: root.into(),
@@ -221,8 +225,10 @@ impl Database {
                 (SELECT COUNT(*) FROM songs siblings WHERE siblings.group_id=songs.group_id) AS variant_count,
                 (SELECT COUNT(*) FROM stem_jobs j JOIN stem_sources s ON s.id=j.source_id WHERE s.song_id=songs.id AND j.status='done' AND json_extract(j.request,'$.preview')=0) AS stem_project_count,
                 (SELECT COUNT(*) FROM stem_mixes m JOIN stem_jobs j ON j.id=m.project_id JOIN stem_sources s ON s.id=j.source_id WHERE s.song_id=songs.id) AS stem_mix_count,
-                (SELECT j.status FROM stem_jobs j JOIN stem_sources s ON s.id=j.source_id WHERE s.song_id=songs.id AND json_extract(j.request,'$.preview')=0 ORDER BY j.created_at DESC LIMIT 1) AS stem_status
-             {SONG_FILTER} ORDER BY created_at DESC,rowid DESC LIMIT ?7 OFFSET ?8"
+                (SELECT j.status FROM stem_jobs j JOIN stem_sources s ON s.id=j.source_id WHERE s.song_id=songs.id AND json_extract(j.request,'$.preview')=0 ORDER BY j.created_at DESC LIMIT 1) AS stem_status,
+                (SELECT json_group_array(json_object({rendition})) FROM (SELECT * FROM song_renditions WHERE song_id=songs.id ORDER BY steps)) AS renditions
+             {SONG_FILTER} ORDER BY created_at DESC,rowid DESC LIMIT ?7 OFFSET ?8",
+            rendition = crate::renditions::SUMMARY,
         ))?;
         let search = format!("%{}%", filter.q);
         let [q, pattern, favorites, group, folder, id] = Self::song_filter_params(filter, &search);
@@ -246,6 +252,7 @@ impl Database {
                     stem_project_count: row.get("stem_project_count")?,
                     stem_mix_count: row.get("stem_mix_count")?,
                     stem_status: row.get("stem_status")?,
+                    renditions: parse_json(row.get("renditions")?)?,
                     group_id: row.get("group_id")?,
                     created_at: row.get("created_at")?,
                     started_at: row.get("started_at")?,
@@ -498,7 +505,8 @@ impl Database {
 
     pub fn busy(&self) -> Result<bool> {
         Ok(self.lock().query_row(
-            "SELECT COUNT(*) FROM songs WHERE status IN ('running','queued')",
+            "SELECT (SELECT COUNT(*) FROM songs WHERE status IN ('running','queued'))
+                + (SELECT COUNT(*) FROM song_renditions WHERE status IN ('running','queued'))",
             [],
             |r| r.get::<_, u32>(0),
         )? > 0)
@@ -506,8 +514,10 @@ impl Database {
 
     pub(crate) fn pending_song_params(&self) -> Result<Vec<Value>> {
         let con = self.lock();
-        let mut stmt =
-            con.prepare("SELECT params FROM songs WHERE status IN ('running','queued')")?;
+        let mut stmt = con.prepare(
+            "SELECT params FROM songs WHERE status IN ('running','queued')
+                 OR id IN (SELECT song_id FROM song_renditions WHERE status IN ('running','queued'))",
+        )?;
         let rows = stmt.query_map([], |row| parse_json(row.get(0)?))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
@@ -599,8 +609,10 @@ impl Database {
         if matches!(status.as_str(), "queued" | "running") {
             return Err(message("Cancel the song before deleting it"));
         }
+        let mut files = crate::renditions::remove(&tx, id)?;
         tx.execute("DELETE FROM songs WHERE id=?1", [id])?;
-        if let Some(file) = file.filter(|_| !audio_missing) {
+        files.extend(file.filter(|_| !audio_missing));
+        for file in files {
             let path = safe_song_path(Path::new(&songs_dir), &file)?;
             match std::fs::remove_file(path) {
                 Ok(()) => (),

@@ -1,0 +1,184 @@
+//! The one thread that owns the models: it loads them when a song needs them, keeps them
+//! between songs and releases them after a while without work.
+
+use super::session::{Session, Status, Wish};
+use crate::{
+    condition::Texts,
+    model::{
+        decoder::SAMPLES_PER_FRAME,
+        dit::{Condition, Sampler},
+    },
+    plan::Plan,
+    render::{Renderer, Sink, Take},
+    stages::{Composer, Event, Listener, Outcome},
+    timeline::Timeline,
+};
+use anyhow::{Context, Result};
+use std::{
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicU8, Ordering},
+        mpsc::{Receiver, RecvTimeoutError},
+        Arc,
+    },
+    time::Duration,
+};
+
+/// Models without work for this long are released.
+const IDLE: Duration = Duration::from_secs(10 * 60);
+
+pub enum Job {
+    /// Load the models ahead of the first song.
+    Wake,
+    Run(Arc<Session>),
+}
+
+/// Whether the models are in memory, as the app's start-up reads it.
+#[derive(Default)]
+pub struct Readiness(AtomicU8);
+
+impl Readiness {
+    const NAMES: [&'static str; 4] = ["cold", "loading", "ready", "failed"];
+
+    fn set(&self, name: &str) {
+        let index = Self::NAMES.iter().position(|known| *known == name);
+        self.0.store(index.unwrap_or(0) as u8, Ordering::SeqCst);
+    }
+
+    pub fn name(&self) -> &'static str {
+        Self::NAMES[usize::from(self.0.load(Ordering::SeqCst))]
+    }
+}
+
+struct Models {
+    composer: Composer,
+    renderer: Renderer,
+}
+
+pub struct Worker {
+    /// Folder of the official model files.
+    pub models: PathBuf,
+    /// Precision of the language model and the text encoders: 4 or 8.
+    pub bits: i32,
+    pub readiness: Arc<Readiness>,
+}
+
+/// Passes what a computation produces on to its session and stops it when the user asks.
+struct Follower<'a>(&'a Session);
+
+impl Listener for Follower<'_> {
+    fn cancelled(&self) -> bool {
+        self.0.wish() != Wish::Run
+    }
+
+    fn event(&mut self, event: Event) -> Result<()> {
+        match event {
+            Event::Checkpoint(state) => self.0.checkpoint(state)?,
+            Event::Planned(plan) => self.0.planned(serde_json::to_value(plan)?)?,
+            Event::Score(text) => self.0.score(text),
+            Event::Warning(warning) => eprintln!("flash-mlx: {warning}"),
+            Event::Step(_) | Event::Music { .. } => {}
+        }
+        Ok(())
+    }
+}
+
+impl Sink for Follower<'_> {
+    fn cancelled(&self) -> bool {
+        self.0.wish() != Wish::Run
+    }
+
+    fn rendered(&mut self, _: usize, _: usize) {}
+
+    fn audio(&mut self, samples: &[f32], timeline: &Timeline) -> Result<()> {
+        self.0.audio(samples, timeline)
+    }
+}
+
+impl Worker {
+    /// Work through the jobs until the service drops its end of the queue.
+    pub fn run(self, jobs: Receiver<Job>) {
+        let mut models = None;
+        loop {
+            match jobs.recv_timeout(IDLE) {
+                Ok(Job::Wake) => {
+                    let _ = self.loaded(&mut models);
+                }
+                Ok(Job::Run(session)) => {
+                    if let Err(error) = self.song(&mut models, &session) {
+                        session.fail(&format!("{error:#}"));
+                        eprintln!("flash-mlx: a song failed");
+                    }
+                }
+                Err(RecvTimeoutError::Timeout) => {
+                    if models.take().is_some() {
+                        let _ = mlx_rs::memory::clear_cache();
+                        self.readiness.set("cold");
+                    }
+                }
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+        }
+    }
+
+    fn loaded<'a>(&self, models: &'a mut Option<Models>) -> Result<&'a Models> {
+        if models.is_none() {
+            self.readiness.set("loading");
+            let language = self.models.join(format!("lm-mlx-{}bit", self.bits));
+            let opened = Composer::open(&language, &self.models.join("drafter"), self.bits)
+                .and_then(|composer| {
+                    let renderer = Renderer::open(&self.models)?;
+                    Ok(Models { composer, renderer })
+                });
+            self.readiness
+                .set(if opened.is_ok() { "ready" } else { "failed" });
+            *models = Some(opened?);
+        }
+        models.as_ref().context("The models are not loaded")
+    }
+
+    /// Compute a song from where it stands until it is complete or the user interrupts it.
+    fn song(&self, models: &mut Option<Models>, session: &Session) -> Result<()> {
+        if session.wish() != Wish::Run {
+            return session.settle();
+        }
+        session.set_status(Status::Running)?;
+        let models = self.loaded(models)?;
+        let (record, mut timeline) = session.snapshot();
+        let (song, mut state) = (record.request.song, record.state);
+        if let Some(frames) = record.cut {
+            state.rewind(frames, models.composer.text().music())?;
+            session.checkpoint(&state)?;
+        }
+        let mut follower = Follower(session);
+        if models.composer.write(&song, &mut state, &mut follower)? == Outcome::Paused {
+            return session.settle();
+        }
+        let plan: Plan = serde_json::from_value(session.plan().context("The song has no plan")?)?;
+        let texts = Texts::new(&plan, &song.caption, &song.lyrics);
+        let text = models.composer.text();
+        let condition = Condition::encode(
+            &self.models.join("dit"),
+            text.encode(&texts.caption)?,
+            text.encode(&texts.lyrics)?,
+            self.bits,
+        )?;
+        let take = Take {
+            music: &state.music,
+            condition: &condition,
+            sampler: &Sampler {
+                seed: song.seed,
+                steps: record.request.steps,
+                guidance: record.request.cfg_scale,
+            },
+        };
+        models
+            .renderer
+            .windows(&take, &mut timeline, true, &mut follower)?;
+        mlx_rs::memory::clear_cache()?;
+        match timeline.committed() == state.music.len() * SAMPLES_PER_FRAME {
+            true => session.set_status(Status::Complete),
+            false => session.settle(),
+        }
+    }
+}

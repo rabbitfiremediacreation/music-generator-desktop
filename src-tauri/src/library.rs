@@ -58,6 +58,8 @@ impl Database {
             UNION ALL SELECT id,status,phase,json_extract(request,'$.name'),'separation',NULL,NULL,created_at,rowid FROM stem_jobs WHERE status IN ('queued','running')
             UNION ALL SELECT e.id,e.status,'export',json_extract(j.request,'$.name'),'export',NULL,e.progress,e.created_at,e.rowid FROM stem_exports e
             JOIN stem_jobs j ON j.id=e.project_id WHERE e.status IN ('queued','running')
+            UNION ALL SELECT r.id,r.status,NULL,s.caption,'quality',s.title,NULL,r.created_at,r.rowid FROM song_renditions r
+            JOIN songs s ON s.id=r.song_id WHERE r.status IN ('queued','running')
         ) ORDER BY created_at,position")?;
         let rows = stmt
             .query_map([], |row| {
@@ -94,6 +96,9 @@ impl Database {
                     FROM stem_exports e JOIN stem_jobs j ON j.id=e.project_id WHERE e.status IN ('done','error','cancelled')
                 UNION ALL SELECT id,'stem_generation',generated_name,created_at,'done'
                     FROM stem_layers WHERE generated_name IS NOT NULL
+                UNION ALL SELECT r.id,'quality',COALESCE(NULLIF(s.title,''),s.caption),COALESCE(r.finished_at,r.created_at),r.status
+                    FROM song_renditions r JOIN songs s ON s.id=r.song_id
+                    WHERE r.id<>r.song_id AND r.status IN ('done','error','cancelled')
             ) ORDER BY finished DESC, kind, id LIMIT ?1 OFFSET ?2",
         )?;
         let mut jobs = stmt
@@ -165,6 +170,7 @@ impl Database {
         files.extend(
             self.cover_files(root)?
                 .iter()
+                .chain(&self.rendition_files(root)?)
                 .filter_map(|path| path.file_name()?.to_str().map(str::to_owned)),
         );
         files.sort_unstable();

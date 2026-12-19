@@ -1,0 +1,35 @@
+/* Runs while the GPU is computing, so it only moves and fades finished layers. */
+.render-stage { position: relative; height: 46px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); isolation: isolate; }
+.render-wave { position: absolute; inset: 5px 8px; display: flex; align-items: center; gap: 2px; }
+.render-wave i { flex: 1; min-width: 1px; }
+.render-wave.raw { clip-path: inset(0 0 0 var(--done)); }
+.render-wave.raw i { background: var(--muted); opacity: .4; animation: render-rough .7s steps(3) calc(var(--i) * -.13s) infinite alternate; }
+.render-wave.fine { clip-path: inset(0 calc(100% - var(--done)) 0 0); transition: clip-path .6s linear; }
+.render-wave.fine i { border-radius: 99px; background: var(--accent2); animation: render-fine 1.6s ease-in-out calc(var(--i) * -.07s) infinite alternate; }
+.render-beam { position: absolute; inset: 0 auto 0 var(--done); width: 2px; background: var(--accent2); box-shadow: 0 0 12px 3px var(--accent2); transition: left .6s linear; }
+.render-beam::before { content: ""; position: absolute; inset: 0 2px 0 -70px; background: linear-gradient(90deg, transparent, var(--accent2)); opacity: .3; animation: render-pulse 1.1s ease-in-out infinite alternate; }
+.render-stage[data-waiting] .render-beam { display: none; }
+.render-stage[data-waiting] i { animation-play-state: paused; }
+
+.render-stage[data-ultra] { height: 84px; border-color: #b66bff; background: radial-gradient(circle at 50% 120%, #4a1280, #12061f 60%, #06020c); }
+.render-stage[data-ultra] .render-wave { inset: 10px 8px; }
+.render-stage[data-ultra] .raw i { background: #8e7ab5; animation-duration: .3s; }
+.render-stage[data-ultra] .fine i { background: linear-gradient(hsl(calc(180 + var(--i) * 3) 100% 72%), hsl(calc(250 + var(--i) * 3) 100% 62%)); animation-duration: .55s; }
+.render-stage[data-ultra] .render-beam { width: 3px; background: #fff; box-shadow: 0 0 10px 3px #6ff6ff, 0 0 34px 10px #b84dff; }
+.render-stage[data-ultra] .render-beam::before { inset: 0 3px 0 -130px; background: linear-gradient(90deg, transparent, #6ff6ff); animation-duration: .35s; }
+.render-rays { position: absolute; left: 50%; top: 50%; width: 1600px; aspect-ratio: 1; margin: -800px 0 0 -800px; opacity: .22;
+  background: repeating-conic-gradient(#ff4fd8 0 5deg, transparent 5deg 15deg, #42e8ff 15deg 20deg, transparent 20deg 30deg); animation: render-spin 16s linear infinite; }
+.render-beam b { position: absolute; left: 0; top: calc(8% + var(--i) * 6.2%); width: 4px; height: 4px; border-radius: 50%; background: hsl(calc(180 + var(--i) * 12) 100% 75%);
+  animation: render-spark calc(.5s + var(--i) * .04s) ease-out calc(var(--i) * -.17s) infinite; }
+.render-ultra { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 30px; font-style: italic; font-weight: 900; letter-spacing: .34em; text-indent: .34em;
+  text-shadow: 0 0 2px #000, 0 2px 0 #7a1fd0, 0 0 18px #ff4fd8; animation: render-punch 1.2s cubic-bezier(.2, 1.6, .4, 1) infinite; }
+
+@keyframes render-rough { from { transform: scaleY(.35) translateY(3px); } to { transform: scaleY(1.1) translateY(-2px); } }
+@keyframes render-fine { from { transform: scaleY(.72); } to { transform: scaleY(1); } }
+@keyframes render-pulse { to { opacity: .75; } }
+@keyframes render-spin { to { transform: rotate(1turn); } }
+@keyframes render-spark { from { transform: none; opacity: 1; } to { transform: translate(calc(30px + var(--i) * 7px), calc((var(--i) - 7) * 4px)) scale(.2); opacity: 0; } }
+@keyframes render-punch { 0% { transform: scale(1.16); } 45%, 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .render-stage *, .render-stage *::before { animation: none !important; transition: none !important; }
+}

@@ -1,4 +1,5 @@
 import type { AudioFormat } from "./audio-formats";
+import type { FlashOptions } from "./flash/types";
 
 export type UpdateStream = "stable" | "daily" | "develop";
 export type CpuIterationBehavior = "ask" | "limit_30" | "continue";
@@ -65,6 +66,7 @@ export interface Generation extends ModelInferenceOptions {
   timesignature?: string; vocal_language?: string; seed?: number; variants?: number;
   inference_steps?: number; cfg_scale?: number; lm_temperature?: number; group_id?: string; folder_id?: string | null;
   yue2?: Yue2Options;
+  flash?: FlashOptions;
 }
 export type Yue2Sampling = Partial<Record<"temperature" | "top_p" | "top_k" | "repetition_penalty" | "penalty_window" | "min_tokens" | "max_tokens", number>>;
 export interface Yue2Options {
@@ -78,7 +80,10 @@ export interface Yue2Options {
   semantic_sampling?: Yue2Sampling;
 }
 export type OutputKind = "audio" | "midi";
+/** A song rendered with a number of steps. The active one is named by the song's file and `inference_steps`. */
+export interface Rendition { id: string; steps: number; status: Song["status"]; error?: string | null }
 export interface Song {
+  renditions?: Rendition[];
   stem_project_count?: number;
   stem_mix_count?: number;
   stem_status?: "queued" | "running" | "done" | "error" | "cancelled";
@@ -102,7 +107,7 @@ export interface CoverBatchProgress {
 export interface Queue { progress: JobProgress | null; running: { id: string; caption: string; message: string | null; kind: WorkJob["kind"] }[]; queued: number; active: boolean; library: { count: number; bytes: number }; audio_export?: { default_format: AudioFormat; formats: AudioFormat[] } }
 
 export interface WorkJob {
-  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation";
+  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality";
   progress?: number | null;
 }
 export interface QueuedDownload {
@@ -192,6 +197,9 @@ export interface ModelAbilities {
   bpm: boolean; advanced: boolean; analysis: boolean;
   reference_audio?: boolean;
   yue2_options?: boolean;
+  flash_options?: boolean;
+  /** Retakes, score transposition and the live preview need the publisher's own service. */
+  flash_service?: boolean;
   max_seed?: number;
   bars?: number[];
   output_kind?: OutputKind;
@@ -224,6 +232,7 @@ export interface CatalogProfile {
   evaluation_platforms?: ProfilePlatform[];
   runtime_note?: string;
   expert_only?: boolean;
+  experimental?: boolean;
   available: boolean; engine_installed?: boolean; unavailable_reason?: string | null;
   /** Set when only RAM blocks an otherwise supported platform target. */
   unavailable_ram?: { required_bytes: number; available_bytes: number } | null;

@@ -243,6 +243,7 @@ impl Catalog {
             .iter()
             .filter(|profile| {
                 !profile.expert_only
+                    && !profile.experimental
                     && profile.ensure_released().is_ok()
                     && profile.platform(hardware).is_ok()
             })
@@ -400,6 +401,7 @@ pub(crate) async fn prepare_profile(
         settings.expert_mode,
         (!settings.expert_mode).then(crate::hardware::inspect),
     )?;
+    crate::flash::consent::ensure(&selection.provider, &db.root)?;
     let models = catalog.required(selection)?;
     let root = Path::new(&settings.models_dir);
     let manual = catalog

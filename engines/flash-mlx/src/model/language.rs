@@ -1,0 +1,281 @@
+//! The looped language model: layers 0-7, the shared core 8-15 twice, then 16-23.
+
+use super::{
+    kernel::Kernel,
+    qwen::{gated_delta_kernel, Format, Layer},
+    stream::Memory,
+    weights::{Linear, Norm, Weights},
+};
+use anyhow::{ensure, Context, Result};
+use half::bf16;
+use mlx_rs::{
+    nn, ops,
+    ops::indexing::{Ellipsis, IndexOp},
+    random,
+    transforms::eval,
+    Array, Dtype,
+};
+use serde::Deserialize;
+use std::{ops::Range, path::Path};
+
+pub const CONTEXT: usize = 24_576;
+const PREFIX: &str = "language_model.model.";
+const LAYERS: usize = 24;
+const CORE: Range<usize> = 8..16;
+const WIDTH: i32 = 2048;
+const INITIAL_STATE_SEED: u64 = 42;
+
+#[derive(Deserialize)]
+struct LoopConfig {
+    injection: String,
+    ortho_eps: f32,
+}
+
+/// Blends each visit of the shared core with what the first visit wrote.
+struct Boundary {
+    projection: Array,
+    scale: Array,
+    decay: Array,
+    initial: Array,
+    epsilon: Array,
+}
+
+impl Boundary {
+    fn open(directory: &Path) -> Result<Self> {
+        let config: LoopConfig =
+            serde_json::from_slice(&std::fs::read(directory.join("config.json"))?)?;
+        ensure!(
+            config.injection == "orthoinj",
+            "Unsupported loop injection {}",
+            config.injection
+        );
+        let mut weights = Weights::open(&directory.join("weights.safetensors"))?;
+        let step = nn::softplus(weights.take_as("dt_bias", Dtype::Float32)?)?;
+        let rate = weights.take_as("log_a", Dtype::Float32)?.exp()?;
+        let key = random::key(INITIAL_STATE_SEED)?;
+        let noise = random::normal::<bf16>(&[CONTEXT as i32, WIDTH][..], None, None, &key)?;
+        let width = Array::from_f32((WIDTH as f32).sqrt()).as_dtype(Dtype::Bfloat16)?;
+        let boundary = Self {
+            projection: weights.take_as("projection.weight", Dtype::Bfloat16)?,
+            scale: step.as_dtype(Dtype::Bfloat16)?,
+            decay: (-(&step * rate)).exp()?.as_dtype(Dtype::Bfloat16)?,
+            initial: noise / width,
+            epsilon: Array::from_f32(config.ortho_eps),
+        };
+        eval([
+            &boundary.projection,
+            &boundary.scale,
+            &boundary.decay,
+            &boundary.initial,
+        ])?;
+        Ok(boundary)
+    }
+
+    fn write(&self, hidden: &Array) -> Result<Array> {
+        Ok(hidden.matmul(self.projection.t())? * &self.scale)
+    }
+
+    /// Drop the part of the retained state that points along `write`, then add `write`.
+    fn enter(&self, state: &Array, write: &Array) -> Result<Array> {
+        let retained = state * &self.decay;
+        let value = retained.as_dtype(Dtype::Float32)?;
+        let anchor = write.as_dtype(Dtype::Float32)?;
+        let overlap = (&value * &anchor).sum_axis(-1, true)?;
+        let power = anchor.square()?.sum_axis(-1, true)? + &self.epsilon;
+        let orthogonal = value - overlap / power * anchor;
+        Ok(orthogonal.as_dtype(retained.dtype())? + write)
+    }
+}
+
+pub struct LanguageModel {
+    layers: Vec<Layer>,
+    table: Linear,
+    norm: Norm,
+    boundary: Boundary,
+    kernel: Kernel,
+}
+
+/// The token position and per-visit memory of one running sequence.
+pub struct Sequence {
+    memories: Vec<Memory>,
+    position: i32,
+    /// Rows of the last draft, until `keep` decides how many of them stay.
+    drafted: i32,
+}
+
+/// What the model computed for one piece of the sequence.
+pub struct Piece {
+    /// Final hidden states, `[1, rows, width]`.
+    pub hidden: Array,
+    /// Hidden states after the visits the draft model reads, side by side.
+    pub taps: Array,
+}
+
+/// Which tokens the output head scores.
+pub enum Head {
+    /// Every token; `mask` holds minus infinity for the ones a stage must not write.
+    Masked { mask: Array },
+    /// Only `ids`, in ascending order. The other rows of the table are never read.
+    Rows { ids: Array, rows: Linear },
+}
+
+/// Scores of one piece: over every token, and over the head's own rows if it has any.
+pub struct Scores {
+    pub every: Array,
+    pub rows: Option<Array>,
+}
+
+impl LanguageModel {
+    pub fn open(directory: &Path) -> Result<Self> {
+        let mut weights = Weights::open(&directory.join("model.safetensors"))?;
+        let format = Format {
+            original: false,
+            bits: None,
+        };
+        let table = Linear::load(&mut weights, &format!("{PREFIX}embed_tokens"), None)?;
+        eval(table.arrays())?;
+        let layers = (0..LAYERS)
+            .map(|index| Layer::load(&mut weights, PREFIX, index, format))
+            .collect::<Result<_>>()?;
+        Ok(Self {
+            layers,
+            table,
+            norm: format.norm(&mut weights, &format!("{PREFIX}norm.weight"))?,
+            boundary: Boundary::open(&directory.join("loop"))
+                .context("Could not read the loop configuration")?,
+            kernel: gated_delta_kernel()?,
+        })
+    }
+
+    pub fn vocabulary_size(&self) -> u32 {
+        self.table.row_count()
+    }
+
+    /// The layer behind each of the 32 visits, in the order a token passes them.
+    fn visits(&self) -> impl Iterator<Item = &Layer> {
+        let (before, rest) = self.layers.split_at(CORE.start);
+        let (core, after) = rest.split_at(CORE.len());
+        before.iter().chain(core).chain(core).chain(after)
+    }
+
+    pub fn sequence(&self) -> Sequence {
+        Sequence {
+            memories: self.visits().map(Layer::memory).collect(),
+            position: 0,
+            drafted: 0,
+        }
+    }
+
+    /// A head that scores everything and rules out the ids from `first` to `last`.
+    pub fn masked_head(&self, first: u32, last: u32) -> Result<Head> {
+        let size = self.vocabulary_size() as usize;
+        let mut mask = vec![0.0_f32; size];
+        mask[first as usize..=last as usize].fill(f32::NEG_INFINITY);
+        Ok(Head::Masked {
+            mask: Array::from_slice(&mask, &[size as i32]),
+        })
+    }
+
+    /// A head for the ascending `ids` only.
+    pub fn rows_head(&self, ids: &[u32]) -> Result<Head> {
+        let ids = Array::from_slice(ids, &[ids.len() as i32]);
+        let rows = self.table.rows(&ids);
+        eval(rows.arrays())?;
+        Ok(Head::Rows { ids, rows })
+    }
+
+    pub fn score(&self, head: &Head, hidden: &Array) -> Result<Scores> {
+        match head {
+            Head::Masked { mask } => {
+                let every = self.table.forward(hidden)?;
+                let mask = mask.as_dtype(every.dtype())?;
+                Ok(Scores {
+                    every: every + mask,
+                    rows: None,
+                })
+            }
+            Head::Rows { ids, rows } => {
+                let scored = rows.forward(hidden)?;
+                let mut shape = scored.shape().to_vec();
+                *shape.last_mut().expect("scores have a last axis") = self.vocabulary_size() as i32;
+                let floor = Array::from_f32(f32::NEG_INFINITY).as_dtype(scored.dtype())?;
+                let every = ops::broadcast_to(&floor, &shape)?;
+                let positions = ops::broadcast_to(ids, scored.shape())?;
+                Ok(Scores {
+                    every: every.put_along_axis(&positions, &scored, -1)?,
+                    rows: Some(scored),
+                })
+            }
+        }
+    }
+
+    /// Run `tokens` (`[1, rows]`) after the sequence. With `keep` they become part of it; a
+    /// draft stays open until `Sequence::keep` says how many of its rows remain.
+    pub fn forward(
+        &self,
+        sequence: &mut Sequence,
+        tokens: &Array,
+        taps: &[usize],
+        keep: bool,
+    ) -> Result<Piece> {
+        let length = tokens.dim(1);
+        let start = sequence.position;
+        ensure!(
+            (start + length) as usize <= CONTEXT,
+            "The song is too long for the language model"
+        );
+        let mut x = self.table.lookup(tokens)?;
+        let mut write = None;
+        let mut tapped = Vec::with_capacity(taps.len());
+        let visits = self.visits().zip(sequence.memories.iter_mut()).enumerate();
+        for (visit, (layer, memory)) in visits {
+            if visit == CORE.start {
+                let first = self.boundary.write(&x)?;
+                let rows = (start..start + length, ..);
+                let initial = self.boundary.initial.index(rows).expand_dims(0)?;
+                x = self.boundary.enter(&initial, &first)?;
+                write = Some(first);
+            } else if visit == CORE.end {
+                let first = write.as_ref().expect("the first visit wrote");
+                x = self.boundary.enter(&x, first)?;
+            }
+            x = layer.stream(&x, &self.kernel, memory, keep)?;
+            if taps.contains(&visit) {
+                tapped.push(x.clone());
+            }
+        }
+        if keep {
+            sequence.position += length;
+        } else {
+            sequence.drafted = length;
+        }
+        Ok(Piece {
+            hidden: self.norm.forward(&x)?,
+            taps: match tapped.len() {
+                0 => x.index((Ellipsis, ..0)),
+                _ => ops::concatenate(&tapped, -1)?,
+            },
+        })
+    }
+
+    /// Keep the first `rows` of the last draft.
+    pub fn keep(&self, sequence: &mut Sequence, rows: i32) -> Result<()> {
+        let width = std::mem::take(&mut sequence.drafted);
+        for memory in &mut sequence.memories {
+            memory.keep(rows, width, &self.kernel)?;
+        }
+        sequence.position += rows;
+        Ok(())
+    }
+}
+
+impl Sequence {
+    pub fn position(&self) -> i32 {
+        self.position
+    }
+
+    /// Memory that must be computed between the pieces of a long prompt.
+    pub fn arrays(&self) -> impl Iterator<Item = &Array> {
+        self.memories.iter().flat_map(Memory::arrays)
+    }
+}

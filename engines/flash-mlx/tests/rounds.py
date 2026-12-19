@@ -1,0 +1,43 @@
+"""Record what the official language-model worker samples for one request, for `src/reference.rs`.
+
+Run with the interpreter of an installed ACE Music 0.3.2 runtime:
+    python -I tests/rounds.py MODEL_FOLDER BITS REQUEST.json OUTPUT.json
+
+REQUEST.json holds the options of one song (caption, lyrics, seed, duration, language). The stage
+driver runs in this process, without a service or a session folder. The output lists every sampling
+call: stage, seed, limit, prefix ids, the ids the stage had before, and the ids after the call.
+No model output leaves this computer.
+"""
+
+import json
+import os
+from pathlib import Path
+import sys
+
+models, bits, request, output = Path(sys.argv[1]), int(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
+os.environ["ACEMUSIC_WEIGHT_BITS"] = str(bits)
+
+from acemusic.backend.mlx.lm import AceMusicFlashLoopLM
+from acemusic.lm.stages import Cancel
+
+worker = AceMusicFlashLoopLM(models / f"lm-mlx-{bits}bit", models / "drafter")
+calls = []
+sample = worker.sample
+
+
+def recorded(state, *, seed, limit, cancel, emit):
+    """Run one sampling call and keep what went in and what came out."""
+    call = dict(stage=state["stage"], seed=seed, limit=limit, prefix=list(state["prefix"]), history=list(state["ids"]))
+    result = sample(state, seed=seed, limit=limit, cancel=cancel, emit=emit)
+    calls.append(call | dict(ids=list(state["ids"])))
+    return result
+
+
+worker.sample = recorded
+options = json.loads(request.read_text())
+options.setdefault("abc", options.pop("compose", True))
+options.setdefault("music", True)
+options.setdefault("lyrics", "")
+worker.run_stages({"options": options}, Cancel(output.with_suffix(".cancel")), lambda event, **values: None)
+output.write_text(json.dumps(dict(bits=bits, calls=calls), ensure_ascii=False))
+print([(call["stage"], len(call["ids"]) - len(call["history"])) for call in calls])

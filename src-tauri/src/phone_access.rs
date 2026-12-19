@@ -935,6 +935,7 @@ impl PhoneGeneration {
             cfg_scale: self.cfg_scale,
             inference_options: self.inference_options,
             yue2: self.yue2,
+            flash: None,
             group_id: Some(group_id),
             folder_id: self.folder_id.filter(|f| !f.is_empty()),
         })

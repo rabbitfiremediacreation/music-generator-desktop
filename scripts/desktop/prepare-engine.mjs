@@ -9,6 +9,7 @@ import yue2 from "../../models/yue2-runtime.json" with { type: "json" };
 import { preparePyTorch } from "./prepare-pytorch.mjs";
 import { preparePortableText2midi } from "./prepare-portable-text2midi.mjs";
 import { prepareMagenta, verifyMagenta } from "./prepare-magenta.mjs";
+import { prepareFlashMlx } from "./prepare-flash-mlx.mjs";
 import { prepareAce } from "./prepare-ace.mjs";
 import { componentRecipes } from "./engine-recipes.mjs";
 import { reusableComponents, removeChangedComponents } from "./engine-components.mjs";
@@ -58,6 +59,7 @@ export async function prepareEngine() {
       if (platform === "macos") await preparePyTorch(engineFolder);
       else await preparePortableText2midi(engineFolder, cache);
     }
+    if (recipes["flash-mlx"] && !reusable.has("flash-mlx")) await prepareFlashMlx(engineFolder);
     if (magenta && !validMagenta) {
       await prepareMagenta();
       await verifyMagenta();

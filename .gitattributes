@@ -1,3 +1,4 @@
 *.pdf binary
 *.patch text eol=lf
 src-tauri/src/mcp/skills/*.md text eol=lf
+licenses/*.txt -text

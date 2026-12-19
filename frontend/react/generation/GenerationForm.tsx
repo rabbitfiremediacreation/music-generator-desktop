@@ -8,6 +8,11 @@ import { Switch } from "../../Switch";
 import type { Generation, ModelSelection, Song, Yue2Options } from "../../types";
 import { reusedYue2Options, Yue2Fields, yue2OptionsError } from "../../yue2/Yue2Fields";
 import { yue2ErrorText, yue2Text } from "../../yue2/messages";
+import { FlashDurationSwitch, FlashFields } from "../../flash/FlashFields";
+import { FlashQuality } from "../../flash/FlashQuality";
+import { flashOptionsProblem, flashRequest, reusedFlashOptions } from "../../flash/options";
+import { isFlashSong } from "../../flash/profile";
+import type { FlashOptions } from "../../flash/types";
 import type { ReferenceAudio } from "../audio/useReferenceAudio";
 import { healthQuery, queueQuery } from "../data";
 import { useI18n } from "../i18n";
@@ -50,6 +55,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const [lyricsOpen, setLyricsOpen] = useState<boolean>();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [yue2Options, setYue2Options] = useState<Yue2Options>({});
+  const [flashOptions, setFlashOptions] = useState<FlashOptions>({});
   const [profileVariants, setProfileVariants] = useState<Record<string, number>>({});
   const [error, setError] = useState<unknown>(null), [queued, setQueued] = useState<number | null>(null);
   const [profileInference, setProfileInference] = useState<Record<string, ModelInferenceDraft>>({});
@@ -61,6 +67,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const inference = abilities.inference;
   const stepsRange = inference?.steps;
   const yue2 = abilities.yue2_options === true;
+  const flash = abilities.flash_options === true;
   const midi = abilities.output_kind === "midi";
   const minimax = selection?.provider === "minimax-music3";
   const fixedProfile = !abilities.advanced || (selection && !selection.language);
@@ -72,7 +79,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const cfgDefault = ace && selection?.synthesis.startsWith("acestep-v15-xl-base-") ? 7 : cfgRange?.default;
   const cfgScale = boundedInferenceValue(inferenceDraft.cfg_scale ?? cfgDefault, cfgRange);
   const inferenceSteps = abilities.advanced ? values.inference_steps : boundedInferenceValue(inferenceDraft.inference_steps, stepsRange) ?? 0;
-  const hasAdvancedFields = abilities.advanced || Boolean(inference) || Boolean(extraOptions) || yue2;
+  const hasAdvancedFields = abilities.advanced || Boolean(inference) || Boolean(extraOptions) || yue2 || flash;
   const stableAudio = selection?.provider === "stable-audio-3";
   const sfx = selection?.synthesis.startsWith("stable-audio-3-small-sfx") ?? false;
   const modelDuration = sfx ? 8 : stableAudio ? 120 : undefined;
@@ -111,6 +118,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     ? (variants > 1 ? `${variants}× ${t("midi_generate")}` : t("midi_generate"))
     : (variants > 1 ? t("generate_n", variants) : t("generate"));
   const yue2Problem = yue2 ? yue2OptionsError(yue2Options, instrumental) : undefined;
+  const flashProblem = flash ? flashOptionsProblem(flashOptions, values.prompt, values.style, instrumental ? "" : values.lyrics) : undefined;
   const available = policy?.available !== false && (!fixedProfile || Boolean(policy?.capabilities));
   const hasDescription = hasGenerationText(values.prompt, values.style);
   const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax;
@@ -147,6 +155,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     if (savedProfile?.provider === "yue2") {
       setYue2Options(reusedYue2Options(reuse.song.params.yue2, reuse.song.result_meta));
     }
+    if (isFlashSong(reuse.song)) setFlashOptions(reusedFlashOptions(reuse.song));
     const savedReference = reuse.song.params.reference_audio;
     const savedExtended = Boolean(reuse.song.params.ignore_recommended_duration && savedProfile);
     setExtendedProfile(savedExtended && savedProfile ? profileKey(savedProfile) : null);
@@ -218,11 +227,12 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     });
     setExtendedProfile(null);
     if (yue2) setYue2Options({});
+    if (flash) setFlashOptions({});
     if (!fixedProfile) reset();
     update({ seed: "", keyscale: "", timesignature: "", vocal_language: "en" });
   }
   async function submit() {
-    if (!ready || !available || incomplete || yue2Problem || inferenceError || settingsBlocked || admission.busy || submitting.current) return;
+    if (!ready || !available || incomplete || yue2Problem || flashProblem || inferenceError || settingsBlocked || admission.busy || submitting.current) return;
     if (!modelAllowed) { setError(new Error("expert_mode_required")); return; }
     submitting.current = true; setError(null); setQueued(null);
     const request: Generation = {
@@ -233,6 +243,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     };
     if (abilities.reference_audio && reference?.file) request.reference_audio = reference.file.id;
     if (yue2 && Object.values(yue2Options).some(value => value !== undefined)) request.yue2 = yue2Options;
+    if (flash) request.flash = flashRequest(flashOptions, instrumental);
     if (!midi) Object.assign(request, { lyrics: lyricsMode === "custom" ? values.lyrics : "", duration });
     if (extendedDuration) request.ignore_recommended_duration = true;
     if (autoPrompt && !hasDescription) {
@@ -317,9 +328,11 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
           {canExtend && <Switch className="duration-override" label={t("ignore_recommended_duration")} checked={extendedDuration}
             aria-describedby={extendedDuration ? "extended-duration-hint" : undefined}
             onChange={event => setExtendedProfile(event.target.checked ? durationKey : null)} />}
+          {flash && <FlashDurationSwitch options={flashOptions} onChange={setFlashOptions} />}
           {extendedDuration && <span className="small" id="extended-duration-hint">{t("extended_duration_hint")}</span>}
           {duration > 300 && <span className="small" id="lenHint" aria-live="polite">{t("len_long")}</span>}
         </div>
+        {flash && <FlashQuality steps={inferenceSteps} onChange={inference_steps => changeAdvanced({ inference_steps })} />}
         {abilities.bpm && <div className="field"><span className="lbl" title={t("bpm_tip")}>BPM</span><Slider name="bpm" label="BPM" value={values.bpm} min={50} max={200} format="bpm" onChange={bpm => update({ bpm })} /></div>}
       </>}
       {lyricsModes.length > 0 && <LyricsFields values={values} update={update} mode={lyricsMode} modes={lyricsModes}
@@ -339,19 +352,21 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
             nar={inferenceDraft.yue2_nar_lora} onNarChange={yue2_nar_lora => changeInference({ yue2_nar_lora })} />
           <Yue2Fields embedded options={yue2Options} onChange={setYue2Options} language={language} />
         </>}
+        {flash && <FlashFields options={flashOptions} onChange={setFlashOptions} instrumental={instrumental} />}
       </AdvancedFields>}
       {!abilities.advanced && <label className="field"><span className="lbl">{yue2 ? yue2Text(language).acousticSeed : "Seed"}</span><input name="seed" type="number" min={-1} max={abilities.max_seed ?? Number.MAX_SAFE_INTEGER} placeholder={t("seed_ph")} value={values.seed} onChange={event => update({ seed: event.target.value })} /></label>}
       <div className="genbar">
         {risk && <p id="cpuGenerationWarning" className="cpu-warning" role="status" aria-live="polite">{t(device === "cpu" ? "cpu_warning" : "cpu_unknown_warning")}</p>}
         {ready && !available && <p className="setup-error" role="status">{t(policy?.unavailable_reason || "provider_unavailable")}</p>}
         {yue2Problem && <p className="setup-error" role="status">{yue2ErrorText(yue2Problem, language)}</p>}
+        {flashProblem && <p className="setup-error" role="status">{t(flashProblem)}</p>}
         {inferenceError && <p className="setup-error" role="alert">{inferenceError}</p>}
         <div className="field">
           {randomSeed && <span className="lbl" title={t("versions_tip")}>{t("versions")}</span>}
           <div className="genrow">
             {randomSeed && <Slider name="variants" label={t("versions")} title={t("versions_tip")} value={variants} min={1}
               max={RANDOM_SEED_VARIANT_LIMIT} onChange={updateVariants} />}
-            <button type="submit" id="genBtn" className="aktion big" disabled={!ready || !available || incomplete || Boolean(yue2Problem || inferenceError) || admission.busy || settingsBlocked || !modelAllowed}>{generateLabel}</button>
+            <button type="submit" id="genBtn" className="aktion big" disabled={!ready || !available || incomplete || Boolean(yue2Problem || flashProblem || inferenceError) || admission.busy || settingsBlocked || !modelAllowed}>{generateLabel}</button>
           </div>
         </div>
         {(!fixedProfile || hasAdvancedFields) && <div className="form-preferences-actions"><button type="button" id="resetGenPreferences" className="sek" onClick={restoreDefaults}>{t("form_preferences_reset")}</button>{failed && <span id="genPreferencesError" className="small" role="status">{t("form_preferences_error")}</span>}</div>}
