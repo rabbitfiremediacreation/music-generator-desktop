@@ -230,6 +230,8 @@ mod tests {
             "M:4/4\nQ:Allegro\nK:C\nCDEF|",
             "M:4/4\nQ:1/4=60\nK:C\n|:CDEF:|",
             "M:4/4\nQ:1/4=60\nK:C\n[V:1]CDEF|",
+            "M:4/4\nQ:1/4=60\nK:C\nCDEF|[M:3/4]CDE|",
+            "M:4/4\nQ:1/4=60\nK:C\nCDEF|[Q:1/4=90]CDEF|",
         ] {
             assert_eq!(until(score, 60.0), None, "{score}");
         }
