@@ -4,6 +4,7 @@ import { arrangeText } from "./arrange-messages";
 import type { FlashScorePart } from "./types";
 import { flashVersion, flashVersionKinds } from "./versions";
 
+const MIN_FLASH_SECONDS = 5;
 export const MAX_FLASH_SECONDS = 600;
 
 /** What a new order of the sections means for length and lyrics. Both are suggestions for the form. */
@@ -13,13 +14,13 @@ export interface Arrangement {
   lyrics: string | null | undefined;
 }
 
-/** The planned length of the song changes by the sections that were added or left out. */
+/** The planned length of the song changes by the sections that were added or left out, down to the shortest song. */
 export function planArrangement(song: Song, parts: FlashScorePart[], order: number[]): Arrangement {
   const total = (indices: Iterable<number>) => [...indices].reduce((sum, index) => sum + parts[index].seconds, 0);
   const planned = flashVersion(song, "style", "en").params.duration ?? total(parts.keys());
   const words = flashVersionKinds(song).includes("lyrics") ? song.params.lyrics?.trim() : undefined;
   return {
-    seconds: Math.round(planned + total(order) - total(parts.keys())),
+    seconds: Math.max(MIN_FLASH_SECONDS, Math.round(planned + total(order) - total(parts.keys()))),
     lyrics: words ? arrangeLyrics(words, parts.map(part => part.name), order) : null,
   };
 }

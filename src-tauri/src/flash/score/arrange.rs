@@ -1,6 +1,6 @@
 //! The sections of a score in another order, each with its own music.
 
-use super::{reader, Note, Problem, Score, Voice};
+use super::{chord, reader, Note, Problem, Score, Voice};
 use crate::flash::options::MAX_SCORE_BYTES;
 use serde::Serialize;
 
@@ -36,11 +36,28 @@ impl Score {
         )
     }
 
-    /// The chord that still sounds at the start of a section without a chord of its own there.
-    fn carried_chord(&self, index: usize) -> Option<&str> {
+    /// The chord a section needs at a new place because it has none of its own at its start.
+    /// Before the first chord of the score this is silence, or a new neighbour's chord would go on.
+    fn missing_chord(&self, index: usize) -> Option<&str> {
         let (start, _) = self.span(index);
-        let chord = self.chords.iter().rfind(|chord| chord.start <= start)?;
-        (chord.start < start).then_some(&chord.name)
+        match self.chords.iter().rfind(|chord| chord.start <= start) {
+            Some(chord) => (chord.start < start).then_some(&chord.name),
+            None => (!self.chords.is_empty()).then_some(chord::SILENCE),
+        }
+    }
+
+    /// The chords that sound within a section, in ticks from its start.
+    fn heard_chords(&self, index: usize) -> Vec<(&str, u32)> {
+        let (start, end) = self.span(index);
+        let opening = self.chords.iter().rfind(|chord| chord.start <= start);
+        let opening = opening.filter(|chord| !chord::is_silence(&chord.name));
+        let inside = self.chords.iter();
+        let inside = inside.filter(|chord| chord.start > start && chord.start < end);
+        opening
+            .into_iter()
+            .chain(inside)
+            .map(|chord| (chord.name.as_str(), chord.start.saturating_sub(start)))
+            .collect()
     }
 
     /// What each voice plays within a section, in ticks from its start.
@@ -103,6 +120,7 @@ pub(crate) fn arrange(text: &str, order: &[usize]) -> Result<String, Problem> {
         && order.iter().enumerate().all(|(position, &index)| {
             result.sections[position].name == source.sections[index].name
                 && result.heard(position) == source.heard(index)
+                && result.heard_chords(position) == source.heard_chords(index)
         });
     same_music.then_some(arranged).ok_or(Problem::Arrangement)
 }
@@ -132,7 +150,7 @@ fn section_lines(
             remove_last_tie(line);
         }
     }
-    let chord = score.carried_chord(index).filter(|_| !follows);
+    let chord = score.missing_chord(index).filter(|_| !follows);
     let opening = written.iter_mut().find(|line| reader::is_music(line));
     if let (Some(chord), Some(line)) = (chord, opening) {
         line.insert_str(0, &format!("\"{chord}\""));
@@ -140,9 +158,15 @@ fn section_lines(
     written
 }
 
+/// Hyphens within a chord name or annotation are not ties.
 fn remove_last_tie(line: &mut String) {
-    let music = reader::without_comment(line).len();
-    if let Some(tie) = line[..music].rfind('-') {
+    let mut quoted = false;
+    let mut music = reader::without_comment(line).char_indices();
+    let tie = music.rfind(|(_, character)| {
+        quoted ^= *character == '"';
+        *character == '-' && !quoted
+    });
+    if let Some((tie, _)) = tie {
         line.remove(tie);
     }
 }

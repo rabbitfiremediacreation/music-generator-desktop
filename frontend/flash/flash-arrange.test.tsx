@@ -94,6 +94,26 @@ it("stops at ten minutes", async () => {
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Ins Formular übernehmen" }).disabled).toBe(true);
 });
 
+it("never plans less than the shortest song", async () => {
+  mocks.invoke.mockResolvedValue([{ name: "verse", seconds: 2 }, { name: "chorus", seconds: 62 }]);
+  await open(sung());
+  press("Entfernen: Refrain, Position 2");
+  expect(screen.getByText("Geplante Länge: etwa 0:05")).toBeTruthy();
+});
+
+it("leaves the form alone when the answer comes after the details were closed", async () => {
+  let answer!: (score: string) => void;
+  mocks.invoke.mockImplementation((name: string) => name === "flash_score_parts" ? Promise.resolve(parts) : new Promise(resolve => { answer = resolve; }));
+  const onReuse = await open(sung());
+  press("Entfernen: Intro, Position 1");
+  press("Ins Formular übernehmen");
+  await waitFor(() => expect(answer).toBeTypeOf("function"));
+  cleanup();
+  answer(arranged);
+  await new Promise(resolve => setTimeout(resolve));
+  expect(onReuse).not.toHaveBeenCalled();
+});
+
 it("explains a refused order and leaves the form alone", async () => {
   mocks.invoke.mockImplementation(async (name: string) => { if (name === "flash_score_parts") return parts; throw "flash_score_arrangement::"; });
   const onReuse = await open(sung());

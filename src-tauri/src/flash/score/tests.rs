@@ -320,3 +320,20 @@ fn an_order_that_would_change_the_music_is_refused() {
     assert!(matches!(change(short, &[0]), Err(Problem::Voices { .. })));
     assert_eq!(change(PARTS, &[1; 2000]), Err(Problem::Size));
 }
+
+#[test]
+fn a_section_before_the_first_chord_stays_without_one() {
+    let text = format!("{HEADER}% intro\nC8|\n% verse\n\"G\"D8|");
+    let swapped = arrange(&text, &[1, 0]).unwrap();
+    assert!(swapped.ends_with("% verse\n\"G\"D8|\n% intro\n\"N.C.\"C8|"));
+    let plain = text.replace("\"G\"", "");
+    assert!(!arrange(&plain, &[1, 0]).unwrap().contains("N.C."));
+}
+
+#[test]
+fn a_hyphen_in_an_annotation_is_not_the_tie() {
+    let text = format!("{HEADER}% a\nC8-\"^let-ring\"|\n% b\nC8|");
+    let repeated = arrange(&text, &[0, 0, 1]).unwrap();
+    let sections = "% a\nC8\"^let-ring\"|\n% a\nC8-\"^let-ring\"|\n% b\nC8|";
+    assert!(repeated.ends_with(sections));
+}

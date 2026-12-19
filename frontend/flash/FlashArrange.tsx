@@ -40,7 +40,7 @@ function ArrangeParts({ song, parts, onReuse }: Props & { parts: FlashScorePart[
   const name = (place: Place) => sectionName(parts[place.part].name, names);
   const changed = order.length !== parts.length || order.some((part, index) => part !== index);
   const tooLong = plan.seconds > MAX_FLASH_SECONDS;
-  const apply = useMutation({ mutationFn: () => flashApi.arrangeScore(song.id, order), onSuccess: score => onReuse(arrangedSong(song, score, plan, language)) });
+  const apply = useMutation({ mutationFn: () => flashApi.arrangeScore(song.id, order) });
 
   /** A moved or removed row takes the focus with it, so it goes to the row the action led to. */
   useLayoutEffect(() => {
@@ -66,6 +66,8 @@ function ArrangeParts({ song, parts, onReuse }: Props & { parts: FlashScorePart[
     next.splice(target, 0, moved);
     update(next, target, action, text.moved(name(place), target + 1, next.length));
   };
+  /** An answer that comes after the details were closed must not replace what the form shows by then. */
+  const fill = () => apply.mutate(undefined, { onSuccess: score => onReuse(arrangedSong(song, score, plan, language)) });
   const reset = () => { setPlaces(original); setChange(""); apply.reset(); };
   const actions: [Action, string, (index: number) => boolean][] = [
     ["up", "↑", index => index > 0], ["down", "↓", index => index < places.length - 1], ["repeat", "+", () => true], ["remove", "×", () => places.length > 1],
@@ -86,7 +88,7 @@ function ArrangeParts({ song, parts, onReuse }: Props & { parts: FlashScorePart[
     {changed && plan.lyrics !== null && <p className="small">{plan.lyrics === undefined ? text.lyrics_unclear : text.lyrics_follow}</p>}
     {tooLong && <p className="setup-error" role="alert">{text.too_long}</p>}
     <div className="flash-live-actions">
-      <button type="button" className="sek mini" disabled={!changed || tooLong || apply.isPending} onClick={() => apply.mutate()}>{text.apply}</button>
+      <button type="button" className="sek mini" disabled={!changed || tooLong || apply.isPending} onClick={fill}>{text.apply}</button>
       <button type="button" className="sek mini" disabled={!changed || apply.isPending} onClick={reset}>{text.reset}</button>
     </div>
     {apply.error && <p className="setup-error" role="alert">{scoreProblem(apply.error, language)}</p>}

@@ -24,5 +24,6 @@ it("gives up when a section is in doubt", () => {
     ["[Chorus]\nAll", ["verse", "chorus"]],
     ["[Interlude]\nOoh\n[Verse]\nOne", ["interlude", "verse", "interlude"]],
     ["[Verse]\nOne\n[Verse]\nTwo", ["verse"]],
+    ["[Verse 1]\nOne\n[Verse 2]\nTwo", ["verse 2", "verse 1"]],
   ] as const) expect(arrangeLyrics(text, [...names], [0])).toBeUndefined();
 });
