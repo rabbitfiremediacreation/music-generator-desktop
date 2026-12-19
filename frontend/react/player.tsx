@@ -11,7 +11,7 @@ type PlaybackRange = [start: number, end: number];
 interface Waveform {
   loadBlob(blob: Blob): Promise<void>; play(start?: number, end?: number): Promise<void>; pause(): void; playPause(): Promise<void>;
   destroy(): void; on(event: string, callback: (error?: Error) => void): () => void; setVolume(volume: number): void;
-  getCurrentTime(): number; getDuration(): number;
+  getCurrentTime(): number; getDuration(): number; getDecodedData(): AudioBuffer | null;
   setOptions(options: WaveformColors): void;
 }
 declare global { interface Window { WaveSurfer: {create(options: Record<string, unknown>): Waveform} } }

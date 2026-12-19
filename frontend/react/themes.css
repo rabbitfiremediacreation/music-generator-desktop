@@ -1,4 +1,6 @@
 @import "./fairy-forest.css";
+@import "./cybertek/palettes.css";
+@import "./cybertek/cybertek.css";
 
 :root,
 [data-theme="classic"] {
@@ -95,6 +97,27 @@
   --theme-gradient-angle: 125deg;
   --forest-leaves: url("/themes/fairy-forest/leaves.webp");
   --forest-fawn-size: clamp(100px, min(24vw, 34vh), 340px);
+}
+
+[data-theme="cybertek"] {
+  --scheme: dark;
+  --bg: #0a0912;
+  --panel: #171421;
+  --border: #463b5c;
+  --text: #f4eff9;
+  --muted: #b3a8c6;
+  --accent: #ff6eb1;
+  --accent2: #5fe3f2;
+  --error: #ff8f8f;
+  /* These repaint the light in the artwork and must end up as six-digit hex values. C and D are the second colors of A and B. */
+  --cyber-light-a: #ff1f84;
+  --cyber-light-b: #00cfff;
+  --cyber-light-c: var(--cyber-light-a);
+  --cyber-light-d: var(--cyber-light-b);
+  --theme-gradient-angle: 100deg;
+  --theme-atmosphere:
+    linear-gradient(90deg, #0a0912d9, #0a091266 60%),
+    url("/themes/cybertek/skyline.webp") 72% bottom / cover no-repeat;
 }
 
 [data-theme="triphop"] {

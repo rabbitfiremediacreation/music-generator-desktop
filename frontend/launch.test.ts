@@ -14,7 +14,7 @@ it("initializes the UI after startup permission", async () => {
   await import("./launch"); await vi.dynamicImportSettled();
   expect(mocks.start).toHaveBeenCalledOnce();
 });
-it.each([["lofi", "lofi"], ["fairy-forest", "fairy-forest"], ["unavailable-theme", "classic"], ["custom-image", "classic"], [null, "classic"]])(
+it.each([["lofi", "lofi"], ["fairy-forest", "fairy-forest"], ["cybertek", "cybertek"], ["unavailable-theme", "classic"], ["custom-image", "classic"]])(
   "uses theme preference %s as %s before initializing the desktop",
   async (saved, expected) => {
     if (saved !== null) localStorage.setItem("desktop_theme", saved);
@@ -23,6 +23,20 @@ it.each([["lofi", "lofi"], ["fairy-forest", "fairy-forest"], ["unavailable-theme
     expect(mocks.start).toHaveBeenCalledOnce();
   },
 );
+it("starts a new installation with the release theme and keeps it on the next launch", async () => {
+  await import("./launch"); await vi.dynamicImportSettled();
+  expect(document.documentElement.dataset.theme).toBe("cybertek");
+  localStorage.setItem("volume", "1");
+  vi.resetModules();
+  await import("./launch"); await vi.dynamicImportSettled();
+  expect(document.documentElement.dataset.theme).toBe("cybertek");
+});
+it("keeps Classic for an existing installation that never chose a theme", async () => {
+  localStorage.setItem("volume", "1");
+  await import("./launch"); await vi.dynamicImportSettled();
+  expect(document.documentElement.dataset.theme).toBe("classic");
+  expect(localStorage.getItem("desktop_theme")).toBeNull();
+});
 it.each([[null, "0.76"], ["100", "0.85"], ["invalid", "0.76"]] as const)(
   "restores the custom background and applies the saved balance %s before initializing the desktop",
   async (balance, shade) => {

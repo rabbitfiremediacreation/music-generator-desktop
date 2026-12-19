@@ -1,0 +1,183 @@
+/* Palettes with four colors. Each color has a lighter tone for the interface and a strong one for the light in the scene. */
+[data-theme="cybertek"][data-cyber-palette="quad-prism"] {
+  --quad-tone-1: #ff6eb1;
+  --quad-light-1: #ff1f84;
+  --quad-tone-2: #5fe3f2;
+  --quad-light-2: #00cfff;
+  --quad-tone-3: #ffe066;
+  --quad-light-3: #ffc400;
+  --quad-tone-4: #c8a4ff;
+  --quad-light-4: #8f3dff;
+}
+
+[data-theme="cybertek"][data-cyber-palette="quad-volt"] {
+  --bg: #080c12;
+  --panel: #131b26;
+  --border: #35506a;
+  --text: #eff6fb;
+  --muted: #a8bacb;
+  --quad-tone-1: #c3f25c;
+  --quad-light-1: #9dff1f;
+  --quad-tone-2: #5fe3f2;
+  --quad-light-2: #00cfff;
+  --quad-tone-3: #ffe066;
+  --quad-light-3: #ffc400;
+  --quad-tone-4: #93b7ff;
+  --quad-light-4: #2f63ff;
+}
+
+[data-theme="cybertek"][data-cyber-palette="quad-ember"] {
+  --bg: #0e0a08;
+  --panel: #1e1613;
+  --border: #5a4436;
+  --text: #faf2ea;
+  --muted: #c6b3a4;
+  --error: #ffa3c0;
+  --quad-tone-1: #ffb061;
+  --quad-light-1: #ff7a00;
+  --quad-tone-2: #5cd6cf;
+  --quad-light-2: #00b3a4;
+  --quad-tone-3: #ff8a78;
+  --quad-light-3: #ff2a1f;
+  --quad-tone-4: #ffe066;
+  --quad-light-4: #ffc400;
+}
+
+[data-theme="cybertek"][data-cyber-palette="quad-arctic"] {
+  --bg: #080c14;
+  --panel: #121a28;
+  --border: #384c6b;
+  --text: #f0f6ff;
+  --muted: #a9bad2;
+  --quad-tone-1: #c4e6ff;
+  --quad-light-1: #bfe8ff;
+  --quad-tone-2: #93b7ff;
+  --quad-light-2: #1f63ff;
+  --quad-tone-3: #7af0c8;
+  --quad-light-3: #14f5b0;
+  --quad-tone-4: #bfaeff;
+  --quad-light-4: #7a4dff;
+}
+
+[data-theme="cybertek"][data-cyber-palette="quad-circuit"] {
+  --bg: #0a0b0d;
+  --panel: #17191e;
+  --border: #454a55;
+  --text: #f2f4f7;
+  --muted: #b0b6c1;
+  --error: #ffa3c0;
+  --quad-tone-1: #7df29a;
+  --quad-light-1: #19ff5a;
+  --quad-tone-2: #93b7ff;
+  --quad-light-2: #2a63ff;
+  --quad-tone-3: #ff8a78;
+  --quad-light-3: #ff2a2a;
+  --quad-tone-4: #ffc766;
+  --quad-light-4: #ffae00;
+}
+
+/* Every turn moves each of the four colors one place on. */
+[data-theme="cybertek"][data-cyber-palette^="quad-"] {
+  --accent: var(--quad-tone-1);
+  --accent2: var(--quad-tone-2);
+  --cyber-light-a: var(--quad-light-1);
+  --cyber-light-b: var(--quad-light-2);
+  --cyber-light-c: var(--quad-light-3);
+  --cyber-light-d: var(--quad-light-4);
+}
+
+[data-theme="cybertek"][data-cyber-palette^="quad-"][data-cyber-turn="1"] {
+  --accent: var(--quad-tone-2);
+  --accent2: var(--quad-tone-3);
+  --cyber-light-a: var(--quad-light-2);
+  --cyber-light-b: var(--quad-light-3);
+  --cyber-light-c: var(--quad-light-4);
+  --cyber-light-d: var(--quad-light-1);
+}
+
+[data-theme="cybertek"][data-cyber-palette^="quad-"][data-cyber-turn="2"] {
+  --accent: var(--quad-tone-3);
+  --accent2: var(--quad-tone-4);
+  --cyber-light-a: var(--quad-light-3);
+  --cyber-light-b: var(--quad-light-4);
+  --cyber-light-c: var(--quad-light-1);
+  --cyber-light-d: var(--quad-light-2);
+}
+
+[data-theme="cybertek"][data-cyber-palette^="quad-"][data-cyber-turn="3"] {
+  --accent: var(--quad-tone-4);
+  --accent2: var(--quad-tone-1);
+  --cyber-light-a: var(--quad-light-4);
+  --cyber-light-b: var(--quad-light-1);
+  --cyber-light-c: var(--quad-light-2);
+  --cyber-light-d: var(--quad-light-3);
+}
+
+/* Palettes with two colors, as variants of the neon palette in themes.css. */
+[data-theme="cybertek"][data-cyber-palette="acid"] {
+  --bg: #0c0c0a;
+  --panel: #1b1b15;
+  --border: #55522f;
+  --text: #f8f6e6;
+  --muted: #bdb99a;
+  --accent: #f8e93a;
+  --accent2: #5cd6cf;
+  --cyber-light-a: #ffdf00;
+  --cyber-light-b: #00b3ac;
+}
+
+[data-theme="cybertek"][data-cyber-palette="toxic"] {
+  --bg: #080d0a;
+  --panel: #131c17;
+  --border: #34523d;
+  --text: #ecf8ee;
+  --muted: #a5bdaa;
+  --accent: #93f25c;
+  --accent2: #c8a4ff;
+  --cyber-light-a: #62ff1f;
+  --cyber-light-b: #8a3dff;
+}
+
+[data-theme="cybertek"][data-cyber-palette="ice"] {
+  --bg: #080c14;
+  --panel: #121a28;
+  --border: #384c6b;
+  --text: #f0f6ff;
+  --muted: #a9bad2;
+  --accent: #c4e6ff;
+  --accent2: #86b1ff;
+  --cyber-light-a: #bfe8ff;
+  --cyber-light-b: #1f63ff;
+}
+
+[data-theme="cybertek"][data-cyber-palette="redline"] {
+  --bg: #0f0809;
+  --panel: #211315;
+  --border: #633537;
+  --text: #fcefed;
+  --muted: #cbaaa6;
+  --accent: #ff7d6b;
+  --accent2: #ffbf66;
+  --error: #ffa3c0;
+  --cyber-light-a: #ff1f1a;
+  --cyber-light-b: #ff9417;
+}
+
+:root[data-theme="cybertek"]:is([data-cyber-scene="market"], [data-cyber-scene="station"], [data-cyber-scene="soundwall"], [data-cyber-scene="loft"]) {
+  --theme-atmosphere:
+    linear-gradient(90deg, color-mix(in srgb, var(--bg) 85%, transparent), transparent),
+    var(--cyber-picture) 72% bottom / cover no-repeat;
+}
+:root[data-cyber-scene="market"] { --cyber-picture: url("/themes/cybertek/market.webp"); }
+:root[data-cyber-scene="station"] { --cyber-picture: url("/themes/cybertek/station.webp"); }
+:root[data-cyber-scene="soundwall"] { --cyber-picture: url("/themes/cybertek/soundwall.webp"); }
+:root[data-cyber-scene="loft"] { --cyber-picture: url("/themes/cybertek/loft.webp"); }
+:root[data-theme="cybertek"][data-cyber-scene="sea"] {
+  --theme-atmosphere: linear-gradient(var(--bg) 20%, color-mix(in srgb, var(--cyber-light-b) 26%, var(--bg)) 44%, var(--bg) 92%);
+}
+:root[data-theme="cybertek"][data-cyber-scene="drive"] {
+  --theme-atmosphere: radial-gradient(ellipse at 62% 42%, color-mix(in srgb, var(--cyber-light-a) 34%, var(--bg)), var(--bg) 62%);
+}
+:root[data-theme="cybertek"][data-cyber-scene="grid"] {
+  --theme-atmosphere: radial-gradient(ellipse at 62% 48%, color-mix(in srgb, var(--cyber-light-b) 30%, var(--bg)), var(--bg) 70%);
+}

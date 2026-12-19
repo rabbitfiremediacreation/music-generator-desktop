@@ -2,20 +2,27 @@ import { desktopBranding } from "./build-branding";
 import { defaultImageThemeBalance, imageThemePalette, imageThemeRoles, normalizeImageThemeBalance } from "./image-theme-palette";
 import { analyzeSavedThemeImage, parseThemeImage, type ThemeImage } from "./theme-image";
 
-export const desktopThemes = [
+/** Newest first. New installations start with the first one. */
+export const releaseThemes = [
+  { id: "cybertek", name: "CyberTek", version: "0.5.0" },
+  { id: "fairy-forest", name: "Feenwald", version: "0.3.0" },
+] as const;
+
+export const standardThemes = [
+  { id: "custom-image", name: "settings_theme_image" },
   { id: "classic", name: "Classic" },
   { id: "light", name: "Light" },
   { id: "dark", name: "Dark" },
   { id: "pink", name: "Pink" },
   { id: "green", name: "Green" },
-  { id: "fairy-forest", name: "Feenwald" },
   { id: "triphop", name: "Triphop" },
   { id: "techno-bunker", name: "Techno Bunker" },
   { id: "lofi", name: "Lofi" },
   { id: "dev", name: "Dev" },
   { id: "nightly", name: "Nightly" },
-  { id: "custom-image", name: "settings_theme_image" },
 ] as const;
+
+const desktopThemes = [...releaseThemes, ...standardThemes];
 
 export type DesktopTheme = typeof desktopThemes[number]["id"];
 
@@ -63,7 +70,7 @@ function applyTheme(theme: DesktopTheme, image = themeImage, balance = imageBala
   }
   themeImage = image;
   if (root.dataset.theme !== theme) root.dataset.theme = theme;
-  listeners.forEach(listener => listener());
+  refreshThemeColors();
 }
 
 async function refreshSavedImageColors(image: ThemeImage): Promise<void> {
@@ -74,11 +81,23 @@ async function refreshSavedImageColors(image: ThemeImage): Promise<void> {
   applyTheme(currentTheme(), analyzed);
 }
 
+/**
+ * Start new installations with the newest release theme. Since 0.1.0 the player has saved its volume on every launch,
+ * so a missing volume means that nobody has used the app yet. Everyone else keeps the theme they know.
+ */
+function welcomeNewInstallation(): void {
+  if (desktopBranding || localStorage.getItem(storageKey) !== null || localStorage.getItem("volume") !== null) return;
+  localStorage.setItem(storageKey, releaseThemes[0].id);
+}
+
 export function restoreTheme(): void {
   let theme = defaultTheme;
   let image: ThemeImage | null = null;
   let balance = defaultImageThemeBalance;
-  try { theme = validTheme(localStorage.getItem(storageKey)); }
+  try {
+    welcomeNewInstallation();
+    theme = validTheme(localStorage.getItem(storageKey));
+  }
   catch { /* Use the build's default theme when preferences cannot be read. */ }
   try { image = parseThemeImage(localStorage.getItem(imageStorageKey)); }
   catch { /* Ignore a missing or unreadable wallpaper preference. */ }
@@ -128,6 +147,11 @@ export function removeThemeImage(): void {
   const removingActiveTheme = currentTheme() === "custom-image";
   applyTheme(removingActiveTheme ? defaultTheme : currentTheme(), null);
   if (removingActiveTheme) saveTheme(defaultTheme);
+}
+
+/** Tell subscribers that the colors of the current theme changed. */
+export function refreshThemeColors(): void {
+  listeners.forEach(listener => listener());
 }
 
 export function subscribeTheme(listener: () => void): () => void {

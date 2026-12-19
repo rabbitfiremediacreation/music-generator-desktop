@@ -579,10 +579,11 @@ it("offers the build themes and saves a selection immediately without committing
   fireEvent.change(await screen.findByRole("spinbutton"), { target: { value: "75" } });
   goTo("appearance");
   const themes = within(screen.getByRole("group", { name: "Theme" }));
-  const names = ["Classic", "Light", "Dark", "Pink", "Green", "Feenwald", "Triphop", "Techno Bunker", "Lofi", "Dev", "Nightly", "Custom image"];
-  expect(themes.getAllByRole("radio")).toEqual(names.map(name => themes.getByRole("radio", { name })));
+  const offered = (group: string) => within(themes.getByRole("group", { name: group })).getAllByRole("radio").map(radio => radio.closest("label")!.textContent);
+  expect(offered("Release themes")).toEqual(["CyberTek 0.5.0", "Feenwald 0.3.0"]);
+  expect(offered("Standard themes")).toEqual(["Classic", "Light", "Dark", "Pink", "Green", "Triphop", "Techno Bunker", "Lofi", "Dev", "Nightly"]);
   expect(themes.getByRole<HTMLInputElement>("radio", { name: "Classic" }).checked).toBe(true);
-  const forest = themes.getByRole<HTMLInputElement>("radio", { name: "Feenwald" });
+  const forest = themes.getByRole<HTMLInputElement>("radio", { name: "Feenwald 0.3.0" });
   fireEvent.click(forest);
   expect(forest.checked).toBe(true);
   expect(document.documentElement.dataset.theme).toBe("fairy-forest");
@@ -612,19 +613,22 @@ it("applies, replaces, switches back to, and removes a custom background from Ap
   await screen.findByRole("spinbutton");
   goTo("appearance");
   const group = screen.getByRole("group", { name: t("settings_theme") });
-  const custom = within(group).getByRole<HTMLInputElement>("radio", { name: t("settings_theme_image") });
+  const image = { name: t("settings_theme_image") };
+  const custom = () => within(group).getByRole<HTMLInputElement>("radio", image);
   const input = group.querySelector<HTMLInputElement>('input[type="file"]')!;
   const root = document.documentElement;
-  expect(custom.disabled).toBe(true);
+  expect(within(group).queryByRole("radio", image)).toBeNull();
   const balanceName = { name: t("settings_theme_image_balance") };
   expect(within(group).queryByRole("slider", balanceName)).toBeNull();
 
   const pick = vi.spyOn(input, "click");
   fireEvent.click(within(group).getByRole("button", { name: t("settings_theme_image_pick") }));
-  expect(pick).toHaveBeenCalledOnce();
+  fireEvent.click(within(group).getByRole("button", image));
+  expect(pick).toHaveBeenCalledTimes(2);
+  expect(root.dataset.theme).not.toBe("custom-image");
   fireEvent.change(input, { target: { files: [new File(["image"], "Autumn.png")] } });
   await within(group).findByText("Autumn.png");
-  expect(custom.checked).toBe(true);
+  expect(custom().checked).toBe(true);
   expect(root.dataset.theme).toBe("custom-image");
   expect(root.style.getPropertyValue("--image-theme-wallpaper")).toBe('url("data:image/jpeg;base64,/9g=")');
   expect(root.style.getPropertyValue("--image-theme-fill")).toMatch(/^#[0-9a-f]{6}$/);
@@ -654,14 +658,13 @@ it("applies, replaces, switches back to, and removes a custom background from Ap
   expect(localStorage.getItem("desktop_theme_image")).toContain("Dusk.webp");
   expect(slider.value).toBe("100");
 
-  fireEvent.click(within(group).getByRole("radio", { name: "Feenwald" }));
+  fireEvent.click(within(group).getByRole("radio", { name: "Feenwald 0.3.0" }));
   expect(root.dataset.theme).toBe("fairy-forest");
-  expect(custom.disabled).toBe(false);
-  fireEvent.click(custom);
+  fireEvent.click(custom());
   expect(root.dataset.theme).toBe("custom-image");
 
   fireEvent.click(within(group).getByRole("button", { name: t("settings_theme_image_remove") }));
-  expect(custom.disabled).toBe(true);
+  expect(within(group).queryByRole("radio", image)).toBeNull();
   expect(root.dataset.theme).toBe("classic");
   expect(root.style.getPropertyValue("--image-theme-wallpaper")).toBe("");
   expect(localStorage.getItem("desktop_theme_image")).toBeNull();
@@ -700,7 +703,7 @@ it("keeps the selected theme when the background is unreadable or the local save
   goTo("appearance");
   const group = screen.getByRole("group", { name: t("settings_theme") });
   const input = group.querySelector<HTMLInputElement>('input[type="file"]')!;
-  fireEvent.click(within(group).getByRole("radio", { name: "Feenwald" }));
+  fireEvent.click(within(group).getByRole("radio", { name: "Feenwald 0.3.0" }));
 
   const files = [new File(["image"], "Background.jpg")];
   fireEvent.change(input, { target: { files } });
