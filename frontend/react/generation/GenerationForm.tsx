@@ -14,7 +14,7 @@ import { FlashQuality } from "../../flash/FlashQuality";
 import { convertSteps } from "../../flash/quality";
 import { flashOptionsProblem, flashRequest, reusedFlashOptions } from "../../flash/options";
 import { isFlashSong } from "../../flash/profile";
-import type { FlashOptions } from "../../flash/types";
+import type { FlashOptions, FlashSampler } from "../../flash/types";
 import type { ReferenceAudio } from "../audio/useReferenceAudio";
 import { healthQuery, queueQuery } from "../data";
 import { useI18n } from "../i18n";
@@ -52,6 +52,9 @@ export interface GenerationFormProps {
   onReady?: () => void;
   onPreferencesFlush?: (flush: () => Promise<void>) => void;
 }
+/** The steps of a Flash profile belong to the method they were chosen for. */
+type ProfileDraft = ModelInferenceDraft & { sampler?: FlashSampler };
+
 export function GenerationForm({ selection, reference, onSelectionChange, settingsBlocked, modelAllowed = true, folderId = null, reuse, analysis, recommendedSteps, onReady, onPreferencesFlush }: GenerationFormProps) {
   const { t, language } = useI18n(), admission = useGenerationAdmission(), client = useQueryClient();
   const { values, setValues, ready, policy, policyUpdatedAt, failed, flush, reset } = useFormValues(selection);
@@ -61,7 +64,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const [flashOptions, setFlashOptions] = useState<FlashOptions>({});
   const [profileVariants, setProfileVariants] = useState<Record<string, number>>({});
   const [error, setError] = useState<unknown>(null), [queued, setQueued] = useState<number | null>(null);
-  const [profileInference, setProfileInference] = useState<Record<string, ModelInferenceDraft>>({});
+  const [profileInference, setProfileInference] = useState<Record<string, ProfileDraft>>({});
   const [profileDurations, setProfileDurations] = useState<Record<string, number>>({});
   const [extendedProfile, setExtendedProfile] = useState<string | null>(null);
   const [profileMeters, setProfileMeters] = useState<Record<string, { bars: number; tempo: string }>>({});
@@ -81,8 +84,9 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const cfgRange = !abilities.advanced || ace ? inference?.cfg_scale : undefined;
   const cfgDefault = ace && selection?.synthesis.startsWith("acestep-v15-xl-base-") ? 7 : cfgRange?.default;
   const cfgScale = boundedInferenceValue(inferenceDraft.cfg_scale ?? cfgDefault, cfgRange);
-  const inferenceSteps = abilities.advanced ? values.inference_steps : boundedInferenceValue(
-    inferenceDraft.inference_steps ?? (flash && stepsRange ? convertSteps(stepsRange.default, undefined, flashOptions.sampler) : undefined), stepsRange) ?? 0;
+  const chosenSteps = inferenceDraft.inference_steps ?? stepsRange?.default;
+  const draftSteps = flash && chosenSteps !== undefined ? convertSteps(chosenSteps, inferenceDraft.sampler, flashOptions.sampler) : chosenSteps;
+  const inferenceSteps = abilities.advanced ? values.inference_steps : boundedInferenceValue(draftSteps, stepsRange) ?? 0;
   const hasAdvancedFields = abilities.advanced || Boolean(inference) || Boolean(extraOptions) || yue2 || flash;
   const stableAudio = selection?.provider === "stable-audio-3";
   const sfx = selection?.synthesis.startsWith("stable-audio-3-small-sfx") ?? false;
@@ -170,7 +174,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     if (savedProfile) {
       const key = profileKey(savedProfile);
       const draft = restoreModelInference(reuse.song.params, savedProfile);
-      setProfileInference(current => ({ ...current, [key]: draft }));
+      setProfileInference(current => ({ ...current, [key]: { ...draft, sampler: reuse.song.params.flash?.sampler } }));
       setProfileVariants(current => ({ ...current, [key]: reuse.song.params.variants ?? 1 }));
     }
     if (savedProfile && (savedExtended || !savedProfile.language || reuse.song.params.bars !== undefined || reuse.song.output_kind === "midi")) {
@@ -210,7 +214,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   function changeMeter(bars: number, tempo: string) {
     setProfileMeters(current => ({ ...current, [durationKey]: { bars, tempo } }));
   }
-  function changeInference(patch: ModelInferenceDraft) {
+  function changeInference(patch: ProfileDraft) {
     setProfileInference(current => ({ ...current, [durationKey]: { ...current[durationKey], ...patch } }));
   }
   function changeAdvanced(patch: Partial<FormValues>) {
@@ -218,15 +222,9 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     if (cfg_scale !== undefined) changeInference({ cfg_scale });
     if (inference_steps !== undefined) {
       if (abilities.advanced) update({ inference_steps });
-      else changeInference({ inference_steps });
+      else changeInference({ inference_steps, sampler: flashOptions.sampler });
     }
     if (Object.keys(common).length) update(common);
-  }
-  /** Another method takes other steps for the same quality. */
-  function changeFlashOptions(options: FlashOptions) {
-    const steps = inferenceDraft.inference_steps;
-    if (steps !== undefined) changeInference({ inference_steps: convertSteps(steps, flashOptions.sampler, options.sampler) });
-    setFlashOptions(options);
   }
   function restoreDefaults() {
     setProfileInference(current => ({ ...current, [durationKey]: {} }));
@@ -364,7 +362,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
             nar={inferenceDraft.yue2_nar_lora} onNarChange={yue2_nar_lora => changeInference({ yue2_nar_lora })} />
           <Yue2Fields embedded options={yue2Options} onChange={setYue2Options} language={language} />
         </>}
-        {flash && <FlashFields options={flashOptions} onChange={changeFlashOptions} instrumental={instrumental} />}
+        {flash && <FlashFields options={flashOptions} onChange={setFlashOptions} instrumental={instrumental} />}
       </AdvancedFields>}
       {!abilities.advanced && <label className="field"><span className="lbl">{yue2 ? yue2Text(language).acousticSeed : "Seed"}</span><input name="seed" type="number" min={-1} max={abilities.max_seed ?? Number.MAX_SAFE_INTEGER} placeholder={t("seed_ph")} value={values.seed} onChange={event => update({ seed: event.target.value })} /></label>}
       <div className="genbar">

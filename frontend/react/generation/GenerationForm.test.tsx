@@ -1219,6 +1219,21 @@ it("keeps the Flash quality when the method changes and starts a new method at t
   expect(requests[0]).toMatchObject({ inference_steps: 47, flash: { sampler: "ab3" } });
 });
 
+it("keeps the quality of every Flash engine when the method changes in another one", async () => {
+  const flash = catalogWithFlash(null).profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
+  const view = mount({ selection: flash.selection });
+  const checked = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name }).checked;
+  const steps = () => view.container.querySelector<HTMLInputElement>('input[name="inference_steps"]')?.value;
+  await userEvent.setup().click(await screen.findByRole("radio", { name: "Extra hoch" }));
+  expect(steps()).toBe("32");
+  view.changeProps({ selection: { ...flash.selection, synthesis: "ace-music-flash-mlx-8bit" } });
+  await waitFor(() => expect(checked("Standard")).toBe(true));
+  fireEvent.change(screen.getByRole("combobox", { name: "Verfahren", hidden: true }), { target: { value: "euler" } });
+  view.changeProps({ selection: flash.selection });
+  await waitFor(() => expect([checked("Extra hoch"), steps()]).toEqual([true, "64"]));
+});
+
 it("drops a saved guidance scale where the Flash engine offers none", async () => {
   const flash = catalogWithFlash(null).profiles![0];
   const { cfg_scale: _cfg, ...inference } = flash.capabilities.inference!;
