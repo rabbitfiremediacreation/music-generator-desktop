@@ -2,6 +2,7 @@
 
 use super::{
     kernel::Kernel,
+    lora::{Pair, Pairs},
     qwen::{gated_delta_kernel, Format, Layer},
     stream::Memory,
     weights::{Linear, Norm, Weights},
@@ -87,6 +88,15 @@ impl Boundary {
     }
 }
 
+/// Apply a pair named like `3.self_attn.q_proj`.
+fn adapt(layers: &mut [Layer], name: &str, pair: &Pair) -> Result<()> {
+    let (index, projection) = name.split_once('.').context("No layer is named")?;
+    layers
+        .get_mut(index.parse::<usize>()?)
+        .context("The language model has no such layer")?
+        .adapt(projection, pair)
+}
+
 pub struct LanguageModel {
     layers: Vec<Layer>,
     table: Linear,
@@ -126,7 +136,9 @@ pub struct Scores {
 }
 
 impl LanguageModel {
-    pub fn open(directory: &Path) -> Result<Self> {
+    /// `adapter` changes the projections of the 24 stored layers, so both passes through the
+    /// shared core compute with it.
+    pub fn open(directory: &Path, adapter: Option<Pairs>) -> Result<Self> {
         let mut weights = Weights::open(&directory.join("model.safetensors"))?;
         let format = Format {
             original: false,
@@ -134,9 +146,13 @@ impl LanguageModel {
         };
         let table = Linear::load(&mut weights, &format!("{PREFIX}embed_tokens"), None)?;
         eval(table.arrays())?;
-        let layers = (0..LAYERS)
+        let mut layers = (0..LAYERS)
             .map(|index| Layer::load(&mut weights, PREFIX, index, format))
-            .collect::<Result<_>>()?;
+            .collect::<Result<Vec<_>>>()?;
+        for (name, pair) in adapter.unwrap_or_default() {
+            adapt(&mut layers, &name, &pair)
+                .with_context(|| format!("The LoRA does not fit layer {name}"))?;
+        }
         Ok(Self {
             layers,
             table,

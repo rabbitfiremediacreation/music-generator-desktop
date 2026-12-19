@@ -3,7 +3,7 @@
 
 use crate::{
     audio,
-    model::decoder::SAMPLES_PER_FRAME,
+    model::{decoder::SAMPLES_PER_FRAME, lora::Identity},
     plan::MAX_SECONDS,
     stages::{State, Step},
     timeline::{from_bytes, Timeline},
@@ -76,6 +76,9 @@ pub struct Record {
     /// Seconds since 1970, for the order of the list.
     pub created: u64,
     pub request: Request,
+    /// The adapter the song is written with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lora: Option<Identity>,
     pub state: State,
     /// A new take that still has to go back to this many frames of music.
     pub cut: Option<usize>,
@@ -240,6 +243,10 @@ impl Session {
 
     pub fn seed(&self) -> u64 {
         self.inner().record.request.song.seed
+    }
+
+    pub fn lora(&self) -> Option<Identity> {
+        self.inner().record.lora.clone()
     }
 
     pub fn created(&self) -> u64 {

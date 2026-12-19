@@ -6,6 +6,7 @@ use crate::{
         decoder::Decoder,
         dit::{Condition, Dit, Sampler, Stretch},
         language::LanguageModel,
+        lora::{Pairs, Source},
     },
     plan::{self, Plan},
     rounds::Call,
@@ -43,6 +44,14 @@ impl Reference {
 
     fn ids(&self, value: &Value) -> Vec<u32> {
         serde_json::from_value(value.clone()).unwrap()
+    }
+
+    /// The adapter the reference was recorded with, if any.
+    fn adapter(&self) -> Option<Pairs> {
+        let lora = &self.values["lora"];
+        let file = PathBuf::from(lora["file"].as_str()?);
+        let scale = lora["scale"].as_f64().unwrap() as f32;
+        Some(Source::open(file, scale).unwrap().load().unwrap())
     }
 
     fn bits(&self) -> i32 {
@@ -129,7 +138,7 @@ fn texts_and_tokens_match() {
 #[ignore = "needs the model files and a recorded reference"]
 fn language_model_matches() {
     let reference = Reference::open();
-    let model = LanguageModel::open(&reference.language_model()).unwrap();
+    let model = LanguageModel::open(&reference.language_model(), reference.adapter()).unwrap();
     let head = model.masked_head(1, 0).unwrap();
     let mut sequence = model.sequence();
     let mut rows = Vec::new();
@@ -222,6 +231,7 @@ fn drafter_rounds_match() {
         &models.join(format!("lm-mlx-{bits}bit")),
         &models.join("drafter"),
         bits,
+        None,
     )
     .unwrap();
     let mut equal = true;

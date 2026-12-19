@@ -1,7 +1,7 @@
 """Record what the official Python runtime computes, for `src/reference.rs`.
 
 Run with the interpreter of an installed ACE Music 0.3.2 runtime:
-    python -I tests/reference.py MODEL_FOLDER SESSION_FOLDER OUTPUT_FOLDER
+    python -I tests/reference.py MODEL_FOLDER SESSION_FOLDER OUTPUT_FOLDER [LORA_FILE STRENGTH]
 
 SESSION_FOLDER is a finished session of that runtime. No model output leaves this computer.
 """
@@ -11,7 +11,8 @@ import os
 from pathlib import Path
 import sys
 
-models, session, output = map(Path, sys.argv[1:])
+models, session, output = map(Path, sys.argv[1:4])
+lora = dict(file=sys.argv[4], scale=float(sys.argv[5])) if len(sys.argv) > 4 else None
 BITS = 4
 os.environ["ACEMUSIC_WEIGHT_BITS"] = str(BITS)
 
@@ -22,6 +23,11 @@ from acemusic.backend.mlx.audio_decoder import AceMusicFlashAudioDecoder
 from acemusic.backend.mlx.dit import AceMusicFlashDiT
 from acemusic.backend.mlx.lm_runtime import LoopLMRuntime
 from acemusic.lm.conditions import Condition, format_condition
+
+if lora:
+    from acemusic.lora import configure
+
+    configure(lora["file"], lora["scale"], "flash")
 
 FRAMES = 251
 STEPS = 3
@@ -72,7 +78,7 @@ mx.save_safetensors(str(output / "reference.safetensors"), arrays)
         {
             "options": options, "prompt": prompt_text, "prefix": prefix, "ids": ids, "plan": state["plan"],
             "score": state.get("abc"), "texts": texts, "text_ids": text_ids, "music": music, "steps": STEPS,
-            "seed": options["seed"], "bits": BITS,
+            "seed": options["seed"], "bits": BITS, "lora": lora,
         },
         ensure_ascii=False,
     )
