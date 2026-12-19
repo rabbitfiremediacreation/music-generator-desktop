@@ -254,7 +254,7 @@ function DesktopShell(){
           blocked={blocked||closingAccepted} onAnalysis={(values,microphone)=>setAnalysis({values,microphone,revision:++intentRevision.current})}/>}
         <section className="card generation-card min-h-0" aria-labelledby="genHeading" hidden={mode !== "create"}>
           <h2 id="genHeading" className="sr-only">{t("gen_heading")}</h2>
-          <ModelControls selection={selection} selectionRevision={reuse?.revision} onSelectionChange={selectModel} onManage={manage} onOpenSettings={openModelSettings} onOpenManager={openModelSettings} onOpenEngines={()=>openSettings("engines")} onOpenExpertSettings={()=>openSettings("general")} onReady={modelsInitialized}/>
+          <ModelControls selection={selection} selectionRevision={reuse?.revision} onSelectionChange={selectModel} onManage={manage} onOpenSettings={openModelSettings} onOpenManager={openModelSettings} onOpenEngines={()=>openSettings("engines")} onOpenExpertSettings={()=>openSettings("general")} onOpenInstalled={section=>openSettings(section==="music"?"models":"llm")} onReady={modelsInitialized}/>
           <GenerationForm selection={selection} reference={reference} onSelectionChange={selectModel} settingsBlocked={blocked||closingAccepted||mode!=="create"} modelAllowed={allowed} folderId={folder} reuse={reuse} analysis={analysis} recommendedSteps={recommendedSteps} onReady={formInitialized} onPreferencesFlush={registerFlush}/>
         </section>
         <section className="card generation-card min-h-0" aria-labelledby="remix-heading" hidden={mode !== "remix"}>

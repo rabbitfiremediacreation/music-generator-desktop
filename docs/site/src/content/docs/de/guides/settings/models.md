@@ -45,6 +45,12 @@ Für Turbo-Modelle gelten andere Iterationen. Klicke im Modellfenster auf **Empf
 
 Manche Modelle auf Hugging Face verlangen eine Anmeldung. Stimme dort den Bedingungen zu, erstelle ein Lese-Token und füge es unter **Einstellungen → Allgemeines → App-Einstellungen** ein.
 
+## Kopierte Modelle prüfen
+
+Ab Version 0.5.0: Hast du Modelle selbst an einen anderen Ort kopiert, fehlen sie zunächst in der Auswahl **Modelle**. Ein Hinweis im Studio führt dich zur Liste der installierten Modelle. Klicke dort beim Modell auf **Prüfen**. Die App liest nur die vorhandenen Dateien und lädt nichts herunter. Bei großen Modellen kann das einige Minuten dauern.
+
+Ist eine Datei beschädigt oder fehlt sie, nennt die App ihren Namen. Gelöscht wird nichts.
+
 ## Speicher freigeben
 
 Unter **Musikerzeugung** siehst du, wie viel Platz jedes Modell belegt, und kannst es löschen. Das aktive Modell lässt sich erst löschen, wenn du zu einem anderen gewechselt bist. Deine Songs bleiben erhalten.

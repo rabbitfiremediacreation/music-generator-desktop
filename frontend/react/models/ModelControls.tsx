@@ -3,11 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
 import { creatorOptions, profileKey, selectionFromSettings } from "../../creator-models";
 import { allowedProfiles, modelAllowed, modelErrorText } from "../../expert-mode";
+import type { ModelInventorySection } from "../../installed-models";
 import { hasModelEngine } from "../../model-options";
 import type { ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { ModelDialog } from "./ModelDialog";
 import { ModelPickerBar } from "./ModelPickerBar";
+import { VerificationHint } from "./VerificationHint";
 import { invalidateModels } from "./model-state";
 
 export interface ModelControlsProps {
@@ -16,11 +18,12 @@ export interface ModelControlsProps {
   onManage: () => void; onOpenSettings?: (selection?: ModelSelection | null) => void; onOpenManager?: (selection: ModelSelection | null) => void; onRecommendedSteps?: (steps: number) => void; onReady?: () => void;
   onOpenEngines?: () => void;
   onOpenExpertSettings?: () => void;
+  onOpenInstalled?: (section: ModelInventorySection) => void;
   open?: boolean; onOpenChange?: (open: boolean) => void;
 }
 
 /** A restored song is local intent; delayed settings and activation replies cannot replace it. */
-export function ModelControls({ selection, selectionRevision, onSelectionChange, onManage, onOpenSettings, onOpenManager, onOpenEngines, onOpenExpertSettings, onRecommendedSteps, onReady, open: controlledOpen, onOpenChange }: ModelControlsProps) {
+export function ModelControls({ selection, selectionRevision, onSelectionChange, onManage, onOpenSettings, onOpenManager, onOpenEngines, onOpenExpertSettings, onOpenInstalled, onRecommendedSteps, onReady, open: controlledOpen, onOpenChange }: ModelControlsProps) {
   const { t } = useI18n(), client = useQueryClient();
   const settings = useQuery({ queryKey: ["settings"], queryFn: backend.settings, networkMode: "always", retry: false });
   const catalog = useQuery({ queryKey: ["models", "catalog"], queryFn: backend.modelCatalog, networkMode: "always", retry: false });
@@ -86,6 +89,7 @@ export function ModelControls({ selection, selectionRevision, onSelectionChange,
       disabled={!!loadError || activate.isPending} allowed={allowed} hintId={showXlHint ? "creatorXlRamHint" : undefined}
       onChange={choose} onManage={() => onOpenManager ? onOpenManager(pending || chosen || null) : setOpen(true)} />
     {showXlHint && <p id="creatorXlRamHint" className="small">{t("creator_xl_ram_hint")}</p>}
+    {catalog.data && onOpenInstalled && <VerificationHint catalog={catalog.data} onOpen={onOpenInstalled} />}
     {(error || loadError) && <div><p className="setup-error" role="alert">{modelErrorText(error || loadError, t)}</p>{loadError && <button type="button" className="sek" onClick={() => { if (settings.isError) void settings.refetch(); if (catalog.isError) void catalog.refetch(); }}>{t("settings_retry")}</button>}<button type="button" className="sek" onClick={error instanceof Error && error.message === "expert_mode_required" ? openExpertSettings : openSettings}>{t("expert_settings")}</button></div>}
     {missingEngine && <div role="status"><p className="small">{t("engine_install_required")}</p>{onOpenEngines && <button type="button" className="sek" onClick={onOpenEngines}>{t("settings_page_engines")}</button>}</div>}
     {!missingEngine && !allowed && <div role="status"><p className="small">{t("expert_mode_required")}</p><button type="button" className="sek" onClick={openExpertSettings}>{t("expert_settings")}</button></div>}

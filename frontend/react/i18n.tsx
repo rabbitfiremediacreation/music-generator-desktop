@@ -12,6 +12,7 @@ import "../model-profile-i18n";
 import "../yue2-profile-i18n";
 import "../flash/i18n";
 import "../model-inventory-i18n";
+import "../model-verification-i18n";
 import "../hugging-face-i18n";
 import "../expert-i18n";
 import "../title-i18n";

@@ -191,7 +191,8 @@ export interface HuggingFaceDiscovery {
   candidates: HuggingFaceCandidate[];
   unavailable_repositories: string[];
 }
-export type ModelRemoval = { kind: "file"; file: string } | { kind: "profile"; selection: ModelSelection } | { kind: "vision" };
+/** One row of the installed models, as the backend addresses it. */
+export type ModelTarget = { kind: "file"; file: string } | { kind: "profile"; selection: ModelSelection } | { kind: "vision" };
 export interface ModelAbilities {
   min_duration: number; max_duration: number; max_variants: number;
   prompt: boolean; lyrics: boolean; lyrics_required: boolean; instrumental: boolean;
