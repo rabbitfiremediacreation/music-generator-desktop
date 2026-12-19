@@ -254,7 +254,7 @@ MUSIC_GENERATOR_FLASH=1 node scripts/desktop/verify-bundle.mjs
 
 | Paket | Inhalt |
 | --- | --- |
-| `flash-runtime` | offizielle Runtime (empfohlen). Download 225 MB, installiert 738 MB. |
+| `flash-runtime` | offizielle Runtime (empfohlen). Download 229 MB, installiert 742 MB. |
 | `flash-mlx` | [experimentelle Engine](#experimentelle-engine-ohne-python). Download 14 MB, installiert 50 MB. |
 
 Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_FLASH_XCODE` nennt dafür ein zweites Xcode, die übrigen Engines behalten den Standard.

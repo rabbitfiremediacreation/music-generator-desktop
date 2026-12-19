@@ -1,6 +1,6 @@
 # libsndfile in this package
 
-`python/lib/python3.13/site-packages/_soundfile_data/libsndfile_arm64.dylib` is the unchanged library of the `soundfile` 0.14.0 wheel. It is a separate dynamic library, licensed under LGPL-2.1-or-later, and statically contains six other libraries.
+`python/lib/python3.13/site-packages/_soundfile_data/libsndfile_arm64.dylib` is the library of the `soundfile` 0.14.0 wheel. Only its code signature is replaced. It is a separate dynamic library, licensed under LGPL-2.1-or-later, and statically contains six other libraries.
 
 This folder contains the complete sources of all seven. Each archive is the publisher's unchanged release and includes its license text:
 
