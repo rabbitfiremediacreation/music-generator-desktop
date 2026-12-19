@@ -16,7 +16,7 @@ export function PromptExamples({ promptId, examples }: { promptId: string; examp
         <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
       </svg>
     </button>}
-    <PopupMenu label={t("prompt_examples")} className="sek prompt-examples-trigger" triggerContent={t("prompt_examples")}>
+    <PopupMenu label={t("prompt_examples")} className="sek prompt-action prompt-examples-trigger" triggerContent={t("prompt_examples")}>
       {close => PROMPT_EXAMPLES.map(example =>
         <PopupMenuItem key={example.name} close={close} title={example.prompt} onChoose={() => examples.insert(example)}>{example.name}</PopupMenuItem>)}
     </PopupMenu>

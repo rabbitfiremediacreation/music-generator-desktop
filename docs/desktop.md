@@ -55,7 +55,7 @@ After music generation the app releases resident music weights, then runs a boun
 ## Music from images
 
 1. Open **Settings → Models → Text & images → Music from images** and choose **Install and enable** (about 1.55 GB). This also allows authenticated MCP clients to submit images when MCP is enabled. The [model manager](model-picker.md) can disable or remove this feature at any time when idle.
-2. Select a music profile with instrumental generation and text prompts. In the Creator, open **Music from images** and choose one to five JPEG, PNG or WebP files. Reorder or remove frames to match the scene.
+2. Select a music profile with instrumental generation and text prompts. Once the model is enabled, the Creator shows **Music from images** in the prompt row. Open it and choose one to five JPEG, PNG or WebP files. Reorder or remove frames to match the scene.
 3. Choose **Suggest music**. The app analyzes the sequence together. Apply either suggestion to replace the prompt and style and switch to instrumental mode. Tempo and meter are applied when supported. Review the text and choose **Generate** to queue the music.
 
 The desktop app reduces each image to a JPEG up to 512 pixels on the longest edge. The native `music-vision` helper receives decoded RGB pixels over a pipe, runs the local vision model and exits. It uses Metal on Apple silicon when available and CPU elsewhere. No image files are added to the library. Changing the sequence or duration, closing the section or cancelling discards pending suggestions. The [Resolve integration](mcp.md#musik-aus-bildern) uses the same analysis through MCP.
