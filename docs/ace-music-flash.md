@@ -62,6 +62,7 @@ Die Engine läuft wie der offizielle Dienst als eigener Prozess, der nur auf `12
 | Retake ab Zeitposition | ja | ja, aber nur von Songs derselben Engine |
 | Fertigen Song verlängern | nein | ja |
 | Partitur transponieren | ja | ja |
+| Gesangsoktave, Kreativität, Beschreibung im Songplan, Rechenverfahren | ja | ja |
 | Schnelleres Schreiben mit dem Drafter | ja | ja |
 | Eigene Partitur, Tempo, Tonart, Takt, Sprache | ja | ja |
 | Modell zwischen zwei Songs geladen | Sprachmodell und Klangerzeugung wechseln sich je Song ab | ja, alle Teile zugleich |
@@ -74,7 +75,7 @@ Bekannte Unterschiede:
 
 ### Gleichheit mit der offiziellen Runtime
 
-Auf einem Mac mit M5 und macOS 26.2 oder neuer schreibt die Engine bei gleichem Seed dieselben Token für Plan, Partitur und Musik wie die offizielle Runtime, mit 4-bit und mit 8-bit. Der Audiodecoder rechnet mit den Metal-Kerneln des Herstellers und liefert bei gleicher Eingabe dieselben Samples. Der verbleibende Unterschied entsteht in der Klangerzeugung (DiT) durch Rundung: rund 1,4 % Abweichung im Zwischenergebnis.
+Auf einem Mac mit M5 und macOS 26.2 oder neuer schrieb die Engine für den Song der Tabelle dieselben Token für Plan, Partitur und Musik wie die offizielle Runtime, mit 4-bit und mit 8-bit. Das gilt **nicht für jeden Song**: Die Werte des Sprachmodells weichen durch Rundung um rund 0,05 % ab. Liegen zwei Token fast gleichauf, wählen die Runtimes verschieden, und ab dort entsteht ein anderer Song. Am 2026-12-19 traf das bei 3 von 4 Anfragen zu, zum Teil schon im Plan, zum Teil erst in der Musik. Der Audiodecoder rechnet mit den Metal-Kerneln des Herstellers und liefert bei gleicher Eingabe dieselben Samples. Der verbleibende Unterschied entsteht in der Klangerzeugung (DiT) durch Rundung: rund 1,4 % Abweichung im Zwischenergebnis.
 
 | Vergleich der fertigen WAV-Dateien, 74 s, Seed 42 | 4-bit | 8-bit |
 | --- | --- | --- |
@@ -171,8 +172,10 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | --- | --- |
 | Beschreibung, mehrsprachiger Text, Instrumental | unterstützt. Gesangssongs brauchen einen Text. |
 | Länge | 5 bis 600 Sekunden oder vom Modell bestimmt |
-| Seed, Schritte, CFG | unterstützt. Schritte 1 bis 100, CFG 1 bis 20. |
-| Qualitätsstufen | Schnell, Standard, Hoch und Extra hoch setzen 8, 16, 24 und 32 Schritte, siehe [Qualitätsstufen](#qualitätsstufen) |
+| Seed und Schritte | unterstützt, 1 bis 100 Schritte |
+| CFG | 1 bis 20 auf Apple Silicon. Mit NVIDIA rechnet die Runtime nur mit 1, deshalb fehlt der Regler dort. |
+| Gesangsoktave, Kreativität, Beschreibung im Songplan, Rechenverfahren | unterstützt, siehe [Weitere Einstellungen](#weitere-einstellungen) |
+| Qualitätsstufen | Schnell, Standard, Hoch und Extra hoch setzen 8, 16, 24 und 32 Schritte, bei anderen Rechenverfahren entsprechend mehr, siehe [Qualitätsstufen](#qualitätsstufen) |
 | Fertigen Song in anderer Qualität neu rechnen | Standard, Hoch, Extra hoch und Ultra mit 100 Schritten, siehe [Songs neu rechnen](#songs-neu-rechnen) |
 | BPM, Tonart, Takt, Sprache | Hinweise für die Planung. Das Modell kann davon abweichen. |
 | Vorhören, Pause, Fortsetzen, Stoppen | unterstützt. Teilaudio lässt sich als Entwurf behalten. |
@@ -229,7 +232,81 @@ Die Stufen ändern nur die Schrittzahl der Klangerzeugung. Plan, Partitur und Mu
 | Hoch | 24 | 45,4 s und 37,8 s | 31,0 und 30,6 dB |
 | Extra hoch | 32 | 53,1 s und 42,5 s | 34,4 und 33,4 dB |
 
-Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35,6 und 35,2 dB bei 72,9 s und 59,7 s und sind deshalb keine eigene Stufe. Der Löser AB3 des Herstellers war mit 15 Schritten so schnell und so genau wie 8 Schritte mit dem Standardlöser und ist nicht eingebaut. Ob ein Unterschied hörbar ist, sagen diese Werte nicht.
+Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35,6 und 35,2 dB bei 72,9 s und 59,7 s und sind deshalb keine eigene Stufe. Die Schrittzahlen gelten für das Verfahren Midpoint. Andere Verfahren stehen unter [Rechenverfahren](#rechenverfahren). Ob ein Unterschied hörbar ist, sagen diese Werte nicht.
+
+### Weitere Einstellungen
+
+Alle Einstellungen stehen im Songformular, die seltenen im Expertenbereich. Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie bisher. Die App schickt nur geänderte Werte an die Engine. Beide Engines verstehen dieselben Werte.
+
+| Einstellung | Wirkung auf den Song | Zeit | Feld und Grenzen |
+| --- | --- | --- | --- |
+| Oktave des Gesangs | verschiebt nur die Gesangsmelodie der Partitur, zusätzlich zum Transponieren. Nur mit Partitur. | gleich | `score_octaves`, −2 bis 2 |
+| Kreativität | links bleibt das Modell beim Naheliegenden, rechts wagt es mehr und kann auch danebenliegen | gleich | `sampling`, siehe unten |
+| Eigene Beschreibung für den Songplan | ersetzt die Beschreibung, die das Modell sonst selbst in den Plan schreibt | gleich | `plan_caption`, höchstens 2048 Zeichen |
+| Nach dem Plan nur dieser Beschreibung folgen | Partitur und Musik sehen die Beschreibung oben im Formular nicht mehr | gleich | `plan_caption_prompt`, nur mit eigener Beschreibung |
+| Verfahren | wie aus der fertigen Musik Klang wird, Melodie und Text bleiben gleich | je Qualitätsstufe etwa gleich | `sampler`: `midpoint`, `euler`, `ab3` |
+| Überlappung der Abschnitte | wie viel vom vorigen Abschnitt für den Übergang noch einmal gerechnet wird | kein messbarer Unterschied bei 45 s | `redo`: 12, 16 oder 32 |
+| Song am Stück rendern | der ganze Song entsteht auf einmal, ohne Übergänge und ohne Live-Vorschau | bei 45 s kürzer, braucht bei langen Songs mehr Speicher | `streaming: false` |
+
+#### Kreativität
+
+Der Regler geht von −5 bis 5. Er multipliziert die Temperatur aller drei Stufen mit `1 + Wert / 10`. Bei 0 schickt die App nichts, es gelten also genau die Vorgaben des Modells. Ein gemeinsamer Faktor erhält das Verhältnis der Stufen: Die Partitur bleibt vorsichtiger als die Musik. Die übrigen Werte lassen sich darunter einzeln setzen.
+
+| Wert | Plan | Partitur | Musik | Grenzen |
+| --- | --- | --- | --- | --- |
+| Temperatur (`temperature`) | 1 | 0,7 | 1 | 0,05 bis 2 |
+| Top-K (`top_k`) | 30 | 30 | 100 | 1 bis 1000 |
+| Top-P (`top_p`) | 0,9 | 0,9 | 0,95 | 0,01 bis 1 |
+| Wiederholungsstrafe (`penalty`) | 1 | 1,005 | 1,2 | 1 bis 2 |
+| Wiederholungsfenster (`window`) | 0 | 100 | 50 | 0 bis 100 |
+
+Geprüft am 2026-12-19 mit der experimentellen Engine, 4-bit, ein Gesangssong mit 45 s: −5, −3, 0, 3 und 5 mit je drei Seeds. Alle 15 Songs wurden vollständig (39,9 bis 45,0 s), hatten eine Partitur und höchstens 4 s mit sehr leisem Ton, bei der Mittelstellung waren es bis zu 3 s. Angehört hat sie noch niemand.
+
+#### Rechenverfahren
+
+Midpoint rechnet je Schritt zweimal, Euler und AB3 einmal. Damit eine Stufe mit jedem Verfahren etwa gleich lange dauert, gehören zu ihr verschiedene Schrittzahlen. Beim Wechsel des Verfahrens bleibt die Stufe erhalten.
+
+| Stufe | Midpoint | Euler | AB3 |
+| --- | --- | --- | --- |
+| Schnell | 8 | 16 | 15 |
+| Standard | 16 | 32 | 31 |
+| Hoch | 24 | 48 | 47 |
+| Extra hoch | 32 | 64 | 63 |
+| Ultra | 100 | 100 | 100 |
+
+Gemessen am 2026-12-19 mit der experimentellen Engine, 4-bit, M5 Pro, ein Gesangssong mit 30 s, je ein Lauf. Verglichen wird mit Midpoint und 100 Schritten. Kleinere Werte bedeuten einen kleineren Unterschied:
+
+| Stufe | Midpoint | Euler | AB3 |
+| --- | --- | --- | --- |
+| Schnell | 2,6 s, 0,113 | 2,6 s, 0,213 | 2,6 s, 0,120 |
+| Standard | 4,9 s, 0,044 | 4,9 s, 0,126 | 4,7 s, 0,045 |
+| Extra hoch | 9,9 s, 0,021 | 10,3 s, 0,067 | 9,3 s, 0,018 |
+| Ultra | 29,1 s, Bezug | 15,6 s, 0,044 | nicht gemessen |
+
+Die Zeit zählt nur die Klangerzeugung. AB3 liegt gleichauf mit Midpoint, Euler ist bei gleicher Zeit ungenauer. Midpoint bleibt die Vorgabe. Ob ein Unterschied hörbar ist, sagen die Werte nicht.
+
+Beide Engines rechnen gleich: Bei gleichen Token unterscheiden sich die Zwischenergebnisse von Midpoint, Euler und AB3 um weniger als ein Millionstel. Ein Song mit 45 s hatte in beiden Runtimes eine Korrelation von 0,9999 (Midpoint, AB3 mit Überlappung 32), 1,0000 (Euler) und 0,9996 (am Stück).
+
+Am Stück gerechnet dauerte ein Song mit 45 s 6,7 s statt 8,8 s. Er klingt dabei im Detail anders als in Abschnitten, nicht nur an den Übergängen. Eine andere Überlappung ändert dagegen wenig.
+
+#### Wiederverwenden und neue Fassungen
+
+- **Wiederverwenden, Varianten und Songparts umstellen** übernehmen alle Einstellungen. Wer die Partitur entfernt, verliert auch die Gesangsoktave.
+- **Über die Partitur remixen** lässt die Beschreibung im Songplan weg, weil sie noch den alten Stil beschreibt.
+- **Neu rechnen** behält das Verfahren des Songs und bietet dessen Schrittzahlen an.
+- **Retake und Verlängern** rechnen mit den Einstellungen des Originals weiter. Ändern lassen sich nur Stelle und Seed, beim Verlängern auch Länge und Text. Die Einstellungen im Formular haben darauf keinen Einfluss. Der Retake eines am Stück gerenderten Songs wird in Abschnitten gerechnet.
+- **Alte Songs mit CFG auf NVIDIA** öffnen sich weiterhin. Das Formular lässt den alten Wert weg.
+
+#### Nicht angeboten
+
+| Option der Runtime | Grund |
+| --- | --- |
+| `euler16`, `euler50` | Euler mit 16 oder 50 Schritten. Die Schrittzahl wählt man in der App selbst. |
+| `fixed_window` | Startoption des Dienstes, betrifft nur die Größe des ersten Abschnitts der Vorschau |
+| `loop_depth` | Startoption, braucht einen Neustart des Dienstes |
+| `score_batch` | bestimmt nur, wie oft die entstehende Partitur angezeigt wird |
+| `concurrency` | verteilt nur die Arbeit des Dienstes, der Song bleibt gleich |
+| Negativ-Prompt | kennt das Modell nicht |
 
 ### Neue Fassungen über die Partitur
 
@@ -267,6 +344,7 @@ Geprüft am 2026-12-19 mit der experimentellen Engine (4-bit) an einem Song: Aus
 - **Gleiche Musik:** Die App wiederholt die gespeicherte Anfrage und vergleicht Plan, Partitur und Länge. Weicht etwas ab, verwirft sie das Ergebnis und der Song bleibt, wie er ist.
 - **Nicht angeboten** für Entwürfe und für Songs, die ab einer Zeitposition neu erzeugt wurden.
 - **Voraussetzung** sind die Modelldateien und die Version der Runtime, mit der der Song entstanden ist.
+- **Verfahren:** Jede Fassung nutzt das [Rechenverfahren](#rechenverfahren) des Songs.
 - **Ultra** rechnet 100 Schritte. Gemessen unter den Bedingungen der Tabelle oben: 129,2 s für den Gesangssong und 99,1 s für das Instrumental, also rund dreimal so lange wie Standard. Auf der Skala oben ändert sich ab Extra hoch nur noch wenig.
 - **Löschen** des Songs entfernt alle Fassungen.
 
@@ -409,6 +487,7 @@ Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
 | Song wurde nicht bestätigt | Bewusst wiederholen. Die App sendet ihn nicht von selbst ein zweites Mal. |
 | Retake nicht möglich | Die Zwischenergebnisse wurden gelöscht oder gehören zu einer anderen Modellrevision. |
 | **Song verlängern** fehlt | Der Song stammt von der offiziellen Runtime, seine Zwischenergebnisse fehlen oder er ist schon fast 600 s lang. |
+| NVIDIA-Varianten rechnen ohne CFG | Der Auftrag enthält einen anderen CFG-Wert als 1. Song neu aus dem Formular starten, dort fehlt der Regler. |
 | Modell hat den Song sofort beendet | Am Original noch einmal starten. Der neue Versuch bekommt einen neuen Seed. |
 
 ## Tests
