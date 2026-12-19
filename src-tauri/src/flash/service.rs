@@ -13,10 +13,13 @@ use std::{
     io::{Read, Write},
     net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
+    process::{Command, Stdio},
     sync::Mutex,
     time::{Duration, Instant},
 };
 use tokio_util::sync::CancellationToken;
+
+mod log;
 
 const PORT_ATTEMPTS: u32 = 3;
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(60);
@@ -165,13 +168,17 @@ impl Launch {
             Engine::Official => {
                 let host = process::supervisor()?;
                 let access = process::model_access(self.model_folder.as_deref())?;
-                OwnedProcess::spawn_configured(&self.program, &arguments, &log, |command| {
+                let configure = |command: &mut Command| {
                     environment::for_service(command, layout);
-                    command.envs(access);
+                    command.envs(access).stderr(Stdio::piped());
                     if let Some(python) = &self.python {
                         environment::for_package(command, &host, python);
                     }
-                })
+                };
+                let mut process =
+                    OwnedProcess::spawn_configured(&self.program, &arguments, &log, configure)?;
+                log::follow(&mut process, &log, &self.models)?;
+                Ok(process)
             }
             Engine::Native => OwnedProcess::spawn_with_model_folder(
                 &self.program,
