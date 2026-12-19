@@ -1,6 +1,6 @@
 # Music Generator Desktop
 
-Version **0.4.0 · 4u**, 18 December 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/releases/0-4-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
+Version **0.4.1 · 4u**, 19 December 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/releases/0-4-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
 
 ![Four-track project in the 0.3.0 Classic mixer, shown with sample audio](screenshots/fairydust/mix.webp)
 
