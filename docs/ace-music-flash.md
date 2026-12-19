@@ -268,7 +268,7 @@ Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen
 | `flash-service` | Dienst `acemusic` aus dem unveränderten Quelltext des Herstellers, als Bibliothek gebunden |
 | `flash-python` | startet CPython 3.13 mit der Umgebung aus `python/` |
 | `python/macos26/` | MLX für macOS 26.2 und neuer. Ältere Systeme nutzen den Build für macOS 14. |
-| `licenses/` | Lizenztexte und die Quellen der LGPL-Bibliotheken |
+| `licenses/` | Lizenztexte, dazu die Quellen und Buildskripte von libsndfile und aller darin enthaltenen Bibliotheken |
 
 Beide Programme laufen im signierten Hilfsprogramm `music-engine-supervisor` der App. Der Dienst startet Python über `ACEMUSIC_PYTHON`. Das zeigt auf dasselbe Hilfsprogramm, und `MUSIC_PYTHON_PLUGIN` nennt ihm `flash-python`. Die Berechtigungen der App und des Hilfsprogramms sind unverändert.
 

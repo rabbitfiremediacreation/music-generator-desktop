@@ -52,6 +52,13 @@ impl Flash {
         self.live.clear();
         self.service.stop();
     }
+
+    /// Free the model memory if the running service was started from `folder`.
+    pub fn stop_from(&self, folder: &std::path::Path) {
+        if self.service.stop_from(folder) {
+            self.live.clear();
+        }
+    }
 }
 
 /// The written permission covers generation on this device only. The phone page is served to the

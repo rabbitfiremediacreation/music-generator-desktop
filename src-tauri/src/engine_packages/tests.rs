@@ -306,3 +306,65 @@ async fn downloads_updates_and_removes_only_the_requested_engine() {
     assert_eq!(fs::read(models.join("model.gguf")).unwrap(), b"weights");
     server.abort();
 }
+
+#[test]
+fn a_package_without_its_second_program_is_not_installed() {
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path();
+    let (mut package, _) = archive(data, "flash", b"unused");
+    package.id = "flash-runtime".into();
+    package.executable = "engine/flash-runtime/flash-service".into();
+    package.additional_executables = vec!["engine/flash-runtime/flash-python".into()];
+    fs::create_dir_all(package.root(data)).unwrap();
+    let staging = tempfile::tempdir_in(package.root(data)).unwrap();
+    fs::create_dir_all(staging.path().join("engine/flash-runtime")).unwrap();
+    for entry in ["flash-service", "flash-python"] {
+        fs::write(
+            staging.path().join("engine/flash-runtime").join(entry),
+            b"x",
+        )
+        .unwrap();
+    }
+    activate(&package, data, staging).unwrap();
+    let (_, installed) = package.installed(data).unwrap();
+    fs::remove_file(installed.join("engine/flash-runtime/flash-python")).unwrap();
+    assert!(package.installed(data).is_none());
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn replacing_or_removing_a_package_first_stops_its_running_service() {
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path();
+    let db = crate::db::Database::open(data).unwrap();
+    let state = AppState::new(db, data.join("app"));
+    let (mut flash, zip) = archive(data, "flash", b"engine");
+    flash.id = "flash-mlx".into();
+    let (mut other, other_zip) = archive(data, "other", b"engine");
+    other.id = "yue2".into();
+    let import = |package: &Package, zip: &Path| {
+        let (state, package, zip) = (&state, package.clone(), zip.to_owned());
+        async move { import_archive(state, &package, zip, |_| {}).await }
+    };
+    import(&flash, &zip).await.unwrap();
+    let (_, installed) = flash.installed(data).unwrap();
+    let service = &state.flash.service;
+    service.occupy(&installed.join(ACE_ENTRY));
+
+    let generation = state.runtime.try_begin(OperationKind::Generation).unwrap();
+    assert!(import(&flash, &zip).await.is_err());
+    assert!(remove_stopped(&state, &flash).is_err());
+    assert!(service.is_alive() && installed.is_dir());
+    drop(generation);
+
+    import(&other, &other_zip).await.unwrap();
+    remove_stopped(&state, &other).unwrap();
+    assert!(service.is_alive());
+
+    import(&flash, &zip).await.unwrap();
+    assert!(!service.is_running());
+    let (_, installed) = flash.installed(data).unwrap();
+    service.occupy(&installed.join(ACE_ENTRY));
+    remove_stopped(&state, &flash).unwrap();
+    assert!(!service.is_running() && !flash.root(data).exists());
+}

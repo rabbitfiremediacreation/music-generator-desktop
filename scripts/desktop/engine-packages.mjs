@@ -14,7 +14,7 @@ const optional = [
   ["audiocraft", "audiocraft/audiocraft-synth", /^audiocraft$/],
   ["diffrhythm2", "diffrhythm2/diffrhythm2-synth", /^diffrhythm2$/],
   ["flash-mlx", "flash-mlx/flash-mlx", /^flash-mlx$/],
-  ["flash-runtime", "flash-runtime/flash-service", /^flash-runtime$/],
+  ["flash-runtime", "flash-runtime/flash-service", /^flash-runtime$/, ["flash-runtime/flash-python"]],
 ];
 const pytorchFiles = /^(mimetic-synth|pytorch|text2midi)$/;
 
@@ -65,7 +65,7 @@ export async function packageEngines({ source, provenance, version, output, work
     const revision = `${details.torch}:${createHash("sha256").update(JSON.stringify(recipe)).digest("hex")}`;
     specs.push(["pytorch", "mimetic-synth", entries.filter(entry => pytorchFiles.test(entry)), revision, ["text2midi/text2midi-runner", "pytorch/stem-runner"]]);
   }
-  for (const [id, entry, match] of optional) {
+  for (const [id, entry, match, additionalExecutables] of optional) {
     const executable = executableName(entry);
     if ((id === "text2midi" && sharedPyTorch) || !await exists(path.join(source, executable))) continue;
     const profile = catalog.profiles.find(({ runtime }) =>
@@ -84,7 +84,7 @@ export async function packageEngines({ source, provenance, version, output, work
       const component = id === "text2midi" ? "pytorch" : id;
       revision += `:${provenance.components[component]}`;
     }
-    specs.push([id, executable, entries.filter(entry => match.test(entry)), revision]);
+    specs.push([id, executable, entries.filter(entry => match.test(entry)), revision, additionalExecutables]);
   }
 
   const packages = [];

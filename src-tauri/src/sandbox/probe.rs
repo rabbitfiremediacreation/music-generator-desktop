@@ -210,11 +210,12 @@ async fn verify_flash(resources: &Path, root: &Path) -> Result<()> {
     if !folder.is_dir() {
         return Ok(());
     }
-    let service = "acemusic 0.3.2 (ACE Music V1 Flash)";
-    verify_plugin(&folder.join("flash-service"), "--version", service, None).await?;
+    use crate::flash::package::{PYTHON_ANSWER, SERVICE_ANSWER};
+    let service = folder.join("flash-service");
+    verify_plugin(&service, "--version", SERVICE_ANSWER, None).await?;
     let test = folder.join("self_test.py");
     let python = folder.join("flash-python");
-    verify_plugin(&python, &test.to_string_lossy(), "flash-python/1", None).await?;
+    verify_plugin(&python, &test.to_string_lossy(), PYTHON_ANSWER, None).await?;
     let layout = crate::flash::Layout::new(root);
     crate::flash::package::verify(&folder, &layout, &CancellationToken::new()).await?;
     println!("App Sandbox: the packaged Python starts its own workers.");

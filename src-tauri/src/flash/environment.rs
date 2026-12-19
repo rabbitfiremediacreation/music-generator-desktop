@@ -3,7 +3,9 @@ use crate::engine::process::PYTHON_PLUGIN;
 use std::{ffi::OsStr, path::Path, process::Command};
 
 /// Settings of other installations that would redirect downloads, models or the interpreter.
-const FOREIGN: [&str; 11] = [
+/// `__PYVENV_LAUNCHER__` replaces `sys.executable` on macOS, even in an isolated Python.
+const FOREIGN: [&str; 12] = [
+    "__PYVENV_LAUNCHER__",
     "ACEMUSIC_",
     "CONDA_",
     "HF_",
@@ -128,6 +130,7 @@ mod tests {
             "HF_ENDPOINT",
             "UV_DEFAULT_INDEX",
             "PYTHONPATH",
+            "__PYVENV_LAUNCHER__",
             "CONDA_PREFIX",
         ] {
             assert!(is_foreign(OsStr::new(name)), "{name}");

@@ -319,6 +319,16 @@ impl Service {
         drop(running);
     }
 
+    /// End the service only if its program lies in `folder`, and report whether it did.
+    pub fn stop_from(&self, folder: &Path) -> bool {
+        let running = self
+            .running
+            .lock()
+            .unwrap()
+            .take_if(|running| running.launch.program.starts_with(folder));
+        running.is_some()
+    }
+
     fn reusable(&self, launch: &Launch) -> Option<Client> {
         let mut running = self.running.lock().unwrap();
         let current = running.as_mut()?;

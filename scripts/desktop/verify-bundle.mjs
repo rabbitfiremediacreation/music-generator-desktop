@@ -177,6 +177,10 @@ try {
     assert.equal(Boolean(engines[id]), shipsFlash(), `Unexpected ${id} availability`);
     if (engines[id]) await verify(engines[id]);
   }
+  if (engines["flash-runtime"]) {
+    const { executable, additional_executables } = packages.find(({ id }) => id === "flash-runtime");
+    assert.deepEqual([executable, ...additional_executables ?? []], ["engine/flash-runtime/flash-service", "engine/flash-runtime/flash-python"]);
+  }
   if (shipsNativeEngines()) await verifyYue2Binary(engines.yue2);
   if (platform !== "macos") {
     await verifyAudioCpp(path.join(engines["audio-cpp"], audioCppDirectory, executableName("audiocpp_cli")));

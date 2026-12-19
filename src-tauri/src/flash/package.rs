@@ -20,6 +20,11 @@ use tokio_util::sync::CancellationToken;
 
 const ID: &str = "flash-runtime";
 
+/// What the service of `release::VERSION` answers to `--version`.
+pub(crate) const SERVICE_ANSWER: &str = "acemusic 0.3.2 (ACE Music V1 Flash)";
+/// What `self_test.py` prints once Python loaded the engine and started a worker.
+pub(crate) const PYTHON_ANSWER: &str = "flash-python/1";
+
 /// Whether this build brings the runtime as a package instead of setting it up itself.
 pub(super) fn offered() -> bool {
     engine_packages::contains(ID)
@@ -69,7 +74,8 @@ pub(super) fn remove(data: &Path) -> Result<()> {
     engine_packages::uninstall(data, ID)
 }
 
-/// Let the packaged Python load the engine and start a worker, exactly as the service does.
+/// Start both programs of the package. Python also loads the engine and starts a worker,
+/// exactly as the service does.
 pub(crate) async fn verify(
     folder: &Path,
     layout: &Layout,
@@ -77,18 +83,62 @@ pub(crate) async fn verify(
 ) -> Result<()> {
     std::fs::create_dir_all(layout.work())?;
     let host = process::supervisor()?;
-    let mut command = Command::new(&host);
+    let mut version = process::probe_command(&service(folder))?.into_std();
+    version.arg("--version");
+    let mut self_test = Command::new(&host);
+    self_test.arg(folder.join("self_test.py"));
+    for (mut command, answer) in [(version, SERVICE_ANSWER), (self_test, PYTHON_ANSWER)] {
+        environment::for_service(&mut command, layout);
+        environment::for_package(&mut command, &host, &python(folder));
+        expect(command, answer, cancel).await?;
+    }
+    Ok(())
+}
+
+/// A program that does not start, fails or answers something else is damaged.
+async fn expect(mut command: Command, answer: &str, cancel: &CancellationToken) -> Result<()> {
     command
-        .arg(folder.join("self_test.py"))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    environment::for_service(&mut command, layout);
-    environment::for_package(&mut command, &host, &python(folder));
     match runtime::run(command, cancel).await {
         Err(Error::Cancelled) => Err(Error::Cancelled),
-        result => result
-            .map(|_| ())
-            .map_err(|_| message("flash_runtime_damaged")),
+        Ok(output) if output.trim() == answer => Ok(()),
+        _ => Err(message("flash_runtime_damaged")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_expected_service_is_the_pinned_version() {
+        let version = format!("acemusic {} ", release::VERSION);
+        assert!(SERVICE_ANSWER.starts_with(&version));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn only_the_expected_answer_of_a_successful_program_passes() {
+        let check = |script: &str| {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", script]);
+            async move { expect(command, PYTHON_ANSWER, &CancellationToken::new()).await }
+        };
+        assert!(check("echo flash-python/1").await.is_ok());
+        for script in [
+            "echo flash-python/2",
+            "true",
+            "echo flash-python/1; exit 1",
+            "kill -9 $$",
+        ] {
+            let error = check(script).await.unwrap_err().to_string();
+            assert_eq!(error, "flash_runtime_damaged", "{script}");
+        }
+        let cancel = CancellationToken::new();
+        let missing = expect(Command::new("/missing"), PYTHON_ANSWER, &cancel).await;
+        let error = missing.unwrap_err().to_string();
+        assert_eq!(error, "flash_runtime_damaged");
     }
 }

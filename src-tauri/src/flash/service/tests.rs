@@ -4,6 +4,24 @@ use serde_json::json;
 #[cfg(unix)]
 mod foreign;
 
+#[cfg(unix)]
+impl Service {
+    /// Pretend that `program` runs as the service until its control pipe closes.
+    pub(crate) fn occupy(&self, program: &Path) {
+        let (_, launch) = launch(Path::new("/data"));
+        *self.running.lock().unwrap() = Some(Running {
+            launch: Launch {
+                program: program.into(),
+                ..launch
+            },
+            process: foreign::helper("read line"),
+            client: Client::new(1).unwrap(),
+            port: 1,
+            verified: false,
+        });
+    }
+}
+
 fn launch(data: &Path) -> (Layout, Launch) {
     let layout = Layout::new(data);
     let launch = Launch::new(&layout, &data.join("models"), "ace-music-flash-mlx-4bit").unwrap();
