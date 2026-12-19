@@ -22,7 +22,7 @@ function OriginName({ id }: { id: string }) {
   const text = flashText(useI18n().language);
   const origin = useQuery({ queryKey: queryKeys.song(id), queryFn: () => backend.song(id), retry: false, networkMode: "always" });
   if (origin.isPending) return null;
-  return origin.data ? text.version_of(songLabel(origin.data)) : text.version_of_deleted;
+  return origin.isSuccess ? text.version_of(songLabel(origin.data)) : text.version_of_deleted;
 }
 
 export function FlashOrigin({ options }: { options?: FlashOptions }) {

@@ -158,6 +158,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       setYue2Options(reusedYue2Options(reuse.song.params.yue2, reuse.song.result_meta));
     }
     if (isFlashSong(reuse.song)) setFlashOptions(reusedFlashOptions(reuse.song));
+    else setFlashOptions(current => current.source_song_id ? {} : current);
     const savedReference = reuse.song.params.reference_audio;
     const savedExtended = Boolean(reuse.song.params.ignore_recommended_duration && savedProfile);
     setExtendedProfile(savedExtended && savedProfile ? profileKey(savedProfile) : null);

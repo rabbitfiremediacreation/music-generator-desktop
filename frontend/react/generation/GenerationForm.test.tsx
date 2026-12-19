@@ -1256,3 +1256,21 @@ it("prepares a linked Flash version, focuses the field to change and waits for t
   fireEvent.click(screen.getByRole("button", { name: "Partitur entfernen", hidden: true }));
   expect(screen.queryByText(/Es entsteht eine neue Aufnahme/)).toBeNull();
 });
+
+it("retries the focus until a closed section opened and drops the score link with another song", async () => {
+  const flash = catalogWithFlash(null).profiles![0];
+  currentPolicy = { ...policy, available: true, capabilities: flash.capabilities };
+  const song = flashSong({ lyrics: "[Verse]\nOld words", params: { model_selection: flash.selection, style: "folk", lyrics: "[Verse]\nOld words", instrumental: false, duration: 60 } });
+  const view = mount();
+  view.changeProps({ selection: flash.selection });
+  const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Lyrics", hidden: true });
+  const closed = vi.spyOn(text, "focus").mockImplementationOnce(() => {});
+  view.changeProps({ selection: flash.selection, reuse: { song: flashVersion(song, "lyrics", "de"), revision: 1, focus: "lyrics" } });
+  await waitFor(() => expect(document.activeElement).toBe(text));
+  expect(closed.mock.calls.length).toBeGreaterThan(1);
+  expect(screen.getByText(/Es entsteht eine neue Aufnahme/)).toBeTruthy();
+
+  const other = { ...song, id: "other", engine: "ace-step", params: { prompt: "Warm jazz", duration: 60 }, result_meta: null };
+  view.changeProps({ selection: flash.selection, reuse: { song: other, revision: 2 } });
+  await waitFor(() => expect(screen.queryByText(/Es entsteht eine neue Aufnahme/)).toBeNull());
+});

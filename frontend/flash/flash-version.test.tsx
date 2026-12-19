@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang } from "../i18n.js";
+import { queryKeys } from "../react/data";
 import type { Song } from "../types";
+import { FlashFields } from "./FlashFields";
 import { FlashOrigin, FlashVersionItems, FlashVersionNote } from "./FlashVersion";
 import { flashRequest } from "./options";
 import { flashSong, renderFlash } from "./test-support";
@@ -65,6 +67,21 @@ it("names the original and stays readable after it was deleted", async () => {
   expect(await screen.findByText("Neue Fassung von „Harbour A“")).toBeTruthy();
   view.update(<FlashOrigin options={{ source_song_id: "gone" }} />);
   expect(await screen.findByText("Neue Fassung eines Songs, der nicht mehr in der Bibliothek ist")).toBeTruthy();
+});
+
+it("notices that the original was deleted while its name is shown", async () => {
+  mocks.invoke.mockResolvedValueOnce(flashSong()).mockRejectedValue(new Error("Song not found"));
+  const view = renderFlash(<FlashOrigin options={{ source_song_id: "song" }} />);
+  await screen.findByText("Neue Fassung von „Harbour A“");
+  await act(() => view.client.invalidateQueries({ queryKey: queryKeys.song("song") }));
+  expect(await screen.findByText(/nicht mehr in der Bibliothek/)).toBeTruthy();
+});
+
+it("forgets the original once the score was cleared by hand", () => {
+  const onChange = vi.fn();
+  renderFlash(<FlashFields options={{ score, score_semitones: 2, source_song_id: "song", bpm: 90 }} onChange={onChange} instrumental={false} />);
+  fireEvent.change(document.querySelector("textarea[name=flash_score]")!, { target: { value: "" } });
+  expect(flashRequest({ ...onChange.mock.calls[0][0], score }, false)).toEqual({ bpm: 90, score });
 });
 
 it("announces the new recording only while the form follows the score", async () => {
