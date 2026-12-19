@@ -2,6 +2,7 @@ use super::{api::Status, layout::Layout, options::Retake, release, service::Engi
 use crate::{
     db::Database,
     error::{message, Result},
+    lora::LoraUse,
     types::Song,
 };
 use serde_json::Value;
@@ -26,8 +27,13 @@ fn session_of(song: &Song, layout: &Layout) -> Option<(String, Engine)> {
 }
 
 /// Check the source of a retake before it enters the queue. `length` is the requested duration.
-pub(crate) fn ensure_source(db: &Database, retake: &Retake, length: f64) -> Result<()> {
-    source(db, retake, length).map(|_| ())
+pub(crate) fn ensure_source(
+    db: &Database,
+    retake: &Retake,
+    length: f64,
+    lora: Option<&LoraUse>,
+) -> Result<()> {
+    source(db, retake, length, lora).map(|_| ())
 }
 
 fn duration(song: &Song) -> f64 {
@@ -36,9 +42,19 @@ fn duration(song: &Song) -> f64 {
         .unwrap_or_default()
 }
 
-/// The session a retake continues and the engine that keeps it.
-pub(super) fn source(db: &Database, retake: &Retake, length: f64) -> Result<(String, Engine)> {
+/// The session a retake continues and the engine that keeps it. What was written with one LoRA
+/// at one strength only goes on with the same.
+pub(super) fn source(
+    db: &Database,
+    retake: &Retake,
+    length: f64,
+    lora: Option<&LoraUse>,
+) -> Result<(String, Engine)> {
     let song = db.song(&retake.song_id)?;
+    let written: Option<LoraUse> = serde_json::from_value(song.params["lora"].clone())?;
+    if written.as_ref() != lora {
+        return Err(message("flash_lora_changed"));
+    }
     let seconds = duration(&song);
     if retake.seconds >= seconds {
         return Err(message("flash_invalid_retake"));
@@ -113,6 +129,39 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn a_song_goes_on_only_with_the_lora_it_was_written_with() {
+        let root = tempfile::tempdir().unwrap();
+        let db = Database::open(root.path()).unwrap();
+        store(&db, "song", Engine::Native);
+        let lora = |id: &str, scale: f64| -> LoraUse {
+            serde_json::from_value(json!({"id": id, "scale": scale})).unwrap()
+        };
+        let retake = Retake {
+            song_id: "song".into(),
+            seconds: 50.0,
+            extend: false,
+        };
+        let check = |lora: Option<&LoraUse>| {
+            ensure_source(&db, &retake, 60.0, lora).map_err(|error| error.to_string())
+        };
+        assert!(check(None).is_ok());
+        assert_eq!(
+            check(Some(&lora("ab", 0.7))),
+            Err("flash_lora_changed".into())
+        );
+        db.lock()
+            .execute(
+                "UPDATE songs SET params=?1",
+                [json!({"lora": {"id": "ab", "scale": 0.7}}).to_string()],
+            )
+            .unwrap();
+        assert!(check(Some(&lora("ab", 0.7))).is_ok());
+        for other in [None, Some(lora("ab", 0.8)), Some(lora("cd", 0.7))] {
+            assert_eq!(check(other.as_ref()), Err("flash_lora_changed".into()));
+        }
+    }
+
+    #[test]
     fn only_songs_the_native_engine_still_has_can_be_extended() {
         let root = tempfile::tempdir().unwrap();
         let db = Database::open(root.path()).unwrap();
@@ -124,7 +173,7 @@ pub(super) mod tests {
                 seconds: 50.0,
                 extend,
             };
-            let source = source(&db, &retake, length).map_err(|error| error.to_string());
+            let source = source(&db, &retake, length, None).map_err(|error| error.to_string());
             source.map(|(_, engine)| engine)
         };
         assert_eq!(check("native", true, 90.0), Ok(Engine::Native));

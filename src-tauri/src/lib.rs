@@ -244,6 +244,7 @@ pub fn run() {
             lora::commands::install_lora,
             lora::commands::install_curated_lora,
             lora::commands::remove_lora,
+            lora::local::import_flash_lora,
             model_commands::preview_models_folder,
             model_commands::change_models_folder,
             model_commands::hugging_face_token_status,

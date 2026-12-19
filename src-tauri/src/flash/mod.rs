@@ -1,5 +1,6 @@
 //! Optional local engine "ACE Music v1 Flash": consent, isolated runtime, owned service, adapter.
 //! The service is the publisher's Python program or the app's own engine plug-in.
+mod adapter;
 mod api;
 pub(crate) mod commands;
 pub(crate) mod consent;

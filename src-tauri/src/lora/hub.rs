@@ -419,7 +419,8 @@ pub(super) async fn pinned(
 }
 
 pub(super) fn valid_source(source: &Source) -> bool {
-    repository_id(&source.repository) == Some(source.repository.as_str())
+    !source.local
+        && repository_id(&source.repository) == Some(source.repository.as_str())
         && hex(&source.revision, 40)
         && (source.directory.is_empty() || source.directory.split('/').all(component))
         && source.directory.len() <= 350

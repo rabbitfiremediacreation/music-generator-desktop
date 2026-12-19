@@ -42,6 +42,14 @@ pub(super) struct Info {
     pub flash_precision: Option<String>,
     pub audio_backend: Option<String>,
     pub audio_device: Option<String>,
+    /// The LoRA the language model computes with, known once the service is ready.
+    pub lora: Option<Applied>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(super) struct Applied {
+    pub sha256: String,
+    pub scale: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]

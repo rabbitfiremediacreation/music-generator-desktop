@@ -1,5 +1,6 @@
 //! Start, verify and stop the one service process the app owns.
 use super::{
+    adapter::{self, Adapter},
     api::{Client, Info},
     environment,
     layout::Layout,
@@ -82,6 +83,8 @@ pub(super) struct Launch {
     model_folder: Option<PathBuf>,
     /// Python of the publisher's engine package; without it the service uses its own setup.
     python: Option<PathBuf>,
+    /// Loaded into the language model at the start, so another one needs another service.
+    lora: Option<Adapter>,
 }
 
 impl Launch {
@@ -102,6 +105,7 @@ impl Launch {
             precision: precision.map(str::to_owned).into(),
             model_folder: None,
             python: None,
+            lora: None,
         };
         Ok(match package::folder(layout.data()) {
             Some(folder) => launch.packaged(&folder, models_dir),
@@ -134,6 +138,19 @@ impl Launch {
             precision: vec!["--bits".into(), bits.into()],
             model_folder: Some(models_dir.into()),
             python: None,
+            lora: None,
+        })
+    }
+
+    pub fn with_lora(self, lora: Option<Adapter>) -> Self {
+        Self { lora, ..self }
+    }
+
+    /// A service that ends or fails while it starts. With a LoRA that is the likely reason.
+    fn failure(&self) -> Error {
+        message(match self.lora {
+            Some(_) => "flash_lora_failed",
+            None => "flash_start_failed",
         })
     }
 
@@ -152,6 +169,7 @@ impl Launch {
             arguments.extend(["--model".into(), "flash".into()]);
         }
         arguments.extend(self.precision.iter().cloned());
+        arguments.extend(self.lora.iter().flat_map(Adapter::arguments));
         arguments
     }
 
@@ -386,9 +404,7 @@ async fn connect(
         match running.verify(layout).await? {
             Ownership::Own => return Ok(()),
             Ownership::Foreign => return Err(Attempt::PortTaken),
-            Ownership::Silent if !running.alive() => {
-                return Err(message("flash_start_failed").into())
-            }
+            Ownership::Silent if !running.alive() => return Err(running.launch.failure().into()),
             Ownership::Silent if started.elapsed() > ANSWER_TIMEOUT => {
                 return Err(message("flash_start_timeout").into())
             }
@@ -401,14 +417,16 @@ async fn wait_ready(running: &mut Running, cancel: &CancellationToken) -> Result
     let started = Instant::now();
     let mut woken = false;
     loop {
-        let readiness = match running.client.info().await {
-            Ok(Info { readiness, .. }) => readiness,
-            Err(_) if !running.alive() => return Err(message("flash_start_failed")),
+        let Info {
+            readiness, lora, ..
+        } = match running.client.info().await {
+            Ok(info) => info,
+            Err(_) if !running.alive() => return Err(running.launch.failure()),
             Err(error) => return Err(error),
         };
         match readiness.as_str() {
-            "ready" => return Ok(()),
-            "failed" => return Err(message("flash_start_failed")),
+            "ready" => return adapter::ensure_applied(running.launch.lora.as_ref(), lora.as_ref()),
+            "failed" => return Err(running.launch.failure()),
             "cold" if !woken => {
                 running.client.wake().await?;
                 woken = true;

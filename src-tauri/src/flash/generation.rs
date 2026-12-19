@@ -1,5 +1,6 @@
 //! Run one accepted song: find or create its session, follow it and take over the result.
 use super::{
+    adapter::Adapter,
     api::{Action, Client, Create, Event, EventKind, Extension, Info, Status, SAMPLE_RATE},
     jobs::{Job, Jobs},
     layout::Layout,
@@ -13,6 +14,7 @@ use crate::{
     db::Database,
     engine::{native::wav_metadata, progress::Progress},
     error::{message, Error, Result},
+    lora::LoraUse,
     runtime::Operation,
     types::Settings,
 };
@@ -165,7 +167,8 @@ pub(crate) async fn generate(
     let launch = match native {
         Some(engine) => Launch::native(engine.program, engine.version, models, variant)?,
         None => Launch::new(&layout, models, variant)?,
-    };
+    }
+    .with_lora(Adapter::saved(&db.root, models, selection, params)?);
     progress(Progress::new("loading"));
     let client = flash
         .service
@@ -272,7 +275,8 @@ impl Run<'_> {
         let session = match requested(self.params) {
             Some(retake) => {
                 let duration = self.params["duration"].as_f64().unwrap_or_default();
-                let (source, engine) = source(self.db, &retake, duration)?;
+                let lora: Option<LoraUse> = serde_json::from_value(self.params["lora"].clone())?;
+                let (source, engine) = source(self.db, &retake, duration, lora.as_ref())?;
                 // Each engine can only continue the songs it wrote itself.
                 if engine != self.launch.engine {
                     return Err(message("flash_retake_unavailable"));

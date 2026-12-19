@@ -64,6 +64,7 @@ pub(in crate::lora) async fn search(
                         revision: repository.sha.clone(),
                         directory: directory.into(),
                         weights: weights.map(str::to_owned),
+                        local: false,
                     },
                     provider,
                     None,
