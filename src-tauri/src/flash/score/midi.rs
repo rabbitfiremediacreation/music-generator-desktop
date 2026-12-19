@@ -27,9 +27,9 @@ impl Score {
                     sounding(channel, note.pitch, VOICE_VELOCITY, note.start, note.end)
                 })
                 .collect();
-            tracks.push(track(&voice.name, notes));
+            tracks.push(track(&voice.name, notes, voice.end));
         }
-        tracks.push(track("Chords", self.chord_events()?));
+        tracks.push(track("Chords", self.chord_events()?, self.end()));
         let timing = Timing::Metrical(u15::new((WHOLE / 4) as u16));
         let mut file = Smf::new(Header::new(Format::Parallel, timing));
         file.tracks = tracks;
@@ -67,17 +67,16 @@ impl Score {
             .into_iter()
             .map(|(tick, event)| (tick, TrackEventKind::Meta(event)))
             .collect();
-        track("Score", events)
+        track("Score", events, self.end())
     }
 
     /// Every chord sounds until the next one starts.
     fn chord_events(&self) -> Result<Vec<Event<'static>>> {
         let mut events = Vec::new();
-        for chord in &self.chords {
-            let next = self.chords.iter().map(|other| other.start);
+        for (index, chord) in self.chords.iter().enumerate() {
+            let mut next = self.chords[index..].iter().map(|other| other.start);
             let end = next
-                .filter(|start| *start > chord.start)
-                .min()
+                .find(|start| *start > chord.start)
                 .unwrap_or_else(|| self.end());
             let pitches = chord::pitches(&chord.name).ok_or_else(|| Problem::Chord {
                 line: chord.line,
@@ -110,8 +109,9 @@ fn sounding(channel: u8, pitch: u8, velocity: u8, start: u32, end: u32) -> [Even
     ]
 }
 
-/// Order the events, so that a note ends before the next one starts at the same tick.
-fn track<'a>(name: &'a str, mut events: Vec<Event<'a>>) -> Track<'a> {
+/// Order the events, so that a note ends before the next one starts at the same tick. The track
+/// lasts until `end`, also when it closes with a rest.
+fn track<'a>(name: &'a str, mut events: Vec<Event<'a>>, end: u32) -> Track<'a> {
     let starts = |kind: &TrackEventKind| {
         matches!(
             kind,
@@ -122,7 +122,6 @@ fn track<'a>(name: &'a str, mut events: Vec<Event<'a>>) -> Track<'a> {
         )
     };
     events.sort_by_key(|(tick, kind)| (*tick, starts(kind)));
-    let last = events.last().map_or(0, |(tick, _)| *tick);
     events.insert(
         0,
         (
@@ -130,7 +129,7 @@ fn track<'a>(name: &'a str, mut events: Vec<Event<'a>>) -> Track<'a> {
             TrackEventKind::Meta(MetaMessage::TrackName(name.as_bytes())),
         ),
     );
-    events.push((last, TrackEventKind::Meta(MetaMessage::EndOfTrack)));
+    events.push((end, TrackEventKind::Meta(MetaMessage::EndOfTrack)));
     let mut previous = 0;
     events
         .into_iter()

@@ -120,6 +120,8 @@ fn unreadable_scores_are_refused_with_the_line() {
         let found = read(body).map(|_| ()).unwrap_err();
         assert_eq!(found, problem, "{body}");
     }
+    let huge = read(&"\"C\"C\"D\"C6|".repeat(10_000));
+    assert_eq!(huge.unwrap_err(), Problem::Size);
     for field in ["M:4/4\n", "L:1/8\n", "Q:1/4=120\n", "K:D\n"] {
         let text = format!("{HEADER}{SCORE}").replace(field, "");
         let name = field.chars().next().unwrap();
@@ -134,6 +136,7 @@ fn the_midi_file_has_the_tempo_metre_sections_and_one_track_per_part() {
     let mut names = Vec::new();
     let mut heard = Vec::new();
     let mut meta = Vec::new();
+    let mut ends = Vec::new();
     for track in &file.tracks {
         let (mut tick, mut open, mut notes) = (0, Vec::new(), Vec::new());
         for event in track {
@@ -142,7 +145,7 @@ fn the_midi_file_has_the_tempo_metre_sections_and_one_track_per_part() {
                 TrackEventKind::Meta(MetaMessage::TrackName(name)) => {
                     names.push(String::from_utf8_lossy(name));
                 }
-                TrackEventKind::Meta(MetaMessage::EndOfTrack) => {}
+                TrackEventKind::Meta(MetaMessage::EndOfTrack) => ends.push(tick),
                 TrackEventKind::Meta(message) => meta.push((tick, message)),
                 TrackEventKind::Midi { message, .. } => match message {
                     MidiMessage::NoteOn { key, .. } => open.push((key.as_int(), tick)),
@@ -160,6 +163,7 @@ fn the_midi_file_has_the_tempo_metre_sections_and_one_track_per_part() {
         heard.push(notes);
     }
     assert_eq!(names, ["Score", "Vocal", "Ins", "Chords"]);
+    assert_eq!(ends, [40; 4], "rests at the end belong to the file");
     assert!(matches!(
         meta[..],
         [

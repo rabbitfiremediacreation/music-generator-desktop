@@ -27,6 +27,7 @@ pub(crate) enum Problem {
         name: String,
     },
     Empty,
+    Size,
 }
 
 impl fmt::Display for Problem {
@@ -41,6 +42,7 @@ impl fmt::Display for Problem {
             Self::Voices { line } => write!(formatter, "flash_score_voices:{line}:"),
             Self::Chord { line, name } => write!(formatter, "flash_score_chord:{line}:{name}"),
             Self::Empty => write!(formatter, "flash_score_empty::"),
+            Self::Size => write!(formatter, "flash_score_size::"),
         }
     }
 }
