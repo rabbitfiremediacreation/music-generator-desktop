@@ -8,6 +8,7 @@ use crate::{
     model::{
         drafter::Drafter,
         language::{LanguageModel, CONTEXT},
+        lora::Pairs,
     },
     plan::{self, Given, Plan, MAX_SECONDS, TOKENS_PER_SECOND},
     rounds::{Call, End, Scope, Speculator, Stage},
@@ -254,8 +255,14 @@ pub struct Composer {
 
 impl Composer {
     /// `drafter` is the folder of the draft model; it is quantized to `bits` like the model.
-    pub fn open(directory: &Path, drafter: &Path, bits: i32) -> Result<Self> {
-        let model = LanguageModel::open(directory)?;
+    /// `adapter` changes the language model only.
+    pub fn open(
+        directory: &Path,
+        drafter: &Path,
+        bits: i32,
+        adapter: Option<Pairs>,
+    ) -> Result<Self> {
+        let model = LanguageModel::open(directory, adapter)?;
         let text = Text::open(directory)?;
         let drafter = Drafter::open(drafter, bits)?;
         let music = text.music();

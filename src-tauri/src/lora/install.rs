@@ -395,6 +395,7 @@ mod tests {
             revision: "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb".into(),
             directory: "variants/D_sft2b_r128".into(),
             weights: None,
+            local: false,
         };
         assert!(sft.supports(&selection));
         let id = source.id();

@@ -3,6 +3,8 @@ use serde_json::json;
 
 #[cfg(unix)]
 mod foreign;
+#[cfg(unix)]
+mod lora;
 
 #[cfg(unix)]
 impl Service {

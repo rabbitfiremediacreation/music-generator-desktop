@@ -26,11 +26,14 @@ pub struct Arguments {
     pub out: PathBuf,
     pub port: u16,
     pub bits: i32,
+    /// LoRA file for the language model and its strength.
+    pub lora: Option<(PathBuf, f32)>,
 }
 
 impl Arguments {
     pub fn parse(mut values: impl Iterator<Item = String>) -> Result<Self> {
         let (mut models, mut out, mut port, mut bits) = (None, None, None, None);
+        let (mut lora, mut scale) = (None, 1.0);
         while let Some(name) = values.next() {
             let value = values
                 .next()
@@ -40,6 +43,8 @@ impl Arguments {
                 "--out" => out = Some(value),
                 "--port" => port = Some(value.parse().context("--port needs a number")?),
                 "--bits" => bits = Some(value.parse().context("--bits needs a number")?),
+                "--lora" => lora = Some(PathBuf::from(value)),
+                "--lora-scale" => scale = value.parse().context("--lora-scale needs a number")?,
                 _ => bail!("Unknown option {name}"),
             }
         }
@@ -48,6 +53,7 @@ impl Arguments {
             out: out.context("--out is missing")?.into(),
             port: port.context("--port is missing")?,
             bits: bits.context("--bits is missing")?,
+            lora: lora.map(|file| (file, scale)),
         })
     }
 }
@@ -87,4 +93,29 @@ pub fn run(arguments: &Arguments) -> Result<()> {
     }
     service.close();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_lora_is_optional_and_has_full_strength_by_default() {
+        let parse = |extra: &[&str]| {
+            let values = ["--models", "m", "--out", "o", "--port", "1", "--bits", "4"];
+            let values = values.iter().chain(extra).map(ToString::to_string);
+            Arguments::parse(values).map(|arguments| arguments.lora)
+        };
+        let file = PathBuf::from("a.safetensors");
+        assert_eq!(parse(&[]).unwrap(), None);
+        assert_eq!(
+            parse(&["--lora", "a.safetensors"]).unwrap(),
+            Some((file.clone(), 1.0))
+        );
+        assert_eq!(
+            parse(&["--lora-scale", "0.7", "--lora", "a.safetensors"]).unwrap(),
+            Some((file, 0.7))
+        );
+        assert!(parse(&["--lora", "a.safetensors", "--lora-scale", "strong"]).is_err());
+    }
 }

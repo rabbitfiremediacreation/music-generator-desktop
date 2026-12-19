@@ -63,6 +63,7 @@ Die Engine läuft wie der offizielle Dienst als eigener Prozess, der nur auf `12
 | Fertigen Song verlängern | nein | ja |
 | Partitur transponieren | ja | ja |
 | Gesangsoktave, Kreativität, Beschreibung im Songplan, Rechenverfahren | ja | ja |
+| Eigene LoRA | ja | ja |
 | Schnelleres Schreiben mit dem Drafter | ja | ja |
 | Eigene Partitur, Tempo, Tonart, Takt, Sprache | ja | ja |
 | Modell zwischen zwei Songs geladen | Sprachmodell und Klangerzeugung wechseln sich je Song ab | ja, alle Teile zugleich |
@@ -187,7 +188,8 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Ab einer Stelle neu | neues Ende als verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
-| ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
+| Eigene LoRA für das Sprachmodell | eine zur Zeit, nur als lokale Datei, mit Stärke bis 2, siehe [Eigene LoRAs](ace-music-flash-lora.md) |
+| LoRAs für ACE-Step, YuE2 oder den Klangteil, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel. Die App lehnt solche LoRAs ab und blendet den Rest aus. |
 | Beschleunigung mit dem optionalen NVIDIA-Drafter | nicht installiert |
 
 Die Vorschau gibt das rohe Signal wieder. Der gespeicherte Song ist auf −16 LUFS gebracht und kann deshalb etwas anders laut sein.
@@ -435,6 +437,7 @@ Die Erlaubnis gilt für dieses Projekt. Sie gilt nicht automatisch für Forks, a
 - **Umsatzgrenze nach Abschnitt 4.2:** Maßgeblich ist der Bruttogesamtumsatz aller Quellen der letzten zwölf Monate, einschließlich verbundener Unternehmen. Übersteigt er erstmals 500.000 USD, ist binnen 30 Tagen eine schriftliche Meldung an support@acemusic.ai nötig. Laufende Nutzungen dürfen 90 Tage weitergehen, danach ist eine separate Lizenz nötig.
 - Auch der Umsatz von Geschäftskunden kann zählen, wenn du das Modell für sie betreibst oder ihnen eine Kopie gibst. Wer nur fertige Ergebnisse liefert, löst diese Zurechnung nicht aus. Maßgeblich ist der Originaltext.
 - Ergebnisse dürfen nach Abschnitt 5.3 keine anderen KI-Modelle trainieren oder verbessern. Die Ausnahmen stehen im Originaltext. Die App übergibt Songs an keine Trainingsdatensätze.
+- Was die Lizenz für eigene LoRAs und Songs damit sagt, steht unter [Eigene LoRAs](ace-music-flash-lora.md#was-die-lizenz-dazu-sagt).
 - Die App fragt keinen Umsatz ab und sendet keine Zustimmung.
 
 Veröffentlichte Modellversionen behalten nach Abschnitt 11 ihren Lizenzstand. Ändert sich der Lizenztext oder die Modellrevision in einer neuen App-Version, fragt die App erneut. Einen Online-Abgleich beim Start gibt es nicht.
@@ -500,6 +503,8 @@ Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
 | Zu wenig Grafikspeicher | Andere Programme schließen, kleinere Variante oder kürzeren Song wählen. |
 | Song wurde nicht bestätigt | Bewusst wiederholen. Die App sendet ihn nicht von selbst ein zweites Mal. |
 | Retake nicht möglich | Die Zwischenergebnisse wurden gelöscht oder gehören zu einer anderen Modellrevision. |
+| Song lässt sich nur mit derselben LoRA fortsetzen | LoRA und Stärke des Originals verwenden. Fehlt sie, die LoRA erneut hinzufügen. |
+| Start mit LoRA schlägt fehl | Denselben Song ohne LoRA testen. Läuft er, ist die LoRA beschädigt. |
 | **Verlängern** fehlt unter **Neue Version** | Der Song stammt von der offiziellen Runtime, ist ein Entwurf, seine Zwischenergebnisse fehlen oder er ist schon fast 600 s lang. |
 | NVIDIA-Varianten rechnen ohne CFG | Der Auftrag enthält einen anderen CFG-Wert als 1. Song neu aus dem Formular starten, dort fehlt der Regler. |
 | Modell hat den Song sofort beendet | Am Original noch einmal starten. Der neue Versuch bekommt einen neuen Seed. |

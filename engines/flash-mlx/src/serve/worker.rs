@@ -4,7 +4,7 @@
 use super::session::{Session, Status, Wish, FRAME_RATE};
 use crate::{
     condition::Texts,
-    model::{decoder::SAMPLES_PER_FRAME, dit::Condition},
+    model::{decoder::SAMPLES_PER_FRAME, dit::Condition, lora::Source},
     plan::Plan,
     render::{Renderer, Sink, Take},
     stages::{Composer, Event, Listener, Outcome},
@@ -57,6 +57,8 @@ pub struct Worker {
     pub models: PathBuf,
     /// Precision of the language model and the text encoders: 4 or 8.
     pub bits: i32,
+    /// Stays in the language model for as long as the service runs.
+    pub lora: Option<Source>,
     pub readiness: Arc<Readiness>,
 }
 
@@ -121,17 +123,22 @@ impl Worker {
     fn loaded<'a>(&self, models: &'a mut Option<Models>) -> Result<&'a Models> {
         if models.is_none() {
             self.readiness.set("loading");
-            let language = self.models.join(format!("lm-mlx-{}bit", self.bits));
-            let opened = Composer::open(&language, &self.models.join("drafter"), self.bits)
-                .and_then(|composer| {
-                    let renderer = Renderer::open(&self.models)?;
-                    Ok(Models { composer, renderer })
-                });
+            let opened = self.open();
             self.readiness
                 .set(if opened.is_ok() { "ready" } else { "failed" });
             *models = Some(opened?);
         }
         models.as_ref().context("The models are not loaded")
+    }
+
+    fn open(&self) -> Result<Models> {
+        let language = self.models.join(format!("lm-mlx-{}bit", self.bits));
+        let drafter = self.models.join("drafter");
+        let adapter = self.lora.as_ref().map(Source::load).transpose()?;
+        Ok(Models {
+            composer: Composer::open(&language, &drafter, self.bits, adapter)?,
+            renderer: Renderer::open(&self.models)?,
+        })
     }
 
     /// Compute a song from where it stands until it is complete or the user interrupts it.

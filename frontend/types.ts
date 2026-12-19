@@ -94,7 +94,7 @@ export interface Song {
   started_at?: string | null;
   status: "queued" | "running" | "done" | "error" | "cancelled"; message: string | null;
   title: string | null; caption: string; lyrics: string | null; seed: number;
-  params: Generation & { model_input?: string; generation_profile?: { provider?: string; model_revision?: string; capabilities?: Partial<ModelAbilities> } };
+  params: Generation & { model_input?: string; lora_adapter?: LoraAdapter; generation_profile?: { provider?: string; model_revision?: string; capabilities?: Partial<ModelAbilities> } };
   result_meta: Record<string, unknown> | null; file: string | null;
   engine?: string | null;
   output_kind?: OutputKind; audio_missing: boolean;
@@ -263,7 +263,7 @@ export interface MusicSuggestion {
   prompt: string; style: string; bpm: number; timesignature: "2" | "3" | "4" | "6";
 }
 export interface LoraUse { id: string; scale: number }
-export interface LoraSource { repository: string; revision: string; directory: string; weights?: string }
+export interface LoraSource { repository: string; revision: string; directory: string; weights?: string; local?: boolean }
 export interface LoraAdapter {
   id: string; source: LoraSource; license: string | null; base: string | null;
   base_revision: string | null; bytes: number; verified?: boolean;

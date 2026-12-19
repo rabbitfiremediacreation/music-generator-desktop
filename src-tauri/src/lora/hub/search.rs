@@ -1,7 +1,7 @@
 use super::{
-    adapter_directory, curated, get, heartmula, hugging_face, inspect, minimax, repository,
-    repository_id, safetensors_location, stable_audio, Adapter, Client, Error, Result, Source,
-    MAX_METADATA,
+    adapter_directory, curated, ensure_offered, get, heartmula, hugging_face, inspect, minimax,
+    repository, repository_id, safetensors_location, stable_audio, Adapter, Client, Error, Result,
+    Source, MAX_METADATA,
 };
 use crate::{catalog::Selection, error::message};
 use reqwest::Url;
@@ -18,6 +18,7 @@ pub(in crate::lora) async fn search(
     query: &str,
     selection: &Selection,
 ) -> Result<Vec<Adapter>> {
+    ensure_offered(&selection.provider)?;
     let query = query.trim();
     if query.is_empty() || query.len() > 150 {
         return Err(message("lora_invalid_source"));
@@ -64,6 +65,7 @@ pub(in crate::lora) async fn search(
                         revision: repository.sha.clone(),
                         directory: directory.into(),
                         weights: weights.map(str::to_owned),
+                        local: false,
                     },
                     provider,
                     None,

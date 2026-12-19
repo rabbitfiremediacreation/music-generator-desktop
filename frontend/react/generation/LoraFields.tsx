@@ -5,6 +5,11 @@ import { useI18n } from "../i18n";
 import { loraFamily, loraName, loraTarget } from "../models/lora-labels";
 import { InferenceSlider } from "./InferenceSlider";
 
+/** Strengths the engine of this family accepts. */
+function strengthRange(family?: string) {
+  return family === "ace-music-flash" ? { min: 0.05, max: 2 } : { min: 0, max: 4 };
+}
+
 export function LoraFields({ selection, value, onChange, nar, onNarChange }: {
   selection?: ModelSelection | null;
   value?: LoraUse;
@@ -19,17 +24,17 @@ export function LoraFields({ selection, value, onChange, nar, onNarChange }: {
   const selected = adapters.find(adapter => adapter.id === value?.id);
   const narAdapters = adapters.filter(adapter => adapter.yue_stage === "nar");
   return <>
-    <AdapterSelection label="LoRA" adapters={adapters} value={value} onChange={next => {
+    <AdapterSelection label="LoRA" range={strengthRange(family)} adapters={adapters} value={value} onChange={next => {
       onChange(next);
       if (adapters.find(adapter => adapter.id === next?.id)?.yue_stage !== "ar") onNarChange?.(undefined);
     }} />
     {selected?.yue_stage === "ar" && onNarChange && (nar || narAdapters.length > 0) &&
-      <AdapterSelection label="NAR LoRA" adapters={narAdapters} value={nar} onChange={onNarChange} />}
+      <AdapterSelection label="NAR LoRA" range={strengthRange(family)} adapters={narAdapters} value={nar} onChange={onNarChange} />}
   </>;
 }
 
-function AdapterSelection({ label, adapters, value, onChange }: {
-  label: string; adapters: LoraAdapter[]; value?: LoraUse; onChange: (value: LoraUse | undefined) => void;
+function AdapterSelection({ label, range, adapters, value, onChange }: {
+  label: string; range: { min: number; max: number }; adapters: LoraAdapter[]; value?: LoraUse; onChange: (value: LoraUse | undefined) => void;
 }) {
   const { language } = useI18n();
   const de = language === "de";
@@ -46,6 +51,6 @@ function AdapterSelection({ label, adapters, value, onChange }: {
       </select>
     </label>
     {value && !missing && <InferenceSlider name={label === "LoRA" ? "lora_scale" : "nar_lora_scale"} label={de ? `${label}-Stärke` : `${label} strength`}
-      min={0} max={4} step={0.05} value={value.scale} defaultValue={1} onChange={scale => onChange({ ...value, scale })} />}
+      {...range} step={0.05} value={value.scale} defaultValue={1} onChange={scale => onChange({ ...value, scale })} />}
   </>;
 }

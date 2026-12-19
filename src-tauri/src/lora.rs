@@ -12,10 +12,12 @@ use std::{
 
 mod catalog;
 pub(crate) mod commands;
+mod flash;
 mod gguf_weights;
 mod heartmula;
 mod hub;
 mod install;
+pub(crate) mod local;
 mod minimax;
 pub(crate) use minimax::model as minimax_model;
 mod musicgen;
@@ -44,10 +46,31 @@ pub(crate) struct Source {
     directory: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     weights: Option<String>,
+    /// Chosen on this computer: `repository` is its name and `revision` the checksum of the
+    /// weights and their configuration.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    local: bool,
+}
+
+/// Strengths travel through JSON and an engine's single precision, so they are compared there.
+impl PartialEq for LoraUse {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id && self.scale as f32 == other.scale as f32
+    }
+}
+
+impl LoraUse {
+    pub(crate) fn scale(&self) -> f64 {
+        self.scale
+    }
 }
 
 impl Source {
+    /// Files of the user have no repository to name them, so their content does.
     fn id(&self) -> String {
+        if self.local {
+            return self.revision.clone();
+        }
         let mut identity = format!("{}\n{}\n{}", self.repository, self.revision, self.directory);
         if let Some(weights) = &self.weights {
             identity.push('\n');
@@ -90,6 +113,23 @@ pub(crate) struct Adapter {
 }
 
 impl Adapter {
+    /// The checksum of a local adapter covers its content, also after it was added once more
+    /// under another name.
+    fn is_recorded(&self, saved: &serde_json::Value) -> Result<bool> {
+        Ok(match self.source.local {
+            true => saved["id"] == self.id.as_str(),
+            false => serde_json::to_value(self)? == *saved,
+        })
+    }
+
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(crate) fn weights(&self, models: &Path) -> PathBuf {
+        models.join(MODEL_FOLDER).join(&self.id).join(WEIGHTS)
+    }
+
     fn supports(&self, selection: &Selection) -> bool {
         self.base
             .as_deref()
@@ -125,6 +165,9 @@ fn diffrhythm2_revision_matches(revision: Option<&str>) -> bool {
 }
 
 pub(crate) fn family(selection: &Selection) -> Option<String> {
+    if selection.provider == crate::flash::PROVIDER {
+        return Some(crate::flash::PROVIDER.into());
+    }
     if selection.provider == "diffrhythm2" && selection.synthesis == DIFFRHYTHM2_CHECKPOINT {
         return Some("diffrhythm2".into());
     }
@@ -211,6 +254,9 @@ pub(crate) fn resolve(
     selection: &Selection,
     requested: &LoraUse,
 ) -> Result<Adapter> {
+    if selection.provider == crate::flash::PROVIDER {
+        flash::ensure_scale(requested.scale)?;
+    }
     if !requested.scale.is_finite() || !(0.0..=4.0).contains(&requested.scale) {
         return Err(message("lora_scale_invalid"));
     }
@@ -224,8 +270,11 @@ pub(crate) fn resolve(
     ) {
         return Err(message("lora_missing"));
     }
-    let weights = models.join(MODEL_FOLDER).join(&adapter.id).join(WEIGHTS);
-    if selection.provider == "yue2" {
+    let weights = adapter.weights(models);
+    if selection.provider == crate::flash::PROVIDER {
+        let config = std::fs::read(weights.with_file_name(CONFIG))?;
+        flash::verify(&weights, &serde_json::from_slice(&config)?)?;
+    } else if selection.provider == "yue2" {
         let base = model_catalog::required(selection)?
             .into_iter()
             .find(|asset| asset.role == "weights")
@@ -329,7 +378,7 @@ pub(crate) fn saved(
     }
     let requested = serde_json::from_value(params["lora"].clone())?;
     let adapter = resolve(data, models, selection, &requested)?;
-    if serde_json::to_value(&adapter)? != params["lora_adapter"] {
+    if !adapter.is_recorded(&params["lora_adapter"])? {
         return Err(message("lora_missing"));
     }
     Ok(Some((adapter, requested)))

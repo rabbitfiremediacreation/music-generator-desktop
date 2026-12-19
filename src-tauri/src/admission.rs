@@ -86,7 +86,7 @@ fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool)
 fn ensure_flash_source(state: &AppState, request: &GenerateRequest) -> Result<()> {
     let options = request.flash.as_ref();
     if let Some(retake) = options.and_then(|options| options.retake.as_ref()) {
-        crate::flash::ensure_source(&state.db, retake, request.duration)?;
+        crate::flash::ensure_source(&state.db, retake, request.duration, request.lora.as_ref())?;
     }
     Ok(())
 }

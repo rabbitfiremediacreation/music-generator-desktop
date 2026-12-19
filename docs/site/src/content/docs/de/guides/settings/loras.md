@@ -20,6 +20,19 @@ Beginne mit einer mittleren Stärke. Klingt der Song verzerrt oder verliert er d
 
 - **ACE-Step 1.5**, in Studio und Remix
 - **YuE2 3B**, **HeartMuLa 3B** und **Stable Audio 3**
+- **ACE Music v1 Flash** ab Version 0.5.0, nur mit eigenen Dateien, siehe unten
 - **MusicGen Small**, nur in den Dev- und Nightly-Versionen für Apple Silicon
 
 Eine LoRA passt nur zu dem Modell, für das sie trainiert wurde. Die App prüft das, bevor sie den Auftrag einreiht.
+
+## Eigene LoRAs für ACE Music v1 Flash
+
+Für Flash bietet die App keine LoRAs an und lädt auch keine herunter. Du fügst eine eigene hinzu:
+
+1. Wähle im Modellmanager eine Flash-Variante und klappe **LoRA** auf.
+2. Nimm **Datei wählen** für eine `.safetensors`-Datei oder **Ordner wählen** für einen PEFT-Ordner.
+3. Wähle sie im Formular aus und stelle die Stärke ein, höchstens 2.
+
+Es passen nur normale LoRAs für das Sprachmodell von Flash. Ein neues Ende, eine Verlängerung oder eine andere Qualität braucht dieselbe LoRA und Stärke wie der Song selbst.
+
+Verwende nur LoRAs, an denen du die Rechte hast. Die Lizenz von Flash verbietet es, echte Künstler ohne deren Zustimmung nachzuahmen.

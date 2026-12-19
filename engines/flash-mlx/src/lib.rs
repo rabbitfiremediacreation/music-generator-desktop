@@ -230,6 +230,7 @@ fn run(arguments: &Arguments) -> Result<()> {
         &arguments.language_model(),
         &arguments.models.join("drafter"),
         arguments.bits,
+        None,
     )?;
     let (mut state, mut console) = (State::default(), Console::default());
     console.watch.lap("load_language_model");

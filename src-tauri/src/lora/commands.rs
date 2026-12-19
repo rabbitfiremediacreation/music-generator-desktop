@@ -1,6 +1,7 @@
 use super::{catalog, directory, hub, install, read, Adapter, Source, MODEL_FOLDER};
 use crate::{
     catalog::Selection,
+    db::Database,
     error::{message, Error, Result},
     runtime::OperationKind,
     state::AppState,
@@ -142,6 +143,17 @@ async fn download(
     result.map_err(hub_failure)
 }
 
+/// Whether a song or a rendition that still has to be computed uses the adapter.
+fn is_needed(db: &Database, id: &str) -> Result<bool> {
+    Ok(db.lock().query_row(
+        "SELECT EXISTS(SELECT 1 FROM songs WHERE (status IN ('queued','running')
+             OR id IN (SELECT song_id FROM song_renditions WHERE status IN ('queued','running'))) AND
+             (json_extract(params,'$.lora.id')=?1 OR json_extract(params,'$.yue2_nar_lora.id')=?1))",
+        [id],
+        |row| row.get(0),
+    )?)
+}
+
 #[tauri::command]
 pub(crate) fn remove_lora(
     state: State<'_, Arc<AppState>>,
@@ -152,12 +164,7 @@ pub(crate) fn remove_lora(
     let settings = state.db.settings()?;
     let models = Path::new(&settings.models_dir);
     read(models, &id)?;
-    let referenced: bool = state.db.lock().query_row(
-        "SELECT EXISTS(SELECT 1 FROM songs WHERE status IN ('queued','running') AND
-             (json_extract(params,'$.lora.id')=?1 OR json_extract(params,'$.yue2_nar_lora.id')=?1))",
-        [&id], |row| row.get(0),
-    )?;
-    if referenced {
+    if is_needed(&state.db, &id)? {
         return Err(message("lora_in_use"));
     }
     let target = directory(models, MODEL_FOLDER, &id)?;
@@ -190,6 +197,7 @@ mod tests {
             revision: "cdc50b6a5a4a384d387dd91adfe47cd10f94aebb".into(),
             directory: "variants/D_sft2b_r128".into(),
             weights: None,
+            local: false,
         };
         let mut adapter = Adapter {
             id: source.id(),
@@ -208,5 +216,50 @@ mod tests {
         assert_eq!(classify(&adapter, &sft, false), Compatibility::Unavailable);
         adapter.base = None;
         assert_eq!(classify(&adapter, &sft, true), Compatibility::Unknown);
+    }
+
+    /// The answer comes before any request: neither the query nor the source exists.
+    #[tokio::test]
+    async fn nothing_is_searched_or_downloaded_for_flash() {
+        let root = tempfile::tempdir().unwrap();
+        let selection = Selection {
+            provider: crate::flash::PROVIDER.into(),
+            synthesis: "ace-music-flash-mlx-4bit".into(),
+            language: String::new(),
+        };
+        let searched = hub::search(root.path(), "", &selection).await;
+        let source = Source {
+            repository: String::new(),
+            revision: String::new(),
+            directory: String::new(),
+            weights: None,
+            local: false,
+        };
+        let pinned = hub::pinned(root.path(), source, &selection.provider, None).await;
+        for refused in [searched.err(), pinned.err()] {
+            assert_eq!(refused.unwrap().to_string(), "flash_lora_local_only");
+        }
+    }
+
+    #[test]
+    fn an_adapter_stays_while_a_song_or_its_rendition_needs_it() {
+        let root = tempfile::tempdir().unwrap();
+        let db = Database::open(root.path()).unwrap();
+        assert!(!is_needed(&db, "ab").unwrap());
+        db.lock()
+            .execute_batch(
+                "INSERT INTO songs(id,group_id,created_at,status,caption,seed,params)
+                     VALUES('song','group','2026-01-01','done','piano',7,'{\"lora\":{\"id\":\"ab\"}}');",
+            )
+            .unwrap();
+        assert!(!is_needed(&db, "ab").unwrap());
+        db.lock()
+            .execute_batch(
+                "INSERT INTO song_renditions(id,song_id,steps,status,created_at)
+                     VALUES('rendition','song',32,'queued','2026-01-01');",
+            )
+            .unwrap();
+        assert!(is_needed(&db, "ab").unwrap());
+        assert!(!is_needed(&db, "cd").unwrap());
     }
 }
