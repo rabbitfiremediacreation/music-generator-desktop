@@ -682,13 +682,13 @@ impl Composer {
             })?;
         }
         if guard.tripped() {
-            let (token, count) = guard.rewind(&mut state.ids);
+            let count = guard.rewind(&mut state.ids);
             state.music.truncate(self.text.codes(&state.ids).len());
             if listener.cancelled() {
                 return Ok(true);
             }
             let message = format!(
-                "The language model wrote token {token} {count} times in a row after {} music tokens",
+                "The language model wrote the same token {count} times in a row after {} music tokens",
                 state.ids.len()
             );
             if state.recoveries >= STUCK_RECOVERIES {

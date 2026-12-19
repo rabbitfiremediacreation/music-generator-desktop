@@ -60,9 +60,11 @@ pub(super) fn for_setup(command: &mut Command, layout: &Layout) {
 }
 
 /// Environment of the resident service, which must work without any network access.
+/// Below errors its log, and that of the model processes it starts, would name song
+/// descriptions, written tokens and model folders.
 pub(super) fn for_service(command: &mut Command, layout: &Layout) {
     isolate(command, layout);
-    command.envs(OFFLINE);
+    command.envs(OFFLINE).env("ACEMUSIC_LOG_LEVEL", "ERROR");
 }
 
 /// Let the service start the packaged Python through `host`, the signed helper of this app.
@@ -105,6 +107,15 @@ mod tests {
         ] {
             assert!(Path::new(values[name].as_ref().unwrap()).starts_with(layout.root()));
         }
+    }
+
+    #[test]
+    fn the_service_logs_only_errors() {
+        let mut command = Command::new("service");
+        command.env("ACEMUSIC_LOG_LEVEL", "DEBUG");
+        for_service(&mut command, &Layout::new(Path::new("/data")));
+        let values = values(&command);
+        assert_eq!(values["ACEMUSIC_LOG_LEVEL"].as_deref(), Some("ERROR"));
     }
 
     #[test]
