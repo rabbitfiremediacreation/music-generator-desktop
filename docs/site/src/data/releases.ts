@@ -19,11 +19,13 @@ export interface PlatformDownload {
 
 export const repositoryUrl = "https://github.com/rabbitfiremediacreation/music-generator-desktop";
 
-const version = "0.4.0";
+const version = "0.4.1";
 export const desktopRelease = {
   version,
   tag: `v${version}`,
   codename: "4u",
+  /** The release page that covers this version. Patches are added to the page of their feature release. */
+  notesVersion: "0.4.0",
   url: `${repositoryUrl}/releases/tag/v${version}`,
 } as const;
 

@@ -15,8 +15,8 @@ Music Generator comes as an AppImage, a single file that needs no installation. 
 Make the file executable and open it:
 
 ```sh
-chmod +x Music-Generator-0.4.0-linux-x64.AppImage
-./Music-Generator-0.4.0-linux-x64.AppImage
+chmod +x Music-Generator-0.4.1-linux-x64.AppImage
+./Music-Generator-0.4.1-linux-x64.AppImage
 ```
 
 Change the file name for the CUDA edition. The [first setup](../first-setup/) opens on the first launch.
@@ -26,6 +26,6 @@ Change the file name for the CUDA edition. The [first setup](../first-setup/) op
 If your system reports that FUSE is not available, extract the AppImage and start it from the resulting folder:
 
 ```sh
-./Music-Generator-0.4.0-linux-x64.AppImage --appimage-extract
+./Music-Generator-0.4.1-linux-x64.AppImage --appimage-extract
 ./squashfs-root/AppRun
 ```

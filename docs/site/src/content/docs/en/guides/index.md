@@ -5,7 +5,7 @@ sidebar:
   label: Overview
 ---
 
-From download to finished mix: this manual covers **Music Generator 0.4.0** on macOS, Windows and Linux. New here? Three steps are enough:
+From download to finished mix: this manual covers **Music Generator 0.4.1** on macOS, Windows and Linux. New here? Three steps are enough:
 
 1. [Install the right package](./installation/)
 2. [Run the first setup](./installation/first-setup/)
@@ -34,4 +34,4 @@ Switch between the work areas on the left edge:
 - **Settings:** [engines and models](./settings/models/), [LoRAs](./settings/loras/), [appearance](./settings/appearance/), [phone access](./settings/phone/), [MCP](./settings/mcp/)
 - **Help:** [troubleshooting](./help/troubleshooting/), [keyboard shortcuts](./help/shortcuts/)
 
-The pictures show the 0.3.0 interface with sample data. Some details look slightly different in 0.4.0.
+The pictures show the 0.3.0 interface with sample data. Some details look slightly different in 0.4.1.

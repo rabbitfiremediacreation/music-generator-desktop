@@ -8,6 +8,6 @@ const { locale } = Astro.props;
 const highlights = await currentHighlights(locale);
 ---
 <nav class="hero-news" aria-labelledby="hero-news-title">
-  <h2 id="hero-news-title">{landingCopy[locale].newIn} {desktopRelease.version}</h2>
+  <h2 id="hero-news-title">{landingCopy[locale].newIn} {desktopRelease.notesVersion}</h2>
   <ul>{highlights.map(({ title, href }) => <li><a href={href}>{title}</a></li>)}</ul>
 </nav>

@@ -49,4 +49,4 @@ Some models on Hugging Face require you to sign in. Accept the terms there, crea
 
 **Music generation** shows how much space each model uses and lets you delete it. You can only delete the active model after switching to another one. Your songs are kept.
 
-Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.0/README.md#engines-und-voraussetzungen-in-040) (in German).
+Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.1/README.md#engines-und-voraussetzungen-in-041) (in German).
