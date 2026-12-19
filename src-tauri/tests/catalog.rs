@@ -872,6 +872,40 @@ fn both_flash_engines_remove_their_common_files_but_keep_the_other_quantization(
 }
 
 #[test]
+fn removing_shared_leftovers_also_removes_unfinished_downloads_of_the_variants() {
+    let remove = |db: &Database| {
+        let selection = flash_profile("mlx-4bit").selection;
+        let target = catalog::ModelRemoval::Profile { selection };
+        catalog::remove_installed(db, &target, || {}).unwrap();
+    };
+    let eight = flash_profile("mlx-8bit").files;
+    let int4 = flash_profile("int4").files;
+    let own = |file: &&String| file.contains("/lm-mlx-8bit/");
+    let finished = eight.iter().filter(|file| !own(file)).cloned();
+    let partial = eight.iter().filter(own).map(|file| format!("{file}.part"));
+    let download: Vec<_> = finished.chain(partial).collect();
+
+    let (root, db) = library_with(&selection(), &download);
+    remove(&db);
+    assert!(!download.iter().any(|file| root.path().join(file).exists()));
+
+    // An installed variant keeps all its files, and a download it has on hold.
+    let on_hold = format!("{}.part", int4[0]);
+    let files: Vec<_> = download
+        .iter()
+        .chain(&int4)
+        .chain([&on_hold])
+        .cloned()
+        .collect();
+    let (root, db) = library_with(&selection(), &files);
+    remove(&db);
+    for file in &files {
+        let kept = int4.contains(file) || *file == on_hold;
+        assert_eq!(root.path().join(file).exists(), kept, "{file}");
+    }
+}
+
+#[test]
 fn flash_files_are_protected_whichever_engine_is_selected() {
     let files = flash_profile("mlx-4bit").files;
     let engines = ["mlx-4bit", "native-4bit"].map(|id| flash_profile(id).selection);

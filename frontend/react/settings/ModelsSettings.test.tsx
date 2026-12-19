@@ -234,6 +234,15 @@ it.each([["official", 0, () => true], ["native", 1, (synthesis: string) => synth
     await waitFor(() => expect(onUse).toHaveBeenCalledWith(selection, 1));
   });
 
+it("names only the files that shared Flash leftovers consist of", async () => {
+  installFlash();
+  const own = (file: string) => file.includes("/lm-mlx-8bit/");
+  catalog.models = catalog.models.map(model => own(model.file) ? { ...model, present: false, verified: false } : model);
+  mount(); await screen.findByRole("spinbutton"); goTo("models");
+  const files = (await screen.findByText("ACE Music v1 Flash")).title.split("\n");
+  expect(files.sort()).toEqual(catalog.profiles!.find(({ selection }) => selection.synthesis.endsWith("mlx-8bit"))!.files.filter(file => !own(file)).sort());
+});
+
 it("protects active model files and removes a multi-file model only after confirmation", async () => {
   catalog = catalogWithNativeProfiles();
   const heartmula = catalog.profiles![0];

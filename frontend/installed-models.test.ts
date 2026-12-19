@@ -74,7 +74,7 @@ it("keeps unfinished Flash downloads and shared leftovers in one row", () => {
   const shared = eight.filter(file => !file.includes("/lm-mlx-8bit/"));
   const { rows, totalBytes } = inventory(catalog, shared);
   expect(rows.map(row => [row.profile?.name, row.role, row.precision, row.complete])).toEqual([["ACE Music v1 Flash", "weights", "", false]]);
-  expect(shared.every(file => rows[0].profile!.files.includes(file))).toBe(true);
+  expect([...rows[0].files!].sort()).toEqual([...shared].sort());
   expect(rows[0].estimated_bytes).toBe(bytes(catalog, shared));
   expect(totalBytes).toBe(bytes(catalog, shared));
   expect(inventory(catalog, files(catalog, "ace-music-flash-int4").filter(file => !file.includes("/lm-int4/"))).rows).toHaveLength(1);

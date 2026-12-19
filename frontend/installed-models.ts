@@ -9,6 +9,8 @@ export interface InstalledModel {
   profile?: CatalogProfile; complete?: boolean;
   /** Every profile that uses these files, such as two engines for the same weights. */
   profiles?: CatalogProfile[];
+  /** The files of a row that stands for several. */
+  files?: string[];
 }
 
 interface FileSet { files: string[]; profiles: CatalogProfile[] }
@@ -43,7 +45,7 @@ export function installedModels(catalog: ModelCatalog, section: ModelInventorySe
     const primary = members[0];
     const complete = present.length === files.length;
     groups.push({
-      file: primary.file, role: primary.role, category: primary.category, profile: profiles[0], profiles, complete,
+      file: primary.file, role: primary.role, category: primary.category, profile: profiles[0], profiles, files, complete,
       precision: [...new Set(members.filter(model => model.role === primary.role).map(model => model.precision).filter(Boolean))].join(", "),
       estimated_bytes: present.reduce((total, model) => total + model.estimated_bytes, 0),
       verified: complete && present.every(model => model.verified),
@@ -58,7 +60,8 @@ export function installedModels(catalog: ModelCatalog, section: ModelInventorySe
     left.forEach(model => grouped.add(model));
     groups.push({
       file: left[0].file, role: left[0].role, category: left[0].category, precision: "",
-      profile: profiles[0], profiles: [...variants].flatMap(set => set.profiles), complete: false, verified: false,
+      profile: profiles[0], profiles: [...variants].flatMap(set => set.profiles),
+      files: left.map(model => model.file), complete: false, verified: false,
       estimated_bytes: left.reduce((total, model) => total + model.estimated_bytes, 0),
     });
   }
@@ -74,14 +77,14 @@ export function installedModels(catalog: ModelCatalog, section: ModelInventorySe
   const vision = catalog.vision_model;
   if (vision?.present) {
     const file = vision.files[0].file;
-    rows.push({ file, role: "vision", category: "llm", precision: "Q4_K_M + Q8_0",
+    rows.push({ file, files: vision.files.map(item => item.file), role: "vision", category: "llm", precision: "Q4_K_M + Q8_0",
       estimated_bytes: vision.local_bytes, verified: vision.verified, complete: vision.download_bytes === 0 });
     localSizes.set(file, vision.local_bytes);
   }
   const order = { synthesis: 0, weights: 0, language: 1, dependency: 2, codec: 2, tokenizer: 2, config: 2, license: 2, title: 3, vision: 4 };
   rows.sort((a, b) => order[a.role] - order[b.role] || (a.profile?.name ?? modelName(a.file)).localeCompare(b.profile?.name ?? modelName(b.file)));
   const visible = rows.filter(row => Boolean(row.category) === (section === "text"));
-  const files = new Set(visible.flatMap(row => row.profile?.files ?? [row.file]));
+  const files = new Set(visible.flatMap(row => row.files ?? [row.file]));
   const totalBytes = [...files].reduce((total, file) => total + (localSizes.get(file) ?? 0), 0);
   return { rows: visible, totalBytes };
 }

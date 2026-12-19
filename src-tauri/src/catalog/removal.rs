@@ -1,4 +1,4 @@
-use super::{catalog, Catalog, Selection};
+use super::{catalog, Catalog, ProviderProfile, Selection};
 use crate::{
     admission::profile_for_song,
     db::Database,
@@ -7,6 +7,7 @@ use crate::{
 };
 use serde::Deserialize;
 use std::{
+    collections::HashSet,
     fs,
     io::ErrorKind,
     path::{Path, PathBuf},
@@ -44,7 +45,7 @@ impl ModelRemoval {
                     .profile(selection)
                     .ok_or_else(|| message("Unknown model profile"))?;
                 let assets = catalog.required(selection)?;
-                Ok(assets
+                let files: Vec<_> = assets
                     .into_iter()
                     .filter(|asset| {
                         !catalog.profiles.iter().any(|other| {
@@ -56,10 +57,29 @@ impl ModelRemoval {
                         })
                     })
                     .map(|asset| asset.file)
-                    .collect())
+                    .collect();
+                let unfinished = unfinished_downloads(catalog, profile, &files);
+                Ok(files.into_iter().chain(unfinished).collect())
             }
         }
     }
+}
+
+/// The other files of every profile that loses one of the `removed` files of `profile`. Such a
+/// profile has no finished file of its own, so only partial downloads can exist under these names.
+fn unfinished_downloads(
+    catalog: &Catalog,
+    profile: &ProviderProfile,
+    removed: &[String],
+) -> HashSet<String> {
+    catalog
+        .profiles
+        .iter()
+        .filter(|other| other.files.iter().any(|file| removed.contains(file)))
+        .flat_map(|other| &other.files)
+        .filter(|file| !profile.files.contains(file))
+        .cloned()
+        .collect()
 }
 
 /// Whether `file` is part of a model with several files of which something of its own is left.

@@ -72,8 +72,7 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
           const protectedModel = selected || activeFiles?.has(model.file);
           const target: ModelRemoval = vision ? { kind: "vision" } : model.profile ? { kind: "profile", selection: model.profile.selection } : { kind: "file", file: model.file };
           const status = model.complete === false ? "picker_missing" : model.verified ? "picker_installed" : "picker_verify";
-          const files = vision ? catalog.vision_model?.files.map(file => file.file) : model.profile?.files;
-          return <tr key={model.profile ? JSON.stringify(model.profile.selection) : model.file}><td><span className="settings-inventory-name" title={files?.join("\n") ?? model.file}>{name} {(selected || (vision && catalog.vision_model?.enabled)) && <span className="installed-active">{t("browser_active")}</span>}</span>
+          return <tr key={model.profile ? JSON.stringify(model.profile.selection) : model.file}><td><span className="settings-inventory-name" title={model.files?.join("\n") ?? model.file}>{name} {(selected || (vision && catalog.vision_model?.enabled)) && <span className="installed-active">{t("browser_active")}</span>}</span>
             <span className="small">{t(modelRoleLabel(model.role))} · {t(status)}</span></td>
             <td><code>{model.precision}</code></td><td>{bytes(model.estimated_bytes)}</td>
             <td><div className="settings-inventory-actions">
