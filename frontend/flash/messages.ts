@@ -18,6 +18,7 @@ const en = {
   installing: "Installing the runtime",
   component_acemusic: "ACE Music service",
   component_uv: "uv (environment setup)",
+  component_package: "ACE Music service with Python",
   component_python: "Python environment",
   cancel: "Cancel",
   // Engine row
@@ -135,6 +136,7 @@ const de: typeof en = {
   installing: "Runtime wird installiert",
   component_acemusic: "ACE-Music-Dienst",
   component_uv: "uv (Einrichtung der Umgebung)",
+  component_package: "ACE-Music-Dienst mit Python",
   component_python: "Python-Umgebung",
   cancel: "Abbrechen",
   manage: "Verwalten",

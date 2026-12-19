@@ -12,7 +12,12 @@ mod plugin;
 #[cfg(target_os = "macos")]
 pub(crate) use plugin::ACE_PLUGIN;
 
-fn supervisor() -> std::io::Result<std::path::PathBuf> {
+/// Names the packaged Python plug-in. A service that starts Python itself can only start a
+/// program of the signed app, so the helper then takes Python's command line.
+pub(crate) const PYTHON_PLUGIN: &str = "MUSIC_PYTHON_PLUGIN";
+
+/// The app's own program that hosts and supervises engines.
+pub(crate) fn supervisor() -> std::io::Result<std::path::PathBuf> {
     #[cfg(test)]
     if let Some(test_binary) = std::env::var_os("MUSIC_ENGINE_QA_SUPERVISOR")
         .or_else(|| std::env::var_os("MUSIC_STEM_QA_SUPERVISOR"))
@@ -43,6 +48,19 @@ pub(crate) fn probe_command(engine: &Path) -> std::io::Result<tokio::process::Co
     Ok(tokio::process::Command::new(engine))
 }
 
+/// Environment through which an engine in App Sandbox opens the user's model folder.
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+pub(crate) fn model_access(folder: Option<&Path>) -> Result<Option<(&'static str, String)>> {
+    #[cfg(target_os = "macos")]
+    if let Some(folder) = folder {
+        return Ok(Some((
+            "MUSIC_MODEL_BOOKMARK",
+            crate::sandbox::transfer(folder)?,
+        )));
+    }
+    Ok(None)
+}
+
 pub struct OwnedProcess {
     child: Child,
 }
@@ -67,15 +85,11 @@ impl OwnedProcess {
         args: &[String],
         environment: &[(&str, String)],
         log: &Path,
-        #[cfg_attr(not(target_os = "macos"), allow(unused_variables))] model_folder: Option<&Path>,
+        model_folder: Option<&Path>,
     ) -> Result<Self> {
-        #[cfg(target_os = "macos")]
-        let bookmark = model_folder.map(crate::sandbox::transfer).transpose()?;
+        let access = model_access(model_folder)?;
         Self::spawn_configured(engine, args, log, |command| {
-            #[cfg(target_os = "macos")]
-            if let Some(bookmark) = bookmark {
-                command.env("MUSIC_MODEL_BOOKMARK", bookmark);
-            }
+            command.envs(access);
             command.envs(environment.iter().map(|(name, value)| (name, value)));
         })
     }

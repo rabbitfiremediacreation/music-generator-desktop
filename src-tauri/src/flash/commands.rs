@@ -68,7 +68,7 @@ pub(crate) async fn flash_status(state: Desktop<'_>) -> Result<Value> {
             "running": state.flash.service.is_running(),
             "unsupported_reason": unsupported.map(|error| error.to_string()),
             "components": runtime::components(),
-            "runtime_bytes": runtime::folder_bytes(&layout.runtimes()),
+            "runtime_bytes": runtime::bytes(data),
             "sessions_bytes": runtime::folder_bytes(&layout.sessions())
                 + runtime::folder_bytes(&layout.native_sessions()),
             "free_bytes": fs2::available_space(data).ok(),

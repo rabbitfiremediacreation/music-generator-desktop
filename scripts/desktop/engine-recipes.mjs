@@ -14,8 +14,8 @@ const magentaRevision = catalog.profiles.find(profile => profile.selection.provi
 const flashMlxSources = ["Cargo.toml", "Cargo.lock", "build.rs", ".cargo/config.toml", "LICENSE", "NOTICE", "mlx/toolchain.cmake", "mlx/mlx-c-0.7.0.patch"]
   .map(name => `engines/flash-mlx/${name}`);
 
-/** The experimental native runtime for ACE Music v1 Flash is only built on request. */
-export const shipsFlashMlx = (build = target) => isAppleSilicon(build) && process.env.MUSIC_GENERATOR_FLASH_MLX === "1";
+/** Both runtimes for ACE Music v1 Flash, the publisher's and the native one, are only built on request. */
+export const shipsFlash = (build = target) => isAppleSilicon(build) && process.env.MUSIC_GENERATOR_FLASH === "1";
 
 async function tree(directory) {
   return (await files(path.join(root, directory))).map(file => path.relative(root, file).split(path.sep).join("/"));
@@ -72,9 +72,11 @@ export async function componentRecipes(build = target) {
     recipes.magenta = await fingerprint({ ...host, revision: magentaRevision },
       [sandbox, ...scripts("prepare-magenta.mjs"), ...await tree("scripts/desktop/magenta-runtime")]);
   }
-  if (shipsFlashMlx(build)) {
+  if (shipsFlash(build)) {
     recipes["flash-mlx"] = await fingerprint(host, [sandbox, ...plugin, ...scripts("prepare-flash-mlx.mjs", "flash-mlx-notices.mjs", "flash-mlx-source.mjs"),
       ...flashMlxSources, ...await tree("engines/flash-mlx/src")]);
+    recipes["flash-runtime"] = await fingerprint(host, [sandbox, ...plugin, ...scripts("prepare-flash-runtime.mjs", "flash-mlx-notices.mjs"),
+      ...await tree("scripts/desktop/flash-runtime")]);
   }
   return recipes;
 }

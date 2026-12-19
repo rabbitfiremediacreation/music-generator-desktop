@@ -83,7 +83,7 @@ pub(crate) fn managed() -> bool {
 const LEGACY_PYTORCH_PACKAGES: [&str; 2] = ["mimetic", "text2midi"];
 const TEXT2MIDI_ENTRY: &str = "engine/text2midi/text2midi-runner";
 
-fn package_root(data: &Path, id: &str) -> PathBuf {
+pub(crate) fn package_root(data: &Path, id: &str) -> PathBuf {
     data.join(ENGINE_PACKAGES_DIR)
         .join(ENGINE_PACKAGES_VERSION)
         .join(id)
@@ -164,8 +164,34 @@ impl Package {
     }
 }
 
+fn find(id: &str) -> Option<&'static Package> {
+    release().packages.iter().find(|package| package.id == id)
+}
+
 pub(crate) fn contains(id: &str) -> bool {
-    release().packages.iter().any(|package| package.id == id)
+    find(id).is_some()
+}
+
+/// Folder of the package if it is installed in exactly the revision this app was built with.
+pub(crate) fn current(data: &Path, id: &str) -> Option<PathBuf> {
+    let package = find(id)?;
+    let (installed, directory) = package.installed(data)?;
+    package
+        .is_current(&installed, &directory)
+        .then_some(directory)
+}
+
+/// Whether any revision of the package is installed.
+pub(crate) fn is_active(data: &Path, id: &str) -> bool {
+    active_installation(data, id).is_some()
+}
+
+pub(crate) fn download_bytes(id: &str) -> Option<u64> {
+    find(id).map(|package| package.bytes)
+}
+
+pub(crate) fn uninstall(data: &Path, id: &str) -> Result<()> {
+    find(id).map_or(Ok(()), |package| remove(package, data))
 }
 
 pub(crate) fn resources_for(bundled: &Path, data: &Path, executable: &Path) -> PathBuf {

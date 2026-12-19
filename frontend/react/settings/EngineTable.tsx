@@ -11,6 +11,7 @@ const engineLabels: Record<string, { runtime: string; models: string }> = {
   magenta: { runtime: "MLX", models: "Magenta RealTime 2" },
   audiocraft: { runtime: "PyTorch", models: "AudioCraft (MusicGen, MAGNeT)" },
   diffrhythm2: { runtime: "PyTorch CUDA", models: "DiffRhythm 2" },
+  "flash-mlx": { runtime: "MLX", models: "ACE Music v1 Flash · Native MLX" },
   text2midi: { runtime: "PyTorch", models: "Text2midi" },
 };
 

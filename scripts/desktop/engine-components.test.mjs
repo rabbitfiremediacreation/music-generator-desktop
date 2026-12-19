@@ -32,21 +32,24 @@ test("changing CUDA compilation flags invalidates only ACE-Step", async () => {
   assert.deepEqual(Object.keys(recipes).sort(), ["ace-step", "audio-cpp", "pytorch", "title", "yue2"]);
 });
 
-test("the native Flash runtime is built only on request and only for Apple Silicon", async t => {
-  const previous = process.env.MUSIC_GENERATOR_FLASH_MLX;
+test("the Flash runtimes are built only on request and only for Apple Silicon", async t => {
+  const previous = process.env.MUSIC_GENERATOR_FLASH;
   t.after(() => {
-    if (previous === undefined) delete process.env.MUSIC_GENERATOR_FLASH_MLX;
-    else process.env.MUSIC_GENERATOR_FLASH_MLX = previous;
+    if (previous === undefined) delete process.env.MUSIC_GENERATOR_FLASH;
+    else process.env.MUSIC_GENERATOR_FLASH = previous;
   });
   const mac = desktopTarget("macos", "arm64");
-  delete process.env.MUSIC_GENERATOR_FLASH_MLX;
+  delete process.env.MUSIC_GENERATOR_FLASH;
   const standard = await componentRecipes(mac);
   assert.equal(standard["flash-mlx"], undefined);
-  process.env.MUSIC_GENERATOR_FLASH_MLX = "1";
-  const { "flash-mlx": native, ...others } = await componentRecipes(mac);
-  assert.match(native, /^[0-9a-f]{64}$/);
+  process.env.MUSIC_GENERATOR_FLASH = "1";
+  const { "flash-mlx": native, "flash-runtime": official, ...others } = await componentRecipes(mac);
+  for (const recipe of [native, official]) assert.match(recipe, /^[0-9a-f]{64}$/);
   assert.deepEqual(others, standard);
-  for (const build of [cuda, desktopTarget("macos", "x64"), desktopTarget("windows", "x64")]) assert.equal((await componentRecipes(build))["flash-mlx"], undefined);
+  for (const build of [cuda, desktopTarget("macos", "x64"), desktopTarget("windows", "x64")]) {
+    const recipes = await componentRecipes(build);
+    assert.equal(recipes["flash-mlx"] ?? recipes["flash-runtime"], undefined);
+  }
 });
 
 test("title and PyTorch source edits invalidate exactly their own components", async t => {

@@ -91,6 +91,7 @@ pub fn run(forbidden: &Path) -> Result<()> {
         verify_plugin(&runtime(magenta).join(magenta), "--runtime-probe", "mrt2-record/1", None).await?;
         let flash = "engine/flash-mlx/flash-mlx";
         verify_plugin(&runtime(flash).join(flash), "--self-test", "flash-mlx/1", None).await?;
+        verify_flash(&runtime("engine/flash-runtime/flash-service"), &root).await?;
         #[cfg(target_arch = "aarch64")]
         verify_audio_cpp(&runtime("engine/providers/audio.cpp/audiocpp_cli"), &root).await?;
         #[cfg(target_arch = "aarch64")]
@@ -201,6 +202,23 @@ async fn verify_audiocraft(resources: &Path) -> Result<()> {
         None,
     )
     .await
+}
+
+/// Both parts of the publisher's runtime, and Python starting itself as its workers need it.
+async fn verify_flash(resources: &Path, root: &Path) -> Result<()> {
+    let folder = resources.join("engine/flash-runtime");
+    if !folder.is_dir() {
+        return Ok(());
+    }
+    let service = "acemusic 0.3.2 (ACE Music V1 Flash)";
+    verify_plugin(&folder.join("flash-service"), "--version", service, None).await?;
+    let test = folder.join("self_test.py");
+    let python = folder.join("flash-python");
+    verify_plugin(&python, &test.to_string_lossy(), "flash-python/1", None).await?;
+    let layout = crate::flash::Layout::new(root);
+    crate::flash::package::verify(&folder, &layout, &CancellationToken::new()).await?;
+    println!("App Sandbox: the packaged Python starts its own workers.");
+    Ok(())
 }
 
 async fn verify_plugin(

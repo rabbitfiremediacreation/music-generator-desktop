@@ -13,6 +13,7 @@ mod jobs;
 mod layout;
 mod live;
 mod options;
+pub(crate) mod package;
 mod release;
 mod retake;
 pub(crate) mod runtime;

@@ -23,7 +23,8 @@ import { diffrhythm2ArtifactSuffix, diffrhythm2Enabled, verifyDiffRhythm2 } from
 import { appcastUrl, macUpdateRelease } from "./macos-updater.mjs";
 import { appcastName } from "./release-assets.mjs";
 import { verifyFlashMlx } from "./prepare-flash-mlx.mjs";
-import { shipsFlashMlx } from "./engine-recipes.mjs";
+import { verifyFlashRuntime } from "./prepare-flash-runtime.mjs";
+import { shipsFlash } from "./engine-recipes.mjs";
 import { verifyFlashBoundary } from "./flash-boundary.mjs";
 
 function startupLocation(app) {
@@ -124,7 +125,7 @@ try {
   const record = extracted.find(file => path.basename(file) === "TITLE_RUNTIME.json");
   assert(record, "Bundled title runtime manifest is missing");
   const utilities = path.dirname(path.dirname(record));
-  assert(!extracted.some(file => /^(libace-server-plugin\.dylib|(ace-server|yue-synth|mimetic-synth|audiocpp_cli|audiocraft-synth|diffrhythm2-synth|mrt2-record|flash-mlx|text2midi-runner|stem-runner)(?:\.exe)?)$/.test(path.basename(file))), "An optional engine is still in the application bundle");
+  assert(!extracted.some(file => /^(libace-server-plugin\.dylib|(ace-server|yue-synth|mimetic-synth|audiocpp_cli|audiocraft-synth|diffrhythm2-synth|mrt2-record|flash-mlx|flash-service|flash-python|text2midi-runner|stem-runner)(?:\.exe)?)$/.test(path.basename(file))), "An optional engine is still in the application bundle");
   const app = extracted.find(file => path.basename(file) === (platform === "windows" ? (installer ? "music-generator.exe" : "Music Generator.exe") : "music-generator"));
   assert(app, "Application executable is missing");
   if (!installer && platform !== "macos" && process.env.MUSIC_GENERATOR_VERIFY_MEGA53 === "1") {
@@ -172,8 +173,10 @@ try {
     assert.equal(runtime.musicgen_peft_lora, true, "Packaged AudioCraft lacks MusicGen LoRA support");
     assert.equal(await hash(adapterModule), runtime.musicgen_lora_sha256, "Packaged MusicGen LoRA module differs from the runtime manifest");
   }
-  assert.equal(Boolean(engines["flash-mlx"]), shipsFlashMlx(), "Unexpected native Flash runtime availability");
-  if (engines["flash-mlx"]) await verifyFlashMlx(engines["flash-mlx"]);
+  for (const [id, verify] of [["flash-mlx", verifyFlashMlx], ["flash-runtime", verifyFlashRuntime]]) {
+    assert.equal(Boolean(engines[id]), shipsFlash(), `Unexpected ${id} availability`);
+    if (engines[id]) await verify(engines[id]);
+  }
   if (shipsNativeEngines()) await verifyYue2Binary(engines.yue2);
   if (platform !== "macos") {
     await verifyAudioCpp(path.join(engines["audio-cpp"], audioCppDirectory, executableName("audiocpp_cli")));
@@ -219,7 +222,9 @@ try {
       for (const version of versions) {
         const actual = (version[1] || version[2]).split(".").map(Number); while (actual.length < 3) actual.push(0);
         const coverHelper = ["sd-cli", "libstable-diffusion.dylib"].some(name => file === path.resolve(utilities, "../cover-art", name));
-        const limit = (coverHelper ? "26.0" : target.minimumSystemVersion).split(".").map(Number); limit.push(0);
+        const newerMlx = engines["flash-mlx"] && file.startsWith(path.join(engines["flash-mlx"], "flash-mlx/macos26") + path.sep)
+          || engines["flash-runtime"] && file.startsWith(path.join(engines["flash-runtime"], "flash-runtime/python/macos26") + path.sep);
+        const limit = (newerMlx ? "26.2" : coverHelper ? "26.0" : target.minimumSystemVersion).split(".").map(Number); limit.push(0);
         assert(actual[0] < limit[0] || (actual[0] === limit[0] && (actual[1] < limit[1] || (actual[1] === limit[1] && actual[2] <= limit[2]))), `Higher deployment target in ${file}: ${version[1] || version[2]}`);
       }
     }

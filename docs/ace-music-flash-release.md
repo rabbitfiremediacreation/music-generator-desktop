@@ -12,6 +12,7 @@ Modell von [ACE Music](https://acemusic.ai). [Technik, Grenzen und manuelle Test
 | Auch bei vorhandenen Dateien und alter Warteschlange | `verification.rs`, `admission.rs` | `existing_files_do_not_replace_the_license_decision`, `new_retried_and_restored_jobs_stop_at_the_license` |
 | Gewichte nur direkt vom offiziellen Repository | `models/catalog.json`, `flash/release.rs` | `catalog_takes_every_weight_from_the_pinned_official_repository`, `every_download_is_pinned_to_an_official_release` |
 | Keine Gewichte in Git und Paketen | `scripts/desktop/flash-boundary.mjs`, `verify-bundle.mjs` | `flash-boundary.test.mjs` und die Paketprüfung der CI |
+| Lizenztexte und LGPL-Quellen im Enginepaket der offiziellen Runtime | `scripts/desktop/prepare-flash-runtime.mjs`, `scripts/desktop/flash-runtime/` | Ordner `engine/flash-runtime/licenses/` im Paket ansehen |
 | Link „ACE Music“ beim Erzeugen und Abspielen | `AceMusicLink.tsx` unter „Modelle wählen“, solange Flash gewählt ist, und in der Songzeile, `mobile/App.tsx` in der Navigation | `library.test.tsx`, `mobile/App.test.tsx`, `flash-setup.test.tsx` |
 | Link in About, README und Hinweisen, URL ohne GUI | `AboutSettings.tsx`, `README.md`, `THIRD_PARTY_NOTICES.md`, `music-generator-mcp.rs` | `flash-boundary.test.mjs`, `flash-setup.test.tsx` |
 | Unveränderter Lizenztext mit AUP, offline lesbar | `licenses/ACE-Music-V1-Flash-LICENSE.txt` | `embedded_license_is_the_published_text_with_its_policy` |
@@ -24,7 +25,7 @@ Modell von [ACE Music](https://acemusic.ai). [Technik, Grenzen und manuelle Test
 - [ ] Projektinhaber: bestätigen, dass die Sperre von MCP und Handyzugriff der Freigabe entspricht.
 - [ ] [Manuellen Test](ace-music-flash.md#manueller-test-je-plattform) auf Windows und Linux mit NVIDIA-Karte und auf einem Mac mit einer selbst gebauten Version durchführen.
 - [ ] Experimentelle Engine: über die Oberfläche und als signiertes Paket in der App-Sandbox prüfen (Vorhören, Pause, Neustart, Entwurf, Retake, Transponieren). Im Hörvergleich mit der offiziellen Runtime prüfen. Auf einem Mac ohne M5 oder mit macOS vor 26.2 prüfen.
-- [ ] macOS: entscheiden, ob Flash zunächst gesperrt bleibt oder ein signiertes Enginepaket entsteht.
+- [ ] macOS: [Song aus einem signierten Paket](ace-music-flash.md#song-aus-einem-signierten-paket) mit beiden Engines erzeugen und die Notarisierung der Enginepakete im CI-Lauf ansehen.
 - [ ] Attribution in kleinen Fenstern, bei Zoom und in allen Themes ansehen, auch mit Tastatur und Screenreader.
 - [ ] Paketprüfung der CI auf allen drei Plattformen ansehen.
 - [ ] Lizenz, AUP und Modellrevision beim Hersteller auf neue Fassungen prüfen.
@@ -36,12 +37,12 @@ Modell von [ACE Music](https://acemusic.ai). [Technik, Grenzen und manuelle Test
 ### Website und Downloadseite, Deutsch
 
 > **ACE Music v1 Flash, optional und lokal**
-> Das Modell stammt von [ACE Music](https://acemusic.ai). Nach deiner Zustimmung zur Community License lädt die App es direkt vom Hersteller. Danach erzeugst du Songs ohne Internet auf deinem eigenen Rechner. Unter Windows und Linux brauchst du eine passende NVIDIA-Grafikkarte. Im Mac-Paket ist Flash noch nicht verfügbar.
+> Das Modell stammt von [ACE Music](https://acemusic.ai). Nach deiner Zustimmung zur Community License lädt die App es direkt vom Hersteller. Danach erzeugst du Songs ohne Internet auf deinem eigenen Rechner. Unter Windows und Linux brauchst du eine passende NVIDIA-Grafikkarte. Das Mac-Paket braucht einen Apple-Chip und mindestens 24 GB Arbeitsspeicher.
 
 ### Website und Downloadseite, Englisch
 
 > **ACE Music v1 Flash, optional and local**
-> The model is made by [ACE Music](https://acemusic.ai). Once you accept its Community License, the app downloads it directly from the publisher. After that you create songs offline on your own computer. Windows and Linux need a suitable NVIDIA graphics card. Flash is not available in the Mac package yet.
+> The model is made by [ACE Music](https://acemusic.ai). Once you accept its Community License, the app downloads it directly from the publisher. After that you create songs offline on your own computer. Windows and Linux need a suitable NVIDIA graphics card. The Mac package needs Apple silicon and at least 24 GB of memory.
 
 ### Seiten ohne Links
 
