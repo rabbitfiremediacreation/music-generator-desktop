@@ -1,7 +1,7 @@
 //! The one thread that owns the models: it loads them when a song needs them, keeps them
 //! between songs and releases them after a while without work.
 
-use super::session::{Session, Status, Wish};
+use super::session::{Session, Status, Wish, FRAME_RATE};
 use crate::{
     condition::Texts,
     model::{
@@ -148,6 +148,10 @@ impl Worker {
         let (song, mut state) = (record.request.song, record.state);
         if let Some(frames) = record.cut {
             state.rewind(frames, models.composer.text().music())?;
+            if record.extends {
+                let seconds = frames as f64 / FRAME_RATE;
+                models.composer.extend(&song, &mut state, seconds)?;
+            }
             session.checkpoint(&state)?;
         }
         let mut follower = Follower(session);

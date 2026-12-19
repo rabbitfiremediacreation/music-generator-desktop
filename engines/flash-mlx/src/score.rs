@@ -26,6 +26,65 @@ pub fn complete_bars(score: &str) -> Option<&str> {
     end.map(|end| &score[..end])
 }
 
+/// The score up to the last group of voices that ends by `seconds`. A score groups a few bars
+/// of every voice, the first voice leading; a score without tempo or metre is kept whole.
+pub fn until(score: &str, seconds: f64) -> &str {
+    let Some(bar) = bar_seconds(score) else {
+        return score;
+    };
+    let mut groups = score.match_indices("\nV: Vocal\n").map(|(at, _)| at + 1);
+    let Some(mut start) = groups.next() else {
+        return score;
+    };
+    let mut bars = 0;
+    for end in groups.chain([score.len()]) {
+        bars += leading_bars(&score[start..end]);
+        if bars as f64 * bar > seconds {
+            return without_section(&score[..start]);
+        }
+        start = end;
+    }
+    score
+}
+
+fn bar_seconds(score: &str) -> Option<f64> {
+    let field = |name: &str| score.lines().find_map(|line| line.strip_prefix(name));
+    let (beats, unit) = field("M:").and_then(fraction)?;
+    let bpm = field("Q:").and_then(tempo).filter(|bpm| *bpm > 0.0)?;
+    Some(f64::from(beats) * 4.0 / f64::from(unit) * 60.0 / bpm)
+}
+
+/// Bars of a group's first voice. `Z4|` rests for four bars.
+fn leading_bars(group: &str) -> usize {
+    let voice = group
+        .lines()
+        .skip(1)
+        .take_while(|line| !line.starts_with("V:"));
+    voice
+        .map(|line| {
+            let bars: String = notation(line).map(|(_, character)| character).collect();
+            let bars = bars.split_inclusive('|').filter(|bar| bar.ends_with('|'));
+            bars.map(rested_bars).sum::<usize>()
+        })
+        .sum()
+}
+
+fn rested_bars(bar: &str) -> usize {
+    let count = bar
+        .strip_prefix('Z')
+        .and_then(|rest| rest.strip_suffix('|'));
+    count.and_then(|count| count.parse().ok()).unwrap_or(1)
+}
+
+/// Drop a closing `% section` line, so that the next section can be chosen anew.
+fn without_section(score: &str) -> &str {
+    let last = score.trim_end().rfind('\n').map_or(0, |line| line + 1);
+    match score[last..].starts_with('%') {
+        true => &score[..last],
+        false => score,
+    }
+}
+
 fn is_field(line: &str) -> bool {
     matches!(line.trim_start().as_bytes(), [name, b':', ..] if name.is_ascii_alphabetic())
 }
@@ -113,6 +172,18 @@ mod tests {
         for incomplete in ["X:1\nK:Bb\nd8", "X:1\nK:C\n|", "CDEF|"] {
             assert_eq!(complete_bars(incomplete), None, "{incomplete}");
         }
+    }
+
+    #[test]
+    fn a_score_is_cut_before_the_group_that_passes_the_time() {
+        let head = "X:1\nM:2/4\nQ:1/4=60\nV: Vocal clef=treble\nK:F\n% verse\n";
+        let verse = "V: Vocal\nz2|\"F|x\"z2|Z2|\nV: Ins\nZ4|\n";
+        let outro = "% outro\nV: Vocal\nZ4|\nV: Ins\nZ4|\n";
+        let score = format!("{head}{verse}{outro}");
+        assert_eq!(until(&score, 16.0), score);
+        assert_eq!(until(&score, 15.9), format!("{head}{verse}"));
+        assert_eq!(until(&score, 7.9), head.replace("% verse\n", ""));
+        assert_eq!(until("K:C\nCDEF|", 1.0), "K:C\nCDEF|");
     }
 
     #[test]

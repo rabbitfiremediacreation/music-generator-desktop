@@ -114,6 +114,9 @@ pub struct State {
     attempt: u64,
     #[serde(default)]
     recoveries: u64,
+    /// Music tokens of an earlier version that the music step goes on from.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    kept: Vec<u32>,
     /// The closed plan as the later prompts quote it.
     pub plan: Option<String>,
     /// The score with its final line break, without the end mark.
@@ -516,7 +519,32 @@ impl Composer {
     fn start(&self, state: &mut State, step: Step, prompt: &str) -> Result<()> {
         state.step = step;
         state.prefix = self.text.encode(prompt)?;
-        state.ids.clear();
+        state.ids = match step {
+            Step::Music => std::mem::take(&mut state.kept),
+            _ => Vec::new(),
+        };
+        Ok(())
+    }
+
+    /// Prepare a rewound `state` to go on past the song's old end. The prompt states the new
+    /// length of `song`, and the score is written on from its last part before `seconds`.
+    pub fn extend(&self, song: &Song, state: &mut State, seconds: f64) -> Result<()> {
+        let length = song.given.duration.context("The new length is missing")?;
+        let plan = state.plan.as_deref().context("The plan is missing")?;
+        let plan = plan::with_duration(plan, length);
+        state.kept = std::mem::take(&mut state.ids);
+        match state.score.take() {
+            Some(score) => {
+                let prompt = format!("{}{plan}\n<abc>\n", song.chat(true));
+                self.start(state, Step::Score, &prompt)?;
+                state.ids = self.text.encode(score::until(&score, seconds))?;
+            }
+            None => {
+                let prompt = format!("{}{plan}\n\n", song.chat(false));
+                self.start(state, Step::Music, &prompt)?;
+            }
+        }
+        state.plan = Some(plan);
         Ok(())
     }
 

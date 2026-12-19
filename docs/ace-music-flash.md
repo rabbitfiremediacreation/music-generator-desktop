@@ -175,6 +175,7 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Vorhören, Pause, Fortsetzen, Stoppen | unterstützt. Teilaudio lässt sich als Entwurf behalten. |
 | ABC-Partitur | anzeigen, kopieren, einfügen, bearbeiten und neu erzeugen. Die App prüft die Grundform, der Dienst den Inhalt. |
 | Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
+| Fertigen Song verlängern | nicht in der App. Versuch in der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern-versuch) |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
 | ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
 | Beschleunigung mit dem optionalen NVIDIA-Drafter | nicht installiert |
@@ -206,6 +207,32 @@ Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35
 - **Löschen** des Songs entfernt alle Fassungen.
 
 Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ältere App-Versionen öffnen eine so aktualisierte Bibliothek nicht mehr. Die App legt vor der Umstellung eine Sicherung an.
+
+### Songs verlängern (Versuch)
+
+Die experimentelle Engine kann einen fertigen Song über sein Ende hinaus fortsetzen. Die App bietet das nicht an, und **ob es gut klingt, hat noch niemand beurteilt**. Der Versuch nutzt die Retake-Adresse des lokalen Dienstes mit einem zusätzlichen Feld:
+
+```json
+{"seconds": 49.9, "seed": 77, "extend": {"duration": 90, "lyrics": "Text des ganzen Songs"}}
+```
+
+`seconds` ist die Stelle, ab der neu geschrieben wird, `duration` die neue Gesamtlänge. `lyrics` ist optional. Die Engine trägt die neue Länge in den Plan ein, schneidet die Partitur an derselben Stelle und lässt das Modell erst die Partitur und dann die Musik weiterschreiben.
+
+Gemessen am 2026-12-19 mit 4-bit auf einem M5 Pro: zwei Songs mit Gesang (Pop, Rock) und zwei Instrumentals (Lo-Fi, Klavier mit Streichern), je rund 60 s lang, Ziel 90 s.
+
+| Versuch | Ergebnis |
+| --- | --- |
+| Nur die erlaubte Länge erhöhen, ab dem Ende oder 10 s davor | **Keine Verlängerung** in allen 8 Läufen. Der Song endet wieder bei rund 60 s, wie in Plan und Partitur vorgesehen. |
+| Länge und Partitur ergänzen, ab dem Ende | 89 bis 90 s in allen 4 Läufen. Der alte Ausklang bleibt als Loch im Song: 0,5 bis 1,5 s Stille, beim ausgeblendeten Klavierstück rund 6 s. |
+| Länge und Partitur ergänzen, ab 10 s vor dem Ende | 85 bis 90 s in allen 12 Läufen (je Song drei Seeds), ohne Stille am Übergang |
+| Wie zuvor, Gesang ohne neuen Text | 85 s in einem Lauf |
+
+- **Behaltener Anfang:** Token und rohe Samples sind in allen Läufen identisch. Die WAV-Datei wird als Ganzes auf −16 LUFS gebracht. Ihr Anfang war nach dem Verlängern deshalb bis zu 1,3 dB leiser oder 0,4 dB lauter als vorher (8 Läufe).
+- **Übergang** ab 10 s vor dem Ende: Die ersten 3 s danach sind 0,4 bis 5,0 dB leiser als die letzten 3 s davor. Einen auffälligen Sprung zwischen den Samples gab es nicht. Wie beim Retake blendet das alte Ende bis zu 10 s lang in die neue Musik über.
+- **Tempo** ab 10 s vor dem Ende: höchstens 1 % Abweichung zwischen altem und neuem Teil. Ob der Takt ohne Versatz weiterläuft, ließ sich nicht sicher messen.
+- **Grenzen:** Nur für Songs dieser Engine, deren Zwischenergebnisse noch da sind, und bis 600 s. Wechselt die Partitur Takt oder Tempo, stimmt ihre Schnittstelle nicht genau. Nicht geprüft sind Pausieren während einer Verlängerung, mehrfaches Verlängern und 8-bit.
+
+**Empfehlung:** Technisch ist das Verlängern machbar, wenn es vor dem Ausklang ansetzt und die Partitur ergänzt. Vor einem Einbau müssen Übergang, Takt, Tonart und Stimmfarbe im Hörvergleich überzeugen.
 
 ## Schutz der lokalen Schnittstelle
 

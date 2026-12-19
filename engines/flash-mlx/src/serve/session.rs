@@ -4,6 +4,7 @@
 use crate::{
     audio,
     model::decoder::SAMPLES_PER_FRAME,
+    plan::MAX_SECONDS,
     stages::{State, Step},
     timeline::{from_bytes, Timeline},
     Request,
@@ -27,7 +28,7 @@ const WAV: &str = "song.wav";
 /// Interleaved stereo, 32-bit float.
 const BYTES_PER_SAMPLE: usize = 8;
 const SAMPLE_RATE: usize = 48_000;
-const FRAME_RATE: f64 = 25.0;
+pub const FRAME_RATE: f64 = 25.0;
 /// The app reads a full page as "more may be waiting".
 const EVENT_PAGE: usize = 256;
 
@@ -58,6 +59,15 @@ pub enum Wish {
     Stop,
 }
 
+/// What a new take that goes past the song's old end asks for.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Extension {
+    /// Length of the whole song in seconds.
+    pub duration: f64,
+    /// Text of the whole song, if more is to be sung.
+    pub lyrics: Option<String>,
+}
+
 /// The part of a session that is saved as JSON.
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Record {
@@ -69,8 +79,32 @@ pub struct Record {
     pub state: State,
     /// A new take that still has to go back to this many frames of music.
     pub cut: Option<usize>,
+    /// The new take goes past the old end, so its prompt has to be written anew.
+    #[serde(default)]
+    pub extends: bool,
     pub plan: Option<Value>,
     pub error: Option<String>,
+}
+
+impl Record {
+    /// Give a new take the length and text of `extension`.
+    pub fn extend(&mut self, extension: Extension) -> Result<()> {
+        let kept = self.cut.unwrap_or_default() as f64 / FRAME_RATE;
+        ensure!(
+            extension.duration > kept && extension.duration <= MAX_SECONDS,
+            "The new length is outside the possible range"
+        );
+        let song = &mut self.request.song;
+        song.given.duration = Some(extension.duration);
+        if let Some(lyrics) = extension.lyrics {
+            song.lyrics = lyrics;
+        }
+        if let Some(plan) = &mut self.plan {
+            plan["duration"] = json!(extension.duration);
+        }
+        self.extends = true;
+        Ok(())
+    }
 }
 
 struct Inner {
@@ -255,6 +289,7 @@ impl Session {
             let mut inner = self.inner();
             inner.record.state = state.clone();
             inner.record.cut = None;
+            inner.record.extends = false;
         }
         self.save()
     }

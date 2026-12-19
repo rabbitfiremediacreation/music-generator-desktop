@@ -205,7 +205,8 @@ impl Service {
             .as_f64()
             .context("A retake needs its position")?;
         let seed = body["seed"].as_u64().context("A retake needs a seed")?;
-        self.start(self.store.retake(&source.id, seconds, seed)?)
+        let extension = serde_json::from_value(body["extend"].clone())?;
+        self.start(self.store.retake(&source.id, seconds, seed, extension)?)
     }
 
     fn ask(&self, session: &Arc<Session>, wish: Wish) -> Result<Value> {
