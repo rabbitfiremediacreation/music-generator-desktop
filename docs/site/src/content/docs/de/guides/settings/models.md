@@ -49,4 +49,4 @@ Manche Modelle auf Hugging Face verlangen eine Anmeldung. Stimme dort den Beding
 
 Unter **Musikerzeugung** siehst du, wie viel Platz jedes Modell belegt, und kannst es löschen. Das aktive Modell lässt sich erst löschen, wenn du zu einem anderen gewechselt bist. Deine Songs bleiben erhalten.
 
-Ausführliche technische Angaben stehen in der [Modellübersicht auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.0/README.md#engines-und-voraussetzungen-in-040).
+Ausführliche technische Angaben stehen in der [Modellübersicht auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.1/README.md#engines-und-voraussetzungen-in-041).

@@ -16,9 +16,9 @@ export function GenerationTitleField({ id, diceId, value, onChange }: {
   </div>;
 }
 
-export function GenerationPromptField({ id, diceId, label, hint, title, value, placeholder, rows, generated, generatedId, actions, onChange, onRoll }: {
+export function GenerationPromptField({ id, diceId, label, hint, title, value, placeholder, rows, generated, generatedId, actions, children, onChange, onRoll }: {
   id: string; diceId: string; label: string; hint: string; title?: string; value: string; placeholder?: string; rows: number;
-  generated?: boolean; generatedId?: string; actions?: ReactNode; onChange: (value: string) => void; onRoll?: () => void;
+  generated?: boolean; generatedId?: string; actions?: ReactNode; children?: ReactNode; onChange: (value: string) => void; onRoll?: () => void;
 }) {
   const { t } = useI18n();
   const hintId = `${id}-hint`;
@@ -34,6 +34,7 @@ export function GenerationPromptField({ id, diceId, label, hint, title, value, p
         {onRoll && <DiceButton id={diceId} label={t("prompt_dice")} onClick={onRoll} />}
       </div>
     </div>
+    {children}
     <textarea id={id} name="prompt" rows={rows} aria-describedby={hintId}
       value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)} />
     <span className="small" id={hintId}>{hint}</span>

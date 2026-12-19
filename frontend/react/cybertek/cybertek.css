@@ -1,0 +1,132 @@
+:root[data-theme="cybertek"] {
+  --cyber-edge: color-mix(in srgb, var(--accent2) 34%, transparent);
+  --cyber-panel: color-mix(in srgb, var(--bg), var(--panel) 55%);
+  --cyber-glass-fill: color-mix(in srgb, var(--cyber-panel), transparent calc(var(--cyber-glass, 40%) * .7));
+  /* Corner brackets: two strokes at the top left, two at the bottom right. */
+  --cyber-brackets:
+    linear-gradient(var(--accent), var(--accent)) left top / 22px 2px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left top / 2px 22px no-repeat,
+    linear-gradient(var(--accent2), var(--accent2)) right bottom / 22px 2px no-repeat,
+    linear-gradient(var(--accent2), var(--accent2)) right bottom / 2px 22px no-repeat;
+}
+
+[data-theme="cybertek"] .workspace-content {
+  position: relative;
+  isolation: isolate;
+  background: var(--theme-atmosphere) var(--bg);
+}
+
+[data-theme="cybertek"] .workspace-content > :is(#studio, .queue-view, .mixer-view) {
+  background: transparent;
+}
+
+.cyber-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cyber-canvas[data-ready] { opacity: 1; }
+
+[data-theme="cybertek"] #studio > .wrap > .card,
+[data-theme="cybertek"] :is(.queue-card, .stem-studio-inline) {
+  background: var(--cyber-brackets), var(--cyber-glass-fill);
+  border: 1px solid var(--cyber-edge);
+  border-radius: 2px;
+}
+
+[data-theme="cybertek"] #studio > .wrap > section[aria-labelledby="libHeading"] {
+  background: var(--cyber-brackets), color-mix(in srgb, var(--cyber-panel), transparent var(--cyber-glass, 40%));
+}
+
+[data-theme="cybertek"] #library .song {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 62%, transparent), transparent 82%);
+  border-radius: 0;
+}
+
+[data-theme="cybertek"] #library .song :is(.song-heading, .song-panel) {
+  text-shadow: 0 1px 3px var(--bg), 0 0 7px var(--bg);
+}
+
+[data-theme="cybertek"] #library .song .actions .sek {
+  background-color: color-mix(in srgb, var(--bg) 82%, transparent);
+}
+
+[data-theme="cybertek"] #library .song:is(.selected, .playing) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, var(--bg)), color-mix(in srgb, var(--bg) 55%, transparent));
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+[data-theme="cybertek"] #library .empty {
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+}
+
+[data-theme="cybertek"] :is(.genbar, footer#player, .mixer-transport) {
+  background:
+    linear-gradient(90deg, var(--accent), var(--accent2) 45%, transparent 90%) top / 100% 1px no-repeat,
+    var(--cyber-panel);
+  border-color: transparent;
+  border-radius: 0;
+}
+
+[data-theme="cybertek"] :is(.queue-heading, .mixer-header) {
+  padding: 8px 12px;
+  background: var(--cyber-brackets), var(--cyber-glass-fill);
+}
+
+[data-theme="cybertek"] .workspace-nav button[aria-current] {
+  border-color: transparent;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+[data-theme="cybertek"] :is(input:not([type="checkbox"], [type="radio"]), textarea, select, .aktion:not(.round), .sek, .chip, .dice) {
+  border-radius: 2px;
+}
+
+[data-theme="cybertek"] :is(.lbl, #libHeading, .time) {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+:root[data-theme="cybertek"] #genBtn {
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+/* The cut corners hide anything outside the button, so its focus ring sits inside. */
+:root[data-theme="cybertek"] #genBtn:focus-visible {
+  outline: 2px solid var(--bg);
+  outline-offset: -5px;
+}
+
+[data-theme="cybertek"] #studio .title {
+  text-shadow: 0 0 16px color-mix(in srgb, var(--cyber-light-a) 55%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="cybertek"]:not([data-cyber-motion="off"])[data-cyber-effects~="glitch"] #studio .title {
+    animation: cyber-title-glitch 9s steps(1) infinite;
+  }
+
+  :root[data-theme="cybertek"]:not([data-cyber-motion="off"]) .song.playing {
+    background-size: 200% 100%;
+    animation: cyber-playing 5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes cyber-title-glitch {
+  0%, 93.5%, 100% { transform: none; }
+  94% { transform: translateX(-3px); text-shadow: 4px 0 var(--cyber-light-a), -4px 0 var(--cyber-light-b); }
+  95.5% { transform: translateX(2px) skewX(-6deg); text-shadow: -5px 0 var(--cyber-light-a), 3px 0 var(--cyber-light-b); }
+  97% { transform: none; text-shadow: 2px 0 var(--cyber-light-a), -2px 0 var(--cyber-light-b); }
+}
+
+@keyframes cyber-playing {
+  from { background-position: 0 0; }
+  to { background-position: 60% 0; }
+}

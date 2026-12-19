@@ -5,7 +5,7 @@ sidebar:
   label: Überblick
 ---
 
-Vom Download bis zum fertigen Mix: Diese Anleitung erklärt **Music Generator 0.4.0** unter macOS, Windows und Linux. Du bist neu hier? Dann reichen drei Schritte:
+Vom Download bis zum fertigen Mix: Diese Anleitung erklärt **Music Generator 0.4.1** unter macOS, Windows und Linux. Du bist neu hier? Dann reichen drei Schritte:
 
 1. [Passendes Paket installieren](./installation/)
 2. [Ersteinrichtung durchlaufen](./installation/first-setup/)
@@ -34,4 +34,4 @@ Am linken Rand wechselst du zwischen den Arbeitsbereichen:
 - **Einstellungen:** [Engines und Modelle](./settings/models/), [LoRAs](./settings/loras/), [Darstellung](./settings/appearance/), [Handy](./settings/phone/), [MCP](./settings/mcp/)
 - **Hilfe:** [Probleme lösen](./help/troubleshooting/), [Tastenkürzel](./help/shortcuts/)
 
-Die Bilder zeigen die Oberfläche von 0.3.0 mit Beispieldaten. Einzelne Stellen sehen in 0.4.0 etwas anders aus.
+Die Bilder zeigen die Oberfläche von 0.3.0 mit Beispieldaten. Einzelne Stellen sehen in 0.4.1 etwas anders aus.

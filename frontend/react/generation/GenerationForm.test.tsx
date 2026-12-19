@@ -1145,6 +1145,7 @@ it("scores ordered stills together and applies only the chosen instrumental sugg
   const user = userEvent.setup();
   const open = await screen.findByRole<HTMLButtonElement>("button", { name: "Musik aus Bildern" });
   await waitFor(() => expect(open.disabled).toBe(false));
+  expect(open.closest(".lblrow")?.querySelector("label")?.htmlFor).toBe("generation-prompt");
   const prompt = container.querySelector<HTMLTextAreaElement>("#generation-prompt")!;
   fireEvent.change(prompt, { target: { value: "Mein Entwurf" } });
   await user.click(open);

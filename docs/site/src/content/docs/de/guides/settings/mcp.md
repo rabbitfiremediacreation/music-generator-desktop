@@ -35,4 +35,4 @@ Bevor er einen fertigen Song löscht, ist eine Bestätigung nötig.
 
 ## Von einem anderen Rechner aus
 
-Mit **Lokales Netzwerk** erreichst du das Studio auch von anderen Computern. Die Verbindung ist verschlüsselt, deshalb muss der Client dem Zertifikat der App vertrauen. Wie das geht, steht zusammen mit allen Werkzeugen in der [technischen MCP-Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.0/docs/mcp.md).
+Mit **Lokales Netzwerk** erreichst du das Studio auch von anderen Computern. Die Verbindung ist verschlüsselt, deshalb muss der Client dem Zertifikat der App vertrauen. Wie das geht, steht zusammen mit allen Werkzeugen in der [technischen MCP-Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.1/docs/mcp.md).

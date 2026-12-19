@@ -9,11 +9,11 @@ From version 0.4.0, a local vision model looks at your images and suggests two i
 
 ## Set it up once
 
-Open **Settings → Models → Text & images** and choose **Install and enable** for **Music from images**. The download is about 1.55 GB.
+Open **Settings → Models → Text & images** and choose **Install and enable** for **Music from images**. The download is about 1.55 GB. The **Music from images** button then appears in the prompt row of the studio.
 
 ## Use your images
 
-1. Open **Music from images** in the studio.
+1. Click **Music from images** in the prompt row of the studio.
 2. Choose one to five images (JPEG, PNG or WebP) and put them in the order of the scene.
 3. Click **Suggest music**.
 4. Use suggestion A or B. It replaces prompt and style in the form.
