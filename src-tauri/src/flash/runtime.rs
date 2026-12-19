@@ -173,19 +173,15 @@ pub(crate) async fn install(
     )
 }
 
-/// Start over with fresh files. The weights and all songs stay where they are.
-pub(crate) async fn repair(
-    data: &Path,
-    cancel: &CancellationToken,
-    progress: impl Fn(DownloadProgress) + Send + Sync,
-) -> Result<()> {
+/// Remove damaged programs for a fresh installation, but only where that one is possible.
+/// The weights and all songs stay where they are.
+pub(crate) fn discard(data: &Path) -> Result<()> {
     consent::ensure(PROVIDER, data)?;
     ensure_supported()?;
     if package::offered() {
         package::remove(data)?;
     }
-    remove_folder(&Layout::new(data).runtime())?;
-    install(data, cancel, progress).await
+    remove_folder(&Layout::new(data).runtime())
 }
 
 async fn install_program(
