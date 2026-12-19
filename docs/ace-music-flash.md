@@ -196,6 +196,8 @@ In den Songdetails steht unter **Partitur anzeigen** der Knopf **Als MIDI export
 
 Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
 
+Songs ohne gespeicherte Partitur unterstützt die App nicht. Ein [Versuch zur Erkennung aus dem Audio](issue-422/README.md) ergab noch zu viele Fehler für einen Einbau.
+
 ### Qualitätsstufen
 
 Die Stufen ändern nur die Schrittzahl der Klangerzeugung. Plan, Partitur und Musiktoken bleiben bei gleichem Seed gleich. Gemessen mit der experimentellen Engine, 4-bit, warm, auf einem M5 Pro am 2026-12-19, je ein Lauf mit einem Gesangssong (74 s) und einem Instrumental (59 s):
