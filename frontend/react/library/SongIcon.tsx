@@ -1,0 +1,14 @@
+const paths = {
+  version: "M5 8v8m0-8a3 3 0 1 1 0-6a3 3 0 1 1 0 6Zm0 8a3 3 0 1 1 0 6a3 3 0 1 1 0-6Zm3 3h4a5 5 0 0 0 5-5v-2m-4-6h8m-4-4v8",
+  lyrics: "M4 5h16M4 10h12M4 15h16M4 20h8",
+  score: "M9 17V5l12-2v12M9 9l12-2M9 17a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0Zm12-2a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0Z",
+  info: "M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0ZM12 11v6M12 7v.5",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
+};
+
+export function SongIcon({ name }: { name: keyof typeof paths }) {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={paths[name]} />
+  </svg>;
+}

@@ -16,7 +16,7 @@ const sung = (patch: Partial<Song> = {}) => flashSong({
   lyrics: "[Verse]\nOld words", ...patch,
   params: { ...flashSong().params, lyrics: "[Verse]\nOld words", instrumental: false, duration: 600, seed: 7, variants: 4, flash: { auto_duration: true, bpm: 90 }, ...patch.params },
 });
-const start = () => screen.findByRole<HTMLButtonElement>("button", { name: "Verlängern", hidden: true });
+const start = () => screen.findByRole<HTMLButtonElement>("button", { name: "Song verlängern" });
 const requests = () => mocks.invoke.mock.calls.filter(([name]) => name === "generate").map(([, args]) => args.request);
 beforeEach(() => {
   setLang("de"); extendable = true;
@@ -33,7 +33,7 @@ it("queues a longer linked version and leaves the original untouched", async () 
   const song = sung(), before = structuredClone(song);
   renderFlash(<FlashExtend song={song} duration={60.4} />);
   const button = await start();
-  expect(screen.getByText(/ab etwa 0:50 entstehen neu/)).toBeTruthy();
+  expect(screen.getByText(/behält die Aufnahme bis etwa 0:50/)).toBeTruthy();
   fireEvent.change(screen.getByRole("textbox", { hidden: true }), { target: { value: "[Verse]\nOld words\n\n[Chorus]\nMore" } });
   fireEvent.click(button);
   expect(await screen.findByText("Die verlängerte Version ist in der Warteschlange.")).toBeTruthy();
@@ -66,13 +66,15 @@ it("explains texts that are too long for the model", async () => {
 
 it("is not offered where the song cannot be extended", async () => {
   extendable = false;
-  renderFlash(<FlashSongDetails song={flashSong()} onReuse={() => {}} />);
+  renderFlash(<FlashSongDetails showVersions song={flashSong()} onReuse={() => {}} />);
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("flash_extendable", { id: "song" }));
-  expect(screen.queryByText("Song verlängern")).toBeNull();
-  expect(screen.getByText("Ab einer Position neu erzeugen")).toBeTruthy();
+  expect(screen.queryByRole("radio", { name: "Verlängern" })).toBeNull();
+  expect(screen.getByRole("radio", { name: "Ab einer Stelle neu" })).toBeTruthy();
   mocks.invoke.mockClear();
   cleanup();
-  renderFlash(<FlashExtend song={flashSong()} duration={595} />);
+  const longSong = flashSong({ result_meta: { ...flashSong().result_meta, duration: 595 } });
+  renderFlash(<FlashSongDetails showVersions song={longSong} onReuse={() => {}} />);
+  expect(screen.queryByRole("radio", { name: "Verlängern" })).toBeNull();
   expect(mocks.invoke).not.toHaveBeenCalledWith("flash_extendable", expect.anything());
 });
 
@@ -89,7 +91,7 @@ it("repeats an extension from the same original with a new seed", async () => {
 
 it("shows a retake as before", () => {
   const song = sung({ params: { flash: { retake: { song_id: "older", seconds: 3 } } } });
-  renderFlash(<FlashSongDetails song={song} onReuse={() => {}} />);
+  renderFlash(<FlashSongDetails showVersions={false} song={song} onReuse={() => {}} />);
   expect(screen.getByText("Neues Ende ab 3 s")).toBeTruthy();
   expect(screen.queryByText(/^Verlängert ab/)).toBeNull();
 });

@@ -156,7 +156,7 @@ Alles liegt im [Datenordner der App](../README.md#daten-und-updates), die Gewich
 | `flash/sessions/`, `flash/native-sessions/` | Audio und Zwischenergebnisse für Retakes, je Runtime |
 | `flash/jobs/`, `flash/config/`, `flash/cache/`, `flash/work/` | Jobzuordnung und private Arbeitsordner |
 | `<Modelle>/ace-music-flash/24af681c6be5/` | Modelldateien |
-| `logs/flash.log`, `logs/flash-mlx.log`, `logs/flash-setup.log` | Diagnose ohne Songtexte und Audiodaten |
+| `logs/flash.log`, `logs/flash-mlx.log`, `logs/flash-setup.log` | Diagnose ohne Songtexte und Audiodaten. `flash.log` enthält nur Fehler, weil die Runtime sonst Songbeschreibungen und Modellpfade mitschreibt. |
 
 ### Deinstallation
 
@@ -183,8 +183,8 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Partitur als MIDI | siehe [Partitur als MIDI](#partitur-als-midi) |
 | Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
 | Songparts umstellen, wiederholen und entfernen | füllt das Formular vor, siehe [Songparts umstellen](#songparts-umstellen) |
-| Remix über die Partitur, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
-| Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
+| Anderer Stil, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
+| Ab einer Stelle neu | neues Ende als verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
 | ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
@@ -192,9 +192,20 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 
 Die Vorschau gibt das rohe Signal wieder. Der gespeicherte Song ist auf −16 LUFS gebracht und kann deshalb etwas anders laut sein.
 
+### Songdetails
+
+Ein Klick auf den Titel öffnet die Details. Neben der aktiven **Qualität** findest du je nach Song **Neue Version**, **Lyrics**, **Partitur** und unter **ⓘ** die Aufnahmedetails. Bei einer neuen Fassung siehst du hier auch, von welchem Song sie stammt.
+
+- **Neue Version** öffnet die passenden Möglichkeiten für diesen Song. Du erreichst sie auch über **••• → Neue Version …**. Die Auswahl allein startet keine Berechnung. Du kannst zwischen den Möglichkeiten wechseln, ohne deine Eingaben zu verlieren, solange die Songdetails offen bleiben.
+- **Lyrics** und **Partitur** zeigen den gespeicherten Text. Ein Klick in den Text kopiert ihn vollständig. Mit der Tastatur geht das über die Eingabetaste oder die Leertaste. Wer nur einen Ausschnitt braucht, kann ihn markieren und wie gewohnt kopieren.
+- **Esc** schließt den geöffneten Bereich und setzt den Fokus zurück auf den zugehörigen Knopf.
+- Unter **••• → Nutzungsbedingungen** stehen bei jedem fertigen Song die Hinweise zur Nutzung und die verfügbaren Quellen. Die kurzen Lizenzhinweise bleiben in der Songzeile sichtbar.
+
 ### Songparts
 
-Unter der Wellenform zeigt der Player die Abschnitte der Partitur. Ein Klick springt zum Abschnitt, **Songpart wiederholen** spielt ihn als Schleife. Unter **Ab einer Position neu erzeugen** lässt sich der Anfang eines Abschnitts als Position übernehmen. Songs ohne lesbare Partitur zeigen keine Abschnitte.
+Unter der Wellenform zeigt der Player die Abschnitte der Partitur. Ein Klick springt zum Abschnitt, **Songpart wiederholen** spielt ihn als Schleife. Songs ohne lesbare Partitur zeigen keine Abschnitte.
+
+Unter **Neue Version → Ab einer Stelle neu** wählst du den Anfang eines Abschnitts, übernimmst die aktuelle Position des Players oder gibst die Sekunde selbst ein. Die erste Sekunde bleibt immer erhalten. **Neues Ende erzeugen** legt eine verknüpfte Fassung an. Das Original bleibt unverändert.
 
 Die App berechnet die Positionen aus Takten und Tempo. Das Modell lässt die Pause vor dem ersten Ton oder Akkord der Partitur meist weg, deshalb zieht die App sie ab. Alle Positionen sind als ungefähr gekennzeichnet.
 
@@ -209,15 +220,18 @@ Das Tempo der Songs stimmt also mit der Partitur überein, auch nach drei Minute
 
 ### Partitur als MIDI
 
-In den Songdetails steht unter **Partitur anzeigen** der Knopf **Als MIDI exportieren**. Die Datei enthält die Partitur, die das Modell vor der Musik geschrieben hat. Sie ist keine Mitschrift der Aufnahme, und die Aufnahme kann davon abweichen.
+Öffne in der Songzeile das Downloadmenü mit dem Audioformat, etwa **WAV** oder **MP3**, und wähle **MIDI · Partitur**. Der Eintrag erscheint bei Songs mit gespeicherter Partitur. Fehlt die Audiodatei, bleibt der MIDI-Export verfügbar. Die Datei enthält die geplanten Noten und Akkorde. Die Aufnahme kann davon abweichen.
 
 | Spur | Inhalt |
 | --- | --- |
 | Score | Tempo, Taktart, Tonart und die Songparts als Marker |
-| Vocal, Ins | je eine Stimme mit Noten, Pausen und zusammengefassten Haltebögen |
+| Vocal | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
+| Ins | die Instrumentalmelodie wie notiert |
 | Chords | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
 
 Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
+
+Die Pausen und Haltebögen bleiben erhalten. Die Gesangsoktave ist an fünf verschiedenen Partituren im Klang der Aufnahmen geprüft, dazu an acht Aufnahmen im [Versuch zur Erkennung](issue-422/README.md). Für die Instrumentalstimme ist sie nicht geprüft.
 
 Songs ohne gespeicherte Partitur unterstützt die App nicht. Ein [Versuch zur Erkennung aus dem Audio](issue-422/README.md) ergab noch zu viele Fehler für einen Einbau.
 
@@ -292,9 +306,9 @@ Am Stück gerechnet dauerte ein Song mit 45 s 6,7 s statt 8,8 s. Er klingt dabei
 #### Wiederverwenden und neue Fassungen
 
 - **Wiederverwenden, Varianten und Songparts umstellen** übernehmen alle Einstellungen. Wer die Partitur entfernt, verliert auch die Gesangsoktave.
-- **Über die Partitur remixen** lässt die Beschreibung im Songplan weg, weil sie noch den alten Stil beschreibt.
-- **Neu rechnen** behält das Verfahren des Songs und bietet dessen Schrittzahlen an.
-- **Retake und Verlängern** rechnen mit den Einstellungen des Originals weiter. Ändern lassen sich nur Stelle und Seed, beim Verlängern auch Länge und Text. Die Einstellungen im Formular haben darauf keinen Einfluss. Der Retake eines am Stück gerenderten Songs wird in Abschnitten gerechnet.
+- **Neue Version → Anderer Stil** lässt die Beschreibung im Songplan weg, weil sie noch den alten Stil beschreibt.
+- **HQ** behält das Verfahren des Songs und bietet die dazu passenden Schrittzahlen an.
+- **Ab einer Stelle neu** und **Verlängern** rechnen mit den Einstellungen des Originals weiter. Ändern lassen sich nur Stelle und Seed, beim Verlängern auch Länge und Text. Die Einstellungen im Formular haben darauf keinen Einfluss. Der Retake eines am Stück gerenderten Songs wird in Abschnitten gerechnet.
 - **Alte Songs mit CFG auf NVIDIA** öffnen sich weiterhin. Das Formular lässt den alten Wert weg.
 
 #### Nicht angeboten
@@ -310,22 +324,22 @@ Am Stück gerechnet dauerte ein Song mit 45 s 6,7 s statt 8,8 s. Er klingt dabei
 
 ### Neue Fassungen über die Partitur
 
-Das Menü **•••** eines fertigen Flash-Songs bietet zwei Wege zu einer neuen Fassung. Beide füllen nur das Formular mit Partitur, Stil, Liedtext und Länge. Gestartet wird von Hand.
+Unter **Neue Version** füllen beide Aktionen das Formular mit Partitur, Stil, Liedtext und Länge. Dort kannst du auch die ABC-Partitur bearbeiten und anschließend die Aufnahme starten.
 
 | Aktion | Was du änderst | Fokus |
 | --- | --- | --- |
-| **Über die Partitur remixen** | Stil, Instrumente oder Stimme | Stil |
-| **Neuer Liedtext, gleiche Melodie** | den Liedtext | Liedtext |
+| **Anderer Stil** | Stil, Instrumente, Stimme oder Partitur | Stil |
+| **Neuer Liedtext** | den Liedtext zur vorhandenen Melodie | Liedtext |
 
 - **Neue Aufnahme:** Das Modell folgt der Partitur, nimmt aber alles neu auf, auch die Begleitung. Der Hinweis steht neben dem Startknopf.
 - **Länge und Seed:** Es gilt die geplante Länge des Originals. Der Seed ist wieder zufällig. Beim neuen Liedtext bestimmt das Modell auch die Gesangssprache neu.
 - **Verknüpfung:** `params.flash.source_song_id` nennt das Original, wie bei Remixen anderer Engines. Die Details zeigen dessen Titel. Wird das Original gelöscht, bleibt die neue Fassung unverändert nutzbar. Wer die Partitur entfernt oder durch eine Datei ersetzt, löst die Verknüpfung.
 - **Nicht angeboten** für Songs ohne Partitur. Instrumentals bekommen keinen neuen Liedtext, weil ihre Partitur keine Gesangsmelodie enthält.
-- **Remix** im selben Menü bleibt der audiobasierte Weg über ACE-Step.
+- **••• → Remix aus der Aufnahme** verwendet die WAV-Datei als Vorlage für ACE-Step.
 
 ### Songparts umstellen
 
-In den Songdetails öffnet **Songparts umstellen** die Abschnitte der Partitur als Liste. Jeder Abschnitt lässt sich mit Knöpfen nach oben oder unten schieben, wiederholen und entfernen. **Ins Formular übernehmen** füllt das Formular wie eine [neue Fassung über die Partitur](#neue-fassungen-über-die-partitur), mit Verweis auf das Original. Gestartet wird von Hand.
+**Neue Version → Songparts umstellen** öffnet die Abschnitte der Partitur als Liste. Jeder Abschnitt lässt sich mit Knöpfen nach oben oder unten schieben, wiederholen und entfernen. **Ins Formular übernehmen** füllt das Formular wie eine [neue Fassung über die Partitur](#neue-fassungen-über-die-partitur), mit Verweis auf das Original. Gestartet wird von Hand.
 
 Das Modell nimmt den ganzen Song neu auf. Auch unveränderte Abschnitte klingen danach anders.
 
@@ -338,9 +352,9 @@ Geprüft am 2026-12-19 mit der experimentellen Engine (4-bit) an einem Song: Aus
 
 ### Songs neu rechnen
 
-**HQ** in der Songzeile rechnet einen fertigen Song in einer weiteren Stufe. Es entsteht kein neuer Eintrag, die Fassungen gehören zum selben Song.
+Unter **HQ** in der Songzeile wählst du eine noch fehlende Qualitätsstufe. Während die App sie berechnet, bleibt der Song abspielbar. Den Fortschritt siehst du direkt am Song. Alle Stufen gehören zum selben Bibliothekseintrag.
 
-- **Aktive Fassung:** Nach dem Rechnen ist die Fassung mit den meisten Schritten aktiv. In den Details lässt sie sich wechseln. Sie gilt für Wiedergabe, Export, Stems und jede andere Weiterverarbeitung.
+- Nach dem Rechnen ist die Fassung mit den meisten Schritten aktiv. Sobald mehrere Stufen fertig sind, kannst du in den Songdetails am Regler **Qualität** zwischen ihnen wechseln. Ziehe den Regler und lass ihn los oder nutze die Pfeiltasten. Die Auswahl gilt für Wiedergabe, Audioexport, Stems und weitere Bearbeitung.
 - **Gleiche Musik:** Die App wiederholt die gespeicherte Anfrage und vergleicht Plan, Partitur und Länge. Weicht etwas ab, verwirft sie das Ergebnis und der Song bleibt, wie er ist.
 - **Nicht angeboten** für Entwürfe und für Songs, die ab einer Zeitposition neu erzeugt wurden.
 - **Voraussetzung** sind die Modelldateien und die Version der Runtime, mit der der Song entstanden ist.
@@ -352,7 +366,7 @@ Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ält
 
 ### Songs verlängern
 
-In den Songdetails steht **Song verlängern**. Du wählst die neue Gesamtlänge und kannst bei Songs mit Gesang am Ende Text ergänzen. Vorgeschlagen sind 30 s mehr, möglich sind mindestens 10 s mehr und höchstens 600 s insgesamt.
+Unter **Neue Version → Verlängern** wählst du die neue Gesamtlänge und kannst bei Songs mit Gesang am Ende Text ergänzen. Vorgeschlagen sind 30 s mehr, möglich sind mindestens 10 s mehr und höchstens 600 s insgesamt. **Song verlängern** startet die Berechnung.
 
 - **Neue Version:** Das Original bleibt unverändert, die Verlängerung erscheint als verknüpfte Version. **Neuer Versuch mit neuem Seed** startet sie mit denselben Angaben noch einmal.
 - **Letzte Sekunden neu:** Die App setzt 10 s vor dem Ende an, bei Songs unter 20 s in der Mitte. Ab dort ist alles neu, auch der alte Schluss.
@@ -486,11 +500,13 @@ Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
 | Zu wenig Grafikspeicher | Andere Programme schließen, kleinere Variante oder kürzeren Song wählen. |
 | Song wurde nicht bestätigt | Bewusst wiederholen. Die App sendet ihn nicht von selbst ein zweites Mal. |
 | Retake nicht möglich | Die Zwischenergebnisse wurden gelöscht oder gehören zu einer anderen Modellrevision. |
-| **Song verlängern** fehlt | Der Song stammt von der offiziellen Runtime, seine Zwischenergebnisse fehlen oder er ist schon fast 600 s lang. |
+| **Verlängern** fehlt unter **Neue Version** | Der Song stammt von der offiziellen Runtime, ist ein Entwurf, seine Zwischenergebnisse fehlen oder er ist schon fast 600 s lang. |
 | NVIDIA-Varianten rechnen ohne CFG | Der Auftrag enthält einen anderen CFG-Wert als 1. Song neu aus dem Formular starten, dort fehlt der Regler. |
 | Modell hat den Song sofort beendet | Am Original noch einmal starten. Der neue Versuch bekommt einen neuen Seed. |
 
 ## Tests
+
+Für eine Runde im Browser reicht `npx vite --port 1421` im Projektordner. Öffne [das Studio](http://localhost:1421/#/studio). Die sechs mit „Demo ·“ markierten Flash-Songs, das Hörbeispiel und der Fortschritt sind simuliert. Ein Neuladen setzt die Beispiele zurück. Die Vorschau zeigt die Lizenz, kann keine Zustimmung speichern und startet keine Modelle.
 
 ```sh
 npm run build && npm test && npm run test:desktop
@@ -547,12 +563,12 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 
 7. Zwei Varianten erzeugen und die Seeds in den Songdetails vergleichen.
 8. App während einer Erzeugung beenden und neu starten. Der Song darf nur einmal in der Bibliothek erscheinen.
-9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und in den Details zwischen den Fassungen wechseln.
-10. Einen Song der experimentellen Engine verlängern, das Ergebnis mit neuem Seed wiederholen und die verlängerte Version noch einmal verlängern. Das Original bleibt gleich. Bei einem Song der offiziellen Runtime darf **Song verlängern** nicht erscheinen.
-11. Einen Song über die Partitur remixen und einen neuen Liedtext zur selben Melodie erzeugen. Das Original bleibt gleich. Danach das Original löschen: Die neuen Fassungen bleiben abspielbar.
+9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und am Regler **Qualität** mit Maus und Pfeiltasten zwischen den Fassungen wechseln.
+10. Einen Song der experimentellen Engine verlängern, das Ergebnis mit neuem Seed wiederholen und die verlängerte Version noch einmal verlängern. Das Original bleibt gleich. Bei einem Song der offiziellen Runtime darf **Neue Version** die Option **Verlängern** nicht anbieten.
+11. Unter **Neue Version** zuerst **Anderer Stil** und dann beim Original **Neuer Liedtext** ausprobieren. Beide Male die Partitur im Formular prüfen und die Aufnahme starten. Das Original bleibt gleich. Nach dem Löschen des Originals bleiben die neuen Fassungen abspielbar.
 12. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
 13. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-14. Die Partitur als MIDI exportieren und in einer DAW öffnen.
+14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen.
 15. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
 
 Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

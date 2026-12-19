@@ -173,7 +173,11 @@ fn the_midi_file_has_the_tempo_metre_sections_and_one_track_per_part() {
         ] if tempo.as_int() == 500_000
     ));
     let score = read(SCORE).unwrap();
-    assert_eq!(heard[1], notes(&score, 0));
+    let sung = notes(&score, 0).into_iter();
+    let sung: Vec<_> = sung
+        .map(|(pitch, start, end)| (pitch - 12, start, end))
+        .collect();
+    assert_eq!(heard[1], sung, "vocals sound an octave below the score");
     assert_eq!(heard[2], notes(&score, 1));
     assert_eq!(
         heard[3],

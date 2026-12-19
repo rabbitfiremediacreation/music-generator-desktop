@@ -7,6 +7,7 @@ import type { Rendition } from "../types";
 import { FlashFields } from "./FlashFields";
 import { FlashRendering } from "./FlashRendering";
 import { FlashRerenderMenu } from "./FlashRerenderMenu";
+import { flashRequest } from "./options";
 import { flashSong, renderFlash } from "./test-support";
 import type { FlashOptions } from "./types";
 
@@ -83,5 +84,29 @@ it("renders a song again with the steps of its own method", async () => {
   cleanup();
   const rendition: Rendition = { id: "r", steps: 48, status: "running", sampler: "euler" };
   renderFlash(<FlashRendering rendition={rendition} />);
-  expect(screen.getByRole("group", { name: "Wird in Qualität „Hoch“ gerechnet" })).toBeTruthy();
+  expect(screen.getByRole("progressbar", { name: "„Hoch“ wird berechnet" })).toBeTruthy();
+});
+
+it("leaves unedited Flash options unset when the user explores the groups", () => {
+  const options = fields();
+  for (const summary of document.querySelectorAll("summary")) {
+    fireEvent.click(summary);
+    fireEvent.click(summary);
+  }
+  expect(options()).toEqual({});
+  expect(flashRequest(options(), false)).toBeUndefined();
+  expect(screen.queryByRole("slider", { name: "Oktave des Gesangs", hidden: true })).toBeNull();
+});
+
+it("drops the octave and original when the score is emptied by hand", () => {
+  const options = fields({ score: "K:C\nC|", source_song_id: "original" });
+  slide("Oktave des Gesangs", 2);
+  expect(flashRequest(options(), false)).toMatchObject({ score_octaves: 2, source_song_id: "original" });
+  const field = document.querySelector("textarea[name=flash_score]")!;
+  fireEvent.change(field, { target: { value: "  " } });
+  expect(screen.queryByRole("slider", { name: "Oktave des Gesangs", hidden: true })).toBeNull();
+  expect(flashRequest(options(), false)).toBeUndefined();
+  expect(field.closest("details")?.open).toBe(true);
+  fireEvent.change(field, { target: { value: "K:C\nD|" } });
+  expect(flashRequest(options(), false)).toEqual({ score: "K:C\nD|" });
 });

@@ -1,10 +1,13 @@
-import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import catalog from "../models/catalog.json";
 import { bundledProfile } from "./expert-mode";
 import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
+import { previewExtendable, previewFlashSongs, previewParts, previewScore, previewSections } from "./browser-preview-songs";
+import { previewAudio } from "./browser-preview-audio";
+import { songDuration } from "./song-result";
 import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelRemoval, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
@@ -25,12 +28,12 @@ export function installBrowserPreview() {
       selection: profile, provider: model.provider, role: model.role, family: model.family, precision: model.precision,
     }];
   });
-  let settings: Settings = { ...setupFixture.settings, setup_complete: true, expert_mode: true, recommended_profiles: recommendations };
+  let settings: Settings = { ...setupFixture.settings, setup_complete: true, expert_mode: true, mp3_available: true, recommended_profiles: recommendations };
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;
   const removedModels = new Set<string>();
-  const songs: Song[] = [
+  const missing: Song[] = [
     { id: "preview-1", title: "Night Train", caption: "A mellow jazz trio with brushed drums", favorite: true },
     { id: "preview-2", title: "First Light", caption: "Ambient synths and soft piano", favorite: false },
   ].map(song => ({
@@ -39,6 +42,12 @@ export function installBrowserPreview() {
     seed: 42, params: { prompt: song.caption, duration: 30, model_selection: standard },
     result_meta: null, file: null, audio_missing: true, folder_id: null, path: null,
   }));
+  const songs = [...previewFlashSongs, ...missing];
+  function getSong(id: unknown) {
+    const song = songs.find(item => item.id === id);
+    if (!song) throw new Error("Song not found");
+    return song;
+  }
 
   function listSongs(filter: Filter = {}) {
     const query = filter.q?.trim().toLowerCase();
@@ -50,6 +59,7 @@ export function installBrowserPreview() {
   }
 
   mockWindows("main");
+  mockConvertFileSrc("macos");
   mockIPC((command, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
     switch (command) {
@@ -72,7 +82,9 @@ export function installBrowserPreview() {
         const profile = bundledProfile((args.selection as ModelSelection | null) ?? selection);
         return {
           backend: "gpu", detected_backend: "metal", cpu_iteration_behavior: settings.cpu_iteration_behavior,
-          recommended_steps: 30, defaults: preferences, available: true, capabilities: profile?.capabilities ?? ACE_STEP_ABILITIES,
+          recommended_steps: 30, defaults: preferences, available: !profile?.capabilities.flash_options,
+          unavailable_reason: profile?.capabilities.flash_options ? "flash_consent_required" : undefined,
+          capabilities: profile?.capabilities ?? ACE_STEP_ABILITIES,
         } satisfies GenerationPolicy;
       }
       case "health": {
@@ -85,12 +97,43 @@ export function installBrowserPreview() {
         const offset = Number(args.offset);
         return { songs: matching.slice(offset, offset + Number(args.limit)), total: matching.length };
       }
-      case "get_song": return songs.find(song => song.id === args.id);
+      case "get_song": return getSong(args.id);
+      case "read_song_audio": return previewAudio(songDuration(getSong(args.id)) ?? 0);
+      case "export_file": return false;
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };
-      case "queue": return { running: [], queued: 0, active: false, progress: null, library: { count: songs.length, bytes: 0 } };
+      case "queue": {
+        const rendering = songs.find(song => song.renditions?.some(item => item.status === "running"));
+        const running = rendering ? [{ id: "demo-ultra", caption: rendering.title, message: null, kind: "quality" }] : [];
+        const progress = rendering ? { job_id: "demo-ultra", phase: "generation", sequence: 1, elapsed_seconds: 45,
+          step: 42, total_steps: 100, overall_percent: 42, estimated_remaining_seconds: 62 } : null;
+        return { running, queued: 0, active: Boolean(rendering), progress, library: { count: songs.length, bytes: 0 } };
+      }
       case "engine_package_status":
         return [{ id: "ace-step", bytes: 0, installed: true, update_available: false, install_command: null }];
       case "flash_live": return null;
+      case "flash_sections": return previewSections(String(args.id));
+      case "flash_score_parts": return previewParts(String(args.id));
+      case "flash_arrange_score": return previewScore(String(args.id), args.order as number[]);
+      case "flash_extendable": return previewExtendable(getSong(args.id));
+      case "flash_select_quality": {
+        const song = getSong(args.id), steps = Number(args.steps), file = `${song.id}-${steps}.wav`;
+        const selected = { ...song, file, path: `/preview/${file}`, params: { ...song.params, inference_steps: steps } };
+        songs[songs.indexOf(song)] = selected;
+        return selected;
+      }
+      case "flash_cancel_rerender": {
+        const index = songs.findIndex(song => song.renditions?.some(item => item.id === args.id));
+        if (index < 0) return false;
+        const song = songs[index];
+        songs[index] = { ...song, renditions: song.renditions?.filter(item => item.id !== args.id) };
+        return true;
+      }
+      case "flash_rerender":
+      case "flash_accept_terms":
+        throw new Error("flash_consent_required");
+      case "generate":
+        if ((args.request as Song["params"]).model_selection?.provider === "ace-music-flash") throw new Error("flash_consent_required");
+        throw new Error("Command unavailable in browser preview: generate");
       case "flash_terms": return previewFlashTerms;
       case "flash_status": return previewFlashStatus;
       case "model_catalog": {
