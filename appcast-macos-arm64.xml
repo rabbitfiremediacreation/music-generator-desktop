@@ -4,17 +4,31 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Music Generator</title>
     <item>
-      <title>Music Generator 0.3.0</title>
-      <sparkle:version>462</sparkle:version>
-      <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
+      <title>Music Generator 0.4.0</title>
+      <sparkle:version>499</sparkle:version>
+      <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since daily-461</h2>
-<p>No source changes in this build.</p>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/bdc8f0071e25f794a5fb41de2513bdfe3d5da197...bdc8f0071e25f794a5fb41de2513bdfe3d5da197">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-462/Music-Generator-0.3.0-macos-arm64.zip" sparkle:edSignature="r8VOENnmy3r1hzO9pljJN57iCTm/7s1220XXCbhB7X6mm4KlKI54bLKSCLdamMGVx9HA4uSiEcsJ0Unr7BREBQ==" length="35130528" type="application/octet-stream"></enclosure>
+      <description><![CDATA[<h2>Changes since daily-462</h2>
+<ul>
+<li>Mention model licenses on the website landing page (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/398">#398</a>)</li>
+<li>Show a YuE2 song in five stems in the website hero (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/397">#397</a>)</li>
+<li>Website auf 0.4.0 „4u“ umstellen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/396">#396</a>)</li>
+<li>Release 0.4.0 „4u“ vorbereiten: Version, Release Notes, Handbuch und neue Landingpage (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/395">#395</a>)</li>
+<li>Stable Audio 3, HeartMuLa, MuLaCover, YuE2 und Text2midi für Windows und Linux freischalten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/394">#394</a>)</li>
+<li>Modelle nach echtem Grafikspeicher und realistischem Speicherbedarf empfehlen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/393">#393</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/373">#373 Kompatibilität prüfen: ACE-Step auf AMD Radeon 780M (RDNA-iGPU)</a></li>
+<li>Labs: Neuen Text auf vorhandener Melodie singen (experimentell) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/392">#392</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/253">#253 Neuen Liedtext auf einer bestehenden Melodie ausprobieren</a></li>
+<li>Unbeschrifteten Ordnerpfad aus den Modelllisten entfernen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/388">#388</a>)</li>
+<li>Aus bis zu fünf Bildern lokal zwei Musikvorschläge erstellen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/387">#387</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/1">#1 UI auf React mit TanStack Router, TanStack Query und Tailwind CSS umstellen</a></li>
+<li>Studio: Beispiel-Prompts mit Stil-Tags und Zufallsprompts mit 128 Bit Min-Entropie (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/391">#391</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/257">#257 Einsteigern im Studio vollständige Beispielprompts anbieten</a></li>
+<li>Audioanalyse: FLAC, M4A und Ogg Vorbis im Speicher nach WAV wandeln (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/390">#390</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/196">#196 Audioanalyse: FLAC, M4A und Ogg Vorbis per symphonia nach WAV wandeln</a></li>
+<li>Desktop-Paketbau bei reinen Doku- und CI-Änderungen überspringen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/338">#338</a>)</li>
+<li>Docs: Video zu 0.3.0 „fairydust“ verlinken (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/375">#375</a>)</li>
+</ul>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/bdc8f0071e25f794a5fb41de2513bdfe3d5da197...21813dc16e939833026281a152bd738ab49083a7">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-499/Music-Generator-0.4.0-macos-arm64.zip" sparkle:edSignature="Z8uQxhnbuVZPLVmbh7LqTUxp4hILLZni4RzrowLlKziRIVGE2OvidlxmpVr1Phc5JeMwqF/ZU74Tz83SqKCDAQ==" length="40233792" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: xkVHDphRu7yfc5H802WZSBw+HfvGs6YmlcpCg4qdHUUHCbWGFrepcEEi4l7hWGtxZsBigjK7UttnlA9usjhQCw==
-length: 1345
+edSignature: XRcVUIBonHBUfy0Lddp27ystMt5patRNpG648MwBdZ4a3DAqDE8EXaeZWEEhNohRcHJ2PzGhlDbxaPVHJsYeCA==
+length: 4371
 -->
