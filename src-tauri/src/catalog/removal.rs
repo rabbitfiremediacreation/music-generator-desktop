@@ -29,13 +29,7 @@ impl ModelRemoval {
                 .map(|path| path.to_string_lossy().into_owned())
                 .collect()),
             Self::File { file } => {
-                if catalog
-                    .profiles
-                    .iter()
-                    .filter(|profile| profile.files.len() > 1 && profile.files.contains(file))
-                    .count()
-                    == 1
-                {
+                if belongs_to_installation(catalog, root, file) {
                     return Err(message("model_remove_use_profile"));
                 }
                 if *file != crate::titles::manifest().model.file
@@ -66,6 +60,27 @@ impl ModelRemoval {
             }
         }
     }
+}
+
+/// Whether `file` is part of a model with several files of which something of its own is left.
+/// Files that only remain from models sharing them can go one by one.
+fn belongs_to_installation(catalog: &Catalog, root: &Path, file: &String) -> bool {
+    let only_in = |files: &[String], candidate: &String| {
+        catalog
+            .profiles
+            .iter()
+            .all(|profile| profile.files == files || !profile.files.contains(candidate))
+    };
+    catalog
+        .profiles
+        .iter()
+        .map(|profile| &profile.files)
+        .filter(|files| files.len() > 1 && files.contains(file))
+        .any(|files| {
+            files.iter().any(|candidate| {
+                (candidate == file || root.join(candidate).is_file()) && only_in(files, candidate)
+            })
+        })
 }
 
 /// The caller holds the Models permit across validation and deletion.
