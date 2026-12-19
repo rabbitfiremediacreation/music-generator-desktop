@@ -1,6 +1,6 @@
 //! The songs of the service, in the folder the app gave it.
 
-use super::session::{Record, Session, Status};
+use super::session::{Extension, Record, Session, Status};
 use crate::{stages::State, timeline::Timeline, Request};
 use anyhow::{Context, Result};
 use std::{
@@ -69,16 +69,23 @@ impl Store {
             request,
             state: State::default(),
             cut: None,
+            extends: None,
             plan: None,
             error: None,
         };
         self.add(record, Timeline::default(), &[])
     }
 
-    /// A new take of `source` that keeps its first `seconds`.
-    pub fn retake(&self, source: &str, seconds: f64, seed: u64) -> Result<Arc<Session>> {
+    /// A new take of `source` that keeps its first `seconds`, longer with an `extension`.
+    pub fn retake(
+        &self,
+        source: &str,
+        seconds: f64,
+        seed: u64,
+        extension: Option<Extension>,
+    ) -> Result<Arc<Session>> {
         let source = self.get(source).context("The song to retake is gone")?;
-        let (record, timeline, audio) = source.fork(new_id()?, now(), seconds, seed)?;
+        let (record, timeline, audio) = source.fork(new_id()?, now(), seconds, seed, extension)?;
         self.add(record, timeline, &audio)
     }
 
@@ -226,14 +233,14 @@ mod tests {
         let store = Store::open(folder("retake")).unwrap();
         let source = rendered(&store);
         assert!(
-            store.retake(&source.id, 10.0, 9).is_err(),
+            store.retake(&source.id, 10.0, 9, None).is_err(),
             "the source is still queued"
         );
         source.set_status(Status::Complete).unwrap();
-        assert!(store.retake(&source.id, 99.0, 9).is_err());
-        assert!(store.retake("missing", 1.0, 9).is_err());
+        assert!(store.retake(&source.id, 99.0, 9, None).is_err());
+        assert!(store.retake("missing", 1.0, 9, None).is_err());
         // 10.05 s are 251 frames; the cut moves to the even frame before it.
-        let take = store.retake(&source.id, 10.05, 9).unwrap();
+        let take = store.retake(&source.id, 10.05, 9, None).unwrap();
         let (mut record, timeline) = take.snapshot();
         let kept = 250 * SAMPLES_PER_FRAME;
         assert_eq!(
@@ -251,5 +258,67 @@ mod tests {
         );
         assert!(!record.state.complete);
         assert_eq!(source.snapshot().1.frames(), 1280);
+    }
+
+    #[test]
+    fn an_extension_changes_length_and_text_but_not_the_kept_audio() {
+        let store = Store::open(folder("extension")).unwrap();
+        let source = rendered(&store);
+        source.planned(json!({"duration": 51.2})).unwrap();
+        source.set_status(Status::Complete).unwrap();
+        let extension = |duration| {
+            Some(Extension {
+                duration,
+                lyrics: Some("[Verse]\nMore".into()),
+            })
+        };
+        // The song has 51.2 s: past the cut is not enough.
+        assert!(store.retake(&source.id, 50.0, 9, extension(51.2)).is_err());
+        assert!(store.retake(&source.id, 50.0, 9, extension(601.0)).is_err());
+        let take = store.retake(&source.id, 50.0, 9, extension(80.0)).unwrap();
+        let (mut record, timeline) = take.snapshot();
+        assert_eq!((record.cut, record.extends), (Some(1250), Some(1280)));
+        assert_eq!(record.request.song.given.duration, Some(80.0));
+        assert_eq!(record.request.song.lyrics, "[Verse]\nMore");
+        assert_eq!(record.plan, Some(json!({"duration": 80.0})));
+        let kept = 1250 * SAMPLES_PER_FRAME;
+        assert_eq!(timeline.committed(), kept);
+        assert_eq!(
+            take.pcm(0, usize::MAX).unwrap(),
+            source.pcm(0, kept).unwrap()
+        );
+        assert!(record.ensure_extended(&record.state).is_err());
+        record.state.music.push(0);
+        assert!(record.ensure_extended(&record.state).is_ok());
+        record.state.music.truncate(1250);
+        take.checkpoint(&record.state).unwrap();
+        take.set_status(Status::Complete).unwrap();
+        assert_eq!(take.snapshot().0.extends, Some(1280));
+        let retake = store.retake(&take.id, 10.0, 9, None).unwrap();
+        assert_eq!(retake.snapshot().0.extends, None);
+    }
+
+    #[test]
+    fn an_extension_does_not_pass_on_the_old_score() {
+        let store = Store::open(folder("old-score")).unwrap();
+        let source = rendered(&store);
+        let mut state = source.snapshot().0.state;
+        state.score = Some("X:1\n".into());
+        source.checkpoint(&state).unwrap();
+        source.set_status(Status::Complete).unwrap();
+        let scores = |extension| {
+            let take = store.retake(&source.id, 50.0, 9, extension).unwrap();
+            let events = take.events(0)["events"].as_array().unwrap().clone();
+            let scores = events.iter().filter(|event| event["event"] == "abc_final");
+            scores.count()
+        };
+        assert_eq!(scores(None), 1);
+        assert_eq!(
+            scores(Some(Extension {
+                duration: 80.0,
+                lyrics: None
+            })),
+            0
+        );
     }
 }

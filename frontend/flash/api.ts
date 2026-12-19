@@ -21,6 +21,7 @@ export const flashApi = {
   cancelRerender: (id: string) => command<boolean>("flash_cancel_rerender", { id }),
   selectQuality: (id: string, steps: number) => command<Song>("flash_select_quality", { id, steps }),
   sections: (id: string) => command<FlashSection[]>("flash_sections", { id }),
+  extendable: (id: string) => command<boolean>("flash_extendable", { id }),
   scoreParts: (id: string) => command<FlashScorePart[]>("flash_score_parts", { id }),
   arrangeScore: (id: string, order: number[]) => command<string>("flash_arrange_score", { id, order }),
   clearSessions: () => command<void>("flash_clear_sessions"),

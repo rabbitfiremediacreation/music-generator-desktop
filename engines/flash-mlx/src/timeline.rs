@@ -180,10 +180,15 @@ impl Timeline {
         Ok(audio)
     }
 
-    /// The music ended exactly on a rendered window: what was held back is final.
-    pub fn finish(&mut self) -> Vec<f32> {
+    /// The music ended exactly on a rendered window: what was held back is final. A new take
+    /// without new music holds only the old ending, which does not belong to it.
+    pub fn finish(&mut self) -> Result<Vec<f32>> {
+        ensure!(
+            !self.retake,
+            "The model wrote no new music after the kept part"
+        );
         self.committed += self.pending.len() / CHANNELS;
-        std::mem::take(&mut self.pending)
+        Ok(std::mem::take(&mut self.pending))
     }
 
     /// A new take from `frame` on. `audio` is the song so far; its samples after the cut fade
@@ -240,7 +245,7 @@ mod tests {
         );
         assert_eq!(written, 1853 * SAMPLES_PER_FRAME);
         assert_eq!(timeline.committed(), written);
-        assert!(timeline.finish().is_empty());
+        assert!(timeline.finish().unwrap().is_empty());
     }
 
     #[test]
@@ -306,5 +311,22 @@ mod tests {
         let window = take.next(1000, true).unwrap();
         assert_eq!((window.start, window.end, window.redo), (44, 812, 0));
         assert!(timeline.fork(301, &audio).is_err());
+    }
+
+    #[test]
+    fn a_retake_without_new_music_is_refused_and_a_short_one_fits_its_music() {
+        let mut timeline = Timeline::default();
+        while let Some(window) = timeline.next(1000, true) {
+            render(&mut timeline, &window);
+        }
+        let audio = vec![0.5; 1000 * SAMPLES_PER_FRAME * CHANNELS];
+        let mut empty = timeline.fork(300, &audio).unwrap();
+        assert_eq!(empty.next(300, true), None);
+        assert!(empty.finish().is_err());
+        let mut short = timeline.fork(300, &audio).unwrap();
+        let window = short.next(301, true).unwrap();
+        render(&mut short, &window);
+        assert!(short.finish().unwrap().is_empty());
+        assert_eq!(short.committed(), 301 * SAMPLES_PER_FRAME);
     }
 }

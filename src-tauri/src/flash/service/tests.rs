@@ -83,7 +83,7 @@ async fn official_service_contract() {
     let wav = client.wav(&session.id).await.unwrap();
     let seconds = crate::audio_facts::duration(&wav).unwrap();
     assert!((seconds - frames as f64 / 48_000.0).abs() < 0.5);
-    let retake = client.retake(&session.id, 2.0, 9).await.unwrap();
+    let retake = client.retake(&session.id, 2.0, 9, None).await.unwrap();
     assert_ne!(retake.id, session.id);
     let seeds: Vec<_> = client.recent().await.unwrap();
     assert!(seeds.iter().any(|listed| listed.seed == Some(9)));

@@ -1,6 +1,7 @@
 import type { DownloadProgress } from "../types";
 
-export interface FlashRetake { song_id: string; seconds: number }
+/** With `extend`, the new version goes past the old end, up to the duration of the request. */
+export interface FlashRetake { song_id: string; seconds: number; extend?: boolean }
 /** Mirrors `FlashOptions` in `src-tauri/src/flash/options.rs`. */
 export interface FlashOptions {
   auto_duration?: boolean;

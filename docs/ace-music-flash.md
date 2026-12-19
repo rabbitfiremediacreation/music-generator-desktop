@@ -60,6 +60,7 @@ Die Engine läuft wie der offizielle Dienst als eigener Prozess, der nur auf `12
 | Vorhören, Pause, Fortsetzen, auch nach einem Neustart der App | ja | ja |
 | Stoppen und Entwurf behalten | ja | ja |
 | Retake ab Zeitposition | ja | ja, aber nur von Songs derselben Engine |
+| Fertigen Song verlängern | nein | ja |
 | Partitur transponieren | ja | ja |
 | Schnelleres Schreiben mit dem Drafter | ja | ja |
 | Eigene Partitur, Tempo, Tonart, Takt, Sprache | ja | ja |
@@ -180,6 +181,7 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Songparts umstellen, wiederholen und entfernen | füllt das Formular vor, siehe [Songparts umstellen](#songparts-umstellen) |
 | Remix über die Partitur, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
 | Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
+| Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
 | ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
 | Beschleunigung mit dem optionalen NVIDIA-Drafter | nicht installiert |
@@ -269,6 +271,46 @@ Geprüft am 2026-12-19 mit der experimentellen Engine (4-bit) an einem Song: Aus
 
 Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ältere App-Versionen öffnen eine so aktualisierte Bibliothek nicht mehr. Die App legt vor der Umstellung eine Sicherung an.
 
+### Songs verlängern
+
+In den Songdetails steht **Song verlängern**. Du wählst die neue Gesamtlänge und kannst bei Songs mit Gesang am Ende Text ergänzen. Vorgeschlagen sind 30 s mehr, möglich sind mindestens 10 s mehr und höchstens 600 s insgesamt.
+
+- **Neue Version:** Das Original bleibt unverändert, die Verlängerung erscheint als verknüpfte Version. **Neuer Versuch mit neuem Seed** startet sie mit denselben Angaben noch einmal.
+- **Letzte Sekunden neu:** Die App setzt 10 s vor dem Ende an, bei Songs unter 20 s in der Mitte. Ab dort ist alles neu, auch der alte Schluss.
+- **Ergebnis schwankt:** Im Hörvergleich mit vier Songs fand der Maintainer manche Verlängerungen besser als andere. Ein zweiter Versuch kann sich lohnen.
+- **Länge ist ein Ziel:** Die neuen Songs endeten in den Messungen unten bis zu 5,5 s früher.
+- **Nur experimentelle Engine:** Der offizielle Dienst kann nicht über das Ende hinaus schreiben. Für seine Songs erscheint die Funktion nicht, und die App lehnt sie auch im Backend ab. Sie wechselt die Engine nicht von selbst. Die Zwischenergebnisse des Songs müssen noch da sein.
+
+Die Verlängerung nutzt die Retake-Adresse des lokalen Dienstes mit einem zusätzlichen Feld:
+
+```json
+{"seconds": 49.9, "seed": 77, "extend": {"duration": 90, "lyrics": "Text des ganzen Songs"}}
+```
+
+`seconds` ist die Stelle, ab der neu geschrieben wird, `duration` die neue Gesamtlänge. `lyrics` ist optional. Die Engine trägt die neue Länge in den Plan ein, schneidet die Partitur an derselben Stelle und lässt das Modell erst die Partitur und dann die Musik weiterschreiben.
+
+- **Eigene Partituren:** Eine oder mehrere Stimmen, Windows-Zeilenenden und Wechsel von Takt oder Tempo auf eigenen Zeilen werden richtig geschnitten. Fehlen Takt oder Tempo, oder enthält die Partitur Wiederholungen oder Wechsel mitten in einer Zeile, lässt sich die Stelle nicht berechnen. Das Modell schreibt dann nur die Musik weiter, und die neue Version hat keine Partitur.
+- **Kein neuer Teil:** Beendet das Modell den Song, bevor er länger ist als das Original, bricht die Engine mit einer Meldung ab. Dasselbe gilt für einen Retake, der gar keine neue Musik enthält.
+
+Gemessen am 2026-12-19 mit 4-bit auf einem M5 Pro: zwei Songs mit Gesang (Pop, Rock) und zwei Instrumentals (Lo-Fi, Klavier mit Streichern), je rund 60 s lang, Ziel 90 s.
+
+| Versuch | Ergebnis |
+| --- | --- |
+| Nur die erlaubte Länge erhöhen, ab dem Ende oder 10 s davor | **Keine Verlängerung** in allen 8 Läufen. Der Song endet wieder bei rund 60 s, wie in Plan und Partitur vorgesehen. |
+| Länge und Partitur ergänzen, ab dem Ende | 89 bis 90 s in allen 4 Läufen. Der alte Ausklang bleibt als Loch im Song: 0,5 bis 1,5 s Stille, beim ausgeblendeten Klavierstück rund 6 s. |
+| Länge und Partitur ergänzen, ab 10 s vor dem Ende | 85 bis 90 s in allen 12 Läufen (je Song drei Seeds), ohne Stille am Übergang |
+| Wie zuvor, Gesang ohne neuen Text | 85 s in einem Lauf |
+| Verlängerte Songs noch einmal verlängern, Ziel 120 s | 114,6 s (Pop) und 115,0 s (Klavier) |
+| Pausieren, Engine neu starten, fortsetzen | Vollständiger Song in beiden Läufen. Eine Pause während der Klangerzeugung ändert nichts, eine Pause während des Schreibens ergibt wie sonst auch einen anderen Song. |
+| Eigene Partitur mit einer Stimme und Windows-Zeilenenden, Ziel 79 s | 78,6 s statt vorher 49,3 s |
+| Eigene Partitur mit Wiederholungen, Ziel 84 s | 83,4 s statt vorher 54,2 s, neue Version ohne Partitur |
+| 8-bit, Pop, Ziel 89 s | 88,8 s in einem Lauf |
+
+- **Behaltener Anfang:** Token und rohe Samples sind in allen Läufen identisch. Die WAV-Datei wird als Ganzes auf −16 LUFS gebracht. Ihr Anfang war nach dem Verlängern deshalb bis zu 1,3 dB leiser oder 0,4 dB lauter als vorher (8 Läufe).
+- **Übergang** ab 10 s vor dem Ende: Die ersten 3 s danach sind 0,4 bis 5,0 dB leiser als die letzten 3 s davor. Einen auffälligen Sprung zwischen den Samples gab es nicht. Wie beim Retake blendet das alte Ende bis zu 10 s lang in die neue Musik über.
+- **Tempo** ab 10 s vor dem Ende: höchstens 1 % Abweichung zwischen altem und neuem Teil. Ob der Takt ohne Versatz weiterläuft, ließ sich nicht sicher messen.
+- **Nicht angehört** sind mehrfach verlängerte und pausierte Songs, Verlängerungen eigener Partituren und 8-bit.
+
 ## Schutz der lokalen Schnittstelle
 
 - Der Dienst lauscht nur auf `127.0.0.1` und einem freien Port, den die App bei jedem Start neu wählt.
@@ -321,6 +363,8 @@ Für eine Freigabe braucht es ein signiertes und notarisiertes Enginepaket mit D
 | Zu wenig Grafikspeicher | Andere Programme schließen, kleinere Variante oder kürzeren Song wählen. |
 | Song wurde nicht bestätigt | Bewusst wiederholen. Die App sendet ihn nicht von selbst ein zweites Mal. |
 | Retake nicht möglich | Die Zwischenergebnisse wurden gelöscht oder gehören zu einer anderen Modellrevision. |
+| **Song verlängern** fehlt | Der Song stammt von der offiziellen Runtime, seine Zwischenergebnisse fehlen oder er ist schon fast 600 s lang. |
+| Modell hat den Song sofort beendet | Am Original noch einmal starten. Der neue Versuch bekommt einen neuen Seed. |
 
 ## Tests
 
@@ -380,10 +424,11 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 7. Zwei Varianten erzeugen und die Seeds in den Songdetails vergleichen.
 8. App während einer Erzeugung beenden und neu starten. Der Song darf nur einmal in der Bibliothek erscheinen.
 9. Einen Song über **HQ** in einer anderen Stufe neu rechnen und in den Details zwischen den Fassungen wechseln.
-10. Einen Song über die Partitur remixen und einen neuen Liedtext zur selben Melodie erzeugen. Das Original bleibt gleich. Danach das Original löschen: Die neuen Fassungen bleiben abspielbar.
-11. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
-12. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-13. Die Partitur als MIDI exportieren und in einer DAW öffnen.
-14. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
+10. Einen Song der experimentellen Engine verlängern, das Ergebnis mit neuem Seed wiederholen und die verlängerte Version noch einmal verlängern. Das Original bleibt gleich. Bei einem Song der offiziellen Runtime darf **Song verlängern** nicht erscheinen.
+11. Einen Song über die Partitur remixen und einen neuen Liedtext zur selben Melodie erzeugen. Das Original bleibt gleich. Danach das Original löschen: Die neuen Fassungen bleiben abspielbar.
+12. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
+13. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
+14. Die Partitur als MIDI exportieren und in einer DAW öffnen.
+15. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
 
 Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

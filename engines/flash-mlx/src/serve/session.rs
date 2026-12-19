@@ -4,6 +4,7 @@
 use crate::{
     audio,
     model::decoder::SAMPLES_PER_FRAME,
+    plan::MAX_SECONDS,
     stages::{State, Step},
     timeline::{from_bytes, Timeline},
     Request,
@@ -27,7 +28,7 @@ const WAV: &str = "song.wav";
 /// Interleaved stereo, 32-bit float.
 const BYTES_PER_SAMPLE: usize = 8;
 const SAMPLE_RATE: usize = 48_000;
-const FRAME_RATE: f64 = 25.0;
+pub const FRAME_RATE: f64 = 25.0;
 /// The app reads a full page as "more may be waiting".
 const EVENT_PAGE: usize = 256;
 
@@ -58,6 +59,15 @@ pub enum Wish {
     Stop,
 }
 
+/// What a new take that goes past the song's old end asks for.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Extension {
+    /// Length of the whole song in seconds.
+    pub duration: f64,
+    /// Text of the whole song, if more is to be sung.
+    pub lyrics: Option<String>,
+}
+
 /// The part of a session that is saved as JSON.
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Record {
@@ -69,8 +79,41 @@ pub struct Record {
     pub state: State,
     /// A new take that still has to go back to this many frames of music.
     pub cut: Option<usize>,
+    /// Frames of the song this take has to go past.
+    #[serde(default)]
+    pub extends: Option<usize>,
     pub plan: Option<Value>,
     pub error: Option<String>,
+}
+
+impl Record {
+    /// Give a new take of a song of `old` frames the length and text of `extension`.
+    fn extend(&mut self, old: usize, extension: Extension) -> Result<()> {
+        let frames = extension.duration * FRAME_RATE;
+        ensure!(
+            frames >= (old + 1) as f64 && extension.duration <= MAX_SECONDS,
+            "The new length has to be past the end of the song and at most {MAX_SECONDS} s"
+        );
+        let song = &mut self.request.song;
+        song.given.duration = Some(extension.duration);
+        if let Some(lyrics) = extension.lyrics {
+            song.lyrics = lyrics.trim().to_owned();
+        }
+        if let Some(plan) = &mut self.plan {
+            plan["duration"] = json!(extension.duration);
+        }
+        self.extends = Some(old);
+        Ok(())
+    }
+
+    /// The model may end the music early; a song that did not get longer is no extension.
+    pub fn ensure_extended(&self, state: &State) -> Result<()> {
+        ensure!(
+            self.extends.is_none_or(|old| state.music.len() > old),
+            "The model wrote no new music past the old end"
+        );
+        Ok(())
+    }
 }
 
 struct Inner {
@@ -155,12 +198,15 @@ impl Session {
         write_json(&self.directory.join(RECORD), &self.inner().record)
     }
 
-    /// Tell a new listener what the song already has: plan, score and finished audio.
+    /// Tell a new listener what the song already has: plan, score and finished audio. An
+    /// extension still has the score of its source until it is cut, which is not its own.
     fn recall(&self) {
         let (plan, score, committed) = {
             let inner = self.inner();
-            let score = inner.record.state.score.clone();
-            (inner.record.plan.clone(), score, inner.timeline.committed())
+            let record = &inner.record;
+            let foreign = record.cut.is_some() && record.extends.is_some();
+            let score = record.state.score.clone().filter(|_| !foreign);
+            (record.plan.clone(), score, inner.timeline.committed())
         };
         if let Some(plan) = plan {
             self.emit(json!({"event": "metadata", "metadata": plan}));
@@ -326,13 +372,15 @@ impl Session {
         Ok(std::fs::read(path)?)
     }
 
-    /// The record and timeline of a new take that keeps this song up to `seconds`.
+    /// The record and timeline of a new take that keeps this song up to `seconds` and goes
+    /// past its end with an `extension`.
     pub fn fork(
         &self,
         id: String,
         created: u64,
         seconds: f64,
         seed: u64,
+        extension: Option<Extension>,
     ) -> Result<(Record, Timeline, Vec<u8>)> {
         let (mut record, timeline) = self.snapshot();
         let committed = timeline.committed();
@@ -354,6 +402,10 @@ impl Session {
         record.request.song.seed = seed;
         record.cut = Some(frame);
         record.error = None;
+        record.extends = None;
+        if let Some(extension) = extension {
+            record.extend(committed / SAMPLES_PER_FRAME, extension)?;
+        }
         Ok((record, branch, audio[..kept].to_vec()))
     }
 
