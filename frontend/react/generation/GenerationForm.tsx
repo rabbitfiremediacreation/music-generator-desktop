@@ -5,10 +5,11 @@ import { bundledProfile, modelErrorText } from "../../expert-mode";
 import { ACE_STEP_ABILITIES, DEFAULT_CLIP_BPM, MAX_CLIP_BPM, MAX_EXTENDED_DURATION, RANDOM_SEED_VARIANT_LIMIT, boundedDuration, boundedInferenceValue, clipSeconds, hasGenerationText, supportsExtendedDuration } from "../../generation-limits";
 import { profileKey } from "../../creator-models";
 import { Switch } from "../../Switch";
-import type { Generation, ModelSelection, Song, Yue2Options } from "../../types";
+import type { Generation, ModelSelection, Yue2Options } from "../../types";
 import { reusedYue2Options, Yue2Fields, yue2OptionsError } from "../../yue2/Yue2Fields";
 import { yue2ErrorText, yue2Text } from "../../yue2/messages";
 import { FlashDurationSwitch, FlashFields } from "../../flash/FlashFields";
+import { FlashVersionNote } from "../../flash/FlashVersion";
 import { FlashQuality } from "../../flash/FlashQuality";
 import { flashOptionsProblem, flashRequest, reusedFlashOptions } from "../../flash/options";
 import { isFlashSong } from "../../flash/profile";
@@ -20,6 +21,7 @@ import { loraError, loraFamily } from "../models/lora-labels";
 import { useGenerationAdmission } from "./admission";
 import { analyzedValues, keyscaleForRequest, numericValues, songValues, type FormValues } from "./form-state";
 import { useFormValues } from "./useFormValues";
+import { useReuseFocus, type ReuseRequest } from "./useReuseFocus";
 import { PromptExamples } from "./PromptExamples";
 import { usePromptExamples } from "./usePromptExamples";
 import { Slider } from "./Slider";
@@ -43,7 +45,7 @@ export interface GenerationFormProps {
   reference?: ReferenceAudio;
   onSelectionChange?: (selection: ModelSelection) => void;
   settingsBlocked: boolean; modelAllowed?: boolean; folderId?: string | null;
-  reuse?: { song: Song; revision: number };
+  reuse?: ReuseRequest;
   analysis?: { values: Record<string, unknown>; revision: number; microphone?: boolean };
   recommendedSteps?: { steps: number; revision: number };
   onReady?: () => void;
@@ -156,6 +158,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       setYue2Options(reusedYue2Options(reuse.song.params.yue2, reuse.song.result_meta));
     }
     if (isFlashSong(reuse.song)) setFlashOptions(reusedFlashOptions(reuse.song));
+    else setFlashOptions(current => current.source_song_id ? {} : current);
     const savedReference = reuse.song.params.reference_audio;
     const savedExtended = Boolean(reuse.song.params.ignore_recommended_duration && savedProfile);
     setExtendedProfile(savedExtended && savedProfile ? profileKey(savedProfile) : null);
@@ -179,8 +182,9 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       setValues(current => ({ ...next, ...numericValues(current) }));
     } else setValues(next);
     setLyricsOpen(next.lyricsMode !== "instrumental"); setAdvancedOpen(true);
-    form.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    if (!reuse.focus) form.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }, [reuse, ready, selection, onSelectionChange, setValues, restoreReference]);
+  useReuseFocus(form, reuse, ready, selection);
   useEffect(() => {
     if (!analysis || !ready || analyzed.current === analysis.revision) return;
     analyzed.current = analysis.revision;
@@ -356,6 +360,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       </AdvancedFields>}
       {!abilities.advanced && <label className="field"><span className="lbl">{yue2 ? yue2Text(language).acousticSeed : "Seed"}</span><input name="seed" type="number" min={-1} max={abilities.max_seed ?? Number.MAX_SAFE_INTEGER} placeholder={t("seed_ph")} value={values.seed} onChange={event => update({ seed: event.target.value })} /></label>}
       <div className="genbar">
+        {flash && <FlashVersionNote options={flashOptions} />}
         {risk && <p id="cpuGenerationWarning" className="cpu-warning" role="status" aria-live="polite">{t(device === "cpu" ? "cpu_warning" : "cpu_unknown_warning")}</p>}
         {ready && !available && <p className="setup-error" role="status">{t(policy?.unavailable_reason || "provider_unavailable")}</p>}
         {yue2Problem && <p className="setup-error" role="status">{yue2ErrorText(yue2Problem, language)}</p>}

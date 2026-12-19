@@ -36,6 +36,9 @@ export interface GenerationFormPreferences {
 }
 export type RemixMode = "cover" | "cover-nofsq" | "repaint" | "extend" | "extract" | "complete";
 export type OpenRemix = (song: Song, mode?: "extend") => void;
+/** The form field the user most likely wants to change after a song was taken over. */
+export type ReuseFocus = "style" | "lyrics";
+export type ReuseSong = (song: Song, focus?: ReuseFocus) => void;
 export interface SongExtension {
   seconds: number;
   transition: "auto" | "manual" | "end";

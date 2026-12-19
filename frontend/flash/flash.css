@@ -50,3 +50,4 @@
 .flash-rendering { grid-column: 1 / -1; display: grid; gap: 6px; min-width: 0; }
 .flash-rendering-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .popup-menu [data-level="ultra"] { color: #d08bff; font-weight: 800; }
+.flash-version-note { margin: 0 0 12px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }

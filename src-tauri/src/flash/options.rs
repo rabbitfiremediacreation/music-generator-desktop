@@ -37,6 +37,9 @@ pub struct FlashOptions {
     pub language: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retake: Option<Retake>,
+    /// The song whose score this version follows. Only a reference: the song may be deleted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_song_id: Option<String>,
 }
 
 impl FlashOptions {
@@ -112,6 +115,7 @@ mod tests {
             json!({"score": "  "}),
             json!({"bpm": 90, "keyscale": "A minor", "timesignature": "4", "language": "de"}),
             json!({"retake": {"song_id": "a", "seconds": 12.0}}),
+            json!({"score": "X:1\nK:C\nCDEF|", "source_song_id": "deleted"}),
         ] {
             assert!(options(valid).validate().is_ok());
         }

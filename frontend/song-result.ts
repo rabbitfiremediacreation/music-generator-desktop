@@ -10,6 +10,11 @@ export interface DurationWarning {
 }
 const positive = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
 
+/** The name of a song in lists and references: its title or the start of its description, and its variant letter. */
+export function songLabel({ title, caption, letter }: Pick<Song, "title" | "caption" | "letter">): string {
+  return `${title || caption.split(",").slice(0, 3).join(",")}${letter ? ` ${letter}` : ""}`;
+}
+
 /** The native adapter records the format after parsing the generated WAV. */
 export function songWavFormat(song: Pick<Song, "result_meta">) {
   const value = song.result_meta?.audio_format;
