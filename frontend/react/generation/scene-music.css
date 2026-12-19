@@ -1,7 +1,5 @@
-.scene-music { margin-bottom: 10px; min-width: 0; }
-.scene-music .scene-toggle { display: inline-flex; align-items: center; gap: 7px; }
 .scene-toggle[aria-expanded=true] { border-color: var(--theme-accent, currentColor); }
-.scene-picker { display: grid; justify-items: start; gap: 10px; padding: 12px; margin-top: 8px; border-radius: 9px; background: var(--theme-surface-low, #222226); }
+.scene-picker { display: grid; justify-items: start; gap: 10px; padding: 12px; margin: 8px 0; min-width: 0; border-radius: 9px; background: var(--theme-surface-low, #222226); }
 .scene-picker p { margin: 0; line-height: 1.5; }
 .scene-picker fieldset { border: 0; padding: 0; margin: 0; min-width: 0; width: 100%; }
 .scene-frames { list-style: none; display: flex; padding: 0; flex-wrap: wrap; gap: 8px; margin: 0; }
