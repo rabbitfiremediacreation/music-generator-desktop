@@ -22,6 +22,9 @@ import { pathTestGguf } from "./windows-unicode.mjs";
 import { diffrhythm2ArtifactSuffix, diffrhythm2Enabled, verifyDiffRhythm2 } from "./prepare-diffrhythm2.mjs";
 import { appcastUrl, macUpdateRelease } from "./macos-updater.mjs";
 import { appcastName } from "./release-assets.mjs";
+import { verifyFlashMlx } from "./prepare-flash-mlx.mjs";
+import { shipsFlashMlx } from "./engine-recipes.mjs";
+import { verifyFlashBoundary } from "./flash-boundary.mjs";
 
 function startupLocation(app) {
   return JSON.parse(execFileSync(app, ["--startup-location-probe"], { encoding: "utf8", timeout: 15000 }));
@@ -121,7 +124,7 @@ try {
   const record = extracted.find(file => path.basename(file) === "TITLE_RUNTIME.json");
   assert(record, "Bundled title runtime manifest is missing");
   const utilities = path.dirname(path.dirname(record));
-  assert(!extracted.some(file => /^(libace-server-plugin\.dylib|(ace-server|yue-synth|mimetic-synth|audiocpp_cli|audiocraft-synth|diffrhythm2-synth|mrt2-record|text2midi-runner|stem-runner)(?:\.exe)?)$/.test(path.basename(file))), "An optional engine is still in the application bundle");
+  assert(!extracted.some(file => /^(libace-server-plugin\.dylib|(ace-server|yue-synth|mimetic-synth|audiocpp_cli|audiocraft-synth|diffrhythm2-synth|mrt2-record|flash-mlx|text2midi-runner|stem-runner)(?:\.exe)?)$/.test(path.basename(file))), "An optional engine is still in the application bundle");
   const app = extracted.find(file => path.basename(file) === (platform === "windows" ? (installer ? "music-generator.exe" : "Music Generator.exe") : "music-generator"));
   assert(app, "Application executable is missing");
   if (!installer && platform !== "macos" && process.env.MUSIC_GENERATOR_VERIFY_MEGA53 === "1") {
@@ -148,6 +151,8 @@ try {
     const result = await probeWithArchives(app, ["--engine-package-probe", destination]);
     engines = JSON.parse(result.trim().split(/\r?\n/).at(-1));
   }
+  const distributed = [...extracted, ...(await Promise.all(Object.values(engines).map(files))).flat()];
+  await verifyFlashBoundary(distributed, JSON.parse(await readFile(path.join(root, "models/catalog.json"), "utf8")), hash);
   const engine = engines["ace-step"];
   assert(engine, "ACE-Step engine package is missing");
   assert.equal(Boolean(engines.diffrhythm2), diffRhythm2, "Unexpected DiffRhythm 2 runtime availability");
@@ -167,6 +172,8 @@ try {
     assert.equal(runtime.musicgen_peft_lora, true, "Packaged AudioCraft lacks MusicGen LoRA support");
     assert.equal(await hash(adapterModule), runtime.musicgen_lora_sha256, "Packaged MusicGen LoRA module differs from the runtime manifest");
   }
+  assert.equal(Boolean(engines["flash-mlx"]), shipsFlashMlx(), "Unexpected native Flash runtime availability");
+  if (engines["flash-mlx"]) await verifyFlashMlx(engines["flash-mlx"]);
   if (shipsNativeEngines()) await verifyYue2Binary(engines.yue2);
   if (platform !== "macos") {
     await verifyAudioCpp(path.join(engines["audio-cpp"], audioCppDirectory, executableName("audiocpp_cli")));

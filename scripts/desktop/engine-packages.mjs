@@ -13,6 +13,7 @@ const optional = [
   ["magenta", "magenta/mrt2-record", /^magenta$/],
   ["audiocraft", "audiocraft/audiocraft-synth", /^audiocraft$/],
   ["diffrhythm2", "diffrhythm2/diffrhythm2-synth", /^diffrhythm2$/],
+  ["flash-mlx", "flash-mlx/flash-mlx", /^flash-mlx$/],
 ];
 const pytorchFiles = /^(mimetic-synth|pytorch|text2midi)$/;
 
@@ -76,6 +77,8 @@ export async function packageEngines({ source, provenance, version, output, work
       revision += `:${await hash(path.join(source, "audiocraft/audiocraft-runtime.json"))}`;
     } else if (id === "diffrhythm2") {
       revision += `:${await hash(path.join(source, "diffrhythm2/DIFFRHYTHM2_RUNTIME.json"))}`;
+    } else if (id === "flash-mlx") {
+      revision += `:${provenance.components[id]}`;
     } else if (platform !== "macos") {
       const component = id === "text2midi" ? "pytorch" : id;
       revision += `:${provenance.components[component]}`;

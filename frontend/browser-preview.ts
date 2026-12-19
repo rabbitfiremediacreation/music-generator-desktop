@@ -4,11 +4,14 @@ import { bundledProfile } from "./expert-mode";
 import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
+import { previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
 import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelRemoval, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
   const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
-  const profiles = catalog.profiles.map(profile => ({ ...profile, available: true, engine_installed: true }));
+  const profiles = catalog.profiles.map(profile => ({ ...profile, ...(profile.capabilities.flash_options
+    ? { available: false, engine_installed: false, unavailable_reason: "flash_consent_required" }
+    : { available: true, engine_installed: true }) }));
   const recommendations = catalog.basic_models.synthesis.map(synthesis => ({ ...standard, synthesis }));
   const [, owner, repository, , revision] = new URL(catalog.base_url).pathname.split("/");
   const discovery = catalog.models.flatMap((model): HuggingFaceCandidate[] => {
@@ -87,6 +90,9 @@ export function installBrowserPreview() {
       case "queue": return { running: [], queued: 0, active: false, progress: null, library: { count: songs.length, bytes: 0 } };
       case "engine_package_status":
         return [{ id: "ace-step", bytes: 0, installed: true, update_available: false, install_command: null }];
+      case "flash_live": return null;
+      case "flash_terms": return previewFlashTerms;
+      case "flash_status": return previewFlashStatus;
       case "model_catalog": {
         const titlePresent = !removedModels.has(setupFixture.title_model.file);
         return {
@@ -94,7 +100,7 @@ export function installBrowserPreview() {
           hardware, free_bytes: null, models_dir: settings.models_dir, busy: false,
           title_model: { ...setupFixture.title_model, verified: titlePresent, present: titlePresent, partial_bytes: 0 },
           models: catalog.models.map(model => {
-            const present = !removedModels.has(model.file);
+            const present = model.provider !== "ace-music-flash" && !removedModels.has(model.file);
             return { ...model, verified: present, present, partial_bytes: 0 };
           }),
         };

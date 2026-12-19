@@ -1,6 +1,7 @@
 {
   "en": {
     "audiocraft_outputs": "The weights license applies to the weights. Rights to the generated music must be assessed separately.",
+    "flash_outputs": "ACE Music claims no rights in your results and allows commercial releases under the Community License. You need all rights to your lyrics, recordings, voices and other inputs. Do not imitate identifiable artists without their prior consent. Results must not be used to train or improve other AI models, with the exceptions in Section 5.",
     "mimetic_outputs": "The MIT license contains no separate output clause. The publisher's NOTICE describes the training material and the uncertain origin of some GeneralUser GS SoundFont samples.",
     "minimax_music3_outputs": "Clearly label publicly shared music as machine-generated. The Acceptable Use Policy prohibits unauthorized impersonation and violations of third-party rights.",
     "mulacover_outputs": "Generated music is limited to noncommercial use, including when shared or exported. Commercial use requires written permission from MuLa Labs.",
@@ -10,6 +11,7 @@
   },
   "de": {
     "audiocraft_outputs": "Die Lizenz gilt für die Gewichte. Die Rechte an der erzeugten Musik sind gesondert zu prüfen.",
+    "flash_outputs": "ACE Music beansprucht keine Rechte an deinen Ergebnissen und erlaubt kommerzielle Veröffentlichungen nach der Community License. Du brauchst alle Rechte an Texten, Aufnahmen, Stimmen und anderen Eingaben. Ahme keine erkennbaren Künstler ohne deren vorherige Zustimmung nach. Ergebnisse dürfen andere KI-Modelle nicht trainieren oder verbessern, mit den Ausnahmen in Abschnitt 5.",
     "mimetic_outputs": "Die MIT-Lizenz enthält keine gesonderte Klausel zu erzeugter Musik. Die NOTICE des Herausgebers beschreibt das Trainingsmaterial und die unklare Herkunft einzelner Samples aus dem GeneralUser-GS-SoundFont.",
     "minimax_music3_outputs": "Kennzeichne öffentlich verbreitete Musik deutlich als maschinell erzeugt. Die Acceptable Use Policy untersagt unbefugte Identitätsnachahmung und die Verletzung von Rechten Dritter.",
     "mulacover_outputs": "Erzeugte Musik darf nur nichtkommerziell verwendet werden. Das gilt auch für geteilte und exportierte Musik. Kommerzielle Nutzung erfordert eine schriftliche Genehmigung von MuLa Labs.",

@@ -8,11 +8,15 @@ use crate::{
 use std::{path::PathBuf, sync::Arc};
 use tauri::{AppHandle, Emitter};
 
+/// Keep the model loaded between songs, but return the memory after a longer break.
+const FLASH_IDLE: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
 pub struct AppState {
     pub db: Arc<Database>,
     pub resources: PathBuf,
     pub runtime: Arc<Runtime>,
     engine: EngineManager,
+    pub(crate) flash: crate::flash::Flash,
     pub synthesis_probe: crate::synthesis_policy::Probe,
     pub(crate) stem_search: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
     pub phone_access: crate::phone_access::PhoneAccess,
@@ -27,6 +31,7 @@ impl AppState {
             resources,
             runtime: Arc::new(Runtime::default()),
             engine: EngineManager::default(),
+            flash: Default::default(),
             synthesis_probe,
             phone_access: Default::default(),
             folder_grants: Default::default(),
@@ -72,6 +77,8 @@ impl AppState {
         if !crate::engine::engine_path(&resources).is_file() {
             return Err(message("engine_install_required"));
         }
+        // Both engines together would exceed the planned graphics memory.
+        self.flash.stop();
         let cancel = operation.cancellation();
         if settings.setup_complete && operation.kind() != OperationKind::Setup {
             let mut verifier = crate::verification::ModelVerifier::open(&self.db.root);
@@ -139,7 +146,13 @@ impl AppState {
             return Err(message("Native generation requires a generation operation"));
         }
         crate::catalog::ensure_runtime(selection, &self.resources, &self.db.root)?;
-        self.stop_engine();
+        let flash = selection.provider == crate::flash::PROVIDER;
+        if flash {
+            // Consecutive songs reuse the loaded model.
+            self.engine.stop();
+        } else {
+            self.stop_engine();
+        }
         let mut verifier = crate::verification::ModelVerifier::open(&self.db.root);
         if !crate::catalog::verify(
             selection,
@@ -152,6 +165,33 @@ impl AppState {
             return Err(message(
                 "Models are missing or invalid. Open the ModelPicker to verify the selected files",
             ));
+        }
+        if flash {
+            // Without the publisher's service the profile names the app's own engine.
+            let profile = crate::catalog::catalog().profile(selection).cloned();
+            let profile = profile.filter(|profile| !profile.capabilities.flash_service);
+            let program = profile.as_ref().map(|profile| {
+                let resources = profile.runtime.resources(&self.resources, &self.db.root);
+                profile.runtime.executable(&resources)
+            });
+            let native = profile
+                .as_ref()
+                .zip(program.as_deref())
+                .map(|(profile, program)| crate::flash::NativeEngine {
+                    program,
+                    version: &profile.runtime.revision,
+                });
+            return crate::flash::generate(
+                &self.flash,
+                &self.db,
+                operation,
+                settings,
+                selection,
+                native,
+                params,
+                progress,
+            )
+            .await;
         }
         self.generate_native(settings, selection, params, &cancel, progress)
             .await
@@ -311,6 +351,22 @@ impl AppState {
 
     pub fn stop_engine(&self) {
         self.engine.stop();
+        self.flash.stop();
+    }
+
+    /// Sleep until new work arrives and unload an idle Flash service in the meantime.
+    pub(crate) async fn wait_for_work(self: &Arc<Self>) {
+        let wait = self.runtime.wait();
+        tokio::pin!(wait);
+        if self.flash.service.is_running() {
+            tokio::select! {
+                _ = &mut wait => return,
+                _ = tokio::time::sleep(FLASH_IDLE) => {}
+            }
+            let state = self.clone();
+            let _ = tokio::task::spawn_blocking(move || state.flash.stop()).await;
+        }
+        wait.await;
     }
     pub(crate) fn apply_engine_settings(&self, before: &Settings, after: &Settings) {
         self.engine.apply_settings(before, after);

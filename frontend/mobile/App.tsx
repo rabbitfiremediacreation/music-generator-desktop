@@ -13,6 +13,7 @@ import { queueActivity } from "./activity";
 import type { ActiveGenerationProfile, Folder, Generation, Queue, Yue2Options } from "../types";
 import { Yue2Fields, yue2OptionsError } from "../yue2/Yue2Fields";
 import { yue2ErrorText, yue2Text } from "../yue2/messages";
+import { ACE_MUSIC_URL, flashText } from "../flash/messages";
 import { AuthenticationError, pairingToken, readConnection, rememberConnection, releaseMedia, RemoteApi, type FolderList, type SongCard } from "./client";
 import { QrScanner } from "./QrScanner";
 import { generationPhases, messages, type Language, type Message } from "./messages";
@@ -279,7 +280,8 @@ export function App() {
       <p className="fine">{t("keyTip")}</p>{storageError && <p className="fine" role="status">{t("storageDenied")}</p>}<button className="secondary" type="button" onClick={() => disconnect()}>{t("disconnect")}</button>
     </details>
     <details className="install-details"><summary>{t("installTitle")}</summary><p className="fine">{t("installIos")}</p>{installPrompt && <button className="secondary" type="button" onClick={() => { void installPrompt.prompt().then(() => installPrompt.userChoice).finally(() => setInstallPrompt(null)); }}>{t("install")}</button>}</details>
-    <nav className="bottom-nav" aria-label="Music Generator"><button className={page === "library" ? "selected" : ""} type="button" aria-current={page === "library" ? "page" : undefined} onClick={() => setPage("library")}><Icon name="library" />{t("library")}</button><button className={page === "create" ? "selected" : ""} type="button" aria-current={page === "create" ? "page" : undefined} onClick={() => setPage("create")}><Icon name="create" />{t("create")}</button></nav>
+    <nav className="bottom-nav" aria-label="Music Generator"><button className={page === "library" ? "selected" : ""} type="button" aria-current={page === "library" ? "page" : undefined} onClick={() => setPage("library")}><Icon name="library" />{t("library")}</button><button className={page === "create" ? "selected" : ""} type="button" aria-current={page === "create" ? "page" : undefined} onClick={() => setPage("create")}><Icon name="create" />{t("create")}</button>
+      <p className="ace-music">{flashText(language).attribution_before} <a href={ACE_MUSIC_URL} target="_blank" rel="noopener noreferrer">ACE Music</a> {flashText(language).attribution_after}</p></nav>
   </>;
   return <><header className="app-header"><a className="brand" href="/mobile/" onClick={event => { event.preventDefault(); setPage("library"); }} aria-label="Music Generator"><WaveLogo className="brand-wave" active={Boolean(running)} /><span>MUSIC<span className="brand-bottom">GENERATOR <small>{t("remote")}</small></span></span></a><select className="language" aria-label={t("language")} value={language} onChange={event => setLanguage(event.target.value as Language)}><option value="de">DE</option><option value="en">EN</option></select></header><main className={`main ${playing ? "has-player" : ""}`}>{main}</main>{toast && <p className="toast" role="status">{t(toast)}</p>}{playing && <aside className="player" aria-label={t("playing")}><div className="player-title"><span><small>{t("playing")}</small><strong>{playing.title}</strong></span><button className="icon-button" type="button" aria-label={t("closePlayer")} onClick={clearMedia}><Icon name="close" /></button></div><audio ref={audio} controls preload="metadata" /></aside>}</>;
 }

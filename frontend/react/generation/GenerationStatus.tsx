@@ -13,7 +13,7 @@ export function useGenerationStatus() {
   const queue = useQuery(queueQuery()).data;
   const live = useQuery<Record<string, JobProgress>>({ queryKey: queryKeys.progress, queryFn: async () => ({}), enabled: false }).data;
   const running = queue?.running?.[0];
-  const song = queue?.running?.find(job => job.kind === "song");
+  const song = queue?.running?.find(job => job.kind === "song" || job.kind === "quality");
   const latest = Object.values(live ?? {}).reduce<JobProgress | undefined>((current, value) =>
     !current || value.sequence > current.sequence ? value : current, undefined);
   const progress = latest ?? (song && queue?.progress?.job_id === song.id ? queue.progress : undefined);

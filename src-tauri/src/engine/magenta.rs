@@ -126,7 +126,7 @@ pub async fn generate(
         backend: "mlx",
         timeout: Duration::from_secs(120) + Duration::from_secs_f64(capture.seconds()),
     }
-    .run_with_report(params, cancel, progress, |output, report| {
+    .run_with_report(params, cancel, progress, None, |output, report| {
         capture.arguments(&bundle, output, report)
     })
     .await?;

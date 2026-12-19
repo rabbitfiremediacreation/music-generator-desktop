@@ -1,0 +1,168 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setLang } from "../i18n.js";
+import { catalogWithFlash, saved } from "../react/models/model-fixtures";
+import { ModelManager } from "../react/models/ModelManager";
+import { ModelPickerBar } from "../react/models/ModelPickerBar";
+import { standard } from "../react/setup/fixtures";
+import { AceMusicCredits, FlashModelName } from "./AceMusicLink";
+import { FlashEngineRow } from "./FlashEngineRow";
+import { FlashTermsDialog } from "./FlashTermsDialog";
+import { acceptedTerms, renderFlash, statusFixture, termsFixture } from "./test-support";
+
+const mocks = vi.hoisted(() => ({ invoke: vi.fn(), openUrl: vi.fn(), confirm: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.openUrl }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: mocks.confirm }));
+
+let catalog = catalogWithFlash(), terms = termsFixture, status = statusFixture;
+const commands = () => mocks.invoke.mock.calls.map(([name]) => name as string);
+const changes = () => commands().filter(name => /^flash_(accept|install|reset|remove|clear)|use_models|select_models/.test(name));
+beforeEach(() => {
+  setLang("de");
+  catalog = catalogWithFlash(); terms = termsFixture; status = statusFixture;
+  mocks.openUrl.mockReset().mockResolvedValue(undefined); mocks.confirm.mockReset().mockResolvedValue(true);
+  mocks.invoke.mockReset().mockImplementation(async (name: string, args?: Record<string, unknown>) => {
+    if (name === "model_catalog") return catalog;
+    if (name === "get_settings") return { ...saved(), expert_mode: false };
+    if (name === "discover_hugging_face_models") return { candidates: [], unavailable_repositories: [] };
+    if (name === "flash_terms") return terms;
+    if (name === "flash_status") return status;
+    if (name === "flash_accept_terms") { terms = acceptedTerms; return terms; }
+    if (name === "flash_install_runtime") { status = { ...status, installed: true }; catalog = catalogWithFlash(null); return undefined; }
+    if (name === "use_models") return args!.selection;
+  });
+});
+afterEach(cleanup);
+
+const manager = () => renderFlash(<ModelManager selection={null} currentSelection={null} selectionRevision={0} onUse={() => {}} />);
+async function chooseFlash() {
+  fireEvent.click(await screen.findByRole("button", { name: "ACE Music v1 Flash" }));
+  return screen.findByRole("button", { name: "Lizenz prüfen und installieren" });
+}
+
+it("offers Flash as one picker entry with only the variants of this system", async () => {
+  manager();
+  await chooseFlash();
+  expect(screen.getAllByRole("button", { name: "ACE Music v1 Flash" })).toHaveLength(1);
+  expect(screen.getAllByRole("radio").map(radio => (radio as HTMLInputElement).value)).toEqual(["ace-music-flash-mlx-4bit", "ace-music-flash-mlx-8bit"]);
+  expect(await screen.findByText(/Empfohlen für diesen Rechner: MLX 4-bit/)).toBeTruthy();
+  expect(screen.getByText(/Runtime-Download: mindestens/)).toBeTruthy();
+  expect(changes()).toEqual([]);
+});
+
+it("installs only after the user read and actively accepted the displayed license", async () => {
+  manager();
+  fireEvent.click(await chooseFlash());
+  const dialog = within(await screen.findByRole("dialog", { hidden: true }));
+  const accept = dialog.getByRole<HTMLButtonElement>("button", { name: "Zustimmen und installieren", hidden: true });
+  const checkbox = dialog.getByRole<HTMLInputElement>("checkbox", { hidden: true });
+  expect(checkbox.checked).toBe(false);
+  expect(accept.disabled).toBe(true);
+  fireEvent.click(accept);
+  expect(changes()).toEqual([]);
+  fireEvent.click(checkbox);
+  fireEvent.click(accept);
+  await waitFor(() => expect(changes()).toEqual(["flash_accept_terms", "flash_install_runtime", "use_models"]));
+  expect(mocks.invoke).toHaveBeenCalledWith("flash_accept_terms", { sha256: "shown-hash" });
+  expect(mocks.invoke).toHaveBeenCalledWith("use_models", { selection: catalog.profiles![0].selection });
+});
+
+it("marks the native engine as experimental and needs only the license for it", async () => {
+  catalog.profiles = catalog.profiles!.map(profile => profile.experimental ? { ...profile, engine_installed: true } : profile);
+  const native = catalog.profiles.find(profile => profile.experimental)!;
+  manager();
+  const entry = await screen.findByRole("button", { name: "ACE Music v1 Flash · Native MLX" });
+  expect(within(entry).getByText("Experimentell")).toBeTruthy();
+  expect(within(screen.getByRole("button", { name: "ACE Music v1 Flash" })).queryByText("Experimentell")).toBeNull();
+  fireEvent.click(entry);
+  fireEvent.click(await screen.findByRole("button", { name: "Lizenz prüfen und installieren" }));
+  expect(screen.queryByText(/Runtime-Download|Empfohlen für diesen Rechner/)).toBeNull();
+  expect(screen.getByText(/Experimentelle Engine dieser App/)).toBeTruthy();
+  const dialog = within(await screen.findByRole("dialog", { hidden: true }));
+  fireEvent.click(dialog.getByRole("checkbox", { hidden: true }));
+  fireEvent.click(dialog.getByRole("button", { name: "Zustimmen und installieren", hidden: true }));
+  await waitFor(() => expect(changes()).toEqual(["flash_accept_terms", "use_models"]));
+  expect(mocks.invoke).toHaveBeenCalledWith("use_models", { selection: native.selection });
+});
+
+it("hides the native engine in builds without it", async () => {
+  manager();
+  await chooseFlash();
+  expect(screen.queryByRole("button", { name: /Native MLX/ })).toBeNull();
+});
+
+it("changes nothing when the user declines", async () => {
+  manager();
+  fireEvent.click(await chooseFlash());
+  const dialog = within(await screen.findByRole("dialog", { hidden: true }));
+  fireEvent.click(dialog.getByRole("button", { name: "Abbrechen", hidden: true }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).toBeNull());
+  expect(changes()).toEqual([]);
+});
+
+it("does not start anything on an unsupported system", async () => {
+  status = { ...statusFixture, unsupported_reason: "flash_macos_release_pending" };
+  manager();
+  expect((await chooseFlash() as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText(/Apples App-Sandbox/)).toBeTruthy();
+});
+
+it("shows the full license, its official source and every required point of the summary", () => {
+  renderFlash(<FlashTermsDialog terms={termsFixture} onAccept={() => {}} onClose={() => {}} />);
+  expect(screen.getByRole("button", { name: "Zustimmen und aktivieren", hidden: true })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Vollständige Lizenz mit allen Anhängen lesen", hidden: true }).textContent).toBe(termsFixture.text);
+  const full = screen.getByText("Vollständige Lizenz mit allen Anhängen lesen").closest("details")!;
+  expect(full.open).toBe(false);
+  expect(screen.getByRole("checkbox", { hidden: true }).closest("details")).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "Offizielle Quelle", hidden: true }));
+  expect(mocks.openUrl).toHaveBeenCalledWith(termsFixture.source_url);
+  const content = document.body.textContent!;
+  for (const point of ["veröffentlichen und verkaufen", "keinen Anspruch", "exklusiv", "Rechte an Texten, Aufnahmen, Kompositionen, Stimmen",
+    "realen Künstler", "500.000 USD", "innerhalb von 30 Tagen", "support@acemusic.ai", "90 Tage", "Bruttogesamtumsatz", "verbundener Unternehmen",
+    "Geschäftskunden", "Spoofing", "weder Link noch Namensnennung", "Acceptable Use Policy"]) expect(content).toContain(point);
+});
+
+it("links the exact attribution text to ACE Music in the default browser", () => {
+  renderFlash(<><FlashModelName name="ACE Music v1 Flash · MLX 4-bit" /><AceMusicCredits /></>);
+  const links = screen.getAllByRole("link", { name: "ACE Music" });
+  expect(links).toHaveLength(2);
+  for (const link of links) {
+    expect(link.textContent).toBe("ACE Music");
+    expect(link.getAttribute("href")).toBe("https://acemusic.ai");
+    expect(link.getAttribute("title")).toBeNull();
+    fireEvent.click(link);
+  }
+  expect(mocks.openUrl.mock.calls).toEqual([["https://acemusic.ai"], ["https://acemusic.ai"]]);
+});
+
+it.each([[true, 1], [false, 0]])("shows the attribution below the model button only for Flash (%s)", (flash, count) => {
+  renderFlash(<ModelPickerBar scope="creator" selection={flash ? catalog.profiles![0].selection : standard} options={[]}
+    loading={false} disabled={false} allowed onChange={vi.fn()} onManage={vi.fn()} />);
+  expect(screen.getByRole("button", { name: "Modelle wählen" }).parentElement!.querySelectorAll(":scope > .ace-music-link")).toHaveLength(count);
+});
+
+it("manages an installed runtime and resets the agreement only after confirmation", async () => {
+  terms = acceptedTerms;
+  status = { ...statusFixture, installed: true, runtime_bytes: 1024 ** 3, sessions_bytes: 1024 ** 2 };
+  catalog = catalogWithFlash(null);
+  renderFlash(<table><tbody><FlashEngineRow onOpenModels={() => {}} /></tbody></table>);
+  expect(await screen.findByText("Installiert")).toBeTruthy();
+  expect(screen.queryByText(/Bestätigt am/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
+  expect(screen.getByText(/Bestätigt am/)).toBeTruthy();
+  expect(screen.getByText("Größe vom Hersteller nicht angegeben")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Prüfen" }));
+  expect(await screen.findByText("Die Runtime-Dateien sind vollständig.")).toBeTruthy();
+  mocks.confirm.mockResolvedValueOnce(false);
+  fireEvent.click(screen.getByRole("button", { name: "Zustimmung zurücksetzen" }));
+  await waitFor(() => expect(mocks.confirm).toHaveBeenCalledTimes(1));
+  expect(changes()).toEqual([]);
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Zustimmung zurücksetzen" }).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Zustimmung zurücksetzen" }));
+  await waitFor(() => expect(changes()).toEqual(["flash_reset_consent"]));
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Reparieren" }).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Reparieren" }));
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("flash_install_runtime", { repair: true }));
+});

@@ -132,6 +132,8 @@ pub struct GenerateRequest {
     pub inference_options: crate::inference_options::InferenceOptions,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub yue2: Option<Yue2Options>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flash: Option<crate::flash::FlashOptions>,
     pub group_id: Option<String>,
     pub folder_id: Option<String>,
 }
@@ -165,6 +167,7 @@ impl Default for GenerateRequest {
             cfg_scale: None,
             inference_options: Default::default(),
             yue2: None,
+            flash: None,
             group_id: None,
             folder_id: None,
         }
@@ -254,6 +257,8 @@ pub struct Song {
     pub stem_mix_count: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stem_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub renditions: Vec<crate::renditions::Rendition>,
     pub group_id: String,
     pub created_at: String,
     pub started_at: Option<String>,

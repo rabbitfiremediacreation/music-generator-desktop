@@ -4,6 +4,7 @@ import { profileKey } from "../../creator-models";
 import { Switch } from "../../Switch";
 import { modelProfile, profileModels } from "../../model-options";
 import type { ModelCatalog, ModelSelection } from "../../types";
+import { isOfferedProfile, needsFlashSetup } from "../../flash/profile";
 import { useI18n } from "../i18n";
 import "./model-browser.css";
 
@@ -21,7 +22,7 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
   const legacy = catalog.ace_step_available === false ? undefined : metadata ? previousLegacy ?? catalog.model_profiles?.["ace-step"] ?? catalog.recommended_profiles.find(selection => !modelProfile(catalog, selection)) : draft;
   const families = legacy ? modelFamilies(catalog, legacy, compatibleOnly, query, filter) : [];
   const profiles = new Map<string, NonNullable<ModelCatalog["profiles"]>[number]>();
-  const installed = (catalog.profiles ?? []).filter(item => item.engine_installed !== false);
+  const installed = (catalog.profiles ?? []).filter(item => isOfferedProfile(item, catalog.hardware.platform));
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const providerName = (id: string) => catalog.providers.find(item => item.id === id)?.name ?? id;
   for (const item of installed) {
@@ -69,8 +70,8 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
         </button></li>)}
         {[...profiles].map(([key, item]) => <li key={key}><button type="button" className="model-family" aria-label={item.name} aria-pressed={!!metadata && key === nativeProfileFamily(metadata)} aria-controls={detailsId} disabled={busy} onClick={() => selectProfile(item.selection)}>
           <span className="model-family-icon" aria-hidden="true">♪</span>
-          <span className="model-family-copy"><span className="model-family-title">{item.name}</span>
-            <span className="model-family-meta">{item.runtime.name}{!item.available && ` · ${t("provider_unavailable_short")}`}</span>
+          <span className="model-family-copy"><span className="model-family-title">{item.name}{item.experimental && <span className="model-badge is-experimental">{t("browser_experimental")}</span>}</span>
+            <span className="model-family-meta">{item.runtime.name}{!item.available && !needsFlashSetup(item) && ` · ${t("provider_unavailable_short")}`}</span>
           </span>
           <span className="model-family-chevron" aria-hidden="true">›</span>
         </button></li>)}
@@ -84,6 +85,7 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
         <div className="model-badges">
           {active && <span className="model-badge is-active">{t("browser_active")}</span>}
           {!metadata && <span className={`model-badge${model?.verified ? " is-installed" : ""}`}>{t(model?.verified ? "picker_installed" : model?.present ? "picker_verify" : "picker_missing")}</span>}
+          {metadata?.experimental && <span className="model-badge is-experimental">{t("browser_experimental")}</span>}
           {recommended && <span className="model-badge is-recommended">{t("desktop_recommended")}</span>}
         </div>
       </header>

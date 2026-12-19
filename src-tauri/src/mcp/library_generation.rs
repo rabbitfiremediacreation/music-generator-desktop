@@ -176,6 +176,7 @@ pub(super) async fn retry(state: Arc<AppState>, args: Value) -> Result<Value> {
     }
     let mut request = from_song(&state, &song)?;
     let selection = selection(&state, &serde_json::to_value(&request)?)?;
+    crate::flash::ensure_local_only(&selection)?;
     let policy = policy(state.clone(), selection.clone()).await?;
     request.model_selection = Some(selection);
     let reduced = apply_cpu_policy(
@@ -196,6 +197,8 @@ pub(super) async fn retry(state: Arc<AppState>, args: Value) -> Result<Value> {
 }
 
 async fn enqueue(state: Arc<AppState>, request: GenerateRequest, reduced: bool) -> Result<Value> {
+    let current = Selection::from_settings(&state.db.settings()?);
+    crate::flash::ensure_local_only(request.model_selection.as_ref().unwrap_or(&current))?;
     let steps = request.inference_steps;
     let ids = tokio::task::spawn_blocking(move || crate::admission::generate(&state, request))
         .await

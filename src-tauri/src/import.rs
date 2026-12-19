@@ -157,6 +157,10 @@ pub fn import_library_authorized(
         }
         let count = tx.execute("INSERT INTO songs(id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind) SELECT id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind FROM legacy.songs ORDER BY rowid", [])?;
         tx.execute(
+            "INSERT INTO song_renditions SELECT * FROM legacy.song_renditions WHERE status='done'",
+            [],
+        )?;
+        tx.execute(
             "INSERT INTO folders SELECT id,name,created_at FROM legacy.folders",
             [],
         )?;

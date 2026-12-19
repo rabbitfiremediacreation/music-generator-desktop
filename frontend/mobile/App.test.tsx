@@ -577,3 +577,10 @@ it("shows a measured WAV just below one minute as 1:00", async () => {
   render(<App />);
   expect(await screen.findByText("1:00 · 80 BPM")).toBeTruthy();
 });
+
+it("shows the ACE Music attribution in the fixed navigation", async () => {
+  render(<App />);
+  const link = await screen.findByRole("link", { name: "ACE Music" });
+  expect(link.getAttribute("href")).toBe("https://acemusic.ai");
+  expect(link.closest("nav")).toBeTruthy();
+});

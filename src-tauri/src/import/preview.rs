@@ -134,7 +134,9 @@ pub(super) fn inspect(source: &Source, request: &ImportRequest) -> Result<Import
     }
     drop(stmt);
     drop(con);
-    for path in source.db.cover_files(&source.songs)? {
+    let mut extra = source.db.cover_files(&source.songs)?;
+    extra.extend(source.db.rendition_files(&source.songs)?);
+    for path in extra {
         if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
             if names.insert(name.to_owned()) {
                 preview.files += 1;

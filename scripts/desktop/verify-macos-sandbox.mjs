@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import yue2 from "../../models/yue2-runtime.json" with { type: "json" };
 import { aceMacPlugin, audioCppDirectory, run, shipsNativeEngines, target } from "./common.mjs";
+import { flashMlxBuilds } from "./prepare-flash-mlx.mjs";
 
 export async function verifyMacSandbox(app, engines, utilities, probeWithArchives) {
   const entitlements = file => execFileSync("codesign",["-d","--entitlements",":-","--xml",file],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
@@ -19,6 +20,7 @@ export async function verifyMacSandbox(app, engines, utilities, probeWithArchive
   const plugins = [path.join(engines["ace-step"], aceMacPlugin)];
   if (shipsNativeEngines()) plugins.push(path.join(engines["audio-cpp"], audioCppDirectory, "audiocpp_cli"));
   if (engines.magenta) plugins.push(path.join(engines.magenta, "magenta/mrt2-record"));
+  if (engines["flash-mlx"]) plugins.push(...flashMlxBuilds.map(build => path.join(engines["flash-mlx"], "flash-mlx", build.folder, "flash-mlx")));
   if (engines.audiocraft) plugins.push(path.join(engines.audiocraft, "audiocraft/audiocraft-synth"));
   if (target.arch === "arm64") {
     plugins.push(path.join(engines.pytorch, "mimetic-synth"), path.join(engines.pytorch, "text2midi/text2midi-runner"), path.join(engines.pytorch, "pytorch/stem-runner"));

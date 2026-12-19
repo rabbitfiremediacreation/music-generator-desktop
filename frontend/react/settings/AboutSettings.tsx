@@ -1,6 +1,7 @@
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { backend } from "../../backend";
+import { AceMusicCredits } from "../../flash/AceMusicLink";
 import type { InstalledBuild, UpdateStream } from "../../types";
 import { useI18n } from "../i18n";
 import { updateCheckKey, updateDownloadLabel, updateStatus } from "../updates";
@@ -51,5 +52,6 @@ export function AboutSettings({ state, build, onError }: {
       <p className="small">{t("github_info")}</p>
       <button type="button" className="sek settings-link-button" onClick={() => void openUrl("https://github.com/rabbitfiremediacreation/music-generator-desktop").catch(onError)}>{t("github")}<span aria-hidden="true">↗</span></button>
     </div>
+    <AceMusicCredits />
   </>;
 }

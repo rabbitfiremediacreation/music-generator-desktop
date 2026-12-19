@@ -53,7 +53,7 @@ fn opens_a_v020_library_and_keeps_a_pre_migration_snapshot_of_its_wal() {
     assert_eq!(song.output_kind, OutputKind::Audio);
     assert_eq!(song.status, "queued");
     assert!(library.settings().unwrap().expert_mode);
-    assert_eq!(version(&old), 3);
+    assert_eq!(version(&old), 4);
 
     let copies = backups(root.path());
     assert_eq!(copies.len(), 1);
@@ -120,7 +120,7 @@ fn unversioned_stem_builds_keep_midi_and_stem_data_with_or_without_the_last_colu
             name.as_deref(),
             has_generated_name.then_some("Recorded layer")
         );
-        assert_eq!(version(&old), 3);
+        assert_eq!(version(&old), 4);
         assert_eq!(backups(root.path()).len(), 1);
     }
 }
@@ -161,7 +161,7 @@ fn a_versioned_library_backs_up_its_own_version_before_applying_pending_steps() 
     old.pragma_update(None, "user_version", 2).unwrap();
 
     Database::open(root.path()).unwrap();
-    assert_eq!(version(&old), 3);
+    assert_eq!(version(&old), 4);
     old.prepare("SELECT generated_name FROM stem_layers")
         .unwrap();
     let copies = backups(root.path());
@@ -190,7 +190,7 @@ fn backup_failure_prevents_schema_changes_and_a_retry_can_upgrade() {
 
     fs::remove_file(blocking_file).unwrap();
     Database::open(root.path()).unwrap();
-    assert_eq!(version(&old), 3);
+    assert_eq!(version(&old), 4);
     assert_eq!(backups(root.path()).len(), 1);
 }
 
@@ -240,7 +240,7 @@ fn simultaneous_openers_upgrade_only_once_and_fresh_libraries_skip_backups() {
             second.join().unwrap();
         });
         let current = Connection::open(root.path().join("music.db")).unwrap();
-        assert_eq!(version(&current), 3);
+        assert_eq!(version(&current), 4);
         let journal: String = current
             .pragma_query_value(None, "journal_mode", |row| row.get(0))
             .unwrap();

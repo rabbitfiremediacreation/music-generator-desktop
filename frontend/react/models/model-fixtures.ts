@@ -76,6 +76,18 @@ function catalogWithProvider(id: string, available = false): ModelCatalog {
   };
 }
 
+/** Flash on a suitable Mac before the license decision and the runtime setup. */
+export function catalogWithFlash(reason: string | null = "flash_consent_required"): ModelCatalog {
+  const catalog = catalogWithProvider("ace-music-flash", true);
+  return {
+    ...catalog, hardware: { ...catalog.hardware, platform: "macos", ram_bytes: 64 * 1024 ** 3 },
+    profiles: catalog.profiles!.map(profile => {
+      const available = reason === null && profile.platforms[0].os === "macos";
+      return { ...profile, available, engine_installed: available, unavailable_reason: available ? null : reason };
+    }),
+  };
+}
+
 export function catalogWithMimetic(): ModelCatalog {
   const catalog = catalogWithProvider("mimetic-a0", true);
   catalog.recommended_profiles.push(catalog.profiles![0].selection);

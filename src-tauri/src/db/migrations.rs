@@ -8,7 +8,7 @@ use std::{fs, path::Path};
 type Migration = fn(&Connection) -> rusqlite::Result<()>;
 
 // Append new migrations. The array position plus one is the on-disk schema version.
-const MIGRATIONS: [Migration; 3] = [library, midi, stems];
+const MIGRATIONS: [Migration; 4] = [library, midi, stems, renditions];
 
 /// Back up the old library and commit all pending migrations and version changes together.
 pub(super) fn upgrade(con: &mut Connection, path: &Path, root: &Path) -> Result<()> {
@@ -89,6 +89,10 @@ fn midi(con: &Connection) -> rusqlite::Result<()> {
 fn stems(con: &Connection) -> rusqlite::Result<()> {
     con.execute_batch(include_str!("migrations/003-stems.sql"))?;
     add_legacy_column(con, "stem_layers", "generated_name", "TEXT")
+}
+
+fn renditions(con: &Connection) -> rusqlite::Result<()> {
+    con.execute_batch(include_str!("migrations/004-renditions.sql"))
 }
 
 /// Unversioned builds may already have applied any of these additive changes.

@@ -32,6 +32,23 @@ test("changing CUDA compilation flags invalidates only ACE-Step", async () => {
   assert.deepEqual(Object.keys(recipes).sort(), ["ace-step", "audio-cpp", "pytorch", "title", "yue2"]);
 });
 
+test("the native Flash runtime is built only on request and only for Apple Silicon", async t => {
+  const previous = process.env.MUSIC_GENERATOR_FLASH_MLX;
+  t.after(() => {
+    if (previous === undefined) delete process.env.MUSIC_GENERATOR_FLASH_MLX;
+    else process.env.MUSIC_GENERATOR_FLASH_MLX = previous;
+  });
+  const mac = desktopTarget("macos", "arm64");
+  delete process.env.MUSIC_GENERATOR_FLASH_MLX;
+  const standard = await componentRecipes(mac);
+  assert.equal(standard["flash-mlx"], undefined);
+  process.env.MUSIC_GENERATOR_FLASH_MLX = "1";
+  const { "flash-mlx": native, ...others } = await componentRecipes(mac);
+  assert.match(native, /^[0-9a-f]{64}$/);
+  assert.deepEqual(others, standard);
+  for (const build of [cuda, desktopTarget("macos", "x64"), desktopTarget("windows", "x64")]) assert.equal((await componentRecipes(build))["flash-mlx"], undefined);
+});
+
 test("title and PyTorch source edits invalidate exactly their own components", async t => {
   const checkout = await mkdtemp(path.join(tmpdir(), "engine-recipes-"));
   t.after(() => rm(checkout, { recursive: true, force: true }));

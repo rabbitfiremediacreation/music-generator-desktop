@@ -6,6 +6,7 @@ const formats: Record<string, readonly string[]> = {
   mulacover: ["[Intro]", "[Verse]", "[Chorus]", "[Interlude]", "[Bridge]", "[Outro]"],
   "minimax-music3": [...songTags.slice(0, 4), "[Post-Chorus]", "[Bridge]", "[Instrumental]", "[Solo]", "[Outro]"],
   yue2: [...songTags.slice(0, 4), "[Interlude]", ...songTags.slice(4)],
+  "ace-music-flash": songTags,
   diffrhythm2: ["[intro]", "[verse]", "[chorus]", "[bridge]", "[hook]", "[break]", "[solo]", "[inst]", "[outro]"],
 };
 

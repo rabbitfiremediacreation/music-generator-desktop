@@ -1,6 +1,7 @@
 import { useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
 import { stemApi, stemError } from "../../stems";
+import { FlashEngineRow } from "../../flash/FlashEngineRow";
 import type { DownloadProgress } from "../../types";
 import { useI18n } from "../i18n";
 import { invalidateModels } from "../models/model-state";
@@ -10,7 +11,7 @@ import { EngineTable } from "./EngineTable";
 
 type EngineAction = { id: string } | { title: string } | { remove: string } | { stems: true; cuda?: boolean };
 
-export function EnginesSettings() {
+export function EnginesSettings({ onOpenModels }: { onOpenModels: () => void }) {
   const { t } = useI18n(), client = useQueryClient();
   const packages = useQuery({ queryKey: ["engines"], queryFn: backend.enginePackages, networkMode: "always", retry: false });
   const stems = useStemCatalog();
@@ -61,11 +62,12 @@ export function EnginesSettings() {
     {packages.error && <p role="alert" className="setup-error">{packages.error.message}</p>}
     {stems.error && <p role="alert" className="setup-error">{t("stem_engine")} · {stemError(stems.error, t)}</p>}
     {packages.data?.length === 0 && !stems.isPending && !stems.data?.platform_supported && <p role="status">{t("engine_package_unavailable")}</p>}
-    {(!!packages.data?.length || stems.data) && <EngineTable packages={packages.data ?? []} busy={modelBusy}
+    {(packages.data || stems.data) && <EngineTable packages={packages.data ?? []} busy={modelBusy}
       installing={installing} installBlocked={changingFiles}
       onInstall={id => change.mutate({ id })} onRemove={id => change.mutate({ remove: id })}>
       {stems.data && <DemucsEngineRow catalog={stems.data} busy={changingFiles || installingStems || installing.has("pytorch")} installing={installingStems}
         onInstall={cuda => change.mutate({ stems: true, cuda })} />}
+      <FlashEngineRow onOpenModels={onOpenModels} />
     </EngineTable>}
     {pending && ("remove" in pending ? <p className="small" role="status">{t("engine_removing")}</p> : <div>
         <progress max={progress?.total || 1} value={progress?.total ? progress.downloaded : undefined} aria-label={t("picker_download")} />

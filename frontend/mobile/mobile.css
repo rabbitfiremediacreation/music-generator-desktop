@@ -18,7 +18,7 @@ h2 { font-size: 17px; }
 .brand-bottom { display: block; font-size: 12px; letter-spacing: .12em; }
 .brand-bottom small { display: block; font-size: 8px; font-weight: 500; letter-spacing: .19em; color: var(--muted); margin-top: 3px; }
 select.language { width: auto; padding: 8px; border-radius: 9px; color: var(--muted); background: transparent; border-color: var(--border); font-size: 12px; }
-.main { max-width: 850px; margin: auto; padding: 8px 20px calc(110px + env(safe-area-inset-bottom)); }
+.main { max-width: 850px; margin: auto; padding: 8px 20px calc(134px + env(safe-area-inset-bottom)); }
 .main.has-player { padding-bottom: calc(245px + env(safe-area-inset-bottom)); }
 .panel { padding: 22px; border-radius: 18px; border: 1px solid var(--border); background: var(--panel); box-shadow: 0 8px 32px #0002; }
 .connect-panel { margin: 24px auto; max-width: 580px; }
@@ -90,16 +90,18 @@ textarea { resize: vertical; }
 .connection-details, .install-details { border-top: 1px solid var(--border); margin-top: 27px; padding-top: 17px; font-size: 12px; color: var(--muted); }
 summary { cursor: pointer; padding: 8px 0; }
 .connection-details .secondary { width: 100%; margin-top: 8px; }
-.bottom-nav { position: fixed; z-index: 5; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: min(15vw,110px); border-top: 1px solid var(--border); background: #12151bf5; padding: 11px 20px calc(11px + env(safe-area-inset-bottom)); backdrop-filter: blur(18px); }
+.bottom-nav { position: fixed; z-index: 5; bottom: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px min(15vw,110px); border-top: 1px solid var(--border); background: #12151bf5; padding: 11px 20px calc(11px + env(safe-area-inset-bottom)); backdrop-filter: blur(18px); }
 .bottom-nav button { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 95px; padding: 5px 15px; border: 0; background: transparent; color: #777e8f; font-size: 10px; }
 .bottom-nav button.selected { color: var(--gold); }
+.bottom-nav .ace-music { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px; line-height: 18px; text-align: center; }
+.bottom-nav .ace-music a { color: var(--gold); text-decoration: underline; }
 .bottom-nav svg { width: 22px; height: 22px; }
-.player { position: fixed; z-index: 6; bottom: calc(80px + env(safe-area-inset-bottom)); left: 14px; right: 14px; max-width: 810px; margin: auto; border: 1px solid #736345; border-radius: 15px; padding: 12px 14px; background: #22221ff5; box-shadow: 0 5px 30px #0006; }
+.player { position: fixed; z-index: 6; bottom: calc(104px + env(safe-area-inset-bottom)); left: 14px; right: 14px; max-width: 810px; margin: auto; border: 1px solid #736345; border-radius: 15px; padding: 12px 14px; background: #22221ff5; box-shadow: 0 5px 30px #0006; }
 .player-title { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 9px; }
 .player-title span { min-width: 0; }.player-title small { display: block; color: var(--gold); font-size: 9px; margin-bottom: 4px; }.player-title strong { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player .icon-button { width: 29px; height: 29px; border: 0; }
 audio { width: 100%; height: 34px; }
-.toast { position: fixed; z-index: 10; bottom: calc(100px + env(safe-area-inset-bottom)); left: 20px; right: 20px; max-width: 700px; margin: auto; border: 1px solid #676249; border-radius: 12px; padding: 15px 18px; color: #eee5d0; background: #303022; box-shadow: 0 4px 25px #0006; font-size: 13px; }
+.toast { position: fixed; z-index: 10; bottom: calc(124px + env(safe-area-inset-bottom)); left: 20px; right: 20px; max-width: 700px; margin: auto; border: 1px solid #676249; border-radius: 12px; padding: 15px 18px; color: #eee5d0; background: #303022; box-shadow: 0 4px 25px #0006; font-size: 13px; }
 .notice { padding: 13px 15px; margin: 16px 0; border: 1px solid #536348; border-radius: 10px; color: #d5e2c9; background: #283024; font-size: 12px; line-height: 1.6; }
 .notice p { margin-bottom: 10px; }.notice p:last-child { margin-bottom: 0; }.notice.danger { border-color: #704646; color: var(--danger); background: #362325; }
 .create-form { padding: 20px; }.create-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }.create-form fieldset:disabled { opacity: .65; }

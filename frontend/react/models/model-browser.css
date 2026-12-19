@@ -57,6 +57,7 @@
 .model-badge.is-active { background: var(--theme-accent-wash, #7461ff24); color: var(--theme-accent, #c0b7ff); }
 .model-badge.is-installed { background: var(--theme-success-wash, #29c37818); color: var(--theme-success, #72dfa8); }
 .model-badge.is-recommended { background: var(--theme-accent-wash, #7461ff24); color: var(--theme-accent, #c0b7ff); }
+.model-badge.is-experimental { background: color-mix(in srgb, var(--theme-warning, #e3aa3f) 12%, transparent); color: var(--theme-warning-text, #f2e7cb); }
 .model-download-card { padding: clamp(12px, 2cqi, 16px); border: 1px solid var(--theme-border, #ffffff0d); border-radius: 10px; background: var(--model-panel); }
 .model-browser h5 { margin: 0 0 12px; font-size: 12px; font-weight: 650; }
 .model-quantization-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }

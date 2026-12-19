@@ -459,6 +459,8 @@ mod tests {
             analysis: false,
             reference_audio: false,
             yue2_options: false,
+            flash_options: false,
+            flash_service: false,
             max_seed: Some(2_147_483_647),
             output_kind: crate::types::OutputKind::Audio,
             bars: None,

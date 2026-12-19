@@ -16,6 +16,7 @@ pub mod engine;
 pub mod engine_packages;
 pub mod error;
 pub mod exports;
+mod flash;
 pub mod folder_grants;
 pub mod form_preferences;
 pub mod generation_limits;
@@ -42,6 +43,7 @@ pub mod power;
 mod process_output;
 mod random_titles;
 mod reference_audio;
+pub mod renditions;
 pub mod runtime;
 pub mod sandbox;
 pub mod setup;
@@ -253,6 +255,20 @@ pub fn run() {
             model_commands::select_models,
             model_commands::remove_model,
             model_commands::download_title_model,
+            flash::commands::flash_terms,
+            flash::commands::flash_accept_terms,
+            flash::commands::flash_reset_consent,
+            flash::commands::flash_status,
+            flash::commands::flash_install_runtime,
+            flash::commands::flash_verify_runtime,
+            flash::commands::flash_remove_runtime,
+            flash::commands::flash_clear_sessions,
+            flash::commands::flash_live,
+            flash::commands::flash_pcm,
+            flash::commands::flash_control,
+            flash::commands::flash_rerender,
+            flash::commands::flash_cancel_rerender,
+            flash::commands::flash_select_quality,
             vision::install::download_vision_model,
             vision::install::disable_vision_model,
             vision::suggest_music_from_images,
