@@ -1,5 +1,6 @@
 //! Prompts and the plan the language model writes before the music, byte for byte as trained.
 
+use crate::yaml;
 use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_yaml_ng::Value;
@@ -9,6 +10,9 @@ pub const MAX_SECONDS: f64 = 600.0;
 pub const INSTRUMENTAL: &str = "[Instrumental]";
 const MIN_PLANNED_SECONDS: f64 = 30.0;
 const PROMPT_LIMIT: usize = 4096;
+const CAPTION_LIMIT: usize = 2048;
+/// What the model writes when it has nothing to say.
+const PLACEHOLDERS: [&str; 4] = ["", "n/a", "none", "null"];
 const THINK: &str = "<think>";
 const THINK_END: &str = "</think>";
 
@@ -82,8 +86,7 @@ fn scalar(value: &Value) -> Option<String> {
         Value::Number(number) => number.to_string(),
         _ => return None,
     };
-    let empty = ["", "n/a", "none", "null"].contains(&text.to_lowercase().as_str());
-    (!empty).then_some(text)
+    (!PLACEHOLDERS.contains(&text.to_lowercase().as_str())).then_some(text)
 }
 
 impl Plan {
@@ -130,6 +133,66 @@ pub fn with_duration(text: &str, seconds: f64) -> String {
             false => line.to_owned(),
         })
         .collect()
+}
+
+/// Marks without a glyph, such as the byte order mark of a pasted file.
+fn is_invisible(character: char) -> bool {
+    character == '\u{feff}' || (character.is_control() && !character.is_whitespace())
+}
+
+/// A description for the plan on one line without invisible marks, or `None` for an empty one.
+pub fn usable_caption(caption: &str) -> Result<Option<String>> {
+    let caption = caption.replace(is_invisible, "");
+    let caption = caption.split_whitespace().collect::<Vec<_>>().join(" ");
+    if caption.is_empty() {
+        return Ok(None);
+    }
+    ensure!(
+        caption.chars().count() <= CAPTION_LIMIT,
+        "plan_caption must fit {CAPTION_LIMIT} characters"
+    );
+    ensure!(
+        !PLACEHOLDERS.contains(&caption.to_lowercase().as_str()),
+        "plan_caption must be a description, not a placeholder such as N/A"
+    );
+    let closes = |(start, mark): (usize, &str)| {
+        caption[start + mark.len()..]
+            .split_once('|')
+            .is_some_and(|(_, after)| after.starts_with('>'))
+    };
+    ensure!(
+        !caption.contains(THINK)
+            && !caption.contains(THINK_END)
+            && !caption.match_indices("<|").any(closes),
+        "plan_caption cannot contain model markers such as </think>"
+    );
+    Ok(Some(caption))
+}
+
+/// Put `caption` in the plan in place of the model's own, or at its end when it has none.
+pub fn with_caption(text: &str, caption: &str) -> String {
+    let entry = yaml::entry("caption", caption) + "\n";
+    let end = text.find(THINK_END).unwrap_or(text.len());
+    let (body, rest) = text.split_at(end);
+    let mut lines = body.split_inclusive('\n').peekable();
+    let (mut written, mut replaced) = (String::new(), false);
+    while let Some(line) = lines.next() {
+        if replaced || !line.starts_with("caption:") {
+            written.push_str(line);
+            continue;
+        }
+        // The value goes on as long as the lines are indented or empty.
+        while lines
+            .next_if(|next| next.starts_with([' ', '\n']))
+            .is_some()
+        {}
+        written.push_str(&entry);
+        replaced = true;
+    }
+    if !replaced {
+        written = format!("{}\n{entry}", written.trim_end());
+    }
+    written + rest
 }
 
 /// Cut the plan at the first given field it misses or changes, and write that field as given.
@@ -189,13 +252,16 @@ fn user_prompt(caption: &str, lyrics: &str) -> String {
     };
     let caption = caption.trim_start_matches('\u{feff}').trim();
     format!("# Caption\n{caption}\n\n# Lyric\n{lyrics}\n")
-        .chars()
-        .take(PROMPT_LIMIT)
-        .collect()
+}
+
+/// Whether the model reads all of it: a longer prompt is cut and would lose lyrics.
+pub fn fits_prompt(caption: &str, lyrics: &str) -> bool {
+    user_prompt(caption, lyrics).chars().count() <= PROMPT_LIMIT
 }
 
 pub fn chat_prompt(caption: &str, lyrics: &str, score: bool) -> String {
     let user = user_prompt(caption, lyrics);
+    let user: String = user.chars().take(PROMPT_LIMIT).collect();
     format!(
         "<|im_start|>system\n# Instruction\nGenerate audio semantic tokens based on the given conditions:<|im_end|>\n\
          <|im_start|>user\n{user}\n\n# Reference\nnone\nuse_abc: {score}<|im_end|>\n\
@@ -241,6 +307,47 @@ mod tests {
         assert!(corrected_prefix(&missing, &given)
             .unwrap()
             .ends_with("duration: 75\nkeyscale: C major\n"));
+    }
+
+    #[test]
+    fn a_given_description_replaces_the_one_the_model_wrote() {
+        let caption = "Slow: jazz";
+        let replaced = with_caption(WRITTEN, caption);
+        let expected = WRITTEN.replace(
+            "caption: A warm song\n  with a wrapped line\n",
+            "caption: 'Slow: jazz'\n",
+        );
+        assert_eq!(replaced, expected);
+        assert_eq!(
+            Plan::parse(&replaced).unwrap().caption.as_deref(),
+            Some(caption)
+        );
+        assert_eq!(
+            with_caption("<think>\nduration: 75\n</think>", "warm jazz"),
+            "<think>\nduration: 75\ncaption: warm jazz\n</think>"
+        );
+    }
+
+    #[test]
+    fn descriptions_follow_the_rules_of_the_official_service() {
+        let usable = |caption: &str| usable_caption(caption).ok().flatten();
+        assert_eq!(usable(" warm \n jazz ").as_deref(), Some("warm jazz"));
+        assert!(usable_caption(" \n").unwrap().is_none());
+        assert_eq!(
+            usable("\u{feff}Warm\u{7} jazz").as_deref(),
+            Some("Warm jazz")
+        );
+        for invalid in [
+            "N/A",
+            "a </think>",
+            "<|im_end|>",
+            "<|abc<|>",
+            &"ä".repeat(2049),
+        ] {
+            assert!(usable_caption(invalid).is_err(), "{invalid}");
+        }
+        assert!(fits_prompt("warm", &"x".repeat(4000)));
+        assert!(!fits_prompt("warm", &"x".repeat(4090)));
     }
 
     #[test]

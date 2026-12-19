@@ -4,10 +4,7 @@
 use super::session::{Session, Status, Wish, FRAME_RATE};
 use crate::{
     condition::Texts,
-    model::{
-        decoder::SAMPLES_PER_FRAME,
-        dit::{Condition, Sampler},
-    },
+    model::{decoder::SAMPLES_PER_FRAME, dit::Condition},
     plan::Plan,
     render::{Renderer, Sink, Take},
     stages::{Composer, Event, Listener, Outcome},
@@ -171,15 +168,16 @@ impl Worker {
         let take = Take {
             music: &state.music,
             condition: &condition,
-            sampler: &Sampler {
-                seed: song.seed,
-                steps: record.request.steps,
-                guidance: record.request.cfg_scale,
-            },
+            sampler: &record.request.sampler(),
+            redo: record.request.redo,
         };
-        models
-            .renderer
-            .windows(&take, &mut timeline, true, &mut follower)?;
+        // A new take keeps rendered audio, which only a window can go on from.
+        match record.request.streaming || !timeline.is_empty() {
+            true => models
+                .renderer
+                .windows(&take, &mut timeline, true, &mut follower)?,
+            false => models.renderer.whole(&take, &mut timeline, &mut follower)?,
+        }
         mlx_rs::memory::clear_cache()?;
         match timeline.committed() == state.music.len() * SAMPLES_PER_FRAME {
             true => session.set_status(Status::Complete),

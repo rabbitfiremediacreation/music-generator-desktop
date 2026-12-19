@@ -29,9 +29,9 @@ export function FlashRenditions({ song }: { song: Song }) {
   const failed = renditions.filter(item => item.status === "error");
   const current = song.params.inference_steps || finished[0];
   return <>
-    {current > 0 && <RenditionSlider levels={finished} value={select.isPending ? select.variables : current}
+    {current > 0 && <RenditionSlider levels={finished} sampler={song.params.flash?.sampler} value={select.isPending ? select.variables : current}
       busy={select.isPending} onSelect={steps => select.mutate(steps)} />}
-    {failed.map(item => <p key={item.id} className="setup-error">{text.rerender_failed(qualityName(item.steps, text))} {t(item.error ?? "")}</p>)}
+    {failed.map(item => <p key={item.id} className="setup-error">{text.rerender_failed(qualityName(item.steps, text, item.sampler))} {t(item.error ?? "")}</p>)}
     {select.error && <p className="setup-error" role="alert">{modelErrorText(select.error, t)}</p>}
   </>;
 }

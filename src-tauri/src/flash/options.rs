@@ -1,9 +1,13 @@
+use super::{plan_caption, sampler::Sampler, sampling::Sampling};
 use crate::error::{message, Result};
 use serde::{Deserialize, Serialize};
 
 /// Limit of the service for description and lyrics together, in characters.
 const MAX_TEXT_CHARACTERS: usize = 4096;
 pub(super) const MAX_SCORE_BYTES: usize = 32 * 1024;
+
+/// Overlaps the service accepts between two pieces of a song, in latent frames (25 per second).
+const REDO_FRAMES: [u32; 3] = [12, 16, 32];
 
 /// Continue an earlier Flash song from a position. The earlier song stays unchanged.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -29,6 +33,9 @@ pub struct FlashOptions {
     pub score: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub score_semitones: Option<i32>,
+    /// Move only the vocal line of the score, in octaves.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub score_octaves: Option<i32>,
     /// Values written into the model's plan. They guide the result and are not guaranteed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bpm: Option<f64>,
@@ -38,6 +45,22 @@ pub struct FlashOptions {
     pub timesignature: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Replaces the description the model writes into its plan.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan_caption: Option<String>,
+    /// Let score and music follow only `plan_caption` and no longer the song's description.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub plan_caption_prompt: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampling: Option<Sampling>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampler: Option<Sampler>,
+    /// Frames of the previous piece that each piece renders again for a smooth join.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub redo: Option<u32>,
+    /// `false` renders the whole song at once after its last note is written.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub streaming: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retake: Option<Retake>,
     /// The song whose score this version follows. Only a reference: the song may be deleted.
@@ -51,6 +74,23 @@ impl FlashOptions {
             .as_deref()
             .map(str::trim)
             .filter(|score| !score.is_empty())
+    }
+
+    /// The plan description in the form the service keeps it.
+    pub(super) fn plan_caption(&self) -> Option<String> {
+        self.plan_caption
+            .as_deref()
+            .and_then(plan_caption::normalized)
+    }
+
+    /// Check values that depend on the lyrics of the song.
+    pub(crate) fn validate_prompt(&self, lyrics: &str) -> Result<()> {
+        let fits = !self.plan_caption_prompt
+            || self
+                .plan_caption()
+                .is_none_or(|caption| plan_caption::fits_prompt(&caption, lyrics));
+        fits.then_some(())
+            .ok_or_else(|| message("flash_text_too_long"))
     }
 
     pub(crate) fn validate(&self) -> Result<()> {
@@ -70,12 +110,25 @@ impl FlashOptions {
         if self
             .score_semitones
             .is_some_and(|n| !(-12..=12).contains(&n))
+            || self.score_octaves.is_some_and(|n| !(-2..=2).contains(&n))
             || self.bpm.is_some_and(|n| !(0.08..=300.0).contains(&n))
             || !single_line(&self.keyscale)
             || !single_line(&self.timesignature)
             || !language
+            || self
+                .redo
+                .is_some_and(|frames| !REDO_FRAMES.contains(&frames))
+            || !self.sampling.is_none_or(|sampling| sampling.is_valid())
         {
             return Err(message("flash_invalid_options"));
+        }
+        if !self
+            .plan_caption
+            .as_deref()
+            .is_none_or(plan_caption::is_valid)
+            || (self.plan_caption_prompt && self.plan_caption().is_none())
+        {
+            return Err(message("flash_invalid_plan_caption"));
         }
         if self
             .retake
@@ -120,6 +173,10 @@ mod tests {
             json!({"retake": {"song_id": "a", "seconds": 12.0}}),
             json!({"retake": {"song_id": "a", "seconds": 12.0, "extend": true}}),
             json!({"score": "X:1\nK:C\nCDEF|", "source_song_id": "deleted"}),
+            json!({"score": "X:1\nK:C\nCDEF|", "score_octaves": -2}),
+            json!({"plan_caption": "warm jazz", "plan_caption_prompt": true}),
+            json!({"sampler": "euler", "redo": 32, "streaming": false}),
+            json!({"sampler": "ab3", "sampling": {"music": {"top_k": 1}}}),
         ] {
             assert!(options(valid).validate().is_ok());
         }
@@ -130,11 +187,19 @@ mod tests {
             json!({"keyscale": "C\nmajor"}),
             json!({"language": "German"}),
             json!({"score_semitones": 13}),
+            json!({"score_octaves": 3}),
+            json!({"plan_caption": "N/A"}),
+            json!({"plan_caption": " ", "plan_caption_prompt": true}),
+            json!({"redo": 24}),
+            json!({"sampling": {"abc": {"temperature": 2.5}}}),
             json!({"retake": {"song_id": "a", "seconds": 0}}),
         ] {
             assert!(options(invalid.clone()).validate().is_err(), "{invalid}");
         }
         assert!(validate_text(&"ä".repeat(4000), &"x".repeat(96)).is_ok());
         assert!(validate_text(&"ä".repeat(4000), &"x".repeat(97)).is_err());
+        let replaced = options(json!({"plan_caption": "warm", "plan_caption_prompt": true}));
+        assert!(replaced.validate_prompt(&"x".repeat(4000)).is_ok());
+        assert!(replaced.validate_prompt(&"x".repeat(4096)).is_err());
     }
 }

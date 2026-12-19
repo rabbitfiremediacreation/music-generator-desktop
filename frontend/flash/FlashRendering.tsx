@@ -8,14 +8,14 @@ import { audioTime } from "../song-result";
 import type { JobProgress, Rendition } from "../types";
 import { flashApi } from "./api";
 import { flashText } from "./messages";
-import { qualityName, qualitySteps } from "./quality";
+import { levelSteps, qualityName } from "./quality";
 import { RenderAnimation } from "./RenderAnimation";
 import "./flash.css";
 
 /** Progress of a song being rendered in another quality. The song stays playable meanwhile. */
 export function FlashRendering({ rendition, queueProgress }: { rendition: Rendition; queueProgress?: JobProgress | null }) {
   const { t, language } = useI18n(), client = useQueryClient();
-  const text = flashText(language), name = qualityName(rendition.steps, text);
+  const text = flashText(language), name = qualityName(rendition.steps, text, rendition.sampler);
   const progress = useJobProgress(rendition.id, queueProgress);
   const cancel = useMutation({ mutationFn: () => flashApi.cancelRerender(rendition.id), onSuccess: () => invalidateLibrary(client) });
   const waiting = rendition.status === "queued", label = waiting ? `${name} · ${t("waiting")}` : text.rerendering(name);
@@ -23,7 +23,7 @@ export function FlashRendering({ rendition, queueProgress }: { rendition: Rendit
   const estimate = remaining && remaining > 0 ? `${t("desktop_progress_remaining")} ≈ ${audioTime(remaining)}` : undefined;
   return <div className="flash-rendering">
     <div role="progressbar" aria-label={label} aria-valuenow={percent} title={progress && progressText(progress, t)}>
-      <RenderAnimation percent={percent ?? 0} ultra={rendition.steps === qualitySteps.ultra} waiting={waiting} />
+      <RenderAnimation percent={percent ?? 0} ultra={rendition.steps === levelSteps("ultra", rendition.sampler)} waiting={waiting} />
     </div>
     <div className="flash-rendering-status">
       <strong>{label}</strong>

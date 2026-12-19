@@ -1,6 +1,7 @@
-"""Record how the official runtime transposes scores, for the test in `src/transpose.rs`.
+"""Record how the official runtime moves scores, for the tests in `src/transpose.rs`.
 
-    python3 -I tests/transpose.py <acemusic>/cover/transpose.py > tests/transpose.json
+    python3 -I tests/transpose.py <acemusic>/cover/transpose.py transpose > tests/transpose.json
+    python3 -I tests/transpose.py <acemusic>/cover/transpose.py shift_vocal > tests/shift_vocal.json
 
 The scores are made up here; none comes from a model or a song.
 """
@@ -21,6 +22,17 @@ SCORES = [
     "X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
     "K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
 ]
-cases = [(score, semitones, module.transpose(score, semitones))
-         for score in SCORES for semitones in (-12, -7, -5, -2, -1, 1, 3, 6, 11, 12)]
+# Scores whose sung voice is declared in different ways.
+VOICES = [
+    "X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^G'2 _a,2 =B2 c | % C D\n",
+    "X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n",
+    "X:1\nV:A clef=bass\nV:B\nK:C\nCDE | fga |\nV:B\nCDE |\nV: A\n^^C __d' z2 x |\n",
+]
+MOVES = {
+    "transpose": (SCORES, (-12, -7, -5, -2, -1, 1, 3, 6, 11, 12)),
+    "shift_vocal": (SCORES + VOICES, (-2, -1, 1, 2)),
+}
+scores, amounts = MOVES[sys.argv[2]]
+move = getattr(module, sys.argv[2])
+cases = [(score, amount, move(score, amount)) for score in scores for amount in amounts]
 json.dump(cases, sys.stdout, indent=0, ensure_ascii=False)

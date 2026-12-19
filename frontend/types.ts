@@ -1,5 +1,5 @@
 import type { AudioFormat } from "./audio-formats";
-import type { FlashOptions } from "./flash/types";
+import type { FlashOptions, FlashSampler } from "./flash/types";
 
 export type UpdateStream = "stable" | "daily" | "develop";
 export type CpuIterationBehavior = "ask" | "limit_30" | "continue";
@@ -84,7 +84,7 @@ export interface Yue2Options {
 }
 export type OutputKind = "audio" | "midi";
 /** A song rendered with a number of steps. The active one is named by the song's file and `inference_steps`. */
-export interface Rendition { id: string; steps: number; status: Song["status"]; error?: string | null }
+export interface Rendition { id: string; steps: number; status: Song["status"]; error?: string | null; sampler?: FlashSampler }
 export interface Song {
   renditions?: Rendition[];
   stem_project_count?: number;

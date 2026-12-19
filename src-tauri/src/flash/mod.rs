@@ -7,6 +7,8 @@ mod environment;
 #[cfg(test)]
 mod gates;
 mod generation;
+#[cfg(test)]
+mod guidance;
 #[cfg(all(test, unix))]
 mod hardware;
 mod jobs;
@@ -14,9 +16,12 @@ mod layout;
 mod live;
 mod options;
 pub(crate) mod package;
+mod plan_caption;
 mod release;
 mod retake;
 pub(crate) mod runtime;
+mod sampler;
+mod sampling;
 pub(crate) mod score;
 mod service;
 mod system;
@@ -30,6 +35,7 @@ pub(crate) use layout::Layout;
 pub(crate) use options::validate_text;
 pub use options::FlashOptions;
 pub(crate) use retake::ensure_source;
+pub(crate) use sampler::Sampler;
 
 pub(crate) const PROVIDER: &str = "ace-music-flash";
 

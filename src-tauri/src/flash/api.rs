@@ -1,4 +1,5 @@
 //! Typed client for the official local service. It only ever talks to the loopback interface.
+use super::{sampler::Sampler, sampling::Sampling};
 use crate::error::{message, Error, Result};
 use reqwest::{Method, StatusCode};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -124,7 +125,7 @@ pub(super) enum Action {
     Stop,
 }
 
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, Default, PartialEq, Serialize)]
 pub(super) struct Create {
     pub caption: String,
     pub lyrics: String,
@@ -142,6 +143,8 @@ pub(super) struct Create {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub score_semitones: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub score_octaves: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub bpm: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keyscale: Option<String>,
@@ -149,6 +152,18 @@ pub(super) struct Create {
     pub timesignature: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan_caption: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub plan_caption_prompt: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampling: Option<Sampling>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampler: Option<Sampler>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub redo: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub streaming: Option<bool>,
 }
 
 /// Length and text of the whole song when a retake goes past the old end.

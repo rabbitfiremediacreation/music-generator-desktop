@@ -142,6 +142,14 @@ pub(crate) fn validate_saved_profile(selection: &Selection, params: &Value) -> R
             capabilities.remove("inference");
         }
     }
+    let saved_cfg = &saved_capabilities["inference"]["cfg_scale"];
+    if selection.provider == crate::flash::PROVIDER
+        && !saved_cfg.is_null()
+        && current["capabilities"]["inference"]["cfg_scale"].is_null()
+    {
+        crate::generation_limits::validate_missing_cfg(params["cfg_scale"].as_f64(), true)?;
+        current["capabilities"]["inference"]["cfg_scale"] = saved_cfg.clone();
+    }
     if matches!(
         selection.provider.as_str(),
         "yue2" | "heartmula" | "minimax-music3" | "mulacover"

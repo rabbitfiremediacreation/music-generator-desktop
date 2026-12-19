@@ -35,6 +35,7 @@ pub(super) fn create_request(params: &Value) -> Result<Create> {
     };
     let duration = params["duration"].as_f64();
     let score = options.score().map(str::to_owned);
+    let plan_caption = options.plan_caption();
     let lyrics = params["lyrics"].as_str().unwrap_or_default();
     Ok(Create {
         caption: crate::model_conditioning::saved(params)
@@ -56,7 +57,14 @@ pub(super) fn create_request(params: &Value) -> Result<Create> {
         max_duration: duration.filter(|_| options.auto_duration),
         abc: options.compose.filter(|_| score.is_none()),
         score_semitones: options.score_semitones.filter(|_| score.is_some()),
+        score_octaves: options.score_octaves.filter(|_| score.is_some()),
         score,
+        plan_caption_prompt: options.plan_caption_prompt && plan_caption.is_some(),
+        plan_caption,
+        sampling: options.sampling,
+        sampler: options.sampler,
+        redo: options.redo,
+        streaming: options.streaming,
         bpm: options.bpm,
         keyscale: options.keyscale.filter(|value| !value.trim().is_empty()),
         timesignature: options

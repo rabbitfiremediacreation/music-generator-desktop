@@ -1,5 +1,6 @@
-//! Move an ABC score to another key, as the official `acemusic/cover/transpose.py` does: the
-//! K: field, every note of every voice and the chord names, spelled in the new key.
+//! Move an ABC score as the official `acemusic/cover/transpose.py` does. To another key: the
+//! K: field, every note of every voice and the chord names, spelled in the new key. Or by
+//! octaves: only the notes of the sung voice.
 
 use regex::{Captures, Regex};
 use std::{collections::HashMap, sync::LazyLock};
@@ -259,6 +260,23 @@ fn move_chord(name: &str, semitones: i32, steps: i32) -> String {
     format!("\"{moved}\"")
 }
 
+/// The voice with the sung melody: one named like a vocal, else the first. `None` when the
+/// score declares no voices, so that all of it is sung.
+fn vocal_voice(abc: &str) -> Option<&str> {
+    let voices = || abc.lines().filter_map(|line| VOICE.captures(line));
+    let is_vocal = |voice: &Captures| {
+        let name = format!("{}{}", &voice[1], &voice[2]).to_lowercase();
+        name.contains("vocal") || name.contains("voice")
+    };
+    let voice = voices().find(is_vocal).or_else(|| voices().next())?;
+    voice.get(1).map(|name| name.as_str())
+}
+
+/// Music and the comment behind it.
+fn split_comment(line: &str) -> (&str, &str) {
+    line.split_at(line.find('%').unwrap_or(line.len()))
+}
+
 /// Each line with whether it is music and the voice it belongs to.
 fn lines_by_voice(abc: &str) -> Vec<(&str, bool, Option<&str>)> {
     let voice_of = |line| VOICE.captures(line).and_then(|found| found.get(1));
@@ -379,11 +397,32 @@ pub fn transpose(abc: &str, semitones: i32) -> String {
             return line.to_owned();
         }
         let change = voices.entry(voice).or_insert_with(|| current.clone());
-        let (body, comment) = match line.find('%') {
-            Some(at) => line.split_at(at),
-            None => (line, ""),
-        };
+        let (body, comment) = split_comment(line);
         transpose_music(body, semitones, change) + comment
+    });
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// The score with its sung voice some octaves higher (negative is lower). Other voices stay.
+pub fn shift_vocal(abc: &str, octaves: i32) -> String {
+    if octaves == 0 {
+        return abc.to_owned();
+    }
+    let vocal = vocal_voice(abc);
+    let lines = lines_by_voice(abc).into_iter().map(|(line, music, voice)| {
+        if !music || (vocal.is_some() && voice != vocal) {
+            return line.to_owned();
+        }
+        let (body, comment) = split_comment(line);
+        let moved = TOKEN.replace_all(body, |found: &Captures| {
+            let part = |name| found.name(name).map_or("", |part| part.as_str());
+            let Some(letter) = part("letter").chars().next() else {
+                return found[0].to_owned();
+            };
+            let height = height(letter, part("marks")) + octaves;
+            part("acc").to_owned() + &spell(letter.to_ascii_uppercase(), height)
+        });
+        moved.into_owned() + comment
     });
     lines.collect::<Vec<_>>().join("\n")
 }
@@ -393,17 +432,21 @@ mod tests {
     use super::*;
 
     /// Scores moved by the official implementation, see `tests/transpose.py`.
+    fn compare(recorded: &str, move_by: fn(&str, i32) -> String) {
+        let cases: Vec<(String, i32, String)> = serde_json::from_str(recorded).unwrap();
+        assert!(cases.len() > 20);
+        for (score, amount, expected) in cases {
+            assert_eq!(move_by(&score, amount), expected, "{amount}: {score}");
+        }
+    }
+
     #[test]
     fn scores_move_as_in_the_official_runtime() {
-        let cases: Vec<(String, i32, String)> =
-            serde_json::from_str(include_str!("../tests/transpose.json")).unwrap();
-        assert!(cases.len() > 20);
-        for (score, semitones, expected) in cases {
-            assert_eq!(
-                transpose(&score, semitones),
-                expected,
-                "{semitones}: {score}"
-            );
-        }
+        compare(include_str!("../tests/transpose.json"), transpose);
+    }
+
+    #[test]
+    fn the_sung_voice_moves_as_in_the_official_runtime() {
+        compare(include_str!("../tests/shift_vocal.json"), shift_vocal);
     }
 }

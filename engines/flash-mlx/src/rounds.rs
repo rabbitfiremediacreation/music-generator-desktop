@@ -80,10 +80,9 @@ impl Scope {
     }
 }
 
-/// What a stage may write, how it chooses and how many tokens a round proposes.
+/// What a stage may write and how many tokens a round proposes.
 pub struct Stage {
     pub scope: Scope,
-    pub sampling: Sampling,
     pub draft: usize,
 }
 
@@ -92,6 +91,8 @@ pub struct Call<'a> {
     pub prompt: &'a [u32],
     /// What the stage has written before this call, for the repetition penalty.
     pub earlier: &'a [u32],
+    /// How the stage chooses among the likely tokens.
+    pub sampling: Sampling,
     /// Most tokens to write.
     pub limit: usize,
     pub seed: u64,
@@ -140,6 +141,12 @@ struct Round {
     taps: Array,
 }
 
+/// What both models remember of the tokens so far.
+struct Memory {
+    sequence: Sequence,
+    context: Context,
+}
+
 pub struct Speculator<'a> {
     pub model: &'a LanguageModel,
     pub drafter: &'a Drafter,
@@ -155,24 +162,26 @@ impl Speculator<'_> {
         mut written: impl FnMut(&[u32]) -> Result<bool>,
     ) -> Result<End> {
         let mut random = Random::new(call.seed)?;
-        let mut sequence = self.model.sequence();
-        let mut context = self.drafter.context();
-        let hidden = self.read(&mut sequence, &mut context, call.prompt)?;
+        let mut memory = Memory {
+            sequence: self.model.sequence(),
+            context: self.drafter.context(),
+        };
+        let hidden = self.read(&mut memory, call.prompt)?;
         let scores = self.model.score(stage.scope.head(), &hidden)?.every;
-        let first = random.choose(&stage.sampling.target(&scores.index(0))?)?;
+        let first = random.choose(&call.sampling.target(&scores.index(0))?)?;
         let mut pending = first.item_exact::<u32>();
-        async_eval(context.arrays())?;
-        let mut recent = Recent::new(&stage.sampling, call.earlier);
+        async_eval(memory.context.arrays())?;
+        let mut recent = Recent::new(&call.sampling, call.earlier);
         recent.add(&[pending]);
         let mut count = 1;
         let mut stop = written(&[pending])?;
         while count < call.limit && !call.ends.contains(&pending) && !stop {
-            let offset = sequence.position();
+            let offset = memory.sequence.position();
             let earlier = stage.scope.positions(&recent.tokens)?;
             let round = self.round(
                 stage,
-                &mut sequence,
-                &mut context,
+                &call.sampling,
+                &mut memory,
                 &mut random,
                 pending,
                 &earlier,
@@ -180,10 +189,10 @@ impl Speculator<'_> {
             let drafted = round.drafted.as_dtype(Dtype::Uint32)?;
             eval([&round.accepted, &round.next, &drafted])?;
             let accepted = round.accepted.item_exact::<i32>();
-            self.model.keep(&mut sequence, accepted + 1)?;
+            self.model.keep(&mut memory.sequence, accepted + 1)?;
             let kept = round.taps.index((.., ..accepted + 1, ..));
-            self.drafter.extend(&mut context, &kept, offset)?;
-            async_eval(context.arrays())?;
+            self.drafter.extend(&mut memory.context, &kept, offset)?;
+            async_eval(memory.context.arrays())?;
 
             let mut group = drafted.as_slice::<u32>()[..accepted as usize].to_vec();
             group.push(round.next.item_exact::<u32>());
@@ -206,12 +215,8 @@ impl Speculator<'_> {
     }
 
     /// Run the prompt through both models. Returns the last position's hidden state.
-    fn read(
-        &self,
-        sequence: &mut Sequence,
-        context: &mut Context,
-        prompt: &[u32],
-    ) -> Result<Array> {
+    fn read(&self, memory: &mut Memory, prompt: &[u32]) -> Result<Array> {
+        let Memory { sequence, context } = memory;
         let mut last = None;
         let parts = prompt.chunks(PREFILL).count();
         for (index, part) in prompt.chunks(PREFILL).enumerate() {
@@ -234,13 +239,13 @@ impl Speculator<'_> {
     fn round(
         &self,
         stage: &Stage,
-        sequence: &mut Sequence,
-        context: &mut Context,
+        sampling: &Sampling,
+        memory: &mut Memory,
         random: &mut Random,
         pending: u32,
         earlier: &[u32],
     ) -> Result<Round> {
-        let sampling = &stage.sampling;
+        let Memory { sequence, context } = memory;
         let proposer = match &stage.scope {
             Scope::Every(_) => self.drafter.every(),
             Scope::Rows { proposer, .. } => proposer,

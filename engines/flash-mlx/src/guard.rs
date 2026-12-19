@@ -57,13 +57,10 @@ impl RepeatGuard {
         std::mem::take(&mut self.held)
     }
 
-    /// Cut `written` back to what was passed on. Returns the run's token and length.
-    pub fn rewind(&self, written: &mut Vec<u32>) -> (u32, usize) {
+    /// Cut `written` back to what was passed on. Returns the length of the run.
+    pub fn rewind(&self, written: &mut Vec<u32>) -> usize {
         written.truncate(self.released);
-        (
-            self.held.last().copied().unwrap_or_default(),
-            self.held.len(),
-        )
+        self.held.len()
     }
 }
 
@@ -90,7 +87,7 @@ mod tests {
         written.extend(&run);
         assert_eq!(guard.accept(&run), [1]);
         assert!(guard.tripped());
-        assert_eq!(guard.rewind(&mut written), (7, PENALIZED_RUN));
+        assert_eq!(guard.rewind(&mut written), PENALIZED_RUN);
         assert_eq!(written, [8, 9, 1]);
     }
 }

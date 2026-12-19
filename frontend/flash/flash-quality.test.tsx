@@ -90,3 +90,21 @@ it("shows progress, keeps the ultra animation for the ultra level and can be can
   expect(stage().dataset.ultra).toBeUndefined();
   expect(stage().dataset.waiting).toBe("true");
 });
+
+it.each([
+  ["midpoint", [8, 16, 24, 32, 100]],
+  ["euler", [16, 32, 48, 64, 100]],
+  ["ab3", [15, 31, 47, 63, 100]],
+] as const)("uses the %s steps for the selected quality and meter", (sampler, steps) => {
+  const view = renderFlash(<></>);
+  const names = ["Schnell", "Standard", "Hoch", "Extra hoch", "Ultra"];
+  const renditions = steps.map(value => ({ ...rendition(value), sampler }));
+  steps.forEach((value, index) => {
+    view.update(<FlashRenditions song={song({ params: { inference_steps: value, flash: { sampler } }, renditions })} />);
+    const slider = screen.getByRole<HTMLInputElement>("slider", { name: "Qualität" });
+    expect(slider.getAttribute("aria-valuetext")).toBe(names[index]);
+    expect(slider.valueAsNumber).toBe(index);
+    expect(Boolean(slider.closest("[data-ultra]"))).toBe(index === steps.length - 1);
+    expect(view.container.querySelectorAll('.rendition-level rect[opacity="1"]')).toHaveLength(index + 1);
+  });
+});
