@@ -86,8 +86,11 @@ export function usePlayer() {
   return player;
 }
 
-/** Keep playback across route changes; isolate each song's media events and pending reads. */
-export function Player({ mixerOpen = false }: { mixerOpen?: boolean }) {
+/**
+ * Keep playback across route changes; isolate each song's media events and pending reads.
+ * Children appear below the waveform and can rely on a loaded engine.
+ */
+export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; children?: ReactNode }) {
   const { t } = useI18n();
   const { song, playing, play, range, playback, engine, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
   const waveform = useRef<HTMLDivElement>(null), footer = useRef<HTMLElement>(null);
@@ -97,6 +100,7 @@ export function Player({ mixerOpen = false }: { mixerOpen?: boolean }) {
     return typeof value==="number"&&Number.isFinite(value)?Math.max(0,Math.min(1,value)):1;
   });
   const [muted, setMuted] = useState(() => saved<number>("muted", 0) === 1);
+  const [loaded, setLoaded] = useState<Song | null>(null);
   const active = song !== null;
   const playLoaded = useEffectEvent(async (instance: Waveform) => {
     if (!mixerOpen) await instance.play(...(range ?? []));
@@ -125,7 +129,7 @@ export function Player({ mixerOpen = false }: { mixerOpen?: boolean }) {
       if (version !== sequence.current) return;
       await instance.loadBlob(new Blob([bytes]));
       if (version !== sequence.current) return;
-      playback.current = "ready";
+      playback.current = "ready"; setLoaded(song);
       await playLoaded(instance);
     }).catch(fail);
     const resize = new ResizeObserver(() => document.documentElement.style.setProperty("--player-h", `${footer.current?.offsetHeight ?? 0}px`));
@@ -153,7 +157,7 @@ export function Player({ mixerOpen = false }: { mixerOpen?: boolean }) {
   return <footer id="player" ref={footer} hidden={!song}>
     <div className="player-in">
       <button id="playBtn" className="aktion round" aria-label={t(playing ? "pause" : "play")} onClick={() => {if (song) play(song);}}>{playing ? "❚❚" : "▶"}</button>
-      <div className="pmeta"><div id="pTitle" title={`Seed ${song?.seed ?? ""}`}>{song?.title || song?.caption}</div><div id="waveform" ref={waveform} /></div>
+      <div className="pmeta"><div id="pTitle" title={`Seed ${song?.seed ?? ""}`}>{song?.title || song?.caption}</div><div id="waveform" ref={waveform} />{loaded === song && children}</div>
       <span id="pTime" className="time">{time}</span>
       <div className="vol" id="vol" data-level={muted || volume === 0 ? "off" : volume < .5 ? "low" : "high"} style={{"--v":volume} as CSSProperties}>
         <button type="button" id="volBtn" className="sek icon" title={t(muted ? "unmute":"mute")} aria-label={t(muted ? "unmute":"mute")}

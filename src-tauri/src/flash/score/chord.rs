@@ -37,10 +37,15 @@ const TYPES: [(&str, &[u8]); 33] = [
     ("7#9", &[0, 4, 7, 10, 15]),
 ];
 
+/// A name that asks for no chord.
+pub(super) fn is_silence(name: &str) -> bool {
+    matches!(name, "N.C." | "NC")
+}
+
 /// Root position from C3, with the bass note of a name such as `C/E` an octave below.
-/// `N.C.` is silence. `None` means an unknown name.
+/// Silence has no pitches. `None` means an unknown name.
 pub(super) fn pitches(name: &str) -> Option<Vec<u8>> {
-    if matches!(name, "N.C." | "NC") {
+    if is_silence(name) {
         return Some(Vec::new());
     }
     let (chord, bass) = match name.split_once('/') {

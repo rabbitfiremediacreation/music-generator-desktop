@@ -7,6 +7,7 @@ import { usePlayer } from "../react/player";
 import { songDuration } from "../song-result";
 import type { Song } from "../types";
 import { FlashScoreMidi } from "./FlashScoreMidi";
+import { FlashSectionChoice } from "./FlashSectionChoice";
 import { flashText } from "./messages";
 import { reusedFlashOptions } from "./options";
 import { FlashRenditions } from "./FlashRenditions";
@@ -46,6 +47,7 @@ function FlashRetake({ song, duration }: { song: Song; duration: number }) {
   return <details className="flash-retake">
     <summary>{text.retake}</summary>
     <p className="small">{text.retake_hint}</p>
+    <FlashSectionChoice song={song} onChoose={seconds => setValue(seconds.toFixed(1))} />
     <div className="flash-live-actions">
       <label className="field"><span className="lbl">{text.retake_seconds}</span>
         <input type="number" min={1} max={Math.floor(duration * 10) / 10} step={0.1} value={value} onChange={event => setValue(event.currentTarget.value)} />

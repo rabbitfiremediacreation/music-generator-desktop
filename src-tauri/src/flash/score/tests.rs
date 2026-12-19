@@ -203,3 +203,32 @@ fn an_unknown_chord_names_its_line() {
     let error = read("V: Ins\n\"Hx\"C8|").unwrap().midi().unwrap_err();
     assert_eq!(error.to_string(), "flash_score_chord:10:Hx");
 }
+
+#[test]
+fn positions_skip_the_opening_rests_and_stay_inside_the_recording() {
+    let score = read(
+        "% intro\nV: Vocal\n\"N.C.\"z6\"D\"z2|z8|\nV: Ins\nZ2|\n% verse\nV: Vocal\nD8|Z|\nV: Ins\nZ2|\n% outro\nV: Vocal\nD8|\nV: Ins\nZ|",
+    )
+    .unwrap();
+    let spans = |duration| -> Vec<(String, f64, f64)> {
+        let positions = score.positions(duration).into_iter();
+        positions
+            .map(|part| (part.name, part.start, part.end))
+            .collect()
+    };
+    let span = |name: &str, start, end| (name.to_owned(), start, end);
+    // Bars last two seconds, and the first chord comes after one and a half.
+    assert_eq!(
+        spans(9.0),
+        [
+            span("intro", 0.0, 2.5),
+            span("verse", 2.5, 6.5),
+            span("outro", 6.5, 9.0)
+        ]
+    );
+    assert_eq!(
+        spans(4.0),
+        [span("intro", 0.0, 2.5), span("verse", 2.5, 4.0)],
+        "a draft that was stopped early"
+    );
+}

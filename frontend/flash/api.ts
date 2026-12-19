@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import type { Song } from "../types";
-import type { FlashControl, FlashInstallProgress, FlashLiveStatus, FlashStatus, FlashTerms } from "./types";
+import type { FlashControl, FlashInstallProgress, FlashLiveStatus, FlashSection, FlashStatus, FlashTerms } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -20,6 +20,7 @@ export const flashApi = {
   rerender: (id: string, steps: number) => command<void>("flash_rerender", { id, steps }),
   cancelRerender: (id: string) => command<boolean>("flash_cancel_rerender", { id }),
   selectQuality: (id: string, steps: number) => command<Song>("flash_select_quality", { id, steps }),
+  sections: (id: string) => command<FlashSection[]>("flash_sections", { id }),
   clearSessions: () => command<void>("flash_clear_sessions"),
   live: () => command<FlashLiveStatus | null>("flash_live"),
   control: (songId: string, action: FlashControl) => command<void>("flash_control", { songId, action }),

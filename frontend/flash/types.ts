@@ -36,3 +36,6 @@ export interface FlashLiveStatus {
 }
 export type FlashControl = "pause" | "resume" | "stop_and_keep";
 export type FlashInstallProgress = DownloadProgress | null;
+
+/** A part of a finished song in seconds, calculated from its score. */
+export interface FlashSection { name: string; start: number; end: number }
