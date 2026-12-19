@@ -1,23 +1,68 @@
 ---
 title: CyberTek anpassen
-description: Farben, Szene und Animationen des Themes CyberTek einstellen.
+description: Farben, Szene, Charakter und Animationen des Themes CyberTek einstellen.
 draft: true
 sidebar:
   order: 6
   badge: "0.5.0"
 ---
 
-Ab Version 0.5.0 gibt es das Theme **CyberTek** mit animiertem Hintergrund. Neue Installationen starten damit, bestehende behalten ihr Theme. Wähle es unter **Einstellungen → Darstellung** bei den **Release-Themes**. Darunter erscheinen seine eigenen Einstellungen. Jede Änderung siehst du sofort hinter dem Dialog.
+**CyberTek** ist das Release-Theme von 0.5.0: eine Cyberpunk-Stadt hinter deinem Studio, mit Regen, Neonlicht und einer Figur als Hologramm. Neue Installationen starten damit. Wer die App schon nutzt, behält sein Theme.
 
-- **Farben:** Quad-Paletten leuchten in vier Farben zugleich, Duo-Paletten in zwei. Nur Prism und Neon enthalten Pink. Die Farben gelten für die Oberfläche und für das Licht in der Szene.
-- **Farbwechsel:** Bei jedem neuen Song oder jede Minute tauschen die vier Farben einer Quad-Palette die Plätze, auch in der Oberfläche. Mit **Nie** bleiben sie, wo sie sind.
-- **Szene:** Skyline, Nachtmarkt, Magnetbahn, Boxenwand, Produzentenloft, Datennetz, Nachtfahrt oder Klangmeer. Die letzten drei sind vollständig animiert. Im Klangmeer ist jede Linie die geglättete Frequenzkurve eines Moments. Laute Momente werden zu Wellenkämmen. Die Linien entstehen am Horizont und rollen unverändert auf dich zu und lösen sich direkt vor dir auf. So siehst du die letzten zehn Sekunden des Songs.
-- **Szenenwechsel:** Bei jedem neuen Song oder jede Minute folgt die nächste Szene. Mit **Nie** bleibt deine Auswahl stehen.
-- **Charakter:** Netrunner, DJ, Android-Stimme, Bassistin oder Straßensamurai stehen als Hologramm in der Szene. **Niemand** blendet sie aus.
-- **Charakterwechsel:** Bei jedem neuen Song oder jede Minute löst die nächste Figur die vorige ab. Mit **Nie** bleibt deine Auswahl stehen.
-- **Effekte:** Regen und Gewitter, Nebel, Flugverkehr, Lichtstrahlen, flackerndes Neon, Glitch und Bildzeilen schaltest du einzeln ein. Regen und Gewitter gibt es nur in Szenen unter freiem Himmel. **Reaktion auf Musik** lässt Licht und Spektrum dem Song im Player folgen, aber nicht dem Mixer.
-- **Effektstärke** und **Transparenz der Flächen:** Weniger Transparenz macht Texte ruhiger lesbar.
-- **Bewegung:** **Ruhig** läuft langsamer und schont die Grafikkarte, **Aus** zeigt ein Standbild. Reduziert dein System Bewegung, bleibt es beim Standbild.
-- **Zufällig mischen** stellt einen neuen Look zusammen. Bewegung und Transparenz bleiben dabei, wie sie sind.
+Wähle CyberTek unter **Einstellungen → Darstellung** bei den **Release-Themes**. Unter der Theme-Auswahl erscheinen dann seine eigenen Einstellungen. Jede Änderung wirkt sofort und wird gespeichert.
 
-Ohne WebGL 2 zeigt CyberTek ein Standbild ohne Effekte.
+## Farben
+
+- **Quad · vier Farben:** Prism, Volt, Ember, Arctic und Circuit leuchten in vier Farben zugleich. Voreingestellt ist Prism.
+- **Duo · zwei Farben:** Neon, Acid, Toxic, Ice und Redline.
+
+Die Farben gelten für die Oberfläche und für das Licht in der Szene. Nur Prism und Neon enthalten Pink.
+
+## Szene
+
+| Szene | Hintergrund | Regen und Gewitter |
+| --- | --- | --- |
+| **Skyline**, **Nachtmarkt**, **Magnetbahn** | Bild mit Effekten | ja |
+| **Boxenwand**, **Produzentenloft** | Bild mit Effekten | nein |
+| **Nachtfahrt** | vollständig animiert | ja |
+| **Datennetz**, **Klangmeer** | vollständig animiert | nein |
+
+Im **Klangmeer** wird dein Song zu Wellen. Jede Linie zeigt die Frequenzen eines Moments, tiefe Töne links und hohe rechts. Laute Momente türmen sich zu Wellenkämmen auf. Die Linien entstehen am Horizont, rollen auf dich zu und lösen sich vor dir auf. So siehst du etwa die letzten zehn Sekunden des Songs, bei ruhiger Bewegung entsprechend mehr. Ohne Musik bewegen sich sanfte Wellen.
+
+## Charakter
+
+Zur Wahl stehen **Netrunner**, **DJ**, **Android-Stimme**, **Bassistin** und **Straßensamurai**. Mit **Niemand** bleibt die Szene leer.
+
+## Automatisch wechseln
+
+**Farbwechsel**, **Szenenwechsel** und **Charakterwechsel** stellst du getrennt ein:
+
+- **Nie:** Deine Auswahl bleibt stehen.
+- **Bei jedem neuen Song:** Es geht weiter, sobald im Player ein anderer Song startet.
+- **Jede Minute:** Es geht nach der Uhr weiter, auch ohne Musik.
+
+Beim Farbwechsel tauschen die vier Farben einer Quad-Palette die Plätze, auch in der Oberfläche. Duo-Paletten wechseln nicht. Voreingestellt wechseln Farben und Charakter mit jedem neuen Song, die Szene bleibt.
+
+## Effekte und Transparenz
+
+Unter **Effekte** schaltest du jeden Effekt einzeln:
+
+- **Regen und Gewitter** gibt es nur in Szenen unter freiem Himmel, siehe Tabelle.
+- **Flugverkehr** zieht seine Lichtspuren ebenfalls nur dort. Die Drohne fliegt durch jede Szene.
+- **Flackerndes Neon** wirkt in den fünf Szenen mit Bild.
+- **Nebel**, **Lichtstrahlen**, **Glitch** und **Bildzeilen** wirken überall.
+- **Reaktion auf Musik** lässt Licht, Figur und Pegel dem Song im Player folgen. Der Spurmixer ist nicht angebunden.
+
+**Effektstärke** regelt alle Effekte gemeinsam. **Transparenz der Flächen** bestimmt, wie stark die Szene durch Formular und Bibliothek scheint. Sind Texte schwer zu lesen, stell sie niedriger.
+
+## Bewegung und Leistung
+
+- **Voll:** normales Tempo.
+- **Ruhig:** läuft langsamer und schont die Grafikkarte.
+- **Aus:** zeigt ein Standbild. Auch die automatischen Wechsel ruhen dann.
+
+Reduziert dein System Bewegung, zeigt CyberTek immer ein Standbild und die Auswahl ist gesperrt. Ohne WebGL 2 oder ohne Grafikbeschleunigung siehst du nur einen ruhenden Hintergrund ohne Figur und Szeneneffekte.
+
+## Mischen und zurücksetzen
+
+**Zufällig mischen** würfelt Farben, Szene, Charakter, Effekte und Effektstärke neu aus. Bewegung, Transparenz und die automatischen Wechsel bleiben, wie sie sind. **CyberTek zurücksetzen** stellt alle CyberTek-Einstellungen auf die Vorgaben zurück.
