@@ -194,9 +194,8 @@ impl Service {
     }
 
     fn create(&self, body: &[u8]) -> Result<Value> {
-        let mut request: Request = serde_json::from_slice(body)?;
-        request.song = request.song.prepared()?;
-        self.start(self.store.create(request)?)
+        let request: Request = serde_json::from_slice(body)?;
+        self.start(self.store.create(request.prepared()?)?)
     }
 
     fn retake(&self, source: &Session, body: &[u8]) -> Result<Value> {

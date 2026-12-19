@@ -50,10 +50,12 @@ dit = AceMusicFlashDiT(models / "dit")
 arrays["caption"], arrays["lyrics"] = caption.astype(mx.float32), lyrics.astype(mx.float32)
 texts = format_condition(Condition(**state["condition"]))
 music = state["music_tokens"][:FRAMES]
-for name, scale in (("latent", 1.0), ("latent_guided", 3.0)):
+for name, sampler, scale in (
+    ("latent", "midpoint", 1.0), ("latent_euler", "euler", 1.0), ("latent_ab3", "ab3", 1.0), ("latent_guided", "midpoint", 3.0),
+):
     arrays[name], _ = dit.generate(
         music, state["condition"], mx.zeros((0, 128)), seed=options["seed"], redo=0, steps=STEPS, scale=scale,
-        full_context=True,
+        sampler=sampler, full_context=True,
     )
 mx.eval(arrays)
 text_ids = [dit.tokenizer(text)["input_ids"] for text in texts]

@@ -16,20 +16,23 @@ mod rounds;
 mod sampling;
 mod score;
 mod serve;
+mod solver;
 mod stages;
 mod timeline;
 mod tokens;
 mod transpose;
+mod yaml;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use condition::Texts;
 use events::{Progress, Step};
 use model::dit::{Condition, Sampler};
 use plan::Plan;
 use render::{Renderer, Sink, Take};
 use serde::{Deserialize, Serialize};
+use solver::Method;
 use stages::{Composer, Event, Listener, Outcome, Song, State};
-use std::{iter::Peekable, path::PathBuf, time::Instant};
+use std::{iter::Peekable, ops::RangeInclusive, path::PathBuf, time::Instant};
 use timeline::Timeline;
 
 /// Printed by `--self-test`, so that the app and the packaging recognise a working plug-in.
@@ -39,21 +42,59 @@ const PROTOCOL: &str = "flash-mlx/1";
 pub(crate) struct Request {
     #[serde(flatten)]
     pub song: Song,
-    #[serde(default = "default_steps")]
-    pub steps: u32,
+    #[serde(default)]
+    pub sampler: Method,
+    #[serde(default)]
+    steps: Option<u32>,
     #[serde(default = "default_guidance")]
     pub cfg_scale: f32,
     /// Render window by window, as the official runtime does while it plays; `false` renders
     /// the whole song in one pass, which is its other mode.
     #[serde(default = "yes")]
-    streaming: bool,
+    pub streaming: bool,
+    /// Frames of the window before that each window renders again and fades in.
+    #[serde(default = "default_redo")]
+    pub redo: usize,
 }
+
+impl Request {
+    /// The request with a checked and completed song.
+    fn prepared(self) -> Result<Self> {
+        ensure!(
+            STEPS.contains(&self.sampler().steps),
+            "DiT steps must be an integer from 1 to 100"
+        );
+        ensure!(
+            GUIDANCE.contains(&self.cfg_scale),
+            "DiT guidance scale must be between 1 and 20"
+        );
+        ensure!(REDO.contains(&self.redo), "redo must be 12, 16 or 32");
+        Ok(Self {
+            song: self.song.prepared()?,
+            ..self
+        })
+    }
+
+    fn sampler(&self) -> Sampler {
+        Sampler {
+            method: self.sampler,
+            seed: self.song.seed,
+            steps: self.steps.unwrap_or(self.sampler.default_steps()),
+            guidance: self.cfg_scale,
+        }
+    }
+}
+
+/// What the official service accepts.
+const STEPS: RangeInclusive<u32> = 1..=100;
+const GUIDANCE: RangeInclusive<f32> = 1.0..=20.0;
+const REDO: [usize; 3] = [12, 16, 32];
 
 fn yes() -> bool {
     true
 }
 
-fn default_steps() -> u32 {
+fn default_redo() -> usize {
     16
 }
 
@@ -183,7 +224,8 @@ impl Listener for Console {
 /// The language model is released before the models that render are loaded.
 fn run(arguments: &Arguments) -> Result<()> {
     let request: Request = serde_json::from_slice(&std::fs::read(&arguments.request)?)?;
-    let song = request.song.clone().prepared()?;
+    let request = request.prepared()?;
+    let song = &request.song;
     let composer = Composer::open(
         &arguments.language_model(),
         &arguments.models.join("drafter"),
@@ -191,9 +233,9 @@ fn run(arguments: &Arguments) -> Result<()> {
     )?;
     let (mut state, mut console) = (State::default(), Console::default());
     console.watch.lap("load_language_model");
-    let outcome = composer.write(&song, &mut state, &mut console)?;
+    let outcome = composer.write(song, &mut state, &mut console)?;
     console.watch.lap(Step::Music.name());
-    anyhow::ensure!(outcome == Outcome::Complete, "The song was not completed");
+    ensure!(outcome == Outcome::Complete, "The song was not completed");
     let plan = console
         .plan
         .take()
@@ -215,18 +257,15 @@ fn run(arguments: &Arguments) -> Result<()> {
     let take = Take {
         music: &state.music,
         condition: &condition,
-        sampler: &Sampler {
-            seed: request.song.seed,
-            steps: request.steps,
-            guidance: request.cfg_scale,
-        },
+        sampler: &request.sampler(),
+        redo: request.redo,
     };
     console.watch.lap("text_encoders");
     let renderer = Renderer::open(&arguments.models)?;
     console.watch.lap("load_renderer");
     match request.streaming {
         true => renderer.windows(&take, &mut Timeline::default(), true, &mut console)?,
-        false => renderer.whole(&take, &mut console)?,
+        false => renderer.whole(&take, &mut Timeline::default(), &mut console)?,
     }
     audio::write_wav(&console.audio, &arguments.out)?;
     console.watch.lap("export");
@@ -295,6 +334,38 @@ mod tests {
 
     fn parse(line: &str) -> Result<Arguments> {
         Arguments::parse(line.split(' ').map(str::to_owned))
+    }
+
+    #[test]
+    fn a_request_renders_as_before_unless_it_says_otherwise() {
+        let request = |fields: &str| -> Request {
+            serde_json::from_str(&format!(r#"{{"caption": "Pop", "seed": 1{fields}}}"#)).unwrap()
+        };
+        let plain = request("").prepared().unwrap();
+        assert_eq!(
+            (
+                plain.sampler,
+                plain.sampler().steps,
+                plain.redo,
+                plain.streaming
+            ),
+            (Method::Midpoint, 16, 16, true)
+        );
+        for (name, steps) in [("euler", 16), ("euler16", 16), ("euler50", 50), ("ab3", 15)] {
+            let chosen = request(&format!(r#", "sampler": "{name}""#));
+            assert_eq!(chosen.prepared().unwrap().sampler().steps, steps);
+        }
+        for invalid in [
+            r#", "steps": 0"#,
+            r#", "steps": 101"#,
+            r#", "cfg_scale": 0.5"#,
+            r#", "redo": 24"#,
+            r#", "sampling": {"music": {"top_k": 1001}}"#,
+            r#", "score": "K:C\nCDEF|", "score_octaves": 3"#,
+            r#", "plan_caption_prompt": true"#,
+        ] {
+            assert!(request(invalid).prepared().is_err(), "{invalid}");
+        }
     }
 
     #[test]

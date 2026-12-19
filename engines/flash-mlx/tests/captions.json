@@ -1,0 +1,366 @@
+[
+[
+"-",
+"caption: '-'"
+],
+[
+"- soft piano",
+"caption: '- soft piano'"
+],
+[
+"-soft piano",
+"caption: -soft piano"
+],
+[
+"? who knows",
+"caption: '? who knows'"
+],
+[
+"?",
+"caption: '?'"
+],
+[
+":",
+"caption: ':'"
+],
+[
+": a",
+"caption: ': a'"
+],
+[
+"# one",
+"caption: '# one'"
+],
+[
+"[Verse] soft",
+"caption: '[Verse] soft'"
+],
+[
+"{a} b",
+"caption: '{a} b'"
+],
+[
+"&a",
+"caption: '&a'"
+],
+[
+"*a",
+"caption: '*a'"
+],
+[
+"!a",
+"caption: '!a'"
+],
+[
+"|a",
+"caption: '|a'"
+],
+[
+">a",
+"caption: '>a'"
+],
+[
+"'a' b",
+"caption: '''a'' b'"
+],
+[
+"\"a\" b",
+"caption: '\"a\" b'"
+],
+[
+"%a",
+"caption: '%a'"
+],
+[
+"@a",
+"caption: '@a'"
+],
+[
+"`a",
+"caption: '`a'"
+],
+[
+"--- a",
+"caption: '--- a'"
+],
+[
+"... a",
+"caption: '... a'"
+],
+[
+"a ... b",
+"caption: a ... b"
+],
+[
+",a",
+"caption: ',a'"
+],
+[
+"jazz: warm",
+"caption: 'jazz: warm'"
+],
+[
+"jazz:warm",
+"caption: jazz:warm"
+],
+[
+"jazz:",
+"caption: 'jazz:'"
+],
+[
+"jazz #1",
+"caption: 'jazz #1'"
+],
+[
+"jazz#1",
+"caption: jazz#1"
+],
+[
+"90 BPM, A minor",
+"caption: 90 BPM, A minor"
+],
+[
+"it's warm",
+"caption: it's warm"
+],
+[
+"warm, soft [live]",
+"caption: warm, soft [live]"
+],
+[
+"a 'b' c",
+"caption: a 'b' c"
+],
+[
+"Grüße aus Köln",
+"caption: Grüße aus Köln"
+],
+[
+"夜の港 静かな歌",
+"caption: 夜の港 静かな歌"
+],
+[
+"soft 🎹 piano",
+"caption: soft 🎹 piano"
+],
+[
+"café — slow",
+"caption: café — slow"
+],
+[
+"a \\ b",
+"caption: a \\ b"
+],
+[
+"a | b",
+"caption: a | b"
+],
+[
+"x = y",
+"caption: x = y"
+],
+[
+"yes",
+"caption: 'yes'"
+],
+[
+"No",
+"caption: 'No'"
+],
+[
+"ON",
+"caption: 'ON'"
+],
+[
+"true",
+"caption: 'true'"
+],
+[
+"~",
+"caption: '~'"
+],
+[
+"null",
+"caption: 'null'"
+],
+[
+"=",
+"caption: '='"
+],
+[
+"<<",
+"caption: '<<'"
+],
+[
+"123",
+"caption: '123'"
+],
+[
+"-5",
+"caption: '-5'"
+],
+[
+"+1_000",
+"caption: '+1_000'"
+],
+[
+"0x1F",
+"caption: '0x1F'"
+],
+[
+"0b101",
+"caption: '0b101'"
+],
+[
+"017",
+"caption: '017'"
+],
+[
+"1:30",
+"caption: '1:30'"
+],
+[
+"1.5",
+"caption: '1.5'"
+],
+[
+".5",
+"caption: '.5'"
+],
+[
+"1.5e+3",
+"caption: '1.5e+3'"
+],
+[
+"1:30.5",
+"caption: '1:30.5'"
+],
+[
+".inf",
+"caption: '.inf'"
+],
+[
+"-.INF",
+"caption: '-.INF'"
+],
+[
+".nan",
+"caption: '.nan'"
+],
+[
+"2026-12-19",
+"caption: '2026-12-19'"
+],
+[
+"2026-12-19 10:00:00",
+"caption: '2026-12-19 10:00:00'"
+],
+[
+"2026-1-2T3:04:05.6 +01:00",
+"caption: '2026-1-2T3:04:05.6 +01:00'"
+],
+[
+"90 bpm",
+"caption: 90 bpm"
+],
+[
+"yes please",
+"caption: yes please"
+],
+[
+"1.5x",
+"caption: 1.5x"
+],
+[
+"A warm indie pop song with a close female voice, brushed drums and a round upright bass",
+"caption: A warm indie pop song with a close female voice, brushed drums and a round\n  upright bass"
+],
+[
+"A warm indie pop song with a close female voice, brushed drums and a round upright bass. A warm indie pop song with a close female voice, brushed drums and a round upright bass. A warm indie pop song with a close female voice, brushed drums and a round upright bass",
+"caption: A warm indie pop song with a close female voice, brushed drums and a round\n  upright bass. A warm indie pop song with a close female voice, brushed drums and\n  a round upright bass. A warm indie pop song with a close female voice, brushed drums\n  and a round upright bass"
+],
+[
+"it's: A warm indie pop song with a close female voice, brushed drums and a round upright bass, it's A warm indie pop song with a close female voice, brushed drums and a round upright bass",
+"caption: 'it''s: A warm indie pop song with a close female voice, brushed drums and\n  a round upright bass, it''s A warm indie pop song with a close female voice, brushed\n  drums and a round upright bass'"
+],
+[
+"ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä",
+"caption: ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä\n  ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä\n  ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä\n  ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä\n  ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä ä\n  ä ä ä"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y z",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  y z"
+],
+[
+"don't: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' z",
+"caption: 'don''t: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  ''y'' z'"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy\n  zz"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy\n  zz"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy\n  zz"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  yy zz"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  yy zz"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  yy zz"
+],
+[
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yy zz",
+"caption: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  yy zz"
+],
+[
+": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' zz",
+"caption: ': xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ''y''\n  zz'"
+],
+[
+": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' zz",
+"caption: ': xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ''y''\n  zz'"
+],
+[
+": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' zz",
+"caption: ': xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ''y''\n  zz'"
+],
+[
+": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' zz",
+"caption: ': xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  ''y'' zz'"
+],
+[
+": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' zz",
+"caption: ': xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  ''y'' zz'"
+],
+[
+": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' zz",
+"caption: ': xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  ''y'' zz'"
+],
+[
+": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' zz",
+"caption: ': xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  ''y'' zz'"
+],
+[
+": xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 'y' zz",
+"caption: ': xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  ''y'' zz'"
+]
+]

@@ -1,0 +1,202 @@
+[
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+-2,
+"X:1\nM:4/4\nL:1/8\nK:C\nC,,D,,E,,F,, G,,A,,B,,C, | C2 B,,,2 A,,,,2 z2 | \"C\"E,,2 \"G/B\"D,,2 \"Am7\"C,,4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+-1,
+"X:1\nM:4/4\nL:1/8\nK:C\nC,D,E,F, G,A,B,C | c2 B,,2 A,,,2 z2 | \"C\"E,2 \"G/B\"D,2 \"Am7\"C,4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+1,
+"X:1\nM:4/4\nL:1/8\nK:C\ncdef gabc' | c''2 B2 A,2 z2 | \"C\"e2 \"G/B\"d2 \"Am7\"c4 |]\n"
+],
+[
+"X:1\nM:4/4\nL:1/8\nK:C\nCDEF GABc | c'2 B,2 A,,2 z2 | \"C\"E2 \"G/B\"D2 \"Am7\"C4 |]\n",
+2,
+"X:1\nM:4/4\nL:1/8\nK:C\nc'd'e'f' g'a'b'c'' | c'''2 b2 A2 z2 | \"C\"e'2 \"G/B\"d'2 \"Am7\"c'4 |]\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+-2,
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D,,2 F,,2 A,,2 D,2 | ^C,2 =C,2 _B,,2 A,,2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+-1,
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D,2 F,2 A,2 D2 | ^C2 =C2 _B,2 A,2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+1,
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"d2 f2 a2 d'2 | ^c'2 =c'2 _b2 a2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n"
+],
+[
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"D2 F2 A2 d2 | ^c2 =c2 _B2 A2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n",
+2,
+"X:1\nK:Dm\nV:1 name=\"Vocal\"\nV:2\nV:1\n\"Dm\"d'2 f'2 a'2 d''2 | ^c''2 =c''2 _b'2 a'2 | % a comment with C and D\nV:2\n[D,F,A,]4 [K:F] \"Bb\"B,4 | \"^annotation\" F4 !fermata! c4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+-2,
+"K:F#\n^^F,,2 G,,2 | __B,,2 =E2 | \"F#m7/C#\"F,4 +trill+ G,4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+-1,
+"K:F#\n^^F,2 G,2 | __B,2 =e2 | \"F#m7/C#\"F4 +trill+ G4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+1,
+"K:F#\n^^f2 g2 | __b2 =e''2 | \"F#m7/C#\"f'4 +trill+ g'4 |\n"
+],
+[
+"K:F#\n^^F2 G2 | __B2 =e'2 | \"F#m7/C#\"f4 +trill+ g4 |\n",
+2,
+"K:F#\n^^f'2 g'2 | __b'2 =e'''2 | \"F#m7/C#\"f''4 +trill+ g''4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+-2,
+"K:Bb mix\nB,,,2 _A,,2 | \"Eb\"E,2 \"F7\"F,2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+-1,
+"K:Bb mix\nB,,2 _A,2 | \"Eb\"E2 \"F7\"F2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+1,
+"K:Bb mix\nB2 _a2 | \"Eb\"e'2 \"F7\"f'2 | \"N.C.\" z4 |\n"
+],
+[
+"K:Bb mix\nB,2 _A2 | \"Eb\"e2 \"F7\"f2 | \"N.C.\" z4 |\n",
+2,
+"K:Bb mix\nb2 _a'2 | \"Eb\"e''2 \"F7\"f''2 | \"N.C.\" z4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+-2,
+"K:none\nC,,2 ^C,,2 D,,2 _E,,2 | \"C\"C,4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+-1,
+"K:none\nC,2 ^C,2 D,2 _E,2 | \"C\"C4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+1,
+"K:none\nc2 ^c2 d2 _e2 | \"C\"c'4 |\n"
+],
+[
+"K:none\nC2 ^C2 D2 _E2 | \"C\"c4 |\n",
+2,
+"K:none\nc'2 ^c'2 d'2 _e'2 | \"C\"c''4 |\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+-2,
+"X:2\nT:Title\nK:Ab major clef=bass\nA,,,2 B,,,2 C,,2 _D,,2 | [K:C#m] ^B,,2 C,2 | \"Ab/C\"E,4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+-1,
+"X:2\nT:Title\nK:Ab major clef=bass\nA,,2 B,,2 C,2 _D,2 | [K:C#m] ^B,2 C2 | \"Ab/C\"E4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+1,
+"X:2\nT:Title\nK:Ab major clef=bass\nA2 B2 c2 _d2 | [K:C#m] ^b2 c'2 | \"Ab/C\"e'4 |]\n"
+],
+[
+"X:2\nT:Title\nK:Ab major clef=bass\nA,2 B,2 C2 _D2 | [K:C#m] ^B2 c2 | \"Ab/C\"e4 |]\n",
+2,
+"X:2\nT:Title\nK:Ab major clef=bass\na2 b2 c'2 _d'2 | [K:C#m] ^b'2 c''2 | \"Ab/C\"e''4 |]\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+-2,
+"K:E dor\nE,,2 ^F,,2 G,,2 A,,2 | B,,2 ^C,2 D,2 E,2 | \"Em\"E,8 |\n|: \"A\"A,,2 C,2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+-1,
+"K:E dor\nE,2 ^F,2 G,2 A,2 | B,2 ^C2 D2 E2 | \"Em\"E8 |\n|: \"A\"A,2 C2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+1,
+"K:E dor\ne2 ^f2 g2 a2 | b2 ^c'2 d'2 e'2 | \"Em\"e'8 |\n|: \"A\"a2 c'2 :|\n"
+],
+[
+"K:E dor\nE2 ^F2 G2 A2 | B2 ^c2 d2 e2 | \"Em\"e8 |\n|: \"A\"A2 c2 :|\n",
+2,
+"K:E dor\ne'2 ^f'2 g'2 a'2 | b'2 ^c''2 d''2 e''2 | \"Em\"e''8 |\n|: \"A\"a'2 c''2 :|\n"
+],
+[
+"X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^G'2 _a,2 =B2 c | % C D\n",
+-2,
+"X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^G,2 _A,,2 =B,,2 C, | % C D\n"
+],
+[
+"X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^G'2 _a,2 =B2 c | % C D\n",
+-1,
+"X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^G2 _A,2 =B,2 C | % C D\n"
+],
+[
+"X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^G'2 _a,2 =B2 c | % C D\n",
+1,
+"X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^g'2 _a2 =b2 c' | % C D\n"
+],
+[
+"X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^G'2 _a,2 =B2 c | % C D\n",
+2,
+"X:1\nK:G\nV:1 name=\"Piano\"\nV:Lead name=\"Lead Vocal\"\nV:1\nG,2 B,2 | % piano\nV:Lead\n\"G\"^g''2 _a'2 =b'2 c'' | % C D\n"
+],
+[
+"X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n",
+-2,
+"X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n"
+],
+[
+"X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n",
+-1,
+"X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n"
+],
+[
+"X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n",
+1,
+"X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n"
+],
+[
+"X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n",
+2,
+"X:1\nK:C\nV:Voice1\nV:2\nC,,2 D'' e'' | [K:F] !fermata! \"^low\" f,2 |\nV:2\nC2 c2 |\n"
+],
+[
+"X:1\nV:A clef=bass\nV:B\nK:C\nCDE | fga |\nV:B\nCDE |\nV: A\n^^C __d' z2 x |\n",
+-2,
+"X:1\nV:A clef=bass\nV:B\nK:C\nC,,D,,E,, | F,G,A, |\nV:B\nCDE |\nV: A\n^^C,, __D z2 x |\n"
+],
+[
+"X:1\nV:A clef=bass\nV:B\nK:C\nCDE | fga |\nV:B\nCDE |\nV: A\n^^C __d' z2 x |\n",
+-1,
+"X:1\nV:A clef=bass\nV:B\nK:C\nC,D,E, | FGA |\nV:B\nCDE |\nV: A\n^^C, __d z2 x |\n"
+],
+[
+"X:1\nV:A clef=bass\nV:B\nK:C\nCDE | fga |\nV:B\nCDE |\nV: A\n^^C __d' z2 x |\n",
+1,
+"X:1\nV:A clef=bass\nV:B\nK:C\ncde | f'g'a' |\nV:B\nCDE |\nV: A\n^^c __d'' z2 x |\n"
+],
+[
+"X:1\nV:A clef=bass\nV:B\nK:C\nCDE | fga |\nV:B\nCDE |\nV: A\n^^C __d' z2 x |\n",
+2,
+"X:1\nV:A clef=bass\nV:B\nK:C\nc'd'e' | f''g''a'' |\nV:B\nCDE |\nV: A\n^^c' __d''' z2 x |\n"
+]
+]

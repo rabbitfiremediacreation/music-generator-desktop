@@ -9,6 +9,8 @@ use crate::{
     },
     plan::{self, Plan},
     rounds::Call,
+    sampling::Stages,
+    solver::Method,
     stages::{Composer, Step},
     tokens::Text,
 };
@@ -70,7 +72,7 @@ impl Reference {
         error
     }
 
-    fn generate(&self, guidance: f32) -> Array {
+    fn generate(&self, method: Method, guidance: f32) -> Array {
         // Start from the recorded texts so that only the diffusion transformer is compared.
         let text = |name: &str| self.arrays[name].as_dtype(Dtype::Bfloat16).unwrap();
         let condition = Condition {
@@ -78,6 +80,7 @@ impl Reference {
             lyrics: text("lyrics"),
         };
         let sampler = Sampler {
+            method,
             seed: self.values["seed"].as_u64().unwrap(),
             steps: self.values["steps"].as_u64().unwrap() as u32,
             guidance,
@@ -170,9 +173,15 @@ fn text_encoders_match() {
 #[ignore = "needs the model files and a recorded reference"]
 fn diffusion_matches() {
     let reference = Reference::open();
-    assert!(reference.error("latent", &reference.generate(1.0)) < 0.02);
+    for (name, method) in [
+        ("latent", Method::Midpoint),
+        ("latent_euler", Method::Euler),
+        ("latent_ab3", Method::Ab3),
+    ] {
+        assert!(reference.error(name, &reference.generate(method, 1.0)) < 0.02);
+    }
     // Guidance amplifies rounding: one BF16 step of input noise moves the original by 0.069.
-    assert!(reference.error("latent_guided", &reference.generate(3.0)) < 0.1);
+    assert!(reference.error("latent_guided", &reference.generate(Method::Midpoint, 3.0)) < 0.1);
 }
 
 #[test]
@@ -194,6 +203,9 @@ struct Sampled {
     limit: usize,
     prefix: Vec<u32>,
     history: Vec<u32>,
+    /// What the recorded song changed, nothing for the published defaults.
+    #[serde(default)]
+    sampling: Stages,
     ids: Vec<u32>,
 }
 
@@ -214,16 +226,18 @@ fn drafter_rounds_match() {
     .unwrap();
     let mut equal = true;
     for (index, sampled) in calls.iter().enumerate() {
-        let step = match sampled.stage.as_str() {
-            "plan" => Step::Plan,
-            "abc" => Step::Score,
-            _ => Step::Music,
+        let stages = &sampled.sampling;
+        let (step, sampling) = match sampled.stage.as_str() {
+            "plan" => (Step::Plan, stages.plan()),
+            "abc" => (Step::Score, stages.score()),
+            _ => (Step::Music, stages.music()),
         };
         let expected = &sampled.ids[sampled.history.len()..];
         let prompt = [sampled.prefix.as_slice(), &sampled.history].concat();
         let call = Call {
             prompt: &prompt,
             earlier: &sampled.history,
+            sampling,
             limit: sampled.limit - sampled.history.len(),
             seed: sampled.seed,
             ends: &composer.text().stops(),

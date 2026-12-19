@@ -142,7 +142,7 @@ mod tests {
         record.state.ids = (0..1280).flat_map(|code| [5, 100 + code]).collect();
         session.checkpoint(&record.state).unwrap();
         for available in [768, 1280] {
-            let window = timeline.next(available, available == 1280).unwrap();
+            let window = timeline.next(available, available == 1280, 16).unwrap();
             let frames = window.end - window.start;
             let from = timeline.decode_from(&window);
             let mut latent = vec![0.0; frames * 128];
@@ -249,7 +249,7 @@ mod tests {
         );
         assert_eq!((timeline.frames(), timeline.committed()), (250, kept));
         assert_eq!(take.pcm(0, usize::MAX).unwrap().len(), kept * 8);
-        let window = timeline.next(1280, true).unwrap();
+        let window = timeline.next(1280, true, 16).unwrap();
         assert_eq!((window.start, window.end, window.redo), (0, 768, 0));
         record.state.rewind(250, 100..40_000).unwrap();
         assert_eq!(

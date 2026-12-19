@@ -4,7 +4,7 @@
 //! `mlx_dspark` operation for operation, because the same seed gives the same tokens only if the
 //! probabilities are the same numbers.
 
-use anyhow::Result;
+use anyhow::{ensure, Result};
 use mlx_rs::{
     ops,
     ops::indexing::{take_along_axis, topk_axis, IndexOp},
@@ -14,7 +14,7 @@ use mlx_rs::{
 use serde::{Deserialize, Serialize};
 
 /// `penalty` applies once per occurrence among the last `window` tokens of the stage.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sampling {
     pub temperature: f64,
     pub top_k: i32,
@@ -45,7 +45,81 @@ pub const MUSIC: Sampling = Sampling {
     window: 50,
 };
 
+/// The values of one stage that a song sets itself.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Changes {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    temperature: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    top_k: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    top_p: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    penalty: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    window: Option<usize>,
+}
+
+impl Changes {
+    fn over(self, defaults: Sampling) -> Sampling {
+        Sampling {
+            temperature: self.temperature.unwrap_or(defaults.temperature),
+            top_k: self.top_k.unwrap_or(defaults.top_k),
+            top_p: self.top_p.unwrap_or(defaults.top_p),
+            penalty: self.penalty.unwrap_or(defaults.penalty),
+            window: self.window.unwrap_or(defaults.window),
+        }
+    }
+}
+
+/// How a song samples its stages; what it leaves open keeps the published defaults.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Stages {
+    plan: Changes,
+    abc: Changes,
+    music: Changes,
+}
+
+impl Stages {
+    pub fn plan(&self) -> Sampling {
+        self.plan.over(PLAN)
+    }
+
+    pub fn score(&self) -> Sampling {
+        self.abc.over(SCORE)
+    }
+
+    pub fn music(&self) -> Sampling {
+        self.music.over(MUSIC)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        [self.plan(), self.score(), self.music()]
+            .iter()
+            .try_for_each(Sampling::validate)
+    }
+}
+
 impl Sampling {
+    /// The limits of the official service.
+    fn validate(&self) -> Result<()> {
+        for (name, value, low, high) in [
+            ("temperature", self.temperature, 0.05, 2.0),
+            ("top_k", f64::from(self.top_k), 1.0, 1000.0),
+            ("top_p", self.top_p, 0.01, 1.0),
+            ("penalty", self.penalty, 1.0, 2.0),
+            ("window", self.window as f64, 0.0, 100.0),
+        ] {
+            ensure!(
+                (low..=high).contains(&value),
+                "sampling {name} must be between {low} and {high}"
+            );
+        }
+        Ok(())
+    }
+
     pub fn penalizes(&self) -> bool {
         self.penalty != 1.0 && self.window > 0
     }
@@ -250,6 +324,33 @@ mod tests {
 
     fn row(values: &[f32]) -> Array {
         Array::from_slice(values, &[1, values.len() as i32])
+    }
+
+    #[test]
+    fn a_song_changes_single_values_within_the_official_limits() {
+        let stages = |json: &str| serde_json::from_str::<Stages>(json).unwrap();
+        let untouched = stages("{}");
+        assert_eq!(
+            (untouched.plan(), untouched.score(), untouched.music()),
+            (PLAN, SCORE, MUSIC)
+        );
+        let changed = stages(r#"{"abc": {"temperature": 0.5, "window": 0}}"#);
+        let expected = Sampling {
+            temperature: 0.5,
+            window: 0,
+            ..SCORE
+        };
+        assert_eq!((changed.score(), changed.music()), (expected, MUSIC));
+        assert!(changed.validate().is_ok());
+        for outside in [
+            r#"{"plan": {"temperature": 0.04}}"#,
+            r#"{"abc": {"top_k": 0}}"#,
+            r#"{"music": {"top_p": 1.01}}"#,
+            r#"{"music": {"penalty": 0.9}}"#,
+            r#"{"music": {"window": 101}}"#,
+        ] {
+            assert!(stages(outside).validate().is_err(), "{outside}");
+        }
     }
 
     #[test]
