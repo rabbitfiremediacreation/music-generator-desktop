@@ -303,6 +303,34 @@ async fn a_lost_answer_is_looked_up_and_never_sent_twice() {
     assert_eq!(setup.created(), 1);
 }
 
+/// The song itself may be gone from the library by then, but its session stays in the service.
+#[tokio::test]
+async fn a_lost_request_never_takes_the_session_of_another_song() {
+    let setup = Setup::new(finished_script()).await;
+    let lost = Job::default();
+    setup.run().jobs.put("song", &lost).unwrap();
+    let mut other = setup.run();
+    other.song = "other".into();
+    let (_, _, theirs) = other.execute(|_| {}).await.unwrap();
+    other.jobs.remove("other");
+    let (_, _, own) = setup.run().execute(|_| {}).await.unwrap();
+    assert_ne!(own["flash"]["session_id"], theirs["flash"]["session_id"]);
+    assert_eq!(setup.created(), 2);
+}
+
+#[tokio::test]
+async fn a_lost_request_is_still_found_after_another_song() {
+    let setup = Setup::new(finished_script()).await;
+    setup.run().jobs.put("song", &Job::default()).unwrap();
+    let mut other = setup.run();
+    other.song = "other".into();
+    other.execute(|_| {}).await.unwrap();
+    let late = add_session(&mut setup.fake.lock().unwrap(), 7);
+    let (_, _, own) = setup.run().execute(|_| {}).await.unwrap();
+    assert_eq!(own["flash"]["session_id"], late);
+    assert_eq!(setup.created(), 1);
+}
+
 #[tokio::test]
 async fn a_paused_session_resumes_after_a_restart() {
     let setup = Setup::new(vec![]).await;
@@ -313,7 +341,7 @@ async fn a_paused_session_resumes_after_a_restart() {
         session.status = "paused";
         session.script = finished_script();
     }
-    setup.run().remember(&id).unwrap();
+    setup.run().jobs.confirm("song", &id).unwrap();
     setup.run().execute(|_| {}).await.unwrap();
     assert_eq!(setup.created(), 0);
     assert_eq!(setup.actions(), ["resume"]);

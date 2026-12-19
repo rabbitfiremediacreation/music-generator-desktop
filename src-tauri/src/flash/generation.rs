@@ -242,18 +242,8 @@ impl Run<'_> {
             Ok(id) => id,
             Err(error) => self.recover_request(error, &earlier).await?,
         };
-        self.remember(&id)?;
+        self.jobs.confirm(&self.song, &id)?;
         Ok(id)
-    }
-
-    fn remember(&self, session: &str) -> Result<()> {
-        self.jobs.put(
-            &self.song,
-            &Job {
-                session: Some(session.into()),
-                ..Default::default()
-            },
-        )
     }
 
     async fn continue_session(&self, id: &str) -> Result<Option<String>> {
@@ -264,7 +254,7 @@ impl Run<'_> {
             let _ = self.client.delete(id).await;
             return Ok(None);
         }
-        self.remember(id)?;
+        self.jobs.confirm(&self.song, id)?;
         if matches!(session.status, Status::Paused | Status::Pausing) {
             self.client.control(id, Action::Resume).await?;
         }
