@@ -3,6 +3,7 @@ import { useI18n } from "../react/i18n";
 import type { ReuseSong, Song } from "../types";
 import { flashApi } from "./api";
 import { FlashExtended } from "./FlashExtend";
+import { FlashSongLora } from "./FlashSongLora";
 import { FlashOrigin } from "./FlashVersion";
 import { FlashVersionPicker } from "./FlashVersionPicker";
 import { flashText } from "./messages";
@@ -20,6 +21,7 @@ export function FlashSongDetails({ song, onReuse, showVersions }: { song: Song; 
   if (!result || song.status !== "done") return null;
   return <>
     <FlashOrigin options={song.params.flash} />
+    <FlashSongLora params={song.params} />
     {result.draft && <p className="small" role="note"><strong>{text.draft}</strong> · {text.draft_hint}</p>}
     {retake && !retake.extend && <p className="small">{text.retake_of(retake.seconds.toLocaleString(language))}</p>}
     {retake?.extend && <FlashExtended song={song} />}

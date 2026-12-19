@@ -1,6 +1,8 @@
+import { I18N } from "../../i18n.js";
 import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
+  if (selection?.provider === "ace-music-flash") return selection.provider;
   if (selection?.provider === "yue2") return "YuE2-3B";
   if (selection?.provider === "diffrhythm2") return "diffrhythm2";
   if (selection?.provider === "audiocraft" && selection.synthesis === "musicgen-small") return "musicgen-small";
@@ -22,6 +24,7 @@ export function loraName(adapter: LoraAdapter): string {
 }
 
 export function loraTarget(adapter: LoraAdapter): string {
+  if (adapter.base === "ace-music-flash") return "LM";
   if (adapter.base === "musicgen-small") return "Decoder";
   if (adapter.base?.startsWith("heartmula-")) return "Backbone";
   if (adapter.minimax_stage) return adapter.minimax_stage === "lm" ? "LM" : "DiT";
@@ -42,6 +45,11 @@ const errors: Record<string, [string, string]> = {
   lora_catalog_pin_mismatch: ["Die gepinnte Quelle weicht vom LoRA-Katalog ab. Der Download wurde abgebrochen.", "The pinned source differs from the LoRA catalog. The download was stopped."],
   lora_search_offline: ["Offline. Hugging Face ist derzeit nicht erreichbar.", "Offline. Hugging Face is currently unreachable."],
 };
+
+// Queued songs and new versions show the same reasons through the common translations.
+const translations = (index: number) => Object.fromEntries(Object.entries(errors).map(([key, texts]) => [key, texts[index]]));
+Object.assign(I18N.de, translations(0));
+Object.assign(I18N.en, translations(1));
 
 export function loraError(error: Error, language: string): string {
   return errors[error.message]?.[language === "de" ? 0 : 1] ?? error.message;

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-query";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { backend } from "../../backend";
+import { FlashLoras } from "../../flash/FlashLoras";
+import { FLASH_PROVIDER } from "../../flash/profile";
 import type { LoraAdapter, LoraSource, ModelCatalog, ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { loraError, loraFamily, loraName } from "./lora-labels";
@@ -15,7 +17,16 @@ const installKey = ["models", "lora-install"] as const;
 type LoraDownload = { id: string; name: string; selection: ModelSelection } &
   ({ source: LoraSource } | { catalogId: string; entryId: string });
 
-export function LoraManager({ catalog, selection, disabled }: { catalog: ModelCatalog; selection: ModelSelection; disabled: boolean }) {
+interface Props { catalog: ModelCatalog; selection: ModelSelection; disabled: boolean }
+
+/** Flash only takes the user's own files. Every other model offers a catalog and a search. */
+export function LoraManager(props: Props) {
+  return props.selection.provider === FLASH_PROVIDER
+    ? <FlashLoras adapters={props.catalog.loras ?? []} disabled={props.disabled} />
+    : <HubLoraManager {...props} />;
+}
+
+function HubLoraManager({ catalog, selection, disabled }: Props) {
   const { t, language } = useI18n();
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
