@@ -1,4 +1,4 @@
-use super::{catalog, Catalog, Selection};
+use super::{catalog, Catalog, ProviderProfile, Selection};
 use crate::{
     admission::profile_for_song,
     db::Database,
@@ -7,6 +7,7 @@ use crate::{
 };
 use serde::Deserialize;
 use std::{
+    collections::HashSet,
     fs,
     io::ErrorKind,
     path::{Path, PathBuf},
@@ -29,13 +30,7 @@ impl ModelRemoval {
                 .map(|path| path.to_string_lossy().into_owned())
                 .collect()),
             Self::File { file } => {
-                if catalog
-                    .profiles
-                    .iter()
-                    .filter(|profile| profile.files.len() > 1 && profile.files.contains(file))
-                    .count()
-                    == 1
-                {
+                if belongs_to_installation(catalog, root, file) {
                     return Err(message("model_remove_use_profile"));
                 }
                 if *file != crate::titles::manifest().model.file
@@ -50,7 +45,7 @@ impl ModelRemoval {
                     .profile(selection)
                     .ok_or_else(|| message("Unknown model profile"))?;
                 let assets = catalog.required(selection)?;
-                Ok(assets
+                let files: Vec<_> = assets
                     .into_iter()
                     .filter(|asset| {
                         !catalog.profiles.iter().any(|other| {
@@ -62,10 +57,50 @@ impl ModelRemoval {
                         })
                     })
                     .map(|asset| asset.file)
-                    .collect())
+                    .collect();
+                let unfinished = unfinished_downloads(catalog, profile, &files);
+                Ok(files.into_iter().chain(unfinished).collect())
             }
         }
     }
+}
+
+/// The other files of every profile that loses one of the `removed` files of `profile`. Such a
+/// profile has no finished file of its own, so only partial downloads can exist under these names.
+fn unfinished_downloads(
+    catalog: &Catalog,
+    profile: &ProviderProfile,
+    removed: &[String],
+) -> HashSet<String> {
+    catalog
+        .profiles
+        .iter()
+        .filter(|other| other.files.iter().any(|file| removed.contains(file)))
+        .flat_map(|other| &other.files)
+        .filter(|file| !profile.files.contains(file))
+        .cloned()
+        .collect()
+}
+
+/// Whether `file` is part of a model with several files of which something of its own is left.
+/// Files that only remain from models sharing them can go one by one.
+fn belongs_to_installation(catalog: &Catalog, root: &Path, file: &String) -> bool {
+    let only_in = |files: &[String], candidate: &String| {
+        catalog
+            .profiles
+            .iter()
+            .all(|profile| profile.files == files || !profile.files.contains(candidate))
+    };
+    catalog
+        .profiles
+        .iter()
+        .map(|profile| &profile.files)
+        .filter(|files| files.len() > 1 && files.contains(file))
+        .any(|files| {
+            files.iter().any(|candidate| {
+                (candidate == file || root.join(candidate).is_file()) && only_in(files, candidate)
+            })
+        })
 }
 
 /// The caller holds the Models permit across validation and deletion.

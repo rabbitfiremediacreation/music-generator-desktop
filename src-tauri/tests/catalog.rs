@@ -812,6 +812,152 @@ fn yue2_quantizations_keep_separate_checkpoint_pins_and_share_the_codec() {
     }
 }
 
+fn flash_profile(id: &str) -> catalog::ProviderProfile {
+    let selection = Selection {
+        provider: "ace-music-flash".into(),
+        synthesis: format!("ace-music-flash-{id}"),
+        language: String::new(),
+    };
+    catalog::catalog().profile(&selection).unwrap().clone()
+}
+
+/// A library whose model folder holds `files`, with `active` as the selected model.
+fn library_with(active: &Selection, files: &[String]) -> (tempfile::TempDir, Database) {
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    let mut settings = db.settings().unwrap();
+    settings.models_dir = root.path().to_string_lossy().into();
+    active.apply(&mut settings).unwrap();
+    db.save_settings(&settings).unwrap();
+    for file in files {
+        let path = root.path().join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, b"weights").unwrap();
+    }
+    (root, db)
+}
+
+fn removal_error(db: &Database, target: &catalog::ModelRemoval) -> String {
+    let error = catalog::remove_installed(db, target, || panic!("engine stopped"));
+    error.unwrap_err().to_string()
+}
+
+#[test]
+fn both_flash_engines_remove_their_common_files_but_keep_the_other_quantization() {
+    let four = flash_profile("mlx-4bit").files;
+    let eight = flash_profile("mlx-8bit").files;
+    let all: Vec<_> = four.iter().chain(&eight).cloned().collect();
+    for (first, second) in [("mlx", "native"), ("native", "mlx")] {
+        for (gone, kept, bits) in [(&eight, &four, ["8", "4"]), (&four, &eight, ["4", "8"])] {
+            let (root, db) = library_with(&selection(), &all);
+            let present = |file: &String| root.path().join(file).is_file();
+            let remove = |engine: &str, bits: &str| {
+                let selection = flash_profile(&format!("{engine}-{bits}bit")).selection;
+                catalog::remove_installed(
+                    &db,
+                    &catalog::ModelRemoval::Profile { selection },
+                    || {},
+                )
+                .unwrap();
+            };
+            remove(first, bits[0]);
+            assert!(kept.iter().all(present));
+            assert!(gone
+                .iter()
+                .all(|file| kept.contains(file) || !present(file)));
+            remove(second, bits[1]);
+            assert!(!all.iter().any(present));
+        }
+    }
+}
+
+#[test]
+fn removing_shared_leftovers_also_removes_unfinished_downloads_of_the_variants() {
+    let remove = |db: &Database| {
+        let selection = flash_profile("mlx-4bit").selection;
+        let target = catalog::ModelRemoval::Profile { selection };
+        catalog::remove_installed(db, &target, || {}).unwrap();
+    };
+    let eight = flash_profile("mlx-8bit").files;
+    let int4 = flash_profile("int4").files;
+    let own = |file: &&String| file.contains("/lm-mlx-8bit/");
+    let finished = eight.iter().filter(|file| !own(file)).cloned();
+    let partial = eight.iter().filter(own).map(|file| format!("{file}.part"));
+    let download: Vec<_> = finished.chain(partial).collect();
+
+    let (root, db) = library_with(&selection(), &download);
+    remove(&db);
+    assert!(!download.iter().any(|file| root.path().join(file).exists()));
+
+    // An installed variant keeps all its files, and a download it has on hold.
+    let on_hold = format!("{}.part", int4[0]);
+    let files: Vec<_> = download
+        .iter()
+        .chain(&int4)
+        .chain([&on_hold])
+        .cloned()
+        .collect();
+    let (root, db) = library_with(&selection(), &files);
+    remove(&db);
+    for file in &files {
+        let kept = int4.contains(file) || *file == on_hold;
+        assert_eq!(root.path().join(file).exists(), kept, "{file}");
+    }
+}
+
+#[test]
+fn flash_files_are_protected_whichever_engine_is_selected() {
+    let files = flash_profile("mlx-4bit").files;
+    let engines = ["mlx-4bit", "native-4bit"].map(|id| flash_profile(id).selection);
+    for active in &engines {
+        let (root, db) = library_with(active, &files);
+        for selection in engines.clone() {
+            let target = catalog::ModelRemoval::Profile { selection };
+            assert_eq!(removal_error(&db, &target), "model_remove_active");
+        }
+        assert!(files.iter().all(|file| root.path().join(file).is_file()));
+    }
+}
+
+#[test]
+fn single_files_of_an_installation_stay_but_shared_leftovers_can_go() {
+    let single = |file: &String| catalog::ModelRemoval::File { file: file.clone() };
+    let flash = flash_profile("mlx-8bit").files;
+    let (_root, db) = library_with(&selection(), &flash);
+    for file in &flash {
+        assert_eq!(
+            removal_error(&db, &single(file)),
+            "model_remove_use_profile"
+        );
+    }
+
+    let shared: Vec<_> = flash
+        .iter()
+        .filter(|file| !file.contains("/lm-mlx-8bit/"))
+        .cloned()
+        .collect();
+    let (root, db) = library_with(&selection(), &shared);
+    let target = catalog::ModelRemoval::Profile {
+        selection: flash_profile("mlx-4bit").selection,
+    };
+    catalog::remove_installed(&db, &target, || {}).unwrap();
+    assert!(!shared.iter().any(|file| root.path().join(file).exists()));
+
+    let codec = "yue2/YuE2-Vae-F32.gguf".to_owned();
+    let (root, db) = library_with(&selection(), std::slice::from_ref(&codec));
+    catalog::remove_installed(&db, &single(&codec), || {}).unwrap();
+    assert!(!root.path().join(codec).exists());
+
+    let ace = [
+        "acestep-v15-turbo-Q8_0.gguf".to_owned(),
+        selection().language,
+    ];
+    let (root, db) = library_with(&selection(), &ace);
+    catalog::remove_installed(&db, &single(&ace[0]), || {}).unwrap();
+    assert!(!root.path().join(&ace[0]).exists());
+    assert_eq!(removal_error(&db, &single(&ace[1])), "model_remove_active");
+}
+
 #[test]
 fn compatibility_uses_the_complete_profile_and_keeps_cpu_only_intel_available() {
     let mut hw = Hardware {
