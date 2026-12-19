@@ -11,9 +11,9 @@ Optionale, lokal rechnende Engine mit dem Modell von [ACE Music](https://acemusi
 | Automatisierte Tests mit nachgebildetem Dienst und erzeugten Audiosignalen | vorhanden |
 | Vertragstest gegen das offizielle Programm `acemusic` 0.3.2 mit der synthetischen Testumgebung des Herstellers | auf Apple Silicon bestanden |
 | Echte Gewichte auf Apple Silicon | Ein Song mit MLX 4-bit am 2026-12-19 auf einem M5 Pro mit 64 GB: 74,1 s Audio in 99,9 s einschließlich Modellstart. Lief über Warteschlange und Bibliothek, aber **nicht über die Oberfläche und nicht mit getrenntem Internet** |
-| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. **Oberfläche, App-Sandbox, signiertes Paket und andere Macs als der M5 Pro sind nicht geprüft** |
+| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. In der App-Sandbox besteht sie den Selbsttest. **Oberfläche, ein Song aus dem signierten Paket und andere Macs als der M5 Pro sind nicht geprüft** |
 | Windows und Linux auf NVIDIA-Hardware | **nicht geprüft** |
-| Release-Paket für macOS | **gesperrt**, siehe [macOS](#macos-release-pakete) |
+| Release-Paket für macOS | Beide Enginepakete starten in der App-Sandbox einer lokal ad hoc signierten App (2026-12-19, macOS 26.6.2). Die offizielle Runtime erzeugte in einer Sandbox-Testapp einen Song mit dem synthetischen Testmodell des Herstellers. **Echte Gewichte aus dem signierten Paket, Notarisierung, externe Modellordner und macOS 14 und 15 sind nicht geprüft**, siehe [macOS](#macos-release-pakete) |
 
 ## Feste Versionen
 
@@ -254,8 +254,8 @@ MUSIC_GENERATOR_FLASH=1 node scripts/desktop/verify-bundle.mjs
 
 | Paket | Inhalt |
 | --- | --- |
-| `flash-runtime` | offizielle Runtime (empfohlen) |
-| `flash-mlx` | [experimentelle Engine](#experimentelle-engine-ohne-python) |
+| `flash-runtime` | offizielle Runtime (empfohlen). Download 225 MB, installiert 738 MB. |
+| `flash-mlx` | [experimentelle Engine](#experimentelle-engine-ohne-python). Download 14 MB, installiert 50 MB. |
 
 Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_FLASH_XCODE` nennt dafür ein zweites Xcode, die übrigen Engines behalten den Standard.
 
@@ -277,6 +277,8 @@ Abweichungen von der Installation des Herstellers:
 - Der Dienst ist selbst gebaut, nicht das fertige Programm des Herstellers.
 - `datasets`, `mlx-audio`, `opencv-python`, `pandas`, `pyarrow` und `sounddevice` fehlen samt ihren eigenen Abhängigkeiten. Die Engine lädt sie nicht, und einige enthalten FFmpeg oder andere Bibliotheken mit eigenen Pflichten.
 - `scipy.odr` fehlt. Nur dieser Teil braucht die Fortran-Bibliothek unter GPL mit Ausnahme.
+
+`verify-bundle.mjs` startet beide Pakete in der App-Sandbox. Auf einem Mac mit aktivem Gatekeeper scheitert dieser Schritt bei lokalen Builds: macOS lädt ad hoc signierte Bibliotheken nicht, wenn eine App in der Sandbox sie ausgepackt hat.
 
 Die App bietet die Runtime an, sobald ihre Version das Enginepaket enthält. Die Zustimmung zur Lizenz kommt weiterhin vor dem Download. Fehlt das Paket, meldet die App das vorher und lädt nichts. Eine selbst gebaute Version ohne Enginepakete nutzt den oben beschriebenen Weg.
 
