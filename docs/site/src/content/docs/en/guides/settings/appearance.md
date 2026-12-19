@@ -11,6 +11,6 @@ Everything about the look is under **Settings → Appearance**. You see changes 
 
 - **Language:** The interface is available in twelve languages. Set the language of your lyrics separately [in the form](../../music/lyrics/#set-the-language).
 - **Theme:** Choose from eleven themes, from **Classic** and **Light** to **Feenwald** and **Techno Bunker**. They apply to the mixer too.
-- **Your own image:** Choose a JPEG, PNG or WebP as the background. The app derives the colors from it, and a slider moves them closer to the image or towards more contrast.
+- **Custom image:** Choose a JPEG, PNG or WebP as the background. The app derives the colors from it, and a slider moves them closer to the image or towards more contrast.
 - **Title bar design:** changes the look of the window bar.
 - **Layout:** **Side by side** shows form and library together and needs a window about 1000 pixels wide or more. **Stacked** suits narrow windows. **Auto** switches by itself.

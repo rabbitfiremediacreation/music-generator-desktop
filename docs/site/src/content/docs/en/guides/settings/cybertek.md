@@ -1,23 +1,68 @@
 ---
 title: Customize CyberTek
-description: Set the colors, scene and animations of the CyberTek theme.
+description: Set the colors, scene, character and animations of the CyberTek theme.
 draft: true
 sidebar:
   order: 6
   badge: "0.5.0"
 ---
 
-Version 0.5.0 adds the **CyberTek** theme with an animated background. New installations start with it, existing ones keep their theme. Choose it under **Settings → Appearance** among the **Release themes**. Its own settings appear below the themes. Every change shows behind the dialog at once.
+**CyberTek** is the release theme of 0.5.0: a cyberpunk city behind your studio, with rain, neon light and a character as a hologram. New installations start with it. If you already use the app, you keep your theme.
 
-- **Colors:** Quad palettes glow in four colors at once, Duo palettes in two. Only Prism and Neon contain pink. The colors apply to the interface and to the light in the scene.
-- **Change colors:** With every new song or every minute, the four colors of a Quad palette swap places, in the interface too. With **Never**, they stay where they are.
-- **Scene:** Skyline, Night market, Maglev station, Speaker wall, Producer loft, Data grid, Night drive or Sea of sound. The last three are fully animated. In the Sea of sound, every line is the smoothed frequency curve of one moment. Loud moments become the crests of waves. The lines appear at the horizon and roll towards you unchanged and dissolve right in front of you. This way you see the last ten seconds of the song.
-- **Change scene:** With every new song or every minute, the next scene follows. With **Never**, your choice stays.
-- **Character:** Netrunner, DJ, Android vocalist, Bassist or Street samurai stands in the scene as a hologram. **Nobody** hides them.
-- **Change character:** With every new song or every minute, the next character takes over. With **Never**, your choice stays.
-- **Effects:** Switch rain and lightning, fog, air traffic, light beams, flickering neon, glitch and scanlines on one by one. Rain and lightning only appear in scenes under the open sky. **React to music** makes the light and the spectrum follow the song in the player, but not the mixer.
-- **Effect strength** and **Panel transparency:** Less transparency makes text easier to read.
-- **Motion:** **Calm** runs slower and is easier on the graphics card. **Off** shows a still image. If your system reduces motion, the image stays still.
-- **Shuffle** puts together a new look. Motion and transparency stay as they are.
+Choose CyberTek under **Settings → Appearance** among the **Release themes**. Its own settings then appear below the theme selection. Every change applies at once and is saved.
 
-Without WebGL 2, CyberTek shows a still image without effects.
+## Colors
+
+- **Quad · four colors:** Prism, Volt, Ember, Arctic and Circuit glow in four colors at once. Prism is the default.
+- **Duo · two colors:** Neon, Acid, Toxic, Ice and Redline.
+
+The colors apply to the interface and to the light in the scene. Only Prism and Neon contain pink.
+
+## Scene
+
+| Scene | Background | Rain and lightning |
+| --- | --- | --- |
+| **Skyline**, **Night market**, **Maglev station** | Picture with effects | yes |
+| **Speaker wall**, **Producer loft** | Picture with effects | no |
+| **Night drive** | Fully animated | yes |
+| **Data grid**, **Sea of sound** | Fully animated | no |
+
+In the **Sea of sound**, your song turns into waves. Every line shows the frequencies of one moment, with low notes on the left and high notes on the right. Loud moments rise into crests. The lines appear at the horizon, roll towards you and dissolve in front of you. This way you see about the last ten seconds of the song, and more than that with calm motion. Without music, gentle waves keep moving.
+
+## Character
+
+Choose **Netrunner**, **DJ**, **Android vocalist**, **Bassist** or **Street samurai**. With **Nobody**, the scene stays empty.
+
+## Change automatically
+
+Set **Change colors**, **Change scene** and **Change character** separately:
+
+- **Never:** Your choice stays.
+- **With every new song:** The next one follows when a different song starts in the player.
+- **Every minute:** The next one follows by the clock, even without music.
+
+When the colors change, the four colors of a Quad palette swap places, in the interface too. Duo palettes do not change. By default, the colors and the character change with every new song and the scene stays.
+
+## Effects and transparency
+
+Under **Effects**, you switch each effect on or off:
+
+- **Rain and lightning** only appear in scenes under the open sky, see the table.
+- **Air traffic** also draws its light trails only there. The drone flies through every scene.
+- **Flickering neon** works in the five scenes with a picture.
+- **Fog**, **Light beams**, **Glitch** and **Scanlines** work everywhere.
+- **React to music** makes the light, the character and the level meter follow the song in the player. The stem mixer is not connected.
+
+**Effect strength** controls all effects together. **Panel transparency** sets how much of the scene shines through the form and library. If text is hard to read, lower it.
+
+## Motion and performance
+
+- **Full:** normal speed.
+- **Calm:** runs slower and is easier on the graphics card.
+- **Off:** shows a still image. The automatic changes pause too.
+
+If your system reduces motion, CyberTek always shows a still image and the selection is locked. Without WebGL 2 or graphics acceleration, you only see a still background without the character and scene effects.
+
+## Shuffle and reset
+
+**Shuffle** draws new colors, a new scene, character, effects and effect strength. Motion, transparency and the automatic changes stay as they are. **Reset CyberTek** returns all CyberTek settings to their defaults.
