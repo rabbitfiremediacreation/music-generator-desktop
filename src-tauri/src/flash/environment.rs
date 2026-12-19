@@ -60,8 +60,8 @@ pub(super) fn for_setup(command: &mut Command, layout: &Layout) {
 }
 
 /// Environment of the resident service, which must work without any network access.
-/// Below errors its log, and that of the model processes it starts, would name song
-/// descriptions, written tokens and model folders.
+/// Below errors the Python processes it starts would log song descriptions and written tokens.
+/// The service itself ignores the level and still reports its start and every loaded model.
 pub(super) fn for_service(command: &mut Command, layout: &Layout) {
     isolate(command, layout);
     command.envs(OFFLINE).env("ACEMUSIC_LOG_LEVEL", "ERROR");
@@ -110,7 +110,7 @@ mod tests {
     }
 
     #[test]
-    fn the_service_logs_only_errors() {
+    fn the_python_processes_log_only_errors() {
         let mut command = Command::new("service");
         command.env("ACEMUSIC_LOG_LEVEL", "DEBUG");
         for_service(&mut command, &Layout::new(Path::new("/data")));

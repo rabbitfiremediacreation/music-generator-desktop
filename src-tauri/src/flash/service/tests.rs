@@ -45,9 +45,7 @@ fn the_service_is_started_with_explicit_app_owned_paths() {
 #[test]
 fn the_engine_package_replaces_only_the_programs() {
     let (layout, own) = launch(Path::new("/data"));
-    let packaged = own
-        .clone()
-        .packaged(Path::new("/p/flash-runtime"), Path::new("/models"));
+    let packaged = own.clone().packaged(Path::new("/p/flash-runtime"));
     assert_eq!(
         packaged.program,
         Path::new("/p/flash-runtime/flash-service")
@@ -56,12 +54,12 @@ fn the_engine_package_replaces_only_the_programs() {
         packaged.python.as_deref(),
         Some(Path::new("/p/flash-runtime/flash-python"))
     );
-    assert_eq!(packaged.model_folder.as_deref(), Some(Path::new("/models")));
+    assert_eq!(packaged.sandboxed_folder(), Some(Path::new("/data/models")));
     assert_eq!(
         packaged.arguments(&layout.sessions(), 24_000),
         own.arguments(&layout.sessions(), 24_000)
     );
-    assert_eq!((own.python, own.model_folder), (None, None));
+    assert_eq!((own.sandboxed_folder(), &own.python), (None, &None));
 }
 
 /// Contract test against the official v0.3.2 program with its own synthetic model fixture.

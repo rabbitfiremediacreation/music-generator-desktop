@@ -156,7 +156,7 @@ Alles liegt im [Datenordner der App](../README.md#daten-und-updates), die Gewich
 | `flash/sessions/`, `flash/native-sessions/` | Audio und Zwischenergebnisse für Retakes, je Runtime |
 | `flash/jobs/`, `flash/config/`, `flash/cache/`, `flash/work/` | Jobzuordnung und private Arbeitsordner |
 | `<Modelle>/ace-music-flash/24af681c6be5/` | Modelldateien |
-| `logs/flash.log`, `logs/flash-mlx.log`, `logs/flash-setup.log` | Diagnose ohne Songtexte und Audiodaten. `flash.log` enthält nur Fehler, weil die Runtime sonst Songbeschreibungen und Modellpfade mitschreibt. |
+| `logs/flash.log`, `logs/flash-mlx.log`, `logs/flash-setup.log` | Diagnose ohne Songtexte und Audiodaten. `flash.log` enthält die Start- und Lademeldungen des Dienstes und alle Fehler. Die Python-Prozesse schreiben nur Fehler, weil sie sonst Songbeschreibungen und Token mitschreiben. Statt des Modellordners steht dort `<models>`. Andere Pfade, etwa von Programmdateien, können in Fehlermeldungen vorkommen. |
 
 ### Deinstallation
 

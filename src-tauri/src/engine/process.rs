@@ -2,7 +2,7 @@ use crate::error::{message, Result};
 use std::{
     io::Read,
     path::Path,
-    process::{Child, Command, Stdio},
+    process::{Child, ChildStderr, Command, Stdio},
     time::Duration,
 };
 
@@ -143,6 +143,10 @@ impl OwnedProcess {
     #[cfg(all(test, unix))]
     pub(crate) fn from_child(child: Child) -> Self {
         Self { child }
+    }
+    /// The error output, if the caller of `spawn_configured` had it piped instead of logged.
+    pub(crate) fn take_stderr(&mut self) -> Option<ChildStderr> {
+        self.child.stderr.take()
     }
     pub fn alive(&mut self) -> Result<bool> {
         Ok(self.child.try_wait()?.is_none())
