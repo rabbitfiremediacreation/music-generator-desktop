@@ -7,7 +7,7 @@ mod environment;
 #[cfg(test)]
 mod gates;
 mod generation;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod hardware;
 mod jobs;
 mod layout;
