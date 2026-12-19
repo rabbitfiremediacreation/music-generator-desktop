@@ -9,8 +9,10 @@ mod problem;
 mod reader;
 #[cfg(test)]
 mod tests;
+mod timeline;
 
 pub(crate) use problem::Problem;
+pub(crate) use timeline::Position;
 
 /// Ticks of a whole note. A MIDI quarter note has 480 of them.
 const WHOLE: u32 = 1920;

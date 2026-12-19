@@ -1,4 +1,8 @@
-use super::{consent, live, runtime, Layout, PROVIDER};
+use super::{
+    consent, live, runtime,
+    score::{Position, Score},
+    Layout, PROVIDER,
+};
 use crate::{
     download::ProgressEvents,
     error::{message, Result},
@@ -172,6 +176,15 @@ pub(crate) fn flash_select_quality(
         .update_preferences(|| state.db.select_rendition(&id, steps))?;
     state.changed(&app);
     state.db.song(&id)
+}
+
+/// Sections of a song, at positions calculated from its score.
+#[tauri::command]
+pub(crate) fn flash_sections(state: Desktop<'_>, id: String) -> Result<Vec<Position>> {
+    let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
+    let score = meta["flash"]["score"].as_str();
+    let score = Score::read(score.ok_or_else(|| message("flash_score_missing"))?)?;
+    Ok(score.positions(meta["duration"].as_f64().unwrap_or_default()))
 }
 
 /// Queued songs of this engine still need its files.

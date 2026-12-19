@@ -12,6 +12,7 @@ import { bootstrapQuery, startupAttempt, queryKeys, settingsQuery } from "./data
 import { EventBridge } from "./events";
 import { DesktopFrame, useDesktopFrame } from "./desktop";
 import { AppFailureProvider, RegionBoundary, RouteFailure, useAppFailures } from "./app-failures";
+import { FlashSections } from "../flash/FlashSections";
 import { Header } from "./Header";
 import { useReferenceAudio } from "./audio/useReferenceAudio";
 import { Library } from "./library/Library";
@@ -282,7 +283,7 @@ function DesktopShell(){
             setStemStudio(request);
           })}/>
         </RegionBoundary>
-      </div><Player mixerOpen={mixVisible}/>
+      </div><Player mixerOpen={mixVisible}><FlashSections/></Player>
     </main>
     {queueVisible && <QueueView onModels={()=>openSettings("models")} onEngines={()=>openSettings("engines")}/>}
     {mixSong && <main className="mixer-view" hidden={!originalMixVisible} inert={closingAccepted || !originalMixVisible}>

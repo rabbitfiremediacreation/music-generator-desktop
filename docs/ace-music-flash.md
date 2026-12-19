@@ -128,7 +128,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | `environment.rs`, `service.rs` | abgeschottete Umgebung, Start, Identität, Beenden |
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
-| `score.rs`, `score/` | liest die ABC-Partitur und schreibt sie als MIDI |
+| `score.rs`, `score/` | liest die ABC-Partitur, schreibt sie als MIDI und berechnet die Positionen der Songparts |
 | `system.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python und Wahl ihres Builds |
 | `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
 
@@ -176,12 +176,28 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Vorhören, Pause, Fortsetzen, Stoppen | unterstützt. Teilaudio lässt sich als Entwurf behalten. |
 | ABC-Partitur | anzeigen, kopieren, einfügen, bearbeiten und neu erzeugen. Die App prüft die Grundform, der Dienst den Inhalt. |
 | Partitur als MIDI | siehe [Partitur als MIDI](#partitur-als-midi) |
+| Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
 | Retake ab Zeitposition | neue verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Cover aus einer Audiodatei | nicht angeboten. Die Erkennungsmodelle SheetSage2 und MERT sind nur nichtkommerziell nutzbar. |
 | ACE-Step-LoRAs, Zeitbereich-Neuberechnung und Audioreferenz | nicht kompatibel und ausgeblendet |
 | Beschleunigung mit dem optionalen NVIDIA-Drafter | nicht installiert |
 
 Die Vorschau gibt das rohe Signal wieder. Der gespeicherte Song ist auf −16 LUFS gebracht und kann deshalb etwas anders laut sein.
+
+### Songparts
+
+Unter der Wellenform zeigt der Player die Abschnitte der Partitur. Ein Klick springt zum Abschnitt, **Songpart wiederholen** spielt ihn als Schleife. Unter **Ab einer Position neu erzeugen** lässt sich der Anfang eines Abschnitts als Position übernehmen. Songs ohne lesbare Partitur zeigen keine Abschnitte.
+
+Die App berechnet die Positionen aus Takten und Tempo. Das Modell lässt die Pause vor dem ersten Ton oder Akkord der Partitur meist weg, deshalb zieht die App sie ab. Alle Positionen sind als ungefähr gekennzeichnet.
+
+Gemessen am 2026-12-19 an 15 Songs von 20 bis 180 s mit Tempi von 78 bis 186 BPM. Verglichen wurden Tonhöhen und Einsätze der Partitur mit denen im Audio, je Abschnitt in einem Fenster von 16 s und mit einem Suchbereich von ±4 s:
+
+| | Abweichung |
+| --- | --- |
+| Verschiebung ohne Abzug der Pause | +0,1 bis −2,5 s, innerhalb eines Songs meist auf 0,1 s konstant |
+| Mit Abzug der Pause | 14 von 15 Songs höchstens 0,5 s, ein Song 1,0 s |
+
+Das Tempo der Songs stimmt also mit der Partitur überein, auch nach drei Minuten. In einzelnen Abschnitten mit Wiederholungen war der Vergleich mehrdeutig. Nicht gemessen sind Songs mit neuem Ende, mit eigener Partitur und die Genauigkeit nach Gehör.
 
 ### Partitur als MIDI
 
