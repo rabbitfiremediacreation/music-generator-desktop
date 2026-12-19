@@ -91,3 +91,49 @@ async fn a_service_without_the_requested_lora_is_not_used() {
         assert_eq!(error.as_deref(), expected);
     }
 }
+
+/// FLASH_LORA_PROGRAM is the engine or a start script for the official service, FLASH_LORA_VARIANT
+/// the profile, FLASH_LORA_MODEL the folder with the model files and FLASH_LORA_FILE the adapter.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs an engine, the model files, a LoRA and suitable hardware"]
+async fn a_real_service_confirms_the_lora_the_app_added() {
+    let variable = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("Set {name}"));
+    let (program, variant) = (
+        variable("FLASH_LORA_PROGRAM"),
+        variable("FLASH_LORA_VARIANT"),
+    );
+    let root = tempfile::tempdir().unwrap();
+    let (data, models) = (root.path().join("data"), root.path().join("models"));
+    std::fs::create_dir_all(&data).unwrap();
+    let model = models.join(release::MODEL_FOLDER);
+    std::fs::create_dir_all(model.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(variable("FLASH_LORA_MODEL"), model).unwrap();
+    let chosen = variable("FLASH_LORA_FILE").into();
+    let id = crate::lora::local::import(&data, &models, chosen)
+        .await
+        .unwrap();
+    let selection = crate::catalog::Selection {
+        provider: crate::flash::PROVIDER.into(),
+        synthesis: variant.clone(),
+        language: String::new(),
+    };
+    let params = json!({"lora": {"id": id, "scale": 0.7}, "lora_adapter": {"id": id}});
+    let layout = Layout::new(&data);
+    let launch = match Launch::native(Path::new(&program), "0.1.0", &models, &variant) {
+        Ok(launch) => launch,
+        Err(_) => Launch {
+            program: program.into(),
+            ..Launch::new(&layout, &models, &variant).unwrap()
+        },
+    }
+    .with_lora(Adapter::saved(&data, &models, &selection, &params).unwrap());
+    let (service, cancel) = (Service::default(), CancellationToken::new());
+    let client = service.start(&layout, &launch, &cancel).await.unwrap();
+    let applied = client.info().await.unwrap().lora.unwrap();
+    assert_eq!(applied.sha256, id);
+    let port = || service.running.lock().unwrap().as_ref().unwrap().port;
+    let before = port();
+    service.start(&layout, &launch, &cancel).await.unwrap();
+    assert_eq!(port(), before, "the loaded model is used again");
+    service.stop();
+}

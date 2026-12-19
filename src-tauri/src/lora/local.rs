@@ -159,7 +159,7 @@ async fn is_intact(adapter: &Adapter, folder: &Path, verifier: &mut ModelVerifie
 }
 
 /// Offer the adapter behind `path`. The same content is kept once, a damaged copy is replaced.
-async fn import(data: &Path, models: &Path, path: PathBuf) -> Result<String> {
+pub(crate) async fn import(data: &Path, models: &Path, path: PathBuf) -> Result<String> {
     let folder = models.to_owned();
     let (adapter, staging) = tokio::task::spawn_blocking(move || stage(&folder, &path))
         .await

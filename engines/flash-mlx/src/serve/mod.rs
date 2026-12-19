@@ -94,3 +94,28 @@ pub fn run(arguments: &Arguments) -> Result<()> {
     service.close();
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_lora_is_optional_and_has_full_strength_by_default() {
+        let parse = |extra: &[&str]| {
+            let values = ["--models", "m", "--out", "o", "--port", "1", "--bits", "4"];
+            let values = values.iter().chain(extra).map(ToString::to_string);
+            Arguments::parse(values).map(|arguments| arguments.lora)
+        };
+        let file = PathBuf::from("a.safetensors");
+        assert_eq!(parse(&[]).unwrap(), None);
+        assert_eq!(
+            parse(&["--lora", "a.safetensors"]).unwrap(),
+            Some((file.clone(), 1.0))
+        );
+        assert_eq!(
+            parse(&["--lora-scale", "0.7", "--lora", "a.safetensors"]).unwrap(),
+            Some((file, 0.7))
+        );
+        assert!(parse(&["--lora", "a.safetensors", "--lora-scale", "strong"]).is_err());
+    }
+}
