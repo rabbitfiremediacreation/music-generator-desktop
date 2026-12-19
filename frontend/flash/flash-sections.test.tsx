@@ -15,7 +15,11 @@ const sections = [{ name: "intro", start: 0, end: 8.2 }, { name: "chorus", start
 const handlers = new Map<string, Set<() => void>>();
 let time = 0;
 const engine = {
-  loadBlob: vi.fn(async () => {}), play: vi.fn(async () => {}), pause: vi.fn(), playPause: vi.fn(async () => {}), destroy: vi.fn(),
+  loadBlob: vi.fn(async () => {}), play: vi.fn(async (start?: number) => {
+    if (start === undefined) return;
+    time = start;
+    handlers.get("timeupdate")?.forEach(callback => callback());
+  }), pause: vi.fn(), playPause: vi.fn(async () => {}), destroy: vi.fn(),
   on: (name: string, callback: () => void) => {
     const known = handlers.get(name) ?? new Set();
     handlers.set(name, known.add(callback));
@@ -62,6 +66,7 @@ it("repeats the current section until the loop is released", async () => {
   emit("timeupdate", 30.1);
   expect(engine.play).toHaveBeenCalledExactlyOnceWith(8.2);
   fireEvent.click(screen.getByRole("button", { name: "Solo, etwa bei 0:30" }));
+  expect(time).toBe(30);
   emit("finish", 60);
   expect(engine.play).toHaveBeenLastCalledWith(30);
   engine.play.mockClear();
@@ -83,6 +88,18 @@ it("leaves songs without a readable score as they were", async () => {
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("flash_sections", { id: "song" }));
   expect(screen.queryByRole("group", { name: "Songparts" })).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("shows any section name as text and calculates anew for another version", async () => {
+  mocks.invoke.mockImplementation(async (name: string) => name === "flash_sections" ? [{ name: "__proto__", start: 0, end: 60 }] : new ArrayBuffer(4));
+  const view = renderFlash(<FlashSongDetails song={flashSong({ file: "a.wav" })} onReuse={() => {}} />);
+  const requests = () => mocks.invoke.mock.calls.filter(([name]) => name === "flash_sections").length;
+  await waitFor(() => expect(requests()).toBe(1));
+  view.update(<FlashSongDetails song={flashSong({ file: "b.wav" })} onReuse={() => {}} />);
+  await waitFor(() => expect(requests()).toBe(2));
+  cleanup();
+  await load(flashSong());
+  expect(await screen.findByRole("button", { name: "__proto__, etwa bei 0:00" })).toBeTruthy();
 });
 
 it("starts a retake at a section", async () => {

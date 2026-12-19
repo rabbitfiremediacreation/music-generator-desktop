@@ -6,10 +6,10 @@ import type { FlashSection } from "./types";
 
 const none: FlashSection[] = [];
 
-/** Calculated sections of a finished song. Songs without a readable score have none. */
+/** Calculated sections of the active version of a finished song. Songs without a readable score have none. */
 export function useFlashSections(song: Song): FlashSection[] {
   const enabled = song.status === "done" && isFlashSong(song) && Boolean(flashResult(song)?.score);
   return useQuery({
-    queryKey: ["flash", "sections", song.id], queryFn: () => flashApi.sections(song.id), enabled, retry: false, staleTime: Infinity,
+    queryKey: ["flash", "sections", song.id, song.file], queryFn: () => flashApi.sections(song.id), enabled, retry: false, staleTime: Infinity,
   }).data ?? none;
 }

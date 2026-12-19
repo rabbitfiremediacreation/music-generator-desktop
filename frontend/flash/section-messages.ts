@@ -21,4 +21,4 @@ const de: typeof en = {
 export const sectionText = (language: string) => language === "de" ? de : en;
 
 /** The translated name, or the name as the score spells it. */
-export const sectionName = (name: string, text: typeof en) => text.names[name] ?? name;
+export const sectionName = (name: string, text: typeof en) => Object.hasOwn(text.names, name) ? text.names[name] : name;

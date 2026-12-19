@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
+import { flushSync } from "react-dom";
 import { useI18n } from "../react/i18n";
 import { usePlayer } from "../react/player";
 import { audioTime } from "../song-result";
@@ -36,8 +37,9 @@ function SectionTimeline({ sections }: { sections: FlashSection[] }) {
     const offs = [engine.current?.on("timeupdate", () => advance()), engine.current?.on("finish", () => repeat())];
     return () => offs.forEach(off => off?.());
   }, [engine]);
+  /** The engine reports the new time while it jumps, so the loop has to move first. */
   const jump = (section: FlashSection) => {
-    if (looped) setLooped(section);
+    if (looped) flushSync(() => setLooped(section));
     play(section);
   };
   return <div className="flash-sections" role="group" aria-label={text.sections}>

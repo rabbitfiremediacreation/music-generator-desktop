@@ -1,6 +1,6 @@
 //! Where the sections of a score are in the recording.
 
-use super::{Score, WHOLE};
+use super::{chord, Score, WHOLE};
 use serde::Serialize;
 
 /// A section in seconds of the recording. The position is calculated, not measured.
@@ -18,8 +18,12 @@ impl Score {
         let seconds =
             |ticks: u32| f64::from(ticks) / f64::from(WHOLE / 4) * 60.0 / self.quarters_per_minute;
         let notes = self.voices.iter().filter_map(|voice| voice.notes.first());
-        let chords = self.chords.first().map(|chord| chord.start);
-        let lead = notes.map(|note| note.start).chain(chords).min();
+        let mut chords = self.chords.iter();
+        let chord = chords.find(|chord| !chord::is_silence(&chord.name));
+        let lead = notes
+            .map(|note| note.start)
+            .chain(chord.map(|chord| chord.start))
+            .min();
         let lead = seconds(lead.unwrap_or(0));
         let starts: Vec<f64> = self
             .sections

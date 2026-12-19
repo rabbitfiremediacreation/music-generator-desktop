@@ -207,7 +207,7 @@ fn an_unknown_chord_names_its_line() {
 #[test]
 fn positions_skip_the_opening_rests_and_stay_inside_the_recording() {
     let score = read(
-        "% intro\nV: Vocal\nz6\"D\"z2|z8|\nV: Ins\nZ2|\n% verse\nV: Vocal\nD8|Z|\nV: Ins\nZ2|\n% outro\nV: Vocal\nD8|\nV: Ins\nZ|",
+        "% intro\nV: Vocal\n\"N.C.\"z6\"D\"z2|z8|\nV: Ins\nZ2|\n% verse\nV: Vocal\nD8|Z|\nV: Ins\nZ2|\n% outro\nV: Vocal\nD8|\nV: Ins\nZ|",
     )
     .unwrap();
     let spans = |duration| -> Vec<(String, f64, f64)> {
