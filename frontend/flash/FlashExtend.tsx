@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { modelErrorText } from "../expert-mode";
 import { useGenerationAdmission } from "../react/generation/admission";
 import { useI18n } from "../react/i18n";
 import { audioTime } from "../song-result";
 import type { Generation, Song } from "../types";
-import { flashApi } from "./api";
 import { extendText } from "./extend-messages";
 import { extensionRequest, extensionStart, LONGEST_SECONDS, repeatedExtension, shortestExtension, suggestedLength, sungLyrics } from "./extension";
 import { flashOptionsProblem } from "./options";
@@ -31,28 +30,26 @@ export function FlashExtend({ song, duration }: { song: Song; duration: number }
   const [length, setLength] = useState(String(suggestedLength(duration)));
   const [lyrics, setLyrics] = useState(sungLyrics(song));
   const shortest = shortestExtension(duration), seconds = Number(length);
-  const extendable = useQuery({
-    queryKey: ["flash", "extendable", song.id, song.file], queryFn: () => flashApi.extendable(song.id), staleTime: 0, enabled: shortest <= LONGEST_SECONDS,
-  }).data;
-  if (!extendable || shortest > LONGEST_SECONDS) return null;
   const problem = flashOptionsProblem({}, song.params.prompt ?? "", song.params.style ?? "", lyrics ?? "");
-  const valid = seconds >= shortest && seconds <= LONGEST_SECONDS && !problem;
-  return <details className="flash-extend">
-    <summary>{text.extend}</summary>
+  const valid = Number.isInteger(seconds) && seconds >= shortest && seconds <= LONGEST_SECONDS;
+  return <div className="flash-extend">
     <p className="small">{text.hint(audioTime(extensionStart(duration)))}</p>
     {lyrics !== null && <label className="field"><span className="lbl">{text.lyrics}</span>
-      <textarea rows={6} value={lyrics} onChange={event => setLyrics(event.currentTarget.value)} />
+      <textarea rows={4} value={lyrics} onChange={event => setLyrics(event.currentTarget.value)} />
       <span className="small">{text.lyrics_hint}</span>
     </label>}
     <div className="flash-live-actions">
       <label className="field"><span className="lbl">{text.length} ({text.range(shortest, LONGEST_SECONDS)})</span>
-        <input type="number" min={shortest} max={LONGEST_SECONDS} step={1} value={length} onChange={event => setLength(event.currentTarget.value)} />
+        <input type="number" min={shortest} max={LONGEST_SECONDS} step={1} value={length} aria-invalid={!valid}
+          onChange={event => setLength(event.currentTarget.value)} />
       </label>
-      <button type="button" className="sek mini" disabled={!valid || busy} onClick={() => start(extensionRequest(song, duration, seconds, lyrics))}>{text.start}</button>
+      {valid && <span className="flash-time-change">{audioTime(duration)} → {audioTime(seconds)}</span>}
+      <button type="button" className="sek flash-version-start" disabled={!valid || Boolean(problem) || busy}
+        onClick={() => start(extensionRequest(song, duration, seconds, lyrics))}>{text.start}</button>
     </div>
     {problem && <p className="setup-error" role="alert">{t(problem)}</p>}
     {note}
-  </details>;
+  </div>;
 }
 
 /** Say where an extended version goes on and offer another try from the same original. */

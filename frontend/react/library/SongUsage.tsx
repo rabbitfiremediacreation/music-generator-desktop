@@ -1,4 +1,5 @@
 import { audioFormats, type AudioFormat } from "../../audio-formats";
+import { scoreText } from "../../flash/score-messages";
 import type { SongUsage } from "../../song-usage";
 import { useI18n } from "../i18n";
 import { ProfileLink } from "../models/ProfileLink";
@@ -28,26 +29,24 @@ function SongUsageText({ usage }: { usage: SongUsage }) {
   </div>;
 }
 
-export function SongUsageDetails({ usage }: { usage: SongUsage }) {
-  const { t } = useI18n();
-  return <div className="song-usage-details">
-    <h4>{t("song_usage_terms")}</h4>
-    <SongUsageText usage={usage} />
-  </div>;
-}
+export type SongExportFormat = AudioFormat | "score_midi";
 
-export function SongExportDialog({ usage, format, label, onClose, onExport }: {
-  usage: SongUsage; format: AudioFormat | null; label: string; onClose: () => void; onExport: (format: AudioFormat) => void;
+export function SongUsageDialog({ usage, action, label, onClose, onExport }: {
+  usage: SongUsage; action: SongExportFormat | "terms" | null; label: string; onClose: () => void; onExport: (format: SongExportFormat) => void;
 }) {
-  const { t } = useI18n();
-  return <Dialog open={format !== null} title={t("song_export_audio")} onClose={onClose} className="song-export-dialog">
-    {format !== null && <>
-      <h2>{t("song_export_audio")}</h2>
-      <p>{label} · {audioFormats[format].label ?? t("download_original")}</p>
+  const { t, language } = useI18n();
+  const score = scoreText(language);
+  const format = action === "terms" ? null : action;
+  const title = !format ? t("song_usage_terms") : format === "score_midi" ? score.midi_export : t("song_export_audio");
+  return <Dialog open={action !== null} title={title} onClose={onClose} className="song-export-dialog">
+    {action !== null && <>
+      <h2>{title}</h2>
+      <p>{label}{format && <> · {format === "score_midi" ? score.midi_menu : audioFormats[format].label ?? t("download_original")}</>}</p>
+      {format === "score_midi" && <p>{score.midi_hint}</p>}
       <SongUsageText usage={usage} />
       <div className="submit">
-        <button type="button" className="sek" ref={button => { button?.setAttribute("autofocus", ""); }} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" className="aktion" onClick={() => onExport(format)}>{t("song_export_continue")}</button>
+        <button type="button" className="sek" ref={button => { button?.setAttribute("autofocus", ""); }} onClick={onClose}>{t(format ? "cancel" : "desktop_close")}</button>
+        {format && <button type="button" className="aktion" onClick={() => onExport(format)}>{t("song_export_continue")}</button>}
       </div>
     </>}
   </Dialog>;

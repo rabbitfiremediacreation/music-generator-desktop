@@ -6,13 +6,15 @@ import { useFlashSections } from "./sections";
 import "./sections.css";
 
 /** Offer the starts of the sections as positions for a new ending. */
-export function FlashSectionChoice({ song, onChoose }: { song: Song; onChoose: (seconds: number) => void }) {
+export function FlashSectionChoice({ song, seconds, last, onChoose }: {
+  song: Song; seconds: number; last: number; onChoose: (seconds: number) => void;
+}) {
   const text = sectionText(useI18n().language);
-  const starts = useFlashSections(song).filter(section => section.start >= 1);
+  const starts = useFlashSections(song).filter(section => section.start >= 1 && section.start <= last);
   if (!starts.length) return null;
   return <div className="flash-section-choice" role="group" aria-label={text.retake}>
-    <span className="small">{text.retake}</span>
-    {starts.map(section => <button key={section.start} type="button" className="sek mini" onClick={() => onChoose(section.start)}>
-      {sectionName(section.name, text)} · {audioTime(section.start)}</button>)}
+    {starts.map(section => <button key={section.start} type="button" className="sek mini" title={text.approximate_hint}
+      aria-pressed={seconds === Number(section.start.toFixed(1))} onClick={() => onChoose(section.start)}>
+      {sectionName(section.name, text)} · ≈ {audioTime(section.start)}</button>)}
   </div>;
 }
