@@ -30,7 +30,8 @@ export function flashWeights(catalog) {
 
 /**
  * Users obtain ACE Music v1 Flash from its publisher after accepting the license.
- * Nothing we distribute may contain its weights, its program or correspondence about it.
+ * Nothing we distribute may contain its weights, its ready-made program or correspondence about it.
+ * The macOS engine package brings the publisher's Apache-2.0 code as our own signed build.
  */
 export async function verifyFlashBoundary(files, catalog, hash) {
   const weights = flashWeights(catalog);
