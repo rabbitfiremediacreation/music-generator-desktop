@@ -240,7 +240,7 @@ mod tests {
         let valid = "git:ce013625030ba8dba906f756967f9e9ca394464a";
         let outcome = verifier.verify(&file, valid, &cancel, |_, _| {}).await;
         assert_eq!(outcome.unwrap(), Verification::Hashed);
-        std::fs::write(&file, b"hallo\n").unwrap();
+        std::fs::write(&file, b"changed\n").unwrap();
         let outcome = verifier.verify(&file, valid, &cancel, |_, _| {}).await;
         assert_eq!(outcome.unwrap(), Verification::Invalid);
     }
