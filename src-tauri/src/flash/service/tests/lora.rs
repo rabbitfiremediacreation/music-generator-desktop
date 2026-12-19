@@ -109,7 +109,7 @@ async fn a_real_service_confirms_the_lora_the_app_added() {
     std::fs::create_dir_all(model.parent().unwrap()).unwrap();
     std::os::unix::fs::symlink(variable("FLASH_LORA_MODEL"), model).unwrap();
     let chosen = variable("FLASH_LORA_FILE").into();
-    let id = crate::lora::local::import(&data, &models, chosen)
+    let id = crate::lora::local::import(&data, &models, chosen, &CancellationToken::new())
         .await
         .unwrap();
     let selection = crate::catalog::Selection {

@@ -218,6 +218,29 @@ mod tests {
         assert_eq!(classify(&adapter, &sft, true), Compatibility::Unknown);
     }
 
+    /// The answer comes before any request: neither the query nor the source exists.
+    #[tokio::test]
+    async fn nothing_is_searched_or_downloaded_for_flash() {
+        let root = tempfile::tempdir().unwrap();
+        let selection = Selection {
+            provider: crate::flash::PROVIDER.into(),
+            synthesis: "ace-music-flash-mlx-4bit".into(),
+            language: String::new(),
+        };
+        let searched = hub::search(root.path(), "", &selection).await;
+        let source = Source {
+            repository: String::new(),
+            revision: String::new(),
+            directory: String::new(),
+            weights: None,
+            local: false,
+        };
+        let pinned = hub::pinned(root.path(), source, &selection.provider, None).await;
+        for refused in [searched.err(), pinned.err()] {
+            assert_eq!(refused.unwrap().to_string(), "flash_lora_local_only");
+        }
+    }
+
     #[test]
     fn an_adapter_stays_while_a_song_or_its_rendition_needs_it() {
         let root = tempfile::tempdir().unwrap();

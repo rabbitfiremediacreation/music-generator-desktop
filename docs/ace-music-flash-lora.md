@@ -12,7 +12,9 @@ Du kannst **eine eigene LoRA** vom Computer laden und ihre Stärke je Song einst
 
 Die Stärke liegt über 0 und geht bis 2, die Vorgabe ist 1, wie in der offiziellen Runtime. Für einen Song ohne LoRA wählst du **Ohne LoRA**.
 
-Die App kopiert die LoRA in den Modellordner unter `loras/<Prüfsumme>/`. Das Original kannst du danach verschieben oder löschen.
+Die App kopiert die LoRA in den Modellordner unter `loras/<Prüfsumme>/`. Das Original kannst du danach verschieben oder löschen. Verknüpfungen wie im Hugging-Face-Cache sind erlaubt, sie müssen auf normale Dateien zeigen. Unpassende Dateien lehnt die App schon vor dem Kopieren ab.
+
+Schreibt ein anderes Programm während des Kopierens noch an der LoRA, etwa ein laufendes Training, lehnt die App sie ab. Sonst könnte eine Mischung aus zwei Ständen entstehen.
 
 ## Was passt
 
@@ -30,7 +32,7 @@ Aus Name und Maßen lässt sich nicht erkennen, ob eine passende LoRA auch wirkl
 
 ### Konfiguration
 
-Wie in der offiziellen Runtime gehört `adapter_config.json` nur zu einer Datei mit dem Namen `adapter_model.safetensors`. Bei anderen Dateinamen zählen nur die Angaben in der Datei selbst (`alpha`, `lora_alpha` oder `lora_scale`), sonst gilt der Faktor 1.
+Wie in der offiziellen Runtime gehört `adapter_config.json` nur zu einer Datei mit dem Namen `adapter_model.safetensors`. Bei anderen Dateinamen zählen nur die Angaben in der Datei selbst (`alpha`, `lora_alpha` oder `lora_scale`), sonst gilt der Faktor 1. Steht in der Konfiguration ausdrücklich `"lora_alpha": null`, zählt aus der Datei nur noch `lora_scale`.
 
 Strenger als die offizielle Runtime ist die App an einer Stelle: Fehlt zu `adapter_model.safetensors` die Konfiguration, lehnt sie ab. Ohne das Alpha würde die LoRA sonst unbemerkt zu stark oder zu schwach wirken. In der macOS-Sandbox darf die App die Nachbardatei einer einzelnen Auswahl nicht lesen, dort hilft **Ordner wählen**.
 
@@ -54,6 +56,7 @@ Fehlt die LoRA oder ist sie beschädigt, endet der Auftrag mit einer Meldung. Di
 Beide Dienste bekommen die LoRA beim Start (`--lora`, `--lora-scale`). Bleiben LoRA und Stärke gleich, bleibt das Modell für den nächsten Song geladen. Eine Änderung startet den Dienst neu.
 
 - Die Engine ohne Python rechnet die LoRA neben den quantisierten Gewichten, wie die offizielle Runtime unter MLX. Die Modelldateien bleiben unverändert.
+- Gewichte in voller Genauigkeit würde sie wie die offizielle Runtime mit der LoRA verrechnen. In den angebotenen 4-bit- und 8-bit-Modellen kommt das nicht vor, dort sind alle passenden Teile quantisiert.
 - Der Drafter bleibt in beiden Engines ohne LoRA. Er schlägt nur Token vor, und das angepasste Sprachmodell entscheidet. Eine starke LoRA kann das Schreiben deshalb etwas verlangsamen.
 - Handyzugriff und MCP bleiben für Flash gesperrt.
 

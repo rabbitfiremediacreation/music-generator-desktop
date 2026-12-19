@@ -38,7 +38,15 @@ impl Place {
     }
 
     async fn import(&self, path: PathBuf) -> std::result::Result<String, String> {
-        import(&self.data(), &self.models(), path)
+        self.import_until(path, &CancellationToken::new()).await
+    }
+
+    async fn import_until(
+        &self,
+        path: PathBuf,
+        cancel: &CancellationToken,
+    ) -> std::result::Result<String, String> {
+        import(&self.data(), &self.models(), path, cancel)
             .await
             .map_err(|error| error.to_string())
     }
@@ -98,6 +106,51 @@ async fn unclear_choices_are_refused_and_leave_nothing() {
         assert_eq!(place.import(path).await, Err(error.into()));
     }
     assert!(place.adapters().is_empty());
+}
+
+#[tokio::test]
+async fn unsuitable_files_are_refused_before_anything_is_copied() {
+    let place = Place::new();
+    let damaged = place.write("damaged.safetensors", "damaged");
+    let voice = place.write(
+        "voice.safetensors",
+        pair(json!({"base_model": "acestep-v15"})),
+    );
+    let folder = place.root.path().join("mine/folder");
+    std::fs::create_dir_all(folder.join("folder.safetensors")).unwrap();
+    let large = place.peft("large");
+    place.write(&format!("large/{CONFIG}"), vec![b' '; 64 * 1024 + 1]);
+    for (path, error) in [
+        (damaged, "lora_invalid_weights"),
+        (voice, "flash_lora_other_model"),
+        (folder, "lora_invalid_weights"),
+        (large, "flash_lora_config_missing"),
+    ] {
+        assert_eq!(place.import(path).await, Err(error.into()));
+    }
+    assert!(!place.models().join(STAGING_FOLDER).exists());
+}
+
+#[tokio::test]
+async fn a_cancelled_import_leaves_nothing() {
+    let place = Place::new();
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+    let result = place.import_until(place.peft("voice"), &cancel).await;
+    assert_eq!(result, Err(Error::Cancelled.to_string()));
+    assert!(place.adapters().is_empty());
+}
+
+#[test]
+fn system_errors_keep_their_folders_to_themselves() {
+    let place = Place::new();
+    let missing = place.root.path().join("missing");
+    let error = tempfile::tempdir_in(&missing).unwrap_err();
+    assert!(error.to_string().contains("missing"));
+    assert_eq!(
+        without_paths(error.into()).to_string(),
+        "flash_lora_import_failed"
+    );
 }
 
 #[tokio::test]
