@@ -5,20 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>564</sparkle:version>
+      <sparkle:version>570</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-557</h2>
+      <description><![CDATA[<h2>Changes since develop-564</h2>
 <ul>
-<li>Flash-Songdetails bündeln und neue Versionen direkt am Song starten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/442">#442</a>)</li>
-<li>MIDI-Export: Gesang in der gesungenen Oktave ausgeben (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/441">#441</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/421">#421 ACE Music v1 Flash: Partitur als MIDI exportieren</a></li>
-<li>Beide ACE-Music-Flash-Engines im macOS-Paket (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/432">#432</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/411">#411 ACE Music v1 Flash: offizielle Runtime im macOS-Release-Paket ermöglichen</a></li>
+<li>Restliche Einstellungen für ACE Music v1 Flash: Gesangsoktave, Kreativität, Songplan und Rechenverfahren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/443">#443</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/435">#435 ACE Music v1 Flash: Gesang einer Partitur um Oktaven verschieben</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/436">#436 ACE Music v1 Flash: Sampling einstellen („Kreativität“)</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/437">#437 ACE Music v1 Flash: Beschreibung im Songplan selbst vorgeben</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/438">#438 ACE Music v1 Flash: Rechenverfahren und Überlappung wählen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/440">#440 ACE Music v1 Flash: CFG-Regler für NVIDIA ausblenden</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/439">#439 ACE Music v1 Flash: eigene LoRAs laden</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/2af74965f94f1d7c76c539608a362dce28402997...eb5c554dc7dfc82c86e74a86acd2a760a0fdbeca">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-564/Music-Generator-0.4.1-macos-x64.zip" sparkle:edSignature="9ipL+63Du1MUW+1cNWA9E7hxXR87z6QhpYZB+/h3q9PJWMih/mHcFr039MTDm7i3VskiwTM6idI6wpRxzHg9Cg==" length="42429451" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/eb5c554dc7dfc82c86e74a86acd2a760a0fdbeca...0bdd8dda88a0a31f78f5620171870c567d86c467">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-570/Music-Generator-0.4.1-macos-x64.zip" sparkle:edSignature="ceI2ONNOEsLt7GTBNfdJ4G25nYy75ccbg7uN58J9JmuYO+qmx4Jut/oNlY6dofhx6MGglHceK5CJTwTpBxZLCA==" length="42475005" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: pbGs8R6Kjs5sWHVRp6pCymFpvOVVgvA1FlOUk5cibeu0WEkdPGJAGx61T9O2opZpdvXwGmwCgyb4K/H+utvIDg==
-length: 2129
+edSignature: jpm5VTGZcvBFx0rE+lt4dUYrl0lGg2T1LtAdfi8QZIAw4qP80fqIwzH12N6MdkUtf7l8mi36CmPQCu7s/vquBQ==
+length: 2462
 -->
