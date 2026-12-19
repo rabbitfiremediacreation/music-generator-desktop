@@ -35,6 +35,8 @@ export interface FlashOptions {
   /** The song whose score this version follows. It may have been deleted since. */
   source_song_id?: string;
 }
+/** What every field for a single Flash setting gets. */
+export interface FlashSettingProps { options: FlashOptions; update: (patch: FlashOptions) => void }
 export interface FlashConsent {
   license: string; license_sha256: string; policy_revision: string; model_revision: string; accepted_at: string;
 }

@@ -12,9 +12,10 @@ it("sends model settings only where they change something", () => {
   expect(flashRequest({ sampling: { music: { top_k: 100 }, plan: {} }, score_octaves: 1, plan_caption: " ", plan_caption_prompt: true }, false)).toBeUndefined();
   const settings: FlashOptions = {
     score: "K:C\nC|", score_octaves: -1, plan_caption: "warm jazz", plan_caption_prompt: true,
-    sampling: { abc: { temperature: 0.5 } }, sampler: "ab3", redo: 32, streaming: false,
+    sampling: { abc: { temperature: 0.5 } }, sampler: "ab3", redo: 32,
   };
   expect(flashRequest(settings, false)).toEqual(settings);
+  expect(flashRequest({ redo: 32, streaming: false }, false)).toEqual({ streaming: false });
 });
 
 it("refuses descriptions the model cannot use", () => {

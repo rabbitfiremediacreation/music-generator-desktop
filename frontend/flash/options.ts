@@ -27,6 +27,7 @@ export function flashRequest(options: FlashOptions, instrumental: boolean): Flas
     delete request.source_song_id;
   }
   if (instrumental) delete request.language;
+  if (request.streaming === false) delete request.redo;
   if (!request.auto_duration) delete request.auto_duration;
   if (!request.plan_caption?.trim()) {
     delete request.plan_caption;

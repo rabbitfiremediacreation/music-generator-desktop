@@ -4,6 +4,10 @@ import { InferenceSlider } from "../react/generation/InferenceSlider";
 import { VOCAL_LANGUAGES } from "../react/generation/form-state";
 import { useI18n } from "../react/i18n";
 import { Switch } from "../Switch";
+import { FlashCreativity } from "./FlashCreativity";
+import { FlashMethod } from "./FlashMethod";
+import { FlashOctaves } from "./FlashOctaves";
+import { FlashPlanCaption } from "./FlashPlanCaption";
 import { flashText } from "./messages";
 import type { FlashOptions } from "./types";
 
@@ -12,7 +16,7 @@ const meters = { "4": "4/4", "3": "3/4", "6": "6/8", "2": "2/4" };
 const composeModes = { auto: undefined, on: true, off: false } as const;
 type ComposeMode = keyof typeof composeModes;
 
-const withoutScore: FlashOptions = { score: undefined, score_semitones: undefined, source_song_id: undefined };
+const withoutScore: FlashOptions = { score: undefined, score_semitones: undefined, score_octaves: undefined, source_song_id: undefined };
 
 /** Tempo, key, meter and language are written into the model's plan, so they are labelled as hints. */
 export function FlashFields({ options, onChange, instrumental }: {
@@ -50,6 +54,7 @@ export function FlashFields({ options, onChange, instrumental }: {
       </div>
       {hasScore && <InferenceSlider name="flash_semitones" label={text.transpose} min={-12} max={12} defaultValue={0}
         value={options.score_semitones} onChange={semitones => update({ score_semitones: semitones || undefined })} />}
+      {hasScore && <FlashOctaves options={options} update={update} />}
     </InferenceGroup>
     <InferenceGroup title={text.hints_group}>
       <p className="small">{text.hints_text}</p>
@@ -75,6 +80,9 @@ export function FlashFields({ options, onChange, instrumental }: {
         </label>}
       </div>
     </InferenceGroup>
+    <FlashPlanCaption options={options} update={update} />
+    <FlashCreativity options={options} update={update} />
+    <FlashMethod options={options} update={update} />
   </div>;
 }
 

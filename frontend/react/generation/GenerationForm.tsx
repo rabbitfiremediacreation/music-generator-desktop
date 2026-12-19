@@ -11,6 +11,7 @@ import { yue2ErrorText, yue2Text } from "../../yue2/messages";
 import { FlashDurationSwitch, FlashFields } from "../../flash/FlashFields";
 import { FlashVersionNote } from "../../flash/FlashVersion";
 import { FlashQuality } from "../../flash/FlashQuality";
+import { convertSteps } from "../../flash/quality";
 import { flashOptionsProblem, flashRequest, reusedFlashOptions } from "../../flash/options";
 import { isFlashSong } from "../../flash/profile";
 import type { FlashOptions } from "../../flash/types";
@@ -80,7 +81,8 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const cfgRange = !abilities.advanced || ace ? inference?.cfg_scale : undefined;
   const cfgDefault = ace && selection?.synthesis.startsWith("acestep-v15-xl-base-") ? 7 : cfgRange?.default;
   const cfgScale = boundedInferenceValue(inferenceDraft.cfg_scale ?? cfgDefault, cfgRange);
-  const inferenceSteps = abilities.advanced ? values.inference_steps : boundedInferenceValue(inferenceDraft.inference_steps, stepsRange) ?? 0;
+  const inferenceSteps = abilities.advanced ? values.inference_steps : boundedInferenceValue(
+    inferenceDraft.inference_steps ?? (flash && stepsRange ? convertSteps(stepsRange.default, undefined, flashOptions.sampler) : undefined), stepsRange) ?? 0;
   const hasAdvancedFields = abilities.advanced || Boolean(inference) || Boolean(extraOptions) || yue2 || flash;
   const stableAudio = selection?.provider === "stable-audio-3";
   const sfx = selection?.synthesis.startsWith("stable-audio-3-small-sfx") ?? false;
@@ -220,6 +222,12 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     }
     if (Object.keys(common).length) update(common);
   }
+  /** Another method takes other steps for the same quality. */
+  function changeFlashOptions(options: FlashOptions) {
+    const steps = inferenceDraft.inference_steps;
+    if (steps !== undefined) changeInference({ inference_steps: convertSteps(steps, flashOptions.sampler, options.sampler) });
+    setFlashOptions(options);
+  }
   function restoreDefaults() {
     setProfileInference(current => ({ ...current, [durationKey]: {} }));
     setProfileVariants(current => ({ ...current, [durationKey]: 1 }));
@@ -336,7 +344,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
           {extendedDuration && <span className="small" id="extended-duration-hint">{t("extended_duration_hint")}</span>}
           {duration > 300 && <span className="small" id="lenHint" aria-live="polite">{t("len_long")}</span>}
         </div>
-        {flash && <FlashQuality steps={inferenceSteps} onChange={inference_steps => changeAdvanced({ inference_steps })} />}
+        {flash && <FlashQuality steps={inferenceSteps} sampler={flashOptions.sampler} onChange={inference_steps => changeAdvanced({ inference_steps })} />}
         {abilities.bpm && <div className="field"><span className="lbl" title={t("bpm_tip")}>BPM</span><Slider name="bpm" label="BPM" value={values.bpm} min={50} max={200} format="bpm" onChange={bpm => update({ bpm })} /></div>}
       </>}
       {lyricsModes.length > 0 && <LyricsFields values={values} update={update} mode={lyricsMode} modes={lyricsModes}
@@ -356,7 +364,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
             nar={inferenceDraft.yue2_nar_lora} onNarChange={yue2_nar_lora => changeInference({ yue2_nar_lora })} />
           <Yue2Fields embedded options={yue2Options} onChange={setYue2Options} language={language} />
         </>}
-        {flash && <FlashFields options={flashOptions} onChange={setFlashOptions} instrumental={instrumental} />}
+        {flash && <FlashFields options={flashOptions} onChange={changeFlashOptions} instrumental={instrumental} />}
       </AdvancedFields>}
       {!abilities.advanced && <label className="field"><span className="lbl">{yue2 ? yue2Text(language).acousticSeed : "Seed"}</span><input name="seed" type="number" min={-1} max={abilities.max_seed ?? Number.MAX_SAFE_INTEGER} placeholder={t("seed_ph")} value={values.seed} onChange={event => update({ seed: event.target.value })} /></label>}
       <div className="genbar">
