@@ -39,8 +39,15 @@ pub struct Source {
     pub identity: Identity,
 }
 
-/// The two matrices of one projection, with every factor already in `up`.
+/// The two matrices of one projection and what their product is multiplied by.
 pub struct Pair {
+    down: Array,
+    up: Array,
+    factor: f32,
+}
+
+/// A pair that is computed next to a weight, with the factor already in `up`.
+pub struct Branch {
     down: Array,
     up: Array,
 }
@@ -132,11 +139,13 @@ fn block_of(projection: &str) -> &'static str {
     }
 }
 
-/// What the adapter's own alpha makes of its matrices before the strength is applied.
+/// What the adapter's own alpha makes of its matrices before the strength is applied. As in the
+/// official runtime, an alpha the configuration sets to `null` also hides the one in the file.
 fn multiplier(config: &Value, metadata: &HashMap<String, String>, rank: i32) -> Result<f32> {
     let stated = |name: &str| metadata.get(name).map(|text| text.parse::<f32>());
-    let alpha = match config["lora_alpha"].as_f64() {
-        Some(alpha) => Some(alpha as f32),
+    let alpha = match config.get("lora_alpha") {
+        Some(Value::Null) => None,
+        Some(alpha) => Some(alpha.as_f64().context("The LoRA has no usable alpha")? as f32),
         None => stated("alpha").or(stated("lora_alpha")).transpose()?,
     };
     let rank = rank as f32;
@@ -184,44 +193,41 @@ fn pairs(
             "The LoRA matrices for {name} do not fit together"
         );
         let factor = multiplier(config, metadata, rank)? * scale;
-        Ok((name, Pair::new(down, &up, factor)?))
+        Ok((name, Pair { down, up, factor }))
     });
     complete.collect()
 }
 
 impl Pair {
-    /// `factor` is rounded to the precision of `up`, as in the official runtime.
-    fn new(down: Array, up: &Array, factor: f32) -> Result<Self> {
-        let factor = Array::from_f32(factor).as_dtype(up.dtype())?;
-        Ok(Self {
-            down,
-            up: up * factor,
-        })
-    }
-
     /// `[output, input]`, the shape of the weight this pair changes.
     pub fn shape(&self) -> [i32; 2] {
         [self.up.dim(0), self.down.dim(1)]
     }
 
-    pub fn as_dtype(&self, dtype: Dtype) -> Result<Self> {
-        Ok(Self {
-            down: self.down.as_dtype(dtype)?,
-            up: self.up.as_dtype(dtype)?,
-        })
+    /// `weight` with the pair worked in. Computed at full precision and rounded only once, to
+    /// the precision of `weight`, as in the official runtime.
+    pub fn merged(&self, weight: &Array) -> Result<Array> {
+        let full = |array: &Array| array.as_dtype(Dtype::Float32);
+        let change = full(&self.up)?.matmul(full(&self.down)?)? * Array::from_f32(self.factor);
+        let merged = ops::add(full(weight)?, change)?;
+        Ok(merged.as_dtype(weight.dtype())?)
     }
 
+    /// The pair for a quantized weight computed at `dtype`. The factor is first rounded to the
+    /// precision of the adapter, as in the official runtime.
+    pub fn beside(&self, dtype: Dtype) -> Result<Branch> {
+        let factor = Array::from_f32(self.factor).as_dtype(self.up.dtype())?;
+        Ok(Branch {
+            down: self.down.as_dtype(dtype)?,
+            up: (&self.up * factor).as_dtype(dtype)?,
+        })
+    }
+}
+
+impl Branch {
     /// What the pair adds to the output for `x`.
     pub fn forward(&self, x: &Array) -> Result<Array> {
         Ok(x.matmul(self.down.t())?.matmul(self.up.t())?)
-    }
-
-    /// `weight` with the pair worked in, at its own precision.
-    pub fn merged(&self, weight: &Array) -> Result<Array> {
-        let full = self.as_dtype(Dtype::Float32)?;
-        let change = full.up.matmul(&full.down)?;
-        let merged = ops::add(weight.as_dtype(Dtype::Float32)?, change)?;
-        Ok(merged.as_dtype(weight.dtype())?)
     }
 
     pub fn arrays(&self) -> [&Array; 2] {
@@ -300,6 +306,12 @@ mod tests {
         ] {
             assert_eq!(multiplier(&Value::Null, &metadata, 4).unwrap(), expected);
         }
+        let hidden = json!({"lora_alpha": null});
+        assert_eq!(multiplier(&hidden, &stated("alpha", "2"), 4).unwrap(), 1.0);
+        let metadata = [stated("alpha", "2"), stated("lora_scale", "0.25")];
+        let metadata = metadata.into_iter().flatten().collect();
+        assert_eq!(multiplier(&hidden, &metadata, 4).unwrap(), 0.25);
+        assert!(multiplier(&json!({"lora_alpha": "much"}), &none, 4).is_err());
         assert!(multiplier(&Value::Null, &stated("alpha", "0"), 4).is_err());
         assert!(multiplier(&Value::Null, &stated("alpha", "much"), 4).is_err());
     }
@@ -315,12 +327,33 @@ mod tests {
         .unwrap();
         let pair = found.remove("3.mlp.up_proj").unwrap();
         assert_eq!(pair.shape(), [3, 2]);
+        let beside = pair.beside(Dtype::Float32).unwrap();
         let x = Array::from_slice(&[1.0_f32, 10.0], &[1, 2]);
-        assert_eq!(values(&pair.forward(&x).unwrap()), [21.0, 43.0, 65.0]);
+        assert_eq!(values(&beside.forward(&x).unwrap()), [21.0, 43.0, 65.0]);
         let weight = Array::from_slice(&[1.0_f32; 6], &[3, 2]);
         let merged = pair.merged(&weight).unwrap();
         let output = x.matmul(merged.t()).unwrap();
         assert_eq!(values(&output), [32.0, 54.0, 76.0]);
+    }
+
+    /// 0.7 is 0.69921875 at the precision of these matrices.
+    #[test]
+    fn only_a_quantized_weight_gets_the_factor_at_the_precision_of_the_adapter() {
+        let one = || {
+            Array::from_slice(&[1.0_f32], &[1, 1])
+                .as_dtype(Dtype::Bfloat16)
+                .unwrap()
+        };
+        let pair = Pair {
+            down: one(),
+            up: one(),
+            factor: 0.7,
+        };
+        let weight = Array::from_slice(&[0.0_f32], &[1, 1]);
+        assert_eq!(values(&pair.merged(&weight).unwrap()), [0.7]);
+        let x = Array::from_slice(&[1.0_f32], &[1, 1]);
+        let beside = pair.beside(Dtype::Float32).unwrap();
+        assert_eq!(values(&beside.forward(&x).unwrap()), [0.699_218_75]);
     }
 
     #[test]

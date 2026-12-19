@@ -1,4 +1,4 @@
-use super::lora::Pair;
+use super::lora::{Branch, Pair};
 use anyhow::{ensure, Context, Result};
 use mlx_rs::{
     fast, ops,
@@ -46,7 +46,7 @@ pub struct Quantized {
     biases: Array,
     bits: i32,
     /// Computed next to the packed weights, which stay as they are.
-    adapter: Option<Pair>,
+    adapter: Option<Branch>,
 }
 
 impl Quantized {
@@ -106,7 +106,7 @@ impl Quantized {
         };
         let output = ops::quantized_matmul(x, &self.weight, &self.scales, &self.biases, options)?;
         Ok(match &self.adapter {
-            Some(pair) => output + pair.forward(x)?,
+            Some(branch) => output + branch.forward(x)?,
             None => output,
         })
     }
@@ -161,7 +161,7 @@ impl Linear {
         match self {
             Self::Full(weight) => *weight = pair.merged(weight)?,
             Self::Quantized(quantized) => {
-                quantized.adapter = Some(pair.as_dtype(quantized.scales.dtype())?);
+                quantized.adapter = Some(pair.beside(quantized.scales.dtype())?);
             }
         }
         Ok(eval(self.arrays())?)
@@ -192,7 +192,7 @@ impl Linear {
             Self::Full(weight) => vec![weight],
             Self::Quantized(q) => [&q.weight, &q.scales, &q.biases]
                 .into_iter()
-                .chain(q.adapter.iter().flat_map(Pair::arrays))
+                .chain(q.adapter.iter().flat_map(Branch::arrays))
                 .collect(),
         }
     }
