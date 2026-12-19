@@ -81,8 +81,8 @@ pub(super) struct Launch {
     pub version: String,
     /// Precision switch of the selected variant.
     pub precision: Vec<String>,
-    /// Folder the sandbox has to open for an engine package: the user's model folder.
-    model_folder: Option<PathBuf>,
+    /// The user's model folder, which also holds the files of other models and LoRAs.
+    models_dir: PathBuf,
     /// Python of the publisher's engine package; without it the service uses its own setup.
     python: Option<PathBuf>,
 }
@@ -103,21 +103,20 @@ impl Launch {
             models: models_dir.join(release::MODEL_FOLDER),
             version: release::VERSION.into(),
             precision: precision.map(str::to_owned).into(),
-            model_folder: None,
+            models_dir: models_dir.into(),
             python: None,
         };
         Ok(match package::folder(layout.data()) {
-            Some(folder) => launch.packaged(&folder, models_dir),
+            Some(folder) => launch.packaged(&folder),
             None => launch,
         })
     }
 
     /// The same service from the engine package in `folder`.
-    fn packaged(self, folder: &Path, models_dir: &Path) -> Self {
+    fn packaged(self, folder: &Path) -> Self {
         Self {
             program: package::service(folder),
             python: Some(package::python(folder)),
-            model_folder: Some(models_dir.into()),
             ..self
         }
     }
@@ -135,9 +134,15 @@ impl Launch {
             models: models_dir.join(release::MODEL_FOLDER),
             version: version.into(),
             precision: vec!["--bits".into(), bits.into()],
-            model_folder: Some(models_dir.into()),
+            models_dir: models_dir.into(),
             python: None,
         })
+    }
+
+    /// Folder the sandbox of an engine package has to open; the publisher's own setup has none.
+    fn sandboxed_folder(&self) -> Option<&Path> {
+        let packaged = self.engine == Engine::Native || self.python.is_some();
+        packaged.then_some(self.models_dir.as_path())
     }
 
     fn arguments(&self, sessions: &Path, port: u16) -> Vec<String> {
@@ -167,7 +172,7 @@ impl Launch {
         match self.engine {
             Engine::Official => {
                 let host = process::supervisor()?;
-                let access = process::model_access(self.model_folder.as_deref())?;
+                let access = process::model_access(self.sandboxed_folder())?;
                 let configure = |command: &mut Command| {
                     environment::for_service(command, layout);
                     command.envs(access).stderr(Stdio::piped());
@@ -177,7 +182,7 @@ impl Launch {
                 };
                 let mut process =
                     OwnedProcess::spawn_configured(&self.program, &arguments, &log, configure)?;
-                log::follow(&mut process, &log, &self.models)?;
+                log::follow(&mut process, &log, &self.models_dir)?;
                 Ok(process)
             }
             Engine::Native => OwnedProcess::spawn_with_model_folder(
@@ -185,7 +190,7 @@ impl Launch {
                 &arguments,
                 &[],
                 &log,
-                self.model_folder.as_deref(),
+                self.sandboxed_folder(),
             ),
         }
     }
