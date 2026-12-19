@@ -27,7 +27,7 @@ A LoRA only fits the model it was trained for. The app checks this before it que
 
 ## Own LoRAs for ACE Music v1 Flash
 
-The app neither offers nor downloads LoRAs for Flash. You add your own:
+This works from version 0.5.0. The app neither offers nor downloads LoRAs for Flash. You add your own:
 
 1. Select a Flash variant in the model manager and open **LoRA**.
 2. Use **Choose file** for a `.safetensors` file or **Choose folder** for a PEFT folder.

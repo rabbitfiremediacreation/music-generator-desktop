@@ -43,9 +43,14 @@ export function releasesHref(locale: Locale): string {
   return `${import.meta.env.BASE_URL}${locale}/releases/`;
 }
 
+/** The notes of the version offered for download. */
+export async function currentRelease(locale: Locale): Promise<ReleaseEntry | undefined> {
+  return (await listReleases(locale)).find(({ data }) => data.release.version === desktopRelease.notesVersion);
+}
+
 /** The highlights of the version offered for download, each with a link to its section. */
 export async function currentHighlights(locale: Locale): Promise<{ title: string; href: string }[]> {
-  const current = (await listReleases(locale)).find(({ data }) => data.release.version === desktopRelease.notesVersion);
+  const current = await currentRelease(locale);
   return current?.data.release.highlights.map(({ title, section }) => ({ title, href: `${releaseHref(current)}#${section}` })) ?? [];
 }
 

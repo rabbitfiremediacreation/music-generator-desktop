@@ -27,7 +27,7 @@ Eine LoRA passt nur zu dem Modell, für das sie trainiert wurde. Die App prüft 
 
 ## Eigene LoRAs für ACE Music v1 Flash
 
-Für Flash bietet die App keine LoRAs an und lädt auch keine herunter. Du fügst eine eigene hinzu:
+Das geht ab Version 0.5.0. Für Flash bietet die App keine LoRAs an und lädt auch keine herunter. Du fügst eine eigene hinzu:
 
 1. Wähle im Modellmanager eine Flash-Variante und klappe **LoRA** auf.
 2. Nimm **Datei wählen** für eine `.safetensors`-Datei oder **Ordner wählen** für einen PEFT-Ordner.

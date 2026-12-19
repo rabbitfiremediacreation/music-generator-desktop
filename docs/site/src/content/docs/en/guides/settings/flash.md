@@ -21,9 +21,8 @@ See [Songs with ACE Music v1 Flash](../../music/flash/) for what you can do with
 | Mac with Apple silicon | MLX 4-bit | 24 GiB RAM | 10.9 GB |
 | | MLX 8-bit | 32 GiB RAM | 11.8 GB |
 
-The app recommends the smallest variant that fits. The runtime is an extra one-time download, about 3.9 GB on Linux. For Windows, the publisher does not state the full size.
+The app recommends the smallest variant that fits. The runtime is an extra one-time download: about 230 MB on a Mac and about 3.9 GB on Linux. For Windows, the publisher does not state the full size.
 
-- **Mac:** Flash is not available in the Mac package yet. So far it only runs in a version you build yourself.
 - **Windows and Linux:** Flash has not been tested on real NVIDIA cards yet.
 - **Not supported:** Intel Macs and graphics cards by AMD and Intel.
 
@@ -35,6 +34,29 @@ The app recommends the smallest variant that fits. The runtime is an extra one-t
 4. Read the license, tick the box and click **Agree and install**.
 
 You can cancel the download and continue later. After that, new songs need no internet connection.
+
+## Two engines for the Mac
+
+| | ACE Music v1 Flash | ACE Music v1 Flash · Native MLX |
+| --- | --- | --- |
+| Made by | ACE Music, recommended by the app | us, without Python, **experimental** |
+| Download | about 230 MB | about 14 MB |
+| Extend songs | no | yes |
+
+Install the experimental engine under **Settings → Models → Engines** in the **MLX** row. Then select it like any other model. It uses the same model files, so you only download them once. Each engine can only extend its own songs or make a new ending for them.
+
+ACE Music neither made nor checked the experimental engine. It has not been tested on Macs without an M5 chip or with macOS before 26.2 yet. Its songs can differ from those of the official engine, even with the same seed.
+
+## Use your own LoRA
+
+Flash takes a LoRA of your own from your computer, as a `.safetensors` file or a PEFT folder. [Here is how to add it](../loras/#own-loras-for-ace-music-v1-flash).
+
+- **What fits:** standard LoRAs for the language model of Flash. The app rejects DoRA and LoRAs for the sound part, ACE-Step or YuE2.
+- **Strength:** up to 2, the default is 1.
+- **Saved with the song:** The song details show name, strength and checksum. If the LoRA is missing later, the app tells you and does not continue without it.
+- **Removing it** only works once no waiting song needs it.
+
+This has not been tested with fully trained LoRAs or on NVIDIA cards yet.
 
 ## The license in brief
 
@@ -53,11 +75,13 @@ Open **Settings → Models → Engines** and click **Manage** next to ACE Music 
 
 - **Verify** and **Repair** help when files are missing or damaged.
 - **Remove runtime** deletes the runtime. This only works once no Flash songs are left in the queue.
-- **Delete intermediate results** frees space. Existing Flash songs can then no longer be regenerated from a position.
+- **Delete intermediate results** frees space. Existing Flash songs can then no longer be extended or get a new ending.
 - **Reset agreement** locks Flash until you accept the license again.
 
-Delete the model files under **Music generation**. Your finished songs always stay.
+Remove the experimental engine in the **MLX** row of the same table.
+
+Delete the model files under **Music generation**. Each variant is listed once there, even if both engines use it. If you delete it, both engines lose it. Your finished songs always stay.
 
 ## Limits
 
-Flash does not work through [phone access](../phone/) or [MCP](../mcp/), other engines do. [LoRAs](../loras/) for ACE-Step do not fit Flash.
+Flash does not work through [phone access](../phone/) or [MCP](../mcp/), other engines do.

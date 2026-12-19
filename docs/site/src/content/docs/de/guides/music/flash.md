@@ -1,6 +1,6 @@
 ---
 title: Songs mit ACE Music v1 Flash
-description: Songs schon beim Entstehen anhören, die Partitur bearbeiten, Songparts umstellen und die Qualität nachträglich erhöhen.
+description: Songs schon beim Entstehen anhören, umbauen, verlängern und die Qualität nachträglich erhöhen.
 draft: true
 sidebar:
   order: 8
@@ -33,9 +33,9 @@ Während der Song entsteht, erscheinen in der Songzeile:
 
 ## Qualität nachträglich erhöhen
 
-Klicke in der Songzeile auf **HQ** und wähle eine Stufe. Zur Wahl steht hier auch **Ultra** mit 100 Iterationen. Das dauert deutlich länger, der Klang ändert sich ab **Extra hoch** aber nur noch wenig.
+Klicke in der Songzeile auf **HQ** und wähle eine Stufe. Zur Wahl steht hier auch **Ultra** mit 100 Iterationen. Das dauert deutlich länger, der Klang ändert sich ab **Extra hoch** aber nur noch wenig. Während die App rechnet, kannst du den Song weiter abspielen.
 
-Es entsteht kein neuer Song, sondern eine weitere Fassung. In den Details wechselst du zwischen den Fassungen. Die gewählte gilt für Wiedergabe, Export und Weiterverarbeitung. Entwürfe und Songs mit neuem Ende lassen sich nicht neu rechnen.
+Es entsteht kein neuer Song, sondern eine weitere Aufnahme derselben Musik. In den Songdetails wechselst du mit dem Regler **Qualität** zwischen den fertigen Stufen. Die gewählte gilt für Wiedergabe, Export und Weiterverarbeitung. Entwürfe, verlängerte Songs und Songs mit neuem Ende lassen sich nicht neu rechnen.
 
 ## Songparts ansteuern
 
@@ -43,29 +43,55 @@ Unter der Wellenform zeigt der Player Intro, Strophe, Refrain und die anderen So
 
 ## Aus einem Song neue Fassungen machen
 
-Alle Wege lassen das Original unverändert. Bei den ersten drei füllt die App das Formular aus, und du startest selbst. Das Modell nimmt dann den ganzen Song neu auf, auch die Begleitung.
+Öffne **••• → Neue Version …** und wähle, was du ändern willst. Das Original bleibt immer unverändert. Angezeigt wird nur, was mit diesem Song geht.
 
-| Du willst | So geht es |
+| Du willst | Wähle |
 | --- | --- |
-| Stil, Instrumente oder Stimme ändern | **••• → Über die Partitur remixen** |
-| einen anderen Text singen lassen | **••• → Neuer Liedtext, gleiche Melodie** |
-| Refrain wiederholen, Teile verschieben oder entfernen | in den Details **Songparts umstellen**, dann **Ins Formular übernehmen** |
-| nur das Ende neu | in den Details **Ab einer Position neu erzeugen**, dann **Neues Ende erzeugen** |
+| Stil, Instrumente oder Stimme ändern | **Anderer Stil** |
+| einen anderen Text singen lassen | **Neuer Liedtext** |
+| Refrain wiederholen, Teile verschieben oder entfernen | **Songparts umstellen** |
+| nur das Ende neu | **Ab einer Stelle neu** |
+| den Song länger machen | **Verlängern** |
 
-Beim Umstellen folgt der Liedtext der neuen Reihenfolge, wenn seine Abschnitte eindeutig zur Partitur passen. Sonst bleibt er stehen, und die App weist darauf hin. Beim neuen Ende bleibt alles vor der gewählten Position erhalten.
+**Die ersten drei** füllen das Formular aus, und du startest selbst. Das Modell nimmt dann den ganzen Song neu auf, auch die Begleitung. Beim Umstellen folgt der Liedtext der neuen Reihenfolge, wenn seine Abschnitte eindeutig zur Partitur passen. Sonst bleibt er stehen, und die App weist darauf hin.
 
-**Remix** im selben Menü ist ein anderer Weg: Er nimmt die Aufnahme als Vorlage und braucht [ACE-Step](../remix/).
+**Ab einer Stelle neu** behält alles vor der gewählten Stelle. Wähle einen Songpart, die Wiedergabeposition oder eine Sekunde und klicke auf **Neues Ende erzeugen**.
+
+**Remix aus der Aufnahme** im Songmenü ist ein anderer Weg: Er nimmt die Aufnahme als Vorlage und braucht [ACE-Step](../remix/).
+
+## Einen Song verlängern
+
+**Verlängern** gibt es nur für fertige Songs der experimentellen Engine **Native MLX**, siehe [Zwei Engines für den Mac](../../settings/flash/#zwei-engines-für-den-mac).
+
+1. Gib die neue Gesamtlänge ein: mindestens 10 Sekunden mehr als bisher, höchstens 600 Sekunden.
+2. Ergänze bei Songs mit Gesang am Ende neuen Text, wenn du magst.
+3. Klicke auf **Song verlängern**.
+
+Die App setzt etwa 10 Sekunden vor dem Ende an. Ab dort ist alles neu, auch der alte Schluss. Der neue Song kann einige Sekunden kürzer werden als gewünscht, und die Ergebnisse schwanken. Gefällt dir eins nicht, klicke beim verlängerten Song auf **Neuer Versuch mit neuem Seed**.
+
+Fehlt **Verlängern**, stammt der Song von der offiziellen Engine, ist ein Entwurf oder schon fast zehn Minuten lang, oder seine Zwischenergebnisse wurden gelöscht. **••• → Aufnahme mit ACE-Step verlängern** geht auch dann, arbeitet aber [mit der Aufnahme](../extend/) statt mit der Partitur.
 
 ## Mit der Partitur arbeiten
 
-**Partitur anzeigen** in den Details öffnet die Noten im ABC-Format. Du kannst sie kopieren oder mit **Partitur für neuen Song verwenden** ins Formular holen.
+**Partitur** in den Songdetails öffnet die Noten im ABC-Format. Ein Klick in den Text kopiert sie. Beim **Anderen Stil** steht die Partitur auch im Formular, dort kannst du sie bearbeiten.
 
-**Als MIDI exportieren** speichert Gesang, Instrumentalmelodie und Akkorde auf eigenen Spuren für deine DAW. Die Datei enthält die geplante Partitur und ist keine Mitschrift der Aufnahme. Beides kann voneinander abweichen.
+Für deine DAW öffnest du in der Songzeile das Downloadmenü und wählst **MIDI · Partitur**. Gesang, Instrumentalmelodie und Akkorde liegen auf eigenen Spuren. Die Datei enthält die geplanten Noten und ist keine Mitschrift der Aufnahme. Beides kann voneinander abweichen.
 
-Eine eigene Partitur fügst du unter **Erweitert → Partitur** ein oder lädst sie mit **ABC-Datei importieren**. Dort transponierst du sie auch um bis zu zwölf Halbtöne. Verwende nur Kompositionen, an denen du die Rechte hast.
+Eine eigene Partitur fügst du unter **Erweitert → Partitur** ein oder lädst sie mit **ABC-Datei importieren**. Du kannst sie um bis zu zwölf Halbtöne transponieren. **Oktave des Gesangs** verschiebt nur die gesungene Melodie um bis zu zwei Oktaven, die Begleitung bleibt. Verwende nur Kompositionen, an denen du die Rechte hast.
 
-## Experimentelle Engine für Apple-Chips
+## Feinheiten einstellen
 
-**ACE Music v1 Flash · Native MLX** ist unsere eigene Umsetzung ohne Python. ACE Music hat sie weder entwickelt noch geprüft. Sie nutzt dieselben Modelldateien und bietet dieselben Funktionen. Jede der beiden Engines kann nur ihre eigenen Songs ab einer Position neu erzeugen.
+Lässt du diese Einstellungen unverändert, gelten die Vorgaben des Modells.
 
-Auf einem M5 Pro mit 64 GB war ein Song von 74 Sekunden (4-bit, 16 Iterationen) nach 37 statt 45 Sekunden fertig, wenn das Modell schon geladen war. Dafür brauchte sie 2 bis 3 GB mehr Speicher.
+| Einstellung | Was sie bewirkt |
+| --- | --- |
+| **Kreativität** | Niedrige Werte halten sich an Naheliegendes. Hohe Werte wagen mehr und können danebenliegen. Für Songplan, Partitur und Musik lassen sich auch Einzelwerte setzen. |
+| **Eigene Beschreibung für den Songplan** | Ersetzt die Beschreibung, die sich das Modell vor der Musik selbst schreibt. Höchstens 2.048 Zeichen. |
+| **Rechenverfahren** | Bestimmt, wie aus der fertigen Musik Klang wird. Melodie und Text bleiben gleich. **Midpoint** ist die Vorgabe, **AB3** rechnet etwa so genau, **Euler** ungenauer. |
+| **Überlappung der Abschnitte** | Wie viel für einen glatten Übergang doppelt gerechnet wird. Wirkt nur bei Songs über etwa 30 Sekunden. |
+| **Song am Stück rendern** | Rechnet den Klang in einem Durchgang. Dann gibt es keine Live-Vorschau, und lange Songs brauchen mehr Speicher. |
+| **Guidance (CFG)** | Nur auf dem Mac. Auf NVIDIA-Karten rechnet Flash ohne CFG, deshalb fehlt der Regler dort. |
+
+Eine **eigene LoRA** wählst du ebenfalls im Formular, sobald du eine [hinzugefügt](../../settings/flash/#eigene-lora-verwenden) hast.
+
+Ein neues Ende, eine Verlängerung und eine andere Qualität rechnen mit den Einstellungen des Originals weiter. Eine LoRA muss dafür noch vorhanden sein.

@@ -13,6 +13,7 @@
 .product-page .arrival .download-button:hover { background: #47365a; color: #fff; }
 .product-page .arrival a:not(.download-button) { text-decoration: underline; text-underline-offset: .2em; }
 .product-page .arrival a:not(.download-button):hover { color: #7c2f3f; }
+.product-page .arrival .arrival-intro a:hover { color: #fbe0c0; }
 .platform-files summary { cursor: pointer; }
 .platform-files details ul { display: grid; gap: .35rem; margin-top: .5rem; padding: 0; list-style: none; }
 .more-builds { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 2rem; padding-top: 1.4rem; }

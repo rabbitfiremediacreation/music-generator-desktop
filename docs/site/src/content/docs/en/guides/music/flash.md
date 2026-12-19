@@ -1,6 +1,6 @@
 ---
 title: Songs with ACE Music v1 Flash
-description: Listen to songs while they are being made, edit the score, rearrange sections and raise the quality later.
+description: Listen to songs while they are being made, rework and extend them, and raise the quality later.
 draft: true
 sidebar:
   order: 8
@@ -33,9 +33,9 @@ While the song is being made, its row shows:
 
 ## Raise the quality later
 
-Click **HQ** in the song row and choose a level. Here you also get **Ultra** with 100 iterations. It takes much longer, but beyond **Very high** the sound changes only a little.
+Click **HQ** in the song row and choose a level. Here you also get **Ultra** with 100 iterations. It takes much longer, but beyond **Very high** the sound changes only a little. You can keep playing the song while the app is rendering.
 
-This does not create a new song but another version of it. Switch between the versions in the details. The one you select is used for playback, export and further editing. Drafts and songs with a new ending cannot be rendered again.
+This does not create a new song but another recording of the same music. Use the **Quality** slider in the song details to switch between the finished levels. The one you select is used for playback, export and further editing. Drafts, extended songs and songs with a new ending cannot be rendered again.
 
 ## Jump to song sections
 
@@ -43,29 +43,55 @@ Below the waveform, the player shows the intro, verse, chorus and other sections
 
 ## Turn a song into new versions
 
-All of these leave the original unchanged. With the first three, the app fills in the form and you start the song yourself. The model then records the whole song anew, including the accompaniment.
+Open **••• → New version…** and choose what you want to change. The original always stays unchanged. You only see what works with this song.
 
-| You want to | How to do it |
+| You want to | Choose |
 | --- | --- |
-| change the style, instruments or voice | **••• → Remix from the score** |
-| have other lyrics sung | **••• → New lyrics, same melody** |
-| repeat the chorus, move or remove sections | **Rearrange song sections** in the details, then **Fill the form** |
-| redo only the ending | **Regenerate from a position** in the details, then **Generate new ending** |
+| change the style, instruments or voice | **Different style** |
+| have other lyrics sung | **New lyrics** |
+| repeat the chorus, move or remove sections | **Rearrange sections** |
+| redo only the ending | **New ending** |
+| make the song longer | **Extend** |
 
-When you rearrange sections, the lyrics follow the new order if their sections clearly match the score. Otherwise they stay as they are and the app tells you. With a new ending, everything before the chosen position stays.
+**The first three** fill in the form, and you start the song yourself. The model then records the whole song anew, including the accompaniment. When you rearrange sections, the lyrics follow the new order if their sections clearly match the score. Otherwise they stay as they are and the app tells you.
 
-**Remix** in the same menu is a different way: It uses the recording as its source and needs [ACE-Step](../remix/).
+**New ending** keeps everything before the point you choose. Pick a section, the playback position or a second and click **Generate new ending**.
+
+**Remix from recording** in the song menu is a different way: It uses the recording as its source and needs [ACE-Step](../remix/).
+
+## Extend a song
+
+**Extend** only appears for finished songs of the experimental engine **Native MLX**, see [Two engines for the Mac](../../settings/flash/#two-engines-for-the-mac).
+
+1. Enter the new total length: at least 10 seconds more than now, at most 600 seconds.
+2. For songs with vocals, add new lyrics at the end if you like.
+3. Click **Extend song**.
+
+The app starts about 10 seconds before the end. Everything from there on is new, including the old ending. The new song can turn out a few seconds shorter than requested, and results vary. If you do not like one, click **Try again with a new seed** on the extended song.
+
+If **Extend** is missing, the song was made by the official engine, is a draft or already almost ten minutes long, or its intermediate results were deleted. **••• → Extend recording with ACE-Step** still works then, but it uses [the recording](../extend/) instead of the score.
 
 ## Work with the score
 
-**Show score** in the details opens the notes in ABC format. You can copy them or bring them into the form with **Use score for a new song**.
+**Score** in the song details opens the notes in ABC format. A click in the text copies them. With **Different style**, the score is in the form as well, and you can edit it there.
 
-**Export as MIDI** saves vocals, instrument melody and chords on separate tracks for your DAW. The file contains the planned score and is not a transcription of the recording. The two can differ.
+For your DAW, open the download menu in the song row and choose **MIDI · Score**. Vocals, instrument melody and chords are on separate tracks. The file contains the planned notes and is not a transcription of the recording. The two can differ.
 
-Paste a score of your own under **Advanced → Score** or load it with **Import ABC file**. You can also transpose it there by up to twelve semitones. Only use compositions you have the rights to.
+Paste a score of your own under **Advanced → Score** or load it with **Import ABC file**. You can transpose it by up to twelve semitones. **Octave of the vocals** moves only the sung melody by up to two octaves, the accompaniment stays. Only use compositions you have the rights to.
 
-## Experimental engine for Apple silicon
+## Fine-tune the result
 
-**ACE Music v1 Flash · Native MLX** is our own implementation without Python. ACE Music neither made nor reviewed it. It uses the same model files and offers the same functions. Each of the two engines can only regenerate its own songs from a position.
+If you leave these settings alone, the model's own defaults apply.
 
-On an M5 Pro with 64 GB, a 74-second song (4-bit, 16 iterations) took 37 instead of 45 seconds with the model already loaded. In return it needed 2 to 3 GB more memory.
+| Setting | What it does |
+| --- | --- |
+| **Creativity** | Low values keep to what is likely. High values dare more and can go wrong. You can also set single values for the song plan, score and music. |
+| **Own description for the song plan** | Replaces the description the model writes for itself before the music. Up to 2,048 characters. |
+| **Rendering method** | Decides how the finished music is turned into sound. Melody and lyrics stay the same. **Midpoint** is the default, **AB3** is about as accurate, **Euler** is less accurate. |
+| **Overlap of the sections** | How much is computed twice for a smooth transition. Only matters for songs longer than about 30 seconds. |
+| **Render the song in one piece** | Computes the sound in one go. There is no live preview then, and long songs need more memory. |
+| **Guidance (CFG)** | Mac only. On NVIDIA cards, Flash computes without CFG, so the control is missing there. |
+
+You also choose **your own LoRA** in the form, once you have [added one](../../settings/flash/#use-your-own-lora).
+
+A new ending, an extension and another quality continue with the settings of the original. A LoRA has to be still there for that.

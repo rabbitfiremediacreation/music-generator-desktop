@@ -21,9 +21,8 @@ Was du damit machen kannst, steht unter [Songs mit ACE Music v1 Flash](../../mus
 | Mac mit Apple-Chip | MLX 4-bit | 24 GiB RAM | 10,9 GB |
 | | MLX 8-bit | 32 GiB RAM | 11,8 GB |
 
-Die App empfiehlt dir die kleinste passende Variante. Dazu kommt einmalig die Laufzeitumgebung, unter Linux rund 3,9 GB. Für Windows nennt der Hersteller keine vollständige Größe.
+Die App empfiehlt dir die kleinste passende Variante. Dazu kommt einmalig die Laufzeitumgebung: auf dem Mac rund 230 MB, unter Linux rund 3,9 GB. Für Windows nennt der Hersteller keine vollständige Größe.
 
-- **Mac:** Im Mac-Paket ist Flash noch nicht verfügbar. Bisher läuft es nur in einer selbst gebauten Version.
 - **Windows und Linux:** Auf echten NVIDIA-Karten ist Flash noch nicht getestet.
 - **Nicht unterstützt:** Intel-Macs und Grafikkarten von AMD und Intel.
 
@@ -35,6 +34,29 @@ Die App empfiehlt dir die kleinste passende Variante. Dazu kommt einmalig die La
 4. Lies die Lizenz, setze das Häkchen und klicke auf **Zustimmen und installieren**.
 
 Den Download kannst du abbrechen und später fortsetzen. Danach brauchst du für neue Songs kein Internet mehr.
+
+## Zwei Engines für den Mac
+
+| | ACE Music v1 Flash | ACE Music v1 Flash · Native MLX |
+| --- | --- | --- |
+| Von wem | ACE Music, von der App empfohlen | unsere eigene Umsetzung ohne Python, **experimentell** |
+| Download | rund 230 MB | rund 14 MB |
+| Songs verlängern | nein | ja |
+
+Die experimentelle Engine installierst du unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus. Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Jede Engine kann nur ihre eigenen Songs verlängern oder ab einer Stelle neu erzeugen.
+
+ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Auf Macs ohne M5-Chip und mit macOS vor 26.2 ist sie noch nicht getestet. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
+
+## Eigene LoRA verwenden
+
+Flash nimmt eine eigene LoRA von deinem Rechner, als `.safetensors`-Datei oder als PEFT-Ordner. [So fügst du sie hinzu](../loras/#eigene-loras-für-ace-music-v1-flash).
+
+- **Passend** sind normale LoRAs für das Sprachmodell von Flash. DoRA und LoRAs für den Klangteil, ACE-Step oder YuE2 lehnt die App ab.
+- **Stärke:** höchstens 2, voreingestellt ist 1.
+- **Im Song gespeichert:** Die Songdetails nennen Name, Stärke und Prüfsumme. Fehlt die LoRA später, meldet die App das und rechnet nicht ohne sie weiter.
+- **Löschen** geht erst, wenn kein wartender Song sie mehr braucht.
+
+Mit fertig trainierten LoRAs und auf NVIDIA-Karten ist das noch nicht getestet.
 
 ## Das Wichtigste zur Lizenz
 
@@ -53,11 +75,13 @@ Deine Zustimmung speichert die App nur auf diesem Rechner.
 
 - **Prüfen** und **Reparieren** helfen, wenn Dateien fehlen oder beschädigt sind.
 - **Runtime entfernen** löscht die Laufzeitumgebung. Das geht erst, wenn keine Flash-Songs mehr in der Warteschlange stehen.
-- **Zwischenergebnisse löschen** gibt Platz frei. Vorhandene Flash-Songs lassen sich danach nicht mehr ab einer Position neu erzeugen.
+- **Zwischenergebnisse löschen** gibt Platz frei. Vorhandene Flash-Songs lassen sich danach nicht mehr verlängern oder ab einer Stelle neu erzeugen.
 - **Zustimmung zurücksetzen** sperrt Flash, bis du der Lizenz wieder zustimmst.
 
-Die Modelldateien löschst du unter **Musikerzeugung**. Deine fertigen Songs bleiben immer erhalten.
+Die experimentelle Engine entfernst du in derselben Tabelle in der Zeile **MLX**.
+
+Die Modelldateien löschst du unter **Musikerzeugung**. Dort steht jede Variante einmal, auch wenn beide Engines sie nutzen. Löschst du sie, fehlt sie beiden. Deine fertigen Songs bleiben immer erhalten.
 
 ## Grenzen
 
-Über [Handy-Zugriff](../phone/) und [MCP](../mcp/) lässt sich Flash nicht nutzen, andere Engines schon. [LoRAs](../loras/) für ACE-Step passen nicht zu Flash.
+Über [Handy-Zugriff](../phone/) und [MCP](../mcp/) lässt sich Flash nicht nutzen, andere Engines schon.
