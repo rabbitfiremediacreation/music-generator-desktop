@@ -45,6 +45,12 @@ Turbo models need different iteration counts. Click **Apply recommended steps** 
 
 Some models on Hugging Face require you to sign in. Accept the terms there, create a read token and enter it under **Settings → General → App settings**.
 
+## Verify copied models
+
+Version 0.5.0 and later: If you copied models to another place yourself, they are missing from the **Models** selection at first. A hint in the studio takes you to the list of installed models. Click **Verify** next to the model there. The app only reads the existing files and downloads nothing. This can take a few minutes for large models.
+
+If a file is damaged or missing, the app tells you its name. Nothing is deleted.
+
 ## Free up storage
 
 **Music generation** shows how much space each model uses and lets you delete it. You can only delete the active model after switching to another one. Your songs are kept.

@@ -272,6 +272,89 @@ it("protects active model files and removes a multi-file model only after confir
   expect(ipc.invoke).toHaveBeenCalledWith("remove_model", { target: { kind: "profile", selection: heartmula.selection } });
 });
 
+/** A copied HeartMuLa profile whose checksum proof does not match the new files. */
+function copyHeartmula() {
+  catalog = catalogWithNativeProfiles();
+  const heartmula = catalog.profiles![0];
+  catalog.models = catalog.models.map(model => heartmula.files.includes(model.file) ? { ...model, present: true, verified: false } : model);
+  return { heartmula, name: `${t("model_verify")} · ${heartmula.name} · F32` };
+}
+
+function onVerify(verify: () => Promise<void>) {
+  const original = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation((name, args) => name === "verify_installed_model" ? verify() : original(name, args));
+}
+
+it("verifies copied profiles and single files without changing the selection", async () => {
+  const { heartmula, name } = copyHeartmula();
+  const single = catalog.models.find(model => model.file === xl.synthesis)!;
+  single.verified = false;
+  onVerify(async () => {
+    const { target } = ipc.invoke.mock.calls.at(-1)![1];
+    const files = target.kind === "file" ? [target.file] : heartmula.files;
+    catalog.models = catalog.models.map(model => files.includes(model.file) ? { ...model, verified: true } : model);
+  });
+  mount(); await screen.findByRole("spinbutton"); goTo("models");
+  for (const [label, target] of [
+    [name, { kind: "profile", selection: heartmula.selection }],
+    [`${t("model_verify")} · ${modelName(xl.synthesis)}`, { kind: "file", file: xl.synthesis }],
+  ] as const) {
+    const button = await screen.findByRole<HTMLButtonElement>("button", { name: label });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.queryByRole("button", { name: label })).toBeNull());
+    expect(ipc.invoke).toHaveBeenCalledWith("verify_installed_model", { target });
+  }
+  expect(onUse).not.toHaveBeenCalled();
+  expect(ipc.invoke.mock.calls.some(([command]) => ["use_models", "select_models"].includes(command))).toBe(false);
+});
+
+it("offers no check for verified or incomplete models", async () => {
+  const { heartmula } = copyHeartmula();
+  catalog.models.find(model => model.file === heartmula.files[0])!.present = false;
+  mount(); await screen.findByRole("spinbutton"); goTo("models");
+  expect(await screen.findByText(heartmula.name)).toBeTruthy();
+  expect(screen.queryByText(t("model_verify"))).toBeNull();
+});
+
+it("names damaged files until the next action and keeps the model in the list", async () => {
+  const { heartmula, name } = copyHeartmula();
+  let finish!: () => void;
+  onVerify(() => Promise.reject(new Error(`model_verify_damaged:${heartmula.files[0]}`)));
+  mount(); await screen.findByRole("spinbutton"); goTo("models");
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name });
+  fireEvent.click(button);
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe(t("model_verify_damaged", heartmula.files[0]));
+  expect(alert.textContent).toContain(heartmula.files[0]);
+  await waitFor(() => expect(button.disabled).toBe(false));
+  onVerify(() => new Promise(resolve => { finish = resolve; }));
+  fireEvent.click(button);
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  finish();
+});
+
+it("shows the progress of a check and cancels it without an error", async () => {
+  const { name } = copyHeartmula();
+  let fail!: (error: Error) => void;
+  onVerify(() => new Promise((_, reject) => { fail = reject; }));
+  mount(); await screen.findByRole("spinbutton"); goTo("models");
+  fireEvent.click(await screen.findByRole("button", { name }));
+  const cancel = await screen.findByRole("button", { name: t("provider_cancel_verification") });
+  const add = screen.getByRole<HTMLButtonElement>("button", { name: t("models_add") });
+  expect(add.disabled).toBe(true);
+  expect(screen.getByRole("progressbar", { name: t("model_verify") })).toBeTruthy();
+  act(() => handlers.get("model-download-progress")!({ payload: { file: "weights.gguf", phase: "verifying", downloaded: 1, total: 2, bytes_per_second: 0 } }));
+  expect(await screen.findByText(/weights.gguf/)).toBeTruthy();
+  fireEvent.click(cancel);
+  await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("cancel_model_download", { scope: "models", key: "verify" }));
+  fail(new Error("Operation cancelled"));
+  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  expect(add.disabled).toBe(false);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("button", { name })).toBeTruthy();
+});
+
 it("keeps downloads visible and cancellable after closing the extra dialog", async () => {
   catalog.models = catalog.models.map(model => ({ ...model, verified: false, present: false }));
   let fail!: (error: Error) => void;

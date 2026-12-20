@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
+import type { ModelTarget } from "../../types";
 
 /** Model configuration changes refresh both choices and their observed execution policy. */
 export async function invalidateModels(client: QueryClient) {
@@ -13,5 +14,15 @@ export function useTitleModelDownload(setMessage?: (message: string) => void) {
     onMutate: () => setMessage?.(""),
     onSuccess: async () => { setMessage?.("picker_selected"); await invalidateModels(client); },
     onError: () => invalidateModels(client),
+  });
+}
+
+/** Check the files of an installed model. The backend neither downloads nor activates anything. */
+export function useModelVerification() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: ["models", "verify"], networkMode: "always", retry: false,
+    mutationFn: (target: ModelTarget) => backend.verifyInstalledModel(target),
+    onSettled: () => invalidateModels(client),
   });
 }

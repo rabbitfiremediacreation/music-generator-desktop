@@ -15,10 +15,11 @@ const ipc = vi.hoisted(() => ({ invoke: vi.fn(), listen: vi.fn() }));
 export { ipc };
 vi.mock("@tauri-apps/api/core", () => ({ invoke: ipc.invoke, convertFileSrc: (path: string) => path }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: ipc.listen }));
+export const openInstalled = vi.fn();
 export const handlers = new Map<string, (event: { payload: unknown }) => void>();
 
 export function resetDesktop() {
-  handlers.clear(); ipc.invoke.mockReset(); ipc.listen.mockReset();
+  handlers.clear(); openInstalled.mockReset(); ipc.invoke.mockReset(); ipc.listen.mockReset();
   ipc.listen.mockImplementation(async (name, handler) => { handlers.set(name, handler); return () => handlers.delete(name); });
   ipc.invoke.mockImplementation(async (name, args) => {
     if (name === "get_settings") return saved();
@@ -36,7 +37,7 @@ export function mountControls(onRecommendedSteps?: (steps: number) => void) {
     const [selectionRevision, setSelectionRevision] = useState<number>();
     const restore = (next: ModelSelection) => { setSelection(next); setSelectionRevision(value => (value ?? 0) + 1); };
     return <>
-      {visible && <ModelControls selection={selection} selectionRevision={selectionRevision} onSelectionChange={setSelection} onManage={() => {}} onRecommendedSteps={onRecommendedSteps} />}
+      {visible && <ModelControls selection={selection} selectionRevision={selectionRevision} onSelectionChange={setSelection} onManage={() => {}} onRecommendedSteps={onRecommendedSteps} onOpenInstalled={openInstalled} />}
       <button onClick={() => restore(turbo)}>Restore song</button>
       <button onClick={() => restore(standard)}>Restore original song</button>
       <button onClick={() => { setSelection(xl); setSelectionRevision(undefined); }}>Complete setup</button>

@@ -1,6 +1,6 @@
 use super::model;
 use crate::{
-    catalog::{self, ModelRemoval},
+    catalog::{self, ModelTarget},
     db::Database,
     state::AppState,
 };
@@ -61,7 +61,7 @@ async fn only_a_complete_verified_pair_can_opt_in_and_removal_revokes_it() {
     let partial = root.join(format!("{}.part", pin.model.file));
     std::fs::write(&partial, b"part").unwrap();
     std::fs::write(root.join("mine.gguf"), b"keep").unwrap();
-    catalog::remove_installed(&state.db, &ModelRemoval::Vision, || {
+    catalog::remove_installed(&state.db, &ModelTarget::Vision, || {
         panic!("music engine stopped")
     })
     .unwrap();
