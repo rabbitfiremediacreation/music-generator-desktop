@@ -43,9 +43,10 @@ interface Props {
   song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: ReuseSong; onRemix?: OpenRemix;
   armed: boolean; onArm: () => boolean; onDisarm: () => void; onError: (error: unknown) => void; newGroup: boolean; exportFormats: AudioFormat[];
   queueProgress?: JobProgress | null; onStems?: (request: StemStudioRequest) => void; coverModel?: CoverModel; onSeparationModels?: () => void;
+  onOpenEngines?: () => void;
 }
 
-export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels }: Props) {
+export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels, onOpenEngines }: Props) {
   const { t, language } = useI18n(), client = useQueryClient(), player = usePlayer(), admission = useGenerationAdmission();
   const publicDisclosureId = useId(), panelId = useId();
   const expanded = player.selectedSongId === song.id;
@@ -161,7 +162,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
             className="sek icon download fmt" descriptionId={generatedBy ? publicDisclosureId : undefined} disabled={change.isPending} onChoose={setDialog}>
             <SongIcon name="download" />{canExport ? audioFormat : "MIDI"}
           </DownloadFormatMenu>)}
-      {flash && <FlashRerenderMenu song={song} onError={onError} />}
+      {flash && <FlashRerenderMenu song={song} onError={onError} onOpenEngines={onOpenEngines} />}
       {canMaster(song) && <button type="button" className={`sek icon download fmt song-master${song.master?.result ? " on" : ""}`} aria-haspopup="dialog" onClick={() => setMastering(true)}
         title={t(song.master?.result ? "master_ready" : "master_start")}>{song.master?.result ? <><SongIcon name="check" />{t("master_master")}</> : t("master_start")}</button>}
       {canCancel && <button type="button" className="sek mini" disabled={change.isPending} onClick={() => change.mutate(() => backend.cancel(song.id))}>{t("cancel")}</button>}

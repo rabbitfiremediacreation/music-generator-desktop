@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryHistory } from "@tanstack/react-router";
 import { DesktopApp, createAppRouter } from "./app";
 import { createAppQueryClient } from "./data";
-import { turbo } from "./models/model-fixtures";
+import { catalogWithFlash, turbo } from "./models/model-fixtures";
+import { flashSong } from "../flash/test-support";
 import { measuredBackend, setupFixture, standard } from "./setup/fixtures";
 import { setLang, t } from "../i18n.js";
 import source from "../../models/catalog.json";
@@ -1098,6 +1099,25 @@ it.each(["Create", "Remix"])("opens the engine settings from the update hint in 
   fireEvent.click(within(hint.parentElement!).getByRole("button", { name: t("settings_page_engines") }));
   const dialog = within(await screen.findByRole("dialog", { name: t("settings_title") }));
   expect(dialog.getByRole("button", { name: t("settings_page_engines") }).getAttribute("aria-current")).toBe("page");
+});
+
+it("opens the engine settings from the quality menu of a Flash song", async () => {
+  firstRun = false;
+  const model_selection = { provider: "ace-music-flash", synthesis: "ace-music-flash-native-4bit", language: "" };
+  const song = flashSong({ params: { ...flashSong().params, model_selection } });
+  const profiles = catalogWithFlash(null).profiles!.map(profile => ({ ...profile, engine_update_available: profile.selection.synthesis === model_selection.synthesis }));
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name === "list_song_page") return { songs: [song], total: 1 };
+    const result = await invoke(name, args);
+    return name === "model_catalog" ? { ...result, profiles } : result;
+  });
+  await mount();
+  fireEvent.click(await screen.findByRole("button", { name: "Render again in another quality" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: t("settings_page_engines") }));
+  const dialog = within(await screen.findByRole("dialog", { name: t("settings_title") }));
+  expect(dialog.getByRole("button", { name: t("settings_page_engines") }).getAttribute("aria-current")).toBe("page");
+  expect(screen.queryByRole("menu")).toBeNull();
 });
 
 it("opens general settings from the Creator's Expert Mode notice", async () => {
