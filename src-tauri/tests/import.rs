@@ -5,6 +5,8 @@ use music_generator::{
 };
 use serde_json::json;
 
+const MASTER_OPTIONS: &str = r#"{"preset":"warm","spectral":"off","tracks":false,"mix":{"vocals":0,"drums":0,"bass":0,"other":0}}"#;
+
 #[test]
 fn import_copies_audio_metadata_and_wal_without_touching_the_source() {
     let old = tempfile::tempdir().unwrap();
@@ -25,6 +27,19 @@ fn import_copies_audio_metadata_and_wal_without_touching_the_source() {
     source
         .patch(&ids[0], &json!({"favorite":true,"title":"Original"}))
         .unwrap();
+    std::fs::write(songdir.join("old.master.wav"), b"mastered audio").unwrap();
+    rusqlite::Connection::open(old.path().join("data/music.db"))
+        .unwrap()
+        .execute(
+            "INSERT INTO song_masters(id,song_id,source,options,status,file,result,created_at,finished_at)
+             VALUES('master',?1,'old.wav',?2,'error','old.master.wav',?3,'2026-01-01','2026-01-01')",
+            [
+                &ids[0],
+                MASTER_OPTIONS,
+                &format!(r#"{{"options":{MASTER_OPTIONS},"way":"stereo"}}"#),
+            ],
+        )
+        .unwrap();
     let original = source.song(&ids[0]).unwrap();
     let new = tempfile::tempdir().unwrap();
     let db = Database::open(new.path()).unwrap();
@@ -40,6 +55,14 @@ fn import_copies_audio_metadata_and_wal_without_touching_the_source() {
     assert_eq!(
         std::fs::read(songdir.join("old.wav")).unwrap(),
         b"old audio"
+    );
+    assert_eq!(
+        db.read_song_audio(&ids[0], true).unwrap(),
+        b"mastered audio"
+    );
+    assert_eq!(
+        serde_json::to_value(db.song(&ids[0]).unwrap()).unwrap()["master"]["status"],
+        "done"
     );
     assert!(import_legacy(&db, old.path()).is_err());
 }

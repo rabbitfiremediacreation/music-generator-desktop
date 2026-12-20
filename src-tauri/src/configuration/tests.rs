@@ -691,6 +691,15 @@ async fn move_preserves_partial_import_metadata_and_moves_only_available_audio()
         .lock()
         .execute("UPDATE songs SET audio_missing=1 WHERE id=?1", [&missing])
         .unwrap();
+    library
+        .db
+        .lock()
+        .execute(
+            "INSERT INTO song_masters(id,song_id,source,options,status,file,created_at)
+             VALUES('lost',?1,'missing.wav','{}','done','lost.master.wav','2026-01-01')",
+            [&missing],
+        )
+        .unwrap();
     let saved = save(
         library.state.clone(),
         SettingsPatch {
@@ -712,6 +721,7 @@ async fn move_preserves_partial_import_metadata_and_moves_only_available_audio()
     assert!(song.audio_missing);
     assert_eq!(song.result_meta.unwrap()["lyrics"], "Keep lyrics");
     assert!(song.path.is_none());
+    assert!(library.db.master_ids().unwrap().is_empty());
 }
 
 #[tokio::test]

@@ -121,7 +121,7 @@ pub enum WaveFormat {
 }
 
 impl WaveFormat {
-    pub(super) fn encoding(self) -> (u16, u16) {
+    pub(crate) fn encoding(self) -> (u16, u16) {
         match self {
             Self::Float32 => (3, 32),
             Self::Pcm16 => (1, 16),
@@ -129,7 +129,7 @@ impl WaveFormat {
         }
     }
 
-    pub(super) fn write_sample(self, file: &mut impl Write, sample: f32) -> Result<()> {
+    pub(crate) fn write_sample(self, file: &mut impl Write, sample: f32) -> Result<()> {
         match self {
             Self::Float32 => file.write_all(&sample.to_le_bytes())?,
             Self::Pcm16 => file.write_all(&((sample * 32768.0).round() as i16).to_le_bytes())?,

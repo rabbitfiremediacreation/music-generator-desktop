@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, Runtime};
 use tokio_util::sync::CancellationToken;
 
 mod extended;
+mod master;
 mod output;
 mod progress;
 mod rendition;
@@ -105,6 +106,18 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
                     report_progress(&state, &app, &operation, progress, percent)
                 };
                 rendition::run(&state, &id, &operation, report).await;
+                drop(operation);
+                state.changed(&app);
+                continue;
+            }
+            Some(Work::Master(id)) => {
+                operation.start_song(&id);
+                state.changed(&app);
+                let _awake = crate::power::KeepAwake::new();
+                let report = |progress, percent| {
+                    report_progress(&state, &app, &operation, progress, percent)
+                };
+                master::run(&state, &id, &operation, || state.changed(&app), report).await;
                 drop(operation);
                 state.changed(&app);
                 continue;

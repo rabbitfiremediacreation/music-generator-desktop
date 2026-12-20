@@ -498,7 +498,7 @@ it("previews the last five seconds before a manual cut in the library player", a
   const listen = remix.getByRole("button", { name: "Listen up to cut point" });
   fireEvent.click(listen);
   await waitFor(() => expect(waveform.play).toHaveBeenCalledWith(51.75, 56.75));
-  expect(mocks.invoke).toHaveBeenCalledWith("read_song_audio", { id: "take" });
+  expect(mocks.invoke).toHaveBeenCalledWith("read_song_audio", { id: "take", master: false });
   fireEvent.change(cut, { target: { value: "3" } });
   fireEvent.click(listen);
   expect(waveform.play).toHaveBeenLastCalledWith(0, 3);

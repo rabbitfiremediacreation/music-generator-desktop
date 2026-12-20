@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useEffectEvent, useR
 import type { Song } from "../types";
 import { audioTime } from "../song-result";
 import { backend } from "../backend";
+import { comparisonGain, playsMaster } from "../mastering/playback";
 import { subscribeTheme } from "../desktop-theme";
 import { useI18n } from "./i18n";
 
@@ -9,9 +10,10 @@ type WaveformColors = { waveColor: string; progressColor: string };
 type PlaybackRange = [start: number, end: number];
 
 interface Waveform {
-  loadBlob(blob: Blob): Promise<void>; play(start?: number, end?: number): Promise<void>; pause(): void; playPause(): Promise<void>;
+  loadBlob(blob: Blob, channels?: Float32Array[]): Promise<void>; play(start?: number, end?: number): Promise<void>; pause(): void; playPause(): Promise<void>;
   destroy(): void; on(event: string, callback: (error?: Error) => void): () => void; setVolume(volume: number): void;
   getCurrentTime(): number; getDuration(): number; getDecodedData(): AudioBuffer | null;
+  isPlaying(): boolean; setTime(seconds: number): void;
   setOptions(options: WaveformColors): void;
 }
 declare global { interface Window { WaveSurfer: {create(options: Record<string, unknown>): Waveform} } }
@@ -33,8 +35,12 @@ export function playerVolume(): number {
   if (saved<number>("muted", 0) === 1) return 0;
   return typeof volume === "number" && Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
 }
+/** The drawn waveform stays valid for both versions, so an exchange needs no second decoding. */
+function waveChannels(decoded: AudioBuffer | null) {
+  return decoded ? Array.from({ length: decoded.numberOfChannels }, (_, channel) => decoded.getChannelData(channel)) : undefined;
+}
 const PlayerContext = createContext<{
-  song: Song | null; playing: boolean; played: Set<string>; range?: PlaybackRange;
+  song: Song | null; heard: Song | null; hear: (song: Song) => Promise<void>; playing: boolean; played: Set<string>; range?: PlaybackRange;
   play: (song: Song, range?: PlaybackRange) => void; clear: (id: string) => void;
   selectedSongId: string | null; selectSong: (id: string | null) => void;
   loadRevision: React.RefObject<number>;
@@ -44,6 +50,7 @@ const PlayerContext = createContext<{
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [song, setSong] = useState<Song | null>(null), [playing, setPlaying] = useState(false), [error, setError] = useState("");
+  const [heard, setHeard] = useState<Song | null>(null);
   const [selectedSongId, selectSong] = useState<string | null>(null);
   const [range, setRange] = useState<PlaybackRange>();
   const [played, setPlayed] = useState(() => {
@@ -51,8 +58,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return new Set<string>(Array.isArray(value)?value.filter((id):id is string=>typeof id==="string"):[]);
   });
   const engine = useRef<Waveform | null>(null);
-  const current = useRef<Song | null>(null), loadRevision = useRef(0);
+  const current = useRef<Song | null>(null), loadRevision = useRef(0), exchange = useRef(0);
   const playback = useRef<"loading" | "ready" | "error">("loading");
+  const load = useCallback((next: Song) => {
+    loadRevision.current++;
+    playback.current = "loading";
+    engine.current?.pause(); setPlaying(false); setError(""); current.current = next; setSong({ ...next }); setHeard(next);
+  }, []);
   const play = useCallback((next: Song, range?: PlaybackRange) => {
     setRange(range);
     if (!playing || next.id !== current.current?.id) selectSong(next.id);
@@ -67,18 +79,30 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
       return;
     }
-    loadRevision.current++;
-    playback.current = "loading";
-    engine.current?.pause(); setPlaying(false); setError(""); current.current = next; setSong({ ...next });
+    load(next);
     setPlayed(previous => { const updated = new Set(previous).add(next.id); try {localStorage.setItem("played", JSON.stringify([...updated]));} catch { /* Playback remains available without storage. */ } return updated; });
-  }, [playing]);
+  }, [playing, load]);
+  /** Exchange the loaded version of the song for another one without losing the position. */
+  const hear = useCallback(async (next: Song) => {
+    const instance = engine.current, revision = loadRevision.current, request = ++exchange.current;
+    if (current.current?.id !== next.id || !instance) return;
+    if (playback.current !== "ready") return load(next);
+    const bytes = await backend.songAudio(next.id, playsMaster(next));
+    if (revision !== loadRevision.current || request !== exchange.current) return;
+    const playing = instance.isPlaying(), position = instance.getCurrentTime(), sameRecording = current.current.file === next.file;
+    await instance.loadBlob(new Blob([bytes]), sameRecording ? waveChannels(instance.getDecodedData()) : undefined);
+    if (revision !== loadRevision.current) return;
+    current.current = next; instance.setTime(position); setHeard(next);
+    instance.setVolume(playerVolume() * comparisonGain(next));
+    if (playing) await instance.play();
+  }, [load]);
   const clear = useCallback((id: string) => {
     selectSong(selected => selected === id ? null : selected);
     if (current.current?.id !== id) return;
     loadRevision.current++; current.current = null; engine.current?.pause();
-    setSong(null); setPlaying(false); setError("");
+    setSong(null); setHeard(null); setPlaying(false); setError("");
   }, []);
-  return <PlayerContext.Provider value={{ song, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, playback, engine, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
+  return <PlayerContext.Provider value={{ song, heard, hear, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, playback, engine, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
 }
 export function usePlayer() {
   const player = useContext(PlayerContext);
@@ -92,7 +116,7 @@ export function usePlayer() {
  */
 export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; children?: ReactNode }) {
   const { t } = useI18n();
-  const { song, playing, play, range, playback, engine, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
+  const { song, heard, playing, play, range, playback, engine, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
   const waveform = useRef<HTMLDivElement>(null), footer = useRef<HTMLElement>(null);
   const [time, setTime] = useState("0:00 / 0:00");
   const [volume, setVolume] = useState(() => {
@@ -125,7 +149,7 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
     // A media error can leave WaveSurfer's load promise waiting for metadata forever.
     const offs = [instance.on("timeupdate", update), instance.on("ready", update), instance.on("play", () => setPlaying(true)), instance.on("pause", () => setPlaying(false)), instance.on("finish", () => setPlaying(false)), instance.on("error", fail)];
     // Binary IPC avoids asset URL/path and custom-protocol media loading differences on Windows.
-    void backend.songAudio(song.id).then(async bytes => {
+    void backend.songAudio(song.id, playsMaster(song)).then(async bytes => {
       if (version !== sequence.current) return;
       await instance.loadBlob(new Blob([bytes]));
       if (version !== sequence.current) return;
@@ -137,9 +161,9 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
     return () => { loadSequence.current++; stopTheme(); offs.forEach(off => off()); resize.disconnect(); instance.destroy(); engine.current = null; document.documentElement.style.removeProperty("--player-h"); };
   }, [song, engine, sequence, playback, setPlaying, setError]);
   useEffect(() => {
-    engine.current?.setVolume(muted ? 0 : volume);
+    engine.current?.setVolume(muted ? 0 : volume * (heard ? comparisonGain(heard) : 1));
     try {localStorage.setItem("volume", String(volume)); localStorage.setItem("muted", muted ? "1" : "0");} catch { /* Audio does not depend on saved preferences. */ }
-  }, [volume, muted, song, engine]);
+  }, [volume, muted, song, heard, engine]);
   useEffect(() => {
     if (mixerOpen) { engine.current?.pause(); setPlaying(false); }
   }, [mixerOpen, engine, setPlaying]);
@@ -148,15 +172,15 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
     const keyboard = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (!event.defaultPrevented && event.code === "Space" && active && !target?.closest('input,textarea,select,button,summary,[role="button"],dialog,[contenteditable="true"]')) {
-        event.preventDefault(); if (song) play(song);
+        event.preventDefault(); if (heard) play(heard);
       }
     };
     document.addEventListener("keydown", keyboard);
     return () => document.removeEventListener("keydown", keyboard);
-  }, [active, mixerOpen, song, play]);
+  }, [active, mixerOpen, heard, play]);
   return <footer id="player" ref={footer} hidden={!song}>
     <div className="player-in">
-      <button id="playBtn" className="aktion round" aria-label={t(playing ? "pause" : "play")} onClick={() => {if (song) play(song);}}>{playing ? "❚❚" : "▶"}</button>
+      <button id="playBtn" className="aktion round" aria-label={t(playing ? "pause" : "play")} onClick={() => {if (heard) play(heard);}}>{playing ? "❚❚" : "▶"}</button>
       <div className="pmeta"><div id="pTitle" title={`Seed ${song?.seed ?? ""}`}>{song?.title || song?.caption}</div><div id="waveform" ref={waveform} />{loaded === song && children}</div>
       <span id="pTime" className="time">{time}</span>
       <div className="vol" id="vol" data-level={muted || volume === 0 ? "off" : volume < .5 ? "low" : "high"} style={{"--v":volume} as CSSProperties}>

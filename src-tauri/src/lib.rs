@@ -32,6 +32,7 @@ pub mod library;
 mod lora;
 pub mod magnet;
 pub mod manifest;
+pub mod mastering;
 pub mod mcp;
 mod menu;
 mod model_commands;
@@ -47,6 +48,7 @@ pub mod renditions;
 pub mod runtime;
 pub mod sandbox;
 pub mod setup;
+mod signal;
 mod startup;
 mod startup_windows;
 pub mod state;
@@ -257,6 +259,10 @@ pub fn run() {
             model_commands::select_models,
             model_commands::remove_model,
             model_commands::download_title_model,
+            mastering::commands::master_song,
+            mastering::commands::cancel_master,
+            mastering::commands::remove_master,
+            mastering::commands::select_master,
             flash::commands::flash_terms,
             flash::commands::flash_accept_terms,
             flash::commands::flash_reset_consent,

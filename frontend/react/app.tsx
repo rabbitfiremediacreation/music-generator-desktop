@@ -16,6 +16,7 @@ import { FlashSections } from "../flash/FlashSections";
 import { Header } from "./Header";
 import { useReferenceAudio } from "./audio/useReferenceAudio";
 import { Library } from "./library/Library";
+import { useLibraryVersion } from "../mastering/useLibraryVersion";
 import { Player, PlayerProvider, usePlayer } from "./player";
 import { GenerationAdmissionProvider } from "./generation/admission";
 import { GenerationForm } from "./generation/GenerationForm";
@@ -65,6 +66,7 @@ function SetupScene(){const scene=useContext(SceneContext)!;return <SetupScreen 
 function DesktopShell(){
   const {t}=useI18n();
   const { song: currentSong } = usePlayer();
+  useLibraryVersion();
   const client=useQueryClient(),navigate=useNavigate(),path=useRouterState({select:state=>state.location.pathname});
   const { report, markStarted, isStarted } = useAppFailures();
   const { closingAccepted, registerFlush, setStudioControls, setMixerDirty, leaveMixer } = useDesktopFrame();
@@ -278,7 +280,7 @@ function DesktopShell(){
             if (song.params.remix) return remixSong(song, "reuse");
             setReuse({song,focus,revision:++intentRevision.current});
             changeMode("create");
-          }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onStems={request=>leaveMixer(()=>{
+          }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onSeparationModels={() => openSettings("stems")} onStems={request=>leaveMixer(()=>{
             setMixerJob(null);
             setStemStudio(request);
           })}/>

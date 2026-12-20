@@ -1,5 +1,4 @@
 mod effects;
-mod fft;
 mod preview_files;
 mod repair;
 mod suggest;
@@ -13,9 +12,9 @@ use super::{
 };
 use crate::{
     error::{message, Result},
+    signal::fft::{Transform, SIZE},
     state::AppState,
 };
-use fft::{Transform, SIZE};
 pub(crate) use preview_files::write_audition;
 use serde::{Deserialize, Serialize};
 use std::ops::Range;

@@ -1,0 +1,35 @@
+.master-dialog { width: min(560px, calc(100vw - 32px)); }
+.master-dialog > h2 { margin: 0 0 4px; }
+.master-dialog > :is(p, fieldset, details, .master-model, .master-result) { margin: 0 0 14px; }
+.master-dialog > .submit { align-items: center; }
+.master-dialog > .submit > [role="status"] { margin-right: auto; }
+.master-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
+.master-choice > legend { padding: 0; margin-bottom: 6px; }
+.master-choice-options { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; }
+.master-choice-options label { position: relative; display: grid; cursor: pointer; }
+.master-choice-options input { position: absolute; opacity: 0; pointer-events: none; }
+.master-choice-options label > span { display: grid; place-items: center; min-height: 28px; padding: 2px 12px; border: 1px solid transparent; border-radius: 6px; font-size: 12px; text-align: center; }
+.master-choice-options label:hover > span { border-color: var(--border); }
+.master-choice-options input:checked + span { border-color: var(--accent2); color: var(--accent2); font-weight: 600; }
+.master-choice-options input:focus-visible + span { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.master-choice:disabled label, .master-choice-options label:has(input:disabled) { cursor: default; opacity: .6; }
+.master-choice > .small { display: block; margin-top: 6px; }
+.master-choice[data-layout="compact"] { display: flex; align-items: center; }
+.master-choice[data-layout="compact"] > legend { float: left; margin: 0 10px 0 0; }
+.master-choice[data-layout="cards"] .master-choice-options { display: grid; grid: auto / 1fr; border: 0; padding: 0; }
+.master-choice[data-layout="cards"] label > span { grid-template-columns: 104px 1fr; place-items: center start; gap: 10px; padding: 7px 12px; border-color: var(--border); font-size: 13px; text-align: start; }
+.master-choice[data-layout="cards"] input:checked + span { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 10%, transparent); }
+.master-choice small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.master-mix { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+.master-mix > summary { cursor: pointer; font-size: 13px; }
+.master-mix > p { margin: 8px 0; }
+.master-model { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.master-model > p { flex: 1 1 220px; margin: 0; }
+.master-mix-tracks { display: grid; gap: 8px; }
+.master-mix-tracks label { display: grid; grid-template-columns: 130px 1fr 62px; align-items: center; gap: 10px; font-size: 12px; }
+.master-mix-tracks output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-result { border-top: 1px solid var(--border); padding-top: 12px; }
+.master-result > p { margin: 8px 0 0; }
+.master-result-listen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.master-result-listen > :last-child { margin-inline-start: auto; }
+@media (max-width: 480px) { .master-choice[data-layout="cards"] label > span { grid-template-columns: 1fr; gap: 2px; } }

@@ -2,6 +2,7 @@ mod inference;
 mod queue;
 mod separation;
 mod torch;
+pub(crate) mod tracks;
 use super::{engine, export, managed_dir, model, native, source};
 use crate::{
     error::{message, Error, Result},
@@ -17,6 +18,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
+use tokio_util::sync::CancellationToken;
 
 const JOB_FIELDS: &str =
     "j.id,j.request,j.status,j.phase,j.error,j.created_at,j.finished_at,j.result,s.data";
@@ -197,10 +199,15 @@ fn use_native(state: &AppState, request: &Request, profile: &model::Profile) -> 
 }
 
 pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
-    let artifact = model::ready_file(state, &request.pin)?;
-    let profile = model::get(&request.pin.model)?;
     let source = source::get(state, &request.source_id)?;
     source.audio_path(&state.db.root)?;
+    check(state, request, source.audio.rate, source.audio.frames)
+}
+
+/// Everything that has to fit before a recording of this rate and length can be separated.
+fn check(state: &AppState, request: &Request, source_rate: u32, length: u64) -> Result<Preflight> {
+    let artifact = model::ready_file(state, &request.pin)?;
+    let profile = model::get(&request.pin.model)?;
     if request.name.trim().is_empty()
         || request.name.chars().count() > 160
         || !request.overlap.is_finite()
@@ -219,13 +226,14 @@ pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
     {
         return Err(message("stem_parameters"));
     }
-    let rate = f64::from(source.audio.rate);
-    let end = request.end.unwrap_or_else(|| source.audio.seconds());
+    let rate = f64::from(source_rate);
+    let seconds = length as f64 / rate;
+    let end = request.end.unwrap_or(seconds);
     if !request.start.is_finite()
         || !end.is_finite()
         || request.start < 0.0
         || end <= request.start
-        || end > source.audio.seconds()
+        || end > seconds
         || (request.preview && end - request.start > 20.0)
     {
         return Err(message("stem_range"));
@@ -236,7 +244,7 @@ pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
         .checked_sub(first)
         .filter(|count| *count > 0)
         .ok_or_else(|| message("stem_range"))?;
-    let frames = (source_frames * u64::from(model::RATE)).div_ceil(u64::from(source.audio.rate));
+    let frames = (source_frames * u64::from(model::RATE)).div_ceil(u64::from(source_rate));
     if !request.inference.valid()
         || (profile.is_mega53()
             && (!request.inference.default_chunking()
@@ -328,14 +336,7 @@ async fn separate(
         return Err(Error::Cancelled);
     }
     let request = &job.request;
-    let preflight = preflight(state, request)?;
-    let (weight, artifact) = model::verify(state, &request.pin, &cancel).await?;
-    let profile = model::get(&request.pin.model)?;
-    let muted_roles = if profile.is_mega53() {
-        model::mega53::muted_roles(&request.outputs)
-    } else {
-        Vec::new()
-    };
+    let range = preflight(state, request)?;
     let source = job.source.audio_path(&state.db.root)?;
     let original = job.source.original(&state.db.root)?;
     if crate::verification::hash_file_with_progress(&original, &cancel, |_, _| {}).await?
@@ -347,43 +348,6 @@ async fn separate(
     let staging = tempfile::Builder::new()
         .prefix(".project-")
         .tempdir_in(target.parent().expect("projects"))?;
-    // The Python subprocess reads its weights inside the app container, even when the
-    // configured model folder is protected by a macOS security-scoped bookmark.
-    let local_weight = staging.path().join(&artifact.file);
-    let try_native = use_native(state, request, profile);
-    if profile.is_mega53() || try_native {
-        engine::copy_verified_asset(&weight, &local_weight, &artifact.sha256, &cancel).await?;
-    } else {
-        engine::copy_asset(&weight, &local_weight, &cancel).await?;
-    }
-    let local_config = if profile.is_mega53() {
-        let file = profile.configuration(&request.pin)?;
-        let models = state.db.settings()?.models_dir;
-        let target = staging.path().join(&file.file);
-        engine::copy_verified_asset(
-            &file.path(Path::new(&models)),
-            &target,
-            &file.sha256,
-            &cancel,
-        )
-        .await?;
-        Some(target)
-    } else {
-        None
-    };
-    let config = staging.path().join("request.json");
-    std::fs::write(
-        &config,
-        serde_json::to_vec(&serde_json::json!({
-            "weights":local_weight, "configuration":local_config, "engine":profile.engine,
-            "muted_roles":muted_roles, "input":source, "output":staging.path(), "first":preflight.first,
-            "frames":preflight.source_frames, "source_rate":job.source.audio.rate,
-            "inference":request.inference, "roles":profile.roles, "outputs":request.outputs, "quality":request.quality, "overlap":request.overlap,
-        }))?,
-    )?;
-    let timeout = Duration::from_secs_f64(
-        state.db.settings()?.timeout_minutes.clamp(1.0, 24.0 * 60.0) * 60.0,
-    );
     let phase = |phase: &str| {
         let _ = state.db.lock().execute(
             "UPDATE stem_jobs SET phase=?2 WHERE id=?1 AND status='running'",
@@ -391,6 +355,90 @@ async fn separate(
         );
         notify();
     };
+    let input = Recording {
+        path: &source,
+        rate: job.source.audio.rate,
+        range: &range,
+    };
+    let project = render(state, request, input, staging.path(), &cancel, &phase).await?;
+    phase("saving");
+    if cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
+    std::fs::rename(staging.path(), &target)?;
+    let update = state.db.lock().execute(
+        "UPDATE stem_jobs SET status='done',phase='done',result=?2,finished_at=?3 WHERE id=?1 AND status='running'",
+        params![id, serde_json::to_string(&project)?, now()],
+    );
+    if !matches!(update, Ok(1)) {
+        let _ = std::fs::remove_dir_all(target);
+    }
+    update?;
+    Ok(())
+}
+
+/// The decoded audio a separation works on.
+struct Recording<'a> {
+    path: &'a Path,
+    rate: u32,
+    range: &'a Preflight,
+}
+
+/// Separate a recording into the empty `folder`, which then holds one float WAV file per output
+/// and the original at the rate of the model.
+async fn render(
+    state: &AppState,
+    request: &Request,
+    input: Recording<'_>,
+    folder: &Path,
+    cancel: &CancellationToken,
+    phase: &impl Fn(&str),
+) -> Result<Project> {
+    let range = input.range;
+    let (weight, artifact) = model::verify(state, &request.pin, cancel).await?;
+    let profile = model::get(&request.pin.model)?;
+    let muted_roles = if profile.is_mega53() {
+        model::mega53::muted_roles(&request.outputs)
+    } else {
+        Vec::new()
+    };
+    // The Python subprocess reads its weights inside the app container, even when the
+    // configured model folder is protected by a macOS security-scoped bookmark.
+    let local_weight = folder.join(&artifact.file);
+    let try_native = use_native(state, request, profile);
+    if profile.is_mega53() || try_native {
+        engine::copy_verified_asset(&weight, &local_weight, &artifact.sha256, cancel).await?;
+    } else {
+        engine::copy_asset(&weight, &local_weight, cancel).await?;
+    }
+    let local_config = if profile.is_mega53() {
+        let file = profile.configuration(&request.pin)?;
+        let models = state.db.settings()?.models_dir;
+        let target = folder.join(&file.file);
+        engine::copy_verified_asset(
+            &file.path(Path::new(&models)),
+            &target,
+            &file.sha256,
+            cancel,
+        )
+        .await?;
+        Some(target)
+    } else {
+        None
+    };
+    let config = folder.join("request.json");
+    std::fs::write(
+        &config,
+        serde_json::to_vec(&serde_json::json!({
+            "weights":local_weight, "configuration":local_config, "engine":profile.engine,
+            "muted_roles":muted_roles, "input":input.path, "output":folder, "first":range.first,
+            "frames":range.source_frames, "source_rate":input.rate,
+            "inference":request.inference, "roles":profile.roles, "outputs":request.outputs, "quality":request.quality, "overlap":request.overlap,
+        }))?,
+    )?;
+    let timeout = Duration::from_secs_f64(
+        state.db.settings()?.timeout_minutes.clamp(1.0, 24.0 * 60.0) * 60.0,
+    );
     let started = tokio::time::Instant::now();
     state.stop_engine();
     let native_used = if try_native {
@@ -399,9 +447,9 @@ async fn separate(
             weights: &local_weight,
             artifact: &artifact,
             config: &config,
-            staging: staging.path(),
+            staging: folder,
         };
-        match native.run(state, &cancel, timeout, &phase).await {
+        match native.run(state, cancel, timeout, phase).await {
             Ok(()) => true,
             Err(Error::Cancelled) => return Err(Error::Cancelled),
             Err(error) => {
@@ -418,16 +466,16 @@ async fn separate(
         torch::separate(
             state,
             &config,
-            &cancel,
+            cancel,
             timeout.saturating_sub(started.elapsed()),
-            &phase,
+            phase,
         )
         .await?
     };
     let (original_peak, track_peaks) = {
         let roles = request.outputs.clone();
-        let folder = staging.path().to_owned();
-        let frames = preflight.frames;
+        let folder = folder.to_owned();
+        let frames = range.frames;
         let cancel = cancel.clone();
         tokio::task::spawn_blocking(move || {
             let original = super::mix::verify_wave(&folder.join("original.wav"), frames, &cancel)?;
@@ -446,13 +494,13 @@ async fn separate(
     if let Some(path) = local_config {
         std::fs::remove_file(path)?;
     }
-    std::fs::remove_file(staging.path().join("request.json"))?;
-    let project = Project {
+    std::fs::remove_file(folder.join("request.json"))?;
+    Ok(Project {
         rate: model::RATE,
         channels: 2,
-        frames: preflight.frames,
-        source_start_frame: preflight.first,
-        source_frames: preflight.source_frames,
+        frames: range.frames,
+        source_start_frame: range.first,
+        source_frames: range.source_frames,
         roles: request.outputs.clone(),
         muted_roles,
         engine: if native_used {
@@ -472,21 +520,7 @@ async fn separate(
         expected_roles: request.outputs.clone(),
         original_peak,
         track_peaks,
-    };
-    phase("saving");
-    if cancel.is_cancelled() {
-        return Err(Error::Cancelled);
-    }
-    std::fs::rename(staging.path(), &target)?;
-    let update = state.db.lock().execute(
-        "UPDATE stem_jobs SET status='done',phase='done',result=?2,finished_at=?3 WHERE id=?1 AND status='running'",
-        params![id, serde_json::to_string(&project)?, now()],
-    );
-    if !matches!(update, Ok(1)) {
-        let _ = std::fs::remove_dir_all(target);
-    }
-    update?;
-    Ok(())
+    })
 }
 
 pub async fn run_export(state: &AppState, id: &str, operation: &Operation, notify: impl Fn()) {

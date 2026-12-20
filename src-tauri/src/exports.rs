@@ -1,6 +1,6 @@
 use crate::{
     audio_export::{self, AudioFormat},
-    db::Database,
+    db::{safe_song_path, Database},
     error::{message, Result},
     flash::score::Score,
     types::OutputKind,
@@ -86,14 +86,27 @@ impl Database {
     pub fn export_audio(&self, sid: &str, destination: &Path) -> Result<()> {
         let song = self.song(sid)?;
         let path = song
-            .audio_path()
+            .listening_path()
             .ok_or_else(|| message("Song has no audio file"))?;
-        if Path::new(path).canonicalize()? == destination.canonicalize().unwrap_or_default() {
-            return Err(message(
-                "Choose a destination outside the source audio file",
-            ));
-        }
+        self.protect_library(destination)?;
         std::fs::copy(path, destination)?;
+        Ok(())
+    }
+
+    /// Refuse to write over any file of the library: originals, quality levels, masters and covers.
+    fn protect_library(&self, destination: &Path) -> Result<()> {
+        let Ok(destination) = destination.canonicalize() else {
+            return Ok(());
+        };
+        let songs = PathBuf::from(self.settings()?.songs_dir);
+        let taken = self
+            .result_files(&songs)?
+            .iter()
+            .filter_map(|file| safe_song_path(&songs, file).ok()?.canonicalize().ok())
+            .any(|file| file == destination);
+        if taken {
+            return Err(message("Choose a destination outside the song library"));
+        }
         Ok(())
     }
 
@@ -104,9 +117,7 @@ impl Database {
             .path
             .filter(|_| song.output_kind == OutputKind::Midi && song.status == "done")
             .ok_or_else(|| message("Song has no MIDI file"))?;
-        if Path::new(&path).canonicalize()? == destination.canonicalize().unwrap_or_default() {
-            return Err(message("Choose a destination outside the source MIDI file"));
-        }
+        self.protect_library(destination)?;
         let temp = staging::StagedExport::new(destination)?;
         std::fs::copy(path, temp.path())?;
         temp.commit(destination)
@@ -175,13 +186,13 @@ impl Database {
         let mut names = HashSet::new();
         for sid in ids {
             let song = self.song(&sid)?;
-            let Some(original) = song.path else {
+            let Some(heard) = song.listening_path().or(song.path.as_deref()) else {
                 continue;
             };
             let path = sources
                 .get(&sid)
                 .cloned()
-                .unwrap_or_else(|| PathBuf::from(original));
+                .unwrap_or_else(|| PathBuf::from(heard));
             let mut file = std::fs::File::open(&path)?;
             let title = clean_name(song.title.as_deref().unwrap_or(&song.caption));
             let base = format!(
@@ -281,6 +292,7 @@ pub(crate) async fn export_contents(
     if matches!(selection, ExportSelection::Audio(_)) && destination.is_dir() {
         return Err(message("Export destination is a directory"));
     }
+    db.protect_library(&destination)?;
     let mut sources = HashMap::new();
     if let ExportSelection::Audio(format) | ExportSelection::Zip(format) = selection {
         let explicit = format.is_some();
@@ -301,15 +313,10 @@ pub(crate) async fn export_contents(
                 continue;
             }
             let path = song
-                .audio_path()
+                .listening_path()
                 .filter(|_| song.status == "done")
                 .ok_or_else(|| message("Song has no audio file"))?;
             let path = Path::new(path);
-            if path.canonicalize()? == destination.canonicalize().unwrap_or_default() {
-                return Err(message(
-                    "Choose a destination outside the source audio file",
-                ));
-            }
             let source = audio_export::convert_song(
                 &resources,
                 &db.root,

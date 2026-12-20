@@ -18,6 +18,21 @@ pub(super) fn facts(input: &mut (impl Read + Seek)) -> Result<WavFacts> {
     parse(input, None, |_, _| {})
 }
 
+/// Locate a single data chunk of any supported encoding and tell whether it holds float samples.
+pub(crate) fn audio_data(input: &mut (impl Read + Seek)) -> Result<(WavFacts, bool, u64)> {
+    match float_data(input) {
+        Ok((facts, start)) => Ok((facts, true, start)),
+        Err(_) => {
+            let mut chunks = Vec::new();
+            let facts = parse(input, Some(1), |start, _| chunks.push(start))?;
+            match chunks.as_slice() {
+                [start] => Ok((facts, false, *start)),
+                _ => Err(invalid()),
+            }
+        }
+    }
+}
+
 /// Locate a single IEEE float32 data chunk for the separator and streaming mixer.
 pub(crate) fn float_data(input: &mut (impl Read + Seek)) -> Result<(WavFacts, u64)> {
     single_chunk(input, 3, 32)

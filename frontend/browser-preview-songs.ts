@@ -2,6 +2,7 @@ import { extensionStart } from "./flash/extension";
 import { FLASH_PROVIDER, flashResult } from "./flash/profile";
 import { withCreativity } from "./flash/sampling";
 import { previewVocalLora } from "./browser-preview-flash";
+import { defaultMasterOptions, type MasterOptions, type SongMaster } from "./mastering/types";
 import type { Song } from "./types";
 
 const original = "demo-vocals";
@@ -41,6 +42,14 @@ export function previewScore(id: string, order?: number[]) {
   return lines.join("\n");
 }
 
+/** A finished master as the app would store it. */
+export function previewMaster(options: MasterOptions): SongMaster {
+  return {
+    id: "demo-master", options, status: "done", error: null, finished_at: new Date().toISOString(),
+    result: { options, way: options.tracks ? "tracks" : "stereo", loudness_before: -16, loudness_after: -14 },
+  };
+}
+
 function example(id: string, title: string, steps = [16]): Song {
   const instrumental = id === "demo-instrumental", draft = id === "demo-draft", official = id === "demo-official";
   const longer = id === "demo-extended", rendering = id === "demo-rendering";
@@ -71,6 +80,7 @@ function example(id: string, title: string, steps = [16]): Song {
       audio_format: { container: "wav", encoding: "pcm", sample_rate_hz: 48000, channels: 2, bits_per_sample: 16 },
       flash: { session_id: id, score, draft, plan: { duration } },
     },
+    master_active: true, master: id === original ? previewMaster(defaultMasterOptions) : null,
     renditions: [
       ...steps.map(steps => ({ id: `${id}-${steps}`, steps, status: "done" as const })),
       ...(rendering ? [{ id: "demo-ultra", steps: 100, status: "running" as const }] : []),

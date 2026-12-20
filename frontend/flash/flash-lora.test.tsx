@@ -146,7 +146,7 @@ it("sends a chosen LoRA and nothing for songs without one", () => {
 it("keeps the name and strength visible and shows the full checksum only in recording details", () => {
   const song = flashSong();
   song.params = { ...song.params, lora: { id, scale: 0.7 }, lora_adapter: own };
-  const details = (pane: SongPane) => <SongDetails song={song} pane={pane} onPane={vi.fn()} onReuse={vi.fn()} change={vi.fn()} />;
+  const details = (pane: SongPane) => <SongDetails song={song} pane={pane} onPane={vi.fn()} onReuse={vi.fn()} onMaster={vi.fn()} change={vi.fn()} />;
   const { container, update } = renderFlash(details(null));
   expect(container).toHaveTextContent("LoRA · Meine Stimme · Stärke 0,7");
   expect(container).not.toHaveTextContent("Prüfsumme");

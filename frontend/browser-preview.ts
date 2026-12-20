@@ -5,9 +5,11 @@ import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
-import { previewExtendable, previewFlashSongs, previewParts, previewScore, previewSections } from "./browser-preview-songs";
+import { previewExtendable, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections } from "./browser-preview-songs";
 import { previewAudio } from "./browser-preview-audio";
 import { songDuration } from "./song-result";
+import { isMastering } from "./mastering/song";
+import type { MasterOptions } from "./mastering/types";
 import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
@@ -47,6 +49,11 @@ export function installBrowserPreview() {
   function getSong(id: unknown) {
     const song = songs.find(item => item.id === id);
     if (!song) throw new Error("Song not found");
+    return song;
+  }
+
+  function replaceSong(song: Song) {
+    songs[songs.findIndex(item => item.id === song.id)] = song;
     return song;
   }
 
@@ -122,6 +129,27 @@ export function installBrowserPreview() {
         songs[songs.indexOf(song)] = selected;
         return selected;
       }
+      case "select_master":
+        return replaceSong({ ...getSong(args.id), master_active: Boolean(args.master) });
+      case "master_song": {
+        const song = getSong(args.id), options = args.options as MasterOptions, finished = previewMaster(options);
+        replaceSong({ ...song, master: { ...finished, status: "separating", result: song.master?.result ?? null, finished_at: null } });
+        setTimeout(() => {
+          const latest = getSong(args.id);
+          if (latest.master?.status === "separating") replaceSong({ ...latest, master_active: true, master: finished });
+        }, 4000);
+        return undefined;
+      }
+      case "cancel_master": {
+        const song = songs.find(song => song.master?.id === args.id && isMastering(song));
+        if (!song?.master) return false;
+        replaceSong({ ...song, master: { ...song.master, status: "cancelled" } });
+        return true;
+      }
+      case "remove_master":
+        return replaceSong({ ...getSong(args.id), master: null });
+      case "stem_models":
+        return { models: [{ id: "htdemucs", status: "ready" }] };
       case "flash_cancel_rerender": {
         const index = songs.findIndex(song => song.renditions?.some(item => item.id === args.id));
         if (index < 0) return false;

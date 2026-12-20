@@ -232,7 +232,7 @@ async fn midi_job_and_exports_preserve_the_composition_with_mp3_selected() {
     let song = db.song(&id).unwrap();
     assert_eq!(song.output_kind, OutputKind::Midi);
     assert_eq!(song.result_meta, Some(metadata));
-    assert!(db.read_song_audio(&id).is_err());
+    assert!(db.read_song_audio(&id, false).is_err());
     assert!(db.export_midi(&id, &source).is_err());
     assert!(db.export_midi(&id, &root.path().join("saved.wav")).is_err());
     let destination = root.path().join("saved.mid");

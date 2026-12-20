@@ -1,9 +1,7 @@
-use super::{
-    fft::{Power, Transform, SIZE},
-    read_window, Selection, BIN_HZ, FULL_SCALE_POWER, RATE,
-};
+use super::{read_window, Selection, BIN_HZ, FULL_SCALE_POWER, RATE};
 use crate::{
     error::{Error, Result},
+    signal::fft::{Power, Transform, SIZE},
     stems::wave::StereoWave,
 };
 use tokio_util::sync::CancellationToken;

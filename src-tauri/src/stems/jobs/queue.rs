@@ -7,10 +7,12 @@ pub(crate) enum Work {
     Separate(String),
     Export(String),
     Rendition(String),
+    Master(String),
 }
 
 impl Database {
-    /// Generation, renditions, separation and export all enter the same FIFO and resource gate.
+    /// Generation, renditions, mastering, separation and export all enter the same FIFO and
+    /// resource gate.
     pub(crate) fn claim_work(&self) -> Result<Option<Work>> {
         let mut con = self.lock();
         let tx = con.transaction()?;
@@ -20,6 +22,7 @@ impl Database {
                 UNION ALL SELECT id,created_at,'stem',request,rowid FROM stem_jobs WHERE status='queued'
                 UNION ALL SELECT id,created_at,'export',request,rowid FROM stem_exports WHERE status='queued'
                 UNION ALL SELECT id,created_at,'rendition','',rowid FROM song_renditions WHERE status='queued'
+                UNION ALL SELECT id,created_at,'master','',rowid FROM song_masters WHERE status='queued'
             ) SELECT id,kind,request FROM jobs ORDER BY created_at,kind,position LIMIT 1",
             [], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)),
         ).optional()?;
@@ -44,6 +47,15 @@ impl Database {
                     [&id],
                 )?;
                 Some(Work::Rendition(id))
+            }
+            Some((id, kind, _)) if kind == "master" => {
+                tx.execute(
+                    "UPDATE song_masters
+                     SET status=iif(json_extract(options,'$.tracks'),'separating','rendering')
+                     WHERE id=?1",
+                    [&id],
+                )?;
+                Some(Work::Master(id))
             }
             Some((id, _, _)) => {
                 tx.execute(

@@ -62,3 +62,11 @@ it.each(["path_unavailable", "dialog_failed"])("translates %s reported by the na
   mocks.export.mockRejectedValue(new Error(key));
   await expect(exportSong(song)).rejects.toThrow(`translated:${key}`);
 });
+
+it("names an unconverted export after the version that is heard", async () => {
+  const mastered = { ...song, file: "one.mp3", master_active: true, master: { result: {} } } as unknown as Song;
+  for (const [heard, extension] of [[mastered, "wav"], [{ ...mastered, master_active: false }, "mp3"]] as const) {
+    await exportSong(heard, false, "original");
+    expect(mocks.export).toHaveBeenLastCalledWith(expect.objectContaining({ filename: `Rain.${extension}` }));
+  }
+});

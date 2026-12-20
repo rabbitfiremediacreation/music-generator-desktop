@@ -1,6 +1,6 @@
 //! Local source separation, immutable audio projects, and non-destructive mixes.
 pub mod desktop;
-mod dsp;
+pub(crate) mod dsp;
 pub(crate) mod engine;
 pub mod export;
 pub mod jobs;
@@ -13,7 +13,7 @@ mod native;
 mod new_lyrics;
 pub mod probe;
 mod removal;
-mod resample;
+pub(crate) mod resample;
 pub mod source;
 pub(crate) mod spectral;
 pub(crate) mod wave;
@@ -28,7 +28,7 @@ fn valid_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-fn managed_dir(root: &Path, role: &str, id: &str) -> Result<PathBuf> {
+pub(crate) fn managed_dir(root: &Path, role: &str, id: &str) -> Result<PathBuf> {
     if !valid_id(id) {
         return Err(message("stem_invalid_id"));
     }
@@ -93,6 +93,7 @@ pub(crate) fn recover(db: &crate::db::Database) -> Result<()> {
             ".export-",
             "SELECT id FROM stem_exports WHERE status='done'",
         ),
+        ("masters", ".master-", "SELECT id FROM song_masters"),
     ] {
         let mut statement = con.prepare(query)?;
         let keep = statement

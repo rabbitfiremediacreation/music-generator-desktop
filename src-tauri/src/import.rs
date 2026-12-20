@@ -89,6 +89,7 @@ pub fn import_library_authorized(
         }
     }
     let names = source.db.result_files(&source.songs)?;
+    source.db.keep_masters(&names)?;
     let dest = Path::new(&request.songs_dir);
     authorize(dest)?;
     std::fs::create_dir_all(dest)?;
@@ -155,9 +156,14 @@ pub fn import_library_authorized(
         {
             return Err(message("import_library_not_empty"));
         }
-        let count = tx.execute("INSERT INTO songs(id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind) SELECT id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind FROM legacy.songs ORDER BY rowid", [])?;
+        let count = tx.execute("INSERT INTO songs(id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind,master_active) SELECT id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind,master_active FROM legacy.songs ORDER BY rowid", [])?;
         tx.execute(
             "INSERT INTO song_renditions SELECT * FROM legacy.song_renditions WHERE status='done'",
+            [],
+        )?;
+        tx.execute(
+            "INSERT INTO song_masters SELECT id,song_id,source,options,'done',NULL,file,result,created_at,finished_at
+             FROM legacy.song_masters WHERE file IS NOT NULL",
             [],
         )?;
         tx.execute(

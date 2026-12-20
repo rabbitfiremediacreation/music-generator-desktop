@@ -1,3 +1,4 @@
+import type { SongMaster } from "./mastering/types";
 import type { AudioFormat } from "./audio-formats";
 import type { FlashOptions, FlashSampler } from "./flash/types";
 
@@ -86,6 +87,8 @@ export type OutputKind = "audio" | "midi";
 /** A song rendered with a number of steps. The active one is named by the song's file and `inference_steps`. */
 export interface Rendition { id: string; steps: number; status: Song["status"]; error?: string | null; sampler?: FlashSampler }
 export interface Song {
+  master?: SongMaster | null;
+  master_active?: boolean;
   renditions?: Rendition[];
   stem_project_count?: number;
   stem_mix_count?: number;
@@ -110,7 +113,7 @@ export interface CoverBatchProgress {
 export interface Queue { progress: JobProgress | null; running: { id: string; caption: string; message: string | null; kind: WorkJob["kind"] }[]; queued: number; active: boolean; library: { count: number; bytes: number }; audio_export?: { default_format: AudioFormat; formats: AudioFormat[] } }
 
 export interface WorkJob {
-  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality";
+  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality" | "master";
   progress?: number | null;
 }
 export interface QueuedDownload {

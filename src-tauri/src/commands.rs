@@ -309,9 +309,13 @@ pub fn get_song(state: Desktop<'_>, id: String) -> Result<Song> {
 }
 
 #[tauri::command]
-pub async fn read_song_audio(state: Desktop<'_>, id: String) -> Result<tauri::ipc::Response> {
+pub async fn read_song_audio(
+    state: Desktop<'_>,
+    id: String,
+    master: bool,
+) -> Result<tauri::ipc::Response> {
     let db = state.db.clone();
-    let bytes = tauri::async_runtime::spawn_blocking(move || db.read_song_audio(&id))
+    let bytes = tauri::async_runtime::spawn_blocking(move || db.read_song_audio(&id, master))
         .await
         .map_err(|error| message(error.to_string()))??;
     // Prefer binary transport; the frontend also handles Tauri's postMessage fallback.

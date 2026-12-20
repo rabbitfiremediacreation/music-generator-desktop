@@ -131,7 +131,7 @@ fn audio_extension_for(
         .db
         .song(request.id.ok_or_else(|| message("Missing song"))?)?;
     Ok(song
-        .audio_path()
+        .listening_path()
         .and_then(|path| Path::new(path).extension())
         .and_then(|extension| extension.to_str())
         .unwrap_or("wav")
