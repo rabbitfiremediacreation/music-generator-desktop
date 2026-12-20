@@ -1,6 +1,6 @@
 # Music Generator Desktop
 
-Version **0.4.1 · 4u**, 19 December 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/releases/0-4-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
+Version **0.5.0 · CyberTek**, 21 December 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/releases/0-5-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
 
 ![Four-track project in the 0.3.0 Classic mixer, shown with sample audio](screenshots/fairydust/mix.webp)
 
@@ -73,7 +73,7 @@ On Apple Silicon, the **PyTorch** engine package supplies one CPython 3.11 and P
 
 Apple Silicon Develop and Daily releases offer **Magenta RealTime 2** and **AudioCraft** as separate engine packages under **Engines**. You can install their model weights separately through the ModelPicker.
 
-Apple Silicon builds after 0.4.1 offer two engine packages for ACE Music v1 Flash: the publisher's runtime and the experimental native engine. Their row under **Engines** shows the license before the publisher's runtime is downloaded. Neither package contains model files. [Contents and checks](ace-music-flash.md#macos-release-pakete)
+From 0.5.0, Apple Silicon builds offer two engine packages for ACE Music v1 Flash: the publisher's runtime and the experimental native engine. Their row under **Engines** shows the license before the publisher's runtime is downloaded. Neither package contains model files. [Contents and checks](ace-music-flash.md#macos-release-pakete)
 
 **Models → Music generation → Add model** and the Creator show models for installed engines. When a newer app build includes updated engine packages, install those updates individually in **Engines**. While the selected model runs on an outdated engine, the model selection in the Creator, in Remix and for a new stem shows a short hint with a button that opens **Engines**. You can keep generating, and nothing is downloaded until you choose **Update**. The hint disappears after the update without restarting the app. The installed engine remains available until its replacement has been verified and activated. Updating or removing an engine keeps its downloaded model files for reuse. Reinstall the engine to make those models selectable again.
 
