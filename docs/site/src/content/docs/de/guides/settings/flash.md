@@ -70,8 +70,9 @@ Verbindlich ist allein der vollständige Text, den dir die App vor der Zustimmun
 - **Deine Eingaben:** Du brauchst die Rechte an Texten, Partituren und anderem Material. Erkennbare Künstler darfst du nicht ohne ihre vorherige Zustimmung nachahmen.
 - **Umsatz über 500.000 USD in zwölf Monaten:** Dann gelten Meldepflichten, und danach brauchst du eine separate Lizenz (Abschnitt 4.2). Verbundene Unternehmen zählen mit, unter Umständen auch Geschäftskunden.
 - **KI-Training:** Die Ergebnisse dürfen keine anderen KI-Modelle trainieren oder verbessern. Wenige Ausnahmen stehen im Lizenztext.
+- **Zugang nicht weitergeben:** Nutze Flash über [Handy-Zugriff](../phone/) und [MCP](../mcp/) nur für dich selbst. Wer Flash anderen als Dienst anbietet, braucht eine eigene Lizenz von ACE Music. Die wenigen Ausnahmen stehen in Abschnitt 4.3.
 
-Deine Zustimmung speichert die App nur auf diesem Rechner.
+Zustimmen kannst du nur im Dialog der Desktop-App. Vorher lehnt die App Flash auch über Handy und MCP ab. Deine Zustimmung speichert sie nur auf diesem Rechner.
 
 ## Verwalten und entfernen
 

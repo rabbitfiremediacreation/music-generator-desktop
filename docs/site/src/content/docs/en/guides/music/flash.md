@@ -113,3 +113,12 @@ Add **your own LoRA** under **Advanced → LoRA → Manage** and select it next 
 *0.5.0 development build with sample data.*
 
 A new ending, an extension and another quality continue with the settings of the original. A LoRA has to be still there for that.
+
+## Start songs from your phone or with MCP
+
+Your phone and an AI assistant control your running app, and your computer still does all the work. Accept the license in the desktop app first. You cannot do that through the phone or MCP.
+
+- **[Phone access](../../settings/phone/):** You enter the idea, style, lyrics or instrumental, length, versions and seed. The model decides everything else.
+- **[MCP](../../settings/mcp/):** An AI assistant can set the same Flash options as the song form, such as tempo, key, vocal language or your own score. They belong in the `flash` field, [see the examples in the technical guide](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#ace-music-v1-flash) (in German). It can also extend songs of the engine **Native MLX**.
+
+You can only choose a LoRA for new songs in the desktop app. Raising the quality of a finished song also works only there.

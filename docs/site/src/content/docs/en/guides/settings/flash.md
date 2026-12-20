@@ -70,8 +70,9 @@ Only the full text is binding. The app shows it before you agree.
 - **Your inputs:** You need the rights to lyrics, scores and other material. Do not imitate identifiable artists without their prior consent.
 - **Revenue above USD 500,000 in twelve months:** You must notify ACE Music and then need a separate license (Section 4.2). Affiliates count too, and so may business customers.
 - **AI training:** The results must not train or improve other AI models. The license text lists a few exceptions.
+- **Keep the access to yourself:** Use Flash through [phone access](../phone/) and [MCP](../mcp/) only for yourself. Offering Flash to others as a service needs a separate license from ACE Music. Section 4.3 lists the few exceptions.
 
-The app stores your agreement only on this computer.
+You can only agree in the dialog of the desktop app. Until then, the app also refuses Flash through the phone and MCP. It stores your agreement only on this computer.
 
 ## Manage and remove
 
