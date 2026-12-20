@@ -157,6 +157,7 @@ fn project(root: &Path, state: &AppState) -> PathBuf {
 const WITH_TRACKS: Options = Options {
     preset: crate::mastering::Preset::Balanced,
     spectral: crate::mastering::Spectral::Off,
+    maximizer: crate::mastering::Maximizer::Off,
     tracks: true,
     mix: crate::mastering::Mix {
         vocals: 0.0,

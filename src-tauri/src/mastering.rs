@@ -3,8 +3,11 @@ mod audio;
 mod booming;
 mod chain;
 pub(crate) mod commands;
+mod gain;
 mod limiter;
 mod loudness;
+mod maximizer;
+mod oversample;
 mod plan;
 mod preset;
 mod profile;
@@ -44,6 +47,20 @@ pub enum Spectral {
     Strong,
 }
 
+/// How a louder master treats its peaks.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Maximizer {
+    #[default]
+    Off,
+    /// Recovers quickly after a single peak.
+    Adaptive,
+    /// Rounds off short peaks.
+    Clip,
+    /// Lowers only the range that causes a peak.
+    Bands,
+}
+
 /// Level changes of the separated tracks in decibels.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
 pub struct Mix {
@@ -67,6 +84,9 @@ impl Mix {
 pub struct Options {
     pub preset: Preset,
     pub spectral: Spectral,
+    /// Masters from before the maximizer do not name it.
+    #[serde(default)]
+    pub maximizer: Maximizer,
     /// Separate the song first. Only then the mix can change.
     pub tracks: bool,
     pub mix: Mix,

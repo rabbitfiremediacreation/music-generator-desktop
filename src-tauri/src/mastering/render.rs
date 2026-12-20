@@ -2,7 +2,6 @@
 use super::{
     audio::{Block, Sink, Source},
     chain::{Pass, Stage},
-    limiter::Limiter,
     plan,
     profile::{Meter, Profile},
     store::Outcome,
@@ -71,17 +70,9 @@ pub(crate) fn render(
     let shaped = folder.join("shaped.wav");
     let input = treated.as_deref().unwrap_or(source);
     let profile = run(input, stages, Some((&shaped, WaveFormat::Float32)), work)?;
-    let limiter = Limiter::new(
-        amplitude(gain(&profile, options)),
-        amplitude(CEILING_DB),
-        rate,
-    );
-    let after = run(
-        &shaped,
-        vec![Box::new(limiter)],
-        Some((target, WaveFormat::Pcm24)),
-        work,
-    )?;
+    let gain = amplitude(gain(&profile, options));
+    let limiting = options.maximizer.stages(gain, amplitude(CEILING_DB), rate);
+    let after = run(&shaped, limiting, Some((target, WaveFormat::Pcm24)), work)?;
     Ok(Measured { before, after })
 }
 
@@ -90,7 +81,7 @@ fn gain(profile: &Profile, options: Options) -> f64 {
     let Some(loudness) = profile.loudness else {
         return 0.0;
     };
-    let target = options.preset.target();
+    let target = options.maximizer.raise(options.preset.target());
     let room = CEILING_DB + target.limiting - profile.usual_peak;
     let gain = (target.loudness - loudness)
         .min(room.max(0.0))
