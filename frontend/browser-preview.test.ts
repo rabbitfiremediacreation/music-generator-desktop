@@ -58,9 +58,9 @@ it("previews the available Flash actions without writing a song", async () => {
   expect((await backend.songs({ q: "Demo ·" })).length).toBe(6);
   expect(flashResult(await backend.song("demo-vocals"))?.score).toContain("V: Vocal");
   expect(flashResult(await backend.song("demo-instrumental"))?.score).not.toContain("V: Vocal");
-  expect(await flashApi.extendable("demo-official")).toBe(false);
-  expect(await flashApi.extendable("demo-draft")).toBe(false);
-  expect(await flashApi.extendable("demo-vocals")).toBe(true);
+  expect(await flashApi.continuation("demo-official")).toEqual({ retake: true, extend: false });
+  expect(await flashApi.continuation("demo-draft")).toEqual({ retake: true, extend: false });
+  expect(await flashApi.continuation("demo-vocals")).toEqual({ retake: true, extend: true });
   expect((await backend.song("demo-extended")).params.flash?.retake).toMatchObject({ song_id: "demo-vocals", extend: true });
   await flashApi.selectQuality("demo-vocals", 8);
   expect((await backend.song("demo-vocals")).params.inference_steps).toBe(8);

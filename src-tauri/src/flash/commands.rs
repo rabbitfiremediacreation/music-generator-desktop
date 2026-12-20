@@ -1,6 +1,6 @@
 use super::{
     consent, live,
-    retake::is_extendable,
+    retake::{continuation, Continuation},
     runtime,
     score::{self, Part, Position, Score},
     Layout, PROVIDER,
@@ -178,10 +178,10 @@ pub(crate) fn flash_sections(state: Desktop<'_>, id: String) -> Result<Vec<Posit
     Ok(score.positions(meta["duration"].as_f64().unwrap_or_default()))
 }
 
-/// Whether the song can be continued past its end.
+/// Ways to continue the song that are still possible.
 #[tauri::command]
-pub(crate) fn flash_extendable(state: Desktop<'_>, id: String) -> Result<bool> {
-    is_extendable(&state.db, &id)
+pub(crate) fn flash_continuation(state: Desktop<'_>, id: String) -> Result<Continuation> {
+    continuation(&state.db, &id)
 }
 
 /// The sections a score consists of, independent of the length of the recording.

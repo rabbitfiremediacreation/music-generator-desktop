@@ -3,6 +3,7 @@ import { FLASH_PROVIDER, flashResult } from "./flash/profile";
 import { withCreativity } from "./flash/sampling";
 import { previewVocalLora } from "./browser-preview-flash";
 import { defaultMasterOptions, type MasterOptions, type SongMaster } from "./mastering/types";
+import type { FlashContinuation } from "./flash/types";
 import type { Song } from "./types";
 
 const original = "demo-vocals";
@@ -97,4 +98,5 @@ export const previewFlashSongs = [
   example("demo-rendering", "Lichter am Kai (Remix)", [16, 32]),
 ];
 
-export const previewExtendable = (song: Song) => song.result_meta?.runtime === "flash-mlx" && !flashResult(song)?.draft;
+export const previewContinuation = (song: Song): FlashContinuation =>
+  ({ retake: true, extend: song.result_meta?.runtime === "flash-mlx" && !flashResult(song)?.draft });

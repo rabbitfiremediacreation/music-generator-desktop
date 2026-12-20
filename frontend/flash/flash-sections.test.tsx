@@ -46,7 +46,8 @@ beforeEach(() => {
   setLang("de"); time = 0; handlers.clear(); vi.clearAllMocks();
   Object.assign(window, { WaveSurfer: { create: () => engine } });
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  mocks.invoke.mockImplementation(async (name: string) => name === "flash_sections" ? sections : name === "read_song_audio" ? new ArrayBuffer(4) : undefined);
+  mocks.invoke.mockImplementation(async (name: string) => name === "flash_sections" ? sections
+    : name === "flash_continuation" ? { retake: true, extend: false } : name === "read_song_audio" ? new ArrayBuffer(4) : undefined);
 });
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
 
@@ -109,7 +110,8 @@ it("leaves songs without a readable score as they were", async () => {
 });
 
 it("shows any section name as text and calculates anew for another version", async () => {
-  mocks.invoke.mockImplementation(async (name: string) => name === "flash_sections" ? [{ name: "__proto__", start: 0, end: 60 }] : new ArrayBuffer(4));
+  mocks.invoke.mockImplementation(async (name: string) => name === "flash_sections" ? [{ name: "__proto__", start: 0, end: 60 }]
+    : name === "flash_continuation" ? { retake: true, extend: false } : new ArrayBuffer(4));
   const view = renderFlash(<FlashSongDetails showVersions song={flashSong({ file: "a.wav" })} onReuse={() => {}} />);
   const requests = () => mocks.invoke.mock.calls.filter(([name]) => name === "flash_sections").length;
   await waitFor(() => expect(requests()).toBe(1));
@@ -122,7 +124,7 @@ it("shows any section name as text and calculates anew for another version", asy
 
 it("starts a retake at a section", async () => {
   renderFlash(<FlashSongDetails showVersions song={flashSong()} onReuse={() => {}} />);
-  fireEvent.click(screen.getByRole("radio", { name: "Ab einer Stelle neu" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "Ab einer Stelle neu" }));
   const chorus = await screen.findByRole("button", { name: "Refrain · ≈ 0:08" });
   fireEvent.click(chorus);
   expect(chorus.getAttribute("aria-pressed")).toBe("true");

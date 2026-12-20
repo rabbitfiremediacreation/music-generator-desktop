@@ -6,6 +6,7 @@ use crate::{
     lora::LoraUse,
     types::Song,
 };
+use serde::Serialize;
 use serde_json::Value;
 
 /// Engine that wrote a stored song.
@@ -96,12 +97,23 @@ fn extends(engine: Engine) -> bool {
     engine == Engine::Native
 }
 
-/// Whether a stored song can be extended: its engine can do it and kept what that needs.
-pub(super) fn is_extendable(db: &Database, id: &str) -> Result<bool> {
+/// Ways to continue a stored song. Only the engine that wrote it can do so.
+#[derive(Debug, PartialEq, Serialize)]
+pub(crate) struct Continuation {
+    /// Write a new ending from any position. Both engines can do it, also for drafts.
+    retake: bool,
+    /// Write past the end.
+    extend: bool,
+}
+
+/// What a finished song still allows with the intermediate results its engine kept.
+pub(super) fn continuation(db: &Database, id: &str) -> Result<Continuation> {
     let song = db.song(id)?;
-    let source = session_of(&song, &Layout::new(&db.root));
-    let finished = song.status == "done" && !is_draft(&song);
-    Ok(finished && source.is_some() && extends(engine_of(&song)))
+    let retake = song.status == "done" && session_of(&song, &Layout::new(&db.root)).is_some();
+    Ok(Continuation {
+        retake,
+        extend: retake && !is_draft(&song) && extends(engine_of(&song)),
+    })
 }
 
 /// A session the service can still finish, as opposed to one that has to be generated again.
@@ -173,7 +185,7 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn only_songs_the_native_engine_still_has_can_be_extended() {
+    fn a_song_goes_on_only_as_its_engine_and_kept_session_allow() {
         let root = tempfile::tempdir().unwrap();
         let db = Database::open(root.path()).unwrap();
         store(&db, "native", Engine::Native);
@@ -200,8 +212,10 @@ pub(super) mod tests {
         ] {
             assert_eq!(check(id, engine, true, length), Err(error.into()));
         }
-        assert!(is_extendable(&db, "native").unwrap());
-        assert!(!is_extendable(&db, "official").unwrap());
+        let can = |id: &str| continuation(&db, id).unwrap();
+        let ways = |retake, extend| Continuation { retake, extend };
+        assert_eq!(can("native"), ways(true, true));
+        assert_eq!(can("official"), ways(true, false));
         let draft = |value: bool| {
             db.lock()
                 .execute(
@@ -211,13 +225,17 @@ pub(super) mod tests {
                 .unwrap();
         };
         draft(true);
-        assert!(!is_extendable(&db, "native").unwrap());
+        assert_eq!(can("native"), ways(true, false));
         assert!(check("native", native, true, 90.0).is_err());
+        assert!(check("native", native, false, 60.0).is_ok());
         draft(false);
-        assert!(is_extendable(&db, "native").unwrap());
+        assert_eq!(can("native"), ways(true, true));
         std::fs::remove_dir_all(Layout::new(&db.root).native_sessions()).unwrap();
-        assert!(!is_extendable(&db, "native").unwrap());
-        let gone = check("native", native, true, 90.0);
-        assert_eq!(gone, Err("flash_retake_unavailable".into()));
+        assert_eq!(can("native"), ways(false, false));
+        for extend in [true, false] {
+            let gone = check("native", native, extend, 90.0);
+            assert_eq!(gone, Err("flash_retake_unavailable".into()));
+        }
+        assert_eq!(can("official"), ways(true, false));
     }
 }

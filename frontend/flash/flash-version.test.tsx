@@ -1,14 +1,16 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang } from "../i18n.js";
 import { queryKeys } from "../react/data";
+import { invalidateModels } from "../react/models/model-state";
 import type { Song } from "../types";
 import { FlashFields } from "./FlashFields";
 import { FlashOrigin, FlashVersionNote } from "./FlashVersion";
 import { FlashVersionPicker } from "./FlashVersionPicker";
 import { flashRequest } from "./options";
 import { flashSong, renderFlash } from "./test-support";
+import type { FlashContinuation } from "./types";
 import { flashVersion } from "./versions";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -21,7 +23,7 @@ const sung = (patch: Partial<Song> = {}) => flashSong({
     flash: { auto_duration: true, bpm: 90, language: "de", score: "K:D\nA|", score_semitones: 2, retake: { song_id: "older", seconds: 3 } } }, ...patch,
 });
 const labels = () => screen.queryAllByRole("radio").map(item => item.closest("label")!.textContent);
-beforeEach(() => { setLang("de"); mocks.invoke.mockReset(); });
+beforeEach(() => { setLang("de"); mocks.invoke.mockReset().mockResolvedValue({ retake: true, extend: false }); });
 afterEach(cleanup);
 
 it("starts both versions from the same score, length and link", () => {
@@ -50,15 +52,37 @@ it("hands the prepared form and its first field to the caller", () => {
   expect(mocks.invoke).not.toHaveBeenCalledWith("generate", expect.anything());
 });
 
-it("offers only what the score of the song allows", () => {
+it("offers only what the score of the song allows", async () => {
   const view = renderFlash(<FlashVersionPicker song={flashSong()} parts={[]} onReuse={() => {}} />);
-  expect(labels()).toEqual(["Anderer Stil", "Ab einer Stelle neu"]);
+  await waitFor(() => expect(labels()).toEqual(["Anderer Stil", "Ab einer Stelle neu"]));
   const others = [sung({ result_meta: { flash: { score: null } } }), sung({ status: "running" }),
     sung({ params: { model_selection: { provider: "yue2", synthesis: "a", language: "" } } })];
   for (const song of others) {
     view.update(<FlashVersionPicker song={song} parts={[]} onReuse={() => {}} />);
     expect(labels()).toEqual([]);
   }
+});
+
+it("continues a song only while its intermediate results exist", async () => {
+  let answer = (_: FlashContinuation) => {};
+  mocks.invoke.mockImplementation(() => new Promise<FlashContinuation>(resolve => { answer = resolve; }));
+  const { client } = renderFlash(<FlashVersionPicker song={flashSong()} parts={[]} onReuse={() => {}} />);
+  expect(labels()).toEqual(["Anderer Stil"]);
+  expect(screen.getByText("Ab einer Stelle neu")).toBeTruthy();
+  await act(async () => answer({ retake: true, extend: false }));
+  await waitFor(() => expect(labels()).toEqual(["Anderer Stil", "Ab einer Stelle neu"]));
+  act(() => { void invalidateModels(client); });
+  await act(async () => answer({ retake: false, extend: false }));
+  await waitFor(() => expect(screen.queryByText("Ab einer Stelle neu")).toBeNull());
+  expect(labels()).toEqual(["Anderer Stil"]);
+});
+
+it("says why a song without score and intermediate results has no new version", async () => {
+  mocks.invoke.mockResolvedValue({ retake: false, extend: false });
+  const song = flashSong({ result_meta: { duration: 9, duration_source: "wav", flash: { session_id: "abc", score: null, draft: true } } });
+  renderFlash(<FlashVersionPicker song={song} parts={[]} onReuse={() => {}} />);
+  expect(await screen.findByText(/lässt sich hier nicht fortsetzen/)).toBeTruthy();
+  expect(labels()).toEqual([]);
 });
 
 it("names the original and stays readable after it was deleted", async () => {
