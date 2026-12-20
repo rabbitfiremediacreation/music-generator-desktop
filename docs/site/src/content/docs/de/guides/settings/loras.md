@@ -30,7 +30,7 @@ Eine LoRA passt nur zu dem Modell, für das sie trainiert wurde. Die App prüft 
 Das geht ab Version 0.5.0. Für Flash bietet die App keine LoRAs an und lädt auch keine herunter. Du fügst eine eigene hinzu:
 
 1. Öffne im Studio mit einem Flash-Modell **Erweitert** und klicke neben **LoRA** auf **Verwalten**.
-2. Nimm **Datei wählen** für eine `.safetensors`-Datei oder **Ordner wählen** für einen PEFT-Ordner.
+2. Nimm **Datei wählen** für eine `.safetensors`-Datei oder **Ordner wählen** für einen PEFT-Ordner. Zu einer `adapter_model.safetensors` gehört immer die `adapter_config.json` daneben. Auf dem Mac wählst du dafür den Ordner.
 3. Schließe das Fenster, wähle die LoRA im Formular aus und stelle die Stärke ein, höchstens 2.
 
 Dieselbe Liste steht im Modellmanager, wenn du eine Flash-Variante wählst und **LoRA** aufklappst.

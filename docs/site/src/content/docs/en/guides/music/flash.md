@@ -44,7 +44,7 @@ Below the waveform, the player shows the intro, verse, chorus and other sections
 
 ## Turn a song into new versions
 
-Click **New version** in the song details and choose what you want to change. **••• → New version…** in the song menu does the same. The original always stays unchanged. You only see what works with this song.
+Click **New version** in the song details and choose what you want to change. **••• → New version…** in the song menu does the same. The original always stays unchanged.
 
 | You want to | Choose |
 | --- | --- |
@@ -60,7 +60,7 @@ Click **New version** in the song details and choose what you want to change. **
 
 **The first three** fill in the form, and you start the song yourself. The model then records the whole song anew, including the accompaniment. When you rearrange sections, the lyrics follow the new order if their sections clearly match the score. Otherwise they stay as they are and the app tells you.
 
-**New ending** keeps everything before the point you choose. Pick a section, the playback position or a second and click **Generate new ending**.
+**New ending** keeps everything before the point you choose. Pick a section, the playback position or a second and click **Generate new ending**. This needs the intermediate results of the song.
 
 **Remix from recording** in the song menu is a different way: It uses the recording as its source and needs [ACE-Step](../remix/).
 
@@ -72,9 +72,9 @@ Click **New version** in the song details and choose what you want to change. **
 2. For songs with vocals, add new lyrics at the end if you like.
 3. Click **Extend song**.
 
-The app starts about 10 seconds before the end. Everything from there on is new, including the old ending. The new song can turn out a few seconds shorter than requested, and results vary. If you do not like one, click **Try again with a new seed** on the extended song.
+The app starts about 10 seconds before the end, or in the middle of songs shorter than 20 seconds. From there, the old recording fades into the new music, so the ending is new too. The new song can turn out a few seconds shorter than requested, and results vary. If you do not like one, click **Try again with a new seed** on the extended song.
 
-If **Extend** is missing, the song was made by the official engine, is a draft or already almost ten minutes long, or its intermediate results were deleted. **••• → Extend recording with ACE-Step** still works then, but it uses [the recording](../extend/) instead of the score.
+If **Extend** is missing, the song was made by the official engine, is a draft or already almost ten minutes long, or its intermediate results were deleted.
 
 ## Work with the score
 

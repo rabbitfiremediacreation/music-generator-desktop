@@ -44,7 +44,7 @@ Unter der Wellenform zeigt der Player Intro, Strophe, Refrain und die anderen So
 
 ## Aus einem Song neue Fassungen machen
 
-Klicke in den Songdetails auf **Neue Version** und wähle, was du ändern willst. Im Songmenü geht es auch über **••• → Neue Version …**. Das Original bleibt immer unverändert. Angezeigt wird nur, was mit diesem Song geht.
+Klicke in den Songdetails auf **Neue Version** und wähle, was du ändern willst. Im Songmenü geht es auch über **••• → Neue Version …**. Das Original bleibt immer unverändert.
 
 | Du willst | Wähle |
 | --- | --- |
@@ -60,7 +60,7 @@ Klicke in den Songdetails auf **Neue Version** und wähle, was du ändern willst
 
 **Die ersten drei** füllen das Formular aus, und du startest selbst. Das Modell nimmt dann den ganzen Song neu auf, auch die Begleitung. Beim Umstellen folgt der Liedtext der neuen Reihenfolge, wenn seine Abschnitte eindeutig zur Partitur passen. Sonst bleibt er stehen, und die App weist darauf hin.
 
-**Ab einer Stelle neu** behält alles vor der gewählten Stelle. Wähle einen Songpart, die Wiedergabeposition oder eine Sekunde und klicke auf **Neues Ende erzeugen**.
+**Ab einer Stelle neu** behält alles vor der gewählten Stelle. Wähle einen Songpart, die Wiedergabeposition oder eine Sekunde und klicke auf **Neues Ende erzeugen**. Dafür müssen die Zwischenergebnisse des Songs noch da sein.
 
 **Remix aus der Aufnahme** im Songmenü ist ein anderer Weg: Er nimmt die Aufnahme als Vorlage und braucht [ACE-Step](../remix/).
 
@@ -72,9 +72,9 @@ Klicke in den Songdetails auf **Neue Version** und wähle, was du ändern willst
 2. Ergänze bei Songs mit Gesang am Ende neuen Text, wenn du magst.
 3. Klicke auf **Song verlängern**.
 
-Die App setzt etwa 10 Sekunden vor dem Ende an. Ab dort ist alles neu, auch der alte Schluss. Der neue Song kann einige Sekunden kürzer werden als gewünscht, und die Ergebnisse schwanken. Gefällt dir eins nicht, klicke beim verlängerten Song auf **Neuer Versuch mit neuem Seed**.
+Die App setzt etwa 10 Sekunden vor dem Ende an, bei Songs unter 20 Sekunden in der Mitte. Ab dort blendet die alte Aufnahme in die neue Musik über, auch der Schluss ist dann neu. Der neue Song kann einige Sekunden kürzer werden als gewünscht, und die Ergebnisse schwanken. Gefällt dir eins nicht, klicke beim verlängerten Song auf **Neuer Versuch mit neuem Seed**.
 
-Fehlt **Verlängern**, stammt der Song von der offiziellen Engine, ist ein Entwurf oder schon fast zehn Minuten lang, oder seine Zwischenergebnisse wurden gelöscht. **••• → Aufnahme mit ACE-Step verlängern** geht auch dann, arbeitet aber [mit der Aufnahme](../extend/) statt mit der Partitur.
+Fehlt **Verlängern**, stammt der Song von der offiziellen Engine, ist ein Entwurf oder schon fast zehn Minuten lang, oder seine Zwischenergebnisse wurden gelöscht.
 
 ## Mit der Partitur arbeiten
 

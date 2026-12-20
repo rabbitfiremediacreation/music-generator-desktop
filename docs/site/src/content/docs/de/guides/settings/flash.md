@@ -7,7 +7,7 @@ sidebar:
   badge: "0.5.0"
 ---
 
-**ACE Music v1 Flash** ist ein zusätzliches Musikmodell von [ACE Music](https://acemusic.ai). Es schreibt erst eine Partitur und nimmt danach den Song auf. Es rechnet nur auf deinem Rechner. ACE-Step und die anderen Engines bleiben unverändert, und ohne deine Zustimmung zur Lizenz lädt die App nichts.
+**ACE Music v1 Flash** ist ein zusätzliches Musikmodell von [ACE Music](https://acemusic.ai). Es schreibt erst eine Partitur und nimmt danach den Song auf. Es rechnet nur auf deinem Rechner. ACE-Step und die anderen Engines bleiben unverändert, und ohne deine Zustimmung zur Lizenz lädt die App keine Modelldateien.
 
 Was du damit machen kannst, steht unter [Songs mit ACE Music v1 Flash](../../music/flash/).
 
@@ -45,7 +45,7 @@ Den Download kannst du abbrechen und später fortsetzen. Danach brauchst du für
 
 Die experimentelle Engine installierst du unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus. Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Jede Engine kann nur ihre eigenen Songs verlängern oder ab einer Stelle neu erzeugen.
 
-ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Auf Macs ohne M5-Chip und mit macOS vor 26.2 ist sie noch nicht getestet. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
+ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Auf Macs ohne M5-Chip oder mit macOS vor 26.2 ist sie noch nicht getestet. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
 
 ## Eigene LoRA verwenden
 

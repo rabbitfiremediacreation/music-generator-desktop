@@ -7,7 +7,7 @@ sidebar:
   badge: "0.5.0"
 ---
 
-**ACE Music v1 Flash** is an additional music model by [ACE Music](https://acemusic.ai). It writes a score first and then records the song. It runs only on your computer. ACE-Step and the other engines stay as they are, and the app downloads nothing until you accept the license.
+**ACE Music v1 Flash** is an additional music model by [ACE Music](https://acemusic.ai). It writes a score first and then records the song. It runs only on your computer. ACE-Step and the other engines stay as they are, and the app downloads no model files until you accept the license.
 
 See [Songs with ACE Music v1 Flash](../../music/flash/) for what you can do with it.
 
