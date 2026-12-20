@@ -562,14 +562,13 @@ it.each([undefined, { seconds: 17, transition: "manual" as const, cut_seconds: 5
   expect(remix.getByRole("textbox", { name: t("title") })).toHaveProperty("value", "Night (+5 s)");
 });
 
-it("reopens a saved remix with its original description, style, reference and origin", async () => {
+it("reopens a saved remix with its original description, style and reference", async () => {
   firstRun = false;
   const prompt = "  Build slowly\n雨  ", style = "  Brush drums, jazz  ";
   const reference = "a".repeat(64);
-  const origin = { engine: "ace-music-flash", output_usage: { text: "Recorded terms", source_urls: ["https://example.org/terms"] } };
   const song: Song = { id: "saved-remix", title: "Saved Remix", caption: "Brush drums, jazz, Build slowly\n雨", status: "done", path: "/songs/remix.wav",
     group_id: "group", letter: "", created_at: "2026-01-01", finished_at: "2026-01-01", message: null, lyrics: "[Instrumental]", seed: 41,
-    params: { model_selection: standard, reference_audio: reference, remix: { mode: "cover-nofsq", source_song_id: "original", origin }, style, prompt, instrumental: true },
+    params: { model_selection: standard, reference_audio: reference, remix: { mode: "cover-nofsq", source_song_id: "original" }, style, prompt, instrumental: true },
     result_meta: null, file: "remix.wav", audio_missing: false, favorite: false, folder_id: null };
   const invoke = mocks.invoke.getMockImplementation()!;
   mocks.invoke.mockImplementation(async (name, args) => {

@@ -5,11 +5,28 @@ use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// A remix and every library song it was made from. `UNION` ends the walk if the links form a loop.
-const SOURCES: &str = "WITH RECURSIVE source(id) AS (
-        VALUES(?1)
-        UNION SELECT json_extract(params,'$.remix.source_song_id') FROM songs JOIN source USING(id)
-    ) SELECT engine,params,result_meta FROM source JOIN songs USING(id)";
+#[cfg(test)]
+pub(crate) mod fixture;
+#[cfg(test)]
+mod tests;
+
+/// The songs that already use a stored recording. Their sources say where it came from.
+const USERS: &str = "SELECT id FROM songs WHERE CASE WHEN json_valid(params) THEN
+    json_extract(params,'$.reference_audio')=?1 AND json_type(params,'$.remix')='object' END";
+
+/// Walk from the first songs to their sources until an origin was stored, which may be `null`.
+/// `UNION` ends the walk if the links form a loop. `CASE` keeps damaged JSON away from the JSON functions.
+fn walk(first: &str) -> String {
+    format!(
+        "WITH RECURSIVE source(id) AS (
+            {first}
+            UNION SELECT CASE WHEN json_valid(params) THEN
+                CASE WHEN json_type(params,'$.remix.origin') IS NULL
+                    THEN json_extract(params,'$.remix.source_song_id') END END
+            FROM songs JOIN source USING(id)
+        ) SELECT engine,params,result_meta FROM source JOIN songs USING(id)"
+    )
+}
 
 /// Stored with the new song, because its source can be deleted. Remixes always run on ACE-Step,
 /// so a chain of them has at most one other model: the one at its beginning.
@@ -19,24 +36,58 @@ pub struct RemixOrigin {
     engine: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     model_selection: Option<Selection>,
-    /// Terms recorded with the source, in the form `audio_provenance` stores them.
     #[serde(skip_serializing_if = "Option::is_none")]
-    output_usage: Option<Value>,
+    output_usage: Option<OutputUsage>,
+}
+
+/// The terms `audio_provenance` recorded with the source.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct OutputUsage {
+    text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    text_de: Option<String>,
+    source_urls: Vec<String>,
 }
 
 impl RemixOrigin {
-    /// Follow the source songs until one names a model other than ACE-Step. Imported recordings,
-    /// deleted sources and songs without a known model yield nothing.
-    pub(crate) fn find(con: &Connection, source: &str) -> Result<Option<Self>> {
-        let mut statement = con.prepare_cached(SOURCES)?;
-        let mut rows = statement.query([source])?;
+    /// The model behind a library song. Imported recordings, deleted songs and songs without
+    /// a known model other than ACE-Step yield nothing.
+    pub(crate) fn of_song(con: &Connection, id: &str) -> Result<Option<Self>> {
+        Self::find(con, "VALUES(?1)", id)
+    }
+
+    /// The model behind a stored recording, as far as another song made from it still knows.
+    pub(crate) fn of_recording(con: &Connection, id: &str) -> Result<Option<Self>> {
+        Self::find(con, USERS, id)
+    }
+
+    /// Complete a remix saved before origins were stored, as long as its source still exists.
+    pub(crate) fn restore(con: &Connection, params: &mut Value) -> Result<()> {
+        let remix = &params["remix"];
+        if remix.get("origin").is_some() {
+            return Ok(());
+        }
+        let Some(source) = remix["source_song_id"].as_str() else {
+            return Ok(());
+        };
+        if let Some(origin) = Self::of_song(con, source)? {
+            params["remix"]["origin"] = serde_json::to_value(origin)?;
+        }
+        Ok(())
+    }
+
+    fn find(con: &Connection, first: &str, id: &str) -> Result<Option<Self>> {
+        let mut statement = con.prepare_cached(&walk(first))?;
+        let mut rows = statement.query([id])?;
         while let Some(row) = rows.next()? {
-            let params = crate::db::parse_json(row.get("params")?)?;
-            let meta = row
-                .get::<_, Option<String>>("result_meta")?
-                .map(crate::db::parse_json)
-                .transpose()?;
-            let origin = Self::of(row.get("engine")?, &params, meta);
+            let json = |column| {
+                row.get::<_, String>(column)
+                    .ok()
+                    .and_then(|text| serde_json::from_str(&text).ok())
+                    .unwrap_or(Value::Null)
+            };
+            let engine = row.get("engine").ok();
+            let origin = Self::read(engine, &json("params"), &json("result_meta"));
             if origin.is_some() {
                 return Ok(origin);
             }
@@ -44,21 +95,8 @@ impl RemixOrigin {
         Ok(None)
     }
 
-    /// Complete a remix saved before origins were stored, as long as its source still exists.
-    pub(crate) fn restore(con: &Connection, params: &mut Value) -> Result<()> {
-        if !params["remix"]["origin"].is_null() {
-            return Ok(());
-        }
-        let Some(source) = params["remix"]["source_song_id"].as_str() else {
-            return Ok(());
-        };
-        if let Some(origin) = Self::find(con, source)? {
-            params["remix"]["origin"] = serde_json::to_value(origin)?;
-        }
-        Ok(())
-    }
-
-    fn of(engine: Option<String>, params: &Value, meta: Option<Value>) -> Option<Self> {
+    /// Read what a song says about its model. Unusable fields count as missing.
+    fn read(engine: Option<String>, params: &Value, meta: &Value) -> Option<Self> {
         if let Ok(saved) = Self::deserialize(&params["remix"]["origin"]) {
             return Some(saved);
         }
@@ -73,12 +111,7 @@ impl RemixOrigin {
         Some(Self {
             engine,
             model_selection,
-            output_usage: meta
-                .map(|mut meta| meta["output_usage"].take())
-                .filter(|usage| !usage.is_null()),
+            output_usage: OutputUsage::deserialize(&meta["output_usage"]).ok(),
         })
     }
 }
-
-#[cfg(test)]
-mod tests;

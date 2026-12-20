@@ -499,11 +499,12 @@ Veröffentlichte Modellversionen behalten nach Abschnitt 11 ihren Lizenzstand. �
 
 ### Songs aus einer Flash-Aufnahme
 
-Eine Verlängerung mit ACE-Step enthält die Flash-Aufnahme, ein Remix beruht auf ihr. Solche Songs zeigen deshalb neben den Bedingungen von ACE-Step auch die der Vorlage: Modell mit Link auf ACE Music, Lizenz, Bedingungen und Quellen. Dieselbe Regel gilt für Vorlagen aller anderen Modelle. Für Vorlagen von ACE-Step selbst kommt nichts hinzu, weil dessen Bedingungen schon am Song stehen.
+Eine Verlängerung mit ACE-Step enthält die Flash-Aufnahme, ein Remix beruht auf ihr. Solche Songs zeigen deshalb neben den Bedingungen von ACE-Step auch die der Vorlage, mit dem Hinweis, sie ebenfalls zu beachten: Modell mit Link auf ACE Music, Lizenz, Bedingungen und Quellen. Dieselbe Regel gilt für Vorlagen aller anderen Modelle. Für Vorlagen von ACE-Step selbst kommt nichts hinzu, weil dessen Bedingungen schon am Song stehen.
 
-- **Gespeichert** wird die Herkunft beim Einreihen in `params.remix.origin`: Engine, Modellauswahl und die am Original gespeicherten Bedingungen. Titel, Texte und Pfade des Originals gehören nicht dazu. Die Angabe bleibt erhalten, wenn das Original gelöscht, der Auftrag wiederholt oder das Ergebnis weiterverarbeitet wird.
+- **Gespeichert** wird die Herkunft beim Einreihen in `params.remix.origin`: Engine, Modellauswahl und die am Original gespeicherten Bedingungen mit ihren Quellen. Titel, Texte und Pfade des Originals gehören nicht dazu. Die Angabe bleibt erhalten, wenn das Original gelöscht, der Auftrag wiederholt oder das Ergebnis weiterverarbeitet wird.
+- **Zugeordnet** wird sie der Aufnahme, die der Auftrag verwendet. Das Backend ermittelt sie aus dem Quellsong oder aus einem vorhandenen Song mit derselben gespeicherten Aufnahme. Angaben von Clients, etwa über MCP, übernimmt es nicht.
 - **Ältere Songs** ohne diese Angabe ergänzt die App beim Lesen über `params.remix.source_song_id`, solange das Original noch in der Bibliothek ist. Danach bleibt der allgemeine Hinweis auf die verwendete Aufnahme.
-- **Importierte Aufnahmen** und ausgewählte WAV-Dateien bekommen keine Modellangabe. Das gilt auch für einen exportierten Flash-Song, den du wieder als Datei auswählst: Die App erkennt ihn nicht als Flash-Song.
+- **Importierte Aufnahmen** und ausgewählte WAV-Dateien bekommen keine Modellangabe. Das gilt auch für einen exportierten Flash-Song, den du wieder als Datei auswählst: Die App erkennt ihn nur, wenn ein vorhandener Song genau diese Datei schon verwendet.
 
 ## macOS-Release-Pakete
 

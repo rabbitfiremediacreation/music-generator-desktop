@@ -69,7 +69,8 @@ fn stage(root: &Path, name: String, data: &[u8]) -> Result<ReferenceAudio> {
 }
 
 /// Snapshot the source before queueing so that deleting the original cannot break a retry.
-/// The origin of the recording is stored for the same reason.
+/// The origin is stored for the same reason. It belongs to the recording that is used, whatever
+/// source song the request names, and is read first because the source can disappear meanwhile.
 /// The kept part of an extension comes from this snapshot, so 24-bit recordings are dithered.
 pub(crate) fn prepare_remix(
     db: &Database,
@@ -77,6 +78,11 @@ pub(crate) fn prepare_remix(
     codec: Option<&Path>,
 ) -> Result<()> {
     let remix = request.remix.as_mut().expect("remix options are required");
+    remix.origin = match (&request.reference_audio, &remix.source_song_id) {
+        (Some(recording), _) => RemixOrigin::of_recording(&db.lock(), recording)?,
+        (None, Some(source)) => RemixOrigin::of_song(&db.lock(), source)?,
+        (None, None) => None,
+    };
     let extend = remix.mode == RemixMode::Extend;
     let (id, duration) = if let Some(id) = &request.reference_audio {
         let path = resolve(&db.root, id)?;
@@ -112,9 +118,6 @@ pub(crate) fn prepare_remix(
         };
         (stage(&db.root, audio.name, &audio.data)?.id, duration)
     };
-    if let Some(source) = &remix.source_song_id {
-        remix.origin = RemixOrigin::find(&db.lock(), source)?.or(remix.origin.take());
-    }
     request.reference_audio = Some(id);
     request.duration = crate::engine::ace::edited_duration(
         remix.mode,

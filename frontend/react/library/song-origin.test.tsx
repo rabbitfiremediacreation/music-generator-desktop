@@ -45,7 +45,7 @@ it("names a Flash source with its license, terms, sources and the ACE Music link
   const source = within(dialog.getByRole("region", { name: "Vorlage" }));
   expect(source.getByRole("heading")).toHaveTextContent("Vorlage: ACE Music v1 Flash");
   expect(source.getByRole("link", { name: "ACE Music" })).toHaveAttribute("href", "https://acemusic.ai");
-  expect(source.getByText(/Auch die Bedingungen der Vorlage gelten/)).toBeVisible();
+  expect(source.getByText(/Beachte auch die Nutzungsbedingungen der Vorlage/)).toBeVisible();
   expect(source.getByText("ACE Music v1 Flash Community License")).toBeVisible();
   expect(source.getByText(/ACE Music beansprucht keine Rechte an deinen Ergebnissen/)).toBeVisible();
   expect(source.getAllByRole("link", { name: /^Quelle/ }).length).toBeGreaterThan(0);

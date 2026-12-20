@@ -6,7 +6,7 @@ import { modelErrorText } from "../../expert-mode";
 import { hasGenerationText } from "../../generation-limits";
 import { randomPrompt, randomStyle } from "../../prompts";
 import { audioTime } from "../../song-result";
-import type { ModelSelection, RemixMode, RemixOrigin, Song } from "../../types";
+import type { ModelSelection, RemixMode, Song } from "../../types";
 import { generationPolicyQuery } from "../data";
 import { useI18n } from "../i18n";
 import { loraError } from "../models/lora-labels";
@@ -22,7 +22,7 @@ import { profileKey } from "../../creator-models";
 import { extensionContext, extensionSettings, extensionSourceDuration, extensionTitle, initialExtension } from "./song-extension";
 import { SongExtensionFields } from "./SongExtensionFields";
 
-type Source = { name: string; song?: Song; songId?: string; reference?: string; origin?: RemixOrigin };
+type Source = { name: string; song?: Song; songId?: string; reference?: string };
 const REMIX_LYRICS_MODES = ["custom", "instrumental"] as const;
 
 function remixLyrics(song?: Song): LyricValues {
@@ -49,7 +49,7 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
     if (song) return { name: song.title || song.caption, song };
     const songId = saved?.remix?.source_song_id;
     const reference = saved?.reference_audio;
-    if (reference || songId) return { name: t("mulacover_previous_reference"), songId, reference, origin: saved?.remix?.origin };
+    if (reference || songId) return { name: t("mulacover_previous_reference"), songId, reference };
   });
   const duration = extensionSourceDuration(song, reuse);
   const [extensionDraft, setExtensionDraft] = useState(() => initialExtension(duration, reuse));
@@ -131,7 +131,7 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
     try {
       const result = await admission.start({
         model_selection: selection,
-        remix: { mode, source_song_id: source.song?.id ?? source.songId, origin: source.origin, ...(extending ? { extension } : {}) },
+        remix: { mode, source_song_id: source.song?.id ?? source.songId, ...(extending ? { extension } : {}) },
         reference_audio: source.reference,
         title: title.trim() || defaultTitle,
         ...(extending && sourceSong ? extensionContext(sourceSong) : {}),
