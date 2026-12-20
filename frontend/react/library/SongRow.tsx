@@ -21,6 +21,7 @@ import { flashResult, isFlashSong } from "../../flash/profile";
 import { isRendering } from "../../flash/quality";
 import { scoreProblem, scoreText } from "../../flash/score-messages";
 import { MasterDialog } from "../../mastering/MasterDialog";
+import { heardExtension } from "../../mastering/playback";
 import { canMaster } from "../../mastering/song";
 import type { Folder, JobProgress, ModelSelection, OpenRemix, ReuseSong, Song } from "../../types";
 import { invalidateLibrary } from "../data";
@@ -71,7 +72,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
   const change = useMutation({ mutationFn: (action: () => Promise<unknown>) => action(), onSuccess: () => invalidateLibrary(client), onError });
   const cover = useSongCoverAction(song, coverModel);
   const midi = song.output_kind === "midi", flash = isFlashSong(song);
-  const audioExtension = audioFormats[exportFormats[0] ?? "wav"].extension ?? song.file?.split(".").pop();
+  const audioExtension = audioFormats[exportFormats[0] ?? "wav"].extension ?? heardExtension(song);
   const audioFormat = audioExtension?.toUpperCase() || t("download_original");
   const canCancel = song.status === "queued" || song.status === "running";
   useEffect(() => { if (editing) { edit.current?.focus(); edit.current?.select(); } }, [editing]);

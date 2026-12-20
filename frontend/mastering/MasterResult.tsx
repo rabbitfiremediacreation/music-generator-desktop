@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef } from "react";
 import { backend } from "../backend";
 import { invalidateLibrary } from "../react/data";
 import { useI18n } from "../react/i18n";
@@ -8,23 +7,12 @@ import { ErrorState } from "../react/ui";
 import type { Song } from "../types";
 import { MasterSwitch } from "./MasterSwitch";
 
-/** Let a loaded song continue with the master that has just been finished. */
-function useNewMaster(song: Song) {
-  const { hear } = usePlayer(), finished = song.master?.finished_at, known = useRef(finished);
-  const exchange = useEffectEvent(() => { void hear(song); });
-  useEffect(() => {
-    if (finished && finished !== known.current) exchange();
-    known.current = finished;
-  }, [finished]);
-}
-
 /** Listen to the finished master, compare it with the original or remove it. */
 export function MasterResult({ song, disabled }: { song: Song; disabled: boolean }) {
   const { t, language } = useI18n(), client = useQueryClient(), player = usePlayer();
   const master = song.master, result = master?.result;
-  useNewMaster(song);
   const remove = useMutation({
-    mutationFn: async () => { if (master) await player.hear(await backend.removeMaster(song.id, master.id)); },
+    mutationFn: async () => { if (master) await backend.removeMaster(song.id, master.id); },
     onSettled: () => invalidateLibrary(client),
   });
   if (!result) return null;

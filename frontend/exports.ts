@@ -1,5 +1,6 @@
 import { audioFormats, type AudioFormat } from "./audio-formats";
 import { backend } from "./backend";
+import { heardExtension } from "./mastering/playback";
 import { songMachineGeneratedBy } from "./song-result";
 import type { ExportRequest, Song } from "./types";
 import { t } from "./i18n.js";
@@ -9,7 +10,7 @@ function safeName(name: string): string { return name.replace(/[\\/:*?"<>|]/g, "
 export async function exportSong(song: Song, lyrics = false, format?: AudioFormat): Promise<void> {
   const kind = lyrics ? "lyrics" : song.output_kind === "midi" ? "midi" : "audio";
   const selected = kind === "audio" ? format ?? (await backend.settings()).export_format : null;
-  const sourceExtension = song.file?.split(".").pop() || "wav";
+  const sourceExtension = heardExtension(song) || "wav";
   const audioExtension = selected && (format || selected !== "wav") ? audioFormats[selected]?.extension ?? sourceExtension : sourceExtension;
   const ext = kind === "lyrics" ? "txt" : kind === "midi" ? "mid" : audioExtension;
   const purpose = kind === "audio" && songMachineGeneratedBy(song) ? "export_generated_audio" : `export_${kind}`;

@@ -2,22 +2,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../backend";
 import { invalidateLibrary } from "../react/data";
 import { useI18n } from "../react/i18n";
-import { usePlayer } from "../react/player";
 import { ErrorState } from "../react/ui";
 import type { Song } from "../types";
 import { MasterChoice } from "./MasterChoice";
 import { playsMaster } from "./playback";
 
-/** Compare original and master. A loaded song shows and changes the version that is heard right now. */
+/** Compare original and master. The player follows the choice. */
 export function MasterSwitch({ song }: { song: Song }) {
-  const { t } = useI18n(), client = useQueryClient(), { heard, hear } = usePlayer();
+  const { t } = useI18n(), client = useQueryClient();
   const select = useMutation({
-    mutationFn: async (master: boolean) => hear(await backend.selectMaster(song.id, master)),
+    mutationFn: (master: boolean) => backend.selectMaster(song.id, master),
     onSettled: () => invalidateLibrary(client),
   });
   if (!song.master?.result) return null;
-  const current = heard?.id === song.id && heard.file === song.file ? heard : song;
-  const master = select.isPending ? select.variables : playsMaster(current);
+  const master = select.isPending ? select.variables : playsMaster(song);
   return <>
     <MasterChoice layout="compact" legend={t("master_version")} value={master ? "master" : "original"}
       options={[{ value: "original", label: t("master_original") }, { value: "master", label: t("master_master") }]}

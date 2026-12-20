@@ -38,6 +38,7 @@ pub(super) fn commit(
     let moving = old != new && !same_directory;
     let mut copies = Copies::default();
     let mut originals = Vec::new();
+    let mut files = Vec::new();
     if moving {
         if db.busy()? {
             return Err(message(
@@ -57,12 +58,13 @@ pub(super) fn commit(
         };
         progress(update.clone());
         std::fs::create_dir_all(new)?;
-        for file in db.result_files(&old)? {
+        files = db.result_files(&old)?;
+        for file in &files {
             if cancel.is_cancelled() {
                 return Err(Error::Cancelled);
             }
-            let source = safe_song_path(&old, &file)?;
-            let destination = safe_song_path(new, &file)?;
+            let source = safe_song_path(&old, file)?;
+            let destination = safe_song_path(new, file)?;
             let mut output = std::fs::OpenOptions::new()
                 .write(true)
                 .create_new(true)
@@ -93,6 +95,9 @@ pub(super) fn commit(
     }
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
+    }
+    if moving {
+        db.keep_masters(&files)?;
     }
     db.save_settings_with_stream(settings, stream)?;
     copies.committed = true;

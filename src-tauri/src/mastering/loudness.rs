@@ -9,6 +9,8 @@ const HOPS_PER_BLOCK: usize = 4;
 /// Collects the weighted power of every 100 ms hop.
 pub(super) struct Loudness {
     weighting: [Biquad; 2],
+    /// Share of the two processed sides that the file really has. Mono is processed twice.
+    share: f64,
     hop: usize,
     filled: usize,
     power: f64,
@@ -16,9 +18,10 @@ pub(super) struct Loudness {
 }
 
 impl Loudness {
-    pub fn new(rate: f64) -> Self {
+    pub fn new(rate: f64, channels: u16) -> Self {
         Self {
             weighting: [shelf(rate), high_pass(rate)],
+            share: f64::from(channels) / 2.0,
             hop: (rate / 10.0).round() as usize,
             filled: 0,
             power: 0.0,
@@ -41,7 +44,7 @@ impl Loudness {
     }
 
     fn close_hop(&mut self) {
-        self.hops.push(self.power / self.hop as f64);
+        self.hops.push(self.share * self.power / self.hop as f64);
         self.filled = 0;
         self.power = 0.0;
     }

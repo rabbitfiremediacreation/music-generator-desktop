@@ -88,7 +88,7 @@ it("shows the running step, cancels it and explains a failure", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
   await waitFor(() => expect(calls("cancel_master")).toEqual([{ id: "master" }]));
   view.update(<MasterDialog song={song({ master: master({ status: "error", error: "master_format", result: null }) })} onClose={vi.fn()} />);
-  expect(screen.getByRole("alert").textContent).toMatch(/spielt weiter im Original.*lässt sich nicht mastern/);
+  expect(screen.getByRole("alert").textContent).toMatch(/bleibt, wie er war.*lässt sich nicht mastern/);
 });
 
 it("plays the master only when there is one and matches the louder version", () => {

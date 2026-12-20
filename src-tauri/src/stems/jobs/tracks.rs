@@ -3,7 +3,7 @@ use super::{check, inference::Inference, model, render, Project, Quality, Record
 use crate::{
     error::{message, Error, Result},
     state::AppState,
-    stems::{file, managed_dir, source::Source},
+    stems::{file, managed_dir, mix::verify_wave, source::Source},
     verification::hash_file_with_progress,
 };
 use rusqlite::params;
@@ -12,28 +12,68 @@ use tokio_util::sync::CancellationToken;
 
 const MODEL: &str = "htdemucs";
 
-/// The folder of a project that holds every track of exactly this audio file from start to end.
-pub(crate) async fn existing(
+/// Rate and length of the recording the tracks belong to.
+type Shape = (u32, u64);
+
+/// Take over the tracks of a project that holds exactly this audio file from start to end.
+/// They get a folder of their own in `work`, so the project may be deleted at any time.
+pub(crate) async fn from_project(
     state: &AppState,
     song: &str,
-    audio: &Path,
+    source: &Path,
+    shape: Shape,
+    work: &Path,
     cancel: &CancellationToken,
 ) -> Result<Option<PathBuf>> {
     let projects = complete_projects(state, song)?;
     if projects.is_empty() {
         return Ok(None);
     }
-    let hash = hash_file_with_progress(audio, cancel, |_, _| {}).await?;
-    let roles = model::get(MODEL)?.roles;
-    Ok(projects
+    let hash = hash_file_with_progress(source, cancel, |_, _| {}).await?;
+    for (id, _) in projects
         .into_iter()
         .filter(|(_, source)| source.hash == hash)
-        .filter_map(|(id, _)| managed_dir(&state.db.root, "projects", &id).ok())
-        .find(|folder| {
-            roles
-                .iter()
-                .all(|role| file(folder, &format!("{role}.wav")).is_ok())
-        }))
+    {
+        let folder = work.join(&id);
+        if link(&state.db.root, &id, &folder).is_ok() && usable(&folder, shape, cancel).await? {
+            return Ok(Some(folder));
+        }
+    }
+    Ok(None)
+}
+
+/// Share the files with the project instead of storing them twice, if the disk allows it.
+fn link(root: &Path, project: &str, folder: &Path) -> Result<()> {
+    let project = managed_dir(root, "projects", project)?;
+    std::fs::create_dir(folder)?;
+    for role in model::get(MODEL)?.roles {
+        let name = format!("{role}.wav");
+        let (from, to) = (file(&project, &name)?, folder.join(name));
+        std::fs::hard_link(&from, &to).or_else(|_| std::fs::copy(&from, &to).map(drop))?;
+    }
+    Ok(())
+}
+
+/// Whether the folder holds every track of a recording, readable from start to end.
+pub(crate) async fn usable(
+    folder: &Path,
+    (rate, frames): Shape,
+    cancel: &CancellationToken,
+) -> Result<bool> {
+    let frames = (frames * u64::from(model::RATE)).div_ceil(u64::from(rate));
+    let (folder, cancel) = (folder.to_owned(), cancel.clone());
+    let checked = tokio::task::spawn_blocking(move || {
+        model::get(MODEL)?.roles.iter().try_for_each(|role| {
+            let track = file(&folder, &format!("{role}.wav"))?;
+            verify_wave(&track, frames, &cancel).map(drop)
+        })
+    })
+    .await
+    .map_err(|error| message(error.to_string()))?;
+    match checked {
+        Err(Error::Cancelled) => Err(Error::Cancelled),
+        checked => Ok(checked.is_ok()),
+    }
 }
 
 fn complete_projects(state: &AppState, song: &str) -> Result<Vec<(String, Source)>> {
@@ -59,7 +99,8 @@ fn complete_projects(state: &AppState, song: &str) -> Result<Vec<(String, Source
 /// Separate a WAV file with the standard settings into the empty `folder`.
 pub(crate) async fn separate(
     state: &AppState,
-    (audio, rate, frames): (&Path, u32, u64),
+    audio: &Path,
+    (rate, frames): Shape,
     folder: &Path,
     cancel: &CancellationToken,
 ) -> Result<()> {

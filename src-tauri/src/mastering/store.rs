@@ -64,7 +64,27 @@ impl Master {
 pub(crate) struct Job {
     pub song: Song,
     pub source: PathBuf,
+    /// The name of the new master, which the current one does not use.
+    pub file: String,
     pub options: Options,
+}
+
+/// The two names a master takes in turns. A crash therefore leaves nothing behind that the next
+/// attempt does not replace.
+fn names(id: &str) -> [String; 2] {
+    ["master", "remaster"].map(|kind| format!("{id}.{kind}.wav"))
+}
+
+/// Where a file grows until it gets its name.
+pub(crate) fn part(file: &str) -> String {
+    format!("{file}.part")
+}
+
+/// Everything in the song folder that belongs to a master, including what a crash may have left.
+fn belongings(id: &str, file: Option<String>) -> Vec<String> {
+    let names = names(id);
+    let parts = names.each_ref().map(|name| part(name));
+    file.into_iter().chain(names).chain(parts).collect()
 }
 
 impl Database {
@@ -100,18 +120,24 @@ impl Database {
     }
 
     pub(crate) fn master_job(&self, id: &str) -> Result<Job> {
-        let (song, source, options): (String, String, String) = self
+        let (song, source, options, current): (String, String, String, Option<String>) = self
             .lock()
             .query_row(
-                "SELECT song_id,source,options FROM song_masters
+                "SELECT song_id,source,options,file FROM song_masters
                  WHERE id=?1 AND status IN ('separating','rendering')",
                 [id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .optional()?
             .ok_or(Error::Cancelled)?;
         let songs = self.settings()?.songs_dir;
+        let [first, second] = names(id);
         Ok(Job {
+            file: if current.as_ref() == Some(&first) {
+                second
+            } else {
+                first
+            },
             song: self.song(&song)?,
             source: safe_song_path(Path::new(&songs), &source)?,
             options: serde_json::from_str(&options)?,
@@ -131,8 +157,8 @@ impl Database {
         Ok(())
     }
 
-    /// Store a finished master, play it from now on and return the file it replaces.
-    /// Fails if the run was cancelled.
+    /// Store a finished master and return the file it replaces. The song plays it from now on,
+    /// unless it has moved on to another quality level in the meantime. Fails if the run was cancelled.
     pub(crate) fn finish_master(
         &self,
         id: &str,
@@ -155,7 +181,7 @@ impl Database {
         )?;
         tx.execute(
             "UPDATE songs SET master_active=1
-             WHERE id=(SELECT song_id FROM song_masters WHERE id=?1)",
+             WHERE (id,file)=(SELECT song_id,source FROM song_masters WHERE id=?1)",
             [id],
         )?;
         tx.commit()?;
@@ -199,7 +225,7 @@ impl Database {
             )
             .optional()?
             .ok_or_else(|| message("master_running"))?;
-        if let Some(file) = file {
+        for file in belongings(id, file) {
             remove_file(&safe_song_path(Path::new(&songs), &file)?)?;
         }
         Ok(())
@@ -218,6 +244,16 @@ impl Database {
         self.lock().execute(
             "UPDATE songs SET master_active=?2 WHERE id=?1",
             params![song, master],
+        )?;
+        Ok(())
+    }
+
+    /// Forget the masters whose files did not come along when the library was copied or moved.
+    pub(crate) fn keep_masters(&self, files: &[String]) -> Result<()> {
+        self.lock().execute(
+            "DELETE FROM song_masters
+             WHERE file IS NOT NULL AND file NOT IN (SELECT value FROM json_each(?1))",
+            [serde_json::to_string(files)?],
         )?;
         Ok(())
     }
@@ -257,9 +293,11 @@ pub(crate) fn remove(con: &Connection, song: &str) -> Result<Vec<String>> {
     if active {
         return Err(message("Cancel the song before deleting it"));
     }
-    let mut stmt = con.prepare("DELETE FROM song_masters WHERE song_id=?1 RETURNING file")?;
+    let mut stmt = con.prepare("DELETE FROM song_masters WHERE song_id=?1 RETURNING id,file")?;
     let files = stmt
-        .query_map([song], |row| row.get::<_, Option<String>>(0))?
+        .query_map([song], |row| {
+            Ok(belongings(&row.get::<_, String>(0)?, row.get(1)?))
+        })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(files.into_iter().flatten().collect())
 }

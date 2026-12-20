@@ -1,5 +1,8 @@
 //! Peak level in short windows, to tell single peaks from dense passages.
-use super::{super::true_peak::TruePeak, decibels, quantile};
+use super::{
+    super::true_peak::{TruePeak, DELAY},
+    decibels, quantile,
+};
 
 const WINDOW_SECONDS: f64 = 0.01;
 
@@ -31,8 +34,11 @@ impl Peaks {
         }
     }
 
-    /// The usual and the highest peak.
+    /// The usual and the highest peak, including the last frames that are still on their way.
     pub fn finish(mut self) -> (f64, f64) {
+        for _ in 0..DELAY {
+            self.add([0.0; 2]);
+        }
         self.windows.push(self.current);
         [0.99, 1.0]
             .map(|share| quantile(&mut self.windows, share).unwrap_or_default())

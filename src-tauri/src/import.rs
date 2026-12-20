@@ -89,6 +89,7 @@ pub fn import_library_authorized(
         }
     }
     let names = source.db.result_files(&source.songs)?;
+    source.db.keep_masters(&names)?;
     let dest = Path::new(&request.songs_dir);
     authorize(dest)?;
     std::fs::create_dir_all(dest)?;

@@ -14,7 +14,7 @@ const translations: Record<Language, readonly string[]> = {
   de: [
     "Hörfassung", "Original", "Master", "Ausgewogen", "Spektralfilter",
     "Senkt schmale Resonanzen und scharfe Höhen nur dort ab, wo sie hervorstechen.", "Aus", "Sanft", "Stark", "Mastern", "Neu mastern",
-    "Mastering wartet", "Das Mastering ist fehlgeschlagen. Der Song spielt weiter im Original.",
+    "Mastering wartet", "Das Mastering ist fehlgeschlagen. Der Song bleibt, wie er war.",
     "Passt Klang, Stereobreite und Lautheit an. Das Original bleibt erhalten.",
     "In der App klingen Original und Master gleich laut. Der Export behält seine volle Lautheit.", "Mit getrennten Spuren gemastert",
     "In Stereo gemastert", "In Stereo gemastert, weil die Trennung fehlschlug", "Trennmodelle verwalten", "Mastering",
@@ -28,7 +28,7 @@ const translations: Record<Language, readonly string[]> = {
   ],
   en: [
     "Listening version", "Original", "Master", "Balanced", "Spectral filter", "Lowers narrow resonances and harsh highs only where they stand out.",
-    "Off", "Gentle", "Strong", "Master", "Master again", "Mastering is waiting", "Mastering failed. The song keeps playing its original.",
+    "Off", "Gentle", "Strong", "Master", "Master again", "Mastering is waiting", "Mastering failed. The song stays as it was.",
     "Adjusts tone, stereo width and loudness. The original is kept.",
     "In the app, original and master play equally loud. Exports keep their full loudness.", "Mastered with separated tracks", "Mastered in stereo",
     "Mastered in stereo because the separation failed", "Manage separation models", "Mastering", "This audio format cannot be mastered.", "Preset",
@@ -42,7 +42,7 @@ const translations: Record<Language, readonly string[]> = {
   es: [
     "Versión de escucha", "Original", "Máster", "Equilibrada", "Filtro espectral",
     "Reduce resonancias estrechas y agudos ásperos solo donde sobresalen.", "Desactivado", "Suave", "Fuerte", "Masterizar", "Volver a masterizar",
-    "Masterización en espera", "La masterización ha fallado. La canción sigue sonando en su versión original.",
+    "Masterización en espera", "La masterización ha fallado. La canción queda como estaba.",
     "Ajusta el tono, la amplitud estéreo y la sonoridad. El original se conserva.",
     "En la aplicación, el original y el máster suenan igual de fuerte. La exportación conserva toda su sonoridad.",
     "Masterizada con pistas separadas", "Masterizada en estéreo", "Masterizada en estéreo porque la separación falló",
@@ -57,7 +57,7 @@ const translations: Record<Language, readonly string[]> = {
   fr: [
     "Version d’écoute", "Original", "Master", "Équilibrée", "Filtre spectral",
     "Atténue les résonances étroites et les aigus agressifs uniquement là où ils ressortent.", "Désactivé", "Doux", "Fort", "Masteriser",
-    "Masteriser à nouveau", "Mastering en attente", "Le mastering a échoué. Le morceau reste lu dans sa version originale.",
+    "Masteriser à nouveau", "Mastering en attente", "Le mastering a échoué. Le morceau reste tel qu’il était.",
     "Ajuste le timbre, la largeur stéréo et le volume perçu. L’original est conservé.",
     "Dans l’application, l’original et le master sont lus au même volume. L’export conserve tout son niveau.", "Masterisé avec des pistes séparées",
     "Masterisé en stéréo", "Masterisé en stéréo car la séparation a échoué", "Gérer les modèles de séparation", "Mastering",
@@ -72,7 +72,7 @@ const translations: Record<Language, readonly string[]> = {
   it: [
     "Versione di ascolto", "Originale", "Master", "Equilibrata", "Filtro spettrale", "Attenua risonanze strette e acuti aspri solo dove emergono.",
     "Disattivato", "Delicato", "Forte", "Esegui il mastering", "Ripeti il mastering", "Mastering in attesa",
-    "Il mastering non è riuscito. Il brano continua a suonare nella versione originale.",
+    "Il mastering non è riuscito. Il brano resta com’era.",
     "Regola timbro, ampiezza stereo e volume percepito. L’originale viene conservato.",
     "Nell’app originale e master suonano allo stesso volume. L’esportazione mantiene il suo livello pieno.", "Mastering con tracce separate",
     "Mastering in stereo", "Mastering in stereo perché la separazione non è riuscita", "Gestisci i modelli di separazione", "Mastering",
@@ -87,7 +87,7 @@ const translations: Record<Language, readonly string[]> = {
   pt: [
     "Versão de audição", "Original", "Master", "Equilibrada", "Filtro espectral",
     "Reduz ressonâncias estreitas e agudos ásperos apenas onde sobressaem.", "Desligado", "Suave", "Forte", "Masterizar", "Masterizar novamente",
-    "Masterização em espera", "A masterização falhou. A música continua a tocar no original.",
+    "Masterização em espera", "A masterização falhou. A música fica como estava.",
     "Ajusta o timbre, a largura estéreo e o volume percebido. O original é mantido.",
     "Na aplicação, o original e o master tocam com o mesmo volume. A exportação mantém o nível completo.", "Masterizada com faixas separadas",
     "Masterizada em estéreo", "Masterizada em estéreo porque a separação falhou", "Gerir modelos de separação", "Masterização",
@@ -102,7 +102,7 @@ const translations: Record<Language, readonly string[]> = {
   tr: [
     "Dinleme sürümü", "Orijinal", "Master", "Dengeli", "Spektral filtre", "Dar rezonansları ve sert tizleri yalnızca öne çıktıkları yerde azaltır.",
     "Kapalı", "Yumuşak", "Güçlü", "Mastering yap", "Yeniden mastering yap", "Mastering bekliyor",
-    "Mastering başarısız oldu. Şarkı orijinal hâliyle çalmaya devam eder.",
+    "Mastering başarısız oldu. Şarkı olduğu gibi kaldı.",
     "Tınıyı, stereo genişliğini ve ses yüksekliğini ayarlar. Orijinal korunur.",
     "Uygulamada orijinal ve master aynı yükseklikte çalar. Dışa aktarma tam yüksekliğini korur.", "Ayrılmış parçalarla mastering yapıldı",
     "Stereo olarak mastering yapıldı", "Ayırma başarısız olduğu için stereo olarak mastering yapıldı", "Ayırma modellerini yönet", "Mastering",
@@ -117,7 +117,7 @@ const translations: Record<Language, readonly string[]> = {
   pl: [
     "Wersja odsłuchowa", "Oryginał", "Master", "Zrównoważony", "Filtr spektralny",
     "Obniża wąskie rezonanse i ostre wysokie tony tylko tam, gdzie się wybijają.", "Wyłączony", "Łagodny", "Silny", "Wykonaj mastering",
-    "Powtórz mastering", "Mastering oczekuje", "Mastering nie powiódł się. Utwór nadal odtwarza oryginał.",
+    "Powtórz mastering", "Mastering oczekuje", "Mastering nie powiódł się. Utwór pozostaje bez zmian.",
     "Dopasowuje brzmienie, szerokość stereo i głośność. Oryginał zostaje zachowany.",
     "W aplikacji oryginał i master brzmią równie głośno. Eksport zachowuje pełną głośność.", "Mastering na rozdzielonych ścieżkach",
     "Mastering w stereo", "Mastering w stereo, ponieważ rozdzielanie się nie powiodło", "Zarządzaj modelami rozdzielania", "Mastering",
@@ -132,7 +132,7 @@ const translations: Record<Language, readonly string[]> = {
   ru: [
     "Версия для прослушивания", "Оригинал", "Мастер", "Сбалансированная", "Спектральный фильтр",
     "Ослабляет узкие резонансы и резкие высокие частоты только там, где они выделяются.", "Выкл.", "Мягкий", "Сильный", "Сделать мастеринг",
-    "Повторить мастеринг", "Мастеринг ожидает", "Мастеринг не удался. Песня по-прежнему звучит в оригинале.",
+    "Повторить мастеринг", "Мастеринг ожидает", "Мастеринг не удался. Песня осталась без изменений.",
     "Настраивает тембр, ширину стерео и громкость. Оригинал сохраняется.",
     "В приложении оригинал и мастер звучат одинаково громко. Экспорт сохраняет полную громкость.", "Мастеринг по отдельным дорожкам",
     "Мастеринг в стерео", "Мастеринг в стерео, так как разделение не удалось", "Управление моделями разделения", "Мастеринг",
@@ -147,7 +147,7 @@ const translations: Record<Language, readonly string[]> = {
   uk: [
     "Версія для прослуховування", "Оригінал", "Майстер", "Збалансована", "Спектральний фільтр",
     "Послаблює вузькі резонанси та різкі високі частоти лише там, де вони виділяються.", "Вимк.", "М’який", "Сильний", "Зробити мастеринг",
-    "Повторити мастеринг", "Мастеринг очікує", "Мастеринг не вдався. Пісня й далі звучить в оригіналі.",
+    "Повторити мастеринг", "Мастеринг очікує", "Мастеринг не вдався. Пісня залишилася без змін.",
     "Налаштовує тембр, ширину стерео та гучність. Оригінал зберігається.",
     "У застосунку оригінал і майстер звучать однаково гучно. Експорт зберігає повну гучність.", "Мастеринг за окремими доріжками",
     "Мастеринг у стерео", "Мастеринг у стерео, бо розділення не вдалося", "Керувати моделями розділення", "Мастеринг",
@@ -161,14 +161,14 @@ const translations: Record<Language, readonly string[]> = {
   ],
   ja: [
     "試聴バージョン", "オリジナル", "マスター", "バランス", "スペクトルフィルター", "狭い共鳴や耳障りな高音を、目立つ箇所だけ抑えます。", "オフ", "弱", "強", "マスタリングする", "もう一度マスタリング", "マスタリング待機中",
-    "マスタリングに失敗しました。曲は引き続きオリジナルで再生されます。", "音色、ステレオの広がり、音量感を整えます。オリジナルは保持されます。", "アプリではオリジナルとマスターを同じ音量感で再生します。書き出しは本来の音量を保ちます。", "分離したトラックでマスタリング済み",
+    "マスタリングに失敗しました。曲は元のままです。", "音色、ステレオの広がり、音量感を整えます。オリジナルは保持されます。", "アプリではオリジナルとマスターを同じ音量感で再生します。書き出しは本来の音量を保ちます。", "分離したトラックでマスタリング済み",
     "ステレオでマスタリング済み", "分離に失敗したためステレオでマスタリング済み", "分離モデルを管理", "マスタリング", "この音声形式はマスタリングできません。", "プリセット", "音色、広がり、音量感を自然に整えます。", "パンチ",
     "力強い低音、より高い密度と音量。", "ウォーム", "中低域に厚みを加え、高音をやわらかくします。", "クリア", "中域を整理し、細部と空気感を引き出します。", "ミックスを調整",
     "バランスを各トラック最大3 dBまで少しだけ変えます。さらに調整するにはステムミキサーを使います。", "トラックの分離に必要な4トラックのHTDemucs分離モデルがインストールされていません。", "マスターを削除", "トラックを分離中", "マスターを計算中",
     "この曲は現在マスタリング中です。", "元の音", "ステレオミックス", "分離したトラック", "分離したトラックを個別に処理し、ミックスも調整できます。初回は時間がかかります。",
   ],
   zh: [
-    "试听版本", "原始版本", "母带版本", "均衡", "频谱滤波器", "仅在突出之处降低狭窄共振和刺耳高频。", "关闭", "柔和", "强", "进行母带处理", "重新进行母带处理", "母带处理等待中", "母带处理失败。歌曲将继续播放原始版本。",
+    "试听版本", "原始版本", "母带版本", "均衡", "频谱滤波器", "仅在突出之处降低狭窄共振和刺耳高频。", "关闭", "柔和", "强", "进行母带处理", "重新进行母带处理", "母带处理等待中", "母带处理失败。歌曲保持原样。",
     "调整音色、立体声宽度和响度。原始版本会保留。", "在应用中，原始版本与母带版本以相同响度播放。导出文件保留完整响度。", "已使用分离音轨进行母带处理", "已在立体声中进行母带处理", "因分离失败，已在立体声中进行母带处理", "管理分离模型", "母带处理",
     "无法对此音频格式进行母带处理。", "预设", "自然地平衡音色、宽度和响度。", "有力", "低音强劲，更密实、更响亮。", "温暖", "中低频更饱满，高频更柔和。", "清晰", "中频更干净，细节和空气感更多。", "调整混音",
     "轻微改变各部分的比例，每轨最多 3 dB。需要更多调整时可使用分轨混音器。", "分离音轨需要 4 轨 HTDemucs 分离模型，目前尚未安装。", "移除母带", "正在分离音轨", "正在计算母带", "这首歌正在进行母带处理。", "基础", "立体声混音", "分离的音轨",

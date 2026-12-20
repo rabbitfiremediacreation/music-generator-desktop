@@ -34,9 +34,9 @@ pub(super) struct Meter {
 }
 
 impl Meter {
-    pub fn new(rate: f64) -> Self {
+    pub fn new(rate: f64, channels: u16) -> Self {
         Self {
-            loudness: Loudness::new(rate),
+            loudness: Loudness::new(rate, channels),
             peaks: Peaks::new(rate),
             tone: Tone::new(rate),
             sides: Sides::new(rate),

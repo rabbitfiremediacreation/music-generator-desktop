@@ -1,5 +1,8 @@
 use super::{
     audio::{Block, Sink, Source},
+    chain::Stage,
+    limiter::Limiter,
+    profile::Meter,
     render::{measure, render, Measured},
     Mix, Options, Preset, Spectral,
 };
@@ -120,7 +123,7 @@ fn every_preset_reaches_its_loudness_below_the_peak_limit_and_keeps_the_length()
         WaveFormat::Pcm24,
         RATE,
         2,
-        &music(8.0, RATE, 0.2, 0.3),
+        &music(4.0, RATE, 0.2, 0.3),
     );
     let original = std::fs::read(studio.source()).unwrap();
     for (choice, loudness) in [
@@ -138,7 +141,7 @@ fn every_preset_reaches_its_loudness_below_the_peak_limit_and_keeps_the_length()
             "{choice:?}: {after:?}"
         );
         let file = Source::open(&target).unwrap();
-        assert_eq!(file.frames, 8 * u64::from(RATE));
+        assert_eq!(file.frames, 4 * u64::from(RATE));
         assert_eq!((file.rate, file.channels), (RATE, 2));
     }
     assert_eq!(std::fs::read(studio.source()).unwrap(), original);
@@ -152,7 +155,7 @@ fn presets_move_the_tone_in_their_own_direction() {
         WaveFormat::Pcm24,
         RATE,
         2,
-        &music(8.0, RATE, 0.6, 0.3),
+        &music(4.0, RATE, 0.6, 0.3),
     );
     let [balanced, punchy, warm, clear] = [
         Preset::Balanced,
@@ -391,4 +394,80 @@ fn silent_tracks_leave_the_song_alone() {
     for (a, b) in with_tracks.iter().zip(&read(&stereo)) {
         assert!((a[0] - b[0]).abs() < 1e-5 && (a[1] - b[1]).abs() < 1e-5);
     }
+}
+
+/// The exact highest value between the frames, from the interpolation formula without any window.
+fn exact_peak(frames: &Block) -> f64 {
+    const STEPS: usize = 32;
+    let signal = |at: f64| -> f64 {
+        let value = |(index, pair): (usize, &[f64; 2])| {
+            let distance = std::f64::consts::PI * (at - index as f64);
+            let weight = if distance.abs() < 1e-9 {
+                1.0
+            } else {
+                distance.sin() / distance
+            };
+            pair[0] * weight
+        };
+        frames.iter().enumerate().map(value).sum()
+    };
+    let loudest = (0..frames.len())
+        .max_by(|a, b| frames[*a][0].abs().total_cmp(&frames[*b][0].abs()))
+        .unwrap();
+    (loudest.saturating_sub(20) * STEPS..(loudest + 20) * STEPS)
+        .map(|step| signal(step as f64 / STEPS as f64).abs())
+        .fold(0.0, f64::max)
+}
+
+/// Alternating samples that turn over in the middle let the signal swing far beyond them.
+fn transient(length: usize, level: f64, center: usize) -> Block {
+    let mut frames = vec![[0.0; 2]; 2 * center];
+    for index in 0..length {
+        let turned = usize::from(index >= length / 2);
+        let sign = if (index + turned) % 2 == 0 { -1.0 } else { 1.0 };
+        frames[center - length / 2 + index] = [sign * level; 2];
+    }
+    frames
+}
+
+#[test]
+fn the_limiter_keeps_its_promise_for_peaks_between_the_samples() {
+    let ceiling = 10f64.powf(-1.2 / 20.0);
+    for length in [2, 4, 8, 12, 16] {
+        for shift in 0..3 {
+            let mut limited = transient(length, 0.8, 600);
+            limited.rotate_right(shift * 40);
+            assert!(exact_peak(&limited) > 1.0);
+            let mut limiter = Limiter::new(1.0, ceiling, f64::from(RATE));
+            limited.extend(vec![[0.0; 2]; limiter.latency()]);
+            limiter.process(&mut limited);
+            let peak = 20.0 * exact_peak(&limited).log10();
+            assert!(peak <= -1.0, "{length} samples: {peak}");
+            assert!(peak > -2.5, "{length} samples: {peak}");
+        }
+    }
+}
+
+fn profile(frames: &Block, channels: u16) -> super::profile::Profile {
+    let mut meter = Meter::new(48_000.0, channels);
+    meter.add(frames);
+    meter.finish()
+}
+
+#[test]
+fn a_mono_tone_counts_once_and_the_same_tone_on_both_sides_twice() {
+    let tone: Block = (0..48_000 * 5)
+        .map(|frame| [0.1 * (TAU * 997.0 * f64::from(frame) / 48_000.0).sin(); 2])
+        .collect();
+    let [mono, stereo] = [1, 2].map(|channels| profile(&tone, channels).loudness.unwrap());
+    assert!((mono + 23.01).abs() < 0.05, "{mono}");
+    assert!((stereo + 20.0).abs() < 0.05, "{stereo}");
+}
+
+#[test]
+fn a_peak_in_the_last_frame_is_measured() {
+    let mut frames = vec![[0.0; 2]; 4_800];
+    frames[4_799] = [0.5; 2];
+    let peak = profile(&frames, 2).true_peak;
+    assert!((peak + 6.02).abs() < 0.1, "{peak}");
 }

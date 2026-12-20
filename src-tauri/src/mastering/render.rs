@@ -115,7 +115,7 @@ fn run(
         ..
     } = Source::open(source)?;
     let mut pass = Pass::open(source, stages, cancel)?;
-    let mut meter = Meter::new(f64::from(rate));
+    let mut meter = Meter::new(f64::from(rate), channels);
     let mut sink = target
         .map(|(path, format)| Sink::create(path, format, frames, rate, channels))
         .transpose()?;

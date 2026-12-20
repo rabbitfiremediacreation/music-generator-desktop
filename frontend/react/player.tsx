@@ -82,17 +82,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     load(next);
     setPlayed(previous => { const updated = new Set(previous).add(next.id); try {localStorage.setItem("played", JSON.stringify([...updated]));} catch { /* Playback remains available without storage. */ } return updated; });
   }, [playing, load]);
-  /** Exchange original and master of the loaded song without losing the position. */
+  /** Exchange the loaded version of the song for another one without losing the position. */
   const hear = useCallback(async (next: Song) => {
     const instance = engine.current, revision = loadRevision.current, request = ++exchange.current;
     if (current.current?.id !== next.id || !instance) return;
     if (playback.current !== "ready") return load(next);
     const bytes = await backend.songAudio(next.id, playsMaster(next));
     if (revision !== loadRevision.current || request !== exchange.current) return;
-    const playing = instance.isPlaying(), position = instance.getCurrentTime();
-    await instance.loadBlob(new Blob([bytes]), waveChannels(instance.getDecodedData()));
+    const playing = instance.isPlaying(), position = instance.getCurrentTime(), sameRecording = current.current.file === next.file;
+    await instance.loadBlob(new Blob([bytes]), sameRecording ? waveChannels(instance.getDecodedData()) : undefined);
     if (revision !== loadRevision.current) return;
-    instance.setTime(position); setHeard(next);
+    current.current = next; instance.setTime(position); setHeard(next);
     instance.setVolume(playerVolume() * comparisonGain(next));
     if (playing) await instance.play();
   }, [load]);
@@ -172,15 +172,15 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
     const keyboard = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (!event.defaultPrevented && event.code === "Space" && active && !target?.closest('input,textarea,select,button,summary,[role="button"],dialog,[contenteditable="true"]')) {
-        event.preventDefault(); if (song) play(song);
+        event.preventDefault(); if (heard) play(heard);
       }
     };
     document.addEventListener("keydown", keyboard);
     return () => document.removeEventListener("keydown", keyboard);
-  }, [active, mixerOpen, song, play]);
+  }, [active, mixerOpen, heard, play]);
   return <footer id="player" ref={footer} hidden={!song}>
     <div className="player-in">
-      <button id="playBtn" className="aktion round" aria-label={t(playing ? "pause" : "play")} onClick={() => {if (song) play(song);}}>{playing ? "❚❚" : "▶"}</button>
+      <button id="playBtn" className="aktion round" aria-label={t(playing ? "pause" : "play")} onClick={() => {if (heard) play(heard);}}>{playing ? "❚❚" : "▶"}</button>
       <div className="pmeta"><div id="pTitle" title={`Seed ${song?.seed ?? ""}`}>{song?.title || song?.caption}</div><div id="waveform" ref={waveform} />{loaded === song && children}</div>
       <span id="pTime" className="time">{time}</span>
       <div className="vol" id="vol" data-level={muted || volume === 0 ? "off" : volume < .5 ? "low" : "high"} style={{"--v":volume} as CSSProperties}>

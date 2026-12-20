@@ -121,17 +121,12 @@ fn every_original_file_has_its_own_master() {
     finish(&root, &db, Options::default(), "one.wav");
     let songs = root.path().join("songs");
     std::fs::write(songs.join("better.wav"), b"better").unwrap();
-    let activate = |file: &str| {
-        db.lock()
-            .execute("UPDATE songs SET file=?1", [file])
-            .unwrap();
-    };
-    activate("better.wav");
+    activate(&db, "better.wav");
     let song = db.song(SONG).unwrap();
     assert!(song.master.is_none());
     assert!(song.listening_path().unwrap().ends_with("better.wav"));
     finish(&root, &db, Options::default(), "two.wav");
-    activate("song.wav");
+    activate(&db, "song.wav");
     assert!(db
         .song(SONG)
         .unwrap()
@@ -206,4 +201,142 @@ fn only_finished_recordings_with_a_small_mix_change_are_accepted() {
         .execute("UPDATE songs SET status='error'", [])
         .unwrap();
     assert!(db.enqueue_master(SONG, Options::default()).is_err());
+}
+
+/// Give the song a second quality level and play it from now on.
+fn add_level(root: &tempfile::TempDir, db: &Database, file: &str) {
+    std::fs::write(root.path().join("songs").join(file), file).unwrap();
+    for (steps, file) in [(8, "song.wav"), (30, file)] {
+        db.lock()
+            .execute(
+                "INSERT INTO song_renditions(id,song_id,steps,status,file,created_at)
+                 VALUES(?1,?2,?3,'done',?1,'2026-01-01')",
+                params![file, SONG, steps],
+            )
+            .unwrap();
+    }
+    activate(db, file);
+}
+
+fn activate(db: &Database, file: &str) {
+    db.lock()
+        .execute("UPDATE songs SET file=?1", [file])
+        .unwrap();
+}
+
+#[tokio::test]
+async fn an_export_never_replaces_a_file_of_the_library() {
+    let (root, db) = library();
+    finish(&root, &db, Options::default(), "one.wav");
+    add_level(&root, &db, "better.wav");
+    finish(&root, &db, Options::default(), "two.wav");
+    let db = std::sync::Arc::new(db);
+    let songs = root.path().join("songs");
+    for master in [true, false] {
+        db.select_master(SONG, master).unwrap();
+        for file in ["song.wav", "one.wav", "better.wav", "two.wav"] {
+            let before = std::fs::read(songs.join(file)).unwrap();
+            assert!(db.export_audio(SONG, &songs.join(file)).is_err());
+            for kind in ["audio", "zip", "lyrics"] {
+                let exported = crate::exports::export(
+                    db.clone(),
+                    PathBuf::new(),
+                    kind.into(),
+                    Some(SONG.into()),
+                    None,
+                    songs.join(file),
+                    tokio_util::sync::CancellationToken::new(),
+                );
+                assert!(exported.await.is_err(), "{kind} over {file}");
+            }
+            assert_eq!(std::fs::read(songs.join(file)).unwrap(), before);
+        }
+    }
+}
+
+#[test]
+fn a_master_for_another_quality_level_respects_the_choice_for_the_current_one() {
+    let (root, db) = library();
+    add_level(&root, &db, "better.wav");
+    finish(&root, &db, Options::default(), "two.wav");
+    db.select_master(SONG, false).unwrap();
+    activate(&db, "song.wav");
+    let id = claim(&db, Options::default());
+    db.render_master(&id).unwrap();
+    activate(&db, "better.wav");
+    let outcome = Outcome {
+        options: Options::default(),
+        way: Way::Stereo,
+        loudness_before: None,
+        loudness_after: None,
+    };
+    std::fs::write(root.path().join("songs/one.wav"), "one").unwrap();
+    db.finish_master(&id, "one.wav", &outcome).unwrap();
+    let song = db.song(SONG).unwrap();
+    assert_eq!(song.listening_path(), song.audio_path());
+    db.select_master(SONG, true).unwrap();
+    activate(&db, "song.wav");
+    let song = db.song(SONG).unwrap();
+    assert!(song.listening_path().unwrap().ends_with("one.wav"));
+}
+
+#[test]
+fn attempts_take_turns_with_the_file_name_and_leave_nothing_behind() {
+    let (root, db) = library();
+    let songs = root.path().join("songs");
+    let mut used = Vec::new();
+    for _ in 0..3 {
+        let id = claim(&db, Options::default());
+        let file = db.master_job(&id).unwrap().file;
+        db.fail_master(&id, &message("master_format")).unwrap();
+        finish(&root, &db, Options::default(), &file);
+        used.push(file);
+    }
+    assert!(used[0] != used[1] && used[0] == used[2]);
+    std::fs::write(songs.join(part(&used[1])), b"crashed").unwrap();
+    std::fs::write(songs.join("foreign.master.wav"), b"foreign").unwrap();
+    let id = db.song(SONG).unwrap().master.unwrap().id;
+    db.remove_master(SONG, &id).unwrap();
+    let mut left: Vec<_> = std::fs::read_dir(&songs)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    left.sort();
+    assert_eq!(left, ["foreign.master.wav", "song.wav"]);
+}
+
+fn masters(db: &Database) -> usize {
+    db.master_ids().unwrap().len()
+}
+
+#[test]
+fn an_import_leaves_masters_without_a_file_behind() {
+    for lost in [false, true] {
+        let (root, db) = library();
+        finish(&root, &db, Options::default(), "one.wav");
+        if lost {
+            std::fs::remove_file(root.path().join("songs/one.wav")).unwrap();
+        }
+        let target = tempfile::tempdir().unwrap();
+        let songs = target.path().join("songs");
+        let imported = Database::open(target.path()).unwrap();
+        crate::import::import_library(
+            &imported,
+            &crate::import::ImportRequest {
+                root: root.path().to_string_lossy().into(),
+                songs_source: None,
+                songs_dir: songs.to_string_lossy().into(),
+                allow_partial: false,
+            },
+            &tokio_util::sync::CancellationToken::new(),
+            |_| {},
+        )
+        .unwrap();
+        assert_eq!(masters(&imported), usize::from(!lost));
+        std::fs::write(songs.join("one.wav"), b"foreign").unwrap();
+        let heard = imported.song(SONG).unwrap();
+        assert_eq!(heard.listening_path() == heard.audio_path(), lost);
+        imported.delete_song(SONG).unwrap();
+        assert_eq!(songs.join("one.wav").exists(), lost);
+    }
 }

@@ -1,17 +1,17 @@
 //! Master a finished song. The original stays untouched, a failed run keeps the last master.
 use crate::{
     audio_export::{self, tags, AudioFormat},
+    db::safe_song_path,
     engine::progress::Progress,
     error::{message, Error, Result},
     mastering::{
         render::render,
         separation,
-        store::{remove_file, Job},
+        store::{part, remove_file, Job},
         Way,
     },
     runtime::Operation,
     state::AppState,
-    types::id as new_id,
 };
 use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
@@ -83,17 +83,17 @@ async fn master(
     .map_err(|error| message(error.to_string()))??;
     report(Progress::new("saving"), 96);
     let songs = PathBuf::from(state.db.settings()?.songs_dir);
-    let file = publish(&job, &target, &songs).await?;
+    publish(&job, &target, &songs).await?;
     let outcome = measured.outcome(options, way);
-    match state.db.finish_master(id, &file, &outcome) {
+    match state.db.finish_master(id, &job.file, &outcome) {
         Ok(replaced) => {
             if let Some(replaced) = replaced {
-                remove_file(&crate::db::safe_song_path(&songs, &replaced)?)?;
+                remove_file(&safe_song_path(&songs, &replaced)?)?;
             }
             Ok(())
         }
         Err(error) => {
-            remove_file(&songs.join(file))?;
+            remove_file(&safe_song_path(&songs, &job.file)?)?;
             Err(error)
         }
     }
@@ -124,8 +124,8 @@ async fn local_wav(
 /// The float files in between and the result are up to this many times as large as the original.
 const WORK_COPIES: u64 = 8;
 
-/// Move the master into the song folder under a name of its own and return that name.
-async fn publish(job: &Job, master: &Path, songs: &Path) -> Result<String> {
+/// Move the master into the song folder under the name the job has reserved for it.
+async fn publish(job: &Job, master: &Path, songs: &Path) -> Result<()> {
     let meta = job.song.result_meta.as_ref();
     if let Some(provenance) = meta.and_then(crate::audio_provenance::comment) {
         let tagged = master.to_owned();
@@ -133,16 +133,16 @@ async fn publish(job: &Job, master: &Path, songs: &Path) -> Result<String> {
             .await
             .map_err(|error| message(error.to_string()))??;
     }
-    let file = format!("{}.master.wav", new_id());
-    let part = songs.join(format!("{file}.part"));
+    let target = safe_song_path(songs, &job.file)?;
+    let growing = safe_song_path(songs, &part(&job.file))?;
     let moved = async {
-        tokio::fs::copy(master, &part).await?;
-        tokio::fs::rename(&part, songs.join(&file)).await
+        tokio::fs::copy(master, &growing).await?;
+        tokio::fs::rename(&growing, target).await
     }
     .await;
     if let Err(error) = moved {
-        remove_file(&part)?;
+        remove_file(&growing)?;
         return Err(error.into());
     }
-    Ok(file)
+    Ok(())
 }

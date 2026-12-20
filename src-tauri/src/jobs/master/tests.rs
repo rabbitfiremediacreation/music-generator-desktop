@@ -3,10 +3,16 @@ use crate::{
     db::Database,
     mastering::Options,
     runtime::OperationKind,
-    stems::{jobs::Work, model},
+    stems::{
+        jobs::Work,
+        model,
+        wave::{header, WaveFormat},
+    },
     types::{Settings, Song},
 };
-use std::sync::Arc;
+use serde_json::json;
+use sha2::Digest;
+use std::{io::Write, sync::Arc};
 
 const SONG: &str = "song";
 
@@ -107,6 +113,96 @@ async fn failed_and_cancelled_runs_keep_the_song_playable() {
     let song = process(&state, Options::default(), true).await;
     assert_eq!(song.master.unwrap().status, "cancelled");
     assert_eq!(files(&root.path().join("songs")), 1);
+}
+
+/// Four quiet tracks with the length that `frames` describes at the rate of the model.
+fn write_tracks(folder: &Path, frames: u64) {
+    std::fs::create_dir_all(folder).unwrap();
+    for role in model::get("htdemucs").unwrap().roles {
+        let mut file = std::fs::File::create(folder.join(format!("{role}.wav"))).unwrap();
+        header(&mut file, WaveFormat::Float32, frames, model::RATE, 2).unwrap();
+        file.write_all(&vec![0; frames as usize * 8]).unwrap();
+    }
+}
+
+const TRACK_FRAMES: u64 = 88_200;
+
+/// A finished separation of the song in the stem mixer.
+fn project(root: &Path, state: &AppState) -> PathBuf {
+    let id = crate::types::id();
+    let hash = format!("{:x}", sha2::Sha256::digest(wav()));
+    let source = json!({"id": id, "song_id": SONG, "name": "Harbour", "hash": hash, "extension": "wav", "decoded": false,
+        "audio": {"rate": 48_000, "channels": 1, "frames": 96_000, "peaks": []}});
+    let request = json!({"pin": {"model": "htdemucs"}});
+    let result = json!({"rate": 44_100, "channels": 2, "frames": TRACK_FRAMES, "source_start_frame": 0,
+        "source_frames": 96_000, "roles": [], "engine": "Demucs", "engine_version": "", "architecture": "",
+        "backend": "cpu", "weights_sha256": "", "expected_roles": [], "original_peak": 0, "track_peaks": []});
+    let con = state.db.lock();
+    con.execute(
+        "INSERT INTO stem_sources(id,song_id,data) VALUES(?1,?2,?3)",
+        [&id, SONG, &source.to_string()],
+    )
+    .unwrap();
+    con.execute(
+        "INSERT INTO stem_jobs(id,source_id,request,status,phase,created_at,result)
+         VALUES(?1,?1,?2,'done','done','2026-01-01',?3)",
+        [&id, &request.to_string(), &result.to_string()],
+    )
+    .unwrap();
+    let folder = root.join("stems/projects").join(id);
+    write_tracks(&folder, TRACK_FRAMES);
+    folder
+}
+
+const WITH_TRACKS: Options = Options {
+    preset: crate::mastering::Preset::Balanced,
+    spectral: crate::mastering::Spectral::Off,
+    tracks: true,
+    mix: crate::mastering::Mix {
+        vocals: 0.0,
+        drums: 0.0,
+        bass: 0.0,
+        other: 0.0,
+    },
+};
+
+#[tokio::test]
+async fn tracks_of_a_project_survive_its_removal() {
+    let (root, state) = studio("song.wav", &wav(), PathBuf::new());
+    let folder = project(root.path(), &state);
+    assert_eq!(way(&process(&state, WITH_TRACKS, false).await), Way::Tracks);
+    state
+        .db
+        .lock()
+        .execute("DELETE FROM stem_jobs", [])
+        .unwrap();
+    std::fs::remove_dir_all(folder).unwrap();
+    assert_eq!(way(&process(&state, WITH_TRACKS, false).await), Way::Tracks);
+}
+
+#[tokio::test]
+async fn damaged_tracks_are_never_used() {
+    let (root, state) = studio("song.wav", &wav(), PathBuf::new());
+    let folder = project(root.path(), &state);
+    assert_eq!(way(&process(&state, WITH_TRACKS, false).await), Way::Tracks);
+    let id = state.db.song(SONG).unwrap().master.unwrap().id;
+    let kept = root.path().join("stems/masters").join(id);
+    std::fs::remove_file(kept.join("bass.wav")).unwrap();
+    assert_eq!(way(&process(&state, WITH_TRACKS, false).await), Way::Tracks);
+    assert_eq!(files(&kept), 4);
+    let damage: [&dyn Fn(); 3] = [
+        &|| std::fs::remove_file(folder.join("bass.wav")).unwrap(),
+        &|| std::fs::write(folder.join("bass.wav"), b"not audio").unwrap(),
+        &|| write_tracks(&folder, TRACK_FRAMES - 1),
+    ];
+    for damage in damage {
+        damage();
+        std::fs::remove_dir_all(&kept).unwrap();
+        let song = process(&state, WITH_TRACKS, false).await;
+        assert_eq!(way(&song), Way::Fallback);
+        assert!(song.listening_path().unwrap().ends_with(".wav"));
+        std::fs::create_dir_all(&kept).unwrap();
+    }
 }
 
 /// Install the pinned HTDemucs files of a folder like a finished download.

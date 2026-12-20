@@ -1,6 +1,6 @@
 //! Separated tracks between two attempts at the same master. The raw tracks of the song that was
-//! separated last stay on disk, about 85 MB per minute. They go when another song is separated,
-//! when the master is removed or when the song is deleted.
+//! separated last stay on disk, about 85 MB per minute. They go when the tracks of another song are
+//! needed, when the master is removed or when the song is deleted.
 use super::{audio::Source, store::Job};
 use crate::{
     db::Database,
@@ -26,6 +26,7 @@ fn folder(root: &Path) -> PathBuf {
 }
 
 /// Find the tracks of an earlier attempt or of a stem project, or separate `audio` in `work`.
+/// Damaged or incomplete tracks are made again.
 pub(crate) async fn tracks(
     state: &AppState,
     id: &str,
@@ -34,18 +35,24 @@ pub(crate) async fn tracks(
     work: &Path,
     cancel: &CancellationToken,
 ) -> Result<PathBuf> {
+    let Source { rate, frames, .. } = Source::open(audio)?;
+    let shape = (rate, frames);
     let kept = managed_dir(&state.db.root, "masters", id)?;
-    if kept.is_dir() {
+    if kept.is_dir() && tracks::usable(&kept, shape, cancel).await? {
         return Ok(kept);
     }
-    if let Some(project) = tracks::existing(state, &job.song.id, &job.source, cancel).await? {
-        return Ok(project);
-    }
     discard(&state.db.root, |_| false)?;
-    let fresh = work.join("tracks");
-    std::fs::create_dir(&fresh)?;
-    let Source { rate, frames, .. } = Source::open(audio)?;
-    tracks::separate(state, (audio, rate, frames), &fresh, cancel).await?;
+    let project =
+        tracks::from_project(state, &job.song.id, &job.source, shape, work, cancel).await?;
+    let fresh = match project {
+        Some(tracks) => tracks,
+        None => {
+            let tracks = work.join("tracks");
+            std::fs::create_dir(&tracks)?;
+            tracks::separate(state, audio, shape, &tracks, cancel).await?;
+            tracks
+        }
+    };
     std::fs::rename(&fresh, &kept)?;
     Ok(kept)
 }
