@@ -13,7 +13,7 @@ use mlx_rs::{
     nn, ops,
     ops::indexing::{Ellipsis, IndexOp},
     random,
-    transforms::eval,
+    transforms::{async_eval, eval},
     Array, Dtype,
 };
 use serde::Deserialize;
@@ -226,7 +226,8 @@ impl LanguageModel {
     }
 
     /// Run `tokens` (`[1, rows]`) after the sequence. With `keep` they become part of it; a
-    /// draft stays open until `Sequence::keep` says how many of its rows remain.
+    /// draft stays open until `LanguageModel::keep` says how many of its rows remain.
+    /// Submit each group ending in full attention while the CPU builds the next one.
     pub fn forward(
         &self,
         sequence: &mut Sequence,
@@ -256,6 +257,9 @@ impl LanguageModel {
                 x = self.boundary.enter(&x, first)?;
             }
             x = layer.stream(&x, &self.kernel, memory, keep)?;
+            if !keep && layer.is_attention() {
+                async_eval([&x])?;
+            }
             if taps.contains(&visit) {
                 tapped.push(x.clone());
             }
