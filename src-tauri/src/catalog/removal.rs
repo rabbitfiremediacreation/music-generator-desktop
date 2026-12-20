@@ -1,11 +1,10 @@
-use super::{catalog, Catalog, ProviderProfile, Selection};
+use super::{catalog, Catalog, ModelTarget, ProviderProfile, Selection};
 use crate::{
     admission::profile_for_song,
     db::Database,
     error::{message, Result},
     verification::ModelVerifier,
 };
-use serde::Deserialize;
 use std::{
     collections::HashSet,
     fs,
@@ -13,16 +12,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[derive(Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum ModelRemoval {
-    Vision,
-    File { file: String },
-    Profile { selection: Selection },
-}
-
-impl ModelRemoval {
-    fn files(&self, catalog: &Catalog, root: &Path) -> Result<Vec<String>> {
+impl ModelTarget {
+    /// Files that can go without damaging another installed model.
+    fn removable_files(&self, catalog: &Catalog, root: &Path) -> Result<Vec<String>> {
         match self {
             Self::Vision => Ok(crate::vision::model::manifest()
                 .relative_paths()
@@ -106,14 +98,14 @@ fn belongs_to_installation(catalog: &Catalog, root: &Path, file: &String) -> boo
 /// The caller holds the Models permit across validation and deletion.
 pub fn remove_installed(
     db: &Database,
-    target: &ModelRemoval,
+    target: &ModelTarget,
     stop_engine: impl FnOnce(),
 ) -> Result<()> {
     let settings = db.settings()?;
     let catalog = catalog();
     let models_dir = Path::new(&settings.models_dir);
-    let files = target.files(&catalog, models_dir)?;
-    if matches!(target, ModelRemoval::Vision) {
+    let files = target.removable_files(&catalog, models_dir)?;
+    if matches!(target, ModelTarget::Vision) {
         db.set_vision_enabled(false)?;
         return remove_files(db, models_dir, files, || {});
     }
@@ -123,7 +115,7 @@ pub fn remove_installed(
             .iter()
             .any(|asset| files.contains(&asset.file)))
     };
-    if matches!(target, ModelRemoval::Profile { selection } if *selection == Selection::from_settings(&settings))
+    if matches!(target, ModelTarget::Profile { selection } if *selection == Selection::from_settings(&settings))
         || uses_files(&Selection::from_settings(&settings))?
     {
         return Err(message("model_remove_active"));

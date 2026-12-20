@@ -253,6 +253,7 @@ pub fn run() {
             model_commands::adopt_hugging_face_model,
             model_commands::use_models,
             model_commands::verify_imported_models,
+            model_commands::verify_installed_model,
             model_commands::select_models,
             model_commands::remove_model,
             model_commands::download_title_model,

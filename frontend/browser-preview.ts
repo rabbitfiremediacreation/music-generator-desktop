@@ -8,7 +8,7 @@ import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlash
 import { previewExtendable, previewFlashSongs, previewParts, previewScore, previewSections } from "./browser-preview-songs";
 import { previewAudio } from "./browser-preview-audio";
 import { songDuration } from "./song-result";
-import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelRemoval, ModelSelection, Settings, SettingsPatch, Song } from "./types";
+import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
   const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
@@ -181,7 +181,7 @@ export function installBrowserPreview() {
         return window.confirm(String(args.message)) ? ok : cancel;
       }
       case "remove_model": {
-        const target = args.target as ModelRemoval;
+        const target = args.target as ModelTarget;
         if (target.kind === "vision") return;
         const files = target.kind === "file" ? [target.file] : catalog.profiles.find(({ selection }) =>
           selection.provider === target.selection.provider && selection.synthesis === target.selection.synthesis &&

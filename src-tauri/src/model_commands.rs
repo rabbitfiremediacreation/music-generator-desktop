@@ -233,6 +233,29 @@ pub async fn verify_imported_models(
     outcome
 }
 
+/// Check an installed model in the background. Neither the selection nor the engine changes.
+#[tauri::command]
+pub async fn verify_installed_model(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+    target: catalog::ModelTarget,
+) -> Result<()> {
+    let transfer = state.runtime.transfer("models", "verify")?;
+    let progress = crate::download::ProgressEvents::new(&app, "model-download-progress");
+    let outcome = catalog::verify_installed(
+        &catalog::catalog(),
+        &state.db,
+        &target,
+        &transfer.cancellation(),
+        |update| progress.report(update),
+    )
+    .await;
+    drop(progress);
+    drop(transfer);
+    let _ = app.emit("models-changed", ());
+    outcome
+}
+
 /// Creator drop-down: only activate an already verified local profile, without downloads.
 #[tauri::command]
 pub fn select_models(
@@ -254,7 +277,7 @@ pub fn select_models(
 pub fn remove_model(
     state: State<'_, Arc<AppState>>,
     app: AppHandle,
-    target: catalog::ModelRemoval,
+    target: catalog::ModelTarget,
 ) -> Result<()> {
     let operation = state.runtime.try_begin(OperationKind::Models)?;
     let outcome = catalog::remove_installed(&state.db, &target, || state.stop_engine());

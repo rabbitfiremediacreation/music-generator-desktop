@@ -12,14 +12,18 @@ use std::path::Path;
 use tokio_util::sync::CancellationToken;
 
 pub(crate) mod hugging_face;
+mod installed;
 mod memory;
 mod platform;
 mod provider;
 mod removal;
+mod target;
+pub use installed::verify_installed;
 pub use memory::memory_bytes;
 pub use platform::TestedPlatform;
 pub use provider::*;
-pub use removal::{remove_installed, ModelRemoval};
+pub use removal::remove_installed;
+pub use target::ModelTarget;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Provider {

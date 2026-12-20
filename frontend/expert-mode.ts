@@ -28,8 +28,10 @@ export function modelLabel(file: string, expertMode: boolean): string {
   return file.replace(/\.gguf$/, "").replace(/^acestep-v15-/, "").replace(/^acestep-5Hz-lm-/, "LM ");
 }
 
-export function modelErrorText(error: unknown, translate: (key: string) => string): string {
+export function modelErrorText(error: unknown, translate: (key: string, ...args: string[]) => string): string {
   const raw = error instanceof Error ? error.message : String(error);
+  const [, verifyKey, file] = raw.match(/^(model_verify_(?:damaged|missing)):(.+)$/) ?? [];
+  if (verifyKey) return translate(verifyKey, file);
   if (raw.startsWith("vision_")) return translate(raw === "vision_invalid_result" ? "vision_failed" : raw);
   if (raw.startsWith("flash_") || raw.startsWith("lora_")) return translate(raw);
   const message = raw === "Open the ModelPicker and download or verify the selected models first" ? "model_setup_required" : raw;
