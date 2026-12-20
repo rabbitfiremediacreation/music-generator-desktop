@@ -20,20 +20,21 @@
         const int step_height = tap_height - LOW_HEIGHT;
         const int step_width = tap_width - LOW_WIDTH;
         const bool inside_height = uint(height + step_height) < uint(HEIGHT);
-        // This thread's eight positions; a tap outside the image reads zeros.
-        const device half* source[8];
+        // Load four adjacent channels at each of four positions. The matmul transposes
+        // these fragments so its output columns still correspond to positions.
+        const device half* source[4];
         #pragma clang loop unroll(full)
         for (int f = 0; f < 2; f++)
         #pragma clang loop unroll(full)
-        for (int j = 0; j < 4; j++) {
-            const int offset = f * 16 + fn + j;
+        for (int i = 0; i < 2; i++) {
+            const int offset = f * 16 + fm + i * 8;
             const bool inside = inside_height && uint(column0 + offset + step_width) < uint(WIDTH);
             const int from = row0 + offset + step_height * WIDTH + step_width;
-            source[f * 4 + j] = inside ? (const device half*)x + size_t(from) * CHANNELS + fm : (const device half*)zeros;
+            source[f * 2 + i] = inside ? (const device half*)x + size_t(from) * CHANNELS + fn : (const device half*)zeros;
         }
         for (int channel = 0; channel < CHANNELS; channel += 16) {
             half a[8];      // weights: rows are output channels, columns 16 input channels
-            half b[2][8];   // inputs: rows are 16 input channels, columns positions
+            half b[2][8];   // inputs: rows are positions, columns 16 input channels
             #pragma clang loop unroll(full)
             for (int i = 0; i < 2; i++) {
                 const int out = fm + i * 8;
@@ -46,8 +47,8 @@
             #pragma clang loop unroll(full)
             for (int i = 0; i < 2; i++)
             #pragma clang loop unroll(full)
-            for (int j = 0; j < 4; j++) b[f][i * 4 + j] = source[f * 4 + j][channel + i * 8];
-            tensor_mma(sum[0], sum[1], a, b[0], b[1]);
+            for (int j = 0; j < 4; j++) b[f][i * 4 + j] = source[f * 2 + i][channel + j];
+            tensor_mma<true>(sum[0], sum[1], a, b[0], b[1]);
         }
     }
 

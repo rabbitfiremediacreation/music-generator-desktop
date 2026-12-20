@@ -4,9 +4,10 @@
 #include <MetalPerformancePrimitives/MetalPerformancePrimitives.h>
 
 // One 16x16 times 16x32 multiply-accumulate; every thread holds 8 values of each 16x16 fragment.
+template <bool transpose_b = false>
 inline void tensor_mma(thread float* c0, thread float* c1, const thread half* a, const thread half* b0, const thread half* b1) {
     constexpr auto desc = mpp::tensor_ops::matmul2d_descriptor(
-        16, 32, 16, false, false, true, mpp::tensor_ops::matmul2d_descriptor::mode::multiply_accumulate);
+        16, 32, 16, false, transpose_b, true, mpp::tensor_ops::matmul2d_descriptor::mode::multiply_accumulate);
     mpp::tensor_ops::matmul2d<desc, metal::execution_simdgroup> op;
     auto ta = op.template get_left_input_cooperative_tensor<half, half, float>();
     auto tb = op.template get_right_input_cooperative_tensor<half, half, float>();
