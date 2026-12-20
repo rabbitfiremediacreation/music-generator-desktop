@@ -24,7 +24,7 @@ export const statusFixture: FlashStatus = {
     { name: "acemusic", version: "0.3.2", source: "https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/tag/v0.3.2", license: "Apache-2.0", bytes: 4_873_688 },
     { name: "python", version: "3.13", source: "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/v0.3.2/uv.lock", license: "PSF-2.0", bytes: null },
   ],
-  runtime_bytes: 0, sessions_bytes: 0, free_bytes: 500 * 1024 ** 3, folder: "/data/flash",
+  runtime_bytes: 0, sessions_bytes: 0, free_bytes: 500 * 1024 ** 3, folders: ["/data/flash"],
 };
 export const liveFixture: FlashLiveStatus = { song_id: "song", status: "running", frames: 480_000, sample_rate: 48_000, score: null, keep: false };
 

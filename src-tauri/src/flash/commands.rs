@@ -79,7 +79,7 @@ pub(crate) async fn flash_status(state: Desktop<'_>) -> Result<Value> {
             "sessions_bytes": runtime::folder_bytes(&layout.sessions())
                 + runtime::folder_bytes(&layout.native_sessions()),
             "free_bytes": fs2::available_space(data).ok(),
-            "folder": layout.root(),
+            "folders": layout.folders(),
         }))
     })
     .await

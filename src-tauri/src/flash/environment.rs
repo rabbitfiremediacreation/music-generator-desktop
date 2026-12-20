@@ -110,6 +110,21 @@ mod tests {
     }
 
     #[test]
+    fn the_setup_works_in_the_short_folder_and_keeps_its_settings_in_the_data_directory() {
+        let layout = Layout::with_short(Path::new("/data"), Some("/mg-flash".into()));
+        let mut command = Command::new("service");
+        for_setup(&mut command, &layout);
+        let values = values(&command);
+        let path = |name: &str| Path::new(values[name].as_ref().unwrap()).to_owned();
+        for name in ["ACEMUSIC_RUNTIME_DIR", "ACEMUSIC_UV", "UV_CACHE_DIR"] {
+            assert!(path(name).starts_with("/mg-flash"), "{name}");
+        }
+        for name in ["XDG_CONFIG_HOME", "XDG_CACHE_HOME", "HF_HOME"] {
+            assert!(path(name).starts_with(layout.root()), "{name}");
+        }
+    }
+
+    #[test]
     fn the_python_processes_log_only_errors() {
         let mut command = Command::new("service");
         command.env("ACEMUSIC_LOG_LEVEL", "DEBUG");

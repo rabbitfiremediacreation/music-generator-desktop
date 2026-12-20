@@ -50,7 +50,7 @@ export function FlashEngineRow({ onOpenModels }: { onOpenModels: () => void }) {
   const failure = setup.error ?? action.error ?? terms.error ?? status.error;
   if (!terms.data || !status.data) return failure ? <tr><td colSpan={4}><p className="setup-error" role="status">{modelErrorText(failure, t)}</p></td></tr> : null;
   const { accepted, record } = terms.data;
-  const { components, installed, unsupported_reason, update_available, runtime_bytes, sessions_bytes, free_bytes, folder } = status.data;
+  const { components, installed, unsupported_reason, update_available, runtime_bytes, sessions_bytes, free_bytes, folders } = status.data;
   const variants = catalog.data ? flashVariants(catalog.data) : [];
   const backendName = variants[0]?.profile.platforms[0].backend;
   const busy = modelBusy || installing;
@@ -88,7 +88,7 @@ export function FlashEngineRow({ onOpenModels }: { onOpenModels: () => void }) {
       {free_bytes !== null && <div><dt>{text.free}</dt><dd>{bytes(free_bytes)}</dd></div>}
       {runtime_bytes > 0 && <div><dt>{text.disk}</dt><dd>{bytes(runtime_bytes)}</dd></div>}
       {sessions_bytes > 0 && <div><dt>{text.sessions}</dt><dd>{bytes(sessions_bytes)}<span className="small">{text.sessions_hint}</span></dd></div>}
-      <div><dt>{text.log_folder}</dt><dd><code className="wrap-anywhere">{folder}</code></dd></div>
+      <div><dt>{text.log_folder}</dt><dd>{folders.map(folder => <div key={folder}><code className="wrap-anywhere">{folder}</code></div>)}</dd></div>
     </dl>
     {components.length > 0 && <div className="settings-inventory-table"><table aria-label={text.component}>
       <thead><tr><th scope="col">{text.component}</th><th scope="col">{text.version}</th><th scope="col">{text.license}</th><th scope="col">{text.size}</th></tr></thead>

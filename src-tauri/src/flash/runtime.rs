@@ -14,7 +14,8 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
-const LOG: &str = "flash-setup.log";
+mod setup_log;
+
 const RESERVE_BYTES: u64 = 1024 * 1024 * 1024;
 
 /// Written last, so an interrupted installation never counts as installed.
@@ -75,12 +76,8 @@ pub(crate) fn components() -> Vec<Component> {
     ]
 }
 
-fn marker(layout: &Layout) -> PathBuf {
-    layout.runtime().join("ready.json")
-}
-
 fn ready(layout: &Layout) -> Option<Ready> {
-    let ready: Ready = serde_json::from_slice(&fs::read(marker(layout)).ok()?).ok()?;
+    let ready: Ready = serde_json::from_slice(&fs::read(layout.ready_file()).ok()?).ok()?;
     (ready.version == release::VERSION
         && layout.service().is_file()
         && layout.runtime().join(&ready.python).is_file())
@@ -103,13 +100,25 @@ pub(crate) fn has_other_version(data: &Path) -> bool {
 }
 
 fn other_versions(layout: &Layout) -> Vec<PathBuf> {
-    let entries = fs::read_dir(layout.runtimes()).into_iter().flatten();
-    entries
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-        .map(|entry| entry.path())
-        .filter(|path| *path != layout.runtime())
-        .collect()
+    let mut versions = layout.versions();
+    versions.retain(|path| !path.ends_with(release::VERSION));
+    versions
+}
+
+/// Remove what an unfinished installation of this version left in a location no longer used.
+fn discard_leftovers(layout: &Layout) {
+    let mut leftovers = layout.versions();
+    leftovers.retain(|path| path.ends_with(release::VERSION) && *path != layout.runtime());
+    clean_up(leftovers);
+}
+
+/// Remove folders nothing needs any more. A locked file must not stop the installation.
+fn clean_up(folders: impl IntoIterator<Item = PathBuf>) {
+    for folder in folders {
+        if let Err(error) = remove_folder(&folder) {
+            tracing::warn!(%error, "Flash installation cleanup failed");
+        }
+    }
 }
 
 /// App Sandbox blocks programs that were downloaded at run time, so a Mac release build needs the
@@ -141,7 +150,9 @@ pub(crate) async fn install(
         return Ok(());
     }
     let release = release::current()?;
-    fs::create_dir_all(layout.runtime())?;
+    let layout = layout.for_installation();
+    discard_leftovers(&layout);
+    layout.create_runtime()?;
     // Installed packages take about three times their compressed size.
     let environment = release.environment_bytes.unwrap_or_default();
     download::ensure_space(&layout.runtime(), environment * 3 + RESERVE_BYTES)?;
@@ -276,16 +287,18 @@ async fn prepare_environment(layout: &Layout, cancel: &CancellationToken) -> Res
     ] {
         fs::create_dir_all(folder)?;
     }
-    let log = layout.log(LOG);
+    let log = layout.log(setup_log::NAME);
     fs::create_dir_all(log.parent().unwrap_or(&layout.root()))?;
     let mut command = std::process::Command::new(layout.service());
     command
         .args(["setup", "--json"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(fs::File::create(log)?);
+        .stderr(fs::File::create(&log)?);
     environment::for_setup(&mut command, layout);
-    let output = run(command, cancel).await?;
+    let output = run(command, cancel)
+        .await
+        .map_err(|error| setup_log::explain(error, &log))?;
     let prepared: Prepared = output
         .lines()
         .rev()
@@ -353,18 +366,14 @@ impl Drop for ProcessTree {
 
 /// Publish the new runtime, then clean up what only the installation needed.
 fn activate(layout: &Layout, ready: &Ready) -> Result<()> {
-    let temporary = marker(layout).with_extension("tmp");
+    let temporary = layout.ready_file().with_extension("tmp");
     fs::write(&temporary, serde_json::to_vec_pretty(ready)?)?;
-    fs::rename(temporary, marker(layout))?;
+    fs::rename(temporary, layout.ready_file())?;
     let leftovers = [
         layout.runtime().join("downloads"),
         layout.runtime().join("uv-cache"),
     ];
-    for folder in leftovers.into_iter().chain(other_versions(layout)) {
-        if let Err(error) = remove_folder(&folder) {
-            tracing::warn!(%error, "Flash installation cleanup failed");
-        }
-    }
+    clean_up(leftovers.into_iter().chain(other_versions(layout)));
     Ok(())
 }
 
@@ -406,12 +415,17 @@ pub(crate) fn remove(data: &Path) -> Result<()> {
         package::remove(data)?;
     }
     let layout = Layout::new(data);
-    for folder in [
-        layout.runtimes(),
-        layout.cache(),
-        layout.config(),
-        layout.work(),
-    ] {
+    remove_runtimes(&layout)?;
+    for folder in [layout.cache(), layout.config(), layout.work()] {
+        remove_folder(&folder)?;
+    }
+    Ok(())
+}
+
+/// Remove the versions before their locations. If that fails, the short folder keeps the proof
+/// that it belongs to the app, and removing it can be tried again.
+fn remove_runtimes(layout: &Layout) -> Result<()> {
+    for folder in layout.versions().into_iter().chain(layout.locations()) {
         remove_folder(&folder)?;
     }
     Ok(())
@@ -434,7 +448,15 @@ fn remove_folder(path: &Path) -> Result<()> {
 
 /// Space the installed runtime takes, as a package or from its own setup.
 pub(crate) fn bytes(data: &Path) -> u64 {
-    folder_bytes(&Layout::new(data).runtimes()) + package::bytes(data)
+    runtime_bytes(&Layout::new(data)) + package::bytes(data)
+}
+
+fn runtime_bytes(layout: &Layout) -> u64 {
+    layout
+        .locations()
+        .iter()
+        .map(|path| folder_bytes(path))
+        .sum()
 }
 
 /// Size of a managed folder; links are counted, never followed.
