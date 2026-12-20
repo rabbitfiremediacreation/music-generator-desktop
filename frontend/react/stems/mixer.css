@@ -273,6 +273,13 @@
 }
 .mixer-dynamics-switches { display: grid; align-self: center; gap: 2px; }
 .mixer-dynamics-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-column: 1 / -1; gap: 2px; }
+.mixer-maximizer {
+  --mixer-lamp: #ff8ad0; display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); align-items: center; gap: 3px;
+  border-bottom: 1px solid var(--mixer-line); padding-bottom: 4px;
+}
+.mixer-maximizer .mixer-control-caption { font-size: 9px; letter-spacing: 0; }
+.mixer-maximizer-modes > button { overflow-wrap: anywhere; }
+.mixer-maximizer-modes { display: grid; gap: 2px; }
 .mixer-console .mixer-dynamics-switch {
   min-width: 0; min-height: 18px; padding: 1px 1px 4px;
   font-size: 8px; text-transform: uppercase;

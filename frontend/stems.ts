@@ -172,9 +172,13 @@ export interface Track {
   dynamic_eq?: DynamicEqSettings;
   sends?: FxSlots<number>;
 }
+export type MaximizerMode = "off" | "adaptive" | "clip" | "bands";
+export interface MaximizerSettings { mode: MaximizerMode; gain_db: number }
+export const defaultMaximizer: Readonly<MaximizerSettings> = { mode: "off", gain_db: 3 };
 export interface StemMix {
   tracks: Track[]; master_db: number; first: number; end: number; looping: boolean;
   version?: number; master_comp?: number; master_limit?: number; master_off?: boolean; master_dynamics?: DynamicsSettings;
+  master_maximizer?: MaximizerSettings;
   fx_returns?: FxSlots<FxReturn>;
   groups?: Partial<Record<TrackGroup, StemGroupSettings>>;
 }

@@ -2,6 +2,7 @@ import { audibleTracks, defaultTrack, hasStemSolo, type StemMix } from "../../st
 import { defaultFxReturns, fxSlots, mapFxSlots, returnSoloActive, type FxSlots } from "../../stem-returns";
 import { trackGroup, type TrackGroup } from "../../stem-groups";
 import { EffectBus } from "./dsp-returns";
+import { DspMaximizer } from "./dsp-maximizer";
 import { Smoothed } from "./dsp-smoothed";
 import { amplitude, DspMaster, DspStrip } from "./dsp-strip";
 
@@ -34,6 +35,7 @@ export class StemTransport {
   private readonly assets = new Map<string, Pcm>();
   private channels: Channel[] = [];
   private master: DspMaster;
+  private readonly maximizer: DspMaximizer;
   private readonly buses: FxSlots<EffectBus>;
   private activeBuses: EffectBus[] = [];
   private groupBuses: GroupBus[] = [];
@@ -53,6 +55,7 @@ export class StemTransport {
     this.transition = 1 / (outputRate * .008);
     this.sendSlew = 1 - Math.exp(-1 / (outputRate * .008));
     this.master = new DspMaster(outputRate);
+    this.maximizer = new DspMaximizer(outputRate);
     this.buses = mapFxSlots(slot => new EffectBus(slot, outputRate));
     this.status = { frame: 0, playing: false, playRevision: 0, peaks: [], master: 0,
       stereo: [], masterStereo: [0, 0], reduction: [], masterReduction: 0,
@@ -89,6 +92,12 @@ export class StemTransport {
   }
 
   private reset() {
+    this.restart();
+    this.maximizer.reset();
+  }
+
+  /** Forget what came before. The maximizer still holds the end of a loop that has to be heard. */
+  private restart() {
     for (const channel of this.channels) channel.dsp.reset();
     for (const bus of this.activeBuses) bus.reset();
     for (const group of this.groupBuses) group.dsp.reset();
@@ -135,6 +144,7 @@ export class StemTransport {
     this.activeBuses = this.buses.filter(bus => bus.active);
     this.master.configure(mix.master_off ? 0 : amplitude(mix.master_db), mix.master_comp ?? 0, mix.master_limit ?? 0,
       mix.master_dynamics, !this.playing);
+    this.maximizer.configure(mix.master_maximizer, !this.playing);
     const groups = new Map<TrackGroup, GroupBus>();
     if (mix.groups) for (const name of new Set(mix.tracks.map(track => trackGroup(track.role)))) {
       const bus = this.groupBuses.find(group => group.group === name) ?? {
@@ -171,7 +181,7 @@ export class StemTransport {
     }
     for (let sample = 0; sample < left.length; sample++) {
       if (this.frame >= this.end) {
-        if (this.playing && this.loop) { this.frame = this.first + (this.frame - this.end) % (this.end - this.first); this.reset(); }
+        if (this.playing && this.loop) { this.frame = this.first + (this.frame - this.end) % (this.end - this.first); this.restart(); }
         else { this.frame = this.end; this.playing = false; }
       }
       if (!this.playing) {
@@ -227,15 +237,20 @@ export class StemTransport {
         r += bus.right;
       }
       this.master.process(l, r);
-      l = this.master.output[0];
-      r = this.master.output[1];
+      const { mix, original: reference } = this.maximizer;
+      mix.set(this.master.output);
+      reference[0] = original ? at(original.left, index, next, fraction) : 0;
+      reference[1] = original ? at(original.right, index, next, fraction) : 0;
+      this.maximizer.process();
+      l = mix[0];
+      r = mix[1];
       masterStereo[0] = Math.max(masterStereo[0], Math.abs(l));
       masterStereo[1] = Math.max(masterStereo[1], Math.abs(r));
-      masterReduction = Math.min(masterReduction, this.master.reductionGain);
+      masterReduction = Math.min(masterReduction, this.master.reductionGain * this.maximizer.gain);
       this.comparison = approach(this.comparison, this.compareTarget, this.transition);
       if (original && this.comparison) {
-        l += (at(original.left, index, next, fraction) - l) * this.comparison;
-        r += (at(original.right, index, next, fraction) - r) * this.comparison;
+        l += (reference[0] - l) * this.comparison;
+        r += (reference[1] - r) * this.comparison;
       }
       this.mono = approach(this.mono, this.monoTarget, this.transition);
       const mid = (l + r) / 2;
