@@ -64,7 +64,7 @@ Click **New version** in the song details and choose what you want to change. **
 
 **The first three** fill in the form, and you start the song yourself. The model then records the whole song anew, including the accompaniment. When you rearrange sections, the lyrics follow the new order if their sections clearly match the score. Otherwise they stay as they are and the app tells you.
 
-**New ending** keeps everything before the point you choose. Pick a section, the playback position or a second and click **Generate new ending**. This needs the intermediate results of the song.
+**New ending** keeps everything before the point you choose. Pick a section, the playback position or a second and click **Generate new ending**. The choice only appears while the intermediate results of the song are still there. If no new version is possible at all, the app tells you why.
 
 **Remix from recording** in the song menu is a different way: It uses the recording as its source and needs [ACE-Step](../remix/).
 
@@ -76,9 +76,15 @@ Click **New version** in the song details and choose what you want to change. **
 2. For songs with vocals, add new lyrics at the end if you like.
 3. Click **Extend song**.
 
-The app starts about 10 seconds before the end, or in the middle of songs shorter than 20 seconds. From there, the old recording fades into the new music, so the ending is new too. The new song can turn out a few seconds shorter than requested, and results vary. If you do not like one, click **Try again with a new seed** on the extended song.
+The app starts about 10 seconds before the end, or in the middle of songs shorter than 20 seconds. From there, the old recording fades into the new music, so the ending is new too. The new song can turn out a few seconds shorter than requested, and results vary. If you do not like one, click **Try again with a new seed** on the extended song. This works while the original and its intermediate results are still there.
 
 If **Extend** is missing, the song was made by the official engine, is a draft or already almost ten minutes long, or its intermediate results were deleted.
+
+### Extend with ACE-Step
+
+You can continue songs of the official engine too, using ACE-Step: Choose **••• → Extend recording with ACE-Step** in the song menu. [Extend a song](../extend/) explains the next steps.
+
+Flash saves in 24-bit, the extended version is 16-bit. The original stays unchanged.
 
 ## Work with the score
 
