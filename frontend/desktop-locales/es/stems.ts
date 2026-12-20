@@ -287,7 +287,7 @@ export default {
   stem_comp_hint: "Mezcla del compresor · 0 % señal original · 100 % señal comprimida",
   stem_limit_hint: "Recortar la señal de salida al alcanzar el umbral",
   stem_optical_hint: "Compresión óptica inspirada en LA-2A, con liberación dependiente del programa",
-  stem_maximizer_hint: "Eleva la mezcla tras el fader máster y mantiene los picos por debajo de −1 dBTP.",
+  stem_maximizer_hint: "Eleva la mezcla tras el fader máster y mantiene los picos de la música por debajo de −1 dBTP.",
   stem_maximizer_adaptive_hint: "Se recupera justo después de cada pico aislado.",
   stem_maximizer_clip_hint: "Redondea los picos breves en vez de bajar todo lo que los rodea.",
   stem_maximizer_bands_hint: "Baja solo la zona que causa el pico, por ejemplo el bombo.",

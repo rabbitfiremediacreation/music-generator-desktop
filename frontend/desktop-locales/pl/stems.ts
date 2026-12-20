@@ -287,7 +287,7 @@ export default {
   stem_comp_hint: "Miks kompresora · 0% sygnał bez efektu · 100% sygnał po kompresji",
   stem_limit_hint: "Odrzucić wynik na granicy",
   stem_optical_hint: "Optyczna kompresja inspirowana modelem LA-2A z opcją odryglowania zależnego od programu",
-  stem_maximizer_hint: "Podgłaśnia miks za suwakiem master i utrzymuje szczyty poniżej −1 dBTP.",
+  stem_maximizer_hint: "Podgłaśnia miks za suwakiem master i utrzymuje szczyty muzyki poniżej −1 dBTP.",
   stem_maximizer_adaptive_hint: "Wraca zaraz po pojedynczym szczycie.",
   stem_maximizer_clip_hint: "Zaokrągla krótkie szczyty zamiast ściszać wszystko wokół.",
   stem_maximizer_bands_hint: "Ścisza tylko zakres, który powoduje szczyt, na przykład stopę.",

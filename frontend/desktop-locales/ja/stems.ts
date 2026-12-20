@@ -287,7 +287,7 @@ export default {
   stem_comp_hint: "コンプレッサーのミックス · 0% 原音 · 100% 圧縮後",
   stem_limit_hint: "出力を閾値でハードクリップする",
   stem_optical_hint: "LA-2Aをモデルとした光学的圧縮方式を採用し、プログラムに応じてリリース量を調整する",
-  stem_maximizer_hint: "マスターフェーダーの後でミックスを持ち上げ、ピークを−1 dBTP未満に保ちます。",
+  stem_maximizer_hint: "マスターフェーダーの後でミックスを持ち上げ、音楽のピークを−1 dBTP未満に保ちます。",
   stem_maximizer_adaptive_hint: "単発のピークの直後にすぐ戻ります。",
   stem_maximizer_clip_hint: "周囲全体を下げずに短いピークを丸めます。",
   stem_maximizer_bands_hint: "キックなど、ピークの原因となる帯域だけを下げます。",

@@ -1,4 +1,5 @@
 pub use super::wave::WaveFormat;
+mod converted;
 mod dynamics;
 mod groups;
 mod maximizer;
@@ -9,6 +10,7 @@ pub(super) mod returns;
 mod returns_tests;
 use super::wave::{header, sample_value, StereoWave};
 use super::{dsp, jobs, model::RATE};
+use crate::mastering::chain::Chain;
 use crate::{
     error::{message, Error, Result},
     state::AppState,
@@ -449,9 +451,30 @@ impl Render<'_> {
         threshold.map(|db| dsp::amplitude(db) as f32)
     }
 
+    /// The maximizer of a mix. Single tracks have none.
+    fn maximizer(&self, rate: u32) -> Chain {
+        if self.master {
+            self.mix.master_maximizer
+        } else {
+            MaximizerSettings::default()
+        }
+        .chain(f64::from(rate))
+    }
+
     pub fn write(
         &self,
         path: &Path,
+        cancel: &CancellationToken,
+        progress: impl FnMut(u64),
+    ) -> Result<f32> {
+        self.write_through(path, self.maximizer(RATE), cancel, progress)
+    }
+
+    /// Write the mix with these stages behind the master fader.
+    fn write_through(
+        &self,
+        path: &Path,
+        mut maximizer: Chain,
         cancel: &CancellationToken,
         mut progress: impl FnMut(u64),
     ) -> Result<f32> {
@@ -516,12 +539,6 @@ impl Render<'_> {
         let mut sends = returns
             .as_ref()
             .map(|_| vec![[[0.0; 2]; FX_SLOTS]; BLOCK_FRAMES]);
-        let mut maximizer = if self.master {
-            self.mix.master_maximizer
-        } else {
-            MaximizerSettings::default()
-        }
-        .chain(f64::from(RATE));
         let mut ready = Vec::with_capacity(BLOCK_FRAMES);
         let mut peak = 0.0_f32;
         for offset in (self.first..self.end).step_by(BLOCK_FRAMES) {

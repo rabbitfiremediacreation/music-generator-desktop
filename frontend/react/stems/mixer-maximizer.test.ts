@@ -5,6 +5,8 @@ import { StemTransport, type Pcm } from "./transport-core";
 
 const rate = 44100;
 const frames = 16000;
+/** The player holds back every algorithm as long as the slowest one. */
+const latency = Math.max(...parity.map(reference => reference.latency));
 
 /** Kicks with a melody and cymbals on top. The export test builds the same signal. */
 function music(): Pcm {
@@ -32,7 +34,7 @@ function player(mode: MaximizerMode, gain_db = 6, looping = false, source = musi
 
 const greatestStep = (signal: Float32Array) => signal.slice(1).reduce((most, sample, index) => Math.max(most, Math.abs(sample - signal[index])), 0);
 
-it.each(parity)("matches the export with the $mode maximizer", ({ mode, latency, samples }) => {
+it.each(parity)("matches the export with the $mode maximizer", ({ mode, samples }) => {
   const { left, right, position } = player(mode as MaximizerMode).render(frames);
   for (const [frame, [l, r]] of Object.entries(samples)) {
     expect(left[Number(frame) + latency]).toBeCloseTo(l, 5);
@@ -42,7 +44,7 @@ it.each(parity)("matches the export with the $mode maximizer", ({ mode, latency,
   expect(position.masterReduction).toBeGreaterThan(1);
 });
 
-it.each(parity)("keeps the original aligned with the $mode maximizer and carries its delay across a loop", ({ mode, latency }) => {
+it.each(parity)("keeps the original aligned with the $mode maximizer and carries its delay across a loop", ({ mode }) => {
   const { graph, render, source } = player(mode as MaximizerMode, 0, true);
   graph.receive({ type: "compare", original: true });
   render(frames);
@@ -65,11 +67,47 @@ it("changes the algorithm during playback without a gap or a click", () => {
   }
 });
 
+it.each([false, true])("plays on without any loss when the algorithm changes, comparing with the original: %s", original => {
+  const { graph, mix, source, render } = player("off", 0);
+  graph.receive({ type: "compare", original });
+  for (const pcm of [source.left, source.right]) pcm.forEach((sample, frame) => { pcm[frame] = sample * .4; });
+  const played = [render(3000).left];
+  for (const mode of ["adaptive", "clip", "bands", "off", "adaptive"] as const) {
+    graph.receive({ type: "mix", mix: { ...mix, master_maximizer: { mode, gain_db: 0 } } });
+    played.push(render(2000).left);
+  }
+  const heard = played.flatMap(part => [...part]), start = original ? 2000 : 0;
+  const furthest = heard.slice(start).reduce((most, sample, index) => Math.max(most, Math.abs(sample - source.left[start + index])), 0);
+  expect(furthest).toBeLessThan(1e-5);
+});
+
+it.each(["off", "adaptive", "clip", "bands"] as const)("plays up to the last frame without a loop with the maximizer on %s", mode => {
+  for (const original of [false, true]) {
+    const { graph, render, source } = player(mode, 0);
+    for (const pcm of [source.left, source.right]) { pcm.fill(0); pcm[frames - 400] = pcm[frames - 1] = .5; }
+    graph.receive({ type: "compare", original });
+    const { left, position } = render(frames + 2 * latency), delay = mode === "off" ? 0 : latency;
+    expect(left[frames - 400 + delay]).toBeCloseTo(.5, 5);
+    expect(left[frames - 1 + delay]).toBeCloseTo(.5, 5);
+    expect(left.slice(frames + delay).every(sample => sample === 0)).toBe(true);
+    expect(position).toMatchObject({ playing: false, frame: frames });
+  }
+});
+
+it("keeps quiet about what follows the selected range, and stays at its end when the mix changes there", () => {
+  const { graph, mix, render } = player("adaptive", 0), end = 8000;
+  graph.receive({ type: "mix", mix: { ...mix, end } });
+  render(end + 100);
+  graph.receive({ type: "mix", mix: { ...mix, end, master_db: -1 } });
+  const { position } = render(2 * latency);
+  expect(position).toMatchObject({ playing: false, frame: end, stereo: [[0, 0]] });
+});
+
 it("starts without sound from another position after a jump", () => {
   const { graph, render, source } = player("adaptive", 0);
   render(3000);
   graph.receive({ type: "seek", frame: 9000 });
-  const { left } = render(1000), latency = parity[0].latency;
+  const { left } = render(1000);
   expect(left.slice(0, latency).every(sample => sample === 0)).toBe(true);
   expect(left[latency + 100]).toBeCloseTo(source.left[9100], 3);
 });

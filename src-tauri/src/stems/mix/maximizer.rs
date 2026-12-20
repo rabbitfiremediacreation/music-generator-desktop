@@ -7,11 +7,22 @@ use serde::{Deserialize, Serialize};
 
 const MOST_GAIN: f64 = 12.0;
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
-#[serde(default)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 pub struct MaximizerSettings {
+    #[serde(default)]
     pub mode: Maximizer,
+    #[serde(default)]
     pub gain_db: f64,
+}
+
+impl Default for MaximizerSettings {
+    /// What a mix without saved settings has. The mixer in `stems.ts` starts with the same values.
+    fn default() -> Self {
+        Self {
+            mode: Maximizer::Off,
+            gain_db: 3.0,
+        }
+    }
 }
 
 impl MaximizerSettings {

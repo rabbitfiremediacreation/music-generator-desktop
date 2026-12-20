@@ -1,7 +1,7 @@
 //! Treats the separated tracks of a song and adds only what this changes to the original.
 use super::{
     audio::{Block, Sink, Source, BLOCK},
-    chain::Pass,
+    chain::{Chain, Pass},
     render::measure,
     track_plan::ROLES,
     work::Work,
@@ -40,8 +40,9 @@ pub(super) fn treat(
         channels: 2,
         format: WaveFormat::Float32,
         clip_ceiling: None,
+        finish: Chain::default(),
     };
-    convert(&changes, &resampled, frames, output, &work.cancel)?;
+    convert(&changes, &resampled, frames, output, &work.cancel, |_| {})?;
     std::fs::remove_file(changes)?;
     add(source, &resampled, &treated, work)?;
     std::fs::remove_file(resampled)?;

@@ -287,7 +287,7 @@ export default {
   stem_comp_hint: "Dosage du compresseur · 0 % signal sec · 100 % signal compressé",
   stem_limit_hint: "Clippez l’output au seuil désiré",
   stem_optical_hint: "Compression optique inspirée de LA-2A, avec une délivrance dépendant du programme",
-  stem_maximizer_hint: "Augmente le mix après le fader master et maintient ses crêtes sous −1 dBTP.",
+  stem_maximizer_hint: "Augmente le mix après le fader master et maintient les crêtes de la musique sous −1 dBTP.",
   stem_maximizer_adaptive_hint: "Se relâche juste après une crête isolée.",
   stem_maximizer_clip_hint: "Arrondit les crêtes brèves au lieu de baisser tout ce qui les entoure.",
   stem_maximizer_bands_hint: "Baisse seulement la zone qui cause la crête, par exemple la grosse caisse.",
