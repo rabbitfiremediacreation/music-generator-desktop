@@ -252,7 +252,7 @@ async fn stem_restoration_scans_a_track_and_previews_the_replacement_before_savi
     let accepted = invoke(&server, "repair_stem_track", whole).await;
     let operation = wait_for_operation(&server, &accepted).await;
     assert_eq!(operation["status"], "completed", "{operation}");
-    assert_eq!(layers(), 4);
+    assert_eq!(layers(), 5);
 
     if let Some(path) = std::env::var_os("MUSIC_GENERATOR_MCP_STEM_EVIDENCE") {
         let path = Path::new(&path);
