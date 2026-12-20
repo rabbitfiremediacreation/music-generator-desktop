@@ -8,6 +8,7 @@ use super::{
 use crate::{
     download::ProgressEvents,
     error::{message, Result},
+    renditions,
     runtime::OperationKind,
     state::AppState,
     types::Song,
@@ -148,9 +149,7 @@ pub(crate) fn flash_cancel_rerender(
     app: AppHandle,
     id: String,
 ) -> Result<bool> {
-    let cancelled = state
-        .runtime
-        .cancel_song(&id, || state.db.cancel_rendition(&id))?;
+    let cancelled = renditions::cancel(&state, &id)?;
     state.changed(&app);
     Ok(cancelled)
 }
@@ -163,9 +162,7 @@ pub(crate) fn flash_select_quality(
     id: String,
     steps: u32,
 ) -> Result<Song> {
-    state
-        .runtime
-        .update_preferences(|| state.db.select_rendition(&id, steps))?;
+    renditions::select(&state, &id, steps)?;
     state.changed(&app);
     state.db.song(&id)
 }

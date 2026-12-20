@@ -1,0 +1,42 @@
+//! What people and agents ask for around a master, with the same checks for both.
+use super::{separation, Options};
+use crate::{
+    error::{message, Result},
+    state::AppState,
+    stems::jobs::tracks,
+};
+
+/// Queue a master for the file the song uses now. A missing separation model is reported here,
+/// because the job itself would fall back to the stereo mix.
+pub(crate) fn start(state: &AppState, song: &str, options: Options) -> Result<()> {
+    if options.tracks {
+        tracks::ensure_available(state)?;
+    }
+    state
+        .runtime
+        .enqueue(|| state.db.enqueue_master(song, options))
+}
+
+pub(crate) fn cancel(state: &AppState, master: &str) -> Result<bool> {
+    state
+        .runtime
+        .cancel_song(master, || state.db.cancel_master(master))
+}
+
+/// Delete a master together with the separated tracks that only it needed.
+pub(crate) fn remove(state: &AppState, song: &str, master: &str) -> Result<()> {
+    state.runtime.update_preferences(|| {
+        state.db.remove_master(song, master)?;
+        separation::discard_unused(&state.db)
+    })
+}
+
+/// Choose whether playback and export use the master or the original.
+pub(crate) fn select(state: &AppState, song: &str, master: bool) -> Result<()> {
+    state.runtime.update_preferences(|| {
+        if master && state.db.song(song)?.master_path.is_none() {
+            return Err(message("The active quality of this song has no master"));
+        }
+        state.db.select_master(song, master)
+    })
+}

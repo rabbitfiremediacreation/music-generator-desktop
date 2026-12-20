@@ -3,7 +3,7 @@ use super::{check, inference::Inference, model, render, Project, Quality, Record
 use crate::{
     error::{message, Error, Result},
     state::AppState,
-    stems::{file, managed_dir, mix::verify_wave, source::Source},
+    stems::{engine, file, managed_dir, mix::verify_wave, source::Source},
     verification::hash_file_with_progress,
 };
 use rusqlite::params;
@@ -11,6 +11,14 @@ use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
 
 const MODEL: &str = "htdemucs";
+
+/// Check that a recording could be separated without installing anything first.
+pub(crate) fn ensure_available(state: &AppState) -> Result<()> {
+    if !engine::installed(state) {
+        return Err(message("stem_engine_missing"));
+    }
+    model::active_pin(state, MODEL).map(drop)
+}
 
 /// Rate and length of the recording the tracks belong to.
 type Shape = (u32, u64);
