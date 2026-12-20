@@ -38,6 +38,8 @@ Click **HQ** in the song row and choose a level. Here you also get **Ultra** wit
 
 HQ always renders the sound in one pass instead of in sections. That means there are no transitions, and details of the sound and the stereo width can change too. Very long songs need more memory this way: about 2.5 GiB extra for 10 minutes in a test on a Mac. If there is not enough memory, you see a message and your song stays as it is.
 
+With the official engine, the percentage stands still while the sound is being rendered, even though everything is fine. The running clock shows that the app is still working. After **Cancel**, it can take a little over 10 seconds until the engine is free.
+
 This does not create a new song but another recording of the same music. Use the **Quality** slider in the song details to switch between the finished levels. The one you select is used for playback, export and further editing. Drafts, extended songs and songs with a new ending cannot be rendered again.
 
 ## Jump to song sections
@@ -62,7 +64,7 @@ Click **New version** in the song details and choose what you want to change. **
 
 **The first three** fill in the form, and you start the song yourself. The model then records the whole song anew, including the accompaniment. When you rearrange sections, the lyrics follow the new order if their sections clearly match the score. Otherwise they stay as they are and the app tells you.
 
-**New ending** keeps everything before the point you choose. Pick a section, the playback position or a second and click **Generate new ending**. This needs the intermediate results of the song.
+**New ending** keeps everything before the point you choose. Pick a section, the playback position or a second and click **Generate new ending**. The choice only appears while the intermediate results of the song are still there. If no new version is possible at all, the app tells you why.
 
 **Remix from recording** in the song menu is a different way: It uses the recording as its source and needs [ACE-Step](../remix/).
 
@@ -74,9 +76,15 @@ Click **New version** in the song details and choose what you want to change. **
 2. For songs with vocals, add new lyrics at the end if you like.
 3. Click **Extend song**.
 
-The app starts about 10 seconds before the end, or in the middle of songs shorter than 20 seconds. From there, the old recording fades into the new music, so the ending is new too. The new song can turn out a few seconds shorter than requested, and results vary. If you do not like one, click **Try again with a new seed** on the extended song.
+The app starts about 10 seconds before the end, or in the middle of songs shorter than 20 seconds. From there, the old recording fades into the new music, so the ending is new too. The new song can turn out a few seconds shorter than requested, and results vary. If you do not like one, click **Try again with a new seed** on the extended song. This works while the original and its intermediate results are still there.
 
 If **Extend** is missing, the song was made by the official engine, is a draft or already almost ten minutes long, or its intermediate results were deleted.
+
+### Extend with ACE-Step
+
+You can continue songs of the official engine too, using ACE-Step: Choose **••• → Extend recording with ACE-Step** in the song menu. [Extend a song](../extend/) explains the next steps.
+
+Flash saves in 24-bit, the extended version is 16-bit. The original stays unchanged.
 
 ## Work with the score
 
@@ -123,4 +131,6 @@ Your phone and an AI assistant control your running app, and your computer still
 - **[Phone access](../../settings/phone/):** You enter the idea, style, lyrics or instrumental, length, versions and seed. The model decides everything else.
 - **[MCP](../../settings/mcp/):** An AI assistant can set the same Flash options as the song form, such as tempo, key, vocal language or your own score. They belong in the `flash` field, [see the examples in the technical guide](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#ace-music-v1-flash) (in German). It can also extend songs of the engine **Native MLX**.
 
-You can only choose a LoRA for new songs in the desktop app. Raising the quality of a finished song also works only there.
+With MCP, the assistant can also [raise the quality of a finished song](#raise-the-quality-later) and then [master it](../../library/mastering/#master-with-mcp). [See how it works](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern) (in German). Neither is possible from the phone.
+
+You can only choose a LoRA for new songs in the desktop app.

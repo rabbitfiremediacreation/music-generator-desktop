@@ -11,7 +11,7 @@ Optionale, lokal rechnende Engine mit dem Modell von [ACE Music](https://acemusi
 | Automatisierte Tests mit nachgebildetem Dienst und erzeugten Audiosignalen | vorhanden |
 | Vertragstest gegen das offizielle Programm `acemusic` 0.3.2 mit der synthetischen Testumgebung des Herstellers | auf Apple Silicon bestanden |
 | Echte Gewichte auf Apple Silicon | Ein Song mit MLX 4-bit am 2026-12-19 auf einem M5 Pro mit 64 GB: 74,1 s Audio in 99,9 s einschließlich Modellstart. Lief über Warteschlange und Bibliothek, aber **nicht über die Oberfläche und nicht mit getrenntem Internet** |
-| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. In der App-Sandbox besteht sie den Selbsttest. **Oberfläche, ein Song aus dem signierten Paket und andere Macs als der M5 Pro sind nicht geprüft** |
+| Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. In der App-Sandbox besteht sie den Selbsttest. Am 2026-12-20 lief sie mit 4-bit und 8-bit auch auf einem [M1 Pro mit 32 GB](#m1-pro), dort direkt im Worker ohne die App. **Oberfläche, ein Song aus dem signierten Paket und andere Macs als diese beiden sind nicht geprüft** |
 | Windows und Linux auf NVIDIA-Hardware | **nicht geprüft** |
 | Release-Paket für macOS | Beide Enginepakete starten in der App-Sandbox einer lokal ad hoc signierten App (2026-12-19, macOS 26.6.2). Die offizielle Runtime erzeugte in einer Sandbox-Testapp einen Song mit dem synthetischen Testmodell des Herstellers. **Echte Gewichte aus dem signierten Paket, Notarisierung, externe Modellordner und macOS 14 und 15 sind nicht geprüft**, siehe [macOS](#macos-release-pakete) |
 
@@ -114,6 +114,24 @@ MUSIC_GENERATOR_FLASH=1 npm run bundle        # beide Flash-Engines als Enginepa
 ```
 
 Ohne diese Variable enthält ein Release-Paket die Engine nicht, und die Modellauswahl zeigt sie nicht an. Das Enginepaket enthält das Programm, die MLX-Kernel und die Lizenztexte, aber keine Modelldateien. Als Plug-in mit der Sandbox-Brücke der App startet es in der App-Sandbox. `logs/flash-mlx.log` enthält Fehler, aber keine Liedtexte und Partituren.
+
+#### M1 Pro
+
+Gemessen am 2026-12-20 mit der experimentellen Engine direkt im Worker, Stand `f503e21a`, MLX 0.32.5. Derselbe Auftrag auf beiden Macs: Seed 42, Midpoint, 16 Schritte, CFG 1, Ergebnis rund 74,4 s Audio mit 4-bit und 74,8 s mit 8-bit. Angegeben ist der Median aus drei warmen Läufen.
+
+| | M1 Pro (16 GPU-Kerne), 32 GB, macOS 27.2.1 | M5 Pro, 64 GB, macOS 26.6.2 |
+| --- | --- | --- |
+| 4-bit bis zur WAV-Datei | 182,50 s (182,50 · 182,53 · 182,07) | 34,44 s |
+| 8-bit bis zur WAV-Datei | 184,09 s (183,74 · 184,09 · 184,52) | 37,24 s |
+| Erstes Audio, 4-bit | 74,99 s | 17,43 s |
+| Erstes Audio, 8-bit | 76,16 s | 20,14 s |
+| Höchster Speicherbedarf | 11,9 GB (4-bit), 13,7 GB (8-bit) | 9,5 GB (4-bit), 11,3 GB (8-bit) |
+
+Der Vergleich zwischen beiden Macs ist ein Richtwert: MLX war auf dem M1 Pro statisch und auf dem M5 Pro dynamisch eingebunden. Mit der Tabelle oben sind die Werte nicht vergleichbar, weil der Messaufbau ein anderer war.
+
+- **Tempo:** Der M1 Pro rechnet rund 2,5-mal so lange, wie der Song dauert. Daraus folgt, dass die Wiedergabe beim Vorhören stocken kann. Gemessen ist das nicht.
+- **Speicher:** Vor der ersten Messung war der Speicherdruck erhöht, bis andere Apps geschlossen waren. Danach war er zu Beginn aller Läufe normal und stieg mit 8-bit einmal vorübergehend auf die Stufe Warnung. Über Macs mit weniger als 32 GB sagt die Messung nichts.
+- **Auf dem M1 Pro nicht geprüft:** signiertes App-Paket und Oberfläche, der Vergleich mit der offiziellen Runtime, ältere macOS-Versionen, Retake, Verlängern, LoRA, CFG über 1 und HQ am Stück. Andere M1-Modelle sind ebenfalls nicht geprüft.
 
 ## Ablauf
 
