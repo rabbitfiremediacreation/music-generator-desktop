@@ -5,19 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>589</sparkle:version>
+      <sparkle:version>597</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-583</h2>
+      <description><![CDATA[<h2>Changes since develop-589</h2>
 <ul>
-<li>ACE Music v1 Flash über MCP und Handyzugriff nutzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/452">#452</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/413">#413 ACE Music v1 Flash: Kennzeichnung und Lizenzfragen vor der Veröffentlichung klären</a></li>
-<li>Doku: ACE Music v1 Flash und CyberTek-Screenshots für 0.5.0 als Entwurf (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/449">#449</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/413">#413 ACE Music v1 Flash: Kennzeichnung und Lizenzfragen vor der Veröffentlichung klären</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/411">#411 ACE Music v1 Flash: offizielle Runtime im macOS-Release-Paket ermöglichen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412">#412 ACE Music v1 Flash: auf Windows und Linux mit NVIDIA-Karten testen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/410">#410 ACE Music v1 Flash: native MLX-Engine beschleunigen</a></li>
+<li>HQ rechnet Flash-Songs am Stück (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/460">#460</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/458">#458 ACE Music v1 Flash: HQ rechnet Songs am Stück</a></li>
+<li>Docs: Flash über Handy-Zugriff und MCP für 0.5.0 beschreiben (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/453">#453</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/413">#413 ACE Music v1 Flash: Kennzeichnung und Lizenzfragen vor der Veröffentlichung klären</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7ca4f3e88702d71556208918bf05f8a6524b0c33...16a4ee296724afd113529df5f403ca8547153528">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-589/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="8/1MNjG+ekLnH0y24/G6PoQyVtj4WJhWo2kjAW20C6ADIiVgQrcgxGBzym9ffFYJTePrsZGLa1VDNij9kUdoAA==" length="42509526" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/16a4ee296724afd113529df5f403ca8547153528...071c71427b602622aa3b3b6d0249149b94846401">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-597/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="lx78anI/nxcPy61WSQOGCKEs2L+gAGN0VZcODE0gjkgqxW/urLpZhiC0viCUnUC7Q8yohTu9e5pmF9TqUXB4Ag==" length="42564717" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: QhroCjbtxeNdIz8cLw1RmPuvHYWhf1MMaNA0X/ZfXyY0Tb2/hCrIlQjCKrckEm0p86ViWkHLBFWkOfiGUqVKDw==
-length: 2516
+edSignature: 0V3nEm3t6S0lotdA2VlPUfdnbfCe5T8atcdmRXT6q9Wkj90fQ6k9hdWnGvJ41zF1/BKoHeiwX9JVUMc58tcJDw==
+length: 1960
 -->
