@@ -296,7 +296,11 @@ impl Database {
                 })
             },
         )?;
-        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+        let mut songs = rows.collect::<std::result::Result<Vec<_>, _>>()?;
+        for song in &mut songs {
+            crate::remix_origin::RemixOrigin::restore(con, &mut song.params)?;
+        }
+        Ok(songs)
     }
 
     fn enrich_songs(songs: &mut [Song]) {

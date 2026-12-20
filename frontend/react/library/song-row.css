@@ -22,6 +22,7 @@
 .model-license > span { font-weight: 400; color: var(--muted); }
 .license-badge[data-terms] { background: var(--gold-tint); }
 .license-badge:is([data-terms="song_usage_noncommercial"], [data-terms="song_output_unclear"], [data-terms="reference"]) { color: var(--theme-warning-text, var(--accent2)); }
+.song-origin > :first-child { font-size: .75rem; color: var(--muted); }
 .song-artwork {
   position: relative;
   width: 64px;

@@ -46,7 +46,7 @@ const profileBadges: Readonly<Record<string, string>> = {
 };
 
 /** Resolve output terms from the song's own data, independently of the active model and installed files. */
-export function songUsage(song: Song, language: string, translate: (key: string) => string): SongUsage {
+export function songUsage(song: Pick<Song, "engine" | "params" | "result_meta">, language: string, translate: (key: string) => string): SongUsage {
   const selection = song.params.model_selection;
   const legacyMiniMax = (!selection || selection.provider === "minimax-music3") &&
     (song.engine === "minimax-music3" || songMachineGeneratedBy(song) === "MiniMax-Music3");

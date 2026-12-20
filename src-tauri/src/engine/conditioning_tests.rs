@@ -194,6 +194,7 @@ async fn queued_description_and_style_reach_each_ace_remix_mode_as_one_caption()
             reference_audio: Some(reference.clone()),
             remix: Some(RemixOptions {
                 extension: None,
+                origin: None,
                 mode,
                 source_song_id: None,
             }),

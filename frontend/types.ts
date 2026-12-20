@@ -46,6 +46,8 @@ export interface SongExtension {
   cut_seconds?: number;
   crossfade_ms?: number;
 }
+/** Model and recorded terms of the source recording, if it was not made with ACE-Step. Only the backend sets it. */
+export interface RemixOrigin { engine?: string; model_selection?: ModelSelection; output_usage?: unknown }
 export interface ModelInferenceOptions {
   ace?: import("./ace-parameters").AceOptions;
   heartmula?: import("./heartmula-3b").HeartMuLa3BRequested;
@@ -63,7 +65,7 @@ export interface Generation extends ModelInferenceOptions {
   lora?: LoraUse;
   yue2_nar_lora?: LoraUse;
   reference_audio?: string;
-  remix?: { mode: RemixMode; source_song_id?: string; extension?: SongExtension };
+  remix?: { mode: RemixMode; source_song_id?: string; extension?: SongExtension; origin?: RemixOrigin | null };
   prompt?: string; style?: string; caption?: string; lyrics?: string; instrumental?: boolean;
   keep_caption?: boolean; title?: string; duration?: number; bpm?: number; bars?: number; keyscale?: string;
   ignore_recommended_duration?: boolean;
