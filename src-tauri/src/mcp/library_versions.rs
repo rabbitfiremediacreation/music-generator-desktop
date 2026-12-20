@@ -38,13 +38,18 @@ pub(super) async fn call(name: &str, args: &Value, state: &Arc<AppState>) -> Opt
     })
 }
 
-/// The jobs that still work on versions of a song, whatever quality is active.
+/// The jobs that still work on versions of a song, whatever quality is active. The song is read
+/// after `masters` and can already name a master that started in between.
 pub(super) fn pending<'a>(song: &'a Song, masters: &'a [LevelMaster]) -> Vec<&'a str> {
     let renditions = song.renditions.iter().filter(|item| item.is_pending());
-    let masters = masters.iter().filter(|item| item.master.is_pending());
+    let masters = masters.iter().map(|item| &item.master).chain(&song.master);
     renditions
         .map(|item| item.id.as_str())
-        .chain(masters.map(|item| item.master.id.as_str()))
+        .chain(
+            masters
+                .filter(|master| master.is_pending())
+                .map(|master| master.id.as_str()),
+        )
         .collect()
 }
 
