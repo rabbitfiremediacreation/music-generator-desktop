@@ -106,7 +106,30 @@ M5 Pro, 64 GB, macOS 26.6.2, MLX 0.32.5 in beiden Runtimes. Ein Auftrag mit Gesa
 
 Sprachmodell, Klangerzeugung und Decoder rechnen in beiden Runtimes gleich schnell: rund 11 s, 18 bis 21 s und 6 s für diesen Song. Die Engine spart den Start von Python, das Nachladen der Modelle vor jedem Song und das Auffüllen des letzten Fensters. Sie braucht mehr Speicher, weil alle Modelle zugleich geladen bleiben.
 
-Bauen braucht Rust, CMake und Xcode mit der Metal Toolchain:
+#### Warme Läufe der nativen Engine zu [#410](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/410)
+
+Am 20.12.2026 lief der Auftrag von oben auf demselben M5 Pro. Für diesen Offline-Test nutzten beide Rust-Builds die lokal installierte dynamische MLX-Bibliothek 0.32.5 der offiziellen Runtime. Gemessen wurde direkt im Worker vom Anlegen der Session bis zum WAV-Export. Die App war im Leerlauf, Spotlight belegte etwa einen Prozessorkern. Die Python-Runtime wurde hier nicht neu gemessen. Die Zeiten sind deshalb nur innerhalb dieser Tabelle vergleichbar.
+
+Je Modellgröße liefen dreimal abwechselnd `main` (f503e21a) und die geänderte Engine. Jeder Prozess erzeugte erst einen Song zum Aufwärmen und dann einen gemessenen Song. Angegeben sind Median und Einzelwerte in Sekunden. Das erste Audio zählt, sobald die Session den ersten abspielbaren Abschnitt meldet.
+
+| Warm | Vorher | Nachher | Änderung des Medians |
+| --- | --- | --- | --- |
+| 4-bit, WAV | 34,44 (34,60 · 34,44 · 34,34) | 34,10 (34,30 · 34,09 · 34,10) | −0,98 % |
+| 4-bit, erstes Audio | 17,43 (17,52 · 17,43 · 17,40) | 17,22 (17,31 · 17,22 · 17,21) | −0,21 s |
+| 8-bit, WAV | 37,24 (37,30 · 37,18 · 37,24) | 37,10 (37,14 · 37,06 · 37,10) | −0,36 % |
+| 8-bit, erstes Audio | 20,14 (20,21 · 20,14 · 20,13) | 20,13 (20,13 · 20,12 · 20,14) | −0,01 s |
+
+Alle sechs Paare lieferten dieselben Token für Plan, Partitur und Musik sowie bytegleiche Latents, PCM-Daten und WAV-Dateien. Der höchste Speicherbedarf je Prozess einschließlich Aufwärmen lag bei beiden Versionen bei rund 9,47 GB (4-bit) und 11,30 GB (8-bit).
+
+Das Sprachmodell übergibt beim Prüfen der Vorschläge jeweils vier Schichten gemeinsam an die GPU. Mit 4-bit sank sein Median von 10,76 auf 10,59 s. Mit 8-bit ist kein Vorteil erkennbar (13,51 und 13,54 s). Die letzte Faltung im Decoder liest benachbarte Kanäle gemeinsam. Der Decoder brauchte damit 5,58 statt 5,73 s (4-bit) und 5,77 statt 5,90 s (8-bit).
+
+Die Klangerzeugung blieb bei rund 17 s. Der DiT ist bereits kompiliert. Breitere SIMD-Gruppen in seiner Rekurrenz brachten im Einzeltest keinen Gewinn. Ohne Wartepunkte zwischen Decoder-Blöcken sank die Zeit pro vollem Fenster um rund 0,09 s, die MLX-Speicherspitze im isolierten Test stieg aber von 2,52 auf 4,19 GB. Deshalb behält die Engine die bisherigen Gruppengrößen und Wartepunkte bei. Das Ziel von rund 27 s für 4-bit ist weiter offen.
+
+Beim separaten Vergleich mit Python überschritt das Verfahren AB3 auf beiden Ständen die Testgrenze von 2 % für den relativen Fehler der Latents. Mit 251 Frames und drei Schritten waren es 2,27 % (4-bit) und 2,29 % (8-bit). Die Zeitmessung oben nutzt Midpoint mit 16 Schritten.
+
+### Bauen
+
+Der Build braucht Rust, CMake und Xcode mit der Metal Toolchain.
 
 ```sh
 node scripts/desktop/prepare-flash-mlx.mjs   # für die Entwicklung, nach src-tauri/resources/engine
