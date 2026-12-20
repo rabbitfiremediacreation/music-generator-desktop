@@ -1,0 +1,81 @@
+---
+title: Master songs
+description: Adjust tone, stereo width and loudness of finished songs and compare them with the original.
+draft: true
+sidebar:
+  order: 4
+  badge: "0.5.0"
+---
+
+Mastering gives a finished song its final polish: the app measures it and adjusts tone, stereo width and loudness. This works with every song that exists as audio, no matter which engine made it. None of it happens on its own, and the original is always kept.
+
+## Master a song
+
+1. Click **Master** in the song row or in the song details.
+2. Choose a **Preset**.
+3. Choose what it is **Based on**: **Stereo mix** or **Separated tracks**.
+4. Choose the strength of the **Spectral filter** or turn it off.
+5. If you want the song to be louder, choose a method for the **Maximizer**.
+6. Click **Master**.
+
+Mastering runs in the [queue](../queue/). You can close the window and carry on working. The window shows the current step and, while the master is being rendered, the progress in percent. Stop it with **Cancel** in the window or in the queue. Once it is done, the song plays the master automatically. The song row then shows **✓ Master** instead of **Master**. Clicking it opens the same window.
+
+## Which preset?
+
+| Preset | Direction |
+| --- | --- |
+| **Balanced** | Rounds off tone, width and loudness without drawing attention |
+| **Punchy** | More bass, denser and louder |
+| **Warm** | More low mids, softer highs |
+| **Clear** | Tidy mids, more detail |
+
+A preset is a target, not a fixed effect. The app only corrects what differs from it, and only within limits. How much you notice therefore depends on the song. Feel free to try several.
+
+## Stereo mix or separated tracks?
+
+- **Stereo mix** treats the song as a whole. This is faster and needs no other model.
+- **Separated tracks** splits the song first and treats vocals, drums, bass and other accompaniment one by one. The first run takes longer. For further attempts on the same song, the app uses the tracks again.
+
+Separated tracks need the **HTDemucs** separation model with four tracks. If it is installed, separated tracks are preselected the first time. If it is missing, **Manage separation models** takes you straight to the installation. [Separate a song into stems](../../stems/separate/#set-it-up-once) explains how to set it up. On Intel Macs, only the stereo mix is available.
+
+If the separation fails, the app masters the song in stereo and says so in the result.
+
+The tracks take up about 85 MB per minute of music. The app only keeps them for the last song mastered this way, and also deletes them when you remove the master or the song.
+
+### Adjust mix
+
+With separated tracks, **Adjust mix** lets you turn vocals, drums, bass and other accompaniment down or up by as much as 3 dB. Instrumentals have no slider for vocals. For bigger changes, use the [mixer](../../stems/mixer/).
+
+## Spectral filter
+
+The filter lowers booming notes, narrow resonances and harsh highs only where they stand out. You can choose **Off**, **Gentle** or **Strong**. It does not specifically target the kick or deep bass.
+
+## Maximizer
+
+The maximizer makes the master up to 3 dB louder. The default is **Off**, which keeps the loudness of the preset. The three methods treat loud peaks differently:
+
+| Method | What happens to peaks |
+| --- | --- |
+| **Adaptive** | Lowers the level briefly and recovers right after a single peak |
+| **Soft clip** | Rounds off short peaks instead of lowering everything around them. This adds overtones |
+| **Multiband** | Lowers only the range that causes the peak, such as the kick |
+
+Louder is not automatically better. In the app, original and master play equally loud, so you only hear the gain in loudness in the exported file.
+
+## Compare with the original
+
+Under **Listening version** you switch between **Original** and **Master**, in the window or in the song details. The player carries on from the same position without a pause.
+
+In the app, both play equally loud. This way you compare the sound and not the volume.
+
+The version you choose is also used for the [export](../export/), the ZIP and [phone access](../../settings/phone/), at full loudness. This includes **Without conversion** in the download menu. To save the untouched original, set the **Listening version** to **Original** first.
+
+Stem separation, remix, extending and audio analysis always work with the original.
+
+## Master again or remove
+
+Use **Master again** to try other settings. The new master replaces the old one as soon as it is done. If you cancel or something goes wrong, the old one stays.
+
+**Remove master** deletes the master. The song then plays the original again.
+
+If a Flash song has several [quality levels](../../music/flash/#raise-the-quality-later), a master belongs to only one of them. When you switch levels, you master the other one separately if you need to.

@@ -45,7 +45,14 @@ You can cancel the download and continue later. After that, new songs need no in
 
 Install the experimental engine under **Settings → Models → Engines** in the **MLX** row. Then select it like any other model. It uses the same model files, so you only download them once. Each engine can only extend its own songs or make a new ending for them.
 
-ACE Music neither made nor checked the experimental engine. It has not been tested on Macs without an M5 chip or with macOS before 26.2 yet. Its songs can differ from those of the official engine, even with the same seed.
+ACE Music neither made nor checked the experimental engine. Its songs can differ from those of the official engine, even with the same seed.
+
+So far it has been tested on two Macs:
+
+- **M5 Pro with 64 GB**
+- **M1 Pro with 32 GB:** only the engine itself with 4-bit and 8-bit, not the finished app yet. With the model already loaded, a song of 74 seconds took about 3 minutes.
+
+Other Macs and macOS before 26.2 have not been tested yet.
 
 ## Use your own LoRA
 

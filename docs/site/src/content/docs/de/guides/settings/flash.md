@@ -45,7 +45,14 @@ Den Download kannst du abbrechen und später fortsetzen. Danach brauchst du für
 
 Die experimentelle Engine installierst du unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus. Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Jede Engine kann nur ihre eigenen Songs verlängern oder ab einer Stelle neu erzeugen.
 
-ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Auf Macs ohne M5-Chip oder mit macOS vor 26.2 ist sie noch nicht getestet. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
+ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
+
+Getestet ist sie bisher auf zwei Macs:
+
+- **M5 Pro mit 64 GB**
+- **M1 Pro mit 32 GB:** nur die Engine selbst mit 4-bit und 8-bit, noch nicht die fertige App. Ein Song mit 74 Sekunden dauerte bei geladenem Modell rund 3 Minuten.
+
+Andere Macs und macOS vor 26.2 sind noch nicht getestet.
 
 ## Eigene LoRA verwenden
 

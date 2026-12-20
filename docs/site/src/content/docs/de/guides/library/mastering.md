@@ -1,0 +1,81 @@
+---
+title: Songs mastern
+description: Klang, Stereobreite und Lautheit fertiger Songs anpassen und mit dem Original vergleichen.
+draft: true
+sidebar:
+  order: 4
+  badge: "0.5.0"
+---
+
+Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn und passt Klang, Stereobreite und Lautheit an. Das geht mit allen Songs, die als Audio vorliegen, egal mit welcher Engine sie entstanden sind. Nichts davon läuft von selbst, und das Original bleibt immer erhalten.
+
+## Song mastern
+
+1. Klicke in der Songzeile oder in den Songdetails auf **Mastern**.
+2. Wähle ein **Preset**.
+3. Wähle die **Grundlage**: **Stereosumme** oder **Getrennte Spuren**.
+4. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
+5. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
+6. Klicke auf **Mastern**.
+
+Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster schließen und weiterarbeiten. Das Fenster zeigt den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent. Mit **Abbrechen** im Fenster oder in der Auftragsqueue stoppst du es. Ist es fertig, spielt der Song automatisch den Master. In der Songzeile steht dann **✓ Master** statt **Mastern**. Ein Klick darauf öffnet dasselbe Fenster.
+
+## Welches Preset?
+
+| Preset | Richtung |
+| --- | --- |
+| **Ausgewogen** | Rundet Klang, Breite und Lautheit unauffällig ab |
+| **Druckvoll** | Mehr Bass, dichter und lauter |
+| **Warm** | Mehr tiefe Mitten, weichere Höhen |
+| **Klar** | Aufgeräumte Mitten, mehr Details |
+
+Ein Preset ist ein Ziel und kein fester Effekt. Die App korrigiert nur, was davon abweicht, und das nur in Grenzen. Je nach Song fällt der Unterschied deshalb größer oder kleiner aus. Probier ruhig mehrere aus.
+
+## Stereosumme oder getrennte Spuren?
+
+- **Stereosumme** bearbeitet den Song als Ganzes. Das geht schneller und braucht kein weiteres Modell.
+- **Getrennte Spuren** zerlegt den Song vorher und bearbeitet Gesang, Schlagzeug, Bass und übrige Begleitung einzeln. Der erste Durchlauf dauert länger. Für weitere Versuche am selben Song verwendet die App die Spuren wieder.
+
+Für getrennte Spuren brauchst du das Trennmodell **HTDemucs** mit vier Spuren. Ist es installiert, sind getrennte Spuren beim ersten Mal vorausgewählt. Fehlt es, führt **Trennmodelle verwalten** direkt zur Installation. Wie du es einrichtest, steht unter [Song in Spuren trennen](../../stems/separate/#einmal-einrichten). Auf Intel-Macs gibt es nur die Stereosumme.
+
+Scheitert die Trennung, mastert die App den Song in Stereo und weist im Ergebnis darauf hin.
+
+Die Spuren belegen etwa 85 MB pro Songminute. Die App behält sie nur für den zuletzt so gemasterten Song und löscht sie auch, wenn du den Master oder den Song entfernst.
+
+### Mix anpassen
+
+Mit getrennten Spuren kannst du unter **Mix anpassen** Gesang, Schlagzeug, Bass und übrige Begleitung um bis zu 3 dB leiser oder lauter stellen. Bei Instrumentals fehlt der Regler für Gesang. Für größere Änderungen nimm den [Mixer](../../stems/mixer/).
+
+## Spektralfilter
+
+Der Filter senkt dröhnende Töne, schmale Resonanzen und scharfe Höhen nur dort ab, wo sie hervorstechen. Zur Wahl stehen **Aus**, **Sanft** und **Stark**. Kick und Tiefbass fasst er nicht gezielt an.
+
+## Maximizer
+
+Der Maximizer macht den Master bis zu 3 dB lauter. Voreingestellt ist **Aus**, dann bleibt es bei der Lautheit des Presets. Die drei Verfahren gehen unterschiedlich mit lauten Spitzen um:
+
+| Verfahren | Was mit Spitzen passiert |
+| --- | --- |
+| **Adaptiv** | Senkt den Pegel kurz ab und gibt nach einer einzelnen Spitze sofort wieder nach |
+| **Soft-Clip** | Rundet kurze Spitzen ab, statt alles darum herum abzusenken. Dabei kommen Obertöne hinzu |
+| **Mehrband** | Senkt nur den Bereich ab, der die Spitze verursacht, etwa die Kick |
+
+Lauter ist nicht automatisch besser. In der App klingen Original und Master gleich laut, den Lautheitsgewinn hörst du deshalb erst in der exportierten Datei.
+
+## Mit dem Original vergleichen
+
+Unter **Hörfassung** wechselst du zwischen **Original** und **Master**, im Fenster oder in den Songdetails. Der Player spielt ohne Pause an derselben Stelle weiter.
+
+In der App klingen beide gleich laut. So vergleichst du den Klang und nicht die Lautstärke.
+
+Die gewählte Fassung gilt auch für den [Export](../export/), das ZIP und den [Handy-Zugriff](../../settings/phone/), dort in voller Lautheit. Das betrifft auch **Ohne Umwandlung** im Downloadmenü. Möchtest du das unbearbeitete Original speichern, stell vorher die **Hörfassung** auf **Original**.
+
+Spurtrennung, Remix, Verlängern und Audioanalyse arbeiten immer mit dem Original.
+
+## Neu mastern oder entfernen
+
+Mit **Neu mastern** probierst du andere Einstellungen. Der neue Master ersetzt den alten, sobald er fertig ist. Brichst du ab oder geht etwas schief, bleibt der alte erhalten.
+
+**Master entfernen** löscht den Master. Der Song spielt dann wieder das Original.
+
+Hat ein Flash-Song mehrere [Qualitätsstufen](../../music/flash/#qualität-nachträglich-erhöhen), gehört ein Master immer nur zu einer davon. Wechselst du die Stufe, masterst du sie bei Bedarf eigens.
