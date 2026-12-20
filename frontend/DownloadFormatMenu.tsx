@@ -7,12 +7,12 @@ const metadataDescriptions = {
   en: {
     tagged: "Includes recorded model and usage metadata",
     aac: "Model and usage metadata unavailable in AAC",
-    original: "Keeps existing file tags. Some originals lack model metadata.",
+    original: "Keeps existing file tags. Some files lack model metadata.",
   },
   de: {
     tagged: "Enthält gespeicherte Angaben zu Modell und Nutzung",
     aac: "Keine Modell- und Nutzungshinweise in AAC",
-    original: "Behält vorhandene Tags. Manche Originaldateien enthalten keine Modellangaben.",
+    original: "Behält vorhandene Tags. Manche Dateien enthalten keine Modellangaben.",
   },
 };
 
