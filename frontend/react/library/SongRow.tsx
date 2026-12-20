@@ -57,9 +57,11 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
   useLayoutEffect(() => {
     if (expanded && pane) panel.current?.scrollIntoView?.({ block: "nearest" });
   }, [expanded, pane]);
+  /** Focus the first choice, or the button above when no choice is known yet. */
   function showVersion() {
     flushSync(() => { player.selectSong(song.id); setPane("version"); });
-    const choice = panel.current?.querySelector<HTMLInputElement>(".flash-versions input:checked");
+    const choice = panel.current?.querySelector<HTMLElement>(".flash-versions input:checked")
+      ?? panel.current?.querySelector<HTMLElement>('[data-pane="version"]');
     choice?.focus({ preventScroll: true });
     choice?.closest("fieldset")?.scrollIntoView?.({ block: "nearest" });
   }

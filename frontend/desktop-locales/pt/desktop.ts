@@ -237,7 +237,7 @@ export default {
   extend_preview: "Ouvir até o corte",
   extend_preview_stop: "Parar prévia",
   extend_total: (length: string) => `Nova duração ${length}`,
-  extend_source_format: "Escolha um arquivo WAV estéreo de 48 kHz em formato PCM16 para estender.",
+  extend_source_format: "Escolha um arquivo WAV estéreo de 48 kHz em formato PCM16/PCM24 para estender.",
   extend_source_duration: "Adicione pelo menos um segundo inteiro. A duração total não pode ultrapassar 10 minutos.",
   extend_transition_invalid: "Escolha um ponto de corte na música e defina o crossfade entre 0 e 2000 ms.",
   extend_result_invalid: "O ACE-Step não conseguiu gerar uma continuação válida. Tente novamente com outra seed.",

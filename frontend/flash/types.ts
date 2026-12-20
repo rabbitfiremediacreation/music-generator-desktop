@@ -51,6 +51,8 @@ export interface FlashStatus {
   components: FlashComponent[];
   runtime_bytes: number; sessions_bytes: number; free_bytes: number | null; folder: string;
 }
+/** Ways to continue a song that its engine and its intermediate results still allow. */
+export interface FlashContinuation { retake: boolean; extend: boolean }
 export interface FlashLiveStatus {
   song_id: string;
   status: "created" | "queued" | "running" | "pausing" | "paused" | "stopped" | "complete" | "failed" | "unknown";

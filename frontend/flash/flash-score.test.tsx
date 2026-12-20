@@ -14,7 +14,7 @@ beforeEach(() => {
   setLang("de");
   mocks.invoke.mockReset().mockImplementation(async (name: string) => {
     if (name === "flash_score_parts" || name === "flash_sections") return [];
-    if (name === "flash_extendable") return true;
+    if (name === "flash_continuation") return { retake: true, extend: true };
   });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

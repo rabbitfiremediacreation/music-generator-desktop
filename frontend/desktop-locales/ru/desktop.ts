@@ -237,7 +237,7 @@ export default {
   extend_preview: "Послушать до точки обрезки",
   extend_preview_stop: "Остановить прослушивание",
   extend_total: (length: string) => `Новая длительность ${length}`,
-  extend_source_format: "Для продления выберите стереофайл WAV (48 кГц, PCM16).",
+  extend_source_format: "Для продления выберите стереофайл WAV (48 кГц, PCM16/PCM24).",
   extend_source_duration: "Добавьте хотя бы одну полную секунду. Общая длительность не должна превышать 10 минут.",
   extend_transition_invalid: "Выберите точку обрезки в песне и задайте длительность кроссфейда от 0 до 2000 мс.",
   extend_result_invalid: "ACE-Step не удалось создать подходящее продолжение. Попробуйте ещё раз с другим значением seed.",

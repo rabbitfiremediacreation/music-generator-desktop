@@ -119,11 +119,11 @@ Beim Ausschalten des Expert Mode bleibt eine zuvor aktive erweiterte Modellauswa
 
 ### Song verlängern
 
-Die experimentelle Funktion unterstützt Stereo-WAVs mit 48 kHz und 16 Bit PCM. Du kannst mindestens eine ganze Sekunde hinzufügen, bis die neue Version zehn Minuten lang ist. Auch wenn du das Ende neu erzeugen lässt, zählt die Verlängerung ab der ursprünglichen Länge. Aus einer Minute werden mit 30 zusätzlichen Sekunden also immer 1:30 Minuten.
+Die experimentelle Funktion unterstützt Stereo-WAVs mit 48 kHz und 16 oder 24 Bit PCM. Die neue Version hat immer 16 Bit. Du kannst mindestens eine ganze Sekunde hinzufügen, bis die neue Version zehn Minuten lang ist. Auch wenn du das Ende neu erzeugen lässt, zählt die Verlängerung ab der ursprünglichen Länge. Aus einer Minute werden mit 30 zusätzlichen Sekunden also immer 1:30 Minuten.
 
 - **Leises Ende automatisch kürzen** erkennt Schlussstille und leise Ausklänge. Die neue Version blendet standardmäßig über 200 Millisekunden in die Fortsetzung über.
 - **Schnittpunkt wählen** legt fest, wo die Überblendung endet. Mit **Bis zum Schnitt anhören** hörst du beim ausgewählten Bibliothekstitel die letzten fünf Sekunden vor dieser Stelle. Für eine genaue Eingabe doppelklicke auf den Regler oder drücke die Eingabetaste. Du kannst die Überblendung zwischen 0 und 2.000 Millisekunden einstellen.
-- **Original vollständig behalten** übernimmt die ganze Aufnahme einschließlich aller Pausen unverändert und setzt die Fortsetzung dahinter.
+- **Original vollständig behalten** übernimmt die ganze Aufnahme einschließlich aller Pausen und setzt die Fortsetzung dahinter.
 
 Wenn die Automatik eine gewollte Pause entfernt oder der Song noch hörbar ausklingt, wähle einen eigenen Schnittpunkt. Stimme und Takt können sich im neuen Teil ändern.
 

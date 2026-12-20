@@ -42,6 +42,7 @@ beforeEach(() => {
   vi.stubGlobal("AudioContext", FakeContext);
   mocks.invoke.mockReset().mockImplementation(async (name: string, args?: { start: number; frames: number }) => {
     if (name === "flash_live") return live;
+    if (name === "flash_continuation") return { retake: true, extend: false };
     if (name === "flash_pcm") {
       const samples = new Float32Array(args!.frames * 2).fill(args!.start);
       return samples.buffer;
@@ -129,7 +130,7 @@ it("queues a retake as a linked version and leaves the original untouched", asyn
   const song = flashSong();
   const before = structuredClone(song);
   renderFlash(<FlashSongDetails showVersions song={song} onReuse={() => {}} />);
-  fireEvent.click(screen.getByRole("radio", { name: "Ab einer Stelle neu" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "Ab einer Stelle neu" }));
   const start = screen.getByRole<HTMLButtonElement>("button", { name: "Neues Ende erzeugen" });
   const seconds = screen.getByRole("spinbutton");
   fireEvent.change(seconds, { target: { value: "60" } });
