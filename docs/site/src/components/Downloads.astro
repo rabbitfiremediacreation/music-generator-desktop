@@ -1,7 +1,9 @@
 ---
 import { desktopRelease, previewBuilds, downloads, type Locale } from "../data/releases";
+import { districtOf } from "../data/districts";
 import { landingCopy } from "../data/landing";
 import { currentRelease } from "../data/releaseNotes";
+import Resident from "./landing/Resident.astro";
 import PlatformIcon from "./PlatformIcon.astro";
 import "../styles/landing/arrival.css";
 
@@ -10,11 +12,12 @@ const { locale } = Astro.props;
 const copy = landingCopy[locale];
 const notice = (await currentRelease(locale))?.data.release.notice;
 ---
-<section id="download" class="arrival" aria-labelledby="download-title" data-feature>
+<section id="download" class="arrival" aria-labelledby="download-title" data-feature {...districtOf("download")}>
   <div class="shell">
     <h2 id="download-title">{copy.downloadTitle}</h2>
     <p class="arrival-intro">{copy.downloadIntro}</p>
     {notice && <p class="arrival-intro"><strong>{notice.title}</strong><br />{notice.credit} <a href={notice.url}>{notice.maker}</a>. {notice.text}</p>}
+    <div class="curtain-call">{(["samurai", "singer", "dj", "bassist", "netrunner"] as const).map(name => <Resident name={name} />)}</div>
     <ul class="platforms">
       {downloads.map(platform => <li>
         <div class="platform-name"><PlatformIcon platform={platform.id} /><h3>{platform.name}</h3></div>

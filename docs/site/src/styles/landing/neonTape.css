@@ -1,0 +1,16 @@
+/* Two tapes cross each other at the end of the hero. */
+.crossing { position: relative; z-index: 2; display: grid; align-items: center; width: 110vw; margin: 2rem calc(50% - 55vw); padding-block: 4vw; }
+.neon-tape { grid-area: 1 / 1; padding: 1rem 8vw; background: var(--c); color: #0a0710; transform: rotate(-1.8deg); box-shadow: 0 0 calc(var(--power) * 4rem) color-mix(in srgb, var(--c) 55%, transparent); font: 700 clamp(1.05rem, 1.7vw, 1.5rem)/1.2 var(--display); font-stretch: 75%; text-transform: uppercase; }
+.neon-tape.counter { display: flex; padding-inline: 0; overflow: hidden; background: var(--b); transform: rotate(2.6deg); box-shadow: 0 0 calc(var(--power) * 4rem) color-mix(in srgb, var(--b) 55%, transparent); }
+.neon-tape.counter p { display: flex; flex: none; justify-content: space-around; min-width: 100%; font-size: clamp(1.4rem, 2.6vw, 2.4rem); }
+.neon-tape.counter span { padding-inline: 1.5rem; white-space: nowrap; }
+.neon-tape .hero-news, .neon-tape ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4rem 1.6rem; padding: 0; list-style: none; }
+.product-page .neon-tape h2 { padding: .1em .5em; background: #0a0710; color: var(--c); font: inherit; letter-spacing: 0; }
+.product-page .neon-tape a:hover { color: inherit; text-decoration: underline; }
+@media (max-width: 60rem) {
+  .crossing { display: block; }
+  .neon-tape { position: relative; z-index: 1; }
+  .neon-tape.counter { z-index: 2; margin-bottom: -.6rem; }
+}
+@media (prefers-reduced-motion: no-preference) { .neon-tape.counter p { animation: tape 24s linear infinite; } }
+@keyframes tape { to { transform: translateX(-100%); } }

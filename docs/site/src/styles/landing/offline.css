@@ -1,16 +1,17 @@
-.offline-feature { background: linear-gradient(var(--bg), #05070b 20rem, #05070b); }
-.offline-feature .shell { display: grid; gap: clamp(2.5rem, 6vw, 6rem); }
-.network-switch { display: inline-flex; align-items: center; gap: 1rem; font: 600 1.35rem/1.3 var(--display); cursor: pointer; }
+.network-switch { display: inline-flex; align-items: center; gap: 1rem; padding: .8rem 1.4rem .8rem .8rem; background: #0a0812e0; font: 700 1.5rem/1.3 var(--display); cursor: pointer; }
 .network-switch input { position: absolute; opacity: 0; }
-.network-switch span { position: relative; width: 4.4rem; height: 2.5rem; border: 2px solid #4d566d; border-radius: 2rem; background: #151a26; transition: background .25s, border-color .25s; }
-.network-switch span::before { content: ""; position: absolute; left: .28rem; top: .25rem; width: 1.75rem; aspect-ratio: 1; border-radius: 50%; background: #8f97aa; transition: transform .25s, background .25s; }
-.network-switch :checked + span { border-color: #63d44e; background: #1d3b22; }
-.network-switch :checked + span::before { background: #8df07a; transform: translateX(1.85rem); }
-.network-switch :focus-visible + span { outline: 2px solid var(--blue); outline-offset: 3px; }
-.network ul { display: grid; gap: .1rem; margin-top: 1.6rem !important; padding: 0; list-style: none; font: 600 clamp(1.8rem, 3.6vw, 3.3rem)/1.22 var(--display); letter-spacing: -.03em; }
-.network li { color: #ffe2ae; transition: color .4s; }
-.network .online { color: #596075; }
-.network small { margin-left: .8rem; color: #8f97aa; font: .875rem/1.4 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: 0; white-space: nowrap; transition: opacity .3s; }
-.network:has(:checked) .online { color: #ffe2ae; }
+.network-switch span { position: relative; width: 4.4rem; height: 2.5rem; border: 2px solid #77718f; border-radius: 2rem; background: #191626; transition: background .25s, border-color .25s; }
+.network-switch span::before { content: ""; position: absolute; left: .28rem; top: .25rem; width: 1.75rem; aspect-ratio: 1; border-radius: 50%; background: #a49dba; transition: transform .25s, background .25s; }
+.network-switch :checked + span { border-color: var(--b); background: color-mix(in srgb, var(--b) 35%, #0a0812); }
+.network-switch :checked + span::before { background: #fff; transform: translateX(1.85rem); }
+.network-switch :focus-visible + span { outline: 2px solid #fff; outline-offset: 3px; }
+/* Each task is a neon sign. Without a connection the last two go dark. */
+.network ul { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.6rem !important; padding: 0; list-style: none; font: 700 clamp(1.7rem, 3.7vw, 3.6rem)/1 var(--display); font-stretch: 75%; text-transform: uppercase; }
+.network li { --sign: var(--a); padding: .3em .5em .34em; border: .08em solid var(--sign); border-radius: .25em; background: #0a0812d9; color: #fff; text-shadow: 0 0 .12em var(--sign), 0 0 .4em var(--sign); box-shadow: 0 0 .5em color-mix(in srgb, var(--sign) 60%, transparent), inset 0 0 .4em color-mix(in srgb, var(--sign) 45%, transparent); transition: color .3s, border-color .3s, box-shadow .3s, text-shadow .3s; }
+.network li:nth-child(3n + 2) { --sign: var(--b); }
+.network li:nth-child(3n) { --sign: var(--c); }
+.network:not(:has(:checked)) .online { --sign: #5d5775; color: #8d86a5; text-shadow: none; box-shadow: none; }
+.network small { display: block; margin-top: .3rem; color: #c3bcd2; font: .9375rem/1.4 "Avenir Next", "Segoe UI", sans-serif; text-shadow: none; text-transform: none; }
 .network:has(:checked) small { opacity: 0; }
-@media (min-width: 60rem) { .offline-feature .shell { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } }
+@media (min-width: 60rem) { .offline-feature .shell { grid-template: "title title" "window text" / minmax(0, 1.5fr) minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) { .network:has(:checked) .online { animation: neon-start .9s steps(1); } }

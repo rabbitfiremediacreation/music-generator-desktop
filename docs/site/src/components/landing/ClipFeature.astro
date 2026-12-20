@@ -1,21 +1,27 @@
 ---
+import type { CityCharacter } from "../../data/city";
+import { districtOf } from "../../data/districts";
 import type { Locale } from "../../data/releases";
 import { clips, features } from "../../data/tour";
 import TourClip from "../TourClip.astro";
 import FeatureCopy from "./FeatureCopy.astro";
+import Resident from "./Resident.astro";
 
 interface Props {
   id: keyof typeof clips;
   locale: Locale;
   /** wide puts the clip across the page, bleed runs it off the right edge, facing puts it on the left. */
   layout: "wide" | "bleed" | "facing";
+  /** Figure that stands behind the clip. */
+  resident?: CityCharacter;
 }
-const { id, locale, layout } = Astro.props;
+const { id, locale, layout, resident } = Astro.props;
 const { source, poster, description } = clips[id];
 ---
-<section id={id} class:list={["feature", "clip-feature", `clip-${layout}`]} aria-labelledby={`title-${id}`} data-feature>
+<section id={id} class:list={["feature", "clip-feature", `clip-${layout}`]} aria-labelledby={`title-${id}`} data-feature {...districtOf(id)}>
   <div class="shell">
     <FeatureCopy id={id} text={features[id][locale]} />
+    {resident && <Resident name={resident} />}
     <div class="clip-frame"><TourClip clip={source} poster={poster} description={description[locale]} locale={locale} /></div>
   </div>
 </section>

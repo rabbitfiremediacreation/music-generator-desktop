@@ -1,3 +1,4 @@
+import { announcePlay, onDemoPlay, type DemoPlayer } from "../demoPlayer";
 import { MeterBallistics } from "./meterBallistics";
 import { StemPlayer } from "./stemPlayer";
 
@@ -5,7 +6,7 @@ const timecode = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 /** Brings the picture of the mixer to life: play, seek and mute work, and the meters follow the sound. */
-class StudioDemo extends HTMLElement {
+class StudioDemo extends HTMLElement implements DemoPlayer {
   #abort = new AbortController();
   #meters = new Map<string, MeterBallistics>();
   #still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -29,6 +30,8 @@ class StudioDemo extends HTMLElement {
     for (const button of this.#playButtons) button.addEventListener("click", () => void this.#togglePlay(), { signal });
     this.#seek.addEventListener("input", () => { this.#player.seek(this.#seek.valueAsNumber); this.#draw(performance.now()); }, { signal });
 
+    onDemoPlay(player => { if (player !== this && this.#player.playing) void this.#togglePlay(); }, signal);
+
     const visibility = new IntersectionObserver(([entry]) => {
       this.#visible = entry!.isIntersecting;
       this.#update();
@@ -42,6 +45,10 @@ class StudioDemo extends HTMLElement {
     cancelAnimationFrame(this.#frame);
     this.#player.pause();
     this.#abort.abort();
+  }
+
+  moment() {
+    return this.#player.moment();
   }
 
   get #playButtons() {
@@ -59,6 +66,7 @@ class StudioDemo extends HTMLElement {
     if (this.#player.playing) this.#player.pause();
     else {
       this.dataset.state = "loading";
+      announcePlay(this);
       try { await this.#player.play(); }
       catch { this.dataset.state = "error"; return; }
     }

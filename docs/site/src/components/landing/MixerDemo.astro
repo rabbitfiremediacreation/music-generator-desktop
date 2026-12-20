@@ -1,17 +1,13 @@
 ---
 import layout from "../../assets/studio/layout.json";
-import { landingCopy } from "../../data/landing";
-import { currentReleaseHref } from "../../data/releaseNotes";
-import { desktopRelease, type Locale } from "../../data/releases";
+import type { Locale } from "../../data/releases";
 import { mixerImages, song, studioDemoCopy, tracks } from "../../data/studioDemo";
-import AuroraSky from "../AuroraSky.astro";
-import HeroNews from "./HeroNews.astro";
-import "../../styles/landing/studioHero.css";
+import MiniPlayer from "./MiniPlayer.astro";
+import "../../styles/landing/mixerDemo.css";
 
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const copy = studioDemoCopy[locale];
-const { download, notes } = landingCopy[locale];
 const { rest, lit } = mixerImages[locale];
 
 /** Places an element over a control of the picture. Rectangles are [left, top, width, height] in percent. */
@@ -23,27 +19,14 @@ const cropLit = (area: number[]) => {
 };
 ---
 <studio-demo data-state="paused" data-play-label={copy.play} data-pause-label={copy.pause}>
-  <section class="studio-hero" aria-labelledby="hero-title">
-    <AuroraSky violet={0.75} />
-    <div class="shell hero-copy">
-      <h1 id="hero-title">{copy.title.map(line => <span>{line} </span>)}</h1>
-      <div class="hero-pitch">
-        <p>{copy.pitch}</p>
-        <div class="hero-actions">
-          <a class="download-button" href="#download">{download} <span aria-hidden="true">↓</span></a>
-          <a class="notes-link" href={currentReleaseHref(locale)}>{desktopRelease.version} {desktopRelease.codename}: {notes}</a>
-        </div>
-      </div>
-      <HeroNews locale={locale} />
-    </div>
-    <figure class="shell studio">
+    <figure class="studio">
       <div class="stage-light" aria-hidden="true">{tracks.map(({ id, color }) =>
         <i data-level={id} style={`--light:${color};left:${layout.tracks[id].strip[0]}%;width:${layout.tracks[id].strip[2]}%`}></i>)}
       </div>
       <button type="button" class="listen" data-play aria-label={copy.play}><span class="play-icon" aria-hidden="true"></span><span class="when-paused">{copy.listen}</span><span class="when-playing">{copy.stop}</span></button>
       <div class="studio-scroller">
         <div class="studio-window" style={`--lit:url(${lit.src})`}>
-          <img src={rest.src} width={rest.width} height={rest.height} alt={copy.alt} fetchpriority="high" />
+          <img src={rest.src} width={rest.width} height={rest.height} alt={copy.alt} loading="lazy" />
           <span class="window-buttons" aria-hidden="true"><i></i><i></i><i></i></span>
           <div class="studio-controls">
             <div class="playhead" style={place(layout.wave)} aria-hidden="true"></div>
@@ -65,10 +48,6 @@ const cropLit = (area: number[]) => {
       <p class="studio-error" role="status">{copy.error}</p>
       <figcaption>{copy.caption}</figcaption>
     </figure>
-  </section>
-  <div class="mini-player" hidden>
-    <button type="button" class="play-button" data-play aria-label={copy.pause}><span class="play-icon" aria-hidden="true"></span></button>
-    <span>{song.title}</span>
-  </div>
+  <MiniPlayer label={copy.pause} title={song.title} button="data-play" />
 </studio-demo>
 <script>import "../../scripts/studioDemo/element";</script>

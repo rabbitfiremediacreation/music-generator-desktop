@@ -6,12 +6,16 @@ on:
     paths:
       - 'docs/site/**'
       - 'docs/screenshots/fairydust/**'
+      - 'frontend/cybertek/**'
+      - 'static/themes/cybertek/**'
       - 'src-tauri/icons/128x128.png'
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
       - 'docs/site/**'
       - 'docs/screenshots/fairydust/**'
+      - 'frontend/cybertek/**'
+      - 'static/themes/cybertek/**'
       - 'src-tauri/icons/128x128.png'
       - '.github/workflows/docs.yml'
   workflow_dispatch:

@@ -1,0 +1,19 @@
+---
+import { cityCopy } from "../../data/city";
+import type { Locale } from "../../data/releases";
+import "../../styles/landing/powerKnob.css";
+
+interface Props { locale: Locale; }
+const { power, powerOff, powerHint } = cityCopy[Astro.props.locale];
+const steps = Array.from({ length: 12 }, (_, step) => step);
+---
+<power-knob data-off={powerOff}>
+  <label>
+    <span class="knob-name">{power}</span>
+    <span class="dial"><span class="ticks" aria-hidden="true">{steps.map(step => <i style={`--step:${step}`}>{step}</i>)}</span>
+      <span class="cap" aria-hidden="true"></span><output aria-hidden="true">8</output>
+      <input type="range" data-power min="0" max="11" step="1" value="8" autocomplete="off" aria-describedby="power-hint" /></span>
+  </label>
+  <small id="power-hint">{powerHint}</small>
+</power-knob>
+<script>import "../../scripts/city/powerKnob";</script>

@@ -1,19 +1,22 @@
 ---
 import { request, toolCalls } from "../../data/conversation";
+import { districtOf } from "../../data/districts";
 import type { Locale } from "../../data/releases";
 import { features } from "../../data/tour";
 import FeatureCopy from "./FeatureCopy.astro";
+import Resident from "./Resident.astro";
 import "../../styles/landing/assistant.css";
 
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 ---
-<section id="mcp" class="feature assistant-feature" aria-labelledby="title-mcp" data-feature>
+<section id="mcp" class="feature assistant-feature" aria-labelledby="title-mcp" data-feature {...districtOf("mcp")}>
   <div class="shell">
     <div class="conversation">
       <blockquote>{request[locale]}</blockquote>
       <ol>{toolCalls.map(({ tool, detail, meaning }) => <li><code>{tool}</code> <small>{detail}</small><span>{meaning[locale]}</span></li>)}</ol>
     </div>
+    <Resident name="netrunner" />
     <FeatureCopy id="mcp" text={features.mcp[locale]} />
   </div>
 </section>

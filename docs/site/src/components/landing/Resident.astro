@@ -1,0 +1,7 @@
+---
+import type { CityCharacter } from "../../data/city";
+
+interface Props { name: CityCharacter; }
+const { name } = Astro.props;
+---
+<img class="resident" src={`${import.meta.env.BASE_URL}themes/cybertek/${name}.webp`} alt="" width="720" height="1080" loading="lazy" />

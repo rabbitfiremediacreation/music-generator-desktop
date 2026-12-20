@@ -1,4 +1,5 @@
 ---
+import { districtOf } from "../../data/districts";
 import { networkTasks } from "../../data/network";
 import type { Locale } from "../../data/releases";
 import { features } from "../../data/tour";
@@ -9,7 +10,7 @@ interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const needsInternet = locale === "de" ? "braucht Internet" : "needs internet";
 ---
-<section id="offline" class="feature offline-feature" aria-labelledby="title-offline" data-feature>
+<section id="offline" class="feature offline-feature" aria-labelledby="title-offline" data-feature {...districtOf("offline")}>
   <div class="shell">
     <FeatureCopy id="offline" text={features.offline[locale]} />
     <div class="network">

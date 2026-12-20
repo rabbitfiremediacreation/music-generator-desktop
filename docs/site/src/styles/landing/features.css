@@ -1,31 +1,50 @@
-.feature { position: relative; padding-block: clamp(5rem, 11vw, 10rem); scroll-margin-top: 2.5rem; }
-.feature-copy { display: grid; gap: 1.2rem; align-content: start; }
-.product-page .feature h2 { max-width: 13ch; font: 600 clamp(2.4rem, 5vw, 4.6rem)/1.04 var(--display); letter-spacing: -.035em; text-wrap: balance; }
-.feature-lead { max-width: 36rem; font-size: clamp(1.05rem, 1.35vw, 1.25rem); }
-.feature-points { display: grid; gap: .6rem; max-width: 40rem; padding: 0; color: var(--muted); list-style: none; }
-.feature-points li { position: relative; padding-left: 1.5rem; }
-.feature-points li::before { content: "–"; position: absolute; left: 0; color: var(--accent, var(--gold)); }
-.product-page .feature-link { justify-self: start; color: var(--accent, var(--gold)); font-weight: 650; text-underline-offset: .25em; }
-.product-page .feature-link:hover { text-decoration: underline; }
-.clip-frame video { display: block; width: 100%; height: auto; border-radius: .6rem; box-shadow: 0 0 0 1px #3b4357, 0 2rem 5rem #0009; }
+.feature, .arrival { position: relative; display: grid; align-items: center; min-height: 100svh; padding-block: clamp(6rem, 11vw, 10rem); scroll-margin-top: 2.5rem; --accent: var(--a); }
+.product-page :is(.feature, .arrival) h2 { font: 700 clamp(3.1rem, 8.6vw, 9rem)/.9 var(--display); font-stretch: 75%; letter-spacing: -.02em; text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; color: #fff; text-shadow: 0 0 .02em #fff, 0 0 .08em var(--a), 0 0 calc(.15em + var(--power) * .15em + var(--beat) * .3em) var(--a), 0 .04em .3em #07060d; }
 
-.clip-wide .shell { display: grid; gap: clamp(2rem, 4vw, 4rem); }
-.clip-facing .shell, .clip-bleed .shell { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5.5rem); }
+/* Every section places the same four parts: title, text, a figure and the window of the app. */
+/* The base stays weak, so that a section can arrange the parts in its own way. */
+:where(.feature) .shell { display: grid; gap: clamp(1.6rem, 3vw, 3rem); grid-template: "title" "figure" "window" "text" / minmax(0, 1fr); }
+.feature .shell > * { min-width: 0; }
+.feature-copy { display: contents; }
+.feature h2 { grid-area: title; }
+.feature-card { grid-area: text; align-self: center; }
+:where(.feature) .resident { grid-area: figure; place-self: end center; width: clamp(14rem, 32vw, 32rem); margin-bottom: -5rem; }
+.feature :is(.clip-frame, studio-demo, master-demo, .conversation, .engine-table, .network, .theme-window) { grid-area: window; position: relative; z-index: 1; }
+
+.feature-card { display: grid; gap: 1.2rem; padding: clamp(1.4rem, 2.6vw, 2.6rem); border-left: .3rem solid var(--accent); background: #0a0812e0; clip-path: var(--cut); }
+.feature-lead { font-size: clamp(1.1rem, 1.5vw, 1.4rem); }
+.feature-points { display: grid; gap: .6rem; padding: 0; color: var(--muted); list-style: none; }
+.feature-points li { position: relative; padding-left: 1.5rem; }
+.feature-points li::before { content: ""; position: absolute; left: 0; top: .5em; width: .6rem; height: .6rem; background: var(--accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.product-page .feature-link { justify-self: start; color: var(--accent); font-weight: 650; text-underline-offset: .25em; }
+.product-page .feature-link:hover { text-decoration: underline; }
+
+.clip-frame video { display: block; width: 100%; height: auto; }
+:is(.clip-frame video, .theme-window img, .studio-scroller) { border: 1px solid color-mix(in srgb, var(--b) 70%, #fff); border-radius: .6rem; box-shadow: 0 0 0 .3rem #0a0812, 0 0 calc(1.5rem + var(--power) * 3rem + var(--beat) * 5rem) color-mix(in srgb, var(--a) 65%, transparent), 0 0 7rem color-mix(in srgb, var(--b) 40%, transparent); }
 
 tour-clip { position: relative; display: block; }
-tour-clip button { position: absolute; right: .8rem; bottom: .8rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid #51576a; border-radius: 50%; background: #0c0e12d9; color: #eef0f4; cursor: pointer; }
+tour-clip button { position: absolute; right: .8rem; bottom: .8rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--b); border-radius: 50%; background: #0a0812d9; color: #eef0f4; cursor: pointer; }
 tour-clip button[hidden] { display: none; }
-tour-clip button:hover { border-color: var(--gold); color: var(--gold); }
+tour-clip button:hover { background: var(--b); color: #0a0710; }
 tour-clip button::before { content: ""; width: .9rem; height: .9rem; background: currentColor; clip-path: polygon(15% 0, 100% 50%, 15% 100%); }
 tour-clip[data-playing] button::before { clip-path: polygon(8% 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 92% 0, 92% 100%, 8% 100%); }
 
 @media (min-width: 60rem) {
-  .clip-wide .feature-copy { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: clamp(2rem, 6vw, 6rem); }
-  .clip-wide h2 { grid-row: span 3; }
-  .clip-wide .feature-copy > :not(h2) { grid-column: 2; }
-  .clip-bleed .shell { grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); }
-  .clip-bleed .clip-frame { width: calc(100% + (100vw - min(90vw, 88rem)) / 2 + 9vw); }
-  .clip-bleed tour-clip button { right: calc(9vw + 1.5rem); }
-  .clip-facing .shell { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
-  .clip-facing .clip-frame { order: -1; }
+  .clip-wide .shell { grid-template: "title figure" "text window" / minmax(0, .8fr) minmax(0, 1.4fr); }
+  #create h2 { align-self: end; width: 150%; z-index: 1; }
+  #create .resident { margin-top: -6rem; justify-self: end; margin-right: 4%; }
+  #mix .shell { grid-template: "title title" "figure text" "window window" / minmax(0, 1fr) minmax(0, 1fr); }
+  .clip-facing .shell { grid-template: "title title" "window text" / minmax(0, 1.5fr) minmax(0, 1fr); }
+  .clip-facing h2 { justify-self: end; text-align: right; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .feature h2, .arrival h2 { animation: drive-in linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+    .clip-facing h2 { --from: 18vw; }
+    :is(.clip-frame, .theme-window, .studio-scroller) { animation: tip-up linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+    .resident { animation: step-up linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  }
+}
+@keyframes drive-in { from { translate: var(--from, -18vw); opacity: 0; } }
+@keyframes tip-up { from { transform: perspective(90rem) rotateX(28deg) scale(.88); } }
+@keyframes step-up { from { translate: 0 9rem; opacity: 0; } }

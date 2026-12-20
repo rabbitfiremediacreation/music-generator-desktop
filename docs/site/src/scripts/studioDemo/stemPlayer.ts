@@ -1,3 +1,5 @@
+import { Ear, EAR_SAMPLES, type Moment } from "../demoPlayer";
+
 const FADE_SECONDS = 0.04;
 const START_DELAY_SECONDS = 0.05;
 const METER_SAMPLES = 1024;
@@ -8,6 +10,7 @@ interface Stem { buffer: AudioBuffer; gain: GainNode; meter: AnalyserNode; sourc
 export class StemPlayer {
   #context?: AudioContext;
   #master?: AnalyserNode;
+  #ear?: Ear;
   #stems = new Map<string, Stem>();
   #muted = new Set<string>();
   #samples = new Float32Array(METER_SAMPLES);
@@ -63,10 +66,16 @@ export class StemPlayer {
     return this.#samples.reduce((loudest, sample) => Math.max(loudest, Math.abs(sample)), 0);
   }
 
+  /** The whole mix as it sounds now, or null in silence. */
+  moment(): Moment {
+    return this.playing && this.#ear ? this.#ear.listen() : null;
+  }
+
   async #load(context: AudioContext): Promise<void> {
-    const master = new AnalyserNode(context, { fftSize: METER_SAMPLES });
+    const master = new AnalyserNode(context, { fftSize: EAR_SAMPLES });
     master.connect(context.destination);
     this.#master = master;
+    this.#ear = new Ear(master);
 
     await Promise.all(Object.entries(this.urls).map(async ([name, url]) => {
       const response = await fetch(url);

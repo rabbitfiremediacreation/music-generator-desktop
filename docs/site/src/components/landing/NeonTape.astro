@@ -1,0 +1,7 @@
+---
+import "../../styles/landing/neonTape.css";
+
+interface Props { words: readonly string[]; }
+const { words } = Astro.props;
+---
+<div class="neon-tape counter"><p>{words.map(word => <span>{word}</span>)}</p><p aria-hidden="true">{words.map(word => <span>{word}</span>)}</p></div>
