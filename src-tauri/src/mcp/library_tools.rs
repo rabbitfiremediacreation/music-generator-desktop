@@ -4,11 +4,11 @@ fn text(maximum: u32) -> Value {
     json!({"type": "string", "maxLength": maximum})
 }
 
-fn id() -> Value {
+pub(super) fn id() -> Value {
     json!({"type": "string", "minLength": 1, "maxLength": 200})
 }
 
-fn confirm() -> Value {
+pub(super) fn confirm() -> Value {
     json!({"type": "boolean", "const": true, "description": "The user's explicit agreement. Without it, elicitation-capable clients ask the user and others receive an error."})
 }
 
@@ -41,15 +41,15 @@ fn yue2_options() -> Value {
     })
 }
 
-/// The app's own option type describes itself, so schema and checks share their limits.
-fn flash_options() -> Value {
+/// The app's own option types describe themselves, so schema and checks share their limits.
+pub(super) fn described<T: schemars::JsonSchema>() -> Value {
     schemars::generate::SchemaSettings::draft2020_12()
         .with(|settings| {
             settings.inline_subschemas = true;
             settings.meta_schema = None;
         })
         .into_generator()
-        .into_root_schema_for::<Option<crate::flash::FlashOptions>>()
+        .into_root_schema_for::<T>()
         .into()
 }
 
@@ -71,7 +71,7 @@ fn generation() -> Value {
         "cfg_scale": {"type": "number", "description": "Classifier-free guidance for profiles that declare capabilities.inference.cfg_scale. Omit to use that profile's default. Limits come from get_generation_policy."},
         "lm_temperature": {"type": "number", "minimum": 0, "maximum": 3, "description": "Omitted values use the saved studio preference, initially 0.85."},
         "yue2": yue2_options(),
-        "flash": flash_options(),
+        "flash": described::<Option<crate::flash::FlashOptions>>(),
         "group_id": id(), "folder_id": {"type": ["string", "null"], "maxLength": 200},
         "model_selection": {
             "type": "object", "additionalProperties": false,

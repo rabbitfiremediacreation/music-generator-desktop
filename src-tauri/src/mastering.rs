@@ -12,6 +12,7 @@ mod plan;
 mod preset;
 mod profile;
 pub(crate) mod render;
+pub(crate) mod requests;
 pub(crate) mod resonance;
 pub(crate) mod separation;
 pub(crate) mod store;
@@ -24,21 +25,26 @@ pub(crate) mod work;
 #[cfg(test)]
 mod tests;
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// The sound mastering aims for.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Preset {
+    /// Rounds off tone, width and loudness without drawing attention.
     #[default]
     Balanced,
+    /// Strong bass, denser and louder.
     Punchy,
+    /// More body in the low mids, softer highs.
     Warm,
+    /// Tidy mids, more detail and air.
     Clear,
 }
 
 /// How firmly the spectral filter lowers resonances and harsh highs.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Spectral {
     Off,
@@ -48,7 +54,7 @@ pub enum Spectral {
 }
 
 /// How a louder master treats its peaks.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Maximizer {
     #[default]
@@ -61,12 +67,18 @@ pub enum Maximizer {
     Bands,
 }
 
-/// Level changes of the separated tracks in decibels.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
+/// Level changes of the separated tracks in decibels. They apply only with `tracks`.
+#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq)]
+#[serde(default)]
+#[schemars(deny_unknown_fields)]
 pub struct Mix {
+    #[schemars(range(min = -Self::MOST, max = Self::MOST))]
     pub vocals: f64,
+    #[schemars(range(min = -Self::MOST, max = Self::MOST))]
     pub drums: f64,
+    #[schemars(range(min = -Self::MOST, max = Self::MOST))]
     pub bass: f64,
+    #[schemars(range(min = -Self::MOST, max = Self::MOST))]
     pub other: f64,
 }
 
@@ -80,15 +92,17 @@ impl Mix {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq)]
 pub struct Options {
+    #[serde(default)]
     pub preset: Preset,
+    #[serde(default)]
     pub spectral: Spectral,
-    /// Masters from before the maximizer do not name it.
     #[serde(default)]
     pub maximizer: Maximizer,
-    /// Separate the song first. Only then the mix can change.
+    /// Separate the song first and treat its tracks one by one. Only then the mix can change.
     pub tracks: bool,
+    #[serde(default)]
     pub mix: Mix,
 }
 

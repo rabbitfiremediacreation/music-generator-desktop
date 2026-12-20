@@ -61,7 +61,7 @@ pub(super) fn tools() -> Vec<Value> {
     }
 
     let mut song = originals["get_song"].clone();
-    song["description"] = json!("Read flat song metadata, status, lyrics, generation parameters, output_kind and the local result path. Set wait_seconds to 0–30 to wait for done, error or cancelled. Zero returns immediately. completed, timed_out and progress are always included. A positive wait timeout leaves generation running. The result is ready when status=done, audio_missing=false and path is present.");
+    song["description"] = json!("Read flat song metadata, status, lyrics, generation parameters, output_kind and the local result path. Set wait_seconds to 0–30 to wait for done, error or cancelled. Zero returns immediately. completed, timed_out and progress are always included. A positive wait timeout leaves generation running. The result is ready when status=done, audio_missing=false and path is present. While a finished song is rendered in another quality or mastered, status stays done and completed is false until that work ends. renditions lists the quality levels of a Flash song once it was rendered again, master the latest mastering run of the active quality and masters the latest run of every quality with its steps, all with id, status and error. active_version names the steps and whether playback and export_file use the master. path is always the original of the active quality.");
     song["inputSchema"]["properties"]["wait_seconds"] =
         json!({"type":"integer","minimum":0,"maximum":30,"default":0});
 
@@ -75,11 +75,15 @@ pub(super) fn tools() -> Vec<Value> {
     models["annotations"]["destructiveHint"] = true.into();
     models["annotations"]["openWorldHint"] = true.into();
 
-    let mut cancel = tool("cancel_job", "Cancel exactly a queued/running song (target=song) or a background MCP operation (target=operation) by id. Safe to repeat. Finished songs, their result files and completed operation results remain intact. Poll get_song or get_operations until cancellation finishes.",json!({"target":{"enum":["song","operation"]},"id":id()}),&["target","id"],false,true);
+    let mut cancel = tool("cancel_job", "Cancel exactly a queued/running song (target=song), a background MCP operation (target=operation), a quality level from rerender_song (target=rendition) or a master from master_song (target=master) by id. For the last two, pass the id of the rendition or master, not of the song. That id stays the same for every attempt at this quality, so do not repeat a cancellation after starting a new attempt. Otherwise safe to repeat. Finished songs, their result files and completed operation results remain intact. Poll get_song or get_operations until cancellation finishes.",json!({"target":{"enum":["song","operation","rendition","master"]},"id":id()}),&["target","id"],false,true);
     cancel["annotations"]["idempotentHint"] = true.into();
 
     let mut tools = vec![context, generate, song, operations, models, cancel];
-    for name in FORWARDED.iter().chain(operations::stems::NAMES) {
+    for name in FORWARDED
+        .iter()
+        .chain(library::VERSION_TOOLS)
+        .chain(operations::stems::NAMES)
+    {
         let mut definition = originals[*name].clone();
         if matches!(*name, "update_song" | "save_folder" | "update_settings") {
             definition["annotations"]["destructiveHint"] = true.into();

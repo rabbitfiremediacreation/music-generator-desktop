@@ -1,5 +1,7 @@
-use super::{elicitation::Interaction, library, native_tasks, operations, surface};
-use crate::{error, flash::consent, state::AppState};
+use super::{
+    elicitation::Interaction, explanation::explanation, library, native_tasks, operations, surface,
+};
+use crate::{error, state::AppState};
 use rmcp::{model::*, ErrorData};
 use serde_json::{json, Value};
 use std::{
@@ -132,14 +134,6 @@ impl<R: Runtime> MusicServer<R> {
         self.dispatch_internal("get_operation", json!({"operation_id":id}))
             .await
             .map_err(|error| ErrorData::invalid_params(error.to_string(), None))
-    }
-}
-
-/// The desktop interface translates error codes itself; an agent has to understand the text.
-fn explanation(error: &error::Error) -> String {
-    match error.to_string().as_str() {
-        consent::REQUIRED => consent::REMOTE_HINT.into(),
-        other => other.into(),
     }
 }
 

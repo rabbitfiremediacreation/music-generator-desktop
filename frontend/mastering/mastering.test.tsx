@@ -68,6 +68,20 @@ it("explains a missing separation model and leads to the models", async () => {
   expect(onModels).toHaveBeenCalledOnce();
 });
 
+it.each([
+  ["stem_engine_missing", /Installiere die Laufzeit für Quelltrennung/],
+  ["stem_model_missing", /Installiere die angeforderte Modellrevision/],
+  ["master_running", /Dieser Song wird gerade gemastert/],
+])("explains %s when the start was refused while the dialog was open", async (code, text) => {
+  mocks.invoke.mockImplementation(async (command: string) => {
+    if (command === "master_song") throw code;
+    return { models: [{ id: "htdemucs", status: "ready" }] };
+  });
+  await open(song());
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(text);
+});
+
 it("offers no vocals for an instrumental", async () => {
   await open(song({ lyrics: "[Instrumental]" }));
   fireEvent.click(screen.getByText("Mix anpassen"));
