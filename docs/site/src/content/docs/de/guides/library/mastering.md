@@ -36,7 +36,7 @@ Ein Preset ist ein Ziel und kein fester Effekt. Die App korrigiert nur, was davo
 - **Stereosumme** bearbeitet den Song als Ganzes. Das geht schneller und braucht kein weiteres Modell.
 - **Getrennte Spuren** zerlegt den Song vorher und bearbeitet Gesang, Schlagzeug, Bass und übrige Begleitung einzeln. Der erste Durchlauf dauert länger. Für weitere Versuche am selben Song verwendet die App die Spuren wieder.
 
-Für getrennte Spuren brauchst du das Trennmodell **HTDemucs** mit vier Spuren. Ist es installiert, sind getrennte Spuren beim ersten Mal vorausgewählt. Fehlt es, führt **Trennmodelle verwalten** direkt zur Installation. Wie du es einrichtest, steht unter [Song in Spuren trennen](../../stems/separate/#einmal-einrichten). Auf Intel-Macs gibt es nur die Stereosumme.
+Für getrennte Spuren brauchst du das Trennmodell **HTDemucs** mit vier Spuren. Ist es installiert, sind getrennte Spuren beim ersten Mal vorausgewählt. Fehlt es, führt **Trennmodelle verwalten** direkt zur Installation. Wie du es einrichtest, steht unter [Song in Spuren trennen](../../stems/separate/#einmal-einrichten).
 
 Scheitert die Trennung, mastert die App den Song in Stereo und weist im Ergebnis darauf hin.
 

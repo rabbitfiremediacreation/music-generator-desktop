@@ -38,6 +38,8 @@ Click **HQ** in the song row and choose a level. Here you also get **Ultra** wit
 
 HQ always renders the sound in one pass instead of in sections. That means there are no transitions, and details of the sound and the stereo width can change too. Very long songs need more memory this way: about 2.5 GiB extra for 10 minutes in a test on a Mac. If there is not enough memory, you see a message and your song stays as it is.
 
+If the engine of the song is out of date, the **HQ** menu says so. **Engines** then takes you straight to the update. You can still raise the quality.
+
 With the official engine, the percentage stands still while the sound is being rendered, even though everything is fine. The running clock shows that the app is still working. After **Cancel**, it can take a little over 10 seconds until the engine is free.
 
 This does not create a new song but another recording of the same music. Use the **Quality** slider in the song details to switch between the finished levels. The one you select is used for playback, export and further editing. Drafts, extended songs and songs with a new ending cannot be rendered again.
@@ -84,7 +86,7 @@ If **Extend** is missing, the song was made by the official engine, is a draft o
 
 You can continue songs of the official engine too, using ACE-Step: Choose **••• → Extend recording with ACE-Step** in the song menu. [Extend a song](../extend/) explains the next steps.
 
-Flash saves in 24-bit, the extended version is 16-bit. The original stays unchanged.
+Flash saves in 24-bit, the extended version is 16-bit. The original stays unchanged. Under **••• → Usage terms**, the extended version also lists the terms of ACE Music v1 Flash in the **Source recording** section.
 
 ## Work with the score
 
