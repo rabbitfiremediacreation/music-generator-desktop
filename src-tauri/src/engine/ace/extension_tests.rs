@@ -228,12 +228,15 @@ async fn manual_cut_crossfades_both_channels_and_replaces_the_tail_without_short
 }
 
 #[tokio::test]
-async fn rejects_truncated_or_silent_continuations() {
+async fn reports_silence_apart_from_truncated_renders_and_keeps_very_quiet_continuations() {
     let source = stereo_wav(48_000, 1);
     let extension = super::Extension::read(&mut std::io::Cursor::new(&source), None).unwrap();
     let file = tempfile::NamedTempFile::new().unwrap();
     std::fs::write(file.path(), &source).unwrap();
-    for (frames, sample) in [(31 * 48_000 - 1, 2), (31 * 48_000, 0)] {
+    for (frames, sample, expected) in [
+        (31 * 48_000 - 1, 2, "extend_result_invalid"),
+        (31 * 48_000, 0, "extend_result_silent"),
+    ] {
         let mut render = stereo_wav(frames, sample);
         render[44..source.len()].copy_from_slice(&source[44..]);
         assert_eq!(
@@ -242,9 +245,14 @@ async fn rejects_truncated_or_silent_continuations() {
                 .await
                 .unwrap_err()
                 .to_string(),
-            "extend_result_invalid"
+            expected
         );
     }
+    let mut quiet = stereo_wav(31 * 48_000, 0);
+    let last = quiet.len() - 2;
+    quiet[last..].copy_from_slice(&1i16.to_le_bytes());
+    extension.finish(file.path(), &mut quiet).await.unwrap();
+    assert_eq!(quiet[last..], 1i16.to_le_bytes());
 }
 
 #[test]

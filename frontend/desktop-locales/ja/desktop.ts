@@ -241,6 +241,7 @@ export default {
   extend_source_duration: "追加する秒数は1以上の整数、曲全体の長さは10分以内にしてください。",
   extend_transition_invalid: "曲の範囲内でカット位置を選び、クロスフェードを0～2000ミリ秒に設定してください。",
   extend_result_invalid: "ACE-Step が使用可能な続きを生成できませんでした。シードを変えてもう一度お試しください。",
+  extend_result_silent: "ACE-Step が生成した追加部分は無音でした。グラフィックカードとアプリのバージョンを添えて、この不具合を報告してください。",
   remix_source_size: "120 MiBを超えないWAVファイルを選んでください。",
   mix_single_track: "トラック",
   workspace_queue: "ジョブキュー",

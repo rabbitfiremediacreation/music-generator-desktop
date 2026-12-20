@@ -241,6 +241,7 @@ export default {
   extend_source_duration: "En az bir tam saniye ekleyin. Toplam süre 10 dakikayı aşamaz.",
   extend_transition_invalid: "Şarkı içinde bir kesme noktası seçin ve çapraz geçiş süresini 0 ile 2000 ms arasında ayarlayın.",
   extend_result_invalid: "ACE-Step şarkı için uygun bir devam bölümü oluşturamadı. Farklı bir seed değeriyle tekrar deneyin.",
+  extend_result_silent: "ACE-Step yeni bölüm için yalnızca sessizlik döndürdü. Ekran kartınızı ve uygulama sürümünü belirterek bu hatayı bildirin.",
   remix_source_size: "120 MiB’den büyük olmayan bir WAV dosyası seçin.",
   mix_single_track: "parça",
   workspace_queue: "İş kuyruğu",
