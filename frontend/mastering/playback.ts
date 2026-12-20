@@ -1,15 +1,29 @@
 import type { Song } from "../types";
 
+/** One recording of a song: the original or its master. */
+export interface SongVersion {
+  /** Changes whenever the recording would sound different. */
+  key: string;
+  master: boolean;
+  /** Playback gain that lowers the louder version, so that a comparison reveals the sound and not the loudness. */
+  level: number;
+}
+
 /** Songs play their finished master unless the listener chose the original. */
 export const playsMaster = (song: Song) => Boolean(song.master_active && song.master?.result);
 
 /** The file type an unconverted export has. Masters are always WAV files. */
 export const heardExtension = (song: Song) => playsMaster(song) ? "wav" : song.file?.split(".").pop();
 
-/** Lower the louder version so that a comparison reveals the sound and not the loudness. */
-export function comparisonGain(song: Song): number {
-  const { loudness_before: original, loudness_after: master } = song.master?.result ?? {};
-  if (original == null || master == null) return 1;
-  const heard = playsMaster(song) ? master : original;
-  return 10 ** ((Math.min(original, master) - heard) / 20);
+/** Every version of the song. The one the listener hears comes first. */
+export function songVersions(song: Song): SongVersion[] {
+  const result = song.master?.result, { loudness_before: original, loudness_after: master } = result ?? {};
+  const quieter = original == null || master == null ? null : Math.min(original, master);
+  const level = (loudness?: number | null) => quieter == null || loudness == null ? 1 : 10 ** ((quieter - loudness) / 20);
+  const versions = [{ key: JSON.stringify([song.file]), master: false, level: level(original) }];
+  if (result) versions.push({ key: JSON.stringify([song.file, song.master?.finished_at]), master: true, level: level(master) });
+  return playsMaster(song) ? versions.reverse() : versions;
 }
+
+/** Changes whenever playing the song again would sound different. */
+export const heardKey = (song: Song) => songVersions(song)[0].key;

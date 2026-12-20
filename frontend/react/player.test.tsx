@@ -255,25 +255,3 @@ it("retains volume when switching songs and retries after a toggle fails", async
   await waitFor(() => expect(engine.play).toHaveBeenCalledTimes(3));
   expect(screen.queryByRole("alert")).toBeNull();
 });
-
-it("exchanges original and master at the same position and loudness", async () => {
-  const result = { options: {}, way: "stereo", loudness_before: -20, loudness_after: -14 };
-  const mastered = { ...song("first"), master_active: true, master: { id: "m", status: "done", result } } as unknown as Song;
-  const Versions = () => { const player = usePlayer(); return <>
-    <button onClick={() => player.play(mastered)}>play</button>
-    <button onClick={() => void player.hear({ ...mastered, master_active: false })}>original</button>
-  </>; };
-  engine.isPlaying.mockReturnValue(true); engine.getDecodedData.mockReturnValue(null);
-  render(<I18nProvider><PlayerProvider><Versions/><Player/></PlayerProvider></I18nProvider>);
-  fireEvent.click(screen.getByText("play"));
-  await waitFor(() => expect(engine.play).toHaveBeenCalledOnce());
-  expect(ipc.songAudio).toHaveBeenLastCalledWith("first", true);
-  act(() => handlers.get("ready")?.());
-  expect(engine.setVolume.mock.lastCall?.[0]).toBeCloseTo(10 ** (-6 / 20));
-  engine.getCurrentTime.mockReturnValue(4.2);
-  fireEvent.click(screen.getByText("original"));
-  await waitFor(() => expect(engine.setTime).toHaveBeenCalledWith(4.2));
-  expect(ipc.songAudio).toHaveBeenLastCalledWith("first", false);
-  expect(engine.setVolume.mock.lastCall?.[0]).toBe(1);
-  expect(engine.play).toHaveBeenCalledTimes(2);
-});

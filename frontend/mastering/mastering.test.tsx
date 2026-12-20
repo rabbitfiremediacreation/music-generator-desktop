@@ -5,7 +5,7 @@ import { flashSong, renderFlash } from "../flash/test-support";
 import { setLang } from "../i18n.js";
 import type { Song } from "../types";
 import { MasterDialog } from "./MasterDialog";
-import { comparisonGain, playsMaster } from "./playback";
+import { playsMaster, songVersions } from "./playback";
 import { canMaster } from "./song";
 import { defaultMasterOptions, type MasterOptions, type SongMaster } from "./types";
 
@@ -95,9 +95,10 @@ it("plays the master only when there is one and matches the louder version", () 
   expect(playsMaster(song({ master_active: true }))).toBe(false);
   const mastered = song({ master_active: true, master: master() });
   expect(playsMaster(mastered)).toBe(true);
-  expect(comparisonGain(mastered)).toBeCloseTo(10 ** (-4 / 20));
-  expect(comparisonGain({ ...mastered, master_active: false })).toBe(1);
-  expect(comparisonGain(song())).toBe(1);
+  expect(songVersions(mastered).map(version => version.master)).toEqual([true, false]);
+  expect(songVersions(mastered)[0].level).toBeCloseTo(10 ** (-4 / 20));
+  expect(songVersions({ ...mastered, master_active: false })[0].level).toBe(1);
+  expect(songVersions(song())).toMatchObject([{ master: false, level: 1 }]);
 });
 
 it("offers mastering for every finished recording", () => {
