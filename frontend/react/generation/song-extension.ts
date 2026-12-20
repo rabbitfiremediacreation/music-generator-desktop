@@ -38,14 +38,14 @@ export function extensionSettings(draft: SongExtension, duration: number | null)
   return { seconds, transition, crossfade_ms, ...(cut !== undefined ? { cut_seconds: cut } : {}) };
 }
 
-/** Older songs can lack format metadata. The backend verifies the actual WAV before queueing. */
+/** The backend reduces 24-bit recordings to 16 bits. Older songs can lack format metadata. The backend verifies the actual WAV before queueing. */
 export function canExtendWav(song: Song): boolean {
   const duration = songDuration(song);
   if (maxExtraSeconds(duration) < 1) return false;
   const format = songWavFormat(song);
-  if (format) return format.sampleRateHz === 48000 && format.channels === 2 && format.bitsPerSample === 16;
+  if (format) return format.sampleRateHz === 48000 && format.channels === 2 && [16, 24].includes(format.bitsPerSample);
   const output = song.result_meta?.output_format ?? song.params.ace?.output_format;
-  return output !== "wav24" && output !== "wav32" && output !== "mp3";
+  return output !== "wav32" && output !== "mp3";
 }
 
 const scalar = (value: unknown) => typeof value === "number" || typeof value === "string";

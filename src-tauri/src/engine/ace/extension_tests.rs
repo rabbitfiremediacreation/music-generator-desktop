@@ -1,4 +1,9 @@
-use crate::{db::Database, reference_audio, types::GenerateRequest};
+use crate::{
+    db::Database,
+    reference_audio,
+    stems::wave::{header, WaveFormat},
+    types::GenerateRequest,
+};
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
@@ -54,6 +59,25 @@ fn queues_a_separate_extension_from_measured_frames_and_keeps_a_retry_snapshot()
     let path =
         reference_audio::resolve(root.path(), params["reference_audio"].as_str().unwrap()).unwrap();
     assert_eq!(std::fs::read(path).unwrap(), wav);
+}
+
+#[test]
+fn extends_a_24_bit_recording_from_a_16_bit_snapshot_of_the_same_length() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    let frames = 54_001;
+    let mut wav = Vec::new();
+    header(&mut wav, WaveFormat::Pcm24, frames, 48_000, 2).unwrap();
+    wav.extend([0, 1, 2].repeat(frames as usize * 2));
+    let params = queue_extension(&db, &wav);
+    let length = params["duration"].as_f64().unwrap() * 48_000.0;
+    assert_eq!(length.round() as u64, frames + 30 * 48_000);
+    let id = params["reference_audio"].as_str().unwrap();
+    let path = reference_audio::resolve(root.path(), id).unwrap();
+    let mut expected = Vec::new();
+    header(&mut expected, WaveFormat::Pcm16, frames, 48_000, 2).unwrap();
+    expected.extend([1, 2].repeat(frames as usize * 2));
+    assert!(std::fs::read(path).unwrap() == expected);
 }
 
 #[test]
