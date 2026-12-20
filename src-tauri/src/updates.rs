@@ -48,6 +48,13 @@ pub async fn check(stream: UpdateStream) -> Result<Value> {
     let current = Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
     let current_label = installed_version();
     let empty = || json!({"available":false,"current":current_label});
+    let Some(suffix) = asset_suffix(
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        env!("MUSIC_GENERATOR_LINUX_BACKEND"),
+    ) else {
+        return Ok(empty());
+    };
     let (endpoint, preview_tag) = if let Some((channel, event)) = stream.preview_source() {
         let runs: Value = client
             .get(format!(
@@ -80,11 +87,6 @@ pub async fn check(stream: UpdateStream) -> Result<Value> {
         return Ok(empty());
     }
     let release: Value = response.error_for_status()?.json().await?;
-    let suffix = asset_suffix(
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-        env!("MUSIC_GENERATOR_LINUX_BACKEND"),
-    );
     let Some((version, url)) = platform_release(&release, preview_tag.as_deref(), suffix) else {
         return Ok(empty());
     };
@@ -188,19 +190,15 @@ fn release_asset_url(asset: &Value) -> Option<&str> {
     })
 }
 
-fn asset_suffix(os: &str, arch: &str, linux_backend: &str) -> &'static str {
-    if os == "macos" {
-        if arch == "x86_64" {
-            "macos-x64.zip"
-        } else {
-            "macos-arm64.zip"
-        }
-    } else if os == "windows" {
-        "windows-x64.zip"
-    } else if linux_backend == "cuda" {
-        "linux-x64-cuda.AppImage"
-    } else {
-        "linux-x64.AppImage"
+/// Returns the update package suffix for this platform, or `None` where no package is published.
+/// Intel Macs get `None`, so a source build there is never offered the Apple Silicon package.
+fn asset_suffix(os: &str, arch: &str, linux_backend: &str) -> Option<&'static str> {
+    match (os, arch) {
+        ("macos", "aarch64") => Some("macos-arm64.zip"),
+        ("macos", _) => None,
+        ("windows", _) => Some("windows-x64.zip"),
+        _ if linux_backend == "cuda" => Some("linux-x64-cuda.AppImage"),
+        _ => Some("linux-x64.AppImage"),
     }
 }
 
@@ -280,8 +278,8 @@ mod tests {
             "tag_name": "daily-10", "draft": false, "prerelease": true,
             "assets": [{"name": "Music-Generator-0.3.0-linux-x64-cuda.AppImage", "browser_download_url": url}],
         });
-        let cuda = asset_suffix("linux", "x86_64", "cuda");
-        let vulkan = asset_suffix("linux", "x86_64", "vulkan");
+        let cuda = asset_suffix("linux", "x86_64", "cuda").unwrap();
+        let vulkan = asset_suffix("linux", "x86_64", "vulkan").unwrap();
         assert_eq!(
             platform_release(&release, Some("daily-10"), cuda),
             Some((Version::parse("0.3.0").unwrap(), url))
@@ -310,21 +308,18 @@ mod tests {
 
     #[test]
     fn updates_select_the_correct_architecture() {
-        assert_eq!(
-            super::asset_suffix("macos", "x86_64", "vulkan"),
-            "macos-x64.zip"
-        );
+        assert_eq!(super::asset_suffix("macos", "x86_64", "vulkan"), None);
         assert_eq!(
             super::asset_suffix("macos", "aarch64", "cuda"),
-            "macos-arm64.zip"
+            Some("macos-arm64.zip")
         );
         assert_eq!(
             super::asset_suffix("windows", "x86_64", "cuda"),
-            "windows-x64.zip"
+            Some("windows-x64.zip")
         );
         assert_eq!(
             super::asset_suffix("linux", "x86_64", "vulkan"),
-            "linux-x64.AppImage"
+            Some("linux-x64.AppImage")
         );
     }
 
@@ -345,13 +340,24 @@ mod tests {
     }
 
     #[test]
+    fn intel_installations_find_no_update_in_a_release_without_intel_packages() {
+        let url = "https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/v0.5.0/Music-Generator-0.5.0-macos-arm64.zip";
+        let release = json!({
+            "tag_name": "v0.5.0", "draft": false, "prerelease": false,
+            "assets": [{"name": "Music-Generator-0.5.0-macos-arm64.zip", "browser_download_url": url}],
+        });
+        // 0.4.1 on Intel searches for this suffix.
+        assert!(platform_release(&release, None, "macos-x64.zip").is_none());
+    }
+
+    #[test]
     fn linux_updates_keep_the_installed_backend_when_both_assets_exist() {
         let names = [
             "Music-Generator-0.3.0-linux-x64.AppImage",
             "Music-Generator-0.3.0-linux-x64-cuda.AppImage",
         ];
         for backend in ["vulkan", "cuda"] {
-            let suffix = super::asset_suffix("linux", "x86_64", backend);
+            let suffix = super::asset_suffix("linux", "x86_64", backend).unwrap();
             let matching: Vec<_> = names.iter().filter(|name| name.ends_with(suffix)).collect();
             assert_eq!(matching.len(), 1);
             assert_eq!(matching[0].contains("-cuda.AppImage"), backend == "cuda");

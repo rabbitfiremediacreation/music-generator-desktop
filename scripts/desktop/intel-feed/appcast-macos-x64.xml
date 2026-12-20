@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>Music Generator</title>
+    <item>
+      <title>Music Generator 0.4.1</title>
+      <sparkle:version>0.4.1</sparkle:version>
+      <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>Changes since v0.4.0</h2>
+<ul>
+<li>Release 0.4.1 „4u“ vorbereiten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/401">#401</a>)</li>
+<li>Show music from images in the prompt row once its model is ready (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/400">#400</a>)</li>
+<li>Mention model licenses on the website landing page (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/398">#398</a>)</li>
+<li>Show a YuE2 song in five stems in the website hero (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/397">#397</a>)</li>
+<li>Website auf 0.4.0 „4u“ umstellen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/396">#396</a>)</li>
+</ul>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/55471539aa008d51a80252bb5e370734825af08c...dbfbe36afb17af4a9ca00beee74b38b95b95909e">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/v0.4.1/Music-Generator-0.4.1-macos-x64.zip" sparkle:edSignature="g0EjTU/bmS6jbavQr3e0TmjTLlERFMQhfT53CvjvCg2u6LLGUux0o8/lB6dIj4Iho3k1gxOqN6qH/85ZNb0WDQ==" length="40276880" type="application/octet-stream"></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: ny2qr2un4HMkZ7jZ0dpM3brvASXzAKkwVyhHtoX1TsnAVIZk7QY00DUJadegu3Ne5KV1LA40AVs1yypJ7SDkDA==
+length: 2079
+-->

@@ -81,7 +81,7 @@ test("only macOS signing receives credentials and publishing waits for the signe
     "&& needs.checks.outputs.bundles == 'true'",
     "&& (github.event_name == 'release' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'))) }}",
   ].join(" "));
-  assert.deepEqual(signing.strategy.matrix.include.map(target => target.name), ["macos-arm64", "macos-x64"]);
+  assert.deepEqual(signing.strategy.matrix.include.map(target => target.name), ["macos-arm64"]);
   const credentialSteps = signing.steps.filter(step => signingSecret.test(JSON.stringify(step)));
   assert.deepEqual(credentialSteps.map(step => step.run), ["npm run bundle"]);
   assert.ok(signing.steps.some(step => step.run === "node scripts/desktop/verify-bundle.mjs --dmg"));

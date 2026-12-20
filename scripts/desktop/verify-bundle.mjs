@@ -211,7 +211,6 @@ try {
   if (platform === "macos") {
     assert.equal(startupLocation(app).installation_required, false, "Copied app must start after ejecting the DMG");
     if (shipsNativeEngines()) await run("codesign", ["--verify", "--strict", path.join(engines["audio-cpp"], audioCppDirectory, "libsoxr.dylib")]);
-    const expectedArch = architecture === "x64" ? "x86_64" : "arm64";
     const bundledPython = audioCraft ? path.join(engines.audiocraft, "audiocraft", "python") + path.sep : null;
     const packagedFiles = [...extracted, ...(await Promise.all(Object.values(engines).map(files))).flat()];
     for (const file of packagedFiles) {
@@ -219,8 +218,8 @@ try {
       if (bytes.length < 4 || ![0xfeedfacf,0xcffaedfe,0xcafebabe].includes(bytes.readUInt32BE(0))) continue;
       const archs = execFileSync("lipo", ["-archs", file], { encoding: "utf8" }).trim().split(/\s+/);
       const sparkle = file.includes("/Contents/Frameworks/Sparkle.framework/");
-      assert(archs.includes(expectedArch) && (sparkle || (bundledPython && file.startsWith(bundledPython)) || archs.length === 1), `Wrong Mach-O architecture: ${file}`);
-      const headers = execFileSync("otool", ["-arch", expectedArch, "-l", file], { encoding: "utf8" });
+      assert(archs.includes("arm64") && (sparkle || (bundledPython && file.startsWith(bundledPython)) || archs.length === 1), `Wrong Mach-O architecture: ${file}`);
+      const headers = execFileSync("otool", ["-arch", "arm64", "-l", file], { encoding: "utf8" });
       const versions = [...headers.matchAll(/cmd LC_BUILD_VERSION[\s\S]*?\n\s+minos ([\d.]+)|cmd LC_VERSION_MIN_MACOSX[\s\S]*?\n\s+version ([\d.]+)/g)];
       assert(versions.length, `No macOS deployment target in ${file}`);
       for (const version of versions) {
@@ -255,7 +254,6 @@ try {
       assert.equal(plist("SUVerifyUpdateBeforeExtraction"), "true");
       assert.equal(plist("SURequireSignedFeed"), "true");
     }
-    if (target.cpuOnly) assert(!packagedFiles.some(file => /ggml-metal/i.test(path.basename(file))), "Intel engine must not include a Metal backend");
     await verifyMacSandbox(app, engines, utilities, probeWithArchives);
   } else {
   const listener = createServer();
