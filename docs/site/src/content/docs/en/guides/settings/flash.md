@@ -53,8 +53,12 @@ Flash takes a LoRA of your own from your computer, as a `.safetensors` file or a
 
 - **What fits:** standard LoRAs for the language model of Flash. The app rejects DoRA and LoRAs for the sound part, ACE-Step or YuE2.
 - **Strength:** up to 2, the default is 1.
-- **Saved with the song:** The song details show name, strength and checksum. If the LoRA is missing later, the app tells you and does not continue without it.
-- **Removing it** only works once no waiting song needs it.
+- **Saved with the song:** The song details show name and strength, **ⓘ Recording details** the full checksum. If the LoRA is missing later, the app tells you and does not continue without it.
+- **Delete** only removes the copy in the app, your original file stays. It only works once no waiting song needs the LoRA.
+
+![The “Manage Flash LoRAs” window with file and folder buttons, the rights notice and two sample LoRAs.](../../../../../assets/screenshots/0.5.0/flash-loras-en.webp)
+
+*0.5.0 development build with sample data.*
 
 This has not been tested with fully trained LoRAs or on NVIDIA cards yet.
 

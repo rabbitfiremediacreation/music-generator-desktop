@@ -29,9 +29,11 @@ A LoRA only fits the model it was trained for. The app checks this before it que
 
 This works from version 0.5.0. The app neither offers nor downloads LoRAs for Flash. You add your own:
 
-1. Select a Flash variant in the model manager and open **LoRA**.
+1. With a Flash model selected in the studio, open **Advanced** and click **Manage** next to **LoRA**.
 2. Use **Choose file** for a `.safetensors` file or **Choose folder** for a PEFT folder.
-3. Select it in the form and set its strength, up to 2.
+3. Close the window, select the LoRA in the form and set its strength, up to 2.
+
+You find the same list in the model manager when you select a Flash variant and open **LoRA**.
 
 Only standard LoRAs for the language model of Flash fit. A new ending, an extension or another quality needs the same LoRA and strength as the song itself.
 

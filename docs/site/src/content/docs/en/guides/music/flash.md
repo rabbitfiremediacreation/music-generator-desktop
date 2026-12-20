@@ -15,7 +15,8 @@ sidebar:
 2. Describe the song. Vocals need lyrics, otherwise switch to instrumental.
 3. Set the **Length**, from 5 seconds to 10 minutes. **Let the model choose the length** turns your value into the upper limit.
 4. Choose the **Quality**: **Fast**, **Standard**, **High** or **Very high**.
-5. Click **Generate**.
+5. Leave **Creativity** at 0 or move the slider: left makes the result more predictable, right more varied.
+6. Click **Generate**.
 
 With the same settings and seed, melody, lyrics and structure stay the same at every level. Higher levels work out the sound more precisely and take longer. So you can collect ideas with **Fast** and render the best one in higher quality later.
 
@@ -43,7 +44,7 @@ Below the waveform, the player shows the intro, verse, chorus and other sections
 
 ## Turn a song into new versions
 
-Open **••• → New version…** and choose what you want to change. The original always stays unchanged. You only see what works with this song.
+Click **New version** in the song details and choose what you want to change. **••• → New version…** in the song menu does the same. The original always stays unchanged. You only see what works with this song.
 
 | You want to | Choose |
 | --- | --- |
@@ -52,6 +53,10 @@ Open **••• → New version…** and choose what you want to change. The or
 | repeat the chorus, move or remove sections | **Rearrange sections** |
 | redo only the ending | **New ending** |
 | make the song longer | **Extend** |
+
+![Expanded song with the five ways to make a new version and the LoRA it used.](../../../../../assets/screenshots/0.5.0/flash-versions-en.webp)
+
+*0.5.0 development build with sample data.*
 
 **The first three** fill in the form, and you start the song yourself. The model then records the whole song anew, including the accompaniment. When you rearrange sections, the lyrics follow the new order if their sections clearly match the score. Otherwise they stay as they are and the app tells you.
 
@@ -77,21 +82,34 @@ If **Extend** is missing, the song was made by the official engine, is a draft o
 
 For your DAW, open the download menu in the song row and choose **MIDI · Score**. Vocals, instrument melody and chords are on separate tracks. The file contains the planned notes and is not a transcription of the recording. The two can differ.
 
-Paste a score of your own under **Advanced → Score** or load it with **Import ABC file**. You can transpose it by up to twelve semitones. **Octave of the vocals** moves only the sung melody by up to two octaves, the accompaniment stays. Only use compositions you have the rights to.
+Paste a score of your own under **Advanced → Score** or load it with **Import ABC file**. Once there are notes in it, two sliders appear side by side:
+
+- **Transpose** moves the entire piece by up to twelve semitones.
+- **Vocal octave** moves only the sung melody by up to two octaves. The accompaniment stays where it is.
+
+Only use compositions you have the rights to.
+
+![The Score section with ABC notes, opened help and the sliders Transpose and Vocal octave.](../../../../../assets/screenshots/0.5.0/flash-score-en.webp)
+
+*0.5.0 development build with sample data.*
 
 ## Fine-tune the result
 
-If you leave these settings alone, the model's own defaults apply.
+The less common settings are under **Advanced**. If you leave them alone, the model's own defaults apply. **ⓘ** next to a section shows explanations.
 
 | Setting | What it does |
 | --- | --- |
-| **Creativity** | Low values keep to what is likely. High values dare more and can go wrong. You can also set single values for the song plan, score and music. |
-| **Own description for the song plan** | Replaces the description the model writes for itself before the music. Up to 2,048 characters. |
-| **Rendering method** | Decides how the finished music is turned into sound. Melody and lyrics stay the same. **Midpoint** is the default, **AB3** is about as accurate, **Euler** is less accurate. |
-| **Overlap of the sections** | How much is computed twice for a smooth transition. Only matters for songs longer than about 30 seconds. |
-| **Render the song in one piece** | Computes the sound in one go. There is no live preview then, and long songs need more memory. |
+| **Creativity by stage** | Sets song plan, score and music one by one. If you then move **Creativity** at the top of the form, the slider replaces all three temperatures. |
+| **Song plan → Custom description** | Replaces the description the model writes for itself before the music. Up to 2,048 characters. With **Use only this description**, score and music ignore the prompt at the top of the form. |
+| **Rendering → Method** | Decides how the finished music is turned into sound. Melody and lyrics stay the same. **Midpoint** is the default, **AB3** is about as accurate, **Euler** is less accurate. |
+| **Rendering → Section overlap** | How much is computed twice for a smooth transition. Only matters for songs longer than about 30 seconds. |
+| **Rendering → Render in one pass** | Computes the sound in one go. There is no live preview then, and long songs need more memory. |
 | **Guidance (CFG)** | Mac only. On NVIDIA cards, Flash computes without CFG, so the control is missing there. |
 
-You also choose **your own LoRA** in the form, once you have [added one](../../settings/flash/#use-your-own-lora).
+Add **your own LoRA** under **Advanced → LoRA → Manage** and select it next to that button. More under [Use your own LoRA](../../settings/flash/#use-your-own-lora).
+
+![The Flash form: Creativity directly below Quality, and under Advanced the LoRA selection with Manage and its strength.](../../../../../assets/screenshots/0.5.0/flash-form-en.webp)
+
+*0.5.0 development build with sample data.*
 
 A new ending, an extension and another quality continue with the settings of the original. A LoRA has to be still there for that.

@@ -15,7 +15,8 @@ sidebar:
 2. Beschreibe den Song. Für Gesang brauchst du einen Text, sonst schalte auf Instrumental.
 3. Stelle die **Länge** ein, von 5 Sekunden bis 10 Minuten. **Länge vom Modell bestimmen lassen** macht deinen Wert zur Obergrenze.
 4. Wähle die **Qualität**: **Schnell**, **Standard**, **Hoch** oder **Extra hoch**.
-5. Klicke auf **Generieren**.
+5. Lass **Kreativität** auf 0 oder verschiebe den Regler: nach links wird das Ergebnis vorhersehbarer, nach rechts abwechslungsreicher.
+6. Klicke auf **Generieren**.
 
 Melodie, Text und Aufbau bleiben bei gleichen Einstellungen und gleichem Seed in jeder Stufe gleich. Höhere Stufen arbeiten den Klang genauer aus und dauern länger. Du kannst also mit **Schnell** Ideen sammeln und die beste später hochrechnen.
 
@@ -43,7 +44,7 @@ Unter der Wellenform zeigt der Player Intro, Strophe, Refrain und die anderen So
 
 ## Aus einem Song neue Fassungen machen
 
-Öffne **••• → Neue Version …** und wähle, was du ändern willst. Das Original bleibt immer unverändert. Angezeigt wird nur, was mit diesem Song geht.
+Klicke in den Songdetails auf **Neue Version** und wähle, was du ändern willst. Im Songmenü geht es auch über **••• → Neue Version …**. Das Original bleibt immer unverändert. Angezeigt wird nur, was mit diesem Song geht.
 
 | Du willst | Wähle |
 | --- | --- |
@@ -52,6 +53,10 @@ Unter der Wellenform zeigt der Player Intro, Strophe, Refrain und die anderen So
 | Refrain wiederholen, Teile verschieben oder entfernen | **Songparts umstellen** |
 | nur das Ende neu | **Ab einer Stelle neu** |
 | den Song länger machen | **Verlängern** |
+
+![Aufgeklappter Song mit den fünf Wegen zu einer neuen Version und der Angabe der verwendeten LoRA.](../../../../../assets/screenshots/0.5.0/flash-versions-de.webp)
+
+*Entwicklungsstand von 0.5.0 mit Beispieldaten.*
 
 **Die ersten drei** füllen das Formular aus, und du startest selbst. Das Modell nimmt dann den ganzen Song neu auf, auch die Begleitung. Beim Umstellen folgt der Liedtext der neuen Reihenfolge, wenn seine Abschnitte eindeutig zur Partitur passen. Sonst bleibt er stehen, und die App weist darauf hin.
 
@@ -77,21 +82,34 @@ Fehlt **Verlängern**, stammt der Song von der offiziellen Engine, ist ein Entwu
 
 Für deine DAW öffnest du in der Songzeile das Downloadmenü und wählst **MIDI · Partitur**. Gesang, Instrumentalmelodie und Akkorde liegen auf eigenen Spuren. Die Datei enthält die geplanten Noten und ist keine Mitschrift der Aufnahme. Beides kann voneinander abweichen.
 
-Eine eigene Partitur fügst du unter **Erweitert → Partitur** ein oder lädst sie mit **ABC-Datei importieren**. Du kannst sie um bis zu zwölf Halbtöne transponieren. **Oktave des Gesangs** verschiebt nur die gesungene Melodie um bis zu zwei Oktaven, die Begleitung bleibt. Verwende nur Kompositionen, an denen du die Rechte hast.
+Eine eigene Partitur fügst du unter **Erweitert → Partitur** ein oder lädst sie mit **ABC-Datei importieren**. Sobald dort Noten stehen, erscheinen zwei Regler nebeneinander:
+
+- **Transponieren** verschiebt das ganze Stück um bis zu zwölf Halbtöne.
+- **Gesangsoktave** verschiebt nur die gesungene Melodie um bis zu zwei Oktaven. Die Begleitung bleibt, wo sie ist.
+
+Verwende nur Kompositionen, an denen du die Rechte hast.
+
+![Der Abschnitt Partitur mit ABC-Noten, geöffneter Hilfe und den Reglern Transponieren und Gesangsoktave.](../../../../../assets/screenshots/0.5.0/flash-score-de.webp)
+
+*Entwicklungsstand von 0.5.0 mit Beispieldaten.*
 
 ## Feinheiten einstellen
 
-Lässt du diese Einstellungen unverändert, gelten die Vorgaben des Modells.
+Die seltenen Einstellungen stehen unter **Erweitert**. Lässt du sie unverändert, gelten die Vorgaben des Modells. **ⓘ** neben einem Abschnitt blendet Erklärungen ein.
 
 | Einstellung | Was sie bewirkt |
 | --- | --- |
-| **Kreativität** | Niedrige Werte halten sich an Naheliegendes. Hohe Werte wagen mehr und können danebenliegen. Für Songplan, Partitur und Musik lassen sich auch Einzelwerte setzen. |
-| **Eigene Beschreibung für den Songplan** | Ersetzt die Beschreibung, die sich das Modell vor der Musik selbst schreibt. Höchstens 2.048 Zeichen. |
-| **Rechenverfahren** | Bestimmt, wie aus der fertigen Musik Klang wird. Melodie und Text bleiben gleich. **Midpoint** ist die Vorgabe, **AB3** rechnet etwa so genau, **Euler** ungenauer. |
-| **Überlappung der Abschnitte** | Wie viel für einen glatten Übergang doppelt gerechnet wird. Wirkt nur bei Songs über etwa 30 Sekunden. |
-| **Song am Stück rendern** | Rechnet den Klang in einem Durchgang. Dann gibt es keine Live-Vorschau, und lange Songs brauchen mehr Speicher. |
+| **Kreativität pro Stufe** | Stellt Songplan, Partitur und Musik einzeln ein. Bewegst du danach **Kreativität** oben im Formular, ersetzt der Regler die drei Temperaturen. |
+| **Songplan → Eigene Beschreibung** | Ersetzt die Beschreibung, die sich das Modell vor der Musik selbst schreibt. Höchstens 2.048 Zeichen. Mit **Nur dieser Beschreibung folgen** zählt der Prompt oben im Formular für Partitur und Musik nicht mehr. |
+| **Klangberechnung → Verfahren** | Bestimmt, wie aus der fertigen Musik Klang wird. Melodie und Text bleiben gleich. **Midpoint** ist die Vorgabe, **AB3** rechnet etwa so genau, **Euler** ungenauer. |
+| **Klangberechnung → Überlappung** | Wie viel für einen glatten Übergang doppelt gerechnet wird. Wirkt nur bei Songs über etwa 30 Sekunden. |
+| **Klangberechnung → Am Stück rendern** | Rechnet den Klang in einem Durchgang. Dann gibt es keine Live-Vorschau, und lange Songs brauchen mehr Speicher. |
 | **Guidance (CFG)** | Nur auf dem Mac. Auf NVIDIA-Karten rechnet Flash ohne CFG, deshalb fehlt der Regler dort. |
 
-Eine **eigene LoRA** wählst du ebenfalls im Formular, sobald du eine [hinzugefügt](../../settings/flash/#eigene-lora-verwenden) hast.
+Eine **eigene LoRA** fügst du unter **Erweitert → LoRA → Verwalten** hinzu und wählst sie daneben aus. Mehr dazu unter [Eigene LoRA verwenden](../../settings/flash/#eigene-lora-verwenden).
+
+![Das Flash-Formular: Kreativität direkt unter Qualität, darunter unter Erweitert die LoRA-Auswahl mit Verwalten und Stärke.](../../../../../assets/screenshots/0.5.0/flash-form-de.webp)
+
+*Entwicklungsstand von 0.5.0 mit Beispieldaten.*
 
 Ein neues Ende, eine Verlängerung und eine andere Qualität rechnen mit den Einstellungen des Originals weiter. Eine LoRA muss dafür noch vorhanden sein.

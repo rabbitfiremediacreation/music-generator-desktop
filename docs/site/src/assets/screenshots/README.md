@@ -29,6 +29,8 @@ The images in `0.4.0/` show the React interface with a simulated desktop backend
 
 The images in `0.5.0/` show the React interface of commit `7ba8f11` in Chromium with the simulated backend of `frontend/browser-preview.ts`, captured on 2026-12-19 in the language of their suffix. The jobs and downloads in `queue-*.webp` are invented, and the scene is a still image. They are not captures of an installed release.
 
+The `flash-*.webp` images show the React interface of commit `c617208d` (PR #448) in Chromium with the same simulated backend, captured on 2026-12-20. The songs, the score and the LoRAs are invented, no model ran, and the images are crops.
+
 ## Earlier release notes
 
 Development captures from the repository, converted to WebP. The 0.3.0 page uses `docs/screenshots/fairydust/`, described in `docs/site/README.md`.
