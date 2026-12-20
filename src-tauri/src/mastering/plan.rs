@@ -1,6 +1,7 @@
 //! Decides how much of each correction a song needs. Songs that already fit stay as they are.
 use super::{
     audio::Block,
+    booming::Booming,
     chain::Stage,
     profile::Profile,
     resonance::{Resonance, Settings},
@@ -34,6 +35,7 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
         rate,
     );
     stages.extend(Width::stage(target.side.gain(profile.side), profile, rate));
+    stages.extend(Booming::stage(options.spectral.settings(), rate));
     stages.extend(Resonance::stage(options.spectral.settings(), rate));
     if profile.true_peak - loudness > DENSE {
         stages.push(Box::new(Glue::new(
