@@ -10,6 +10,9 @@ import { useI18n } from "./i18n";
 type WaveformColors = { waveColor: string; progressColor: string };
 type PlaybackRange = [start: number, end: number];
 interface Moment { position: number; playing: boolean }
+/** What became of the wish to hear a version. A newer wish or another song drops it. */
+export type Outcome = "heard" | "dropped" | "failed";
+interface Wish { song: Song; outcome: Promise<Outcome> }
 
 interface Waveform {
   loadBlob(blob: Blob, channels?: Float32Array[]): Promise<void>; play(start?: number, end?: number): Promise<void>; pause(): void; playPause(): Promise<void>;
@@ -38,11 +41,12 @@ export function playerVolume(): number {
   return typeof volume === "number" && Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
 }
 const PlayerContext = createContext<{
-  song: Song | null; heard: Song | null; hear: (song: Song) => Promise<void>; reload: (song: Song) => void; playing: boolean; played: Set<string>; range?: PlaybackRange;
+  song: Song | null; heard: Song | null; hear: (song: Song) => Promise<Outcome>; reload: (song: Song) => Promise<Outcome>; playing: boolean; played: Set<string>; range?: PlaybackRange;
   loop?: PlaybackRange; setLoop: (range?: PlaybackRange) => void;
   play: (song: Song, range?: PlaybackRange) => void; clear: (id: string) => void;
   selectedSongId: string | null; selectSong: (id: string | null) => void;
   loadRevision: React.RefObject<number>;
+  wish: React.RefObject<Wish | null>; settle: React.RefObject<(outcome: Outcome) => void>;
   playback: React.RefObject<"loading" | "ready" | "error">;
   engine: React.RefObject<Waveform | null>; deck: React.RefObject<Deck | null>; resume: React.RefObject<Moment | null>; setPlaying: (value: boolean) => void; error: string; setError: (error: string) => void;
 } | null>(null);
@@ -57,18 +61,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return new Set<string>(Array.isArray(value)?value.filter((id):id is string=>typeof id==="string"):[]);
   });
   const engine = useRef<Waveform | null>(null);
-  const current = useRef<Song | null>(null), loadRevision = useRef(0);
+  const wish = useRef<Wish | null>(null), settle = useRef<(outcome: Outcome) => void>(() => {}), loadRevision = useRef(0);
   const deck = useRef<Deck | null>(null), resume = useRef<Moment | null>(null);
   const playback = useRef<"loading" | "ready" | "error">("loading");
   const load = useCallback((next: Song) => {
     loadRevision.current++;
     playback.current = "loading"; resume.current = null;
-    engine.current?.pause(); setPlaying(false); setError(""); current.current = next; setSong({ ...next }); setHeard(next);
+    settle.current("dropped");
+    const outcome = new Promise<Outcome>(resolve => { settle.current = resolve; });
+    wish.current = { song: next, outcome };
+    engine.current?.pause(); setPlaying(false); setError(""); setSong({ ...next }); setHeard(next);
+    return outcome;
   }, []);
   const play = useCallback((next: Song, range?: PlaybackRange) => {
     setRange(range);
-    if (!playing || next.id !== current.current?.id) selectSong(next.id);
-    if (current.current?.id === next.id && current.current.file === next.file && engine.current && playback.current !== "error") {
+    const loaded = wish.current?.song;
+    if (!playing || next.id !== loaded?.id) selectSong(next.id);
+    if (loaded?.id === next.id && loaded.file === next.file && engine.current && playback.current !== "error") {
       if (playback.current === "ready") {
         const version = loadRevision.current;
         const action = range ? engine.current.play(...range) : engine.current.playPause();
@@ -79,35 +88,41 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
       return;
     }
-    setLoop(undefined); load(next);
+    setLoop(undefined); void load(next);
     setPlayed(previous => { const updated = new Set(previous).add(next.id); try {localStorage.setItem("played", JSON.stringify([...updated]));} catch { /* Playback remains available without storage. */ } return updated; });
   }, [playing, load]);
   /** Load another state of the same song and continue at the same position. */
   const reload = useCallback((next: Song) => {
     const instance = engine.current;
     const moment = instance && playback.current === "ready" ? { position: instance.getCurrentTime(), playing: instance.isPlaying() } : resume.current;
-    load(next); resume.current = moment;
+    const outcome = load(next);
+    resume.current = moment;
+    return outcome;
   }, [load]);
   /**
    * Continue with another version of the loaded song. Only a song that had no master before has to load again.
-   * The latest call wins, also over versions that are still being read. Rejects if its version cannot be played.
+   * Repeating a wish shares its outcome. A song that is not loaded counts as heard, since nothing else plays instead.
    */
-  const hear = useCallback(async (next: Song) => {
-    if (!engine.current || current.current?.id !== next.id || sameVersions(next, current.current)) return;
+  const hear = useCallback((next: Song): Promise<Outcome> => {
+    const last = wish.current;
+    if (last?.song.id !== next.id) return Promise.resolve("heard");
+    if (sameVersions(next, last.song)) return last.outcome;
     if (!deck.current || playback.current !== "ready") return reload(next);
-    const revision = loadRevision.current;
-    current.current = next;
-    try {
-      if (await deck.current.hear(next) && revision === loadRevision.current) setHeard(next);
-    } catch (cause) { if (revision === loadRevision.current) throw cause; }
+    const mine: Wish = { song: next, outcome: deck.current.hear(next).then(heard => {
+      if (!heard || wish.current !== mine) return "dropped";
+      setHeard(next);
+      return "heard";
+    }, () => wish.current === mine ? "failed" : "dropped") };
+    wish.current = mine;
+    return mine.outcome;
   }, [reload]);
   const clear = useCallback((id: string) => {
     selectSong(selected => selected === id ? null : selected);
-    if (current.current?.id !== id) return;
-    loadRevision.current++; current.current = null; engine.current?.pause();
+    if (wish.current?.song.id !== id) return;
+    loadRevision.current++; settle.current("dropped"); wish.current = null; engine.current?.pause();
     setSong(null); setHeard(null); setPlaying(false); setError("");
   }, []);
-  return <PlayerContext.Provider value={{ song, heard, hear, reload, loop, setLoop, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, playback, engine, deck, resume, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
+  return <PlayerContext.Provider value={{ song, heard, hear, reload, loop, setLoop, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, wish, settle, playback, engine, deck, resume, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
 }
 export function usePlayer() {
   const player = useContext(PlayerContext);
@@ -121,7 +136,7 @@ export function usePlayer() {
  */
 export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; children?: ReactNode }) {
   const { t } = useI18n();
-  const { song, heard, playing, play, range, playback, engine, deck, resume, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
+  const { song, heard, playing, play, range, playback, engine, deck, resume, settle, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
   const waveform = useRef<HTMLDivElement>(null), footer = useRef<HTMLElement>(null);
   const [time, setTime] = useState("0:00 / 0:00");
   const [volume, setVolume] = useState(() => {
@@ -131,11 +146,14 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
   const [muted, setMuted] = useState(() => saved<number>("muted", 0) === 1);
   const [loaded, setLoaded] = useState<Song | null>(null);
   const active = song !== null;
+  /** Start a song, or continue one that was loaded again. Within a range it still stops at the end of that range. */
   const playLoaded = useEffectEvent(async (instance: Waveform) => {
-    const moment = resume.current;
+    const moment = resume.current, [start, end] = range ?? [];
     resume.current = null;
     if (moment) instance.setTime(moment.position);
-    if (!mixerOpen && (moment?.playing ?? true)) await instance.play(...(moment ? [] : range ?? []));
+    if (mixerOpen || moment?.playing === false) return;
+    const within = !moment || (start !== undefined && end !== undefined && start <= moment.position && moment.position < end);
+    await instance.play(moment ? undefined : start, within ? end : undefined);
   });
   useEffect(() => {
     if (!song || !waveform.current) return;
@@ -153,7 +171,7 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
     const stopTheme = subscribeTheme(() => instance.setOptions(waveformColors()));
     const fail = (cause: unknown) => {
       if (version !== sequence.current) return;
-      loadSequence.current++; playback.current = "error";
+      loadSequence.current++; playback.current = "error"; settle.current("failed");
       instance.pause(); setPlaying(false); setError(String(cause));
     };
     const update = () => setTime(`${audioTime(instance.getCurrentTime())} / ${audioTime(instance.getDuration())}`);
@@ -167,13 +185,13 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
       if (version !== sequence.current) return;
       await instance.loadBlob(blob);
       if (version !== sequence.current) return;
-      playback.current = "ready"; setLoaded(song);
+      playback.current = "ready"; settle.current("heard"); setLoaded(song);
       await playLoaded(instance);
     }).catch(fail);
     const resize = new ResizeObserver(() => document.documentElement.style.setProperty("--player-h", `${footer.current?.offsetHeight ?? 0}px`));
     if (footer.current) resize.observe(footer.current);
     return () => { loadSequence.current++; stopTheme(); offs.forEach(off => off()); resize.disconnect(); instance.destroy(); versions?.close(); engine.current = deck.current = null; document.documentElement.style.removeProperty("--player-h"); };
-  }, [song, engine, deck, sequence, playback, setPlaying, setError]);
+  }, [song, engine, deck, sequence, playback, settle, setPlaying, setError]);
   useEffect(() => {
     engine.current?.setVolume(muted ? 0 : volume);
     try {localStorage.setItem("volume", String(volume)); localStorage.setItem("muted", muted ? "1" : "0");} catch { /* Audio does not depend on saved preferences. */ }
