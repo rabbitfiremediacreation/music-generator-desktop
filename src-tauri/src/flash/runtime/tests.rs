@@ -135,3 +135,21 @@ async fn cancelling_the_setup_ends_the_programs_it_started() {
     tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
     assert!(!file.exists());
 }
+
+#[test]
+fn a_setup_stopped_by_redirection_guard_asks_for_a_restart() {
+    let folder = tempfile::tempdir().unwrap();
+    let log = folder.path().join(LOG);
+    for (content, expected) in [
+        ("error: no space left", "flash_setup_failed"),
+        ("cause: … (os error 448)", "flash_setup_redirected"),
+    ] {
+        fs::write(&log, content).unwrap();
+        let error = setup_error(message("flash_setup_failed"), &log);
+        assert_eq!(error.to_string(), expected);
+    }
+    assert!(matches!(
+        setup_error(Error::Cancelled, &log),
+        Error::Cancelled
+    ));
+}
