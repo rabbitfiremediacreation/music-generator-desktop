@@ -2,13 +2,10 @@ import assert from "node:assert/strict";
 import { previewFeedBranch } from "./macos-updater.mjs";
 import { appcastName } from "./release-assets.mjs";
 
-const feedNames = ["macos-arm64", "macos-x64"].map(appcastName);
+const feedNames = [appcastName("macos-arm64")];
 
 export function hasPreviewAppcasts(assets) {
-  const names = new Set(assets.map(asset => asset.name));
-  const present = feedNames.filter(name => names.has(name));
-  assert(present.length === 0 || present.length === feedNames.length, "Expected Sparkle appcasts for both macOS architectures");
-  return present.length > 0;
+  return assets.some(asset => feedNames.includes(asset.name));
 }
 
 export function githubFeedClient(repository, token) {
@@ -41,7 +38,7 @@ export async function readPreviewFeed(stream, request) {
   return { sha, run, tag: `${stream}-${run}` };
 }
 
-/** Advance both architectures in one commit, even when Develop builds finish out of order. */
+/** Advance the feed and its build marker in one commit, even when Develop builds finish out of order. */
 export async function publishPreviewFeeds({ stream, run, feeds }, request) {
   assert(stream === "daily" || stream === "develop", "Invalid preview stream");
   assert(/^[1-9]\d*$/.test(run), "Invalid preview run number");

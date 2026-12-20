@@ -8,7 +8,6 @@ const notarized = { MUSIC_GENERATOR_REQUIRE_NOTARIZATION: "true" };
 const repository = "rabbitfiremediacreation/music-generator-desktop";
 const feeds = {
   "appcast-macos-arm64.xml": "<?xml version=\"1.0\"?>\n<!-- signed Apple Silicon feed -->\n",
-  "appcast-macos-x64.xml": "<?xml version=\"1.0\"?>\n<!-- signed Intel feed -->\n",
 };
 const ref = stream => `git/ref/heads/desktop-feed-${stream}`;
 const marker = run => ({ content: Buffer.from(`${run}\n`).toString("base64") });
@@ -25,12 +24,12 @@ test("keeps the Stable feed and orders preview packages by the CI build number",
     const next = macUpdateRelease({ MUSIC_GENERATOR_UPDATE_BUILD: `${stream}-100` }, "0.2.0");
     assert.equal(before.version, next.version);
     assert(Number(before.bundleVersion) < Number(next.bundleVersion));
-    assert.equal(appcastUrl(next.stream, "macos-x64"),
-      `https://raw.githubusercontent.com/${repository}/desktop-feed-${stream}/appcast-macos-x64.xml`);
-    const xml = appcastXml(next, "Music-Generator-0.2.0-macos-x64.zip", "13.3", "fixture", 42);
+    assert.equal(appcastUrl(next.stream, "macos-arm64"),
+      `https://raw.githubusercontent.com/${repository}/desktop-feed-${stream}/appcast-macos-arm64.xml`);
+    const xml = appcastXml(next, "Music-Generator-0.2.0-macos-arm64.zip", "14.0", "fixture", 42);
     assert(xml.includes("<sparkle:version>100</sparkle:version>"));
     assert(xml.includes("<sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>"));
-    assert(xml.includes(`releases/download/${stream}-100/Music-Generator-0.2.0-macos-x64.zip`));
+    assert(xml.includes(`releases/download/${stream}-100/Music-Generator-0.2.0-macos-arm64.zip`));
   }
   assert.throws(() => macUpdateRelease({ ...notarized, MUSIC_GENERATOR_UPDATE_BUILD: "daily-0" }, "0.2.0"), /preview build tag/);
   assert.throws(() => macUpdaterSettings({ ...notarized, GITHUB_REPOSITORY: repository }, "0.2.0"), /SPARKLE_PUBLIC_KEY/);
@@ -84,7 +83,6 @@ test("a preview offering manual downloads can retain an existing Sparkle release
   const appcasts = Object.keys(feeds).map(name => ({ name }));
   assert.equal(hasPreviewAppcasts([{ name: "Music-Generator-0.2.0-macos-arm64.zip" }]), false);
   assert.equal(hasPreviewAppcasts(appcasts), true);
-  assert.throws(() => hasPreviewAppcasts(appcasts.slice(0, 1)), /both macOS architectures/);
   assert.equal(await readPreviewFeed("daily", async () => null), null);
   const active = await readPreviewFeed("develop", async endpoint => {
     if (endpoint === ref("develop")) return { object: { sha: "head" } };
@@ -94,7 +92,7 @@ test("a preview offering manual downloads can retain an existing Sparkle release
   assert.equal(active.tag, "develop-99");
 });
 
-test("creates a preview feed branch with both signed appcasts in the same commit", async () => {
+test("creates a preview feed branch with the signed appcast and its build in one commit", async () => {
   const calls = [];
   const result = await publishPreviewFeeds({ stream: "daily", run: "100", feeds }, async (endpoint, options) => {
     calls.push([endpoint, options]);

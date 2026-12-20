@@ -10,7 +10,6 @@ import { engineAssetName, engineManifestName, sha256 } from "./release-assets.mj
 const script = fileURLToPath(new URL("./verify-acceptance-packages.mjs", import.meta.url));
 const packageSuffixes = {
   "macos-arm64": ["macos-arm64.dmg", "macos-arm64.zip"],
-  "macos-x64": ["macos-x64.dmg", "macos-x64.zip"],
   "windows-x64": ["windows-x64.zip", "windows-x64.msi"],
   "linux-x64": ["linux-x64.AppImage"],
   "linux-x64-cuda": ["linux-x64-cuda.AppImage"],
@@ -52,7 +51,7 @@ function verify(root) {
   return spawnSync(process.execPath, [script, "v0.3.0", root], { encoding: "utf8" });
 }
 
-test("inventories checksummed desktop and engine packages with separate Intel and CUDA artifacts", async t => {
+test("inventories checksummed desktop and engine packages with a separate CUDA artifact", async t => {
   const { root, packages } = await packagesFixture(t);
   const result = verify(root);
   assert.equal(result.status, 0, result.stderr);

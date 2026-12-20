@@ -1,14 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { appcastName, applicationVersions, engineAssetName, engineManifestName, expectedAssets, releaseTargets, sha256, streamTargets, validateAssets, validateReleaseVersion } from "./release-assets.mjs";
 import { publishRelease } from "./publish-release.mjs";
+import { intelFeedAssets } from "./intel-feed.mjs";
 
 const tag = "v0.1.0";
-const targets = ["macos-arm64", "macos-x64", "windows-x64", "linux-x64", "linux-x64-cuda"];
+const targets = ["macos-arm64", "windows-x64", "linux-x64", "linux-x64-cuda"];
 
 async function fixture(t, target = "windows-x64") {
   const directory = await mkdtemp(path.join(tmpdir(), "music-release-test-"));
@@ -32,12 +33,12 @@ async function fixture(t, target = "windows-x64") {
   return { repository: "owner/desktop", tag, target, directory, published };
 }
 
-function fakeClient(assets = []) {
+function fakeClient(assets = [], prerelease = true) {
   const uploaded = [];
   const downloaded = [];
   return {
     uploaded, downloaded,
-    release: async () => ({ tag_name: tag, draft: false, prerelease: true, assets }),
+    release: async () => ({ tag_name: tag, draft: false, prerelease, assets }),
     digest: async asset => { downloaded.push(asset.name); return asset.downloadDigest; },
     upload: async asset => { uploaded.push(asset.name); assets.push({ ...asset }); },
   };
@@ -54,7 +55,7 @@ for (const target of targets) {
 
 test("requires a checksummed stable macOS appcast and uploads it after the archive", async t => {
   const options = { ...await fixture(t, "macos-arm64"), requireAppcast: true };
-  const client = fakeClient();
+  const client = fakeClient([], false);
   await assert.rejects(publishRelease(options, client), /missing or unexpected/);
   assert.deepEqual(client.uploaded, []);
   const name = appcastName(options.target);
@@ -62,20 +63,49 @@ test("requires a checksummed stable macOS appcast and uploads it after the archi
   await writeFile(file, "Signed appcast fixture");
   await writeFile(`${file}.sha256`, `${await sha256(file)}  ${name}\n`);
   await publishRelease(options, client);
-  assert.deepEqual(client.uploaded, [...options.published, name, `${name}.sha256`]);
+  const intel = appcastName("macos-x64");
+  assert.deepEqual(client.uploaded, [...options.published, name, `${name}.sha256`, intel, `${intel}.sha256`]);
 });
 
-test("platform asset sets contain eight distinct bundles and eight checksums", () => {
+test("stable releases keep offering Intel Macs the signed 0.4.1 package and nothing newer", async () => {
+  const [feed, checksum] = await intelFeedAssets();
+  assert.deepEqual([feed.name, checksum.name], ["appcast-macos-x64.xml", "appcast-macos-x64.xml.sha256"]);
+  const xml = await readFile(feed.file, "utf8");
+  const enclosures = [...xml.matchAll(/<enclosure url="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(enclosures, ["https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/v0.4.1/Music-Generator-0.4.1-macos-x64.zip"]);
+  assert.match(xml, /<sparkle:version>0\.4\.1<\/sparkle:version>/);
+  assert.match(xml, /<!-- sparkle-signatures:\nedSignature: [A-Za-z0-9+/]{86}==\nlength: \d+\n-->\n$/);
+});
+
+test("Intel Macs get no feed from previews or other platforms", async t => {
+  for (const [target, prerelease] of [["macos-arm64", true], ["windows-x64", false]]) {
+    const options = await fixture(t, target);
+    const client = fakeClient([], prerelease);
+    await publishRelease(options, client);
+    assert(!client.uploaded.some(name => name.includes("macos-x64")), target);
+  }
+});
+
+test("a manual stable retry still attaches the Intel feed", async t => {
+  const options = await fixture(t, "macos-arm64");
+  const client = fakeClient([], false);
+  await publishRelease(options, client);
+  const intel = appcastName("macos-x64");
+  assert.deepEqual(client.uploaded, [...options.published, intel, `${intel}.sha256`]);
+});
+
+test("platform asset sets contain six distinct bundles and six checksums", () => {
   const names = targets.flatMap(target => expectedAssets(tag, target));
-  assert.equal(names.length, 16);
-  assert.equal(new Set(names).size, 16);
-  assert.equal(names.filter(name => name.endsWith(".sha256")).length, 8);
+  assert.equal(names.length, 12);
+  assert.equal(new Set(names).size, 12);
+  assert.equal(names.filter(name => name.endsWith(".sha256")).length, 6);
+  assert.throws(() => expectedAssets(tag, "macos-x64"), /Unknown release platform/);
   assert.throws(() => expectedAssets(tag, "linux-arm64"), /Unknown release platform/);
   assert.throws(() => expectedAssets("main", "windows-x64"), /Invalid release tag/);
 });
 
 test("preview streams publish every release platform except Linux CUDA", () => {
-  assert.deepEqual(streamTargets, ["macos-arm64", "macos-x64", "windows-x64", "linux-x64"]);
+  assert.deepEqual(streamTargets, ["macos-arm64", "windows-x64", "linux-x64"]);
   assert.deepEqual(releaseTargets, [...streamTargets, "linux-x64-cuda"]);
 });
 

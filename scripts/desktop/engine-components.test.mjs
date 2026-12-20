@@ -46,7 +46,7 @@ test("the Flash runtimes are built only on request and only for Apple Silicon", 
   const { "flash-mlx": native, "flash-runtime": official, ...others } = await componentRecipes(mac);
   for (const recipe of [native, official]) assert.match(recipe, /^[0-9a-f]{64}$/);
   assert.deepEqual(others, standard);
-  for (const build of [cuda, desktopTarget("macos", "x64"), desktopTarget("windows", "x64")]) {
+  for (const build of [cuda, desktopTarget("windows", "x64")]) {
     const recipes = await componentRecipes(build);
     assert.equal(recipes["flash-mlx"] ?? recipes["flash-runtime"], undefined);
   }
