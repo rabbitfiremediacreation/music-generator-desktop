@@ -11,12 +11,18 @@ sidebar:
 
 Choose CyberTek under **Settings → Appearance** among the **Release themes**. Its own settings then appear below the theme selection. Every change applies at once and is saved.
 
+![Queue with CyberTek: the skyline in four colors, rain, a drone and the DJ as a hologram.](../../../../../assets/screenshots/0.5.0/queue-en.webp)
+
+*0.5.0 development build with sample data.*
+
 ## Colors
 
 - **Quad · four colors:** Prism, Volt, Ember, Arctic and Circuit glow in four colors at once. Prism is the default.
 - **Duo · two colors:** Neon, Acid, Toxic, Ice and Redline.
 
 The colors apply to the interface and to the light in the scene. Only Prism and Neon contain pink.
+
+![CyberTek settings with ten color palettes, color changes and eight scenes.](../../../../../assets/screenshots/0.5.0/cybertek-colors-en.webp)
 
 ## Scene
 
@@ -32,6 +38,8 @@ In the **Sea of sound**, your song turns into waves. Every line shows the freque
 ## Character
 
 Choose **Netrunner**, **DJ**, **Android vocalist**, **Bassist** or **Street samurai**. With **Nobody**, the scene stays empty.
+
+![CyberTek settings with five characters, character changes, effects, effect strength and transparency.](../../../../../assets/screenshots/0.5.0/cybertek-character-en.webp)
 
 ## Change automatically
 
