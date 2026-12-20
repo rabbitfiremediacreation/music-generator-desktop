@@ -41,6 +41,8 @@ export default {
   clip_duration_hint: (bars: string, limit: number) => `Тактів у розмірі 4/4: ${bars}, до ${limit} с`,
   provider_unavailable: "Ця профілактика недоступна на цьому комп’ютері.",
   provider_ram_required: (required: string, available: string) => `Потрібно щонайменше ${required} оперативної пам’яті (на цьому комп’ютері: ${available}).`,
+  provider_vram_required: (required: string, available: string) => `Потрібно щонайменше ${required} відеопам’яті (на цьому комп’ютері: ${available}).`,
+  provider_vram_unknown: (required: string) => `Потрібно щонайменше ${required} відеопам’яті. Визначити виділену відеопам’ять на цьому комп’ютері не вдалося.`,
   provider_unavailable_short: "Недоступний",
   "This model profile has no tested runtime for this platform and hardware": "Ця модель не має перевірених результатів роботи на цій платформі та в цій апаратній частині",
   "The native runtime for this model is missing from this app build": "У цьому версії додатку відсутній нативний механізм виконання моделі",

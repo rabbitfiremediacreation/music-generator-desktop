@@ -41,6 +41,8 @@ export default {
   clip_duration_hint: (bars: string, limit: number) => `Тактов в размере 4/4: ${bars}, до ${limit} с`,
   provider_unavailable: "Эта профильная информация недоступна на этом компьютере.",
   provider_ram_required: (required: string, available: string) => `Требуется не менее ${required} ОЗУ (на этом компьютере: ${available}).`,
+  provider_vram_required: (required: string, available: string) => `Требуется не менее ${required} видеопамяти (на этом компьютере: ${available}).`,
+  provider_vram_unknown: (required: string) => `Требуется не менее ${required} видеопамяти. Определить выделенную видеопамять на этом компьютере не удалось.`,
   provider_unavailable_short: "Недоступен",
   "This model profile has no tested runtime for this platform and hardware": "У этого профиля модели нет проверенных результатов работы на данной платформе и в данной аппаратной среде",
   "The native runtime for this model is missing from this app build": "У этой версии приложения отсутствует встроенная среда выполнения модели",

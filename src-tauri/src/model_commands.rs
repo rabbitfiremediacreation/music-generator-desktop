@@ -122,7 +122,9 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
                 value["available"] = json!(availability.is_ok());
                 if let Err(error) = &availability {
                     value["unavailable_reason"] = json!(error.to_string());
-                    value["unavailable_ram"] = unavailable_ram(error);
+                    if let Some((field, shortfall)) = memory_shortfall(error) {
+                        value[field] = shortfall;
+                    }
                 }
                 if profile.platform(hardware).is_ok() {
                     if let Some(command) = profile
@@ -143,15 +145,24 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     Ok(result)
 }
 
-/// Structured RAM shortfall, so the UI can name the minimum and this computer's RAM.
-fn unavailable_ram(error: &Error) -> Value {
-    match error {
+/// Catalog field and values of a RAM or VRAM shortfall, so the UI can name the minimum and
+/// the memory of this computer. Unknown VRAM has the available value `null`.
+fn memory_shortfall(error: &Error) -> Option<(&'static str, Value)> {
+    let (field, required, available) = match *error {
         Error::InsufficientRam {
             required_bytes,
             available_bytes,
-        } => json!({ "required_bytes": required_bytes, "available_bytes": available_bytes }),
-        _ => Value::Null,
-    }
+        } => ("unavailable_ram", required_bytes, Some(available_bytes)),
+        Error::InsufficientVram {
+            required_bytes,
+            available_bytes,
+        } => ("unavailable_vram", required_bytes, available_bytes),
+        _ => return None,
+    };
+    Some((
+        field,
+        json!({ "required_bytes": required, "available_bytes": available }),
+    ))
 }
 
 /// Verify/download a complete profile before making it the default. The old profile
@@ -389,16 +400,34 @@ mod tests {
     }
 
     #[test]
-    fn exposes_the_ram_shortfall_of_an_unavailable_profile() {
-        let error = Error::InsufficientRam {
+    fn exposes_the_memory_shortfall_of_an_unavailable_profile() {
+        let ram = Error::InsufficientRam {
             required_bytes: 64,
             available_bytes: 16,
         };
+        let vram = |available_bytes| Error::InsufficientVram {
+            required_bytes: 8,
+            available_bytes,
+        };
+        let expected = |field, required: u64, available: Option<u64>| {
+            Some((
+                field,
+                json!({ "required_bytes": required, "available_bytes": available }),
+            ))
+        };
 
         assert_eq!(
-            unavailable_ram(&error),
-            json!({ "required_bytes": 64, "available_bytes": 16 })
+            memory_shortfall(&ram),
+            expected("unavailable_ram", 64, Some(16))
         );
-        assert_eq!(unavailable_ram(&message("other")), Value::Null);
+        assert_eq!(
+            memory_shortfall(&vram(Some(6))),
+            expected("unavailable_vram", 8, Some(6))
+        );
+        assert_eq!(
+            memory_shortfall(&vram(None)),
+            expected("unavailable_vram", 8, None)
+        );
+        assert_eq!(memory_shortfall(&message("other")), None);
     }
 }
