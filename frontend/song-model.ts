@@ -7,13 +7,14 @@ import type { Song } from "./types";
 
 const aceStep = catalog.providers.find(({ id }) => id === "ace-step")?.name ?? "ACE-Step";
 
-function providerName(provider: string): string | undefined {
+/** Short name of a model family, independent of the variant a song used. */
+export function providerName(provider: string): string | undefined {
   if (provider === "ace-step" || provider === "acestep_cpp") return "ACE-Step";
   return modelFamilyName(catalog.providers, provider);
 }
 
 /** Describe the saved selection, falling back to recorded provenance for older songs. */
-export function songModel(song: Song) {
+export function songModel(song: Pick<Song, "engine" | "params" | "result_meta">) {
   const selection = song.params.model_selection;
   const saved = song.params.generation_profile;
   const revision = saved?.model_revision;

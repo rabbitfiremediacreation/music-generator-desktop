@@ -265,6 +265,9 @@ summary > :first-child:not(:only-child) { margin-right: auto; }
 .song-usage-text ul { display: flex; gap: 12px; flex-wrap: wrap; padding: 0; list-style: none; }
 .song-usage-text a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .song-export-dialog h2 { margin: 0 0 4px; font-weight: 650; }
+.song-export-dialog section { margin-bottom: 18px; font-size: .875rem; }
+.song-export-dialog section > * { margin: 0 0 6px; }
+.song-export-dialog h3 { font-size: 1rem; font-weight: 650; }
 .song-export-dialog .song-usage-text { margin: 14px 0 18px; font-size: .875rem; }
 button.armed, .sek.armed { color: var(--error) !important; border-color: var(--error) !important; background: color-mix(in srgb, var(--error) 12%, transparent) !important; }
 .song .actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }

@@ -181,6 +181,8 @@ pub struct RemixOptions {
     pub source_song_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub extension: Option<ExtensionOptions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<crate::remix_origin::RemixOrigin>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]

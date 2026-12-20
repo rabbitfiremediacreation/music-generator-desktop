@@ -6,6 +6,7 @@ use crate::{
     db::Database,
     engine::ace::Extension,
     error::{message, Error, Result},
+    remix_origin::RemixOrigin,
     state::AppState,
     types::{GenerateRequest, RemixMode},
 };
@@ -68,13 +69,14 @@ fn stage(root: &Path, name: String, data: &[u8]) -> Result<ReferenceAudio> {
 }
 
 /// Snapshot the source before queueing so that deleting the original cannot break a retry.
+/// The origin of the recording is stored for the same reason.
 /// The kept part of an extension comes from this snapshot, so 24-bit recordings are dithered.
 pub(crate) fn prepare_remix(
     db: &Database,
     request: &mut GenerateRequest,
     codec: Option<&Path>,
 ) -> Result<()> {
-    let remix = request.remix.as_ref().expect("remix options are required");
+    let remix = request.remix.as_mut().expect("remix options are required");
     let extend = remix.mode == RemixMode::Extend;
     let (id, duration) = if let Some(id) = &request.reference_audio {
         let path = resolve(&db.root, id)?;
@@ -110,6 +112,9 @@ pub(crate) fn prepare_remix(
         };
         (stage(&db.root, audio.name, &audio.data)?.id, duration)
     };
+    if let Some(source) = &remix.source_song_id {
+        remix.origin = RemixOrigin::find(&db.lock(), source)?.or(remix.origin.take());
+    }
     request.reference_audio = Some(id);
     request.duration = crate::engine::ace::edited_duration(
         remix.mode,
@@ -393,6 +398,7 @@ mod tests {
             .enqueue(&GenerateRequest {
                 prompt: "Acoustic arrangement".into(),
                 remix: Some(RemixOptions {
+                    origin: None,
                     extension: None,
                     mode: RemixMode::Cover,
                     source_song_id: Some(source.clone()),
