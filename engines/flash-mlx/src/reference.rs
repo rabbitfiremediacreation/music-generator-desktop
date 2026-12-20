@@ -97,7 +97,7 @@ impl Reference {
         let music = self.ids(&self.values["music"]);
         Dit::open(&self.models.join("dit"))
             .unwrap()
-            .generate(&music, &condition, &sampler, Stretch::Whole, |_| {})
+            .generate(&music, &condition, &sampler, Stretch::Whole, |_| Ok(()))
             .unwrap()
     }
 }
@@ -199,7 +199,7 @@ fn decoder_matches() {
     let reference = Reference::open();
     let decoder = Decoder::open(&reference.models.join("decoder")).unwrap();
     let latent = reference.arrays["decoder_input"].index(..);
-    let song = decoder.decode(&latent, 0, |_, _| {}).unwrap();
+    let song = decoder.decode(&latent, 0, || Ok(())).unwrap();
     let song = Array::from_slice(&song, &[song.len() as i32 / 2, 2]);
     assert!(reference.error("pcm", &song) < 0.02);
 }

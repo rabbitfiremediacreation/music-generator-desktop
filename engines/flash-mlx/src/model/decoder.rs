@@ -207,24 +207,25 @@ impl Decoder {
     }
 
     /// Decode latents in overlapping chunks and return interleaved stereo samples, starting
-    /// with sample `from` of these latents.
+    /// with sample `from` of these latents. `progress` is called after each chunk and ends the
+    /// decoding with an error.
     pub fn decode(
         &self,
         latent: &Array,
         from: usize,
-        mut progress: impl FnMut(usize, usize),
+        mut progress: impl FnMut() -> Result<()>,
     ) -> Result<Vec<f32>> {
         let total = latent.dim(0) as usize;
         let plan = chunks(total, from);
         let mut song = Vec::with_capacity((total * SAMPLES_PER_FRAME - from) * 2);
-        for (index, chunk) in plan.iter().enumerate() {
+        for chunk in &plan {
             let rows = chunk.start as i32..(chunk.start + chunk.frames) as i32;
             let audio = self.pcm(&latent.index(rows))?;
             let kept = audio.index((.., chunk.samples.start as i32..chunk.samples.end as i32));
             let kept = kept.t().contiguous()?;
             kept.eval()?;
             song.extend_from_slice(kept.as_slice::<f32>());
-            progress(index + 1, plan.len());
+            progress()?;
         }
         Ok(song)
     }

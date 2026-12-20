@@ -124,6 +124,8 @@ struct Inner {
     timeline: Timeline,
     events: Vec<(u64, Value)>,
     sequence: u64,
+    /// How far the current stage is, as the official service reports it beside the events.
+    progress: Option<Value>,
 }
 
 pub struct Session {
@@ -185,6 +187,7 @@ impl Session {
                 timeline,
                 events: Vec::new(),
                 sequence: 0,
+                progress: None,
             }),
         };
         session.recall();
@@ -262,7 +265,11 @@ impl Session {
     }
 
     pub fn set_status(&self, status: Status) -> Result<()> {
-        self.inner().record.status = status;
+        {
+            let mut inner = self.inner();
+            inner.record.status = status;
+            inner.progress = None;
+        }
         self.save()
     }
 
@@ -326,6 +333,11 @@ impl Session {
         self.emit(json!({"event": "abc", "text": text}));
     }
 
+    /// Tell how far the current `stage` is. Only the newest value counts.
+    pub fn progress(&self, stage: &str, current: usize, total: usize) {
+        self.inner().progress = Some(json!({"stage": stage, "current": current, "total": total}));
+    }
+
     /// Append samples that are final and remember the timeline that produced them.
     pub fn audio(&self, samples: &[f32], timeline: &Timeline) -> Result<()> {
         let bytes: Vec<u8> = samples
@@ -340,14 +352,18 @@ impl Session {
         timeline.save(&self.directory)?;
         let end = timeline.committed();
         let start = end - samples.len() / 2;
-        self.inner().timeline = timeline.clone();
+        {
+            let mut inner = self.inner();
+            inner.timeline = timeline.clone();
+            inner.progress = None;
+        }
         if end > start {
             self.emit(json!({"event": "audio", "start": start, "end": end}));
         }
         Ok(())
     }
 
-    /// Events after `since`, a page at a time, with the current status.
+    /// Events after `since`, a page at a time, with the current status and progress.
     pub fn events(&self, since: u64) -> Value {
         let inner = self.inner();
         let newer = inner
@@ -355,7 +371,7 @@ impl Session {
             .iter()
             .filter(|(sequence, _)| *sequence > since);
         let page: Vec<&Value> = newer.take(EVENT_PAGE).map(|(_, event)| event).collect();
-        json!({"events": page, "status": inner.record.status})
+        json!({"events": page, "status": inner.record.status, "progress": inner.progress})
     }
 
     /// Finished samples `start..end` as raw 32-bit float stereo.

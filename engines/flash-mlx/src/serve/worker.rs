@@ -63,19 +63,32 @@ pub struct Worker {
 }
 
 /// Passes what a computation produces on to its session and stops it when the user asks.
-struct Follower<'a>(&'a Session);
+struct Follower<'a> {
+    session: &'a Session,
+    /// No audio tells how far a song is that is rendered in one pass, so its steps do.
+    whole: bool,
+    /// Frames of music written so far.
+    music: usize,
+}
 
 impl Listener for Follower<'_> {
     fn cancelled(&self) -> bool {
-        self.0.wish() != Wish::Run
+        self.session.wish() != Wish::Run
     }
 
     fn event(&mut self, event: Event) -> Result<()> {
         match event {
-            Event::Checkpoint(state) => self.0.checkpoint(state)?,
-            Event::Planned(plan) => self.0.planned(serde_json::to_value(plan)?)?,
-            Event::Score(text) => self.0.score(text),
+            Event::Checkpoint(state) => {
+                self.music = state.music.len();
+                self.session.checkpoint(state)?;
+            }
+            Event::Planned(plan) => self.session.planned(serde_json::to_value(plan)?)?,
+            Event::Score(text) => self.session.score(text),
             Event::Warning(warning) => eprintln!("flash-mlx: {warning}"),
+            Event::Music { codes, limit } if self.whole => {
+                self.music += codes.len();
+                self.session.progress("music", self.music, limit);
+            }
             Event::Step(_) | Event::Music { .. } => {}
         }
         Ok(())
@@ -84,13 +97,17 @@ impl Listener for Follower<'_> {
 
 impl Sink for Follower<'_> {
     fn cancelled(&self) -> bool {
-        self.0.wish() != Wish::Run
+        self.session.wish() != Wish::Run
     }
 
-    fn rendered(&mut self, _: usize, _: usize) {}
+    fn rendered(&mut self, done: usize, total: usize) {
+        if self.whole {
+            self.session.progress("dit", done, total);
+        }
+    }
 
     fn audio(&mut self, samples: &[f32], timeline: &Timeline) -> Result<()> {
-        self.0.audio(samples, timeline)
+        self.session.audio(samples, timeline)
     }
 }
 
@@ -158,7 +175,13 @@ impl Worker {
             }
             session.checkpoint(&state)?;
         }
-        let mut follower = Follower(session);
+        // A new take keeps rendered audio, which only a window can go on from.
+        let whole = !record.request.streaming && timeline.is_empty();
+        let mut follower = Follower {
+            session,
+            whole,
+            music: 0,
+        };
         if models.composer.write(song, &mut state, &mut follower)? == Outcome::Paused {
             return session.settle();
         }
@@ -178,12 +201,11 @@ impl Worker {
             sampler: &record.request.sampler(),
             redo: record.request.redo,
         };
-        // A new take keeps rendered audio, which only a window can go on from.
-        match record.request.streaming || !timeline.is_empty() {
-            true => models
+        match whole {
+            true => models.renderer.whole(&take, &mut timeline, &mut follower)?,
+            false => models
                 .renderer
                 .windows(&take, &mut timeline, true, &mut follower)?,
-            false => models.renderer.whole(&take, &mut timeline, &mut follower)?,
         }
         mlx_rs::memory::clear_cache()?;
         match timeline.committed() == state.music.len() * SAMPLES_PER_FRAME {

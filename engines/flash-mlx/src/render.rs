@@ -8,7 +8,7 @@ use crate::{
     },
     timeline::{Timeline, Window, HOP, WINDOW},
 };
-use anyhow::Result;
+use anyhow::{ensure, Result};
 use mlx_rs::Array;
 use std::path::Path;
 
@@ -23,12 +23,37 @@ pub struct Take<'a> {
 
 /// Receives what a rendering produces.
 pub trait Sink {
-    /// Whether to stop before the next window.
+    /// Whether to stop. Asked after every diffusion step and every decoded chunk.
     fn cancelled(&self) -> bool;
     /// Diffusion steps done, of all the steps the music written so far needs.
     fn rendered(&mut self, done: usize, total: usize);
     /// Interleaved stereo samples that are final, in song order.
     fn audio(&mut self, samples: &[f32], timeline: &Timeline) -> Result<()>;
+}
+
+/// Ends a rendering the user stopped. What is already in the timeline stays.
+#[derive(Debug)]
+struct Interrupted;
+
+impl std::fmt::Display for Interrupted {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+        formatter.write_str("The rendering was stopped")
+    }
+}
+
+impl std::error::Error for Interrupted {}
+
+fn proceed(sink: &dyn Sink) -> Result<()> {
+    ensure!(!sink.cancelled(), Interrupted);
+    Ok(())
+}
+
+/// A stopped rendering is no failure.
+fn unless_interrupted(result: Result<()>) -> Result<()> {
+    match result {
+        Err(error) if error.is::<Interrupted>() => Ok(()),
+        result => result,
+    }
 }
 
 pub struct Renderer {
@@ -52,7 +77,18 @@ impl Renderer {
 
     /// Render every window the music allows. `closed` means that no more music follows, so
     /// the last window may be short and the audio held back for a next one is released.
+    /// A stopped rendering ends early without an error.
     pub fn windows(
+        &self,
+        take: &Take,
+        timeline: &mut Timeline,
+        closed: bool,
+        sink: &mut dyn Sink,
+    ) -> Result<()> {
+        unless_interrupted(self.every_window(take, timeline, closed, sink))
+    }
+
+    fn every_window(
         &self,
         take: &Take,
         timeline: &mut Timeline,
@@ -62,16 +98,15 @@ impl Renderer {
         let steps = take.sampler.steps as usize;
         let total = windows(take.music.len()) * steps;
         while let Some(window) = timeline.next(take.music.len(), closed, take.redo) {
-            if sink.cancelled() {
-                return Ok(());
-            }
+            proceed(sink)?;
             let before = (windows(window.end) - 1) * steps;
             let latent = self.window(take, timeline, &window, |step| {
-                sink.rendered(before + step as usize, total)
+                sink.rendered(before + step as usize, total);
+                proceed(sink)
             })?;
             let audio = self
                 .decoder
-                .decode(&latent, timeline.decode_from(&window), |_, _| {})?;
+                .decode(&latent, timeline.decode_from(&window), || proceed(sink))?;
             mlx_rs::memory::clear_cache()?;
             let stable = timeline.accept(&window, latent.as_slice(), audio)?;
             sink.audio(&stable, timeline)?;
@@ -88,7 +123,7 @@ impl Renderer {
         take: &Take,
         timeline: &Timeline,
         window: &Window,
-        progress: impl FnMut(u32),
+        progress: impl FnMut(u32) -> Result<()>,
     ) -> Result<Array> {
         let known = timeline.overlap(window);
         let latents = Array::from_slice(known, &[window.overlap as i32, LATENT_WIDTH]);
@@ -107,21 +142,26 @@ impl Renderer {
         Ok(latent)
     }
 
-    /// Render the song in one pass, every frame in view of every other.
+    /// Render the song in one pass, every frame in view of every other. A stopped rendering
+    /// ends early without an error and leaves the timeline empty.
     pub fn whole(&self, take: &Take, timeline: &mut Timeline, sink: &mut dyn Sink) -> Result<()> {
+        unless_interrupted(self.one_pass(take, timeline, sink))
+    }
+
+    fn one_pass(&self, take: &Take, timeline: &mut Timeline, sink: &mut dyn Sink) -> Result<()> {
         let steps = take.sampler.steps as usize;
         let latent = self.dit.generate(
             take.music,
             take.condition,
             take.sampler,
             Stretch::Whole,
-            |step| sink.rendered(step as usize, steps),
+            |step| {
+                sink.rendered(step as usize, steps);
+                proceed(sink)
+            },
         )?;
         mlx_rs::memory::clear_cache()?;
-        if sink.cancelled() {
-            return Ok(());
-        }
-        let audio = self.decoder.decode(&latent, 0, |_, _| {})?;
+        let audio = self.decoder.decode(&latent, 0, || proceed(sink))?;
         mlx_rs::memory::clear_cache()?;
         debug_assert_eq!(audio.len(), take.music.len() * SAMPLES_PER_FRAME * 2);
         timeline.complete(latent.as_slice());
@@ -132,6 +172,12 @@ impl Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stopped_rendering_is_no_failure() {
+        assert!(unless_interrupted(Err(Interrupted.into())).is_ok());
+        assert!(unless_interrupted(Err(anyhow::anyhow!("broken"))).is_err());
+    }
 
     #[test]
     fn a_song_needs_one_window_and_one_more_per_hop() {
