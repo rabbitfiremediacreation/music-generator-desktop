@@ -3,6 +3,7 @@ import { useI18n } from "../i18n";
 import { MixerFader, type Gesture } from "./MixerControls";
 import { MixerMeter } from "./MixerMeter";
 import { MixerDynamics } from "./MixerDynamics";
+import { MixerMaximizer } from "./MixerMaximizer";
 import type { TransportStore } from "./useStemTransport";
 
 export function MixerMaster({ mix, mono, toggleMono, store, gesture, change }: {
@@ -17,6 +18,7 @@ export function MixerMaster({ mix, mono, toggleMono, store, gesture, change }: {
         <MixerDynamics name="MASTER" amount={amount} legacyLimit={mix.master_limit ?? 0}
           settings={mix.master_dynamics} gesture={gesture}
           changeSettings={master_dynamics => change({ master_dynamics })} />
+        <MixerMaximizer settings={mix.master_maximizer} gesture={gesture} change={master_maximizer => change({ master_maximizer })} />
       </div>
       <div className="mixer-master-output">
         <div className="mixer-master-level">

@@ -10,6 +10,8 @@ use crate::signal::biquad::amplitude;
 use bands::Bands;
 use clipper::Clipper;
 
+/// Leaves room for what the peak estimate misses below the promised -1 dBTP.
+pub(crate) const CEILING_DB: f64 = -1.2;
 /// Further loudness and further work for the limiter, in decibels.
 const LOUDER: f64 = 3.0;
 /// No preset gets louder than this.
@@ -31,7 +33,7 @@ impl Maximizer {
     }
 
     /// Apply `gain` and keep the result below `ceiling`, both as amplitudes.
-    pub(super) fn stages(self, gain: f64, ceiling: f64, rate: f64) -> Vec<Box<dyn Stage>> {
+    pub(crate) fn stages(self, gain: f64, ceiling: f64, rate: f64) -> Vec<Box<dyn Stage>> {
         let limiter = |gain, ceiling, release| -> Box<dyn Stage> {
             Box::new(Limiter::new(gain, ceiling, release, rate))
         };

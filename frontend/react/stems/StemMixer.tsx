@@ -320,7 +320,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
           <button type="button" className="sek mini" disabled={!history.past.length} onClick={history.undo}>{t("stem_undo")}</button>
           <button type="button" className="sek mini" disabled={!history.future.length} onClick={history.redo}>{t("stem_redo")}</button>
           <button type="button" className="sek mini" onClick={() => edit(current => ({
-            ...current, master_db: 0, master_comp: 0, master_limit: 0, master_dynamics: undefined, master_off: false,
+            ...current, master_db: 0, master_comp: 0, master_limit: 0, master_dynamics: undefined, master_maximizer: undefined, master_off: false,
             fx_returns: initialFxReturns(), groups: current.groups && {},
             tracks: current.tracks.map(track => resetTrack(track, project.muted_roles)),
           }))}>{t("stem_reset_mix")}</button>

@@ -811,3 +811,21 @@ it("restores the project's overlap mutes when the mixer is reset", async () => {
   fireEvent.click(screen.getByRole("button", { name: t("stem_reset_mix") }));
   expect(combined.getAttribute("aria-pressed")).toBe("true");
 });
+
+it("switches the maximizer behind the master on, adjusts it and switches it off again", async () => {
+  setLang("en");
+  mount([]);
+  const maximizer = within(await screen.findByRole("group", { name: "MASTER · Maximizer" }));
+  const gain = maximizer.getByRole<HTMLButtonElement>("slider", { name: "MASTER · Maximizer" });
+  const bands = maximizer.getByRole("button", { name: "MASTER · Maximizer · Multiband" });
+  expect(gain.disabled).toBe(true);
+  fireEvent.click(bands);
+  expect(gain.disabled).toBe(false);
+  fireEvent.keyDown(gain, { key: "End" });
+  expect(gain.getAttribute("aria-valuetext")).toBe("+12 dB");
+  fireEvent.click(maximizer.getByRole("button", { name: "MASTER · Maximizer · Soft clip" }));
+  expect(bands.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(maximizer.getByRole("button", { name: "MASTER · Maximizer · Soft clip" }));
+  expect(gain.disabled).toBe(true);
+  expect(gain.getAttribute("aria-valuetext")).toBe("+12 dB");
+});

@@ -6,7 +6,7 @@ pub(crate) mod commands;
 mod gain;
 mod limiter;
 mod loudness;
-mod maximizer;
+pub(crate) mod maximizer;
 mod oversample;
 mod plan;
 mod preset;

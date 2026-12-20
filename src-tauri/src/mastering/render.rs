@@ -2,6 +2,7 @@
 use super::{
     audio::{Block, Sink, Source},
     chain::{Pass, Stage},
+    maximizer::CEILING_DB,
     plan,
     profile::{Meter, Profile},
     store::Outcome,
@@ -13,8 +14,6 @@ use crate::{error::Result, signal::biquad::amplitude, stems::wave::WaveFormat};
 use std::path::Path;
 
 const MOST_GAIN: f64 = 12.0;
-/// Leaves room for what the peak estimate misses below the promised -1 dBTP.
-const CEILING_DB: f64 = -1.2;
 /// Smaller differences in loudness are left alone.
 const AUDIBLE_DB: f64 = 0.2;
 /// How often a master reads the whole song: to measure it, to correct it and to limit it.
