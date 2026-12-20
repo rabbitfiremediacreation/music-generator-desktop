@@ -2,6 +2,7 @@
 //! It speaks the same JSON contract as the Python web app's phone access and is off by default.
 use crate::{
     error::{message, Error, Result},
+    flash::consent,
     lan_tls,
     state::AppState,
     types::{GenerateRequest, OutputKind, Song, SongFilter},
@@ -25,6 +26,9 @@ use tokio_util::sync::CancellationToken;
 
 const TLS_FOLDER: &str = "phone-access-tls";
 
+#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
+#[path = "phone_access/flash_tests.rs"]
+mod flash_tests;
 #[cfg(test)]
 #[path = "phone_access/tls_tests.rs"]
 mod tls_tests;
@@ -604,6 +608,7 @@ fn failure(error: Error) -> Response {
         "audio_read" => "The audio file is damaged or incomplete.".to_string(),
         "audio_analysis_length" => "The recording is too long to analyze.".to_string(),
         "mp3_failed" => "MP3 conversion failed.".to_string(),
+        consent::REQUIRED => consent::REMOTE_HINT.to_string(),
         "audio_conversion_failed" => "Audio conversion failed.".to_string(),
         other => other.to_string(),
     };

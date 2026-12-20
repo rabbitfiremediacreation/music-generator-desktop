@@ -14,6 +14,15 @@ fn request() -> GenerateRequest {
 }
 
 #[test]
+fn an_empty_id_names_no_song() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    db.enqueue(&request()).unwrap();
+    assert_eq!(db.songs(&SongFilter::default()).unwrap().len(), 2);
+    assert_eq!(db.song("").unwrap_err().to_string(), "Song not found");
+}
+
+#[test]
 fn visible_prompts_and_combined_captions_survive_restart_for_every_variant() {
     for (prompt, style, caption) in [
         (

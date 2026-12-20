@@ -60,7 +60,7 @@ Beide Dienste bekommen die LoRA beim Start (`--lora`, `--lora-scale`). Bleiben L
 - Die Engine ohne Python rechnet die LoRA neben den quantisierten Gewichten, wie die offizielle Runtime unter MLX. Die Modelldateien bleiben unverändert.
 - Gewichte in voller Genauigkeit würde sie wie die offizielle Runtime mit der LoRA verrechnen. In den angebotenen 4-bit- und 8-bit-Modellen kommt das nicht vor, dort sind alle passenden Teile quantisiert.
 - Der Drafter bleibt in beiden Engines ohne LoRA. Er schlägt nur Token vor, und das angepasste Sprachmodell entscheidet. Eine starke LoRA kann das Schreiben deshalb etwas verlangsamen.
-- Handyzugriff und MCP bleiben für Flash gesperrt.
+- Handyzugriff und MCP bieten für neue Songs keine LoRA-Auswahl an. Eine Variante über MCP übernimmt die LoRA des Ausgangssongs.
 
 ### Vergleich mit dem echten Modell
 

@@ -68,7 +68,7 @@ fn detect() -> Hardware {
     sys.refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
     let adapter = adapter();
     let mut hardware = Hardware {
-        ram_bytes: sys.total_memory(),
+        ram_bytes: usable_memory(sys.total_memory()),
         gpu: adapter.name,
         integrated_gpu: adapter.integrated,
         vram_bytes: adapter.vram_bytes,
@@ -90,6 +90,15 @@ fn detect() -> Hardware {
     hardware.recommended_lm = lm.into();
     hardware.vae_chunk = vae_chunk;
     hardware
+}
+
+/// Unit tests see at least 64 GiB, so checks behind a memory minimum also run on small CI machines.
+fn usable_memory(installed: u64) -> u64 {
+    if cfg!(test) {
+        installed.max(64 << 30)
+    } else {
+        installed
+    }
 }
 
 /// The graphics adapter as far as the available system tools describe it.

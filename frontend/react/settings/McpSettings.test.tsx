@@ -23,7 +23,7 @@ beforeEach(() => {
   clipboard.mockResolvedValue(undefined);
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-const view = () => render(<McpSettings onBusyChange={busy} />);
+const view = (provider?: string) => render(<McpSettings provider={provider} onBusyChange={busy} />);
 const enable = () => screen.getByRole("switch", { name: t("mcp_enable") });
 const port = () => screen.getByRole("textbox", { name: t("mcp_port") }) as HTMLInputElement;
 const apply = () => screen.getByRole("button", { name: t("mcp_apply") });
@@ -238,4 +238,12 @@ it("explains when LAN mode has no usable non-loopback address", async () => {
   fireEvent.click(screen.getByRole("button", { name: t("mcp_copy") }));
   await screen.findByText(t("mcp_copied"));
   expect(mocks.mcpHttpConnection).toHaveBeenCalledExactlyOnceWith(networkLoopback);
+});
+
+it("asks to keep network access to oneself while Flash is selected", async () => {
+  view("ace-music-flash"); await screen.findByText(t("mcp_off"));
+  const note = /Do not pass it on to others.*separate license from ACE Music \(Section 4\.3\)/;
+  expect(screen.queryByText(note)).toBeNull();
+  fireEvent.change(screen.getByLabelText(t("mcp_scope")), { target: { value: "network" } });
+  expect(screen.getByText(note)).toBeTruthy();
 });

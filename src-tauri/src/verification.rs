@@ -226,6 +226,33 @@ pub(crate) async fn hash_file_with_progress(
     Ok(format!("{:x}", hash.finalize()))
 }
 
+/// Place small files that count as the verified models of `selections`, without hashing anything.
+#[cfg(test)]
+pub(crate) fn install_for_test(
+    data: &Path,
+    models: &Path,
+    selections: &[crate::catalog::Selection],
+) {
+    let assets = selections
+        .iter()
+        .flat_map(|selection| crate::catalog::required(selection).unwrap());
+    let mut entries = serde_json::Map::new();
+    for asset in assets {
+        let path = models.join(asset.file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, b"verified model fixture").unwrap();
+        let metadata = path.metadata().unwrap();
+        let modified = metadata.modified().unwrap();
+        let modified = modified.duration_since(std::time::UNIX_EPOCH).unwrap();
+        entries.insert(
+            path.canonicalize().unwrap().to_string_lossy().into_owned(),
+            serde_json::json!([asset.sha256, metadata.len(), modified.as_nanos()]),
+        );
+    }
+    let verified = serde_json::json!({ "entries": entries });
+    std::fs::write(data.join("verified-models.json"), verified.to_string()).unwrap();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

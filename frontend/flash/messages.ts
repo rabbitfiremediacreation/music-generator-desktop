@@ -6,6 +6,7 @@ const en = {
   attribution_after: "v1 Flash",
   credits: "Credits",
   credits_text: "The optional engine ACE Music v1 Flash runs locally under the ACE Music v1 Flash Community License Agreement, Copyright © 2026 TimeDomain, Inc. All Rights Reserved. The weights come directly from the publisher.",
+  access_note: "ACE Music v1 Flash: Use this access only for yourself. Do not pass it on to others. Offering Flash to others as a service needs a separate license from ACE Music (Section 4.3).",
   // Setup in the model picker
   setup_review: "Review license and install",
   setup_review_activate: "Review license and activate",
@@ -136,6 +137,7 @@ const de: typeof en = {
   attribution_after: "v1 Flash",
   credits: "Mitwirkende",
   credits_text: "Die optionale Engine ACE Music v1 Flash läuft lokal unter dem ACE Music v1 Flash Community License Agreement, Copyright © 2026 TimeDomain, Inc. All Rights Reserved. Die Gewichte kommen direkt vom Hersteller.",
+  access_note: "ACE Music v1 Flash: Nutze diesen Zugang nur für dich selbst und gib ihn nicht weiter. Wer Flash anderen als Dienst anbietet, braucht eine eigene Lizenz von ACE Music (Abschnitt 4.3).",
   setup_review: "Lizenz prüfen und installieren",
   setup_review_activate: "Lizenz prüfen und aktivieren",
   setup_install: "Runtime und Modell installieren",

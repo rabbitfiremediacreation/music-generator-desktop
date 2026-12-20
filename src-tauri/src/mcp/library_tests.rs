@@ -1,6 +1,6 @@
 use super::*;
 use crate::{catalog, db::Database, types::GenerateRequest};
-use std::{path::Path, time::UNIX_EPOCH};
+use std::path::Path;
 
 fn fixture() -> (tempfile::TempDir, Arc<AppState>) {
     let root = tempfile::tempdir().unwrap();
@@ -37,37 +37,8 @@ fn installed(state: &AppState) {
 }
 
 fn verify_selections(state: &AppState, selections: &[catalog::Selection]) {
-    let settings = state.db.settings().unwrap();
-    let root = Path::new(&settings.models_dir);
-    std::fs::create_dir_all(root).unwrap();
-    let mut entries = serde_json::Map::new();
-    for model in selections
-        .iter()
-        .flat_map(|selection| catalog::required(selection).unwrap())
-    {
-        let path = root.join(model.file);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, b"verified model fixture").unwrap();
-        let metadata = path.metadata().unwrap();
-        entries.insert(
-            path.canonicalize().unwrap().to_string_lossy().into_owned(),
-            json!([
-                model.sha256,
-                metadata.len(),
-                metadata
-                    .modified()
-                    .unwrap()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ]),
-        );
-    }
-    std::fs::write(
-        state.db.root.join("verified-models.json"),
-        json!({"entries": entries}).to_string(),
-    )
-    .unwrap();
+    let models = state.db.settings().unwrap().models_dir;
+    crate::verification::install_for_test(&state.db.root, Path::new(&models), selections);
 }
 
 #[cfg(unix)]

@@ -266,11 +266,8 @@ impl Run<'_> {
             Some(retake) => {
                 let duration = self.params["duration"].as_f64().unwrap_or_default();
                 let lora: Option<LoraUse> = serde_json::from_value(self.params["lora"].clone())?;
-                let (source, engine) = source(self.db, &retake, duration, lora.as_ref())?;
-                // Each engine can only continue the songs it wrote itself.
-                if engine != self.launch.engine {
-                    return Err(message("flash_retake_unavailable"));
-                }
+                let engine = self.launch.engine;
+                let source = source(self.db, engine, &retake, duration, lora.as_ref())?;
                 let seed = self.params["seed"].as_i64().unwrap_or_default();
                 let extension = match retake.extend {
                     true => Some(Extension {

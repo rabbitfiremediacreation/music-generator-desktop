@@ -41,6 +41,18 @@ fn yue2_options() -> Value {
     })
 }
 
+/// The app's own option type describes itself, so schema and checks share their limits.
+fn flash_options() -> Value {
+    schemars::generate::SchemaSettings::draft2020_12()
+        .with(|settings| {
+            settings.inline_subschemas = true;
+            settings.meta_schema = None;
+        })
+        .into_generator()
+        .into_root_schema_for::<Option<crate::flash::FlashOptions>>()
+        .into()
+}
+
 fn generation() -> Value {
     json!({
         "prompt": text(20000), "style": text(4000), "caption": text(24000),
@@ -59,6 +71,7 @@ fn generation() -> Value {
         "cfg_scale": {"type": "number", "description": "Classifier-free guidance for profiles that declare capabilities.inference.cfg_scale. Omit to use that profile's default. Limits come from get_generation_policy."},
         "lm_temperature": {"type": "number", "minimum": 0, "maximum": 3, "description": "Omitted values use the saved studio preference, initially 0.85."},
         "yue2": yue2_options(),
+        "flash": flash_options(),
         "group_id": id(), "folder_id": {"type": ["string", "null"], "maxLength": 200},
         "model_selection": {
             "type": "object", "additionalProperties": false,
@@ -72,7 +85,7 @@ pub(super) fn tools() -> Vec<Value> {
     let mut generate = generation();
     generate["cpu_iteration_decision"] = cpu_choice();
     vec![
-        super::super::tool("generate_music", "Queue music generation and return song IDs. Check get_generation_policy for the selected model's supported inputs and limits. ACE-Step and AudioCraft take a prompt, style or caption. HeartMuLa takes comma-separated style tags and lyrics. Stable Audio 3 takes a prompt and instrumental duration. Magenta RealTime 2 takes a text prompt or style and uses duration as the recording time. Mimetic A0 takes a prompt, BPM, 1, 2 or 4 bars and optional inference_steps and cfg_scale. Setup and verified models are required. Poll get_song, get_queue or wait_song for results.", generate, &[], false, false),
+        super::super::tool("generate_music", "Queue music generation and return song IDs. Check get_generation_policy for the selected model's supported inputs and limits. ACE-Step and AudioCraft take a prompt, style or caption. HeartMuLa takes comma-separated style tags and lyrics. Stable Audio 3 takes a prompt and instrumental duration. Magenta RealTime 2 takes a text prompt or style and uses duration as the recording time. ACE Music v1 Flash takes a description and lyrics or instrumental=true, with tempo, key, meter and vocal language in flash. Mimetic A0 takes a prompt, BPM, 1, 2 or 4 bars and optional inference_steps and cfg_scale. Setup and verified models are required. Poll get_song, get_queue or wait_song for results.", generate, &[], false, false),
         super::super::tool("create_variants", "Queue new variants from a song's stored generation settings with random seeds, preserving its group, current title and folder. Overrides replace individual parameters. Existing audio remains unchanged.", json!({"id": id(), "variants": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1}, "overrides": {"type": "object", "properties": generation(), "additionalProperties": false}, "cpu_iteration_decision": cpu_choice()}), &["id"], false, false),
         super::super::tool("retry_song", "Retry a failed or cancelled song, honoring current model admission and saved CPU behavior. Reducing high CPU iterations creates a new song and preserves the original request.", json!({"id": id(), "cpu_iteration_decision": cpu_choice()}), &["id"], false, false),
         super::super::tool("cancel_song", "Cancel queued or running generation. Safe to repeat; a completed song and its audio are never deleted.", json!({"id": id()}), &["id"], false, false),

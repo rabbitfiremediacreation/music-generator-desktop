@@ -6,7 +6,7 @@ pub(crate) mod commands;
 pub(crate) mod consent;
 mod environment;
 #[cfg(test)]
-mod gates;
+pub(crate) mod gates;
 mod generation;
 #[cfg(test)]
 mod guidance;
@@ -27,10 +27,6 @@ pub(crate) mod score;
 mod service;
 mod system;
 
-use crate::{
-    catalog::Selection,
-    error::{message, Result},
-};
 pub(crate) use generation::{finished, generate};
 pub(crate) use layout::Layout;
 pub(crate) use options::validate_text;
@@ -67,13 +63,4 @@ impl Flash {
             self.live.clear();
         }
     }
-}
-
-/// The written permission covers generation on this device only. The phone page is served to the
-/// local network and MCP is a generation interface, so neither may start this engine.
-pub(crate) fn ensure_local_only(selection: &Selection) -> Result<()> {
-    if selection.provider == PROVIDER {
-        return Err(message("flash_remote_unavailable"));
-    }
-    Ok(())
 }

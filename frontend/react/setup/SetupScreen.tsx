@@ -77,7 +77,7 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
           <h2 ref={stepHeading} id="setupStepHeading" tabIndex={-1}>{t(result && !setup.variables?.foldersOnly ? "backend_setup_result" : steps[step - 1])}</h2>
           {!result && <p className="small">{t(step === 1 ? "setup_library_hint" : step === 2 ? "setup_models_hint" : "setup_test_hint")}</p>}
         </div>
-        <PhoneAccessField />
+        <PhoneAccessField provider={bootstrap.settings.model_provider} />
         <fieldset id="setupFields" disabled={busy} aria-labelledby="setupStepHeading">
           {step === 1 && <div className="setup-library">
             <div className="setup-paths">

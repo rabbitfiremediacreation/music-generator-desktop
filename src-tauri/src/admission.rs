@@ -22,7 +22,6 @@ pub(crate) fn generate_for_current_profile(
     state: &AppState,
     request: GenerateRequest,
 ) -> Result<Vec<String>> {
-    crate::flash::ensure_local_only(&Selection::from_settings(&state.db.settings()?))?;
     enqueue(state, request, true)
 }
 
@@ -48,7 +47,7 @@ fn enqueue(
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
         ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
-        ensure_flash_source(state, request)?;
+        ensure_flash_source(state, &selection, request)?;
         Ok(selection)
     };
     if request.remix.is_some() {
@@ -82,11 +81,17 @@ fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool)
     check(&profile.runtime.executable(&resources))
 }
 
-/// A retake needs the intermediate results of its source, which the user may have removed.
-fn ensure_flash_source(state: &AppState, request: &GenerateRequest) -> Result<()> {
+/// A retake needs the intermediate results of its source, which the user may have removed, and
+/// the engine that wrote them.
+fn ensure_flash_source(
+    state: &AppState,
+    selection: &Selection,
+    request: &GenerateRequest,
+) -> Result<()> {
     let options = request.flash.as_ref();
     if let Some(retake) = options.and_then(|options| options.retake.as_ref()) {
-        crate::flash::ensure_source(&state.db, retake, request.duration, request.lora.as_ref())?;
+        let (duration, lora) = (request.duration, request.lora.as_ref());
+        crate::flash::ensure_source(&state.db, selection, retake, duration, lora)?;
     }
     Ok(())
 }
@@ -243,7 +248,7 @@ fn ensure_saved_request(state: &AppState, song: &Song) -> Result<()> {
             crate::reference_audio::resolve(&state.db.root, reference)?;
         }
         ensure_cached(state, &settings, &selection)?;
-        ensure_flash_source(state, &request)?;
+        ensure_flash_source(state, &selection, &request)?;
     }
     Ok(())
 }
@@ -297,6 +302,14 @@ pub(crate) fn generation_policy(
     Ok(policy)
 }
 
+/// Check that the license, engine and files of a profile allow new songs.
+fn ensure_usable(state: &AppState, settings: &Settings, selection: &Selection) -> Result<()> {
+    let hardware = crate::hardware::inspect();
+    catalog::catalog().ensure_allowed(selection, settings.expert_mode, Some(hardware))?;
+    catalog::ensure_runtime(selection, &state.resources, &state.db.root)?;
+    ensure_cached(state, settings, selection)
+}
+
 pub(crate) fn active_profile(state: &AppState) -> Result<Value> {
     let settings = state.db.settings()?;
     let selection = Selection::from_settings(&settings);
@@ -312,19 +325,11 @@ pub(crate) fn active_profile(state: &AppState) -> Result<Value> {
                 .map(|p| p.name.as_str())
         })
         .unwrap_or(&selection.provider);
-    let available = crate::flash::ensure_local_only(&selection).is_ok()
-        && state.runtime.is_ready()
-        && catalog
-            .ensure_allowed(
-                &selection,
-                settings.expert_mode,
-                Some(crate::hardware::inspect()),
-            )
-            .is_ok()
-        && catalog::ensure_runtime(&selection, &state.resources, &state.db.root).is_ok()
-        && ensure_cached(state, &settings, &selection).is_ok();
+    let usable = ensure_usable(state, &settings, &selection);
     let mut profile = serde_json::json!({"selection": selection, "name": name,
-        "capabilities": catalog::capabilities(&selection)?, "available": available});
+        "capabilities": catalog::capabilities(&selection)?,
+        "available": state.runtime.is_ready() && usable.is_ok(),
+        "unavailable_reason": usable.err().map(|error| error.to_string())});
     if selection.provider == "yue2" {
         profile["analysis_available"] =
             analysis::installed_ace_step(state, &settings, crate::hardware::inspect())
