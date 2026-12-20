@@ -21,6 +21,12 @@ pub enum Error {
         required_bytes: u64,
         available_bytes: u64,
     },
+    /// `available_bytes` is `None` when the graphics memory of this computer is unknown.
+    #[error("This model profile needs at least {} of graphics memory; {}.", gib(*required_bytes), available_vram(*available_bytes))]
+    InsufficientVram {
+        required_bytes: u64,
+        available_bytes: Option<u64>,
+    },
     /// A caller must decide `argument` before the request may proceed; agents may ask a human.
     #[error("{message}")]
     DecisionRequired {
@@ -33,6 +39,14 @@ pub enum Error {
 fn gib(bytes: u64) -> String {
     let value = format!("{:.1}", bytes as f64 / (1u64 << 30) as f64);
     format!("{} GiB", value.trim_end_matches(".0"))
+}
+
+/// Names the measured graphics memory, or states that none could be determined.
+fn available_vram(bytes: Option<u64>) -> String {
+    bytes.map_or_else(
+        || "no dedicated graphics memory could be determined on this computer".into(),
+        |bytes| format!("this computer has {}", gib(bytes)),
+    )
 }
 
 impl Serialize for Error {

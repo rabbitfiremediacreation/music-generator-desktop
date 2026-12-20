@@ -41,6 +41,8 @@ export default {
   clip_duration_hint: (bars: string, limit: number) => `4/4 拍子で ${bars} 小節、最大 ${limit} 秒`,
   provider_unavailable: "このコンピュータでは、このプロフィールは利用できません。",
   provider_ram_required: (required: string, available: string) => `RAM が ${required} 以上必要です（このコンピューター：${available}）。`,
+  provider_vram_required: (required: string, available: string) => `グラフィックスメモリが ${required} 以上必要です（このコンピューター：${available}）。`,
+  provider_vram_unknown: (required: string) => `グラフィックスメモリが ${required} 以上必要です。このコンピューターでは専用グラフィックスメモリを確認できませんでした。`,
   provider_unavailable_short: "利用不可",
   "This model profile has no tested runtime for this platform and hardware": "このモデルプロフィールは、このプラットフォームやハードウェアにおいて、実際にテストされた実行時間がありません",
   "The native runtime for this model is missing from this app build": "このモデルのネイティブランタイムは、このアプリビルドには含まれていません",

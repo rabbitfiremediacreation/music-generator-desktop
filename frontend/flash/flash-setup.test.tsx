@@ -72,6 +72,16 @@ it("installs only after the user read and actively accepted the displayed licens
   expect(mocks.invoke).toHaveBeenCalledWith("use_models", { selection: catalog.profiles![0].selection });
 });
 
+it("names the graphics memory shortfall instead of offering an installation", async () => {
+  catalog = catalogWithFlash("This model profile needs at least 7.5 GiB of graphics memory; this computer has 6 GiB.");
+  catalog.profiles!.forEach(profile => { profile.unavailable_vram = { required_bytes: 7.5 * 1024 ** 3, available_bytes: 6 * 1024 ** 3 }; });
+  manager();
+  fireEvent.click(await screen.findByRole("button", { name: "ACE Music v1 Flash" }));
+  expect(await screen.findByText("Benötigt mindestens 7,5 GiB Grafikspeicher (dieser Rechner: 6 GiB).")).toBeTruthy();
+  expect(screen.queryByText(/Laufzeitprüfung|graphics memory/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Lizenz prüfen und installieren" })).toBeNull();
+});
+
 it("marks the native engine as experimental and needs only the license for it", async () => {
   catalog.profiles = catalog.profiles!.map(profile => profile.experimental ? { ...profile, engine_installed: true } : profile);
   const native = catalog.profiles.find(profile => profile.experimental)!;

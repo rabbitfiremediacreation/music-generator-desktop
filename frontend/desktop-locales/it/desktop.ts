@@ -41,6 +41,8 @@ export default {
   clip_duration_hint: (bars: string, limit: number) => `${bars} battute in 4/4, fino a ${limit} s`,
   provider_unavailable: "Questo profilo non è disponibile su questo computer.",
   provider_ram_required: (required: string, available: string) => `Richiede almeno ${required} di RAM (questo computer: ${available}).`,
+  provider_vram_required: (required: string, available: string) => `Richiede almeno ${required} di memoria grafica (questo computer: ${available}).`,
+  provider_vram_unknown: (required: string) => `Richiede almeno ${required} di memoria grafica. Non è stato possibile rilevare memoria grafica dedicata su questo computer.`,
   provider_unavailable_short: "Non disponibile",
   "This model profile has no tested runtime for this platform and hardware": "Questo profilo di modello non ha avuto alcuna prova di funzionamento su questa piattaforma e sul hardware utilizzato",
   "The native runtime for this model is missing from this app build": "Il runtime nativo per questo modello non è presente in questa versione dell’app",

@@ -41,6 +41,8 @@ export default {
   clip_duration_hint: (bars: string, limit: number) => `4/4 拍，${bars} 小节，最长 ${limit} 秒`,
   provider_unavailable: "此配置文件在該計算機上不可用。",
   provider_ram_required: (required: string, available: string) => `至少需要 ${required} 内存（本机：${available}）。`,
+  provider_vram_required: (required: string, available: string) => `至少需要 ${required} 显存（本机：${available}）。`,
+  provider_vram_unknown: (required: string) => `至少需要 ${required} 显存。无法确定本机的独立显存。`,
   provider_unavailable_short: "不可用",
   "This model profile has no tested runtime for this platform and hardware": "此模型配置文件在該平台和硬件上尚未經過測試，無運行時間數據",
   "The native runtime for this model is missing from this app build": "此模型的原生运行环境并未包含在该应用版本中",

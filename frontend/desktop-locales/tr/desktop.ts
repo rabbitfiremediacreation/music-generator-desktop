@@ -41,6 +41,8 @@ export default {
   clip_duration_hint: (bars: string, limit: number) => `4/4’lük ${bars} ölçü, en fazla ${limit} saniye`,
   provider_unavailable: "Bu profil, bu bilgisayarda mevcut değildir.",
   provider_ram_required: (required: string, available: string) => `En az ${required} RAM gerekir (bu bilgisayarda: ${available}).`,
+  provider_vram_required: (required: string, available: string) => `En az ${required} grafik belleği gerekir (bu bilgisayarda: ${available}).`,
+  provider_vram_unknown: (required: string) => `En az ${required} grafik belleği gerekir. Bu bilgisayarda ayrılmış grafik belleği belirlenemedi.`,
   provider_unavailable_short: "Kullanılamıyor",
   "This model profile has no tested runtime for this platform and hardware": "Bu model profilinin bu platform ve donanım için test edilmiş bir çalışma süresi yoktur",
   "The native runtime for this model is missing from this app build": "Bu modelin yerel çalıştırma ortamı, bu uygulama yapısında bulunmamaktadır",
