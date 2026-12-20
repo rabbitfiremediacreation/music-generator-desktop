@@ -4,8 +4,8 @@ use windows::{
     Win32::{
         System::{
             Com::{
-                CoCreateInstance, CoInitializeEx, IServiceProvider, CLSCTX_LOCAL_SERVER,
-                COINIT_APARTMENTTHREADED,
+                CoCreateInstance, CoInitializeEx, CoUninitialize, IDispatch, IServiceProvider,
+                CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED,
             },
             Environment::GetCommandLineW,
             Threading::{
@@ -42,17 +42,36 @@ pub(super) fn guarded() -> bool {
     .is_ok_and(|()| flags & ENFORCED != 0)
 }
 
+/// Keeps COM available on the current thread. Declare it before any COM object.
+struct Apartment;
+
+impl Apartment {
+    fn enter() -> Result<Self> {
+        // SAFETY: A successful call is balanced by `drop` on the same thread.
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.ok()?;
+        Ok(Self)
+    }
+}
+
+impl Drop for Apartment {
+    fn drop(&mut self) {
+        // SAFETY: `enter` initialized COM on this thread.
+        unsafe { CoUninitialize() }
+    }
+}
+
 /// Let the running desktop start this program again with the same arguments and folder.
 /// The new process is a child of the desktop and has the rights of the signed-in user.
 pub(super) fn restart() -> Result<()> {
     let program = text(std::env::current_exe()?.as_os_str());
     let folder = text(std::env::current_dir()?.as_os_str());
-    // SAFETY: The main thread joins the apartment type Tauri needs later, and every COM object
-    // stays on it. The command line is a valid string for the whole lifetime of the process.
+    let _apartment = Apartment::enter()?;
+    // SAFETY: COM is initialized, and the shell object is dropped before the apartment.
+    // The command line is a valid string for the whole lifetime of the process.
     unsafe {
         let arguments = PathGetArgsW(GetCommandLineW()).to_string()?;
-        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-        desktop()?.ShellExecute(
+        let shell = desktop()?;
+        shell.ShellExecute(
             &program,
             &BSTR::from(super::restart_arguments(&arguments)).into(),
             &folder.into(),
@@ -81,7 +100,8 @@ unsafe fn desktop() -> Result<IShellDispatch2> {
         .cast::<IServiceProvider>()?
         .QueryService::<IShellBrowser>(&SID_STopLevelBrowser)?
         .QueryActiveShellView()?
-        .GetItemObject::<IShellFolderViewDual>(SVGIO_BACKGROUND)?
+        .GetItemObject::<IDispatch>(SVGIO_BACKGROUND)?
+        .cast::<IShellFolderViewDual>()?
         .Application()?
         .cast()
 }

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { execFileSync, spawn } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { chmod, mkdtemp, mkdir, readFile, readdir, readlink, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, mkdir, readFile, readdir, readlink, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -304,7 +304,7 @@ try {
   console.log("Bundled MP3 conversion at 192 kbit/s passed; original WAV preserved.");
   // Opens the app with the profile of the current user, so it stays off personal computers.
   if (installer && process.env.CI) {
-    await run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "scripts/desktop/test-redirection-guard.ps1"), "-Executable", app], { timeout: 5 * 60 * 1000 });
+    await run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "scripts/desktop/test-redirection-guard.ps1"), "-Executable", await realpath(app)], { timeout: 5 * 60 * 1000 });
   }
   }
 } finally {

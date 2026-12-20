@@ -26,30 +26,35 @@ public static class RedirectionGuard {
 $name = Split-Path -Leaf $Executable
 $mark = "--restarted-by-desktop"
 $argument = '"My Songs\a b.wav"'
-# The app also runs helpers from its own executable, so only the mark identifies the restarted app.
+# The app also runs helpers from its own executable, so the mark identifies the restarted app.
 function Get-Restarted {
-    Get-CimInstance Win32_Process -Filter "Name = '$name'" | Where-Object { "$($_.CommandLine)".Contains($mark) }
+    Get-CimInstance Win32_Process -Filter "Name = '$name'" |
+        Where-Object { $_.ExecutablePath -eq $Executable -and "$($_.CommandLine)".Contains($mark) }
 }
 
 [RedirectionGuard]::Enforce()
-$probe = & $Executable --cuda-runtime-check | Out-String
-$null = $probe | ConvertFrom-Json
-if (Get-Restarted) { throw "A helper mode started the app" }
-Write-Output "Helper mode under the guard: $($probe.Trim())"
-
+if (![RedirectionGuard]::Enforced((Get-Process -Id $PID).Handle)) {
+    throw "This Windows does not enforce Redirection Guard, so the restart was NOT tested"
+}
 $guarded = $null
 try {
+    $probe = & $Executable --cuda-runtime-check | Out-String
+    if ($LASTEXITCODE -ne 0) { throw "The helper mode failed under the guard with $LASTEXITCODE" }
+    $null = $probe | ConvertFrom-Json
+    if (Get-Restarted) { throw "A helper mode started the app" }
+    Write-Output "Helper mode under the guard: $($probe.Trim())"
+
     $guarded = Start-Process -FilePath $Executable -ArgumentList $argument -PassThru
-    Write-Output "Started under the guard: $([RedirectionGuard]::Enforced($guarded.Handle))"
+    if (![RedirectionGuard]::Enforced($guarded.Handle)) { throw "The app did not inherit the guard, so the restart was NOT tested" }
     if (!$guarded.WaitForExit(60000)) { throw "The guarded app did not hand over to the desktop" }
     for ($attempt = 0; $attempt -lt 60 -and !(Get-Restarted); $attempt++) { Start-Sleep -Milliseconds 500 }
     $first = @(Get-Restarted)
-    if (!$first) { throw "The desktop did not start the app" }
+    if ($first.Count -ne 1) { throw "Expected one restarted app, found $($first.Count)" }
     Start-Sleep -Seconds 5
     $last = @(Get-Restarted)
-    $last | ForEach-Object { Write-Output "Running: $($_.CommandLine)" }
-    if ($last.Count -ne 1 -or $last[0].ProcessId -ne $first[0].ProcessId) { throw "Expected exactly one restart" }
+    if ($last.Count -ne 1 -or $last[0].ProcessId -ne $first[0].ProcessId) { throw "The restarted app did not keep running alone" }
     $app = $last[0]
+    Write-Output "Restarted: $($app.CommandLine)"
     if (!$app.CommandLine.TrimEnd().EndsWith("$mark $argument")) { throw "The arguments changed" }
     $parent = (Get-Process -Id $app.ParentProcessId).ProcessName
     if ($parent -ne "explorer") { throw "Started by $parent instead of the desktop" }
