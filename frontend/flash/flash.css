@@ -37,7 +37,7 @@
 .flash-live-actions input { max-width: 130px; }
 .flash-score pre.lyr { margin: 4px 0; padding-bottom: 10px; font-family: ui-monospace, monospace; white-space: pre; }
 
-.flash-quality { min-width: 0; margin: 0; padding: 0; border: 0; }
+.flash-quality { min-width: 0; margin-inline: 0; padding: 0; border: 0; }
 .flash-quality-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; }
 .flash-quality-levels label { position: relative; display: grid; cursor: pointer; }
 .flash-quality-levels input { position: absolute; opacity: 0; pointer-events: none; }

@@ -1,3 +1,5 @@
+import { loraText } from "../../flash/lora-messages";
+import { isFlashSong } from "../../flash/profile";
 import { songModel } from "../../song-model";
 import { audioTime, songIterations, songStreamMetrics, songWavFormat } from "../../song-result";
 import { generationSeconds } from "../../song-timing";
@@ -21,6 +23,9 @@ export function SongFacts({ song }: { song: Song }) {
 
   return <div className="song-facts">
     <div title={model.revision ? t("result_music_model_revision", model.revision) : undefined}>{modelText}</div>
+    {isFlashSong(song) && song.params.lora && <div>
+      LoRA · {loraText(language).checksum} <code className="flash-lora-checksum">{song.params.lora.id}</code>
+    </div>}
     <div className="song-fact-line">
       {wav && <span>{t("result_wav_format", number.format(wav.sampleRateHz / 1000), wav.channels, wav.bitsPerSample)}</span>}
       {runtime && <span title={revision || undefined}>{runtime}{revision && ` ${revision.slice(0, 8)}`}</span>}

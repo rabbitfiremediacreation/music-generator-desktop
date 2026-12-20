@@ -89,6 +89,11 @@ export function installedModels(catalog: ModelCatalog, section: ModelInventorySe
   return { rows: visible, totalBytes };
 }
 
+/** A complete local model whose checksum proof is missing or outdated. */
+export function needsVerification(model: InstalledModel): boolean {
+  return model.complete !== false && !model.verified;
+}
+
 /** Installed-row activation must use an entirely verified, permitted local profile. */
 export function installedSelection(catalog: ModelCatalog, file: string, current: ModelSelection, bundle?: CatalogProfile): ModelSelection | undefined {
   const model = catalog.models.find(item => item.file === file);

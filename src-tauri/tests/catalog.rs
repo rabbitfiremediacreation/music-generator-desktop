@@ -16,7 +16,7 @@ fn selection() -> Selection {
 
 #[test]
 fn model_removal_protects_active_and_queued_files_and_removes_whole_inactive_profiles() {
-    use catalog::{remove_installed, ModelRemoval};
+    use catalog::{remove_installed, ModelTarget};
     use std::fs;
 
     let root = tempfile::tempdir().unwrap();
@@ -43,10 +43,10 @@ fn model_removal_protects_active_and_queued_files_and_removes_whole_inactive_pro
     for file in [&active.synthesis, &queued.synthesis] {
         fs::write(models.join(file), b"weights").unwrap();
     }
-    let active_target = ModelRemoval::File {
+    let active_target = ModelTarget::File {
         file: active.synthesis.clone(),
     };
-    let queued_target = ModelRemoval::File {
+    let queued_target = ModelTarget::File {
         file: queued.synthesis.clone(),
     };
     assert_eq!(
@@ -77,7 +77,7 @@ fn model_removal_protects_active_and_queued_files_and_removes_whole_inactive_pro
     }
     let part = models.join(format!("{}.part", bundle.files[0]));
     fs::write(&part, b"unfinished").unwrap();
-    let target = ModelRemoval::Profile {
+    let target = ModelTarget::Profile {
         selection: bundle.selection.clone(),
     };
     remove_installed(&db, &target, || {}).unwrap();
@@ -805,7 +805,7 @@ fn yue2_quantizations_keep_separate_checkpoint_pins_and_share_the_codec() {
     let mut installed = installed.into_iter().peekable();
     while let Some(selection) = installed.next() {
         let file = root.path().join(&selection.synthesis);
-        catalog::remove_installed(&db, &catalog::ModelRemoval::Profile { selection }, || {})
+        catalog::remove_installed(&db, &catalog::ModelTarget::Profile { selection }, || {})
             .unwrap();
         assert!(!file.exists());
         assert_eq!(codec.exists(), installed.peek().is_some());
@@ -837,7 +837,7 @@ fn library_with(active: &Selection, files: &[String]) -> (tempfile::TempDir, Dat
     (root, db)
 }
 
-fn removal_error(db: &Database, target: &catalog::ModelRemoval) -> String {
+fn removal_error(db: &Database, target: &catalog::ModelTarget) -> String {
     let error = catalog::remove_installed(db, target, || panic!("engine stopped"));
     error.unwrap_err().to_string()
 }
@@ -853,12 +853,8 @@ fn both_flash_engines_remove_their_common_files_but_keep_the_other_quantization(
             let present = |file: &String| root.path().join(file).is_file();
             let remove = |engine: &str, bits: &str| {
                 let selection = flash_profile(&format!("{engine}-{bits}bit")).selection;
-                catalog::remove_installed(
-                    &db,
-                    &catalog::ModelRemoval::Profile { selection },
-                    || {},
-                )
-                .unwrap();
+                catalog::remove_installed(&db, &catalog::ModelTarget::Profile { selection }, || {})
+                    .unwrap();
             };
             remove(first, bits[0]);
             assert!(kept.iter().all(present));
@@ -875,7 +871,7 @@ fn both_flash_engines_remove_their_common_files_but_keep_the_other_quantization(
 fn removing_shared_leftovers_also_removes_unfinished_downloads_of_the_variants() {
     let remove = |db: &Database| {
         let selection = flash_profile("mlx-4bit").selection;
-        let target = catalog::ModelRemoval::Profile { selection };
+        let target = catalog::ModelTarget::Profile { selection };
         catalog::remove_installed(db, &target, || {}).unwrap();
     };
     let eight = flash_profile("mlx-8bit").files;
@@ -912,7 +908,7 @@ fn flash_files_are_protected_whichever_engine_is_selected() {
     for active in &engines {
         let (root, db) = library_with(active, &files);
         for selection in engines.clone() {
-            let target = catalog::ModelRemoval::Profile { selection };
+            let target = catalog::ModelTarget::Profile { selection };
             assert_eq!(removal_error(&db, &target), "model_remove_active");
         }
         assert!(files.iter().all(|file| root.path().join(file).is_file()));
@@ -921,7 +917,7 @@ fn flash_files_are_protected_whichever_engine_is_selected() {
 
 #[test]
 fn single_files_of_an_installation_stay_but_shared_leftovers_can_go() {
-    let single = |file: &String| catalog::ModelRemoval::File { file: file.clone() };
+    let single = |file: &String| catalog::ModelTarget::File { file: file.clone() };
     let flash = flash_profile("mlx-8bit").files;
     let (_root, db) = library_with(&selection(), &flash);
     for file in &flash {
@@ -937,7 +933,7 @@ fn single_files_of_an_installation_stay_but_shared_leftovers_can_go() {
         .cloned()
         .collect();
     let (root, db) = library_with(&selection(), &shared);
-    let target = catalog::ModelRemoval::Profile {
+    let target = catalog::ModelTarget::Profile {
         selection: flash_profile("mlx-4bit").selection,
     };
     catalog::remove_installed(&db, &target, || {}).unwrap();

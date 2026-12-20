@@ -8,5 +8,5 @@ export function FlashSongLora({ params: { lora, lora_adapter } }: { params: Song
   const { language } = useI18n(), text = loraText(language);
   if (!lora || !lora_adapter) return null;
   const scale = lora.scale.toLocaleString(language, { maximumFractionDigits: 2 });
-  return <p className="small">LoRA: {loraName(lora_adapter)} · {text.strength(scale)} · {text.checksum} <code title={lora.id}>{lora.id.slice(0, 12)}</code></p>;
+  return <p className="small flash-song-lora">LoRA · <strong>{loraName(lora_adapter)}</strong> · {text.strength(scale)}</p>;
 }

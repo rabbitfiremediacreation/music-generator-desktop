@@ -4,11 +4,11 @@ import { bundledProfile } from "./expert-mode";
 import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
-import { previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
+import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
 import { previewExtendable, previewFlashSongs, previewParts, previewScore, previewSections } from "./browser-preview-songs";
 import { previewAudio } from "./browser-preview-audio";
 import { songDuration } from "./song-result";
-import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelRemoval, ModelSelection, Settings, SettingsPatch, Song } from "./types";
+import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
   const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
@@ -32,6 +32,7 @@ export function installBrowserPreview() {
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;
+  let loras = [...previewFlashLoras];
   const removedModels = new Set<string>();
   const missing: Song[] = [
     { id: "preview-1", title: "Night Train", caption: "A mellow jazz trio with brushed drums", favorite: true },
@@ -139,7 +140,7 @@ export function installBrowserPreview() {
       case "model_catalog": {
         const titlePresent = !removedModels.has(setupFixture.title_model.file);
         return {
-          ...catalog, profiles, expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
+          ...catalog, profiles, loras, expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
           hardware, free_bytes: null, models_dir: settings.models_dir, busy: false,
           title_model: { ...setupFixture.title_model, verified: titlePresent, present: titlePresent, partial_bytes: 0 },
           models: catalog.models.map(model => {
@@ -148,6 +149,15 @@ export function installBrowserPreview() {
           }),
         };
       }
+      case "import_flash_lora": {
+        const adapter = previewFlashImport(args.folder === true);
+        if (!adapter) return null;
+        if (!loras.some(item => item.id === adapter.id)) loras = [...loras, adapter];
+        return adapter.id;
+      }
+      case "remove_lora":
+        loras = loras.filter(adapter => adapter.id !== args.id);
+        return undefined;
       case "list_lora_suggestions":
         return previewLoraSuggestions(args.selection as ModelSelection);
       case "discover_hugging_face_models":
@@ -171,7 +181,7 @@ export function installBrowserPreview() {
         return window.confirm(String(args.message)) ? ok : cancel;
       }
       case "remove_model": {
-        const target = args.target as ModelRemoval;
+        const target = args.target as ModelTarget;
         if (target.kind === "vision") return;
         const files = target.kind === "file" ? [target.file] : catalog.profiles.find(({ selection }) =>
           selection.provider === target.selection.provider && selection.synthesis === target.selection.synthesis &&
