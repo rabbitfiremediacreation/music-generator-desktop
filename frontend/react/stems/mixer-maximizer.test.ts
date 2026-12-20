@@ -81,6 +81,28 @@ it.each([false, true])("plays on without any loss when the algorithm changes, co
   expect(furthest).toBeLessThan(1e-5);
 });
 
+it.each(["off", "adaptive", "clip", "bands"] as const)("plays up to the last frame without a loop with the maximizer on %s", mode => {
+  for (const original of [false, true]) {
+    const { graph, render, source } = player(mode, 0);
+    for (const pcm of [source.left, source.right]) { pcm.fill(0); pcm[frames - 400] = pcm[frames - 1] = .5; }
+    graph.receive({ type: "compare", original });
+    const { left, position } = render(frames + 2 * latency), delay = mode === "off" ? 0 : latency;
+    expect(left[frames - 400 + delay]).toBeCloseTo(.5, 5);
+    expect(left[frames - 1 + delay]).toBeCloseTo(.5, 5);
+    expect(left.slice(frames + delay).every(sample => sample === 0)).toBe(true);
+    expect(position).toMatchObject({ playing: false, frame: frames });
+  }
+});
+
+it("keeps quiet about what follows the selected range, and stays at its end when the mix changes there", () => {
+  const { graph, mix, render } = player("adaptive", 0), end = 8000;
+  graph.receive({ type: "mix", mix: { ...mix, end } });
+  render(end + 100);
+  graph.receive({ type: "mix", mix: { ...mix, end, master_db: -1 } });
+  const { position } = render(2 * latency);
+  expect(position).toMatchObject({ playing: false, frame: end, stereo: [[0, 0]] });
+});
+
 it("starts without sound from another position after a jump", () => {
   const { graph, render, source } = player("adaptive", 0);
   render(3000);

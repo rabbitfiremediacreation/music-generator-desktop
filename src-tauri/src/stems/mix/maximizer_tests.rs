@@ -199,7 +199,16 @@ fn another_sample_rate_keeps_the_ceiling() {
         };
         let peaks = [RATE, 48_000].map(|rate| {
             let cancel = CancellationToken::new();
-            render.write_as(&target, rate, 2, &cancel, |_| {}).unwrap();
+            let mut done = Vec::new();
+            render
+                .write_as(&target, rate, 2, &cancel, |frames| done.push(frames))
+                .unwrap();
+            assert!(done.is_sorted() && done.last() == Some(&FRAMES), "{done:?}");
+            if rate != RATE {
+                let converted = done.iter().filter(|frames| **frames > FRAMES / 2).count() as u64;
+                let blocks = crate::stems::resample::aligned_frames(FRAMES, rate).div_ceil(4096);
+                assert_eq!(converted, blocks, "{done:?}");
+            }
             let facts = crate::audio_facts::wav_facts(&std::fs::read(&target).unwrap()).unwrap();
             let frames = crate::stems::resample::aligned_frames(FRAMES, rate);
             assert_eq!((facts.sample_rate_hz, facts.frames), (rate, frames));

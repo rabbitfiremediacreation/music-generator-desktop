@@ -91,6 +91,9 @@ export class StemTransport {
     }
   }
 
+  /** Without a loop the maximizer still gives back what it holds after the last frame. */
+  private get stop() { return this.end + (this.loop ? 0 : this.maximizer.delay * this.increment); }
+
   private reset() {
     this.restart();
     this.maximizer.reset();
@@ -127,7 +130,7 @@ export class StemTransport {
     this.first = mix.first;
     this.end = Math.min(this.frames, mix.end);
     this.loop = mix.looping;
-    if (this.frame < this.first || this.frame > this.end || (changed && this.frame === this.end)) {
+    if (this.frame < this.first || this.frame > this.stop || (changed && this.frame === this.end)) {
       this.frame = this.first;
       this.reset();
     }
@@ -180,7 +183,7 @@ export class StemTransport {
       bus.reduction = 1;
     }
     for (let sample = 0; sample < left.length;) {
-      if (this.frame >= this.end) {
+      if (this.frame >= this.stop) {
         if (this.playing && this.loop) { this.frame = this.first + (this.frame - this.end) % (this.end - this.first); this.restart(); }
         else { this.frame = this.end; this.playing = false; }
       }
@@ -189,7 +192,7 @@ export class StemTransport {
         right.fill(0, sample);
         break;
       }
-      const index = Math.floor(this.frame);
+      const index = this.frame < this.end ? Math.floor(this.frame) : this.frames;
       const fraction = this.frame - index;
       const next = index + 1 < this.end ? index + 1 : this.loop ? this.first : index;
       let l = 0, r = 0;

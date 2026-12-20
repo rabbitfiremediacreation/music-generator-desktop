@@ -11,13 +11,14 @@ use tokio_util::sync::CancellationToken;
 impl Render<'_> {
     /// Write the mix with this rate and channel count and return its greatest sample.
     /// A new rate would raise the peaks behind the maximizer again, so it works on the converted mix.
+    /// The progress counts the frames of the mix. Mixing and converting take half of them each.
     pub fn write_as(
         &self,
         path: &Path,
         rate: u32,
         channels: u16,
         cancel: &CancellationToken,
-        progress: impl FnMut(u64),
+        mut progress: impl FnMut(u64),
     ) -> Result<f32> {
         if rate == RATE && channels == 2 {
             return self.write(path, cancel, progress);
@@ -32,7 +33,7 @@ impl Render<'_> {
             format: WaveFormat::Float32,
             ..*self
         }
-        .write_through(&intermediate, before, cancel, progress)?;
+        .write_through(&intermediate, before, cancel, |frames| progress(frames / 2))?;
         let output = WaveOutput {
             rate,
             channels,
@@ -40,8 +41,11 @@ impl Render<'_> {
             clip_ceiling: self.clip_ceiling(),
             finish: after,
         };
-        let frames = self.prefix + self.end - self.first;
-        let peak = convert(&intermediate, path, frames, output, cancel)?;
+        let mixed = self.end - self.first;
+        let frames = self.prefix + mixed;
+        let peak = convert(&intermediate, path, frames, output, cancel, |share| {
+            progress(mixed / 2 + ((mixed - mixed / 2) as f64 * share) as u64);
+        })?;
         std::fs::remove_file(intermediate)?;
         Ok(peak)
     }

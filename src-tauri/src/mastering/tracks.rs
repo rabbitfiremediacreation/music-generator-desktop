@@ -42,7 +42,7 @@ pub(super) fn treat(
         clip_ceiling: None,
         finish: Chain::default(),
     };
-    convert(&changes, &resampled, frames, output, &work.cancel)?;
+    convert(&changes, &resampled, frames, output, &work.cancel, |_| {})?;
     std::fs::remove_file(changes)?;
     add(source, &resampled, &treated, work)?;
     std::fs::remove_file(resampled)?;

@@ -83,6 +83,9 @@ export class DspMaximizer {
     this.reset();
   }
 
+  /** How many frames of the mix are still on their way. */
+  get delay() { return this.past.length; }
+
   configure(settings: MaximizerSettings = defaultMaximizer, instant: boolean) {
     this.settings = settings;
     const current = this.chains[this.chains.length - 1];

@@ -287,7 +287,7 @@ export default {
   stem_comp_hint: "压缩器混合比例 · 0% 原始信号 · 100% 压缩后信号",
   stem_limit_hint: "在阈值处对输出进行硬剪辑",
   stem_optical_hint: "LA-2A启发式的光学压缩技术，具有程序依赖的释放特性",
-  stem_maximizer_hint: "在主推子之后提升混音，并将峰值保持在 −1 dBTP 以下。",
+  stem_maximizer_hint: "在主推子之后提升混音，并将音乐的峰值保持在 −1 dBTP 以下。",
   stem_maximizer_adaptive_hint: "单个峰值过后立即恢复。",
   stem_maximizer_clip_hint: "只磨圆短促峰值，不压低周围的声音。",
   stem_maximizer_bands_hint: "只压低造成峰值的频段，例如底鼓。",

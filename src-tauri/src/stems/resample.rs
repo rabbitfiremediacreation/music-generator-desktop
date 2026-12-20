@@ -54,12 +54,15 @@ impl WaveOutput {
     }
 }
 
+/// Change rate, channels and format of a stereo file and return its greatest sample.
+/// `progress` receives the finished share.
 pub(crate) fn convert(
     from: &Path,
     to: &Path,
     frames: u64,
     mut output: WaveOutput,
     cancel: &CancellationToken,
+    mut progress: impl FnMut(f64),
 ) -> Result<f32> {
     let WaveOutput {
         rate,
@@ -108,6 +111,7 @@ pub(crate) fn convert(
         }
         output.finish.process(&mut block);
         peak = peak.max(output.write(&mut writer, &mut block)?);
+        progress((position + amount) as f64 / output_frames as f64);
     }
     block.resize(output.finish.latency(), [0.0; 2]);
     output.finish.process(&mut block);
@@ -253,6 +257,7 @@ mod tests {
                     finish: Chain::default(),
                 },
                 &cancel,
+                |_| {},
             )
             .unwrap()
         };

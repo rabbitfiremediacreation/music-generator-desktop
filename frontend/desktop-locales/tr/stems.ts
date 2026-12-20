@@ -287,7 +287,7 @@ export default {
   stem_comp_hint: "Kompresör miksi · %0 işlenmemiş · %100 sıkıştırılmış",
   stem_limit_hint: "Çıktıyı eşik noktasında sıkıca kesin",
   stem_optical_hint: "LA-2A’dan esinlenen optik sıkıştırma, programa bağlı yayın özelliği ile birlikte",
-  stem_maximizer_hint: "Master fader’ın ardından miksi yükseltir ve tepeleri −1 dBTP’nin altında tutar.",
+  stem_maximizer_hint: "Master fader’ın ardından miksi yükseltir ve müziğin tepelerini −1 dBTP’nin altında tutar.",
   stem_maximizer_adaptive_hint: "Tek bir tepeden hemen sonra toparlanır.",
   stem_maximizer_clip_hint: "Çevresindeki her şeyi kısmak yerine kısa tepeleri yuvarlar.",
   stem_maximizer_bands_hint: "Yalnızca tepeye neden olan bölgeyi kısar, örneğin kick'i.",

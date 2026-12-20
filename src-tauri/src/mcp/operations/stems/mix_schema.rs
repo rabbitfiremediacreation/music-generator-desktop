@@ -18,7 +18,7 @@ fn maximizer() -> Value {
         json!({"mode":{"enum":["off","adaptive","clip","bands"]},"gain_db":number(0,12)}),
         &["mode", "gain_db"],
     );
-    schema["description"] = json!("Raises the mix behind the master fader by gain_db and keeps its peaks below -1 dBTP. adaptive recovers right after a single peak, clip rounds off short peaks, bands lowers only the range that causes a peak.");
+    schema["description"] = json!("Raises the mix behind the master fader by gain_db and keeps the peaks of music below -1 dBTP. adaptive recovers right after a single peak, clip rounds off short peaks, bands lowers only the range that causes a peak.");
     schema
 }
 
