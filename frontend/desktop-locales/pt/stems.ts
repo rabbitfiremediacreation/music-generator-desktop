@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "Aplicar a",
   stem_repair_scope_selection: "Seleção",
   stem_repair_scope_whole: "Trilha inteira",
+  stem_repair_strength: "Intensidade",
+  stem_repair_filter_hint: "Reduz ressonâncias estreitas e agudos ásperos da faixa apenas onde se destacam.",
   stem_repair_whole_hint: "O trecho marcado é utilizado para audição. Após aplicar os processos de reparação, toda a faixa é processada.",
   stem_repair_whole_apply: "Processar toda a faixa",
   stem_repair_sensitivity: "Sensibilidade (%)",

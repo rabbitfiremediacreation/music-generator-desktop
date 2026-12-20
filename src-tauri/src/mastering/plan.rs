@@ -83,7 +83,7 @@ impl Stage for Glue {
 }
 
 impl Spectral {
-    pub(super) fn settings(self) -> Option<Settings> {
+    pub(crate) fn settings(self) -> Option<Settings> {
         match self {
             Self::Off => None,
             Self::Gentle => Some(Settings {

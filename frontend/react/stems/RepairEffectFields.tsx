@@ -1,4 +1,4 @@
-import type { DynamicEqBand, RepairEffect } from "../../stems";
+import type { DynamicEqBand, FilterEffect, RepairEffect } from "../../stems";
 import { useI18n } from "../i18n";
 import { useState } from "react";
 import type { Gesture } from "./MixerControls";
@@ -7,9 +7,10 @@ import { dynamicEqBandwidth, dynamicEqFrequency, dynamicEqReduction } from "./re
 type Range = readonly [min: number, max: number, step: number];
 const sensitivity = [1, 100, 1] as const;
 const threshold = [-60, -3, 1] as const;
+const strengths: FilterEffect["strength"][] = ["gentle", "strong"];
 
 export function validRepairEffect(effect: RepairEffect) {
-  return effect.sensitivity >= sensitivity[0] && effect.sensitivity <= sensitivity[1];
+  return effect.kind === "spectral_filter" || effect.sensitivity >= sensitivity[0] && effect.sensitivity <= sensitivity[1];
 }
 
 function NumberField({ label, range: [min, max, step], value, disabled, gesture, onChange }: {
@@ -46,6 +47,13 @@ export function EqBandFields({ band, gesture, onChange }: {
 export function RepairEffectFields({ effect, disabled, onChange }: {
   effect: RepairEffect; disabled: boolean; onChange: (effect: RepairEffect) => void;
 }) {
+  const { t } = useI18n();
+  if (effect.kind === "spectral_filter") return <label className="field">{t("stem_repair_strength")}
+    <select value={effect.strength} disabled={disabled}
+      onChange={event => onChange({ ...effect, strength: event.target.value as FilterEffect["strength"] })}>
+      {strengths.map(strength => <option key={strength} value={strength}>{t(`master_${strength}`)}</option>)}
+    </select>
+  </label>;
   return <NumberField label="stem_repair_sensitivity" range={sensitivity} value={effect.sensitivity} disabled={disabled}
     onChange={value => onChange({ ...effect, sensitivity: value })} />;
 }

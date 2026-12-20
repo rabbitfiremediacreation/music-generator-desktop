@@ -557,6 +557,24 @@ it.each([
   }));
 });
 
+it("applies the spectral filter to the entire track with the chosen strength", async () => {
+  setLang("en");
+  mount([]);
+  const drums = await screen.findByRole("region", { name: /Drums/ });
+  const menu = drums.querySelector("details")!;
+  menu.open = true;
+  const title = t(repairToolLabel("spectral_filter"));
+  fireEvent.click(within(menu).getByRole("button", { name: title }));
+  const dialog = within(await screen.findByRole("dialog", { name: title }));
+  expect(dialog.getByText(t("stem_repair_filter_hint"))).toBeTruthy();
+  fireEvent.change(dialog.getByLabelText(t("stem_repair_strength")), { target: { value: "strong" } });
+  fireEvent.click(dialog.getByRole("button", { name: t("stem_repair_whole_apply") }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("stem_repair_spectrum", {
+    id: job.id, role: "drums",
+    selection: { first: 0, end: 44100, whole_track: true, effect: { kind: "spectral_filter", strength: "strong" } },
+  }));
+});
+
 it("edits independent live EQ points and saves them with the mix without replacing the audio", async () => {
   setLang("en");
   mount([], { ...job, project: { ...job.project!, frames: 33 * 44100 } });

@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "Appliquer à",
   stem_repair_scope_selection: "Sélection",
   stem_repair_scope_whole: "Trance entière",
+  stem_repair_strength: "Intensité",
+  stem_repair_filter_hint: "Atténue les résonances étroites et les aigus agressifs de la piste uniquement là où ils ressortent.",
   stem_repair_whole_hint: "L’extrait marqué est utilisé pour l’évaluation auditive. Après avoir appliqué les processus de correction, l’ensemble de la piste est prête à être utilisée.",
   stem_repair_whole_apply: "Traiter l’ensemble de la piste audio",
   stem_repair_sensitivity: "Sensibilité (%)",

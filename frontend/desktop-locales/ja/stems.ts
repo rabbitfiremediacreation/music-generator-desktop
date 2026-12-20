@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "適用する",
   stem_repair_scope_selection: "選択",
   stem_repair_scope_whole: "全トラック",
+  stem_repair_strength: "強さ",
+  stem_repair_filter_hint: "トラックの狭い共振や耳障りな高域を、突出している箇所だけ下げます。",
   stem_repair_whole_hint: "マークされた部分は、試聴用として使用されます。修復処理を適用することで、トラック全体が修正されます。",
   stem_repair_whole_apply: "全トラックを処理する",
   stem_repair_sensitivity: "感度（%）",

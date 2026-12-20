@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "Застосовуйте до",
   stem_repair_scope_selection: "Вибір",
   stem_repair_scope_whole: "Уся тема",
+  stem_repair_strength: "Сила",
+  stem_repair_filter_hint: "Знижує вузькі резонанси та різкі високі частоти доріжки лише там, де вони виділяються.",
   stem_repair_whole_hint: "Вказаний фрагмент використовується для прослуховування. Після застосування процедур ремонту вся композиція буде оновлена.",
   stem_repair_whole_apply: "Обробка всієї треку",
   stem_repair_sensitivity: "Чутливість (%)",

@@ -84,8 +84,12 @@ it("follows the choice of the original, another quality level and the removal", 
 it("exchanges the version at once and stores quick choices one after another", async () => {
   const hear = vi.spyOn(Deck.prototype, "hear"), stored: (() => void)[] = [];
   const mastered = { ...original, master: master("1") };
-  ipc.song.mockResolvedValue(mastered);
-  ipc.selectMaster.mockImplementation(() => new Promise<void>(resolve => stored.push(resolve)));
+  let library: Song = mastered;
+  ipc.song.mockImplementation(() => Promise.resolve(library));
+  ipc.selectMaster.mockImplementation((_, chosen: boolean) => new Promise<void>(resolve => stored.push(() => {
+    library = { ...mastered, master_active: chosen };
+    resolve();
+  })));
   renderFlash(<><Listener song={mastered} /><MasterSwitch song={mastered} /><Player /></>);
   fireEvent.click(screen.getByText("play"));
   await waitFor(() => expect(engine.play).toHaveBeenCalledOnce());

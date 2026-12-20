@@ -227,9 +227,13 @@ async fn stem_restoration_scans_a_track_and_previews_the_replacement_before_savi
     .await;
     assert_eq!(saved["mix"]["tracks"][0]["replacement"], role);
 
-    for kind in ["de_click", "de_crackle"] {
+    for effect in [
+        json!({"kind":"de_click","sensitivity":60}),
+        json!({"kind":"de_crackle","sensitivity":60}),
+        json!({"kind":"spectral_filter","strength":"gentle"}),
+    ] {
         let mut args = target.clone();
-        args["selection"] = json!({"whole_track":true,"effect":{"kind":kind,"sensitivity":60}});
+        args["selection"] = json!({"whole_track":true,"effect":effect});
         let accepted = invoke(&server, "repair_stem_track", args).await;
         let operation = wait_for_operation(&server, &accepted).await;
         assert_eq!(operation["status"], "completed", "{operation}");

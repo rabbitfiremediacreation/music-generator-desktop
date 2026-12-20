@@ -60,7 +60,7 @@ export function SpectralRepair({ id, role, tool, name, frame, frames, rate, onAp
   const [start, setStart] = useState(initialStart);
   const [bounds, setBounds] = useState(() => tool === "spectral" ? emptyBounds : timeBounds(initialStart, initialStart + initialWidth, rate));
   const [effect, setEffect] = useState<RepairEffect | undefined>(() => tool === "spectral" ? undefined : defaultRepairEffects[tool]);
-  const [wholeTrack, setWholeTrack] = useState(false);
+  const [wholeTrack, setWholeTrack] = useState(tool === "spectral_filter");
   const [db, setDb] = useState("12");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
@@ -143,6 +143,7 @@ export function SpectralRepair({ id, role, tool, name, frame, frames, rate, onAp
   const title = t(repairToolLabel(tool));
   return <Dialog open title={title} onClose={onClose} busy={working} className="spectral-repair">
     <div className="spectral-heading"><h3>{title}</h3><span>{name}</span></div>
+    {tool === "spectral_filter" && <p className="small">{t("stem_repair_filter_hint")}</p>}
     <p className="small">{t(wholeTrack ? "stem_repair_whole_hint" : effect ? "stem_repair_time_hint" : "stem_spectral_hint")}</p>
     <div className="spectral-view-controls">
       <label className="field">{t("stem_repair_scope")}
