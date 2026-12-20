@@ -422,10 +422,13 @@ pub(crate) fn remove(data: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Remove the versions before their locations. If that fails, the short folder keeps the proof
-/// that it belongs to the app, and removing it can be tried again.
+/// Remove the versions in the short folder before the folder itself. If that fails, it keeps the
+/// proof that it belongs to the app, and removing it can be tried again. The folder in the data
+/// directory is removed as a whole, so a link in its place never leads to other files.
 fn remove_runtimes(layout: &Layout) -> Result<()> {
-    for folder in layout.versions().into_iter().chain(layout.locations()) {
+    let mut versions = layout.versions();
+    versions.retain(|path| !path.starts_with(layout.root()));
+    for folder in versions.into_iter().chain(layout.locations()) {
         remove_folder(&folder)?;
     }
     Ok(())

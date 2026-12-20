@@ -180,6 +180,21 @@ fn both_locations_count_and_are_removed() {
 
 #[cfg(unix)]
 #[test]
+fn removal_spares_the_target_when_the_runtime_folder_is_a_link() {
+    let root = tempfile::tempdir().unwrap();
+    let outside = root.path().join("outside");
+    fs::create_dir_all(outside.join("songs")).unwrap();
+    let layout = short_layout(root.path());
+    fs::create_dir_all(layout.root()).unwrap();
+    let link = layout.root().join("runtime");
+    std::os::unix::fs::symlink(&outside, &link).unwrap();
+    remove_runtimes(&layout).unwrap();
+    assert!(link.symlink_metadata().is_err());
+    assert!(outside.join("songs").is_dir());
+}
+
+#[cfg(unix)]
+#[test]
 fn removal_never_follows_a_link() {
     let root = tempfile::tempdir().unwrap();
     let outside = root.path().join("outside");
