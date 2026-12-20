@@ -113,3 +113,12 @@ Eine **eigene LoRA** fügst du unter **Erweitert → LoRA → Verwalten** hinzu 
 *Entwicklungsstand von 0.5.0 mit Beispieldaten.*
 
 Ein neues Ende, eine Verlängerung und eine andere Qualität rechnen mit den Einstellungen des Originals weiter. Eine LoRA muss dafür noch vorhanden sein.
+
+## Vom Handy oder per MCP starten
+
+Handy und KI-Assistent steuern deine laufende App, gerechnet wird weiter auf deinem Rechner. Der Lizenz stimmst du vorher in der Desktop-App zu, über Handy und MCP geht das nicht.
+
+- **[Handy-Zugriff](../../settings/phone/):** Du gibst Idee, Stil, Text oder Instrumental, Länge, Versionen und Seed an. Alles Weitere entscheidet das Modell.
+- **[MCP](../../settings/mcp/):** Ein KI-Assistent kann dieselben Flash-Optionen setzen wie das Songformular, etwa Tempo, Tonart, Gesangssprache oder eine eigene Partitur. Sie gehören in das Feld `flash`, [Beispiele stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#ace-music-v1-flash). Songs der Engine **Native MLX** kann er auch verlängern.
+
+Eine LoRA für neue Songs wählst du nur in der Desktop-App. Auch die Qualität eines fertigen Songs erhöhst du nur dort.
