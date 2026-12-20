@@ -93,3 +93,14 @@ Open **Settings → Models → Engines** and click **Manage** next to ACE Music 
 Remove the experimental engine in the **MLX** row of the same table.
 
 Delete the model files under **Music generation**. Each variant is listed once there, even if both engines use it. If you delete it, both engines lose it. Your finished songs always stay.
+
+### On Windows
+
+The runtime lives in `%LOCALAPPDATA%\mg-flash`, not in the app’s data folder. This keeps its file paths short enough for Windows. The app keeps using a runtime already set up in the old folder until you repair or update it. **Remove runtime** deletes both places.
+
+If you start the app right from the installer, it may restart itself once. Otherwise Windows could block a link during setup (error 448). If setup still fails, the app tells you why:
+
+- **Link blocked:** Quit Music Generator, open it again from the Start menu and install the runtime once more.
+- **File path too long:** Allow long paths in Windows (`LongPathsEnabled`). Details are in `flash-setup.log` in the log folder.
+
+This has not been tested on a real Windows computer yet.

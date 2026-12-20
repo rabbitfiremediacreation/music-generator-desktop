@@ -93,3 +93,14 @@ Zustimmen kannst du nur im Dialog der Desktop-App. Vorher lehnt die App Flash au
 Die experimentelle Engine entfernst du in derselben Tabelle in der Zeile **MLX**.
 
 Die Modelldateien löschst du unter **Musikerzeugung**. Dort steht jede Variante einmal, auch wenn beide Engines sie nutzen. Löschst du sie, fehlt sie beiden. Deine fertigen Songs bleiben immer erhalten.
+
+### Unter Windows
+
+Die Runtime liegt in `%LOCALAPPDATA%\mg-flash`, nicht im Datenordner der App. So bleiben ihre Dateipfade kurz genug für Windows. Eine schon eingerichtete Runtime im alten Ordner nutzt die App weiter, bis du sie reparierst oder aktualisierst. **Runtime entfernen** löscht beide Orte.
+
+Startest du die App direkt aus dem Installer, kann sie sich einmal selbst neu starten. Sonst könnte Windows beim Einrichten eine Verknüpfung sperren (Fehler 448). Scheitert die Einrichtung trotzdem, nennt die App den Grund:
+
+- **Verknüpfung gesperrt:** Beende Music Generator, öffne es über das Startmenü neu und installiere die Runtime noch einmal.
+- **Dateipfad zu lang:** Erlaube in Windows lange Pfade (`LongPathsEnabled`). Einzelheiten stehen in `flash-setup.log` im Protokollordner.
+
+Auf einem echten Windows-Rechner ist das noch nicht getestet.

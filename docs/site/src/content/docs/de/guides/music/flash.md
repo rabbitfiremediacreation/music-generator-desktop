@@ -38,6 +38,8 @@ Klicke in der Songzeile auf **HQ** und wähle eine Stufe. Zur Wahl steht hier au
 
 HQ rechnet den Klang immer am Stück statt in Abschnitten. Dadurch gibt es keine Übergänge, und der Klang kann sich auch im Detail und in der Stereobreite ändern. Sehr lange Songs brauchen so mehr Speicher: Bei 10 Minuten waren es im Test auf einem Mac rund 2,5 GiB zusätzlich. Reicht der Speicher nicht, siehst du eine Meldung, und dein Song bleibt, wie er ist.
 
+Ist die Engine des Songs veraltet, steht im Menü **HQ** ein Hinweis darauf. **Engines** führt dann direkt zur Aktualisierung. Hochrechnen geht trotzdem.
+
 Mit der offiziellen Engine bleibt die Prozentzahl während der Klangberechnung stehen, auch wenn alles läuft. Dass die App noch rechnet, siehst du an der laufenden Uhr. Nach **Abbrechen** kann es gut 10 Sekunden dauern, bis die Engine frei ist.
 
 Es entsteht kein neuer Song, sondern eine weitere Aufnahme derselben Musik. In den Songdetails wechselst du mit dem Regler **Qualität** zwischen den fertigen Stufen. Die gewählte gilt für Wiedergabe, Export und Weiterverarbeitung. Entwürfe, verlängerte Songs und Songs mit neuem Ende lassen sich nicht neu rechnen.
@@ -84,7 +86,7 @@ Fehlt **Verlängern**, stammt der Song von der offiziellen Engine, ist ein Entwu
 
 Auch Songs der offiziellen Engine kannst du fortsetzen, dann mit ACE-Step: Wähle im Songmenü **••• → Aufnahme mit ACE-Step verlängern**. Wie es weitergeht, steht unter [Song verlängern](../extend/).
 
-Flash speichert mit 24 Bit, die verlängerte Version hat 16 Bit. Das Original bleibt unverändert.
+Flash speichert mit 24 Bit, die verlängerte Version hat 16 Bit. Das Original bleibt unverändert. Unter **••• → Nutzungsbedingungen** nennt die verlängerte Version im Abschnitt **Vorlage** auch die Bedingungen von ACE Music v1 Flash.
 
 ## Mit der Partitur arbeiten
 
