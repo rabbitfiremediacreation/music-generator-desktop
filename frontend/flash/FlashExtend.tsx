@@ -7,7 +7,9 @@ import { audioTime } from "../song-result";
 import type { Generation, Song } from "../types";
 import { extendText } from "./extend-messages";
 import { extensionRequest, extensionStart, LONGEST_SECONDS, repeatedExtension, shortestExtension, suggestedLength, sungLyrics } from "./extension";
+import { useOrigin } from "./FlashVersion";
 import { flashOptionsProblem } from "./options";
+import { useFlashContinuation } from "./useFlashContinuation";
 import "./extend.css";
 
 /** Queue a version and say what became of it. */
@@ -52,15 +54,17 @@ export function FlashExtend({ song, duration }: { song: Song; duration: number }
   </div>;
 }
 
-/** Say where an extended version goes on and offer another try from the same original. */
+/** Say where an extended version goes on and offer another try while its original can be continued. */
 export function FlashExtended({ song }: { song: Song }) {
   const text = extendText(useI18n().language);
   const { start, busy, note } = useVersionStart();
   const retake = song.params.flash?.retake;
+  const origin = useOrigin(retake?.extend ? retake.song_id : undefined);
+  const { waiting, allowed } = useFlashContinuation(origin.isSuccess ? origin.data : undefined);
   if (!retake?.extend) return null;
   return <div className="flash-extended">
     <span className="small">{text.extended(audioTime(retake.seconds))}</span>
-    <button type="button" className="sek mini" disabled={busy} onClick={() => start(repeatedExtension(song))}>{text.again}</button>
+    {(origin.isPending || waiting || allowed?.extend) && <button type="button" className="sek mini" disabled={busy || !allowed?.extend} onClick={() => start(repeatedExtension(song))}>{text.again}</button>}
     {note}
   </div>;
 }

@@ -1,9 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { modelErrorText } from "../expert-mode";
 import { useI18n } from "../react/i18n";
 import type { ReuseFocus, ReuseSong, Song } from "../types";
-import { flashApi } from "./api";
 import { arrangeText } from "./arrange-messages";
 import { extendText } from "./extend-messages";
 import { LONGEST_SECONDS, shortestExtension } from "./extension";
@@ -14,6 +12,7 @@ import { FlashScoreVersion } from "./FlashVersion";
 import { flashText } from "./messages";
 import { flashResult } from "./profile";
 import type { FlashScorePart } from "./types";
+import { useFlashContinuation } from "./useFlashContinuation";
 import { flashVersionKinds, retakeDuration } from "./versions";
 import "./versions.css";
 
@@ -33,15 +32,12 @@ export function FlashVersionPicker({ song, parts, onReuse }: Props) {
   }, [selection]);
   const duration = retakeDuration(song);
   const canExtend = duration !== null && !flashResult(song)?.draft && shortestExtension(duration) <= LONGEST_SECONDS;
-  const continuation = useQuery({
-    queryKey: ["models", "flash-continuation", song.id, song.file], queryFn: () => flashApi.continuation(song.id),
-    staleTime: 0, placeholderData: keepPreviousData, enabled: duration !== null,
-  });
-  const waiting: Choice[] = duration && continuation.isPending ? canExtend ? ["retake", "extend"] : ["retake"] : [];
+  const continuation = useFlashContinuation(duration === null ? undefined : song);
+  const waiting: Choice[] = !continuation.waiting ? [] : canExtend ? ["retake", "extend"] : ["retake"];
   const choices: Choice[] = flashVersionKinds(song);
   if (choices.length && parts.length) choices.push("arrange");
-  if (duration && continuation.data?.retake) choices.push("retake");
-  if (canExtend && continuation.data?.extend) choices.push("extend");
+  if (duration && continuation.allowed?.retake) choices.push("retake");
+  if (canExtend && continuation.allowed?.extend) choices.push("extend");
   if (!choices.length && !waiting.length)
     return duration && <p className="small" role="note">{modelErrorText(continuation.error ?? "flash_retake_unavailable", t)}</p>;
   const active = selection && choices.includes(selection) ? selection : choices[0];

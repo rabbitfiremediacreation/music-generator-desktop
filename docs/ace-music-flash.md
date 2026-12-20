@@ -393,7 +393,7 @@ Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ält
 
 Unter **Neue Version → Verlängern** wählst du die neue Gesamtlänge und kannst bei Songs mit Gesang am Ende Text ergänzen. Vorgeschlagen sind 30 s mehr, möglich sind mindestens 10 s mehr und höchstens 600 s insgesamt. **Song verlängern** startet die Berechnung.
 
-- **Neue Version:** Das Original bleibt unverändert, die Verlängerung erscheint als verknüpfte Version. **Neuer Versuch mit neuem Seed** startet sie mit denselben Angaben noch einmal.
+- **Neue Version:** Das Original bleibt unverändert, die Verlängerung erscheint als verknüpfte Version. **Neuer Versuch mit neuem Seed** startet sie mit denselben Angaben noch einmal, solange das Original und seine Zwischenergebnisse noch da sind.
 - **Letzte Sekunden neu:** Die App setzt 10 s vor dem Ende an, bei Songs unter 20 s in der Mitte. Ab dort ist alles neu, auch der alte Schluss.
 - **Ergebnis schwankt:** Im Hörvergleich mit vier Songs fand der Maintainer manche Verlängerungen besser als andere. Ein zweiter Versuch kann sich lohnen.
 - **Länge ist ein Ziel:** Die neuen Songs endeten in den Messungen unten bis zu 5,5 s früher.

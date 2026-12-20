@@ -77,6 +77,27 @@ it("continues a song only while its intermediate results exist", async () => {
   expect(labels()).toEqual(["Anderer Stil"]);
 });
 
+it("never offers a continuation from an outdated or failed answer", async () => {
+  const picker = <FlashVersionPicker song={flashSong()} parts={[]} onReuse={() => {}} />;
+  const answer = (continuation: () => Promise<FlashContinuation>) =>
+    mocks.invoke.mockImplementation(async (name: string) => name === "flash_continuation" ? continuation() : []);
+  answer(async () => ({ retake: true, extend: false }));
+  const { client, update } = renderFlash(picker);
+  const offered = ["Anderer Stil", "Ab einer Stelle neu"];
+  await waitFor(() => expect(labels()).toEqual(offered));
+  update(null);
+  await act(() => new Promise(resolve => setTimeout(resolve)));
+  let resolve = (_: FlashContinuation) => {};
+  answer(() => new Promise(done => { resolve = done; }));
+  update(picker);
+  expect(labels()).toEqual(["Anderer Stil"]);
+  await act(async () => resolve({ retake: true, extend: false }));
+  await waitFor(() => expect(labels()).toEqual(offered));
+  answer(async () => { throw new Error("offline"); });
+  await act(() => invalidateModels(client));
+  await waitFor(() => expect(labels()).toEqual(["Anderer Stil"]));
+});
+
 it("says why a song without score and intermediate results has no new version", async () => {
   mocks.invoke.mockResolvedValue({ retake: false, extend: false });
   const song = flashSong({ result_meta: { duration: 9, duration_source: "wav", flash: { session_id: "abc", score: null, draft: true } } });
