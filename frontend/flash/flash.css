@@ -54,4 +54,6 @@
 .flash-rerender-menu [data-level] .small { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; font-weight: 400; }
 .flash-rerender-menu [data-level] svg { color: var(--accent2); }
 .flash-rerender-menu [data-level="ultra"], .flash-rerender-menu [data-level="ultra"] svg { color: light-dark(#6d36b1, #d08bff); font-weight: 700; }
+.flash-rerender-menu .engine-update-hint { display: block; width: 0; min-width: 100%; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+.flash-rerender-menu .engine-update-hint .small { display: block; padding: 0 9px 4px; }
 .flash-version-note { margin: 0 0 12px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
