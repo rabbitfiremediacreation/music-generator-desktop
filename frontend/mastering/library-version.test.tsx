@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
+import { useQuery } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flashSong, renderFlash } from "../flash/test-support";
-import { invalidateLibrary } from "../react/data";
+import { invalidateLibrary, queryKeys } from "../react/data";
 import { Player, usePlayer } from "../react/player";
 import type { Song } from "../types";
 import { Deck } from "./deck";
@@ -25,6 +26,12 @@ function Listener({ song = original, range }: { song?: Song; range?: [number, nu
   const player = usePlayer();
   useLibraryVersion();
   return <><button onClick={() => player.play(song, range)}>play</button><button onClick={() => player.play({ ...original, id: "other" })}>other</button></>;
+}
+
+/** The switch as the app shows it, with the current state of the library. */
+function LibrarySwitch({ song }: { song: Song }) {
+  const { data } = useQuery<Song>({ queryKey: queryKeys.song(song.id), queryFn: () => ipc.song(song.id), initialData: song });
+  return <MasterSwitch song={data} />;
 }
 
 /** Play the original without any mastering dialog. The result announces a change in the library. */
@@ -120,7 +127,7 @@ function start(loudness_before = -18) {
   ipc.songAudio.mockImplementation((_, chosen: boolean) => chosen
     ? new Promise((resolve, reject) => { loading.finish = () => resolve(new Uint8Array([10]).buffer); loading.fail = () => reject(new Error("EncodingError")); })
     : Promise.resolve(new Uint8Array([10]).buffer));
-  const { client } = renderFlash(<><Listener song={song} /><MasterSwitch song={song} /><Player /></>);
+  const { client } = renderFlash(<><Listener song={song} /><LibrarySwitch song={song} /><Player /></>);
   fireEvent.click(screen.getByText("play"));
   const change = async (next: Song) => { ipc.song.mockResolvedValue(next); await act(() => invalidateLibrary(client)); };
   return { song, loading, change };
@@ -283,4 +290,33 @@ it("still stops at the end of a range after the first master has loaded the song
   ipc.song.mockResolvedValue({ ...original, master: master("1") });
   await act(() => invalidateLibrary(client));
   await waitFor(() => expect(engine.play).toHaveBeenLastCalledWith(undefined, 5));
+});
+
+it("does not turn off a new master for a waiting choice between the old recordings", async () => {
+  const { song, loading, audio, change } = await compare();
+  chooseMaster();
+  await waitFor(() => expect(screen.getByRole<HTMLInputElement>("radio", { name: "Master" }).checked).toBe(true));
+  const { fail } = loading;
+  fireEvent.click(screen.getByRole("radio", { name: "Original" }));
+  await change({ ...song, master_active: true, master: master("2") });
+  await waitFor(() => expect(readings(true)).toBe(2));
+  await act(async () => loading.finish());
+  await waitFor(() => expect(audio.sources.length).toBe(2));
+  const answers = ipc.song.mock.calls.length;
+  await act(async () => fail());
+  await waitFor(() => expect(ipc.song.mock.calls.length).toBeGreaterThan(answers));
+  await act(async () => {});
+  expect(ipc.selectMaster).not.toHaveBeenCalled();
+});
+
+it("forgets that a master could not be played once a new one replaced it", async () => {
+  const { song, loading, audio, change } = await compare();
+  chooseMaster();
+  await act(async () => loading.fail());
+  expect((await screen.findByRole("alert")).textContent).toContain("cannot be played");
+  await change({ ...song, master_active: true, master: master("2") });
+  await waitFor(() => expect(readings(true)).toBe(2));
+  await act(async () => loading.finish());
+  await waitFor(() => expect(audio.sources.length).toBe(2));
+  expect(screen.queryByRole("alert")).toBeNull();
 });
