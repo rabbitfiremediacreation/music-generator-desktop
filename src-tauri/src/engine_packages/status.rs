@@ -61,9 +61,7 @@ pub(super) fn package_status(
         id: package.id.clone(),
         bytes: package.bytes,
         installed: bundled || installed.is_some(),
-        update_available: installed.map_or(legacy, |(current, directory)| {
-            !package.is_current(current, directory)
-        }),
+        update_available: package.update_available(data),
         removable: current.is_some() || legacy || package.removed_root(data).exists(),
         installed_version: installed
             .map(|(current, _)| version(current.revision.clone()))

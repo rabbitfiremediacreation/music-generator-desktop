@@ -122,6 +122,16 @@ impl Package {
         installed.revision == self.revision && self.files_ready(directory)
     }
 
+    /// Whether a usable installation differs from the revision this app was built with.
+    fn update_available(&self, data: &Path) -> bool {
+        active_installation(data, &self.id)
+            .filter(|(_, directory)| directory.join(&self.executable).is_file())
+            .map_or_else(
+                || self.has_legacy_pytorch(data),
+                |(installed, directory)| !self.is_current(&installed, &directory),
+            )
+    }
+
     fn files_ready(&self, directory: &Path) -> bool {
         directory.join(&self.executable).is_file()
             && self
@@ -168,6 +178,13 @@ fn find(id: &str) -> Option<&'static Package> {
     release().packages.iter().find(|package| package.id == id)
 }
 
+fn providing(executable: &Path) -> Option<&'static Package> {
+    release()
+        .packages
+        .iter()
+        .find(|package| package.has_executable(executable))
+}
+
 pub(crate) fn contains(id: &str) -> bool {
     find(id).is_some()
 }
@@ -195,12 +212,14 @@ pub(crate) fn uninstall(data: &Path, id: &str) -> Result<()> {
 }
 
 pub(crate) fn resources_for(bundled: &Path, data: &Path, executable: &Path) -> PathBuf {
-    release()
-        .packages
-        .iter()
-        .find(|package| package.has_executable(executable))
+    providing(executable)
         .and_then(|package| package.installed_resources(data, executable))
         .unwrap_or_else(|| bundled.to_owned())
+}
+
+/// Whether the installed package that provides this executable is outdated.
+pub(crate) fn update_available(data: &Path, executable: &Path) -> bool {
+    providing(executable).is_some_and(|package| package.update_available(data))
 }
 
 pub(crate) fn ace_resources(bundled: &Path, data: &Path) -> PathBuf {

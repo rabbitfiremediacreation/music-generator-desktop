@@ -24,16 +24,16 @@ import { sortTrackGroups, trackGroup, trackGroups, type TrackGroup } from "../..
 import type { Pcm } from "./transport-core";
 import "./mixer.css";
 
-export function StemMixer({ job, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, onDirtyChange, active = true }: {
+export function StemMixer({ job, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, onOpenEngines, onDirtyChange, active = true }: {
   job: StemJob; onBack: () => void; onClose: () => void; onOpenProject?: (project: StemJob) => void;
-  onNewSeparation?: () => void; onOpenModels?: () => void; onDirtyChange?: (dirty: boolean) => void; active?: boolean;
+  onNewSeparation?: () => void; onOpenModels?: () => void; onOpenEngines?: () => void; onDirtyChange?: (dirty: boolean) => void; active?: boolean;
 }) {
   const { t } = useI18n();
   const versions = useQuery({ queryKey: ["stem-mixes", job.id], queryFn: () => stemApi.mixes(job.id), networkMode: "always", retry: false });
   if (!job.project || versions.isPending) return <p role="status">{t("desktop_checking")}</p>;
   return <MixerEditor job={job} project={job.project} name={job.request.name} sourceAudio={job.source.audio}
     versions={versions.data ?? []} key={job.id} onBack={onBack} onClose={onClose} onOpenProject={onOpenProject}
-    onNewSeparation={onNewSeparation} onOpenModels={onOpenModels} onDirtyChange={onDirtyChange} active={active}
+    onNewSeparation={onNewSeparation} onOpenModels={onOpenModels} onOpenEngines={onOpenEngines} onDirtyChange={onDirtyChange} active={active}
     readError={versions.error ? stemError(versions.error, t) : undefined} />;
 }
 
@@ -62,10 +62,10 @@ function resetTrack(track: Track, mutedRoles?: string[]): Track {
     mute: mutedRoles?.includes(track.role) ?? false };
 }
 
-function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, versions, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, onDirtyChange, readError, active }: {
+function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, versions, onBack, onClose, onOpenProject, onNewSeparation, onOpenModels, onOpenEngines, onDirtyChange, readError, active }: {
   job?: StemJob; project: MixerProject; name: string; sourceAudio?: StemSource["audio"]; songAudio?: Pcm;
   versions: MixVersion[]; onBack: () => void; onClose: () => void;
-  onOpenProject?: (project: StemJob) => void; onNewSeparation?: () => void; onOpenModels?: () => void;
+  onOpenProject?: (project: StemJob) => void; onNewSeparation?: () => void; onOpenModels?: () => void; onOpenEngines?: () => void;
   onDirtyChange?: (dirty: boolean) => void; readError?: string; active: boolean;
 }) {
   const { t, language } = useI18n();
@@ -434,7 +434,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
           store={transport} gesture={gesture} change={patch => edit(current => ({ ...current, ...patch }))} />
       </div>
     </div>
-    {job && generating && <GenerateStemTrack mix={mix} generation={generation} onClose={closeGeneration} onManage={onOpenModels} />}
+    {job && generating && <GenerateStemTrack mix={mix} generation={generation} onClose={closeGeneration} onManage={onOpenModels} onOpenEngines={onOpenEngines} />}
     {repairing?.tool === "dynamic_eq" && editedTrack && <LiveEqDialog id={job?.id} role={editedTrack.replacement ?? editedTrack.role}
       name={repairing.name} frame={repairing.frame} frames={project.frames} rate={project.rate}
       transport={transport} gesture={gesture} settings={editedTrack.dynamic_eq} onEdit={update => edit(current => ({

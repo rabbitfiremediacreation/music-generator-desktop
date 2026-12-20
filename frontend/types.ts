@@ -240,7 +240,7 @@ export interface CatalogProfile {
   runtime_note?: string;
   expert_only?: boolean;
   experimental?: boolean;
-  available: boolean; engine_installed?: boolean; unavailable_reason?: string | null;
+  available: boolean; engine_installed?: boolean; engine_update_available?: boolean; unavailable_reason?: string | null;
   /** Set when only RAM blocks an otherwise supported platform target. */
   unavailable_ram?: { required_bytes: number; available_bytes: number } | null;
   install_command?: string;
@@ -339,6 +339,7 @@ export interface ModelCatalog {
   profiles?: CatalogProfile[];
   providers: { id: string; name: string; status: "available" | "planned" | "preview"; adapter: string | null; source: string }[];
   ace_step_available?: boolean;
+  ace_step_update_available?: boolean;
   selection: ModelSelection; hardware: Bootstrap["hardware"]; free_bytes: number | null;
   model_profiles?: Record<string, ModelSelection>;
   models_dir: string; busy: boolean;
