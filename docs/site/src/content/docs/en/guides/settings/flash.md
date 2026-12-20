@@ -85,7 +85,3 @@ Open **Settings → Models → Engines** and click **Manage** next to ACE Music 
 Remove the experimental engine in the **MLX** row of the same table.
 
 Delete the model files under **Music generation**. Each variant is listed once there, even if both engines use it. If you delete it, both engines lose it. Your finished songs always stay.
-
-## Limits
-
-Flash does not work through [phone access](../phone/) or [MCP](../mcp/), other engines do.

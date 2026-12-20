@@ -85,7 +85,3 @@ Deine Zustimmung speichert die App nur auf diesem Rechner.
 Die experimentelle Engine entfernst du in derselben Tabelle in der Zeile **MLX**.
 
 Die Modelldateien löschst du unter **Musikerzeugung**. Dort steht jede Variante einmal, auch wenn beide Engines sie nutzen. Löschst du sie, fehlt sie beiden. Deine fertigen Songs bleiben immer erhalten.
-
-## Grenzen
-
-Über [Handy-Zugriff](../phone/) und [MCP](../mcp/) lässt sich Flash nicht nutzen, andere Engines schon.
