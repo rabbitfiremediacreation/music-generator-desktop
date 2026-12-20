@@ -1,5 +1,7 @@
 import { extensionStart } from "./flash/extension";
 import { FLASH_PROVIDER, flashResult } from "./flash/profile";
+import { withCreativity } from "./flash/sampling";
+import { previewVocalLora } from "./browser-preview-flash";
 import type { Song } from "./types";
 
 const original = "demo-vocals";
@@ -42,6 +44,7 @@ export function previewScore(id: string, order?: number[]) {
 function example(id: string, title: string, steps = [16]): Song {
   const instrumental = id === "demo-instrumental", draft = id === "demo-draft", official = id === "demo-official";
   const longer = id === "demo-extended", rendering = id === "demo-rendering";
+  const vocals = id === original || longer;
   const duration = draft ? 18 : previewSections(id).at(-1)!.end;
   const lyrics = instrumental ? "[Instrumental]" : [verse, chorus, ...(longer ? [chorus] : [])].join("\n\n");
   const style = instrumental ? "Ambient piano, brushed drums, warm bass" : "Indie pop, soft vocals, electric piano";
@@ -55,8 +58,10 @@ function example(id: string, title: string, steps = [16]): Song {
     engine: FLASH_PROVIDER,
     params: {
       model_selection: { provider: FLASH_PROVIDER, synthesis, language: "" }, style, instrumental,
+      ...(vocals && { lora: { id: previewVocalLora.id, scale: 0.75 }, lora_adapter: previewVocalLora }),
       lyrics: instrumental ? undefined : lyrics, duration, seed: 42, inference_steps: steps.at(-1),
       flash: {
+        ...(vocals && { sampling: withCreativity(undefined, 2), plan_caption: "Soft lead vocal over electric piano, a bright chorus with close harmonies." }),
         retake: longer ? { song_id: original, seconds: extensionStart(48), extend: true } : undefined,
         source_song_id: rendering ? original : undefined, score: rendering && score ? score : undefined,
       },

@@ -5,13 +5,21 @@ import { CREATIVITY_MARKS, creativityOf, samplingDefaults, samplingRanges, sampl
 import { tuningText } from "./tuning-messages";
 import type { FlashSettingProps } from "./types";
 
-/** One control for all stages, and the single values behind it for each stage. */
+/** The main form controls all three temperatures together. */
 export function FlashCreativity({ options: { sampling }, update }: FlashSettingProps) {
   const text = tuningText(useI18n().language), creativity = creativityOf(sampling);
-  return <InferenceGroup title={text.creativity_group}>
-    <InferenceSlider name="flash_creativity" label={text.creativity} min={-CREATIVITY_MARKS} max={CREATIVITY_MARKS} defaultValue={0}
+  return <>
+    <InferenceSlider name="flash_creativity" label={text.creativity} title={text.creativity_hint} min={-CREATIVITY_MARKS} max={CREATIVITY_MARKS} defaultValue={0}
       value={creativity} onChange={value => update({ sampling: withCreativity(sampling, value) })} />
-    <p className="small">{creativity === undefined ? text.creativity_custom : text.creativity_hint}</p>
+    {creativity === undefined && <p className="small" role="status">{text.creativity_custom}</p>}
+  </>;
+}
+
+/** Advanced controls edit the same sampling settings one stage at a time. */
+export function FlashSamplingFields({ options: { sampling }, update }: FlashSettingProps) {
+  const text = tuningText(useI18n().language);
+  return <InferenceGroup title={text.creativity_group} help={samplingValues.map(name =>
+    <p key={name}><strong>{text.values[name]}</strong> · {text.value_hints[name]}</p>)}>
     {samplingStages.map(stage => <InferenceGroup key={stage} title={text.stages[stage]}>
       <div className="inference-grid">
         {samplingValues.map(name => <InferenceSlider key={name} name={`flash_${stage}_${name}`} label={text.values[name]} title={text.value_hints[name]}

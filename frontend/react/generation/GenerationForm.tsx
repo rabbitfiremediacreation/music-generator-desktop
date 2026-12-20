@@ -8,6 +8,7 @@ import { Switch } from "../../Switch";
 import type { Generation, ModelSelection, Yue2Options } from "../../types";
 import { reusedYue2Options, Yue2Fields, yue2OptionsError } from "../../yue2/Yue2Fields";
 import { yue2ErrorText, yue2Text } from "../../yue2/messages";
+import { FlashCreativity } from "../../flash/FlashCreativity";
 import { FlashDurationSwitch, FlashFields } from "../../flash/FlashFields";
 import { FlashVersionNote } from "../../flash/FlashVersion";
 import { FlashQuality } from "../../flash/FlashQuality";
@@ -277,7 +278,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   }
   useEffect(() => {
     const hotkey = (event: KeyboardEvent) => {
-      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
       if (event.code === "KeyG") { event.preventDefault(); if (!settingsBlocked) form.current?.requestSubmit(); }
     };
     document.addEventListener("keydown", hotkey); return () => document.removeEventListener("keydown", hotkey);
@@ -342,7 +343,10 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
           {extendedDuration && <span className="small" id="extended-duration-hint">{t("extended_duration_hint")}</span>}
           {duration > 300 && <span className="small" id="lenHint" aria-live="polite">{t("len_long")}</span>}
         </div>
-        {flash && <FlashQuality steps={inferenceSteps} sampler={flashOptions.sampler} onChange={inference_steps => changeAdvanced({ inference_steps })} />}
+        {flash && <>
+          <FlashQuality steps={inferenceSteps} sampler={flashOptions.sampler} onChange={inference_steps => changeAdvanced({ inference_steps })} />
+          <FlashCreativity options={flashOptions} update={patch => setFlashOptions(current => ({ ...current, ...patch }))} />
+        </>}
         {abilities.bpm && <div className="field"><span className="lbl" title={t("bpm_tip")}>BPM</span><Slider name="bpm" label="BPM" value={values.bpm} min={50} max={200} format="bpm" onChange={bpm => update({ bpm })} /></div>}
       </>}
       {lyricsModes.length > 0 && <LyricsFields values={values} update={update} mode={lyricsMode} modes={lyricsModes}

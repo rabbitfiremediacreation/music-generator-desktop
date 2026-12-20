@@ -22,7 +22,10 @@ interface Props { catalog: ModelCatalog; selection: ModelSelection; disabled: bo
 /** Flash only takes the user's own files. Every other model offers a catalog and a search. */
 export function LoraManager(props: Props) {
   return props.selection.provider === FLASH_PROVIDER
-    ? <FlashLoras adapters={props.catalog.loras ?? []} disabled={props.disabled} />
+    ? <details className="model-picker-disclosure">
+      <summary>LoRA</summary>
+      <FlashLoras adapters={props.catalog.loras ?? []} disabled={props.disabled} />
+    </details>
     : <HubLoraManager {...props} />;
 }
 

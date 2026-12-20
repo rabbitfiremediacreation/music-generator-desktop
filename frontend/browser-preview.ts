@@ -4,7 +4,7 @@ import { bundledProfile } from "./expert-mode";
 import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
-import { previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
+import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
 import { previewExtendable, previewFlashSongs, previewParts, previewScore, previewSections } from "./browser-preview-songs";
 import { previewAudio } from "./browser-preview-audio";
 import { songDuration } from "./song-result";
@@ -32,6 +32,7 @@ export function installBrowserPreview() {
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;
+  let loras = [...previewFlashLoras];
   const removedModels = new Set<string>();
   const missing: Song[] = [
     { id: "preview-1", title: "Night Train", caption: "A mellow jazz trio with brushed drums", favorite: true },
@@ -139,7 +140,7 @@ export function installBrowserPreview() {
       case "model_catalog": {
         const titlePresent = !removedModels.has(setupFixture.title_model.file);
         return {
-          ...catalog, profiles, expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
+          ...catalog, profiles, loras, expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
           hardware, free_bytes: null, models_dir: settings.models_dir, busy: false,
           title_model: { ...setupFixture.title_model, verified: titlePresent, present: titlePresent, partial_bytes: 0 },
           models: catalog.models.map(model => {
@@ -148,6 +149,15 @@ export function installBrowserPreview() {
           }),
         };
       }
+      case "import_flash_lora": {
+        const adapter = previewFlashImport(args.folder === true);
+        if (!adapter) return null;
+        if (!loras.some(item => item.id === adapter.id)) loras = [...loras, adapter];
+        return adapter.id;
+      }
+      case "remove_lora":
+        loras = loras.filter(adapter => adapter.id !== args.id);
+        return undefined;
       case "list_lora_suggestions":
         return previewLoraSuggestions(args.selection as ModelSelection);
       case "discover_hugging_face_models":

@@ -252,21 +252,27 @@ Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35
 
 ### Weitere Einstellungen
 
-Alle Einstellungen stehen im Songformular, die seltenen im Expertenbereich. Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie bisher. Die App schickt nur geänderte Werte an die Engine. Beide Engines verstehen dieselben Werte.
+Im Songformular findest du **Kreativität** direkt unter **Qualität**. Unter **Erweitert** kannst du [eigene LoRAs](ace-music-flash-lora.md) verwalten und die Einstellungen für Partitur, Songplan und Klangberechnung anpassen. Öffne einen Abschnitt und klicke auf **ⓘ**, um die Erklärungen einzublenden.
+
+Sobald eine Partitur vorliegt, verschiebt **Transponieren** das gesamte Stück in Halbtonschritten. Mit **Gesangsoktave** kannst du unabhängig davon nur die Gesangsmelodie um bis zu zwei Oktaven anheben oder absenken.
+
+Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie bisher. Die App schickt nur geänderte Werte an die Engine. Beide Engines verstehen dieselben Werte.
 
 | Einstellung | Wirkung auf den Song | Zeit | Feld und Grenzen |
 | --- | --- | --- | --- |
-| Oktave des Gesangs | verschiebt nur die Gesangsmelodie der Partitur, zusätzlich zum Transponieren. Nur mit Partitur. | gleich | `score_octaves`, −2 bis 2 |
+| Gesangsoktave | verschiebt nur die Gesangsmelodie der Partitur, zusätzlich zum Transponieren. Nur mit Partitur. | gleich | `score_octaves`, −2 bis 2 |
 | Kreativität | links bleibt das Modell beim Naheliegenden, rechts wagt es mehr und kann auch danebenliegen | gleich | `sampling`, siehe unten |
-| Eigene Beschreibung für den Songplan | ersetzt die Beschreibung, die das Modell sonst selbst in den Plan schreibt | gleich | `plan_caption`, höchstens 2048 Zeichen |
-| Nach dem Plan nur dieser Beschreibung folgen | Partitur und Musik sehen die Beschreibung oben im Formular nicht mehr | gleich | `plan_caption_prompt`, nur mit eigener Beschreibung |
+| Songplan → Eigene Beschreibung | ersetzt die Beschreibung, die das Modell sonst selbst in den Plan schreibt | gleich | `plan_caption`, höchstens 2048 Zeichen |
+| Nur dieser Beschreibung folgen | Partitur und Musik sehen die Beschreibung oben im Formular nicht mehr | gleich | `plan_caption_prompt`, nur mit eigener Beschreibung |
 | Verfahren | wie aus der fertigen Musik Klang wird, Melodie und Text bleiben gleich | je Qualitätsstufe etwa gleich | `sampler`: `midpoint`, `euler`, `ab3` |
-| Überlappung der Abschnitte | wie viel vom vorigen Abschnitt für den Übergang noch einmal gerechnet wird | kein messbarer Unterschied bei 45 s | `redo`: 12, 16 oder 32 |
-| Song am Stück rendern | der ganze Song entsteht auf einmal, ohne Übergänge und ohne Live-Vorschau | bei 45 s kürzer, braucht bei langen Songs mehr Speicher | `streaming: false` |
+| Überlappung | wie viel vom vorigen Abschnitt für den Übergang noch einmal gerechnet wird | kein messbarer Unterschied bei 45 s | `redo`: 12, 16 oder 32 |
+| Am Stück rendern | der ganze Song entsteht auf einmal, ohne Übergänge und ohne Live-Vorschau | bei 45 s kürzer, braucht bei langen Songs mehr Speicher | `streaming: false` |
 
 #### Kreativität
 
-Der Regler geht von −5 bis 5. Er multipliziert die Temperatur aller drei Stufen mit `1 + Wert / 10`. Bei 0 schickt die App nichts, es gelten also genau die Vorgaben des Modells. Ein gemeinsamer Faktor erhält das Verhältnis der Stufen: Die Partitur bleibt vorsichtiger als die Musik. Die übrigen Werte lassen sich darunter einzeln setzen.
+Der Regler **Kreativität** geht von −5 bis 5. Er multipliziert die Temperatur aller drei Stufen mit `1 + Wert / 10`. Bei 0 gelten die Temperaturvorgaben des Modells. Der gemeinsame Faktor erhält das Verhältnis der Stufen. Die Partitur bleibt vorsichtiger als die Musik.
+
+Unter **Erweitert → Kreativität pro Stufe** lassen sich die Werte für Songplan, Partitur und Musik einzeln einstellen. Wenn du danach den Hauptregler bewegst, ersetzt er die drei Temperaturen. Die übrigen Einzelwerte bleiben erhalten.
 
 | Wert | Plan | Partitur | Musik | Grenzen |
 | --- | --- | --- | --- | --- |
