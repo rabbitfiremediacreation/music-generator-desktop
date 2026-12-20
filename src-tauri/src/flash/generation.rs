@@ -1,7 +1,10 @@
 //! Run one accepted song: find or create its session, follow it and take over the result.
 use super::{
     adapter::Adapter,
-    api::{Action, Client, Create, Event, EventKind, Extension, Info, Status, SAMPLE_RATE},
+    api::{
+        Action, Client, Create, Event, EventKind, Extension, Info, Stage, StageProgress, Status,
+        SAMPLE_RATE,
+    },
     jobs::{Job, Jobs},
     layout::Layout,
     release,
@@ -25,7 +28,8 @@ use std::{
 };
 
 const POLL: Duration = Duration::from_millis(300);
-const STOP_TIMEOUT: Duration = Duration::from_secs(60);
+/// Enough for a window; a whole song can take minutes until the publisher's service listens.
+const STOP_TIMEOUT: Duration = Duration::from_secs(10);
 
 type Output = (Vec<u8>, String, Value);
 
@@ -84,6 +88,7 @@ struct Track {
     plan: Value,
     score: Option<String>,
     error: Option<String>,
+    stage: Option<StageProgress>,
 }
 
 impl Track {
@@ -101,12 +106,33 @@ impl Track {
         }
     }
 
+    /// Report how far a song without audio is. A song in one pass has none until its end. The
+    /// rendering starts when its music is written and stays without steps if nobody counts them.
+    fn before_audio(&self) -> Progress {
+        let Some(stage) = self.stage else {
+            return Progress::new("planning");
+        };
+        let finished = stage.total.is_some_and(|total| stage.current >= total);
+        let counted = |phase| Progress {
+            step: Some(stage.current),
+            total_steps: stage.total,
+            ..Progress::new(phase)
+        };
+        match (stage.stage, finished) {
+            (Stage::Music, false) => counted("lm"),
+            (Stage::Music, true) => Progress::new("dit"),
+            (Stage::Dit, false) => counted("dit"),
+            (Stage::Dit, true) => Progress::new("vae"),
+            (Stage::Other, _) => Progress::new("planning"),
+        }
+    }
+
     /// Report seconds of finished audio. The total stays open until the model has planned it.
     fn progress(&self, elapsed_seconds: u64) -> Progress {
         if self.frames == 0 {
             return Progress {
                 elapsed_seconds,
-                ..Progress::new("planning")
+                ..self.before_audio()
             };
         }
         let step = (self.frames / SAMPLE_RATE) as u32;
@@ -122,7 +148,11 @@ impl Track {
     fn failure(&self) -> Error {
         let reason = self.error.as_deref().unwrap_or_default();
         let lower = reason.to_ascii_lowercase();
-        if lower.contains("out of memory") || lower.contains("insufficient memory") {
+        // MLX names a refused allocation `[metal::malloc]` or `[malloc]`.
+        if ["out of memory", "insufficient memory", "malloc]"]
+            .iter()
+            .any(|sign| lower.contains(sign))
+        {
             return message("flash_out_of_memory");
         }
         // The native engine's word for a new take in which the model ended the song at once.
@@ -146,6 +176,7 @@ struct Run<'a> {
     song: String,
     params: &'a Value,
     timeout: Duration,
+    stop_timeout: Duration,
 }
 
 /// Generate on the app-owned service: the publisher's, or the app's own engine when `native`
@@ -186,6 +217,7 @@ pub(crate) async fn generate(
             .ok_or_else(|| message("Music generation requires a queued song"))?,
         params,
         timeout: Duration::from_secs_f64(settings.timeout_minutes * 60.0),
+        stop_timeout: STOP_TIMEOUT,
     };
     let result = run.execute(progress).await;
     // A finished song stays available to a running preview until the next one starts.
@@ -330,6 +362,7 @@ impl Run<'_> {
                 Err(error) => return Err(error),
             };
             let (status, full) = (page.status, page.is_full());
+            track.stage = page.progress;
             page.events.into_iter().for_each(|event| track.apply(event));
             self.flash
                 .live
@@ -388,6 +421,9 @@ impl Run<'_> {
     }
 
     fn metadata(&self, session: &str, track: &Track, draft: bool, info: &Info) -> Value {
+        let retake = requested(self.params);
+        // What follows on a kept beginning is always rendered piece by piece.
+        let streaming = retake.is_some() || self.params["flash"]["streaming"] != false;
         json!({
             "seed": self.params["seed"],
             "backend": info.lm_backend,
@@ -402,30 +438,40 @@ impl Run<'_> {
                 "plan": track.plan,
                 "score": track.score,
                 "draft": draft,
-                "retake": requested(self.params),
+                "retake": retake,
+                "streaming": streaming,
             },
         })
     }
 
     /// Stop and delete a session nobody will use. Failures leave it to the cleanup in settings.
+    /// A service that goes on computing is ended, so that the next song does not wait for it.
     async fn discard(&self, session: &str) {
         let _ = self.client.control(session, Action::Stop).await;
-        let deadline = Instant::now() + STOP_TIMEOUT;
-        while Instant::now() < deadline {
+        match self.settles(session).await {
+            true => drop(self.client.delete(session).await),
+            false => self.flash.service.abort(),
+        }
+        self.jobs.remove(&self.song);
+    }
+
+    /// Whether the service stops computing the session within `stop_timeout`.
+    async fn settles(&self, session: &str) -> bool {
+        let deadline = Instant::now() + self.stop_timeout;
+        loop {
             match self.client.session(session).await {
                 Ok(Some(current))
                     if !matches!(
                         current.status,
                         Status::Stopped | Status::Failed | Status::Complete | Status::Paused
-                    ) =>
-                {
-                    tokio::time::sleep(POLL).await
-                }
-                _ => break,
+                    ) => {}
+                _ => return true,
             }
+            if Instant::now() >= deadline {
+                return false;
+            }
+            tokio::time::sleep(POLL).await;
         }
-        let _ = self.client.delete(session).await;
-        self.jobs.remove(&self.song);
     }
 }
 

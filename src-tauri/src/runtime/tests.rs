@@ -183,6 +183,15 @@ fn remaining_time_uses_the_song_clock_instead_of_the_current_phase() {
         runtime.progress().unwrap().estimated_remaining_seconds,
         Some(remaining)
     );
+
+    let uncounted = operation.report(Progress::new("dit"), 50).unwrap();
+    assert_eq!(uncounted.estimated_remaining_seconds, None);
+    let counted = Progress {
+        step: Some(1),
+        ..Progress::new("dit")
+    };
+    let update = operation.report(counted, 50).unwrap();
+    assert!(update.estimated_remaining_seconds.is_some());
 }
 
 #[test]

@@ -92,19 +92,25 @@ async fn a_song_from_the_real_model_reaches_the_library() {
         .unwrap();
 }
 
-/// FLASH_QA_ROOT is a profile used by the app before, FLASH_QA_SONG one of its songs and FLASH_QA_STEPS the new quality.
-#[tokio::test]
-#[ignore = "needs a profile with an accepted license, its model files and a finished song"]
-async fn a_finished_song_gets_another_quality() {
+/// The profile FLASH_QA_ROOT, which the app used before, with its license decision.
+fn used_profile() -> Arc<AppState> {
     let data = PathBuf::from(variable("FLASH_QA_ROOT")).join("data");
-    let (id, steps) = (
-        variable("FLASH_QA_SONG"),
-        variable("FLASH_QA_STEPS").parse().unwrap(),
-    );
     consent::ensure(PROVIDER, &data).expect("The tester has not accepted the license");
     let resources = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources");
     let state = Arc::new(AppState::new(Database::open(&data).unwrap(), resources));
     assert!(state.restore_setup().unwrap());
+    state
+}
+
+/// FLASH_QA_SONG is a song of the profile and FLASH_QA_STEPS its new quality.
+#[tokio::test]
+#[ignore = "needs a profile with an accepted license, its model files and a finished song"]
+async fn a_finished_song_gets_another_quality() {
+    let (id, steps) = (
+        variable("FLASH_QA_SONG"),
+        variable("FLASH_QA_STEPS").parse().unwrap(),
+    );
+    let state = used_profile();
     let before = state.db.song(&id).unwrap();
     let app = tauri::test::mock_app();
     let worker = tokio::spawn(crate::jobs::worker(state.clone(), app.handle().clone()));
@@ -119,6 +125,10 @@ async fn a_finished_song_gets_another_quality() {
 
     assert_ne!(after.file, before.file);
     assert_eq!(after.params["inference_steps"], steps);
+    assert_eq!(
+        after.result_meta.as_ref().unwrap()["flash"]["streaming"],
+        false
+    );
     let songs = PathBuf::from(state.db.settings().unwrap().songs_dir);
     for song in [&before, &after] {
         let file = songs.join(song.file.as_ref().unwrap());
@@ -139,9 +149,70 @@ async fn a_finished_song_gets_another_quality() {
         .unwrap();
 }
 
+/// Cancel a rendition while its sound is computed. The engine has to be free soon after, and the
+/// song stays as it was. Uses the same variables; the quality may not exist yet.
+#[tokio::test]
+#[ignore = "needs a profile with an accepted license, its model files and a finished song"]
+async fn a_cancelled_quality_frees_the_engine() {
+    let (id, steps) = (
+        variable("FLASH_QA_SONG"),
+        variable("FLASH_QA_STEPS").parse().unwrap(),
+    );
+    let state = used_profile();
+    let before = state.db.song(&id).unwrap();
+    let app = tauri::test::mock_app();
+    let worker = tokio::spawn(crate::jobs::worker(state.clone(), app.handle().clone()));
+    crate::admission::rerender(&state, &id, steps).unwrap();
+    let rendering = tokio::time::timeout(LIMIT, async {
+        loop {
+            match state.runtime.progress() {
+                Some(update) if update.progress.phase == "dit" => return update.job_id,
+                _ => tokio::time::sleep(Duration::from_millis(200)).await,
+            }
+        }
+    });
+    let rendition = rendering.await.expect("The rendering did not start");
+    tokio::time::sleep(Duration::from_secs(5)).await;
+
+    let cancelled = std::time::Instant::now();
+    let cancel = || state.db.cancel_rendition(&rendition);
+    assert!(state.runtime.cancel_song(&rendition, cancel).unwrap());
+    while state.runtime.progress().is_some() {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    println!(
+        "Free after {:.1} s, service still running: {}",
+        cancelled.elapsed().as_secs_f64(),
+        state.flash.service.is_alive()
+    );
+    assert!(cancelled.elapsed() < Duration::from_secs(15));
+    assert_eq!(state.db.song(&id).unwrap().file, before.file);
+
+    state.begin_shutdown();
+    state.flash.stop();
+    tokio::time::timeout(Duration::from_secs(10), worker)
+        .await
+        .unwrap()
+        .unwrap();
+}
+
+/// Wait for the rendition and print what the interface would show meanwhile.
 async fn until_rendered(state: &AppState, id: &str, steps: u32) -> Song {
+    let mut shown = 0;
     tokio::time::timeout(LIMIT, async {
         loop {
+            if let Some(update) = state.runtime.progress() {
+                let seconds = update.progress.elapsed_seconds;
+                if seconds >= shown + 5 {
+                    shown = seconds;
+                    println!(
+                        "{} %, {:?} s left: {}",
+                        update.overall_percent,
+                        update.estimated_remaining_seconds,
+                        update.progress.message()
+                    );
+                }
+            }
             let song = state.db.song(id).unwrap();
             let rendition = song.renditions.iter().find(|item| item.steps == steps);
             let rendition = rendition.expect("The rendition is missing");

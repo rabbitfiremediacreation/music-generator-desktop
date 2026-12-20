@@ -17,6 +17,7 @@ const SECONDS: u64 = 2;
 
 struct FakeSession {
     status: &'static str,
+    progress: Value,
     seed: i64,
     events: Vec<Value>,
     /// States the next polls move through.
@@ -31,6 +32,8 @@ struct Fake {
     /// Accept the request but drop the answer, as a connection loss would.
     lose_answer: bool,
     actions: Vec<String>,
+    /// Go on computing after a stop, as the publisher's service does during a whole song.
+    stubborn: bool,
 }
 
 type Shared = Arc<Mutex<Fake>>;
@@ -67,6 +70,7 @@ fn add_session(fake: &mut Fake, seed: i64) -> String {
         id.clone(),
         FakeSession {
             status: "running",
+            progress: Value::Null,
             seed,
             events: Vec::new(),
             script,
@@ -97,6 +101,10 @@ async fn events(
     if !session.script.is_empty() {
         let (status, events) = session.script.remove(0);
         session.status = status;
+        let (progress, events): (Vec<_>, Vec<_>) = events
+            .into_iter()
+            .partition(|event| event["stage"].is_string());
+        session.progress = progress.into_iter().next().unwrap_or_default();
         session.events.extend(events);
     }
     let page: Vec<_> = session
@@ -106,7 +114,7 @@ async fn events(
         .take(256)
         .cloned()
         .collect();
-    Json(json!({"events": page, "status": session.status, "progress": null}))
+    Json(json!({"events": page, "status": session.status, "progress": session.progress}))
 }
 
 async fn session(State(fake): State<Shared>, Segment(id): Segment<String>) -> Response {
@@ -127,8 +135,10 @@ async fn control(
         fake.created.push(body);
         return Json(json!({"id": take, "status": "queued"}));
     }
+    let stubborn = fake.stubborn;
     let session = fake.sessions.get_mut(&id).unwrap();
     match action.as_str() {
+        "stop" if stubborn => session.status = "pausing",
         "stop" => {
             session.status = "stopped";
             session.script.clear();
@@ -224,6 +234,7 @@ impl Setup {
             song: "song".into(),
             params: &self.params,
             timeout: Duration::from_secs(30),
+            stop_timeout: Duration::from_millis(50),
         }
     }
 
@@ -267,6 +278,7 @@ async fn a_song_is_requested_once_and_exported_with_its_facts() {
     assert_eq!(meta["flash"]["score"], "K:C\nCDEF|");
     assert_eq!(meta["flash"]["plan"]["bpm"], 90);
     assert_eq!(meta["flash"]["draft"], false);
+    assert_eq!(meta["flash"]["streaming"], true);
     assert_eq!(meta["flash"]["model_revision"], release::MODEL_REVISION);
     assert_eq!(setup.created(), 1);
     let reports = reports.into_inner().unwrap();
@@ -282,6 +294,48 @@ async fn a_song_is_requested_once_and_exported_with_its_facts() {
     assert_eq!(request["lyrics"], "[Verse]\nHallo Öl");
     assert_eq!(request["duration"], 30.0);
     assert!(request.get("abc").is_none());
+}
+
+/// Both services count the music. Only the native one counts the steps of a whole song.
+#[tokio::test]
+async fn a_song_in_one_pass_reports_its_stages_until_the_audio_is_there() {
+    let stage = |name: &str, current: u32, total: u32| json!({"stage": name, "current": current, "total": total});
+    let mut setup = Setup::new(vec![
+        ("running", vec![]),
+        ("running", vec![stage("music", 20, 50)]),
+        ("running", vec![stage("music", 50, 50)]),
+        ("running", vec![stage("dit", 3, 100)]),
+        ("running", vec![stage("dit", 100, 100)]),
+        ("complete", vec![audio(1, SECONDS * 48_000)]),
+    ])
+    .await;
+    setup.params["flash"] = json!({"streaming": false});
+    let reports = Mutex::new(Vec::new());
+    let (_, _, meta) = setup
+        .run()
+        .execute(|progress| {
+            let Progress {
+                phase,
+                step,
+                total_steps,
+                ..
+            } = progress;
+            reports.lock().unwrap().push((phase, step, total_steps));
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        reports.into_inner().unwrap(),
+        [
+            ("planning", None, None),
+            ("lm", Some(20), Some(50)),
+            ("dit", None, None),
+            ("dit", Some(3), Some(100)),
+            ("vae", None, None),
+        ]
+    );
+    assert_eq!(setup.fake.lock().unwrap().created[0]["streaming"], false);
+    assert_eq!(meta["flash"]["streaming"], false);
 }
 
 #[tokio::test]
@@ -366,6 +420,17 @@ async fn cancelling_removes_the_session_but_closing_the_app_keeps_it() {
 }
 
 #[tokio::test]
+async fn a_service_that_goes_on_computing_is_not_waited_for() {
+    let setup = Setup::new(vec![("running", vec![])]).await;
+    setup.fake.lock().unwrap().stubborn = true;
+    setup.operation.cancellation().cancel();
+    let result = setup.run().execute(|_| {}).await;
+    assert!(matches!(result, Err(Error::Cancelled)));
+    assert_eq!(setup.actions(), ["stop"]);
+    assert_eq!(setup.run().jobs.get("song"), None);
+}
+
+#[tokio::test]
 async fn stop_and_keep_exports_a_marked_draft() {
     let frames = SECONDS * 48_000;
     let setup = Setup::new(vec![("running", vec![audio(1, frames)])]).await;
@@ -430,6 +495,10 @@ async fn failures_name_the_reason_and_memory_errors_are_recognised() {
     for (reason, expected) in [
         (
             "CUDA out of memory. Tried to allocate",
+            "flash_out_of_memory",
+        ),
+        (
+            "[metal::malloc] Attempting to allocate 40000000000 bytes",
             "flash_out_of_memory",
         ),
         ("bad plan", "ACE Music v1 Flash: bad plan"),

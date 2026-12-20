@@ -349,6 +349,14 @@ impl Service {
         drop(running);
     }
 
+    /// End a service that is too busy to answer, without asking for a clean end first.
+    pub fn abort(&self) {
+        let mut running = self.running.lock().unwrap().take();
+        if let Some(running) = &mut running {
+            running.verified = false;
+        }
+    }
+
     /// End the service only if its program lies in `folder`, and report whether it did.
     pub fn stop_from(&self, folder: &Path) -> bool {
         let running = self

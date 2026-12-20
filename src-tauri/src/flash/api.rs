@@ -113,10 +113,30 @@ pub(super) enum EventKind {
     Other,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Stage {
+    /// Frames of music written for a song that is rendered in one pass.
+    Music,
+    /// Steps of the current rendering pass. The publisher's service does not count them for Flash.
+    Dit,
+    #[serde(other)]
+    Other,
+}
+
+/// How far the current stage is. The service forgets it once audio is there.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+pub(super) struct StageProgress {
+    pub stage: Stage,
+    pub current: u32,
+    pub total: Option<u32>,
+}
+
 #[derive(Debug, Deserialize)]
 pub(super) struct Events {
     pub events: Vec<Event>,
     pub status: Status,
+    pub progress: Option<StageProgress>,
 }
 
 impl Events {
@@ -367,11 +387,20 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(page.status, Status::Unknown);
+        assert_eq!(page.progress, None);
         assert!(matches!(page.events[1].kind, EventKind::Other));
         assert!(matches!(
             page.events[2].kind,
             EventKind::Audio { end: 48000 }
         ));
         assert!(!page.is_full());
+
+        let page: Events = serde_json::from_value(json!({
+            "status": "running",
+            "progress": {"event": "generation_progress", "stage": "first_window", "current": 4, "total": null},
+            "events": []
+        }))
+        .unwrap();
+        assert_eq!(page.progress.unwrap().stage, Stage::Other);
     }
 }

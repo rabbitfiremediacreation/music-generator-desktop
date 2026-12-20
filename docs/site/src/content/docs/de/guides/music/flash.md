@@ -36,6 +36,8 @@ Während der Song entsteht, erscheinen in der Songzeile:
 
 Klicke in der Songzeile auf **HQ** und wähle eine Stufe. Zur Wahl steht hier auch **Ultra** mit 100 Iterationen. Das dauert deutlich länger, der Klang ändert sich ab **Extra hoch** aber nur noch wenig. Während die App rechnet, kannst du den Song weiter abspielen.
 
+HQ rechnet den Klang immer am Stück statt in Abschnitten. Dadurch gibt es keine Übergänge, und der Klang kann sich auch im Detail und in der Stereobreite ändern. Sehr lange Songs brauchen so mehr Speicher: Bei 10 Minuten waren es im Test auf einem Mac rund 2,5 GiB zusätzlich. Reicht der Speicher nicht, siehst du eine Meldung, und dein Song bleibt, wie er ist.
+
 Es entsteht kein neuer Song, sondern eine weitere Aufnahme derselben Musik. In den Songdetails wechselst du mit dem Regler **Qualität** zwischen den fertigen Stufen. Die gewählte gilt für Wiedergabe, Export und Weiterverarbeitung. Entwürfe, verlängerte Songs und Songs mit neuem Ende lassen sich nicht neu rechnen.
 
 ## Songparts ansteuern
@@ -103,7 +105,7 @@ Die seltenen Einstellungen stehen unter **Erweitert**. Lässt du sie unveränder
 | **Songplan → Eigene Beschreibung** | Ersetzt die Beschreibung, die sich das Modell vor der Musik selbst schreibt. Höchstens 2.048 Zeichen. Mit **Nur dieser Beschreibung folgen** zählt der Prompt oben im Formular für Partitur und Musik nicht mehr. |
 | **Klangberechnung → Verfahren** | Bestimmt, wie aus der fertigen Musik Klang wird. Melodie und Text bleiben gleich. **Midpoint** ist die Vorgabe, **AB3** rechnet etwa so genau, **Euler** ungenauer. |
 | **Klangberechnung → Überlappung** | Wie viel für einen glatten Übergang doppelt gerechnet wird. Wirkt nur bei Songs über etwa 30 Sekunden. |
-| **Klangberechnung → Am Stück rendern** | Rechnet den Klang in einem Durchgang. Dann gibt es keine Live-Vorschau, und lange Songs brauchen mehr Speicher. |
+| **Klangberechnung → Am Stück rendern** | Rechnet den Klang in einem Durchgang. Dann gibt es keine Live-Vorschau, und lange Songs brauchen mehr Speicher. Gilt für neue Songs, **HQ** rechnet immer so. |
 | **Guidance (CFG)** | Nur auf dem Mac. Auf NVIDIA-Karten rechnet Flash ohne CFG, deshalb fehlt der Regler dort. |
 
 Eine **eigene LoRA** fügst du unter **Erweitert → LoRA → Verwalten** hinzu und wählst sie daneben aus. Mehr dazu unter [Eigene LoRA verwenden](../../settings/flash/#eigene-lora-verwenden).
@@ -112,7 +114,7 @@ Eine **eigene LoRA** fügst du unter **Erweitert → LoRA → Verwalten** hinzu 
 
 *Entwicklungsstand von 0.5.0 mit Beispieldaten.*
 
-Ein neues Ende, eine Verlängerung und eine andere Qualität rechnen mit den Einstellungen des Originals weiter. Eine LoRA muss dafür noch vorhanden sein.
+Ein neues Ende, eine Verlängerung und eine andere Qualität rechnen mit den übrigen Einstellungen des Originals weiter. Eine LoRA muss dafür noch vorhanden sein.
 
 ## Vom Handy oder per MCP starten
 
