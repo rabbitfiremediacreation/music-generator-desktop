@@ -35,14 +35,12 @@ pub(super) async fn run(
 }
 
 /// The request of the song with other steps. Nobody waits for a preview of a finished song, so
-/// it is rendered in one pass, where the overlap of two pieces has no meaning.
+/// it is rendered in one pass. The overlap of two pieces has no effect then, but is kept for a
+/// later retake or extension, which goes on from this rendition in pieces.
 fn request(song: &Value, steps: u32) -> Value {
     let mut params = song.clone();
     params["inference_steps"] = json!(steps);
     params["flash"]["streaming"] = json!(false);
-    if let Some(flash) = params["flash"].as_object_mut() {
-        flash.remove("redo");
-    }
     params
 }
 
@@ -100,10 +98,10 @@ mod tests {
         let whole = json!({"seed": 7, "inference_steps": 100, "flash": {"streaming": false}});
         assert_eq!(asked(Value::Null), whole);
         assert_eq!(request(&json!({"seed": 7}), 100), whole);
-        assert_eq!(asked(json!({"streaming": true, "redo": 32})), whole);
+        assert_eq!(asked(json!({"streaming": true})), whole);
         assert_eq!(
-            asked(json!({"sampler": "ab3", "score": "K:C"}))["flash"],
-            json!({"sampler": "ab3", "score": "K:C", "streaming": false})
+            asked(json!({"sampler": "ab3", "redo": 32}))["flash"],
+            json!({"sampler": "ab3", "redo": 32, "streaming": false})
         );
     }
 }

@@ -28,7 +28,8 @@ use std::{
 };
 
 const POLL: Duration = Duration::from_millis(300);
-/// Enough for a window; a whole song can take minutes until the publisher's service listens.
+/// For stopping and deleting together. Enough for a window; a whole song can take minutes until
+/// the publisher's service listens.
 const STOP_TIMEOUT: Duration = Duration::from_secs(10);
 
 type Output = (Vec<u8>, String, Value);
@@ -145,11 +146,12 @@ impl Track {
         }
     }
 
+    /// Name the reason in words the interface can translate. MLX says `Unable to allocate` when
+    /// memory is short; its other allocation errors have other causes and are shown as they are.
     fn failure(&self) -> Error {
         let reason = self.error.as_deref().unwrap_or_default();
         let lower = reason.to_ascii_lowercase();
-        // MLX names a refused allocation `[metal::malloc]` or `[malloc]`.
-        if ["out of memory", "insufficient memory", "malloc]"]
+        if ["out of memory", "insufficient memory", "unable to allocate"]
             .iter()
             .any(|sign| lower.contains(sign))
         {
@@ -354,7 +356,12 @@ impl Run<'_> {
         let mut active = Duration::ZERO;
         let mut last = Instant::now();
         loop {
-            let page = match self.client.events(session, track.cursor).await {
+            let page = tokio::select! {
+                biased;
+                _ = cancel.cancelled() => return Err(Error::Cancelled),
+                page = self.client.events(session, track.cursor) => page,
+            };
+            let page = match page {
                 Ok(page) => page,
                 Err(_) if !self.flash.service.is_alive() => {
                     return Err(message("flash_service_stopped"))
@@ -367,9 +374,6 @@ impl Run<'_> {
             self.flash
                 .live
                 .update(status, track.frames, track.score.as_deref());
-            if cancel.is_cancelled() {
-                return Err(Error::Cancelled);
-            }
             if full {
                 continue;
             }
@@ -444,33 +448,34 @@ impl Run<'_> {
         })
     }
 
-    /// Stop and delete a session nobody will use. Failures leave it to the cleanup in settings.
-    /// A service that goes on computing is ended, so that the next song does not wait for it.
+    /// Stop and delete a session nobody will use. A service that does not manage that within
+    /// `stop_timeout` is ended, so that the next song neither waits for it nor uses it. What it
+    /// leaves behind is up to the cleanup in settings.
     async fn discard(&self, session: &str) {
-        let _ = self.client.control(session, Action::Stop).await;
-        match self.settles(session).await {
-            true => drop(self.client.delete(session).await),
-            false => self.flash.service.abort(),
+        let removed = tokio::time::timeout(self.stop_timeout, self.remove(session)).await;
+        if removed.is_err() {
+            self.flash.service.abort();
         }
         self.jobs.remove(&self.song);
     }
 
-    /// Whether the service stops computing the session within `stop_timeout`.
-    async fn settles(&self, session: &str) -> bool {
-        let deadline = Instant::now() + self.stop_timeout;
-        loop {
-            match self.client.session(session).await {
-                Ok(Some(current))
-                    if !matches!(
-                        current.status,
-                        Status::Stopped | Status::Failed | Status::Complete | Status::Paused
-                    ) => {}
-                _ => return true,
-            }
-            if Instant::now() >= deadline {
-                return false;
-            }
+    async fn remove(&self, session: &str) {
+        let _ = self.client.control(session, Action::Stop).await;
+        while self.may_compute(session).await {
             tokio::time::sleep(POLL).await;
+        }
+        let _ = self.client.delete(session).await;
+    }
+
+    /// Only a confirmed end counts. A failed request says nothing while the service is alive.
+    async fn may_compute(&self, session: &str) -> bool {
+        match self.client.session(session).await {
+            Ok(Some(current)) => !matches!(
+                current.status,
+                Status::Stopped | Status::Failed | Status::Complete | Status::Paused
+            ),
+            Ok(None) => false,
+            Err(_) => self.flash.service.is_alive(),
         }
     }
 }

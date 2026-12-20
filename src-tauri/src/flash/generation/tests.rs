@@ -2,8 +2,9 @@
 use super::*;
 use crate::runtime::{OperationKind, Runtime};
 use axum::{
-    extract::{Path as Segment, Query, State},
+    extract::{Path as Segment, Query, Request, State},
     http::StatusCode,
+    middleware::{from_fn_with_state, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -24,6 +25,19 @@ struct FakeSession {
     script: Vec<(&'static str, Vec<Value>)>,
 }
 
+/// What is wrong with the service once a session exists.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Trouble {
+    #[default]
+    None,
+    /// Goes on computing after a stop, as the publisher's service does during a whole song.
+    Computes,
+    /// Answers every request for a session with an error.
+    Fails,
+    /// Answers no request for a session.
+    Hangs,
+}
+
 #[derive(Default)]
 struct Fake {
     sessions: HashMap<String, FakeSession>,
@@ -32,8 +46,7 @@ struct Fake {
     /// Accept the request but drop the answer, as a connection loss would.
     lose_answer: bool,
     actions: Vec<String>,
-    /// Go on computing after a stop, as the publisher's service does during a whole song.
-    stubborn: bool,
+    trouble: Trouble,
 }
 
 type Shared = Arc<Mutex<Fake>>;
@@ -77,6 +90,15 @@ fn add_session(fake: &mut Fake, seed: i64) -> String {
         },
     );
     id
+}
+
+async fn answer(State(fake): State<Shared>, request: Request, next: Next) -> Response {
+    let trouble = fake.lock().unwrap().trouble;
+    match trouble {
+        Trouble::None | Trouble::Computes => next.run(request).await,
+        Trouble::Fails => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        Trouble::Hangs => std::future::pending().await,
+    }
 }
 
 async fn create(State(fake): State<Shared>, Json(body): Json<Value>) -> Response {
@@ -135,10 +157,10 @@ async fn control(
         fake.created.push(body);
         return Json(json!({"id": take, "status": "queued"}));
     }
-    let stubborn = fake.stubborn;
+    let computes = fake.trouble == Trouble::Computes;
     let session = fake.sessions.get_mut(&id).unwrap();
     match action.as_str() {
-        "stop" if stubborn => session.status = "pausing",
+        "stop" if computes => session.status = "pausing",
         "stop" => {
             session.status = "stopped";
             session.script.clear();
@@ -183,12 +205,13 @@ impl Setup {
         let fake = Shared::default();
         fake.lock().unwrap().script = script;
         let router = Router::new()
-            .route("/api/sessions", get(list).post(create))
             .route("/api/sessions/{id}", get(session))
             .route("/api/sessions/{id}/events", get(events))
             .route("/api/sessions/{id}/wav", get(|| async { wav(SECONDS * 48_000) }))
             .route("/api/sessions/{id}/{action}", post(control))
             .route("/api/library", post(delete))
+            .route_layer(from_fn_with_state(fake.clone(), answer))
+            .route("/api/sessions", get(list).post(create))
             .route(
                 "/api/info",
                 get(|| async {
@@ -234,7 +257,7 @@ impl Setup {
             song: "song".into(),
             params: &self.params,
             timeout: Duration::from_secs(30),
-            stop_timeout: Duration::from_millis(50),
+            stop_timeout: Duration::from_secs(5),
         }
     }
 
@@ -419,15 +442,68 @@ async fn cancelling_removes_the_session_but_closing_the_app_keeps_it() {
     assert!(setup.run().jobs.get("song").unwrap().session.is_some());
 }
 
-#[tokio::test]
-async fn a_service_that_goes_on_computing_is_not_waited_for() {
+/// Cancel a song while its events are requested and the service is in `trouble`. The wait before
+/// is longer than the pause between two requests, so that one is under way.
+#[cfg(unix)]
+async fn cancelled_in(trouble: Trouble, stop_timeout: Duration) -> Setup {
     let setup = Setup::new(vec![("running", vec![])]).await;
-    setup.fake.lock().unwrap().stubborn = true;
-    setup.operation.cancellation().cancel();
-    let result = setup.run().execute(|_| {}).await;
-    assert!(matches!(result, Err(Error::Cancelled)));
-    assert_eq!(setup.actions(), ["stop"]);
-    assert_eq!(setup.run().jobs.get("song"), None);
+    setup.flash.service.occupy(Path::new("/service"));
+    let run = Run {
+        stop_timeout,
+        ..setup.run()
+    };
+    let cancel = async {
+        while setup.flash.live.status().is_none() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        setup.fake.lock().unwrap().trouble = trouble;
+        tokio::time::sleep(POLL * 2).await;
+        setup.operation.cancellation().cancel();
+    };
+    let cancelled = async { tokio::join!(run.execute(|_| {}), cancel).0 };
+    let result = tokio::time::timeout(Duration::from_secs(10), cancelled).await;
+    let result = result.unwrap_or_else(|_| panic!("{trouble:?} keeps the app waiting"));
+    assert_eq!(
+        matches!(result, Err(Error::Cancelled)),
+        trouble != Trouble::Fails
+    );
+    assert_eq!(run.jobs.get("song"), None);
+    setup
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_service_ends_unless_it_confirms_that_a_cancelled_song_stopped() {
+    for trouble in [Trouble::Computes, Trouble::Fails, Trouble::Hangs] {
+        let setup = cancelled_in(trouble, Duration::from_millis(500)).await;
+        assert!(!setup.flash.service.is_running(), "{trouble:?}");
+        assert!(!setup.actions().contains(&"delete".into()), "{trouble:?}");
+    }
+    let setup = cancelled_in(Trouble::None, Duration::from_secs(5)).await;
+    assert!(setup.flash.service.is_running());
+    assert_eq!(setup.actions(), ["stop", "delete"]);
+}
+
+#[tokio::test]
+async fn a_service_that_is_gone_is_not_waited_for() {
+    let setup = Setup::new(vec![]).await;
+    setup.fake.lock().unwrap().trouble = Trouble::Fails;
+    let run = setup.run();
+    let ended = tokio::time::timeout(Duration::from_secs(2), run.discard("session")).await;
+    assert!(ended.is_ok());
+}
+
+#[tokio::test]
+async fn the_engine_receives_the_settings_of_a_rendition() {
+    let mut setup = Setup::new(finished_script()).await;
+    setup.params["flash"] = json!({"redo": 32, "streaming": false});
+    let (_, _, meta) = setup.run().execute(|_| {}).await.unwrap();
+    let sent = setup.fake.lock().unwrap().created[0].clone();
+    assert_eq!(
+        (&sent["redo"], &sent["streaming"]),
+        (&json!(32), &json!(false))
+    );
+    assert_eq!(meta["flash"]["streaming"], false);
 }
 
 #[tokio::test]
@@ -498,8 +574,12 @@ async fn failures_name_the_reason_and_memory_errors_are_recognised() {
             "flash_out_of_memory",
         ),
         (
-            "[metal::malloc] Attempting to allocate 40000000000 bytes",
+            "[malloc] Unable to allocate 40000000000 bytes.",
             "flash_out_of_memory",
+        ),
+        (
+            "[metal::malloc] Resource limit (499000) exceeded.",
+            "ACE Music v1 Flash: [metal::malloc] Resource limit (499000) exceeded.",
         ),
         ("bad plan", "ACE Music v1 Flash: bad plan"),
         (
