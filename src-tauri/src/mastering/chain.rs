@@ -1,11 +1,10 @@
 //! Streaming stages with a fixed delay and the pass that removes this delay again.
-use super::audio::{Block, Source, BLOCK};
-use crate::{
-    error::{Error, Result},
-    signal::biquad::Biquad,
+use super::{
+    audio::{Block, Source, BLOCK},
+    work::Work,
 };
+use crate::{error::Result, signal::biquad::Biquad};
 use std::path::Path;
-use tokio_util::sync::CancellationToken;
 
 /// One processing step that replaces every frame with its result from `latency` frames ago.
 pub(super) trait Stage {
@@ -31,15 +30,11 @@ pub(super) struct Pass<'a> {
     ready: Block,
     skip: usize,
     remaining: u64,
-    cancel: &'a CancellationToken,
+    work: &'a Work,
 }
 
 impl<'a> Pass<'a> {
-    pub fn open(
-        path: &Path,
-        stages: Vec<Box<dyn Stage>>,
-        cancel: &'a CancellationToken,
-    ) -> Result<Self> {
+    pub fn open(path: &Path, stages: Vec<Box<dyn Stage>>, work: &'a Work) -> Result<Self> {
         let source = Source::open(path)?;
         Ok(Self {
             skip: stages.iter().map(|stage| stage.latency()).sum(),
@@ -48,7 +43,7 @@ impl<'a> Pass<'a> {
             stages,
             input: Block::new(),
             ready: Block::new(),
-            cancel,
+            work,
         })
     }
 
@@ -66,10 +61,8 @@ impl<'a> Pass<'a> {
 
     /// Process the next frames of the file, or silence behind its end, and drop the delay.
     fn advance(&mut self) -> Result<()> {
-        if self.cancel.is_cancelled() {
-            return Err(Error::Cancelled);
-        }
         self.source.read(&mut self.input)?;
+        self.work.advance(self.input.len())?;
         if self.input.is_empty() {
             self.input.resize(BLOCK, [0.0; 2]);
         }
