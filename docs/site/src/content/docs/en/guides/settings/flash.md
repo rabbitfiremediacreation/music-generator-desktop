@@ -15,15 +15,16 @@ See [Songs with ACE Music v1 Flash](../../music/flash/) for what you can do with
 
 | System | Variant | Minimum | Model |
 | --- | --- | --- | --- |
-| Windows and Linux x64 with NVIDIA | INT4 | 7.5 GiB graphics memory, 15 GiB RAM | 8.6 GB |
+| Linux x64 with NVIDIA | INT4 | 7.5 GiB graphics memory, 15 GiB RAM | 8.6 GB |
 | | INT8 | 9.5 GiB graphics memory, 15 GiB RAM | 9.3 GB |
 | | BF16 | 22.5 GiB graphics memory, 23 GiB RAM | 10.6 GB |
 | Mac with Apple silicon | MLX 4-bit | 24 GiB RAM | 10.9 GB |
 | | MLX 8-bit | 32 GiB RAM | 11.8 GB |
 
-The app recommends the smallest variant that fits. The runtime is an extra one-time download: about 230 MB on a Mac and about 3.9 GB on Linux. For Windows, the publisher does not state the full size.
+The app recommends the smallest variant that fits. The runtime is an extra one-time download: about 230 MB on a Mac and about 3.9 GB on Linux.
 
-- **Windows and Linux:** Flash has not been tested on real NVIDIA cards yet.
+- **Linux:** Flash has not been tested on real NVIDIA cards yet.
+- **Windows:** not for now. Microsoft Defender reported the publisher’s service that Flash runs on as a threat. We are looking into why in [#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502). Until then, Flash is not available on Windows.
 - **Not supported:** Intel Macs and graphics cards by AMD and Intel.
 
 ## Install
@@ -93,14 +94,3 @@ Open **Settings → Models → Engines** and click **Manage** next to ACE Music 
 Remove the experimental engine in the **MLX** row of the same table.
 
 Delete the model files under **Music generation**. Each variant is listed once there, even if both engines use it. If you delete it, both engines lose it. Your finished songs always stay.
-
-### On Windows
-
-The runtime lives in `%LOCALAPPDATA%\mg-flash`, not in the app’s data folder. This keeps its file paths short enough for Windows. The app keeps using a runtime already set up in the old folder until you repair or update it. **Remove runtime** deletes both places.
-
-If you start the app right from the installer, it may restart itself once. Otherwise Windows could block a link during setup (error 448). If setup still fails, the app tells you why:
-
-- **Link blocked:** Quit Music Generator, open it again from the Start menu and install the runtime once more.
-- **File path too long:** Allow long paths in Windows (`LongPathsEnabled`). Details are in `flash-setup.log` in the log folder.
-
-This has not been tested on a real Windows computer yet.
