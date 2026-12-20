@@ -1084,6 +1084,22 @@ it("opens the creator model chooser directly on the settings models page", async
   expect(screen.queryByRole("dialog",{name:t("picker_title")})).toBeNull();
 });
 
+it.each(["Create", "Remix"])("opens the engine settings from the update hint in %s", async area => {
+  firstRun = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    const result = await invoke(name, args);
+    return name === "model_catalog" ? { ...result, ace_step_update_available: true } : result;
+  });
+  await mount();
+  const navigation = within(await screen.findByRole("navigation", { name: "Workspace" }));
+  fireEvent.click(navigation.getByRole("button", { name: area }));
+  const hint = (await screen.findAllByText(t("engine_update_hint"))).find(item => !item.closest("[hidden]"))!;
+  fireEvent.click(within(hint.parentElement!).getByRole("button", { name: t("settings_page_engines") }));
+  const dialog = within(await screen.findByRole("dialog", { name: t("settings_title") }));
+  expect(dialog.getByRole("button", { name: t("settings_page_engines") }).getAttribute("aria-current")).toBe("page");
+});
+
 it("opens general settings from the Creator's Expert Mode notice", async () => {
   firstRun = false;
   const invoke = mocks.invoke.getMockImplementation()!;

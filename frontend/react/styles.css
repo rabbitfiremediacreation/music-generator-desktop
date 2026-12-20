@@ -501,7 +501,7 @@ html[data-platform=macos] .titlebar nav { display: none; }
 #setupBack { margin-top: 16px; }
 .download { cursor: pointer; color: var(--accent2); background: transparent; border: 1px solid var(--border); border-radius: 5px; }
 .model-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
-.model-bar > .lbl, .model-current-details { grid-column: 1 / -1; }
+.model-bar > .lbl, .model-current-details, .engine-update-hint { grid-column: 1 / -1; }
 .model-select { position: relative; min-width: 0; }
 .model-select::after { content: ""; position: absolute; top: 50%; right: 13px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 .model-select select { appearance: none; display: block; min-height: 38px; padding: 7px 30px 7px 10px; text-overflow: ellipsis; }
@@ -509,6 +509,7 @@ html[data-platform=macos] .titlebar nav { display: none; }
 .model-bar > .sek { min-height: 38px; }
 .model-current-details { overflow-wrap: anywhere; }
 .model-current-details:empty { display: none; }
+.engine-update-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .model-picker-dialog { width: min(1040px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); padding: clamp(12px, 2vw, 20px); box-sizing: border-box; overflow: auto; }
 .model-picker-head, .model-step-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .model-picker-head > div { flex: 1; min-width: 0; }

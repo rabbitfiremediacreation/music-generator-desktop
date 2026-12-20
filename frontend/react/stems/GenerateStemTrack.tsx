@@ -15,8 +15,8 @@ import type { useStemGeneration } from "./useStemGeneration";
 const instruments = ["drums", "bass", "guitar", "keyboard", "percussion", "strings", "synth", "brass", "woodwinds", "fx"];
 const newLyricsTrack = "vocals";
 
-export function GenerateStemTrack({ mix, generation, onClose, onManage }: {
-  mix: StemMix; generation: ReturnType<typeof useStemGeneration>; onClose: () => void; onManage?: () => void;
+export function GenerateStemTrack({ mix, generation, onClose, onManage, onOpenEngines }: {
+  mix: StemMix; generation: ReturnType<typeof useStemGeneration>; onClose: () => void; onManage?: () => void; onOpenEngines?: () => void;
 }) {
   const { t, language } = useI18n();
   const catalog = useQuery({
@@ -75,13 +75,18 @@ export function GenerateStemTrack({ mix, generation, onClose, onManage }: {
     catch (cause) { setError(cause); setCancelling(false); }
   }
 
+  /** Settings replace this dialog, so they stay out of reach while a download runs. */
+  function leaveFor(open?: () => void) {
+    return running || !open ? undefined : () => { onClose(); open(); };
+  }
+
   return <Dialog open title={title} onClose={onClose} className="stem-generate-dialog">
     <div className="col-title">{title}</div>
     <form className="stem-generate-form" onSubmit={generate}>
       {!active && <>
         <ModelPickerBar scope="stem" selection={model?.selection} options={options} loading={catalog.isPending} disabled={running}
           allowed={!!model} hintId={choices?.hint || model?.verified === false ? "stem-generation-model-hint" : undefined}
-          onChange={setChoice} onManage={!running && onManage ? () => { onClose(); onManage(); } : undefined} />
+          onChange={setChoice} onManage={leaveFor(onManage)} onOpenEngines={leaveFor(onOpenEngines)} />
         {choices?.hint && <p id="stem-generation-model-hint" className="small">{t(choices.hint)}</p>}
         {model?.verified === false && <p id="stem-generation-model-hint" className="small">{t("stem_layer_model_verify_hint")}</p>}
         {offer && <div className="stem-row">

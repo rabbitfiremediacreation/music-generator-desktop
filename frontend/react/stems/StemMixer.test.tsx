@@ -127,7 +127,7 @@ const findings = [
   { first: 25 * 44100, end: 25 * 44100 + 11025, low_hz: 2900, high_hz: 3100, reduction_db: 9 },
 ];
 
-function mount(versions: MixVersion[], currentJob = job) {
+function mount(versions: MixVersion[], currentJob = job, openEngines?: () => void) {
   invoke.mockReset();
   invoke.mockImplementation(async (name, args) => {
     if (name === "stem_mixes") return versions;
@@ -151,7 +151,7 @@ function mount(versions: MixVersion[], currentJob = job) {
   });
   const client = new QueryClient();
   const view = (project: StemJob) => <QueryClientProvider client={client}>
-    <StemMixer key={project.id} job={project} onBack={vi.fn()} onClose={vi.fn()} onNewSeparation={vi.fn()} />
+    <StemMixer key={project.id} job={project} onBack={vi.fn()} onClose={vi.fn()} onNewSeparation={vi.fn()} onOpenEngines={openEngines} />
   </QueryClientProvider>;
   const { rerender } = render(view(currentJob));
   return (project: StemJob) => rerender(view(project));
@@ -209,6 +209,21 @@ it("offers only Base models, adds the result to the mix and supports undo", asyn
   });
   fireEvent.click(screen.getByRole("button", { name: t("stem_undo") }));
   expect(screen.queryByRole("region", { name: /Strings/ })).toBeNull();
+});
+
+it("leaves the track dialog for the engine settings when the engine is outdated", async () => {
+  setLang("en");
+  const openEngines = vi.fn();
+  mount([], job, openEngines);
+  const local = invoke.getMockImplementation()!;
+  invoke.mockImplementation(async (name, args) => name === "model_catalog" ? { ...catalogFixture, ace_step_update_available: true } : local(name, args));
+  fireEvent.click(await screen.findByRole("button", { name: t("stem_layer_generate") }));
+  const dialog = within(await screen.findByRole("dialog", { name: t("stem_layer_generate") }));
+  await dialog.findByText(t("engine_update_hint"));
+  expect(dialog.getByRole<HTMLButtonElement>("button", { name: t("stem_layer_generate") }).disabled).toBe(false);
+  fireEvent.click(dialog.getByRole("button", { name: t("settings_page_engines") }));
+  expect(openEngines).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("dialog", { name: t("stem_layer_generate") })).toBeNull();
 });
 
 it("hides vocals with new lyrics until Labs enables them", async () => {

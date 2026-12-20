@@ -319,6 +319,12 @@ impl ProviderProfile {
             && self.runtime.interpreter_ready(&resources, data_root)
     }
 
+    /// Whether the engine runs this profile but is older than the one this app was built with.
+    pub(crate) fn engine_update_available(&self, bundled: &Path, data_root: &Path) -> bool {
+        self.engine_installed(bundled, data_root)
+            && crate::engine_packages::update_available(data_root, &self.runtime.packaged_entry())
+    }
+
     pub(super) fn ensure_released(&self) -> Result<()> {
         if let Some(reason) = &self.release_hold {
             return Err(message(reason.clone()));

@@ -110,6 +110,7 @@ async fn shared_pytorch_requires_both_runners_before_retiring_old_packages() {
         .await
         .is_err());
     assert!(package.has_legacy_pytorch(data));
+    assert!(package.update_available(data));
     assert!(package.installed(data).is_none());
     for (id, executable) in [("mimetic", ACE_ENTRY), ("text2midi", midi)] {
         let current = package
@@ -137,6 +138,7 @@ async fn shared_pytorch_requires_both_runners_before_retiring_old_packages() {
     let (_, installed) = package.installed(data).unwrap();
     assert!(installed.join(midi).is_file());
     assert!(!package.has_legacy_pytorch(data));
+    assert!(!package.update_available(data));
     assert_eq!(
         package.installed_resources(data, Path::new(midi)),
         Some(installed.clone()),
@@ -162,6 +164,7 @@ async fn shared_pytorch_requires_both_runners_before_retiring_old_packages() {
     assert_eq!(status["update_available"], true);
     remove(&package, data).unwrap();
     assert!(package.installed(data).is_none());
+    assert!(!package.update_available(data));
 }
 
 #[tokio::test]
