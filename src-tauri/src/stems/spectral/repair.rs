@@ -182,19 +182,24 @@ fn attenuate(
         }
     }
     let length = range.len();
-    let fade = (length / 4).clamp(1, HOP);
     let [left, right] = difference;
     for (index, (pair, (left, right))) in audio[range]
         .iter_mut()
         .zip(left.into_iter().zip(right))
         .enumerate()
     {
-        let weight = index.min(length - 1 - index).min(fade) as f64 / fade as f64;
+        let weight = edge_weight(index, length);
         for (sample, delta) in pair.iter_mut().zip([left, right]) {
             *sample = (f64::from(*sample) + delta * weight) as f32;
         }
     }
     Ok(())
+}
+
+/// Fade the edges of a range so that it joins the untouched audio around it without a click.
+pub(super) fn edge_weight(index: usize, length: usize) -> f64 {
+    let fade = (length / 4).clamp(1, HOP);
+    index.min(length - 1 - index).min(fade) as f64 / fade as f64
 }
 
 #[cfg(test)]
@@ -243,6 +248,7 @@ mod tests {
                 { "frequency_hz": 6500, "threshold_db": -35, "q": 1.5, "reduction_db": 9 }
             ] } }),
             json!({ "effect": { "kind": "de_esser", "frequency_hz": 6500, "threshold_db": -35, "reduction_db": 8 } }),
+            json!({ "effect": { "kind": "spectral_filter", "strength": "strong" } }),
         ];
         let cancel = CancellationToken::new();
         for mut options in settings {
@@ -315,6 +321,7 @@ mod tests {
             json!({ "kind": "de_crackle", "sensitivity": 50 }),
             json!({ "kind": "dynamic_eq", "frequency_hz": 6500, "threshold_db": -24, "q": 1.5, "reduction_db": 6 }),
             json!({ "kind": "de_esser", "frequency_hz": 6500, "threshold_db": -26, "reduction_db": 8 }),
+            json!({ "kind": "spectral_filter", "strength": "strong" }),
         ] {
             let selection: RepairRequest =
                 serde_json::from_value(json!({ "first": first, "end": end, "effect": effect }))

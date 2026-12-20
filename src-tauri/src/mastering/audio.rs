@@ -10,7 +10,7 @@ use std::{
     path::Path,
 };
 
-pub(super) type Block = Vec<[f64; 2]>;
+pub(crate) type Block = Vec<[f64; 2]>;
 pub(super) const BLOCK: usize = 4096;
 
 /// A mono or stereo WAV file of any supported encoding, read as stereo.

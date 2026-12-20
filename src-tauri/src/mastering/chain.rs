@@ -7,7 +7,7 @@ use crate::{error::Result, signal::biquad::Biquad};
 use std::path::Path;
 
 /// One processing step that replaces every frame with its result from `latency` frames ago.
-pub(super) trait Stage {
+pub(crate) trait Stage {
     fn latency(&self) -> usize {
         0
     }
@@ -22,13 +22,46 @@ impl Stage for Biquad {
     }
 }
 
+/// Stages in a row. The result starts with the first frame, without the delay of the stages.
+#[derive(Default)]
+pub(crate) struct Chain {
+    stages: Vec<Box<dyn Stage>>,
+    latency: usize,
+    skip: usize,
+}
+
+impl Chain {
+    pub fn new(stages: Vec<Box<dyn Stage>>) -> Self {
+        let latency = stages.iter().map(|stage| stage.latency()).sum();
+        Self {
+            stages,
+            latency,
+            skip: latency,
+        }
+    }
+
+    /// How many frames of silence the last frames need to get through.
+    pub fn latency(&self) -> usize {
+        self.latency
+    }
+
+    /// Process the block in place. It comes back shorter until the delay has passed.
+    pub fn process(&mut self, block: &mut Block) {
+        for stage in &mut self.stages {
+            stage.process(block);
+        }
+        let skipped = self.skip.min(block.len());
+        self.skip -= skipped;
+        block.drain(..skipped);
+    }
+}
+
 /// A file seen through a chain of stages, with the same length and start as the file itself.
 pub(super) struct Pass<'a> {
     source: Source,
-    stages: Vec<Box<dyn Stage>>,
+    chain: Chain,
     input: Block,
     ready: Block,
-    skip: usize,
     remaining: u64,
     work: &'a Work,
 }
@@ -37,10 +70,9 @@ impl<'a> Pass<'a> {
     pub fn open(path: &Path, stages: Vec<Box<dyn Stage>>, work: &'a Work) -> Result<Self> {
         let source = Source::open(path)?;
         Ok(Self {
-            skip: stages.iter().map(|stage| stage.latency()).sum(),
             remaining: source.frames,
             source,
-            stages,
+            chain: Chain::new(stages),
             input: Block::new(),
             ready: Block::new(),
             work,
@@ -66,12 +98,8 @@ impl<'a> Pass<'a> {
         if self.input.is_empty() {
             self.input.resize(BLOCK, [0.0; 2]);
         }
-        for stage in &mut self.stages {
-            stage.process(&mut self.input);
-        }
-        let skipped = self.skip.min(self.input.len());
-        self.skip -= skipped;
-        self.ready.extend(self.input.drain(..).skip(skipped));
+        self.chain.process(&mut self.input);
+        self.ready.append(&mut self.input);
         Ok(())
     }
 }

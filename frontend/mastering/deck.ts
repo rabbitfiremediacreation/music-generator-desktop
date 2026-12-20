@@ -4,7 +4,7 @@ import type { Song } from "../types";
 const FADE_SECONDS = 0.012;
 const LEAD_SECONDS = 0.02;
 
-interface Voice { source: AudioBufferSourceNode; gain: GainNode; level: number }
+interface Voice { source: AudioBufferSourceNode; gain: GainNode; level: number; at: number }
 
 /**
  * Holds the original and the master of one song in memory and exchanges them without a gap.
@@ -20,8 +20,8 @@ export class Deck extends EventTarget {
   private readonly output = this.context.createGain();
   private readonly recordings = new Map<string, Promise<AudioBuffer>>();
   private heard: { version: SongVersion; buffer: AudioBuffer } | null = null;
-  private wanted = "";
-  private voice: Voice | null = null;
+  private wanted: SongVersion | null = null;
+  private voices: Voice[] = [];
   private position = 0;
   private startedAt = 0;
 
@@ -41,7 +41,7 @@ export class Deck extends EventTarget {
   }
   set currentTime(seconds: number) {
     this.position = seconds;
-    if (!this.paused) this.start(this.nextStart());
+    if (!this.paused) this.begin();
     this.dispatchEvent(new Event("timeupdate"));
   }
 
@@ -50,17 +50,19 @@ export class Deck extends EventTarget {
 
   /**
    * Continue with the version that the song uses now, and keep the other one ready.
-   * Resolves to false if a later call chose another version. `bytes` spares reading that version again.
+   * Resolves to false if a later call or the end of the deck made this one obsolete, even if reading failed.
+   * `bytes` spares reading that version again.
    */
   async hear(song: Song, bytes?: ArrayBuffer): Promise<boolean> {
     const versions = songVersions(song), [version] = versions;
-    this.wanted = version.key;
+    this.wanted = version;
     this.forgetAllExcept(versions);
-    const buffer = await this.recording(version, bytes && Promise.resolve(bytes));
-    if (this.wanted !== version.key) return false;
+    const buffer = await this.recording(version, bytes && Promise.resolve(bytes))
+      .catch(error => { if (this.wanted === version) throw error; });
+    if (!buffer || this.wanted !== version) return false;
     if (this.heard?.version.key !== version.key || this.heard.version.level !== version.level) {
       this.heard = { version, buffer };
-      if (!this.paused) this.exchange();
+      if (!this.paused) this.start(this.nextStart());
     }
     versions.forEach(other => void this.recording(other).catch(() => {}));
     return true;
@@ -70,7 +72,7 @@ export class Deck extends EventTarget {
     if (this.paused) {
       if (this.ended) this.position = 0;
       this.paused = false;
-      this.start(this.nextStart());
+      this.begin();
       this.dispatchEvent(new Event("play"));
     }
     await this.context.resume();
@@ -80,23 +82,23 @@ export class Deck extends EventTarget {
     if (this.paused) return;
     this.position = this.currentTime;
     this.paused = true;
-    this.voice?.source.stop();
-    this.voice = null;
+    this.voices.forEach(({ source }) => source.stop());
+    this.voices = [];
     this.context.suspend().catch(() => {});
     this.dispatchEvent(new Event("pause"));
   }
 
   close() {
     this.pause();
+    this.wanted = null;
     this.recordings.clear();
     void this.context.close();
   }
 
-  /** The voices share one timeline, so the new one starts at exactly the sample that the old one reaches. */
-  private exchange() {
-    const at = this.nextStart();
-    this.position += at - this.startedAt;
-    this.start(at);
+  /** Let the timeline run from the current position. */
+  private begin() {
+    this.startedAt = this.nextStart();
+    this.start(this.startedAt);
   }
 
   /**
@@ -104,32 +106,42 @@ export class Deck extends EventTarget {
    * The lead is longer than a fade, so it prevents both.
    */
   private nextStart() {
-    return this.onSample(Math.max(this.context.currentTime, this.voice ? this.startedAt : 0) + LEAD_SECONDS);
+    return this.onSample(Math.max(this.context.currentTime, this.voices.at(-1)?.at ?? 0) + LEAD_SECONDS);
   }
 
   private onSample(seconds: number) { return Math.round(seconds * this.context.sampleRate) / this.context.sampleRate; }
 
-  /** Play the heard version from the current position. A voice that still sounds fades into the new one. */
+  /**
+   * Play the heard version from the place that the timeline reaches then. All voices share this timeline,
+   * so the latest one fades into the new one at exactly the same sample.
+   */
   private start(at: number) {
     if (!this.heard) return;
-    const { version: { level }, buffer } = this.heard, previous = this.voice, first = previous ? 0 : level;
+    const { version: { level }, buffer } = this.heard, previous = this.voices.at(-1), first = previous ? 0 : level;
     const source = this.context.createBufferSource(), gain = this.context.createGain();
     source.buffer = buffer;
     source.connect(gain).connect(this.output);
-    source.onended = () => { if (this.voice?.source === source) this.finish(); };
-    this.voice = { source, gain, level };
-    this.startedAt = at;
+    const voice = { source, gain, level, at };
+    source.onended = () => this.leave(voice);
+    this.voices.push(voice);
     gain.gain.value = first;
     gain.gain.setValueAtTime(first, at);
     gain.gain.linearRampToValueAtTime(level, at + FADE_SECONDS);
     if (previous) this.fadeOut(previous, at);
-    source.start(at, this.onSample(this.position));
+    source.start(at, this.onSample(this.position + at - this.startedAt));
   }
 
   private fadeOut({ source, gain, level }: Voice, at: number) {
     gain.gain.setValueAtTime(level, at);
     gain.gain.linearRampToValueAtTime(0, at + FADE_SECONDS);
     source.stop(at + FADE_SECONDS);
+  }
+
+  /** The song is over when the latest voice ends. Earlier ones were only faded out. */
+  private leave(voice: Voice) {
+    const last = voice === this.voices.at(-1);
+    this.voices = this.voices.filter(other => other !== voice);
+    if (last) this.finish();
   }
 
   private finish() {

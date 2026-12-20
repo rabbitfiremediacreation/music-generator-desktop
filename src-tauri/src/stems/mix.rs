@@ -1,11 +1,16 @@
 pub use super::wave::WaveFormat;
+mod converted;
 mod dynamics;
 mod groups;
+mod maximizer;
+#[cfg(test)]
+mod maximizer_tests;
 pub(super) mod returns;
 #[cfg(test)]
 mod returns_tests;
 use super::wave::{header, sample_value, StereoWave};
 use super::{dsp, jobs, model::RATE};
+use crate::mastering::chain::Chain;
 use crate::{
     error::{message, Error, Result},
     state::AppState,
@@ -13,6 +18,7 @@ use crate::{
 };
 use dsp::dynamic_eq::DynamicEqSettings;
 pub use dynamics::{CompressorMode, DynamicsSettings};
+use maximizer::MaximizerSettings;
 use returns::{empty_sends, valid_send, FxReturn, FX_SLOTS};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -116,6 +122,8 @@ pub struct Mix {
     pub master_limit: f64,
     #[serde(default, skip_serializing_if = "DynamicsSettings::is_default")]
     pub master_dynamics: DynamicsSettings,
+    #[serde(default, skip_serializing_if = "MaximizerSettings::is_default")]
+    pub master_maximizer: MaximizerSettings,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) fx_returns: Option<[FxReturn; FX_SLOTS]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -184,6 +192,7 @@ impl Mix {
             master_comp: 0.0,
             master_limit: 0.0,
             master_dynamics: DynamicsSettings::default(),
+            master_maximizer: MaximizerSettings::default(),
             fx_returns: None,
             groups: None,
             first: 0,
@@ -199,6 +208,7 @@ impl Mix {
             || !(0.0..=100.0).contains(&self.master_comp)
             || !(0.0..=100.0).contains(&self.master_limit)
             || !self.master_dynamics.valid()
+            || !self.master_maximizer.valid()
             || self
                 .groups
                 .as_ref()
@@ -424,8 +434,12 @@ pub(crate) struct Render<'a> {
 }
 
 impl Render<'_> {
+    /// The level at which the last stage clips. Behind the maximizer the mix may be louder again.
     pub(super) fn clip_ceiling(&self) -> Option<f32> {
         let threshold = if self.master {
+            if self.mix.master_maximizer.active() {
+                return None;
+            }
             self.mix
                 .master_dynamics
                 .brickwall_threshold(self.mix.master_comp)
@@ -437,9 +451,30 @@ impl Render<'_> {
         threshold.map(|db| dsp::amplitude(db) as f32)
     }
 
+    /// The maximizer of a mix. Single tracks have none.
+    fn maximizer(&self, rate: u32) -> Chain {
+        if self.master {
+            self.mix.master_maximizer
+        } else {
+            MaximizerSettings::default()
+        }
+        .chain(f64::from(rate))
+    }
+
     pub fn write(
         &self,
         path: &Path,
+        cancel: &CancellationToken,
+        progress: impl FnMut(u64),
+    ) -> Result<f32> {
+        self.write_through(path, self.maximizer(RATE), cancel, progress)
+    }
+
+    /// Write the mix with these stages behind the master fader.
+    fn write_through(
+        &self,
+        path: &Path,
+        mut maximizer: Chain,
         cancel: &CancellationToken,
         mut progress: impl FnMut(u64),
     ) -> Result<f32> {
@@ -504,6 +539,7 @@ impl Render<'_> {
         let mut sends = returns
             .as_ref()
             .map(|_| vec![[[0.0; 2]; FX_SLOTS]; BLOCK_FRAMES]);
+        let mut ready = Vec::with_capacity(BLOCK_FRAMES);
         let mut peak = 0.0_f32;
         for offset in (self.first..self.end).step_by(BLOCK_FRAMES) {
             if cancel.is_cancelled() {
@@ -556,19 +592,31 @@ impl Render<'_> {
                 if let Some(master) = &mut master {
                     master.process(pair);
                 }
-                for &sample in pair.iter() {
-                    let sample = sample as f32;
-                    if !sample.is_finite() {
-                        return Err(message("stem_output_invalid"));
-                    }
-                    peak = peak.max(sample.abs());
-                    self.format.write_sample(&mut output, sample)?;
-                }
             }
+            ready.extend_from_slice(&summed[..count]);
+            maximizer.process(&mut ready);
+            peak = peak.max(self.write_frames(&mut output, &mut ready)?);
             progress(offset + count as u64 - self.first);
         }
+        ready.resize(maximizer.latency(), [0.0; 2]);
+        maximizer.process(&mut ready);
+        peak = peak.max(self.write_frames(&mut output, &mut ready)?);
         output.flush()?;
         output.get_ref().sync_all()?;
+        Ok(peak)
+    }
+
+    /// Empty the block into the file and return its greatest sample.
+    fn write_frames(&self, output: &mut impl Write, block: &mut Vec<[f64; 2]>) -> Result<f32> {
+        let mut peak = 0.0_f32;
+        for sample in block.drain(..).flatten() {
+            let sample = sample as f32;
+            if !sample.is_finite() {
+                return Err(message("stem_output_invalid"));
+            }
+            peak = peak.max(sample.abs());
+            self.format.write_sample(output, sample)?;
+        }
         Ok(peak)
     }
 }
@@ -793,6 +841,7 @@ mod tests {
             master_comp: 28.0,
             master_limit: 54.0,
             master_dynamics: DynamicsSettings::default(),
+            master_maximizer: MaximizerSettings::default(),
             fx_returns: None,
             master_off: false,
             groups: None,
@@ -1153,6 +1202,7 @@ mod tests {
             master_comp: 0.0,
             master_limit: 0.0,
             master_dynamics: DynamicsSettings::default(),
+            master_maximizer: MaximizerSettings::default(),
             fx_returns: None,
             first: 0,
             end: 42,
@@ -1198,6 +1248,7 @@ mod tests {
             master_comp: 0.0,
             master_limit: 0.0,
             master_dynamics: DynamicsSettings::default(),
+            master_maximizer: MaximizerSettings::default(),
             fx_returns: None,
             first: 3,
             end: 10,

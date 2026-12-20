@@ -557,6 +557,24 @@ it.each([
   }));
 });
 
+it("applies the spectral filter to the entire track with the chosen strength", async () => {
+  setLang("en");
+  mount([]);
+  const drums = await screen.findByRole("region", { name: /Drums/ });
+  const menu = drums.querySelector("details")!;
+  menu.open = true;
+  const title = t(repairToolLabel("spectral_filter"));
+  fireEvent.click(within(menu).getByRole("button", { name: title }));
+  const dialog = within(await screen.findByRole("dialog", { name: title }));
+  expect(dialog.getByText(t("stem_repair_filter_hint"))).toBeTruthy();
+  fireEvent.change(dialog.getByLabelText(t("stem_repair_strength")), { target: { value: "strong" } });
+  fireEvent.click(dialog.getByRole("button", { name: t("stem_repair_whole_apply") }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("stem_repair_spectrum", {
+    id: job.id, role: "drums",
+    selection: { first: 0, end: 44100, whole_track: true, effect: { kind: "spectral_filter", strength: "strong" } },
+  }));
+});
+
 it("edits independent live EQ points and saves them with the mix without replacing the audio", async () => {
   setLang("en");
   mount([], { ...job, project: { ...job.project!, frames: 33 * 44100 } });
@@ -792,4 +810,22 @@ it("restores the project's overlap mutes when the mixer is reset", async () => {
   expect(combined.getAttribute("aria-pressed")).toBe("false");
   fireEvent.click(screen.getByRole("button", { name: t("stem_reset_mix") }));
   expect(combined.getAttribute("aria-pressed")).toBe("true");
+});
+
+it("switches the maximizer behind the master on, adjusts it and switches it off again", async () => {
+  setLang("en");
+  mount([]);
+  const maximizer = within(await screen.findByRole("group", { name: "MASTER · Maximizer" }));
+  const gain = maximizer.getByRole<HTMLButtonElement>("slider", { name: "MASTER · Maximizer" });
+  const bands = maximizer.getByRole("button", { name: "MASTER · Maximizer · Multiband" });
+  expect(gain.disabled).toBe(true);
+  fireEvent.click(bands);
+  expect(gain.disabled).toBe(false);
+  fireEvent.keyDown(gain, { key: "End" });
+  expect(gain.getAttribute("aria-valuetext")).toBe("+12 dB");
+  fireEvent.click(maximizer.getByRole("button", { name: "MASTER · Maximizer · Soft clip" }));
+  expect(bands.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(maximizer.getByRole("button", { name: "MASTER · Maximizer · Soft clip" }));
+  expect(gain.disabled).toBe(true);
+  expect(gain.getAttribute("aria-valuetext")).toBe("+12 dB");
 });

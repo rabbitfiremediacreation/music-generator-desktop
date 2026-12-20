@@ -4,6 +4,7 @@ use super::{
 };
 use crate::{
     error::{message, Error, Result},
+    mastering::{audio::Block, chain::Chain},
     signal::resample::{Kernel, RADIUS},
 };
 use std::{
@@ -24,20 +25,50 @@ pub(crate) struct WaveOutput {
     pub channels: u16,
     pub format: WaveFormat,
     pub clip_ceiling: Option<f32>,
+    /// Stages for the converted stereo signal, before it is reduced to mono.
+    pub finish: Chain,
 }
 
+impl WaveOutput {
+    /// Empty the block into the file and return its greatest sample.
+    fn write(&self, writer: &mut impl Write, block: &mut Block) -> Result<f32> {
+        let mut peak = 0.0_f32;
+        for pair in block.drain(..) {
+            let pair = pair.map(|sample| sample as f32);
+            let mono = [(pair[0] + pair[1]) * 0.5];
+            let values: &[f32] = if self.channels == 1 { &mono } else { &pair };
+            for &value in values {
+                if !value.is_finite() {
+                    return Err(message("stem_output_invalid"));
+                }
+                let value = if let Some(ceiling) = self.clip_ceiling {
+                    value.clamp(-ceiling, ceiling)
+                } else {
+                    value
+                };
+                peak = peak.max(value.abs());
+                self.format.write_sample(writer, value)?;
+            }
+        }
+        Ok(peak)
+    }
+}
+
+/// Change rate, channels and format of a stereo file and return its greatest sample.
+/// `progress` receives the finished share.
 pub(crate) fn convert(
     from: &Path,
     to: &Path,
     frames: u64,
-    output: WaveOutput,
+    mut output: WaveOutput,
     cancel: &CancellationToken,
+    mut progress: impl FnMut(f64),
 ) -> Result<f32> {
     let WaveOutput {
         rate,
         channels,
         format,
-        clip_ceiling,
+        ..
     } = output;
     let mut reader = StereoWave::open(from, frames)?;
     let mut writer = BufWriter::new(File::create(to)?);
@@ -49,6 +80,7 @@ pub(crate) fn convert(
         Some(Kernel::new(RATE, rate))
     };
     let mut peak = 0.0_f32;
+    let mut block = Block::new();
     let mut data = Vec::new();
     let mut samples = Vec::new();
     for position in (0..output_frames).step_by(BLOCK as usize) {
@@ -75,22 +107,15 @@ pub(crate) fn convert(
             } else {
                 samples[(source - first) as usize]
             };
-            let mono = [(pair[0] + pair[1]) * 0.5];
-            let values: &[f32] = if channels == 1 { &mono } else { &pair };
-            for &value in values {
-                if !value.is_finite() {
-                    return Err(message("stem_output_invalid"));
-                }
-                let value = if let Some(ceiling) = clip_ceiling {
-                    value.clamp(-ceiling, ceiling)
-                } else {
-                    value
-                };
-                peak = peak.max(value.abs());
-                format.write_sample(&mut writer, value)?;
-            }
+            block.push(pair.map(f64::from));
         }
+        output.finish.process(&mut block);
+        peak = peak.max(output.write(&mut writer, &mut block)?);
+        progress((position + amount) as f64 / output_frames as f64);
     }
+    block.resize(output.finish.latency(), [0.0; 2]);
+    output.finish.process(&mut block);
+    peak = peak.max(output.write(&mut writer, &mut block)?);
     let bytes_per_frame = u64::from(channels) * u64::from(format.encoding().1 / 8);
     if !(output_frames * bytes_per_frame).is_multiple_of(2) {
         writer.write_all(&[0])?;
@@ -229,8 +254,10 @@ mod tests {
                     channels: 2,
                     format: WaveFormat::Float32,
                     clip_ceiling,
+                    finish: Chain::default(),
                 },
                 &cancel,
+                |_| {},
             )
             .unwrap()
         };

@@ -304,12 +304,6 @@ async fn execute(
                         controls: track.as_ref(),
                     })
                     .collect();
-                let intermediate = wave.with_extension("mix.wav");
-                let output_path = if convert_settings {
-                    &intermediate
-                } else {
-                    &wave
-                };
                 let render = Render {
                     tracks: &tracks,
                     frames: project.frames,
@@ -318,13 +312,9 @@ async fn execute(
                     prefix: if keep_position { mix.first } else { 0 },
                     mix: &mix,
                     master: output.master,
-                    format: if convert_settings {
-                        WaveFormat::Float32
-                    } else {
-                        sample_format
-                    },
+                    format: sample_format,
                 };
-                let peak = render.write(output_path, &cancel, |frames| {
+                let peak = render.write_as(&wave, sample_rate, channels, &cancel, |frames| {
                     if last.elapsed().as_millis() > 200 {
                         let progress =
                             ((index as f64 + frames as f64 / (mix.end - mix.first) as f64) * 90.0
@@ -336,24 +326,6 @@ async fn execute(
                         last = Instant::now();
                     }
                 })?;
-                let peak = if convert_settings {
-                    let peak = super::resample::convert(
-                        &intermediate,
-                        &wave,
-                        samples,
-                        super::resample::WaveOutput {
-                            rate: sample_rate,
-                            channels,
-                            format: sample_format,
-                            clip_ceiling: render.clip_ceiling(),
-                        },
-                        &cancel,
-                    )?;
-                    std::fs::remove_file(intermediate)?;
-                    peak
-                } else {
-                    peak
-                };
                 Ok::<_, Error>((output.name, peak))
             })
         };

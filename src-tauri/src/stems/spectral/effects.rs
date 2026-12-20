@@ -1,8 +1,10 @@
 mod dynamic;
 mod impulse;
+mod resonance;
 
 use crate::{
     error::Result,
+    mastering::Spectral,
     stems::dsp::dynamic_eq::{BandSettings, EqBandSettings, Response, MAX_EQ_BANDS},
 };
 use serde::Deserialize;
@@ -23,6 +25,9 @@ pub(super) enum Effect {
         configuration: EqConfiguration,
     },
     DeEsser(BandSettings),
+    SpectralFilter {
+        strength: Spectral,
+    },
 }
 
 #[derive(Deserialize)]
@@ -52,6 +57,7 @@ impl Effect {
                 (1..=MAX_EQ_BANDS).contains(&bands.len()) && bands.iter().all(|band| band.valid())
             }
             Self::DeEsser(band) => band.valid(2500.0, 12_000.0),
+            Self::SpectralFilter { strength } => *strength != Spectral::Off,
         }
     }
 
@@ -86,6 +92,7 @@ impl Effect {
             Self::DeEsser(band) => {
                 dynamic::reduce(audio, range, *band, Response::de_esser(), cancel)
             }
+            Self::SpectralFilter { strength } => resonance::lower(audio, range, *strength, cancel),
         }
     }
 }

@@ -17,7 +17,7 @@ const SILENCE: f64 = 1e-12;
 
 /// How far something may stand out and how strongly the rest is lowered, in decibels.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Settings {
+pub(crate) struct Settings {
     pub tonal_threshold: f64,
     pub broad_threshold: f64,
     pub slope: f64,
@@ -46,7 +46,7 @@ struct Probe {
     broad_guard: f64,
 }
 
-pub(super) struct Resonance {
+pub(crate) struct Resonance {
     transform: Transform,
     settings: Settings,
     probes: Vec<Probe>,

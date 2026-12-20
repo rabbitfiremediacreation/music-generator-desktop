@@ -13,6 +13,15 @@ fn slots(items: Value) -> Value {
     json!({"type":"array","minItems":4,"maxItems":4,"items":items})
 }
 
+fn maximizer() -> Value {
+    let mut schema = object(
+        json!({"mode":{"enum":["off","adaptive","clip","bands"]},"gain_db":number(0,12)}),
+        &["mode", "gain_db"],
+    );
+    schema["description"] = json!("Raises the mix behind the master fader by gain_db and keeps the peaks of music below -1 dBTP. adaptive recovers right after a single peak, clip rounds off short peaks, bands lowers only the range that causes a peak.");
+    schema
+}
+
 fn dynamics() -> Value {
     let boolean = json!({"type":"boolean"});
     object(
@@ -111,7 +120,7 @@ pub(super) fn mix() -> Value {
             "version":{"type":"integer","enum":[1,2]},
             "tracks":{"type":"array","maxItems":128,"items":track,"description":"Project stems and optional layers. The limit is 32 or the project's native output count, whichever is greater."},
             "master_db":number(-60,18),"master_off":boolean,"master_comp":number(0,100),
-            "master_limit":number(0,100),"master_dynamics":dynamics(),"fx_returns":slots(fx_return()),
+            "master_limit":number(0,100),"master_dynamics":dynamics(),"master_maximizer":maximizer(),"fx_returns":slots(fx_return()),
             "groups":object(json!({"drums":group,"bass":group,"lead":group,"harmony":group,"vocals":group,"fx":group}), &[]),
             "first":frame,"end":frame,"looping":boolean
         }),
