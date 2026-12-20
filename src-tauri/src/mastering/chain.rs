@@ -23,6 +23,7 @@ impl Stage for Biquad {
 }
 
 /// Stages in a row. The result starts with the first frame, without the delay of the stages.
+#[derive(Default)]
 pub(crate) struct Chain {
     stages: Vec<Box<dyn Stage>>,
     latency: usize,

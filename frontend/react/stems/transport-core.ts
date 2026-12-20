@@ -179,7 +179,7 @@ export class StemTransport {
       bus.peak[0] = bus.peak[1] = 0;
       bus.reduction = 1;
     }
-    for (let sample = 0; sample < left.length; sample++) {
+    for (let sample = 0; sample < left.length;) {
       if (this.frame >= this.end) {
         if (this.playing && this.loop) { this.frame = this.first + (this.frame - this.end) % (this.end - this.first); this.restart(); }
         else { this.frame = this.end; this.playing = false; }
@@ -241,7 +241,9 @@ export class StemTransport {
       mix.set(this.master.output);
       reference[0] = original ? at(original.left, index, next, fraction) : 0;
       reference[1] = original ? at(original.right, index, next, fraction) : 0;
-      this.maximizer.process();
+      const ready = this.maximizer.process();
+      this.frame += this.increment;
+      if (!ready) continue;
       l = mix[0];
       r = mix[1];
       masterStereo[0] = Math.max(masterStereo[0], Math.abs(l));
@@ -256,7 +258,7 @@ export class StemTransport {
       const mid = (l + r) / 2;
       left[sample] = l + (mid - l) * this.mono;
       right[sample] = r + (mid - r) * this.mono;
-      this.frame += this.increment;
+      sample++;
     }
     for (let index = 0; index < peaks.length; index++) {
       peaks[index] = Math.max(stereo[index][0], stereo[index][1]);
