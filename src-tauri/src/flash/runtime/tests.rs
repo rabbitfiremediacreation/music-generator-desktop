@@ -113,6 +113,27 @@ async fn nothing_is_downloaded_without_consent() {
     assert!(Layout::new(data.path()).versions().is_empty());
 }
 
+#[cfg(windows)]
+#[tokio::test]
+async fn windows_installs_nothing_but_still_removes_an_earlier_runtime() {
+    let data = tempfile::tempdir().unwrap();
+    let layout = Layout::new(data.path());
+    consent::accept_for_test(data.path());
+    let refused = install(data.path(), &CancellationToken::new(), |_| {
+        panic!("download started")
+    })
+    .await;
+    assert_eq!(refused.unwrap_err().to_string(), "flash_windows_on_hold");
+    assert!(layout.versions().is_empty());
+
+    publish(&layout);
+    fs::create_dir_all(layout.sessions()).unwrap();
+    remove(data.path()).unwrap();
+    clear_sessions(data.path()).unwrap();
+    assert!(!installed(data.path()));
+    assert!(!layout.sessions().exists());
+}
+
 /// The data directory and the short folder of a Windows user, both in `root`.
 fn short_layout(root: &Path) -> Layout {
     Layout::with_short(&root.join("data"), Some(root.join("mg-flash")))

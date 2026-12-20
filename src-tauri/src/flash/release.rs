@@ -73,6 +73,10 @@ const LINUX: Release = Release {
     environment_bytes: Some(3_904_152_734),
 };
 
+#[allow(
+    dead_code,
+    reason = "Windows is withheld until the Defender finding is settled (#502); its pins stay for the return"
+)]
 const WINDOWS: Release = Release {
     service: Archive {
         url: "https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/download/v0.3.2/acemusic-windows-amd64.zip",
@@ -92,11 +96,13 @@ const WINDOWS: Release = Release {
     environment_bytes: None,
 };
 
+/// The release for an operating system and architecture. Windows is withheld while Windows Security
+/// flags the publisher's service (#502); the catalog offers no Flash profile there either.
 fn for_platform(os: &str, arch: &str) -> Result<&'static Release> {
     match (os, arch) {
         ("macos", "aarch64") => Ok(&MACOS),
         ("linux", "x86_64") => Ok(&LINUX),
-        ("windows", "x86_64") => Ok(&WINDOWS),
+        ("windows", "x86_64") => Err(message("flash_windows_on_hold")),
         _ => Err(message("flash_platform_unsupported")),
     }
 }
@@ -111,12 +117,7 @@ mod tests {
 
     #[test]
     fn every_download_is_pinned_to_an_official_release() {
-        for (os, arch) in [
-            ("macos", "aarch64"),
-            ("linux", "x86_64"),
-            ("windows", "x86_64"),
-        ] {
-            let release = for_platform(os, arch).unwrap();
+        for release in [&MACOS, &LINUX, &WINDOWS] {
             assert!(release.service.url.starts_with(&format!(
                 "https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/download/v{VERSION}/"
             )));
@@ -129,8 +130,45 @@ mod tests {
                 assert_eq!(archive.sha256.len(), 64);
             }
         }
-        assert!(for_platform("macos", "x86_64").is_err());
-        assert!(for_platform("linux", "aarch64").is_err());
+    }
+
+    #[test]
+    fn windows_is_withheld_while_macos_and_linux_keep_their_release() {
+        for (os, arch, release) in [("macos", "aarch64", &MACOS), ("linux", "x86_64", &LINUX)] {
+            assert_eq!(
+                for_platform(os, arch).unwrap().service.url,
+                release.service.url
+            );
+        }
+        let reason = |os, arch| for_platform(os, arch).err().map(|error| error.to_string());
+        assert_eq!(
+            reason("windows", "x86_64").as_deref(),
+            Some("flash_windows_on_hold")
+        );
+        for (os, arch) in [("macos", "x86_64"), ("linux", "aarch64")] {
+            assert_eq!(
+                reason(os, arch).as_deref(),
+                Some("flash_platform_unsupported")
+            );
+        }
+    }
+
+    #[test]
+    fn the_catalog_offers_the_service_exactly_where_a_release_is_offered() {
+        let catalog = crate::catalog::catalog();
+        let mut targets: Vec<_> = catalog
+            .profiles
+            .iter()
+            .filter(|profile| profile.capabilities.flash_service)
+            .flat_map(|profile| &profile.platforms)
+            .map(|target| (target.os.as_str(), target.arch.as_str()))
+            .collect();
+        targets.sort_unstable();
+        targets.dedup();
+        assert_eq!(targets, [("linux", "x86_64"), ("macos", "aarch64")]);
+        for (os, arch) in targets {
+            assert!(for_platform(os, arch).is_ok(), "{os}/{arch}");
+        }
     }
 
     #[test]

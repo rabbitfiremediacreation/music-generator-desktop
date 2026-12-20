@@ -25,6 +25,7 @@ const en = {
   // Engine row
   manage: "Manage",
   status_unsupported: "Not available here",
+  linux_untested: "Not yet tested on real hardware under Linux. Feedback is welcome in",
   status_consent: "License not accepted",
   status_missing: "Not installed",
   status_update: "Update available",
@@ -154,6 +155,7 @@ const de: typeof en = {
   cancel: "Abbrechen",
   manage: "Verwalten",
   status_unsupported: "Hier nicht verfügbar",
+  linux_untested: "Unter Linux noch nicht auf echter Hardware getestet. Rückmeldungen gern in",
   status_consent: "Lizenz nicht bestätigt",
   status_missing: "Nicht installiert",
   status_update: "Update verfügbar",

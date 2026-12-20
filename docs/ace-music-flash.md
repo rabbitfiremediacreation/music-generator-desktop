@@ -4,6 +4,17 @@ Optionale, lokal rechnende Engine mit dem Modell von [ACE Music](https://acemusi
 
 [Aufgaben vor einer Veröffentlichung und Zuordnung der Auflagen](ace-music-flash-release.md)
 
+## Windows vorerst nicht verfügbar
+
+Beim ersten Test unter Windows 11 hat Microsoft Defender den Dienst `acemusic.exe` aus dem offiziellen Release 0.3.2 als Trojaner eingestuft und unter Quarantäne gestellt. Ein Fehlalarm ist wahrscheinlich, aber nicht bewiesen. Bis das geklärt ist, bietet die App Flash unter Windows nicht an ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)):
+
+- Modellauswahl, Modellmanager, MCP und Handy zeigen keine Flash-Variante zur Auswahl. Die App installiert und lädt nichts dafür.
+- Unter **Einstellungen → Engines** steht der Grund.
+- Eine früher installierte Runtime und die Zwischenergebnisse lassen sich dort weiter entfernen.
+- Vorhandene Flash-Songs bleiben in der Bibliothek, abspielbar und exportierbar. Neu rechnen, eine andere Qualität, Retake und Verlängern mit Flash lehnt die App mit demselben Grund ab.
+
+Der [kurze Ordner](#kurzer-ordner-unter-windows) und der Hinweis zum Neustart nach dem Installer bleiben im Code, damit Windows später leicht zurückkommt.
+
 ## Stand der Prüfung
 
 | Nachweis | Stand |
@@ -12,7 +23,7 @@ Optionale, lokal rechnende Engine mit dem Modell von [ACE Music](https://acemusi
 | Vertragstest gegen das offizielle Programm `acemusic` 0.3.2 mit der synthetischen Testumgebung des Herstellers | auf Apple Silicon bestanden |
 | Echte Gewichte auf Apple Silicon | Ein Song mit MLX 4-bit am 2026-12-19 auf einem M5 Pro mit 64 GB: 74,1 s Audio in 99,9 s einschließlich Modellstart. Lief über Warteschlange und Bibliothek, aber **nicht über die Oberfläche und nicht mit getrenntem Internet** |
 | Experimentelle Engine ohne Python | Am 2026-12-19 auf demselben Mac (macOS 26.6.2) gemessen und mit der offiziellen Runtime verglichen, siehe [Messung](#messung). Ein 75-Sekunden-Song lief danach auch über Warteschlange und Bibliothek der App. In der App-Sandbox besteht sie den Selbsttest. Am 2026-12-20 lief sie mit 4-bit und 8-bit auch auf einem [M1 Pro mit 32 GB](#m1-pro), dort direkt im Worker ohne die App. **Oberfläche, ein Song aus dem signierten Paket und andere Macs als diese beiden sind nicht geprüft** |
-| Windows und Linux auf NVIDIA-Hardware | **nicht geprüft** |
+| Linux auf NVIDIA-Hardware | **nicht geprüft**, Rückmeldungen in [#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412) |
 | Release-Paket für macOS | Beide Enginepakete starten in der App-Sandbox einer lokal ad hoc signierten App (2026-12-19, macOS 26.6.2). Die offizielle Runtime erzeugte in einer Sandbox-Testapp einen Song mit dem synthetischen Testmodell des Herstellers. **Echte Gewichte aus dem signierten Paket, Notarisierung, externe Modellordner und macOS 14 und 15 sind nicht geprüft**, siehe [macOS](#macos-release-pakete) |
 
 ## Feste Versionen
@@ -32,17 +43,18 @@ Downloadadressen, Größen und Prüfsummen der Programme stehen in `src-tauri/sr
 | --- | --- | --- | --- |
 | MLX 4-bit | Apple Silicon | 24 GiB gemeinsamer Speicher | 10,87 GB |
 | MLX 8-bit | Apple Silicon | 32 GiB gemeinsamer Speicher | 11,84 GB |
-| INT4 | Windows/Linux x64, NVIDIA | 15 GiB RAM, 7,5 GiB VRAM | 8,60 GB |
-| INT8 | Windows/Linux x64, NVIDIA | 15 GiB RAM, 9,5 GiB VRAM | 9,27 GB |
-| BF16 | Windows/Linux x64, NVIDIA | 23 GiB RAM, 22,5 GiB VRAM | 10,55 GB |
+| INT4 | Linux x64, NVIDIA | 15 GiB RAM, 7,5 GiB VRAM | 8,60 GB |
+| INT8 | Linux x64, NVIDIA | 15 GiB RAM, 9,5 GiB VRAM | 9,27 GB |
+| BF16 | Linux x64, NVIDIA | 23 GiB RAM, 22,5 GiB VRAM | 10,55 GB |
 
 Die App empfiehlt die kleinste passende Variante. Das entspricht der Vorgabe des Herstellers.
 
-Nutzer müssen kein Python installieren. Die App legt einmalig eine eigene Python-Umgebung an: rund 0,2 GB unter macOS und 3,9 GB unter Linux. Für Windows nennt die Sperrdatei des Herstellers nicht alle Größen. Die App zeigt die Angabe deshalb als unbekannt.
+Nutzer müssen kein Python installieren. Die App legt einmalig eine eigene Python-Umgebung an: rund 0,2 GB unter macOS und 3,9 GB unter Linux.
 
 Nicht angeboten werden:
 
 - **Intel-Macs und Windows mit AMD-Grafik:** vom Hersteller nicht unterstützt.
+- **Windows mit NVIDIA:** vorerst ausgesetzt, siehe [Windows vorerst nicht verfügbar](#windows-vorerst-nicht-verfügbar).
 - **ROCm und MUSA:** hier nicht geprüft.
 - **C++ mit Metal, Vulkan oder CPU:** Der Hersteller hat dafür eigene Programme, veröffentlicht aber keine fertigen GGUF-Gewichte. Nutzer müssten sie mit Python selbst umwandeln. Auch dieser Weg braucht Python-Worker, und die Klangerzeugung ist laut Hersteller auf derselben Karte mehrfach langsamer als mit PyTorch. [Beschreibung des Herstellers](https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/9ceb015365da1b90dbeaab9e64f8e75ca6db1e83/acemusic/backend/README.md#run-the-c-backend)
 
@@ -56,7 +68,7 @@ Die Engine läuft wie der offizielle Dienst als eigener Prozess, der nur auf `12
 
 | | Offizielle Runtime | Experimentelle Engine |
 | --- | --- | --- |
-| System | Apple Silicon, NVIDIA | nur Apple Silicon |
+| System | Apple Silicon, NVIDIA unter Linux | nur Apple Silicon |
 | Vorhören, Pause, Fortsetzen, auch nach einem Neustart der App | ja | ja |
 | Stoppen und Entwurf behalten | ja | ja |
 | Retake ab Zeitposition | ja | ja, aber nur von Songs derselben Engine |

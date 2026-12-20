@@ -406,7 +406,7 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
   return <section aria-labelledby="create-heading"><div className="section-heading"><div><p className="eyebrow">MAKE SOMETHING YOURS</p><h1 id="create-heading">{t("create")}</h1></div><span className="count"><Icon name="create" /></span></div><form className="panel create-form" onSubmit={event => void generate(event)}>
     {profileError ? <Failure t={t} retry={() => setRefresh(value => value + 1)}>{profileError}</Failure> : !profile && <p role="status">{t("loading")}</p>}
     {profile && <p className="muted">{profile.name}</p>}
-    {profile?.available === false && <p className="notice" role="status">{profile.unavailable_reason === "flash_consent_required" ? t("flashLicense") : t("profileUnavailable")}</p>}
+    {profile?.available === false && <p className="notice" role="status">{profile.unavailable_reason?.startsWith("flash_") ? errorText(profile.unavailable_reason, language) : t("profileUnavailable")}</p>}
     {profile?.available && abilities?.reference_audio && <p className="notice" role="status">{t("profileDesktopReference")}</p>}
     {abilities && !abilities.reference_audio && <fieldset disabled={pending || analyzing || Boolean(profileError) || !profile?.available}>
       <Field title={t("title")}><input value={draft.title} placeholder={t("titleHint")} onChange={event => setDraft(value => ({ ...value, title: event.target.value }))} /></Field>

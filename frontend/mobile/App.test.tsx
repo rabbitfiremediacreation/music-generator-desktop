@@ -623,6 +623,14 @@ it("points to the computer while the Flash license is not accepted", async () =>
   expect(screen.getByRole("textbox", { name: "Your idea" }).closest("fieldset")!.disabled).toBe(true);
 });
 
+it("explains why Flash is withheld on Windows", async () => {
+  answer("/api/generation-profile", { ...flash, available: false, unavailable_reason: "flash_windows_on_hold" });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+  expect(await screen.findByText(/not available for Windows for now/)).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Your idea" }).closest("fieldset")!.disabled).toBe(true);
+});
+
 it("explains Flash errors instead of showing their codes", async () => {
   answer("/api/generation-profile", flash);
   answer("/api/generate", { detail: "flash_text_too_long" }, 400);

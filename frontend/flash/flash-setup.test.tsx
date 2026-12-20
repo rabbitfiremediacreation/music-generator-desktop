@@ -11,6 +11,7 @@ import type { EnginePackage } from "../types";
 import { AceMusicCredits, FlashModelName } from "./AceMusicLink";
 import { FlashEngineRow } from "./FlashEngineRow";
 import { FlashTermsDialog } from "./FlashTermsDialog";
+import { flashVariants } from "./profile";
 import { acceptedTerms, renderFlash, statusFixture, termsFixture } from "./test-support";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), openUrl: vi.fn(), confirm: vi.fn() }));
@@ -179,6 +180,46 @@ it("manages an installed runtime and resets the agreement only after confirmatio
   await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Reparieren" }).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Reparieren" }));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("flash_install_runtime", { repair: true }));
+});
+
+it.each([
+  ["windows", []],
+  ["linux", ["ace-music-flash-int4", "ace-music-flash-int8", "ace-music-flash-bf16"]],
+  ["macos", ["ace-music-flash-mlx-4bit", "ace-music-flash-mlx-8bit"]],
+])("offers the service variants of the catalog on %s", (platform, expected) => {
+  const flash = catalogWithFlash();
+  const variants = flashVariants({ ...flash, hardware: { ...flash.hardware, platform } });
+  expect(variants.map(({ profile }) => profile.selection.synthesis)).toEqual(expected);
+});
+
+const engineRow = (platform: string) => {
+  catalog = { ...catalog, hardware: { ...catalog.hardware, platform } };
+  renderFlash(<table><tbody><FlashEngineRow onOpenModels={() => {}} /></tbody></table>);
+};
+
+it("explains on Windows why Flash is withheld and still removes an existing runtime and its intermediate results", async () => {
+  terms = acceptedTerms;
+  status = { ...statusFixture, installed: true, unsupported_reason: "flash_windows_on_hold", runtime_bytes: 1024 ** 3, sessions_bytes: 1024 ** 2 };
+  engineRow("windows");
+  expect(await screen.findByText(/gibt es vorerst nicht für Windows, weil die Windows-Sicherheit/)).toBeTruthy();
+  expect(screen.getByText("Hier nicht verfügbar")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Installieren/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
+  for (const name of ["Prüfen", "Reparieren"]) expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+  expect(screen.queryByText(/Unter Linux/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Runtime entfernen" }));
+  await waitFor(() => expect(changes()).toEqual(["flash_remove_runtime"]));
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Zwischenergebnisse löschen" }).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Zwischenergebnisse löschen" }));
+  await waitFor(() => expect(changes()).toEqual(["flash_remove_runtime", "flash_clear_sessions"]));
+});
+
+it.each([["linux", true], ["macos", false]])("notes on %s whether Flash is untested on real hardware", async (platform, shown) => {
+  engineRow(platform);
+  fireEvent.click(await screen.findByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
+  expect(await screen.findByText("Modellvarianten")).toBeTruthy();
+  expect(!!screen.queryByText(/Unter Linux noch nicht auf echter Hardware getestet/)).toBe(shown);
+  expect(!!screen.queryByRole("link", { name: "#412" })).toBe(shown);
 });
 
 it("installs the engine package of the runtime only through its own row with the license", async () => {

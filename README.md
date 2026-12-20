@@ -56,7 +56,7 @@ Unter **Einstellungen → Modelle → Engines** kannst du Engines herunterladen,
 
 ACE-Step ist die reguläre Musik-Engine auf Windows und Linux. Für CUDA unter Windows braucht das Enginepaket eine kompatible NVIDIA-GPU ab Compute Capability 7.5 sowie passende Treiber und CUDA-Bibliotheken. Die Linux-CUDA-Ausgabe braucht eine unterstützte NVIDIA-GPU und einen Treiber ab 570.124.06. [Backend-Details und Hardwaretests](docs/backend-status.md#untersuchter-windows-build) · [Linux-Buildvarianten](docs/desktop.md#linux-build-variants)
 
-Der [Modellkatalog](models/catalog.json) enthält 25 zusätzliche Profile. 23 haben reguläre Apple-Silicon-Ziele mit Mindestwerten zwischen 8 und 48 GiB RAM, 19 davon zusätzlich Ziele für Windows x64 und Linux x64. DiffRhythm 2 hat ein separates Linux-Evaluationsziel. MiniMax-Music3 bleibt bis zur Lizenz- und Offline-CUDA-Abnahme gesperrt. Dazu kommen sieben Profile für ACE Music v1 Flash, vier für Apple Silicon, davon zwei mit einer experimentellen eigenen Engine, und drei für NVIDIA-Karten unter Windows und Linux. Im [ModelPicker](docs/model-picker.md#ram-estimates-for-native-profiles) stehen RAM-Schätzungen für die Modellwahl. Die Plattformanforderungen in den Modellkarten geben die Grenzen für die Aktivierung an.
+Der [Modellkatalog](models/catalog.json) enthält 25 zusätzliche Profile. 23 haben reguläre Apple-Silicon-Ziele mit Mindestwerten zwischen 8 und 48 GiB RAM, 19 davon zusätzlich Ziele für Windows x64 und Linux x64. DiffRhythm 2 hat ein separates Linux-Evaluationsziel. MiniMax-Music3 bleibt bis zur Lizenz- und Offline-CUDA-Abnahme gesperrt. Dazu kommen sieben Profile für ACE Music v1 Flash, vier für Apple Silicon, davon zwei mit einer experimentellen eigenen Engine, und drei für NVIDIA-Karten unter Linux. Unter Windows bietet die App Flash vorerst nicht an ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)). Im [ModelPicker](docs/model-picker.md#ram-estimates-for-native-profiles) stehen RAM-Schätzungen für die Modellwahl. Die Plattformanforderungen in den Modellkarten geben die Grenzen für die Aktivierung an.
 
 ### ACE Music v1 Flash (optional)
 
@@ -65,7 +65,8 @@ Entwicklungsstand nach 0.4.0. Das Modell stammt von [ACE Music](https://acemusic
 | Plattform | Stand |
 | --- | --- |
 | macOS, Apple Silicon ab 24 GiB RAM | Als signiertes Enginepaket vorgesehen. Ein Song aus dem signierten Paket ist noch nicht geprüft. |
-| Windows x64 und Linux x64, NVIDIA ab 7,5 GB VRAM | Implementiert, noch nicht auf echter Hardware getestet. |
+| Linux x64, NVIDIA ab 7,5 GB VRAM | Implementiert, noch nicht auf echter Hardware getestet ([#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412)). |
+| Windows x64 | Vorerst nicht verfügbar, weil die Windows-Sicherheit den Dienst des Herstellers meldet. Das wird geklärt ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)). |
 
 Für Apple Silicon gibt es zusätzlich eine [experimentelle Engine ohne Python](docs/ace-music-flash.md#experimentelle-engine-ohne-python) mit denselben Funktionen. Auf einem M5 Pro brauchte sie für denselben Song 42 % weniger Zeit ab Programmstart und 17 bis 18 % weniger bei geladenem Modell, bei 2 bis 4 GB mehr Speicher. Sie ist ein eigenes Enginepaket.
 
@@ -143,7 +144,7 @@ Bibliothek und Einstellungen liegen in `music.db`; Modelle und Songs bleiben au�
 | Windows | `%LOCALAPPDATA%\de.alphatester.music-generator\` |
 | Linux | `$XDG_DATA_HOME/de.alphatester.music-generator/`, normalerweise `~/.local/share/de.alphatester.music-generator/` |
 
-Unter Windows liegt die optionale Runtime von ACE Music v1 Flash zusätzlich in `%LOCALAPPDATA%\mg-flash\`, weil Windows die [Länge von Pfaden begrenzt](docs/ace-music-flash.md#kurzer-ordner-unter-windows).
+Hat eine Testversion unter Windows die optionale Runtime von ACE Music v1 Flash installiert, liegt sie zusätzlich in `%LOCALAPPDATA%\mg-flash\`, weil Windows die [Länge von Pfaden begrenzt](docs/ace-music-flash.md#kurzer-ordner-unter-windows). Unter **Einstellungen → Engines** lässt sie sich entfernen.
 
 Modell- und Song-Ordner lassen sich separat wählen. Beim Wechsel des Song-Ordners werden bestehende Songs an den neuen Ort verschoben; den Hinweis im Assistenten vor dem Fortfahren beachten. Auf macOS externe Ordner über den Auswahldialog freigeben. Protokolle stehen unter `logs/`, insbesondere `desktop.log`, `ace-server.log` und bei separatem Sprachmodell `ace-lm.log`.
 
