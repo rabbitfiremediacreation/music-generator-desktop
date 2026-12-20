@@ -260,7 +260,8 @@ pub(crate) fn generation_policy(
     refresh: bool,
 ) -> Result<Policy> {
     let capabilities = catalog::capabilities(selection)?;
-    let available = catalog::ensure_runtime(selection, &state.resources, &state.db.root).is_ok();
+    let runtime = catalog::ensure_runtime(selection, &state.resources, &state.db.root);
+    let available = runtime.is_ok();
     let mut policy = if capabilities.advanced {
         state
             .synthesis_probe
@@ -293,6 +294,7 @@ pub(crate) fn generation_policy(
         policy
     };
     policy.available = available;
+    policy.unavailable_reason = runtime.err().map(|error| error.to_string());
     policy.analysis_available = (selection.provider == "yue2").then(|| {
         analysis::installed_ace_step(state, settings, crate::hardware::inspect()).is_some()
     });

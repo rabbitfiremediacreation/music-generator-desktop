@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { setLang } from "../i18n.js";
+import { setLang, t } from "../i18n.js";
+import { policyUnavailableText } from "../model-unavailable";
 import { catalogWithFlash, saved } from "../react/models/model-fixtures";
+import { ModelControls } from "../react/models/ModelControls";
 import { ModelManager } from "../react/models/ModelManager";
 import { ModelPickerBar } from "../react/models/ModelPickerBar";
 import { EnginesSettings } from "../react/settings/EnginesSettings";
@@ -11,6 +13,7 @@ import type { EnginePackage } from "../types";
 import { AceMusicCredits, FlashModelName } from "./AceMusicLink";
 import { FlashEngineRow } from "./FlashEngineRow";
 import { FlashTermsDialog } from "./FlashTermsDialog";
+import { flashVariants } from "./profile";
 import { acceptedTerms, renderFlash, statusFixture, termsFixture } from "./test-support";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), openUrl: vi.fn(), confirm: vi.fn() }));
@@ -179,6 +182,78 @@ it("manages an installed runtime and resets the agreement only after confirmatio
   await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Reparieren" }).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Reparieren" }));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("flash_install_runtime", { repair: true }));
+});
+
+it.each([
+  ["windows", []],
+  ["linux", ["ace-music-flash-int4", "ace-music-flash-int8", "ace-music-flash-bf16"]],
+  ["macos", ["ace-music-flash-mlx-4bit", "ace-music-flash-mlx-8bit"]],
+])("offers the service variants of the catalog on %s", (platform, expected) => {
+  const flash = catalogWithFlash();
+  const variants = flashVariants({ ...flash, hardware: { ...flash.hardware, platform } });
+  expect(variants.map(({ profile }) => profile.selection.synthesis)).toEqual(expected);
+});
+
+const engineRow = (platform: string) => {
+  catalog = { ...catalog, hardware: { ...catalog.hardware, platform } };
+  renderFlash(<table><tbody><FlashEngineRow onOpenModels={() => {}} /></tbody></table>);
+};
+
+it("explains on Windows why Flash is withheld and still removes an existing runtime and its intermediate results", async () => {
+  terms = acceptedTerms;
+  status = { ...statusFixture, installed: true, unsupported_reason: "flash_windows_on_hold", runtime_bytes: 1024 ** 3, sessions_bytes: 1024 ** 2 };
+  engineRow("windows");
+  expect(await screen.findByText(/gibt es vorerst nicht für Windows, weil die Windows-Sicherheit/)).toBeTruthy();
+  expect(screen.getByText("Hier nicht verfügbar")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Installieren/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
+  for (const name of ["Prüfen", "Reparieren"]) expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+  expect(screen.queryByText(/Unter Linux/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Runtime entfernen" }));
+  await waitFor(() => expect(changes()).toEqual(["flash_remove_runtime"]));
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Zwischenergebnisse löschen" }).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Zwischenergebnisse löschen" }));
+  await waitFor(() => expect(changes()).toEqual(["flash_remove_runtime", "flash_clear_sessions"]));
+});
+
+it("offers no agreement on Windows after the license was reset", async () => {
+  status = { ...statusFixture, installed: true, unsupported_reason: "flash_windows_on_hold", runtime_bytes: 1024 ** 3 };
+  engineRow("windows");
+  fireEvent.click(await screen.findByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
+  expect(screen.getByRole("button", { name: "Runtime entfernen" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Lizenz ansehen" })).toBeNull();
+});
+
+it("explains a saved Flash selection on Windows instead of asking for an engine", async () => {
+  const flash = catalogWithFlash("flash_windows_on_hold");
+  catalog = { ...flash, hardware: { ...flash.hardware, platform: "windows" } };
+  const int4 = catalog.profiles!.find(profile => profile.selection.synthesis === "ace-music-flash-int4")!.selection;
+  renderFlash(<ModelControls selection={int4} onSelectionChange={() => {}} onManage={() => {}} onOpenEngines={vi.fn()} />);
+  expect(await screen.findByText(/gibt es vorerst nicht für Windows/)).toBeTruthy();
+  expect(screen.queryByText(t("engine_install_required"))).toBeNull();
+  expect(screen.queryByText(t("expert_mode_required"))).toBeNull();
+  expect(screen.queryByRole("button", { name: t("settings_page_engines") })).toBeNull();
+});
+
+it("names only Flash reasons of the generation policy and keeps others general", () => {
+  expect(policyUnavailableText("flash_windows_on_hold", t)).toMatch(/gibt es vorerst nicht für Windows/);
+  expect(policyUnavailableText("This model profile needs at least 32 GiB of RAM; this computer has 16 GiB.", t)).toBe(t("provider_unavailable"));
+  expect(policyUnavailableText(null, t)).toBe(t("provider_unavailable"));
+});
+
+it("notes on Linux without unfolding the card that Flash is untested on real hardware", async () => {
+  engineRow("linux");
+  expect(await screen.findByText(/Unter Linux noch nicht auf echter Hardware getestet/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Verwalten · ACE Music v1 Flash" }).getAttribute("aria-expanded")).toBe("false");
+  expect(screen.getByRole("link", { name: "#412" }).getAttribute("href")).toBe("https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412");
+});
+
+it("adds no Linux note on macOS", async () => {
+  engineRow("macos");
+  fireEvent.click(await screen.findByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
+  expect(await screen.findByText("Modellvarianten")).toBeTruthy();
+  expect(screen.queryByText(/Unter Linux/)).toBeNull();
+  expect(screen.queryByRole("link", { name: "#412" })).toBeNull();
 });
 
 it("installs the engine package of the runtime only through its own row with the license", async () => {

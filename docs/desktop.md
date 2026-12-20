@@ -155,7 +155,7 @@ Songs can be 10 seconds to 10 minutes long. Above five minutes the form shows a 
 New generations normalize to the actual audio peak instead of the engine's percentile clipping. Rust sends `peak_clip: 0` to both generation stages and reapplies it after LM enrichment. Existing library audio and stored parameters are retained. This addresses that normalization step; it is not a claim that every possible audible distortion has been eliminated.
 
 - macOS: `~/Library/Containers/de.alphatester.music-generator/Data/Library/Application Support/de.alphatester.music-generator/`
-- Windows: `%LOCALAPPDATA%\de.alphatester.music-generator\`. The optional ACE Music v1 Flash runtime is in `%LOCALAPPDATA%\mg-flash\`, because [Windows limits the length of paths](ace-music-flash.md#kurzer-ordner-unter-windows).
+- Windows: `%LOCALAPPDATA%\de.alphatester.music-generator\`. ACE Music v1 Flash is not available on Windows for now ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)). A runtime that a test build installed is in `%LOCALAPPDATA%\mg-flash\`, because [Windows limits the length of paths](ace-music-flash.md#kurzer-ordner-unter-windows). Remove it under **Settings → Engines**.
 - Linux: `$XDG_DATA_HOME/de.alphatester.music-generator/` (normally `~/.local/share/…`)
 
 The database is `music.db`. Models and songs default to subdirectories there; their locations are selectable. Logs are in `logs/desktop.log`, `logs/ace-server.log`, and, in split mode, `logs/ace-lm.log`.

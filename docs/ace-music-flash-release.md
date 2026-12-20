@@ -25,7 +25,7 @@ Modell von [ACE Music](https://acemusic.ai). [Technik, Grenzen und manuelle Test
 
 - [ ] Projektinhaber: archivierte Freigabe mit dem Umfang in [Lizenz und Umfang der Freigabe](ace-music-flash.md#lizenz-und-umfang-der-freigabe) vergleichen.
 - [ ] Projektinhaber: vor dem Release bestätigen, dass die Freigabe die Steuerung per MCP und Handy umfasst.
-- [ ] [Manuellen Test](ace-music-flash.md#manueller-test-je-plattform) auf Windows und Linux mit NVIDIA-Karte und auf einem Mac mit einer selbst gebauten Version durchführen.
+- [ ] [Manuellen Test](ace-music-flash.md#manueller-test-je-plattform) auf Linux mit NVIDIA-Karte ([#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412)) und auf einem Mac mit einer selbst gebauten Version durchführen. Windows erst, wenn [#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502) geklärt ist.
 - [ ] Experimentelle Engine: über die Oberfläche und als signiertes Paket in der App-Sandbox prüfen (Vorhören, Pause, Neustart, Entwurf, Retake, Transponieren). Im Hörvergleich mit der offiziellen Runtime prüfen. Auf einem Mac ohne M5 oder mit macOS vor 26.2 prüfen.
 - [ ] macOS: [Song aus einem signierten Paket](ace-music-flash.md#song-aus-einem-signierten-paket) mit beiden Engines erzeugen und die Notarisierung der Enginepakete im CI-Lauf ansehen.
 - [ ] Attribution in kleinen Fenstern, bei Zoom und in allen Themes ansehen, auch mit Tastatur und Screenreader.
@@ -39,12 +39,12 @@ Modell von [ACE Music](https://acemusic.ai). [Technik, Grenzen und manuelle Test
 ### Website und Downloadseite, Deutsch
 
 > **ACE Music v1 Flash, optional und lokal**
-> Das Modell stammt von [ACE Music](https://acemusic.ai). Nach deiner Zustimmung zur Community License lädt die App es direkt vom Hersteller. Danach erzeugst du Songs ohne Internet auf deinem eigenen Rechner. Unter Windows und Linux brauchst du eine passende NVIDIA-Grafikkarte. Das Mac-Paket braucht einen Apple-Chip und mindestens 24 GB Arbeitsspeicher.
+> Das Modell stammt von [ACE Music](https://acemusic.ai). Nach deiner Zustimmung zur Community License lädt die App es direkt vom Hersteller. Danach erzeugst du Songs ohne Internet auf deinem eigenen Rechner. Unter Linux brauchst du eine passende NVIDIA-Grafikkarte. Dort ist Flash noch nicht auf echter Hardware getestet, Rückmeldungen gern in [#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412). Für Windows gibt es Flash vorerst nicht, weil die Windows-Sicherheit den Dienst des Herstellers meldet. Das klären wir gerade ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)). Das Mac-Paket braucht einen Apple-Chip und mindestens 24 GB Arbeitsspeicher.
 
 ### Website und Downloadseite, Englisch
 
 > **ACE Music v1 Flash, optional and local**
-> The model is made by [ACE Music](https://acemusic.ai). Once you accept its Community License, the app downloads it directly from the publisher. After that you create songs offline on your own computer. Windows and Linux need a suitable NVIDIA graphics card. The Mac package needs Apple silicon and at least 24 GB of memory.
+> The model is made by [ACE Music](https://acemusic.ai). Once you accept its Community License, the app downloads it directly from the publisher. After that you create songs offline on your own computer. Linux needs a suitable NVIDIA graphics card. Flash has not been tested on real hardware there yet, feedback is welcome in [#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412). Flash is not available for Windows for now, because Windows Security flags the publisher's service. We are clarifying this ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)). The Mac package needs Apple silicon and at least 24 GB of memory.
 
 ### Seiten ohne Links
 

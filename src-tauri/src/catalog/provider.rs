@@ -332,9 +332,16 @@ impl ProviderProfile {
         Ok(())
     }
 
+    /// The tested target this hardware runs. For the publisher's Flash service, a system without a
+    /// runtime release reports that reason instead, such as Windows while it is withheld (#502).
     pub fn platform(&self, hardware: &Hardware) -> Result<&TestedPlatform> {
         let targets = self.platforms.iter().chain(&self.evaluation_platforms);
-        super::platform::matching(targets, hardware, !self.evaluation_platforms.is_empty())
+        let platform =
+            super::platform::matching(targets, hardware, !self.evaluation_platforms.is_empty());
+        if platform.is_err() && self.capabilities.flash_service {
+            crate::flash::runtime::ensure_offered()?;
+        }
+        platform
     }
 
     pub fn ensure_runtime(

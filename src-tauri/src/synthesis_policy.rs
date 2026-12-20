@@ -44,6 +44,9 @@ pub struct Policy {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub analysis_available: Option<bool>,
     pub available: bool,
+    /// Why the profile cannot generate here; only set while `available` is false.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unavailable_reason: Option<String>,
     pub backend: Backend,
     pub probed_backend: Backend,
     /// Independently probed availability, never an unconfirmed inference observation.
@@ -72,6 +75,7 @@ pub fn policy(backend: Backend, selection: &Selection) -> Policy {
         capabilities: None,
         analysis_available: None,
         available: false,
+        unavailable_reason: None,
         backend,
         probed_backend: backend,
         detected_backend: if backend == Backend::Cpu {

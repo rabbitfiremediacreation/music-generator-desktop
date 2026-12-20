@@ -7,6 +7,7 @@ import { hasGenerationText } from "../../generation-limits";
 import { randomPrompt, randomStyle } from "../../prompts";
 import { audioTime } from "../../song-result";
 import type { ModelSelection, RemixMode, Song } from "../../types";
+import { policyUnavailableText } from "../../model-unavailable";
 import { generationPolicyQuery } from "../data";
 import { useI18n } from "../i18n";
 import { loraError } from "../models/lora-labels";
@@ -215,7 +216,7 @@ export function RemixForm({ song, reuse, extend, selection, folder, blocked }: {
       </details>
       <div className="genbar">
         {selection && policy.isError && <p className="setup-error" role="alert">{modelErrorText(policy.error, t)}</p>}
-        {policy.data?.available === false && <p className="setup-error" role="status">{t(policy.data.unavailable_reason || "provider_unavailable")}</p>}
+        {policy.data?.available === false && <p className="setup-error" role="status">{policyUnavailableText(policy.data.unavailable_reason, t)}</p>}
         <div className="genrow">
           <button type="submit" className="aktion big" disabled={busy || !complete || Boolean(problem)}>{t(extending ? "extend_song" : "remix_submit")}</button>
         </div>

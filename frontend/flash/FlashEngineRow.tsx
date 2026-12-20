@@ -18,6 +18,7 @@ import "./flash.css";
 
 const componentLabels = { acemusic: "component_acemusic", uv: "component_uv", python: "component_python", package: "component_package" } as const;
 const backends: Record<string, string> = { metal: "MLX · Apple Metal", cuda: "vLLM + PyTorch · NVIDIA CUDA" };
+const LINUX_FEEDBACK = "https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412";
 
 function statusKey(status: FlashStatus, accepted: boolean) {
   if (status.unsupported_reason) return "status_unsupported";
@@ -53,6 +54,7 @@ export function FlashEngineRow({ onOpenModels }: { onOpenModels: () => void }) {
   const { components, installed, unsupported_reason, update_available, runtime_bytes, sessions_bytes, free_bytes, folders } = status.data;
   const variants = catalog.data ? flashVariants(catalog.data) : [];
   const backendName = variants[0]?.profile.platforms[0].backend;
+  const linux = catalog.data?.hardware.platform === "linux", unsupported = unsupported_reason !== null;
   const busy = modelBusy || installing;
   const bytes = (value: number) => formatBytes(value, language);
   const install = () => accepted ? setup.mutate({}) : setDialog("accept");
@@ -67,7 +69,7 @@ export function FlashEngineRow({ onOpenModels }: { onOpenModels: () => void }) {
       <td className="engine-versions">{components[0] ? <code>{components[0].version}</code> : "—"}</td>
       <td>{components.length > 0 ? runtimeSize(components, language, text) : "—"}</td>
       <td><div className="settings-inventory-actions engine-actions">
-        {!installed && <button type="button" className={`sek engine-action--${update_available ? "update" : "install"}`} disabled={busy || unsupported_reason !== null}
+        {!installed && <button type="button" className={`sek engine-action--${update_available ? "update" : "install"}`} disabled={busy || unsupported}
           aria-label={`${installLabel} · ${text.engine}`} onClick={install}>{installLabel}</button>}
         <button type="button" className="sek engine-action--install" aria-expanded={managing} aria-label={`${text.manage} · ${text.engine}`}
           onClick={() => setManaging(!managing)}>{text.manage}</button>
@@ -75,8 +77,9 @@ export function FlashEngineRow({ onOpenModels }: { onOpenModels: () => void }) {
         {dialog && <FlashTermsDialog terms={terms.data} installs={!installed} onClose={() => setDialog(null)}
       onAccept={dialog === "accept" ? hash => { setDialog(null); setup.mutate({ accepted: hash }); } : undefined} />}</td>
     </tr>
-    {(managing || installing || failure || unsupported_reason) && <tr><td colSpan={4}><div className="flash-card">
+    {(managing || installing || failure || unsupported || linux) && <tr><td colSpan={4}><div className="flash-card">
     {unsupported_reason && <p className="small" role="status">{t(unsupported_reason)}</p>}
+    {linux && <p className="small">{text.linux_untested} <ProfileLink url={LINUX_FEEDBACK}>#412</ProfileLink>.</p>}
     {installing && <FlashInstallProgress />}
     {failure && <p className="setup-error" role="alert">{modelErrorText(failure, t)}</p>}
     {managing && <>
@@ -105,9 +108,9 @@ export function FlashEngineRow({ onOpenModels }: { onOpenModels: () => void }) {
     </>}
     <div className="settings-actions">
       {installed && <>
-        {!accepted && <button type="button" className="aktion" disabled={busy} onClick={install}>{text.license_view}</button>}
-        <button type="button" className="sek" disabled={busy || !accepted} onClick={() => action.mutate({ run: flashApi.verifyRuntime, done: text.verified })}>{text.verify}</button>
-        <button type="button" className="sek" disabled={busy || !accepted} onClick={() => setup.mutate({ repair: true })}>{text.repair}</button>
+        {!accepted && !unsupported && <button type="button" className="aktion" disabled={busy} onClick={install}>{text.license_view}</button>}
+        <button type="button" className="sek" disabled={busy || !accepted || unsupported} onClick={() => action.mutate({ run: flashApi.verifyRuntime, done: text.verified })}>{text.verify}</button>
+        <button type="button" className="sek" disabled={busy || !accepted || unsupported} onClick={() => setup.mutate({ repair: true })}>{text.repair}</button>
       </>}
       <button type="button" className="sek" onClick={onOpenModels}>{text.models_open}</button>
       {runtime_bytes > 0 && <button type="button" className="sek danger" disabled={busy}

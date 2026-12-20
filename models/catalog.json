@@ -3025,13 +3025,6 @@
       },
       "platforms": [
         {
-          "os": "windows",
-          "arch": "x86_64",
-          "backend": "cuda",
-          "minimum_ram_bytes": 16106127360,
-          "minimum_vram_bytes": 8053063680
-        },
-        {
           "os": "linux",
           "arch": "x86_64",
           "backend": "cuda",
@@ -3127,13 +3120,6 @@
       },
       "platforms": [
         {
-          "os": "windows",
-          "arch": "x86_64",
-          "backend": "cuda",
-          "minimum_ram_bytes": 16106127360,
-          "minimum_vram_bytes": 10200547328
-        },
-        {
           "os": "linux",
           "arch": "x86_64",
           "backend": "cuda",
@@ -3228,13 +3214,6 @@
         "policy_url": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/24af681c6be59f85cca8213a898de2e0b854ea04/LICENSE"
       },
       "platforms": [
-        {
-          "os": "windows",
-          "arch": "x86_64",
-          "backend": "cuda",
-          "minimum_ram_bytes": 24696061952,
-          "minimum_vram_bytes": 24159191040
-        },
         {
           "os": "linux",
           "arch": "x86_64",

@@ -4,7 +4,8 @@ import { backend } from "../../backend";
 import { creatorOptions, profileKey, selectionFromSettings } from "../../creator-models";
 import { allowedProfiles, modelAllowed, modelErrorText } from "../../expert-mode";
 import type { ModelInventorySection } from "../../installed-models";
-import { hasModelEngine } from "../../model-options";
+import { isWithheldFlash } from "../../flash/profile";
+import { hasModelEngine, modelProfile } from "../../model-options";
 import type { ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { ModelDialog } from "./ModelDialog";
@@ -65,7 +66,8 @@ export function ModelControls({ selection, selectionRevision, onSelectionChange,
   const allowed = modelAllowed(chosen, settings.data?.expert_mode || false, allowedProfiles(settings.data ?? {}));
   const pickerCatalog = catalog.data && settings.data && { ...catalog.data, recommended_profiles: recommendations, expert_mode: settings.data.expert_mode };
   const options = pickerCatalog ? creatorOptions(pickerCatalog, chosen) : [];
-  const missingEngine = Boolean(catalog.data && chosen && !hasModelEngine(catalog.data, chosen));
+  const withheld = Boolean(catalog.data && chosen && isWithheldFlash(modelProfile(catalog.data, chosen)));
+  const missingEngine = Boolean(catalog.data && chosen && !withheld && !hasModelEngine(catalog.data, chosen));
   const showXlHint = !missingEngine && chosen?.provider === "ace-step" && !recommendations.some(profile => profile.synthesis.includes("-xl-"));
   const loading = settings.isPending || catalog.isPending;
   const loadError = settings.error || catalog.error;
@@ -91,7 +93,8 @@ export function ModelControls({ selection, selectionRevision, onSelectionChange,
     {pickerCatalog && onOpenInstalled && <VerificationHint catalog={pickerCatalog} chosen={chosen} onOpen={onOpenInstalled} />}
     {(error || loadError) && <div><p className="setup-error" role="alert">{modelErrorText(error || loadError, t)}</p>{loadError && <button type="button" className="sek" onClick={() => { if (settings.isError) void settings.refetch(); if (catalog.isError) void catalog.refetch(); }}>{t("settings_retry")}</button>}<button type="button" className="sek" onClick={error instanceof Error && error.message === "expert_mode_required" ? openExpertSettings : openSettings}>{t("expert_settings")}</button></div>}
     {missingEngine && <div role="status"><p className="small">{t("engine_install_required")}</p>{onOpenEngines && <button type="button" className="sek" onClick={onOpenEngines}>{t("settings_page_engines")}</button>}</div>}
-    {!missingEngine && !allowed && <div role="status"><p className="small">{t("expert_mode_required")}</p><button type="button" className="sek" onClick={openExpertSettings}>{t("expert_settings")}</button></div>}
+    {withheld && <p className="small" role="status">{t("flash_windows_on_hold")}</p>}
+    {!missingEngine && !withheld && !allowed && <div role="status"><p className="small">{t("expert_mode_required")}</p><button type="button" className="sek" onClick={openExpertSettings}>{t("expert_settings")}</button></div>}
     {open && <ModelDialog selection={pending || chosen || null} currentSelection={chosen || null} selectionRevision={intent.current.revision} onUse={accept} onClose={() => setOpen(false)} onOpenSettings={openExpertSettings} onRecommendedSteps={onRecommendedSteps} />}
   </>;
 }

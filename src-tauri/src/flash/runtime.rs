@@ -121,10 +121,15 @@ fn clean_up(folders: impl IntoIterator<Item = PathBuf>) {
     }
 }
 
+/// Whether the app offers the publisher's service on this system at all, whatever the build.
+pub(crate) fn ensure_offered() -> Result<()> {
+    release::current().map(drop)
+}
+
 /// App Sandbox blocks programs that were downloaded at run time, so a Mac release build needs the
 /// signed engine package. Report its absence before anything is downloaded.
 pub(crate) fn ensure_supported() -> Result<()> {
-    release::current()?;
+    ensure_offered()?;
     let sandboxed =
         cfg!(target_os = "macos") && std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some();
     if sandboxed && !package::offered() {
@@ -378,7 +383,9 @@ fn activate(layout: &Layout, ready: &Ready) -> Result<()> {
 }
 
 /// Check both programs against the recorded hashes and import the engine's Python package.
+/// Where the service is withheld, nothing of an earlier installation is started.
 pub(crate) async fn verify(data: &Path, cancel: &CancellationToken) -> Result<()> {
+    ensure_offered()?;
     let layout = Layout::new(data);
     if package::offered() {
         let folder = package::folder(data).ok_or_else(|| message("engine_install_required"))?;
