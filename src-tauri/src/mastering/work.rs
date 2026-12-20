@@ -32,6 +32,17 @@ impl Work {
         self.frames.store(frames, Relaxed);
     }
 
+    /// Take back announced frames that turned out to need no reading.
+    pub(super) fn skip(&self, frames: u64) {
+        self.frames.fetch_sub(frames, Relaxed);
+    }
+
+    /// How many announced frames are still missing. Negative if more were processed than announced.
+    #[cfg(test)]
+    pub(super) fn remaining(&self) -> i64 {
+        self.frames.load(Relaxed) as i64 - self.processed.load(Relaxed) as i64
+    }
+
     /// Count processed frames, or fail if the listener has cancelled the master.
     pub(super) fn advance(&self, frames: usize) -> Result<()> {
         if self.cancel.is_cancelled() {

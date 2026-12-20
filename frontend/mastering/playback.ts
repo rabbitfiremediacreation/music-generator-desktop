@@ -25,5 +25,9 @@ export function songVersions(song: Song): SongVersion[] {
   return playsMaster(song) ? versions.reverse() : versions;
 }
 
-/** Changes whenever playing the song again would sound different. */
-export const heardKey = (song: Song) => songVersions(song)[0].key;
+/** Whether both states of a song offer the same recordings at the same levels and play the same one. */
+export const sameVersions = (song: Song, other: Song) => JSON.stringify(songVersions(song)) === JSON.stringify(songVersions(other));
+
+/** Whether both states of a song offer the same recordings, no matter which one plays. */
+export const sameRecordings = (song: Song, other: Song) => recordings(song) === recordings(other);
+const recordings = (song: Song) => songVersions(song).map(version => version.key).sort().join();

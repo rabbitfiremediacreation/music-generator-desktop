@@ -113,3 +113,63 @@ it("jumps to a position and tells the waveform", async () => {
   expect(audio.sources[1].start).toHaveBeenCalledWith(2.02, 7);
   expect(moved).toHaveBeenCalledOnce();
 });
+
+it("stays at the audible place when a pause follows ten quick exchanges, and silences all of them", async () => {
+  const { deck, audio } = await playing();
+  audio.currentTime = 1.02;
+  for (let step = 0; step < 10; step++) await deck.hear(step % 2 ? mastered : original);
+  expect(deck.currentTime).toBeCloseTo(1);
+  deck.pause();
+  expect(deck.currentTime).toBeCloseTo(1);
+  for (const source of audio.sources) expect(source.stop).toHaveBeenLastCalledWith();
+  const before = audio.sources.length;
+  await deck.play();
+  expect(audio.sources.length).toBe(before + 1);
+  const [at, offset] = audio.sources.at(-1)!.start.mock.lastCall as [number, number];
+  expect(at).toBeCloseTo(1.04);
+  expect(offset).toBeCloseTo(1);
+});
+
+/** Play the original while its master is still being read, as after a click on the master. */
+async function waitingForMaster() {
+  const loading = { finish: (_: ArrayBuffer) => {}, fail: (_: Error) => {} };
+  read.mockReturnValue(new Promise((resolve, reject) => { loading.finish = resolve; loading.fail = reject; }));
+  const deck = new Deck(read), audio = FakeAudioContext.latest;
+  await deck.hear(original, recording(10));
+  await deck.play();
+  return { deck, audio, loading, late: deck.hear(mastered) };
+}
+
+it("forgets a master that is removed while it still loads", async () => {
+  const { deck, audio, loading, late } = await waitingForMaster();
+  expect(await deck.hear({ ...original, master: null })).toBe(true);
+  loading.finish(recording(10));
+  expect(await late).toBe(false);
+  expect(audio.sources.length).toBe(1);
+  expect(read).toHaveBeenCalledOnce();
+});
+
+it("ignores the failure of a version that nobody wants any more", async () => {
+  const { deck, loading, late } = await waitingForMaster();
+  await deck.hear({ ...original, master: null });
+  loading.fail(new Error("missing"));
+  expect(await late).toBe(false);
+});
+
+it("reads nothing more once it is closed", async () => {
+  const { deck, loading, late } = await waitingForMaster();
+  deck.close();
+  loading.finish(recording(10));
+  expect(await late).toBe(false);
+  expect(read).toHaveBeenCalledOnce();
+});
+
+it("plays the original at its full level once there is no quieter master left", async () => {
+  const deck = new Deck(read), audio = FakeAudioContext.latest;
+  const loud = { ...original, master: { ...mastered.master!, result: { ...result, loudness_before: -8 } } };
+  await deck.hear(loud, recording(10));
+  await deck.play();
+  expect(audio.sources[0].output!.ramps.at(-1)![0]).toBeCloseTo(10 ** (-6 / 20));
+  await deck.hear({ ...loud, master: null });
+  expect(audio.sources[1].output!.ramps.at(-1)![0]).toBe(1);
+});

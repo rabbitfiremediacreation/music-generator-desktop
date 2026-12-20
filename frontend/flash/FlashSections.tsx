@@ -9,7 +9,7 @@ import { useFlashSections } from "./sections";
 import type { FlashSection } from "./types";
 import "./sections.css";
 
-/** Sections below the waveform of the loaded song: jump to one, or repeat the current one. */
+/** Sections below the waveform of the loaded song: jump to one, or repeat the current one. The player keeps the loop while it reloads the song. */
 export function FlashSections() {
   const { song } = usePlayer();
   return song && <SongSections key={song.id} song={song} />;
@@ -21,8 +21,9 @@ function SongSections({ song }: { song: Song }) {
 }
 
 function SectionTimeline({ sections }: { sections: FlashSection[] }) {
-  const { engine, playing, setError } = usePlayer(), { language } = useI18n(), text = sectionText(language);
-  const [time, setTime] = useState(0), [looped, setLooped] = useState<FlashSection | null>(null);
+  const { engine, playing, loop, setLoop, setError } = usePlayer(), { language } = useI18n(), text = sectionText(language);
+  const [time, setTime] = useState(0), looped = sections.find(section => section.start === loop?.[0]);
+  const repeatSection = ({ start, end }: FlashSection) => setLoop([start, end]);
   const current = sections.filter(section => section.start <= time).at(-1) ?? sections[0];
   const duration = sections[sections.length - 1].end;
   const play = (section: FlashSection) => void engine.current?.play(section.start).catch(cause => setError(String(cause)));
@@ -39,7 +40,7 @@ function SectionTimeline({ sections }: { sections: FlashSection[] }) {
   }, [engine]);
   /** The engine reports the new time while it jumps, so the loop has to move first. */
   const jump = (section: FlashSection) => {
-    if (looped) flushSync(() => setLooped(section));
+    if (looped) flushSync(() => repeatSection(section));
     play(section);
   };
   return <div className="flash-sections" role="group" aria-label={text.sections}>
@@ -52,7 +53,7 @@ function SectionTimeline({ sections }: { sections: FlashSection[] }) {
       })}
     </div>
     <div className="flash-section-status">
-      <button type="button" aria-pressed={looped !== null} onClick={() => setLooped(looped ? null : current)}>↻ {text.loop}</button>
+      <button type="button" aria-pressed={looped !== undefined} onClick={() => looped ? setLoop(undefined) : repeatSection(current)}>↻ {text.loop}</button>
       <span>{sectionName((looped ?? current).name, text)}</span>
       <span className="flash-section-note" title={text.approximate_hint}>{text.approximate}</span>
     </div>

@@ -9,6 +9,7 @@ use super::{
     Mix, Spectral,
 };
 use crate::signal::biquad::Band;
+use std::path::{Path, PathBuf};
 
 /// Quieter tracks only hold what leaked from the others.
 const SILENT_LUFS: f64 = -45.0;
@@ -36,6 +37,11 @@ impl Role {
             Self::Drums => "drums",
             Self::Other => "other",
         }
+    }
+
+    /// Where the separation puts this track.
+    pub fn file(self, folder: &Path) -> PathBuf {
+        folder.join(format!("{}.wav", self.name()))
     }
 
     /// The level change the listener asked for, in decibels.

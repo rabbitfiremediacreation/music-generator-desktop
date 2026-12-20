@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang } from "../i18n.js";
 import { Player, usePlayer } from "../react/player";
 import type { Song } from "../types";
+import { FakeAudioContext } from "../mastering/fake-audio";
+import { defaultMasterOptions } from "../mastering/types";
 import { FlashSections } from "./FlashSections";
 import { FlashSongDetails } from "./FlashSongDetails";
 import { flashSong, renderFlash } from "./test-support";
@@ -25,11 +27,13 @@ const engine = {
     handlers.set(name, known.add(callback));
     return () => { known.delete(callback); };
   },
-  setVolume: vi.fn(), setOptions: vi.fn(), getDuration: () => 60, getCurrentTime: () => time,
+  isPlaying: () => true, setTime: (at: number) => { time = at; }, setVolume: vi.fn(), setOptions: vi.fn(), getDuration: () => 60, getCurrentTime: () => time,
 };
 const emit = (name: string, at = time) => act(() => { time = at; handlers.get(name)?.forEach(callback => callback()); });
 
-function Start({ song }: { song: Song }) { const player = usePlayer(); return <button onClick={() => player.play(song)}>start</button>; }
+const result = { options: defaultMasterOptions, way: "stereo", loudness_before: -18, loudness_after: -14 } as const;
+const mastered = (song: Song): Song => ({ ...song, master_active: true, master: { id: "m", options: defaultMasterOptions, status: "done", error: null, finished_at: "1", result } });
+function Start({ song }: { song: Song }) { const player = usePlayer(); return <><button onClick={() => player.play(song)}>start</button><button onClick={() => player.hear(mastered(song))}>master</button></>; }
 async function load(song: Song) {
   renderFlash(<><Start song={song} /><Player><FlashSections /></Player></>);
   fireEvent.click(screen.getByText("start"));
@@ -76,6 +80,20 @@ it("repeats the current section until the loop is released", async () => {
   fireEvent.click(loop);
   emit("finish", 60);
   expect(engine.play).not.toHaveBeenCalled();
+});
+
+it("keeps repeating a section when the first master loads the song again", async () => {
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  await load(flashSong());
+  const button = () => screen.findByRole("button", { name: /Songpart wiederholen/ });
+  emit("timeupdate", 9);
+  fireEvent.click(await button());
+  fireEvent.click(screen.getByText("master"));
+  await waitFor(() => expect(engine.loadBlob).toHaveBeenCalledTimes(2));
+  expect((await button()).getAttribute("aria-pressed")).toBe("true");
+  emit("play");
+  emit("timeupdate", 30.1);
+  expect(engine.play).toHaveBeenLastCalledWith(8.2);
 });
 
 it("leaves songs without a readable score as they were", async () => {

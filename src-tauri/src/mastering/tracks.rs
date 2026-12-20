@@ -17,12 +17,21 @@ use crate::{
 };
 use std::path::{Path, PathBuf};
 
-/// How often this reads the whole song: every track to measure it and twice to change it,
-/// then the original. Unchanged tracks take less.
-pub(super) const PASSES: u64 = 3 * ROLES.len() as u64 + 1;
+/// How often a track is read to change it: once as it is and once to treat it.
+const CHANGE_PASSES: u64 = 2;
+
+/// How many frames `treat` reads if it changes every track: each one also to measure it,
+/// and in the end the original with its own length.
+pub(super) fn frames(tracks: &Path, original: u64) -> Result<u64> {
+    let mut sum = original;
+    for role in ROLES {
+        sum += Source::open(&role.file(tracks))?.frames * (1 + CHANGE_PASSES);
+    }
+    Ok(sum)
+}
 
 /// Write the original plus the changes to its tracks into `folder`. Neutral tracks change nothing,
-/// and everything above the range of the separation stays as it was.
+/// and everything above the range of the separation stays as it was. Reports tracks it leaves out to `work`.
 pub(super) fn treat(
     source: &Path,
     tracks: &Path,
@@ -58,7 +67,7 @@ struct Track<'a> {
 
 /// Sum up treated minus raw for all tracks and return the length in frames.
 fn write_changes(tracks: &Path, target: &Path, options: Options, work: &Work) -> Result<u64> {
-    let files = ROLES.map(|role| tracks.join(format!("{}.wav", role.name())));
+    let files = ROLES.map(|role| role.file(tracks));
     let Source { frames, rate, .. } = Source::open(&files[0])?;
     let mut changed = Vec::new();
     for (role, file) in ROLES.into_iter().zip(&files) {
@@ -71,6 +80,8 @@ fn write_changes(tracks: &Path, target: &Path, options: Options, work: &Work) ->
                 treated: Pass::open(file, stages, work)?,
                 level,
             });
+        } else {
+            work.skip(Source::open(file)?.frames * CHANGE_PASSES);
         }
     }
     let mut sink = Sink::create(target, WaveFormat::Float32, frames, rate, 2)?;

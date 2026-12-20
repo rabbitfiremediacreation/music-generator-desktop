@@ -339,33 +339,48 @@ fn cancelling_stops_a_run() {
 
 #[test]
 fn a_run_reports_its_progress_up_to_the_end() {
-    let studio = Studio::new();
-    let song = music(1.0, RATE, 0.3, 0.4);
-    write(&studio.source(), WaveFormat::Pcm16, RATE, 2, &song);
-    let separated = separate(&studio, "drums", &song);
-    for tracks in [None, Some(separated.as_path())] {
-        let work = Work::new(CancellationToken::new());
-        let mut progress = work.progress();
-        let options = Options {
-            mix: Mix {
-                vocals: -1.0,
-                drums: -1.0,
-                bass: -1.0,
-                other: -1.0,
-            },
-            ..Options::default()
-        };
-        render(
-            &studio.source(),
-            tracks,
-            studio.folder.path(),
-            &studio.folder.path().join("master.wav"),
-            options,
-            &work,
-        )
-        .unwrap();
-        assert!(progress.has_changed().unwrap());
-        assert_eq!(*progress.borrow_and_update(), 100);
+    let louder = Mix {
+        vocals: 1.0,
+        drums: 1.0,
+        bass: 1.0,
+        other: 1.0,
+    };
+    for (rate, mix) in [
+        (RATE, louder),
+        (22_050, louder),
+        (48_000, louder),
+        (48_000, Mix::default()),
+    ] {
+        let studio = Studio::new();
+        let song = music(1.0, rate, 0.3, 0.4);
+        write(&studio.source(), WaveFormat::Pcm16, rate, 2, &song);
+        let separated = separate(&studio, "drums", &music(1.0, RATE, 0.3, 0.4));
+        for tracks in [None, Some(separated.as_path())] {
+            let work = Work::new(CancellationToken::new());
+            let mut progress = work.progress();
+            let options = Options {
+                mix,
+                ..Options::default()
+            };
+            let target = studio.folder.path().join("master.wav");
+            render(
+                &studio.source(),
+                tracks,
+                studio.folder.path(),
+                &target,
+                options,
+                &work,
+            )
+            .unwrap();
+            assert!(progress.has_changed().unwrap());
+            assert_eq!(*progress.borrow_and_update(), 100);
+            assert_eq!(
+                work.remaining(),
+                0,
+                "{rate} Hz, tracks: {}",
+                tracks.is_some()
+            );
+        }
     }
 }
 
