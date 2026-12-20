@@ -10,6 +10,7 @@ import { progressText } from "../../progress";
 import { songErrorKey } from "../../song-errors";
 import { songModel } from "../../song-model";
 import { audioTime, songDuration, songDurationWarning, songLabel, songMachineGeneratedBy } from "../../song-result";
+import { songOrigin } from "../../song-origin";
 import { songUsage } from "../../song-usage";
 import { FlashModelName } from "../../flash/AceMusicLink";
 import { FlashLive } from "../../flash/FlashLive";
@@ -35,7 +36,7 @@ import { useSongCoverAction, type CoverModel } from "./useSongCoverAction";
 import { SongActionMenu } from "./SongActionMenu";
 import { SongDetails, type SongPane } from "./SongDetails";
 import { SongIcon } from "./SongIcon";
-import { type SongExportFormat, SongUsageBadges, SongUsageDialog } from "./SongUsage";
+import { type SongExportFormat, SongOriginBadges, SongUsageBadges, SongUsageDialog } from "./SongUsage";
 import "./song-row.css";
 
 interface Props {
@@ -117,7 +118,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
       catch (error) { throw new Error(scoreProblem(error, language)); }
     });
   };
-  const usage = songUsage(song, language, t);
+  const usage = songUsage(song, language, t), origin = songOrigin(song, language, t);
   const label = songLabel(song);
   const current = player.song?.id === song.id;
 
@@ -138,6 +139,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
           onClick={toggleDetails}><span className="song-title-label">{label}</span></button></h3>}
       {summary.length > 0 && <div className="song-summary">{summary.map((part, i) => <span key={i} title={part}>{flash && part === model ? <FlashModelName name={part} /> : part}</span>)}</div>}
       <SongUsageBadges usage={usage} hasOutput={song.status === "done"} />
+      {origin && <SongOriginBadges origin={origin} hasOutput={song.status === "done"} />}
       {generatedBy && <div className="generated-disclosure" id={publicDisclosureId} role="note"><strong>{t("result_machine_generated", generatedBy)}</strong>{canExport && ` · ${t("result_public_disclosure")}`}</div>}
       {flash && flashResult(song)?.draft && <div className="s">{flashText(language).draft}</div>}
       {song.status === "queued" && <div className="s">{t("waiting")}</div>}
@@ -183,7 +185,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
     }}>
       {expanded && <SongDetails song={song} pane={pane} onPane={setPane} onReuse={onReuse} onMaster={() => setMastering(true)} change={change.mutate} />}
     </div>
-    {song.status === "done" && <SongUsageDialog usage={usage} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
+    {song.status === "done" && <SongUsageDialog usage={usage} origin={origin} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
     {mastering && <MasterDialog song={song} onClose={() => setMastering(false)} onModels={onSeparationModels} />}
   </article>;
 }

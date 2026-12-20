@@ -77,6 +77,10 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     result["loras"] = json!(crate::lora::installed(root, &verifier));
     result["ace_step_available"] =
         json!(crate::engine::engine_path(&state.ace_resources()).is_file());
+    result["ace_step_update_available"] = json!(crate::engine_packages::update_available(
+        &state.db.root,
+        Path::new(crate::engine_packages::ACE_ENTRY),
+    ));
     result["models"] = Value::Array(
         catalog
             .models
@@ -119,6 +123,8 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
                     profile.ensure_runtime(&state.resources, &state.db.root, hardware);
                 value["engine_installed"] =
                     json!(profile.engine_installed(&state.resources, &state.db.root));
+                value["engine_update_available"] =
+                    json!(profile.engine_update_available(&state.resources, &state.db.root));
                 value["available"] = json!(availability.is_ok());
                 if let Err(error) = &availability {
                     value["unavailable_reason"] = json!(error.to_string());
@@ -397,6 +403,20 @@ mod tests {
         assert_eq!(vision["estimated_bytes"], 1_552_463_168_u64);
         assert_eq!(vision["files"].as_array().unwrap().len(), 2);
         assert!(!temp.path().join("models").exists());
+    }
+
+    #[test]
+    fn catalog_reports_no_engine_updates_without_installed_packages() {
+        let temp = tempfile::tempdir().unwrap();
+        let db = crate::db::Database::open(temp.path()).unwrap();
+        let state = AppState::new(db, temp.path().join("resources"));
+        let catalog = catalog_data(&state).unwrap();
+        assert_eq!(catalog["ace_step_update_available"], false);
+        assert!(catalog["profiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|profile| profile["engine_update_available"] == false));
     }
 
     #[test]

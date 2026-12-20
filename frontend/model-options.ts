@@ -13,6 +13,12 @@ export function hasModelEngine(catalog: ModelCatalog, selection: ModelSelection)
   return metadata ? isOfferedProfile(metadata, catalog.hardware.platform) : catalog.ace_step_available === undefined;
 }
 
+/** Whether the installed engine of this model is older than the one the app was built with. */
+export function hasEngineUpdate(catalog: ModelCatalog, selection: ModelSelection): boolean {
+  if (selection.provider === "ace-step") return catalog.ace_step_update_available === true;
+  return modelProfile(catalog, selection)?.engine_update_available === true;
+}
+
 export function profileModels(catalog: ModelCatalog, selection: ModelSelection): CatalogModel[] {
   const metadata = modelProfile(catalog, selection);
   if (metadata) return metadata.files.flatMap(file => catalog.models.filter(m => m.provider === selection.provider && m.file === file));

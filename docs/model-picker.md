@@ -10,7 +10,7 @@ The additional downloader dialog uses a split catalog and detail view. Search an
 
 **Hardware test in setup wizard…** on the settings models page opens the full setup flow for storage locations, model downloads and a function test. Completing the wizard activates a recommended Standard or XL starter profile; use the settings models page for regular model changes.
 
-Install the engine you need under **Settings → Models → Engines**, then open **Settings → Models → Music generation → Add model**. The Creator and model picker only offer profiles whose engine is installed. Cached weights can still be managed from the installed-model inventory.
+Install the engine you need under **Settings → Models → Engines**, then open **Settings → Models → Music generation → Add model**. The Creator and model picker only offer profiles whose engine is installed. If the engine of the selected model is outdated, a hint below the drop-down leads to its [update](desktop.md#settings-and-remote-access). Cached weights can still be managed from the installed-model inventory.
 
 ## Simple selection and Expert Mode
 

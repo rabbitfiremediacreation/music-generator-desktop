@@ -266,7 +266,7 @@ function DesktopShell(){
             onChange={value => {
               const next = remixModels.options.find(option => option.value === value);
               if (next) { intentRevision.current++; setRemixChoice(next.selection); }
-            }} onManage={() => openModelSettings(remixSelection)} />
+            }} onManage={() => openModelSettings(remixSelection)} onOpenEngines={()=>openSettings("engines")} />
           {remixModels.error
             ? <ErrorState error={remixModels.error} retry={() => void remixModels.retry()} />
             : !remixSelection && !remixModels.loading && <p className="small" role="status">{t("remix_ace_required")}</p>}
@@ -303,7 +303,7 @@ function DesktopShell(){
     {mixerJob&&<main id="stem-mixer-view" className="mixer-view" hidden={!mixVisible || Boolean(mixerPreview)} inert={closingAccepted || !mixVisible || Boolean(mixerPreview)}>
       <RegionBoundary area="mixer" key={mixerJob.id}>
         <StemMixer job={mixerJob} active={mixVisible && !mixerPreview} onBack={showMixProjects}
-          onClose={closeMixer} onOpenProject={openMixerProject} onOpenModels={openModelSettings}
+          onClose={closeMixer} onOpenProject={openMixerProject} onOpenModels={openModelSettings} onOpenEngines={()=>openSettings("engines")}
           onDirtyChange={setMixerDirty}
           onNewSeparation={()=>setMixerSeparation({source:mixerJob.source,folder:mixerJob.request.folder_id??undefined})}/>
       </RegionBoundary>
