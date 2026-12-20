@@ -113,3 +113,11 @@ it("disappears after the update without a restart", async () => {
   fireEvent.click(await screen.findByRole("button", { name: /^Aktualisieren · audio\.cpp/ }));
   await waitFor(() => expect(hint()).toBeNull());
 });
+
+it("drops the hint when the state after an update is unknown", async () => {
+  const { client } = mount(engineOf("heartmula", true, true));
+  await waitFor(() => expect(hint()).toBeTruthy());
+  ipc.invoke.mockRejectedValue(new Error("unavailable"));
+  await client.invalidateQueries({ queryKey: ["models", "catalog"] });
+  await waitFor(() => expect(hint()).toBeNull());
+});
