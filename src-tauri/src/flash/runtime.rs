@@ -3,6 +3,7 @@ use super::{consent, environment, layout::Layout, package, release, PROVIDER};
 use crate::{
     download::{self, DownloadProgress},
     error::{message, Error, Result},
+    redirection_guard,
     verification::{hash_file_with_progress, ModelVerifier},
 };
 use serde::{Deserialize, Serialize};
@@ -283,9 +284,11 @@ async fn prepare_environment(layout: &Layout, cancel: &CancellationToken) -> Res
         .args(["setup", "--json"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(fs::File::create(log)?);
+        .stderr(fs::File::create(&log)?);
     environment::for_setup(&mut command, layout);
-    let output = run(command, cancel).await?;
+    let output = run(command, cancel)
+        .await
+        .map_err(|error| setup_error(error, &log))?;
     let prepared: Prepared = output
         .lines()
         .rev()
@@ -296,6 +299,15 @@ async fn prepare_environment(layout: &Layout, cancel: &CancellationToken) -> Res
         .strip_prefix(layout.runtime())
         .map_err(|_| message("flash_setup_failed"))?;
     Ok(python.to_owned())
+}
+
+/// Name the way out if the setup was not allowed to follow its own links.
+fn setup_error(error: Error, log: &Path) -> Error {
+    match error {
+        Error::Cancelled => Error::Cancelled,
+        _ if redirection_guard::reported_in(log) => message("flash_setup_redirected"),
+        error => error,
+    }
 }
 
 /// Wait for a short-lived helper; cancelling ends it together with the programs it started.

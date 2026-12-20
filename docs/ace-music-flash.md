@@ -562,6 +562,7 @@ Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
 | --- | --- |
 | Zustimmung fehlt oder ist ungültig | Modellauswahl in der Desktop-App öffnen und die Lizenz erneut prüfen. Über MCP und Handy geht das nicht. |
 | Runtime ließ sich nicht einrichten | `logs/flash-setup.log` ansehen, dann erneut installieren. Geladene Dateien werden weiterverwendet. |
+| Windows hat eine Verknüpfung gesperrt (`os error 448`) | Music Generator beenden, über das Startmenü neu öffnen und erneut installieren. Hintergrund in der [Installationsanleitung](desktop.md#start). |
 | Dateien fehlen oder sind verändert | Runtime unter **Einstellungen → Engines** reparieren. |
 | Anderes Programm hat geantwortet | Erneut versuchen. Die App wählt einen neuen Port. |
 | Zu wenig Grafikspeicher | Andere Programme schließen, kleinere Variante oder kürzeren Song wählen. |

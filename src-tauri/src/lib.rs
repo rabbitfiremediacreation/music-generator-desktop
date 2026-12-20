@@ -43,6 +43,7 @@ pub mod phone_access;
 pub mod power;
 mod process_output;
 mod random_titles;
+pub mod redirection_guard;
 mod reference_audio;
 mod remix_origin;
 pub mod renditions;

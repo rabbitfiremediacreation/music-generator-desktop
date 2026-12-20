@@ -38,5 +38,9 @@ fn main() {
     if let Some(code) = music_generator::engine::process::supervise() {
         std::process::exit(code);
     }
+    #[cfg(windows)]
+    if music_generator::redirection_guard::restarted() {
+        return;
+    }
     music_generator::run();
 }
