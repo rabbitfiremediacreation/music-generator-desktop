@@ -23,7 +23,7 @@ See [Songs with ACE Music v1 Flash](../../music/flash/) for what you can do with
 
 The app recommends the smallest variant that fits. The runtime is an extra one-time download: about 230 MB on a Mac and about 3.9 GB on Linux.
 
-- **Linux:** Flash has not been tested on real NVIDIA cards yet.
+- **Linux:** Flash has not been tested on real NVIDIA cards yet. Your feedback in [#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412) helps us.
 - **Windows:** not for now. Microsoft Defender reported the publisher’s service that Flash runs on as a threat. We are looking into why in [#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502). Until then, Flash is not available on Windows.
 - **Not supported:** Intel Macs and graphics cards by AMD and Intel.
 
