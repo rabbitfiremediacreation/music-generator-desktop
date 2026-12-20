@@ -1,17 +1,20 @@
 ---
 import { desktopRelease, previewBuilds, downloads, type Locale } from "../data/releases";
 import { landingCopy } from "../data/landing";
+import { currentRelease } from "../data/releaseNotes";
 import PlatformIcon from "./PlatformIcon.astro";
 import "../styles/landing/arrival.css";
 
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const copy = landingCopy[locale];
+const notice = (await currentRelease(locale))?.data.release.notice;
 ---
 <section id="download" class="arrival" aria-labelledby="download-title" data-feature>
   <div class="shell">
     <h2 id="download-title">{copy.downloadTitle}</h2>
     <p class="arrival-intro">{copy.downloadIntro}</p>
+    {notice && <p class="arrival-intro"><strong>{notice.title}</strong><br />{notice.credit} <a href={notice.url}>{notice.maker}</a>. {notice.text}</p>}
     <ul class="platforms">
       {downloads.map(platform => <li>
         <div class="platform-name"><PlatformIcon platform={platform.id} /><h3>{platform.name}</h3></div>

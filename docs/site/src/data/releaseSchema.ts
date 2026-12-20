@@ -17,6 +17,8 @@ export const releaseSchema = ({ image }: SchemaContext) =>
         downloadUrl: z.url().optional(),
         compareUrl: z.url().optional(),
         videoUrl: z.url().optional(),
+        /** Credit for a third-party model, shown above the platforms while this version is offered for download. */
+        notice: z.object({ title: z.string(), credit: z.string(), maker: z.string(), url: z.url(), text: z.string() }).optional(),
         highlights: z.array(z.object({ title: z.string(), text: z.string(), section: z.string() })),
       })
       .optional(),

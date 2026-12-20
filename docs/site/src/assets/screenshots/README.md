@@ -25,6 +25,12 @@ The images in `0.4.0/` show the React interface with a simulated desktop backend
 | `lora-suggestions.webp` | `docs/pr/issue-366/standard-sft-lora.png`, PR #369 | German | 2026-12-08 |
 | `mega-53-mixer.webp` | `docs/pr/issue-189/grouped-mixer.png`, PR #344. Synthetic test audio | English | 2026-11-29 |
 
+## 0.5.0 release notes and CyberTek page
+
+The images in `0.5.0/` show the React interface of commit `7ba8f11` in Chromium with the simulated backend of `frontend/browser-preview.ts`, captured on 2026-12-19 in the language of their suffix. The jobs and downloads in `queue-*.webp` are invented, and the scene is a still image. They are not captures of an installed release.
+
+The `flash-*.webp` images show the React interface of commit `c617208d` (PR #448) in Chromium with the same simulated backend, captured on 2026-12-20. The songs, the score and the LoRAs are invented, no model ran, and the images are crops.
+
 ## Earlier release notes
 
 Development captures from the repository, converted to WebP. The 0.3.0 page uses `docs/screenshots/fairydust/`, described in `docs/site/README.md`.

@@ -1,0 +1,87 @@
+---
+title: ACE Music v1 Flash einrichten
+description: Die optionale Engine ACE Music v1 Flash installieren, ihre Lizenz verstehen und wieder entfernen.
+draft: true
+sidebar:
+  order: 7
+  badge: "0.5.0"
+---
+
+**ACE Music v1 Flash** ist ein zusätzliches Musikmodell von [ACE Music](https://acemusic.ai). Es schreibt erst eine Partitur und nimmt danach den Song auf. Es rechnet nur auf deinem Rechner. ACE-Step und die anderen Engines bleiben unverändert, und ohne deine Zustimmung zur Lizenz lädt die App keine Modelldateien.
+
+Was du damit machen kannst, steht unter [Songs mit ACE Music v1 Flash](../../music/flash/).
+
+## Läuft es auf deinem Rechner?
+
+| System | Variante | Mindestens | Modell |
+| --- | --- | --- | --- |
+| Windows und Linux x64 mit NVIDIA | INT4 | 7,5 GiB Grafikspeicher, 15 GiB RAM | 8,6 GB |
+| | INT8 | 9,5 GiB Grafikspeicher, 15 GiB RAM | 9,3 GB |
+| | BF16 | 22,5 GiB Grafikspeicher, 23 GiB RAM | 10,6 GB |
+| Mac mit Apple-Chip | MLX 4-bit | 24 GiB RAM | 10,9 GB |
+| | MLX 8-bit | 32 GiB RAM | 11,8 GB |
+
+Die App empfiehlt dir die kleinste passende Variante. Dazu kommt einmalig die Laufzeitumgebung: auf dem Mac rund 230 MB, unter Linux rund 3,9 GB. Für Windows nennt der Hersteller keine vollständige Größe.
+
+- **Windows und Linux:** Auf echten NVIDIA-Karten ist Flash noch nicht getestet.
+- **Nicht unterstützt:** Intel-Macs und Grafikkarten von AMD und Intel.
+
+## Installieren
+
+1. Öffne **Einstellungen → Modelle → Musikerzeugung** und klicke auf **Modell hinzufügen**.
+2. Wähle **ACE Music v1 Flash** und eine Variante.
+3. Klicke auf **Lizenz prüfen und installieren**.
+4. Lies die Lizenz, setze das Häkchen und klicke auf **Zustimmen und installieren**.
+
+Den Download kannst du abbrechen und später fortsetzen. Danach brauchst du für neue Songs kein Internet mehr.
+
+## Zwei Engines für den Mac
+
+| | ACE Music v1 Flash | ACE Music v1 Flash · Native MLX |
+| --- | --- | --- |
+| Von wem | ACE Music, von der App empfohlen | unsere eigene Umsetzung ohne Python, **experimentell** |
+| Download | rund 230 MB | rund 14 MB |
+| Songs verlängern | nein | ja |
+
+Die experimentelle Engine installierst du unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus. Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Jede Engine kann nur ihre eigenen Songs verlängern oder ab einer Stelle neu erzeugen.
+
+ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Auf Macs ohne M5-Chip oder mit macOS vor 26.2 ist sie noch nicht getestet. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
+
+## Eigene LoRA verwenden
+
+Flash nimmt eine eigene LoRA von deinem Rechner, als `.safetensors`-Datei oder als PEFT-Ordner. [So fügst du sie hinzu](../loras/#eigene-loras-für-ace-music-v1-flash).
+
+- **Passend** sind normale LoRAs für das Sprachmodell von Flash. DoRA und LoRAs für den Klangteil, ACE-Step oder YuE2 lehnt die App ab.
+- **Stärke:** höchstens 2, voreingestellt ist 1.
+- **Im Song gespeichert:** Die Songdetails nennen Name und Stärke, **ⓘ Aufnahmedetails** die vollständige Prüfsumme. Fehlt die LoRA später, meldet die App das und rechnet nicht ohne sie weiter.
+- **Löschen** entfernt nur die Kopie in der App, deine Originaldatei bleibt. Es geht erst, wenn kein wartender Song die LoRA mehr braucht.
+
+![Fenster „Flash-LoRAs verwalten“ mit Datei- und Ordnerauswahl, Rechtehinweis und zwei Beispiel-LoRAs.](../../../../../assets/screenshots/0.5.0/flash-loras-de.webp)
+
+*Entwicklungsstand von 0.5.0 mit Beispieldaten.*
+
+Mit fertig trainierten LoRAs und auf NVIDIA-Karten ist das noch nicht getestet.
+
+## Das Wichtigste zur Lizenz
+
+Verbindlich ist allein der vollständige Text, den dir die App vor der Zustimmung zeigt.
+
+- **Veröffentlichen und verkaufen** darfst du deine Musik unter den Bedingungen der Lizenz. ACE Music erhebt keinen Anspruch darauf, sichert aber nicht zu, dass sie einzigartig oder frei von Rechten Dritter ist.
+- **Deine Eingaben:** Du brauchst die Rechte an Texten, Partituren und anderem Material. Erkennbare Künstler darfst du nicht ohne ihre vorherige Zustimmung nachahmen.
+- **Umsatz über 500.000 USD in zwölf Monaten:** Dann gelten Meldepflichten, und danach brauchst du eine separate Lizenz (Abschnitt 4.2). Verbundene Unternehmen zählen mit, unter Umständen auch Geschäftskunden.
+- **KI-Training:** Die Ergebnisse dürfen keine anderen KI-Modelle trainieren oder verbessern. Wenige Ausnahmen stehen im Lizenztext.
+
+Deine Zustimmung speichert die App nur auf diesem Rechner.
+
+## Verwalten und entfernen
+
+Öffne **Einstellungen → Modelle → Engines** und klicke bei ACE Music v1 Flash auf **Verwalten**:
+
+- **Prüfen** und **Reparieren** helfen, wenn Dateien fehlen oder beschädigt sind.
+- **Runtime entfernen** löscht die Laufzeitumgebung. Das geht erst, wenn keine Flash-Songs mehr in der Warteschlange stehen.
+- **Zwischenergebnisse löschen** gibt Platz frei. Vorhandene Flash-Songs lassen sich danach nicht mehr verlängern oder ab einer Stelle neu erzeugen.
+- **Zustimmung zurücksetzen** sperrt Flash, bis du der Lizenz wieder zustimmst.
+
+Die experimentelle Engine entfernst du in derselben Tabelle in der Zeile **MLX**.
+
+Die Modelldateien löschst du unter **Musikerzeugung**. Dort steht jede Variante einmal, auch wenn beide Engines sie nutzen. Löschst du sie, fehlt sie beiden. Deine fertigen Songs bleiben immer erhalten.

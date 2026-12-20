@@ -27,11 +27,13 @@ Eine LoRA passt nur zu dem Modell, für das sie trainiert wurde. Die App prüft 
 
 ## Eigene LoRAs für ACE Music v1 Flash
 
-Für Flash bietet die App keine LoRAs an und lädt auch keine herunter. Du fügst eine eigene hinzu:
+Das geht ab Version 0.5.0. Für Flash bietet die App keine LoRAs an und lädt auch keine herunter. Du fügst eine eigene hinzu:
 
-1. Wähle im Modellmanager eine Flash-Variante und klappe **LoRA** auf.
-2. Nimm **Datei wählen** für eine `.safetensors`-Datei oder **Ordner wählen** für einen PEFT-Ordner.
-3. Wähle sie im Formular aus und stelle die Stärke ein, höchstens 2.
+1. Öffne im Studio mit einem Flash-Modell **Erweitert** und klicke neben **LoRA** auf **Verwalten**.
+2. Nimm **Datei wählen** für eine `.safetensors`-Datei oder **Ordner wählen** für einen PEFT-Ordner. Zu einer `adapter_model.safetensors` gehört immer die `adapter_config.json` daneben. Auf dem Mac wählst du dafür den Ordner.
+3. Schließe das Fenster, wähle die LoRA im Formular aus und stelle die Stärke ein, höchstens 2.
+
+Dieselbe Liste steht im Modellmanager, wenn du eine Flash-Variante wählst und **LoRA** aufklappst.
 
 Es passen nur normale LoRAs für das Sprachmodell von Flash. Ein neues Ende, eine Verlängerung oder eine andere Qualität braucht dieselbe LoRA und Stärke wie der Song selbst.
 
