@@ -443,7 +443,7 @@ Beide Wege steuern die laufende Desktop-App und reihen Songs in ihre Warteschlan
 
 - **Schutz:** MCP ist standardmäßig aus und nur für diesen Rechner eingestellt, der Handyzugriff ist standardmäßig aus. MCP verlangt einen Zugangsschlüssel und im lokalen Netzwerk TLS. Das Handy braucht die Kopplung und HTTPS.
 - **Lizenz:** Zustimmen kannst du nur im Dialog der Desktop-App. Ohne gespeicherte Zustimmung lehnt die App jeden Auftrag, jede Modellauswahl und jeden Download über MCP oder Handy ab und verweist auf den Rechner. Die Flash-Runtime lässt sich nur in der Desktop-App installieren.
-- **MCP:** `generate_music` nimmt im Feld `flash` dieselben Optionen an wie das Songformular, mit denselben Prüfungen. Beispiele stehen unter [Flash über MCP](mcp.md#ace-music-v1-flash).
+- **MCP:** `generate_music` nimmt im Feld `flash` dieselben Optionen an wie das Songformular, mit denselben Prüfungen. Fertige Songs rechnet `rerender_song` in einer anderen Stufe neu. Beispiele stehen unter [Flash über MCP](mcp.md#ace-music-v1-flash) und [Song hochrechnen und mastern](mcp.md#song-hochrechnen-und-mastern).
 - **Handy:** Das Formular bietet Beschreibung, Stil, Songtext oder Instrumental, Länge, Varianten und Seed. Alles Weitere entscheidet das Modell.
 
 **Warum das zur Lizenz passt:** Ein „Hosted Service“ ist nach Abschnitt 1.8, das Modell anderen per API, Website, App oder auf anderem Weg aus der Ferne bereitzustellen. Hier steuerst du deine eigene App auf deinem eigenen Rechner. So lesen wir die Lizenz. Eine ausdrückliche Aussage von ACE Music zu MCP und Handyzugriff liegt diesem Dokument nicht zugrunde. Der Projektinhaber bestätigt den Umfang der Freigabe [vor dem Release](ace-music-flash-release.md#vor-der-veröffentlichung).
