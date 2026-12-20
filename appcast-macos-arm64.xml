@@ -5,18 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>598</sparkle:version>
+      <sparkle:version>605</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-597</h2>
+      <description><![CDATA[<h2>Changes since develop-598</h2>
 <ul>
-<li>Songs per Knopf mastern: Presets, Mix anpassen und Spektralfilter (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/459">#459</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/454">#454 Songs mastern: Presets, Mix anpassen und Spektralfilter</a></li>
+<li>Spektralfilter dämpft auch dröhnende Töne unter 500 Hz (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/464">#464</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/454">#454 Songs mastern: Presets, Mix anpassen und Spektralfilter</a></li>
+<li>Download: „Originaldatei“ heißt jetzt „Ohne Umwandlung“ (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/463">#463</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/462">#462 Download: „Originaldatei“ in „Ohne Umwandlung“ umbenennen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/071c71427b602622aa3b3b6d0249149b94846401...f503e21af97c5f2e9f2570ea9a3854b39df41741">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-598/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="nhohR1MBlCfLbN6YQY24XsB/geNg4goZNsoPRrxI0FjBfu0w32uyGyxYTFmh7T4oug/igjr8fE6EUCRJPD/ACw==" length="42667320" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/f503e21af97c5f2e9f2570ea9a3854b39df41741...1f215021551b3b3fe47664a1d93386024f2ba171">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-605/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="XLAzD7DHBpx05rMHcdF3jiftr/T4xajXPRL6nA3TRdWxe3kOuD46WBtPtBRSQszMggQ7ULy6AIhw6WWiY0FKAA==" length="42693602" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: JnoVj7AEqEvdQ081OsoK6yKiCQI3WHrXtAZBgvchUrsaI1xCZ/DQYbm8tE0qhmX7CYmowXKY4qBIG4C649kQAg==
-length: 1648
+edSignature: pPzpI1hONPSzM9I/rsu3aaXPHCtBCwi51lyRfrB4nkJdx6GtpRMZxclx0DS2LCqXVt1HqZUQZQZwbW6TlLAsDg==
+length: 1977
 -->
