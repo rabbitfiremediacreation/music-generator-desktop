@@ -20,6 +20,7 @@ export function QueueView({ onModels, onEngines }: { onModels: () => void; onEng
       if ("download" in item) await backend.cancelDownload(item.download.id);
       else if (item.job.kind === "song") await backend.cancel(item.job.id);
       else if (item.job.kind === "quality") await flashApi.cancelRerender(item.job.id);
+      else if (item.job.kind === "master") await backend.cancelMaster(item.job.id);
       else if (item.job.kind === "separation") await stemApi.cancel(item.job.id);
       else if (item.job.kind === "stem_generation") await stemApi.cancelTrackGeneration(item.job.id);
       else await stemApi.cancelExport(item.job.id);

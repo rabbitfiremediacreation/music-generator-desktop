@@ -66,17 +66,9 @@ fn output_roles(
 impl Options {
     /// Resolve the active revision once and keep the source and render settings in the queued request.
     pub async fn request(self, state: &AppState, input: Input<'_>) -> Result<Request> {
-        let model = model::catalog(state)?
-            .models
-            .into_iter()
-            .find(|model| model.profile.id == self.model_id)
-            .ok_or_else(|| message("stem_model_unknown"))?;
-        let pin = model
-            .active
-            .filter(|_| model.status == "ready")
-            .ok_or_else(|| message("stem_model_missing"))?
-            .pin;
-        let outputs = output_roles(&model.profile, self.outputs, self.vocals_and_instrumental)?;
+        let pin = model::active_pin(state, &self.model_id)?;
+        let profile = model::get(&self.model_id)?;
+        let outputs = output_roles(profile, self.outputs, self.vocals_and_instrumental)?;
         let source = match input {
             Input::Song(id) => source::song(state, id).await?,
             Input::Managed(id) => source::get(state, id)?,
@@ -109,7 +101,7 @@ impl Options {
             quality: self.quality.unwrap_or(Quality::Standard),
             overlap: self
                 .overlap
-                .unwrap_or(if model.profile.is_mega53() { 0.5 } else { 0.25 }),
+                .unwrap_or(if profile.is_mega53() { 0.5 } else { 0.25 }),
             inference: self.inference,
             outputs,
             preview: self.preview,

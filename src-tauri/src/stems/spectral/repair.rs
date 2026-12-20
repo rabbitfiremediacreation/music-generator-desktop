@@ -1,9 +1,7 @@
-use super::{
-    fft::{Transform, SIZE},
-    read_window, whole, Processing, RepairRequest, AUDITION_CONTEXT, BIN_HZ, RATE,
-};
+use super::{read_window, whole, Processing, RepairRequest, AUDITION_CONTEXT, BIN_HZ, RATE};
 use crate::{
     error::{Error, Result},
+    signal::fft::{Transform, SIZE},
     stems::wave::{header, StereoWave, WaveFormat},
 };
 use std::{

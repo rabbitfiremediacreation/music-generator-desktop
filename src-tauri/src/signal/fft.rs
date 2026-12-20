@@ -1,10 +1,10 @@
 use std::f64::consts::TAU;
 
-pub(super) const SIZE: usize = 2048;
-pub(super) type Spectrum = [[f64; 2]; SIZE];
-pub(super) type Power = [f64; SIZE / 2 + 1];
+pub(crate) const SIZE: usize = 2048;
+pub(crate) type Spectrum = [[f64; 2]; SIZE];
+pub(crate) type Power = [f64; SIZE / 2 + 1];
 
-pub(super) struct Transform {
+pub(crate) struct Transform {
     pub window: [f64; SIZE],
     roots: [[f64; 2]; SIZE / 2],
 }
@@ -56,10 +56,18 @@ impl Transform {
         }
     }
 
+    /// Transform one windowed frame of both channels at once, the right one as imaginary part.
+    pub fn analyze_pair(&self, frame: &[[f64; 2]], spectrum: &mut Spectrum) {
+        for ((bin, pair), window) in spectrum.iter_mut().zip(frame).zip(&self.window) {
+            *bin = pair.map(|sample| sample * window);
+        }
+        self.fft(spectrum, false);
+    }
+
     pub fn inverse(&self, spectrum: &mut Spectrum) {
         self.fft(spectrum, true);
-        for bin in spectrum {
-            bin[0] /= SIZE as f64;
+        for part in spectrum.as_flattened_mut() {
+            *part /= SIZE as f64;
         }
     }
 
@@ -85,4 +93,11 @@ impl Transform {
             }
         }
     }
+}
+
+/// Power of both channels in one bin after `analyze_pair`.
+pub(crate) fn pair_power(spectrum: &Spectrum, bin: usize) -> f64 {
+    let [a, b] = spectrum[bin];
+    let [c, d] = spectrum[(SIZE - bin) % SIZE];
+    (a * a + b * b + c * c + d * d) / 2.0
 }

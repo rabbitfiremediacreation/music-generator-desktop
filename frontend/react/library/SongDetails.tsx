@@ -4,6 +4,7 @@ import { FlashSongDetails } from "../../flash/FlashSongDetails";
 import { flashText } from "../../flash/messages";
 import { flashResult, isFlashSong } from "../../flash/profile";
 import { canMakeFlashVersion } from "../../flash/versions";
+import { MasterSwitch } from "../../mastering/MasterSwitch";
 import type { ReuseSong, Song } from "../../types";
 import { useI18n } from "../i18n";
 import { CopyableSongText } from "./CopyableSongText";
@@ -14,12 +15,12 @@ import "./song-details.css";
 export type SongPane = "version" | "score" | "lyrics" | "info" | null;
 
 interface Props {
-  song: Song; onReuse: ReuseSong;
+  song: Song; onReuse: ReuseSong; onMaster: () => void;
   pane: SongPane; onPane: (pane: SongPane) => void;
   change: (action: () => Promise<unknown>) => void;
 }
 
-export function SongDetails({ song, pane, onPane, onReuse, change }: Props) {
+export function SongDetails({ song, pane, onPane, onReuse, onMaster, change }: Props) {
   const { t, language } = useI18n();
   const audio = song.status === "done" && song.output_kind !== "midi";
   const flash = isFlashSong(song);
@@ -37,12 +38,14 @@ export function SongDetails({ song, pane, onPane, onReuse, change }: Props) {
       <SongIcon name={target} />{target !== "info" && label}
     </button>;
   return <>
-    {(result || lyrics) && <div className="song-detail-actions">
+    {audio && !song.audio_missing && <div className="song-detail-actions">
       {result && <FlashRenditions song={song} />}
+      <MasterSwitch song={song} />
       <div className="song-detail-buttons">
         {canVersion && toggle("version", labels.new_version)}
         {lyrics && toggle("lyrics", t(supplied ? "lyrics" : "show_lyrics"))}
         {score?.trim() && toggle("score", labels.score_group)}
+        <button type="button" className="sek song-detail-toggle" onClick={onMaster}><SongIcon name="master" />{t("master_start")}</button>
         {result && toggle("info", labels.recording_details)}
       </div>
     </div>}

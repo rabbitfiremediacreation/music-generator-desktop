@@ -1,0 +1,265 @@
+//! Masters in the library. Each belongs to one original file, so every quality level has its own.
+use super::{Options, Way};
+use crate::{
+    db::{safe_song_path, Database},
+    error::{message, Error, Result},
+    types::{id, now, Song},
+};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
+
+#[cfg(test)]
+mod tests;
+
+/// The states in which the worker has or will get a master.
+const ACTIVE: &str = "('queued','separating','rendering')";
+/// Columns of the master that belongs to the active file, for a query of `songs`.
+pub(crate) const SUMMARY: &str =
+    "SELECT json_object('id',id,'options',json(options),'status',status,'error',error,\
+     'finished_at',finished_at,'file',file,'result',json(result)) \
+     FROM song_masters WHERE song_id=songs.id AND source=songs.file";
+
+/// How a finished master was made. Loudness is in LUFS and missing for silence.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Outcome {
+    pub options: Options,
+    pub way: Way,
+    pub loudness_before: Option<f64>,
+    pub loudness_after: Option<f64>,
+}
+
+/// The latest mastering run of a file. A finished master stays in use until the next one is done.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Master {
+    pub id: String,
+    pub options: Options,
+    pub status: String,
+    pub error: Option<String>,
+    pub finished_at: Option<String>,
+    pub result: Option<Outcome>,
+    #[serde(default, skip_serializing)]
+    pub file: Option<String>,
+}
+
+impl Master {
+    /// The finished file. Without it there is no result to offer either.
+    pub(crate) fn locate(&mut self, songs: &Path) -> Option<String> {
+        let path = self
+            .file
+            .as_deref()
+            .and_then(|file| safe_song_path(songs, file).ok())
+            .filter(|path| path.is_file());
+        if path.is_none() {
+            self.result = None;
+        }
+        path.map(|path| path.to_string_lossy().into())
+    }
+}
+
+/// A claimed run with everything the worker needs.
+pub(crate) struct Job {
+    pub song: Song,
+    pub source: PathBuf,
+    pub options: Options,
+}
+
+impl Database {
+    /// Queue the active file of a finished song. The finished master stays until the new one is done.
+    pub(crate) fn enqueue_master(&self, song: &str, options: Options) -> Result<()> {
+        if !options.mix.valid() {
+            return Err(message("stem_parameters"));
+        }
+        let song = self.song(song)?;
+        if song.status != "done" || song.audio_path().is_none() {
+            return Err(message("Song audio is unavailable"));
+        }
+        let queued = self.lock().execute(
+            &format!(
+                "INSERT INTO song_masters(id,song_id,source,options,status,created_at)
+                 VALUES(?1,?2,?3,?4,'queued',?5)
+                 ON CONFLICT(song_id,source) DO UPDATE SET options=excluded.options,
+                     status='queued',error=NULL,created_at=excluded.created_at
+                     WHERE status NOT IN {ACTIVE}"
+            ),
+            params![
+                id(),
+                song.id,
+                song.file,
+                serde_json::to_string(&options)?,
+                now()
+            ],
+        )?;
+        if queued == 0 {
+            return Err(message("master_running"));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn master_job(&self, id: &str) -> Result<Job> {
+        let (song, source, options): (String, String, String) = self
+            .lock()
+            .query_row(
+                "SELECT song_id,source,options FROM song_masters
+                 WHERE id=?1 AND status IN ('separating','rendering')",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()?
+            .ok_or(Error::Cancelled)?;
+        let songs = self.settings()?.songs_dir;
+        Ok(Job {
+            song: self.song(&song)?,
+            source: safe_song_path(Path::new(&songs), &source)?,
+            options: serde_json::from_str(&options)?,
+        })
+    }
+
+    /// The tracks are ready. Fails if the run was cancelled.
+    pub(crate) fn render_master(&self, id: &str) -> Result<()> {
+        let updated = self.lock().execute(
+            "UPDATE song_masters SET status='rendering'
+             WHERE id=?1 AND status IN ('separating','rendering')",
+            [id],
+        )?;
+        if updated == 0 {
+            return Err(Error::Cancelled);
+        }
+        Ok(())
+    }
+
+    /// Store a finished master, play it from now on and return the file it replaces.
+    /// Fails if the run was cancelled.
+    pub(crate) fn finish_master(
+        &self,
+        id: &str,
+        file: &str,
+        outcome: &Outcome,
+    ) -> Result<Option<String>> {
+        let mut con = self.lock();
+        let tx = con.transaction()?;
+        let replaced = tx
+            .query_row(
+                "SELECT file FROM song_masters WHERE id=?1 AND status='rendering'",
+                [id],
+                |row| row.get(0),
+            )
+            .optional()?
+            .ok_or(Error::Cancelled)?;
+        tx.execute(
+            "UPDATE song_masters SET status='done',file=?2,result=?3,finished_at=?4 WHERE id=?1",
+            params![id, file, serde_json::to_string(outcome)?, now()],
+        )?;
+        tx.execute(
+            "UPDATE songs SET master_active=1
+             WHERE id=(SELECT song_id FROM song_masters WHERE id=?1)",
+            [id],
+        )?;
+        tx.commit()?;
+        Ok(replaced)
+    }
+
+    pub(crate) fn fail_master(&self, id: &str, error: &Error) -> Result<()> {
+        let (status, text) = match error {
+            Error::Cancelled => ("cancelled", None),
+            error => ("error", Some(error.to_string())),
+        };
+        self.lock().execute(
+            "UPDATE song_masters SET status=?2,error=?3
+             WHERE id=?1 AND status IN ('separating','rendering')",
+            params![id, status, text],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn cancel_master(&self, id: &str) -> Result<bool> {
+        Ok(self.lock().execute(
+            &format!(
+                "UPDATE song_masters SET status='cancelled' WHERE id=?1 AND status IN {ACTIVE}"
+            ),
+            [id],
+        )? == 1)
+    }
+
+    /// Go back to the original alone.
+    pub(crate) fn remove_master(&self, song: &str, id: &str) -> Result<()> {
+        let songs = self.settings()?.songs_dir;
+        let file: Option<String> = self
+            .lock()
+            .query_row(
+                &format!(
+                    "DELETE FROM song_masters WHERE id=?1 AND song_id=?2
+                     AND status NOT IN {ACTIVE} RETURNING file"
+                ),
+                [id, song],
+                |row| row.get(0),
+            )
+            .optional()?
+            .ok_or_else(|| message("master_running"))?;
+        if let Some(file) = file {
+            remove_file(&safe_song_path(Path::new(&songs), &file)?)?;
+        }
+        Ok(())
+    }
+
+    /// Masters in the library, which are allowed to keep separated tracks.
+    pub(crate) fn master_ids(&self) -> Result<HashSet<String>> {
+        let con = self.lock();
+        let mut stmt = con.prepare("SELECT id FROM song_masters")?;
+        let ids = stmt.query_map([], |row| row.get(0))?;
+        Ok(ids.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Choose whether a song plays its master or its original.
+    pub(crate) fn select_master(&self, song: &str, master: bool) -> Result<()> {
+        self.lock().execute(
+            "UPDATE songs SET master_active=?2 WHERE id=?1",
+            params![song, master],
+        )?;
+        Ok(())
+    }
+
+    /// Existing files of all masters, for copying and moving the library.
+    pub(crate) fn master_files(&self, root: &Path) -> Result<Vec<PathBuf>> {
+        let con = self.lock();
+        let mut stmt = con.prepare("SELECT file FROM song_masters WHERE file IS NOT NULL")?;
+        let files = stmt
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(files
+            .iter()
+            .filter_map(|file| safe_song_path(root, file).ok())
+            .filter(|path| path.is_file())
+            .collect())
+    }
+}
+
+/// Delete a file that may already be gone.
+pub(crate) fn remove_file(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        result => result,
+    }
+}
+
+/// Forget the masters of a deleted song. Returns the files that belonged to them.
+pub(crate) fn remove(con: &Connection, song: &str) -> Result<Vec<String>> {
+    let active: bool = con.query_row(
+        &format!(
+            "SELECT EXISTS(SELECT 1 FROM song_masters WHERE song_id=?1 AND status IN {ACTIVE})"
+        ),
+        [song],
+        |row| row.get(0),
+    )?;
+    if active {
+        return Err(message("Cancel the song before deleting it"));
+    }
+    let mut stmt = con.prepare("DELETE FROM song_masters WHERE song_id=?1 RETURNING file")?;
+    let files = stmt
+        .query_map([song], |row| row.get::<_, Option<String>>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(files.into_iter().flatten().collect())
+}

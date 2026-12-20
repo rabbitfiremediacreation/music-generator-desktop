@@ -1,0 +1,79 @@
+# Mastering fertiger Songs
+
+**Master** in der Bibliothekszeile und **Mastern** in den Songdetails öffnen den Dialog für einen fertigen Song. Das geht bei jeder Engine mit Audioausgabe. Nichts wird ungefragt gerechnet. Das Original bleibt immer erhalten.
+
+| Einstellung | Wirkung |
+| --- | --- |
+| Preset | Zielwerte für Klangbalance, Dichte, Breite und Lautheit |
+| Grundlage | Stereosumme oder getrennte Spuren |
+| Mix anpassen | Gesang, Drums, Bass und übrige Begleitung um je −3 bis +3 dB. Nur mit getrennten Spuren, bei Instrumentals ohne Gesang |
+| Spektralfilter | Aus, Sanft oder Stark |
+
+Danach wechselt **Original / Master** die Fassung an derselben Stelle. In der App klingen beide gleich laut, damit der Klang entscheidet und nicht die Lautheit. Export, ZIP und Telefonzugriff liefern die gewählte Fassung in voller Lautheit. Stems, Remix, Verlängern und Analyse verwenden immer das Original.
+
+Ein neuer Versuch ersetzt den vorherigen Master, sobald er fertig ist. Schlägt er fehl oder wird er abgebrochen, bleibt der alte Master in Gebrauch. **Master entfernen** löscht ihn. Jede Qualitätsstufe eines Songs hat ihre eigene Originaldatei und damit ihren eigenen Master.
+
+## Presets
+
+Ein Preset beschreibt ein Ziel. Die App misst den Song und korrigiert nur, was davon abweicht, und nur bis zur angegebenen Grenze. Ein Song, der schon passt, bleibt unverändert.
+
+| Preset | Bass | Tiefmitten | Präsenz | Luft | Breite | Verdichtung | Lautheit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Ausgewogen | – | bis −1,5 dB | bis +3 dB | bis +2 dB | bis +5 dB | 1,8:1 | −14 LUFS |
+| Druckvoll | bis +3,5 dB | bis −2 dB | bis +3 dB | bis +2 dB | bis +5 dB | 2,5:1 | −11,5 LUFS |
+| Warm | bis +1,5 dB | bis +2,5 dB | bis −3 dB | bis −3 dB | bis +5 dB | 1,5:1 | −14 LUFS |
+| Klar | – | bis −3 dB | bis +4 dB | bis +3 dB | bis +5 dB | 1,5:1 | −14 LUFS |
+
+Die Lautheit ist eine Obergrenze. Würde der Limiter die Spitzen zu stark drücken, bleibt der Master leiser. Alle Werte stehen in `src-tauri/src/mastering/preset.rs`.
+
+Ein fünftes Preset „Club“ gab es nur im Entwurf. Bei gleicher Lautheit war es auf basslastigen Songs kaum von Druckvoll zu unterscheiden, deshalb ging es darin auf.
+
+## Ablauf
+
+1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770, True Peak mit vierfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz) und Anteil des Seitensignals.
+2. **Spuren behandeln** (`tracks.rs`, nur mit getrennten Spuren): Jede Spur bekommt kleine, gemessene Korrekturen mit Entzerrungen bis 1,5 dB. Auf 14 Testsongs änderte sich der Pegel einer Spur dadurch um höchstens 0,8 dB.
+3. **Gesamtklang** (`plan.rs`): Entzerrung, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung.
+4. **Lautheit und Limiter** (`render.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter bei −1,2 dBTP. Versprochen sind höchstens −1 dBTP.
+
+Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
+
+### Getrennte Spuren
+
+Die App summiert nicht die getrennten Spuren, sondern addiert deren Änderungen zum Original:
+
+```text
+Ergebnis = Original + Σ (Pegel × bearbeitete Spur − Rohspur)
+```
+
+Artefakte der Trennung heben sich so weitgehend auf, und alles oberhalb des Trennbereichs bleibt erhalten. HTDemucs arbeitet mit 44,1 kHz. Die Änderungen werden auf die Abtastrate des Songs umgerechnet, ein Test prüft die Ausrichtung auf das Sample.
+
+`separation.rs` beschafft die Spuren in dieser Reihenfolge:
+
+1. Spuren eines früheren Versuchs an derselben Originaldatei
+2. ein vollständiges Spurprojekt mit HTDemucs, dessen Quelle denselben SHA-256-Digest hat
+3. eine neue Trennung über die gemeinsame Warteschlange
+
+Nur der dritte Fall braucht die GPU. Fehlt das Modell oder scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg, „Mix anpassen“ wirkt dann nicht. Die App lädt kein Modell ungefragt.
+
+**Speicherplatz:** Die Rohspuren liegen in `stems/masters/<Master-ID>` und belegen etwa 85 MB pro Songminute. Die App behält sie nur für den zuletzt getrennten Song. Sie verschwinden, sobald ein anderer Song fürs Mastering getrennt wird, der Master entfernt oder der Song gelöscht wird. Spurprojekte des Stem-Mixers gehören nicht dazu.
+
+### Spektralfilter
+
+`resonance.rs` senkt schmale Resonanzen und scharfe Höhen nur dort, wo sie aus ihrer Umgebung herausragen. Der Filter hebt nie an, behandelt beide Kanäle gleich und glättet seine Bewegungen über Zeit und Frequenz. Unterhalb von 3 kHz steigt die Schwelle, damit Stimme und Melodie unberührt bleiben. Mit getrennten Spuren arbeitet er auf Gesang und Begleitung, bei den Drums mit halber Stärke.
+
+## Daten und Aufträge
+
+`song_masters` hält einen Eintrag je Song und Originaldatei, `songs.master_active` die gehörte Fassung. `Song::listening_path()` liefert die gehörte Datei, `Song::audio_path()` immer das Original. Neue Funktionen, die aus einem Song etwas berechnen, müssen `audio_path()` verwenden.
+
+Der Auftrag `master` läuft in der gemeinsamen Warteschlange und lässt sich dort oder im Dialog abbrechen. Nach einem Neustart beginnt ein unterbrochener Auftrag von vorn.
+
+## Prüfen
+
+Die normalen Tests verwenden synthetische Signale und keine Modelle. Der Hardwaretest trennt mit echtem HTDemucs, mastert zweimal und prüft, dass der zweite Versuch dieselben Spuren nutzt. Die Variablen erklärt [Lokale Stem-Separation](stem-separation.md#prüfen).
+
+```sh
+MUSIC_STEM_QA=/path/to/stem-fixtures MUSIC_STEM_QA_RESOURCES=/path/to/resources \
+MUSIC_STEM_QA_SUPERVISOR=/path/to/music-engine-supervisor \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib \
+  separated_tracks_are_made_once -- --ignored
+```

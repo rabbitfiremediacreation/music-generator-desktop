@@ -259,6 +259,12 @@ pub struct Song {
     pub stem_status: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub renditions: Vec<crate::renditions::Rendition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub master: Option<crate::mastering::store::Master>,
+    #[serde(default)]
+    pub master_active: bool,
+    #[serde(skip)]
+    pub master_path: Option<String>,
     pub group_id: String,
     pub created_at: String,
     pub started_at: Option<String>,
@@ -292,6 +298,15 @@ fn is_zero(value: &u32) -> bool {
 impl Song {
     pub fn audio_path(&self) -> Option<&str> {
         self.path.as_deref().filter(|_| self.output_kind.is_audio())
+    }
+
+    /// The version people hear and export. Everything that builds on a song uses the original.
+    pub fn listening_path(&self) -> Option<&str> {
+        let original = self.audio_path()?;
+        self.master_path
+            .as_deref()
+            .filter(|_| self.master_active)
+            .or(Some(original))
     }
 }
 

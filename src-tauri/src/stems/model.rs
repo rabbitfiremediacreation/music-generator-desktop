@@ -466,6 +466,17 @@ fn shared_configuration(
     Ok(false)
 }
 
+/// The verified revision that new separations use.
+pub(super) fn active_pin(state: &AppState, id: &str) -> Result<Pin> {
+    let model = catalog(state)?
+        .models
+        .into_iter()
+        .find(|model| model.profile.id == id)
+        .ok_or_else(|| message("stem_model_unknown"))?;
+    let active = model.active.filter(|_| model.status == "ready");
+    Ok(active.ok_or_else(|| message("stem_model_missing"))?.pin)
+}
+
 pub fn require_pin(state: &AppState, pin: &Pin) -> Result<FilePin> {
     get(&pin.model)?;
     if !engine::installed(state) {

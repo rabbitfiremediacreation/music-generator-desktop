@@ -1,9 +1,9 @@
 use crate::{
     error::{Error, Result},
+    signal::fft::SIZE,
     stems::{
         dsp::dynamic_eq::{BandSettings, DynamicBand, Response},
         model::RATE,
-        spectral::fft::SIZE,
     },
 };
 use std::ops::Range;

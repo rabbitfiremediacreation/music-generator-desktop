@@ -1,0 +1,37 @@
+export const MASTER_PRESETS = ["balanced", "punchy", "warm", "clear"] as const;
+export const MASTER_SPECTRA = ["off", "gentle", "strong"] as const;
+export const MASTER_TRACKS = ["vocals", "drums", "bass", "other"] as const;
+export type MasterPreset = typeof MASTER_PRESETS[number];
+export type MasterSpectral = typeof MASTER_SPECTRA[number];
+/** Level changes in decibels, from -3 to 3. */
+export type MasterMix = Record<typeof MASTER_TRACKS[number], number>;
+
+export interface MasterOptions {
+  preset: MasterPreset;
+  spectral: MasterSpectral;
+  /** Separate the song first. Only then the mix can change. */
+  tracks: boolean;
+  mix: MasterMix;
+}
+
+export const defaultMasterOptions: MasterOptions = {
+  preset: "balanced", spectral: "gentle", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
+};
+
+/** How the finished master was made. Loudness in LUFS, silence has none. */
+export interface MasterResult {
+  options: MasterOptions;
+  way: "tracks" | "stereo" | "fallback";
+  loudness_before: number | null;
+  loudness_after: number | null;
+}
+
+/** The latest mastering run of the active song version and its last finished result. */
+export interface SongMaster {
+  id: string;
+  options: MasterOptions;
+  status: "queued" | "separating" | "rendering" | "done" | "error" | "cancelled";
+  error: string | null;
+  finished_at: string | null;
+  result: MasterResult | null;
+}

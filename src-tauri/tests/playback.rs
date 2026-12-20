@@ -40,13 +40,13 @@ fn playback_reads_original_bytes_by_song_id_after_restart_with_special_paths() {
         let bytes = format!("original bytes for {filename}").into_bytes();
         std::fs::write(audio_path(&db, filename), &bytes).unwrap();
         let id = song(&db, Some(filename));
-        assert_eq!(db.read_song_audio(&id).unwrap(), bytes);
+        assert_eq!(db.read_song_audio(&id, false).unwrap(), bytes);
         fixtures.push((id, bytes));
     }
     drop(db);
     let reopened = Database::open(&library).unwrap();
     for (id, bytes) in fixtures {
-        assert_eq!(reopened.read_song_audio(&id).unwrap(), bytes);
+        assert_eq!(reopened.read_song_audio(&id, false).unwrap(), bytes);
     }
 }
 
@@ -55,24 +55,28 @@ fn playback_rejects_unknown_ids_unfinished_missing_and_empty_audio() {
     let root = tempfile::tempdir().unwrap();
     let db = Database::open(root.path()).unwrap();
     assert_eq!(
-        db.read_song_audio("unknown").unwrap_err().to_string(),
+        db.read_song_audio("unknown", false)
+            .unwrap_err()
+            .to_string(),
         "Song not found"
     );
     let unfinished = song(&db, None);
     assert_eq!(
-        db.read_song_audio(&unfinished).unwrap_err().to_string(),
+        db.read_song_audio(&unfinished, false)
+            .unwrap_err()
+            .to_string(),
         "Song audio is unavailable"
     );
     let missing = song(&db, Some("missing.wav"));
     assert!(db
-        .read_song_audio(&missing)
+        .read_song_audio(&missing, false)
         .unwrap_err()
         .to_string()
         .starts_with("Cannot read song audio:"));
     let empty = song(&db, Some("empty.wav"));
     std::fs::write(audio_path(&db, "empty.wav"), []).unwrap();
     assert_eq!(
-        db.read_song_audio(&empty).unwrap_err().to_string(),
+        db.read_song_audio(&empty, false).unwrap_err().to_string(),
         "Song audio is unavailable"
     );
     std::fs::write(audio_path(&db, "unavailable.wav"), b"existing bytes").unwrap();
@@ -85,7 +89,9 @@ fn playback_rejects_unknown_ids_unfinished_missing_and_empty_audio() {
         )
         .unwrap();
     assert_eq!(
-        db.read_song_audio(&unavailable).unwrap_err().to_string(),
+        db.read_song_audio(&unavailable, false)
+            .unwrap_err()
+            .to_string(),
         "Song audio is unavailable"
     );
 }
@@ -96,7 +102,9 @@ fn playback_cannot_be_used_as_an_arbitrary_path_reader() {
     let db = Database::open(root.path()).unwrap();
     let private = root.path().join("private.wav");
     std::fs::write(&private, b"outside the song folder").unwrap();
-    assert!(db.read_song_audio(private.to_str().unwrap()).is_err());
+    assert!(db
+        .read_song_audio(private.to_str().unwrap(), false)
+        .is_err());
     for filename in [
         "../private.wav",
         "..\\private.wav",
@@ -105,7 +113,7 @@ fn playback_cannot_be_used_as_an_arbitrary_path_reader() {
     ] {
         let id = song(&db, Some(filename));
         assert_eq!(
-            db.read_song_audio(&id).unwrap_err().to_string(),
+            db.read_song_audio(&id, false).unwrap_err().to_string(),
             "Song audio is unavailable"
         );
     }
@@ -121,7 +129,7 @@ fn playback_rejects_symlinks_outside_the_song_folder() {
     std::os::unix::fs::symlink(&private, audio_path(&db, "escape.wav")).unwrap();
     let id = song(&db, Some("escape.wav"));
     assert_eq!(
-        db.read_song_audio(&id).unwrap_err().to_string(),
+        db.read_song_audio(&id, false).unwrap_err().to_string(),
         "Song audio is unavailable"
     );
 }

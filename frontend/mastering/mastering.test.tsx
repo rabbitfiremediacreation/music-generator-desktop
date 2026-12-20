@@ -1,0 +1,106 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { flashSong, renderFlash } from "../flash/test-support";
+import { setLang } from "../i18n.js";
+import type { Song } from "../types";
+import { MasterDialog } from "./MasterDialog";
+import { comparisonGain, playsMaster } from "./playback";
+import { canMaster } from "./song";
+import { defaultMasterOptions, type MasterOptions, type SongMaster } from "./types";
+
+const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
+
+const song = (patch: Partial<Song> = {}) => flashSong({ lyrics: "[Verse]\nText", params: {}, ...patch });
+const master = (patch: Partial<SongMaster> = {}, options: MasterOptions = defaultMasterOptions): SongMaster => ({
+  id: "master", options, status: "done", error: null, finished_at: "2026-12-20T10:00:00Z",
+  result: { options, way: "tracks", loudness_before: -18, loudness_after: -14 }, ...patch,
+});
+const withModel = (status: string) => mocks.invoke.mockImplementation(async (command: string) =>
+  command === "stem_models" ? { models: [{ id: "htdemucs", status }] } : song());
+const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
+const open = async (shown: Song, onModels = vi.fn()) => {
+  const view = renderFlash(<MasterDialog song={shown} onClose={vi.fn()} onModels={onModels} />);
+  await screen.findByRole("radio", { name: "Getrennte Spuren" });
+  return view;
+};
+const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
+
+beforeEach(() => { setLang("de"); mocks.invoke.mockReset(); withModel("ready"); });
+afterEach(cleanup);
+
+it("masters with the chosen preset, filter and mix of the separated tracks", async () => {
+  await open(song());
+  expect(radio("Ausgewogen").checked && radio("Sanft").checked && radio("Getrennte Spuren").checked).toBe(true);
+  fireEvent.click(radio("Warm"));
+  fireEvent.click(radio("Stark"));
+  fireEvent.click(screen.getByText("Mix anpassen"));
+  const vocals = screen.getByRole<HTMLInputElement>("slider", { name: /Gesang/ });
+  fireEvent.change(vocals, { target: { value: "1.5" } });
+  expect(vocals.getAttribute("aria-valuetext")).toBe("+1,5 dB");
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song")).toEqual([
+    { id: "song", options: { preset: "warm", spectral: "strong", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
+  ]));
+});
+
+it("works on the stereo mix when the listener prefers it", async () => {
+  await open(song());
+  fireEvent.click(radio("Stereosumme"));
+  expect(screen.queryByText("Mix anpassen")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { tracks: false } }));
+});
+
+it("explains a missing separation model and leads to the models", async () => {
+  withModel("missing");
+  const onModels = vi.fn();
+  await open(song(), onModels);
+  expect(radio("Getrennte Spuren").disabled && radio("Stereosumme").checked).toBe(true);
+  expect(screen.getByText(/fehlt das Trennmodell HTDemucs/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Trennmodelle verwalten" }));
+  expect(onModels).toHaveBeenCalledOnce();
+});
+
+it("offers no vocals for an instrumental", async () => {
+  await open(song({ lyrics: "[Instrumental]" }));
+  fireEvent.click(screen.getByText("Mix anpassen"));
+  expect(screen.getAllByRole("slider").length).toBe(3);
+});
+
+it("opens an existing master with its values and can switch to the original or remove it", async () => {
+  const options: MasterOptions = { preset: "clear", spectral: "off", tracks: false, mix: defaultMasterOptions.mix };
+  await open(song({ master_active: true, master: master({}, options) }));
+  expect(radio("Klar").checked && radio("Aus").checked && radio("Stereosumme").checked && radio("Master").checked).toBe(true);
+  expect(screen.getByRole("button", { name: "Neu mastern" })).toBeTruthy();
+  fireEvent.click(radio("Original"));
+  await waitFor(() => expect(calls("select_master")).toEqual([{ id: "song", master: false }]));
+  fireEvent.click(screen.getByRole("button", { name: "Master entfernen" }));
+  await waitFor(() => expect(calls("remove_master")).toEqual([{ id: "song", master: "master" }]));
+});
+
+it("shows the running step, cancels it and explains a failure", async () => {
+  const view = await open(song({ master: master({ status: "separating", result: null }) }));
+  expect(screen.getByText("Spuren werden getrennt")).toBeTruthy();
+  expect(radio("Warm").closest("fieldset")!.disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+  await waitFor(() => expect(calls("cancel_master")).toEqual([{ id: "master" }]));
+  view.update(<MasterDialog song={song({ master: master({ status: "error", error: "master_format", result: null }) })} onClose={vi.fn()} />);
+  expect(screen.getByRole("alert").textContent).toMatch(/spielt weiter im Original.*lässt sich nicht mastern/);
+});
+
+it("plays the master only when there is one and matches the louder version", () => {
+  expect(playsMaster(song({ master_active: true }))).toBe(false);
+  const mastered = song({ master_active: true, master: master() });
+  expect(playsMaster(mastered)).toBe(true);
+  expect(comparisonGain(mastered)).toBeCloseTo(10 ** (-4 / 20));
+  expect(comparisonGain({ ...mastered, master_active: false })).toBe(1);
+  expect(comparisonGain(song())).toBe(1);
+});
+
+it("offers mastering for every finished recording", () => {
+  expect(canMaster(song({ engine: "minimax" }))).toBe(true);
+  for (const patch of [{ status: "running" }, { output_kind: "midi" }, { audio_missing: true }] as const) expect(canMaster(song(patch))).toBe(false);
+});

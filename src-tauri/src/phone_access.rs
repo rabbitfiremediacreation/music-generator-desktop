@@ -1091,7 +1091,7 @@ async fn audio(
         Ok(song) => song,
         Err(error) => return failure(error),
     };
-    let Some(source) = song.audio_path().filter(|_| song.status == "done") else {
+    let Some(source) = song.listening_path().filter(|_| song.status == "done") else {
         return detail(StatusCode::NOT_FOUND, "Not Found");
     };
     let download = flag(query.get("download"));

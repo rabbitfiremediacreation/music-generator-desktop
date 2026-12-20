@@ -32,7 +32,7 @@ describe("desktop contracts", () => {
     const bytes = new Uint8Array([0, 128, 255, 1]).buffer;
     invoke.mockResolvedValue(bytes);
     expect(await backend.songAudio("one")).toBe(bytes);
-    expect(invoke).toHaveBeenLastCalledWith("read_song_audio", { id: "one" });
+    expect(invoke).toHaveBeenLastCalledWith("read_song_audio", { id: "one", master: false });
   });
   it("normalizes raw byte arrays from Tauri's postMessage fallback", async () => {
     invoke.mockResolvedValue([0, 128, 255, 1]);

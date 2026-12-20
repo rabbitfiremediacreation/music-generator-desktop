@@ -70,7 +70,7 @@ fn a_song_uses_its_best_rendition_until_another_is_chosen() {
         .unwrap();
     db.select_rendition(SONG, 16).unwrap();
     let song = db.song(SONG).unwrap();
-    assert_eq!(db.read_song_audio(SONG).unwrap(), b"standard");
+    assert_eq!(db.read_song_audio(SONG, false).unwrap(), b"standard");
     assert_eq!(song.result_meta.unwrap()["cover_art"]["model"], "new");
     let listed: Vec<_> = song.renditions.iter().map(|item| item.steps).collect();
     assert_eq!(listed, [16, 24, 100]);

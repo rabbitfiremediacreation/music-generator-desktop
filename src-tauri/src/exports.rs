@@ -86,7 +86,7 @@ impl Database {
     pub fn export_audio(&self, sid: &str, destination: &Path) -> Result<()> {
         let song = self.song(sid)?;
         let path = song
-            .audio_path()
+            .listening_path()
             .ok_or_else(|| message("Song has no audio file"))?;
         if Path::new(path).canonicalize()? == destination.canonicalize().unwrap_or_default() {
             return Err(message(
@@ -175,13 +175,13 @@ impl Database {
         let mut names = HashSet::new();
         for sid in ids {
             let song = self.song(&sid)?;
-            let Some(original) = song.path else {
+            let Some(heard) = song.listening_path().or(song.path.as_deref()) else {
                 continue;
             };
             let path = sources
                 .get(&sid)
                 .cloned()
-                .unwrap_or_else(|| PathBuf::from(original));
+                .unwrap_or_else(|| PathBuf::from(heard));
             let mut file = std::fs::File::open(&path)?;
             let title = clean_name(song.title.as_deref().unwrap_or(&song.caption));
             let base = format!(
@@ -301,7 +301,7 @@ pub(crate) async fn export_contents(
                 continue;
             }
             let path = song
-                .audio_path()
+                .listening_path()
                 .filter(|_| song.status == "done")
                 .ok_or_else(|| message("Song has no audio file"))?;
             let path = Path::new(path);

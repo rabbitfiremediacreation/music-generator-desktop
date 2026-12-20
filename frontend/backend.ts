@@ -1,6 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
+import type { MasterOptions } from "./mastering/types";
 import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -90,11 +91,16 @@ export const backend = {
     return { ...page, songs: page.songs.map(songUrls) };
   },
   song: async (id: string) => songUrls(await command<Song>("get_song", { id })),
-  songAudio: async (id: string): Promise<ArrayBuffer> => {
+  songAudio: async (id: string, master = false): Promise<ArrayBuffer> => {
     // Tauri's postMessage fallback returns a byte array instead of an ArrayBuffer.
-    const bytes = await command<ArrayBuffer | number[]>("read_song_audio", { id });
+    const bytes = await command<ArrayBuffer | number[]>("read_song_audio", { id, master });
     return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
   },
+  startMaster: (id: string, options: MasterOptions) => command<void>("master_song", { id, options }),
+  cancelMaster: (id: string) => command<boolean>("cancel_master", { id }),
+  removeMaster: async (id: string, master: string) => songUrls(await command<Song>("remove_master", { id, master })),
+  /** Choose the version for playback and export. */
+  selectMaster: async (id: string, master: boolean) => songUrls(await command<Song>("select_master", { id, master })),
   generate: (request: Generation) => command<{ ids: string[] }>("generate", { request }),
   patch: (id: string, patch: { title?: string; favorite?: boolean; folder_id?: string | null }) => command<Song>("patch_song", { id, patch }),
   cancel: (id: string) => command<boolean>("cancel_song", { id }),

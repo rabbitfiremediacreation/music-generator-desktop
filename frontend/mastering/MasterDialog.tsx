@@ -1,0 +1,52 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { backend } from "../backend";
+import { invalidateLibrary } from "../react/data";
+import { useI18n } from "../react/i18n";
+import { useStemCatalog } from "../react/stems/data";
+import { Dialog, ErrorState } from "../react/ui";
+import { songLabel } from "../song-result";
+import type { Song } from "../types";
+import { MasterChoice } from "./MasterChoice";
+import { MasterResult } from "./MasterResult";
+import { MasterTracks } from "./MasterTracks";
+import { isInstrumental, isMastering } from "./song";
+import { defaultMasterOptions, MASTER_PRESETS, MASTER_SPECTRA } from "./types";
+import "./mastering.css";
+
+const SEPARATION_MODEL = "htdemucs";
+
+/** Everything about the master of one song. It opens with the values of the last run. */
+export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose: () => void; onModels?: () => void }) {
+  const { t } = useI18n(), client = useQueryClient(), master = song.master;
+  const [chosen, setOptions] = useState(master?.options ?? defaultMasterOptions), models = useStemCatalog();
+  const separable = models.data?.models.some(model => model.id === SEPARATION_MODEL && model.status === "ready") ?? false;
+  const options = { ...chosen, tracks: chosen.tracks && separable };
+  const pending = isMastering(song);
+  const run = useMutation({
+    mutationFn: async () => { await (pending && master ? backend.cancelMaster(master.id) : backend.startMaster(song.id, options)); },
+    onSettled: () => invalidateLibrary(client),
+  });
+  return <Dialog open title={t("master_start")} onClose={onClose} className="master-dialog">
+    <h2>{t("master_start")}</h2>
+    <p className="small">{songLabel(song)} · {t("master_hint")}</p>
+    <MasterChoice layout="cards" legend={t("master_preset")} value={options.preset} disabled={pending}
+      options={MASTER_PRESETS.map(preset => ({ value: preset, label: t(`master_${preset}`), hint: t(`master_${preset}_hint`) }))}
+      onChange={preset => setOptions({ ...options, preset })} />
+    {!models.isPending && <MasterTracks value={options} ready={separable} instrumental={isInstrumental(song)} disabled={pending} onChange={setOptions}
+      onModels={onModels && (() => { onClose(); onModels(); })} />}
+    <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={pending} hint={t("master_spectral_hint")}
+      options={MASTER_SPECTRA.map(spectral => ({ value: spectral, label: t(`master_${spectral}`) }))}
+      onChange={spectral => setOptions({ ...options, spectral })} />
+    <MasterResult song={song} disabled={pending} />
+    {master?.status === "error" && <p className="setup-error" role="alert">{t("master_failed")} {t(master.error ?? "")}</p>}
+    {run.error && <ErrorState error={run.error} />}
+    <div className="submit">
+      <span className="small" role="status">{pending && master && t(`master_${master.status}`)}</span>
+      <button type="button" className="sek" onClick={onClose}>{t("desktop_close")}</button>
+      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending} onClick={() => run.mutate()}>
+        {t(pending ? "cancel" : master?.result ? "master_again" : "master_start")}
+      </button>
+    </div>
+  </Dialog>;
+}

@@ -20,6 +20,8 @@ import { reusedFlashOptions } from "../../flash/options";
 import { flashResult, isFlashSong } from "../../flash/profile";
 import { isRendering } from "../../flash/quality";
 import { scoreProblem, scoreText } from "../../flash/score-messages";
+import { MasterDialog } from "../../mastering/MasterDialog";
+import { canMaster } from "../../mastering/song";
 import type { Folder, JobProgress, ModelSelection, OpenRemix, ReuseSong, Song } from "../../types";
 import { invalidateLibrary } from "../data";
 import { useGenerationAdmission } from "../generation/admission";
@@ -38,10 +40,10 @@ import "./song-row.css";
 interface Props {
   song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: ReuseSong; onRemix?: OpenRemix;
   armed: boolean; onArm: () => boolean; onDisarm: () => void; onError: (error: unknown) => void; newGroup: boolean; exportFormats: AudioFormat[];
-  queueProgress?: JobProgress | null; onStems?: (request: StemStudioRequest) => void; coverModel?: CoverModel;
+  queueProgress?: JobProgress | null; onStems?: (request: StemStudioRequest) => void; coverModel?: CoverModel; onSeparationModels?: () => void;
 }
 
-export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel }: Props) {
+export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels }: Props) {
   const { t, language } = useI18n(), client = useQueryClient(), player = usePlayer(), admission = useGenerationAdmission();
   const publicDisclosureId = useId(), panelId = useId();
   const expanded = player.selectedSongId === song.id;
@@ -63,6 +65,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
   const [editing, setEditing] = useState(false), [title, setTitle] = useState("");
   const [dragAllowed, setDragAllowed] = useState(true);
   const [dialog, setDialog] = useState<SongExportFormat | "terms" | null>(null);
+  const [mastering, setMastering] = useState(false);
   const edit = useRef<HTMLInputElement>(null);
   const progress = useJobProgress(song.id, queueProgress);
   const change = useMutation({ mutationFn: (action: () => Promise<unknown>) => action(), onSuccess: () => invalidateLibrary(client), onError });
@@ -154,6 +157,8 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
             <SongIcon name="download" />{canExport ? audioFormat : "MIDI"}
           </DownloadFormatMenu>)}
       {flash && <FlashRerenderMenu song={song} onError={onError} />}
+      {canMaster(song) && <button type="button" className={`sek icon download fmt song-master${song.master?.result ? " on" : ""}`} aria-label={t("master_start")} title={t("master_start")}
+        aria-haspopup="dialog" onClick={() => setMastering(true)}>{t("master_master")}</button>}
       {canCancel && <button type="button" className="sek mini" disabled={change.isPending} onClick={() => change.mutate(() => backend.cancel(song.id))}>{t("cancel")}</button>}
       {["error", "cancelled"].includes(song.status) && <button type="button" className="sek mini" disabled={admission.busy} onClick={() => void more(true)}>{t("retry")}</button>}
       <SongActionMenu song={song} onUsage={() => setDialog("terms")} folders={folders} cover={cover.action} onReuse={onReuse} onVersion={showVersion} onRemix={onRemix} onStems={onStems}
@@ -173,8 +178,9 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
       event.currentTarget.querySelector<HTMLButtonElement>(`[data-pane="${pane}"]`)?.focus();
       setPane(null);
     }}>
-      {expanded && <SongDetails song={song} pane={pane} onPane={setPane} onReuse={onReuse} change={change.mutate} />}
+      {expanded && <SongDetails song={song} pane={pane} onPane={setPane} onReuse={onReuse} onMaster={() => setMastering(true)} change={change.mutate} />}
     </div>
     {song.status === "done" && <SongUsageDialog usage={usage} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
+    {mastering && <MasterDialog song={song} onClose={() => setMastering(false)} onModels={onSeparationModels} />}
   </article>;
 }
