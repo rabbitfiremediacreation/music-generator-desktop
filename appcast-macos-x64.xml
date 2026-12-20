@@ -5,20 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>615</sparkle:version>
+      <sparkle:version>622</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-610</h2>
+      <description><![CDATA[<h2>Changes since develop-615</h2>
 <ul>
-<li>Stem-Mixer: Maximizer auf dem Master (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/469">#469</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/454">#454 Songs mastern: Presets, Mix anpassen und Spektralfilter</a></li>
-<li>Stem-Mixer: Spektralfilter für einzelne Spuren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/468">#468</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/454">#454 Songs mastern: Presets, Mix anpassen und Spektralfilter</a></li>
-<li>Mastering: optionaler Maximizer mit drei Verfahren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/467">#467</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/454">#454 Songs mastern: Presets, Mix anpassen und Spektralfilter</a></li>
+<li>Reject Flash plug-ins with a misaligned string table (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/471">#471</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/470">#470 CI: Ausrichtung der nativen Flash-Plug-ins prüfen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7e82328bc3441cb7a452254fe291b5a8893e1006...b0ba3edea00764beab8a709cd42fe2c58c355ada">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-615/Music-Generator-0.4.1-macos-x64.zip" sparkle:edSignature="7mxgp/lAC30isb+mtaMu/I5MfTIUFXncPFrIRifD38w+hDrKFzcoskvpYo9RwXmxGGMvpypbTI56vDI4AdFdDg==" length="43104838" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/b0ba3edea00764beab8a709cd42fe2c58c355ada...64a656ce79e3fbb9f85d984193972850fcca1651">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-622/Music-Generator-0.4.1-macos-x64.zip" sparkle:edSignature="1hEE7iZLMU8/WweGAUbkTGZlYwghndw2y7UUSGUyoLmFX2NyAhbGORKqZu3fH67b29JzYPZP6mcVuE+YMOshCw==" length="43130202" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: mUJf088FysP97f6AlMGau78SKb+96+pM9lYxTtg37x1kohM1zVy/GzZcZnWbvN6x682mkV1WLasCmb1LIQAqAg==
-length: 2240
+edSignature: Lrbxu4vvoh0MWKpe/hiVrfxCBdSKpIfyjsP4bjAWZEmkutdmGQ2Fd+eKW4bVK6znurXOEMmrSBLU7a6KXbnFAw==
+length: 1628
 -->
