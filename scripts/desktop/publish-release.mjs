@@ -31,14 +31,15 @@ function githubClient(repository, tag) {
 }
 
 // Compare all existing assets before uploading; retries only fill missing files.
-// Stable Apple Silicon publications also carry the final Intel feed, see intelFeedAssets.
+// Stable Apple Silicon publications also carry the final Intel feed, see intelFeedAssets. The release
+// itself decides what is stable, so a manual retry without the notarization setting still attaches it.
 export async function publishRelease({ repository, tag, target, directory, requireAppcast }, client = githubClient(repository, tag)) {
   assert(/^[\w.-]+\/[\w.-]+$/.test(repository), "Invalid release repository");
   const assets = await validateAssets(tag, target, directory, { requireAppcast });
-  if (requireAppcast && target === "macos-arm64") assets.push(...await intelFeedAssets());
   const release = await client.release();
   assert.equal(release.tag_name, tag, "Unexpected release tag");
   assert.equal(release.draft, false, "Release must already be published");
+  if (!release.prerelease && target === "macos-arm64") assets.push(...await intelFeedAssets());
   const missing = [];
   for (const asset of assets) {
     const existing = release.assets.find(candidate => candidate.name === asset.name);

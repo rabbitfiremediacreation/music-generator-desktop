@@ -33,12 +33,12 @@ async function fixture(t, target = "windows-x64") {
   return { repository: "owner/desktop", tag, target, directory, published };
 }
 
-function fakeClient(assets = []) {
+function fakeClient(assets = [], prerelease = true) {
   const uploaded = [];
   const downloaded = [];
   return {
     uploaded, downloaded,
-    release: async () => ({ tag_name: tag, draft: false, prerelease: true, assets }),
+    release: async () => ({ tag_name: tag, draft: false, prerelease, assets }),
     digest: async asset => { downloaded.push(asset.name); return asset.downloadDigest; },
     upload: async asset => { uploaded.push(asset.name); assets.push({ ...asset }); },
   };
@@ -55,7 +55,7 @@ for (const target of targets) {
 
 test("requires a checksummed stable macOS appcast and uploads it after the archive", async t => {
   const options = { ...await fixture(t, "macos-arm64"), requireAppcast: true };
-  const client = fakeClient();
+  const client = fakeClient([], false);
   await assert.rejects(publishRelease(options, client), /missing or unexpected/);
   assert.deepEqual(client.uploaded, []);
   const name = appcastName(options.target);
@@ -78,12 +78,20 @@ test("stable releases keep offering Intel Macs the signed 0.4.1 package and noth
 });
 
 test("Intel Macs get no feed from previews or other platforms", async t => {
-  for (const [target, requireAppcast] of [["macos-arm64", false], ["windows-x64", true]]) {
-    const options = { ...await fixture(t, target), requireAppcast };
-    const client = fakeClient();
+  for (const [target, prerelease] of [["macos-arm64", true], ["windows-x64", false]]) {
+    const options = await fixture(t, target);
+    const client = fakeClient([], prerelease);
     await publishRelease(options, client);
     assert(!client.uploaded.some(name => name.includes("macos-x64")), target);
   }
+});
+
+test("a manual stable retry still attaches the Intel feed", async t => {
+  const options = await fixture(t, "macos-arm64");
+  const client = fakeClient([], false);
+  await publishRelease(options, client);
+  const intel = appcastName("macos-x64");
+  assert.deepEqual(client.uploaded, [...options.published, intel, `${intel}.sha256`]);
 });
 
 test("platform asset sets contain six distinct bundles and six checksums", () => {
