@@ -5,18 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>610</sparkle:version>
+      <sparkle:version>611</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<h2>Changes since develop-605</h2>
 <ul>
+<li>Mastering: optionaler Maximizer mit drei Verfahren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/467">#467</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/454">#454 Songs mastern: Presets, Mix anpassen und Spektralfilter</a></li>
 <li>Mastering: nahtloser Hörvergleich, Fortschritt und klares Kennzeichen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/466">#466</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/454">#454 Songs mastern: Presets, Mix anpassen und Spektralfilter</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/1f215021551b3b3fe47664a1d93386024f2ba171...7e82328bc3441cb7a452254fe291b5a8893e1006">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-610/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="3vabMNhcU5g2QkTe6UEBF+4I5twed4IRp0HDiUcoiAw7iTHm33lx/kIl+g1WHIzvYnGNS0V7DvG9a51tgCkOCA==" length="42709272" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/1f215021551b3b3fe47664a1d93386024f2ba171...2fbe08b43ffd6171bc7cb2a4f9305c2fa400c45f">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-611/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="9cG66DSkvg8snhUO9Ey3nNjjWH03pU0qqo9jac5f1OAoUwHsiWwOPZxdxcd8kuzQtT4hovhlJbUJx7mqEmqtAA==" length="42722033" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 962T7VwOyJf5TH06JvEQi2oXFQLh/woifb21GQVrfdcchat3q12BJOPvVB9G3zQtkxotdoOFVJORcD945EwxBA==
-length: 1653
+edSignature: yiSSz7vLjBn1SFkrm+vhDrfTWIbIrspH6eW2I4uhLwH5WbpVF5slr1zuTd7pN5OCFW8rWB7/TcVyQaCILvqVCQ==
+length: 1966
 -->
