@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "適用於",
   stem_repair_scope_selection: "选择",
   stem_repair_scope_whole: "整首曲目",
+  stem_repair_strength: "强度",
+  stem_repair_filter_hint: "仅在突出之处降低音轨中的狭窄共振和刺耳高频。",
   stem_repair_whole_hint: "该标记片段用于试听。应用修复过程后，整个音轨都会得到处理。",
   stem_repair_whole_apply: "处理整个音轨",
   stem_repair_sensitivity: "灵敏度（%）",

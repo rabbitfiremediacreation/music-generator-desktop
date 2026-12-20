@@ -282,7 +282,9 @@ export interface DynamicEqSettings {
 
 export const maxEqBands = 8;
 
-export type RepairEffect = { kind: "de_click" | "de_crackle"; sensitivity: number };
+export type ImpulseEffect = { kind: "de_click" | "de_crackle"; sensitivity: number };
+export type FilterEffect = { kind: "spectral_filter"; strength: "gentle" | "strong" };
+export type RepairEffect = ImpulseEffect | FilterEffect;
 
 export type RepairSelection = (SpectralSelection | { first: number; end: number; effect: RepairEffect }) & { whole_track?: boolean };
 

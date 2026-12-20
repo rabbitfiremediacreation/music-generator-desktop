@@ -1,7 +1,7 @@
 //! Mastering of finished songs on request. The original file never changes.
-mod audio;
+pub(crate) mod audio;
 mod booming;
-mod chain;
+pub(crate) mod chain;
 pub(crate) mod commands;
 mod gain;
 mod limiter;
@@ -12,7 +12,7 @@ mod plan;
 mod preset;
 mod profile;
 pub(crate) mod render;
-mod resonance;
+pub(crate) mod resonance;
 pub(crate) mod separation;
 pub(crate) mod store;
 mod track_plan;

@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "Uygulama için:",
   stem_repair_scope_selection: "Seçim",
   stem_repair_scope_whole: "Tüm parça",
+  stem_repair_strength: "Güç",
+  stem_repair_filter_hint: "Parçadaki dar rezonansları ve sert tizleri yalnızca öne çıktıkları yerde azaltır.",
   stem_repair_whole_hint: "Belirtilen alıntı, deneme amaçlı kullanılmaktadır. Onarım işlemleri uygulandıktan sonra tüm parça düzene sokulur.",
   stem_repair_whole_apply: "Tüm parçayı işleme",
   stem_repair_sensitivity: "Hassasiyet (%)",

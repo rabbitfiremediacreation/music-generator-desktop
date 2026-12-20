@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "Applicare a",
   stem_repair_scope_selection: "Selezione",
   stem_repair_scope_whole: "Intera traccia",
+  stem_repair_strength: "Intensità",
+  stem_repair_filter_hint: "Riduce le risonanze strette e gli acuti aspri della traccia solo dove emergono.",
   stem_repair_whole_hint: "L’estratto indicato viene utilizzato per le prove audio. Dopo aver applicato i processi di riparazione, l’intera traccia viene completamente modificata.",
   stem_repair_whole_apply: "Trattare l’intera traccia",
   stem_repair_sensitivity: "Sensibilità (%)",

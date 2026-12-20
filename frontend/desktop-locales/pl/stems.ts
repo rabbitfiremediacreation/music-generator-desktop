@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "Zastosowanie:",
   stem_repair_scope_selection: "Wybór",
   stem_repair_scope_whole: "Cała tracka",
+  stem_repair_strength: "Siła",
+  stem_repair_filter_hint: "Obniża wąskie rezonanse i ostre wysokie tony ścieżki tylko tam, gdzie się wybijają.",
   stem_repair_whole_hint: "Wybrany fragment jest używany do prób nagrań. Po zastosowaniu odpowiednich procesów naprawy cała nagrana materiał jest przygotowywana do dalszych prac.",
   stem_repair_whole_apply: "Przetworzenie całej skrzynki dźwiękowej",
   stem_repair_sensitivity: "Czułość (%)",

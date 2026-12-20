@@ -222,6 +222,8 @@ export default {
   stem_repair_scope: "Aplicar a:",
   stem_repair_scope_selection: "Selección",
   stem_repair_scope_whole: "Pista completa",
+  stem_repair_strength: "Intensidad",
+  stem_repair_filter_hint: "Reduce las resonancias estrechas y los agudos estridentes de la pista solo donde sobresalen.",
   stem_repair_whole_hint: "El fragmento marcado se utiliza para la prueba de sonido. Se aplican los procesos de reparación a toda la pista.",
   stem_repair_whole_apply: "Procesar toda la pista",
   stem_repair_sensitivity: "Sensibilidad (%)",

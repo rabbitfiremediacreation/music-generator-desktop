@@ -24,7 +24,7 @@ pub(in crate::mcp::operations::stems) fn tools() -> Vec<Value> {
         "project_id":id(),"role":id(),"selection":repair_selection(true),
         "destination":{"type":"string","minLength":1,"description":"Existing absolute local directory. The tool creates a new subdirectory and preserves existing files."}
     }), &["project_id","role","selection","destination"], false, false);
-    let repair = tool(REPAIR, "Create an aligned replacement layer using spectral attenuation, De-Click or De-Crackle. Repair a region or set whole_track=true. The original stays available. Poll get_operations for the replacement role, then set the channel's replacement in a mix snapshot and save it. Cancel with cancel_job(target=operation).", json!({
+    let repair = tool(REPAIR, "Create an aligned replacement layer using spectral attenuation, the spectral filter, De-Click or De-Crackle. Repair a region or set whole_track=true. The original stays available. Poll get_operations for the replacement role, then set the channel's replacement in a mix snapshot and save it. Cancel with cancel_job(target=operation).", json!({
         "project_id":id(),"role":id(),"selection":repair_selection(false)
     }), &["project_id","role","selection"], false, false);
     vec![generate, scan, preview, repair]
@@ -42,11 +42,20 @@ fn repair_selection(preview: bool) -> Value {
             "properties":{"kind":{"enum":["de_click","de_crackle"]},"sensitivity":{"type":"number","minimum":1,"maximum":100}}
         }
     });
+    let filter = json!({
+        "effect":{
+            "type":"object","additionalProperties":false,"required":["kind","strength"],
+            "description":"Lowers narrow resonances and harsh highs only where they stand out.",
+            "properties":{"kind":{"const":"spectral_filter"},"strength":{"enum":["gentle","strong"]}}
+        }
+    });
     json!({"oneOf":[
         repair_scope(spectral.clone(), false, preview),
         repair_scope(spectral, true, preview),
         repair_scope(impulse.clone(), false, preview),
-        repair_scope(impulse, true, preview)
+        repair_scope(impulse, true, preview),
+        repair_scope(filter.clone(), false, preview),
+        repair_scope(filter, true, preview)
     ],"description":"first is inclusive and end exclusive. Region length is limited to 20 seconds. For whole-track repair, frames are needed only for the audition excerpt."})
 }
 

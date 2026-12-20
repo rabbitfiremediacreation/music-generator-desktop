@@ -7,7 +7,7 @@ use crate::{error::Result, signal::biquad::Biquad};
 use std::path::Path;
 
 /// One processing step that replaces every frame with its result from `latency` frames ago.
-pub(super) trait Stage {
+pub(crate) trait Stage {
     fn latency(&self) -> usize {
         0
     }
