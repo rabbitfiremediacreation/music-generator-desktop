@@ -2,12 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useEffectEvent, useR
 import type { Song } from "../types";
 import { audioTime } from "../song-result";
 import { backend } from "../backend";
-import { comparisonGain, playsMaster } from "../mastering/playback";
+import { Deck } from "../mastering/deck";
+import { playsMaster } from "../mastering/playback";
 import { subscribeTheme } from "../desktop-theme";
 import { useI18n } from "./i18n";
 
 type WaveformColors = { waveColor: string; progressColor: string };
 type PlaybackRange = [start: number, end: number];
+interface Moment { position: number; playing: boolean }
 
 interface Waveform {
   loadBlob(blob: Blob, channels?: Float32Array[]): Promise<void>; play(start?: number, end?: number): Promise<void>; pause(): void; playPause(): Promise<void>;
@@ -35,17 +37,13 @@ export function playerVolume(): number {
   if (saved<number>("muted", 0) === 1) return 0;
   return typeof volume === "number" && Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
 }
-/** The drawn waveform stays valid for both versions, so an exchange needs no second decoding. */
-function waveChannels(decoded: AudioBuffer | null) {
-  return decoded ? Array.from({ length: decoded.numberOfChannels }, (_, channel) => decoded.getChannelData(channel)) : undefined;
-}
 const PlayerContext = createContext<{
   song: Song | null; heard: Song | null; hear: (song: Song) => Promise<void>; playing: boolean; played: Set<string>; range?: PlaybackRange;
   play: (song: Song, range?: PlaybackRange) => void; clear: (id: string) => void;
   selectedSongId: string | null; selectSong: (id: string | null) => void;
   loadRevision: React.RefObject<number>;
   playback: React.RefObject<"loading" | "ready" | "error">;
-  engine: React.RefObject<Waveform | null>; setPlaying: (value: boolean) => void; error: string; setError: (error: string) => void;
+  engine: React.RefObject<Waveform | null>; deck: React.RefObject<Deck | null>; resume: React.RefObject<Moment | null>; setPlaying: (value: boolean) => void; error: string; setError: (error: string) => void;
 } | null>(null);
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
@@ -58,11 +56,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return new Set<string>(Array.isArray(value)?value.filter((id):id is string=>typeof id==="string"):[]);
   });
   const engine = useRef<Waveform | null>(null);
-  const current = useRef<Song | null>(null), loadRevision = useRef(0), exchange = useRef(0);
+  const current = useRef<Song | null>(null), loadRevision = useRef(0);
+  const deck = useRef<Deck | null>(null), resume = useRef<Moment | null>(null);
   const playback = useRef<"loading" | "ready" | "error">("loading");
   const load = useCallback((next: Song) => {
     loadRevision.current++;
-    playback.current = "loading";
+    playback.current = "loading"; resume.current = null;
     engine.current?.pause(); setPlaying(false); setError(""); current.current = next; setSong({ ...next }); setHeard(next);
   }, []);
   const play = useCallback((next: Song, range?: PlaybackRange) => {
@@ -82,19 +81,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     load(next);
     setPlayed(previous => { const updated = new Set(previous).add(next.id); try {localStorage.setItem("played", JSON.stringify([...updated]));} catch { /* Playback remains available without storage. */ } return updated; });
   }, [playing, load]);
-  /** Exchange the loaded version of the song for another one without losing the position. */
+  /** Continue with another version of the loaded song. Only a song that had no master before has to load again. */
   const hear = useCallback(async (next: Song) => {
-    const instance = engine.current, revision = loadRevision.current, request = ++exchange.current;
+    const instance = engine.current, revision = loadRevision.current;
     if (current.current?.id !== next.id || !instance) return;
-    if (playback.current !== "ready") return load(next);
-    const bytes = await backend.songAudio(next.id, playsMaster(next));
-    if (revision !== loadRevision.current || request !== exchange.current) return;
-    const playing = instance.isPlaying(), position = instance.getCurrentTime(), sameRecording = current.current.file === next.file;
-    await instance.loadBlob(new Blob([bytes]), sameRecording ? waveChannels(instance.getDecodedData()) : undefined);
-    if (revision !== loadRevision.current) return;
-    current.current = next; instance.setTime(position); setHeard(next);
-    instance.setVolume(playerVolume() * comparisonGain(next));
-    if (playing) await instance.play();
+    if (!deck.current || playback.current !== "ready") {
+      const moment = playback.current === "ready" ? { position: instance.getCurrentTime(), playing: instance.isPlaying() } : resume.current;
+      load(next); resume.current = moment;
+      return;
+    }
+    try {
+      if (await deck.current.hear(next) && revision === loadRevision.current) { current.current = next; setHeard(next); }
+    } catch (cause) { if (revision === loadRevision.current) throw cause; }
   }, [load]);
   const clear = useCallback((id: string) => {
     selectSong(selected => selected === id ? null : selected);
@@ -102,7 +100,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     loadRevision.current++; current.current = null; engine.current?.pause();
     setSong(null); setHeard(null); setPlaying(false); setError("");
   }, []);
-  return <PlayerContext.Provider value={{ song, heard, hear, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, playback, engine, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
+  return <PlayerContext.Provider value={{ song, heard, hear, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, playback, engine, deck, resume, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
 }
 export function usePlayer() {
   const player = useContext(PlayerContext);
@@ -116,7 +114,7 @@ export function usePlayer() {
  */
 export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; children?: ReactNode }) {
   const { t } = useI18n();
-  const { song, heard, playing, play, range, playback, engine, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
+  const { song, heard, playing, play, range, playback, engine, deck, resume, loadRevision: sequence, setPlaying, error, setError } = usePlayer();
   const waveform = useRef<HTMLDivElement>(null), footer = useRef<HTMLElement>(null);
   const [time, setTime] = useState("0:00 / 0:00");
   const [volume, setVolume] = useState(() => {
@@ -127,16 +125,22 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
   const [loaded, setLoaded] = useState<Song | null>(null);
   const active = song !== null;
   const playLoaded = useEffectEvent(async (instance: Waveform) => {
-    if (!mixerOpen) await instance.play(...(range ?? []));
+    const moment = resume.current;
+    resume.current = null;
+    if (moment) instance.setTime(moment.position);
+    if (!mixerOpen && (moment?.playing ?? true)) await instance.play(...(moment ? [] : range ?? []));
   });
   useEffect(() => {
     if (!song || !waveform.current) return;
     const loadSequence = sequence;
     const version = ++loadSequence.current;
     setTime("0:00 / 0:00");
+    const versions = song.master?.result ? new Deck(version => backend.songAudio(song.id, version.master)) : null;
+    deck.current = versions;
     const instance = window.WaveSurfer.create({ container: waveform.current, height:44, barWidth:2, barGap:1, barRadius:2,
       // WebKitGTK media-element seeks can jump to the wrong position in blob-backed songs.
       backend: /Linux/i.test(navigator.userAgent) ? "WebAudio" : "MediaElement",
+      ...(versions && { media: versions }),
       ...waveformColors(), cursorWidth:0 });
     engine.current = instance;
     const stopTheme = subscribeTheme(() => instance.setOptions(waveformColors()));
@@ -151,19 +155,22 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
     // Binary IPC avoids asset URL/path and custom-protocol media loading differences on Windows.
     void backend.songAudio(song.id, playsMaster(song)).then(async bytes => {
       if (version !== sequence.current) return;
-      await instance.loadBlob(new Blob([bytes]));
+      const blob = new Blob([bytes]);
+      await versions?.hear(song, bytes);
+      if (version !== sequence.current) return;
+      await instance.loadBlob(blob);
       if (version !== sequence.current) return;
       playback.current = "ready"; setLoaded(song);
       await playLoaded(instance);
     }).catch(fail);
     const resize = new ResizeObserver(() => document.documentElement.style.setProperty("--player-h", `${footer.current?.offsetHeight ?? 0}px`));
     if (footer.current) resize.observe(footer.current);
-    return () => { loadSequence.current++; stopTheme(); offs.forEach(off => off()); resize.disconnect(); instance.destroy(); engine.current = null; document.documentElement.style.removeProperty("--player-h"); };
-  }, [song, engine, sequence, playback, setPlaying, setError]);
+    return () => { loadSequence.current++; stopTheme(); offs.forEach(off => off()); resize.disconnect(); instance.destroy(); versions?.close(); engine.current = deck.current = null; document.documentElement.style.removeProperty("--player-h"); };
+  }, [song, engine, deck, sequence, playback, setPlaying, setError]);
   useEffect(() => {
-    engine.current?.setVolume(muted ? 0 : volume * (heard ? comparisonGain(heard) : 1));
+    engine.current?.setVolume(muted ? 0 : volume);
     try {localStorage.setItem("volume", String(volume)); localStorage.setItem("muted", muted ? "1" : "0");} catch { /* Audio does not depend on saved preferences. */ }
-  }, [volume, muted, song, heard, engine]);
+  }, [volume, muted, song, engine]);
   useEffect(() => {
     if (mixerOpen) { engine.current?.pause(); setPlaying(false); }
   }, [mixerOpen, engine, setPlaying]);

@@ -4,6 +4,7 @@ use super::{
     chain::Pass,
     render::measure,
     track_plan::ROLES,
+    work::Work,
     Options,
 };
 use crate::{
@@ -15,7 +16,10 @@ use crate::{
     },
 };
 use std::path::{Path, PathBuf};
-use tokio_util::sync::CancellationToken;
+
+/// How often this reads the whole song: every track to measure it and twice to change it,
+/// then the original. Unchanged tracks take less.
+pub(super) const PASSES: u64 = 3 * ROLES.len() as u64 + 1;
 
 /// Write the original plus the changes to its tracks into `folder`. Neutral tracks change nothing,
 /// and everything above the range of the separation stays as it was.
@@ -24,22 +28,22 @@ pub(super) fn treat(
     tracks: &Path,
     folder: &Path,
     options: Options,
-    cancel: &CancellationToken,
+    work: &Work,
 ) -> Result<PathBuf> {
     let Source { rate, .. } = Source::open(source)?;
     let changes = folder.join("changes.wav");
     let resampled = folder.join("resampled.wav");
     let treated = folder.join("treated.wav");
-    let frames = write_changes(tracks, &changes, options, cancel)?;
+    let frames = write_changes(tracks, &changes, options, work)?;
     let output = WaveOutput {
         rate,
         channels: 2,
         format: WaveFormat::Float32,
         clip_ceiling: None,
     };
-    convert(&changes, &resampled, frames, output, cancel)?;
+    convert(&changes, &resampled, frames, output, &work.cancel)?;
     std::fs::remove_file(changes)?;
-    add(source, &resampled, &treated, cancel)?;
+    add(source, &resampled, &treated, work)?;
     std::fs::remove_file(resampled)?;
     Ok(treated)
 }
@@ -52,23 +56,18 @@ struct Track<'a> {
 }
 
 /// Sum up treated minus raw for all tracks and return the length in frames.
-fn write_changes(
-    tracks: &Path,
-    target: &Path,
-    options: Options,
-    cancel: &CancellationToken,
-) -> Result<u64> {
+fn write_changes(tracks: &Path, target: &Path, options: Options, work: &Work) -> Result<u64> {
     let files = ROLES.map(|role| tracks.join(format!("{}.wav", role.name())));
     let Source { frames, rate, .. } = Source::open(&files[0])?;
     let mut changed = Vec::new();
     for (role, file) in ROLES.into_iter().zip(&files) {
-        let profile = measure(file, cancel)?;
+        let profile = measure(file, work)?;
         let stages = role.stages(&profile, options.spectral, f64::from(rate));
         let level = amplitude(role.level(options.mix));
         if !stages.is_empty() || level != 1.0 {
             changed.push(Track {
-                raw: Pass::open(file, Vec::new(), cancel)?,
-                treated: Pass::open(file, stages, cancel)?,
+                raw: Pass::open(file, Vec::new(), work)?,
+                treated: Pass::open(file, stages, work)?,
                 level,
             });
         }
@@ -92,14 +91,14 @@ fn write_changes(
 }
 
 /// Both files share rate and start. Rounding may make the changes a frame shorter or longer.
-fn add(source: &Path, changes: &Path, target: &Path, cancel: &CancellationToken) -> Result<()> {
+fn add(source: &Path, changes: &Path, target: &Path, work: &Work) -> Result<()> {
     let Source {
         frames,
         rate,
         channels,
         ..
     } = Source::open(source)?;
-    let mut source = Pass::open(source, Vec::new(), cancel)?;
+    let mut source = Pass::open(source, Vec::new(), work)?;
     let mut changes = Source::open(changes)?;
     let mut sink = Sink::create(target, WaveFormat::Float32, frames, rate, channels)?;
     let (mut block, mut change) = (Block::new(), Block::new());

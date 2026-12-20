@@ -158,8 +158,8 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
             <SongIcon name="download" />{canExport ? audioFormat : "MIDI"}
           </DownloadFormatMenu>)}
       {flash && <FlashRerenderMenu song={song} onError={onError} />}
-      {canMaster(song) && <button type="button" className={`sek icon download fmt song-master${song.master?.result ? " on" : ""}`} aria-label={t("master_start")} title={t("master_start")}
-        aria-haspopup="dialog" onClick={() => setMastering(true)}>{t("master_master")}</button>}
+      {canMaster(song) && <button type="button" className={`sek icon download fmt song-master${song.master?.result ? " on" : ""}`} aria-haspopup="dialog" onClick={() => setMastering(true)}
+        title={t(song.master?.result ? "master_ready" : "master_start")}>{song.master?.result ? <><SongIcon name="check" />{t("master_master")}</> : t("master_start")}</button>}
       {canCancel && <button type="button" className="sek mini" disabled={change.isPending} onClick={() => change.mutate(() => backend.cancel(song.id))}>{t("cancel")}</button>}
       {["error", "cancelled"].includes(song.status) && <button type="button" className="sek mini" disabled={admission.busy} onClick={() => void more(true)}>{t("retry")}</button>}
       <SongActionMenu song={song} onUsage={() => setDialog("terms")} folders={folders} cover={cover.action} onReuse={onReuse} onVersion={showVersion} onRemix={onRemix} onStems={onStems}

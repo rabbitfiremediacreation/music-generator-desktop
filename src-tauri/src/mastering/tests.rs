@@ -4,6 +4,7 @@ use super::{
     limiter::Limiter,
     profile::Meter,
     render::{measure, render, Measured},
+    work::Work,
     Mix, Options, Preset, Spectral,
 };
 use crate::{error::Error, stems::wave::WaveFormat};
@@ -58,14 +59,14 @@ fn music(seconds: f64, rate: u32, level: f64, side: f64) -> Block {
 
 struct Studio {
     folder: tempfile::TempDir,
-    cancel: CancellationToken,
+    work: Work,
 }
 
 impl Studio {
     fn new() -> Self {
         Self {
             folder: tempfile::tempdir().unwrap(),
-            cancel: CancellationToken::new(),
+            work: Work::new(CancellationToken::new()),
         }
     }
 
@@ -90,7 +91,7 @@ impl Studio {
             self.folder.path(),
             &target,
             options,
-            &self.cancel,
+            &self.work,
         )
         .unwrap();
         (measured, target)
@@ -133,7 +134,7 @@ fn every_preset_reaches_its_loudness_below_the_peak_limit_and_keeps_the_length()
         (Preset::Clear, -14.0),
     ] {
         let (measured, target) = studio.master(preset(choice));
-        let after = measure(&target, &studio.cancel).unwrap();
+        let after = measure(&target, &studio.work).unwrap();
         assert!(after.true_peak <= -1.0, "{choice:?}: {}", after.true_peak);
         assert!(measured.before.loudness < after.loudness);
         assert!(
@@ -180,7 +181,7 @@ fn a_song_that_already_fits_passes_unchanged() {
         .map(|_| [0.23, 0.23].map(|level| level * noise(&mut seed)))
         .collect();
     write(&studio.source(), WaveFormat::Pcm24, RATE, 2, &frames);
-    let profile = measure(&studio.source(), &studio.cancel).unwrap();
+    let profile = measure(&studio.source(), &studio.work).unwrap();
     let options = Options {
         spectral: Spectral::Off,
         ..Options::default()
@@ -207,7 +208,7 @@ fn widening_neither_changes_the_mono_sum_nor_the_bass() {
         2,
         &music(6.0, RATE, 0.2, 0.2),
     );
-    let profile = measure(&studio.source(), &studio.cancel).unwrap();
+    let profile = measure(&studio.source(), &studio.work).unwrap();
     let mut wide = read(&studio.source());
     let before = wide.clone();
     let mut stage = super::width::Width::stage(5.0, &profile, f64::from(RATE)).unwrap();
@@ -240,7 +241,7 @@ fn the_spectral_filter_lowers_a_ringing_tone_and_spares_its_neighbours() {
             super::resonance::Resonance::stage(spectral.settings(), f64::from(RATE))
                 .into_iter()
                 .collect(),
-            &studio.cancel,
+            &studio.work,
         )
         .unwrap();
         let (mut after, mut block) = (Block::new(), Block::new());
@@ -291,16 +292,48 @@ fn cancelling_stops_a_run() {
         2,
         &music(1.0, RATE, 0.3, 0.4),
     );
-    studio.cancel.cancel();
+    studio.work.cancel.cancel();
     let stopped = render(
         &studio.source(),
         None,
         studio.folder.path(),
         &studio.folder.path().join("master.wav"),
         Options::default(),
-        &studio.cancel,
+        &studio.work,
     );
     assert!(matches!(stopped, Err(Error::Cancelled)));
+}
+
+#[test]
+fn a_run_reports_its_progress_up_to_the_end() {
+    let studio = Studio::new();
+    let song = music(1.0, RATE, 0.3, 0.4);
+    write(&studio.source(), WaveFormat::Pcm16, RATE, 2, &song);
+    let separated = separate(&studio, "drums", &song);
+    for tracks in [None, Some(separated.as_path())] {
+        let work = Work::new(CancellationToken::new());
+        let mut progress = work.progress();
+        let options = Options {
+            mix: Mix {
+                vocals: -1.0,
+                drums: -1.0,
+                bass: -1.0,
+                other: -1.0,
+            },
+            ..Options::default()
+        };
+        render(
+            &studio.source(),
+            tracks,
+            studio.folder.path(),
+            &studio.folder.path().join("master.wav"),
+            options,
+            &work,
+        )
+        .unwrap();
+        assert!(progress.has_changed().unwrap());
+        assert_eq!(*progress.borrow_and_update(), 100);
+    }
 }
 
 /// Tracks at 44.1 kHz for a song at 48 kHz. Only the named track holds anything.
@@ -346,7 +379,7 @@ fn changes_of_resampled_tracks_meet_the_original_sample_by_sample() {
         &tracks,
         studio.folder.path(),
         options,
-        &studio.cancel,
+        &studio.work,
     )
     .unwrap();
     let treated = read(&treated);

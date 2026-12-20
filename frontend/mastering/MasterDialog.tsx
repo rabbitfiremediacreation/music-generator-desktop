@@ -8,6 +8,7 @@ import { Dialog, ErrorState } from "../react/ui";
 import { songLabel } from "../song-result";
 import type { Song } from "../types";
 import { MasterChoice } from "./MasterChoice";
+import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterTracks } from "./MasterTracks";
 import { isInstrumental, isMastering } from "./song";
@@ -41,8 +42,8 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     <MasterResult song={song} disabled={pending} />
     {master?.status === "error" && <p className="setup-error" role="alert">{t("master_failed")} {t(master.error ?? "")}</p>}
     {run.error && <ErrorState error={run.error} />}
+    {pending && master && <MasterProgress master={master} />}
     <div className="submit">
-      <span className="small" role="status">{pending && master && t(`master_${master.status}`)}</span>
       <button type="button" className="sek" onClick={onClose}>{t("desktop_close")}</button>
       <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending} onClick={() => run.mutate()}>
         {t(pending ? "cancel" : master?.result ? "master_again" : "master_start")}

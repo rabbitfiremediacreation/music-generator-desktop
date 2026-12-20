@@ -16,6 +16,7 @@ mod track_plan;
 mod tracks;
 mod true_peak;
 mod width;
+pub(crate) mod work;
 
 #[cfg(test)]
 mod tests;

@@ -1,8 +1,9 @@
 .master-dialog { width: min(560px, calc(100vw - 32px)); }
 .master-dialog > h2 { margin: 0 0 4px; }
-.master-dialog > :is(p, fieldset, details, .master-model, .master-result) { margin: 0 0 14px; }
+.master-dialog > :is(p, fieldset, details, .master-model, .master-result, .master-progress) { margin: 0 0 14px; }
 .master-dialog > .submit { align-items: center; }
-.master-dialog > .submit > [role="status"] { margin-right: auto; }
+.master-progress .song-activity-text { font-size: 13px; color: var(--text); }
+.master-progress .song-activity-meter { height: 8px; }
 .master-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
 .master-choice > legend { padding: 0; margin-bottom: 6px; }
 .master-choice-options { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; }

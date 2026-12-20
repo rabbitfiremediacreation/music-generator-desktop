@@ -7,7 +7,7 @@ const keys = [
   "master_way_stereo", "master_way_fallback", "master_model_manage", "queue_master", "master_format", "master_preset", "master_balanced_hint",
   "master_punchy", "master_punchy_hint", "master_warm", "master_warm_hint", "master_clear", "master_clear_hint", "master_mix", "master_mix_hint",
   "master_mix_model", "master_remove", "master_separating", "master_rendering", "master_running", "master_basis", "master_basis_stereo",
-  "master_basis_tracks", "master_basis_hint",
+  "master_basis_tracks", "master_basis_hint", "master_ready",
 ] as const;
 
 const translations: Record<Language, readonly string[]> = {
@@ -25,6 +25,7 @@ const translations: Record<Language, readonly string[]> = {
     "Für getrennte Spuren fehlt das Trennmodell HTDemucs mit 4 Spuren.", "Master entfernen", "Spuren werden getrennt", "Master wird gerechnet",
     "Dieser Song wird gerade gemastert.", "Grundlage", "Stereosumme", "Getrennte Spuren",
     "Getrennte Spuren werden einzeln bearbeitet, und der Mix lässt sich anpassen. Der erste Durchlauf dauert länger.",
+    "Master vorhanden. Anhören, vergleichen oder neu mastern.",
   ],
   en: [
     "Listening version", "Original", "Master", "Balanced", "Spectral filter", "Lowers booming notes, narrow resonances and harsh highs only where they stand out.",
@@ -38,6 +39,7 @@ const translations: Record<Language, readonly string[]> = {
     "Separated tracks need the 4-track HTDemucs separation model, which is not installed.", "Remove master", "Separating tracks", "Rendering master",
     "This song is being mastered right now.", "Based on", "Stereo mix", "Separated tracks",
     "Separated tracks are treated one by one and the mix can be adjusted. The first run takes longer.",
+    "Master available. Listen, compare or master again.",
   ],
   es: [
     "Versión de escucha", "Original", "Máster", "Equilibrada", "Filtro espectral",
@@ -53,6 +55,7 @@ const translations: Record<Language, readonly string[]> = {
     "Para las pistas separadas falta el modelo de separación HTDemucs de 4 pistas.", "Eliminar máster", "Separando pistas", "Calculando el máster",
     "Esta canción se está masterizando en este momento.", "Base", "Mezcla estéreo", "Pistas separadas",
     "Las pistas separadas se tratan una a una y la mezcla se puede ajustar. La primera pasada tarda más.",
+    "Máster disponible. Escuchar, comparar o volver a masterizar.",
   ],
   fr: [
     "Version d’écoute", "Original", "Master", "Équilibrée", "Filtre spectral",
@@ -68,6 +71,7 @@ const translations: Record<Language, readonly string[]> = {
     "Les pistes séparées nécessitent le modèle de séparation HTDemucs à 4 pistes, qui n’est pas installé.", "Supprimer le master",
     "Séparation des pistes", "Calcul du master", "Ce morceau est en cours de mastering.", "Base", "Mix stéréo", "Pistes séparées",
     "Les pistes séparées sont traitées une à une et le mix peut être ajusté. Le premier passage dure plus longtemps.",
+    "Master disponible. Écouter, comparer ou masteriser à nouveau.",
   ],
   it: [
     "Versione di ascolto", "Originale", "Master", "Equilibrata", "Filtro spettrale", "Attenua note rimbombanti, risonanze strette e acuti aspri solo dove emergono.",
@@ -83,6 +87,7 @@ const translations: Record<Language, readonly string[]> = {
     "Per le tracce separate manca il modello di separazione HTDemucs a 4 tracce.", "Rimuovi master", "Separazione delle tracce",
     "Calcolo del master", "Il mastering di questo brano è in corso.", "Base", "Mix stereo", "Tracce separate",
     "Le tracce separate vengono trattate una per una e il mix si può regolare. Il primo passaggio dura di più.",
+    "Master disponibile. Ascolta, confronta o ripeti il mastering.",
   ],
   pt: [
     "Versão de audição", "Original", "Master", "Equilibrada", "Filtro espectral",
@@ -98,6 +103,7 @@ const translations: Record<Language, readonly string[]> = {
     "Para as faixas separadas falta o modelo de separação HTDemucs de 4 faixas.", "Remover master", "A separar as faixas", "A calcular o master",
     "Esta música está a ser masterizada neste momento.", "Base", "Mistura estéreo", "Faixas separadas",
     "As faixas separadas são tratadas uma a uma e a mistura pode ser ajustada. A primeira passagem demora mais.",
+    "Master disponível. Ouvir, comparar ou masterizar novamente.",
   ],
   tr: [
     "Dinleme sürümü", "Orijinal", "Master", "Dengeli", "Spektral filtre", "Uğuldayan notaları, dar rezonansları ve sert tizleri yalnızca öne çıktıkları yerde azaltır.",
@@ -113,6 +119,7 @@ const translations: Record<Language, readonly string[]> = {
     "Ayrılmış parçalar için 4 parçalı HTDemucs ayırma modeli gerekir; model yüklü değil.", "Master’ı kaldır", "Parçalar ayrılıyor",
     "Master hesaplanıyor", "Bu şarkıya şu anda mastering yapılıyor.", "Temel", "Stereo miks", "Ayrılmış parçalar",
     "Ayrılmış parçalar tek tek işlenir ve miks ayarlanabilir. İlk işlem daha uzun sürer.",
+    "Master hazır. Dinleyin, karşılaştırın veya yeniden master yapın.",
   ],
   pl: [
     "Wersja odsłuchowa", "Oryginał", "Master", "Zrównoważony", "Filtr spektralny",
@@ -128,6 +135,7 @@ const translations: Record<Language, readonly string[]> = {
     "Do rozdzielonych ścieżek brakuje modelu HTDemucs z 4 ścieżkami.", "Usuń master", "Rozdzielanie ścieżek", "Obliczanie mastera",
     "Ten utwór jest właśnie poddawany masteringowi.", "Podstawa", "Miks stereo", "Rozdzielone ścieżki",
     "Rozdzielone ścieżki są obrabiane osobno, a miks można dopasować. Pierwszy przebieg trwa dłużej.",
+    "Master gotowy. Posłuchaj, porównaj lub wykonaj mastering ponownie.",
   ],
   ru: [
     "Версия для прослушивания", "Оригинал", "Мастер", "Сбалансированная", "Спектральный фильтр",
@@ -143,6 +151,7 @@ const translations: Record<Language, readonly string[]> = {
     "Для разделённых дорожек нужна модель HTDemucs на 4 дорожки. Она не установлена.", "Удалить мастер", "Разделение дорожек", "Расчёт мастера",
     "Эта песня сейчас проходит мастеринг.", "Основа", "Стереомикс", "Разделённые дорожки",
     "Разделённые дорожки обрабатываются по отдельности, и микс можно настроить. Первый проход длится дольше.",
+    "Мастер готов. Послушать, сравнить или выполнить мастеринг заново.",
   ],
   uk: [
     "Версія для прослуховування", "Оригінал", "Майстер", "Збалансована", "Спектральний фільтр",
@@ -158,6 +167,7 @@ const translations: Record<Language, readonly string[]> = {
     "Для розділених доріжок потрібна модель HTDemucs на 4 доріжки. Її не встановлено.", "Видалити майстер", "Розділення доріжок",
     "Розрахунок майстра", "Ця пісня зараз проходить мастеринг.", "Основа", "Стереомікс", "Розділені доріжки",
     "Розділені доріжки обробляються окремо, і мікс можна налаштувати. Перший прохід триває довше.",
+    "Майстер готовий. Послухати, порівняти або виконати мастеринг знову.",
   ],
   ja: [
     "試聴バージョン", "オリジナル", "マスター", "バランス", "スペクトルフィルター", "こもって響く低音、狭い共鳴、耳障りな高音を、目立つ箇所だけ抑えます。", "オフ", "弱", "強", "マスタリングする", "もう一度マスタリング", "マスタリング待機中",
@@ -166,6 +176,7 @@ const translations: Record<Language, readonly string[]> = {
     "力強い低音、より高い密度と音量。", "ウォーム", "中低域に厚みを加え、高音をやわらかくします。", "クリア", "中域を整理し、細部と空気感を引き出します。", "ミックスを調整",
     "バランスを各トラック最大3 dBまで少しだけ変えます。さらに調整するにはステムミキサーを使います。", "トラックの分離に必要な4トラックのHTDemucs分離モデルがインストールされていません。", "マスターを削除", "トラックを分離中", "マスターを計算中",
     "この曲は現在マスタリング中です。", "元の音", "ステレオミックス", "分離したトラック", "分離したトラックを個別に処理し、ミックスも調整できます。初回は時間がかかります。",
+    "マスターがあります。試聴、比較、再マスタリングができます。",
   ],
   zh: [
     "试听版本", "原始版本", "母带版本", "均衡", "频谱滤波器", "仅在突出之处降低轰鸣低音、狭窄共振和刺耳高频。", "关闭", "柔和", "强", "进行母带处理", "重新进行母带处理", "母带处理等待中", "母带处理失败。歌曲保持原样。",
@@ -173,10 +184,12 @@ const translations: Record<Language, readonly string[]> = {
     "无法对此音频格式进行母带处理。", "预设", "自然地平衡音色、宽度和响度。", "有力", "低音强劲，更密实、更响亮。", "温暖", "中低频更饱满，高频更柔和。", "清晰", "中频更干净，细节和空气感更多。", "调整混音",
     "轻微改变各部分的比例，每轨最多 3 dB。需要更多调整时可使用分轨混音器。", "分离音轨需要 4 轨 HTDemucs 分离模型，目前尚未安装。", "移除母带", "正在分离音轨", "正在计算母带", "这首歌正在进行母带处理。", "基础", "立体声混音", "分离的音轨",
     "分离的音轨会逐一处理，混音也可以调整。首次处理耗时更长。",
+    "已有母带版本。可试听、比较或重新处理。",
   ],
 };
 
 for (const [language, values] of Object.entries(translations)) {
   if (values.length !== keys.length) throw new Error(`Incomplete mastering translation: ${language}`);
-  Object.assign(I18N[language as Language], Object.fromEntries(keys.map((key, index) => [key, values[index]])));
+  const texts = Object.fromEntries(keys.map((key, index) => [key, values[index]]));
+  Object.assign(I18N[language as Language], texts, { desktop_progress_separating: texts.master_separating, desktop_progress_mastering: texts.master_rendering });
 }

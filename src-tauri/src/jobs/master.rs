@@ -8,6 +8,7 @@ use crate::{
         render::render,
         separation,
         store::{part, remove_file, Job},
+        work::Work,
         Way,
     },
     runtime::Operation,
@@ -18,6 +19,11 @@ use tokio_util::sync::CancellationToken;
 
 #[cfg(test)]
 mod tests;
+
+/// Percent of the whole job at the start, after the separation and after the rendering.
+const STARTED: u8 = 2;
+const SEPARATED: u8 = 60;
+const RENDERED: u8 = 96;
 
 /// Run one queued master. `changed` announces that it moved from separating to rendering.
 /// A closing app keeps the job, so the restored queue continues it.
@@ -48,11 +54,11 @@ async fn master(
     report: &impl Fn(Progress, u8),
 ) -> Result<()> {
     let job = state.db.master_job(id)?;
-    let work = separation::workspace(&state.db.root)?;
-    let audio = local_wav(state, &job, work.path(), cancel).await?;
+    let desk = separation::workspace(&state.db.root)?;
+    let audio = local_wav(state, &job, desk.path(), cancel).await?;
     let (tracks, way) = if job.options.tracks {
-        report(Progress::new("separating"), 2);
-        match separation::tracks(state, id, &job, &audio, work.path(), cancel).await {
+        report(Progress::new("separating"), STARTED);
+        match separation::tracks(state, id, &job, &audio, desk.path(), cancel).await {
             Ok(tracks) => (Some(tracks), Way::Tracks),
             Err(Error::Cancelled) => return Err(Error::Cancelled),
             Err(error) => {
@@ -65,23 +71,24 @@ async fn master(
     };
     state.db.render_master(id)?;
     changed();
-    report(Progress::new("mastering"), 60);
-    let target = work.path().join("master.wav");
-    let (folder, output, options) = (work.path().to_owned(), target.clone(), job.options);
-    let stopped = cancel.clone();
-    let measured = tokio::task::spawn_blocking(move || {
-        render(
-            &audio,
-            tracks.as_deref(),
-            &folder,
-            &output,
-            options,
-            &stopped,
-        )
-    })
-    .await
-    .map_err(|error| message(error.to_string()))??;
-    report(Progress::new("saving"), 96);
+    let start = tracks.as_ref().map_or(STARTED, |_| SEPARATED);
+    report(Progress::new("mastering"), start);
+    let target = desk.path().join("master.wav");
+    let (folder, output, options) = (desk.path().to_owned(), target.clone(), job.options);
+    let work = Work::new(cancel.clone());
+    let mut progress = work.progress();
+    let rendering = tokio::task::spawn_blocking(move || {
+        render(&audio, tracks.as_deref(), &folder, &output, options, &work)
+    });
+    while progress.changed().await.is_ok() {
+        let percent = u16::from(*progress.borrow_and_update());
+        let rendered = percent * u16::from(RENDERED - start) / 100;
+        report(Progress::new("mastering"), start + rendered as u8);
+    }
+    let measured = rendering
+        .await
+        .map_err(|error| message(error.to_string()))??;
+    report(Progress::new("saving"), RENDERED);
     let songs = PathBuf::from(state.db.settings()?.songs_dir);
     publish(&job, &target, &songs).await?;
     let outcome = measured.outcome(options, way);

@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flashSong, renderFlash } from "../flash/test-support";
 import { setLang } from "../i18n.js";
+import { queryKeys } from "../react/data";
 import type { Song } from "../types";
 import { MasterDialog } from "./MasterDialog";
-import { comparisonGain, playsMaster } from "./playback";
+import { playsMaster, songVersions } from "./playback";
 import { canMaster } from "./song";
 import { defaultMasterOptions, type MasterOptions, type SongMaster } from "./types";
 
@@ -26,6 +27,7 @@ const open = async (shown: Song, onModels = vi.fn()) => {
   await screen.findByRole("radio", { name: "Getrennte Spuren" });
   return view;
 };
+const announced = () => screen.getAllByRole("status").map(status => status.textContent);
 const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
 
 beforeEach(() => { setLang("de"); mocks.invoke.mockReset(); withModel("ready"); });
@@ -83,7 +85,8 @@ it("opens an existing master with its values and can switch to the original or r
 
 it("shows the running step, cancels it and explains a failure", async () => {
   const view = await open(song({ master: master({ status: "separating", result: null }) }));
-  expect(screen.getByText("Spuren werden getrennt")).toBeTruthy();
+  expect(announced()).toContain("Spuren werden getrennt");
+  expect(screen.getByRole("progressbar").hasAttribute("value")).toBe(false);
   expect(radio("Warm").closest("fieldset")!.disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
   await waitFor(() => expect(calls("cancel_master")).toEqual([{ id: "master" }]));
@@ -91,13 +94,22 @@ it("shows the running step, cancels it and explains a failure", async () => {
   expect(screen.getByRole("alert").textContent).toMatch(/bleibt, wie er war.*lässt sich nicht mastern/);
 });
 
+it("shows how far the rendering is and announces only the step", async () => {
+  const running = song({ master: master({ status: "rendering", result: null }) });
+  const { client } = await open(running);
+  act(() => { client.setQueryData(queryKeys.progress, { master: { job_id: "master", overall_percent: 72 } }); });
+  await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("value")).toBe("72"));
+  expect(announced()).toContain("Master wird gerechnet");
+});
+
 it("plays the master only when there is one and matches the louder version", () => {
   expect(playsMaster(song({ master_active: true }))).toBe(false);
   const mastered = song({ master_active: true, master: master() });
   expect(playsMaster(mastered)).toBe(true);
-  expect(comparisonGain(mastered)).toBeCloseTo(10 ** (-4 / 20));
-  expect(comparisonGain({ ...mastered, master_active: false })).toBe(1);
-  expect(comparisonGain(song())).toBe(1);
+  expect(songVersions(mastered).map(version => version.master)).toEqual([true, false]);
+  expect(songVersions(mastered)[0].level).toBeCloseTo(10 ** (-4 / 20));
+  expect(songVersions({ ...mastered, master_active: false })[0].level).toBe(1);
+  expect(songVersions(song())).toMatchObject([{ master: false, level: 1 }]);
 });
 
 it("offers mastering for every finished recording", () => {
