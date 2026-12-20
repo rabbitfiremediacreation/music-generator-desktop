@@ -266,7 +266,7 @@ Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie bisher. Die App
 | Nur dieser Beschreibung folgen | Partitur und Musik sehen die Beschreibung oben im Formular nicht mehr | gleich | `plan_caption_prompt`, nur mit eigener Beschreibung |
 | Verfahren | wie aus der fertigen Musik Klang wird, Melodie und Text bleiben gleich | je Qualitätsstufe etwa gleich | `sampler`: `midpoint`, `euler`, `ab3` |
 | Überlappung | wie viel vom vorigen Abschnitt für den Übergang noch einmal gerechnet wird | kein messbarer Unterschied bei 45 s | `redo`: 12, 16 oder 32 |
-| Am Stück rendern | der ganze Song entsteht auf einmal, ohne Übergänge und ohne Live-Vorschau | bei 45 s kürzer, braucht bei langen Songs mehr Speicher | `streaming: false` |
+| Am Stück rendern | der ganze Song entsteht auf einmal, ohne Übergänge und ohne Live-Vorschau. [HQ](#songs-neu-rechnen) rechnet immer so. | bei 45 s kürzer, braucht bei langen Songs [mehr Speicher](#speicherbedarf-am-stück) | `streaming: false` |
 
 #### Kreativität
 
@@ -311,12 +311,25 @@ Beide Engines rechnen gleich: Bei gleichen Token unterscheiden sich die Zwischen
 
 Am Stück gerechnet dauerte ein Song mit 45 s 6,7 s statt 8,8 s. Er klingt dabei im Detail anders als in Abschnitten, nicht nur an den Übergängen. Eine andere Überlappung ändert dagegen wenig.
 
+Ein weiterer Vergleich mit der experimentellen Engine, 8-bit, M5 Pro mit 64 GB, ein Song mit 179,9 s: 32 Schritte am Stück ergaben dieselbe Partitur wie 16 Schritte in Abschnitten. Das Seitensignal lag bei −30,0 statt −33,3 dB, das Stereobild war also breiter. 100 Schritte in Abschnitten lagen ebenfalls bei −33,3 dB. Das ist **nur ein Song** und sagt nichts über andere.
+
+#### Speicherbedarf am Stück
+
+Gemessen am 2026-12-20 mit der experimentellen Engine auf einem M5 Pro mit 64 GB, je ein Lauf mit einem Instrumental. Angegeben ist der höchste Speicherbedarf des ganzen Prozesses einschließlich WAV-Export. Die Schrittzahl (hier 4) ändert ihn nicht, weil jeder Schritt denselben Speicher wieder benutzt.
+
+| Länge | 4-bit in Abschnitten | 4-bit am Stück | 8-bit in Abschnitten | 8-bit am Stück |
+| --- | --- | --- | --- | --- |
+| 3 Minuten | 8,7 GiB | 8,6 GiB | 10,4 GiB | 10,3 GiB |
+| 10 Minuten | 8,8 GiB | 11,3 GiB | 10,5 GiB | 13,0 GiB |
+
+Die App verlangt für 4-bit mindestens 24 GB und für 8-bit mindestens 32 GB Arbeitsspeicher. Für die offizielle Runtime und für NVIDIA-Karten ist der Bedarf am Stück **nicht gemessen**.
+
 #### Wiederverwenden und neue Fassungen
 
-- **Wiederverwenden, Varianten und Songparts umstellen** übernehmen alle Einstellungen. Wer die Partitur entfernt, verliert auch die Gesangsoktave.
+- **Wiederverwenden, Varianten und Songparts umstellen** übernehmen alle Einstellungen. Wer die Partitur entfernt, verliert auch die Gesangsoktave. Bei einer aktiven HQ-Fassung kommt deren Schrittzahl mit, aber nicht **Am Stück rendern**: Das bleibt so, wie es beim Song eingestellt war, damit neue Songs ihre Live-Vorschau behalten.
 - **Neue Version → Anderer Stil** lässt die Beschreibung im Songplan weg, weil sie noch den alten Stil beschreibt.
-- **HQ** behält das Verfahren des Songs und bietet die dazu passenden Schrittzahlen an.
-- **Ab einer Stelle neu** und **Verlängern** rechnen mit den Einstellungen des Originals weiter. Ändern lassen sich nur Stelle und Seed, beim Verlängern auch Länge und Text. Die Einstellungen im Formular haben darauf keinen Einfluss. Der Retake eines am Stück gerenderten Songs wird in Abschnitten gerechnet.
+- **HQ** behält das Verfahren des Songs, bietet die dazu passenden Schrittzahlen an und rechnet am Stück.
+- **Ab einer Stelle neu** und **Verlängern** rechnen mit den Einstellungen des Originals weiter. Ändern lassen sich nur Stelle und Seed, beim Verlängern auch Länge und Text. Die Einstellungen im Formular haben darauf keinen Einfluss. Nach einer am Stück gerechneten Fassung geht es in Abschnitten weiter: Ihre Zwischenergebnisse und ihr Audio bleiben bis zur gewählten Stelle erhalten.
 - **Alte Songs mit CFG auf NVIDIA** öffnen sich weiterhin. Das Formular lässt den alten Wert weg.
 
 #### Nicht angeboten
@@ -365,9 +378,13 @@ Unter **HQ** in der Songzeile wählst du eine noch fehlende Qualitätsstufe. Wä
 - Nach dem Rechnen ist die Fassung mit den meisten Schritten aktiv. Sobald mehrere Stufen fertig sind, kannst du in den Songdetails am Regler **Qualität** zwischen ihnen wechseln. Ziehe den Regler und lass ihn los oder nutze die Pfeiltasten. Die Auswahl gilt für Wiedergabe, Audioexport, Stems und weitere Bearbeitung.
 - **Gleiche Musik:** Die App wiederholt die gespeicherte Anfrage und vergleicht Plan, Partitur und Länge. Weicht etwas ab, verwirft sie das Ergebnis und der Song bleibt, wie er ist.
 - **Nicht angeboten** für Entwürfe und für Songs, die ab einer Zeitposition neu erzeugt wurden.
+- **Am Stück:** HQ rechnet jede Stufe in einem Durchgang über den ganzen Song. Eine Live-Vorschau braucht es nicht, der Song ist ja schon da. Neue Songs entstehen weiter in Abschnitten. `result_meta.flash.streaming` hält für jede Fassung fest, wie sie gerechnet wurde. HQ-Fassungen von früher bleiben unverändert.
+- **Fortschritt:** Bis zum Ende gibt es kein fertiges Audio, deshalb zählt die App die geschriebene Musik und dann die Rechenschritte. Prozent und Restzeit sind geschätzt. Die offizielle Runtime 0.3.2 meldet für Flash keine Rechenschritte. Dort bleibt die Prozentzahl während der Klangberechnung stehen, und statt der Restzeit siehst du die Phase mit laufender Uhr.
+- **Abbrechen:** Die experimentelle Engine hält nach dem laufenden Rechenschritt an. Gemessen auf dem M5 Pro: 0,3 s bei einem Song mit 44 s, 6,8 s bei einem mit 10 Minuten. Die offizielle Runtime prüft einen Abbruch erst nach dem ganzen Durchgang. Bestätigt eine Engine das Ende nicht innerhalb von 10 s, beendet die App ihren Dienst und startet ihn für den nächsten Song neu. Die Zwischenergebnisse des abgebrochenen Laufs bleiben dann liegen, bis du sie in den Einstellungen löschst.
+- **Zu wenig Speicher:** Lange Songs brauchen am Stück [mehr Speicher](#speicherbedarf-am-stück). Reicht er nicht, meldet die App den Fehler, und der Song bleibt, wie er ist. Sie wechselt nicht von selbst zu Abschnitten.
 - **Voraussetzung** sind die Modelldateien und die Version der Runtime, mit der der Song entstanden ist.
 - **Verfahren:** Jede Fassung nutzt das [Rechenverfahren](#rechenverfahren) des Songs.
-- **Ultra** rechnet 100 Schritte. Gemessen unter den Bedingungen der Tabelle oben: 129,2 s für den Gesangssong und 99,1 s für das Instrumental, also rund dreimal so lange wie Standard. Auf der Skala oben ändert sich ab Extra hoch nur noch wenig.
+- **Ultra** rechnet 100 Schritte. Gemessen unter den Bedingungen der Tabelle oben: 129,2 s für den Gesangssong und 99,1 s für das Instrumental, also rund dreimal so lange wie Standard. Damals rechnete HQ noch in Abschnitten. Auf der Skala oben ändert sich ab Extra hoch nur noch wenig.
 - **Löschen** des Songs entfernt alle Fassungen.
 
 Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ältere App-Versionen öffnen eine so aktualisierte Bibliothek nicht mehr. Die App legt vor der Umstellung eine Sicherung an.

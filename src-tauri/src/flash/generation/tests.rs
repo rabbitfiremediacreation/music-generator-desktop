@@ -2,8 +2,9 @@
 use super::*;
 use crate::runtime::{OperationKind, Runtime};
 use axum::{
-    extract::{Path as Segment, Query, State},
+    extract::{Path as Segment, Query, Request, State},
     http::StatusCode,
+    middleware::{from_fn_with_state, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -17,10 +18,25 @@ const SECONDS: u64 = 2;
 
 struct FakeSession {
     status: &'static str,
+    progress: Value,
     seed: i64,
     events: Vec<Value>,
     /// States the next polls move through.
     script: Vec<(&'static str, Vec<Value>)>,
+}
+
+/// What is wrong with the service once a session exists.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Trouble {
+    #[default]
+    None,
+    /// Goes on computing after a stop, as the publisher's service does during a whole song.
+    Computes,
+    /// Answers every request for a session with an error.
+    Fails,
+    /// Answers no request for a session. Only the tests with a service process use it.
+    #[cfg_attr(not(unix), allow(dead_code))]
+    Hangs,
 }
 
 #[derive(Default)]
@@ -31,6 +47,7 @@ struct Fake {
     /// Accept the request but drop the answer, as a connection loss would.
     lose_answer: bool,
     actions: Vec<String>,
+    trouble: Trouble,
 }
 
 type Shared = Arc<Mutex<Fake>>;
@@ -67,12 +84,22 @@ fn add_session(fake: &mut Fake, seed: i64) -> String {
         id.clone(),
         FakeSession {
             status: "running",
+            progress: Value::Null,
             seed,
             events: Vec::new(),
             script,
         },
     );
     id
+}
+
+async fn answer(State(fake): State<Shared>, request: Request, next: Next) -> Response {
+    let trouble = fake.lock().unwrap().trouble;
+    match trouble {
+        Trouble::None | Trouble::Computes => next.run(request).await,
+        Trouble::Fails => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        Trouble::Hangs => std::future::pending().await,
+    }
 }
 
 async fn create(State(fake): State<Shared>, Json(body): Json<Value>) -> Response {
@@ -97,6 +124,10 @@ async fn events(
     if !session.script.is_empty() {
         let (status, events) = session.script.remove(0);
         session.status = status;
+        let (progress, events): (Vec<_>, Vec<_>) = events
+            .into_iter()
+            .partition(|event| event["stage"].is_string());
+        session.progress = progress.into_iter().next().unwrap_or_default();
         session.events.extend(events);
     }
     let page: Vec<_> = session
@@ -106,7 +137,7 @@ async fn events(
         .take(256)
         .cloned()
         .collect();
-    Json(json!({"events": page, "status": session.status, "progress": null}))
+    Json(json!({"events": page, "status": session.status, "progress": session.progress}))
 }
 
 async fn session(State(fake): State<Shared>, Segment(id): Segment<String>) -> Response {
@@ -127,8 +158,10 @@ async fn control(
         fake.created.push(body);
         return Json(json!({"id": take, "status": "queued"}));
     }
+    let computes = fake.trouble == Trouble::Computes;
     let session = fake.sessions.get_mut(&id).unwrap();
     match action.as_str() {
+        "stop" if computes => session.status = "pausing",
         "stop" => {
             session.status = "stopped";
             session.script.clear();
@@ -173,12 +206,13 @@ impl Setup {
         let fake = Shared::default();
         fake.lock().unwrap().script = script;
         let router = Router::new()
-            .route("/api/sessions", get(list).post(create))
             .route("/api/sessions/{id}", get(session))
             .route("/api/sessions/{id}/events", get(events))
             .route("/api/sessions/{id}/wav", get(|| async { wav(SECONDS * 48_000) }))
             .route("/api/sessions/{id}/{action}", post(control))
             .route("/api/library", post(delete))
+            .route_layer(from_fn_with_state(fake.clone(), answer))
+            .route("/api/sessions", get(list).post(create))
             .route(
                 "/api/info",
                 get(|| async {
@@ -224,6 +258,7 @@ impl Setup {
             song: "song".into(),
             params: &self.params,
             timeout: Duration::from_secs(30),
+            stop_timeout: Duration::from_secs(5),
         }
     }
 
@@ -267,6 +302,7 @@ async fn a_song_is_requested_once_and_exported_with_its_facts() {
     assert_eq!(meta["flash"]["score"], "K:C\nCDEF|");
     assert_eq!(meta["flash"]["plan"]["bpm"], 90);
     assert_eq!(meta["flash"]["draft"], false);
+    assert_eq!(meta["flash"]["streaming"], true);
     assert_eq!(meta["flash"]["model_revision"], release::MODEL_REVISION);
     assert_eq!(setup.created(), 1);
     let reports = reports.into_inner().unwrap();
@@ -282,6 +318,48 @@ async fn a_song_is_requested_once_and_exported_with_its_facts() {
     assert_eq!(request["lyrics"], "[Verse]\nHallo Öl");
     assert_eq!(request["duration"], 30.0);
     assert!(request.get("abc").is_none());
+}
+
+/// Both services count the music. Only the native one counts the steps of a whole song.
+#[tokio::test]
+async fn a_song_in_one_pass_reports_its_stages_until_the_audio_is_there() {
+    let stage = |name: &str, current: u32, total: u32| json!({"stage": name, "current": current, "total": total});
+    let mut setup = Setup::new(vec![
+        ("running", vec![]),
+        ("running", vec![stage("music", 20, 50)]),
+        ("running", vec![stage("music", 50, 50)]),
+        ("running", vec![stage("dit", 3, 100)]),
+        ("running", vec![stage("dit", 100, 100)]),
+        ("complete", vec![audio(1, SECONDS * 48_000)]),
+    ])
+    .await;
+    setup.params["flash"] = json!({"streaming": false});
+    let reports = Mutex::new(Vec::new());
+    let (_, _, meta) = setup
+        .run()
+        .execute(|progress| {
+            let Progress {
+                phase,
+                step,
+                total_steps,
+                ..
+            } = progress;
+            reports.lock().unwrap().push((phase, step, total_steps));
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        reports.into_inner().unwrap(),
+        [
+            ("planning", None, None),
+            ("lm", Some(20), Some(50)),
+            ("dit", None, None),
+            ("dit", Some(3), Some(100)),
+            ("vae", None, None),
+        ]
+    );
+    assert_eq!(setup.fake.lock().unwrap().created[0]["streaming"], false);
+    assert_eq!(meta["flash"]["streaming"], false);
 }
 
 #[tokio::test]
@@ -365,6 +443,70 @@ async fn cancelling_removes_the_session_but_closing_the_app_keeps_it() {
     assert!(setup.run().jobs.get("song").unwrap().session.is_some());
 }
 
+/// Cancel a song while its events are requested and the service is in `trouble`. The wait before
+/// is longer than the pause between two requests, so that one is under way.
+#[cfg(unix)]
+async fn cancelled_in(trouble: Trouble, stop_timeout: Duration) -> Setup {
+    let setup = Setup::new(vec![("running", vec![])]).await;
+    setup.flash.service.occupy(Path::new("/service"));
+    let run = Run {
+        stop_timeout,
+        ..setup.run()
+    };
+    let cancel = async {
+        while setup.flash.live.status().is_none() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        setup.fake.lock().unwrap().trouble = trouble;
+        tokio::time::sleep(POLL * 2).await;
+        setup.operation.cancellation().cancel();
+    };
+    let cancelled = async { tokio::join!(run.execute(|_| {}), cancel).0 };
+    let result = tokio::time::timeout(Duration::from_secs(10), cancelled).await;
+    let result = result.unwrap_or_else(|_| panic!("{trouble:?} keeps the app waiting"));
+    assert_eq!(
+        matches!(result, Err(Error::Cancelled)),
+        trouble != Trouble::Fails
+    );
+    assert_eq!(run.jobs.get("song"), None);
+    setup
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_service_ends_unless_it_confirms_that_a_cancelled_song_stopped() {
+    for trouble in [Trouble::Computes, Trouble::Fails, Trouble::Hangs] {
+        let setup = cancelled_in(trouble, Duration::from_millis(500)).await;
+        assert!(!setup.flash.service.is_running(), "{trouble:?}");
+        assert!(!setup.actions().contains(&"delete".into()), "{trouble:?}");
+    }
+    let setup = cancelled_in(Trouble::None, Duration::from_secs(5)).await;
+    assert!(setup.flash.service.is_running());
+    assert_eq!(setup.actions(), ["stop", "delete"]);
+}
+
+#[tokio::test]
+async fn a_service_that_is_gone_is_not_waited_for() {
+    let setup = Setup::new(vec![]).await;
+    setup.fake.lock().unwrap().trouble = Trouble::Fails;
+    let run = setup.run();
+    let ended = tokio::time::timeout(Duration::from_secs(2), run.discard("session")).await;
+    assert!(ended.is_ok());
+}
+
+#[tokio::test]
+async fn the_engine_receives_the_settings_of_a_rendition() {
+    let mut setup = Setup::new(finished_script()).await;
+    setup.params["flash"] = json!({"redo": 32, "streaming": false});
+    let (_, _, meta) = setup.run().execute(|_| {}).await.unwrap();
+    let sent = setup.fake.lock().unwrap().created[0].clone();
+    assert_eq!(
+        (&sent["redo"], &sent["streaming"]),
+        (&json!(32), &json!(false))
+    );
+    assert_eq!(meta["flash"]["streaming"], false);
+}
+
 #[tokio::test]
 async fn stop_and_keep_exports_a_marked_draft() {
     let frames = SECONDS * 48_000;
@@ -431,6 +573,14 @@ async fn failures_name_the_reason_and_memory_errors_are_recognised() {
         (
             "CUDA out of memory. Tried to allocate",
             "flash_out_of_memory",
+        ),
+        (
+            "[malloc] Unable to allocate 40000000000 bytes.",
+            "flash_out_of_memory",
+        ),
+        (
+            "[metal::malloc] Resource limit (499000) exceeded.",
+            "ACE Music v1 Flash: [metal::malloc] Resource limit (499000) exceeded.",
         ),
         ("bad plan", "ACE Music v1 Flash: bad plan"),
         (

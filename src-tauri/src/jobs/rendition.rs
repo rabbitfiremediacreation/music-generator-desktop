@@ -1,5 +1,8 @@
 //! Render a finished song again with another number of steps and keep both results.
-use super::{output, progress::render_percent};
+use super::{
+    output,
+    progress::{render_percent, Milestones},
+};
 use crate::{
     engine::progress::Progress,
     error::{Error, Result},
@@ -7,7 +10,7 @@ use crate::{
     runtime::Operation,
     state::AppState,
 };
-use serde_json::json;
+use serde_json::{json, Value};
 use std::path::Path;
 
 /// Run one queued rendition. The song itself stays playable and unchanged until it is finished.
@@ -31,6 +34,16 @@ pub(super) async fn run(
     }
 }
 
+/// The request of the song with other steps. Nobody waits for a preview of a finished song, so
+/// it is rendered in one pass. The overlap of two pieces has no effect then, but is kept for a
+/// later retake or extension, which goes on from this rendition in pieces.
+fn request(song: &Value, steps: u32) -> Value {
+    let mut params = song.clone();
+    params["inference_steps"] = json!(steps);
+    params["flash"]["streaming"] = json!(false);
+    params
+}
+
 async fn render(
     state: &AppState,
     id: &str,
@@ -39,15 +52,15 @@ async fn render(
 ) -> Result<()> {
     let cancel = operation.cancellation();
     let (song, steps) = state.db.rendition(id)?;
-    let mut params = song.params.clone();
-    params["inference_steps"] = json!(steps);
+    let params = request(&song.params, steps);
     let mut settings = state.db.settings()?;
     let selection = crate::admission::profile_for_song(&settings, &params)?;
     selection.apply(&mut settings)?;
     crate::admission::validate_saved_profile(&selection, &params)?;
+    let milestones = Milestones::whole(&params);
     let (bytes, extension, mut meta) = state
         .generate(operation, &settings, &selection, &params, |progress| {
-            let percent = render_percent(&progress, 1, 1, false);
+            let percent = render_percent(&progress, 1, 1, milestones);
             report(progress, percent)
         })
         .await?;
@@ -73,4 +86,22 @@ async fn render(
         return Err(Error::Cancelled);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_rendition_is_requested_in_one_pass_and_keeps_the_other_settings() {
+        let asked = |flash: Value| request(&json!({"seed": 7, "flash": flash}), 100);
+        let whole = json!({"seed": 7, "inference_steps": 100, "flash": {"streaming": false}});
+        assert_eq!(asked(Value::Null), whole);
+        assert_eq!(request(&json!({"seed": 7}), 100), whole);
+        assert_eq!(asked(json!({"streaming": true})), whole);
+        assert_eq!(
+            asked(json!({"sampler": "ab3", "redo": 32}))["flash"],
+            json!({"sampler": "ab3", "redo": 32, "streaming": false})
+        );
+    }
 }

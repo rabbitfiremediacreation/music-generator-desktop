@@ -13,7 +13,7 @@ mod extended;
 mod output;
 mod progress;
 mod rendition;
-use progress::{render_percent, RENDERED_PERCENT};
+use progress::{render_percent, Milestones, RENDERED_PERCENT};
 
 #[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
 mod magenta_qa;
@@ -136,8 +136,12 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
             let ace_step = selection.provider == "ace-step";
             let has_token_stages =
                 (ace_step && params["remix"].is_null()) || selection.provider == "yue2";
+            let milestones = match has_token_stages {
+                true => Some(Milestones::TOKENS),
+                false => Milestones::whole(&params),
+            };
             let render_progress = |progress: Progress, section, sections| {
-                let percent = render_percent(&progress, section, sections, has_token_stages);
+                let percent = render_percent(&progress, section, sections, milestones);
                 report(progress, percent);
             };
             // Existing installations lazily fetch only this shared model for blank titles.

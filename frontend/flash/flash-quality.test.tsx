@@ -84,6 +84,8 @@ it("shows progress, keeps the ultra animation for the ultra level and can be can
   await waitFor(() => expect(stage().style.getPropertyValue("--done")).toBe("42%"));
   expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("42");
   expect(screen.getByText(/≈ 42%/)).toBeTruthy();
+  // Without a remaining time the stage and its running clock show that the work goes on.
+  expect(screen.getByText("Musik wird generiert · 0:09")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("flash_cancel_rerender", { id: "r100" }));
   view.update(<FlashRendering rendition={rendition(24, "queued")} />);

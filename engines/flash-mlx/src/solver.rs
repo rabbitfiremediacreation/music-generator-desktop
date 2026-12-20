@@ -38,13 +38,14 @@ pub enum Point {
 }
 
 /// Go from `noise` at time 1 to the result at time 0 in equal steps. `velocity` computes the
-/// direction at a state and time; `progress` is called after each step.
+/// direction at a state and time; `progress` is called after each step and ends the walk with
+/// an error.
 pub fn solve(
     method: Method,
     noise: Array,
     steps: u32,
     mut velocity: impl FnMut(&Array, f32, Point) -> Result<Array>,
-    mut progress: impl FnMut(u32),
+    mut progress: impl FnMut(u32) -> Result<()>,
 ) -> Result<Array> {
     let time = |step: u32| 1.0 - step as f32 / steps as f32;
     let mut state = noise;
@@ -68,7 +69,7 @@ pub fn solve(
         };
         state -= direction * Array::from_f32(width);
         state.eval()?;
-        progress(step + 1);
+        progress(step + 1)?;
     }
     Ok(state)
 }
@@ -113,7 +114,7 @@ mod tests {
             calls += 1;
             Ok(state * Array::from_f32((3.0 * time).cos()))
         };
-        let result = solve(method, Array::from_f32(1.0), steps, velocity, |_| {}).unwrap();
+        let result = solve(method, Array::from_f32(1.0), steps, velocity, |_| Ok(())).unwrap();
         (result.item_exact::<f32>(), calls)
     }
 
@@ -123,6 +124,21 @@ mod tests {
         assert_eq!(wave(Method::Euler, 16).1, 16);
         assert_eq!(wave(Method::Ab3, 15).1, 16);
         assert_eq!(wave(Method::Ab3, 1).1, 2);
+    }
+
+    #[test]
+    fn a_walk_ends_after_the_step_that_is_refused() {
+        let mut calls = 0;
+        let velocity = |state: &Array, _: f32, _: Point| {
+            calls += 1;
+            Ok(state.clone())
+        };
+        let result = solve(Method::Euler, Array::from_f32(1.0), 100, velocity, |step| {
+            anyhow::ensure!(step < 3, "enough");
+            Ok(())
+        });
+        assert_eq!(result.unwrap_err().to_string(), "enough");
+        assert_eq!(calls, 3);
     }
 
     /// The expected values come from the official `acemusic/solver.py`.

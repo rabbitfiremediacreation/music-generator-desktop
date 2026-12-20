@@ -430,14 +430,15 @@ impl Dit {
         outputs.pop().context("The DiT returned nothing")
     }
 
-    /// Integrate from noise to latents, `[frames, 128]`, with the explicit midpoint rule.
+    /// Integrate from noise to latents, `[frames, 128]`. `progress` is called after each step
+    /// and ends the computation with an error.
     pub fn generate(
         &self,
         tokens: &[u32],
         condition: &Condition,
         sampler: &Sampler,
         stretch: Stretch,
-        progress: impl FnMut(u32),
+        progress: impl FnMut(u32) -> Result<()>,
     ) -> Result<Array> {
         ensure!(
             !tokens.is_empty() && tokens.iter().all(|token| *token < MUSIC_TOKENS),

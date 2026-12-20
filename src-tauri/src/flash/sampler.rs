@@ -19,6 +19,15 @@ pub enum Sampler {
 pub(crate) const MAX_STEPS: u32 = 100;
 
 impl Sampler {
+    /// How many steps of the default method take as much computing as `steps` of this one.
+    pub(crate) fn cost(self, steps: u32) -> f64 {
+        match self {
+            Self::Midpoint => f64::from(steps),
+            Self::Euler => f64::from(steps) / 2.0,
+            Self::Ab3 => f64::from(steps + 1) / 2.0,
+        }
+    }
+
     /// The steps that take as much computing as `steps` of the default method.
     pub(crate) fn equivalent(self, steps: u32) -> u32 {
         match self {
@@ -37,6 +46,9 @@ mod tests {
     fn a_level_computes_the_model_equally_often_with_every_method() {
         for steps in [8, 16, 24, 32] {
             assert_eq!(Sampler::Midpoint.equivalent(steps) * 2, 2 * steps);
+            for method in [Sampler::Midpoint, Sampler::Euler, Sampler::Ab3] {
+                assert_eq!(method.cost(method.equivalent(steps)), f64::from(steps));
+            }
             assert_eq!(Sampler::Euler.equivalent(steps), 2 * steps);
             assert_eq!(Sampler::Ab3.equivalent(steps) + 1, 2 * steps);
         }

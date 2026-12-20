@@ -21,6 +21,11 @@ impl Progress {
         }
     }
 
+    /// The engine renders without telling how far it is, so nothing can be extrapolated.
+    pub fn is_uncounted(&self) -> bool {
+        self.phase == "dit" && self.step.is_none()
+    }
+
     pub fn message(&self) -> String {
         let label = match self.phase {
             "starting" => "Starting engine",

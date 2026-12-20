@@ -209,6 +209,25 @@ mod tests {
     }
 
     #[test]
+    fn progress_is_live_and_ends_with_its_audio_or_status() {
+        let store = Store::open(folder("progress")).unwrap();
+        let session = rendered(&store);
+        assert!(session.events(0)["progress"].is_null());
+        session.progress("dit", 3, 100);
+        let page = session.events(99);
+        assert_eq!(
+            page["progress"],
+            json!({"stage": "dit", "current": 3, "total": 100})
+        );
+        assert!(page["events"].as_array().unwrap().is_empty());
+        session.audio(&[], &session.snapshot().1).unwrap();
+        assert!(session.events(0)["progress"].is_null());
+        session.progress("music", 5, 10);
+        session.set_status(Status::Pausing).unwrap();
+        assert!(session.events(0)["progress"].is_null());
+    }
+
+    #[test]
     fn a_restart_pauses_what_was_running_and_keeps_its_audio() {
         let root = folder("restart");
         let id = {

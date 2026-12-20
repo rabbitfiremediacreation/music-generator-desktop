@@ -36,6 +36,8 @@ While the song is being made, its row shows:
 
 Click **HQ** in the song row and choose a level. Here you also get **Ultra** with 100 iterations. It takes much longer, but beyond **Very high** the sound changes only a little. You can keep playing the song while the app is rendering.
 
+HQ always renders the sound in one pass instead of in sections. That means there are no transitions, and details of the sound and the stereo width can change too. Very long songs need more memory this way: about 2.5 GiB extra for 10 minutes in a test on a Mac. If there is not enough memory, you see a message and your song stays as it is.
+
 This does not create a new song but another recording of the same music. Use the **Quality** slider in the song details to switch between the finished levels. The one you select is used for playback, export and further editing. Drafts, extended songs and songs with a new ending cannot be rendered again.
 
 ## Jump to song sections
@@ -103,7 +105,7 @@ The less common settings are under **Advanced**. If you leave them alone, the mo
 | **Song plan → Custom description** | Replaces the description the model writes for itself before the music. Up to 2,048 characters. With **Use only this description**, score and music ignore the prompt at the top of the form. |
 | **Rendering → Method** | Decides how the finished music is turned into sound. Melody and lyrics stay the same. **Midpoint** is the default, **AB3** is about as accurate, **Euler** is less accurate. |
 | **Rendering → Section overlap** | How much is computed twice for a smooth transition. Only matters for songs longer than about 30 seconds. |
-| **Rendering → Render in one pass** | Computes the sound in one go. There is no live preview then, and long songs need more memory. |
+| **Rendering → Render in one pass** | Computes the sound in one go. There is no live preview then, and long songs need more memory. Applies to new songs, **HQ** always works this way. |
 | **Guidance (CFG)** | Mac only. On NVIDIA cards, Flash computes without CFG, so the control is missing there. |
 
 Add **your own LoRA** under **Advanced → LoRA → Manage** and select it next to that button. More under [Use your own LoRA](../../settings/flash/#use-your-own-lora).
@@ -112,7 +114,7 @@ Add **your own LoRA** under **Advanced → LoRA → Manage** and select it next 
 
 *0.5.0 development build with sample data.*
 
-A new ending, an extension and another quality continue with the settings of the original. A LoRA has to be still there for that.
+A new ending, an extension and another quality continue with the other settings of the original. A LoRA has to be still there for that.
 
 ## Start songs from your phone or with MCP
 

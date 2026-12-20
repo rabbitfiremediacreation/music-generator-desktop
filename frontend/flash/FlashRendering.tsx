@@ -20,9 +20,10 @@ export function FlashRendering({ rendition, queueProgress }: { rendition: Rendit
   const cancel = useMutation({ mutationFn: () => flashApi.cancelRerender(rendition.id), onSuccess: () => invalidateLibrary(client) });
   const waiting = rendition.status === "queued", label = waiting ? `${name} · ${t("waiting")}` : text.rerendering(name);
   const percent = progress?.overall_percent, remaining = progress?.estimated_remaining_seconds;
-  const estimate = remaining && remaining > 0 ? `${t("desktop_progress_remaining")} ≈ ${audioTime(remaining)}` : undefined;
+  const details = progress && progressText(progress, t);
+  const estimate = remaining && remaining > 0 ? `${t("desktop_progress_remaining")} ≈ ${audioTime(remaining)}` : details;
   return <div className="flash-rendering">
-    <div role="progressbar" aria-label={label} aria-valuenow={percent} title={progress && progressText(progress, t)}>
+    <div role="progressbar" aria-label={label} aria-valuenow={percent} title={details}>
       <RenderAnimation percent={percent ?? 0} ultra={rendition.steps === levelSteps("ultra", rendition.sampler)} waiting={waiting} />
     </div>
     <div className="flash-rendering-status">
