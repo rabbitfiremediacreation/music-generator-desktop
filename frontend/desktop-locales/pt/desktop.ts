@@ -241,6 +241,7 @@ export default {
   extend_source_duration: "Adicione pelo menos um segundo inteiro. A duração total não pode ultrapassar 10 minutos.",
   extend_transition_invalid: "Escolha um ponto de corte na música e defina o crossfade entre 0 e 2000 ms.",
   extend_result_invalid: "O ACE-Step não conseguiu gerar uma continuação válida. Tente novamente com outra seed.",
+  extend_result_silent: "O ACE-Step devolveu apenas silêncio na parte nova. Relate este erro, informando a placa de vídeo e a versão do aplicativo.",
   remix_source_size: "Escolha um arquivo WAV que não tenha um tamanho superior a 120 MiB.",
   mix_single_track: "faixa",
   workspace_queue: "Filas de tarefas",

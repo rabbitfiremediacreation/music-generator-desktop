@@ -2,6 +2,23 @@ use crate::error::{message, Error, Result};
 use std::{path::Path, time::Duration};
 use tokio_util::sync::CancellationToken;
 
+/// Choose the device arguments of one engine process. GPU runs on Windows and Linux keep hidden
+/// states within the FP16 range, because some drivers overflow there and return only silence.
+pub async fn arguments(
+    binary: &Path,
+    os: &str,
+    cpu: bool,
+    cancel: &CancellationToken,
+) -> Result<Vec<String>> {
+    if cpu {
+        return cpu_arguments(binary, cancel).await;
+    }
+    Ok(match os {
+        "windows" | "linux" => vec!["--clamp-fp16".into()],
+        _ => Vec::new(),
+    })
+}
+
 // Older engines use GGML_BACKEND; newer engines also require an explicit device flag.
 pub async fn cpu_arguments(binary: &Path, cancel: &CancellationToken) -> Result<Vec<String>> {
     if cancel.is_cancelled() {

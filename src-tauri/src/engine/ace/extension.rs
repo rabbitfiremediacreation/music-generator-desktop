@@ -10,7 +10,10 @@ use std::{
 };
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
+mod rejection;
 mod tail;
+
+use rejection::Rejection;
 
 const LEGACY: ExtensionOptions = ExtensionOptions {
     seconds: 30,
@@ -98,24 +101,32 @@ impl Extension {
         request["repainting_end"] = json!(self.repaint_end());
     }
 
+    /// Locate the PCM data of a render that is long enough and has sound after the source.
+    fn inspect(&self, wav: &[u8]) -> std::result::Result<usize, Rejection> {
+        let (facts, offset) = pcm16_data(&mut Cursor::new(wav)).map_err(|_| Rejection::Format)?;
+        if facts.sample_rate_hz != RATE || facts.channels != 2 {
+            return Err(Rejection::Format);
+        }
+        if facts.frames < self.output_frames {
+            return Err(Rejection::Length);
+        }
+        let data = offset as usize;
+        let [start, end] = [self.source_frames, self.output_frames]
+            .map(|frames| data + frames as usize * FRAME_BYTES);
+        if wav[start..end].iter().all(|&byte| byte == 0) {
+            return Err(Rejection::Silent);
+        }
+        Ok(data)
+    }
+
     /// ACE-Step normalizes the whole render. Restore the source through the cut,
     /// mixing only the selected overlap at matching timestamps in the two takes.
     pub(crate) async fn finish(&self, source: &Path, wav: &mut Vec<u8>) -> Result<()> {
-        let invalid = || message("extend_result_invalid");
-        let (facts, offset) = pcm16_data(&mut Cursor::new(&*wav)).map_err(|_| invalid())?;
-        let frames = self.output_frames;
-        if facts.sample_rate_hz != RATE || facts.channels != 2 || facts.frames < frames {
-            return Err(invalid());
-        }
-        let data = offset as usize;
-        let original_end = data + self.source_frames as usize * FRAME_BYTES;
+        let data = self.inspect(wav).map_err(Rejection::report)?;
         let start = data + self.start as usize * FRAME_BYTES;
         let cut = data + self.cut as usize * FRAME_BYTES;
-        let size = frames as usize * FRAME_BYTES;
+        let size = self.output_frames as usize * FRAME_BYTES;
         let end = data + size;
-        if wav[original_end..end].iter().all(|&byte| byte == 0) {
-            return Err(invalid());
-        }
         let mut input = tokio::fs::File::open(source).await?;
         input.seek(SeekFrom::Start(self.source_offset)).await?;
         let incoming = wav[start..cut].to_vec();

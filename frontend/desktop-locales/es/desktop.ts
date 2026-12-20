@@ -241,6 +241,7 @@ export default {
   extend_source_duration: "Añada al menos un segundo entero. La duración total no puede superar los 10 minutos.",
   extend_transition_invalid: "Elija un punto de corte dentro de la canción y un fundido cruzado de entre 0 y 2000 ms.",
   extend_result_invalid: "ACE-Step no pudo generar una continuación válida. Vuelva a intentarlo con otra semilla.",
+  extend_result_silent: "ACE-Step solo devolvió silencio en la parte nueva. Informe de este error indicando la tarjeta gráfica y la versión de la aplicación.",
   remix_source_size: "Elija un archivo WAV que no supere los 120 MiB de tamaño.",
   mix_single_track: "pista",
   workspace_queue: "Cola de tareas",

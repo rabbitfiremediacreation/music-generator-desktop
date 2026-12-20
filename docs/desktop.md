@@ -44,6 +44,12 @@ For ACE-Step, enter a seed under **Advanced** in the Studio. With the same promp
 
 Two instrumental runs requesting 10 seconds with seed `12345`, the 4B Q8 language model, Standard Q8 synthesis and Metal produced identical audio codes and WAV files. Results may vary even with a fixed seed and matching settings. For songs from versions that chose the first language-model seed separately, entering the old song seed may produce different audio. Leave the seed field empty to have the app choose a random song seed for each version. [Metal test results](https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/112)
 
+## Extend a song
+
+ACE-Step renders the whole song again and the app restores the original up to the cut. On Windows and Linux, engine processes on the graphics card start with `--clamp-fp16`, which keeps intermediate values of the language model and the lyric and timbre encoders within the FP16 range. Without it, the reference audio overflowed on a GTX 1060 under Vulkan and the new part was silent. macOS and CPU processes start without the switch.
+
+The app rejects a render with the wrong format, one that is too short, or one whose new part contains only zero samples. `logs/desktop.log` then records `Song extension rejected` with the reason `Format`, `Length` or `Silent`. A silent result has its own message that asks for an error report, because another seed does not help.
+
 ## Automatic song titles
 
 Leave the title empty to name the finished song with a shared local Qwen3-0.6B Q8 text model. Actual generated lyrics take priority over the music prompt, including their language; instrumental songs use the prompt. Manual titles, later renames and saved generation parameters remain unchanged. Audio analysis no longer inserts a random title. The title dice still explicitly chooses a random title.

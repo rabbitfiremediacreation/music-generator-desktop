@@ -241,6 +241,7 @@ export default {
   extend_source_duration: "Dodaj co najmniej jedną pełną sekundę. Łączny czas nie może przekroczyć 10 minut.",
   extend_transition_invalid: "Wybierz punkt cięcia w utworze i ustaw czas przenikania od 0 do 2000 ms.",
   extend_result_invalid: "ACE-Step nie zdołał wygenerować prawidłowej kontynuacji utworu. Spróbuj ponownie z innym seedem.",
+  extend_result_silent: "ACE-Step zwrócił w nowej części tylko ciszę. Zgłoś ten błąd, podając kartę graficzną i wersję aplikacji.",
   remix_source_size: "Wybierz plik w formacie WAV o rozmiarze nie większym niż 120 MiB.",
   mix_single_track: "ścieżka",
   workspace_queue: "Ścieżka zleceń",

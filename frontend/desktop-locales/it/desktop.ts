@@ -241,6 +241,7 @@ export default {
   extend_source_duration: "Aggiungi almeno un secondo intero. La durata totale non può superare i 10 minuti.",
   extend_transition_invalid: "Scegli un punto di taglio nel brano e una dissolvenza incrociata tra 0 e 2000 ms.",
   extend_result_invalid: "ACE-Step non è riuscito a generare una continuazione utilizzabile. Riprova con un altro seed.",
+  extend_result_silent: "ACE-Step ha restituito solo silenzio nella nuova parte. Segnala questo errore indicando la scheda grafica e la versione dell’app.",
   remix_source_size: "Scegli un file WAV di dimensioni non superiori a 120 MiB.",
   mix_single_track: "traccia",
   workspace_queue: "Livello di attesa",

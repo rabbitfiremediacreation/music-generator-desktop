@@ -241,6 +241,7 @@ export default {
   extend_source_duration: "延长时长须为整数秒，至少 1 秒。总时长不能超过 10 分钟。",
   extend_transition_invalid: "请在歌曲范围内选择剪切点，并将交叉淡化时长设为 0 至 2000 毫秒。",
   extend_result_invalid: "ACE-Step 未能生成可用的续曲片段。请更换种子后重试。",
+  extend_result_silent: "ACE-Step 在新增部分只返回了静音。请报告此错误，并注明显卡型号和应用版本。",
   remix_source_size: "請選擇一個大小不超過 120 MiB 的 WAV 文件。",
   mix_single_track: "音轨",
   workspace_queue: "任务队列",
