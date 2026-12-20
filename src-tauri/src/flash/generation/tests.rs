@@ -34,7 +34,8 @@ enum Trouble {
     Computes,
     /// Answers every request for a session with an error.
     Fails,
-    /// Answers no request for a session.
+    /// Answers no request for a session. Only the tests with a service process use it.
+    #[cfg_attr(not(unix), allow(dead_code))]
     Hangs,
 }
 
