@@ -1,5 +1,6 @@
 //! Mastering of finished songs on request. The original file never changes.
 mod audio;
+mod booming;
 mod chain;
 pub(crate) mod commands;
 mod limiter;
