@@ -37,6 +37,13 @@ pub struct Rendition {
     pub error: Option<String>,
 }
 
+impl Rendition {
+    /// Whether the worker has or will get it.
+    pub(crate) fn is_pending(&self) -> bool {
+        matches!(self.status.as_str(), "queued" | "running")
+    }
+}
+
 /// The steps an existing song can be rendered with by this method, from standard to ultra.
 pub(crate) fn levels(sampler: Sampler) -> [u32; 4] {
     STEPS.map(|steps| sampler.equivalent(steps))

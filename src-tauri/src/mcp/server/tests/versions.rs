@@ -1,0 +1,260 @@
+//! Quality levels and masters of a finished song: start, wait, cancel, choose and remove.
+use super::{call, fixture, MusicServer};
+use crate::{
+    engine::progress::Progress,
+    mastering::{store::Outcome, Options, Way},
+    runtime::OperationKind,
+    state::AppState,
+    stems::jobs::Work,
+};
+use serde_json::{json, Value};
+use std::{path::Path, time::Duration};
+use tauri::test::MockRuntime;
+
+pub(super) const SONG: &str = "song";
+
+/// A library with one finished Flash song of 16 steps.
+pub(super) fn studio() -> (tempfile::TempDir, MusicServer<MockRuntime>) {
+    let (root, server) = fixture();
+    store(&server.state, "song.wav");
+    server
+        .state
+        .db
+        .lock()
+        .execute(
+            "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,file,result_meta)
+             VALUES(?1,'group','2026-01-01','done','Harbour','piano',7,'{\"inference_steps\":16}','song.wav','{\"flash\":{}}')",
+            [SONG],
+        )
+        .unwrap();
+    server.state.runtime.set_configured(true);
+    (root, server)
+}
+
+fn store(state: &AppState, file: &str) {
+    let songs = state.db.settings().unwrap().songs_dir;
+    std::fs::create_dir_all(&songs).unwrap();
+    std::fs::write(Path::new(&songs).join(file), file).unwrap();
+}
+
+/// Take the next job from the queue like the worker does.
+fn claim(state: &AppState) -> String {
+    match state.db.claim_work().unwrap() {
+        Some(Work::Rendition(id) | Work::Master(id)) => id,
+        _ => panic!("no version was queued"),
+    }
+}
+
+fn finish_claimed_master(state: &AppState, id: &str) {
+    state.db.render_master(id).unwrap();
+    store(state, "master.wav");
+    let outcome = Outcome {
+        options: Options::default(),
+        way: Way::Stereo,
+        loudness_before: Some(-18.0),
+        loudness_after: Some(-14.0),
+    };
+    state.db.finish_master(id, "master.wav", &outcome).unwrap();
+}
+
+pub(super) fn finish_master(state: &AppState) {
+    state.db.enqueue_master(SONG, Options::default()).unwrap();
+    finish_claimed_master(state, &claim(state));
+}
+
+fn queue_rendition(state: &AppState, steps: u32) {
+    let song = state.db.song(SONG).unwrap();
+    state.db.enqueue_rendition(&song, steps).unwrap();
+}
+
+fn finish_rendition(state: &AppState, steps: u32) {
+    queue_rendition(state, steps);
+    let id = claim(state);
+    let file = format!("{id}.wav");
+    store(state, &file);
+    let meta = json!({"flash": {}});
+    assert!(state.db.finish_rendition(&id, &file, &meta).unwrap());
+}
+
+async fn read(server: &MusicServer<MockRuntime>, wait_seconds: u32) -> Value {
+    let args = json!({"id": SONG, "wait_seconds": wait_seconds});
+    call(server, "get_song", args).await.unwrap()
+}
+
+#[tokio::test]
+async fn a_master_is_made_heard_compared_and_removed() {
+    let (root, server) = studio();
+    let state = server.state.clone();
+    let before = read(&server, 0).await;
+    assert_eq!(before["completed"], true);
+    assert_eq!(
+        before["active_version"],
+        json!({"steps": 16, "master": false})
+    );
+
+    let options = json!({"id": SONG, "tracks": false, "preset": "warm", "spectral": "strong",
+        "maximizer": "clip", "mix": {"bass": 1.5}});
+    let started = call(&server, "master_song", options.clone()).await.unwrap();
+    assert_eq!(started["master"]["status"], "queued");
+    assert_eq!(
+        started["master"]["options"],
+        json!({"preset": "warm", "spectral": "strong", "maximizer": "clip", "tracks": false,
+            "mix": {"vocals": 0.0, "drums": 0.0, "bass": 1.5, "other": 0.0}})
+    );
+    let refused = call(&server, "master_song", options).await.unwrap_err();
+    assert!(refused.contains("being mastered"), "{refused}");
+    let confirmed = json!({"id": SONG, "confirm": true});
+    let refused = call(&server, "remove_master", confirmed.clone()).await;
+    assert!(refused.unwrap_err().contains("being mastered"));
+
+    let id = claim(&state);
+    assert_eq!(started["master"]["id"], id);
+    finish_claimed_master(&state, &id);
+    let mastered = read(&server, 0).await;
+    assert_eq!(mastered["completed"], true);
+    assert_eq!(mastered["active_version"]["master"], true);
+    assert_eq!(mastered["master"]["result"]["loudness_after"], -14.0);
+    assert_eq!(mastered["path"], before["path"]);
+    assert!(!mastered.to_string().contains("master.wav"));
+
+    for master in [false, true] {
+        let choice = json!({"id": SONG, "master": master});
+        let chosen = call(&server, "select_song_version", choice).await.unwrap();
+        assert_eq!(chosen["active_version"]["master"], master);
+    }
+    let refused = call(&server, "remove_master", json!({"id": SONG})).await;
+    assert!(refused.unwrap_err().contains("confirm=true"));
+    assert!(state.db.song(SONG).unwrap().master.is_some());
+    call(&server, "remove_master", confirmed.clone())
+        .await
+        .unwrap();
+    let removed = read(&server, 0).await;
+    assert!(removed["master"].is_null());
+    assert_eq!(removed["active_version"]["master"], false);
+    let songs = root.path().join("songs");
+    assert!(songs.join("song.wav").exists() && !songs.join("master.wav").exists());
+    for (tool, args) in [
+        ("remove_master", confirmed),
+        ("select_song_version", json!({"id": SONG, "master": true})),
+    ] {
+        let refused = call(&server, tool, args).await.unwrap_err();
+        assert!(refused.contains("has no master"), "{refused}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn waiting_lasts_until_the_other_version_is_finished() {
+    let (_root, server) = studio();
+    let state = server.state.clone();
+    queue_rendition(&state, 32);
+    let waited = read(&server, 5).await;
+    assert_eq!(waited["status"], "done");
+    assert_eq!(
+        (&waited["completed"], &waited["timed_out"]),
+        (&json!(false), &json!(true))
+    );
+
+    let id = claim(&state);
+    let operation = state.runtime.try_begin(OperationKind::Generation).unwrap();
+    operation.start_song(&id);
+    operation.report(Progress::new("synthesis"), 40);
+    let running = read(&server, 0).await;
+    assert_eq!(running["progress"]["job_id"], id);
+    assert_eq!(running["progress"]["overall_percent"], 40);
+    let (finished, ()) = tokio::join!(read(&server, 30), async {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        store(&state, "better.wav");
+        let meta = json!({"flash": {}});
+        state.db.finish_rendition(&id, "better.wav", &meta).unwrap();
+    });
+    assert_eq!(finished["completed"], true);
+    assert_eq!(finished["active_version"]["steps"], 32);
+}
+
+#[tokio::test]
+async fn cancelling_a_version_stops_exactly_this_job_and_keeps_the_song() {
+    let (_root, server) = studio();
+    let state = server.state.clone();
+    queue_rendition(&state, 32);
+    let id = claim(&state);
+    let operation = state.runtime.try_begin(OperationKind::Generation).unwrap();
+    operation.start_song(&id);
+    let cancel = |target: &str, id: &str| {
+        let args = json!({"target": target, "id": id});
+        call(&server, "cancel_job", args)
+    };
+    for (target, other) in [("rendition", SONG), ("master", id.as_str()), ("song", SONG)] {
+        let untouched = cancel(target, other).await.unwrap();
+        assert_eq!(untouched["cancelled"], false, "{target}");
+    }
+    assert!(!operation.cancellation().is_cancelled());
+    let cancelled = cancel("rendition", &id).await.unwrap();
+    assert_eq!(cancelled["cancelled"], true);
+    assert!(operation.cancellation().is_cancelled());
+
+    state.db.enqueue_master(SONG, Options::default()).unwrap();
+    let master = read(&server, 0).await["master"]["id"].clone();
+    let cancelled = cancel("master", master.as_str().unwrap()).await.unwrap();
+    assert_eq!(cancelled["cancelled"], true);
+    let song = read(&server, 0).await;
+    assert_eq!(
+        (&song["status"], &song["completed"]),
+        (&json!("done"), &json!(true))
+    );
+    assert_eq!(song["renditions"][1]["status"], "cancelled");
+    assert_eq!(song["master"]["status"], "cancelled");
+}
+
+#[tokio::test]
+async fn every_quality_keeps_its_own_master() {
+    let (_root, server) = studio();
+    let state = server.state.clone();
+    finish_master(&state);
+    finish_rendition(&state, 32);
+    let better = read(&server, 0).await;
+    assert_eq!(
+        better["active_version"],
+        json!({"steps": 32, "master": false})
+    );
+    assert!(better["master"].is_null());
+    let choice = |steps: u32| {
+        let args = json!({"id": SONG, "steps": steps});
+        call(&server, "select_song_version", args)
+    };
+    assert_eq!(
+        choice(16).await.unwrap()["active_version"],
+        json!({"steps": 16, "master": true})
+    );
+    let refused = choice(24).await.unwrap_err();
+    assert!(refused.contains("no finished rendition"), "{refused}");
+}
+
+#[tokio::test]
+async fn unsuitable_songs_and_missing_models_are_refused_without_a_job() {
+    let (_root, server) = studio();
+    let state = server.state.clone();
+    let master = |tracks: bool| {
+        let args = json!({"id": SONG, "tracks": tracks});
+        call(&server, "master_song", args)
+    };
+    let refused = master(true).await.unwrap_err();
+    assert!(refused.contains("set_stem_model"), "{refused}");
+    let operations = call(&server, "get_operations", json!({})).await.unwrap();
+    assert_eq!(operations["operations"], json!([]));
+
+    let settings = state.runtime.try_begin(OperationKind::Settings).unwrap();
+    assert!(master(false).await.is_err());
+    drop(settings);
+    for change in [
+        "UPDATE songs SET output_kind='midi'",
+        "UPDATE songs SET output_kind='audio',status='error'",
+    ] {
+        state.db.lock().execute(change, []).unwrap();
+        let refused = master(false).await.unwrap_err();
+        assert_eq!(refused, "Song audio is unavailable");
+    }
+    let missing = json!({"id": "missing", "tracks": false});
+    let refused = call(&server, "master_song", missing).await.unwrap_err();
+    assert_eq!(refused, "Song not found");
+    assert!(state.db.claim_work().unwrap().is_none());
+}

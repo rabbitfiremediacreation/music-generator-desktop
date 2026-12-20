@@ -46,6 +46,11 @@ pub struct Master {
 }
 
 impl Master {
+    /// Whether the worker has or will get it.
+    pub(crate) fn is_pending(&self) -> bool {
+        matches!(self.status.as_str(), "queued" | "separating" | "rendering")
+    }
+
     /// The finished file. Without it there is no result to offer either.
     pub(crate) fn locate(&mut self, songs: &Path) -> Option<String> {
         let path = self

@@ -1,6 +1,6 @@
 ---
 name: create-music
-description: Turn a music brief into finished songs in the local Music Generator desktop app and export them as WAV, MP3 or other audio files.
+description: Turn a music brief into finished songs in the local Music Generator desktop app, optionally render them in higher quality and master them, and export them as WAV, MP3 or other audio files.
 ---
 
 # Create music with Music Generator
@@ -63,7 +63,28 @@ Call `get_song` with each returned id and `wait_seconds: 30` until `status` is `
 `cancelled`. A timeout never stops generation. A song is ready when `status` is `done`,
 `audio_missing` is false and `path` is set. Report any warnings in `result_meta`.
 
-## 4. Export
+## 4. Higher quality and mastering
+
+Both steps are optional and work on a finished song. It keeps its id, stays playable and may be
+exported at any time. Raise the quality first, because a master belongs to one quality.
+
+1. Only for ACE Music v1 Flash: call `rerender_song` with `{"id":"SONG_ID","steps":32}`. The tool
+   description lists the steps of each level. More steps take longer.
+2. Call `get_song` with `wait_seconds: 30` until `completed` is true. `status` stays `done` all the
+   time. Check that the entry in `renditions` is `done` and that `active_version.steps` matches. On
+   `error`, report it and stop.
+3. Call `master_song`, for example with
+   `{"id":"SONG_ID","tracks":true,"preset":"balanced","maximizer":"adaptive"}`. `tracks: true` needs
+   the `htdemucs` model from `list_stem_models`. Without it, use `tracks: false` or ask the user
+   before installing it with `set_stem_model`.
+4. Wait with `get_song` again and check `master.status`. `master.result` holds the loudness in LUFS.
+   `way: "fallback"` means that the separation failed and the stereo mix was used.
+
+`select_song_version` switches to another quality with `steps`, or between original and master with
+`master`. `cancel_job` stops a run with `target` `rendition` or `master` and the id of that run.
+`remove_master` deletes a master after the user agreed.
+
+## 5. Export
 
 Export only to a destination the user asked for. `get_context` with `{"sections":["settings"]}`
 lists `export_formats` that have an encoder on this computer.
@@ -76,6 +97,7 @@ lists `export_formats` that have an encoder on this computer.
   `mp3_320`, `aac`, `ogg` or `original`. Omitted, the studio preference applies.
 - The destination extension must match the format (`.mp3` for every MP3 preset).
 - `kind: "zip"` packs a folder or the whole library and also honors `format`.
+- A song is exported in its active version, see `active_version` in `get_song`.
 - Existing files are kept unless the user agrees to replace them (`overwrite: true`).
 
 `export_file` starts a background operation. Follow the returned task, or poll `get_operations`
