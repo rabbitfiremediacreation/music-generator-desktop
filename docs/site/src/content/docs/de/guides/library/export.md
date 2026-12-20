@@ -20,7 +20,7 @@ sidebar:
 | **MP3** (128, 192 oder 320 kbit/s) | Teilen und Abspielen überall | keine |
 | **AAC** (192 kbit/s) | Apple-Geräte, kleine Dateien | macOS oder FFmpeg mit AAC |
 | **Ogg/Opus** (160 kbit/s) | Web und Spiele | FFmpeg mit libopus |
-| **Originaldatei** | unveränderte Kopie | keine |
+| **Ohne Umwandlung** | unveränderte Kopie | keine |
 
 Welches Format zuerst erscheint, legst du unter **Einstellungen → Bibliothek & Export** fest.
 

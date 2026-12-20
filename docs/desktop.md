@@ -114,7 +114,7 @@ Newly generated audio carries the song's recorded music model, variant, known ou
 | MP3 | ID3v2 comment (`COMM`) at all three MP3 presets |
 | Ogg/Opus | Vorbis `COMMENT` |
 | AAC (ADTS) | The app's AAC export omits these tags |
-| Original | Copies the file with its existing tags. Older or imported files may lack them. |
+| Without conversion | Copies the file with its existing tags. Older or imported files may lack them. |
 
 The desktop and phone download menus show the format's metadata support. ZIP exports use the same behavior for each included audio file. To inspect a copied or extracted file independently, run `ffprobe -v error -show_entries format_tags=comment:stream_tags=comment -of json song.wav`. The format may report the comment as a file tag or a stream tag.
 

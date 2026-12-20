@@ -329,7 +329,7 @@ it("opens the song and ZIP format dropdowns and exports the chosen format", asyn
     name: "AAC · 192 kbit/s", description: "Model and usage metadata unavailable in AAC",
   })).toBeTruthy();
   expect(within(songMenu).getByRole("menuitem", {
-    name: "Original file", description: "Keeps existing file tags. Some originals lack model metadata.",
+    name: "Without conversion", description: "Keeps existing file tags. Some files lack model metadata.",
   })).toBeTruthy();
   expect(document.activeElement).toBe(first);
   fireEvent.keyDown(first, { key: "ArrowDown" });
