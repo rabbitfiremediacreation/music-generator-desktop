@@ -3,7 +3,7 @@ import type { Song } from "../types";
 import { audioTime } from "../song-result";
 import { backend } from "../backend";
 import { Deck } from "../mastering/deck";
-import { playsMaster } from "../mastering/playback";
+import { playsMaster, sameVersions } from "../mastering/playback";
 import { subscribeTheme } from "../desktop-theme";
 import { useI18n } from "./i18n";
 
@@ -38,7 +38,8 @@ export function playerVolume(): number {
   return typeof volume === "number" && Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
 }
 const PlayerContext = createContext<{
-  song: Song | null; heard: Song | null; hear: (song: Song) => Promise<void>; playing: boolean; played: Set<string>; range?: PlaybackRange;
+  song: Song | null; heard: Song | null; hear: (song: Song) => Promise<void>; reload: (song: Song) => void; playing: boolean; played: Set<string>; range?: PlaybackRange;
+  loop?: PlaybackRange; setLoop: (range?: PlaybackRange) => void;
   play: (song: Song, range?: PlaybackRange) => void; clear: (id: string) => void;
   selectedSongId: string | null; selectSong: (id: string | null) => void;
   loadRevision: React.RefObject<number>;
@@ -50,7 +51,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [song, setSong] = useState<Song | null>(null), [playing, setPlaying] = useState(false), [error, setError] = useState("");
   const [heard, setHeard] = useState<Song | null>(null);
   const [selectedSongId, selectSong] = useState<string | null>(null);
-  const [range, setRange] = useState<PlaybackRange>();
+  const [range, setRange] = useState<PlaybackRange>(), [loop, setLoop] = useState<PlaybackRange>();
   const [played, setPlayed] = useState(() => {
     const value=saved<unknown>("played",[]);
     return new Set<string>(Array.isArray(value)?value.filter((id):id is string=>typeof id==="string"):[]);
@@ -78,29 +79,35 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
       return;
     }
-    load(next);
+    setLoop(undefined); load(next);
     setPlayed(previous => { const updated = new Set(previous).add(next.id); try {localStorage.setItem("played", JSON.stringify([...updated]));} catch { /* Playback remains available without storage. */ } return updated; });
   }, [playing, load]);
-  /** Continue with another version of the loaded song. Only a song that had no master before has to load again. */
-  const hear = useCallback(async (next: Song) => {
-    const instance = engine.current, revision = loadRevision.current;
-    if (current.current?.id !== next.id || !instance) return;
-    if (!deck.current || playback.current !== "ready") {
-      const moment = playback.current === "ready" ? { position: instance.getCurrentTime(), playing: instance.isPlaying() } : resume.current;
-      load(next); resume.current = moment;
-      return;
-    }
-    try {
-      if (await deck.current.hear(next) && revision === loadRevision.current) { current.current = next; setHeard(next); }
-    } catch (cause) { if (revision === loadRevision.current) throw cause; }
+  /** Load another state of the same song and continue at the same position. */
+  const reload = useCallback((next: Song) => {
+    const instance = engine.current;
+    const moment = instance && playback.current === "ready" ? { position: instance.getCurrentTime(), playing: instance.isPlaying() } : resume.current;
+    load(next); resume.current = moment;
   }, [load]);
+  /**
+   * Continue with another version of the loaded song. Only a song that had no master before has to load again.
+   * The latest call wins, also over versions that are still being read. Rejects if its version cannot be played.
+   */
+  const hear = useCallback(async (next: Song) => {
+    if (!engine.current || current.current?.id !== next.id || sameVersions(next, current.current)) return;
+    if (!deck.current || playback.current !== "ready") return reload(next);
+    const revision = loadRevision.current;
+    current.current = next;
+    try {
+      if (await deck.current.hear(next) && revision === loadRevision.current) setHeard(next);
+    } catch (cause) { if (revision === loadRevision.current) throw cause; }
+  }, [reload]);
   const clear = useCallback((id: string) => {
     selectSong(selected => selected === id ? null : selected);
     if (current.current?.id !== id) return;
     loadRevision.current++; current.current = null; engine.current?.pause();
     setSong(null); setHeard(null); setPlaying(false); setError("");
   }, []);
-  return <PlayerContext.Provider value={{ song, heard, hear, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, playback, engine, deck, resume, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
+  return <PlayerContext.Provider value={{ song, heard, hear, reload, loop, setLoop, playing, played, play, range, clear, selectedSongId, selectSong, loadRevision, playback, engine, deck, resume, setPlaying, error, setError }}>{children}</PlayerContext.Provider>;
 }
 export function usePlayer() {
   const player = useContext(PlayerContext);

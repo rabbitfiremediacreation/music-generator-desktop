@@ -14,6 +14,7 @@ import { useLibraryVersion } from "./useLibraryVersion";
 const ipc = vi.hoisted(() => ({ song: vi.fn(), songAudio: vi.fn(), selectMaster: vi.fn() }));
 vi.mock("../backend", () => ({ backend: ipc }));
 const engine = { loadBlob: vi.fn(), play: vi.fn(), pause: vi.fn(), playPause: vi.fn(), destroy: vi.fn(), on: vi.fn(), setVolume: vi.fn(), getDuration: vi.fn(), getCurrentTime: vi.fn(), setOptions: vi.fn(), setTime: vi.fn(), isPlaying: vi.fn() };
+const created = vi.fn();
 const original = flashSong({ master_active: true });
 const master = (finished_at: string): SongMaster => ({
   id: "master", options: defaultMasterOptions, status: "done", error: null, finished_at,
@@ -37,7 +38,7 @@ beforeEach(() => {
   ipc.songAudio.mockImplementation(async () => new Uint8Array([10]).buffer);
   engine.on.mockReturnValue(() => {}); engine.isPlaying.mockReturnValue(true); 
   engine.getCurrentTime.mockReturnValue(4.2); engine.getDuration.mockReturnValue(10);
-  Object.assign(window, { WaveSurfer: { create: () => engine } });
+  Object.assign(window, { WaveSurfer: { create: (options: unknown) => { created(options); return engine; } } });
   vi.stubGlobal("AudioContext", FakeAudioContext);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
 });
@@ -104,4 +105,72 @@ it("exchanges the version at once and stores quick choices one after another", a
   }
   expect(ipc.selectMaster.mock.calls.map(([, chosen]) => chosen)).toEqual([false, true, false]);
   expect(hear).toHaveBeenCalledTimes(4);
+});
+
+/** Play the original of a mastered song. Its master answers only through the returned functions, and the library remembers the choice. */
+async function compare(loudness_before = -18) {
+  const loading = { finish: () => {}, fail: () => {} };
+  const song: Song = { ...original, master_active: false, master: { ...master("1"), result: { ...master("1").result!, loudness_before } } };
+  ipc.song.mockResolvedValue(song);
+  ipc.selectMaster.mockImplementation(async (_, master_active: boolean) => { ipc.song.mockResolvedValue({ ...song, master_active }); });
+  ipc.songAudio.mockImplementation((_, chosen: boolean) => chosen
+    ? new Promise((resolve, reject) => { loading.finish = () => resolve(new Uint8Array([10]).buffer); loading.fail = () => reject(new Error("EncodingError")); })
+    : Promise.resolve(new Uint8Array([10]).buffer));
+  const { client } = renderFlash(<><Listener song={song} /><MasterSwitch song={song} /><Player /></>);
+  fireEvent.click(screen.getByText("play"));
+  await waitFor(() => expect(engine.play).toHaveBeenCalledOnce());
+  await act(() => playingDeck().play());
+  const audio = FakeAudioContext.latest;
+  const change = async (next: Song) => { ipc.song.mockResolvedValue(next); await act(() => invalidateLibrary(client)); };
+  return { song, loading, audio, change };
+}
+
+/** The player hands its deck to the waveform, which the tests replace. */
+const playingDeck = () => created.mock.lastCall![0].media as Deck;
+
+it("never plays a master that was removed while the switch to it was still loading", async () => {
+  const { song, loading, audio, change } = await compare(), hear = vi.spyOn(Deck.prototype, "hear");
+  fireEvent.click(screen.getByRole("radio", { name: "Master" }));
+  const removed = { ...song, master: null };
+  await change(removed);
+  await waitFor(() => expect(hear).toHaveBeenLastCalledWith(removed));
+  await act(async () => loading.finish());
+  expect(audio.sources.length).toBe(1);
+});
+
+it("raises the original to its full level when its quieter master is removed", async () => {
+  const { song, audio, change } = await compare(-8);
+  await change({ ...song, master: null });
+  await waitFor(() => expect(audio.sources.at(-1)!.output!.ramps.at(-1)![0]).toBe(1));
+});
+
+it("stores a choice only after the version became audible", async () => {
+  const { loading, audio } = await compare();
+  fireEvent.click(screen.getByRole("radio", { name: "Master" }));
+  await act(async () => {});
+  expect(ipc.selectMaster).not.toHaveBeenCalled();
+  await act(async () => loading.finish());
+  await waitFor(() => expect(ipc.selectMaster).toHaveBeenCalledWith("song", true));
+  expect(audio.sources.length).toBe(2);
+});
+
+it("keeps the choice of the library when the other version cannot be played, and says so", async () => {
+  const { loading, audio } = await compare();
+  fireEvent.click(screen.getByRole("radio", { name: "Master" }));
+  await act(async () => loading.fail());
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("cannot be played"));
+  expect(ipc.selectMaster).not.toHaveBeenCalled();
+  expect(audio.sources.length).toBe(1);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Original" }).checked).toBe(true);
+});
+
+it("stops instead of playing another version than the library when that one cannot be played", async () => {
+  const { song, loading, change } = await compare();
+  await change({ ...song, master_active: true, master: master("2") });
+  await waitFor(() => expect(ipc.songAudio).toHaveBeenCalledTimes(3));
+  await act(async () => loading.fail());
+  await waitFor(() => expect(ipc.songAudio).toHaveBeenCalledTimes(4));
+  await act(async () => loading.fail());
+  expect((await screen.findByRole("alert")).textContent).toContain("EncodingError");
+  expect(engine.pause).toHaveBeenCalled();
 });

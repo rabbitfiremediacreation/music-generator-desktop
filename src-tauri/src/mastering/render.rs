@@ -48,7 +48,8 @@ pub(crate) fn render(
     work: &Work,
 ) -> Result<Measured> {
     let Source { frames, rate, .. } = Source::open(source)?;
-    work.expect(frames * (PASSES + tracks.map_or(0, |_| tracks::PASSES)));
+    let treating = tracks.map(|tracks| tracks::frames(tracks, frames));
+    work.expect(frames * PASSES + treating.transpose()?.unwrap_or(0));
     let rate = f64::from(rate);
     let before = measure(source, work)?;
     let treated = tracks

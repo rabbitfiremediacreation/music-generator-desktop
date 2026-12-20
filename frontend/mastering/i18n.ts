@@ -10,6 +10,7 @@ const keys = [
   "master_basis_tracks", "master_basis_hint", "master_ready",
   "master_maximizer", "master_adaptive", "master_clip", "master_bands",
   "master_off_maximizer_hint", "master_adaptive_maximizer_hint", "master_clip_maximizer_hint", "master_bands_maximizer_hint",
+  "master_unplayable",
 ] as const;
 
 const translations: Record<Language, readonly string[]> = {
@@ -36,6 +37,7 @@ const translations: Record<Language, readonly string[]> = {
     "Bis zu 3 dB lauter. Gibt nach einer einzelnen Spitze sofort wieder nach.",
     "Bis zu 3 dB lauter. Rundet kurze Spitzen ab, statt alles darum herum abzusenken.",
     "Bis zu 3 dB lauter. Senkt nur den Bereich ab, der die Spitze verursacht, etwa die Kick.",
+    "Diese Fassung lässt sich nicht abspielen. Der Song behält die bisherige.",
   ],
   en: [
     "Listening version", "Original", "Master", "Balanced", "Spectral filter", "Lowers booming notes, narrow resonances and harsh highs only where they stand out.",
@@ -58,6 +60,7 @@ const translations: Record<Language, readonly string[]> = {
     "Up to 3 dB louder. Recovers right after a single peak.",
     "Up to 3 dB louder. Rounds off short peaks instead of lowering everything around them.",
     "Up to 3 dB louder. Lowers only the range that causes the peak, such as the kick.",
+    "This version cannot be played. The song keeps the previous one.",
   ],
   es: [
     "Versión de escucha", "Original", "Máster", "Equilibrada", "Filtro espectral",
@@ -82,6 +85,7 @@ const translations: Record<Language, readonly string[]> = {
     "Hasta 3 dB más. Se recupera justo después de cada pico aislado.",
     "Hasta 3 dB más. Redondea los picos breves en vez de bajar todo lo que los rodea.",
     "Hasta 3 dB más. Baja solo la zona que causa el pico, por ejemplo el bombo.",
+    "Esta versión no se puede reproducir. La canción conserva la anterior.",
   ],
   fr: [
     "Version d’écoute", "Original", "Master", "Équilibrée", "Filtre spectral",
@@ -106,6 +110,7 @@ const translations: Record<Language, readonly string[]> = {
     "Jusqu’à 3 dB de plus. Se relâche juste après une crête isolée.",
     "Jusqu’à 3 dB de plus. Arrondit les crêtes brèves au lieu de baisser tout ce qui les entoure.",
     "Jusqu’à 3 dB de plus. Baisse seulement la zone qui cause la crête, par exemple la grosse caisse.",
+    "Cette version ne peut pas être lue. Le morceau garde la précédente.",
   ],
   it: [
     "Versione di ascolto", "Originale", "Master", "Equilibrata", "Filtro spettrale", "Attenua note rimbombanti, risonanze strette e acuti aspri solo dove emergono.",
@@ -130,6 +135,7 @@ const translations: Record<Language, readonly string[]> = {
     "Fino a 3 dB in più. Si riprende subito dopo un singolo picco.",
     "Fino a 3 dB in più. Arrotonda i picchi brevi invece di abbassare tutto ciò che li circonda.",
     "Fino a 3 dB in più. Abbassa solo la zona che causa il picco, per esempio la cassa.",
+    "Questa versione non può essere riprodotta. Il brano mantiene la precedente.",
   ],
   pt: [
     "Versão de audição", "Original", "Master", "Equilibrada", "Filtro espectral",
@@ -154,6 +160,7 @@ const translations: Record<Language, readonly string[]> = {
     "Até 3 dB mais alto. Recupera logo após um pico isolado.",
     "Até 3 dB mais alto. Arredonda picos curtos em vez de baixar tudo à volta.",
     "Até 3 dB mais alto. Baixa apenas a zona que causa o pico, por exemplo o bombo.",
+    "Não é possível reproduzir esta versão. A música mantém a anterior.",
   ],
   tr: [
     "Dinleme sürümü", "Orijinal", "Master", "Dengeli", "Spektral filtre", "Uğuldayan notaları, dar rezonansları ve sert tizleri yalnızca öne çıktıkları yerde azaltır.",
@@ -178,6 +185,7 @@ const translations: Record<Language, readonly string[]> = {
     "3 dB'ye kadar daha yüksek. Tek bir tepeden hemen sonra toparlanır.",
     "3 dB'ye kadar daha yüksek. Çevresindeki her şeyi kısmak yerine kısa tepeleri yuvarlar.",
     "3 dB'ye kadar daha yüksek. Yalnızca tepeye neden olan bölgeyi kısar, örneğin kick'i.",
+    "Bu sürüm çalınamıyor. Şarkı önceki sürümü koruyor.",
   ],
   pl: [
     "Wersja odsłuchowa", "Oryginał", "Master", "Zrównoważony", "Filtr spektralny",
@@ -202,6 +210,7 @@ const translations: Record<Language, readonly string[]> = {
     "Do 3 dB głośniej. Wraca zaraz po pojedynczym szczycie.",
     "Do 3 dB głośniej. Zaokrągla krótkie szczyty zamiast ściszać wszystko wokół.",
     "Do 3 dB głośniej. Ścisza tylko zakres, który powoduje szczyt, na przykład stopę.",
+    "Tej wersji nie można odtworzyć. Utwór zachowuje poprzednią.",
   ],
   ru: [
     "Версия для прослушивания", "Оригинал", "Мастер", "Сбалансированная", "Спектральный фильтр",
@@ -226,6 +235,7 @@ const translations: Record<Language, readonly string[]> = {
     "До 3 дБ громче. Восстанавливается сразу после одиночного пика.",
     "До 3 дБ громче. Скругляет короткие пики, не приглушая всё вокруг.",
     "До 3 дБ громче. Приглушает только область, которая вызывает пик, например бочку.",
+    "Эту версию нельзя воспроизвести. Песня сохраняет прежнюю.",
   ],
   uk: [
     "Версія для прослуховування", "Оригінал", "Майстер", "Збалансована", "Спектральний фільтр",
@@ -250,6 +260,7 @@ const translations: Record<Language, readonly string[]> = {
     "До 3 дБ гучніше. Відновлюється одразу після окремого піка.",
     "До 3 дБ гучніше. Заокруглює короткі піки, не приглушуючи все довкола.",
     "До 3 дБ гучніше. Приглушує лише ділянку, яка спричиняє пік, наприклад бочку.",
+    "Цю версію неможливо відтворити. Пісня зберігає попередню.",
   ],
   ja: [
     "試聴バージョン", "オリジナル", "マスター", "バランス", "スペクトルフィルター", "こもって響く低音、狭い共鳴、耳障りな高音を、目立つ箇所だけ抑えます。", "オフ", "弱", "強", "マスタリングする", "もう一度マスタリング", "マスタリング待機中",
@@ -267,6 +278,7 @@ const translations: Record<Language, readonly string[]> = {
     "最大3 dB大きくします。単発のピークの直後にすぐ戻ります。",
     "最大3 dB大きくします。周囲全体を下げずに短いピークを丸めます。",
     "最大3 dB大きくします。キックなど、ピークの原因となる帯域だけを下げます。",
+    "このバージョンは再生できません。曲は以前のバージョンのままです。",
   ],
   zh: [
     "试听版本", "原始版本", "母带版本", "均衡", "频谱滤波器", "仅在突出之处降低轰鸣低音、狭窄共振和刺耳高频。", "关闭", "柔和", "强", "进行母带处理", "重新进行母带处理", "母带处理等待中", "母带处理失败。歌曲保持原样。",
@@ -283,6 +295,7 @@ const translations: Record<Language, readonly string[]> = {
     "最多提高 3 dB。单个峰值过后立即恢复。",
     "最多提高 3 dB。只磨圆短促峰值，不压低周围的声音。",
     "最多提高 3 dB。只压低造成峰值的频段，例如底鼓。",
+    "此版本无法播放。歌曲保留之前的版本。",
   ],
 };
 
