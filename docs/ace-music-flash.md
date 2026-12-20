@@ -145,7 +145,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | Modul | Aufgabe |
 | --- | --- |
 | `src-tauri/src/flash/consent.rs` | Lizenztext, Zustimmung, zentrale Prüfung |
-| `release.rs`, `runtime.rs`, `layout.rs` | Versionen, Installation, Ordner |
+| `release.rs`, `runtime.rs`, `layout.rs`, `short_folder.rs` | Versionen, Installation, Ordner |
 | `package.rs` | offizielle Runtime als signiertes Enginepaket für macOS |
 | `environment.rs`, `service.rs` | abgeschottete Umgebung, Start, Identität, Beenden |
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
@@ -166,22 +166,39 @@ Unter **Einstellungen → Engines** lässt sich die Runtime prüfen, reparieren,
 
 ### Datenpfade
 
-Alles liegt im [Datenordner der App](../README.md#daten-und-updates), die Gewichte im gewählten Modellordner.
+Alles liegt im [Datenordner der App](../README.md#daten-und-updates), die Gewichte im gewählten Modellordner. Nur die Runtime liegt unter Windows [in einem eigenen kurzen Ordner](#kurzer-ordner-unter-windows).
 
 | Pfad | Inhalt |
 | --- | --- |
 | `flash/consent.json` | Lizenz- und AUP-Stand, Hash, Modellrevision, UTC-Zeitpunkt |
-| `flash/runtime/0.3.2/` | Dienst, uv und Python-Umgebung. Im Mac-Paket ersetzt sie das Enginepaket `flash-runtime`. |
+| `flash/runtime/0.3.2/` | Dienst, uv und Python-Umgebung. Im Mac-Paket ersetzt sie das Enginepaket `flash-runtime`, unter Windows liegt sie in `%LOCALAPPDATA%\mg-flash\0.3.2\`. |
 | `flash/sessions/`, `flash/native-sessions/` | Audio und Zwischenergebnisse für Retakes, je Runtime |
 | `flash/jobs/`, `flash/config/`, `flash/cache/`, `flash/work/` | Jobzuordnung und private Arbeitsordner |
 | `<Modelle>/ace-music-flash/24af681c6be5/` | Modelldateien |
 | `logs/flash.log`, `logs/flash-mlx.log`, `logs/flash-setup.log` | Diagnose ohne Songtexte und Audiodaten. `flash.log` enthält die Start- und Lademeldungen des Dienstes und alle Fehler. Die Python-Prozesse schreiben nur Fehler, weil sie sonst Songbeschreibungen und Token mitschreiben. Statt des Modellordners steht dort `<models>`. Andere Pfade, etwa von Programmdateien, können in Fehlermeldungen vorkommen. |
+
+#### Kurzer Ordner unter Windows
+
+Windows erlaubt ohne `LongPathsEnabled` nur Ordner bis 247 Zeichen. Im Datenordner kam das Setup des Herstellers auf rund 260 und brach ab. Die Runtime liegt deshalb in `%LOCALAPPDATA%\mg-flash\<Version>\`.
+
+| Benutzername | Tiefster bekannter Ordner des Setups im Datenordner | im kurzen Ordner |
+| --- | --- | --- |
+| 5 Zeichen | 260 | 212 |
+| 20 Zeichen | 275 | 227 |
+
+Die Werte sind berechnet. **Eine Installation und ein Song mit `LongPathsEnabled` = `0` sind nicht geprüft.** Auch im kurzen Ordner haben bei einem Benutzernamen mit 5 Zeichen noch 321 installierte Dateien Pfade ab 260 Zeichen, alle aus vLLM. Ob `uv` damit zurechtkommt und ob eine davon beim Erzeugen fehlt, muss der Test zeigen.
+
+- **Nur für den normalen Datenordner:** Läuft die App mit einem anderen Datenordner, etwa über `MUSIC_GENERATOR_DEV_DATA_DIR`, bleibt die Runtime dort. So teilen sich zwei Datenordner nie eine Runtime.
+- **Vorhandene Installation:** Eine fertige Runtime im Datenordner wird weiter genutzt und nicht neu geladen. Erst **Reparieren** oder eine neue Version legt sie im kurzen Ordner an. Reste einer abgebrochenen Installation löscht die App vor der nächsten Installation.
+- **Entfernen** löscht beide Orte. Die App erkennt ihren Ordner an der Datei `music-generator.txt`. Einen fremden Ordner namens `mg-flash` und Verknüpfungen rührt sie nicht an. Dann bleibt die Runtime im Datenordner.
 
 ### Deinstallation
 
 1. **Einstellungen → Engines → ACE Music v1 Flash:** Runtime entfernen und bei Bedarf Zwischenergebnisse löschen.
 2. **Einstellungen → Modelle:** Gewichte entfernen.
 3. Auf Wunsch die Zustimmung zurücksetzen.
+
+Wer unter Windows die ganze App von Hand entfernt, löscht neben dem Datenordner auch `%LOCALAPPDATA%\mg-flash`. Der Installer entfernt beide nicht.
 
 Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen, ist das Entfernen der Runtime gesperrt.
 
@@ -562,6 +579,7 @@ Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
 | --- | --- |
 | Zustimmung fehlt oder ist ungültig | Modellauswahl in der Desktop-App öffnen und die Lizenz erneut prüfen. Über MCP und Handy geht das nicht. |
 | Runtime ließ sich nicht einrichten | `logs/flash-setup.log` ansehen, dann erneut installieren. Geladene Dateien werden weiterverwendet. |
+| Dateipfad ist für Windows zu lang | [Kurzer Ordner unter Windows](#kurzer-ordner-unter-windows) lesen. Als Ausweg in einer PowerShell als Administrator `Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1` ausführen, Windows neu starten und erneut installieren. Ob das in jedem Fall reicht, ist nicht geprüft. |
 | Windows hat eine Verknüpfung gesperrt (`os error 448`) | Music Generator beenden, über das Startmenü neu öffnen und erneut installieren. Hintergrund in der [Installationsanleitung](desktop.md#start). |
 | Dateien fehlen oder sind verändert | Runtime unter **Einstellungen → Engines** reparieren. |
 | Anderes Programm hat geantwortet | Erneut versuchen. Die App wählt einen neuen Port. |

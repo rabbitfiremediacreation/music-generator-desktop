@@ -49,7 +49,7 @@ export interface FlashStatus {
   installed: boolean; update_available: boolean; installing: boolean; running: boolean;
   unsupported_reason: string | null;
   components: FlashComponent[];
-  runtime_bytes: number; sessions_bytes: number; free_bytes: number | null; folder: string;
+  runtime_bytes: number; sessions_bytes: number; free_bytes: number | null; folders: string[];
 }
 /** Ways to continue a song that its engine and its intermediate results still allow. */
 export interface FlashContinuation { retake: boolean; extend: boolean }

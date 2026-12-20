@@ -14,7 +14,7 @@ export const previewFlashTerms: FlashTerms = {
 };
 export const previewFlashStatus: FlashStatus = {
   installed: false, update_available: false, installing: false, running: false, unsupported_reason: null, components: [],
-  runtime_bytes: 0, sessions_bytes: 0, free_bytes: null, folder: "flash",
+  runtime_bytes: 0, sessions_bytes: 0, free_bytes: null, folders: ["flash"],
 };
 
 /** These local adapters exist only in the browser's in-memory catalog. */

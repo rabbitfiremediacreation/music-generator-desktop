@@ -25,6 +25,7 @@ mod sampler;
 mod sampling;
 pub(crate) mod score;
 mod service;
+mod short_folder;
 mod system;
 
 pub(crate) use generation::{finished, generate};

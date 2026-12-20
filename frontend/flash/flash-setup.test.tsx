@@ -158,13 +158,14 @@ it.each([[true, 1], [false, 0]])("shows the attribution below the model button o
 
 it("manages an installed runtime and resets the agreement only after confirmation", async () => {
   terms = acceptedTerms;
-  status = { ...statusFixture, installed: true, runtime_bytes: 1024 ** 3, sessions_bytes: 1024 ** 2 };
+  status = { ...statusFixture, installed: true, runtime_bytes: 1024 ** 3, sessions_bytes: 1024 ** 2, folders: ["/data/flash", "/mg-flash"] };
   catalog = catalogWithFlash(null);
   renderFlash(<table><tbody><FlashEngineRow onOpenModels={() => {}} /></tbody></table>);
   expect(await screen.findByText("Installiert")).toBeTruthy();
   expect(screen.queryByText(/Bestätigt am/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
   expect(screen.getByText(/Bestätigt am/)).toBeTruthy();
+  for (const folder of ["/data/flash", "/mg-flash"]) expect(screen.getByText(folder)).toBeTruthy();
   expect(screen.getByText("Größe vom Hersteller nicht angegeben")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Prüfen" }));
   expect(await screen.findByText("Die Runtime-Dateien sind vollständig.")).toBeTruthy();
