@@ -190,7 +190,7 @@ export const features = {
       lead: "Gesang, Instrumental, Soundeffekt oder MIDI: Installiere nur die Engines und Modelle, die du brauchst.",
       points: [
         "ACE-Step läuft auf macOS, Windows und Linux.",
-        "Neu in 0.5.0: ACE Music v1 Flash von ACE Music, optional und lokal. Auf echten NVIDIA-Karten ist es noch nicht getestet.",
+        "Neu in 0.5.0: ACE Music v1 Flash von ACE Music, optional und lokal, vorerst für Mac und Linux. Auf echten NVIDIA-Karten ist es noch nicht getestet.",
         "YuE2, HeartMuLa, Stable Audio 3 und Text2midi laufen auch unter Windows und Linux. Dort sind sie noch nicht auf echten Grafikkarten getestet.",
         "Lenke den Klang vieler Modelle mit LoRAs.",
         "Der Katalog zeigt vor dem Download, wie viel Arbeitsspeicher ein Modell braucht und unter welcher Lizenz es steht.",
@@ -204,7 +204,7 @@ export const features = {
       lead: "Vocals, instrumentals, sound effects or MIDI: install only the engines and models you need.",
       points: [
         "ACE-Step runs on macOS, Windows and Linux.",
-        "New in 0.5.0: ACE Music v1 Flash by ACE Music, optional and local. It has not been tested on real NVIDIA cards yet.",
+        "New in 0.5.0: ACE Music v1 Flash by ACE Music, optional and local, for now on Mac and Linux. It has not been tested on real NVIDIA cards yet.",
         "YuE2, HeartMuLa, Stable Audio 3 and Text2midi also run on Windows and Linux. They have not been tested on real graphics cards there yet.",
         "Steer the sound of many models with LoRAs.",
         "Before you download, the catalog shows how much memory a model needs and which license applies.",

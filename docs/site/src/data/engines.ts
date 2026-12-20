@@ -11,7 +11,7 @@ const everySystemFrom = (macMemory: number, graphicsMemory: number): LocalizedTe
 /** Models with their smallest supported configuration, as listed in the README of the app. */
 export const engineRows: readonly EngineRow[] = [
   { name: "ACE-Step 1.5", creates: { de: "Gesang, Instrumental, Remix", en: "Vocals, instrumentals, remixes" }, runsOn: everySystem },
-  { name: "ACE Music v1 Flash", creates: { de: "Gesang, Instrumental, Umbau über die Partitur", en: "Vocals, instrumentals, rework through the score" }, runsOn: { de: "Apple Silicon ab 24 GiB, Windows und Linux mit NVIDIA ab 7,5 GiB VRAM", en: "Apple Silicon, 24 GiB and up; Windows and Linux with NVIDIA, 7.5 GiB VRAM and up" } },
+  { name: "ACE Music v1 Flash", creates: { de: "Gesang, Instrumental, Umbau über die Partitur", en: "Vocals, instrumentals, rework through the score" }, runsOn: { de: "Apple Silicon ab 24 GiB, Linux mit NVIDIA ab 7,5 GiB VRAM", en: "Apple Silicon, 24 GiB and up; Linux with NVIDIA, 7.5 GiB VRAM and up" } },
   { name: "YuE2", creates: { de: "Songs mit Gesang", en: "Songs with vocals" }, runsOn: everySystemFrom(16, 8) },
   { name: "HeartMuLa", creates: { de: "Songs mit Gesang", en: "Songs with vocals" }, runsOn: everySystemFrom(24, 12) },
   { name: "Stable Audio 3", creates: { de: "Instrumental, Soundeffekte", en: "Instrumentals, sound effects" }, runsOn: everySystemFrom(16, 6) },
