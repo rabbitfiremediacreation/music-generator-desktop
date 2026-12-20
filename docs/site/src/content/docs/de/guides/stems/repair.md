@@ -13,6 +13,7 @@ Nach einer Trennung können einzelne Pfeiftöne, Klicks oder Knistern zurückble
 | Einzelne Klicks | **De-Click** |
 | Durchgehendes Knistern | **De-Crackle** |
 | Eine Frequenz sticht immer wieder heraus | **Dynamischer EQ** |
+| Schmale Resonanzen oder scharfe Höhen | [**Spektralfilter**](../../library/mastering/#eine-einzelne-spur-filtern) |
 
 ## So gehst du vor
 

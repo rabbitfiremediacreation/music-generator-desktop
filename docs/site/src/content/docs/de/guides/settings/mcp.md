@@ -24,15 +24,17 @@ Die kopierte Konfiguration enthält deinen Zugangsschlüssel. Teile sie nicht un
 
 ## Was der Assistent kann
 
-- Songs, Varianten und Remixe erzeugen und die Warteschlange verfolgen
+- Songs, Varianten und Remixe erzeugen und die Warteschlange verfolgen, auch mit [ACE Music v1 Flash](../../music/flash/#vom-handy-oder-per-mcp-starten)
+- Flash-Songs in höherer Qualität neu rechnen
+- Songs [mastern](../../library/mastering/#per-mcp-mastern) und zwischen Original und Master wechseln
 - die Bibliothek durchsuchen, Songs umbenennen und in Ordner sortieren
 - Audiodateien analysieren
 - Spuren trennen, mischen und reparieren
 - Songs und Spuren exportieren
 - Modelle auswählen und Einstellungen ändern
 
-Bevor er einen fertigen Song löscht, ist eine Bestätigung nötig.
+Bevor er einen fertigen Song löscht oder einen Master entfernt, ist eine Bestätigung nötig.
 
 ## Von einem anderen Rechner aus
 
-Mit **Lokales Netzwerk** erreichst du das Studio auch von anderen Computern. Die Verbindung ist verschlüsselt, deshalb muss der Client dem Zertifikat der App vertrauen. Wie das geht, steht zusammen mit allen Werkzeugen in der [technischen MCP-Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.1/docs/mcp.md).
+Mit **Lokales Netzwerk** erreichst du das Studio auch von anderen Computern. Die Verbindung ist verschlüsselt, deshalb muss der Client dem Zertifikat der App vertrauen. Wie das geht, steht zusammen mit allen Werkzeugen in der [technischen MCP-Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md).

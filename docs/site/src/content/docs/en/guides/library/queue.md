@@ -9,7 +9,7 @@ The app works through jobs one after another. You can queue several songs and do
 
 ![Job queue with running and waiting audio jobs, a download and completed jobs.](../../../../../assets/screenshots/manual/en/queue.webp)
 
-- **Audio jobs** covers new songs, remixes, separations and exports.
+- **Audio jobs** covers new songs, remixes, separations, [mastering](../mastering/) and exports.
 - **Downloads** shows models and engines being downloaded.
 - **Completed jobs** lists what is done.
 

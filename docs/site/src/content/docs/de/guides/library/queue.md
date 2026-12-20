@@ -9,7 +9,7 @@ Die App arbeitet Aufträge nacheinander ab. Du kannst also mehrere Songs einreih
 
 ![Auftragsqueue mit laufenden und wartenden Audioaufträgen, einem Download und abgeschlossenen Aufträgen.](../../../../../assets/screenshots/manual/de/queue.webp)
 
-- **Audioaufträge** umfasst neue Songs, Remixe, Trennungen und Exporte.
+- **Audioaufträge** umfasst neue Songs, Remixe, Trennungen, [Mastering](../mastering/) und Exporte.
 - **Downloads** zeigt Modelle und Engines, die gerade geladen werden.
 - **Abgeschlossene Aufträge** listet auf, was fertig ist.
 

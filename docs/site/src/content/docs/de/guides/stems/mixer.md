@@ -20,6 +20,7 @@ sidebar:
 - **Thresh, Ratio** und die Regler darunter: Kompressor, der laute und leise Stellen angleicht
 - **De-Ess:** mildert scharfe S-Laute
 - **FX 1 bis 4:** Hall, Echo und Chorus, die sich mehrere Spuren teilen
+- **Maximizer** am Master: macht den ganzen Mix [lauter](../../library/mastering/#den-ganzen-mix-lauter-machen)
 
 Ziehe Regler nach oben oder unten. Mit <kbd>Shift</kbd> geht es feiner, ein Doppelklick setzt zurück. Im Feld unter dem Regler kannst du Werte eintippen.
 

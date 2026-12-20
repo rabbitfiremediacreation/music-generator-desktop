@@ -5,7 +5,7 @@ sidebar:
   label: Überblick
 ---
 
-Vom Download bis zum fertigen Mix: Diese Anleitung erklärt **Music Generator 0.4.1** unter macOS, Windows und Linux. Du bist neu hier? Dann reichen drei Schritte:
+Vom Download bis zum fertigen Mix: Diese Anleitung erklärt **Music Generator 0.5.0** unter macOS, Windows und Linux. Du bist neu hier? Dann reichen drei Schritte:
 
 1. [Passendes Paket installieren](./installation/)
 2. [Ersteinrichtung durchlaufen](./installation/first-setup/)
@@ -28,10 +28,10 @@ Am linken Rand wechselst du zwischen den Arbeitsbereichen:
 ## Alles auf einen Blick
 
 - **Installation:** [macOS](./installation/macos/), [Windows](./installation/windows/), [Linux](./installation/linux/), [aktualisieren und sichern](./installation/update/), [deinstallieren](./installation/uninstall/)
-- **Musik machen:** [erster Song](./music/first-song/), [Lyrics und Gesang](./music/lyrics/), [Feineinstellungen](./music/fine-tuning/), [Ideen aus Audio](./music/audio-ideas/), [Remix](./music/remix/), [Song verlängern](./music/extend/), [Musik aus Bildern](./music/images/)
-- **Bibliothek & Export:** [Songs ordnen](./library/organize/), [exportieren](./library/export/), [Warteschlange](./library/queue/)
+- **Musik machen:** [erster Song](./music/first-song/), [Lyrics und Gesang](./music/lyrics/), [Feineinstellungen](./music/fine-tuning/), [Ideen aus Audio](./music/audio-ideas/), [Remix](./music/remix/), [Song verlängern](./music/extend/), [Musik aus Bildern](./music/images/), [ACE Music v1 Flash](./music/flash/)
+- **Bibliothek & Export:** [Songs ordnen](./library/organize/), [mastern](./library/mastering/), [exportieren](./library/export/), [Warteschlange](./library/queue/)
 - **Spuren & Mixer:** [Song trennen](./stems/separate/), [bis zu 53 Spuren](./stems/mega-53/), [mischen](./stems/mixer/), [Störgeräusche reparieren](./stems/repair/), [Spuren exportieren](./stems/export/)
-- **Einstellungen:** [Engines und Modelle](./settings/models/), [LoRAs](./settings/loras/), [Darstellung](./settings/appearance/), [Handy](./settings/phone/), [MCP](./settings/mcp/)
+- **Einstellungen:** [Engines und Modelle](./settings/models/), [ACE Music v1 Flash einrichten](./settings/flash/), [LoRAs](./settings/loras/), [Darstellung](./settings/appearance/), [CyberTek anpassen](./settings/cybertek/), [Handy](./settings/phone/), [MCP](./settings/mcp/)
 - **Hilfe:** [Probleme lösen](./help/troubleshooting/), [Tastenkürzel](./help/shortcuts/)
 
-Die Bilder zeigen die Oberfläche von 0.3.0 mit Beispieldaten. Einzelne Stellen sehen in 0.4.1 etwas anders aus.
+Die Bilder zeigen die Oberfläche von 0.3.0 mit Beispieldaten. Einzelne Stellen sehen in 0.5.0 etwas anders aus.

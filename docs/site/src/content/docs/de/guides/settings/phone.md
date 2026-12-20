@@ -31,6 +31,8 @@ Damit die Verbindung verschlüsselt ist, vertraust du einmalig dem Zertifikat de
 
 Für die App **Music Generator Remote** richtest du ebenfalls zuerst das Zertifikat ein (Schritte 1 bis 3). Scanne danach den Code unter **iPhone-App** mit der Kamera.
 
+Auch Songs mit [ACE Music v1 Flash](../../music/flash/#vom-handy-oder-per-mcp-starten) startest du vom Handy. Der Lizenz stimmst du vorher in der Desktop-App zu.
+
 ## Sicher bleiben
 
 - Nutze den Handy-Zugriff nur in Netzwerken, denen du vertraust. Wer den Schlüssel hat, kann deine Bibliothek steuern.

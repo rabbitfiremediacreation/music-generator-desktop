@@ -1,10 +1,8 @@
 ---
 title: Master songs
 description: Adjust tone, stereo width and loudness of finished songs and compare them with the original.
-draft: true
 sidebar:
   order: 4
-  badge: "0.5.0"
 ---
 
 Mastering gives a finished song its final polish: the app measures it and adjusts tone, stereo width and loudness. This works with every song that exists as audio, no matter which engine made it. None of it happens on its own, and the original is always kept.
@@ -97,7 +95,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 

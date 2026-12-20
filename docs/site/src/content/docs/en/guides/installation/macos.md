@@ -1,11 +1,11 @@
 ---
 title: macOS
-description: Install Music Generator Desktop on a Mac with an Apple chip or Intel processor.
+description: Install Music Generator Desktop on a Mac with an Apple chip.
 sidebar:
   order: 2
 ---
 
-**Apple menu → About This Mac** tells you which package you need. With an Apple chip (M1 or newer), choose `macos-arm64`. With an Intel processor, choose `macos-x64`.
+Music Generator needs a Mac with an Apple chip (M1 or newer). **Apple menu → About This Mac** tells you which chip your Mac has. Choose the `macos-arm64` package.
 
 ## Install
 
@@ -26,6 +26,4 @@ macOS only lets the app use folders you have selected yourself. Always set custo
 
 ## Intel Macs
 
-Support for Intel Macs is experimental. Everything runs on the CPU, and a song can take many minutes. Start with the **Standard** model, the **0.6B** language model and ten seconds of music.
-
-Some features are not available on Intel Macs, including stem separation.
+[0.4.1](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.4.1) is the last version for Intel Macs. It stays available for download, and existing installations keep working. Newer versions are available only for Macs with an Apple chip.

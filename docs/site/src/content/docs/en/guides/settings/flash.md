@@ -1,10 +1,8 @@
 ---
 title: Set up ACE Music v1 Flash
 description: Install the optional engine ACE Music v1 Flash, understand its license and remove it again.
-draft: true
 sidebar:
   order: 7
-  badge: "0.5.0"
 ---
 
 **ACE Music v1 Flash** is an additional music model by [ACE Music](https://acemusic.ai). It writes a score first and then records the song. It runs only on your computer. ACE-Step and the other engines stay as they are, and the app downloads no model files until you accept the license.

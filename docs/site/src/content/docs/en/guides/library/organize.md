@@ -13,6 +13,8 @@ Every song is saved to your library automatically. If you create several version
 
 Click the cover to play a song. Click anywhere in the waveform to jump there. A click on the title shows details such as model, length and tempo.
 
+**Master** in the song row gives a song the final polish. [Master songs](../mastering/) explains how.
+
 ## Find songs
 
 - **Search** goes through your library while you type.

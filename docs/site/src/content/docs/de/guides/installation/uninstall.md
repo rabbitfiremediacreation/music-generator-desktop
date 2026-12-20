@@ -43,7 +43,8 @@ In diesem Ordner liegen Bibliothek, Einstellungen, Engines, Protokolle und alle 
 
 1. Drücke <kbd>Windows</kbd> + <kbd>R</kbd>, gib `%LOCALAPPDATA%` ein und lösche dort den Ordner `de.alphatester.music-generator`. Er enthält Bibliothek, Einstellungen, Engines und Protokolle.
 2. Öffne auf demselben Weg `%APPDATA%` und lösche auch dort den Ordner `de.alphatester.music-generator`. Darin steht nur die Fensterposition.
-3. Lösche deine eigenen Ordner für Songs und Modelle, falls du welche gewählt hast.
+3. Hast du ACE Music v1 Flash mit einer Vorabversion eingerichtet, lösche in `%LOCALAPPDATA%` auch den Ordner `mg-flash`.
+4. Lösche deine eigenen Ordner für Songs und Modelle, falls du welche gewählt hast.
 
 Hast du Python 3.12 nur für das Trennen von Spuren installiert, kannst du es ebenfalls unter **Apps** entfernen.
 

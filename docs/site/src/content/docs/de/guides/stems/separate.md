@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Music Generator zerlegt eine Aufnahme in einzelne Spuren, zum Beispiel Gesang, Schlagzeug, Bass und Begleitung. Das klappt mit Songs aus der Bibliothek und mit eigenen Dateien auf Apple Silicon, Windows und Linux. Intel-Macs werden nicht unterstützt.
+Music Generator zerlegt eine Aufnahme in einzelne Spuren, zum Beispiel Gesang, Schlagzeug, Bass und Begleitung. Das klappt mit Songs aus der Bibliothek und mit eigenen Dateien auf Apple Silicon, Windows und Linux.
 
 ## Einmal einrichten
 

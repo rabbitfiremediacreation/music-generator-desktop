@@ -19,13 +19,15 @@ export interface PlatformDownload {
 
 export const repositoryUrl = "https://github.com/rabbitfiremediacreation/music-generator-desktop";
 
-const version = "0.4.1";
+const version = "0.5.0";
+/** The last version built for Macs with an Intel processor. */
+const lastIntelVersion = "0.4.1";
 export const desktopRelease = {
   version,
   tag: `v${version}`,
-  codename: "4u",
+  codename: "CyberTek",
   /** The release page that covers this version. Patches are added to the page of their feature release. */
-  notesVersion: "0.4.0",
+  notesVersion: "0.5.0",
   url: `${repositoryUrl}/releases/tag/v${version}`,
 } as const;
 
@@ -34,9 +36,10 @@ export const previewBuilds = {
   nightly: `${repositoryUrl}/releases?q=daily&expanded=false`,
 };
 
-function asset(suffix: string, label: LocalizedText): DownloadAsset {
-  const filename = `Music-Generator-${desktopRelease.version}-${suffix}`;
-  const url = `${repositoryUrl}/releases/download/${desktopRelease.tag}/${filename}`;
+/** Links a package of the given version, by default the one offered for download. */
+function asset(suffix: string, label: LocalizedText, version: string = desktopRelease.version): DownloadAsset {
+  const filename = `Music-Generator-${version}-${suffix}`;
+  const url = `${repositoryUrl}/releases/download/v${version}/${filename}`;
   return { label, filename, url, checksumUrl: `${url}.sha256` };
 }
 
@@ -54,12 +57,12 @@ export const downloads: readonly PlatformDownload[] = [
     }),
     alternatives: [
       asset("macos-arm64.zip", { de: "Apple Silicon · ZIP", en: "Apple Silicon · ZIP" }),
-      asset("macos-x64.dmg", { de: "Intel · DMG", en: "Intel · DMG" }),
-      asset("macos-x64.zip", { de: "Intel · ZIP", en: "Intel · ZIP" }),
+      asset("macos-x64.dmg", { de: `Intel · DMG · ${lastIntelVersion}`, en: `Intel · DMG · ${lastIntelVersion}` }, lastIntelVersion),
+      asset("macos-x64.zip", { de: `Intel · ZIP · ${lastIntelVersion}`, en: `Intel · ZIP · ${lastIntelVersion}` }, lastIntelVersion),
     ],
     note: {
-      de: "Intel: ab macOS 13.3, mindestens 8 GiB RAM. Experimenteller CPU-Betrieb.",
-      en: "Intel: macOS 13.3 or newer, at least 8 GiB RAM. Experimental CPU support.",
+      de: `Intel-Macs: ${lastIntelVersion} ist die letzte Version, ab macOS 13.3 mit mindestens 8 GiB RAM. Experimenteller CPU-Betrieb.`,
+      en: `Intel Macs: ${lastIntelVersion} is the last version, for macOS 13.3 or newer with at least 8 GiB RAM. Experimental CPU support.`,
     },
   },
   {

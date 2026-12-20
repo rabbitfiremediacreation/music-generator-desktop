@@ -43,7 +43,8 @@ This folder holds the library, settings, engines, logs and all songs and models 
 
 1. Press <kbd>Windows</kbd> + <kbd>R</kbd>, enter `%LOCALAPPDATA%` and delete the folder `de.alphatester.music-generator` there. It contains the library, settings, engines and logs.
 2. Open `%APPDATA%` the same way and delete the folder `de.alphatester.music-generator` there too. It only stores the window position.
-3. Delete your own song and model folders if you chose any.
+3. If you set up ACE Music v1 Flash with a preview build, also delete the folder `mg-flash` in `%LOCALAPPDATA%`.
+4. Delete your own song and model folders if you chose any.
 
 If you installed Python 3.12 only for separating stems, you can remove it under **Apps** as well.
 

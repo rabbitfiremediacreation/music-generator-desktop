@@ -13,6 +13,7 @@ A separation can leave single whistling tones, clicks or crackle behind. The too
 | Single clicks | **De-Click** |
 | Continuous crackle | **De-Crackle** |
 | One frequency keeps standing out | **Dynamic EQ** |
+| Narrow resonances or harsh highs | [**Spectral filter**](../../library/mastering/#filter-a-single-track) |
 
 ## How to proceed
 

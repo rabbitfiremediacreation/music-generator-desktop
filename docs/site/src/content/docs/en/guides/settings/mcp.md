@@ -24,15 +24,17 @@ The copied configuration contains your access key. Don't share it and don't uplo
 
 ## What the assistant can do
 
-- create songs, variants and remixes and follow the queue
+- create songs, variants and remixes and follow the queue, also with [ACE Music v1 Flash](../../music/flash/#start-songs-from-your-phone-or-with-mcp)
+- render Flash songs again at a higher quality
+- [master](../../library/mastering/#master-with-mcp) songs and switch between original and master
 - search the library, rename songs and sort them into folders
 - analyze audio files
 - separate, mix and repair stems
 - export songs and stems
 - choose models and change settings
 
-Deleting a finished song requires a confirmation.
+Deleting a finished song or removing a master requires a confirmation.
 
 ## From another computer
 
-**Local network** makes the studio available to other computers. The connection is encrypted, so the client has to trust the app's certificate. The [technical MCP guide](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.1/docs/mcp.md) (in German) explains how and lists all tools.
+**Local network** makes the studio available to other computers. The connection is encrypted, so the client has to trust the app's certificate. The [technical MCP guide](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md) (in German) explains how and lists all tools.
