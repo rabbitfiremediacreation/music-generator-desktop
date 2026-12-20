@@ -60,7 +60,10 @@ Artefakte der Trennung heben sich so weitgehend auf, und alles oberhalb des Tren
 
 Vorhandene Spuren prüft die App vorher vollständig auf Format, Länge und Lesbarkeit. Was nicht passt, trennt sie neu. Spuren aus einem Projekt übernimmt sie als feste Verknüpfung oder Kopie, das Projekt darf also jederzeit verschwinden.
 
-Nur der dritte Fall braucht die GPU. Fehlt das Modell oder scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg, „Mix anpassen“ wirkt dann nicht. Die App lädt kein Modell ungefragt.
+Nur der dritte Fall braucht die GPU. Die App lädt kein Modell ungefragt.
+
+- **Vor dem Start:** Fehlt die Trenn-Engine oder das Modell, lehnt die App einen Master mit getrennten Spuren ab. Mit der Stereosumme geht es weiterhin.
+- **Während des Auftrags:** Scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg, „Mix anpassen“ wirkt dann nicht.
 
 **Speicherplatz:** Die Rohspuren liegen in `stems/masters/<Master-ID>` und belegen etwa 85 MB pro Songminute. Verknüpfte Spuren eines Projekts belegen keinen zusätzlichen Platz, halten ihn nach dem Löschen des Projekts aber belegt. Die App behält die Spuren nur für den zuletzt so gemasterten Song. Sie verschwinden, sobald ein anderer Song mit getrennten Spuren gemastert wird, der Master entfernt oder der Song gelöscht wird. Spurprojekte des Stem-Mixers gehören nicht dazu.
 

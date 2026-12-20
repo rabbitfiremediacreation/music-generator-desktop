@@ -8,7 +8,7 @@ use crate::{
     admission,
     error::{message, Result},
     flash::Sampler,
-    mastering::{requests, Options},
+    mastering::{requests, store::LevelMaster, Options},
     mcp::tool,
     renditions,
     state::AppState,
@@ -38,13 +38,13 @@ pub(super) async fn call(name: &str, args: &Value, state: &Arc<AppState>) -> Opt
     })
 }
 
-/// The jobs that still work on other versions of a song.
-pub(super) fn pending(song: &Song) -> Vec<&str> {
+/// The jobs that still work on versions of a song, whatever quality is active.
+pub(super) fn pending<'a>(song: &'a Song, masters: &'a [LevelMaster]) -> Vec<&'a str> {
     let renditions = song.renditions.iter().filter(|item| item.is_pending());
-    let master = song.master.iter().filter(|master| master.is_pending());
+    let masters = masters.iter().filter(|item| item.master.is_pending());
     renditions
         .map(|item| item.id.as_str())
-        .chain(master.map(|master| master.id.as_str()))
+        .chain(masters.map(|item| item.master.id.as_str()))
         .collect()
 }
 
@@ -92,20 +92,26 @@ fn select(state: &AppState, args: &Value) -> Result<Value> {
     Ok(json!({"id": id, "active_version": active(&state.db.song(id)?)}))
 }
 
+/// Delete exactly the named master, even if another quality became active since it was chosen.
 fn remove_master(state: &AppState, args: &Value) -> Result<Value> {
-    let id = string(args, "id")?;
+    let (id, master) = (string(args, "id")?, string(args, "master_id")?);
     let song = state.db.song(id)?;
     let title = song.title.as_deref().unwrap_or(&song.caption);
-    let master = song
-        .master
-        .as_ref()
-        .ok_or_else(|| message("The active quality of this song has no master"))?;
+    let masters = state.db.masters(id)?;
+    let level = masters
+        .iter()
+        .find(|item| item.master.id == master)
+        .ok_or_else(|| message("This song has no master with this master_id; nothing was deleted. get_song lists them in masters."))?;
+    let quality = level
+        .steps
+        .map(|steps| format!(" in the quality with {steps} steps"))
+        .unwrap_or_default();
     confirmation(
         args,
-        &format!("Permanently delete the master of \"{title}\"? The original stays."),
+        &format!("Permanently delete the master of \"{title}\"{quality}? The original stays."),
     )?;
-    requests::remove(state, id, &master.id)?;
-    Ok(json!({"deleted": true, "id": id, "master_id": master.id}))
+    requests::remove(state, id, master)?;
+    Ok(json!({"deleted": true, "id": id, "master_id": master}))
 }
 
 fn cancel(args: &Value, cancel: impl FnOnce(&str) -> Result<bool>) -> Result<Value> {
@@ -130,7 +136,7 @@ fn rerender_definition() -> Value {
 fn master_definition() -> Value {
     let mut options = described::<Options>();
     options["properties"]["id"] = id();
-    tool("master_song", "Master the active quality of a finished song. The original stays unchanged and an earlier master of this quality is replaced once the new one is done. tracks=true needs the installed htdemucs model from list_stem_models and downloads nothing. Returns the queued master with its id. Wait with get_song and wait_seconds until completed=true, cancel with cancel_job(target=master). The song then uses the master. In get_song, master.result holds loudness in LUFS and what the master was made from.", options["properties"].take(), &["id", "tracks"], false, false)
+    tool("master_song", "Master the active quality of a finished song. The original stays unchanged and an earlier master of this quality is replaced once the new one is done. tracks=true needs the installed htdemucs model from list_stem_models and downloads nothing. Returns the queued master with its id. Wait with get_song and wait_seconds until completed=true, cancel with cancel_job(target=master). The song then uses the master. In get_song, master.result holds loudness in LUFS and what the master was made from. If another quality became active meanwhile, masters still shows how this run ended.", options["properties"].take(), &["id", "tracks"], false, true)
 }
 
 fn select_definition() -> Value {
@@ -140,7 +146,7 @@ fn select_definition() -> Value {
 }
 
 fn remove_definition() -> Value {
-    tool("remove_master", "Permanently delete the master of the active quality. The original and its other qualities stay. Cancel a running master first. Omit confirm when the client supports elicitation so the user confirms; otherwise set confirm=true only after the user agreed.", json!({"id": id(), "confirm": confirm()}), &["id"], false, true)
+    tool("remove_master", "Permanently delete one master, named by master_id from masters in get_song. The original and all other versions stay. Cancel a running master first. Omit confirm when the client supports elicitation so the user confirms; otherwise set confirm=true only after the user agreed.", json!({"id": id(), "master_id": id(), "confirm": confirm()}), &["id", "master_id"], false, true)
 }
 
 pub(super) fn tools() -> [Value; 4] {

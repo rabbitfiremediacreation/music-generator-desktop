@@ -65,8 +65,9 @@ Call `get_song` with each returned id and `wait_seconds: 30` until `status` is `
 
 ## 4. Higher quality and mastering
 
-Both steps are optional and work on a finished song. It keeps its id, stays playable and may be
-exported at any time. Raise the quality first, because a master belongs to one quality.
+Both steps are optional and work on a finished song. It keeps its id and stays playable, but
+`export_file` is refused while anything is being rendered, so export afterwards. Raise the quality
+first, because a master belongs to one quality.
 
 1. Only for ACE Music v1 Flash: call `rerender_song` with `{"id":"SONG_ID","steps":32}`. The tool
    description lists the steps of each level. More steps take longer.
@@ -80,9 +81,12 @@ exported at any time. Raise the quality first, because a master belongs to one q
 4. Wait with `get_song` again and check `master.status`. `master.result` holds the loudness in LUFS.
    `way: "fallback"` means that the separation failed and the stereo mix was used.
 
+If another quality became active while mastering, look up the run in `masters` by its id.
+
 `select_song_version` switches to another quality with `steps`, or between original and master with
 `master`. `cancel_job` stops a run with `target` `rendition` or `master` and the id of that run.
-`remove_master` deletes a master after the user agreed.
+That id is the same for every attempt at this quality, so never repeat a cancellation after starting
+again. `remove_master` deletes the master named by `master_id` after the user agreed.
 
 ## 5. Export
 

@@ -17,11 +17,10 @@ mod tests;
 
 /// The states in which the worker has or will get a master.
 const ACTIVE: &str = "('queued','separating','rendering')";
-/// Columns of the master that belongs to the active file, for a query of `songs`.
+/// One master as the interface sees it, for a query of `song_masters`.
 pub(crate) const SUMMARY: &str =
-    "SELECT json_object('id',id,'options',json(options),'status',status,'error',error,\
-     'finished_at',finished_at,'file',file,'result',json(result)) \
-     FROM song_masters WHERE song_id=songs.id AND source=songs.file";
+    "json_object('id',id,'options',json(options),'status',status,'error',error,\
+     'finished_at',finished_at,'file',file,'result',json(result))";
 
 /// How a finished master was made. Loudness is in LUFS and missing for silence.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
@@ -63,6 +62,14 @@ impl Master {
         }
         path.map(|path| path.to_string_lossy().into())
     }
+}
+
+/// A master of any quality level of a song, with the steps of that level.
+#[derive(Serialize)]
+pub(crate) struct LevelMaster {
+    pub steps: Option<u32>,
+    #[serde(flatten)]
+    pub master: Master,
 }
 
 /// A claimed run with everything the worker needs.
@@ -122,6 +129,29 @@ impl Database {
             return Err(message("master_running"));
         }
         Ok(())
+    }
+
+    /// The masters of all quality levels of a song, not only of the active one.
+    pub(crate) fn masters(&self, song: &str) -> Result<Vec<LevelMaster>> {
+        let songs = self.settings()?.songs_dir;
+        let con = self.lock();
+        let mut stmt = con.prepare(&format!(
+            "SELECT {SUMMARY},COALESCE(
+                 (SELECT steps FROM song_renditions r
+                      WHERE r.song_id=song_masters.song_id AND r.file=song_masters.source),
+                 (SELECT json_extract(params,'$.inference_steps') FROM songs
+                      WHERE songs.id=song_masters.song_id))
+             FROM song_masters WHERE song_id=?1 ORDER BY created_at,rowid"
+        ))?;
+        let rows = stmt.query_map([song], |row| {
+            let mut master: Master = crate::db::parse_json(row.get(0)?)?;
+            master.locate(Path::new(&songs));
+            Ok(LevelMaster {
+                steps: row.get(1)?,
+                master,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     pub(crate) fn master_job(&self, id: &str) -> Result<Job> {

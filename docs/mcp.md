@@ -218,7 +218,7 @@ Sprache, Tempo, Tonart, Taktart und die übrigen Optionen von Flash gehören in 
 
 ## Song hochrechnen und mastern
 
-Der Song muss fertig sein und bleibt währenddessen abspielbar. Alle Fassungen gehören zum selben Bibliothekseintrag. Ein Master gehört zu genau einer Qualitätsstufe, deshalb **erst die Qualität, dann der Master**.
+Der Song muss fertig sein und bleibt währenddessen abspielbar. `export_file` geht erst wieder, wenn nichts mehr gerechnet wird. Alle Fassungen gehören zum selben Bibliothekseintrag. Ein Master gehört zu genau einer Qualitätsstufe, deshalb **erst die Qualität, dann der Master**.
 
 1. Nur bei ACE Music v1 Flash: Stufe neu rechnen. Die Antwort enthält die `id` des Auftrags in `rendition`.
 
@@ -243,11 +243,11 @@ Der Song muss fertig sein und bleibt währenddessen abspielbar. Alle Fassungen g
 4. Wieder mit `get_song` warten und `master.status` prüfen. `master.result` enthält die Lautheit vorher und nachher und in `way` die Grundlage. `fallback` heißt, dass die Trennung fehlschlug und die Stereosumme gemastert wurde.
 5. `export_file` liefert die aktive Fassung.
 
-`active_version` in `get_song` nennt die Schritte und ob der Master aktiv ist. `master` beschreibt immer den letzten Auftrag der aktiven Stufe, `path` immer deren Original.
+`active_version` in `get_song` nennt die Schritte und ob der Master aktiv ist. `master` beschreibt immer den letzten Auftrag der aktiven Stufe, `path` immer deren Original. `masters` enthält den letzten Auftrag jeder Stufe samt `steps`. So siehst du auch, wie ein Master ausging, wenn inzwischen eine andere Stufe aktiv ist. `completed` wird erst `true`, wenn keiner dieser Aufträge mehr läuft.
 
 - **Fassung wählen:** `select_song_version` mit `{"id":"SONG_ID","steps":16}` für eine andere Stufe oder mit `{"id":"SONG_ID","master":false}` für das Original statt des Masters.
-- **Abbrechen:** `cancel_job` mit `{"target":"rendition","id":"AUFTRAGS_ID"}` oder `"target":"master"`. Gemeint ist die `id` aus `renditions` oder `master`, nicht die des Songs. `cancelled: false` heißt, dass unter dieser ID nichts wartet oder läuft.
-- **Master entfernen:** `remove_master` löscht den Master der aktiven Stufe, mit derselben Bestätigung wie `delete_song`. Das Original bleibt.
+- **Abbrechen:** `cancel_job` mit `{"target":"rendition","id":"AUFTRAGS_ID"}` oder `"target":"master"`. Gemeint ist die `id` aus `renditions` oder `masters`, nicht die des Songs. Sie gilt für jeden Versuch dieser Stufe. Nach einem Neustart den alten Abbruch deshalb nicht wiederholen, er träfe den neuen Versuch. `cancelled: false` heißt, dass unter dieser ID nichts wartet oder läuft.
+- **Master entfernen:** `remove_master` mit `{"id":"SONG_ID","master_id":"MASTER_ID"}` löscht genau diesen Master, mit derselben Bestätigung wie `delete_song`. Die ID steht in `masters`. Das Original bleibt.
 - **Abgelehnt** werden Entwürfe, fortgesetzte Songs, unfertige Songs, MIDI und fehlende Modelle. `tracks: true` braucht die Trenn-Engine und das Modell `htdemucs`. Keines der Werkzeuge lädt etwas herunter.
 - **Lizenz:** `rerender_song` braucht die Zustimmung aus dem Dialog der Desktop-App.
 

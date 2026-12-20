@@ -179,11 +179,14 @@ async fn the_user_decides_whether_a_master_is_removed() {
     for (answer, kept) in [(Some(json!({"confirm":true})), false), (None, true)] {
         let (_root, server) = super::versions::studio();
         let state = server.state.clone();
-        super::versions::finish_master(&state);
+        let master = super::versions::finish_master(&state);
         let client = Client::answering(answer);
         let connection = connect(server, client.clone());
         let result = connection
-            .call_tool(call("remove_master", json!({"id":super::versions::SONG})))
+            .call_tool(call(
+                "remove_master",
+                json!({"id":super::versions::SONG,"master_id":master}),
+            ))
             .await
             .unwrap();
         assert_eq!(result.is_error == Some(true), kept, "{result:?}");

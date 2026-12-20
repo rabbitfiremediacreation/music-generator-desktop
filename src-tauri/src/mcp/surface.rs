@@ -156,6 +156,7 @@ fn flatten_song(mut result: Value, seconds: u64) -> Result<Value> {
         .and_then(|value| value.remove("song"))
         .filter(Value::is_object)
         .ok_or_else(|| message("Invalid song result"))?;
+    song["masters"] = result["masters"].clone();
     song["active_version"] = result["active_version"].clone();
     song["completed"] = result["completed"].clone();
     song["timed_out"] = json!(seconds > 0 && result["timed_out"] == true);

@@ -179,8 +179,10 @@ async fn wait_song(state: &AppState, id: &str, seconds: u64) -> Result<Value> {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(seconds.min(30));
     let shutdown = state.runtime.cancellation();
     loop {
+        // Read first, so a job that ends in between is waited for once more.
+        let masters = state.db.masters(id)?;
         let song = state.db.song(id)?;
-        let pending = versions::pending(&song);
+        let pending = versions::pending(&song, &masters);
         let completed =
             matches!(song.status.as_str(), "done" | "error" | "cancelled") && pending.is_empty();
         let timed_out = !completed && tokio::time::Instant::now() >= deadline;
@@ -189,7 +191,7 @@ async fn wait_song(state: &AppState, id: &str, seconds: u64) -> Result<Value> {
                 progress.job_id == id || pending.contains(&progress.job_id.as_str())
             });
             return Ok(
-                json!({"song": song, "active_version": versions::active(&song), "completed": completed, "timed_out": timed_out, "progress": progress}),
+                json!({"song": song, "masters": masters, "active_version": versions::active(&song), "completed": completed, "timed_out": timed_out, "progress": progress}),
             );
         }
         tokio::select! {

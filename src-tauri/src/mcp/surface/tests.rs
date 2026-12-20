@@ -152,12 +152,12 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
     }
     assert!(!valid(
         "remove_master",
-        json!({"id": "s", "confirm": false})
+        json!({"id": "s", "master_id": "m", "confirm": false})
     ));
-    assert_eq!(
-        tools["remove_master"]["annotations"]["destructiveHint"],
-        true
-    );
+    assert!(!valid("remove_master", json!({"id": "s"})));
+    for name in ["master_song", "remove_master"] {
+        assert_eq!(tools[name]["annotations"]["destructiveHint"], true);
+    }
 }
 
 #[test]
