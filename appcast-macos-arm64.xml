@@ -5,19 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>576</sparkle:version>
+      <sparkle:version>582</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-574</h2>
+      <description><![CDATA[<h2>Changes since develop-576</h2>
 <ul>
-<li>Eigene lokale LoRAs für ACE Music v1 Flash in beiden Engines (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/444">#444</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/439">#439 ACE Music v1 Flash: eigene LoRAs laden</a></li>
-<li>Leave the model folder out of the Flash service log (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/447">#447</a>)</li>
+<li>Flash-Einstellungen ordnen und eigene LoRAs im Songformular verwalten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/448">#448</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/95133d33b9c14d3661fda6a61fb8a67966e4853b...5bc857e56a83610f9311ae1235a7b0a1a717a602">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-576/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="UMitN0UKcmy9YltqMpoaU3n3WiUoxmqq4aeAHeJLHTo38uxPXCN8oIlNesWBrsYFKEJoOvwIzuy0ygL9/cZiAg==" length="42165161" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/5bc857e56a83610f9311ae1235a7b0a1a717a602...f2c9726cd293234569206c40a701b3eb9c85227e">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-582/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="cPh8SoZeYeJpOIiKNFK/Z/3eKHka7MAKRxFDmMofDNi7z58+WcJ0aHAP7J1GcibKGLD9fTzUG/+Z1H7OPzR4DA==" length="42482706" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: taEyIZRUiKV1GSCqJwIPZ7Nm3ruSSUoGX37Txk1zmX35N/IVtMScqEREaZbIwZgZyBQXMtMeNeYfw5rKq5b0DQ==
-length: 1785
+edSignature: cxMT3aATG0RrwdU41YKPzqKK7+HDDmnpazWFzrTQOWa+m5R/+D39DooMg8CE4imhEkyapfHutpJKcBCGxfiCBg==
+length: 1496
 -->
