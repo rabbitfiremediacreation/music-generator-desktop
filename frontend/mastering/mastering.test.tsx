@@ -38,13 +38,15 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
   expect(radio("Ausgewogen").checked && radio("Sanft").checked && radio("Getrennte Spuren").checked).toBe(true);
   fireEvent.click(radio("Warm"));
   fireEvent.click(radio("Stark"));
+  fireEvent.click(radio("Soft-Clip"));
+  expect(screen.getByText(/Rundet kurze Spitzen ab/)).toBeTruthy();
   fireEvent.click(screen.getByText("Mix anpassen"));
   const vocals = screen.getByRole<HTMLInputElement>("slider", { name: /Gesang/ });
   fireEvent.change(vocals, { target: { value: "1.5" } });
   expect(vocals.getAttribute("aria-valuetext")).toBe("+1,5 dB");
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")).toEqual([
-    { id: "song", options: { preset: "warm", spectral: "strong", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
+    { id: "song", options: { preset: "warm", spectral: "strong", maximizer: "clip", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
   ]));
 });
 
@@ -73,10 +75,11 @@ it("offers no vocals for an instrumental", async () => {
 });
 
 it("opens an existing master with its values and can switch to the original or remove it", async () => {
-  const options: MasterOptions = { preset: "clear", spectral: "off", tracks: false, mix: defaultMasterOptions.mix };
+  const options: MasterOptions = { preset: "clear", spectral: "off", maximizer: "bands", tracks: false, mix: defaultMasterOptions.mix };
   await open(song({ master_active: true, master: master({}, options) }));
-  expect(radio("Klar").checked && radio("Aus").checked && radio("Stereosumme").checked && radio("Master").checked).toBe(true);
+  expect(radio("Klar").checked && radio("Mehrband").checked && radio("Stereosumme").checked && radio("Master").checked).toBe(true);
   expect(screen.getByRole("button", { name: "Neu mastern" })).toBeTruthy();
+  expect(screen.getByText(/Maximizer: Mehrband/)).toBeTruthy();
   fireEvent.click(radio("Original"));
   await waitFor(() => expect(calls("select_master")).toEqual([{ id: "song", master: false }]));
   fireEvent.click(screen.getByRole("button", { name: "Master entfernen" }));

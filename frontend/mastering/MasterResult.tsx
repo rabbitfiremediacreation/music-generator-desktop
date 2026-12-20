@@ -27,6 +27,7 @@ export function MasterResult({ song, disabled }: { song: Song; disabled: boolean
     </div>
     <p className="small">
       {t(`master_${result.options.preset}`)} · {t(`master_way_${result.way}`)}
+      {result.options.maximizer !== "off" && ` · ${t("master_maximizer")}: ${t(`master_${result.options.maximizer}`)}`}
       {before != null && after != null && ` · ${level(before)} → ${level(after)} LUFS`}
       <br />{t("master_level_hint")}
     </p>

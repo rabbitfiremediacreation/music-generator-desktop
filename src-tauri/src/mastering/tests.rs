@@ -1,17 +1,21 @@
 use super::{
     audio::{Block, Sink, Source},
-    chain::Stage,
-    limiter::Limiter,
     profile::Meter,
     render::{measure, render, Measured},
     work::Work,
-    Mix, Options, Preset, Spectral,
+    Maximizer, Mix, Options, Preset, Spectral,
 };
 use crate::{error::Error, stems::wave::WaveFormat};
 use std::{f64::consts::TAU, path::Path};
 use tokio_util::sync::CancellationToken;
 
 const RATE: u32 = 44_100;
+const MAXIMIZERS: [Maximizer; 4] = [
+    Maximizer::Off,
+    Maximizer::Adaptive,
+    Maximizer::Clip,
+    Maximizer::Bands,
+];
 
 fn write(path: &Path, format: WaveFormat, rate: u32, channels: u16, frames: &Block) {
     let mut sink = Sink::create(path, format, frames.len() as u64, rate, channels).unwrap();
@@ -261,6 +265,35 @@ fn the_spectral_filter_lowers_a_ringing_tone_and_spares_its_neighbours() {
 }
 
 #[test]
+fn every_maximizer_makes_the_master_louder_below_the_peak_limit() {
+    let studio = Studio::new();
+    let song = music(4.0, RATE, 0.5, 0.3);
+    write(&studio.source(), WaveFormat::Pcm24, RATE, 2, &song);
+    let loudness = MAXIMIZERS.map(|maximizer| {
+        let (measured, target) = studio.master(Options {
+            maximizer,
+            ..Options::default()
+        });
+        assert_eq!(Source::open(&target).unwrap().frames, song.len() as u64);
+        let after = measured.after;
+        assert!(after.true_peak <= -1.0, "{maximizer:?}: {after:?}");
+        after.loudness.unwrap()
+    });
+    for louder in &loudness[1..] {
+        assert!(*louder > loudness[0] + 1.0, "{loudness:?}");
+    }
+}
+
+#[test]
+fn options_from_before_the_maximizer_leave_it_off() {
+    let options: Options = serde_json::from_str(
+        r#"{"preset":"warm","spectral":"off","tracks":false,"mix":{"vocals":0,"drums":0,"bass":0,"other":0}}"#,
+    )
+    .unwrap();
+    assert_eq!(options.maximizer, Maximizer::Off);
+}
+
+#[test]
 fn unusual_files_stay_valid() {
     let studio = Studio::new();
     let silence = vec![[0.0; 2]; RATE as usize];
@@ -471,12 +504,16 @@ fn the_limiter_keeps_its_promise_for_peaks_between_the_samples() {
             let mut limited = transient(length, 0.8, 600);
             limited.rotate_right(shift * 40);
             assert!(exact_peak(&limited) > 1.0);
-            let mut limiter = Limiter::new(1.0, ceiling, f64::from(RATE));
-            limited.extend(vec![[0.0; 2]; limiter.latency()]);
-            limiter.process(&mut limited);
-            let peak = 20.0 * exact_peak(&limited).log10();
-            assert!(peak <= -1.0, "{length} samples: {peak}");
-            assert!(peak > -2.5, "{length} samples: {peak}");
+            for maximizer in MAXIMIZERS {
+                let mut limited = limited.clone();
+                for mut stage in maximizer.stages(1.0, ceiling, f64::from(RATE)) {
+                    limited.extend(vec![[0.0; 2]; stage.latency()]);
+                    stage.process(&mut limited);
+                }
+                let peak = 20.0 * exact_peak(&limited).log10();
+                assert!(peak <= -1.0, "{maximizer:?}, {length} samples: {peak}");
+                assert!(peak > -3.5, "{maximizer:?}, {length} samples: {peak}");
+            }
         }
     }
 }
