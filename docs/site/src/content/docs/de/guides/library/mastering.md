@@ -72,6 +72,27 @@ Die gewählte Fassung gilt auch für den [Export](../export/), das ZIP und den [
 
 Spurtrennung, Remix, Verlängern und Audioanalyse arbeiten immer mit dem Original.
 
+## Spektralfilter und Maximizer im Mixer
+
+Beides gibt es auch im [Mixer](../../stems/mixer/), wenn du einen Song lieber Spur für Spur bearbeitest.
+
+### Eine einzelne Spur filtern
+
+1. Wähle im Menü **⋯** der Spur **Spektralfilter**.
+2. Wähle die **Stärke**: **Sanft** oder **Stark**.
+3. Klicke auf **Auswahl probehören** und vergleiche **Vorher** und **Nachher**.
+4. Klicke auf **Ganze Spur bearbeiten**.
+
+Soll der Filter nur an einer Stelle wirken, wähle unter **Anwenden auf** den **Ausschnitt** und markiere ihn. Die App legt eine Ersatzspur an. Mit **⋯ → Rohspur wiederherstellen** kommst du zum Original zurück.
+
+Auf einzelnen Spuren senkt der Filter nur schmale Resonanzen und scharfe Höhen ab, keine dröhnenden Töne. Dröhnt der Bass, nimm den [dynamischen EQ](../../stems/repair/).
+
+### Den ganzen Mix lauter machen
+
+Wähle am **Master** ein Verfahren: **Adaptiv**, **Soft-Clip** oder **Mehrband**. Mit **MAX** hebst du den Mix um bis zu 12 dB an. Ein zweiter Klick auf das Verfahren schaltet den Maximizer wieder aus.
+
+Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird mit der Mischung gespeichert. Anders als beim Mastern hörst du den Lautheitsgewinn hier sofort. Beginne deshalb mit wenig.
+
 ## Neu mastern oder entfernen
 
 Mit **Neu mastern** probierst du andere Einstellungen. Der neue Master ersetzt den alten, sobald er fertig ist. Brichst du ab oder geht etwas schief, bleibt der alte erhalten.

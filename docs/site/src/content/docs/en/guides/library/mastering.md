@@ -72,6 +72,27 @@ The version you choose is also used for the [export](../export/), the ZIP and [p
 
 Stem separation, remix, extending and audio analysis always work with the original.
 
+## Spectral filter and maximizer in the mixer
+
+Both are also available in the [mixer](../../stems/mixer/) if you prefer to work on a song track by track.
+
+### Filter a single track
+
+1. Choose **Spectral filter** in the **⋯** menu of the track.
+2. Choose the **Strength**: **Gentle** or **Strong**.
+3. Click **Audition selection** and compare **Before** and **After**.
+4. Click **Process entire track**.
+
+If the filter should only work in one place, choose **Selection** under **Apply to** and mark it. The app creates a replacement track. **⋯ → Restore raw stem** takes you back to the original.
+
+On single tracks, the filter only lowers narrow resonances and harsh highs, not booming notes. If the bass booms, use the [dynamic EQ](../../stems/repair/).
+
+### Make the whole mix louder
+
+Choose a method on the **Master**: **Adaptive**, **Soft clip** or **Multiband**. With **MAX** you raise the mix by up to 12 dB. A second click on the method turns the maximizer off again.
+
+It works behind the master fader, applies to playback and mix export, and is saved with the mix. Unlike in mastering, you hear the gain in loudness right away here. So start with a little.
+
 ## Master again or remove
 
 Use **Master again** to try other settings. The new master replaces the old one as soon as it is done. If you cancel or something goes wrong, the old one stays.
