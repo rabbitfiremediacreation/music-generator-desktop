@@ -93,6 +93,12 @@ Wähle am **Master** ein Verfahren: **Adaptiv**, **Soft-Clip** oder **Mehrband**
 
 Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird mit der Mischung gespeichert. Anders als beim Mastern hörst du den Lautheitsgewinn hier sofort. Beginne deshalb mit wenig.
 
+## Per MCP mastern
+
+Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
+
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern).
+
 ## Neu mastern oder entfernen
 
 Mit **Neu mastern** probierst du andere Einstellungen. Der neue Master ersetzt den alten, sobald er fertig ist. Brichst du ab oder geht etwas schief, bleibt der alte erhalten.

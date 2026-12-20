@@ -93,6 +93,12 @@ Choose a method on the **Master**: **Adaptive**, **Soft clip** or **Multiband**.
 
 It works behind the master fader, applies to playback and mix export, and is saved with the mix. Unlike in mastering, you hear the gain in loudness right away here. So start with a little.
 
+## Master with MCP
+
+An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
+
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+
 ## Master again or remove
 
 Use **Master again** to try other settings. The new master replaces the old one as soon as it is done. If you cancel or something goes wrong, the old one stays.
