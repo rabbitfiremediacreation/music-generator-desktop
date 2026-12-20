@@ -25,6 +25,10 @@ The data folder also holds access keys, for example for MCP. Don't pass a backup
 
 ## Update the app
 
+:::caution[Updating to 0.5.0]
+On first launch, 0.5.0 converts your library and makes a backup beforehand. Older versions can no longer open the converted library afterwards. This also applies to 0.4.1 on an Intel Mac that shares the library.
+:::
+
 Click **Settings → About the app → Check for updates**. What happens next depends on your system:
 
 - **macOS:** The stable version downloads updates in the background and installs them when you quit. For this, the app must be in the **Applications** folder.

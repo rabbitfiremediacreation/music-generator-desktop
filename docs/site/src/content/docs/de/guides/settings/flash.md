@@ -42,7 +42,7 @@ Den Download kannst du abbrechen und später fortsetzen. Danach brauchst du für
 | Download | rund 230 MB | rund 14 MB |
 | Songs verlängern | nein | ja |
 
-Die experimentelle Engine installierst du unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus. Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Jede Engine kann nur ihre eigenen Songs verlängern oder ab einer Stelle neu erzeugen.
+Die experimentelle Engine installierst du unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus. Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Ab einer Stelle neu erzeugt jede Engine nur ihre eigenen Songs. Verlängern kann nur die experimentelle Engine, ebenfalls nur ihre eigenen Songs. Songs der offiziellen Engine setzt du [mit ACE-Step fort](../../music/flash/#mit-ace-step-verlängern).
 
 ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
 

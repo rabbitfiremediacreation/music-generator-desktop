@@ -25,6 +25,10 @@ Im Datenordner liegen auch Zugangsschlüssel, zum Beispiel für MCP. Gib eine Si
 
 ## App aktualisieren
 
+:::caution[Update auf 0.5.0]
+Beim ersten Start stellt 0.5.0 deine Bibliothek um und legt vorher eine Sicherung an. Ältere Versionen öffnen die umgestellte Bibliothek danach nicht mehr. Das gilt auch für 0.4.1 auf einem Intel-Mac, der dieselbe Bibliothek nutzt.
+:::
+
 Klicke auf **Einstellungen → Über die App → Nach Updates suchen**. Danach hängt es von deinem System ab:
 
 - **macOS:** Die stabile Version lädt Updates im Hintergrund und installiert sie beim Beenden. Dafür muss die App im Ordner **Programme** liegen.

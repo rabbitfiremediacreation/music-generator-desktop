@@ -42,7 +42,7 @@ You can cancel the download and continue later. After that, new songs need no in
 | Download | about 230 MB | about 14 MB |
 | Extend songs | no | yes |
 
-Install the experimental engine under **Settings → Models → Engines** in the **MLX** row. Then select it like any other model. It uses the same model files, so you only download them once. Each engine can only extend its own songs or make a new ending for them.
+Install the experimental engine under **Settings → Models → Engines** in the **MLX** row. Then select it like any other model. It uses the same model files, so you only download them once. Each engine can only make a new ending for its own songs. Only the experimental engine can extend songs, and also only its own. Songs of the official engine can be [continued with ACE-Step](../../music/flash/#extend-with-ace-step).
 
 ACE Music neither made nor checked the experimental engine. Its songs can differ from those of the official engine, even with the same seed.
 
