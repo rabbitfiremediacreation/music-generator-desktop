@@ -12,9 +12,15 @@ mod database;
 mod definitions;
 #[path = "library_generation.rs"]
 mod generation;
+#[path = "library_versions.rs"]
+mod versions;
+
+pub(super) use versions::NAMES as VERSION_TOOLS;
 
 pub fn tools() -> Vec<Value> {
-    definitions::tools()
+    let mut tools = definitions::tools();
+    tools.extend(versions::tools());
+    tools
 }
 
 fn string<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
@@ -51,6 +57,12 @@ pub async fn call<R: tauri::Runtime>(
     state: Arc<AppState>,
     app: &tauri::AppHandle<R>,
 ) -> Option<Result<Value>> {
+    if let Some(result) = versions::call(name, &args, &state).await {
+        if result.is_ok() {
+            state.changed(app);
+        }
+        return Some(result);
+    }
     let read_only = matches!(
         name,
         "list_songs" | "get_song" | "list_folders" | "get_queue" | "wait_song"
@@ -162,16 +174,24 @@ pub async fn call<R: tauri::Runtime>(
     Some(result)
 }
 
+/// Wait until neither the song nor another version of it is being made.
 async fn wait_song(state: &AppState, id: &str, seconds: u64) -> Result<Value> {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(seconds.min(30));
     let shutdown = state.runtime.cancellation();
     loop {
+        // Read first, so a job that ends in between is waited for once more.
+        let masters = state.db.masters(id)?;
         let song = state.db.song(id)?;
-        let completed = matches!(song.status.as_str(), "done" | "error" | "cancelled");
+        let pending = versions::pending(&song, &masters);
+        let completed =
+            matches!(song.status.as_str(), "done" | "error" | "cancelled") && pending.is_empty();
         let timed_out = !completed && tokio::time::Instant::now() >= deadline;
         if completed || timed_out {
+            let progress = state.runtime.progress().filter(|progress| {
+                progress.job_id == id || pending.contains(&progress.job_id.as_str())
+            });
             return Ok(
-                json!({"song": song, "completed": completed, "timed_out": timed_out, "progress": state.runtime.progress().filter(|progress| progress.job_id == id)}),
+                json!({"song": song, "masters": masters, "active_version": versions::active(&song), "completed": completed, "timed_out": timed_out, "progress": progress}),
             );
         }
         tokio::select! {

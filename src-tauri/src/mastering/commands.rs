@@ -1,4 +1,4 @@
-use super::{separation, Options};
+use super::{requests, Options};
 use crate::{error::Result, state::AppState, types::Song};
 use std::sync::Arc;
 use tauri::{AppHandle, State};
@@ -13,18 +13,14 @@ pub(crate) fn master_song(
     id: String,
     options: Options,
 ) -> Result<()> {
-    state
-        .runtime
-        .enqueue(|| state.db.enqueue_master(&id, options))?;
+    requests::start(&state, &id, options)?;
     state.changed(&app);
     Ok(())
 }
 
 #[tauri::command]
 pub(crate) fn cancel_master(state: Desktop<'_>, app: AppHandle, id: String) -> Result<bool> {
-    let cancelled = state
-        .runtime
-        .cancel_song(&id, || state.db.cancel_master(&id))?;
+    let cancelled = requests::cancel(&state, &id)?;
     state.changed(&app);
     Ok(cancelled)
 }
@@ -36,10 +32,7 @@ pub(crate) fn remove_master(
     id: String,
     master: String,
 ) -> Result<Song> {
-    state.runtime.update_preferences(|| {
-        state.db.remove_master(&id, &master)?;
-        separation::discard_unused(&state.db)
-    })?;
+    requests::remove(&state, &id, &master)?;
     state.changed(&app);
     state.db.song(&id)
 }
@@ -52,9 +45,7 @@ pub(crate) fn select_master(
     id: String,
     master: bool,
 ) -> Result<Song> {
-    state
-        .runtime
-        .update_preferences(|| state.db.select_master(&id, master))?;
+    requests::select(&state, &id, master)?;
     state.changed(&app);
     state.db.song(&id)
 }

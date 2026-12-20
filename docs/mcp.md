@@ -116,8 +116,9 @@ Es ist keine Node-/Python-Installation nötig. stdout enthält ausschließlich M
 | --- | --- | --- |
 | Kontext | `get_context` | Bereitschaft, Hardware, Einstellungen, Iterationsregeln, Queue und Ordner; über `sections` gezielt auswählbar |
 | Musik | `generate_music`, `retry_song` | Neue Songs, Varianten mit `source_song_id` und Wiederholungen in die bestehende Queue stellen |
-| Songstatus | `get_song` | Metadaten und Ergebnis lesen; mit `wait_seconds` optional auf Abschluss warten |
-| Abbruch/Löschen | `cancel_job`, `delete_song` | Einen Song-/Hintergrundauftrag abbrechen; fertige Songs nur nach Bestätigung durch den Menschen (Elicitation) oder mit `confirm: true` löschen |
+| Songstatus | `get_song` | Metadaten, Qualitätsstufen, Master und Ergebnis lesen; mit `wait_seconds` optional auf Abschluss warten |
+| Qualität und Mastering | `rerender_song`, `master_song`, `select_song_version`, `remove_master` | Fertige Flash-Songs in einer anderen Stufe neu rechnen, fertige Songs mastern, die aktive Fassung wählen; einen Master nur nach Bestätigung entfernen. [Ablauf](#song-hochrechnen-und-mastern) |
+| Abbruch/Löschen | `cancel_job`, `delete_song` | Einen Song, eine Neuberechnung, einen Master oder einen Hintergrundauftrag abbrechen; fertige Songs nur nach Bestätigung durch den Menschen (Elicitation) oder mit `confirm: true` löschen |
 | Bibliothek | `list_songs`, `update_song` | Suche, Favoriten, Status-/Gruppen-/Ordnerfilter, Titel und Ordnerzuordnung |
 | Ordner | `save_folder`, `delete_folder` | Anlegen, umbenennen, entfernen; Liste über `get_context`, Songs bleiben beim Entfernen erhalten |
 | Modelle | `list_models`, `set_models`, `download_title_model` | Katalog und Auswahl; `set_models` erlaubt Downloads nur mit `download_missing: true` |
@@ -140,9 +141,9 @@ Die Fähigkeiten des gewählten Profils bestimmen Dauer, Varianten und Eingaben.
 
 `get_context` liefert standardmäßig den gesamten Arbeitskontext. Für Fortschritt reicht `{"sections":["queue"]}`, für Ordner `{"sections":["folders"]}`. Weitere Bereiche sind `status`, `settings` und `policy`. Eine optionale `selection` erlaubt die Iterationsprüfung für eine andere Modellkombination, `refresh` aktualisiert den Hardwarebeleg.
 
-`list_songs` bietet `limit` (1–100, Standard 25), `offset`, `total` und `next_offset`; auch Bibliotheken mit mehr als 500 Einträgen sind vollständig erreichbar. `folder: "none"` wählt unzugeordnete Songs. `get_song` liest standardmäßig sofort und wartet mit `wait_seconds` höchstens 30 Sekunden. Die Ergebnisstruktur bleibt gleich; `completed`, `timed_out` und `progress` ergänzen die Songdaten. Ein Timeout beendet keinen Song.
+`list_songs` bietet `limit` (1–100, Standard 25), `offset`, `total` und `next_offset`; auch Bibliotheken mit mehr als 500 Einträgen sind vollständig erreichbar. `folder: "none"` wählt unzugeordnete Songs. `get_song` liest standardmäßig sofort und wartet mit `wait_seconds` höchstens 30 Sekunden. Die Ergebnisstruktur bleibt gleich; `completed`, `timed_out` und `progress` ergänzen die Songdaten. Ein Timeout beendet keinen Song. Wird ein fertiger Song neu gerechnet oder gemastert, bleibt `status` auf `done`, und `completed` ist bis zum Ende dieses Auftrags `false`.
 
-Modellinstallation, Titelmodelldownload, Bild- und Audioanalyse, Import und Export liefern sofort eine `operation_id`. `get_operations` liefert immer eine `operations`-Liste mit `running`, `cancelling`, `completed`, `cancelled` oder `failed`, Fortschritt und Ergebnis. Mit `operation_id` enthält sie nur diesen Auftrag, ohne Filter alle verfügbaren Aufträge. Die letzten 100 Operationsdatensätze werden bis zum App-Neustart aufbewahrt; Songaufträge sind unabhängig davon dauerhaft in der Bibliothek gespeichert. `cancel_job` erwartet `target: "song"` oder `"operation"` und die passende `id`. Abbruch betrifft nur diesen Auftrag; fertige Songs werden dabei niemals gelöscht.
+Modellinstallation, Titelmodelldownload, Bild- und Audioanalyse, Import und Export liefern sofort eine `operation_id`. `get_operations` liefert immer eine `operations`-Liste mit `running`, `cancelling`, `completed`, `cancelled` oder `failed`, Fortschritt und Ergebnis. Mit `operation_id` enthält sie nur diesen Auftrag, ohne Filter alle verfügbaren Aufträge. Die letzten 100 Operationsdatensätze werden bis zum App-Neustart aufbewahrt; Songaufträge sind unabhängig davon dauerhaft in der Bibliothek gespeichert. `cancel_job` erwartet als `target` `"song"`, `"operation"`, `"rendition"` oder `"master"` und die passende `id`. Abbruch betrifft nur diesen Auftrag; fertige Songs werden dabei niemals gelöscht.
 
 ### Musik aus Bildern
 
@@ -182,7 +183,9 @@ Sprache, Tempo, Tonart, Taktart und die übrigen Optionen von Flash gehören in 
 }
 ```
 
-`flash` ersetzt alle geerbten Flash-Optionen des Ausgangssongs. Ohne `flash` übernimmt eine Variante sie, beginnt aber immer einen neuen Song. Fertige Songs in einer anderen Qualität neu zu rechnen, geht nur in der Desktop-App.
+`flash` ersetzt alle geerbten Flash-Optionen des Ausgangssongs. Ohne `flash` übernimmt eine Variante sie, beginnt aber immer einen neuen Song.
+
+**Andere Qualität:** `rerender_song` rechnet einen fertigen Song in einer anderen Stufe neu, siehe [Song hochrechnen und mastern](#song-hochrechnen-und-mastern).
 
 **Gib den MCP-Zugang nicht an andere weiter.** Flash anderen als Dienst anzubieten, braucht eine eigene Lizenz von ACE Music. [Grund und Umfang](ace-music-flash.md#mcp-und-handyzugriff)
 
@@ -212,6 +215,41 @@ Sprache, Tempo, Tonart, Taktart und die übrigen Optionen von Flash gehören in 
    ```
 
    `format` gilt nur für diesen Export und ändert die Studio-Voreinstellung nicht. Mögliche Werte sind `wav`, `mp3_128`, `mp3` (192 kbit/s), `mp3_320`, `aac`, `ogg` und `original`. `get_context` mit `{"sections":["settings"]}` liefert in `export_formats` die Formate, für die auf diesem Rechner ein Encoder vorhanden ist. Ohne `format` gilt die gespeicherte Voreinstellung. Wie in der Oberfläche bedeutet dabei die Voreinstellung `wav`, dass die erzeugte Datei unverändert exportiert wird; das Ziel braucht dann deren Endung, also beispielsweise `.mp3` für eine importierte MP3-Datei.
+
+## Song hochrechnen und mastern
+
+Der Song muss fertig sein und bleibt währenddessen abspielbar. `export_file` geht erst wieder, wenn nichts mehr gerechnet wird. Alle Fassungen gehören zum selben Bibliothekseintrag. Ein Master gehört zu genau einer Qualitätsstufe, deshalb **erst die Qualität, dann der Master**.
+
+1. Nur bei ACE Music v1 Flash: Stufe neu rechnen. Die Antwort enthält die `id` des Auftrags in `rendition`.
+
+   ```json
+   {"id":"SONG_ID","steps":32}
+   ```
+
+   | Rechenverfahren des Songs (`params.flash.sampler`) | Standard | Hoch | Extra hoch | Ultra |
+   | --- | --- | --- | --- | --- |
+   | `midpoint` oder ohne Angabe | 16 | 24 | 32 | 100 |
+   | `euler` | 32 | 48 | 64 | 100 |
+   | `ab3` | 31 | 47 | 63 | 100 |
+
+2. `get_song` mit `wait_seconds: 30` wiederholen, bis `completed` `true` ist. `status` bleibt die ganze Zeit `done`. Danach in `renditions` prüfen, ob die Stufe `done` ist. Die Fassung mit den meisten Schritten ist dann aktiv.
+3. Mit `master_song` die aktive Stufe mastern:
+
+   ```json
+   {"id":"SONG_ID","tracks":true,"preset":"balanced","spectral":"gentle","maximizer":"adaptive","mix":{"vocals":0.5}}
+   ```
+
+   `tracks` ist Pflicht: `true` arbeitet mit getrennten Spuren, `false` mit der Stereosumme. Die übrigen Werte sind optional, ohne Angabe gelten `balanced`, `gentle`, `off` und ein unveränderter Mix. `mix` wirkt nur mit `tracks: true`. [Wirkung der Einstellungen](mastering.md)
+4. Wieder mit `get_song` warten und `master.status` prüfen. `master.result` enthält die Lautheit vorher und nachher und in `way` die Grundlage. `fallback` heißt, dass die Trennung fehlschlug und die Stereosumme gemastert wurde.
+5. `export_file` liefert die aktive Fassung.
+
+`active_version` in `get_song` nennt die Schritte und ob der Master aktiv ist. `master` beschreibt immer den letzten Auftrag der aktiven Stufe, `path` immer deren Original. `masters` enthält den letzten Auftrag jeder Stufe samt `steps`. So siehst du auch, wie ein Master ausging, wenn inzwischen eine andere Stufe aktiv ist. `completed` wird erst `true`, wenn keiner dieser Aufträge mehr läuft.
+
+- **Fassung wählen:** `select_song_version` mit `{"id":"SONG_ID","steps":16}` für eine andere Stufe oder mit `{"id":"SONG_ID","master":false}` für das Original statt des Masters.
+- **Abbrechen:** `cancel_job` mit `{"target":"rendition","id":"AUFTRAGS_ID"}` oder `"target":"master"`. Gemeint ist die `id` aus `renditions` oder `masters`, nicht die des Songs. Sie gilt für jeden Versuch dieser Stufe. Nach einem Neustart den alten Abbruch deshalb nicht wiederholen, er träfe den neuen Versuch. `cancelled: false` heißt, dass unter dieser ID nichts wartet oder läuft.
+- **Master entfernen:** `remove_master` mit `{"id":"SONG_ID","master_id":"MASTER_ID"}` löscht genau diesen Master, mit derselben Bestätigung wie `delete_song`. Die ID steht in `masters`. Das Original bleibt.
+- **Abgelehnt** werden Entwürfe, fortgesetzte Songs, unfertige Songs, MIDI und fehlende Modelle. `tracks: true` braucht die Trenn-Engine und das Modell `htdemucs`. Keines der Werkzeuge lädt etwas herunter.
+- **Lizenz:** `rerender_song` braucht die Zustimmung aus dem Dialog der Desktop-App.
 
 ## Vom Song zum Stem-Mix
 
@@ -247,9 +285,9 @@ Alle vier Aufrufe liefern eine `operation_id`. Status und Ergebnis stehen in `ge
 
 Der Server verwendet rmcp 3.12 und unterstützt den aktuellen Protokollstand `2026-07-28` ohne `initialize`-Handshake. Ältere Clients mit `initialize` (bis `2025-11-25`) funktionieren unverändert.
 
-- **Rückfragen an den Menschen (MRTR, SEP-2322):** Fehlt bei `delete_song` oder `delete_folder` die Bestätigung, existiert das Exportziel bei `export_file` bereits oder verlangt die gespeicherte CPU-Regel eine Entscheidung, antwortet der Server Clients mit Formular-Elicitation mit `resultType: "input_required"`. Der Client fragt seinen Nutzer und wiederholt den Aufruf mit `inputResponses`. Eine Ablehnung ändert nichts. Clients ohne Elicitation erhalten wie bisher eine Fehlermeldung und müssen `confirm`, `overwrite` beziehungsweise `cpu_iteration_decision` ausdrücklich setzen. Agenten sollen diese Felder nur nach Zustimmung des Nutzers setzen.
+- **Rückfragen an den Menschen (MRTR, SEP-2322):** Fehlt bei `delete_song`, `remove_master` oder `delete_folder` die Bestätigung, existiert das Exportziel bei `export_file` bereits oder verlangt die gespeicherte CPU-Regel eine Entscheidung, antwortet der Server Clients mit Formular-Elicitation mit `resultType: "input_required"`. Der Client fragt seinen Nutzer und wiederholt den Aufruf mit `inputResponses`. Eine Ablehnung ändert nichts. Clients ohne Elicitation erhalten wie bisher eine Fehlermeldung und müssen `confirm`, `overwrite` beziehungsweise `cpu_iteration_decision` ausdrücklich setzen. Agenten sollen diese Felder nur nach Zustimmung des Nutzers setzen.
 - **Native Tasks (SEP-2663):** Clients mit der Extension `io.modelcontextprotocol/tasks` erhalten für Hintergrundaufträge wie Export, Modelldownload, Analyse, Import oder Stem-Reparatur einen Task statt nur einer `operation_id`. Die Task-ID entspricht der Operations-ID. `tasks/get`, `tasks/cancel`, `get_operations` und `cancel_job` beobachten und steuern also denselben Auftrag. Fachliche Fehler stehen als `isError` im Task-Ergebnis.
-- **Skills (SEP-2640):** `skills/list` liefert die Arbeitsabläufe `create-music` (vom Briefing bis zum MP3-Export) und `stem-mix` (Trennung, Mix, KI-Spur, Reparatur, Export). Die Dateien liegen unter `skill://<name>/SKILL.md` und sind auch über `resources/list` und `resources/read` erreichbar.
+- **Skills (SEP-2640):** `skills/list` liefert die Arbeitsabläufe `create-music` (vom Briefing über Qualität und Mastering bis zum MP3-Export) und `stem-mix` (Trennung, Mix, KI-Spur, Reparatur, Export). Die Dateien liegen unter `skill://<name>/SKILL.md` und sind auch über `resources/list` und `resources/read` erreichbar.
 - **Cache-Hinweise (SEP-2549):** Werkzeug-, Prompt-, Ressourcen- und Skill-Kataloge sind fünf Minuten gültig und nur für den anfragenden Client cachebar (`cacheScope: "private"`). Live-Zustand wie Queue oder Songs ist nie frisch und wird jedes Mal neu gelesen.
 - **Titel:** Jedes Werkzeug hat einen lesbaren `title` für Freigabedialoge und Werkzeuglisten.
 

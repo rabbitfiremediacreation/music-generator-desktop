@@ -5,6 +5,7 @@ use crate::{
     db::{safe_song_path, Database},
     error::{message, Error, Result},
     flash::Sampler,
+    state::AppState,
     types::{id, now, Song},
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -36,12 +37,35 @@ pub struct Rendition {
     pub error: Option<String>,
 }
 
+impl Rendition {
+    /// Whether the worker has or will get it.
+    pub(crate) fn is_pending(&self) -> bool {
+        matches!(self.status.as_str(), "queued" | "running")
+    }
+}
+
+/// The steps an existing song can be rendered with by this method, from standard to ultra.
+pub(crate) fn levels(sampler: Sampler) -> [u32; 4] {
+    STEPS.map(|steps| sampler.equivalent(steps))
+}
+
 /// Whether `steps` is one of the levels for the method the song was rendered with.
 fn is_level(song: &Song, steps: u32) -> bool {
     let sampler = Sampler::deserialize(&song.params["flash"]["sampler"]).unwrap_or_default();
-    STEPS
-        .iter()
-        .any(|level| sampler.equivalent(*level) == steps)
+    levels(sampler).contains(&steps)
+}
+
+pub(crate) fn cancel(state: &AppState, id: &str) -> Result<bool> {
+    state
+        .runtime
+        .cancel_song(id, || state.db.cancel_rendition(id))
+}
+
+/// Choose the rendition that playback and everything made from the song use.
+pub(crate) fn select(state: &AppState, song: &str, steps: u32) -> Result<()> {
+    state
+        .runtime
+        .update_preferences(|| state.db.select_rendition(song, steps))
 }
 
 /// Only complete songs of the engine repeat exactly. A retake also depends on its source.

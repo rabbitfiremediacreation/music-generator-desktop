@@ -59,6 +59,7 @@ pub async fn call<R: tauri::Runtime>(
             server.dispatch_internal(operation, args).await
         }
         name if definitions::FORWARDED.contains(&name)
+            || super::library::VERSION_TOOLS.contains(&name)
             || super::operations::stems::NAMES.contains(&name) =>
         {
             server.dispatch_internal(name, args).await
@@ -141,7 +142,11 @@ fn cancellation_request(args: Value) -> Result<(&'static str, Value)> {
     match args["target"].as_str() {
         Some("song") => Ok(("cancel_song", json!({"id":args["id"]}))),
         Some("operation") => Ok(("cancel_operation", json!({"operation_id":args["id"]}))),
-        _ => Err(message("Cancellation target must be song or operation")),
+        Some("rendition") => Ok(("cancel_rendition", json!({"id":args["id"]}))),
+        Some("master") => Ok(("cancel_master", json!({"id":args["id"]}))),
+        _ => Err(message(
+            "Cancellation target must be song, operation, rendition or master",
+        )),
     }
 }
 
@@ -151,6 +156,8 @@ fn flatten_song(mut result: Value, seconds: u64) -> Result<Value> {
         .and_then(|value| value.remove("song"))
         .filter(Value::is_object)
         .ok_or_else(|| message("Invalid song result"))?;
+    song["masters"] = result["masters"].clone();
+    song["active_version"] = result["active_version"].clone();
     song["completed"] = result["completed"].clone();
     song["timed_out"] = json!(seconds > 0 && result["timed_out"] == true);
     song["progress"] = result["progress"].clone();

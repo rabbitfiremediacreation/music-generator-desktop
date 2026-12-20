@@ -2,6 +2,7 @@
 mod flash;
 mod modern;
 mod stems;
+mod versions;
 
 use super::*;
 use crate::{db::Database, mcp::resources, types::GenerateRequest};
@@ -17,11 +18,24 @@ fn fixture() -> (tempfile::TempDir, MusicServer<tauri::test::MockRuntime>) {
     (root, MusicServer::new(state, app.handle().clone()))
 }
 
+/// Run a public tool and return its result, or the text an agent reads for the error.
+async fn call(
+    server: &MusicServer<tauri::test::MockRuntime>,
+    name: &str,
+    args: Value,
+) -> Result<Value, String> {
+    let result = serde_json::to_value(server.invoke(name, args).await.unwrap()).unwrap();
+    match result["isError"] == true {
+        true => Err(result["content"][0]["text"].as_str().unwrap().into()),
+        false => Ok(result["structuredContent"]["result"].clone()),
+    }
+}
+
 #[test]
 fn complete_catalog_has_valid_unique_strict_schemas() {
     let tools = surface::tools();
     assert_eq!(definitions().len(), tools.len(), "duplicate tool names");
-    assert_eq!(tools.len(), 21 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(tools.len(), 25 + crate::mcp::operations::stems::NAMES.len());
     for obsolete in [
         "get_status",
         "get_settings",

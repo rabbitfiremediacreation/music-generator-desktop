@@ -12,7 +12,7 @@ fn definitions() -> BTreeMap<String, Value> {
 fn public_vocabulary_has_unique_tools_and_no_superseded_aliases() {
     let all = definitions();
     assert_eq!(tools().len(), all.len());
-    assert_eq!(all.len(), 21 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(all.len(), 25 + crate::mcp::operations::stems::NAMES.len());
     for name in crate::mcp::operations::stems::NAMES {
         assert!(all.contains_key(*name), "{name}");
     }
@@ -106,6 +106,61 @@ fn flash_options_describe_themselves_without_references() {
 }
 
 #[test]
+fn version_tools_take_their_values_from_the_types_of_the_app() {
+    let tools = definitions();
+    let valid = |name: &str, args: Value| {
+        jsonschema::validator_for(&tools[name]["inputSchema"])
+            .unwrap()
+            .is_valid(&args)
+    };
+    let defaults = json!(crate::mastering::Options::default());
+    let options = &tools["master_song"]["inputSchema"]["properties"];
+    for name in ["preset", "spectral", "maximizer", "mix"] {
+        assert_eq!(options[name]["default"], defaults[name], "{name}");
+    }
+    assert!(!options.to_string().contains("$ref"));
+    assert!(valid("master_song", json!({"id": "s", "tracks": false})));
+    assert!(valid(
+        "master_song",
+        json!({"id": "s", "tracks": true, "preset": "warm", "spectral": "strong",
+            "maximizer": "bands", "mix": {"vocals": -3, "drums": 1.5}})
+    ));
+    for invalid in [
+        json!({"id": "s"}),
+        json!({"tracks": true}),
+        json!({"id": "s", "tracks": true, "preset": "loud"}),
+        json!({"id": "s", "tracks": true, "mix": {"vocals": 3.1}}),
+        json!({"id": "s", "tracks": true, "mix": {"guitar": 1}}),
+        json!({"id": "s", "tracks": true, "maximiser": "clip"}),
+    ] {
+        assert!(!valid("master_song", invalid.clone()), "{invalid}");
+    }
+    for steps in [16, 24, 31, 32, 47, 48, 63, 64, 100] {
+        assert!(valid("rerender_song", json!({"id": "s", "steps": steps})));
+    }
+    assert!(!valid("rerender_song", json!({"id": "s", "steps": 50})));
+    assert!(valid("select_song_version", json!({"id": "s", "steps": 8})));
+    assert!(valid(
+        "select_song_version",
+        json!({"id": "s", "master": false})
+    ));
+    for invalid in [
+        json!({"id": "s"}),
+        json!({"id": "s", "steps": 16, "master": true}),
+    ] {
+        assert!(!valid("select_song_version", invalid));
+    }
+    assert!(!valid(
+        "remove_master",
+        json!({"id": "s", "master_id": "m", "confirm": false})
+    ));
+    assert!(!valid("remove_master", json!({"id": "s"})));
+    for name in ["master_song", "remove_master"] {
+        assert_eq!(tools[name]["annotations"]["destructiveHint"], true);
+    }
+}
+
+#[test]
 fn public_generation_accepts_metered_clip_inputs_without_duration() {
     let tools = definitions();
     let schema = jsonschema::validator_for(&tools["generate_music"]["inputSchema"]).unwrap();
@@ -171,6 +226,15 @@ fn cancellation_targets_remain_distinct_and_async_results_name_public_polling() 
         cancellation_request(json!({"target":"operation","id":"o"})).unwrap(),
         ("cancel_operation", json!({"operation_id":"o"}))
     );
+    for (target, tool) in [
+        ("rendition", "cancel_rendition"),
+        ("master", "cancel_master"),
+    ] {
+        assert_eq!(
+            cancellation_request(json!({"target":target,"id":"v"})).unwrap(),
+            (tool, json!({"id":"v"}))
+        );
+    }
     assert!(cancellation_request(json!({"target":"all","id":"x"})).is_err());
     assert_eq!(
         public_operation_result(json!({"operation_id":"o","poll_tool":"get_operation"}))
