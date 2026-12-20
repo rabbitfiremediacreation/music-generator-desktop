@@ -98,6 +98,9 @@ pub(crate) fn prepare_remix(
             _ if extend => {
                 let mut audio = read_remix_file(Path::new(path), 2 * MAX_REMIX_BYTES)?;
                 audio.data = to_pcm16(audio.data)?;
+                if audio.data.len() > MAX_REMIX_BYTES {
+                    return Err(message("remix_source_size"));
+                }
                 let source =
                     Extension::read(&mut std::io::Cursor::new(&audio.data), remix.extension)?;
                 (audio, source.output_duration())
@@ -334,6 +337,35 @@ mod tests {
         assert_eq!(
             db.enqueue(&request).unwrap_err().to_string(),
             "extend_source_duration"
+        );
+    }
+
+    #[test]
+    fn an_extension_still_refuses_snapshots_over_the_remix_limit() {
+        let root = tempfile::tempdir().unwrap();
+        let db = Database::open(root.path()).unwrap();
+        let songs = PathBuf::from(db.settings().unwrap().songs_dir);
+        std::fs::create_dir_all(&songs).unwrap();
+        let input = GenerateRequest {
+            prompt: "Original".into(),
+            ..Default::default()
+        };
+        let source = db.enqueue(&input).unwrap().remove(0);
+        db.claim_next().unwrap().unwrap();
+        let file = songs.join("original.wav");
+        write_ten_minute_wav(&file);
+        let sparse = std::fs::File::options().write(true).open(&file).unwrap();
+        sparse.set_len(MAX_REMIX_BYTES as u64 + 1).unwrap();
+        assert!(db
+            .finish(&source, "original.wav", &serde_json::json!({}))
+            .unwrap());
+        let request = serde_json::from_value(serde_json::json!({
+            "remix": {"mode": "extend", "source_song_id": source}, "prompt": "Funk"
+        }))
+        .unwrap();
+        assert_eq!(
+            db.enqueue(&request).unwrap_err().to_string(),
+            "remix_source_size"
         );
     }
 

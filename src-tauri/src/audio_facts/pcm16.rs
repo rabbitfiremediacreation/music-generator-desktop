@@ -5,24 +5,27 @@ use crate::{
 };
 use std::io::Cursor;
 
-/// Reduce a 24-bit WAV to 16 bits with the same number of frames. Every other file stays as it is.
+const RATE: u32 = 48_000;
+const CHANNELS: u32 = 2;
+
+/// Reduce a 24-bit stereo WAV at 48 kHz to 16 bits with the same number of frames. Every other
+/// file stays as it is, for the caller to judge.
 /// Dither turns the lost bits into even noise around -96 dBFS instead of distorting quiet passages.
 pub(crate) fn to_pcm16(wav: Vec<u8>) -> Result<Vec<u8>> {
     let Ok((facts, false, start)) = audio_data(&mut Cursor::new(&wav)) else {
         return Ok(wav);
     };
-    if facts.bits_per_sample != 24 {
+    if (facts.bits_per_sample, facts.channels, facts.sample_rate_hz) != (24, CHANNELS, RATE) {
         return Ok(wav);
     }
-    let samples = facts.frames as usize * facts.channels as usize;
+    let samples = facts.frames as usize * CHANNELS as usize;
     let mut reduced = Vec::with_capacity(44 + samples * 2);
-    let (rate, channels) = (facts.sample_rate_hz, facts.channels as u16);
     header(
         &mut reduced,
         WaveFormat::Pcm16,
         facts.frames,
-        rate,
-        channels,
+        RATE,
+        CHANNELS as u16,
     )?;
     let mut noise = Noise::default();
     for &[low, middle, high] in wav[start as usize..][..samples * 3].as_chunks::<3>().0 {
@@ -114,6 +117,14 @@ mod tests {
         for format in [WaveFormat::Pcm16, WaveFormat::Float32] {
             let source = wav(format, 44_100, &[300, -300]);
             assert_eq!(to_pcm16(source.clone()).unwrap(), source);
+        }
+        let mut many_channels = wav(WaveFormat::Pcm24, 48_000, &[300; 20_000]);
+        many_channels[22..24].copy_from_slice(&20_000_u16.to_le_bytes());
+        many_channels[28..32].copy_from_slice(&(48_000 * 60_000_u32).to_le_bytes());
+        many_channels[32..34].copy_from_slice(&60_000_u16.to_le_bytes());
+        assert!(super::super::wav_facts(&many_channels).is_ok());
+        for source in [wav(WaveFormat::Pcm24, 44_100, &[300, -300]), many_channels] {
+            assert!(to_pcm16(source.clone()).unwrap() == source);
         }
         assert_eq!(to_pcm16(b"RIFF".to_vec()).unwrap(), b"RIFF");
         assert_eq!(reduced(&[300; 512]), reduced(&[300; 512]));
