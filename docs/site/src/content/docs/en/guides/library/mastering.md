@@ -36,7 +36,7 @@ A preset is a target, not a fixed effect. The app only corrects what differs fro
 - **Stereo mix** treats the song as a whole. This is faster and needs no other model.
 - **Separated tracks** splits the song first and treats vocals, drums, bass and other accompaniment one by one. The first run takes longer. For further attempts on the same song, the app uses the tracks again.
 
-Separated tracks need the **HTDemucs** separation model with four tracks. If it is installed, separated tracks are preselected the first time. If it is missing, **Manage separation models** takes you straight to the installation. [Separate a song into stems](../../stems/separate/#set-it-up-once) explains how to set it up. On Intel Macs, only the stereo mix is available.
+Separated tracks need the **HTDemucs** separation model with four tracks. If it is installed, separated tracks are preselected the first time. If it is missing, **Manage separation models** takes you straight to the installation. [Separate a song into stems](../../stems/separate/#set-it-up-once) explains how to set it up.
 
 If the separation fails, the app masters the song in stereo and says so in the result.
 

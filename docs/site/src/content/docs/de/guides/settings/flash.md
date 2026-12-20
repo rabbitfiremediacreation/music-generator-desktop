@@ -15,15 +15,16 @@ Was du damit machen kannst, steht unter [Songs mit ACE Music v1 Flash](../../mus
 
 | System | Variante | Mindestens | Modell |
 | --- | --- | --- | --- |
-| Windows und Linux x64 mit NVIDIA | INT4 | 7,5 GiB Grafikspeicher, 15 GiB RAM | 8,6 GB |
+| Linux x64 mit NVIDIA | INT4 | 7,5 GiB Grafikspeicher, 15 GiB RAM | 8,6 GB |
 | | INT8 | 9,5 GiB Grafikspeicher, 15 GiB RAM | 9,3 GB |
 | | BF16 | 22,5 GiB Grafikspeicher, 23 GiB RAM | 10,6 GB |
 | Mac mit Apple-Chip | MLX 4-bit | 24 GiB RAM | 10,9 GB |
 | | MLX 8-bit | 32 GiB RAM | 11,8 GB |
 
-Die App empfiehlt dir die kleinste passende Variante. Dazu kommt einmalig die Laufzeitumgebung: auf dem Mac rund 230 MB, unter Linux rund 3,9 GB. Für Windows nennt der Hersteller keine vollständige Größe.
+Die App empfiehlt dir die kleinste passende Variante. Dazu kommt einmalig die Laufzeitumgebung: auf dem Mac rund 230 MB, unter Linux rund 3,9 GB.
 
-- **Windows und Linux:** Auf echten NVIDIA-Karten ist Flash noch nicht getestet.
+- **Linux:** Auf echten NVIDIA-Karten ist Flash noch nicht getestet. Deine Rückmeldung hilft uns in [#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412).
+- **Windows:** vorerst nicht. Microsoft Defender hat den Dienst des Herstellers, mit dem Flash rechnet, als Bedrohung gemeldet. Woran das liegt, klären wir in [#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502). Bis dahin gibt es Flash unter Windows nicht.
 - **Nicht unterstützt:** Intel-Macs und Grafikkarten von AMD und Intel.
 
 ## Installieren
