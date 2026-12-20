@@ -70,6 +70,7 @@ pub struct FlashOptions {
     pub language: Option<String>,
     /// Replaces the description the model writes into its plan.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(max = plan_caption::MAX_CHARACTERS))]
     pub plan_caption: Option<String>,
     /// Let score and music follow only `plan_caption` and no longer the song's description.
     #[serde(skip_serializing_if = "std::ops::Not::not")]

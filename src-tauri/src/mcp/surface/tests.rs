@@ -95,6 +95,7 @@ fn flash_options_describe_themselves_without_references() {
         json!({"bpm": 301}),
         json!({"language": "German"}),
         json!({"redo": 24}),
+        json!({"plan_caption": "a".repeat(2049)}),
         json!({"score_octaves": 3}),
         json!({"sampling": {"music": {"temperature": 2.1}}}),
         json!({"retake": {"song_id": "song"}}),

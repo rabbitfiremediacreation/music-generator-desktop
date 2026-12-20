@@ -2,7 +2,10 @@
 use super::{profile, state};
 use crate::{
     admission, catalog,
-    flash::{consent, release, runtime, Layout},
+    flash::{
+        consent, options::Retake, release, retake::tests::store, runtime, service::Engine,
+        FlashOptions, Layout,
+    },
     hardware::Hardware,
     runtime::OperationKind,
     state::AppState,
@@ -33,16 +36,13 @@ fn place_runtime(data: &Path) {
     assert!(runtime::installed(data));
 }
 
-/// An app in which only the license decision is missing, or nothing on a Mac with little memory.
-pub(crate) fn ready_except_for_license(data: &Path) -> Option<AppState> {
-    if crate::hardware::inspect().ram_bytes < 24 << 30 {
-        return None;
-    }
+/// An app in which only the license decision is missing.
+pub(crate) fn ready_except_for_license(data: &Path) -> AppState {
     let selection = profile().selection;
     let state = state(data, &selection);
     place_runtime(data);
     install_for_test(data, &data.join("models"), &[selection]);
-    Some(state)
+    state
 }
 
 #[test]
@@ -63,9 +63,6 @@ fn existing_files_do_not_replace_the_license_decision() {
 
 #[tokio::test]
 async fn new_retried_and_restored_jobs_stop_at_the_license() {
-    if crate::hardware::inspect().ram_bytes < 24 << 30 {
-        return;
-    }
     let root = tempfile::tempdir().unwrap();
     let selection = profile().selection;
     let state = state(root.path(), &selection);
@@ -104,4 +101,33 @@ async fn new_retried_and_restored_jobs_stop_at_the_license() {
     state.db.fail(&id, "stopped").unwrap();
     let refused = admission::retry(&state, &id).unwrap_err();
     assert_eq!(refused.to_string(), consent::REQUIRED);
+}
+
+#[test]
+fn songs_of_the_other_engine_are_refused_before_they_wait_in_the_queue() {
+    let root = tempfile::tempdir().unwrap();
+    let state = ready_except_for_license(root.path());
+    consent::accept_for_test(root.path());
+    store(&state.db, "native", Engine::Native);
+    store(&state.db, "official", Engine::Official);
+    let continued = |song_id: &str| {
+        let retake = Retake {
+            song_id: song_id.into(),
+            seconds: 50.0,
+            extend: false,
+        };
+        let request = GenerateRequest {
+            prompt: "Warm jazz".into(),
+            duration: 60.0,
+            flash: Some(FlashOptions {
+                retake: Some(retake),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        admission::generate(&state, request).map_err(|error| error.to_string())
+    };
+    assert_eq!(continued("native"), Err("flash_retake_unavailable".into()));
+    assert_eq!(state.db.queue().unwrap()["queued"], 0);
+    assert_eq!(continued("official").unwrap().len(), 1);
 }

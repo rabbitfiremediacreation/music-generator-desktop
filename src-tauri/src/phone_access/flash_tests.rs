@@ -50,10 +50,7 @@ impl Phone {
 #[tokio::test]
 async fn songs_wait_for_the_license_decision_on_the_computer() {
     let root = tempfile::tempdir().unwrap();
-    let Some(state) = ready_except_for_license(root.path()) else {
-        return;
-    };
-    let phone = Phone::pair(state).await;
+    let phone = Phone::pair(ready_except_for_license(root.path())).await;
     let profile = phone.profile().await;
     assert_eq!(profile["available"], false);
     assert_eq!(profile["unavailable_reason"], consent::REQUIRED);

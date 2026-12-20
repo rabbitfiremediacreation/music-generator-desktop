@@ -47,7 +47,7 @@ fn enqueue(
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
         ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
-        ensure_flash_source(state, request)?;
+        ensure_flash_source(state, &selection, request)?;
         Ok(selection)
     };
     if request.remix.is_some() {
@@ -81,11 +81,17 @@ fn ensure_lora_runtime(state: &AppState, selection: &Selection, requested: bool)
     check(&profile.runtime.executable(&resources))
 }
 
-/// A retake needs the intermediate results of its source, which the user may have removed.
-fn ensure_flash_source(state: &AppState, request: &GenerateRequest) -> Result<()> {
+/// A retake needs the intermediate results of its source, which the user may have removed, and
+/// the engine that wrote them.
+fn ensure_flash_source(
+    state: &AppState,
+    selection: &Selection,
+    request: &GenerateRequest,
+) -> Result<()> {
     let options = request.flash.as_ref();
     if let Some(retake) = options.and_then(|options| options.retake.as_ref()) {
-        crate::flash::ensure_source(&state.db, retake, request.duration, request.lora.as_ref())?;
+        let (duration, lora) = (request.duration, request.lora.as_ref());
+        crate::flash::ensure_source(&state.db, selection, retake, duration, lora)?;
     }
     Ok(())
 }
@@ -242,7 +248,7 @@ fn ensure_saved_request(state: &AppState, song: &Song) -> Result<()> {
             crate::reference_audio::resolve(&state.db.root, reference)?;
         }
         ensure_cached(state, &settings, &selection)?;
-        ensure_flash_source(state, &request)?;
+        ensure_flash_source(state, &selection, &request)?;
     }
     Ok(())
 }

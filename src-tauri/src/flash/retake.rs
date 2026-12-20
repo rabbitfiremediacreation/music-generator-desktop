@@ -1,5 +1,6 @@
 use super::{api::Status, layout::Layout, options::Retake, release, service::Engine};
 use crate::{
+    catalog::{self, Selection},
     db::Database,
     error::{message, Result},
     lora::LoraUse,
@@ -7,33 +8,39 @@ use crate::{
 };
 use serde_json::Value;
 
-/// Session a stored song came from and the engine that keeps it, when its intermediate
-/// results still exist.
-fn session_of(song: &Song, layout: &Layout) -> Option<(String, Engine)> {
-    let meta = song.result_meta.as_ref()?;
-    let flash = &meta["flash"];
-    let engine = Engine::of_runtime(meta["runtime"].as_str().unwrap_or_default());
+/// Engine that wrote a stored song.
+fn engine_of(song: &Song) -> Engine {
+    let meta = song.result_meta.as_ref();
+    let runtime = meta.and_then(|meta| meta["runtime"].as_str());
+    Engine::of_runtime(runtime.unwrap_or_default())
+}
+
+/// Session a stored song came from, when its intermediate results still exist.
+fn session_of(song: &Song, layout: &Layout) -> Option<String> {
+    let flash = &song.result_meta.as_ref()?["flash"];
     let session = flash["session_id"].as_str()?;
     let safe = !session.is_empty() && session.bytes().all(|byte| byte.is_ascii_alphanumeric());
     (safe
         && flash["model_revision"] == release::MODEL_REVISION
-        && engine
+        && engine_of(song)
             .sessions(layout)
             .join("versions")
             .join(session)
             .join("session.json")
             .is_file())
-    .then(|| (session.to_owned(), engine))
+    .then(|| session.to_owned())
 }
 
 /// Check the source of a retake before it enters the queue. `length` is the requested duration.
 pub(crate) fn ensure_source(
     db: &Database,
+    selection: &Selection,
     retake: &Retake,
     length: f64,
     lora: Option<&LoraUse>,
 ) -> Result<()> {
-    source(db, retake, length, lora).map(|_| ())
+    let engine = Engine::of_runtime(&catalog::generation_profile(selection)?.runtime);
+    source(db, engine, retake, length, lora).map(|_| ())
 }
 
 fn duration(song: &Song) -> f64 {
@@ -42,15 +49,19 @@ fn duration(song: &Song) -> f64 {
         .unwrap_or_default()
 }
 
-/// The session a retake continues and the engine that keeps it. What was written with one LoRA
-/// at one strength only goes on with the same.
+/// The session a retake continues. Each engine only continues the songs it wrote itself, and
+/// what was written with one LoRA at one strength only goes on with the same.
 pub(super) fn source(
     db: &Database,
+    engine: Engine,
     retake: &Retake,
     length: f64,
     lora: Option<&LoraUse>,
-) -> Result<(String, Engine)> {
+) -> Result<String> {
     let song = db.song(&retake.song_id)?;
+    if engine_of(&song) != engine {
+        return Err(message("flash_retake_unavailable"));
+    }
     let written: Option<LoraUse> = serde_json::from_value(song.params["lora"].clone())?;
     if written.as_ref() != lora {
         return Err(message("flash_lora_changed"));
@@ -64,7 +75,7 @@ pub(super) fn source(
         if is_draft(&song) {
             return Err(message("flash_retake_unavailable"));
         }
-        if source.as_ref().is_some_and(|(_, engine)| !extends(*engine)) {
+        if !extends(engine) {
             return Err(message("flash_extend_unsupported"));
         }
         if length <= seconds {
@@ -90,7 +101,7 @@ pub(super) fn is_extendable(db: &Database, id: &str) -> Result<bool> {
     let song = db.song(id)?;
     let source = session_of(&song, &Layout::new(&db.root));
     let finished = song.status == "done" && !is_draft(&song);
-    Ok(finished && source.is_some_and(|(_, engine)| extends(engine)))
+    Ok(finished && source.is_some() && extends(engine_of(&song)))
 }
 
 /// A session the service can still finish, as opposed to one that has to be generated again.
@@ -142,7 +153,7 @@ pub(super) mod tests {
             extend: false,
         };
         let check = |lora: Option<&LoraUse>| {
-            ensure_source(&db, &retake, 60.0, lora).map_err(|error| error.to_string())
+            source(&db, Engine::Native, &retake, 60.0, lora).map_err(|error| error.to_string())
         };
         assert!(check(None).is_ok());
         assert_eq!(
@@ -167,22 +178,27 @@ pub(super) mod tests {
         let db = Database::open(root.path()).unwrap();
         store(&db, "native", Engine::Native);
         store(&db, "official", Engine::Official);
-        let check = |id: &str, extend, length| {
+        let check = |id: &str, engine, extend, length| {
             let retake = Retake {
                 song_id: id.into(),
                 seconds: 50.0,
                 extend,
             };
-            let source = source(&db, &retake, length, None).map_err(|error| error.to_string());
-            source.map(|(_, engine)| engine)
+            source(&db, engine, &retake, length, None).map_err(|error| error.to_string())
         };
-        assert_eq!(check("native", true, 90.0), Ok(Engine::Native));
-        assert_eq!(check("official", false, 60.0), Ok(Engine::Official));
-        for (id, length, error) in [
-            ("native", 60.0, "flash_invalid_extension"),
-            ("official", 90.0, "flash_extend_unsupported"),
+        let (native, official) = (Engine::Native, Engine::Official);
+        assert_eq!(check("native", native, true, 90.0), Ok("native".into()));
+        assert_eq!(
+            check("official", official, false, 60.0),
+            Ok("official".into())
+        );
+        for (id, engine, length, error) in [
+            ("native", native, 60.0, "flash_invalid_extension"),
+            ("official", official, 90.0, "flash_extend_unsupported"),
+            ("native", official, 90.0, "flash_retake_unavailable"),
+            ("official", native, 90.0, "flash_retake_unavailable"),
         ] {
-            assert_eq!(check(id, true, length), Err(error.into()));
+            assert_eq!(check(id, engine, true, length), Err(error.into()));
         }
         assert!(is_extendable(&db, "native").unwrap());
         assert!(!is_extendable(&db, "official").unwrap());
@@ -196,12 +212,12 @@ pub(super) mod tests {
         };
         draft(true);
         assert!(!is_extendable(&db, "native").unwrap());
-        assert!(check("native", true, 90.0).is_err());
+        assert!(check("native", native, true, 90.0).is_err());
         draft(false);
         assert!(is_extendable(&db, "native").unwrap());
         std::fs::remove_dir_all(Layout::new(&db.root).native_sessions()).unwrap();
         assert!(!is_extendable(&db, "native").unwrap());
-        let gone = check("native", true, 90.0);
+        let gone = check("native", native, true, 90.0);
         assert_eq!(gone, Err("flash_retake_unavailable".into()));
     }
 }

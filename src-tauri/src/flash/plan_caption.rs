@@ -1,5 +1,5 @@
 //! The user's own description inside the song plan, checked like the official service does.
-const MAX_CHARACTERS: usize = 2048;
+pub(super) const MAX_CHARACTERS: usize = 2048;
 /// Limit for description and lyrics in the form the model reads them.
 const MAX_PROMPT_CHARACTERS: usize = 4096;
 const PLACEHOLDERS: [&str; 3] = ["n/a", "none", "null"];

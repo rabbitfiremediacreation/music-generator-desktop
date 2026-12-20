@@ -13,9 +13,9 @@ struct Flash {
 
 impl Flash {
     /// A library with one failed song that had replaced the end of an earlier one.
-    fn new() -> Option<Self> {
+    fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
-        let state = ready_except_for_license(root.path())?;
+        let state = ready_except_for_license(root.path());
         let selection = gates::profile().selection;
         let request: GenerateRequest = serde_json::from_value(json!({
             "model_selection": selection, "prompt": "Warm jazz", "instrumental": true,
@@ -29,11 +29,11 @@ impl Flash {
         state.db.fail(&failed, "stopped").unwrap();
         let app = tauri::test::mock_app();
         let server = MusicServer::new(Arc::new(state), app.handle().clone());
-        Some(Self {
+        Self {
             root,
             server,
             failed,
-        })
+        }
     }
 
     async fn call(&self, name: &str, args: Value) -> Result<Value, String> {
@@ -71,7 +71,7 @@ impl Flash {
 
 #[tokio::test]
 async fn without_consent_every_tool_points_to_the_desktop_dialog() {
-    let Some(flash) = Flash::new() else { return };
+    let flash = Flash::new();
     for (name, args) in flash.requests() {
         let refused = flash.call(name, args.clone()).await.unwrap_err();
         assert_eq!(refused, consent::REMOTE_HINT, "{name} {args}");
@@ -86,7 +86,7 @@ async fn without_consent_every_tool_points_to_the_desktop_dialog() {
 
 #[tokio::test]
 async fn with_consent_songs_are_queued_with_their_options() {
-    let Some(flash) = Flash::new() else { return };
+    let flash = Flash::new();
     consent::accept_for_test(flash.root.path());
     for (name, args) in &flash.requests()[..4] {
         flash.call(name, args.clone()).await.expect(name);
@@ -108,7 +108,7 @@ async fn with_consent_songs_are_queued_with_their_options() {
 
 #[tokio::test]
 async fn options_are_checked_like_in_the_studio() {
-    let Some(flash) = Flash::new() else { return };
+    let flash = Flash::new();
     consent::accept_for_test(flash.root.path());
     for (options, reason) in [
         (json!({"bpm": 301}), "/flash/bpm"),
@@ -117,6 +117,10 @@ async fn options_are_checked_like_in_the_studio() {
         (
             json!({"retake": {"song_id": flash.failed, "seconds": 5}}),
             "flash_invalid_retake",
+        ),
+        (
+            json!({"retake": {"song_id": "", "seconds": 5}}),
+            "Song not found",
         ),
     ] {
         let request = json!({"prompt": "Warm jazz", "instrumental": true, "flash": options});
@@ -127,7 +131,7 @@ async fn options_are_checked_like_in_the_studio() {
 
 #[tokio::test]
 async fn variants_of_a_continued_song_start_over() {
-    let Some(flash) = Flash::new() else { return };
+    let flash = Flash::new();
     consent::accept_for_test(flash.root.path());
     let continued = json!({"bpm": 90.0, "retake": {"song_id": "earlier", "seconds": 5.0}});
     flash

@@ -110,7 +110,7 @@ Es ist keine Node-/Python-Installation nötig. stdout enthält ausschließlich M
 
 ## Werkzeuge
 
-`tools/list` ist die verbindliche Beschreibung aller Argumente, Grenzen und Auswirkungen. Unbekannte Felder, falsche Typen und Werte außerhalb der erlaubten Bereiche werden vor der Ausführung zurückgewiesen. Erfolgreiche Ergebnisse stehen in `structuredContent.result` und zusätzlich als Text für ältere Clients. Fachliche Fehler verwenden MCP `isError: true`.
+`tools/list` ist die verbindliche Beschreibung aller Argumente und Auswirkungen und nennt die meisten Grenzen. Unbekannte Felder, falsche Typen und Werte außerhalb der erlaubten Bereiche werden vor der Ausführung zurückgewiesen. Erfolgreiche Ergebnisse stehen in `structuredContent.result` und zusätzlich als Text für ältere Clients. Fachliche Fehler verwenden MCP `isError: true`.
 
 | Bereich | Werkzeuge | Verhalten |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ Die Analyse verarbeitet die Bilddaten im Arbeitsspeicher. Im Auftragsverlauf ste
 
 Das Modell stammt von [ACE Music](https://acemusic.ai) und rechnet nur auf dem Rechner, auf dem die Desktop-App läuft. Der Lizenz stimmst du dort im Dialog der Modellauswahl zu. Vorher lehnt MCP Generierung, Auswahl und Download ab.
 
-Sprache, Tempo, Tonart, Taktart und die übrigen Optionen von Flash gehören in das Feld `flash`. `tools/list` nennt alle Optionen und Grenzen. Länge und Schritte stehen wie bei anderen Modellen in `duration` und `inference_steps`.
+Sprache, Tempo, Tonart, Taktart und die übrigen Optionen von Flash gehören in das Feld `flash`. `tools/list` nennt alle Optionen und die meisten Grenzen. Den Rest prüft die App beim Einreihen, etwa den Aufbau der Partitur und ihre Länge in Bytes. Länge und Schritte stehen wie bei anderen Modellen in `duration` und `inference_steps`.
 
 ```json
 {

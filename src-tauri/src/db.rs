@@ -309,7 +309,11 @@ impl Database {
         }
     }
 
+    /// One song by its ID. An empty ID names no song, although an empty filter matches all of them.
     pub fn song(&self, sid: &str) -> Result<Song> {
+        if sid.is_empty() {
+            return Err(message("Song not found"));
+        }
         self.songs(&SongFilter {
             id: sid.into(),
             ..Default::default()
