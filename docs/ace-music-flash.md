@@ -207,7 +207,7 @@ Ein Klick auf den Titel öffnet die Details. Neben der aktiven **Qualität** fin
 
 Unter der Wellenform zeigt der Player die Abschnitte der Partitur. Ein Klick springt zum Abschnitt, **Songpart wiederholen** spielt ihn als Schleife. Songs ohne lesbare Partitur zeigen keine Abschnitte.
 
-Unter **Neue Version → Ab einer Stelle neu** wählst du den Anfang eines Abschnitts, übernimmst die aktuelle Position des Players oder gibst die Sekunde selbst ein. Die erste Sekunde bleibt immer erhalten. **Neues Ende erzeugen** legt eine verknüpfte Fassung an. Das Original bleibt unverändert.
+Unter **Neue Version → Ab einer Stelle neu** wählst du den Anfang eines Abschnitts, übernimmst die aktuelle Position des Players oder gibst die Sekunde selbst ein. Die erste Sekunde bleibt immer erhalten. **Neues Ende erzeugen** legt eine verknüpfte Fassung an. Das Original bleibt unverändert. Die Auswahl erscheint nur, solange die Zwischenergebnisse des Songs noch da sind.
 
 Die App berechnet die Positionen aus Takten und Tempo. Das Modell lässt die Pause vor dem ersten Ton oder Akkord der Partitur meist weg, deshalb zieht die App sie ab. Alle Positionen sind als ungefähr gekennzeichnet.
 
@@ -393,7 +393,7 @@ Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ält
 
 Unter **Neue Version → Verlängern** wählst du die neue Gesamtlänge und kannst bei Songs mit Gesang am Ende Text ergänzen. Vorgeschlagen sind 30 s mehr, möglich sind mindestens 10 s mehr und höchstens 600 s insgesamt. **Song verlängern** startet die Berechnung.
 
-- **Neue Version:** Das Original bleibt unverändert, die Verlängerung erscheint als verknüpfte Version. **Neuer Versuch mit neuem Seed** startet sie mit denselben Angaben noch einmal.
+- **Neue Version:** Das Original bleibt unverändert, die Verlängerung erscheint als verknüpfte Version. **Neuer Versuch mit neuem Seed** startet sie mit denselben Angaben noch einmal, solange das Original und seine Zwischenergebnisse noch da sind.
 - **Letzte Sekunden neu:** Die App setzt 10 s vor dem Ende an, bei Songs unter 20 s in der Mitte. Ab dort ist alles neu, auch der alte Schluss.
 - **Ergebnis schwankt:** Im Hörvergleich mit vier Songs fand der Maintainer manche Verlängerungen besser als andere. Ein zweiter Versuch kann sich lohnen.
 - **Länge ist ein Ziel:** Die neuen Songs endeten in den Messungen unten bis zu 5,5 s früher.
@@ -537,7 +537,7 @@ Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
 | Anderes Programm hat geantwortet | Erneut versuchen. Die App wählt einen neuen Port. |
 | Zu wenig Grafikspeicher | Andere Programme schließen, kleinere Variante oder kürzeren Song wählen. |
 | Song wurde nicht bestätigt | Bewusst wiederholen. Die App sendet ihn nicht von selbst ein zweites Mal. |
-| Retake nicht möglich | Die Zwischenergebnisse wurden gelöscht oder gehören zu einer anderen Modellrevision. |
+| **Ab einer Stelle neu** fehlt unter **Neue Version** | Die Zwischenergebnisse wurden gelöscht oder gehören zu einer anderen Modellrevision. Hat der Song auch keine Partitur, nennt **Neue Version** diesen Grund. |
 | Song lässt sich nur mit derselben LoRA fortsetzen | LoRA und Stärke des Originals verwenden. Fehlt sie, die LoRA erneut hinzufügen. |
 | Start mit LoRA schlägt fehl | Denselben Song ohne LoRA testen. Läuft er, ist die LoRA beschädigt. |
 | **Verlängern** fehlt unter **Neue Version** | Der Song stammt von der offiziellen Runtime, ist ein Entwurf, seine Zwischenergebnisse fehlen oder er ist schon fast 600 s lang. |

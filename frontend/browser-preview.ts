@@ -5,7 +5,7 @@ import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
-import { previewExtendable, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections } from "./browser-preview-songs";
+import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections } from "./browser-preview-songs";
 import { previewAudio } from "./browser-preview-audio";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
@@ -122,7 +122,7 @@ export function installBrowserPreview() {
       case "flash_sections": return previewSections(String(args.id));
       case "flash_score_parts": return previewParts(String(args.id));
       case "flash_arrange_score": return previewScore(String(args.id), args.order as number[]);
-      case "flash_extendable": return previewExtendable(getSong(args.id));
+      case "flash_continuation": return previewContinuation(getSong(args.id));
       case "flash_select_quality": {
         const song = getSong(args.id), steps = Number(args.steps), file = `${song.id}-${steps}.wav`;
         const selected = { ...song, file, path: `/preview/${file}`, params: { ...song.params, inference_steps: steps } };

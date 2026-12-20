@@ -20,10 +20,15 @@ export function FlashScoreVersion({ song, focus, onReuse }: { song: Song; focus:
   </div>;
 }
 
+/** The current state of an original. The query fails after it was deleted. */
+export const useOrigin = (id = "") => useQuery({
+  queryKey: queryKeys.song(id), queryFn: () => backend.song(id), enabled: id !== "", retry: false, networkMode: "always",
+});
+
 /** Name the original by its current title, also after it was renamed or deleted. */
 function OriginName({ id }: { id: string }) {
   const text = flashText(useI18n().language);
-  const origin = useQuery({ queryKey: queryKeys.song(id), queryFn: () => backend.song(id), retry: false, networkMode: "always" });
+  const origin = useOrigin(id);
   if (origin.isPending) return null;
   return origin.isSuccess ? text.version_of(songLabel(origin.data)) : text.version_of_deleted;
 }
