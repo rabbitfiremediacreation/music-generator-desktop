@@ -236,7 +236,7 @@ Ein Klick auf den Titel öffnet die Details. Neben der aktiven **Qualität** fin
 - **Neue Version** öffnet die passenden Möglichkeiten für diesen Song. Du erreichst sie auch über **••• → Neue Version …**. Die Auswahl allein startet keine Berechnung. Du kannst zwischen den Möglichkeiten wechseln, ohne deine Eingaben zu verlieren, solange die Songdetails offen bleiben.
 - **Lyrics** und **Partitur** zeigen den gespeicherten Text. Ein Klick in den Text kopiert ihn vollständig. Mit der Tastatur geht das über die Eingabetaste oder die Leertaste. Wer nur einen Ausschnitt braucht, kann ihn markieren und wie gewohnt kopieren.
 - **Esc** schließt den geöffneten Bereich und setzt den Fokus zurück auf den zugehörigen Knopf.
-- Unter **••• → Nutzungsbedingungen** stehen bei jedem fertigen Song die Hinweise zur Nutzung und die verfügbaren Quellen. Die kurzen Lizenzhinweise bleiben in der Songzeile sichtbar.
+- Unter **••• → Nutzungsbedingungen** stehen bei jedem fertigen Song die Hinweise zur Nutzung und die verfügbaren Quellen. Die kurzen Lizenzhinweise bleiben in der Songzeile sichtbar. Beruht der Song auf einer Aufnahme eines anderen Modells, stehen dessen Bedingungen an beiden Stellen unter **Vorlage**.
 
 ### Songparts
 
@@ -393,6 +393,7 @@ Unter **Neue Version** füllen beide Aktionen das Formular mit Partitur, Stil, L
 - **Nicht angeboten** für Songs ohne Partitur. Instrumentals bekommen keinen neuen Liedtext, weil ihre Partitur keine Gesangsmelodie enthält.
 - **••• → Remix aus der Aufnahme** verwendet die WAV-Datei als Vorlage für ACE-Step.
 - **••• → Aufnahme mit ACE-Step verlängern** setzt die Aufnahme fort, auch bei Songs der offiziellen Runtime. Flash schreibt 24 Bit, die verlängerte Version hat 16 Bit. Die App wandelt dafür eine Kopie um, mit Dither und ohne ein Sample zu verschieben. Das Original bleibt unverändert.
+- **Bedingungen der Vorlage:** Remixe und Verlängerungen mit ACE-Step nennen zusätzlich Modell, Lizenz und Bedingungen des Originals, siehe [Songs aus einer Flash-Aufnahme](#songs-aus-einer-flash-aufnahme).
 
 ### Songparts umstellen
 
@@ -513,6 +514,15 @@ Die Erlaubnis gilt für dieses Projekt. Sie gilt nicht automatisch für Forks, a
 
 Veröffentlichte Modellversionen behalten nach Abschnitt 11 ihren Lizenzstand. Ändert sich der Lizenztext oder die Modellrevision in einer neuen App-Version, fragt die App erneut. Einen Online-Abgleich beim Start gibt es nicht.
 
+### Songs aus einer Flash-Aufnahme
+
+Eine Verlängerung mit ACE-Step enthält die Flash-Aufnahme, ein Remix beruht auf ihr. Solche Songs zeigen deshalb neben den Bedingungen von ACE-Step auch die der Vorlage, mit dem Hinweis, sie ebenfalls zu beachten: Modell mit Link auf ACE Music, Lizenz, Bedingungen und Quellen. Dieselbe Regel gilt für Vorlagen aller anderen Modelle. Für Vorlagen von ACE-Step selbst kommt nichts hinzu, weil dessen Bedingungen schon am Song stehen.
+
+- **Gespeichert** wird die Herkunft beim Einreihen in `params.remix.origin`: Engine, Modellauswahl und die am Original gespeicherten Bedingungen mit ihren Quellen. Titel, Texte und Pfade des Originals gehören nicht dazu. Die Angabe bleibt erhalten, wenn das Original gelöscht, der Auftrag wiederholt oder das Ergebnis weiterverarbeitet wird.
+- **Zugeordnet** wird sie der Aufnahme, die der Auftrag verwendet. Das Backend ermittelt sie aus dem Quellsong oder aus einem vorhandenen Song mit derselben gespeicherten Aufnahme. Angaben von Clients, etwa über MCP, übernimmt es nicht.
+- **Ältere Songs** ohne diese Angabe ergänzt die App beim Lesen über `params.remix.source_song_id`, solange das Original noch in der Bibliothek ist. Danach bleibt der allgemeine Hinweis auf die verwendete Aufnahme.
+- **Importierte Aufnahmen** und ausgewählte WAV-Dateien bekommen keine Modellangabe. Das gilt auch für einen exportierten Flash-Song, den du wieder als Datei auswählst: Die App erkennt ihn nur, wenn ein vorhandener Song genau diese Datei schon verwendet.
+
 ## macOS-Release-Pakete
 
 Die Release-Pakete laufen in der App-Sandbox. macOS startet dort keine nachträglich geladenen Programme. Für Apple Silicon gibt es deshalb zwei signierte Enginepakete, gebaut mit demselben Schalter:
@@ -570,6 +580,7 @@ Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
 | Zustimmung fehlt oder ist ungültig | Modellauswahl in der Desktop-App öffnen und die Lizenz erneut prüfen. Über MCP und Handy geht das nicht. |
 | Runtime ließ sich nicht einrichten | `logs/flash-setup.log` ansehen, dann erneut installieren. Geladene Dateien werden weiterverwendet. |
 | Dateipfad ist für Windows zu lang | [Kurzer Ordner unter Windows](#kurzer-ordner-unter-windows) lesen. Als Ausweg in einer PowerShell als Administrator `Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1` ausführen, Windows neu starten und erneut installieren. Ob das in jedem Fall reicht, ist nicht geprüft. |
+| Windows hat eine Verknüpfung gesperrt (`os error 448`) | Music Generator beenden, über das Startmenü neu öffnen und erneut installieren. Hintergrund in der [Installationsanleitung](desktop.md#start). |
 | Dateien fehlen oder sind verändert | Runtime unter **Einstellungen → Engines** reparieren. |
 | Anderes Programm hat geantwortet | Erneut versuchen. Die App wählt einen neuen Port. |
 | Zu wenig Grafikspeicher | Andere Programme schließen, kleinere Variante oder kürzeren Song wählen. |

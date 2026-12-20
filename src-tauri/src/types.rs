@@ -181,6 +181,10 @@ pub struct RemixOptions {
     pub source_song_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub extension: Option<ExtensionOptions>,
+    /// Set by the backend only. A stored `null` means that no other model is known, while songs
+    /// without the field were saved before origins existed.
+    #[serde(skip_deserializing)]
+    pub origin: Option<crate::remix_origin::RemixOrigin>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]

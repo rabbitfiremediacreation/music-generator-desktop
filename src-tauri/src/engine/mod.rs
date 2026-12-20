@@ -146,11 +146,7 @@ async fn start_one(
         .no_proxy()
         .timeout(Duration::from_secs(2))
         .build()?;
-    let cpu_args = if cpu {
-        device::cpu_arguments(binary, cancel).await?
-    } else {
-        Vec::new()
-    };
+    let device_args = device::arguments(binary, std::env::consts::OS, cpu, cancel).await?;
     let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
     for _ in 0..3 {
         if tokio::time::Instant::now() >= deadline {
@@ -179,7 +175,7 @@ async fn start_one(
         if let Some(chunk) = settings.vae_chunk {
             args.extend(["--vae-chunk".into(), chunk.to_string()]);
         }
-        args.extend(cpu_args.iter().cloned());
+        args.extend(device_args.iter().cloned());
         let observation = BackendLog::capture(log);
         let mut process = OwnedProcess::spawn(binary, &args, cpu, log)?;
         let url = format!("http://127.0.0.1:{port}");

@@ -148,11 +148,11 @@ fn from_song(state: &AppState, song: &Song) -> Result<GenerateRequest> {
     Ok(request)
 }
 
-/// Derive new songs from a stored one. Like a reused song in the studio, they start over
-/// instead of repeating the continuation that made the original.
-pub(super) async fn variants(state: Arc<AppState>, args: Value) -> Result<Value> {
-    let song = state.db.song(super::string(&args, "id")?)?;
-    let mut request = from_song(&state, &song)?;
+/// The stored request of a song with the changes a client asked for. Like a reused song in the
+/// studio, it starts over instead of repeating the continuation that made the original.
+fn variant(state: &AppState, args: &Value) -> Result<Value> {
+    let song = state.db.song(super::string(args, "id")?)?;
+    let mut request = from_song(state, &song)?;
     request.group_id = Some(song.group_id);
     request.variants = args["variants"].as_u64().unwrap_or(1) as u32;
     request.seed = -1;
@@ -161,6 +161,12 @@ pub(super) async fn variants(state: Arc<AppState>, args: Value) -> Result<Value>
     }
     let mut values = serde_json::to_value(request)?;
     overlay(&mut values, &args["overrides"]);
+    Ok(values)
+}
+
+/// Derive new songs from a stored one.
+pub(super) async fn variants(state: Arc<AppState>, args: Value) -> Result<Value> {
+    let mut values = variant(&state, &args)?;
     let selection = selection(&state, &values)?;
     let policy = policy(state.clone(), selection.clone()).await?;
     values["model_selection"] = json!(selection);
@@ -215,6 +221,28 @@ async fn enqueue(state: Arc<AppState>, request: GenerateRequest, reduced: bool) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::remix_origin::fixture::Library;
+
+    #[test]
+    fn a_variant_names_the_origin_of_the_recording_it_uses() {
+        let library = Library::new();
+        let origin = library.flash("source");
+        let id = library.remix("cover", "source");
+        library.delete("source");
+        let recording = library.upload();
+        let Library { db, root } = library;
+        let state = AppState::new(db, root.path().join("resources"));
+        for (overrides, expected) in [
+            (json!({}), origin),
+            (json!({"reference_audio": recording}), Value::Null),
+        ] {
+            let args = json!({"id": id, "overrides": overrides});
+            let request = serde_json::from_value(variant(&state, &args).unwrap()).unwrap();
+            let queued = state.db.enqueue(&request).unwrap().remove(0);
+            let params = state.db.song(&queued).unwrap().params;
+            assert_eq!(params["remix"]["origin"], expected, "{overrides}");
+        }
+    }
 
     #[test]
     fn cpu_choices_preserve_saved_behavior_and_never_raise_low_steps() {

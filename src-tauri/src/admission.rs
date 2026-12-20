@@ -361,6 +361,7 @@ mod tests {
             prompt: "New arrangement".into(),
             remix: Some(RemixOptions {
                 extension: None,
+                origin: None,
                 mode: RemixMode::Cover,
                 source_song_id: Some("unavailable-source".into()),
             }),

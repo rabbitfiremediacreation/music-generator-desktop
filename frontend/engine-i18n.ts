@@ -72,3 +72,19 @@ for (const [language, [installed, available]] of Object.entries(versionLabels)) 
     engine_version_installed: installed, engine_version_available: available,
   });
 }
+
+const updateHints: Record<Language, string> = {
+  de: "Für die Engine dieses Modells gibt es ein Update.",
+  en: "An update is available for this model’s engine.",
+  es: "Hay una actualización para el motor de este modelo.",
+  fr: "Une mise à jour est disponible pour le moteur de ce modèle.",
+  it: "È disponibile un aggiornamento per il motore di questo modello.",
+  pt: "Há uma atualização para o motor deste modelo.",
+  tr: "Bu modelin motoru için bir güncelleme var.",
+  pl: "Dostępna jest aktualizacja silnika tego modelu.",
+  ru: "Для движка этой модели доступно обновление.",
+  uk: "Для рушія цієї моделі доступне оновлення.",
+  ja: "このモデルのエンジンに更新があります。",
+  zh: "此模型的引擎有可用更新。",
+};
+for (const [language, hint] of Object.entries(updateHints)) Object.assign(I18N[language as Language], { engine_update_hint: hint });
