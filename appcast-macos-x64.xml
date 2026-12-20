@@ -5,19 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>632</sparkle:version>
+      <sparkle:version>637</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.3</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-624</h2>
+      <description><![CDATA[<h2>Changes since develop-632</h2>
 <ul>
-<li>Extend 24-bit recordings with ACE-Step (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/478">#478</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/456">#456 Flash-Songs (24 Bit) lassen sich nicht mit ACE-Step verlängern</a></li>
-<li>Offer a new ending only while a Flash song can still be continued (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/477">#477</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/455">#455 ACE Music v1 Flash: „Ab einer Stelle neu“ erscheint auch ohne Zwischenergebnisse</a></li>
+<li>MCP: Flash-Songs in höherer Qualität neu rechnen und Songs mastern (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/481">#481</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/457">#457 MCP: Flash-Songs in höherer Qualität neu rechnen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/480">#480 MCP: Songs mastern</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/6292212d2bc2cd4f0c4b1223f7bbd72987878319...90d3a03a5ac6d3a1d2e7b36688bf5a07d5bd6c48">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-632/Music-Generator-0.4.1-macos-x64.zip" sparkle:edSignature="G4HEfzc6cZDd7umIHhoebsHVYUsUn1JKCnuC13exjHwc9YTLTMX+7YJcOj0K3VrcDQcBMdbj7fSzpM+fFOX2BA==" length="43140294" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/90d3a03a5ac6d3a1d2e7b36688bf5a07d5bd6c48...8326cd6bbeb259d2fafb36b99d13b791fc08f757">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-637/Music-Generator-0.4.1-macos-x64.zip" sparkle:edSignature="HtkCZRKNkb7zrL34/VX9n3t4xL/qNVL69KiENqhegCsO2dd+AjLGQQ85AaFX+/AEZGuUN/VaujUDWPJs853vDg==" length="43143370" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: KjSBOBfwqmdAY3rBL8vNska0VzErJmmI/WVV/7SSk8lnl3+LfX6NJE5HhyyNMQCwsxuWrD+9XbC1vk2Fb7thAA==
-length: 1984
+edSignature: WPqeE4pYcjfbZsXTVUMxmMc70FKV97PP+1aQpIXjb6tYn/WueAgMYujlGbgiYA6sk1HCxbmYgKDp3oTC0w16Dg==
+length: 1761
 -->
