@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { setLang } from "../i18n.js";
+import { setLang, t } from "../i18n.js";
+import { policyUnavailableText } from "../model-unavailable";
 import { catalogWithFlash, saved } from "../react/models/model-fixtures";
+import { ModelControls } from "../react/models/ModelControls";
 import { ModelManager } from "../react/models/ModelManager";
 import { ModelPickerBar } from "../react/models/ModelPickerBar";
 import { EnginesSettings } from "../react/settings/EnginesSettings";
@@ -214,12 +216,44 @@ it("explains on Windows why Flash is withheld and still removes an existing runt
   await waitFor(() => expect(changes()).toEqual(["flash_remove_runtime", "flash_clear_sessions"]));
 });
 
-it.each([["linux", true], ["macos", false]])("notes on %s whether Flash is untested on real hardware", async (platform, shown) => {
-  engineRow(platform);
+it("offers no agreement on Windows after the license was reset", async () => {
+  status = { ...statusFixture, installed: true, unsupported_reason: "flash_windows_on_hold", runtime_bytes: 1024 ** 3 };
+  engineRow("windows");
+  fireEvent.click(await screen.findByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
+  expect(screen.getByRole("button", { name: "Runtime entfernen" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Lizenz ansehen" })).toBeNull();
+});
+
+it("explains a saved Flash selection on Windows instead of asking for an engine", async () => {
+  const flash = catalogWithFlash("flash_windows_on_hold");
+  catalog = { ...flash, hardware: { ...flash.hardware, platform: "windows" } };
+  const int4 = catalog.profiles!.find(profile => profile.selection.synthesis === "ace-music-flash-int4")!.selection;
+  renderFlash(<ModelControls selection={int4} onSelectionChange={() => {}} onManage={() => {}} onOpenEngines={vi.fn()} />);
+  expect(await screen.findByText(/gibt es vorerst nicht für Windows/)).toBeTruthy();
+  expect(screen.queryByText(t("engine_install_required"))).toBeNull();
+  expect(screen.queryByText(t("expert_mode_required"))).toBeNull();
+  expect(screen.queryByRole("button", { name: t("settings_page_engines") })).toBeNull();
+});
+
+it("names only Flash reasons of the generation policy and keeps others general", () => {
+  expect(policyUnavailableText("flash_windows_on_hold", t)).toMatch(/gibt es vorerst nicht für Windows/);
+  expect(policyUnavailableText("This model profile needs at least 32 GiB of RAM; this computer has 16 GiB.", t)).toBe(t("provider_unavailable"));
+  expect(policyUnavailableText(null, t)).toBe(t("provider_unavailable"));
+});
+
+it("notes on Linux without unfolding the card that Flash is untested on real hardware", async () => {
+  engineRow("linux");
+  expect(await screen.findByText(/Unter Linux noch nicht auf echter Hardware getestet/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Verwalten · ACE Music v1 Flash" }).getAttribute("aria-expanded")).toBe("false");
+  expect(screen.getByRole("link", { name: "#412" }).getAttribute("href")).toBe("https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412");
+});
+
+it("adds no Linux note on macOS", async () => {
+  engineRow("macos");
   fireEvent.click(await screen.findByRole("button", { name: "Verwalten · ACE Music v1 Flash" }));
   expect(await screen.findByText("Modellvarianten")).toBeTruthy();
-  expect(!!screen.queryByText(/Unter Linux noch nicht auf echter Hardware getestet/)).toBe(shown);
-  expect(!!screen.queryByRole("link", { name: "#412" })).toBe(shown);
+  expect(screen.queryByText(/Unter Linux/)).toBeNull();
+  expect(screen.queryByRole("link", { name: "#412" })).toBeNull();
 });
 
 it("installs the engine package of the runtime only through its own row with the license", async () => {

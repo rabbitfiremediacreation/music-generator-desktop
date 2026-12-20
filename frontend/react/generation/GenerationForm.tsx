@@ -15,6 +15,7 @@ import { FlashQuality } from "../../flash/FlashQuality";
 import { convertSteps } from "../../flash/quality";
 import { flashOptionsProblem, flashRequest, reusedFlashOptions } from "../../flash/options";
 import { isFlashSong } from "../../flash/profile";
+import { policyUnavailableText } from "../../model-unavailable";
 import type { FlashOptions, FlashSampler } from "../../flash/types";
 import type { ReferenceAudio } from "../audio/useReferenceAudio";
 import { healthQuery, queueQuery } from "../data";
@@ -372,7 +373,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       <div className="genbar">
         {flash && <FlashVersionNote options={flashOptions} />}
         {risk && <p id="cpuGenerationWarning" className="cpu-warning" role="status" aria-live="polite">{t(device === "cpu" ? "cpu_warning" : "cpu_unknown_warning")}</p>}
-        {ready && !available && <p className="setup-error" role="status">{t(policy?.unavailable_reason || "provider_unavailable")}</p>}
+        {ready && !available && <p className="setup-error" role="status">{policyUnavailableText(policy?.unavailable_reason, t)}</p>}
         {yue2Problem && <p className="setup-error" role="status">{yue2ErrorText(yue2Problem, language)}</p>}
         {flashProblem && <p className="setup-error" role="status">{t(flashProblem)}</p>}
         {inferenceError && <p className="setup-error" role="alert">{inferenceError}</p>}

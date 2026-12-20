@@ -78,9 +78,12 @@ async fn an_interrupted_installation_is_not_installed_and_an_update_keeps_the_ol
     assert!(!older.exists());
     assert!(!layout.runtime().join("downloads").exists());
 
-    fs::write(layout.service(), b"changed").unwrap();
-    let damaged = verify(data.path(), &CancellationToken::new()).await;
-    assert_eq!(damaged.unwrap_err().to_string(), "flash_runtime_damaged");
+    #[cfg(not(windows))]
+    {
+        fs::write(layout.service(), b"changed").unwrap();
+        let damaged = verify(data.path(), &CancellationToken::new()).await;
+        assert_eq!(damaged.unwrap_err().to_string(), "flash_runtime_damaged");
+    }
 }
 
 #[test]
@@ -115,7 +118,7 @@ async fn nothing_is_downloaded_without_consent() {
 
 #[cfg(windows)]
 #[tokio::test]
-async fn windows_installs_nothing_but_still_removes_an_earlier_runtime() {
+async fn windows_installs_and_starts_nothing_but_still_removes_an_earlier_runtime() {
     let data = tempfile::tempdir().unwrap();
     let layout = Layout::new(data.path());
     consent::accept_for_test(data.path());
@@ -127,6 +130,8 @@ async fn windows_installs_nothing_but_still_removes_an_earlier_runtime() {
     assert!(layout.versions().is_empty());
 
     publish(&layout);
+    let verified = verify(data.path(), &CancellationToken::new()).await;
+    assert_eq!(verified.unwrap_err().to_string(), "flash_windows_on_hold");
     fs::create_dir_all(layout.sessions()).unwrap();
     remove(data.path()).unwrap();
     clear_sessions(data.path()).unwrap();

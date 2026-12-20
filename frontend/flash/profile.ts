@@ -7,6 +7,9 @@ const isFlash = ({ capabilities }: { capabilities: ModelAbilities }) => capabili
 /** The publisher's Python service, which the app installs on request. The native engine is part of the app's engines. */
 const usesService = ({ capabilities }: CatalogProfile) => capabilities.flash_service === true;
 
+/** The app withholds the publisher's service on this system for now (#502); nothing can be set up. */
+export const isWithheldFlash = (profile: CatalogProfile | undefined) => profile?.unavailable_reason === "flash_windows_on_hold";
+
 /** Whether setting up this profile includes the publisher's runtime. */
 export const needsFlashRuntime = (profile: CatalogProfile) => usesService(profile) && profile.engine_installed === false;
 

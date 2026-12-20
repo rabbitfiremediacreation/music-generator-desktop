@@ -108,7 +108,7 @@ export function FlashEngineRow({ onOpenModels }: { onOpenModels: () => void }) {
     </>}
     <div className="settings-actions">
       {installed && <>
-        {!accepted && <button type="button" className="aktion" disabled={busy} onClick={install}>{text.license_view}</button>}
+        {!accepted && !unsupported && <button type="button" className="aktion" disabled={busy} onClick={install}>{text.license_view}</button>}
         <button type="button" className="sek" disabled={busy || !accepted || unsupported} onClick={() => action.mutate({ run: flashApi.verifyRuntime, done: text.verified })}>{text.verify}</button>
         <button type="button" className="sek" disabled={busy || !accepted || unsupported} onClick={() => setup.mutate({ repair: true })}>{text.repair}</button>
       </>}

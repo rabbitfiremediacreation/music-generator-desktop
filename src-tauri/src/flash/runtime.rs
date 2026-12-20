@@ -383,7 +383,9 @@ fn activate(layout: &Layout, ready: &Ready) -> Result<()> {
 }
 
 /// Check both programs against the recorded hashes and import the engine's Python package.
+/// Where the service is withheld, nothing of an earlier installation is started.
 pub(crate) async fn verify(data: &Path, cancel: &CancellationToken) -> Result<()> {
+    ensure_offered()?;
     let layout = Layout::new(data);
     if package::offered() {
         let folder = package::folder(data).ok_or_else(|| message("engine_install_required"))?;
