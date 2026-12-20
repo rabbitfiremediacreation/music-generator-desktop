@@ -61,11 +61,22 @@ async function notices() {
   return collectNotices(metadata, [mlxSource, ...nativeSources.map(name => path.join(sources, name))]);
 }
 
-/** Check the signature and the system-only dependencies of every build, and that the plug-in starts. */
+/**
+ * Check in the output of `otool -l` that the string table of a plug-in starts at a multiple of 8.
+ * macOS refuses to load it otherwise ("mis-aligned LINKEDIT string pool"), even with a valid signature.
+ */
+export function assertStringTableAligned(plugin, loadCommands) {
+  const offset = loadCommands.match(/cmd LC_SYMTAB\n(?:\s+\w+ \d+\n)*?\s+stroff (\d+)/)?.[1];
+  assert(offset, `${plugin}: otool reports no string table offset (LC_SYMTAB stroff), so its alignment cannot be checked`);
+  assert(Number(offset) % 8 === 0, `${plugin}: the string table starts at offset ${offset}, which is not a multiple of 8; macOS would refuse to load this plug-in`);
+}
+
+/** Check the signature, the string table and the system-only dependencies of every build, and that the plug-in starts. */
 export async function verifyFlashMlx(engine) {
   for (const build of flashMlxBuilds) {
     const plugin = path.join(engine, "flash-mlx", build.folder, "flash-mlx");
     execFileSync("codesign", ["--verify", "--strict", plugin]);
+    assertStringTableAligned(plugin, execFileSync("otool", ["-l", plugin], { encoding: "utf8" }));
     for (const line of execFileSync("otool", ["-L", plugin], { encoding: "utf8" }).trimEnd().split("\n").slice(2)) {
       assert(/^\s+\/(usr\/lib|System\/Library)\//.test(line), `The native Flash runtime depends on ${line.trim()}`);
     }
