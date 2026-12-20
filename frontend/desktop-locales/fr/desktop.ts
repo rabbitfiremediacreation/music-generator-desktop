@@ -237,7 +237,7 @@ export default {
   extend_preview: "Écouter jusqu’à la coupe",
   extend_preview_stop: "Arrêter l’écoute",
   extend_total: (length: string) => `Nouvelle durée ${length}`,
-  extend_source_format: "Choisissez un fichier WAV stéréo à 48 kHz (PCM16) à prolonger.",
+  extend_source_format: "Choisissez un fichier WAV stéréo à 48 kHz (PCM16/PCM24) à prolonger.",
   extend_source_duration: "Ajoutez au moins une seconde entière. La durée totale ne doit pas dépasser 10 minutes.",
   extend_transition_invalid: "Choisissez un point de coupe dans le morceau et un fondu enchaîné de 0 à 2 000 ms.",
   extend_result_invalid: "ACE-Step n’a pas pu générer de suite utilisable. Réessayez avec un autre seed.",

@@ -237,7 +237,7 @@ export default {
   extend_preview: "Odsłuchaj do punktu cięcia",
   extend_preview_stop: "Zatrzymaj odsłuch",
   extend_total: (length: string) => `Nowa długość ${length}`,
-  extend_source_format: "Aby wydłużyć utwór, wybierz stereofoniczny plik WAV (48 kHz, PCM16).",
+  extend_source_format: "Aby wydłużyć utwór, wybierz stereofoniczny plik WAV (48 kHz, PCM16/PCM24).",
   extend_source_duration: "Dodaj co najmniej jedną pełną sekundę. Łączny czas nie może przekroczyć 10 minut.",
   extend_transition_invalid: "Wybierz punkt cięcia w utworze i ustaw czas przenikania od 0 do 2000 ms.",
   extend_result_invalid: "ACE-Step nie zdołał wygenerować prawidłowej kontynuacji utworu. Spróbuj ponownie z innym seedem.",

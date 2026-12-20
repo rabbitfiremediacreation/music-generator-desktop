@@ -237,7 +237,7 @@ export default {
   extend_preview: "Kesme noktasına kadar dinle",
   extend_preview_stop: "Ön dinlemeyi durdur",
   extend_total: (length: string) => `Yeni süre ${length}`,
-  extend_source_format: "Uzatmak için 48 kHz stereo WAV (PCM16) dosyası seçin.",
+  extend_source_format: "Uzatmak için 48 kHz stereo WAV (PCM16/PCM24) dosyası seçin.",
   extend_source_duration: "En az bir tam saniye ekleyin. Toplam süre 10 dakikayı aşamaz.",
   extend_transition_invalid: "Şarkı içinde bir kesme noktası seçin ve çapraz geçiş süresini 0 ile 2000 ms arasında ayarlayın.",
   extend_result_invalid: "ACE-Step şarkı için uygun bir devam bölümü oluşturamadı. Farklı bir seed değeriyle tekrar deneyin.",

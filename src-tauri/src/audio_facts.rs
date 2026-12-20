@@ -8,7 +8,9 @@ use std::{
     time::SystemTime,
 };
 mod mp3;
+mod pcm16;
 mod wav;
+pub(crate) use pcm16::to_pcm16;
 pub(crate) use wav::WavFacts;
 pub(crate) use wav::{audio_data, crossfade_pcm16, float_data, pcm16_data, WavAssembly};
 

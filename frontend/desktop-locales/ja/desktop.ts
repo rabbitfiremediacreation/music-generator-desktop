@@ -237,7 +237,7 @@ export default {
   extend_preview: "カット位置まで試聴",
   extend_preview_stop: "試聴を停止",
   extend_total: (length: string) => `延長後の長さ ${length}`,
-  extend_source_format: "延長するには、ステレオ WAV ファイル（48 kHz、PCM16）を選んでください。",
+  extend_source_format: "延長するには、ステレオ WAV ファイル（48 kHz、PCM16/PCM24）を選んでください。",
   extend_source_duration: "追加する秒数は1以上の整数、曲全体の長さは10分以内にしてください。",
   extend_transition_invalid: "曲の範囲内でカット位置を選び、クロスフェードを0～2000ミリ秒に設定してください。",
   extend_result_invalid: "ACE-Step が使用可能な続きを生成できませんでした。シードを変えてもう一度お試しください。",
