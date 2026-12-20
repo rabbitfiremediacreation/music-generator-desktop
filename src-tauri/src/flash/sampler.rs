@@ -1,9 +1,10 @@
 //! The methods that turn the written music into sound, and the steps each quality level takes.
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// The service also knows `euler16` and `euler50`. They are `euler` with another default step
 /// count, and the app always states the steps.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Sampler {
     /// Computes the model twice per step.

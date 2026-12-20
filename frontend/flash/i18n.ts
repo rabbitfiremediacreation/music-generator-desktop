@@ -11,7 +11,6 @@ const en = {
   flash_setup_failed: "The Flash runtime could not be prepared. Details are in flash-setup.log in the log folder.",
   flash_runtime_damaged: "Files of the Flash runtime are missing or changed. Repair it under Settings → Engines.",
   flash_in_use: "Songs in the queue still use ACE Music v1 Flash. Finish or remove them first.",
-  flash_remote_unavailable: "ACE Music v1 Flash can only be used directly in this desktop app, not through phone access or MCP.",
   flash_service_incompatible: "The local Flash service does not match the version this app expects. Repair it under Settings → Engines.",
   flash_start_failed: "The local Flash service could not start. Details are in flash.log in the log folder.",
   flash_start_timeout: "The local Flash service did not become ready in time. Try again.",
@@ -65,7 +64,6 @@ const de: typeof en = {
   flash_setup_failed: "Die Flash-Runtime ließ sich nicht einrichten. Details stehen in flash-setup.log im Protokollordner.",
   flash_runtime_damaged: "Dateien der Flash-Runtime fehlen oder wurden verändert. Repariere sie unter Einstellungen → Engines.",
   flash_in_use: "Songs in der Warteschlange verwenden noch ACE Music v1 Flash. Schließe sie zuerst ab oder entferne sie.",
-  flash_remote_unavailable: "ACE Music v1 Flash lässt sich nur direkt in dieser Desktop-App nutzen, nicht über Handyzugriff oder MCP.",
   flash_service_incompatible: "Der lokale Flash-Dienst passt nicht zur erwarteten Version. Repariere ihn unter Einstellungen → Engines.",
   flash_start_failed: "Der lokale Flash-Dienst ließ sich nicht starten. Details stehen in flash.log im Protokollordner.",
   flash_start_timeout: "Der lokale Flash-Dienst war nicht rechtzeitig bereit. Versuche es erneut.",
@@ -114,3 +112,9 @@ for (const messages of Object.values(I18N)) Object.assign(messages, en);
 Object.assign(I18N.de, de);
 
 export const flashTexts = { en, de };
+
+/** Text for an error code of this engine. Every other message stays as it is. */
+export function flashErrorText(message: string, language: string): string {
+  const texts = language === "de" ? de : en;
+  return message.startsWith("flash_") && Object.hasOwn(texts, message) ? texts[message as keyof typeof en] : message;
+}

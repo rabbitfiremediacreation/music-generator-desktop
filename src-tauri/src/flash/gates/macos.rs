@@ -5,7 +5,9 @@ use crate::{
     flash::{consent, release, runtime, Layout},
     hardware::Hardware,
     runtime::OperationKind,
+    state::AppState,
     types::GenerateRequest,
+    verification::install_for_test,
 };
 use std::path::Path;
 
@@ -29,6 +31,18 @@ fn place_runtime(data: &Path) {
         "uv_sha256": "", "python": "environment/python"});
     std::fs::write(layout.runtime().join("ready.json"), ready.to_string()).unwrap();
     assert!(runtime::installed(data));
+}
+
+/// An app in which only the license decision is missing, or nothing on a Mac with little memory.
+pub(crate) fn ready_except_for_license(data: &Path) -> Option<AppState> {
+    if crate::hardware::inspect().ram_bytes < 24 << 30 {
+        return None;
+    }
+    let selection = profile().selection;
+    let state = state(data, &selection);
+    place_runtime(data);
+    install_for_test(data, &data.join("models"), &[selection]);
+    Some(state)
 }
 
 #[test]

@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({ phoneAccess: vi.fn(), setPhoneAccess: vi.fn() 
 vi.mock("../../backend", () => ({ backend: mocks }));
 const off: PhoneAccess = { enabled: false, port: 8767, token: "", addresses: ["http://studio.local:8767", "http://192.168.1.20:8767"], web_addresses: ["https://studio.local:8768/mobile/", "https://192.168.1.20:8768/mobile/"] };
 const on: PhoneAccess = { ...off, enabled: true, token: "abc-DEF_123" };
-const view = () => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><I18nProvider><PhoneAccessField /></I18nProvider></QueryClientProvider>;
+const view = (provider?: string) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><I18nProvider><PhoneAccessField provider={provider} /></I18nProvider></QueryClientProvider>;
 const toggle = () => screen.getByRole("switch", { name: "Handy-Zugriff" }) as HTMLInputElement;
 
 beforeEach(() => { vi.resetAllMocks(); setLang("de"); });
@@ -93,4 +93,12 @@ it("reports a busy port in the current language and shows the actual state", asy
   act(() => setLang("en"));
   expect(screen.getByRole("alert").textContent).toBe("Phone access could not start: port 8767 is in use.");
   expect(screen.getByRole("switch", { name: "Phone access" })).toBeTruthy();
+});
+
+it("asks to keep the access to oneself only while Flash is selected", async () => {
+  mocks.phoneAccess.mockResolvedValue(off);
+  const { rerender } = render(view("ace-music-flash"));
+  expect(screen.getByText(/gib ihn nicht weiter.*eigene Lizenz von ACE Music \(Abschnitt 4\.3\)/)).toBeTruthy();
+  rerender(view("ace-step"));
+  expect(screen.queryByText(/ACE Music/)).toBeNull();
 });

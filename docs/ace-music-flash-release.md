@@ -7,7 +7,9 @@ Modell von [ACE Music](https://acemusic.ai). [Technik, Grenzen und manuelle Test
 | Auflage | Umsetzung | Test |
 | --- | --- | --- |
 | Berechnung nur auf dem Gerät, kein Cloud-Fallback | `flash/service.rs`, `flash/environment.rs` | `the_service_is_started_with_explicit_app_owned_paths`, `service_environment_is_offline_and_app_owned` |
-| Kein LAN-Zugriff, keine Generierungs-API | `flash/mod.rs` (`ensure_local_only`), `admission.rs`, `mcp/library_generation.rs` | `phone_and_mcp_cannot_reach_the_engine` |
+| Flash-Dienst nur auf `127.0.0.1` | `flash/service.rs` | `the_service_is_started_with_explicit_app_owned_paths` |
+| MCP und Handy nur mit Zustimmung aus der Desktop-App | `admission.rs`, `catalog/provider.rs`, `mcp/server.rs`, `phone_access.rs` | `without_consent_every_tool_points_to_the_desktop_dialog`, `with_consent_songs_are_queued_with_their_options`, `songs_wait_for_the_license_decision_on_the_computer` |
+| Hinweis, den Zugang nicht weiterzugeben (Abschnitt 4.3) | `FlashAccessNote.tsx` | `PhoneAccessField.test.tsx`, `McpSettings.test.tsx` |
 | Zustimmung vor jedem Download und jeder Nutzung | `flash/consent.rs`, `FlashTermsDialog.tsx` | `weights_are_not_requested_without_consent`, `nothing_is_downloaded_without_consent`, `flash-setup.test.tsx` |
 | Auch bei vorhandenen Dateien und alter Warteschlange | `verification.rs`, `admission.rs` | `existing_files_do_not_replace_the_license_decision`, `new_retried_and_restored_jobs_stop_at_the_license` |
 | Gewichte nur direkt vom offiziellen Repository | `models/catalog.json`, `flash/release.rs` | `catalog_takes_every_weight_from_the_pinned_official_repository`, `every_download_is_pinned_to_an_official_release` |
@@ -22,7 +24,7 @@ Modell von [ACE Music](https://acemusic.ai). [Technik, Grenzen und manuelle Test
 ## Vor der Veröffentlichung
 
 - [ ] Projektinhaber: archivierte Freigabe mit dem Umfang in [Lizenz und Umfang der Freigabe](ace-music-flash.md#lizenz-und-umfang-der-freigabe) vergleichen.
-- [ ] Projektinhaber: bestätigen, dass die Sperre von MCP und Handyzugriff der Freigabe entspricht.
+- [ ] Projektinhaber: vor dem Release bestätigen, dass die Freigabe die Steuerung per MCP und Handy umfasst.
 - [ ] [Manuellen Test](ace-music-flash.md#manueller-test-je-plattform) auf Windows und Linux mit NVIDIA-Karte und auf einem Mac mit einer selbst gebauten Version durchführen.
 - [ ] Experimentelle Engine: über die Oberfläche und als signiertes Paket in der App-Sandbox prüfen (Vorhören, Pause, Neustart, Entwurf, Retake, Transponieren). Im Hörvergleich mit der offiziellen Runtime prüfen. Auf einem Mac ohne M5 oder mit macOS vor 26.2 prüfen.
 - [ ] macOS: [Song aus einem signierten Paket](ace-music-flash.md#song-aus-einem-signierten-paket) mit beiden Engines erzeugen und die Notarisierung der Enginepakete im CI-Lauf ansehen.

@@ -584,3 +584,51 @@ it("shows the ACE Music attribution in the fixed navigation", async () => {
   expect(link.getAttribute("href")).toBe("https://acemusic.ai");
   expect(link.closest("nav")).toBeTruthy();
 });
+
+const flashModel = models.profiles.find(profile => profile.selection.synthesis === "ace-music-flash-mlx-4bit")!;
+const flash: ActiveGenerationProfile = { selection: flashModel.selection, name: flashModel.name, capabilities: flashModel.capabilities as ActiveGenerationProfile["capabilities"], available: true };
+function answer(path: string, body: unknown, status = 200) {
+  const original = request.getMockImplementation()!;
+  request.mockImplementation(async (url: string, options?: RequestInit) => url === path ? Response.json(body, { status }) : original(url, options));
+}
+
+it("creates a sung Flash song within the limits of the profile", async () => {
+  answer("/api/generation-profile", flash);
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+  const length = await screen.findByLabelText<HTMLInputElement>("Length (seconds)");
+  expect([length.min, length.max]).toEqual(["5", "600"]);
+  expect(screen.queryByRole("switch", { name: "Ignore recommended maximum length" })).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: "Your idea" }), { target: { value: "warm jazz" } });
+  fireEvent.click(screen.getByRole("switch", { name: "Instrumental" }));
+  const submit = screen.getByRole<HTMLButtonElement>("button", { name: "Generate on computer" });
+  expect(submit.disabled).toBe(true);
+  fireEvent.change(screen.getByRole("textbox", { name: "Lyrics" }), { target: { value: "[verse]\nHello" } });
+  fireEvent.change(length, { target: { value: "120" } });
+  expect(screen.getByRole("link", { name: "ACE Music" })).toBeTruthy();
+  fireEvent.click(submit);
+  await waitFor(() => expect(request.mock.calls.some(([path]) => path === "/api/generate")).toBe(true));
+  const [, options] = request.mock.calls.find(([path]) => path === "/api/generate")!;
+  expect(JSON.parse(options.body)).toEqual({
+    model_selection: flash.selection, title: "", prompt: "warm jazz", style: "", lyrics: "[verse]\nHello", instrumental: false,
+    duration: 120, variants: 1, folder_id: null, keep_caption: true, seed: -1,
+  });
+});
+
+it("points to the computer while the Flash license is not accepted", async () => {
+  answer("/api/generation-profile", { ...flash, available: false, unavailable_reason: "flash_consent_required" });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+  expect(await screen.findByText(/review the license there/)).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Your idea" }).closest("fieldset")!.disabled).toBe(true);
+});
+
+it("explains Flash errors instead of showing their codes", async () => {
+  answer("/api/generation-profile", flash);
+  answer("/api/generate", { detail: "flash_text_too_long" }, 400);
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+  fireEvent.change(await screen.findByRole("textbox", { name: "Your idea" }), { target: { value: "warm jazz" } });
+  fireEvent.click(screen.getByRole("button", { name: "Generate on computer" }));
+  expect(await screen.findByText(/together may have up to 4,096 characters/)).toBeTruthy();
+});

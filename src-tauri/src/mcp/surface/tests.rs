@@ -72,6 +72,39 @@ fn generation_schema_accepts_only_staged_reference_ids() {
 }
 
 #[test]
+fn flash_options_describe_themselves_without_references() {
+    let schema = &definitions()["generate_music"]["inputSchema"];
+    let flash = &schema["properties"]["flash"];
+    assert_eq!(flash["additionalProperties"], false);
+    assert!(flash["description"]
+        .as_str()
+        .unwrap()
+        .contains("https://acemusic.ai"));
+    assert!(!flash.to_string().contains("$ref"));
+    let schema = jsonschema::validator_for(schema).unwrap();
+    for valid in [
+        json!(null),
+        json!({}),
+        json!({"bpm": 300, "language": "de", "redo": 32, "score_semitones": -12}),
+        json!({"sampler": "ab3", "sampling": {"music": {"temperature": 0.05, "top_k": 1000}}}),
+        json!({"retake": {"song_id": "song", "seconds": 12.5, "extend": true}}),
+    ] {
+        assert!(schema.is_valid(&json!({"flash": valid})), "{valid}");
+    }
+    for invalid in [
+        json!({"bpm": 301}),
+        json!({"language": "German"}),
+        json!({"redo": 24}),
+        json!({"score_octaves": 3}),
+        json!({"sampling": {"music": {"temperature": 2.1}}}),
+        json!({"retake": {"song_id": "song"}}),
+        json!({"tempo": 90}),
+    ] {
+        assert!(!schema.is_valid(&json!({"flash": invalid})), "{invalid}");
+    }
+}
+
+#[test]
 fn public_generation_accepts_metered_clip_inputs_without_duration() {
     let tools = definitions();
     let schema = jsonschema::validator_for(&tools["generate_music"]["inputSchema"]).unwrap();

@@ -50,7 +50,7 @@ Nicht angeboten werden:
 
 `engines/flash-mlx` ist unsere eigene Umsetzung in Rust mit MLX und Metal. In der Modellauswahl heißt sie **ACE Music v1 Flash · Native MLX** und trägt das Kennzeichen **Experimentell**. Empfohlen wird weiterhin die offizielle Runtime. ACE Music hat unsere Engine weder entwickelt noch geprüft.
 
-Sie rechnet mit denselben offiziellen Dateien wie die offizielle Runtime, einschließlich Drafter, ohne Umwandlung. Lizenzdialog, Zustimmung und die Sperre für MCP und Handyzugriff gelten genauso. Die App lädt dafür weder Python noch den Dienst.
+Sie rechnet mit denselben offiziellen Dateien wie die offizielle Runtime, einschließlich Drafter, ohne Umwandlung. Lizenzdialog und Zustimmung gelten genauso, auch für MCP und Handyzugriff. Die App lädt dafür weder Python noch den Dienst.
 
 Die Engine läuft wie der offizielle Dienst als eigener Prozess, der nur auf `127.0.0.1` lauscht und dieselben Adressen für Sessions anbietet. Die App nutzt für beide denselben Code für Warteschlange, Vorschau, Pause und Retake. Die Modelle bleiben zwischen zwei Songs geladen und werden nach zehn Minuten Leerlauf entladen.
 
@@ -418,7 +418,19 @@ Gemessen am 2026-12-19 mit 4-bit auf einem M5 Pro: zwei Songs mit Gesang (Pop, R
 - Vor jeder Eingabe prüft die App Identität, Version und Datenordner des Dienstes. Antwortet ein fremdes Programm, erhält es keine Songdaten und läuft weiter.
 - Beide Dienste weisen Anfragen fremder Webseiten ab. Die experimentelle Engine beantwortet nur Anfragen an ihre genaue lokale Adresse ohne Browserherkunft.
 - Die Oberfläche spricht nur über Tauri mit Rust. Adresse und Port des Dienstes bekommt sie nicht.
-- **MCP und Handyzugriff sind für Flash gesperrt.** Beide wären ein Netzwerkzugang zur Generierung, und den deckt die Freigabe nicht ab. Andere Engines lassen sich dort weiter nutzen.
+
+### MCP und Handyzugriff
+
+Beide Wege steuern die laufende Desktop-App und reihen Songs in ihre Warteschlange ein. Gerechnet wird weiter nur auf diesem Rechner. Adresse und Port des Flash-Dienstes geben sie nicht weiter.
+
+- **Schutz:** MCP ist standardmäßig aus und nur für diesen Rechner eingestellt, der Handyzugriff ist standardmäßig aus. MCP verlangt einen Zugangsschlüssel und im lokalen Netzwerk TLS. Das Handy braucht die Kopplung und HTTPS.
+- **Lizenz:** Zustimmen kannst du nur im Dialog der Desktop-App. Ohne gespeicherte Zustimmung lehnt die App jeden Auftrag, jede Modellauswahl und jeden Download über MCP oder Handy ab und verweist auf den Rechner. Die Flash-Runtime lässt sich nur in der Desktop-App installieren.
+- **MCP:** `generate_music` nimmt im Feld `flash` dieselben Optionen an wie das Songformular, mit denselben Prüfungen. Beispiele stehen unter [Flash über MCP](mcp.md#ace-music-v1-flash).
+- **Handy:** Das Formular bietet Beschreibung, Stil, Songtext oder Instrumental, Länge, Varianten und Seed. Alles Weitere entscheidet das Modell.
+
+**Warum das zur Lizenz passt:** Ein „Hosted Service“ ist nach Abschnitt 1.8, das Modell anderen per API, Website, App oder auf anderem Weg aus der Ferne bereitzustellen. Hier steuerst du deine eigene App auf deinem eigenen Rechner. So lesen wir die Lizenz. Eine ausdrückliche Aussage von ACE Music zu MCP und Handyzugriff liegt diesem Dokument nicht zugrunde. Der Projektinhaber bestätigt den Umfang der Freigabe [vor dem Release](ace-music-flash-release.md#vor-der-veröffentlichung).
+
+**Gib den Zugang nicht an andere weiter.** Flash anderen als Dienst anzubieten, braucht nach Abschnitt 4.3 eine eigene Lizenz von ACE Music. Die App zeigt diesen Hinweis bei gewähltem Flash neben dem Schalter für den Handyzugriff und beim MCP-Zugriff über das lokale Netzwerk.
 
 ## Lizenz und Umfang der Freigabe
 
@@ -434,7 +446,7 @@ ACE Music hat dem Projektinhaber schriftlich erlaubt, Flash nach Abschnitt 4.3 i
 Die Erlaubnis gilt für dieses Projekt. Sie gilt nicht automatisch für Forks, andere Apps, kommerzielle Ausgaben oder Plugins. Vor diesen Änderungen muss der Projektinhaber erneut mit ACE Music sprechen:
 
 - kostenpflichtige Funktionen
-- gehostete Generierung
+- gehostete Generierung für andere (Abschnitt 4.3)
 - eigene Verteilung der Gewichte, auch in umgewandelter Form
 
 ### Hinweise für Nutzer und Betreiber
@@ -502,7 +514,7 @@ Diesen Test macht eine Person, die der Lizenz selbst zustimmt:
 
 | Meldung oder Symptom | Vorgehen |
 | --- | --- |
-| Zustimmung fehlt oder ist ungültig | Modellauswahl öffnen und die Lizenz erneut prüfen. |
+| Zustimmung fehlt oder ist ungültig | Modellauswahl in der Desktop-App öffnen und die Lizenz erneut prüfen. Über MCP und Handy geht das nicht. |
 | Runtime ließ sich nicht einrichten | `logs/flash-setup.log` ansehen, dann erneut installieren. Geladene Dateien werden weiterverwendet. |
 | Dateien fehlen oder sind verändert | Runtime unter **Einstellungen → Engines** reparieren. |
 | Anderes Programm hat geantwortet | Erneut versuchen. Die App wählt einen neuen Port. |
@@ -580,6 +592,8 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 12. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
 13. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
 14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen.
-15. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
+15. Auf dem gekoppelten Handy einen Song mit Gesang und ein Instrumental erzeugen. Der Link „ACE Music“ muss beim Erstellen und Abspielen sichtbar sein. Einen weiteren Song mit einem MCP-Client erzeugen.
+16. Zustimmung unter **Einstellungen → Engines** zurücksetzen. Handy und MCP müssen neue Songs mit Verweis auf den Rechner ablehnen. Danach erneut selbst zustimmen.
+17. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
 
 Betriebssystem, Grafikkarte, Treiber, Variante, Songlänge, Dauer der Berechnung und höchsten Speicherverbrauch notieren.

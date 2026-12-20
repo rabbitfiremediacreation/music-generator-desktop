@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
 import { Switch } from "../../Switch";
 import { phoneAccessLink, phoneAccessQrSvg, phoneNativeAddresses, phoneWebSetupLink } from "../../phone-access";
+import { FlashAccessNote } from "../../flash/FlashAccessNote";
 import type { PhoneAccess } from "../../types";
 import { useI18n } from "../i18n";
 
 const phoneAccessKey = ["phone-access"] as const;
 
 /** Applies immediately through its own command, independent of the settings dialog's Save. */
-export function PhoneAccessField() {
+export function PhoneAccessField({ provider }: { provider?: string }) {
   const { t } = useI18n();
   const hintId = useId();
   const client = useQueryClient();
@@ -40,6 +41,7 @@ export function PhoneAccessField() {
       disabled={busy} checked={current?.enabled ?? false} aria-describedby={hintId} onChange={event => change.mutate({ enabled: event.target.checked })} />
     <p id={hintId} className="small">{t("remote_tip")}</p>
     <span className="small">{t("remote_hint")}</span>
+    <FlashAccessNote provider={provider} />
     {current?.enabled && <div className="phone-access-info">
       <div className="phone-access-codes">
         {link && <div>

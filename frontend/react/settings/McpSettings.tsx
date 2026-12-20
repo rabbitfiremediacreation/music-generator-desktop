@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "../../backend";
+import { FlashAccessNote } from "../../flash/FlashAccessNote";
 import { Switch } from "../../Switch";
 import type { McpHttpConnection, McpSettings as Preferences, McpSettingsStatus } from "../../types";
 import { useI18n } from "../i18n";
@@ -14,7 +15,7 @@ function defaultEndpoint(status: McpSettingsStatus) {
 }
 
 /** MCP changes are applied separately from the rest of the settings draft. */
-export function McpSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
+export function McpSettings({ provider, onBusyChange }: { provider?: string; onBusyChange: (busy: boolean) => void }) {
   const { t } = useI18n();
   const [status, setStatus] = useState<McpSettingsStatus>();
   const [statusKnown, setStatusKnown] = useState(false);
@@ -129,6 +130,7 @@ export function McpSettings({ onBusyChange }: { onBusyChange: (busy: boolean) =>
             <option value="local">{t("mcp_local")}</option><option value="network">{t("mcp_network")}</option>
           </select>{scope === "network" && <span className="small">{t("mcp_network_hint")}</span>}
         </label>
+        {scope === "network" && <FlashAccessNote provider={provider} />}
         <label className="field mcp-port"><span className="lbl">{t("mcp_port")}</span>
           <input type="text" inputMode="numeric" aria-label={t("mcp_port")} value={port} onChange={event => edit(() => setPort(event.target.value))} aria-describedby="mcpPortHint" aria-invalid={!validPort}
             onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void apply(); } }} />

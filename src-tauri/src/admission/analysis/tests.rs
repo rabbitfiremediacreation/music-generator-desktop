@@ -1,7 +1,6 @@
 use super::*;
 use crate::{db::Database, engine::engine_path};
-use serde_json::json;
-use std::{fs, time::UNIX_EPOCH};
+use std::fs;
 
 fn hardware(ram_gib: u64) -> Hardware {
     let ram_bytes = ram_gib * 1024 * 1024 * 1024;
@@ -18,35 +17,6 @@ fn hardware(ram_gib: u64) -> Hardware {
         nvidia: None,
         cuda: None,
     }
-}
-
-// Exercise analysis admission with the same cached verification stamps as an installed profile.
-fn install_verified_models(state: &AppState, models: &Path, selection: &Selection) {
-    fs::create_dir_all(models).unwrap();
-    let mut entries = serde_json::Map::new();
-    for model in catalog::required(selection).unwrap() {
-        let path = models.join(model.file);
-        fs::write(&path, b"model fixture").unwrap();
-        let stamp = path.metadata().unwrap();
-        entries.insert(
-            path.canonicalize().unwrap().to_string_lossy().into_owned(),
-            json!([
-                model.sha256,
-                stamp.len(),
-                stamp
-                    .modified()
-                    .unwrap()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ]),
-        );
-    }
-    fs::write(
-        state.db.root.join("verified-models.json"),
-        json!({ "entries": entries }).to_string(),
-    )
-    .unwrap();
 }
 
 #[test]
@@ -75,7 +45,7 @@ fn yue2_analysis_requires_compatible_verified_ace_step_and_preserves_the_active_
     let resolve = |hardware: &Hardware| analysis_settings_for_hardware(&state, None, hardware);
     let engine = engine_path(&state.resources);
     let models = Path::new(&settings.models_dir);
-    install_verified_models(&state, models, &ace);
+    crate::verification::install_for_test(&state.db.root, models, std::slice::from_ref(&ace));
     assert_eq!(
         resolve(&ample_ram).unwrap_err().to_string(),
         "yue2_analysis_requires_ace_step"

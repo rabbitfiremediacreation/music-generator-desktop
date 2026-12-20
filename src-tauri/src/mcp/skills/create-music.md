@@ -45,6 +45,13 @@ Translate the brief into explicit `generate_music` arguments and pass `model_sel
 ```
 
 - Send only inputs the policy supports. Vocal profiles may need lyrics.
+- ACE Music v1 Flash (model by [ACE Music](https://acemusic.ai)) takes tempo, key, meter, vocal
+  language and an ABC score in `flash`. Its license can only be accepted by the user in the desktop
+  app. If a call reports that the agreement is missing, tell the user and stop.
+- To lengthen a finished song of the native Flash engine, pass it as `source_song_id` with the new
+  total `duration`, the complete `lyrics` and
+  `"flash": {"retake": {"song_id": "SONG_ID", "seconds": 64, "extend": true}}`. Start about
+  10 seconds before its end, so the old ending is replaced.
 - To vary an existing song, pass `source_song_id` and only the fields that should change.
 - On a CPU or unknown backend with more than 30 iterations, the saved behavior may be `ask`.
   Clients with elicitation let the user decide. Otherwise ask the user and pass

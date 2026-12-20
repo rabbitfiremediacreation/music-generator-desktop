@@ -11,6 +11,8 @@ const LICENSE_NAME: &str = "ACE Music v1 Flash Community License Agreement";
 /// "Last revised" date of Exhibit A. Raise it when a relevant update becomes known.
 const POLICY_REVISION: &str = "2026-12-08";
 pub(crate) const REQUIRED: &str = "flash_consent_required";
+/// What MCP and phone clients read instead of `REQUIRED`. They can neither see nor accept the license.
+pub(crate) const REMOTE_HINT: &str = "ACE Music v1 Flash needs the user's agreement to its license. Only the desktop app can record it: choose ACE Music v1 Flash in the model picker on the computer and review the license there.";
 
 static LICENSE_SHA256: LazyLock<String> =
     LazyLock::new(|| format!("{:x}", Sha256::digest(LICENSE.as_bytes())));

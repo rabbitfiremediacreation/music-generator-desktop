@@ -64,6 +64,10 @@ The mobile entry under `frontend/mobile/` is built separately into `dist-mobile/
 - The native app and PWA use local HTTPS after certificate onboarding. Clients validate the certificate chain and the hostname or IP in the HTTPS URL. Anyone who learns the shared access key can use the API while access is on. **New key** revokes it for both clients.
 - macOS: the sandbox already grants `com.apple.security.network.server`. With the macOS firewall on, the system asks once whether Music Generator may accept incoming connections; until that is allowed, requests from the phone time out while `127.0.0.1` works.
 
+### ACE Music v1 Flash
+
+The phone can also start songs with ACE Music v1 Flash by [ACE Music](https://acemusic.ai). The model runs only on the computer. Its license can be accepted only in the desktop app; until then the phone's requests are refused with a pointer to the computer. Use this access only for yourself: offering Flash to others as a service needs a separate license from ACE Music. [Background (German)](ace-music-flash.md#mcp-und-handyzugriff)
+
 ## API contract
 
 All bodies are JSON; errors are `{"detail": "…"}`.

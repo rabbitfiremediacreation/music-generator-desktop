@@ -1,6 +1,8 @@
 use super::{plan_caption, sampler::Sampler, sampling::Sampling};
 use crate::error::{message, Result};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::ops::RangeInclusive;
 
 /// Limit of the service for description and lyrics together, in characters.
 const MAX_TEXT_CHARACTERS: usize = 4096;
@@ -8,19 +10,28 @@ pub(super) const MAX_SCORE_BYTES: usize = 32 * 1024;
 
 /// Overlaps the service accepts between two pieces of a song, in latent frames (25 per second).
 const REDO_FRAMES: [u32; 3] = [12, 16, 32];
+const SEMITONES: RangeInclusive<i32> = -12..=12;
+const OCTAVES: RangeInclusive<i32> = -2..=2;
+const BPM: RangeInclusive<f64> = 0.08..=300.0;
+const MAX_LABEL_BYTES: usize = 64;
+const MIN_RETAKE_SECONDS: f64 = 0.08;
 
 /// Continue an earlier Flash song from a position. The earlier song stays unchanged.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Retake {
     pub song_id: String,
+    /// Where the new music starts.
+    #[schemars(range(min = MIN_RETAKE_SECONDS))]
     pub seconds: f64,
     /// Go on past the old end, up to the request's duration and with its lyrics.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub extend: bool,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+/// Options of ACE Music v1 Flash, a model by ACE Music (https://acemusic.ai).
+/// Omitted values leave the choice to the model.
+#[derive(Clone, Debug, Default, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct FlashOptions {
     /// Let the model choose the length; the request's duration becomes the upper limit.
@@ -29,21 +40,33 @@ pub struct FlashOptions {
     /// Write an ABC score before the music.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub compose: Option<bool>,
+    /// An ABC score to follow, with a key line (K:) and at least one bar.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(max = MAX_SCORE_BYTES))]
     pub score: Option<String>,
+    /// Move the whole score.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = *SEMITONES.start(), max = *SEMITONES.end()))]
     pub score_semitones: Option<i32>,
     /// Move only the vocal line of the score, in octaves.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = *OCTAVES.start(), max = *OCTAVES.end()))]
     pub score_octaves: Option<i32>,
-    /// Values written into the model's plan. They guide the result and are not guaranteed.
+    /// Tempo in the model's plan. Like the other plan values it guides the result without a guarantee.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = *BPM.start(), max = *BPM.end()))]
     pub bpm: Option<f64>,
+    /// Key in the model's plan, such as `A minor`.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(max = MAX_LABEL_BYTES))]
     pub keyscale: Option<String>,
+    /// Beats per bar in the model's plan, such as `3` or `4`.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(max = MAX_LABEL_BYTES))]
     pub timesignature: Option<String>,
+    /// Vocal language as an ISO 639 code, such as `en`.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(regex(pattern = "^[a-z]{2,3}$"))]
     pub language: Option<String>,
     /// Replaces the description the model writes into its plan.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -57,6 +80,7 @@ pub struct FlashOptions {
     pub sampler: Option<Sampler>,
     /// Frames of the previous piece that each piece renders again for a smooth join.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("enum" = REDO_FRAMES))]
     pub redo: Option<u32>,
     /// `false` renders the whole song at once after its last note is written.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -101,7 +125,7 @@ impl FlashOptions {
         }
         let single_line = |value: &Option<String>| {
             value.as_deref().is_none_or(|value| {
-                value.len() <= 64 && !value.contains(['\n', '\r', '<', '>', '\0'])
+                value.len() <= MAX_LABEL_BYTES && !value.contains(['\n', '\r', '<', '>', '\0'])
             })
         };
         let language = self.language.as_deref().is_none_or(|language| {
@@ -109,9 +133,9 @@ impl FlashOptions {
         });
         if self
             .score_semitones
-            .is_some_and(|n| !(-12..=12).contains(&n))
-            || self.score_octaves.is_some_and(|n| !(-2..=2).contains(&n))
-            || self.bpm.is_some_and(|n| !(0.08..=300.0).contains(&n))
+            .is_some_and(|n| !SEMITONES.contains(&n))
+            || self.score_octaves.is_some_and(|n| !OCTAVES.contains(&n))
+            || self.bpm.is_some_and(|n| !BPM.contains(&n))
             || !single_line(&self.keyscale)
             || !single_line(&self.timesignature)
             || !language
@@ -130,11 +154,9 @@ impl FlashOptions {
         {
             return Err(message("flash_invalid_plan_caption"));
         }
-        if self
-            .retake
-            .as_ref()
-            .is_some_and(|retake| !retake.seconds.is_finite() || retake.seconds < 0.08)
-        {
+        if self.retake.as_ref().is_some_and(|retake| {
+            !retake.seconds.is_finite() || retake.seconds < MIN_RETAKE_SECONDS
+        }) {
             return Err(message("flash_invalid_retake"));
         }
         Ok(())

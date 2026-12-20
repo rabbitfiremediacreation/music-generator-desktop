@@ -12,9 +12,10 @@ import { analyzedYue2Style } from "../style-tags";
 import { queueActivity } from "./activity";
 import type { ActiveGenerationProfile, Folder, Generation, Queue, Yue2Options } from "../types";
 import { Yue2Fields, yue2OptionsError } from "../yue2/Yue2Fields";
-import { yue2ErrorText, yue2Text } from "../yue2/messages";
+import { yue2Text } from "../yue2/messages";
 import { ACE_MUSIC_URL, flashText } from "../flash/messages";
 import { AuthenticationError, pairingToken, readConnection, rememberConnection, releaseMedia, RemoteApi, type FolderList, type SongCard } from "./client";
+import { errorText } from "./errors";
 import { QrScanner } from "./QrScanner";
 import { generationPhases, messages, type Language, type Message } from "./messages";
 import "./mobile.css";
@@ -259,7 +260,7 @@ export function App() {
             progress={running?.id === song.id ? progress : undefined} details={running?.id === song.id ? runningDetails : song.message || t("running")}
             remainingLabel={t("remainingTime")} />
             : <p className="song-meta">{song.status === "done" ? song.output_kind === "midi" ? "MIDI (.mid)" : duration(song.duration) : t(song.status === "queued" ? "queue" : song.status === "cancelled" ? "cancelled" : "error")}{song.bpm ? ` · ${song.bpm} BPM` : ""}</p>}
-          {song.status === "error" && song.message && <p className="song-error">{song.message}</p>}</div>
+          {song.status === "error" && song.message && <p className="song-error">{errorText(song.message, language)}</p>}</div>
         <button className={`icon-button star ${song.favorite ? "selected" : ""}`} type="button" aria-label={`${t("favorite")}: ${song.title}`} aria-pressed={song.favorite} disabled={Boolean(action)} onClick={() => void favorite(song)}>★</button>
         <div className="song-actions"><select aria-label={`${t("move")}: ${song.title}`} value={song.folder_id || ""} disabled={Boolean(action)} onChange={event => { const value = event.target.value; void run(`move-${song.id}`, async () => { await api.write(`/api/songs/${encodeURIComponent(song.id)}`, "PATCH", { folder_id: value || null }); setRevision(current => current + 1); }); }}><option value="">{t("unsorted")}</option>{folders.folders.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
           {song.output_kind === "midi"
@@ -405,7 +406,7 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
   return <section aria-labelledby="create-heading"><div className="section-heading"><div><p className="eyebrow">MAKE SOMETHING YOURS</p><h1 id="create-heading">{t("create")}</h1></div><span className="count"><Icon name="create" /></span></div><form className="panel create-form" onSubmit={event => void generate(event)}>
     {profileError ? <Failure t={t} retry={() => setRefresh(value => value + 1)}>{profileError}</Failure> : !profile && <p role="status">{t("loading")}</p>}
     {profile && <p className="muted">{profile.name}</p>}
-    {profile?.available === false && <p className="notice" role="status">{t("profileUnavailable")}</p>}
+    {profile?.available === false && <p className="notice" role="status">{profile.unavailable_reason === "flash_consent_required" ? t("flashLicense") : t("profileUnavailable")}</p>}
     {profile?.available && abilities?.reference_audio && <p className="notice" role="status">{t("profileDesktopReference")}</p>}
     {abilities && !abilities.reference_audio && <fieldset disabled={pending || analyzing || Boolean(profileError) || !profile?.available}>
       <Field title={t("title")}><input value={draft.title} placeholder={t("titleHint")} onChange={event => setDraft(value => ({ ...value, title: event.target.value }))} /></Field>
@@ -486,10 +487,10 @@ function CreateForm({ active, api, folders, language, t, onQueued }: { active: b
         </div>}
       </details>}
       {yue2 && <Yue2Fields language={language} options={yue2Options} onChange={setYue2Options} />}
-      {yue2Problem && <Failure t={t}>{yue2ErrorText(yue2Problem, language)}</Failure>}
+      {yue2Problem && <Failure t={t}>{errorText(yue2Problem, language)}</Failure>}
       <button className="primary wide generate" type="submit" disabled={pending || analyzing || incomplete || Boolean(yue2Problem)}>{pending ? t("loading") : analyzing ? t("analyzeBusy") : t(midi ? "midiGenerate" : "generate")}<Icon name="create" /></button>
     </fieldset>}
     {(pending || analyzing) && <progress className="song-activity-meter mobile-action-meter" aria-label={t(analyzing ? "analyzeBusy" : "loading")} />}
-    <p className="fine">{t("generateHint")}</p>{notice && <p className="notice" role="status">{t("analyzed")}</p>}{error && <Failure t={t}>{yue2ErrorText(error, language)}</Failure>}
+    <p className="fine">{t("generateHint")}</p>{notice && <p className="notice" role="status">{t("analyzed")}</p>}{error && <Failure t={t}>{errorText(error, language)}</Failure>}
   </form></section>;
 }

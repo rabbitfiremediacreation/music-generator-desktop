@@ -2,7 +2,7 @@
 
 Der optionale MCP-Server steuert die **laufende Desktop-App**. Er verwendet dieselbe Datenbank, dieselben Modellprüfungen, dieselbe Engine und denselben Queue-Worker. Aktionen erscheinen auch in der Oberfläche. Ein MCP-Client startet keine zweite Datenbankinstanz und keine zweite Engine.
 
-ACE Music v1 Flash lässt sich über MCP nicht verwenden. Modell von [ACE Music](https://acemusic.ai). [Grund und Umfang](ace-music-flash.md#schutz-der-lokalen-schnittstelle)
+Auch ACE Music v1 Flash lässt sich [über MCP steuern](#ace-music-v1-flash). Modell von [ACE Music](https://acemusic.ai).
 
 ## Aktivieren
 
@@ -154,6 +154,37 @@ Die Bildanalyse ist standardmäßig ausgeschaltet. Nur in der App lässt sie sic
 4. Eine Idee auswählen und gegebenenfalls bearbeiten. Erst ein eigener Aufruf von `generate_music` erzeugt Musik. Nur vom aktiven Profil unterstützte Parameter übernehmen.
 
 Die Analyse verarbeitet die Bilddaten im Arbeitsspeicher. Im Auftragsverlauf stehen die Musikvorschläge ohne JPEGs. Wie bei anderen MCP-Werkzeugen kann der Client eigene Protokolle anlegen.
+
+### ACE Music v1 Flash
+
+Das Modell stammt von [ACE Music](https://acemusic.ai) und rechnet nur auf dem Rechner, auf dem die Desktop-App läuft. Der Lizenz stimmst du dort im Dialog der Modellauswahl zu. Vorher lehnt MCP Generierung, Auswahl und Download ab.
+
+Sprache, Tempo, Tonart, Taktart und die übrigen Optionen von Flash gehören in das Feld `flash`. `tools/list` nennt alle Optionen und Grenzen. Länge und Schritte stehen wie bei anderen Modellen in `duration` und `inference_steps`.
+
+```json
+{
+  "style": "warm indie pop, female vocals",
+  "lyrics": "[verse]\nDie Stadt wird leise",
+  "duration": 90,
+  "inference_steps": 24,
+  "flash": {"language": "de", "bpm": 96, "keyscale": "A minor", "timesignature": "4"}
+}
+```
+
+**Verlängern:** Songs der nativen Flash-Engine lassen sich als neue, längere Version fortsetzen. `duration` ist die neue Gesamtlänge, `lyrics` der vollständige Songtext. `seconds` ist die Stelle, ab der neu geschrieben wird, am besten 10 Sekunden vor dem Ende.
+
+```json
+{
+  "source_song_id": "SONG_ID",
+  "duration": 120,
+  "lyrics": "[verse]\nDie Stadt wird leise\n[outro]\nBis morgen",
+  "flash": {"retake": {"song_id": "SONG_ID", "seconds": 80, "extend": true}}
+}
+```
+
+`flash` ersetzt alle geerbten Flash-Optionen des Ausgangssongs. Ohne `flash` übernimmt eine Variante sie, beginnt aber immer einen neuen Song. Fertige Songs in einer anderen Qualität neu zu rechnen, geht nur in der Desktop-App.
+
+**Gib den MCP-Zugang nicht an andere weiter.** Flash anderen als Dienst anzubieten, braucht eine eigene Lizenz von ACE Music. [Grund und Umfang](ace-music-flash.md#mcp-und-handyzugriff)
 
 ## Typischer Ablauf
 
