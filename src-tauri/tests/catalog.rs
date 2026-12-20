@@ -417,6 +417,41 @@ async fn assert_audiocraft_offline_imports(
     }
 }
 
+/// Operating system of a native library, or `None` for a file that every system can ship.
+fn library_os(file: &str) -> Option<&'static str> {
+    if file.ends_with(".dylib") || file.ends_with(".metallib") {
+        Some("macos")
+    } else if file.ends_with(".dll") {
+        Some("windows")
+    } else if file.ends_with(".so") || file.contains(".so.") {
+        Some("linux")
+    } else {
+        None
+    }
+}
+
+#[test]
+fn profiles_require_native_libraries_only_on_the_system_that_ships_them() {
+    for profile in catalog::catalog().profiles {
+        for file in &profile.runtime.required_files {
+            let Some(os) = library_os(file) else {
+                continue;
+            };
+            for platform in profile
+                .platforms
+                .iter()
+                .chain(&profile.evaluation_platforms)
+            {
+                assert_eq!(
+                    platform.os, os,
+                    "{} requires {file}",
+                    profile.selection.synthesis
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn mulacover_resolves_only_the_pinned_native_package_and_never_becomes_a_starter_model() {
     let catalog = catalog::catalog();

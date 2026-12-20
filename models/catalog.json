@@ -1213,11 +1213,7 @@
         "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7",
         "license": "Apache-2.0",
         "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
-        "executable": "engine/providers/audio.cpp/audiocpp_cli",
-        "required_files": [
-          "engine/providers/audio.cpp/libaudiocpp.0.dylib",
-          "engine/providers/audio.cpp/libsoxr.dylib"
-        ]
+        "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
         {
@@ -2445,11 +2441,7 @@
         "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7",
         "license": "Apache-2.0",
         "license_url": "https://github.com/0xShug0/audio.cpp/blob/b913f2e4cfc731eb97712af5545d80f3dbd68cad/LICENSE",
-        "executable": "engine/providers/audio.cpp/audiocpp_cli",
-        "required_files": [
-          "engine/providers/audio.cpp/libaudiocpp.0.dylib",
-          "engine/providers/audio.cpp/libsoxr.dylib"
-        ]
+        "executable": "engine/providers/audio.cpp/audiocpp_cli"
       },
       "upstream_sources": [
         {
