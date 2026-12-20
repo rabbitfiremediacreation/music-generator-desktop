@@ -112,15 +112,15 @@ export class Deck extends EventTarget {
   /** Play the heard version from the current position. A voice that still sounds fades into the new one. */
   private start(at: number) {
     if (!this.heard) return;
-    const { version: { level }, buffer } = this.heard, previous = this.voice;
+    const { version: { level }, buffer } = this.heard, previous = this.voice, first = previous ? 0 : level;
     const source = this.context.createBufferSource(), gain = this.context.createGain();
     source.buffer = buffer;
     source.connect(gain).connect(this.output);
     source.onended = () => { if (this.voice?.source === source) this.finish(); };
     this.voice = { source, gain, level };
     this.startedAt = at;
-    gain.gain.value = previous ? 0 : level;
-    gain.gain.setValueAtTime(gain.gain.value, at);
+    gain.gain.value = first;
+    gain.gain.setValueAtTime(first, at);
     gain.gain.linearRampToValueAtTime(level, at + FADE_SECONDS);
     if (previous) this.fadeOut(previous, at);
     source.start(at, this.onSample(this.position));
