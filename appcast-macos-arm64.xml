@@ -5,18 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.0</title>
-      <sparkle:version>681</sparkle:version>
+      <sparkle:version>684</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-677</h2>
+      <description><![CDATA[<h2>Changes since develop-681</h2>
 <ul>
-<li>Prepare desktop version 0.5.0 &quot;CyberTek&quot; (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/517">#517</a>)</li>
+<li>Homepage für 0.5.0: CyberTek-Stadt, Release-Songs und Mastering zum Anhören (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/482">#482</a>)</li>
+<li>Website für 0.5.0 veröffentlichen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/518">#518</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/499">#499 macOS Intel ab 0.5.0 nicht mehr bauen und ausliefern</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502">#502 ACE Music v1 Flash: Windows für 0.5.0 abschalten, bis der Defender-Fund geklärt ist</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/2895e731514ad1f127a843ed027557a1f1d8a91f...a48b6818df3e034fe2fb993d8e961f3b1955b463">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-681/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="YtWUlOTpWRFZUcey2AaxtheSF5vXOWQCFuqVDVy2MmYWxj88WbpB4czMaM5Y2Wfsz1hNtQFk/iDHCocgJbRJAw==" length="42799006" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/a48b6818df3e034fe2fb993d8e961f3b1955b463...eb351d2fe46f501f01b99879812c80bbe795e0d1">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-684/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="gCeNDTQrADhhnQ9dA2KZ5cAcJj1E+oI1ne88zoMz1yEgypDGV93ZKSvnzoNRhlX1mK7Cv05c1ExNaVQamFqwAQ==" length="42786957" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: jKCIOGiIddQoNOQZJ4yezqw2L+6TVfIXCCruwZLrVhtW3OqNFaxNOOgqxNlf8ASalpo/D1JO9Wz6RrUtg7lnCQ==
-length: 1477
+edSignature: 3vjOq1LetcqPL5+X6dKCEPCKeD888qRWjSWaKYdK0b1JYeClJNfcYrH4Pb7szkVgiVAzhd8KxHZLVaulyiieAw==
+length: 1983
 -->
