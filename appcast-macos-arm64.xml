@@ -5,18 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.4.1</title>
-      <sparkle:version>670</sparkle:version>
+      <sparkle:version>677</sparkle:version>
       <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-665</h2>
+      <description><![CDATA[<h2>Changes since develop-670</h2>
 <ul>
-<li>macOS Intel ab 0.5.0 nicht mehr bauen und ausliefern (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/500">#500</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/499">#499 macOS Intel ab 0.5.0 nicht mehr bauen und ausliefern</a></li>
+<li>ACE Music v1 Flash unter Windows vorerst abschalten (#502) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/503">#503</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502">#502 ACE Music v1 Flash: Windows für 0.5.0 abschalten, bis der Defender-Fund geklärt ist</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412">#412 ACE Music v1 Flash: auf Windows und Linux mit NVIDIA-Karten testen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/491">#491 ACE Music v1 Flash: Installation scheitert unter Windows an zu langen Pfaden</a></li>
+<li>Doku: Fixes, Ende der Intel-Macs und Flash ohne Windows in den 0.5.0-Entwürfen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/498">#498</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/499">#499 macOS Intel ab 0.5.0 nicht mehr bauen und ausliefern</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502">#502 ACE Music v1 Flash: Windows für 0.5.0 abschalten, bis der Defender-Fund geklärt ist</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412">#412 ACE Music v1 Flash: auf Windows und Linux mit NVIDIA-Karten testen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/0636c83e9d4c231cd70610ad00638b5c24b9e574...dd2753643ee6f2209abd04ac0140cf8fbfeba730">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-670/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="pNo+DNcZB/ievLdn/uithgtzgc8jY8heX0qQdNaSUxBmJfWDuKrLVCKtlQlbUFk8V4szSos4IcCvewNtCBJUCg==" length="42773449" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/dd2753643ee6f2209abd04ac0140cf8fbfeba730...2895e731514ad1f127a843ed027557a1f1d8a91f">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-677/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="8zdHm2/7Ya5CFowrAkKfdWm5OyX4Gsjpz/jWJlaxy6TpmQB2QC2fqFGDBrGGR7cNcThpGhGpFHEfipNohqr7AQ==" length="42812933" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: IxF8+6J5zbYrc1nKKG1AAxlhtxulpZ9Cfj0X5tjvFcVDKDpd+TbRTVddCeW1B7o+P+JLqRT6bVEw1TvU27WbCw==
-length: 1632
+edSignature: 6akaDLs+qm8XEjUDofoLvi8bgfpYc4/DuDmGkoO8lm9zdlXycFnuxcAA0zMWm2Nw5hE4ZB9zCczdptYulcAmDQ==
+length: 2699
 -->
