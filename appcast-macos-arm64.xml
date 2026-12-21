@@ -4,20 +4,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Music Generator</title>
     <item>
-      <title>Music Generator 0.4.1</title>
-      <sparkle:version>677</sparkle:version>
-      <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
+      <title>Music Generator 0.5.0</title>
+      <sparkle:version>681</sparkle:version>
+      <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-670</h2>
+      <description><![CDATA[<h2>Changes since develop-677</h2>
 <ul>
-<li>ACE Music v1 Flash unter Windows vorerst abschalten (#502) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/503">#503</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502">#502 ACE Music v1 Flash: Windows für 0.5.0 abschalten, bis der Defender-Fund geklärt ist</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412">#412 ACE Music v1 Flash: auf Windows und Linux mit NVIDIA-Karten testen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/491">#491 ACE Music v1 Flash: Installation scheitert unter Windows an zu langen Pfaden</a></li>
-<li>Doku: Fixes, Ende der Intel-Macs und Flash ohne Windows in den 0.5.0-Entwürfen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/498">#498</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/499">#499 macOS Intel ab 0.5.0 nicht mehr bauen und ausliefern</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502">#502 ACE Music v1 Flash: Windows für 0.5.0 abschalten, bis der Defender-Fund geklärt ist</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412">#412 ACE Music v1 Flash: auf Windows und Linux mit NVIDIA-Karten testen</a></li>
+<li>Prepare desktop version 0.5.0 &quot;CyberTek&quot; (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/517">#517</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/dd2753643ee6f2209abd04ac0140cf8fbfeba730...2895e731514ad1f127a843ed027557a1f1d8a91f">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-677/Music-Generator-0.4.1-macos-arm64.zip" sparkle:edSignature="8zdHm2/7Ya5CFowrAkKfdWm5OyX4Gsjpz/jWJlaxy6TpmQB2QC2fqFGDBrGGR7cNcThpGhGpFHEfipNohqr7AQ==" length="42812933" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/2895e731514ad1f127a843ed027557a1f1d8a91f...a48b6818df3e034fe2fb993d8e961f3b1955b463">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-681/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="YtWUlOTpWRFZUcey2AaxtheSF5vXOWQCFuqVDVy2MmYWxj88WbpB4czMaM5Y2Wfsz1hNtQFk/iDHCocgJbRJAw==" length="42799006" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 6akaDLs+qm8XEjUDofoLvi8bgfpYc4/DuDmGkoO8lm9zdlXycFnuxcAA0zMWm2Nw5hE4ZB9zCczdptYulcAmDQ==
-length: 2699
+edSignature: jKCIOGiIddQoNOQZJ4yezqw2L+6TVfIXCCruwZLrVhtW3OqNFaxNOOgqxNlf8ASalpo/D1JO9Wz6RrUtg7lnCQ==
+length: 1477
 -->
