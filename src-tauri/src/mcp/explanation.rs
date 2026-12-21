@@ -18,6 +18,7 @@ pub(super) fn explanation(error: &Error) -> String {
         "master_curve_name_taken" => "Another curve already has this name. list_master_curves shows them.",
         "master_curve_songs" => "A curve needs 1 to 20 songs.",
         "master_curve_length" => "One of the songs is longer than 30 minutes.",
+        "master_curve_disjoint" => "The songs have too few frequency ranges in common for one curve.",
         "master_curve_silent" => "One of the songs is silent or too short to measure.",
         "stem_engine_missing" => "The stem separation engine is not installed. If the user agrees to the download, use set_stem_model with download_missing=true. master_song works without it when tracks=false.",
         "stem_model_missing" => "The stem separation model is not installed or not active. list_stem_models shows its state and set_stem_model sets it up. master_song works without it when tracks=false.",

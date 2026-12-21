@@ -107,7 +107,7 @@ export interface Song {
   cover_path?: string; cover_url?: string; cover_thumbnail_url?: string;
 }
 export interface Folder { id: string; name: string; count: number }
-export interface Filter { q?: string; favorites?: boolean; group?: string; folder?: string }
+export interface Filter { q?: string; favorites?: boolean; group?: string; folder?: string; recorded?: boolean }
 export interface SongPage { songs: Song[]; total: number }
 export interface CoverBatchProgress {
   total: number; processed: number; failed: number; last_failure: [string, string] | null;

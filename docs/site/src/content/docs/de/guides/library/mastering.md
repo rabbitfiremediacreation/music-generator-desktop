@@ -57,7 +57,7 @@ Gefällt dir die Klangbalance bestimmter Songs, berechnest du daraus eine eigene
 1. Öffne im Fenster **Mastern** den Bereich **Eigene Kurven**.
 2. Gib der Kurve einen Namen.
 3. Hake Songs aus der Bibliothek an oder wähle mit **Dateien hinzufügen …** Aufnahmen von deinem Rechner. Beides lässt sich mischen, bis zu 20 Songs.
-4. Klicke auf **Kurve berechnen**. **Abbrechen** stoppt die Messung.
+4. Klicke auf **Kurve berechnen**. **Berechnung abbrechen** stoppt die Messung.
 
 Die neue Kurve steht dann bei der **Stilrichtung** und ist gleich ausgewählt. Mehrere Songs zählen gleich viel, egal wie laut oder lang sie sind. Stilstärke und Grenzen gelten wie bei jeder Stilrichtung: Dein Song nähert sich der Kurve an, wird aber nicht verbogen.
 

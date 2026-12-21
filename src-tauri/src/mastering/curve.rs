@@ -22,7 +22,7 @@ impl Curve {
     }
 
     /// This curve shifted so that its body lies at 0 dB.
-    fn relative(self) -> Self {
+    pub fn relative(self) -> Self {
         let body = self.level(BODY);
         Self(
             self.0
@@ -69,6 +69,11 @@ impl Curve {
         Self(std::array::from_fn(|band| {
             self.0[band].filter(|_| support.0[band].is_some())
         }))
+    }
+
+    /// Whether every level lies within `most` decibels of the body.
+    pub fn stays_within(&self, most: f64) -> bool {
+        self.0.iter().flatten().all(|level| level.abs() <= most)
     }
 
     /// How far this curve lies above `target` in every band that both have.

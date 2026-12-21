@@ -166,10 +166,7 @@ pub fn import_library_authorized(
              FROM legacy.song_masters WHERE file IS NOT NULL",
             [],
         )?;
-        tx.execute(
-            "INSERT OR IGNORE INTO master_curves SELECT id,name,levels,created_at FROM legacy.master_curves",
-            [],
-        )?;
+        crate::mastering::own_curves::store::import(&tx)?;
         tx.execute(
             "INSERT INTO folders SELECT id,name,created_at FROM legacy.folders",
             [],

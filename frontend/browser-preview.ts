@@ -9,6 +9,7 @@ import { previewContinuation, previewFlashSongs, previewMaster, previewParts, pr
 import { previewAudio, previewPassage } from "./browser-preview-audio";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
+import { canMaster } from "./mastering/song";
 import type { MasterCurve, MasterOptions } from "./mastering/types";
 import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
@@ -63,6 +64,7 @@ export function installBrowserPreview() {
     return songs.filter(song =>
       (!query || `${song.title} ${song.caption}`.toLowerCase().includes(query)) &&
       (!filter.favorites || song.favorite) &&
+      (!filter.recorded || canMaster(song)) &&
       (!filter.group || song.group_id === filter.group) &&
       (!filter.folder || filter.folder === "none" || song.folder_id === filter.folder));
   }
@@ -150,7 +152,8 @@ export function installBrowserPreview() {
         curves = [...curves, curve];
         return curve;
       }
-      case "cancel_master_curve": return null;
+      case "cancel_master_curve":
+      case "release_master_curve_files": return null;
       case "rename_master_curve": curves = curves.map(curve => curve.id === args.id ? { ...curve, name: String(args.name) } : curve); return null;
       case "delete_master_curve": curves = curves.filter(curve => curve.id !== args.id); return null;
       case "preview_master": return previewPassage(8);

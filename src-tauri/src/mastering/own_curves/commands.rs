@@ -4,12 +4,13 @@ use super::{
 };
 use crate::{
     audio_import::AUDIO_EXTENSIONS,
-    error::{message, Result},
+    error::{message, Error, Result},
     state::AppState,
 };
 use std::sync::Arc;
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 type Desktop<'a> = State<'a, Arc<AppState>>;
@@ -58,25 +59,39 @@ pub(crate) async fn pick_master_curve_files(
 }
 
 /// Compute a curve from library songs and chosen files. A newer request stops this one, so does
-/// `cancel_master_curve`. The files stay known until it succeeds, so it can be tried again.
+/// `cancel_master_curve` with the same `request`, even before it begins. The files stay known
+/// until it succeeds, so it can be tried again.
 #[tauri::command]
 pub(crate) async fn create_master_curve(
     state: Desktop<'_>,
     name: String,
     songs: Vec<String>,
     files: Vec<Uuid>,
+    request: u64,
     progress: Channel<Progress>,
 ) -> Result<Entry> {
     let cancel = state.runtime.cancellation();
-    if let Some(previous) = state
-        .own_curves
-        .running
-        .lock()
-        .unwrap()
-        .replace(cancel.clone())
-    {
-        previous.cancel();
+    let running = &state.own_curves.running;
+    if !running.lock().unwrap().begin(request, cancel.clone()) {
+        return Err(Error::Cancelled);
     }
+    let result = compute(&state, &name, songs, &files, &cancel, progress).await;
+    running.lock().unwrap().finish(request);
+    if result.is_ok() {
+        state.own_curves.release(&files);
+    }
+    result
+}
+
+/// Look up the chosen files and measure everything.
+async fn compute(
+    state: &AppState,
+    name: &str,
+    songs: Vec<String>,
+    files: &[Uuid],
+    cancel: &CancellationToken,
+    progress: Channel<Progress>,
+) -> Result<Entry> {
     let references = {
         let chosen = state.own_curves.files.lock().unwrap();
         let files = files.iter().map(|key| {
@@ -89,24 +104,22 @@ pub(crate) async fn create_master_curve(
             .chain(files)
             .collect::<Result<Vec<_>>>()?
     };
-    let entry = create(&state, &name, &references, &cancel, |update| {
+    create(state, name, &references, cancel, |update| {
         let _ = progress.send(update);
     })
-    .await?;
-    state
-        .own_curves
-        .files
-        .lock()
-        .unwrap()
-        .retain(|key, _| !files.contains(key));
-    Ok(entry)
+    .await
 }
 
+/// Stop request `request`, also before it begins. A newer one stays as it is.
 #[tauri::command]
-pub(crate) fn cancel_master_curve(state: Desktop<'_>) {
-    if let Some(cancel) = state.own_curves.running.lock().unwrap().take() {
-        cancel.cancel();
-    }
+pub(crate) fn cancel_master_curve(state: Desktop<'_>, request: u64) {
+    state.own_curves.running.lock().unwrap().cancel(request);
+}
+
+/// Forget the paths of chosen files that no curve will come from.
+#[tauri::command]
+pub(crate) fn release_master_curve_files(state: Desktop<'_>, files: Vec<Uuid>) {
+    state.own_curves.release(&files);
 }
 
 #[tauri::command]

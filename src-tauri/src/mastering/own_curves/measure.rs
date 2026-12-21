@@ -1,5 +1,5 @@
 //! Computes an own curve from songs, with the measurement that also decides about a master.
-use super::{store::Entry, Curve, BODY};
+use super::{store::Entry, usable, Curve, BODY};
 use crate::{
     analysis_format::engine_input,
     audio_export::{self, AudioFormat},
@@ -57,31 +57,35 @@ pub(crate) async fn create(
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
     }
-    state.db.add_master_curve(name, &Curve::mean(&curves))
+    let mean = Curve::mean(&curves);
+    if !usable(&mean) {
+        return Err(message("master_curve_disjoint"));
+    }
+    state.db.add_master_curve(name, &mean)
 }
 
-/// The curve of one song. Working files disappear with it.
+/// The curve of one song. Every converted file lies in the working folder and disappears with it.
 async fn measured(
     state: &AppState,
     reference: &Reference,
     cancel: &CancellationToken,
 ) -> Result<Curve> {
     let desk = separation::workspace(&state.db.root)?;
-    let (cache, key, source) = match reference {
+    let source = match reference {
         Reference::Song(id) => {
             let song = state.db.song(id)?;
             let path = song
                 .audio_path()
                 .filter(|_| song.status == "done")
                 .ok_or_else(|| message("Song audio is unavailable"))?;
-            (state.db.root.as_path(), id.as_str(), PathBuf::from(path))
+            PathBuf::from(path)
         }
-        Reference::File(path) => (desk.path(), "file", copy(path, desk.path()).await?),
+        Reference::File(path) => copy(path, desk.path()).await?,
     };
     let wav = audio_export::convert(
         &state.resources,
-        cache,
-        key,
+        desk.path(),
+        "reference",
         &source,
         AudioFormat::Wav,
         cancel,

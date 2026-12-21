@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flashSong, renderFlash } from "../flash/test-support";
 import { I18N, setLang } from "../i18n.js";
-import type { Song } from "../types";
+import type { Filter, Song, SongPage } from "../types";
 import { MasterDialog } from "./MasterDialog";
 import { defaultMasterOptions, type CurveProgress, type MasterCurve, type MasterOptions } from "./types";
 
@@ -17,6 +17,7 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: mocks.confirm }));
 
 let curves: MasterCurve[];
 let create: (args: Args) => Promise<MasterCurve>;
+let library: (args: Args) => Promise<SongPage>;
 const other = flashSong({ id: "other", title: "Quay" });
 const midi = flashSong({ id: "midi", title: "Score", output_kind: "midi" });
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args as Args);
@@ -41,13 +42,17 @@ beforeEach(() => {
     curves = [...curves, curve];
     return curve;
   };
+  library = async args => {
+    const songs = (args.filter as Filter).recorded ? [flashSong(), other] : [midi, flashSong(), other];
+    return { songs, total: songs.length };
+  };
   mocks.confirm.mockReset().mockResolvedValue(true);
   mocks.invoke.mockReset().mockImplementation(async (command: string, args: Args) => {
     switch (command) {
       case "stem_models": return { models: [{ id: "htdemucs", status: "ready" }] };
       case "master_style": return "neutral";
       case "master_curves": return curves;
-      case "list_song_page": return { songs: [flashSong(), other, midi], total: 3 };
+      case "list_song_page": return library(args);
       case "pick_master_curve_files": return [{ id: "key", name: "reference.flac" }];
       case "create_master_curve": return create(args);
       case "rename_master_curve": curves = curves.map(curve => ({ ...curve, name: String(args.name) })); return null;
@@ -97,15 +102,18 @@ it("shows the progress and keeps the choice after a cancellation", async () => {
   type("Name der Kurve", "Nacht");
   fireEvent.click(button("Kurve berechnen"));
   await screen.findByText("Song 2 von 2 wird gemessen …");
-  fireEvent.click(button("Abbrechen"));
-  expect(calls("cancel_master_curve")).toHaveLength(1);
+  expect(button("Mastern").disabled).toBe(true);
+  expect(button("Berechnung abbrechen").closest("details")).toBeNull();
+  fireEvent.click(button("Berechnung abbrechen"));
   stop("Operation cancelled");
   await waitFor(() => expect(button("Kurve berechnen").disabled).toBe(false));
   expect(screen.queryByRole("alert")).toBeNull();
   fireEvent.click(button("Kurve berechnen"));
   await screen.findByText("Song 2 von 2 wird gemessen …");
   view.unmount();
-  expect(calls("cancel_master_curve")).toHaveLength(2);
+  const [first, second] = calls("create_master_curve").map(args => Number(args.request));
+  expect(second).toBeGreaterThan(first);
+  expect(calls("cancel_master_curve")).toEqual([{ request: first }, { request: second }]);
 });
 
 it("explains why a curve could not be computed", async () => {
@@ -115,6 +123,52 @@ it("explains why a curve could not be computed", async () => {
   type("Name der Kurve", "Trip-Hop");
   fireEvent.click(button("Kurve berechnen"));
   expect((await screen.findByRole("alert")).textContent).toMatch(/heißt schon so/);
+});
+
+it("masters only with the new curve once it is computed", async () => {
+  let finish = (_: MasterCurve) => {};
+  create = () => new Promise(resolve => { finish = resolve; });
+  await open();
+  fireEvent.click(screen.getByLabelText("Quay A"));
+  type("Name der Kurve", "Nacht");
+  fireEvent.click(button("Kurve berechnen"));
+  await waitFor(() => expect(button("Mastern").disabled).toBe(true));
+  await waitFor(() => expect(calls("create_master_curve")).toHaveLength(1));
+  curves = [...curves, { id: "new", name: "Nacht" }];
+  finish({ id: "new", name: "Nacht" });
+  await waitFor(() => expect(button("Mastern").disabled).toBe(false));
+  fireEvent.click(button("Mastern"));
+  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { curve: { id: "new" } } }));
+});
+
+it("forgets files that were removed, left behind or chosen too late", async () => {
+  const view = await open();
+  fireEvent.click(button("Dateien hinzufügen …"));
+  await screen.findByText("reference.flac");
+  fireEvent.click(button("Löschen: reference.flac"));
+  expect(calls("release_master_curve_files")).toEqual([{ files: ["key"] }]);
+  fireEvent.click(button("Dateien hinzufügen …"));
+  await screen.findByText("reference.flac");
+  let choose = (_: MasterCurve[]) => {};
+  mocks.invoke.mockImplementationOnce(() => new Promise(resolve => { choose = resolve; }));
+  fireEvent.click(button("Dateien hinzufügen …"));
+  await waitFor(() => expect(calls("pick_master_curve_files")).toHaveLength(3));
+  view.unmount();
+  expect(calls("release_master_curve_files")).toHaveLength(2);
+  choose([{ id: "late", name: "late.wav" }]);
+  await waitFor(() => expect(calls("release_master_curve_files")[2]).toEqual({ files: ["late"] }));
+});
+
+it("shows when the library cannot be read and tries again", async () => {
+  await open();
+  const working = library;
+  library = async () => { throw "database is locked"; };
+  type("Songs der Bibliothek suchen", "quay");
+  const alert = await screen.findByRole("alert", {}, { timeout: 5_000 });
+  library = working;
+  fireEvent.click(within(alert).getByRole("button"));
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  expect(calls("list_song_page").at(-1)).toMatchObject({ filter: { q: "quay", recorded: true } });
 });
 
 it("renames a curve in place", async () => {

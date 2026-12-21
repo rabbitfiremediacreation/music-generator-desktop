@@ -6,11 +6,13 @@ pub(crate) mod store;
 #[cfg(test)]
 mod tests;
 
-use super::curve::{Curve, BODY};
+use super::{
+    curve::{Curve, BODY},
+    latest_request::LatestRequest,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, path::PathBuf, sync::Mutex};
-use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 /// The own curve a master aims for. People and agents only name its `id`, the app adds the values
@@ -26,10 +28,18 @@ pub struct OwnCurve {
 }
 
 impl OwnCurve {
-    /// Whether it holds a curve, which a library changed by hand could lack.
     pub(super) fn valid(&self) -> bool {
-        self.levels.level(BODY).is_some()
+        usable(&self.levels)
     }
+}
+
+/// No recording has a band further away from its body than this, in decibels.
+const FURTHEST_DB: f64 = 120.0;
+
+/// Whether a song can be compared with `curve`. Songs without common bands have no such mean, and
+/// a library changed by hand could hold anything.
+fn usable(curve: &Curve) -> bool {
+    curve.level(BODY).is_some() && curve.stays_within(FURTHEST_DB)
 }
 
 /// What the dialog for a new curve needs until the curve is done. It lives only in memory.
@@ -37,5 +47,12 @@ impl OwnCurve {
 pub(crate) struct Workbench {
     /// The files chosen in the dialog of the system. The interface only learns their keys.
     files: Mutex<HashMap<Uuid, PathBuf>>,
-    running: Mutex<Option<CancellationToken>>,
+    running: Mutex<LatestRequest>,
+}
+
+impl Workbench {
+    fn release(&self, files: &[Uuid]) {
+        let mut known = self.files.lock().unwrap();
+        known.retain(|key, _| !files.contains(key));
+    }
 }

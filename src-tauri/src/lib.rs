@@ -273,6 +273,7 @@ pub fn run() {
             mastering::own_curves::commands::pick_master_curve_files,
             mastering::own_curves::commands::create_master_curve,
             mastering::own_curves::commands::cancel_master_curve,
+            mastering::own_curves::commands::release_master_curve_files,
             mastering::own_curves::commands::rename_master_curve,
             mastering::own_curves::commands::delete_master_curve,
             flash::commands::flash_terms,

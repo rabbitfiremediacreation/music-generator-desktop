@@ -359,10 +359,11 @@ fn an_import_leaves_masters_without_a_file_behind() {
     for lost in [false, true] {
         let (root, db) = library();
         finish(&root, &db, Options::default(), "one.wav");
+        let levels = serde_json::to_string(&[Some(0.0); crate::mastering::curve::BANDS]).unwrap();
         db.lock()
             .execute(
-                "INSERT INTO master_curves VALUES('4d2b6e0a-0000-4000-8000-000000000000','Mine','[]','2026-01-01')",
-                [],
+                "INSERT INTO master_curves VALUES('4d2b6e0a-0000-4000-8000-000000000000','Mine',?1,'2026-01-01')",
+                [levels],
             )
             .unwrap();
         if lost {

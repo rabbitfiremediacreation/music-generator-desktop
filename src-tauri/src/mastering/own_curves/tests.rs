@@ -8,11 +8,12 @@ use crate::{
     error::{Error, Result},
     mastering::{
         curve::BANDS,
-        plan::balance,
-        profile::Meter,
+        plan::{balance, stages},
+        profile::Profile,
+        render::measure,
         tests::{noise, RATE},
         work::Work,
-        Amount, Options, Preset, Style,
+        Amount, Options, Preset, Spectral, Style,
     },
     state::AppState,
     stems::{
@@ -58,6 +59,51 @@ fn apart(one: &Curve, other: &Curve) -> f64 {
         .into_iter()
         .map(|level| level.expect("both curves hold every band").abs())
         .fold(0.0, f64::max)
+}
+
+/// Three seconds of equally loud tones as a mono file.
+fn write_tones(path: &Path, rate: u32, tones: &[f64]) {
+    let frames = rate * 3;
+    let mut file = std::fs::File::create(path).unwrap();
+    header(&mut file, WaveFormat::Float32, u64::from(frames), rate, 1).unwrap();
+    let samples: Vec<u8> = (0..frames)
+        .flat_map(|frame| {
+            let time = std::f64::consts::TAU * f64::from(frame) / f64::from(rate);
+            let sum: f64 = tones.iter().map(|tone| (tone * time).sin()).sum();
+            ((0.05 * sum) as f32).to_le_bytes()
+        })
+        .collect();
+    file.write_all(&samples).unwrap();
+}
+
+/// "Balanced" at full strength towards `levels`, without the spectral filter.
+fn towards(levels: Curve) -> Options {
+    Options {
+        spectral: Spectral::Off,
+        style_amount: Amount(100),
+        curve: Some(OwnCurve {
+            id: Uuid::nil(),
+            levels,
+        }),
+        ..Options::default()
+    }
+}
+
+/// How far the filters of a master of `profile` change a quiet tone, in decibels.
+fn response(profile: &Profile, options: Options, frequency: f64) -> f64 {
+    let turn = std::f64::consts::TAU * frequency / f64::from(RATE);
+    let tone: Vec<_> = (0..RATE)
+        .map(|frame| [1e-3 * (turn * f64::from(frame)).sin(); 2])
+        .collect();
+    let mut block = tone.clone();
+    for stage in &mut stages(profile, options, f64::from(RATE)) {
+        stage.process(&mut block);
+    }
+    let settled = |block: &[[f64; 2]]| -> f64 {
+        let tail = &block[RATE as usize / 2..];
+        tail.iter().map(|pair| pair[0] * pair[0]).sum()
+    };
+    10.0 * (settled(&block) / settled(&tone)).log10()
 }
 
 /// A library with one finished song.
@@ -139,7 +185,7 @@ fn a_song_measured_as_its_own_curve_stays_unchanged_at_any_strength() {
         let path = folder.path().join("song.wav");
         write(&path, rate, 5, 0.1, dull);
         let levels = curve(&path, &work()).unwrap();
-        let profile = crate::mastering::render::measure(&path, &work()).unwrap();
+        let profile = measure(&path, &work()).unwrap();
         for amount in (0..=100).map(Amount) {
             let options = Options {
                 style_amount: amount,
@@ -159,24 +205,46 @@ fn a_song_measured_as_its_own_curve_stays_unchanged_at_any_strength() {
 }
 
 #[test]
-fn a_range_the_curve_does_not_know_stays_as_it_is() {
-    let mut seed = 7;
-    let mut meter = Meter::new(f64::from(RATE), 2);
-    let block: Vec<_> = (0..RATE * 5).map(|_| [0.1 * noise(&mut seed); 2]).collect();
-    meter.add(&block);
-    let profile = meter.finish();
-    let dull = Curve::from_fn(|frequency| (frequency < 3_000.0).then_some(0.0));
-    for preset in [Preset::Warm, Preset::Clear] {
-        let options = Options {
-            curve: Some(OwnCurve {
-                id: Uuid::nil(),
-                levels: dull,
-            }),
-            ..Options::default()
-        };
-        let gains = balance(&profile, preset, &options.goal(&profile.spectrum));
-        assert_eq!(gains[2..], [0.0; 2], "{preset:?}");
+fn a_song_of_few_tones_stays_unchanged_with_its_own_mean() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("tones.wav");
+    for tones in [&[281.25, 750.0][..], &[60.0, 1_000.0, 6_000.0]] {
+        write_tones(&path, 48_000, tones);
+        let mean = Curve::mean(&[curve(&path, &work()).unwrap()]);
+        let profile = measure(&path, &work()).unwrap();
+        let options = towards(mean);
+        let gains = balance(&profile, Preset::Balanced, &options.goal(&profile.spectrum));
+        assert!(
+            gains.iter().all(|gain| gain.abs() < 1e-9),
+            "{tones:?} {gains:?}"
+        );
     }
+}
+
+#[test]
+fn a_range_the_curve_does_not_know_is_not_filtered() {
+    let folder = tempfile::tempdir().unwrap();
+    let (reference, song) = (
+        folder.path().join("low.wav"),
+        folder.path().join("song.wav"),
+    );
+    write(&reference, 16_000, 5, 0.1, 0.0);
+    write(&song, RATE, 5, 0.1, 0.9);
+    let levels = Curve::mean(&[curve(&reference, &work()).unwrap()]);
+    let profile = measure(&song, &work()).unwrap();
+    for preset in [Preset::Balanced, Preset::Warm, Preset::Clear] {
+        let options = Options {
+            preset,
+            ..towards(levels)
+        };
+        for frequency in [10_000.0, 12_000.0, 16_000.0] {
+            let change = response(&profile, options, frequency);
+            assert!(change.abs() < 0.1, "{preset:?} {frequency} Hz: {change} dB");
+        }
+    }
+    write(&reference, RATE, 5, 0.1, 0.0);
+    let full = Curve::mean(&[curve(&reference, &work()).unwrap()]);
+    assert!(response(&profile, towards(full), 12_000.0) > 3.0);
 }
 
 #[tokio::test]
@@ -217,6 +285,110 @@ async fn songs_and_files_become_one_curve_and_leave_no_trace() {
         )
         .unwrap();
     assert!(!row.contains("Secret") && !row.contains("song"));
+}
+
+#[tokio::test]
+async fn songs_without_common_ranges_make_no_curve() {
+    let (_root, state) = studio();
+    let outside = tempfile::tempdir().unwrap();
+    let files = [("low.wav", 550.0), ("high.wav", 2_000.0)].map(|(name, tone)| {
+        let path = outside.path().join(name);
+        write_tones(&path, RATE, &[tone]);
+        Reference::File(path)
+    });
+    for file in &files {
+        let Reference::File(path) = file else {
+            unreachable!()
+        };
+        curve(path, &work()).unwrap();
+    }
+    let error = compute(&state, "Mine", &files).await.unwrap_err();
+    assert_eq!(error.to_string(), "master_curve_disjoint");
+    assert!(state.db.master_curves().unwrap().is_empty());
+}
+
+/// Replace the audio of the song in `studio` with a compressed file.
+fn compress(root: &Path, state: &AppState) {
+    std::fs::write(root.join("songs/song.mp3"), b"compressed").unwrap();
+    let con = state.db.lock();
+    con.execute("UPDATE songs SET file='song.mp3'", []).unwrap();
+}
+
+fn assert_no_working_files(root: &Path) {
+    assert!(!root.join("export").exists());
+    let desks = std::fs::read_dir(root.join("stems/masters")).unwrap();
+    assert_eq!(desks.count(), 0);
+}
+
+#[tokio::test]
+async fn an_undecodable_library_song_leaves_no_working_files() {
+    let (root, state) = studio();
+    compress(root.path(), &state);
+    let songs = [Reference::Song("song".into())];
+    let error = compute(&state, "Mine", &songs).await.unwrap_err();
+    assert_eq!(error.to_string(), "audio_read");
+    assert_no_working_files(root.path());
+}
+
+/// A codec that hands out a finished WAV file runs below the real supervisor.
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires MUSIC_ENGINE_QA_SUPERVISOR, the path of the built app"]
+async fn a_decoded_library_song_leaves_no_working_files() {
+    use std::os::unix::fs::PermissionsExt;
+    let (root, mut state) = studio();
+    compress(root.path(), &state);
+    let resources = tempfile::tempdir().unwrap();
+    let codec = crate::audio_export::codec_path(resources.path());
+    std::fs::create_dir_all(codec.parent().unwrap()).unwrap();
+    let wav = root.path().join("songs/song.wav");
+    let script = format!("#!/bin/sh\ncp '{}' \"$4\"\n", wav.display());
+    std::fs::write(&codec, script).unwrap();
+    std::fs::set_permissions(&codec, std::fs::Permissions::from_mode(0o755)).unwrap();
+    state.resources = resources.path().into();
+    let songs = [Reference::Song("song".into())];
+    compute(&state, "Mine", &songs).await.unwrap();
+    assert_no_working_files(root.path());
+}
+
+#[test]
+fn an_import_takes_only_curves_the_app_could_have_written() {
+    let (_root, state) = studio();
+    let con = state.db.lock();
+    con.execute_batch(
+        "ATTACH ':memory:' AS legacy;
+         CREATE TABLE legacy.master_curves(id,name,levels,created_at);",
+    )
+    .unwrap();
+    let flat = serde_json::to_string(&Curve::from_fn(|_| Some(0.0))).unwrap();
+    let id = "4d2b6e0a-0000-4000-8000-00000000000";
+    let extreme = flat.replacen("0.0", "500.0", 1);
+    let silent = flat.replace("0.0", "null");
+    for (id, name, levels) in [
+        (format!("{id}1"), "Good", flat.as_str()),
+        ("broken".into(), "Bad id", &flat),
+        (format!("{id}2"), "Two\nlines", &flat),
+        (format!("{id}3"), "Short", "[0.0]"),
+        (format!("{id}4"), "Extreme", &extreme),
+        (format!("{id}5"), "No body", &silent),
+        (format!("{id}6"), "No numbers", "{}"),
+    ] {
+        con.execute(
+            "INSERT INTO legacy.master_curves VALUES(?1,?2,?3,'2026-01-01')",
+            [&id, name, levels],
+        )
+        .unwrap();
+    }
+    con.execute(
+        "INSERT INTO legacy.master_curves VALUES(NULL,'No id',?1,'2026-01-01')",
+        [&flat],
+    )
+    .unwrap();
+    super::store::import(&con).unwrap();
+    drop(con);
+    let curves = state.db.master_curves().unwrap();
+    assert_eq!(curves.len(), 1);
+    assert_eq!(curves[0].name, "Good");
 }
 
 #[tokio::test]
@@ -288,10 +460,10 @@ fn curves_keep_unique_names_through_renaming_and_deleting() {
     let first = db.add_master_curve("Warm", &flat).unwrap();
     let second = db.add_master_curve("Club", &flat).unwrap();
     let refused = |result: Result<()>| result.unwrap_err().to_string();
-    let added = db.add_master_curve("warm", &flat).map(|_| ());
+    let added = db.add_master_curve("Warm ", &flat).map(|_| ());
     assert_eq!(refused(added), "master_curve_name_taken");
     assert_eq!(
-        refused(db.check_curve_name("WARM")),
+        refused(db.check_curve_name("Warm")),
         "master_curve_name_taken"
     );
     let taken = db.rename_master_curve(second.id, "Warm");
@@ -302,6 +474,11 @@ fn curves_keep_unique_names_through_renaming_and_deleting() {
     }
     db.rename_master_curve(first.id, "WARM").unwrap();
     db.rename_master_curve(second.id, "Night").unwrap();
+    // Every script is compared the same way, letter by letter.
+    for name in ["Über", "über", "night"] {
+        let extra = db.add_master_curve(name, &flat).unwrap();
+        db.delete_master_curve(extra.id).unwrap();
+    }
     let names = || -> Vec<String> {
         let curves = db.master_curves().unwrap();
         curves.into_iter().map(|curve| curve.name).collect()

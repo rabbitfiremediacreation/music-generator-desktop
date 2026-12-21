@@ -1,12 +1,12 @@
 //! Own curves in the library.
-use super::{Curve, OwnCurve};
+use super::{usable, Curve, OwnCurve};
 use crate::{
     db::Database,
     error::{message, Result},
     mastering::Options,
     types::now,
 };
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -32,7 +32,8 @@ impl Database {
     /// All own curves by name.
     pub(crate) fn master_curves(&self) -> Result<Vec<Entry>> {
         let con = self.lock();
-        let mut stmt = con.prepare("SELECT id,name FROM master_curves ORDER BY name")?;
+        let mut stmt =
+            con.prepare("SELECT id,name FROM master_curves ORDER BY name COLLATE NOCASE,name")?;
         let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get(1)?)))?;
         rows.map(|row| {
             let (id, name) = row?;
@@ -118,4 +119,38 @@ impl Database {
             ..options
         })
     }
+}
+
+/// Take over the curves of the attached library `legacy`. A curve that is damaged, or whose name is
+/// already in use here, stays behind, because the songs matter more.
+pub(crate) fn import(con: &Connection) -> Result<()> {
+    let mut stmt = con.prepare(
+        "SELECT CAST(id AS TEXT),CAST(name AS TEXT),CAST(levels AS TEXT),CAST(created_at AS TEXT)
+         FROM legacy.master_curves",
+    )?;
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        let text = |column| {
+            row.get::<_, Option<String>>(column)
+                .map(Option::unwrap_or_default)
+        };
+        let (id, name, levels, created) = (text(0)?, text(1)?, text(2)?, text(3)?);
+        let Some((id, name)) = checked(&id, &name, &levels) else {
+            tracing::warn!("A damaged target curve was not imported");
+            continue;
+        };
+        con.execute(
+            "INSERT OR IGNORE INTO master_curves(id,name,levels,created_at) VALUES(?1,?2,?3,?4)",
+            params![id.to_string(), name, levels, created],
+        )?;
+    }
+    Ok(())
+}
+
+/// ID and name of a stored curve, if the app could have written it.
+fn checked<'a>(id: &str, name: &'a str, levels: &str) -> Option<(Uuid, &'a str)> {
+    let id = Uuid::parse_str(id).ok()?;
+    let name = cleaned(name).ok()?;
+    let levels = serde_json::from_str(levels).ok()?;
+    usable(&levels).then_some((id, name))
 }

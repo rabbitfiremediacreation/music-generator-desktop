@@ -57,7 +57,7 @@ If you like the tonal balance of certain songs, compute your own target curve fr
 1. Open **Own curves** in the **Master** window.
 2. Give the curve a name.
 3. Tick songs from the library or choose recordings from your computer with **Add files …**. You can mix both, up to 20 songs.
-4. Click **Compute curve**. **Cancel** stops the measurement.
+4. Click **Compute curve**. **Stop computing** ends the measurement.
 
 The new curve then appears under **Style** and is already selected. Several songs count the same, however loud or long they are. Style strength and limits apply as with every style: your song moves towards the curve but is not bent out of shape.
 

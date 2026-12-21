@@ -106,9 +106,10 @@ export const backend = {
   /** Open the file dialog of the system. Chosen files get a key and their file name, never a path. */
   pickMasterCurveFiles: (title: string) => command<MasterCurve[]>("pick_master_curve_files", { title, filter: "Audio" }),
   /** Measure library songs and chosen files and store the mean of their curves. */
-  createMasterCurve: (name: string, songs: string[], files: string[], onProgress: (progress: CurveProgress) => void) =>
-    command<MasterCurve>("create_master_curve", { name, songs, files, progress: new Channel(onProgress) }),
-  cancelMasterCurve: () => command<void>("cancel_master_curve"),
+  createMasterCurve: (name: string, songs: string[], files: string[], request: number, onProgress: (progress: CurveProgress) => void) =>
+    command<MasterCurve>("create_master_curve", { name, songs, files, request, progress: new Channel(onProgress) }),
+  cancelMasterCurve: (request: number) => command<void>("cancel_master_curve", { request }),
+  releaseMasterCurveFiles: (files: string[]) => command<void>("release_master_curve_files", { files }),
   renameMasterCurve: (id: string, name: string) => command<void>("rename_master_curve", { id, name }),
   deleteMasterCurve: (id: string) => command<void>("delete_master_curve", { id }),
   /** The sample rate as u32, then original and master as paired float32 stereo frames, all little-endian. */

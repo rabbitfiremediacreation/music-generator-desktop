@@ -11,6 +11,7 @@ mod deesser;
 mod excerpt;
 mod gain;
 mod goal;
+pub(crate) mod latest_request;
 mod level;
 mod limiter;
 mod loudness;
@@ -23,7 +24,6 @@ pub(crate) mod own_curves;
 mod plan;
 mod preset;
 mod preview;
-pub(crate) mod preview_requests;
 mod profile;
 mod proposal;
 mod reach;
@@ -206,7 +206,7 @@ impl Options {
     /// What the tone of a song or track with the smoothed `spectrum` aims for.
     fn goal(&self, spectrum: &Curve) -> Goal {
         match self.curve {
-            Some(curve) => Goal::curve(&curve.levels, self.style_amount, spectrum),
+            Some(curve) => Goal::own(&curve.levels, self.style_amount, spectrum),
             None => Goal::new(self.style.unwrap_or_default(), self.style_amount, spectrum),
         }
     }
