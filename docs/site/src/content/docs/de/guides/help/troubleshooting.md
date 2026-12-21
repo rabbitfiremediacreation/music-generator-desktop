@@ -29,6 +29,17 @@ Stelle unter **Einstellungen → Modelle → LLM - Text** die Option **Sprachmod
 - Reicht der Arbeitsspeicher? **XL** blendet die App sonst aus.
 - Steht dort, dass der Expert Mode nötig ist? Schalte ihn ein oder wähle **Empfohlene Auswahl übernehmen**.
 
+## ACE Music v1 Flash fehlt in der Auswahl
+
+- **Windows:** Flash gibt es vorerst nicht. Warum, steht in [#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502).
+- **Mac:** Flash braucht einen Apple-Chip und mindestens 24 GiB Arbeitsspeicher.
+- **Linux:** Flash braucht eine NVIDIA-Karte mit mindestens 7,5 GiB Grafikspeicher.
+- Hast du der Lizenz zugestimmt und die Runtime installiert? Wie das geht, steht unter [Flash einrichten](../../settings/flash/).
+
+## Die Verlängerung bleibt stumm
+
+Meldet die App „ACE-Step hat für den neuen Teil nur Stille geliefert“, [öffne ein Issue](#protokolle-finden-und-hilfe-bekommen) und nenne Grafikkarte und App-Version.
+
 ## Ein Download schlägt fehl
 
 Prüfe Internetverbindung und freien Speicher und starte den Download erneut. Er setzt dort fort, wo er aufgehört hat. Lehnt Hugging Face ab, brauchst du ein [Token](../../settings/models/#geschützte-modelle-laden).
@@ -46,7 +57,6 @@ Starte die App danach neu. Halte den Knopf mindestens fünf Sekunden gedrückt.
 
 - Unter Windows und Linux muss **Python 3.12** installiert sein. Starte die App nach der Installation neu.
 - Unter **Einstellungen → Modelle → Engines** muss die **Demucs-Laufzeit** installiert sein.
-- Auf Intel-Macs gibt es die Funktion nicht.
 
 ## Das Handy findet den Rechner nicht
 

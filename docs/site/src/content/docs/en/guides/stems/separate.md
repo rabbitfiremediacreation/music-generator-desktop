@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Music Generator splits a recording into individual stems such as vocals, drums, bass and accompaniment. This works with library songs and your own files on Apple Silicon, Windows and Linux. Intel Macs are not supported.
+Music Generator splits a recording into individual stems such as vocals, drums, bass and accompaniment. This works with library songs and your own files on Apple Silicon, Windows and Linux.
 
 ## Set it up once
 

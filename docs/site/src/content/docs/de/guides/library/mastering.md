@@ -1,10 +1,8 @@
 ---
 title: Songs mastern
 description: Klang, Stereobreite und Lautheit fertiger Songs anpassen und mit dem Original vergleichen.
-draft: true
 sidebar:
   order: 4
-  badge: "0.5.0"
 ---
 
 Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn und passt Klang, Stereobreite und Lautheit an. Das geht mit allen Songs, die als Audio vorliegen, egal mit welcher Engine sie entstanden sind. Nichts davon läuft von selbst, und das Original bleibt immer erhalten.
@@ -97,7 +95,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
 
-Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern).
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
 
 ## Neu mastern oder entfernen
 

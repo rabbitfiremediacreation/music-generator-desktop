@@ -31,6 +31,8 @@ Use the share menu in Safari or your browser's install function to add the web a
 
 For the **Music Generator Remote** app, set up the certificate first as well (steps 1 to 3). Then scan the code under **iPhone app** with the camera.
 
+You can also start songs with [ACE Music v1 Flash](../../music/flash/#start-songs-from-your-phone-or-with-mcp) from your phone. Accept its license in the desktop app first.
+
 ## Stay safe
 
 - Only use phone access on networks you trust. Anyone with the key can control your library.

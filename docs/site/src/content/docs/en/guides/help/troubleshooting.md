@@ -29,6 +29,17 @@ Under **Settings → Models → LLM - Text**, set **Language model runs on** to 
 - Is there enough memory? Otherwise the app hides **XL**.
 - Does it say that Expert Mode is required? Turn it on or choose **Use recommended selection**.
 
+## ACE Music v1 Flash is missing from the selection
+
+- **Windows:** Flash is not available for now. [#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502) explains why.
+- **Mac:** Flash needs an Apple chip and at least 24 GiB of memory.
+- **Linux:** Flash needs an NVIDIA card with at least 7.5 GiB of graphics memory.
+- Have you accepted the license and installed the runtime? [Set up Flash](../../settings/flash/) explains how.
+
+## The extension stays silent
+
+If the app reports “ACE-Step returned only silence for the new part”, [open an issue](#find-logs-and-get-help) and include your graphics card and app version.
+
 ## A download fails
 
 Check your internet connection and free space and start the download again. It continues where it stopped. If Hugging Face denies it, you need a [token](../../settings/models/#download-gated-models).
@@ -46,7 +57,6 @@ Then restart the app. Hold the button for at least five seconds.
 
 - On Windows and Linux, **Python 3.12** must be installed. Restart the app after installing it.
 - The **Demucs runtime** must be installed under **Settings → Models → Engines**.
-- The feature is not available on Intel Macs.
 
 ## The phone cannot find the computer
 

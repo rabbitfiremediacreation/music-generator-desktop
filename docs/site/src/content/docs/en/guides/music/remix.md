@@ -26,6 +26,8 @@ A remix takes an existing song as its template and creates a new version. The or
 
 - An installed **ACE-Step** model.
 - A **WAV file** of up to ten minutes and 120 MiB.
-- Permission to use the recording. Publishing the remix may require another permission.
+- Permission to use the recording. Publishing the remix may require another permission. If the source was made with another model, the remix also lists that model’s terms under **••• → Usage terms**, in the **Source recording** section.
+
+For songs from [ACE Music v1 Flash](../flash/), the menu item is called **Remix from recording**. Flash can also rework a song itself, for example with new lyrics or a new ending from a chosen point.
 
 Only want to change single instruments? The [mixer](../../stems/mixer/) is the better tool for that.

@@ -1,10 +1,8 @@
 ---
 title: CyberTek anpassen
 description: Farben, Szene, Charakter und Animationen des Themes CyberTek einstellen.
-draft: true
 sidebar:
   order: 6
-  badge: "0.5.0"
 ---
 
 **CyberTek** ist das Release-Theme von 0.5.0: eine Cyberpunk-Stadt hinter deinem Studio, mit Regen, Neonlicht und einer Figur als Hologramm. Neue Installationen starten damit. Wer die App schon nutzt, behält sein Theme.

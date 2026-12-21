@@ -20,4 +20,8 @@ Ab Version 0.4.0 hängt ACE-Step eine Fortsetzung an einen Song an, bis er zehn 
 
 Die Verlängerung zählt immer ab der ursprünglichen Länge: Aus einer Minute werden mit 30 zusätzlichen Sekunden 1:30 Minuten.
 
-Unterstützt werden Stereo-WAVs mit 48 kHz und 16 Bit. Songs, die du mit ACE-Step erzeugt hast, passen.
+Unterstützt werden Stereo-WAVs mit 48 kHz und 16 oder 24 Bit. Die verlängerte Fassung hat 16 Bit. Songs aus ACE-Step und aus [ACE Music v1 Flash](../flash/#mit-ace-step-verlängern) passen. Bei Flash-Songs heißt der Menüpunkt **Aufnahme mit ACE-Step verlängern**.
+
+Bleibt der neue Teil stumm, meldet die App: „ACE-Step hat für den neuen Teil nur Stille geliefert. Bitte melde diesen Fehler mit Grafikkarte und App-Version.“
+
+Stammt die Aufnahme von einem anderen Modell, nennt die verlängerte Fassung unter **••• → Nutzungsbedingungen** im Abschnitt **Vorlage** auch dessen Bedingungen.

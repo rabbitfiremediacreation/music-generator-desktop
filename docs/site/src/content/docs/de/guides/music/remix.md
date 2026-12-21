@@ -26,6 +26,8 @@ Ein Remix nimmt einen vorhandenen Song als Vorlage und macht daraus eine neue Fa
 
 - Ein installiertes **ACE-Step**-Modell.
 - Eine **WAV-Datei** mit höchstens zehn Minuten und 120 MiB.
-- Die Erlaubnis, die Aufnahme zu verwenden. Willst du den Remix veröffentlichen, kann eine weitere Erlaubnis nötig sein.
+- Die Erlaubnis, die Aufnahme zu verwenden. Willst du den Remix veröffentlichen, kann eine weitere Erlaubnis nötig sein. Stammt die Vorlage von einem anderen Modell, nennt der Remix unter **••• → Nutzungsbedingungen** im Abschnitt **Vorlage** auch dessen Bedingungen.
+
+Bei Songs aus [ACE Music v1 Flash](../flash/) heißt der Menüpunkt **Remix aus der Aufnahme**. Flash kann einen Song auch selbst umbauen, etwa mit neuem Text oder einem neuen Ende ab einer Stelle.
 
 Nur einzelne Instrumente ändern? Dafür ist der [Mixer](../../stems/mixer/) besser geeignet.

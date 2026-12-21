@@ -20,4 +20,8 @@ From version 0.4.0, ACE-Step can add a continuation to a song, up to a total of 
 
 The extension always counts from the original length: one minute plus 30 extra seconds makes 1:30.
 
-Stereo WAVs with 48 kHz and 16 bits are supported. Songs you created with ACE-Step fit.
+Stereo WAVs with 48 kHz and 16 or 24 bits are supported. The extended version is 16-bit. Songs from ACE-Step and from [ACE Music v1 Flash](../flash/#extend-with-ace-step) fit. For Flash songs, the menu item is called **Extend recording with ACE-Step**.
+
+If the new part stays silent, the app reports: “ACE-Step returned only silence for the new part. Please report this error with your graphics card and app version.”
+
+If the recording was made with another model, the extended version also lists that model’s terms under **••• → Usage terms**, in the **Source recording** section.

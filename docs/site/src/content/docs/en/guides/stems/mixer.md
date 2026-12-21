@@ -20,6 +20,7 @@ Open a separated song with **••• → Mixer** or through **Mix** on the lef
 - **Thresh, Ratio** and the controls below: compressor that evens out loud and quiet parts
 - **De-Ess:** softens harsh S sounds
 - **FX 1 to 4:** reverb, echo and chorus shared by several stems
+- **Maximizer** on the master: makes the whole mix [louder](../../library/mastering/#make-the-whole-mix-louder)
 
 Drag controls up or down. Hold <kbd>Shift</kbd> for finer steps and double-click to reset. You can type values in the field below a control.
 

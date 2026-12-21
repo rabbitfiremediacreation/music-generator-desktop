@@ -9,19 +9,20 @@ An **engine** is the program that does the computing. A **model** holds what has
 
 ## Install another engine
 
-Open **Settings → Models → Engines** and click **Install**. When there is a new version, the button says **Update**.
+Open **Settings → Models → Engines** and click **Install**. When there is a new version, the button says **Update**. If the engine of a model is out of date, the model picker points this out too: “An update is available for this model’s engine.” **Engines** takes you straight to the update. You can still create songs until then.
 
 ![Engine management with installed and available engines. Versions and sizes are sample values.](../../../../../assets/screenshots/manual/en/settings-engines.webp)
 
 | Engine | Used for | Runs on |
 | --- | --- | --- |
 | **ACE-Step** | Songs with vocals, instrumentals, remixes | macOS, Windows, Linux |
+| [**ACE Music v1 Flash**](../flash/) | Songs with vocals, instrumentals, rework through the score | Apple Silicon with 24 GiB RAM or more, Linux with NVIDIA and 7.5 GiB of graphics memory or more. Not on Windows for now |
 | **YuE2** | Songs with vocals | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 8 GB of graphics memory or more |
 | **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Vocals, instrumentals, sound effects, remixes | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 6 GB of graphics memory or more |
 | **Mimetic A0** | Short clips | Apple Silicon with 16 GiB RAM or more |
 | **Text2midi** | MIDI files | Apple Silicon, Windows and Linux with 8 GB RAM or more |
 
-Larger models need more memory. HeartMuLa, for example, needs at least 24 GiB RAM on a Mac or 12 GB of graphics memory. On Windows and Linux, none of these models except ACE-Step has been tested on real graphics cards yet.
+Larger models need more memory. HeartMuLa, for example, needs at least 24 GiB RAM on a Mac or 12 GB of graphics memory. On Windows and Linux, none of these models except ACE-Step has been tested on real graphics cards yet. If a model needs more graphics memory than you have, the model picker says how much it needs and how much your computer has.
 
 ## Add a model
 
@@ -55,4 +56,4 @@ If a file is damaged or missing, the app tells you its name. Nothing is deleted.
 
 **Music generation** shows how much space each model uses and lets you delete it. You can only delete the active model after switching to another one. Your songs are kept.
 
-Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.4.1/README.md#engines-und-voraussetzungen-in-041) (in German).
+Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/README.md#engines-und-voraussetzungen-in-050) (in German).

@@ -13,6 +13,8 @@ Jeder Song landet automatisch in deiner Bibliothek. Entstehen mehrere Versionen,
 
 Klicke auf das Cover, um einen Song abzuspielen. In der Wellenform springst du an jede Stelle. Ein Klick auf den Titel zeigt Einzelheiten wie Modell, Länge und Tempo.
 
+Mit **Mastern** in der Songzeile gibst du einem Song den letzten Schliff. Wie das geht, steht unter [Songs mastern](../mastering/).
+
 ## Finden
 
 - **Suchen** durchsucht deine Bibliothek, während du tippst.

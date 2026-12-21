@@ -1,10 +1,8 @@
 ---
 title: Songs mit ACE Music v1 Flash
 description: Songs schon beim Entstehen anhören, umbauen, verlängern und die Qualität nachträglich erhöhen.
-draft: true
 sidebar:
   order: 8
-  badge: "0.5.0"
 ---
 
 **ACE Music v1 Flash** von [ACE Music](https://acemusic.ai) schreibt zu deiner Idee erst eine Partitur und nimmt dann den Song auf. Dadurch kannst du Melodie und Aufbau später weiterverwenden. Vorher musst du die Engine [einrichten](../../settings/flash/).
@@ -131,8 +129,8 @@ Ein neues Ende, eine Verlängerung und eine andere Qualität rechnen mit den üb
 Handy und KI-Assistent steuern deine laufende App, gerechnet wird weiter auf deinem Rechner. Der Lizenz stimmst du vorher in der Desktop-App zu, über Handy und MCP geht das nicht.
 
 - **[Handy-Zugriff](../../settings/phone/):** Du gibst Idee, Stil, Text oder Instrumental, Länge, Versionen und Seed an. Alles Weitere entscheidet das Modell.
-- **[MCP](../../settings/mcp/):** Ein KI-Assistent kann dieselben Flash-Optionen setzen wie das Songformular, etwa Tempo, Tonart, Gesangssprache oder eine eigene Partitur. Sie gehören in das Feld `flash`, [Beispiele stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#ace-music-v1-flash). Songs der Engine **Native MLX** kann er auch verlängern.
+- **[MCP](../../settings/mcp/):** Ein KI-Assistent kann dieselben Flash-Optionen setzen wie das Songformular, etwa Tempo, Tonart, Gesangssprache oder eine eigene Partitur. Sie gehören in das Feld `flash`, [Beispiele stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#ace-music-v1-flash). Songs der Engine **Native MLX** kann er auch verlängern.
 
-Per MCP kann der Assistent auch die [Qualität eines fertigen Songs erhöhen](#qualität-nachträglich-erhöhen) und ihn danach [mastern](../../library/mastering/#per-mcp-mastern). [So läuft es ab](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern). Vom Handy aus geht beides nicht.
+Per MCP kann der Assistent auch die [Qualität eines fertigen Songs erhöhen](#qualität-nachträglich-erhöhen) und ihn danach [mastern](../../library/mastering/#per-mcp-mastern). [So läuft es ab](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern). Vom Handy aus geht beides nicht.
 
 Eine LoRA für neue Songs wählst du nur in der Desktop-App.
