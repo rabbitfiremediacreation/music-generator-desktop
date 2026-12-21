@@ -32,9 +32,11 @@ impl Work {
         self.frames.store(frames, Relaxed);
     }
 
-    /// Take back announced frames that turned out to need no reading.
+    /// Take back announced frames that turned out to need no reading, and publish the progress
+    /// this leaves.
     pub(super) fn skip(&self, frames: u64) {
         self.frames.fetch_sub(frames, Relaxed);
+        self.publish(self.processed.load(Relaxed));
     }
 
     /// How many announced frames are still missing. Negative if more were processed than announced.
@@ -55,9 +57,14 @@ impl Work {
     pub(super) fn advance(&self, frames: usize) -> Result<()> {
         self.check()?;
         let processed = self.processed.fetch_add(frames as u64, Relaxed) + frames as u64;
+        self.publish(processed);
+        Ok(())
+    }
+
+    /// Send the percentage of `processed` frames, if it changed.
+    fn publish(&self, processed: u64) {
         let percent = (processed * 100 / self.frames.load(Relaxed).max(1)).min(100) as u8;
         self.percent
             .send_if_modified(|last| std::mem::replace(last, percent) != percent);
-        Ok(())
     }
 }

@@ -115,7 +115,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
     };
     let defaults = json!(crate::mastering::Options::default());
     let options = &tools["master_song"]["inputSchema"]["properties"];
-    for name in ["preset", "spectral", "maximizer", "mix"] {
+    for name in ["preset", "spectral", "maximizer", "loudness", "mix"] {
         assert_eq!(options[name]["default"], defaults[name], "{name}");
     }
     assert!(!options.to_string().contains("$ref"));
@@ -123,7 +123,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
     assert!(valid(
         "master_song",
         json!({"id": "s", "tracks": true, "preset": "warm", "spectral": "strong",
-            "maximizer": "bands", "mix": {"vocals": -3, "drums": 1.5}})
+            "maximizer": "bands", "loudness": "apple", "mix": {"vocals": -3, "drums": 1.5}})
     ));
     for invalid in [
         json!({"id": "s"}),
@@ -132,6 +132,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "mix": {"vocals": 3.1}}),
         json!({"id": "s", "tracks": true, "mix": {"guitar": 1}}),
         json!({"id": "s", "tracks": true, "maximiser": "clip"}),
+        json!({"id": "s", "tracks": true, "loudness": "quiet"}),
     ] {
         assert!(!valid("master_song", invalid.clone()), "{invalid}");
     }

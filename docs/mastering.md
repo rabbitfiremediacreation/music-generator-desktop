@@ -10,6 +10,7 @@
 | Spuren bearbeiten | Kompressor und EQ je Spur, vorgeschlagen und vorhörbar, sobald getrennte Spuren vorliegen, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur) |
 | Spektralfilter | Aus, Sanft oder Stark |
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
+| Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
 
 Während der Arbeit zeigt der Dialog den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent.
 
@@ -30,7 +31,7 @@ Ein Preset beschreibt ein Ziel. Die App misst den Song und korrigiert nur, was d
 | Warm | bis +1,5 dB | bis +2,5 dB | bis −3 dB | bis −3 dB | bis +5 dB | 1,5:1 | −14 LUFS |
 | Klar | – | bis −3 dB | bis +4 dB | bis +3 dB | bis +5 dB | 1,5:1 | −14 LUFS |
 
-Die Lautheit ist eine Obergrenze. Würde der Limiter die Spitzen zu stark drücken, bleibt der Master leiser. Alle Werte stehen in `src-tauri/src/mastering/preset.rs`.
+Mit der Lautheit **Preset** ist dieser Wert eine Obergrenze. Würde der Limiter die Spitzen zu stark drücken, bleibt der Master leiser. Die übrigen [Lautheitsziele](#lautheitsziele) trifft die App auf 0,5 LU, solange die Begrenzung dafür nicht über 12 dB steigt. Alle Werte stehen in `src-tauri/src/mastering/preset.rs`.
 
 Ein fünftes Preset „Club“ gab es nur im Entwurf. Bei gleicher Lautheit war es auf basslastigen Songs kaum von Druckvoll zu unterscheiden, deshalb ging es darin auf.
 
@@ -39,7 +40,7 @@ Ein fünftes Preset „Club“ gab es nur im Entwurf. Bei gleicher Lautheit war 
 1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz) und Anteil des Seitensignals.
 2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Jede Spur bekommt einen EQ und einen Kompressor, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
 3. **Gesamtklang** (`plan.rs`): Entzerrung, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung.
-4. **Lautheit und Limiter** (`render.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter bei −1,2 dBTP. Musik bleibt damit unter −1 dBTP, siehe [Spitzengrenze](#spitzengrenze).
+4. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
 Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
 
@@ -131,13 +132,15 @@ Daraus folgen die Grenzen der Regler: EQ von −6 bis +3 dB, Schwelle 0 bis 20 d
 
 ### Spitzengrenze
 
-Der Limiter schätzt Spitzen zwischen den Samples aus den 64 umliegenden Werten. Für Musik genügt das, die Grenze von −1 dBTP hat dafür 0,2 dB Reserve. Ein Test prüft sie mit der exakten Interpolationsformel an kurzen Wechselfolgen, die zwischen den Samples weit überschwingen.
+Der Limiter schätzt Spitzen zwischen den Samples aus den 64 umliegenden Werten. Für Musik genügt das, jede Grenze hat dafür 0,2 dB Reserve (`RESERVE_DB` in `maximizer.rs`). Ein Test prüft sie mit der exakten Interpolationsformel an kurzen Wechselfolgen, die zwischen den Samples weit überschwingen.
 
-Künstliche Signale können die Grenze überschreiten. Wechselt das Vorzeichen mit voller Höhe bei jedem Sample, wächst die Spitze mit der Länge der Folge immer weiter, und kein endlicher Filter erfasst sie ganz. Nach 4096 solchen Samples liegt sie rechnerisch bei bis zu +3,2 dBTP. Auch volles Rauschen bis zur höchsten darstellbaren Frequenz kann die Grenze überschreiten.
+Misst die App am fertigen Master trotzdem eine höhere Spitze, senkt ein weiterer Durchlauf den ganzen Master um den Überschuss und 0,05 dB ab (`level.rs`). Das Ergebnis nennt die Werte nach dieser Korrektur, und die Suche nach einem Lautheitsziel bewertet jeden Versuch mit der Lautheit, die ihm nach der Korrektur bliebe. Das kommt bei Musik kaum vor, aber etwa bei Wechselfolgen in Dateien mit 8 kHz.
+
+Künstliche Signale können die Grenze trotzdem überschreiten, denn auch die Messung schätzt die Spitzen. Wechselt das Vorzeichen mit voller Höhe bei jedem Sample, wächst die Spitze mit der Länge der Folge immer weiter, und kein endlicher Filter erfasst sie ganz. Nach 4096 solchen Samples liegt sie rechnerisch bei bis zu +3,2 dBTP. Auch volles Rauschen bis zur höchsten darstellbaren Frequenz kann die Grenze überschreiten.
 
 ### Maximizer
 
-Ohne Maximizer bleibt der Master bei der Lautheit seines Presets. Eingeschaltet steigt das Ziel um 3 LU, höchstens bis −9 LUFS, und der Limiter darf 3 dB mehr arbeiten. Die Verfahren unterscheiden sich darin, was mit den Spitzen geschieht. Dahinter arbeitet immer der True-Peak-Limiter, die [Spitzengrenze](#spitzengrenze) gilt also für alle.
+Ohne Maximizer bleibt der Master bei der Lautheit seines Presets. Eingeschaltet steigt das Ziel um 3 LU, höchstens bis −9 LUFS, und der Limiter darf 3 dB mehr arbeiten. Mit einem [Lautheitsziel](#lautheitsziele) entfällt diese Anhebung, das Verfahren bestimmt dann nur, wie die Spitzen behandelt werden. Die Verfahren unterscheiden sich darin, was mit den Spitzen geschieht. Dahinter arbeitet immer der True-Peak-Limiter, die [Spitzengrenze](#spitzengrenze) gilt also für alle.
 
 | Verfahren | Umgang mit Spitzen |
 | --- | --- |
@@ -156,6 +159,52 @@ Gemessen an Ausschnitten aus drei Songs mit dem Preset Ausgewogen, verglichen mi
 
 Die Messung erfasst nicht, dass Soft-Clip Obertöne hinzufügt. Wie das klingt, entscheidet das Ohr.
 
+### Lautheitsziele
+
+Die Einstellung **Lautheit** wählt, wie laut der Master wird. **Preset** ist der Weg von oben: Lautheit des Presets, mit Maximizer 3 LU mehr, als Obergrenze. Die übrigen Ziele trifft `level.rs` auf 0,5 LU und darf dafür deutlich begrenzen, höchstens aber 12 dB. Ohne Maximizer arbeitet dabei der Limiter mit fester Rückkehrzeit allein.
+
+| Ziel | Lautheit | True Peak | Grundlage |
+| --- | --- | --- | --- |
+| Streaming | −14 LUFS | −1 dBTP | Spotify regelt standardmäßig auf −14 LUFS und empfiehlt höchstens −1 dBTP.[^spotify] |
+| Apple Music | −16 LUFS | −1 dBTP | Richtwert der App. Sound Check in der Musik-App spielt Inhalte mit Lautheitsdaten bei −16 dB ab.[^podcasts] Apple empfiehlt mindestens 1 dB Abstand zur Vollaussteuerung.[^adm] |
+| Laut | −9 LUFS | −2 dBTP | Für Master über −14 LUFS empfiehlt Spotify höchstens −2 dBTP, weil die Kodierung sonst zusätzlich verzerren kann.[^spotify] |
+
+Apple nennt die −16 dB nur auf der Seite für Podcasts und ohne Einheit. Eine offizielle Angabe für Musik gibt es nicht, die App wählt den Wert als Richtwert. Für YouTube fand sich keine offizielle Zahl.
+
+[^spotify]: [Spotify for Artists: Loudness normalization](https://support.spotify.com/us/artists/article/loudness-normalization/), abgerufen am 21.12.2026
+[^podcasts]: [Apple Podcasts for Creators: Audio requirements](https://podcasters.apple.com/support/893-audio-requirements), Abschnitt zu Lautheitsdaten, abgerufen am 21.12.2026
+[^adm]: [Apple Digital Masters, Technology Brief](https://www.apple.com/apple-music/apple-digital-masters/docs/apple-digital-masters.pdf), abgerufen am 21.12.2026
+
+**Suche** (`reach.rs`): Mit der Verstärkung wächst die Lautheit immer langsamer, weil der Limiter mehr wegnimmt. Bei Soft-Clip kann sie lange fast stillstehen und dann steil ansteigen, bei Mehrband sogar wieder fallen. Die Suche rechnet deshalb mehrmals:
+
+1. Der erste Versuch nimmt an, dass nichts begrenzt wird.
+2. Solange alle Versuche zu leise oder alle zu laut sind, folgt der nächste der Steigung der beiden nächstliegenden Versuche, nach oben höchstens bis 12 dB Begrenzung.
+3. Sobald ein Versuch zu leise und einer zu laut ist, schließen sie das Ziel ein. Der nächste Versuch liegt immer dazwischen und wird nach dem Illinois-Verfahren interpoliert. Bewegt sich zweimal nacheinander dasselbe Ende, zählt das andere halb, damit die Suche nicht an einer Seite hängen bleibt. Ist keine Interpolation möglich, halbiert sie den Bereich.
+
+Ein Treffer liegt innerhalb von 0,25 LU. Versuche ohne messbare Lautheit gelten als zu leise und werden nie gewählt. Nach höchstens sieben Versuchen bleibt der Versuch geschrieben, der dem Ziel am nächsten kam, notfalls in einem weiteren Durchlauf. Ist das Ziel schon eingeschlossen, darf die Suche bis zu zehn Versuche machen. Ein leiser Ton mit einem lauten Abschnitt von 10 ms braucht für Streaming acht, weil die Rückkehr des Limiters den Ton in der Mitte des Bereichs leiser macht. Streaming und Apple Music brauchten in der Messreihe meist einen Durchlauf, Laut meist zwei bis drei, höchstens vier.
+
+**Bericht:** Das Ergebnis nennt die erreichte Lautheit, den True Peak und zwei Schätzungen der Begrenzung aus den Spitzen des bearbeiteten Songs und der Verstärkung:
+
+- `limiting`: wie weit die lautesten 1 % der 10-ms-Fenster über die Grenze gehoben und damit von Soft-Clip, Mehrband und Limiter zusammen abgesenkt werden. Dasselbe Maß begrenzt schon die Presets, Ausgewogen erlaubt 2,5 dB, mit Maximizer 5,5 dB.
+- `deepest`: dasselbe für die höchste Spitze. Einzelne Spitzen fallen beim ersten Maß nicht auf, auch wenn sie um 30 dB und mehr fallen.
+
+`audible` warnt vor hörbarer Verzerrung oder hörbarem Pumpen, wenn `limiting` über 8 dB oder `deepest` über 15 dB liegt. Beide Schwellen sind Vorschläge aus der Messreihe. Im Hörtest waren die lauten Fassungen deutlich hörbar bearbeitet. Soft-Clip clippt dabei leicht, was als Stilmittel taugen kann.
+
+`reach` sagt, wie ein Ziel ausging: `reached` heißt höchstens 0,5 LU daneben. `capped` heißt leiser, weil mehr als 12 dB Begrenzung nötig gewesen wären. `missed` gilt für alles andere, etwa Stille. Stille bleibt unverändert.
+
+Gemessen an je 20 Sekunden aus fünf Songs der Bibliothek (Dance, Boom Bap, Jazz, Hardtekk, Akustik, vorher −16,9 bis −12,5 LUFS), Preset Ausgewogen, Spektralfilter aus, Stereosumme. Streaming und Apple Music trafen ihr Ziel mit jedem Verfahren auf 0,2 LU, mit höchstens 1,6 dB Begrenzung und 4,5 dB an der höchsten Spitze. Für Laut:
+
+| Verfahren | Erreicht | Begrenzung | höchste Spitze | Absenkung im Mittel | an Anschlägen | 30 bis 80 ms danach | Schwankung |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Limiter allein (Aus) | −9,4 bis −9,0 LUFS | 7,0 bis 12,0 dB | 9,5 bis 13,9 dB | 2,7 bis 6,2 dB | 5,2 bis 9,7 dB | 3,9 bis 8,8 dB | 1,8 bis 2,8 dB |
+| Adaptiv | −9,2 bis −9,0 LUFS | 5,4 bis 12,0 dB | 7,4 bis 13,9 dB | 1,5 bis 6,1 dB | 3,6 bis 9,7 dB | 1,5 bis 8,0 dB | 1,1 bis 2,3 dB |
+| Soft-Clip | −9,1 bis −8,8 LUFS | 3,6 bis 8,3 dB | 5,4 bis 11,3 dB | 0,1 bis 0,5 dB | 0,5 bis 4,2 dB | 0,1 bis 1,9 dB | 0,1 bis 1,2 dB |
+| Mehrband | −10,2 bis −9,1 LUFS | 7,3 bis 12,0 dB | 9,2 bis 14,0 dB | 3,0 bis 7,4 dB | 5,9 bis 12,8 dB | 4,2 bis 11,6 dB | 1,9 bis 4,2 dB |
+
+Die Absenkung vergleicht je 10-ms-Fenster den Pegel des bearbeiteten Songs mal Verstärkung mit dem Master. Anschläge sind Fenster, die 6 dB über dem Mittel der 50 ms davor liegen. Die Schwankung ist die Standardabweichung der Absenkung über alle Fenster bis 30 dB unter dem lautesten. Anders als in der Tabelle oben sind die Werte absolut und nicht auf den üblichen Verlauf bezogen. Keine Spitze lag über −2,2 dBTP, eine Korrektur war nie nötig.
+
+`audible` traf 10 der 20 lauten Master, alle vom Akustiksong und keinen von Dance und Hardtekk, Soft-Clip nur beim Akustiksong. Soft-Clip erreicht −9 LUFS mit der geringsten Absenkung, weil es Spitzen abrundet, statt den Pegel zu senken. Die dabei entstehenden Obertöne erfasst die Messung nicht. Mehrband verliert bei dieser Verstärkung am meisten und blieb beim Jazz-Ausschnitt mit −10,2 LUFS als `capped` stehen.
+
 ## Hörvergleich
 
 Für Songs mit Master hält `frontend/mastering/deck.ts` beide Fassungen dekodiert im Speicher, je Songminute und Fassung etwa 20 MB. Ein Wechsel startet die andere Fassung auf derselben Zeitachse genau an dem Sample, das die bisherige erreicht, und blendet 12 ms über. Songs ohne Master spielt weiterhin das Audioelement des Systems. Erhält ein laufender Song seinen ersten Master, lädt der Player ihn deshalb einmal neu und setzt an derselben Stelle fort. Eine Abschnittsschleife und das Ende eines vorgehörten Ausschnitts bleiben dabei erhalten.
@@ -166,7 +215,7 @@ Player, Bibliothek und Export verwenden dieselbe Fassung. Es gilt immer der letz
 
 `song_masters` hält einen Eintrag je Song und Originaldatei, `songs.master_active` die gehörte Fassung. `Song::listening_path()` liefert die gehörte Datei, `Song::audio_path()` immer das Original. Neue Funktionen, die aus einem Song etwas berechnen, müssen `audio_path()` verwenden.
 
-Der Auftrag `master` läuft in der gemeinsamen Warteschlange und lässt sich dort oder im Dialog abbrechen. Nach einem Neustart beginnt ein unterbrochener Auftrag von vorn. `work.rs` zählt die gelesenen Samples und meldet daraus den Fortschritt beim Rechnen. Die erwartete Menge folgt aus den Längen der Dateien. Spuren, an denen nichts zu ändern ist, zieht sie nach der Messung ab. Die Trennung meldet keinen, der Balken läuft dann ohne Prozentangabe.
+Der Auftrag `master` läuft in der gemeinsamen Warteschlange und lässt sich dort oder im Dialog abbrechen. Nach einem Neustart beginnt ein unterbrochener Auftrag von vorn. `work.rs` zählt die gelesenen Samples und meldet daraus den Fortschritt beim Rechnen. Die erwartete Menge folgt aus den Längen der Dateien. Spuren, an denen nichts zu ändern ist, zieht sie nach der Messung ab. Für den Pegel rechnet sie mit allen möglichen Versuchen der Suche und dem Korrekturdurchlauf. Was davon nicht gebraucht wurde, zieht sie am Ende ab, der Balken springt dann auf 100 %. Die Trennung meldet keinen, der Balken läuft dann ohne Prozentangabe.
 
 Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remaster.wav`. Reste eines Absturzes überschreibt deshalb der nächste Versuch, und das Entfernen des Masters oder Songs löscht sie mit. Die App sucht nicht nach fremden Dateien im Songordner. Beim Import und Umzug verliert ein Song nur den Verweis auf Masterdateien, die nicht mitgekommen sind. Ein Export darf keine Datei der Bibliothek überschreiben.
 

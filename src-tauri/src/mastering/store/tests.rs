@@ -38,6 +38,11 @@ fn finish(root: &tempfile::TempDir, db: &Database, options: Options, file: &str)
         way: Way::Stereo,
         loudness_before: Some(-18.0),
         loudness_after: Some(-14.0),
+        true_peak: None,
+        limiting: None,
+        audible: false,
+        deepest: None,
+        reach: None,
         treatment: None,
     };
     db.finish_master(&id, file, &outcome).unwrap()
@@ -110,6 +115,11 @@ fn a_cancelled_run_stores_nothing() {
         way: Way::Stereo,
         loudness_before: None,
         loudness_after: None,
+        true_peak: None,
+        limiting: None,
+        audible: false,
+        deepest: None,
+        reach: None,
         treatment: None,
     };
     assert!(db.finish_master(&id, "late.wav", &outcome).is_err());
@@ -298,6 +308,11 @@ fn a_master_for_another_quality_level_respects_the_choice_for_the_current_one() 
         way: Way::Stereo,
         loudness_before: None,
         loudness_after: None,
+        true_peak: None,
+        limiting: None,
+        audible: false,
+        deepest: None,
+        reach: None,
         treatment: None,
     };
     std::fs::write(root.path().join("songs/one.wav"), "one").unwrap();
