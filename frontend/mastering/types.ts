@@ -17,8 +17,15 @@ export type MasterTrack = typeof MASTER_TRACKS[number];
 /** Holds loud passages together. Threshold in dB above the loudness of the track, 1 as ratio switches it off. */
 export interface MasterCompressor { threshold: number; ratio: number; attack_ms: number; release_ms: number }
 export interface MasterBand { frequency: number; gain: number }
-/** Compressor and equalizer of one separated track: shelves for lows and highs, a bell for the mids. */
-export interface MasterTrackSettings { compressor: MasterCompressor; equalizer: Record<"low" | "mid" | "high", MasterBand> }
+/** Decibels by which hits and the decay after them rise or fall, from -6 to 4. */
+export interface MasterTransients { attack: number; sustain: number }
+/**
+ * Compressor and equalizer of one separated track: shelves for lows and highs, a bell for the mids. Only the drums
+ * shape their transients, missing means neutral.
+ */
+export interface MasterTrackSettings {
+  compressor: MasterCompressor; equalizer: Record<"low" | "mid" | "high", MasterBand>; transients?: MasterTransients;
+}
 /** Settings per track. A missing track follows the proposal, which has none for silent tracks. */
 export type MasterTreatment = Partial<Record<MasterTrack, MasterTrackSettings | null>>;
 

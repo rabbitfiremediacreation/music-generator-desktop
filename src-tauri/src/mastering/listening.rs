@@ -10,7 +10,7 @@ use super::{
     render::measure,
     track_plan::{compressor, silent, tone, Role, ROLES},
     work::Work,
-    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Treatment,
+    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Transients, Treatment,
 };
 use crate::signal::biquad::amplitude;
 use std::path::PathBuf;
@@ -146,6 +146,7 @@ fn varied(target: &TrackTarget, change: impl FnOnce(&mut TrackSettings)) -> Trac
             mid: band(target.mid),
             high: band(target.high),
         },
+        transients: Transients::NEUTRAL,
     };
     change(&mut settings);
     settings

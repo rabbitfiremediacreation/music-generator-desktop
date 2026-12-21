@@ -7,7 +7,7 @@ use super::{
     tests::{noise, read, separate, write, Studio, RATE},
     track_plan::Role,
     track_tests::{neutral, only},
-    tracks, Compressor, Options, Spectral, TrackSettings,
+    tracks, Compressor, Options, Preset, Spectral, TrackSettings, Transients,
 };
 use crate::stems::wave::WaveFormat;
 use std::f64::consts::TAU;
@@ -49,16 +49,20 @@ fn shaped_master(studio: &Studio, tracks: &std::path::Path, options: Options) ->
     read(&shaped)
 }
 
-/// Preview the passage from `start` of a song whose vocals pause for `pause` seconds before it,
-/// and compare both channels with the same passage of the master.
-fn assert_preview_matches_master(pause: u64, start: u64, options: Options) {
+/// Preview the passage from `start` of a song whose track `role` pauses for `pause` seconds
+/// before it, and compare both channels with the same passage of the master.
+fn assert_preview_matches_master(role: Role, pause: u64, start: u64, options: Options) {
     let studio = Studio::new();
     let seconds = start as f64 + 21.0;
     let song: Block = (0..(seconds * f64::from(SONG_RATE)) as usize)
         .map(|frame| [0.1 * (TAU * 330.0 * frame as f64 / f64::from(SONG_RATE)).sin(); 2])
         .collect();
     write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, &song);
-    let tracks = separate(&studio, "vocals", &vowel_pause_hiss(pause, start, seconds));
+    let tracks = separate(
+        &studio,
+        role.name(),
+        &vowel_pause_hiss(pause, start, seconds),
+    );
     let master = shaped_master(&studio, &tracks, options);
     let folder = studio.folder.path().join("preview");
     std::fs::create_dir(&folder).unwrap();
@@ -92,7 +96,7 @@ fn a_preview_sounds_like_the_same_passage_of_the_master() {
         tracks: true,
         ..Options::default()
     };
-    assert_preview_matches_master(0, 6, options);
+    assert_preview_matches_master(Role::Vocals, 0, 6, options);
 }
 
 #[test]
@@ -112,5 +116,24 @@ fn a_slow_compressor_has_forgotten_the_loud_past_in_the_preview_as_well() {
         treatment: only(Role::Vocals, slowest),
         ..Options::default()
     };
-    assert_preview_matches_master(4, 17, options);
+    assert_preview_matches_master(Role::Vocals, 4, 17, options);
+}
+
+#[test]
+fn shaped_hits_sound_in_the_preview_as_in_the_master() {
+    let shaping = TrackSettings {
+        transients: Transients {
+            attack: Transients::LIMITS.1,
+            sustain: Transients::LIMITS.0,
+        },
+        ..neutral()
+    };
+    let options = Options {
+        preset: Preset::Punchy,
+        spectral: Spectral::Off,
+        tracks: true,
+        treatment: only(Role::Drums, shaping),
+        ..Options::default()
+    };
+    assert_preview_matches_master(Role::Drums, 2, 6, options);
 }

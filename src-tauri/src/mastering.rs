@@ -34,6 +34,7 @@ mod track_plan;
 mod track_settings;
 mod track_target;
 mod tracks;
+mod transients;
 mod true_peak;
 mod width;
 pub(crate) mod work;
@@ -50,6 +51,7 @@ mod track_tests;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 pub use track_settings::{Band, Compressor, Equalizer, TrackSettings, Treatment};
+pub use transients::Transients;
 
 /// The sound mastering aims for.
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]

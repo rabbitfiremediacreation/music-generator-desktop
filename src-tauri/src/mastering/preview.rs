@@ -11,7 +11,7 @@ use super::{
     resonance::HOP,
     song_tracks::with_tracks,
     track_plan::ROLES,
-    tracks,
+    tracks, transients,
     work::Work,
     Options,
 };
@@ -160,12 +160,12 @@ pub(super) fn passage_at(
 }
 
 /// Seconds the stages hear before a passage: long enough for the slowest compressor of the tracks
-/// and of the whole song to settle, and never shorter than `WARM_UP`.
+/// and of the whole song and for the transient shaper to settle, and never shorter than `WARM_UP`.
 fn warm_up(decisions: &[Decision]) -> u64 {
     let longest = decisions
         .iter()
         .filter_map(Decision::release_ms)
-        .fold(GLUE_MS.1, f64::max);
+        .fold(GLUE_MS.1.max(transients::DECAY_MS), f64::max);
     ((SETTLE * longest / 1000.0).ceil() as u64).max(WARM_UP)
 }
 

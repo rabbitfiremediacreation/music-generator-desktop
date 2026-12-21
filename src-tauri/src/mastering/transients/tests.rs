@@ -1,0 +1,181 @@
+use super::*;
+use crate::mastering::{tests::noise, Preset};
+use std::{f64::consts::TAU, ops::Range};
+
+mod master;
+
+const RATE: f64 = 44_100.0;
+/// A hit every 250 ms.
+const PERIOD: usize = RATE as usize / 4;
+
+/// Hits of noise and a low tone that fade with 30 ms, over a bed of noise 46 dB lower, so that
+/// the level never reaches silence.
+pub(super) fn hits(seconds: f64) -> Block {
+    let mut seed = 3;
+    (0..(seconds * RATE) as usize)
+        .map(|frame| {
+            let since = (frame % PERIOD) as f64 / RATE;
+            let fade = (-since / 0.03).exp();
+            let hit = fade * (0.3 * noise(&mut seed) + 0.3 * (TAU * 60.0 * since).sin());
+            let sample = hit + 0.005 * noise(&mut seed);
+            [sample, 0.9 * sample]
+        })
+        .collect()
+}
+
+fn shaped(frames: &Block, amounts: Transients) -> Block {
+    let mut shaped = frames.clone();
+    Shaper::stage(amounts, RATE).unwrap().process(&mut shaped);
+    shaped
+}
+
+/// Level in decibels of the frames from `milliseconds` after every hit, after the first second.
+fn level(frames: &Block, milliseconds: Range<f64>) -> f64 {
+    let frame = |ms: f64| (ms * RATE / 1000.0) as usize;
+    let inside = frame(milliseconds.start)..frame(milliseconds.end);
+    let power: f64 = frames
+        .iter()
+        .enumerate()
+        .skip(RATE as usize)
+        .filter(|(index, _)| inside.contains(&(index % PERIOD)))
+        .map(|(_, pair)| pair[0] * pair[0] + pair[1] * pair[1])
+        .sum();
+    10.0 * power.log10()
+}
+
+/// How many decibels `amounts` change the start of the hits and their tail.
+fn change(amounts: Transients) -> (f64, f64) {
+    let original = hits(3.0);
+    let shaped = shaped(&original, amounts);
+    let difference = |range: Range<f64>| level(&shaped, range.clone()) - level(&original, range);
+    (difference(2.0..15.0), difference(60.0..100.0))
+}
+
+fn amounts(attack: f64, sustain: f64) -> Transients {
+    Transients { attack, sustain }
+}
+
+#[test]
+fn attack_raises_or_lowers_the_hits_and_leaves_their_tail() {
+    let (hit, tail) = change(amounts(6.0, 0.0));
+    assert!(hit > 3.0, "{hit}");
+    assert!(tail.abs() < 0.3, "{tail}");
+    let (hit, tail) = change(amounts(-6.0, 0.0));
+    assert!(hit < -3.0, "{hit}");
+    assert!(tail.abs() < 0.3, "{tail}");
+}
+
+#[test]
+fn sustain_raises_or_lowers_the_tail_and_leaves_the_hits() {
+    let (hit, tail) = change(amounts(0.0, 6.0));
+    assert!(tail > 2.0, "{tail}");
+    assert!(hit.abs() < 0.3, "{hit}");
+    let (hit, tail) = change(amounts(0.0, -6.0));
+    assert!(tail < -2.0, "{tail}");
+    assert!(hit.abs() < 0.3, "{hit}");
+}
+
+#[test]
+fn the_level_of_a_sound_does_not_change_its_shape() {
+    let original = hits(2.0);
+    let amounts = amounts(4.0, -3.0);
+    let loud = shaped(&original, amounts);
+    for scale in [0.01, 0.3, 2.0] {
+        let quieter: Block = original
+            .iter()
+            .map(|pair| pair.map(|s| s * scale))
+            .collect();
+        let largest = shaped(&quieter, amounts)
+            .iter()
+            .zip(&loud)
+            .flat_map(|(a, b)| [0, 1].map(|side| (a[side] / scale - b[side]).abs()))
+            .fold(0.0, f64::max);
+        assert!(largest < 1e-9, "{scale}: {largest}");
+    }
+}
+
+#[test]
+fn steady_tones_stay_as_they_are() {
+    for frequency in [50.0, 1_000.0] {
+        let tone: Block = (0..RATE as usize)
+            .map(|frame| [0.5 * (TAU * frequency * frame as f64 / RATE).sin(); 2])
+            .collect();
+        for amounts in [amounts(6.0, -6.0), amounts(-6.0, 6.0)] {
+            let largest = shaped(&tone, amounts)
+                .iter()
+                .zip(&tone)
+                .skip(RATE as usize / 5)
+                .filter(|(_, before)| before[0].abs() > 0.01)
+                .map(|(after, before)| (20.0 * (after[0] / before[0]).log10()).abs())
+                .fold(0.0, f64::max);
+            assert!(largest < 0.05, "{frequency} Hz, {amounts:?}: {largest} dB");
+        }
+    }
+}
+
+#[test]
+fn silence_stays_silent_and_the_detector_comes_to_rest() {
+    let mut frames = hits(0.25);
+    frames.extend(vec![[0.0; 2]; 30 * RATE as usize]);
+    frames.extend(vec![[1e-300, -1e-300]; RATE as usize]);
+    let mut shaper = Shaper::new(amounts(6.0, 6.0), RATE);
+    shaper.process(&mut frames);
+    let quiet = &frames[PERIOD + RATE as usize..];
+    assert!(frames.iter().flatten().all(|sample| sample.is_finite()));
+    assert!(quiet[..RATE as usize].iter().flatten().all(|s| *s == 0.0));
+    assert!(quiet.iter().flatten().all(|s| s.is_normal() || *s == 0.0));
+    assert_eq!((shaper.onset, shaper.decay, shaper.gain), (0.0, 0.0, 0.0));
+}
+
+#[test]
+fn neutral_amounts_add_no_stage() {
+    assert!(Shaper::stage(Transients::NEUTRAL, RATE).is_none());
+    assert!(Transients::default().is_neutral());
+}
+
+fn crest(crest: f64) -> Profile {
+    Profile {
+        loudness: Some(-14.0),
+        usual_peak: -14.0 + crest,
+        ..Profile::default()
+    }
+}
+
+#[test]
+fn presets_shape_only_songs_that_miss_their_target() {
+    let song = |preset: Preset, value: f64| preset.target().impact.propose(&crest(value));
+    assert!(song(Preset::Punchy, 12.0).attack > 0.0);
+    assert!(song(Preset::Punchy, 15.0).is_neutral());
+    assert!(song(Preset::Warm, 15.0).attack < 0.0);
+    assert!(song(Preset::Warm, 12.0).is_neutral());
+    for value in [6.0, 10.0, 16.0] {
+        assert!(song(Preset::Balanced, value).is_neutral());
+        assert!(song(Preset::Clear, value).is_neutral());
+    }
+    let silence = Profile::default();
+    assert!(Preset::Punchy
+        .target()
+        .impact
+        .propose(&silence)
+        .is_neutral());
+}
+
+#[test]
+fn drums_trade_attack_against_sustain() {
+    use crate::mastering::track_plan::Role;
+    let drums =
+        |preset: Preset, value: f64| preset.track(Role::Drums).impact.propose(&crest(value));
+    let punchy = drums(Preset::Punchy, 12.0);
+    assert!(punchy.attack > 0.0 && punchy.sustain < 0.0, "{punchy:?}");
+    assert!(drums(Preset::Punchy, 16.0).is_neutral());
+    let warm = drums(Preset::Warm, 16.0);
+    assert!(warm.attack < 0.0 && warm.sustain > 0.0, "{warm:?}");
+    assert!(drums(Preset::Balanced, 12.0).is_neutral());
+    for role in [Role::Vocals, Role::Bass, Role::Other] {
+        assert!(Preset::Punchy
+            .track(role)
+            .impact
+            .propose(&crest(4.0))
+            .is_neutral());
+    }
+}

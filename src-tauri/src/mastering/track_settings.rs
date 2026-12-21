@@ -1,5 +1,7 @@
-//! Compressor and equalizer of each separated track, as people and agents set them. The limits
-//! keep what leaked from other tracks inaudible, see "Getrennte Spuren" in docs/mastering.md.
+//! Compressor, equalizer and transients of each separated track, as people and agents set them.
+//! The limits keep what leaked from other tracks inaudible, see "Getrennte Spuren" in
+//! docs/mastering.md.
+use super::transients::Transients;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -86,17 +88,20 @@ impl Equalizer {
 pub struct TrackSettings {
     pub compressor: Compressor,
     pub equalizer: Equalizer,
+    /// Only the drums shape their hits. Missing means neutral.
+    #[serde(default, skip_serializing_if = "Transients::is_neutral")]
+    pub transients: Transients,
 }
 
 impl TrackSettings {
     fn valid(&self) -> bool {
-        self.compressor.valid() && self.equalizer.valid()
+        self.compressor.valid() && self.equalizer.valid() && self.transients.valid()
     }
 }
 
-/// Compressor and equalizer of the separated tracks, only with `tracks`. A missing track follows
-/// the proposal of the app, which measures the track and looks at the preset. After a master,
-/// `result.treatment` tells what every track got.
+/// Compressor, equalizer and transients of the separated tracks, only with `tracks`. A missing
+/// track follows the proposal of the app, which measures the track and looks at the preset. After
+/// a master, `result.treatment` tells what every track got.
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[serde(default)]
 #[schemars(deny_unknown_fields)]
@@ -125,14 +130,17 @@ impl Treatment {
         *self == Self::AUTOMATIC
     }
 
+    /// Whether every track lies within the limits and only the drums shape their transients.
     pub(super) fn valid(&self) -> bool {
-        [self.vocals, self.drums, self.bass, self.other]
-            .iter()
-            .flatten()
-            .all(TrackSettings::valid)
+        let others = [self.vocals, self.bass, self.other];
+        self.drums.iter().all(TrackSettings::valid)
+            && others
+                .iter()
+                .flatten()
+                .all(|settings| settings.valid() && settings.transients.is_neutral())
     }
 }
 
-fn within(value: f64, (lowest, highest): (f64, f64)) -> bool {
+pub(super) fn within(value: f64, (lowest, highest): (f64, f64)) -> bool {
     (lowest..=highest).contains(&value)
 }

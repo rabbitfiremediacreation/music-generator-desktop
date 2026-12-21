@@ -271,6 +271,11 @@ async fn unsuitable_songs_and_missing_models_are_refused_without_a_job() {
             "high": {"frequency": 5000.0, "gain": 0.0}}});
     let beyond = json!({"id": SONG, "tracks": false, "treatment": {"vocals": loud}});
     assert!(call(&server, "master_song", beyond).await.is_err());
+    let mut shaped = loud;
+    shaped["equalizer"]["low"]["gain"] = json!(0.0);
+    shaped["transients"] = json!({"attack": 2.0});
+    let vocals = json!({"id": SONG, "tracks": false, "treatment": {"vocals": shaped}});
+    assert!(call(&server, "master_song", vocals).await.is_err());
     assert!(state.db.claim_work().unwrap().is_none());
 }
 
