@@ -128,9 +128,10 @@ it("measures the tracks once for a dragged style strength, where it stops", asyn
 });
 
 /** Let the backend propose drums whose compression follows the style strength, 1.5:1 at 50 % and 1.6:1 at 60 %. */
-const followStrength = () => mocks.invoke.mockImplementation(async (command: string, args?: { styleAmount?: number }) => {
+const followStrength = (failing?: number) => mocks.invoke.mockImplementation(async (command: string, args?: { styleAmount?: number }) => {
   if (command === "stem_models") return { models: [{ id: "htdemucs", status: "ready" }] };
   if (command === "master_style") return "rock";
+  if (command === "propose_master" && args?.styleAmount === failing) throw new Error("measuring failed");
   if (command === "propose_master") return { ...proposal, drums: settings(1 + (args?.styleAmount ?? 50) / 100) };
   if (command === "preview_master") return new Promise(() => {});
   return song();
@@ -141,6 +142,30 @@ const strengthTo = async (amount: number) => {
   await waitFor(() => expect(strength.disabled).toBe(false));
   fireEvent.change(strength, { target: { value: String(amount) } });
 };
+
+it("counts a drag back to the old strength as moving", async () => {
+  followStrength();
+  await open(song());
+  for (const amount of [51, 50, 49, 50, 51, 50]) await strengthTo(amount);
+  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  await strengthTo(65);
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await settle();
+  expect(calls("propose_master").map(call => call.styleAmount)).toEqual([50, 65]);
+});
+
+it("offers no retry of an old failure while the strength settles", async () => {
+  followStrength(60);
+  await open(song());
+  await strengthTo(60);
+  await screen.findByRole("button", { name: t("retry") });
+  await strengthTo(65);
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await strengthTo(60);
+  expect(screen.queryByRole("button", { name: t("retry") })).toBeNull();
+  await screen.findByRole("button", { name: t("retry") });
+  expect(calls("propose_master").map(call => call.styleAmount)).toEqual([50, 60, 65, 60]);
+});
 
 it("offers no stale proposal to change while the strength settles", async () => {
   followStrength();

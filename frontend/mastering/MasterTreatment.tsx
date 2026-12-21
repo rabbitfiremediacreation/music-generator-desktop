@@ -27,7 +27,7 @@ export function MasterTreatment({ song, value, instrumental, disabled, onChange 
   const { t } = useI18n();
   const chosen = value.treatment ?? {};
   const [open, setOpen] = useState(Object.values(chosen).some(Boolean));
-  const settled = useSettled(value.style_amount, SETTLE_MS) === value.style_amount;
+  const settled = useSettled(value.style_amount, SETTLE_MS);
   const proposal = useQuery({
     queryKey: ["master-proposal", song.id, song.file, song.master?.id, song.master?.finished_at, song.stem_status, song.stem_project_count, value.preset, value.style, value.style_amount],
     queryFn: () => backend.proposeMaster(song.id, value.preset, value.style, value.style_amount), enabled: open && settled, staleTime: 0, retry: false,
@@ -46,7 +46,7 @@ export function MasterTreatment({ song, value, instrumental, disabled, onChange 
     <p className="small">{t("master_treatment_hint")}</p>
     {(proposal.isFetching || !settled) && <p className="small">{t("master_treatment_measuring")}</p>}
     {proposed === null && <p className="small">{t("master_treatment_waiting")}</p>}
-    {proposal.error && <ErrorState error={proposal.error} retry={() => void proposal.refetch()} />}
+    {settled && proposal.error && <ErrorState error={proposal.error} retry={() => void proposal.refetch()} />}
     <div className="master-tracks">
       {tracks.map(track => {
         const settings = shown(track);

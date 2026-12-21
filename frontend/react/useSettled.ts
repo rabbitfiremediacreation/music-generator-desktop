@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
 
-/** `value` once it has stayed the same for `delay` milliseconds, so a dragged slider asks the backend only where it stops. */
-export function useSettled<T>(value: T, delay: number): T {
-  const [settled, setSettled] = useState(value);
+/**
+ * Whether `value` has not changed for `delay` milliseconds, so a dragged slider asks the backend only where it stops.
+ * Every change counts, also one back to an earlier value, and is seen in the render that brings it.
+ */
+export function useSettled<T>(value: T, delay: number): boolean {
+  const [last, setLast] = useState(value);
+  const [settled, setSettled] = useState(true);
+  if (!Object.is(value, last)) {
+    setLast(value);
+    setSettled(false);
+  }
   useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay);
+    if (settled) return;
+    const timer = setTimeout(() => setSettled(true), delay);
     return () => clearTimeout(timer);
-  }, [value, delay]);
+  }, [last, settled, delay]);
   return settled;
 }
