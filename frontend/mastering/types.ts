@@ -2,7 +2,7 @@ export const MASTER_PRESETS = ["balanced", "punchy", "warm", "clear"] as const;
 export const MASTER_SPECTRA = ["off", "gentle", "strong"] as const;
 /** How a louder master treats its peaks. */
 export const MASTER_MAXIMIZERS = ["off", "adaptive", "clip", "bands"] as const;
-/** How loud the master gets. Every value but "preset" is reached exactly. */
+/** How loud the master gets. Every value but "preset" is a target within ±0.5 LU and a limiting cap. */
 export const MASTER_LOUDNESS = ["preset", "streaming", "apple", "loud"] as const;
 export const MASTER_TRACKS = ["vocals", "drums", "bass", "other"] as const;
 export type MasterPreset = typeof MASTER_PRESETS[number];
@@ -34,12 +34,14 @@ export interface MasterResult {
   loudness_after: number | null;
   /** In dBTP. */
   true_peak?: number | null;
-  /** How far the limiter lowered the loudest hundredth of the song, in dB. */
+  /** Estimated dB by which the limiting lowered the loudest hundredth of the song. */
   limiting?: number | null;
+  /** Estimated dB by which the limiting lowered the highest peak. */
+  deepest?: number | null;
   /** The limiting is deep enough to be heard as distortion or pumping. */
   audible?: boolean;
-  /** Whether the loudness target was reached. Missing for the loudness of the preset. */
-  reached?: boolean | null;
+  /** How the master ended up against its loudness target. Missing for the loudness of the preset. */
+  reach?: "reached" | "capped" | "missed" | null;
 }
 
 /** The latest mastering run of the active song version and its last finished result. */

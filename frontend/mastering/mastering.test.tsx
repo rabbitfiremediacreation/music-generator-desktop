@@ -42,7 +42,13 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
   expect(screen.getByText(/Rundet kurze Spitzen ab/)).toBeTruthy();
   expect(radio("Preset").checked).toBe(true);
   fireEvent.click(radio("Laut −9 LUFS"));
-  expect(screen.getByText(/Erreicht das Ziel genau/)).toBeTruthy();
+  expect(screen.getByText(/Zielt auf diesen Wert, auf ±0,5 LU genau/)).toBeTruthy();
+  expect(screen.getByText(/bestimmt der Maximizer nur, wie die Spitzen/)).toBeTruthy();
+  expect(screen.queryByText(/Rundet kurze Spitzen ab/)).toBeNull();
+  expect(screen.queryByText(/Richtwert der App/)).toBeNull();
+  fireEvent.click(radio("Apple Music −16 LUFS"));
+  expect(screen.getByText(/Richtwert der App für Apple Music/)).toBeTruthy();
+  fireEvent.click(radio("Laut −9 LUFS"));
   fireEvent.click(screen.getByText("Mix anpassen"));
   const vocals = screen.getByRole<HTMLInputElement>("slider", { name: /Gesang/ });
   fireEvent.change(vocals, { target: { value: "1.5" } });
@@ -105,15 +111,18 @@ it("opens an existing master with its values and can switch to the original or r
 });
 
 it.each([
-  [{ reached: true, audible: false }, null],
-  [{ reached: true, audible: true }, /hörbar verzerren oder pumpen/],
-  [{ reached: false, audible: true }, /Lautheitsziel wurde nicht erreicht/],
-])("reports peak and limiting of a loud master and warns about %o", async (verdict, warning) => {
+  [{ reach: "reached", audible: false }, []],
+  [{ reach: "reached", audible: true }, [/hörbar verzerren oder pumpen/]],
+  [{ reach: "missed", audible: false }, [/^⚠ Das Lautheitsziel wurde nicht erreicht\.$/]],
+  [{ reach: "capped", audible: true }, [/über 12 dB/, /hörbar verzerren oder pumpen/]],
+] as const)("reports peak and limiting of a loud master and warns about %o", async (verdict, warnings) => {
   const options: MasterOptions = { ...defaultMasterOptions, maximizer: "clip", loudness: "loud" };
-  const result = { options, way: "stereo" as const, loudness_before: -13.8, loudness_after: -9, true_peak: -2.3, limiting: 9.4, ...verdict };
+  const result = { options, way: "stereo" as const, loudness_before: -13.8, loudness_after: -9, true_peak: -2.3, limiting: 9.4, deepest: 16, ...verdict };
   await open(song({ master_active: true, master: master({ result }, options) }));
-  expect(screen.getByText(/-13,8 → -9,0 LUFS · -2,3 dBTP · Begrenzung 9,4 dB/)).toBeTruthy();
-  expect(screen.queryByText(/⚠/)?.textContent ?? null).toEqual(warning ? expect.stringMatching(warning) : null);
+  expect(screen.getByText(/-13,8 → -9,0 LUFS · -2,3 dBTP · Begrenzung ≈ 9,4 dB, einzelne Spitzen ≈ 16,0 dB/)).toBeTruthy();
+  const shown = screen.queryAllByText(/^⚠/).map(warning => warning.textContent);
+  expect(shown).toHaveLength(warnings.length);
+  warnings.forEach((warning, index) => expect(shown[index]).toMatch(warning));
 });
 
 it("shows the running step, cancels it and explains a failure", async () => {

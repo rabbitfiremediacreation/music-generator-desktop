@@ -2,18 +2,21 @@
 use super::profile::Profile;
 use crate::error::Result;
 
+#[cfg(test)]
+mod tests;
+
 /// The most passes that search for the gain.
-const SEARCH: usize = 4;
+const SEARCH: usize = 7;
 /// The most limited passes of one target: the search and one more for its closest try.
 pub(super) const TRIES: u64 = SEARCH as u64 + 1;
 /// A try this close to the target in LU is a hit.
 const TOLERANCE: f64 = 0.25;
-/// Smaller corrections in decibels change nothing audible.
+/// Gains closer than this in decibels to an earlier try change nothing audible.
 const LEAST_STEP: f64 = 0.05;
-/// How much loudness the first correction expects per decibel of gain. Raising a master to a
+/// How much loudness the first step up expects per decibel of gain. Raising a master to a
 /// target usually makes the limiter work, so loudness grows more slowly than the gain.
 const FIRST_SLOPE: f64 = 0.5;
-/// The flattest slope a correction assumes, so that a saturated limiter cannot send it far off.
+/// The flattest slope a step outside the bracket assumes, so that it cannot run off.
 const LEAST_SLOPE: f64 = 0.05;
 
 /// The written try with its gain in decibels and the number of passes it took.
@@ -23,9 +26,16 @@ pub(super) struct Reached {
     pub tries: u64,
 }
 
+/// A finished try. Loudness is missing where it could not be measured.
+#[derive(Clone, Copy)]
+struct Try {
+    gain: f64,
+    loudness: Option<f64>,
+}
+
 /// Run `limit` with ever better gains in decibels until its result is within the tolerance of
-/// `target`, and leave the closest try written. `loudness` is the level before any gain, and no
-/// try applies more than `most`. The first try assumes that nothing is limited. Silence keeps it.
+/// `target`, and leave the closest measured try written. `loudness` is the level before any gain,
+/// and no try applies more than `most`. The first try assumes that nothing is limited.
 pub(super) fn reach(
     target: f64,
     loudness: f64,
@@ -36,107 +46,132 @@ pub(super) fn reach(
     let mut tries = Vec::new();
     loop {
         let profile = limit(gain)?;
-        let reached = profile.loudness.unwrap_or(target);
-        tries.push((gain, reached));
-        let next = correct(target, &tries)
-            .map(|next| next.min(most))
-            .filter(|next| {
-                (reached - target).abs() > TOLERANCE && (next - gain).abs() >= LEAST_STEP
-            });
-        let closest = closest(target, &tries);
+        let measured = profile.loudness.filter(|loudness| loudness.is_finite());
+        tries.push(Try {
+            gain,
+            loudness: measured,
+        });
+        let hit = measured.is_some_and(|loudness| (loudness - target).abs() <= TOLERANCE);
+        let next = next_gain(target, most, &tries).filter(|next| {
+            tries
+                .iter()
+                .all(|done| (next - done.gain).abs() >= LEAST_STEP)
+        });
         match next {
-            Some(next) if tries.len() < SEARCH => gain = next,
-            _ if closest == gain => {
-                return Ok(Reached {
-                    gain,
-                    profile,
-                    tries: tries.len() as u64,
-                })
-            }
+            Some(next) if !hit && tries.len() < SEARCH => gain = next,
             _ => {
+                let closest = closest(target, &tries).unwrap_or(gain);
+                let redo = closest != gain;
                 return Ok(Reached {
                     gain: closest,
-                    profile: limit(closest)?,
-                    tries: tries.len() as u64 + 1,
-                })
+                    profile: if redo { limit(closest)? } else { profile },
+                    tries: tries.len() as u64 + u64::from(redo),
+                });
             }
         }
     }
 }
 
-/// The gain for the next try from the last two tries, each as gain and loudness. Loudness grows
-/// more slowly than the gain the harder the limiter works, so the step follows the slope between
-/// both. None once more gain no longer makes the master louder.
-fn correct(target: f64, tries: &[(f64, f64)]) -> Option<f64> {
-    let &(gain, reached) = tries.last()?;
-    let slope = match tries {
-        [.., (before, loudness), _] => (reached - loudness) / (gain - before),
+/// The next gain to try. Loudness rises with the gain, so the quietest try that is too loud and
+/// the loudest try below it that is too quiet bracket the target. Inside the bracket the step
+/// interpolates; outside it, it follows the slope of the nearest tries. Tries that could not be
+/// measured count as too quiet.
+fn next_gain(target: f64, most: f64, tries: &[Try]) -> Option<f64> {
+    let too_loud = |done: &Try| done.loudness.is_some_and(|loudness| loudness > target);
+    let stuck = match tries {
+        [.., before, last] => Some(too_loud(before)).filter(|side| *side == too_loud(last)),
+        _ => None,
+    };
+    let high = tries
+        .iter()
+        .filter(|done| too_loud(done))
+        .min_by(|a, b| a.gain.total_cmp(&b.gain));
+    let low = tries
+        .iter()
+        .filter(|done| !too_loud(done) && high.is_none_or(|high| done.gain < high.gain))
+        .max_by(|a, b| a.gain.total_cmp(&b.gain));
+    match (low, high) {
+        (Some(low), Some(high)) => Some(inside(target, *low, *high, stuck)),
+        (Some(low), None) => Some(upward(target, most, *low, tries)),
+        (None, Some(high)) => Some(downward(target, *high, tries)),
+        (None, None) => None,
+    }
+}
+
+/// Interpolate between both ends of the bracket. When the last two tries moved the same end
+/// (`stuck` tells whether both were too loud), the other end counts half as far from the target,
+/// so that a curved loudness cannot hold the bracket open at one side. Halve the bracket where
+/// interpolation is impossible or lands on an end.
+fn inside(target: f64, low: Try, high: Try, stuck: Option<bool>) -> f64 {
+    let width = high.gain - low.gain;
+    let middle = low.gain + width / 2.0;
+    let (Some(quiet), Some(loud)) = (low.loudness, high.loudness) else {
+        return middle;
+    };
+    let (mut lacking, mut excess) = (target - quiet, loud - target);
+    match stuck {
+        Some(true) => lacking /= 2.0,
+        Some(false) => excess /= 2.0,
+        None => {}
+    }
+    let step = low.gain + lacking / (lacking + excess) * width;
+    if (low.gain + LEAST_STEP..=high.gain - LEAST_STEP).contains(&step) {
+        step
+    } else {
+        middle
+    }
+}
+
+/// Raise the loudest try that is still too quiet, along the slope of the two loudest such tries.
+/// Without a measurement it halves the way to the most gain.
+fn upward(target: f64, most: f64, low: Try, tries: &[Try]) -> f64 {
+    let Some(quiet) = low.loudness else {
+        return low.gain + (most - low.gain) / 2.0;
+    };
+    let below = measured(tries, |done| done.gain <= low.gain);
+    let slope = match below.as_slice() {
+        [.., before, last] => slope(*before, *last),
         _ => FIRST_SLOPE,
     };
-    (slope > 0.0).then(|| gain + (target - reached) / slope.clamp(LEAST_SLOPE, 1.0))
+    (low.gain + (target - quiet) / slope).min(most)
 }
 
-/// The gain of the try that came closest to the target.
-fn closest(target: f64, tries: &[(f64, f64)]) -> f64 {
+/// Lower the quietest try that is still too loud, along the slope of the two quietest such tries.
+fn downward(target: f64, high: Try, tries: &[Try]) -> f64 {
+    let above = measured(tries, |done| done.gain >= high.gain);
+    let slope = match above.as_slice() {
+        [first, second, ..] => slope(*first, *second),
+        _ => 1.0,
+    };
+    high.gain + (target - high.loudness.unwrap_or(target)) / slope
+}
+
+/// Gain and loudness of the measured tries on one side, sorted by gain.
+fn measured(tries: &[Try], side: impl Fn(&Try) -> bool) -> Vec<(f64, f64)> {
+    let mut points: Vec<(f64, f64)> = tries
+        .iter()
+        .filter(|done| side(done))
+        .filter_map(|done| Some((done.gain, done.loudness?)))
+        .collect();
+    points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    points
+}
+
+/// Loudness per decibel of gain between two tries, within a range that keeps steps sensible.
+fn slope((gain, loudness): (f64, f64), (later_gain, later_loudness): (f64, f64)) -> f64 {
+    let slope = (later_loudness - loudness) / (later_gain - gain);
+    if slope.is_finite() {
+        slope.clamp(LEAST_SLOPE, 1.0)
+    } else {
+        FIRST_SLOPE
+    }
+}
+
+/// The gain of the measured try that came closest to the target.
+fn closest(target: f64, tries: &[Try]) -> Option<f64> {
     tries
         .iter()
-        .min_by(|a, b| (a.1 - target).abs().total_cmp(&(b.1 - target).abs()))
-        .map_or(0.0, |(gain, _)| *gain)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A limiter that loses two thirds of every decibel above -12 LUFS.
-    fn squashed(gain: f64) -> Result<Profile> {
-        let unlimited = -20.0 + gain;
-        let loudness = unlimited.min(-12.0) + (unlimited + 12.0).max(0.0) / 3.0;
-        Ok(Profile {
-            loudness: Some(loudness),
-            ..Profile::default()
-        })
-    }
-
-    #[test]
-    fn a_squashing_limiter_still_reaches_the_target() {
-        let reached = reach(-9.0, -20.0, 30.0, squashed).unwrap();
-        assert!((reached.profile.loudness.unwrap() + 9.0).abs() <= TOLERANCE);
-        assert!(reached.tries <= 3, "{}", reached.tries);
-    }
-
-    #[test]
-    fn a_quiet_target_needs_one_try_and_gain_has_a_limit() {
-        assert_eq!(reach(-16.0, -20.0, 30.0, squashed).unwrap().tries, 1);
-        let lacking = reach(-9.0, -20.0, 10.0, squashed).unwrap();
-        assert_eq!(lacking.gain, 10.0);
-        assert!(lacking.tries < TRIES);
-    }
-
-    #[test]
-    fn a_limiter_that_gets_quieter_again_leaves_its_loudest_try() {
-        let peaked = |gain: f64| {
-            Ok(Profile {
-                loudness: Some(-12.0 + 3.0 - (gain - 8.0).abs()),
-                ..Profile::default()
-            })
-        };
-        let mut passes = Vec::new();
-        let reached = reach(-6.0, -18.0, 30.0, |gain| {
-            passes.push(gain);
-            peaked(gain)
-        })
-        .unwrap();
-        assert_eq!(
-            reached.profile.loudness,
-            peaked(reached.gain).unwrap().loudness
-        );
-        assert_eq!(passes.last(), Some(&reached.gain));
-        assert_eq!(reached.tries, passes.len() as u64);
-        assert!(reached.tries <= TRIES);
-        let best = passes
-            .iter()
-            .map(|gain| peaked(*gain).unwrap().loudness.unwrap());
-        assert_eq!(reached.profile.loudness, best.reduce(f64::max));
-    }
+        .filter_map(|done| Some((done.gain, (done.loudness? - target).abs())))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(gain, _)| gain)
 }

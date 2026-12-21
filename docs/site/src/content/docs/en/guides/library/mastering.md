@@ -56,22 +56,22 @@ The maximizer makes the master up to 3 dB louder. The default is **Off**, which 
 | Method | What happens to peaks |
 | --- | --- |
 | **Adaptive** | Lowers the level briefly and recovers right after a single peak |
-| **Soft clip** | Rounds off short peaks instead of lowering everything around them. This adds overtones |
+| **Soft clip** | Rounds off short peaks instead of lowering everything around them. This adds overtones. With the **Loud** target it audibly saturates, which can serve as a stylistic effect |
 | **Multiband** | Lowers only the range that causes the peak, such as the kick |
 
 Louder is not automatically better. In the app, original and master play equally loud, so you only hear the gain in loudness in the exported file.
 
 ## Loudness
 
-The default is **Preset**: the master gets the loudness of the preset, up to 3 dB more with the maximizer. If the limiter would have to work too hard for it, the master stays quieter. The app reaches the other targets exactly:
+The default is **Preset**: the master gets the loudness of the preset, up to 3 dB more with the maximizer. If the limiter would have to work too hard for it, the master stays quieter. The app hits the other targets within 0.5 LU, as long as that takes no more than 12 dB of limiting:
 
 | Target | Loudness | Peaks at most | For |
 | --- | --- | --- | --- |
 | **Streaming** | −14 LUFS | −1 dBTP | Spotify and similar services |
-| **Apple Music** | −16 LUFS | −1 dBTP | Apple Music with Sound Check |
+| **Apple Music** | −16 LUFS | −1 dBTP | Apple Music with Sound Check. A guide value, Apple states no official figure for music |
 | **Loud** | −9 LUFS | −2 dBTP | A dense, loud master, for club and pop |
 
-To get there, the limiter may work hard. The result shows the loudness reached, the highest peak and the **Limiting**: by how many dB the loudest passages were lowered. From 8 dB on, the app warns that you may hear it as distortion or pumping. If it cannot reach the target even with 12 dB of limiting, the master stays quieter and the result tells you so. Then choose a quieter target or try **Soft clip**, which usually needs less limiting for the same loudness.
+To get there, the limiter may work hard. The result shows the loudness reached, the highest peak and the estimated **Limiting**: by how many dB the loudest passages and single peaks were lowered. Above 8 dB, or above 15 dB for single peaks, the app warns that you may hear it as distortion or pumping. If it cannot reach the target even with 12 dB of limiting, the master stays quieter and the result tells you so. Then choose a quieter target or try **Soft clip**, which usually needs less limiting for the same loudness.
 
 ## Compare with the original
 

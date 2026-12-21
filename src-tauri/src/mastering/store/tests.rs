@@ -41,7 +41,8 @@ fn finish(root: &tempfile::TempDir, db: &Database, options: Options, file: &str)
         true_peak: None,
         limiting: None,
         audible: false,
-        reached: None,
+        deepest: None,
+        reach: None,
     };
     db.finish_master(&id, file, &outcome).unwrap()
 }
@@ -116,7 +117,8 @@ fn a_cancelled_run_stores_nothing() {
         true_peak: None,
         limiting: None,
         audible: false,
-        reached: None,
+        deepest: None,
+        reach: None,
     };
     assert!(db.finish_master(&id, "late.wav", &outcome).is_err());
     assert!(!db.cancel_master(&id).unwrap());
@@ -280,7 +282,8 @@ fn a_master_for_another_quality_level_respects_the_choice_for_the_current_one() 
         true_peak: None,
         limiting: None,
         audible: false,
-        reached: None,
+        deepest: None,
+        reach: None,
     };
     std::fs::write(root.path().join("songs/one.wav"), "one").unwrap();
     db.finish_master(&id, "one.wav", &outcome).unwrap();

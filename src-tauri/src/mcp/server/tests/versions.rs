@@ -57,7 +57,8 @@ fn finish_claimed_master(state: &AppState, id: &str) {
         true_peak: None,
         limiting: None,
         audible: false,
-        reached: None,
+        deepest: None,
+        reach: None,
     };
     state.db.finish_master(id, &file, &outcome).unwrap();
 }

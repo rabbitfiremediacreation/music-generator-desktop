@@ -1,7 +1,8 @@
 //! Brings the shaped song to its loudness and keeps its peaks below the ceiling.
 use super::{
-    audio::Source,
-    maximizer::{self, CEILING_DB},
+    audio::{Block, Source},
+    chain::Stage,
+    maximizer::{self, CEILING_DB, PEAK_DB},
     profile::Profile,
     reach::{self, reach, Reached},
     render::run,
@@ -16,25 +17,40 @@ const MOST_GAIN: f64 = 12.0;
 /// Smaller differences in loudness are left alone.
 const AUDIBLE_DB: f64 = 0.2;
 /// No loudness target pushes the loudest hundredth of a song deeper, in decibels.
-const MOST_LIMITING_DB: f64 = 12.0;
+pub(super) const MOST_LIMITING_DB: f64 = 12.0;
+/// A master corrected for its peaks stays this far below the limit, in decibels.
+const PEAK_MARGIN_DB: f64 = 0.05;
 
-/// Raise the shaped file to its loudness and write it with its peaks below the ceiling. A loudness
-/// target takes as many passes as it needs, the preset one. Returns the measured master and how
-/// far the loudest hundredth of the song was lowered, in decibels.
+/// How far the limiting lowered the song in decibels. Both values are estimates from the peaks of
+/// the shaped song and the gain: for the loudest hundredth of its 10 ms windows and its highest peak.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Depth {
+    pub usual: f64,
+    pub deepest: f64,
+}
+
+/// Raise the shaped file to its loudness and write it with its peaks below the promised limit.
+/// A loudness target takes as many passes as it needs, the preset one. Should the peaks still
+/// rise above the limit, one more pass lowers the whole master. Returns the measured master.
 pub(super) fn limit(
     shaped: &Path,
     target: &Path,
     profile: &Profile,
     options: Options,
     work: &Work,
-) -> Result<(Profile, f64)> {
+) -> Result<(Profile, Depth)> {
     let Source { frames, rate, .. } = Source::open(shaped)?;
     let level = options.loudness.level();
-    let ceiling = level.map_or(CEILING_DB, |level| maximizer::ceiling(level.peak));
-    let pass = |gain: f64| {
-        let stages = options
-            .maximizer
-            .stages(amplitude(gain), amplitude(ceiling), f64::from(rate));
+    let peak = level.map_or(PEAK_DB, |level| level.peak);
+    let ceiling = maximizer::ceiling(peak);
+    let pass = |gain: f64, trim: f64| {
+        let mut stages =
+            options
+                .maximizer
+                .stages(amplitude(gain), amplitude(ceiling), f64::from(rate));
+        if trim < 0.0 {
+            stages.push(Box::new(Trim(amplitude(trim))));
+        }
         run(shaped, stages, Some((target, WaveFormat::Pcm24)), work)
     };
     let (gain, after, tries) = match (level, profile.loudness) {
@@ -44,26 +60,43 @@ pub(super) fn limit(
                 gain,
                 profile,
                 tries,
-            } = reach(level.loudness, loudness, most, pass)?;
+            } = reach(level.loudness, loudness, most, |gain| pass(gain, 0.0))?;
             (gain, profile, tries)
         }
         _ => {
             let gain = gain(profile, options);
-            (gain, pass(gain)?, 1)
+            (gain, pass(gain, 0.0)?, 1)
         }
     };
-    work.skip(frames * (passes(options) - tries));
-    Ok((after, limiting(profile, gain, ceiling)))
+    let (after, tries) = match after.true_peak - peak {
+        excess if excess > 0.0 => (pass(gain, -excess - PEAK_MARGIN_DB)?, tries + 1),
+        _ => (after, tries),
+    };
+    work.skip(frames * passes(options).saturating_sub(tries));
+    let depth = |peak: f64| (peak + gain - ceiling).max(0.0);
+    Ok((
+        after,
+        Depth {
+            usual: depth(profile.usual_peak),
+            deepest: depth(profile.true_peak),
+        },
+    ))
 }
 
-/// How many times the limiter may read the whole song.
+/// How many times the limiter may read the whole song, besides a pass that corrects its peaks.
 pub(super) fn passes(options: Options) -> u64 {
     options.loudness.level().map_or(1, |_| reach::TRIES)
 }
 
-/// How far `gain` pushes the loudest hundredth of the shaped song beyond the ceiling, in decibels.
-fn limiting(profile: &Profile, gain: f64, ceiling: f64) -> f64 {
-    (profile.usual_peak + gain - ceiling).max(0.0)
+/// Lowers a whole master whose peaks rose above the promised limit between the samples.
+struct Trim(f64);
+
+impl Stage for Trim {
+    fn process(&mut self, block: &mut Block) {
+        for pair in block {
+            *pair = pair.map(|sample| sample * self.0);
+        }
+    }
 }
 
 /// Reach the target without pressing the peaks into the limiter.

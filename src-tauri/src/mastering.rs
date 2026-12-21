@@ -70,8 +70,8 @@ pub enum Maximizer {
     Bands,
 }
 
-/// How loud a master gets. A target other than `Preset` is reached with as much limiting as it
-/// takes, and the result tells how hard the limiter had to work.
+/// How loud a master gets. A target other than `Preset` is aimed for within half a LU, with as
+/// much limiting as it takes up to a cap, and the result tells how hard the limiter had to work.
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum LoudnessTarget {
@@ -81,7 +81,7 @@ pub enum LoudnessTarget {
     Preset,
     /// -14 LUFS at -1 dBTP, where Spotify plays music by default.
     Streaming,
-    /// -16 LUFS at -1 dBTP, where Sound Check in Apple Music plays music.
+    /// -16 LUFS at -1 dBTP, a guide value of the app for Sound Check in Apple Music.
     Apple,
     /// -9 LUFS at -2 dBTP, as loud as dense club and pop releases.
     Loud,

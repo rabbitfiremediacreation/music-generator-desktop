@@ -56,22 +56,22 @@ Der Maximizer macht den Master bis zu 3 dB lauter. Voreingestellt ist **Aus**, d
 | Verfahren | Was mit Spitzen passiert |
 | --- | --- |
 | **Adaptiv** | Senkt den Pegel kurz ab und gibt nach einer einzelnen Spitze sofort wieder nach |
-| **Soft-Clip** | Rundet kurze Spitzen ab, statt alles darum herum abzusenken. Dabei kommen Obertöne hinzu |
+| **Soft-Clip** | Rundet kurze Spitzen ab, statt alles darum herum abzusenken. Dabei kommen Obertöne hinzu. Mit dem Ziel **Laut** klingt das hörbar gesättigt, was als Stilmittel dienen kann |
 | **Mehrband** | Senkt nur den Bereich ab, der die Spitze verursacht, etwa die Kick |
 
 Lauter ist nicht automatisch besser. In der App klingen Original und Master gleich laut, den Lautheitsgewinn hörst du deshalb erst in der exportierten Datei.
 
 ## Lautheit
 
-Voreingestellt ist **Preset**: Der Master bekommt die Lautheit des Presets, mit Maximizer bis zu 3 dB mehr. Müsste der Limiter dafür zu stark arbeiten, bleibt er leiser. Die übrigen Ziele erreicht die App genau:
+Voreingestellt ist **Preset**: Der Master bekommt die Lautheit des Presets, mit Maximizer bis zu 3 dB mehr. Müsste der Limiter dafür zu stark arbeiten, bleibt er leiser. Die übrigen Ziele trifft die App auf 0,5 LU genau, solange die Begrenzung dafür nicht über 12 dB steigt:
 
 | Ziel | Lautheit | Spitzen höchstens | Wofür |
 | --- | --- | --- | --- |
 | **Streaming** | −14 LUFS | −1 dBTP | Spotify und ähnliche Dienste |
-| **Apple Music** | −16 LUFS | −1 dBTP | Apple Music mit Sound Check |
+| **Apple Music** | −16 LUFS | −1 dBTP | Apple Music mit Sound Check. Ein Richtwert, Apple nennt für Musik keine offizielle Zahl |
 | **Laut** | −9 LUFS | −2 dBTP | Ein dichter, lauter Master, etwa für Club und Pop |
 
-Dafür darf der Limiter deutlich arbeiten. Das Ergebnis nennt die erreichte Lautheit, die höchste Spitze und die **Begrenzung**: um wie viele dB die lautesten Stellen abgesenkt wurden. Ab 8 dB warnt die App, dass man das als Verzerrung oder Pumpen hören kann. Schafft sie das Ziel auch mit 12 dB Begrenzung nicht, bleibt der Master leiser, und das Ergebnis sagt es dir. Wähle dann ein leiseres Ziel oder probier **Soft-Clip**, das bei gleicher Lautheit meist weniger begrenzen muss.
+Dafür darf der Limiter deutlich arbeiten. Das Ergebnis nennt die erreichte Lautheit, die höchste Spitze und die geschätzte **Begrenzung**: um wie viele dB die lautesten Stellen und einzelne Spitzen abgesenkt wurden. Liegt sie über 8 dB, bei einzelnen Spitzen über 15 dB, warnt die App, dass man das als Verzerrung oder Pumpen hören kann. Schafft sie das Ziel auch mit 12 dB Begrenzung nicht, bleibt der Master leiser, und das Ergebnis sagt es dir. Wähle dann ein leiseres Ziel oder probier **Soft-Clip**, das bei gleicher Lautheit meist weniger begrenzen muss.
 
 ## Mit dem Original vergleichen
 

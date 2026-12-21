@@ -2,9 +2,10 @@
 use super::{
     audio::{Block, Sink, Source},
     chain::{Pass, Stage},
-    level, plan,
+    level::{self, Depth},
+    plan,
     profile::{Meter, Profile},
-    store::Outcome,
+    store::{Outcome, Reach},
     tracks,
     work::Work,
     Options, Spectral, Way,
@@ -16,34 +17,43 @@ use std::path::Path;
 const PASSES: u64 = 2;
 /// Deeper limiting of the loudest hundredth of a song is likely heard as distortion or pumping.
 const AUDIBLE_LIMITING_DB: f64 = 8.0;
+/// A single peak lowered deeper than this is likely heard as a dulled or distorted hit.
+const AUDIBLE_PEAK_DB: f64 = 15.0;
 /// A loudness target counts as reached this close, in LU.
 const REACHED_LU: f64 = 0.5;
 
 pub(crate) struct Measured {
     pub(super) before: Profile,
     pub(super) after: Profile,
-    /// How far the limiter lowered the loudest hundredth of the song, in decibels.
-    pub(super) limiting: f64,
+    pub(super) depth: Depth,
 }
 
 impl Measured {
     /// What the library keeps about the finished master.
     pub(crate) fn outcome(&self, options: Options, way: Way) -> Outcome {
-        let reached = options.loudness.level().map(|level| {
-            self.after
-                .loudness
-                .is_none_or(|loudness| (loudness - level.loudness).abs() <= REACHED_LU)
-        });
         Outcome {
             options,
             way,
             loudness_before: self.before.loudness,
             loudness_after: self.after.loudness,
             true_peak: Some(self.after.true_peak),
-            limiting: Some(self.limiting),
-            audible: self.limiting > AUDIBLE_LIMITING_DB,
-            reached,
+            limiting: Some(self.depth.usual),
+            deepest: Some(self.depth.deepest),
+            audible: self.depth.usual > AUDIBLE_LIMITING_DB || self.depth.deepest > AUDIBLE_PEAK_DB,
+            reach: self.reach(options),
         }
+    }
+
+    /// How the master ended up against its loudness target. Silence and audio too quiet to
+    /// measure never reach one.
+    fn reach(&self, options: Options) -> Option<Reach> {
+        let target = options.loudness.level()?.loudness;
+        let capped = self.depth.usual >= level::MOST_LIMITING_DB - REACHED_LU / 10.0;
+        Some(match self.after.loudness {
+            Some(loudness) if (loudness - target).abs() <= REACHED_LU => Reach::Reached,
+            Some(loudness) if loudness < target && capped => Reach::Capped,
+            _ => Reach::Missed,
+        })
     }
 }
 
@@ -81,11 +91,11 @@ pub(crate) fn render(
     let shaped = folder.join("shaped.wav");
     let input = treated.as_deref().unwrap_or(source);
     let profile = run(input, stages, Some((&shaped, WaveFormat::Float32)), work)?;
-    let (after, limiting) = level::limit(&shaped, target, &profile, options, work)?;
+    let (after, depth) = level::limit(&shaped, target, &profile, options, work)?;
     Ok(Measured {
         before,
         after,
-        limiting,
+        depth,
     })
 }
 

@@ -12,10 +12,17 @@ import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterTracks } from "./MasterTracks";
 import { isInstrumental, isMastering } from "./song";
-import { defaultMasterOptions, MASTER_LOUDNESS, MASTER_MAXIMIZERS, MASTER_PRESETS, MASTER_SPECTRA } from "./types";
+import { defaultMasterOptions, MASTER_LOUDNESS, MASTER_MAXIMIZERS, MASTER_PRESETS, MASTER_SPECTRA, type MasterLoudness } from "./types";
 import "./mastering.css";
 
 const SEPARATION_MODEL = "htdemucs";
+
+/** What the chosen loudness means. Apple Music gets a note that its value is the app's choice. */
+function loudnessHint(loudness: MasterLoudness, t: (key: string) => string) {
+  if (loudness === "preset") return t("master_loudness_preset_hint");
+  const hint = t("master_loudness_target_hint");
+  return loudness === "apple" ? `${hint} ${t("master_loudness_apple_hint")}` : hint;
+}
 
 /** Everything about the master of one song. It opens with the values of the last run. */
 export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose: () => void; onModels?: () => void }) {
@@ -39,11 +46,11 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={pending} hint={t("master_spectral_hint")}
       options={MASTER_SPECTRA.map(spectral => ({ value: spectral, label: t(`master_${spectral}`) }))}
       onChange={spectral => setOptions({ ...options, spectral })} />
-    <MasterChoice legend={t("master_maximizer")} value={options.maximizer} disabled={pending} hint={t(`master_${options.maximizer}_maximizer_hint`)}
+    <MasterChoice legend={t("master_maximizer")} value={options.maximizer} disabled={pending} hint={t(options.loudness === "preset" ? `master_${options.maximizer}_maximizer_hint` : "master_maximizer_target_hint")}
       options={MASTER_MAXIMIZERS.map(maximizer => ({ value: maximizer, label: t(`master_${maximizer}`) }))}
       onChange={maximizer => setOptions({ ...options, maximizer })} />
     <MasterChoice legend={t("master_loudness")} value={options.loudness} disabled={pending}
-      hint={t(options.loudness === "preset" ? "master_loudness_preset_hint" : "master_loudness_target_hint")}
+      hint={loudnessHint(options.loudness, t)}
       options={MASTER_LOUDNESS.map(loudness => ({ value: loudness, label: t(`master_loudness_${loudness}`) }))}
       onChange={loudness => setOptions({ ...options, loudness })} />
     <MasterResult song={song} disabled={pending} />

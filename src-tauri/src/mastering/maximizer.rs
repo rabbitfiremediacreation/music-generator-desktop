@@ -11,7 +11,7 @@ use bands::Bands;
 use clipper::Clipper;
 
 /// The true peak in dBTP that a master promises without a loudness target.
-const PEAK_DB: f64 = -1.0;
+pub(super) const PEAK_DB: f64 = -1.0;
 /// Room for what the peak estimate misses below a promised true peak.
 const RESERVE_DB: f64 = 0.2;
 pub(crate) const CEILING_DB: f64 = PEAK_DB - RESERVE_DB;

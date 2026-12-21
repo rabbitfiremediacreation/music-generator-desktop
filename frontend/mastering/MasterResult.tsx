@@ -17,8 +17,9 @@ export function MasterResult({ song, disabled }: { song: Song; disabled: boolean
   });
   if (!result) return null;
   const level = (value: number) => value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const { loudness_before: before, loudness_after: after, true_peak: peak, limiting } = result;
-  const warning = result.reached === false ? "master_missed" : result.audible ? "master_audible" : null;
+  const { loudness_before: before, loudness_after: after, true_peak: peak, limiting, deepest } = result;
+  const missed = result.reach === "capped" || result.reach === "missed" ? `master_${result.reach}` : null;
+  const warnings = [missed, result.audible ? "master_audible" : null].filter(warning => warning != null);
   const playing = player.playing && player.song?.id === song.id;
   return <div className="master-result">
     <div className="master-result-listen">
@@ -32,10 +33,11 @@ export function MasterResult({ song, disabled }: { song: Song; disabled: boolean
       {result.options.loudness !== "preset" && ` · ${t("master_loudness")}: ${t(`master_loudness_${result.options.loudness}`)}`}
       {before != null && after != null && ` · ${level(before)} → ${level(after)} LUFS`}
       {peak != null && ` · ${level(peak)} dBTP`}
-      {limiting != null && ` · ${t("master_limiting")} ${level(limiting)} dB`}
+      {limiting != null && ` · ${t("master_limiting")} ≈ ${level(limiting)} dB`}
+      {deepest != null && `, ${t("master_deepest")} ≈ ${level(deepest)} dB`}
       <br />{t("master_level_hint")}
     </p>
-    {warning && <p className="small">⚠ {t(warning)}</p>}
+    {warnings.map(warning => <p key={warning} className="small">⚠ {t(warning)}</p>)}
     {remove.error && <ErrorState error={remove.error} />}
   </div>;
 }
