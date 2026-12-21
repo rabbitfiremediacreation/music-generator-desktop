@@ -10,6 +10,7 @@ import type { Song } from "../types";
 import { MasterChoice } from "./MasterChoice";
 import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
+import { MasterStyleChoice } from "./MasterStyleChoice";
 import { MasterTracks } from "./MasterTracks";
 import { isInstrumental, isMastering } from "./song";
 import { defaultMasterOptions, MASTER_LOUDNESS, MASTER_MAXIMIZERS, MASTER_PRESETS, MASTER_SPECTRA, type MasterLoudness } from "./types";
@@ -41,6 +42,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     <MasterChoice layout="cards" legend={t("master_preset")} value={options.preset} disabled={pending}
       options={MASTER_PRESETS.map(preset => ({ value: preset, label: t(`master_${preset}`), hint: t(`master_${preset}_hint`) }))}
       onChange={preset => setOptions({ ...options, preset })} />
+    <MasterStyleChoice song={song.id} value={options.style} disabled={pending} onChange={style => setOptions({ ...options, style })} />
     {!models.isPending && <MasterTracks song={song} value={options} ready={separable} instrumental={isInstrumental(song)} disabled={pending} onChange={setOptions}
       onModels={onModels && (() => { onClose(); onModels(); })} />}
     <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={pending} hint={t("master_spectral_hint")}

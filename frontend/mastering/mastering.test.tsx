@@ -67,6 +67,22 @@ it("works on the stereo mix when the listener prefers it", async () => {
   await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { tracks: false } }));
 });
 
+it("follows the detected style until the listener picks another one", async () => {
+  mocks.invoke.mockImplementation(async (command: string) =>
+    command === "stem_models" ? { models: [{ id: "htdemucs", status: "ready" }] } : command === "master_style" ? "hip_hop" : song());
+  await open(song());
+  expect((await screen.findByRole<HTMLInputElement>("radio", { name: "Automatisch (Hip-Hop)" })).checked).toBe(true);
+  expect(calls("master_style")).toEqual([{ id: "song" }]);
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song")[0]).not.toHaveProperty("options.style"));
+  fireEvent.click(radio("Akustisch"));
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song")[1]).toMatchObject({ options: { style: "acoustic" } }));
+  fireEvent.click(radio("Automatisch (Hip-Hop)"));
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song")[2]).toMatchObject({ options: { style: null } }));
+});
+
 it("explains a missing separation model and leads to the models", async () => {
   withModel("missing");
   const onModels = vi.fn();

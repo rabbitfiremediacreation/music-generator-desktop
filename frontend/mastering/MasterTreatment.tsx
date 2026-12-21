@@ -22,8 +22,8 @@ export function MasterTreatment({ song, value, instrumental, disabled, onChange 
   const chosen = value.treatment ?? {};
   const [open, setOpen] = useState(Object.values(chosen).some(Boolean));
   const proposal = useQuery({
-    queryKey: ["master-proposal", song.id, song.file, song.master?.id, song.master?.finished_at, song.stem_status, song.stem_project_count, value.preset],
-    queryFn: () => backend.proposeMaster(song.id, value.preset), enabled: open, staleTime: 0, retry: false,
+    queryKey: ["master-proposal", song.id, song.file, song.master?.id, song.master?.finished_at, song.stem_status, song.stem_project_count, value.preset, value.style],
+    queryFn: () => backend.proposeMaster(song.id, value.preset, value.style), enabled: open, staleTime: 0, retry: false,
   });
   const tracks = MASTER_TRACKS.filter(track => track !== "vocals" || !instrumental);
   const change = (track: MasterTrack, settings?: MasterTrackSettings) => {

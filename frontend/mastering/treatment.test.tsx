@@ -47,7 +47,7 @@ afterEach(cleanup);
 
 it("shows the proposal and masters with the changed track only", async () => {
   await open(song());
-  expect(calls("propose_master")).toEqual([{ id: "song", preset: "balanced" }]);
+  expect(calls("propose_master")).toEqual([{ id: "song", preset: "balanced", style: null }]);
   expect(screen.getByText(/Übrige Begleitung: still/)).toBeTruthy();
   const compression = track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Kompression" });
   expect(compression.getAttribute("aria-valuetext")).toBe("1,3:1");
