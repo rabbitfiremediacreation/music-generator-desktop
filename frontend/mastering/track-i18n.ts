@@ -12,7 +12,7 @@ type Key =
 const texts: Record<Language, Record<Key, string>> = {
   de: {
     master_treatment: "Spuren bearbeiten",
-    master_treatment_hint: "Kompressor und EQ je Spur, beim Schlagzeug auch Anschlag und Ausklang. Die App schlägt sie aus Messung, Preset und Stilrichtung vor. Kräftige Eingriffe heben auch an, was aus anderen Spuren hineinklingt, deshalb sind die Regler begrenzt.",
+    master_treatment_hint: "Jede Spur bekommt einen Kompressor und einen EQ, das Schlagzeug zusätzlich Anschlag und Ausklang. Die App schlägt die Werte aus Messung, Preset und Stilrichtung vor. Kräftige Eingriffe heben auch an, was aus anderen Spuren hineinklingt, deshalb sind die Regler begrenzt.",
     master_treatment_waiting: "Vorschläge und Vorhören gibt es, sobald die Spuren getrennt sind. Der erste Master mit getrennten Spuren verwendet den Vorschlag.",
     master_treatment_measuring: "Spuren werden gemessen …",
     master_track_silent: "still, bleibt unverändert",
@@ -27,7 +27,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   en: {
     master_treatment: "Treat tracks",
-    master_treatment_hint: "Compressor and EQ per track, for the drums also attack and sustain of the hits. The app proposes them from its measurements, the preset and the style. Strong changes also raise what leaked in from other tracks, so the controls are limited.",
+    master_treatment_hint: "Every track gets a compressor and an EQ, and the drums also get attack and sustain for their hits. The app proposes the values from its measurements, the preset and the style. Strong changes also raise what leaked in from other tracks, so the controls are limited.",
     master_treatment_waiting: "Proposals and preview are available once the tracks are separated. The first master with separated tracks uses the proposal.",
     master_treatment_measuring: "Measuring tracks…",
     master_track_silent: "silent, stays as it is",
@@ -42,7 +42,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   es: {
     master_treatment: "Tratar pistas",
-    master_treatment_hint: "Compresor y ecualizador por pista; en la batería, también ataque y sostenido de los golpes. La app los propone a partir de sus mediciones, el preset y el estilo. Los cambios fuertes también realzan lo que se filtró de otras pistas, por eso los controles están limitados.",
+    master_treatment_hint: "Cada pista recibe un compresor y un ecualizador, y la batería además ataque y sostenido de los golpes. La app los propone a partir de sus mediciones, el preset y el estilo. Los cambios fuertes también realzan lo que se filtró de otras pistas, por eso los controles están limitados.",
     master_treatment_waiting: "Las propuestas y la escucha previa estarán disponibles cuando las pistas estén separadas. El primer máster con pistas separadas usa la propuesta.",
     master_treatment_measuring: "Midiendo pistas…",
     master_track_silent: "en silencio, se queda igual",
@@ -57,7 +57,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   fr: {
     master_treatment: "Traiter les pistes",
-    master_treatment_hint: "Compresseur et égaliseur par piste, pour la batterie aussi l’attaque et le maintien des frappes. L’app les propose à partir de ses mesures, du preset et du style. Des réglages forts renforcent aussi ce qui a débordé des autres pistes, c’est pourquoi les curseurs sont limités.",
+    master_treatment_hint: "Chaque piste reçoit un compresseur et un égaliseur, et la batterie aussi l’attaque et le maintien des frappes. L’app les propose à partir de ses mesures, du preset et du style. Des réglages forts renforcent aussi ce qui a débordé des autres pistes, c’est pourquoi les curseurs sont limités.",
     master_treatment_waiting: "Propositions et pré-écoute sont disponibles dès que les pistes sont séparées. Le premier master avec pistes séparées utilise la proposition.",
     master_treatment_measuring: "Mesure des pistes…",
     master_track_silent: "silencieuse, reste inchangée",
@@ -72,7 +72,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   it: {
     master_treatment: "Trattare le tracce",
-    master_treatment_hint: "Compressore ed equalizzatore per traccia, per la batteria anche attacco e sustain dei colpi. L’app li propone in base alle misure, al preset e allo stile. Interventi forti alzano anche ciò che è filtrato dalle altre tracce, perciò i controlli sono limitati.",
+    master_treatment_hint: "Ogni traccia riceve un compressore e un equalizzatore, e la batteria anche attacco e sustain dei colpi. L’app li propone in base alle misure, al preset e allo stile. Interventi forti alzano anche ciò che è filtrato dalle altre tracce, perciò i controlli sono limitati.",
     master_treatment_waiting: "Proposte e preascolto sono disponibili appena le tracce sono separate. Il primo master con tracce separate usa la proposta.",
     master_treatment_measuring: "Misurazione delle tracce…",
     master_track_silent: "silenziosa, resta invariata",
@@ -87,7 +87,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   pt: {
     master_treatment: "Tratar faixas",
-    master_treatment_hint: "Compressor e equalizador por faixa e, na bateria, também ataque e sustentação das batidas. O app os propõe a partir das medições, do preset e do estilo. Ajustes fortes também realçam o que vazou de outras faixas, por isso os controles são limitados.",
+    master_treatment_hint: "Cada faixa recebe um compressor e um equalizador, e a bateria também ataque e sustentação das batidas. O app os propõe a partir das medições, do preset e do estilo. Ajustes fortes também realçam o que vazou de outras faixas, por isso os controles são limitados.",
     master_treatment_waiting: "Propostas e pré-escuta ficam disponíveis quando as faixas estiverem separadas. O primeiro master com faixas separadas usa a proposta.",
     master_treatment_measuring: "Medindo faixas…",
     master_track_silent: "em silêncio, fica como está",
@@ -102,11 +102,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   tr: {
     master_treatment: "Kanalları işle",
-    master_treatment_hint: "Her kanal için kompresör ve EQ, davulda ayrıca vuruşların ataki ve sönümü. Uygulama bunları ölçümlerden, ön ayardan ve tarzdan önerir. Güçlü ayarlar diğer kanallardan sızanı da yükseltir, bu yüzden kontroller sınırlıdır.",
+    master_treatment_hint: "Her kanalda kompresör ve EQ bulunur, davulda ayrıca vuruşların atağı ve sönümü de ayarlanır. Uygulama bunları ölçümlerden, ön ayardan ve tarzdan önerir. Güçlü ayarlar diğer kanallardan sızanı da yükseltir, bu yüzden kontroller sınırlıdır.",
     master_treatment_waiting: "Öneriler ve ön dinleme, kanallar ayrıldığında kullanılabilir. Ayrılmış kanallarla yapılan ilk master öneriyi kullanır.",
     master_treatment_measuring: "Kanallar ölçülüyor…",
     master_track_silent: "sessiz, olduğu gibi kalır",
-    master_hits_attack: "Vuruş ataki", master_hits_sustain: "Vuruş sönümü",
+    master_hits_attack: "Vuruş atağı", master_hits_sustain: "Vuruş sönümü",
     master_compression: "Sıkıştırma", master_low: "Baslar", master_mid: "Ortalar", master_high: "Tizler", master_details: "Ayrıntılar",
     master_threshold: "Kanal yüksekliğinin üzerindeki eşik", master_attack: "Atak", master_release: "Bırakma", master_frequency: "Frekans",
     master_manual: "kendi ayarlar", master_proposed: "öneri", master_reset: "Öneriyi geri yükle",
@@ -117,7 +117,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   pl: {
     master_treatment: "Obróbka ścieżek",
-    master_treatment_hint: "Kompresor i korektor dla każdej ścieżki, dla perkusji także atak i wybrzmienie uderzeń. Aplikacja proponuje je na podstawie pomiarów, presetu i stylu. Mocne zmiany wzmacniają też to, co przeniknęło z innych ścieżek, dlatego suwaki są ograniczone.",
+    master_treatment_hint: "Każda ścieżka dostaje kompresor i korektor, a perkusja także atak i wybrzmienie uderzeń. Aplikacja proponuje je na podstawie pomiarów, presetu i stylu. Mocne zmiany wzmacniają też to, co przeniknęło z innych ścieżek, dlatego suwaki są ograniczone.",
     master_treatment_waiting: "Propozycje i odsłuch są dostępne, gdy ścieżki zostaną rozdzielone. Pierwszy master z rozdzielonymi ścieżkami używa propozycji.",
     master_treatment_measuring: "Mierzenie ścieżek…",
     master_track_silent: "cicha, pozostaje bez zmian",
@@ -132,7 +132,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   ru: {
     master_treatment: "Обработка дорожек",
-    master_treatment_hint: "Компрессор и эквалайзер для каждой дорожки, для ударных также атака и затухание ударов. Приложение предлагает их по измерениям, пресету и стилю. Сильные изменения усиливают и то, что просочилось из других дорожек, поэтому регуляторы ограничены.",
+    master_treatment_hint: "Каждая дорожка получает компрессор и эквалайзер, а ударные — ещё и атаку и затухание ударов. Приложение предлагает их по измерениям, пресету и стилю. Сильные изменения усиливают и то, что просочилось из других дорожек, поэтому регуляторы ограничены.",
     master_treatment_waiting: "Предложения и прослушивание доступны, когда дорожки разделены. Первый мастер с разделёнными дорожками использует предложение.",
     master_treatment_measuring: "Измерение дорожек…",
     master_track_silent: "тишина, остаётся без изменений",
@@ -147,7 +147,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   uk: {
     master_treatment: "Обробка доріжок",
-    master_treatment_hint: "Компресор і еквалайзер для кожної доріжки, для ударних також атака й згасання ударів. Застосунок пропонує їх за вимірюваннями, пресетом і стилем. Сильні зміни підсилюють і те, що просочилося з інших доріжок, тому регулятори обмежені.",
+    master_treatment_hint: "Кожна доріжка отримує компресор і еквалайзер, а ударні — ще й атаку та згасання ударів. Застосунок пропонує їх за вимірюваннями, пресетом і стилем. Сильні зміни підсилюють і те, що просочилося з інших доріжок, тому регулятори обмежені.",
     master_treatment_waiting: "Пропозиції та прослуховування доступні, щойно доріжки розділено. Перший мастер із розділеними доріжками використовує пропозицію.",
     master_treatment_measuring: "Вимірювання доріжок…",
     master_track_silent: "тиша, залишається без змін",
@@ -162,7 +162,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   ja: {
     master_treatment: "トラックを処理",
-    master_treatment_hint: "トラックごとのコンプレッサーとEQ、ドラムでは打音のアタックと余韻も調整できます。アプリが測定結果、プリセット、スタイルから提案します。強い処理は他のトラックからの漏れも持ち上げるため、調整範囲は制限されています。",
+    master_treatment_hint: "トラックごとにコンプレッサーとEQを調整でき、ドラムでは打音のアタックと余韻も調整できます。アプリが測定結果、プリセット、スタイルから提案します。強い処理は他のトラックからの漏れも持ち上げるため、調整範囲は制限されています。",
     master_treatment_waiting: "トラックが分離されると、提案と試聴が使えます。分離トラックでの最初のマスターは提案を使います。",
     master_treatment_measuring: "トラックを測定中…",
     master_track_silent: "無音のため変更なし",
@@ -177,7 +177,7 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   zh: {
     master_treatment: "处理音轨",
-    master_treatment_hint: "每条音轨的压缩器和均衡器，鼓轨还可调整打击的起音和余音。应用会根据测量结果、预设和风格给出建议。强烈的处理也会放大从其他音轨渗入的声音，因此调节范围有限。",
+    master_treatment_hint: "每条音轨都有压缩器和均衡器，鼓轨还可调整打击的起音和余音。应用会根据测量结果、预设和风格给出建议。强烈的处理也会放大从其他音轨渗入的声音，因此调节范围有限。",
     master_treatment_waiting: "音轨分离后即可查看建议并试听。第一次使用分离音轨的母带处理会采用建议。",
     master_treatment_measuring: "正在测量音轨…",
     master_track_silent: "静音，保持不变",
