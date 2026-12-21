@@ -7,8 +7,11 @@ import { ErrorState } from "../react/ui";
 import { MasterChoice } from "./MasterChoice";
 import type { MasterOptions } from "./types";
 
-/** Every preview gets its own number, so stopping one never cancels a newer one. */
-let requests = 0;
+/**
+ * Every preview gets its own, ever growing number, so stopping one never cancels a newer one. The backend refuses
+ * numbers below the newest it saw, so they start at the clock and keep growing across reloads of the window.
+ */
+let requests = Date.now();
 
 /**
  * Hear the loudest passage with the current settings, switchable against the original at the same loudness.

@@ -13,14 +13,15 @@ interface Props { song: Song; value: MasterOptions; instrumental: boolean; disab
 /**
  * Compressor and equalizer per separated track. The app proposes them once the song has separated tracks,
  * the listener may change them, and the master keeps what was chosen for the next attempt. The proposal is
- * checked again whenever the section opens and whenever the library changes, because tracks come and go.
+ * checked again whenever the section opens and whenever a master or separation changes the tracks. A track
+ * the proposal leaves out is silent: the master ignores its settings, so they are kept but not shown.
  */
 export function MasterTreatment({ song, value, instrumental, disabled, onChange }: Props) {
   const { t } = useI18n();
   const chosen = value.treatment ?? {};
   const [open, setOpen] = useState(Object.values(chosen).some(Boolean));
   const proposal = useQuery({
-    queryKey: ["master-proposal", song.id, song.file, song.master?.finished_at, value.preset],
+    queryKey: ["master-proposal", song.id, song.file, song.master?.id, song.master?.finished_at, song.stem_status, song.stem_project_count, value.preset],
     queryFn: () => backend.proposeMaster(song.id, value.preset), enabled: open, staleTime: 0, retry: false,
   });
   const tracks = MASTER_TRACKS.filter(track => track !== "vocals" || !instrumental);
@@ -29,7 +30,8 @@ export function MasterTreatment({ song, value, instrumental, disabled, onChange 
     if (settings) treatment[track] = settings; else delete treatment[track];
     onChange({ ...value, treatment });
   };
-  const shown = (track: MasterTrack) => chosen[track] ?? proposal.data?.[track];
+  const silent = (track: MasterTrack) => proposal.data != null && !proposal.data[track];
+  const shown = (track: MasterTrack) => silent(track) ? undefined : chosen[track] ?? proposal.data?.[track];
   return <details className="master-mix" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{t("master_treatment")}</summary>
     <p className="small">{t("master_treatment_hint")}</p>

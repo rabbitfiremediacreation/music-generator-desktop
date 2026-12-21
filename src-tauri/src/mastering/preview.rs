@@ -14,17 +14,16 @@ use super::{
     Options,
 };
 use crate::{
-    error::{message, Result},
+    error::{message, Error, Result},
     signal::biquad::amplitude,
     state::AppState,
     stems::wave::WaveFormat,
 };
 use std::path::{Path, PathBuf};
-use tokio_util::sync::CancellationToken;
 
 /// Prepare the passage of song `id` with `options`, see `render`. Only songs whose separated
-/// tracks already exist can be heard this way. A new preview cancels the one before, and
-/// `request` lets the dialog cancel its own preview with `cancel`.
+/// tracks already exist can be heard this way. A newer preview cancels this one, so does `cancel`
+/// with the same `request`, even before it begins.
 pub(crate) async fn preview(
     state: &AppState,
     id: &str,
@@ -35,38 +34,25 @@ pub(crate) async fn preview(
         return Err(message("stem_parameters"));
     }
     let cancel = state.runtime.cancellation();
-    let previous = state
+    if !state
         .master_preview
         .lock()
         .unwrap()
-        .replace((request, cancel.clone()));
-    if let Some((_, previous)) = previous {
-        previous.cancel();
+        .begin(request, cancel.clone())
+    {
+        return Err(Error::Cancelled);
     }
     let result = with_tracks(state, id, cancel, move |audio, tracks, folder, work| {
         render(audio, tracks, folder, options, work)
     })
     .await;
-    take(state, request);
+    state.master_preview.lock().unwrap().finish(request);
     result?.ok_or_else(|| message("master_tracks_missing"))
 }
 
-/// Stop preview `request` if it is still being prepared.
+/// Stop preview `request`, also if it has not begun yet.
 pub(crate) fn cancel(state: &AppState, request: u64) {
-    if let Some(cancel) = take(state, request) {
-        cancel.cancel();
-    }
-}
-
-/// Forget preview `request` and hand out its cancellation, unless a newer preview replaced it.
-fn take(state: &AppState, request: u64) -> Option<CancellationToken> {
-    let mut current = state.master_preview.lock().unwrap();
-    let ours = current
-        .as_ref()
-        .is_some_and(|(running, _)| *running == request);
-    ours.then(|| current.take())
-        .flatten()
-        .map(|(_, cancel)| cancel)
+    state.master_preview.lock().unwrap().cancel(request);
 }
 
 /// The loudest passage of `source` as it is and with the treatment the master gives its tracks

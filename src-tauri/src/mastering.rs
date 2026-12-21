@@ -17,6 +17,7 @@ mod oversample;
 mod plan;
 mod preset;
 mod preview;
+pub(crate) mod preview_requests;
 mod profile;
 mod proposal;
 pub(crate) mod render;

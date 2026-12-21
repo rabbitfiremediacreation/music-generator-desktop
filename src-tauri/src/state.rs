@@ -19,7 +19,8 @@ pub struct AppState {
     pub(crate) flash: crate::flash::Flash,
     pub synthesis_probe: crate::synthesis_policy::Probe,
     pub(crate) stem_search: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
-    pub(crate) master_preview: std::sync::Mutex<Option<(u64, tokio_util::sync::CancellationToken)>>,
+    pub(crate) master_preview:
+        std::sync::Mutex<crate::mastering::preview_requests::PreviewRequests>,
     pub phone_access: crate::phone_access::PhoneAccess,
     pub folder_grants: crate::folder_grants::FolderGrants,
 }

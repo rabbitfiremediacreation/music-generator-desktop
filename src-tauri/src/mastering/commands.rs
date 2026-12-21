@@ -63,7 +63,8 @@ pub(crate) async fn preview_master(
     Ok(tauri::ipc::Response::new(bytes))
 }
 
-/// Stop preparing preview `request`. A finished or replaced preview stays as it is.
+/// Stop preparing preview `request`, also before it begins. A finished or replaced preview stays
+/// as it is.
 #[tauri::command]
 pub(crate) fn cancel_master_preview(state: Desktop<'_>, request: u64) {
     preview::cancel(&state, request);

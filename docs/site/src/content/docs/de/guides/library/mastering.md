@@ -48,7 +48,7 @@ Mit getrennten Spuren kannst du unter **Mix anpassen** Gesang, Schlagzeug, Bass 
 
 Unter **Spuren bearbeiten** bekommt jede Spur einen Kompressor und einen EQ. Die App misst die Spuren und schlägt Werte passend zum Preset vor: Sehr dynamische Spuren werden etwas verdichtet, dumpfe oder dröhnende etwas entzerrt. Was schon passt, bleibt unverändert.
 
-Vorschläge und Vorhören gibt es, sobald der Song getrennte Spuren hat. Mastere ihn deshalb zuerst einmal mit getrennten Spuren, der erste Master verwendet den Vorschlag. Danach kannst du feinjustieren:
+Vorschläge und Vorhören gibt es, sobald der Song getrennte Spuren hat. Gibt es schon ein fertiges Spurprojekt derselben Aufnahme, getrennt mit HTDemucs in vier Spuren, kannst du sofort feinjustieren und vorhören. Sonst mastere den Song zuerst einmal mit getrennten Spuren, der erste Master verwendet den Vorschlag. Danach kannst du feinjustieren:
 
 1. Öffne **Spuren bearbeiten**.
 2. Stell bei einer Spur **Kompression**, **Tiefen**, **Mitten** oder **Höhen** ein. Unter **Details** findest du Schwelle, Attack, Release und die Frequenzen.

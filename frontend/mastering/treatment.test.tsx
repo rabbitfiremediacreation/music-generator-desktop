@@ -24,10 +24,12 @@ const song = (options: MasterOptions = defaultMasterOptions): Song => flashSong(
 });
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
 const track = (name: string) => within(screen.getByText(name, { selector: "legend" }).closest("fieldset")!);
+const dialog = (shown: Song) => <MasterDialog song={shown} onClose={vi.fn()} onModels={vi.fn()} />;
 const open = async (shown: Song) => {
-  renderFlash(<MasterDialog song={shown} onClose={vi.fn()} onModels={vi.fn()} />);
+  const view = renderFlash(dialog(shown));
   fireEvent.click(await screen.findByText("Spuren bearbeiten"));
   await screen.findByText("Schlagzeug", { selector: "legend" });
+  return view;
 };
 
 beforeEach(() => {
@@ -69,4 +71,21 @@ it("asks for the proposal again when the section opens, because the tracks may h
   fireEvent.click(summary);
   fireEvent.click(summary);
   await waitFor(() => expect(calls("propose_master")).toHaveLength(2));
+});
+
+it("asks for the proposal again once a separation changes the tracks of the song", async () => {
+  const view = await open(song());
+  await waitFor(() => expect(calls("propose_master")).toHaveLength(1));
+  view.update(dialog({ ...song(), stem_status: "done", stem_project_count: 1 }));
+  await waitFor(() => expect(calls("propose_master")).toHaveLength(2));
+});
+
+it("shows a silent track as silent and keeps its stored values, which the master ignores", async () => {
+  const stored = { other: settings(2) };
+  await open(song({ ...defaultMasterOptions, treatment: stored }));
+  await screen.findByText(/Übrige Begleitung: still/);
+  expect(screen.queryByText("Übrige Begleitung", { selector: "legend" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Neu mastern" }));
+  await waitFor(() => expect(calls("master_song")).toHaveLength(1));
+  expect((calls("master_song")[0] as { options: MasterOptions }).options.treatment).toEqual(stored);
 });

@@ -48,7 +48,7 @@ With separated tracks, **Adjust mix** lets you turn vocals, drums, bass and othe
 
 Under **Treat tracks**, every track gets a compressor and an EQ. The app measures the tracks and proposes values that suit the preset: very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
 
-Proposals and preview are available once the song has separated tracks. So master it with separated tracks once first; the first master uses the proposal. Then you can fine-tune:
+Proposals and preview are available once the song has separated tracks. If a finished stem project of the same recording already exists, separated with HTDemucs into four tracks, you can fine-tune and preview right away. Otherwise master the song with separated tracks once first; the first master uses the proposal. Then you can fine-tune:
 
 1. Open **Treat tracks**.
 2. Set **Compression**, **Lows**, **Mids** or **Highs** for a track. **Details** holds threshold, attack, release and the frequencies.
