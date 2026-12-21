@@ -2,26 +2,30 @@
 use super::{
     audio::{Block, Sink, Source},
     chain::{Pass, Stage},
-    maximizer::CEILING_DB,
+    level::{self, Depth},
     plan,
     profile::{Meter, Profile},
-    store::Outcome,
+    store::{Outcome, Reach},
     tracks,
     work::Work,
     Options, Spectral, Treatment, Way,
 };
-use crate::{error::Result, signal::biquad::amplitude, stems::wave::WaveFormat};
+use crate::{error::Result, stems::wave::WaveFormat};
 use std::path::Path;
 
-const MOST_GAIN: f64 = 12.0;
-/// Smaller differences in loudness are left alone.
-const AUDIBLE_DB: f64 = 0.2;
-/// How often a master reads the whole song: to measure it, to correct it and to limit it.
-const PASSES: u64 = 3;
+/// How often a master reads the whole song before it limits it: to measure it and to correct it.
+const PASSES: u64 = 2;
+/// Deeper limiting of the loudest hundredth of a song is likely heard as distortion or pumping.
+const AUDIBLE_LIMITING_DB: f64 = 8.0;
+/// A single peak lowered deeper than this is likely heard as a dulled or distorted hit.
+const AUDIBLE_PEAK_DB: f64 = 15.0;
+/// A loudness target counts as reached this close, in LU.
+const REACHED_LU: f64 = 0.5;
 
 pub(crate) struct Measured {
     pub(super) before: Profile,
     pub(super) after: Profile,
+    pub(super) depth: Depth,
     /// What the separated tracks got, if there were any.
     pub(super) treatment: Option<Treatment>,
 }
@@ -34,8 +38,25 @@ impl Measured {
             way,
             loudness_before: self.before.loudness,
             loudness_after: self.after.loudness,
+            true_peak: Some(self.after.true_peak),
+            limiting: Some(self.depth.usual),
+            deepest: Some(self.depth.deepest),
+            audible: self.depth.usual > AUDIBLE_LIMITING_DB || self.depth.deepest > AUDIBLE_PEAK_DB,
+            reach: self.reach(options),
             treatment: self.treatment,
         }
+    }
+
+    /// How the master ended up against its loudness target. Silence and audio too quiet to
+    /// measure never reach one.
+    fn reach(&self, options: Options) -> Option<Reach> {
+        let target = options.loudness.level()?.loudness;
+        let capped = self.depth.usual >= level::MOST_LIMITING_DB - REACHED_LU / 10.0;
+        Some(match self.after.loudness {
+            Some(loudness) if (loudness - target).abs() <= REACHED_LU => Reach::Reached,
+            Some(loudness) if loudness < target && capped => Reach::Capped,
+            _ => Reach::Missed,
+        })
     }
 }
 
@@ -52,7 +73,7 @@ pub(crate) fn render(
 ) -> Result<Measured> {
     let Source { frames, rate, .. } = Source::open(source)?;
     let treating = tracks.map(|tracks| tracks::frames(tracks, frames));
-    work.expect(frames * PASSES + treating.transpose()?.unwrap_or(0));
+    work.expect(frames * (PASSES + level::passes(options)) + treating.transpose()?.unwrap_or(0));
     let rate = f64::from(rate);
     let before = measure(source, work)?;
     let treated = tracks
@@ -63,12 +84,11 @@ pub(crate) fn render(
     let shaped = folder.join("shaped.wav");
     let input = treated.as_deref().unwrap_or(source);
     let profile = run(input, stages, Some((&shaped, WaveFormat::Float32)), work)?;
-    let gain = amplitude(gain(&profile, options));
-    let limiting = options.maximizer.stages(gain, amplitude(CEILING_DB), rate);
-    let after = run(&shaped, limiting, Some((target, WaveFormat::Pcm24)), work)?;
+    let (after, depth) = level::limit(&shaped, target, &profile, options, work)?;
     Ok(Measured {
         before,
         after,
+        depth,
         treatment,
     })
 }
@@ -93,23 +113,6 @@ pub(super) fn shaping(
         },
         rate,
     )
-}
-
-/// Reach the target without pressing the peaks into the limiter.
-fn gain(profile: &Profile, options: Options) -> f64 {
-    let Some(loudness) = profile.loudness else {
-        return 0.0;
-    };
-    let target = options.maximizer.raise(options.preset.target());
-    let room = CEILING_DB + target.limiting - profile.usual_peak;
-    let gain = (target.loudness - loudness)
-        .min(room.max(0.0))
-        .min(MOST_GAIN);
-    if gain.abs() < AUDIBLE_DB {
-        0.0
-    } else {
-        gain
-    }
 }
 
 pub(super) fn measure(source: &Path, work: &Work) -> Result<Profile> {

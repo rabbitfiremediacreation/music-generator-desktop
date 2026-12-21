@@ -14,7 +14,8 @@ Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn
 3. Wähle die **Grundlage**: **Stereosumme** oder **Getrennte Spuren**.
 4. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
 5. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
-6. Klicke auf **Mastern**.
+6. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
+7. Klicke auf **Mastern**.
 
 Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster schließen und weiterarbeiten. Das Fenster zeigt den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent. Mit **Abbrechen** im Fenster oder in der Auftragsqueue stoppst du es. Ist es fertig, spielt der Song automatisch den Master. In der Songzeile steht dann **✓ Master** statt **Mastern**. Ein Klick darauf öffnet dasselbe Fenster.
 
@@ -67,15 +68,27 @@ Mit getrennten Spuren dämpft **Stark** außerdem scharfe S- und Zischlaute im G
 
 ## Maximizer
 
-Der Maximizer macht den Master bis zu 3 dB lauter. Voreingestellt ist **Aus**, dann bleibt es bei der Lautheit des Presets. Die drei Verfahren gehen unterschiedlich mit lauten Spitzen um:
+Der Maximizer macht den Master bis zu 3 dB lauter. Voreingestellt ist **Aus**, dann bleibt es bei der Lautheit des Presets. Mit einem [Lautheitsziel](#lautheit) entscheidet er nur noch, wie die Spitzen behandelt werden. Die drei Verfahren gehen unterschiedlich mit lauten Spitzen um:
 
 | Verfahren | Was mit Spitzen passiert |
 | --- | --- |
 | **Adaptiv** | Senkt den Pegel kurz ab und gibt nach einer einzelnen Spitze sofort wieder nach |
-| **Soft-Clip** | Rundet kurze Spitzen ab, statt alles darum herum abzusenken. Dabei kommen Obertöne hinzu |
+| **Soft-Clip** | Rundet kurze Spitzen ab, statt alles darum herum abzusenken. Dabei kommen Obertöne hinzu. Mit dem Ziel **Laut** klingt das hörbar gesättigt, was als Stilmittel dienen kann |
 | **Mehrband** | Senkt nur den Bereich ab, der die Spitze verursacht, etwa die Kick |
 
 Lauter ist nicht automatisch besser. In der App klingen Original und Master gleich laut, den Lautheitsgewinn hörst du deshalb erst in der exportierten Datei.
+
+## Lautheit
+
+Voreingestellt ist **Preset**: Der Master bekommt die Lautheit des Presets, mit Maximizer bis zu 3 dB mehr. Müsste der Limiter dafür zu stark arbeiten, bleibt er leiser. Die übrigen Ziele trifft die App auf 0,5 LU genau, solange die Begrenzung dafür nicht über 12 dB steigt:
+
+| Ziel | Lautheit | Spitzen höchstens | Wofür |
+| --- | --- | --- | --- |
+| **Streaming** | −14 LUFS | −1 dBTP | Spotify und ähnliche Dienste |
+| **Apple Music** | −16 LUFS | −1 dBTP | Apple Music mit Sound Check. Ein Richtwert, Apple nennt für Musik keine offizielle Zahl |
+| **Laut** | −9 LUFS | −2 dBTP | Ein dichter, lauter Master, etwa für Club und Pop |
+
+Dafür darf der Limiter deutlich arbeiten. Das Ergebnis nennt die erreichte Lautheit, die höchste Spitze und die geschätzte **Begrenzung**: um wie viele dB die lautesten Stellen und einzelne Spitzen abgesenkt wurden. Liegt sie über 8 dB, bei einzelnen Spitzen über 15 dB, warnt die App, dass man das als Verzerrung oder Pumpen hören kann. Schafft sie das Ziel auch mit 12 dB Begrenzung nicht, bleibt der Master leiser, und das Ergebnis sagt es dir. Wähle dann ein leiseres Ziel oder probier **Soft-Clip**, das bei gleicher Lautheit meist weniger begrenzen muss.
 
 ## Mit dem Original vergleichen
 

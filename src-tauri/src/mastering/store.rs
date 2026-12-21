@@ -22,16 +22,44 @@ pub(crate) const SUMMARY: &str =
     "json_object('id',id,'options',json(options),'status',status,'error',error,\
      'finished_at',finished_at,'file',file,'result',json(result))";
 
-/// How a finished master was made. Loudness is in LUFS and missing for silence.
+/// How a finished master was made. Loudness is in LUFS and missing for silence. Masters from
+/// before loudness targets lack the rest.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct Outcome {
     pub options: Options,
     pub way: Way,
     pub loudness_before: Option<f64>,
     pub loudness_after: Option<f64>,
+    /// In dBTP.
+    #[serde(default)]
+    pub true_peak: Option<f64>,
+    /// Estimated decibels by which the limiting lowered the loudest hundredth of the song.
+    #[serde(default)]
+    pub limiting: Option<f64>,
+    /// Estimated decibels by which the limiting lowered the highest peak.
+    #[serde(default)]
+    pub deepest: Option<f64>,
+    /// The limiting is deep enough to be heard as distortion or pumping.
+    #[serde(default)]
+    pub audible: bool,
+    /// How the master ended up against its loudness target. Missing for the loudness of the preset.
+    #[serde(default)]
+    pub reach: Option<Reach>,
     /// The settings each separated track got, proposed or chosen. Silent tracks have none.
     #[serde(default)]
     pub treatment: Option<Treatment>,
+}
+
+/// How a master ended up against its loudness target.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Reach {
+    /// Within half a LU.
+    Reached,
+    /// Quieter, because the target needs deeper limiting than any target may use.
+    Capped,
+    /// Quieter or louder for another reason, or not measurable at all, as with silence.
+    Missed,
 }
 
 /// The latest mastering run of a file. A finished master stays in use until the next one is done.

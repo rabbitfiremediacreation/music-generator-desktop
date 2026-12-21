@@ -10,8 +10,11 @@ use crate::signal::biquad::amplitude;
 use bands::Bands;
 use clipper::Clipper;
 
-/// Leaves room for what the peak estimate misses below the promised -1 dBTP.
-pub(crate) const CEILING_DB: f64 = -1.2;
+/// The true peak in dBTP that a master promises without a loudness target.
+pub(super) const PEAK_DB: f64 = -1.0;
+/// Room for what the peak estimate misses below a promised true peak.
+const RESERVE_DB: f64 = 0.2;
+pub(crate) const CEILING_DB: f64 = PEAK_DB - RESERVE_DB;
 /// Further loudness and further work for the limiter, in decibels.
 const LOUDER: f64 = 3.0;
 /// No preset gets louder than this.
@@ -19,6 +22,11 @@ const LOUDEST: f64 = -9.0;
 const RELEASE_MS: f64 = 120.0;
 /// Shaped peaks hold more of the highest frequencies, where the peak estimate misses a little more.
 const SHAPED_DB: f64 = -0.1;
+
+/// The limiter ceiling in decibels that keeps a master below `peak` dBTP.
+pub(super) fn ceiling(peak: f64) -> f64 {
+    peak - RESERVE_DB
+}
 
 impl Maximizer {
     pub(super) fn raise(self, target: Target) -> Target {

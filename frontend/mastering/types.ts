@@ -2,10 +2,13 @@ export const MASTER_PRESETS = ["balanced", "punchy", "warm", "clear"] as const;
 export const MASTER_SPECTRA = ["off", "gentle", "strong"] as const;
 /** How a louder master treats its peaks. */
 export const MASTER_MAXIMIZERS = ["off", "adaptive", "clip", "bands"] as const;
+/** How loud the master gets. Every value but "preset" is a target within ±0.5 LU and a limiting cap. */
+export const MASTER_LOUDNESS = ["preset", "streaming", "apple", "loud"] as const;
 export const MASTER_TRACKS = ["vocals", "drums", "bass", "other"] as const;
 export type MasterPreset = typeof MASTER_PRESETS[number];
 export type MasterSpectral = typeof MASTER_SPECTRA[number];
 export type MasterMaximizer = typeof MASTER_MAXIMIZERS[number];
+export type MasterLoudness = typeof MASTER_LOUDNESS[number];
 /** Level changes in decibels, from -3 to 3. */
 export type MasterMix = Record<typeof MASTER_TRACKS[number], number>;
 
@@ -23,6 +26,7 @@ export interface MasterOptions {
   preset: MasterPreset;
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;
+  loudness: MasterLoudness;
   /** Separate the song first. Only then the mix can change. */
   tracks: boolean;
   mix: MasterMix;
@@ -31,15 +35,25 @@ export interface MasterOptions {
 }
 
 export const defaultMasterOptions: MasterOptions = {
-  preset: "balanced", spectral: "gentle", maximizer: "off", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
+  preset: "balanced", spectral: "gentle", maximizer: "off", loudness: "preset", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
 };
 
-/** How the finished master was made. Loudness in LUFS, silence has none. */
+/** How the finished master was made. Loudness in LUFS, silence has none. Older masters lack the rest. */
 export interface MasterResult {
   options: MasterOptions;
   way: "tracks" | "stereo" | "fallback";
   loudness_before: number | null;
   loudness_after: number | null;
+  /** In dBTP. */
+  true_peak?: number | null;
+  /** Estimated dB by which the limiting lowered the loudest hundredth of the song. */
+  limiting?: number | null;
+  /** Estimated dB by which the limiting lowered the highest peak. */
+  deepest?: number | null;
+  /** The limiting is deep enough to be heard as distortion or pumping. */
+  audible?: boolean;
+  /** How the master ended up against its loudness target. Missing for the loudness of the preset. */
+  reach?: "reached" | "capped" | "missed" | null;
   /** What each separated track got, proposed or chosen. */
   treatment?: MasterTreatment | null;
 }
