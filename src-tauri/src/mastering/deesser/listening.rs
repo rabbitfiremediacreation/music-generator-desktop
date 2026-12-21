@@ -42,7 +42,9 @@ fn bands(block: &Block, rate: f64) -> Vec<Bands> {
         bins(80.0, 16_000.0),
     );
     block
-        .chunks_exact(SIZE)
+        .as_chunks::<SIZE>()
+        .0
+        .iter()
         .map(|frame| {
             transform.analyze_pair(frame, &mut spectrum);
             let mean = |range: &Range<usize>| {

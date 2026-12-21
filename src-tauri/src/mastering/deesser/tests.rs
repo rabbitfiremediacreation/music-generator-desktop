@@ -16,7 +16,7 @@ fn vowel(frames: usize) -> Block {
         .map(|frame| {
             let time = frame as f64 / RATE;
             let sample: f64 = (1..=45)
-                .map(|partial| f64::from(partial))
+                .map(f64::from)
                 .map(|partial| 0.1 / partial * (TAU * 220.0 * partial * time).sin())
                 .sum();
             [sample, 0.8 * sample]

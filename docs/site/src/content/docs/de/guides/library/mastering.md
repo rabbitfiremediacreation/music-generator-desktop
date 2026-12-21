@@ -64,7 +64,7 @@ Die Regler sind bewusst begrenzt. In jeder getrennten Spur klingt ein wenig von 
 
 Der Filter senkt dröhnende Töne, schmale Resonanzen und scharfe Höhen nur dort ab, wo sie hervorstechen. Zur Wahl stehen **Aus**, **Sanft** und **Stark**. Kick und Tiefbass fasst er nicht gezielt an.
 
-Mit getrennten Spuren dämpft **Stark** außerdem scharfe S- und Zischlaute im Gesang. Eine Stimme ohne solche Zischlaute bleibt dabei, wie sie ist.
+Mit getrennten Spuren dämpft **Stark** außerdem scharfe S- und Zischlaute im Gesang. Eine Stimme ohne solche Zischlaute bleibt dabei praktisch unverändert.
 
 ## Maximizer
 

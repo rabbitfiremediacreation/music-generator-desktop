@@ -132,7 +132,16 @@ Daraus folgen die Grenzen der Regler: EQ von −6 bis +3 dB, Schwelle 0 bis 20 d
 
 `deesser.rs` ergänzt „Stark“ auf der getrennten Gesangsspur und dämpft Zischlaute. Ein Hochpass bei 4,5 kHz trennt die Höhen vom Körper der Stimme. Kommen die Höhen dem Pegel der ganzen Stimme näher als 8 dB, senkt die Stufe nur die Höhen, um zwei Drittel des Überschusses und höchstens um 6 dB, mit 1 ms Attack und 60 ms Release. Vokale und Worte behalten ihren Pegel. Beide Kanäle teilen einen Detektor, die Stufe hat keine Verzögerung. Sie läuft hinter dem Spektralfilter der Spur und nur, wenn der Gesang nicht still ist. „Sanft“, die Stereosumme und der Spektralfilter im Mixer haben keinen De-Esser. Master und Vorhören bauen die Stufen beide über `track_plan.rs` und klingen deshalb gleich. Das Ergebnis nennt den De-Esser nicht eigens, wie es auch den Spektralfilter nur als Einstellung führt.
 
-DEESSER_TABLE
+Gemessen mit `deesser_on_real_vocals` an den ganzen Gesangsspuren von vier YuE2-Songs (HTDemucs 6s). „Zischlaute“ ist das 95. Perzentil des Verhältnisses von 5 bis 10 kHz zu 200 Hz bis 4 kHz über alle Frames, in denen die Stimme klingt. Der Median zeigt, ob die Stimme im Ganzen dumpfer wird. Übersprechen ist der Abstand zu „Mix anpassen“ mit +3 dB wie unter [Grenzen](#kompressor-und-eq-je-spur), negativ heißt schwächer:
+
+| Song | Zischlaute vorher → nachher | Frames um > 1 dB gesenkt | Median je Frame | Zischlaute gesamt | Übersprechen |
+| --- | --- | --- | --- | --- | --- |
+| Echoes of the Night | +6,7 → +4,5 dB | 28 % | 0,0 dB | −1,1 dB | −14,0 dB |
+| Würfelwild | −18,6 → −18,6 dB | 0,3 % | 0,0 dB | −0,1 dB | −39,7 dB |
+| lo-fi chillout | −10,1 → −11,0 dB | 3,7 % | 0,0 dB | −0,7 dB | −30,8 dB |
+| Lo-fi beats in the night | +2,0 → +1,0 dB | 5,8 % | 0,0 dB | −0,9 dB | −22,2 dB |
+
+Der De-Esser greift also nur bei deutlichen Zischlauten ein, im Hörtest zu #528 klang „Echoes of the Night“ damit klar besser. Zwei Instrumentals blieben außen vor, ihre Gesangsspur ist still. Ein Song von vier Minuten braucht im Debug-Build unter einer Sekunde.
 
 ### Spitzengrenze
 
@@ -225,7 +234,7 @@ Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remast
 
 ## Prüfen
 
-Die normalen Tests verwenden synthetische Signale und keine Modelle. `track_tests.rs` prüft EQ, Kompressor, Ausrichtung auf das Sample, Grenzen und Vorschläge je Spur. Der Hardwaretest trennt mit echtem HTDemucs, mastert zweimal und prüft, dass der zweite Versuch dieselben Spuren nutzt. Die Variablen erklärt [Lokale Stem-Separation](stem-separation.md#prüfen).
+Die normalen Tests verwenden synthetische Signale und keine Modelle. `track_tests.rs` prüft EQ, Kompressor, Ausrichtung auf das Sample, auch für Gesang mit De-Esser, Grenzen und Vorschläge je Spur. `deesser/tests.rs` prüft, dass Zischlaute sinken, eine helle Stimme ohne Zischlaute fast unberührt bleibt und nur der Gesang bei „Stark“ einen De-Esser bekommt. Der Hardwaretest trennt mit echtem HTDemucs, mastert zweimal und prüft, dass der zweite Versuch dieselben Spuren nutzt. Die Variablen erklärt [Lokale Stem-Separation](stem-separation.md#prüfen).
 
 ```sh
 MUSIC_STEM_QA=/path/to/stem-fixtures MUSIC_STEM_QA_RESOURCES=/path/to/resources \
