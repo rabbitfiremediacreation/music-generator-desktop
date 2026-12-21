@@ -1,11 +1,13 @@
 import { useI18n } from "../react/i18n";
+import type { Song } from "../types";
 import { MasterChoice } from "./MasterChoice";
 import type { MasterOptions } from "./types";
 import { MasterMixer } from "./MasterMixer";
+import { MasterTreatment } from "./MasterTreatment";
 
 /** Choose between the stereo mix and separated tracks, which need an installed separation model. */
-export function MasterTracks({ value, ready, instrumental, disabled, onChange, onModels }: {
-  value: MasterOptions; ready: boolean; instrumental: boolean; disabled: boolean;
+export function MasterTracks({ song, value, ready, instrumental, disabled, onChange, onModels }: {
+  song: Song; value: MasterOptions; ready: boolean; instrumental: boolean; disabled: boolean;
   onChange: (options: MasterOptions) => void; onModels?: () => void;
 }) {
   const { t } = useI18n();
@@ -18,5 +20,6 @@ export function MasterTracks({ value, ready, instrumental, disabled, onChange, o
       {onModels && <button type="button" className="sek" onClick={onModels}>{t("master_model_manage")}</button>}
     </div>}
     {value.tracks && <MasterMixer value={value.mix} instrumental={instrumental} disabled={disabled} onChange={mix => onChange({ ...value, mix })} />}
+    {value.tracks && <MasterTreatment song={song} value={value} instrumental={instrumental} disabled={disabled} onChange={onChange} />}
   </>;
 }

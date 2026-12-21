@@ -1,10 +1,12 @@
-//! Decides what each separated track needs. Every change is small enough to keep the mix balance.
+//! Decides what each separated track needs: its compressor and equalizer from the listener or
+//! the proposal, and a few fixed stages that keep the mix in balance.
 use super::{
     chain::Stage,
-    plan::{equalizer, Glue},
+    plan::{equalizer, Compression},
     preset::Correction,
     profile::Profile,
     resonance::{Resonance, Settings},
+    track_settings::{TrackSettings, Treatment},
     width::{MonoBass, Width},
     Mix, Spectral,
 };
@@ -13,9 +15,6 @@ use std::path::{Path, PathBuf};
 
 /// Quieter tracks only hold what leaked from the others.
 const SILENT_LUFS: f64 = -45.0;
-const MUD: Correction = Correction::new(2.0, 1.2, 0.0);
-const CLARITY: Correction = Correction::new(-7.0, 0.0, 1.2);
-const BRIGHTNESS: Correction = Correction::new(-14.0, 0.0, 1.5);
 const ROOM: Correction = Correction::new(-5.0, 0.0, 3.0);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,51 +53,86 @@ impl Role {
         }
     }
 
-    /// Nothing to do for a track that is silent or already fits.
-    pub fn stages(self, profile: &Profile, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
-        if profile
-            .loudness
-            .is_none_or(|loudness| loudness < SILENT_LUFS)
-        {
-            return Vec::new();
-        }
+    /// The settings of this track in `treatment`, missing if it follows the proposal.
+    pub fn settings(self, treatment: &Treatment) -> Option<TrackSettings> {
         match self {
-            Self::Vocals => vocals(profile, spectral, rate),
-            Self::Bass => bass(profile, rate),
-            Self::Drums => Resonance::stage(spectral.settings().map(Settings::halved), rate)
+            Self::Vocals => treatment.vocals,
+            Self::Bass => treatment.bass,
+            Self::Drums => treatment.drums,
+            Self::Other => treatment.other,
+        }
+    }
+
+    /// The stages for `settings`, where `makeup` restores the loudness the compressor takes away.
+    pub fn stages(
+        self,
+        profile: &Profile,
+        settings: &TrackSettings,
+        makeup: f64,
+        spectral: Spectral,
+        rate: f64,
+    ) -> Vec<Box<dyn Stage>> {
+        let mut stages = tone(settings, rate);
+        stages.extend(compressor(profile, settings, makeup, rate));
+        stages.extend(self.balance(profile, spectral, rate));
+        stages
+    }
+
+    /// Stages that keep the mix in balance whatever the listener chose.
+    fn balance(self, profile: &Profile, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
+        let mut stages: Vec<Box<dyn Stage>> = match self {
+            Self::Bass => vec![Box::new(MonoBass::new(rate))],
+            Self::Other => Width::stage(ROOM.gain(profile.side), profile, rate)
                 .into_iter()
                 .collect(),
-            Self::Other => other(profile, spectral, rate),
-        }
+            Self::Vocals | Self::Drums => Vec::new(),
+        };
+        let spectral = match self {
+            Self::Bass => None,
+            Self::Drums => spectral.settings().map(Settings::halved),
+            Self::Vocals | Self::Other => spectral.settings(),
+        };
+        stages.extend(Resonance::stage(spectral, rate));
+        stages
     }
 }
 
-/// Clear up the low mids, help the words and tame resonances and sibilants.
-fn vocals(profile: &Profile, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
-    let mut stages = equalizer(
+/// Whether a track holds nothing but what leaked from the others.
+pub(super) fn silent(profile: &Profile) -> bool {
+    profile
+        .loudness
+        .is_none_or(|loudness| loudness < SILENT_LUFS)
+}
+
+/// The equalizer of a track: shelves for lows and highs, a bell for the mids.
+pub(super) fn tone(settings: &TrackSettings, rate: f64) -> Vec<Box<dyn Stage>> {
+    let bands = &settings.equalizer;
+    equalizer(
         &[
-            (Band::Mid, 300.0, MUD.gain(profile.warmth)),
-            (Band::Mid, 3_500.0, CLARITY.gain(profile.presence)),
+            (Band::Low, bands.low.frequency, bands.low.gain),
+            (Band::Mid, bands.mid.frequency, bands.mid.gain),
+            (Band::High, bands.high.frequency, bands.high.gain),
         ],
         rate,
-    );
-    stages.extend(Resonance::stage(spectral.settings(), rate));
-    stages
+    )
 }
 
-/// Keep the lowest notes in the middle and even out the ones that boom.
-fn bass(profile: &Profile, rate: f64) -> Vec<Box<dyn Stage>> {
-    vec![
-        Box::new(MonoBass::new(rate)),
-        Box::new(Glue::new(profile.usual_peak - 4.0, 1.8, rate)),
-    ]
-}
-
-/// Room and brightness belong to the accompaniment, the voice stays in front of it.
-fn other(profile: &Profile, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
-    let brightness = BRIGHTNESS.gain(profile.presence);
-    let mut stages = equalizer(&[(Band::High, 5_000.0, brightness)], rate);
-    stages.extend(Width::stage(ROOM.gain(profile.side), profile, rate));
-    stages.extend(Resonance::stage(spectral.settings(), rate));
-    stages
+/// The compressor of a track, with its threshold above the loudness of the track.
+pub(super) fn compressor(
+    profile: &Profile,
+    settings: &TrackSettings,
+    makeup: f64,
+    rate: f64,
+) -> Option<Box<dyn Stage>> {
+    let compressor = settings.compressor;
+    let loudness = profile.loudness?;
+    compressor.active().then(|| {
+        Box::new(Compression::new(
+            loudness + compressor.threshold,
+            compressor.ratio,
+            (compressor.attack_ms, compressor.release_ms),
+            makeup,
+            rate,
+        )) as Box<dyn Stage>
+    })
 }

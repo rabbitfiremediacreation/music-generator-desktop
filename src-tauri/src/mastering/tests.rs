@@ -2,14 +2,15 @@ use super::{
     audio::{Block, Sink, Source},
     profile::Meter,
     render::{measure, render, Measured},
+    track_tests::neutral,
     work::Work,
-    Maximizer, Mix, Options, Preset, Spectral,
+    Maximizer, Mix, Options, Preset, Spectral, Treatment,
 };
 use crate::{error::Error, stems::wave::WaveFormat};
 use std::{f64::consts::TAU, path::Path};
 use tokio_util::sync::CancellationToken;
 
-const RATE: u32 = 44_100;
+pub(super) const RATE: u32 = 44_100;
 const MAXIMIZERS: [Maximizer; 4] = [
     Maximizer::Off,
     Maximizer::Adaptive,
@@ -17,26 +18,18 @@ const MAXIMIZERS: [Maximizer; 4] = [
     Maximizer::Bands,
 ];
 
-fn write(path: &Path, format: WaveFormat, rate: u32, channels: u16, frames: &Block) {
+pub(super) fn write(path: &Path, format: WaveFormat, rate: u32, channels: u16, frames: &Block) {
     let mut sink = Sink::create(path, format, frames.len() as u64, rate, channels).unwrap();
     sink.write(frames).unwrap();
     sink.finish().unwrap();
 }
 
-fn read(path: &Path) -> Block {
-    let mut source = Source::open(path).unwrap();
-    let (mut all, mut block) = (Block::new(), Block::new());
-    loop {
-        source.read(&mut block).unwrap();
-        if block.is_empty() {
-            return all;
-        }
-        all.extend(&block);
-    }
+pub(super) fn read(path: &Path) -> Block {
+    Source::read_all(path).unwrap()
 }
 
 /// Noise that a seed repeats exactly, between -1 and 1.
-fn noise(seed: &mut u32) -> f64 {
+pub(super) fn noise(seed: &mut u32) -> f64 {
     *seed ^= *seed << 13;
     *seed ^= *seed >> 17;
     *seed ^= *seed << 5;
@@ -61,20 +54,20 @@ fn music(seconds: f64, rate: u32, level: f64, side: f64) -> Block {
         .collect()
 }
 
-struct Studio {
-    folder: tempfile::TempDir,
-    work: Work,
+pub(super) struct Studio {
+    pub folder: tempfile::TempDir,
+    pub work: Work,
 }
 
 impl Studio {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             folder: tempfile::tempdir().unwrap(),
             work: Work::new(CancellationToken::new()),
         }
     }
 
-    fn source(&self) -> std::path::PathBuf {
+    pub fn source(&self) -> std::path::PathBuf {
         self.folder.path().join("source.wav")
     }
 
@@ -110,7 +103,7 @@ fn preset(preset: Preset) -> Options {
 }
 
 /// Level of one frequency in decibels, over both channels.
-fn tone(frames: &Block, frequency: f64, rate: u32) -> f64 {
+pub(super) fn tone(frames: &Block, frequency: f64, rate: u32) -> f64 {
     let (mut real, mut imaginary) = (0.0, 0.0);
     for (frame, pair) in frames.iter().enumerate() {
         let angle = TAU * frequency * frame as f64 / f64::from(rate);
@@ -385,7 +378,7 @@ fn a_run_reports_its_progress_up_to_the_end() {
 }
 
 /// Tracks at 44.1 kHz for a song at 48 kHz. Only the named track holds anything.
-fn separate(studio: &Studio, loud: &str, track: &Block) -> std::path::PathBuf {
+pub(super) fn separate(studio: &Studio, loud: &str, track: &Block) -> std::path::PathBuf {
     let folder = studio.folder.path().join("tracks");
     std::fs::create_dir_all(&folder).unwrap();
     for role in super::track_plan::ROLES {
@@ -420,9 +413,13 @@ fn changes_of_resampled_tracks_meet_the_original_sample_by_sample() {
             drums: -3.0,
             ..Mix::default()
         },
+        treatment: Treatment {
+            drums: Some(neutral()),
+            ..Treatment::default()
+        },
         ..Options::default()
     };
-    let treated = super::tracks::treat(
+    let (treated, _) = super::tracks::treat(
         &studio.source(),
         &tracks,
         studio.folder.path(),

@@ -1,0 +1,64 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { flashSong, renderFlash } from "../flash/test-support";
+import { setLang } from "../i18n.js";
+import type { Song } from "../types";
+import { MasterDialog } from "./MasterDialog";
+import { defaultMasterOptions, type MasterOptions, type MasterTrackSettings, type MasterTreatment } from "./types";
+
+const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
+
+const settings = (ratio: number): MasterTrackSettings => ({
+  compressor: { threshold: 6, ratio, attack_ms: 20, release_ms: 200 },
+  equalizer: { low: { frequency: 100, gain: 0 }, mid: { frequency: 400, gain: -1 }, high: { frequency: 5000, gain: 1 } },
+});
+const proposal: MasterTreatment = { vocals: settings(1.5), drums: settings(1.3), bass: settings(1), other: undefined };
+const song = (options: MasterOptions = defaultMasterOptions): Song => flashSong({
+  lyrics: "[Verse]\nText", params: {}, master: {
+    id: "master", options, status: "done", error: null, finished_at: "2026-12-20T10:00:00Z",
+    result: { options, way: "tracks", loudness_before: -18, loudness_after: -14, treatment: proposal },
+  },
+});
+const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
+const track = (name: string) => within(screen.getByText(name, { selector: "legend" }).closest("fieldset")!);
+const open = async (shown: Song) => {
+  renderFlash(<MasterDialog song={shown} onClose={vi.fn()} onModels={vi.fn()} />);
+  fireEvent.click(await screen.findByText("Spuren bearbeiten"));
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+};
+
+beforeEach(() => {
+  setLang("de");
+  mocks.invoke.mockReset();
+  mocks.invoke.mockImplementation(async (command: string) => {
+    if (command === "stem_models") return { models: [{ id: "htdemucs", status: "ready" }] };
+    return command === "propose_master" ? proposal : song();
+  });
+});
+afterEach(cleanup);
+
+it("shows the proposal and masters with the changed track only", async () => {
+  await open(song());
+  expect(calls("propose_master")).toEqual([{ id: "song", preset: "balanced" }]);
+  expect(screen.getByText(/Übrige Begleitung: still/)).toBeTruthy();
+  const compression = track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Kompression" });
+  expect(compression.getAttribute("aria-valuetext")).toBe("1,3:1");
+  fireEvent.change(compression, { target: { value: "2" } });
+  expect(track("Schlagzeug").getByText("eigene Werte")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Neu mastern" }));
+  await waitFor(() => expect(calls("master_song")).toHaveLength(1));
+  const { treatment } = (calls("master_song")[0] as { options: MasterOptions }).options;
+  expect(treatment).toEqual({ drums: { ...settings(1.3), compressor: { ...settings(1.3).compressor, ratio: 2 } } });
+});
+
+it("keeps manual values of the last master and returns to the proposal on reset", async () => {
+  await open(song({ ...defaultMasterOptions, treatment: { vocals: settings(3) } }));
+  const vocals = track("Gesang");
+  expect(vocals.getByRole("slider", { name: "Kompression" }).getAttribute("aria-valuetext")).toBe("3:1");
+  fireEvent.click(vocals.getByRole("button", { name: "Vorschlag wiederherstellen" }));
+  expect(track("Gesang").getByRole("slider", { name: "Kompression" }).getAttribute("aria-valuetext")).toBe("1,5:1");
+  expect(track("Gesang").getByText("Vorschlag")).toBeTruthy();
+});

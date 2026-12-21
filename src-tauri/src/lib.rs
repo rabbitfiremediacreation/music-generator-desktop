@@ -265,6 +265,8 @@ pub fn run() {
             mastering::commands::cancel_master,
             mastering::commands::remove_master,
             mastering::commands::select_master,
+            mastering::commands::preview_master,
+            mastering::commands::propose_master,
             flash::commands::flash_terms,
             flash::commands::flash_accept_terms,
             flash::commands::flash_reset_consent,

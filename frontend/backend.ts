@@ -1,7 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
-import type { MasterOptions } from "./mastering/types";
+import type { MasterOptions, MasterPreset, MasterTreatment } from "./mastering/types";
 import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -97,6 +97,13 @@ export const backend = {
     return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
   },
   startMaster: (id: string, options: MasterOptions) => command<void>("master_song", { id, options }),
+  /** The proposal per separated track, null while the song has no separated tracks. */
+  proposeMaster: (id: string, preset: MasterPreset) => command<MasterTreatment | null>("propose_master", { id, preset }),
+  /** The sample rate as u32, then original and master as paired float32 stereo frames, all little-endian. */
+  previewMaster: async (id: string, options: MasterOptions): Promise<ArrayBuffer> => {
+    const bytes = await command<ArrayBuffer | number[]>("preview_master", { id, options });
+    return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
+  },
   cancelMaster: (id: string) => command<boolean>("cancel_master", { id }),
   removeMaster: async (id: string, master: string) => songUrls(await command<Song>("remove_master", { id, master })),
   /** Choose the version for playback and export. */

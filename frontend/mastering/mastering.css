@@ -29,6 +29,15 @@
 .master-mix-tracks { display: grid; gap: 8px; }
 .master-mix-tracks label { display: grid; grid-template-columns: 130px 1fr 62px; align-items: center; gap: 10px; font-size: 12px; }
 .master-mix-tracks output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-tracks { display: grid; gap: 10px; margin: 8px 0; }
+.master-track { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; display: grid; gap: 6px; }
+.master-track > legend { padding: 0 4px; font-size: 13px; }
+.master-track label, .master-track details label { display: grid; grid-template-columns: 130px 1fr 74px; align-items: center; gap: 10px; font-size: 12px; }
+.master-track output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-track details { display: grid; gap: 6px; }
+.master-track details > summary { cursor: pointer; font-size: 12px; }
+.master-track > button { justify-self: start; }
+.master-preview > p { margin: 6px 0 0; }
 .master-result { border-top: 1px solid var(--border); padding-top: 12px; }
 .master-result > p { margin: 8px 0 0; }
 .master-result-listen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

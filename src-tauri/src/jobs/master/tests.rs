@@ -165,6 +165,7 @@ const WITH_TRACKS: Options = Options {
         bass: 0.0,
         other: 0.0,
     },
+    treatment: crate::mastering::Treatment::AUTOMATIC,
 };
 
 #[tokio::test]

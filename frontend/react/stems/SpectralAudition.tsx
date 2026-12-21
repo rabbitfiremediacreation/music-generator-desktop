@@ -1,62 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { stemApi, stemError, type RepairSelection } from "../../stems";
 import { useI18n } from "../i18n";
-
-type Mode = "before" | "after";
-type Buffers = [AudioBuffer, AudioBuffer];
-type Loop = ReturnType<typeof startLoop>;
+import { decodePairs, startLoop, type Buffers, type Loop, type Mode } from "../audio/ab-loop";
 
 interface Player {
   context: AudioContext;
   buffers?: Buffers;
   loop?: Loop;
-}
-
-/** Decode the paired, interleaved float32 stereo frames returned by the repair engine. */
-function decode(context: AudioContext, bytes: ArrayBuffer, rate: number): Buffers {
-  const length = bytes.byteLength / 16;
-  if (!Number.isInteger(length) || length < 1) throw new Error("stem_spectral_failed");
-  const before = context.createBuffer(2, length, rate);
-  const after = context.createBuffer(2, length, rate);
-  const channels = [before.getChannelData(0), before.getChannelData(1), after.getChannelData(0), after.getChannelData(1)];
-  const samples = new DataView(bytes);
-  const fade = Math.max(1, Math.min(Math.round(.005 * rate), Math.floor(length / 4)));
-  for (let frame = 0; frame < length; frame++) {
-    const gain = Math.min(1, Math.min(frame, length - 1 - frame) / fade);
-    for (let channel = 0; channel < channels.length; channel++) {
-      channels[channel][frame] = gain * samples.getFloat32((frame * 4 + channel) * 4, true);
-    }
-  }
-  return [before, after];
-}
-
-/** Run both versions on the same sample clock so A/B switches keep their position. */
-function startLoop(context: AudioContext, buffers: Buffers, mode: Mode) {
-  const start = context.currentTime + .020;
-  const nodes = buffers.map((buffer, index) => {
-    const source = context.createBufferSource();
-    const gain = context.createGain();
-    const side = index === 0 ? "before" : "after";
-    source.buffer = buffer;
-    source.loop = true;
-    gain.gain.value = mode === side ? 1 : 0;
-    source.connect(gain);
-    gain.connect(context.destination);
-    source.start(start);
-    return { source, gain, side };
-  });
-  return {
-    select(next: Mode) {
-      for (const { gain, side } of nodes) gain.gain.setTargetAtTime(next === side ? 1 : 0, context.currentTime, .004);
-    },
-    stop() {
-      for (const { source, gain } of nodes) {
-        source.stop();
-        source.disconnect();
-        gain.disconnect();
-      }
-    },
-  };
 }
 
 export function SpectralAudition({ id, role, rate, selection }: {
@@ -95,7 +45,7 @@ export function SpectralAudition({ id, role, rate, selection }: {
         active.context.resume(), active.buffers ? undefined : stemApi.spectralAudition(id, role, selection),
       ]);
       if (player.current !== active) return;
-      const buffers = bytes ? decode(active.context, bytes, rate) : active.buffers;
+      const buffers = bytes ? decodePairs(active.context, bytes, rate) : active.buffers;
       if (!buffers) throw new Error("stem_spectral_failed");
       active.buffers = buffers;
       active.loop = startLoop(active.context, active.buffers, side.current);
