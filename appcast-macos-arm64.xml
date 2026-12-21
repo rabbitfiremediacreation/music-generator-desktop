@@ -5,19 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.0</title>
-      <sparkle:version>694</sparkle:version>
+      <sparkle:version>696</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-684</h2>
+      <description><![CDATA[<h2>Changes since develop-694</h2>
 <ul>
-<li>Mastering: Kompressor und EQ je getrennter Spur vorschlagen, vorhören und anpassen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/532">#532</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/530">#530 Mastering mit getrennten Spuren: Kompressor und EQ je Spur vorschlagen, vorhören und anpassen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/520">#520 Mastering: Zielkurven für die Klangbalance je Stilrichtung</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/521">#521 Mastering: Lauter Maximizer-Modus mit wählbaren Lautheitszielen für Streaming</a></li>
-<li>Homepage: Hardtekk-Songs durch „Maschine sucht Gefühl!“ ersetzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/531">#531</a>)</li>
+<li>Mastering: Lautheitsziele, die der Master wirklich erreicht (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/533">#533</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/521">#521 Mastering: Lauter Maximizer-Modus mit wählbaren Lautheitszielen für Streaming</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/529">#529 Mastering: Bedienung für die neuen Funktionen gemeinsam überarbeiten</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/eb351d2fe46f501f01b99879812c80bbe795e0d1...536cf41f76d810d19e8597cfa3635973bd1780eb">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-694/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="lxjfZZ7lDp05+L1nsycMrsUH3w6xb4+Q1XHn9FDNTsS+OQ0whmPf7qUQePPZd3YU9kfGjHT9yR/a+DyUGI73Bw==" length="42849312" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/536cf41f76d810d19e8597cfa3635973bd1780eb...afdb77f3d8e4eece7d7f011416fc9f7d2085847c">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-696/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="7KUPaDlwvt8lQccVT679MddxfkR8wEgDp8TtwVd11qTdl9R36QD/p7JLD8HXX7kpWimSfl1+5UtWUH1ZNKrDCQ==" length="42894361" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: vAc0N2lA6jN33sugjVeZRyMgP9wJMAU6Jmz1cN4euoHGilDHhzz4GV+JpsgQvdrvFKzjKxU4Gw6BV6Wa58JFDA==
-length: 2217
+edSignature: DwxSjue1JdPBxKGUgf9YiyeOlPwsE0ecy2tP34S6hNFp89UBkp+fsfcXtrBOuZoNFsnONLROjxVf0G+5mfj6Cg==
+length: 1835
 -->
