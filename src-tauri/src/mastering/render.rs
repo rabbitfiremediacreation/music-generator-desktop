@@ -8,7 +8,7 @@ use super::{
     store::Outcome,
     tracks,
     work::Work,
-    Options, Spectral, Way,
+    Options, Spectral, Treatment, Way,
 };
 use crate::{error::Result, signal::biquad::amplitude, stems::wave::WaveFormat};
 use std::path::Path;
@@ -22,6 +22,8 @@ const PASSES: u64 = 3;
 pub(crate) struct Measured {
     pub(super) before: Profile,
     pub(super) after: Profile,
+    /// What the separated tracks got, if there were any.
+    pub(super) treatment: Option<Treatment>,
 }
 
 impl Measured {
@@ -32,6 +34,7 @@ impl Measured {
             way,
             loudness_before: self.before.loudness,
             loudness_after: self.after.loudness,
+            treatment: self.treatment,
         }
     }
 }
@@ -55,25 +58,41 @@ pub(crate) fn render(
     let treated = tracks
         .map(|tracks| tracks::treat(source, tracks, folder, options, work))
         .transpose()?;
-    let spectral = match treated {
-        Some(_) => Spectral::Off,
-        None => options.spectral,
-    };
-    let stages = plan::stages(
-        &before,
-        Options {
-            spectral,
-            ..options
-        },
-        rate,
-    );
+    let (treated, treatment) = treated.unzip();
+    let stages = shaping(&before, options, treated.is_some(), rate);
     let shaped = folder.join("shaped.wav");
     let input = treated.as_deref().unwrap_or(source);
     let profile = run(input, stages, Some((&shaped, WaveFormat::Float32)), work)?;
     let gain = amplitude(gain(&profile, options));
     let limiting = options.maximizer.stages(gain, amplitude(CEILING_DB), rate);
     let after = run(&shaped, limiting, Some((target, WaveFormat::Pcm24)), work)?;
-    Ok(Measured { before, after })
+    Ok(Measured {
+        before,
+        after,
+        treatment,
+    })
+}
+
+/// The stages for the sound of the whole song. Treated tracks already had their spectral filter.
+pub(super) fn shaping(
+    before: &Profile,
+    options: Options,
+    treated: bool,
+    rate: f64,
+) -> Vec<Box<dyn Stage>> {
+    let spectral = if treated {
+        Spectral::Off
+    } else {
+        options.spectral
+    };
+    plan::stages(
+        before,
+        Options {
+            spectral,
+            ..options
+        },
+        rate,
+    )
 }
 
 /// Reach the target without pressing the peaks into the limiter.
@@ -98,7 +117,7 @@ pub(super) fn measure(source: &Path, work: &Work) -> Result<Profile> {
 }
 
 /// Send a file through the stages, measure the result and optionally write it.
-fn run(
+pub(super) fn run(
     source: &Path,
     stages: Vec<Box<dyn Stage>>,
     target: Option<(&Path, WaveFormat)>,

@@ -38,6 +38,7 @@ fn finish(root: &tempfile::TempDir, db: &Database, options: Options, file: &str)
         way: Way::Stereo,
         loudness_before: Some(-18.0),
         loudness_after: Some(-14.0),
+        treatment: None,
     };
     db.finish_master(&id, file, &outcome).unwrap()
 }
@@ -109,6 +110,7 @@ fn a_cancelled_run_stores_nothing() {
         way: Way::Stereo,
         loudness_before: None,
         loudness_after: None,
+        treatment: None,
     };
     assert!(db.finish_master(&id, "late.wav", &outcome).is_err());
     assert!(!db.cancel_master(&id).unwrap());
@@ -203,6 +205,33 @@ fn only_finished_recordings_with_a_small_mix_change_are_accepted() {
     assert!(db.enqueue_master(SONG, Options::default()).is_err());
 }
 
+#[test]
+fn a_restored_master_beyond_the_limits_is_refused() {
+    let (_root, db) = library();
+    let options = Options {
+        tracks: true,
+        ..Options::default()
+    };
+    let id = claim(&db, options);
+    assert!(db.master_job(&id).is_ok());
+    let mut stored = serde_json::to_value(options).unwrap();
+    stored["treatment"]["vocals"] = serde_json::json!({
+        "compressor": {"threshold": -6.0, "ratio": 8.0, "attack_ms": 10.0, "release_ms": 100.0},
+        "equalizer": {
+            "low": {"frequency": 100.0, "gain": 0.0},
+            "mid": {"frequency": 1000.0, "gain": 0.0},
+            "high": {"frequency": 5000.0, "gain": 0.0}
+        }
+    });
+    db.lock()
+        .execute(
+            "UPDATE song_masters SET options=?1 WHERE id=?2",
+            rusqlite::params![stored.to_string(), id],
+        )
+        .unwrap();
+    assert!(db.master_job(&id).is_err());
+}
+
 /// Give the song a second quality level and play it from now on.
 fn add_level(root: &tempfile::TempDir, db: &Database, file: &str) {
     std::fs::write(root.path().join("songs").join(file), file).unwrap();
@@ -269,6 +298,7 @@ fn a_master_for_another_quality_level_respects_the_choice_for_the_current_one() 
         way: Way::Stereo,
         loudness_before: None,
         loudness_after: None,
+        treatment: None,
     };
     std::fs::write(root.path().join("songs/one.wav"), "one").unwrap();
     db.finish_master(&id, "one.wav", &outcome).unwrap();

@@ -1,5 +1,5 @@
 //! Masters in the library. Each belongs to one original file, so every quality level has its own.
-use super::{Options, Way};
+use super::{Options, Treatment, Way};
 use crate::{
     db::{safe_song_path, Database},
     error::{message, Error, Result},
@@ -29,6 +29,9 @@ pub struct Outcome {
     pub way: Way,
     pub loudness_before: Option<f64>,
     pub loudness_after: Option<f64>,
+    /// The settings each separated track got, proposed or chosen. Silent tracks have none.
+    #[serde(default)]
+    pub treatment: Option<Treatment>,
 }
 
 /// The latest mastering run of a file. A finished master stays in use until the next one is done.
@@ -102,7 +105,7 @@ fn belongings(id: &str, file: Option<String>) -> Vec<String> {
 impl Database {
     /// Queue the active file of a finished song. The finished master stays until the new one is done.
     pub(crate) fn enqueue_master(&self, song: &str, options: Options) -> Result<()> {
-        if !options.mix.valid() {
+        if !options.valid() {
             return Err(message("stem_parameters"));
         }
         let song = self.song(song)?;
@@ -154,6 +157,8 @@ impl Database {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The queued master `id`. Fails if it was cancelled or its stored options leave the limits,
+    /// which a library written by another version or by hand could hold.
     pub(crate) fn master_job(&self, id: &str) -> Result<Job> {
         let (song, source, options, current): (String, String, String, Option<String>) = self
             .lock()
@@ -165,6 +170,10 @@ impl Database {
             )
             .optional()?
             .ok_or(Error::Cancelled)?;
+        let options: Options = serde_json::from_str(&options)?;
+        if !options.valid() {
+            return Err(message("stem_parameters"));
+        }
         let songs = self.settings()?.songs_dir;
         let [first, second] = names(id);
         Ok(Job {
@@ -175,7 +184,7 @@ impl Database {
             },
             song: self.song(&song)?,
             source: safe_song_path(Path::new(&songs), &source)?,
-            options: serde_json::from_str(&options)?,
+            options,
         })
     }
 

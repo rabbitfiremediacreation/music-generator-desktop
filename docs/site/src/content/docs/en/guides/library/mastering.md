@@ -44,6 +44,21 @@ The tracks take up about 85 MB per minute of music. The app only keeps them for 
 
 With separated tracks, **Adjust mix** lets you turn vocals, drums, bass and other accompaniment down or up by as much as 3 dB. Instrumentals have no slider for vocals. For bigger changes, use the [mixer](../../stems/mixer/).
 
+### Treat tracks
+
+Under **Treat tracks**, every track gets a compressor and an EQ. The app measures the tracks and proposes values that suit the preset: very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
+
+Proposals and preview are available once the song has separated tracks. If a finished stem project of the same recording already exists, separated with HTDemucs into four tracks, you can fine-tune and preview right away. Otherwise master the song with separated tracks once first; the first master uses the proposal. Then you can fine-tune:
+
+1. Open **Treat tracks**.
+2. Set **Compression**, **Lows**, **Mids** or **Highs** for a track. **Details** holds threshold, attack, release and the frequencies.
+3. Click **Preview passage** and switch between **Original** and **Master**. You hear the loudest 20 seconds, as loud as the original. The player pauses meanwhile, and the volume stays as set there.
+4. Click **Master again**.
+
+**Restore proposal** resets a track. The master remembers your values, so they are there the next time you open the window.
+
+The controls are limited on purpose. Every separated track carries a little of the other tracks, and strong changes would make that audible.
+
 ## Spectral filter
 
 The filter lowers booming notes, narrow resonances and harsh highs only where they stand out. You can choose **Off**, **Gentle** or **Strong**. It does not specifically target the kick or deep bass.
@@ -95,7 +110,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* It can also set the compressor and EQ of single tracks, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 

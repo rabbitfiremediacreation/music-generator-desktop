@@ -7,6 +7,7 @@
 | Preset | Zielwerte für Klangbalance, Dichte, Breite und Lautheit |
 | Grundlage | Stereosumme oder getrennte Spuren |
 | Mix anpassen | Gesang, Drums, Bass und übrige Begleitung um je −3 bis +3 dB. Nur mit getrennten Spuren, bei Instrumentals ohne Gesang |
+| Spuren bearbeiten | Kompressor und EQ je Spur, vorgeschlagen und vorhörbar, sobald getrennte Spuren vorliegen, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur) |
 | Spektralfilter | Aus, Sanft oder Stark |
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
 
@@ -36,7 +37,7 @@ Ein fünftes Preset „Club“ gab es nur im Entwurf. Bei gleicher Lautheit war 
 ## Ablauf
 
 1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz) und Anteil des Seitensignals.
-2. **Spuren behandeln** (`tracks.rs`, nur mit getrennten Spuren): Jede Spur bekommt kleine, gemessene Korrekturen mit Entzerrungen bis 1,5 dB. Auf 14 Testsongs änderte sich der Pegel einer Spur dadurch um höchstens 0,8 dB.
+2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Jede Spur bekommt einen EQ und einen Kompressor, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
 3. **Gesamtklang** (`plan.rs`): Entzerrung, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung.
 4. **Lautheit und Limiter** (`render.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter bei −1,2 dBTP. Musik bleibt damit unter −1 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
@@ -66,6 +67,61 @@ Nur der dritte Fall braucht die GPU. Die App lädt kein Modell ungefragt.
 - **Während des Auftrags:** Scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg, „Mix anpassen“ wirkt dann nicht.
 
 **Speicherplatz:** Die Rohspuren liegen in `stems/masters/<Master-ID>` und belegen etwa 85 MB pro Songminute. Verknüpfte Spuren eines Projekts belegen keinen zusätzlichen Platz, halten ihn nach dem Löschen des Projekts aber belegt. Die App behält die Spuren nur für den zuletzt so gemasterten Song. Sie verschwinden, sobald ein anderer Song mit getrennten Spuren gemastert wird, der Master entfernt oder der Song gelöscht wird. Spurprojekte des Stem-Mixers gehören nicht dazu.
+
+### Kompressor und EQ je Spur
+
+Jede Spur durchläuft einen EQ mit drei Bändern (Tiefen als Kuhschwanz, Mitten als Glocke mit Q 0,7, Höhen als Kuhschwanz) und dahinter einen Kompressor ohne Vorausschau mit weichem Knie von 6 dB. Die Schwelle zählt in dB über der integrierten Lautheit der Spur, so passt derselbe Wert zu leisen und lauten Spuren. Ein zusätzlicher Lesedurchgang (`makeup.rs`) misst die Lautheit vor und nach dem Kompressor und gleicht den Unterschied aus. Der Kompressor verändert also die Dynamik, aber nicht den Anteil der Spur am Mix. Den Pegel regelt weiterhin „Mix anpassen“. Spuren unter −45 LUFS gelten als still. Sie bekommen weder EQ noch Kompressor, auch keine eigenen Werte, „Mix anpassen“ wirkt aber weiterhin.
+
+**Vorschlag** (`proposal.rs`, `track_target.rs`): Die App misst jede Spur mit `profile.rs` und vergleicht sie mit einem Ziel je Spur.
+
+- **EQ:** Jedes Band folgt einem Messwert relativ zur Spurmitte (500 bis 2500 Hz) und korrigiert nur, was vom Ziel abweicht, höchstens um 1,5 dB.
+- **Kompressor:** Der Crestfaktor ist der Abstand zwischen üblicher Spitze (99. Perzentil der Spitzen in 10-ms-Fenstern) und Lautheit. Liegt er über dem Ziel, setzt die App die Schwelle um die Tiefe unter den Crestfaktor und wählt das Verhältnis so, dass die übliche Spitze um den Überschuss sinkt, höchstens um die maximale Absenkung. Dichte Spuren bekommen keinen Kompressor (Verhältnis 1:1).
+
+| Spur | Tiefen | Mitten | Höhen | Ziel Crest | Tiefe | Max. Absenkung | Attack / Release |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Gesang | 100 Hz, aus | 300 Hz, Wärme über +2 dB senken | 5 kHz, Präsenz unter −7 dB anheben | 10 dB | 6 dB | 2 dB | 10 / 150 ms |
+| Drums | 80 Hz, Bass unter +10 dB anheben | 400 Hz, Wärme über +12 dB senken | 8 kHz, Luft über +8 dB senken | 12 dB | 6 dB | 2 dB | 30 / 120 ms |
+| Bass | 60 Hz, aus | 700 Hz, aus | 3 kHz, aus | 8 dB | 4 dB | 2 dB | 15 / 200 ms |
+| Übrige | 100 Hz, aus | 300 Hz, aus | 5 kHz, Präsenz unter −14 dB anheben | 12 dB | 6 dB | 1,5 dB | 20 / 250 ms |
+
+Die Ziele stammen aus Messungen an vier getrennten Songs der Bibliothek (`01` bis `04` in den Hörproben):
+
+| Song | Engine | Spuren |
+| --- | --- | --- |
+| 01 | Flash | HTDemucs aus einem früheren Master |
+| 02 und 03 | YuE2 | Stem-Projekt mit HTDemucs 6s, Gitarre, Klavier und Übriges zu „Übrige“ zusammengelegt |
+| 04, 30 s | ACE-Step über acestep.cpp | Stem-Projekt mit HTDemucs |
+
+Gesang hatte Crestfaktoren von 10 bis 11,5 dB, Drums 12,5 bis 16 dB, Bass 9,5 bis 12,5 dB, die übrige Begleitung 11,5 bis 14,5 dB. Der EQ greift nur bei deutlichen Ausreißern ein, etwa bei dumpfem Gesang (Präsenz −10 dB) oder dröhnenden Drums. Beim Bass bleibt der Klang unangetastet, denn dort entscheidet der Song über das Fundament.
+
+Die Presets verschieben die Ziele aller Spuren:
+
+| Preset | Tiefen | Mitten | Höhen | Ziel Crest |
+| --- | --- | --- | --- | --- |
+| Ausgewogen | – | – | – | – |
+| Druckvoll | +1 dB | −0,5 dB | – | −2 dB |
+| Warm | +0,5 dB | +1 dB | −1 dB | +1 dB |
+| Klar | – | −1 dB | +1 dB | – |
+
+`Preset::track(Role)` liefert das Ziel einer Spur. Zielkurven je Genre (#520) können dort später ein eigenes `TrackTarget` liefern, ohne Vorschlag, Regler oder Speicherung zu ändern.
+
+**Grenzen** (`track_settings.rs`): Die App rechnet nur die Änderung einer Spur zum Original hinzu. Was aus anderen Spuren in eine Spur hineinklingt, ändert sich deshalb mit. `bleed.rs` misst das: Jeder Frequenzanteil gehört der lautesten Rohspur, und gezählt wird, wie stark die Behandlung einer Spur die Anteile der anderen Spuren verändert, relativ zum Mix. Als Maßstab dient „Mix anpassen“ mit +3 dB, die bisher größte erlaubte Änderung einer Spur. Gemessen an den Songs 01 bis 03, ungünstigster Fall über alle Spuren, positiv heißt stärker als der Maßstab:
+
+| Eingriff | Abstand zum Maßstab |
+| --- | --- |
+| Vorschläge aller Presets | −11,2 bis −10,5 dB |
+| EQ +3 dB in Tiefen / Mitten / Höhen | −3,3 / −2,6 / −7,2 dB |
+| EQ +4,5 dB in Tiefen / Mitten / Höhen | +0,8 / +1,6 / −3,1 dB |
+| EQ −6 dB in Tiefen / Mitten / Höhen | +0,1 / +0,2 / −4,3 dB |
+| Schwelle 0 dB, 2:1 / 4:1 / 8:1 | −3,2 / −0,1 / +1,1 dB |
+| Schwelle −6 dB, 4:1 | +4,1 dB |
+| „Mix anpassen“ −3 dB | −3,0 dB |
+
+Daraus folgen die Grenzen der Regler: EQ von −6 bis +3 dB, Schwelle 0 bis 20 dB über der Spurlautheit, Verhältnis 1:1 bis 4:1, Attack 1 bis 100 ms, Release 20 bis 1000 ms. Die Frequenzen bleiben in ihrem Bereich (Tiefen 30 bis 500 Hz, Mitten 150 Hz bis 8 kHz, Höhen 1,5 bis 16 kHz). Der Auftrag lehnt Werte außerhalb ab, in der App wie über MCP. Song 04 blieb außen vor, weil darin praktisch nur eine Spur klang und es nichts hineinzuhören gab.
+
+**Vorhören** (`preview.rs`, `excerpt.rs`): Der Dialog rechnet die lauteste Stelle von 20 Sekunden mit den aktuellen Werten, ohne Auftrag und ohne die Bibliothek zu berühren. Hörbar sind die Behandlung der Spuren und die Stufen des Gesamtklangs (EQ, Breite, Spektralfilter), deren Werte die App am ganzen Song misst. Lautheitsziel und Limiter fehlen. Beide Fassungen klingen gleich laut, weil die lautere abgesenkt wird. Läge danach eine True-Peak-Spitze über −1,2 dBTP, der Grenze des Masters, senkt die App beide gleich weit ab. Das Vorhören folgt der Lautstärke des Players, hält ihn an und weicht, sobald er wieder spielt, sich die Werte ändern oder ein Master beginnt. Die Antwort enthält die Abtastrate als `u32` und danach je Frame Original und Vorschau als vier `f32`, alles Little-Endian. Messungen von Song und Spuren hält `memo.rs` für die letzten 32 Dateien im Speicher, solange Größe, Änderungszeit und Anfang der Datei gleich bleiben. Bei einem Song von 4,7 Minuten dauerte das erste Rechnen eines Ausschnitts 11 Sekunden, jedes weitere 1,6 Sekunden, jeweils ohne die Prüfung der vorhandenen Spuren. Die Spuren misst schon der Vorschlag beim Öffnen von „Spuren bearbeiten“, das erste Vorhören misst danach nur noch den Song. Ein neues Vorhören bricht das vorige im Backend ab, ebenso „Vorhören beenden“. Jede Anfrage trägt dafür eine stetig wachsende Nummer, die mit der Uhrzeit beginnt (`preview_requests.rs`). Das Backend merkt sich die höchste gesehene Nummer und lehnt kleinere ab. Tauri startet den Befehl erst später, ein Abbruch kann also vor ihm ankommen. So rechnet ein bereits abgebrochenes Vorhören nicht doch noch, und ein verspätetes älteres bricht kein neueres ab. Vorschlag und Vorhören setzen vorhandene Spuren voraus (erster und zweiter Weg unter [Getrennte Spuren](#getrennte-spuren)) und starten nie eine Trennung. Der Dialog fragt den Vorschlag bei jedem Öffnen von „Spuren bearbeiten“ neu ab, außerdem sobald ein Master endet oder entfernt wird oder sich die Spurprojekte des Songs ändern, denn Spuren kommen und gehen. Weil ein Master eines anderen Songs die aufbewahrten Spuren verdrängen kann, meldet das Backend jede Änderung daran mit dem Ereignis `master-tracks-changed`: wenn ein Master-Auftrag von der Trennung zum Rechnen wechselt, wenn er endet, scheitert oder abgebrochen wird, und wenn ein Master entfernt wird. Der Dialog fragt dann den Vorschlag neu ab, unabhängig von der Aktualisierung der Bibliothek. Das Vorhören besteht nur, solange „Spuren bearbeiten“ offen ist. Spuren, die der Vorschlag als still auslässt, zeigt er als still an. Gespeicherte Werte für sie bleiben erhalten, wirken aber nicht.
+
+**Speichern:** `options.treatment` des Masters enthält nur die Spuren, die der Hörer verstellt hat, die übrigen folgen dem Vorschlag. `result.treatment` nennt, was jede Spur tatsächlich bekam, auch die Vorschläge. Stille Spuren fehlen darin. Der Dialog öffnet die Werte des letzten Masters wieder. Mit dem Entfernen des Masters verschwinden sie. Ein Auftrag, dessen gespeicherte Werte außerhalb der Grenzen liegen, etwa nach einem Neustart mit einer von Hand geänderten Bibliothek, scheitert, statt sie zu verwenden.
 
 ### Spektralfilter
 
@@ -116,7 +172,7 @@ Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remast
 
 ## Prüfen
 
-Die normalen Tests verwenden synthetische Signale und keine Modelle. Der Hardwaretest trennt mit echtem HTDemucs, mastert zweimal und prüft, dass der zweite Versuch dieselben Spuren nutzt. Die Variablen erklärt [Lokale Stem-Separation](stem-separation.md#prüfen).
+Die normalen Tests verwenden synthetische Signale und keine Modelle. `track_tests.rs` prüft EQ, Kompressor, Ausrichtung auf das Sample, Grenzen und Vorschläge je Spur. Der Hardwaretest trennt mit echtem HTDemucs, mastert zweimal und prüft, dass der zweite Versuch dieselben Spuren nutzt. Die Variablen erklärt [Lokale Stem-Separation](stem-separation.md#prüfen).
 
 ```sh
 MUSIC_STEM_QA=/path/to/stem-fixtures MUSIC_STEM_QA_RESOURCES=/path/to/resources \
@@ -124,3 +180,13 @@ MUSIC_STEM_QA_SUPERVISOR=/path/to/music-engine-supervisor \
   cargo test --manifest-path src-tauri/Cargo.toml --lib \
   separated_tracks_are_made_once -- --ignored
 ```
+
+Hörproben und Messungen an echten Spuren liefern ignorierte Tests in `listening.rs`. `MUSIC_MASTER_TRACKS_QA` nennt einen Ordner mit einem Unterordner je Song. Darin liegen `original.wav` und die vier Spuren als `vocals.wav`, `drums.wav`, `bass.wav` und `other.wav` mit 44,1 kHz. Die Tests trennen nichts und schreiben nur in `MUSIC_MASTER_TRACKS_OUT`.
+
+```sh
+MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib \
+  mastering::listening -- --ignored --nocapture --test-threads 1
+```
+
+`passages_for_listening` schreibt je Song die lauteste Stelle einmal als Original (`A`) und dann mit dem Vorschlag (`C`), übertrieben (`D`) und an den Grenzen der Regler (`E`), als 32-Bit-Float-WAV ohne Angleichung der Lautheit. Den Vergleich bei gleicher Lautheit übernimmt die Hörseite. `B`, die Behandlung vor den Vorschlägen, stammt aus einem Build von `main`. Ergebnisse eines Hörvergleichs liegen noch nicht vor. `treatments_change_the_other_tracks` gibt die Messwerte der Tabelle unter [Grenzen](#kompressor-und-eq-je-spur) aus, `profiles_of_real_tracks` die Messwerte der Spuren.

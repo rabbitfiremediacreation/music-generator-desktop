@@ -9,6 +9,16 @@ export type MasterMaximizer = typeof MASTER_MAXIMIZERS[number];
 /** Level changes in decibels, from -3 to 3. */
 export type MasterMix = Record<typeof MASTER_TRACKS[number], number>;
 
+export type MasterTrack = typeof MASTER_TRACKS[number];
+
+/** Holds loud passages together. Threshold in dB above the loudness of the track, 1 as ratio switches it off. */
+export interface MasterCompressor { threshold: number; ratio: number; attack_ms: number; release_ms: number }
+export interface MasterBand { frequency: number; gain: number }
+/** Compressor and equalizer of one separated track: shelves for lows and highs, a bell for the mids. */
+export interface MasterTrackSettings { compressor: MasterCompressor; equalizer: Record<"low" | "mid" | "high", MasterBand> }
+/** Settings per track. A missing track follows the proposal, which has none for silent tracks. */
+export type MasterTreatment = Partial<Record<MasterTrack, MasterTrackSettings | null>>;
+
 export interface MasterOptions {
   preset: MasterPreset;
   spectral: MasterSpectral;
@@ -16,6 +26,8 @@ export interface MasterOptions {
   /** Separate the song first. Only then the mix can change. */
   tracks: boolean;
   mix: MasterMix;
+  /** Missing in options stored before per-track settings existed. */
+  treatment?: MasterTreatment;
 }
 
 export const defaultMasterOptions: MasterOptions = {
@@ -28,6 +40,8 @@ export interface MasterResult {
   way: "tracks" | "stereo" | "fallback";
   loudness_before: number | null;
   loudness_after: number | null;
+  /** What each separated track got, proposed or chosen. */
+  treatment?: MasterTreatment | null;
 }
 
 /** The latest mastering run of the active song version and its last finished result. */

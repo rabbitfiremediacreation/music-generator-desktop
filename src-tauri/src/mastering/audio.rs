@@ -45,6 +45,19 @@ impl Source {
         })
     }
 
+    /// Every frame of a file that fits into memory.
+    pub fn read_all(path: &Path) -> Result<Block> {
+        let mut source = Self::open(path)?;
+        let (mut all, mut block) = (Block::new(), Block::new());
+        loop {
+            source.read(&mut block)?;
+            if block.is_empty() {
+                return Ok(all);
+            }
+            all.extend(&block);
+        }
+    }
+
     /// Replace the block with the next frames. An empty block marks the end.
     pub fn read(&mut self, block: &mut Block) -> Result<()> {
         let frames = self.remaining.min(BLOCK as u64) as usize;
@@ -103,7 +116,7 @@ impl Sink {
         })
     }
 
-    pub fn write(&mut self, block: &Block) -> Result<()> {
+    pub fn write(&mut self, block: &[[f64; 2]]) -> Result<()> {
         for pair in block {
             for sample in &pair[..usize::from(self.channels)] {
                 self.format.write_sample(&mut self.file, *sample as f32)?;

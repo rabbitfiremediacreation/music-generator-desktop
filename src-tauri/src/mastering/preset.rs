@@ -13,10 +13,18 @@ pub(super) struct Correction {
 const AUDIBLE: f64 = 0.3;
 
 impl Correction {
-    const NONE: Self = Self::new(0.0, 0.0, 0.0);
+    pub const NONE: Self = Self::new(0.0, 0.0, 0.0);
 
     pub const fn new(target: f64, cut: f64, boost: f64) -> Self {
         Self { target, cut, boost }
+    }
+
+    /// The same correction towards a target that lies `by` decibels higher.
+    pub const fn shifted(self, by: f64) -> Self {
+        Self {
+            target: self.target + by,
+            ..self
+        }
     }
 
     pub fn gain(self, measured: f64) -> f64 {

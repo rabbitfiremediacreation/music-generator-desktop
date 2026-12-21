@@ -35,26 +35,59 @@ pub(crate) async fn tracks(
     work: &Path,
     cancel: &CancellationToken,
 ) -> Result<PathBuf> {
-    let Source { rate, frames, .. } = Source::open(audio)?;
-    let shape = (rate, frames);
     let kept = managed_dir(&state.db.root, "masters", id)?;
-    if kept.is_dir() && tracks::usable(&kept, shape, cancel).await? {
+    let found = existing(
+        state,
+        Some(id),
+        &job.song.id,
+        &job.source,
+        audio,
+        work,
+        cancel,
+    )
+    .await?;
+    if found.as_ref() == Some(&kept) {
         return Ok(kept);
     }
     discard(&state.db.root, |_| false)?;
-    let project =
-        tracks::from_project(state, &job.song.id, &job.source, shape, work, cancel).await?;
-    let fresh = match project {
+    let fresh = match found {
         Some(tracks) => tracks,
         None => {
             let tracks = work.join("tracks");
             std::fs::create_dir(&tracks)?;
-            tracks::separate(state, audio, shape, &tracks, cancel).await?;
+            tracks::separate(state, audio, shape(audio)?, &tracks, cancel).await?;
             tracks
         }
     };
     std::fs::rename(&fresh, &kept)?;
     Ok(kept)
+}
+
+/// Complete tracks of `audio` that need no separation: those kept for the master `id`, or those of
+/// a stem project of the same `source` file, linked into `work`.
+pub(crate) async fn existing(
+    state: &AppState,
+    id: Option<&str>,
+    song: &str,
+    source: &Path,
+    audio: &Path,
+    work: &Path,
+    cancel: &CancellationToken,
+) -> Result<Option<PathBuf>> {
+    let shape = shape(audio)?;
+    if let Some(id) = id {
+        let kept = managed_dir(&state.db.root, "masters", id)?;
+        if kept.is_dir() && tracks::usable(&kept, shape, cancel).await? {
+            return Ok(Some(kept));
+        }
+    }
+    tracks::from_project(state, song, source, shape, work, cancel).await
+}
+
+/// Rate and length of a recording.
+fn shape(audio: &Path) -> Result<(u32, u64)> {
+    let Source { rate, frames, .. } = Source::open(audio)?;
+    Ok((rate, frames))
 }
 
 /// Remove the tracks of masters that no longer exist.

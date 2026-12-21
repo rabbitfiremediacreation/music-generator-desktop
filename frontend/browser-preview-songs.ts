@@ -2,7 +2,7 @@ import { extensionStart } from "./flash/extension";
 import { FLASH_PROVIDER, flashResult } from "./flash/profile";
 import { withCreativity } from "./flash/sampling";
 import { previewVocalLora } from "./browser-preview-flash";
-import { defaultMasterOptions, type MasterOptions, type SongMaster } from "./mastering/types";
+import { defaultMasterOptions, type MasterOptions, type MasterTrackSettings, type MasterTreatment, type SongMaster } from "./mastering/types";
 import type { FlashContinuation } from "./flash/types";
 import type { Song } from "./types";
 
@@ -49,6 +49,16 @@ export function previewMaster(options: MasterOptions): SongMaster {
     id: "demo-master", options, status: "done", error: null, finished_at: new Date().toISOString(),
     result: { options, way: options.tracks ? "tracks" : "stereo", loudness_before: -16, loudness_after: -14 },
   };
+}
+
+/** What the app would propose for the separated tracks of a demo master. */
+export function previewTreatment(song: Song): MasterTreatment | null {
+  if (song.master?.result?.way !== "tracks") return null;
+  const settings = (threshold: number, ratio: number, low: number, mid: number, high: number): MasterTrackSettings => ({
+    compressor: { threshold, ratio, attack_ms: 20, release_ms: 200 },
+    equalizer: { low: { frequency: 100, gain: low }, mid: { frequency: 400, gain: mid }, high: { frequency: 5000, gain: high } },
+  });
+  return { vocals: settings(5, 1.5, 0, -0.5, 1), drums: settings(8, 1.3, 0.5, -1, 0), bass: settings(4, 1, 0, 0, 0), other: settings(7, 1.2, 0, 0, 0.5) };
 }
 
 function example(id: string, title: string, steps = [16]): Song {

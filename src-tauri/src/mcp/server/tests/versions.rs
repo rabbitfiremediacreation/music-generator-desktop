@@ -54,6 +54,7 @@ fn finish_claimed_master(state: &AppState, id: &str) {
         way: Way::Stereo,
         loudness_before: Some(-18.0),
         loudness_after: Some(-14.0),
+        treatment: None,
     };
     state.db.finish_master(id, &file, &outcome).unwrap();
 }
@@ -260,6 +261,11 @@ async fn unsuitable_songs_and_missing_models_are_refused_without_a_job() {
     let missing = json!({"id": "missing", "tracks": false});
     let refused = call(&server, "master_song", missing).await.unwrap_err();
     assert_eq!(refused, "Song not found");
+    let loud = json!({"compressor": {"threshold": 0.0, "ratio": 2.0, "attack_ms": 10.0, "release_ms": 100.0},
+        "equalizer": {"low": {"frequency": 100.0, "gain": 9.0}, "mid": {"frequency": 1000.0, "gain": 0.0},
+            "high": {"frequency": 5000.0, "gain": 0.0}}});
+    let beyond = json!({"id": SONG, "tracks": false, "treatment": {"vocals": loud}});
+    assert!(call(&server, "master_song", beyond).await.is_err());
     assert!(state.db.claim_work().unwrap().is_none());
 }
 
