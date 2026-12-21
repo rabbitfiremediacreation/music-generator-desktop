@@ -6,6 +6,7 @@ mod booming;
 pub(crate) mod chain;
 pub(crate) mod commands;
 mod decision;
+mod deesser;
 mod excerpt;
 mod gain;
 mod level;
@@ -39,6 +40,8 @@ pub(crate) mod work;
 
 #[cfg(test)]
 mod listening;
+#[cfg(test)]
+mod preview_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -145,6 +148,11 @@ pub struct Options {
     pub mix: Mix,
     #[serde(default, skip_serializing_if = "Treatment::is_automatic")]
     pub treatment: Treatment,
+    /// Set by the app from the song, never by people or agents: the song was requested without
+    /// vocals, so its vocal track only holds what leaked from the others.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub instrumental: bool,
 }
 
 impl Options {

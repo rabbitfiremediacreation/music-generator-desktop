@@ -41,24 +41,35 @@ pub(super) fn treat(
     work: &Work,
 ) -> Result<(PathBuf, Treatment)> {
     let decisions = decide(tracks, options, work)?;
-    let treated = apply(source, tracks, folder, &decisions, options.spectral, work)?;
+    let treated = apply(
+        source,
+        tracks,
+        folder,
+        &decisions,
+        options.spectral,
+        0,
+        work,
+    )?;
     Ok((treated, decision::treatment(&decisions)))
 }
 
-/// Like `treat`, with decisions that were made before, possibly on longer tracks.
+/// Like `treat`, with decisions that were made before, possibly on longer tracks. The tracks may
+/// begin `lead` frames before `source`, so their stages settle on what came before. Those frames
+/// are left out.
 pub(super) fn apply(
     source: &Path,
     tracks: &Path,
     folder: &Path,
     decisions: &[Decision],
     spectral: Spectral,
+    lead: u64,
     work: &Work,
 ) -> Result<PathBuf> {
     let Source { rate, .. } = Source::open(source)?;
     let changes = folder.join("changes.wav");
     let resampled = folder.join("resampled.wav");
     let treated = folder.join("treated.wav");
-    let frames = write_changes(tracks, &changes, decisions, spectral, work)?;
+    let frames = write_changes(tracks, &changes, decisions, spectral, lead, work)?;
     let output = WaveOutput {
         rate,
         channels: 2,
@@ -80,12 +91,14 @@ struct Track<'a> {
     level: f64,
 }
 
-/// Sum up treated minus raw for all tracks and return the length in frames.
+/// Sum up treated minus raw for all tracks after their first `lead` frames and return the length
+/// in frames.
 fn write_changes(
     tracks: &Path,
     target: &Path,
     decisions: &[Decision],
     spectral: Spectral,
+    lead: u64,
     work: &Work,
 ) -> Result<u64> {
     let Source { frames, rate, .. } = Source::open(&ROLES[0].file(tracks))?;
@@ -103,7 +116,8 @@ fn write_changes(
             work.skip(Source::open(&file)?.frames * CHANGE_PASSES);
         }
     }
-    let mut sink = Sink::create(target, WaveFormat::Float32, frames, rate, 2)?;
+    let length = frames.saturating_sub(lead);
+    let mut sink = Sink::create(target, WaveFormat::Float32, length, rate, 2)?;
     let (mut sum, mut raw, mut treated) = (Block::new(), Block::new(), Block::new());
     for first in (0..frames).step_by(BLOCK) {
         sum.clear();
@@ -115,10 +129,11 @@ fn write_changes(
                 *sum = [0, 1].map(|side| sum[side] + treated[side] * track.level - raw[side]);
             }
         }
-        sink.write(&sum)?;
+        let skipped = lead.saturating_sub(first).min(sum.len() as u64) as usize;
+        sink.write(&sum[skipped..])?;
     }
     sink.finish()?;
-    Ok(frames)
+    Ok(length)
 }
 
 /// Both files share rate and start. Rounding may make the changes a frame shorter or longer.

@@ -10,7 +10,7 @@ use super::{
     render::measure,
     track_plan::{compressor, silent, tone, Role, ROLES},
     work::Work,
-    Band, Compressor, Equalizer, Options, Preset, TrackSettings, Treatment,
+    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Treatment,
 };
 use crate::signal::biquad::amplitude;
 use std::path::PathBuf;
@@ -29,7 +29,7 @@ fn folder(variable: &str) -> PathBuf {
         .unwrap_or_else(|| panic!("{variable} is missing"))
 }
 
-fn songs() -> Vec<PathBuf> {
+pub(super) fn songs() -> Vec<PathBuf> {
     let mut songs: Vec<_> = std::fs::read_dir(folder("MUSIC_MASTER_TRACKS_QA"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
@@ -71,20 +71,41 @@ fn everywhere(boost: f64, threshold: f64, ratio: f64) -> Treatment {
 #[test]
 #[ignore = "needs real separated songs"]
 fn passages_for_listening() {
+    write_passages(&variants());
+}
+
+/// Passages with the strong spectral filter, once without the de-esser (`B-stark`) and once with
+/// it (`C-stark-deesser`). The app skips the de-esser for instrumentals, so B marks the song as one
+/// and otherwise matches C.
+#[test]
+#[ignore = "needs real separated songs"]
+fn strong_passages_for_listening() {
+    let strong = |instrumental| Options {
+        spectral: Spectral::Strong,
+        tracks: true,
+        instrumental,
+        ..Options::default()
+    };
+    write_passages(&[
+        ("B-stark", strong(true)),
+        ("C-stark-deesser", strong(false)),
+    ]);
+}
+
+/// Write the passage of every song as `<song>-<label>.wav` for each variant, and the original
+/// once as `<song>-A-original.wav`.
+fn write_passages(variants: &[(&str, Options)]) {
     let out = folder("MUSIC_MASTER_TRACKS_OUT");
     for song in songs() {
         let name = song.file_name().unwrap().to_string_lossy().into_owned();
-        for (index, (label, options)) in variants().into_iter().enumerate() {
+        for (label, options) in variants {
             let folder = tempfile::tempdir().unwrap();
             let work = Work::new(CancellationToken::new());
             let source = song.join("original.wav");
-            let passage = preview::passage(&source, &song, folder.path(), options, &work).unwrap();
-            if index == 0 {
-                std::fs::copy(
-                    &passage.original,
-                    out.join(format!("{name}-A-original.wav")),
-                )
-                .unwrap();
+            let passage = preview::passage(&source, &song, folder.path(), *options, &work).unwrap();
+            let original = out.join(format!("{name}-A-original.wav"));
+            if !original.exists() {
+                std::fs::copy(&passage.original, original).unwrap();
             }
             std::fs::copy(&passage.treated, out.join(format!("{name}-{label}.wav"))).unwrap();
         }

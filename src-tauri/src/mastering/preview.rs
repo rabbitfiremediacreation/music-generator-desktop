@@ -1,12 +1,14 @@
 //! A passage of the master before it is rendered, next to the original at the same loudness.
 use super::{
     audio::Source,
-    decision::decide,
+    decision::{decide, Decision},
     excerpt,
     maximizer::CEILING_DB,
     memo::measured,
+    plan::GLUE_MS,
     profile::Profile,
     render::{measure, run, shaping},
+    resonance::HOP,
     song_tracks::with_tracks,
     track_plan::ROLES,
     tracks,
@@ -19,7 +21,10 @@ use crate::{
     state::AppState,
     stems::wave::WaveFormat,
 };
-use std::path::{Path, PathBuf};
+use std::{
+    ops::Range,
+    path::{Path, PathBuf},
+};
 
 /// Prepare the passage of song `id` with `options`, see `render`. Only songs whose separated
 /// tracks already exist can be heard this way. A newer preview cancels this one, so does `cancel`
@@ -33,6 +38,10 @@ pub(crate) async fn preview(
     if !options.valid() {
         return Err(message("stem_parameters"));
     }
+    let options = Options {
+        instrumental: state.db.song(id)?.is_instrumental(),
+        ..options
+    };
     let cancel = state.runtime.cancellation();
     if !state
         .master_preview
@@ -81,6 +90,15 @@ pub(super) struct Passage {
     after: Profile,
 }
 
+/// Seconds before a passage that its stages hear at least, so that detectors and filters have
+/// settled when it begins, as they have at that moment of the master.
+const WARM_UP: u64 = 4;
+/// Release times after which a compressor has forgotten what came before, down to e^-16.
+const SETTLE: f64 = 16.0;
+/// Seconds after a passage that the tracks keep for the filters that look ahead and for the
+/// conversion to the rate of the song.
+const LOOK_AHEAD: u64 = 1;
+
 /// Cut the loudest passage of `source` and its tracks and treat it with `options`. Loudness and
 /// limiter are left out, the levels stay as they come. Tracks and song are measured as a whole,
 /// so the passage sounds like the master.
@@ -91,29 +109,84 @@ pub(super) fn passage(
     options: Options,
     work: &Work,
 ) -> Result<Passage> {
+    let start = excerpt::loudest(source, work)?;
+    passage_at(source, tracks, folder, options, start, work)
+}
+
+/// Like `passage`, from the whole second `start`. The stages begin `warm_up` seconds earlier and
+/// the tracks end `LOOK_AHEAD` seconds later, which the passage leaves out again. So it matches
+/// the master sample by sample, apart from loudness and limiter.
+pub(super) fn passage_at(
+    source: &Path,
+    tracks: &Path,
+    folder: &Path,
+    options: Options,
+    start: u64,
+    work: &Work,
+) -> Result<Passage> {
     let before = measured(source, work)?;
     let decisions = decide(tracks, options, work)?;
-    let start = excerpt::loudest(source, work)?;
-    let original = folder.join("original.wav");
+    let rate = Source::open(source)?.rate;
+    let from = start.saturating_sub(warm_up(&decisions));
+    let seconds = from..start + excerpt::SECONDS;
+    let song = folder.join("song.wav");
+    excerpt::cut(source, &song, frames(rate, &seconds), work)?;
     let cut = folder.join("passage");
-    excerpt::cut(source, &original, start, work)?;
-    std::fs::create_dir(&cut)?;
-    for role in ROLES {
-        excerpt::cut(&role.file(tracks), &role.file(&cut), start, work)?;
-    }
-    let mixed = tracks::apply(&original, &cut, folder, &decisions, options.spectral, work)?;
-    let rate = Source::open(&original)?.rate;
-    let treated = folder.join("shaped.wav");
+    let lead = cut_tracks(tracks, &cut, &(from..seconds.end + LOOK_AHEAD), work)?;
+    let mixed = tracks::apply(
+        &song,
+        &cut,
+        folder,
+        &decisions,
+        options.spectral,
+        lead,
+        work,
+    )?;
+    let shaped = folder.join("shaped.wav");
     let stages = shaping(&before, options, true, f64::from(rate));
-    let after = run(&mixed, stages, Some((&treated, WaveFormat::Float32)), work)?;
-    let heard = measure(&original, work)?;
+    run(&mixed, stages, Some((&shaped, WaveFormat::Float32)), work)?;
+    let heard = (start - from) * u64::from(rate)..u64::MAX;
+    let original = folder.join("original.wav");
+    let treated = folder.join("heard.wav");
+    excerpt::cut(&song, &original, heard.clone(), work)?;
+    excerpt::cut(&shaped, &treated, heard, work)?;
     Ok(Passage {
+        heard: measure(&original, work)?,
+        after: measure(&treated, work)?,
         original,
         treated,
         rate,
-        heard,
-        after,
     })
+}
+
+/// Seconds the stages hear before a passage: long enough for the slowest compressor of the tracks
+/// and of the whole song to settle, and never shorter than `WARM_UP`.
+fn warm_up(decisions: &[Decision]) -> u64 {
+    let longest = decisions
+        .iter()
+        .filter_map(Decision::release_ms)
+        .fold(GLUE_MS.1, f64::max);
+    ((SETTLE * longest / 1000.0).ceil() as u64).max(WARM_UP)
+}
+
+/// The frames of `seconds` at `rate`.
+fn frames(rate: u32, seconds: &Range<u64>) -> Range<u64> {
+    seconds.start * u64::from(rate)..seconds.end * u64::from(rate)
+}
+
+/// Cut the tracks for `seconds` into `folder`. They begin a little earlier, where the spectral
+/// filter of the whole track starts a frame, so that its frames fall on the same samples as in
+/// the master. Returns how many frames they begin before `seconds`.
+fn cut_tracks(tracks: &Path, folder: &Path, seconds: &Range<u64>, work: &Work) -> Result<u64> {
+    std::fs::create_dir(folder)?;
+    let rate = Source::open(&ROLES[0].file(tracks))?.rate;
+    let wanted = frames(rate, seconds);
+    let lead = wanted.start % HOP as u64;
+    for role in ROLES {
+        let range = wanted.start - lead..wanted.end;
+        excerpt::cut(&role.file(tracks), &role.file(folder), range, work)?;
+    }
+    Ok(lead)
 }
 
 /// Gains that lower the louder version to the quieter one, then both together as far as their

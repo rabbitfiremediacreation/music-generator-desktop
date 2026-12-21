@@ -6,7 +6,8 @@ use crate::signal::{
 };
 use std::ops::Range;
 
-const HOP: usize = SIZE / 4;
+/// The filter starts a new frame every `HOP` frames, counted from the first frame it hears.
+pub(super) const HOP: usize = SIZE / 4;
 const BINS: usize = SIZE / 2 + 1;
 /// Four overlapping squared Hann windows add up to one and a half.
 const OVERLAP_GAIN: f64 = 2.0 / 3.0;

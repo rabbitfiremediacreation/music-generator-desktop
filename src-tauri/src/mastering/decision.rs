@@ -3,6 +3,7 @@
 use super::{
     audio::Source,
     chain::Stage,
+    deesser::{self, Deesser},
     makeup::makeup,
     memo::measured,
     profile::Profile,
@@ -24,15 +25,27 @@ pub(super) struct Decision {
     /// Missing for a track that only holds what leaked from the others.
     settings: Option<TrackSettings>,
     makeup: f64,
+    deesser: Option<deesser::Settings>,
     pub level: f64,
 }
 
 impl Decision {
     pub fn stages(&self, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
         self.settings.map_or_else(Vec::new, |settings| {
-            self.role
-                .stages(&self.profile, &settings, self.makeup, spectral, rate)
+            let mut stages =
+                self.role
+                    .stages(&self.profile, &settings, self.makeup, spectral, rate);
+            stages.extend(Deesser::stage(self.deesser, rate));
+            stages
         })
+    }
+
+    /// The release of the compressor of the track in milliseconds, if it has one.
+    pub fn release_ms(&self) -> Option<f64> {
+        self.settings
+            .map(|settings| settings.compressor)
+            .filter(|compressor| compressor.active())
+            .map(|compressor| compressor.release_ms)
     }
 }
 
@@ -62,8 +75,18 @@ fn decide_track(role: Role, file: &Path, options: Options, work: &Work) -> Resul
         profile,
         settings,
         makeup,
+        deesser: deesser(role, options),
         level: amplitude(role.level(options.mix)),
     })
+}
+
+/// Only sung vocals get the de-esser of the spectral filter. The vocal track of a song that was
+/// requested without vocals holds what leaked from the instruments, hi-hats for example.
+fn deesser(role: Role, options: Options) -> Option<deesser::Settings> {
+    options
+        .spectral
+        .deesser()
+        .filter(|_| role == Role::Vocals && !options.instrumental)
 }
 
 /// The settings every track got, as the result of a master keeps them.

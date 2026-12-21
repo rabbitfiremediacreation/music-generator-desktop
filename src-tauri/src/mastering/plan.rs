@@ -3,6 +3,7 @@ use super::{
     audio::Block,
     booming::Booming,
     chain::Stage,
+    deesser,
     profile::Profile,
     resonance::{Resonance, Settings},
     width::Width,
@@ -61,7 +62,7 @@ pub(super) fn equalizer(bands: &[(Band, f64, f64)], rate: f64) -> Vec<Box<dyn St
 }
 
 /// Slow, gentle compression of the whole song that leaves the attack of every sound alone.
-const GLUE_MS: (f64, f64) = (20.0, 200.0);
+pub(super) const GLUE_MS: (f64, f64) = (20.0, 200.0);
 
 /// A compressor with a soft knee. `makeup` restores in decibels what it takes away.
 pub(super) struct Compression(Dynamics);
@@ -111,5 +112,14 @@ impl Spectral {
                 limit: 8.0,
             }),
         }
+    }
+
+    /// The de-esser of separated vocals. Only "Strong" has one.
+    pub(super) fn deesser(self) -> Option<deesser::Settings> {
+        (self == Self::Strong).then_some(deesser::Settings {
+            threshold: -8.0,
+            ratio: 3.0,
+            limit: 6.0,
+        })
     }
 }

@@ -1,0 +1,116 @@
+//! The preview against the same passage of the master, with synthetic signals.
+use super::{
+    audio::Block,
+    memo::measured,
+    preview,
+    render::{run, shaping},
+    tests::{noise, read, separate, write, Studio, RATE},
+    track_plan::Role,
+    track_tests::{neutral, only},
+    tracks, Compressor, Options, Spectral, TrackSettings,
+};
+use crate::stems::wave::WaveFormat;
+use std::f64::consts::TAU;
+
+const SONG_RATE: u32 = 48_000;
+
+/// A sung vowel that stops `pause` seconds before `start`, where loud hiss begins.
+fn vowel_pause_hiss(pause: u64, start: u64, seconds: f64) -> Block {
+    let mut seed = 9;
+    (0..(seconds * f64::from(RATE)) as usize)
+        .map(|frame| {
+            let time = frame as f64 / f64::from(RATE);
+            if time < (start - pause) as f64 {
+                [0.4 * (TAU * 220.0 * time).sin() + 0.2 * (TAU * 440.0 * time).sin(); 2]
+            } else if time < start as f64 {
+                [0.0; 2]
+            } else {
+                [0.1 * noise(&mut seed), 0.1 * noise(&mut seed)]
+            }
+        })
+        .collect()
+}
+
+/// The master without loudness and limiter, as the preview hears it.
+fn shaped_master(studio: &Studio, tracks: &std::path::Path, options: Options) -> Block {
+    let source = studio.source();
+    let (treated, _) =
+        tracks::treat(&source, tracks, studio.folder.path(), options, &studio.work).unwrap();
+    let shaped = studio.folder.path().join("shaped-master.wav");
+    let before = measured(&source, &studio.work).unwrap();
+    let stages = shaping(&before, options, true, f64::from(SONG_RATE));
+    run(
+        &treated,
+        stages,
+        Some((&shaped, WaveFormat::Float32)),
+        &studio.work,
+    )
+    .unwrap();
+    read(&shaped)
+}
+
+/// Preview the passage from `start` of a song whose vocals pause for `pause` seconds before it,
+/// and compare both channels with the same passage of the master.
+fn assert_preview_matches_master(pause: u64, start: u64, options: Options) {
+    let studio = Studio::new();
+    let seconds = start as f64 + 21.0;
+    let song: Block = (0..(seconds * f64::from(SONG_RATE)) as usize)
+        .map(|frame| [0.1 * (TAU * 330.0 * frame as f64 / f64::from(SONG_RATE)).sin(); 2])
+        .collect();
+    write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, &song);
+    let tracks = separate(&studio, "vocals", &vowel_pause_hiss(pause, start, seconds));
+    let master = shaped_master(&studio, &tracks, options);
+    let folder = studio.folder.path().join("preview");
+    std::fs::create_dir(&folder).unwrap();
+    let passage = preview::passage_at(
+        &studio.source(),
+        &tracks,
+        &folder,
+        options,
+        start,
+        &studio.work,
+    )
+    .unwrap();
+    let first = start as usize * SONG_RATE as usize;
+    let length = 20 * SONG_RATE as usize;
+    let [original, treated] = [&passage.original, &passage.treated].map(|file| read(file));
+    assert_eq!(original.len(), length);
+    assert_eq!(treated.len(), length);
+    assert_eq!(original, read(&studio.source())[first..first + length]);
+    let largest = treated
+        .iter()
+        .zip(&master[first..])
+        .flat_map(|(heard, mastered)| [0, 1].map(|side| (heard[side] - mastered[side]).abs()))
+        .fold(0.0, f64::max);
+    assert!(largest < 1e-6, "{largest}");
+}
+
+#[test]
+fn a_preview_sounds_like_the_same_passage_of_the_master() {
+    let options = Options {
+        spectral: Spectral::Strong,
+        tracks: true,
+        ..Options::default()
+    };
+    assert_preview_matches_master(0, 6, options);
+}
+
+#[test]
+fn a_slow_compressor_has_forgotten_the_loud_past_in_the_preview_as_well() {
+    let slowest = TrackSettings {
+        compressor: Compressor {
+            threshold: 0.0,
+            ratio: 4.0,
+            attack_ms: 10.0,
+            release_ms: Compressor::RELEASE_MS.1,
+        },
+        ..neutral()
+    };
+    let options = Options {
+        spectral: Spectral::Off,
+        tracks: true,
+        treatment: only(Role::Vocals, slowest),
+        ..Options::default()
+    };
+    assert_preview_matches_master(4, 17, options);
+}

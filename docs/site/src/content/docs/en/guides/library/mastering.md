@@ -64,6 +64,8 @@ The controls are limited on purpose. Every separated track carries a little of t
 
 The filter lowers booming notes, narrow resonances and harsh highs only where they stand out. You can choose **Off**, **Gentle** or **Strong**. It does not specifically target the kick or deep bass.
 
+With separated tracks, **Strong** also tames harsh S and other hissing sounds in the vocals. A voice without them stays practically unchanged.
+
 ## Maximizer
 
 The maximizer makes the master up to 3 dB louder. The default is **Off**, which keeps the loudness of the preset. With a [loudness target](#loudness) it only decides how peaks are treated. The three methods treat loud peaks differently:
