@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.0</title>
-      <sparkle:version>700</sparkle:version>
+      <sparkle:version>710</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-696</h2>
+      <description><![CDATA[<h2>Changes since develop-700</h2>
 <ul>
-<li>Bezieht sich auf #528 (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/534">#534</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/528">#528 Mastering: KI-Artefakte erkennen und verringern (Untersuchung)</a></li>
+<li>Mastering: Transienten betonen oder abschwächen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/536">#536</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/527">#527 Mastering: Transienten betonen oder abschwächen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/522">#522 Mastering: Unlimiter für überkomprimierte Songs</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/afdb77f3d8e4eece7d7f011416fc9f7d2085847c...bcca0c61945f48a3bad54aaac29ce7afb2290675">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-700/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="6I8JHRQYiuYR9IIv23WWTi99Azzjpcj5u8E4d/ML0JfJsD19PhxW1OQU/AeV2MODtT5yJV/jTatWk32xmmRVCA==" length="42909583" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/bcca0c61945f48a3bad54aaac29ce7afb2290675...82198c1513c278b82df4f4c98859c8f16412272b">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-710/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="g710FkuuxTvIHsJCFnKFjfqYHeXn7mW8U7o5zbNFpd2OkM1tlrUKpIdsYFWLhnhqtBtWNYQNxYL/8jnfGIMGDA==" length="42919502" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ZOdsQwhKVcCWJvt9jVZQiq1klOE6f8x5ti+AjBSYic/q3ZIQmL52PBEeMoHrMt0e2tqa8aTy6OnefV7b30Y5AA==
-length: 1611
+edSignature: hjafEl7mAAHImC+xh2NyuA6aCEm2TfCa9HWWd52YWOLZ9F804fb4JyAo5q9iGHU5itfsWtEU2Cl/wrsZaYV6Aw==
+length: 1772
 -->
