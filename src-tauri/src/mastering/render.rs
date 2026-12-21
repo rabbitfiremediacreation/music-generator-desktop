@@ -8,7 +8,7 @@ use super::{
     store::{Outcome, Reach},
     tracks,
     work::Work,
-    Options, Spectral, Way,
+    Options, Spectral, Treatment, Way,
 };
 use crate::{error::Result, stems::wave::WaveFormat};
 use std::path::Path;
@@ -26,6 +26,8 @@ pub(crate) struct Measured {
     pub(super) before: Profile,
     pub(super) after: Profile,
     pub(super) depth: Depth,
+    /// What the separated tracks got, if there were any.
+    pub(super) treatment: Option<Treatment>,
 }
 
 impl Measured {
@@ -41,6 +43,7 @@ impl Measured {
             deepest: Some(self.depth.deepest),
             audible: self.depth.usual > AUDIBLE_LIMITING_DB || self.depth.deepest > AUDIBLE_PEAK_DB,
             reach: self.reach(options),
+            treatment: self.treatment,
         }
     }
 
@@ -76,18 +79,8 @@ pub(crate) fn render(
     let treated = tracks
         .map(|tracks| tracks::treat(source, tracks, folder, options, work))
         .transpose()?;
-    let spectral = match treated {
-        Some(_) => Spectral::Off,
-        None => options.spectral,
-    };
-    let stages = plan::stages(
-        &before,
-        Options {
-            spectral,
-            ..options
-        },
-        rate,
-    );
+    let (treated, treatment) = treated.unzip();
+    let stages = shaping(&before, options, treated.is_some(), rate);
     let shaped = folder.join("shaped.wav");
     let input = treated.as_deref().unwrap_or(source);
     let profile = run(input, stages, Some((&shaped, WaveFormat::Float32)), work)?;
@@ -96,7 +89,30 @@ pub(crate) fn render(
         before,
         after,
         depth,
+        treatment,
     })
+}
+
+/// The stages for the sound of the whole song. Treated tracks already had their spectral filter.
+pub(super) fn shaping(
+    before: &Profile,
+    options: Options,
+    treated: bool,
+    rate: f64,
+) -> Vec<Box<dyn Stage>> {
+    let spectral = if treated {
+        Spectral::Off
+    } else {
+        options.spectral
+    };
+    plan::stages(
+        before,
+        Options {
+            spectral,
+            ..options
+        },
+        rate,
+    )
 }
 
 pub(super) fn measure(source: &Path, work: &Work) -> Result<Profile> {

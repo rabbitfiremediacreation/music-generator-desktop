@@ -5,8 +5,8 @@ import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
-import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections } from "./browser-preview-songs";
-import { previewAudio } from "./browser-preview-audio";
+import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
+import { previewAudio, previewPassage } from "./browser-preview-audio";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
 import type { MasterOptions } from "./mastering/types";
@@ -140,6 +140,9 @@ export function installBrowserPreview() {
         }, 4000);
         return undefined;
       }
+      case "propose_master": return previewTreatment(getSong(args.id));
+      case "preview_master": return previewPassage(8);
+      case "cancel_master_preview": return null;
       case "cancel_master": {
         const song = songs.find(song => song.master?.id === args.id && isMastering(song));
         if (!song?.master) return false;

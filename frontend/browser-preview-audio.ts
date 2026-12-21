@@ -29,3 +29,16 @@ export function previewAudio(seconds: number) {
   }
   return wave;
 }
+
+/** The answer of a master preview: the sample rate, then the loop and a denser copy as paired float32 stereo frames. */
+export function previewPassage(seconds: number) {
+  const rate = 48000, samples = new Int16Array(previewAudio(seconds), 44);
+  const bytes = new ArrayBuffer(4 + samples.length * 8), view = new DataView(bytes), frames = new Float32Array(bytes, 4);
+  view.setUint32(0, rate, true);
+  samples.forEach((sample, index) => {
+    const frame = Math.floor(index / 2), channel = index % 2, value = sample / 32768;
+    frames[frame * 4 + channel] = value;
+    frames[frame * 4 + 2 + channel] = Math.tanh(4 * value) / 2;
+  });
+  return bytes;
+}

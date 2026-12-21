@@ -117,9 +117,14 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
                 let report = |progress, percent| {
                     report_progress(&state, &app, &operation, progress, percent)
                 };
-                master::run(&state, &id, &operation, || state.changed(&app), report).await;
+                let separated = || {
+                    state.changed(&app);
+                    state.master_tracks_changed(&app);
+                };
+                master::run(&state, &id, &operation, separated, report).await;
                 drop(operation);
                 state.changed(&app);
+                state.master_tracks_changed(&app);
                 continue;
             }
             None => {

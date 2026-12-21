@@ -45,11 +45,17 @@ impl Work {
         self.frames.load(Relaxed) as i64 - self.processed.load(Relaxed) as i64
     }
 
-    /// Count processed frames, or fail if the listener has cancelled the master.
-    pub(super) fn advance(&self, frames: usize) -> Result<()> {
+    /// Fail if the listener has cancelled the work.
+    pub(super) fn check(&self) -> Result<()> {
         if self.cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
+        Ok(())
+    }
+
+    /// Count processed frames, or fail if the listener has cancelled the master.
+    pub(super) fn advance(&self, frames: usize) -> Result<()> {
+        self.check()?;
         let processed = self.processed.fetch_add(frames as u64, Relaxed) + frames as u64;
         self.publish(processed);
         Ok(())

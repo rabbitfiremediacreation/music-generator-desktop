@@ -7,6 +7,7 @@ import { flashApi } from "./flash/api";
 import { flashResult } from "./flash/profile";
 import { creativityOf } from "./flash/sampling";
 import { flashVersion } from "./flash/versions";
+import { defaultMasterOptions } from "./mastering/types";
 
 beforeEach(installBrowserPreview);
 afterEach(() => { clearMocks(); vi.unstubAllGlobals(); });
@@ -68,4 +69,11 @@ it("previews the available Flash actions without writing a song", async () => {
   expect(progress).toMatchObject({ job_id: running[0].id, overall_percent: 42 });
   expect(await flashApi.cancelRerender(running[0].id)).toBe(true);
   expect((await backend.queue()).progress).toBeNull();
+});
+
+it("lets the master preview play a passage pair and stop it", async () => {
+  const bytes = await backend.previewMaster("demo-vocals", defaultMasterOptions, 1);
+  expect(new DataView(bytes).getUint32(0, true)).toBe(48000);
+  expect((bytes.byteLength - 4) % 16).toBe(0);
+  await expect(backend.cancelMasterPreview(1)).resolves.toBeNull();
 });

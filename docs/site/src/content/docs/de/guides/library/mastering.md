@@ -45,6 +45,21 @@ Die Spuren belegen etwa 85 MB pro Songminute. Die App behält sie nur für den z
 
 Mit getrennten Spuren kannst du unter **Mix anpassen** Gesang, Schlagzeug, Bass und übrige Begleitung um bis zu 3 dB leiser oder lauter stellen. Bei Instrumentals fehlt der Regler für Gesang. Für größere Änderungen nimm den [Mixer](../../stems/mixer/).
 
+### Spuren bearbeiten
+
+Unter **Spuren bearbeiten** bekommt jede Spur einen Kompressor und einen EQ. Die App misst die Spuren und schlägt Werte passend zum Preset vor: Sehr dynamische Spuren werden etwas verdichtet, dumpfe oder dröhnende etwas entzerrt. Was schon passt, bleibt unverändert.
+
+Vorschläge und Vorhören gibt es, sobald der Song getrennte Spuren hat. Gibt es schon ein fertiges Spurprojekt derselben Aufnahme, getrennt mit HTDemucs in vier Spuren, kannst du sofort feinjustieren und vorhören. Sonst mastere den Song zuerst einmal mit getrennten Spuren, der erste Master verwendet den Vorschlag. Danach kannst du feinjustieren:
+
+1. Öffne **Spuren bearbeiten**.
+2. Stell bei einer Spur **Kompression**, **Tiefen**, **Mitten** oder **Höhen** ein. Unter **Details** findest du Schwelle, Attack, Release und die Frequenzen.
+3. Klicke auf **Ausschnitt vorhören** und wechsle zwischen **Original** und **Master**. Du hörst die lauteste Stelle, 20 Sekunden lang und gleich laut wie das Original. Der Player hält dafür an, die Lautstärke bleibt wie dort eingestellt.
+4. Klicke auf **Neu mastern**.
+
+**Vorschlag wiederherstellen** setzt eine Spur zurück. Der Master merkt sich deine Werte, beim nächsten Öffnen stehen sie wieder da.
+
+Die Regler sind bewusst begrenzt. In jeder getrennten Spur klingt ein wenig von den anderen Spuren mit, und kräftige Eingriffe würden das hörbar machen.
+
 ## Spektralfilter
 
 Der Filter senkt dröhnende Töne, schmale Resonanzen und scharfe Höhen nur dort ab, wo sie hervorstechen. Zur Wahl stehen **Aus**, **Sanft** und **Stark**. Kick und Tiefbass fasst er nicht gezielt an.
@@ -108,7 +123,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
 
-Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Auch Kompressor und EQ einzelner Spuren kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
 
 ## Neu mastern oder entfernen
 

@@ -41,7 +41,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     <MasterChoice layout="cards" legend={t("master_preset")} value={options.preset} disabled={pending}
       options={MASTER_PRESETS.map(preset => ({ value: preset, label: t(`master_${preset}`), hint: t(`master_${preset}_hint`) }))}
       onChange={preset => setOptions({ ...options, preset })} />
-    {!models.isPending && <MasterTracks value={options} ready={separable} instrumental={isInstrumental(song)} disabled={pending} onChange={setOptions}
+    {!models.isPending && <MasterTracks song={song} value={options} ready={separable} instrumental={isInstrumental(song)} disabled={pending} onChange={setOptions}
       onModels={onModels && (() => { onClose(); onModels(); })} />}
     <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={pending} hint={t("master_spectral_hint")}
       options={MASTER_SPECTRA.map(spectral => ({ value: spectral, label: t(`master_${spectral}`) }))}

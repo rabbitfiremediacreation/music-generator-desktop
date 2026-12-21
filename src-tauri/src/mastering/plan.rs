@@ -38,9 +38,11 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
     stages.extend(Booming::stage(options.spectral.settings(), rate));
     stages.extend(Resonance::stage(options.spectral.settings(), rate));
     if profile.true_peak - loudness > DENSE {
-        stages.push(Box::new(Glue::new(
+        stages.push(Box::new(Compression::new(
             loudness + target.threshold,
             target.ratio,
+            GLUE_MS,
+            0.0,
             rate,
         )));
     }
@@ -58,17 +60,27 @@ pub(super) fn equalizer(bands: &[(Band, f64, f64)], rate: f64) -> Vec<Box<dyn St
         .collect()
 }
 
-/// Slow, gentle compression that leaves the attack of every sound alone.
-pub(super) struct Glue(Dynamics);
+/// Slow, gentle compression of the whole song that leaves the attack of every sound alone.
+const GLUE_MS: (f64, f64) = (20.0, 200.0);
 
-impl Glue {
-    pub fn new(threshold_db: f64, ratio: f64, rate: f64) -> Self {
+/// A compressor with a soft knee. `makeup` restores in decibels what it takes away.
+pub(super) struct Compression(Dynamics);
+
+impl Compression {
+    pub fn new(
+        threshold_db: f64,
+        ratio: f64,
+        (attack_ms, release_ms): (f64, f64),
+        makeup: f64,
+        rate: f64,
+    ) -> Self {
         let settings = DynamicsSettings {
             threshold_db: Some(threshold_db),
             ratio: Some(ratio),
-            attack_ms: Some(20.0),
-            release_ms: Some(200.0),
+            attack_ms: Some(attack_ms),
+            release_ms: Some(release_ms),
             knee_db: Some(6.0),
+            makeup_db: Some(makeup),
             mix: Some(100.0),
             ..DynamicsSettings::default()
         };
@@ -76,7 +88,7 @@ impl Glue {
     }
 }
 
-impl Stage for Glue {
+impl Stage for Compression {
     fn process(&mut self, block: &mut Block) {
         block.iter_mut().for_each(|pair| self.0.compress(pair));
     }

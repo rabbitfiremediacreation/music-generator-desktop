@@ -19,6 +19,8 @@ pub struct AppState {
     pub(crate) flash: crate::flash::Flash,
     pub synthesis_probe: crate::synthesis_policy::Probe,
     pub(crate) stem_search: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
+    pub(crate) master_preview:
+        std::sync::Mutex<crate::mastering::preview_requests::PreviewRequests>,
     pub phone_access: crate::phone_access::PhoneAccess,
     pub folder_grants: crate::folder_grants::FolderGrants,
 }
@@ -36,11 +38,17 @@ impl AppState {
             phone_access: Default::default(),
             folder_grants: Default::default(),
             stem_search: Default::default(),
+            master_preview: Default::default(),
         }
     }
 
     pub fn changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
         let _ = app.emit("library-changed", ());
+    }
+
+    /// Separated tracks kept for masters came or went, so proposals and previews may have changed.
+    pub(crate) fn master_tracks_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
+        let _ = app.emit("master-tracks-changed", ());
     }
 
     pub(crate) fn work_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {

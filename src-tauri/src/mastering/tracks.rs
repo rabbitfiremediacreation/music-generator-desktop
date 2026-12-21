@@ -2,14 +2,14 @@
 use super::{
     audio::{Block, Sink, Source, BLOCK},
     chain::{Chain, Pass},
-    render::measure,
+    decision::{self, decide, Decision},
     track_plan::ROLES,
+    track_settings::Treatment,
     work::Work,
-    Options,
+    Options, Spectral,
 };
 use crate::{
     error::Result,
-    signal::biquad::amplitude,
     stems::{
         resample::{convert, WaveOutput},
         wave::WaveFormat,
@@ -20,30 +20,45 @@ use std::path::{Path, PathBuf};
 /// How often a track is read to change it: once as it is and once to treat it.
 const CHANGE_PASSES: u64 = 2;
 
-/// How many frames `treat` reads if it changes every track: each one also to measure it,
-/// and in the end the original with its own length.
+/// How many frames `treat` reads if it changes every track: each one also to decide what it
+/// needs, and in the end the original with its own length.
 pub(super) fn frames(tracks: &Path, original: u64) -> Result<u64> {
     let mut sum = original;
     for role in ROLES {
-        sum += Source::open(&role.file(tracks))?.frames * (1 + CHANGE_PASSES);
+        sum += Source::open(&role.file(tracks))?.frames * (decision::PASSES + CHANGE_PASSES);
     }
     Ok(sum)
 }
 
-/// Write the original plus the changes to its tracks into `folder`. Neutral tracks change nothing,
-/// and everything above the range of the separation stays as it was. Reports tracks it leaves out to `work`.
+/// Write the original plus the changes to its tracks into `folder` and tell what each track got.
+/// Neutral tracks change nothing, and everything above the range of the separation stays as it
+/// was. Reports tracks it leaves out to `work`.
 pub(super) fn treat(
     source: &Path,
     tracks: &Path,
     folder: &Path,
     options: Options,
     work: &Work,
+) -> Result<(PathBuf, Treatment)> {
+    let decisions = decide(tracks, options, work)?;
+    let treated = apply(source, tracks, folder, &decisions, options.spectral, work)?;
+    Ok((treated, decision::treatment(&decisions)))
+}
+
+/// Like `treat`, with decisions that were made before, possibly on longer tracks.
+pub(super) fn apply(
+    source: &Path,
+    tracks: &Path,
+    folder: &Path,
+    decisions: &[Decision],
+    spectral: Spectral,
+    work: &Work,
 ) -> Result<PathBuf> {
     let Source { rate, .. } = Source::open(source)?;
     let changes = folder.join("changes.wav");
     let resampled = folder.join("resampled.wav");
     let treated = folder.join("treated.wav");
-    let frames = write_changes(tracks, &changes, options, work)?;
+    let frames = write_changes(tracks, &changes, decisions, spectral, work)?;
     let output = WaveOutput {
         rate,
         channels: 2,
@@ -66,22 +81,26 @@ struct Track<'a> {
 }
 
 /// Sum up treated minus raw for all tracks and return the length in frames.
-fn write_changes(tracks: &Path, target: &Path, options: Options, work: &Work) -> Result<u64> {
-    let files = ROLES.map(|role| role.file(tracks));
-    let Source { frames, rate, .. } = Source::open(&files[0])?;
+fn write_changes(
+    tracks: &Path,
+    target: &Path,
+    decisions: &[Decision],
+    spectral: Spectral,
+    work: &Work,
+) -> Result<u64> {
+    let Source { frames, rate, .. } = Source::open(&ROLES[0].file(tracks))?;
     let mut changed = Vec::new();
-    for (role, file) in ROLES.into_iter().zip(&files) {
-        let profile = measure(file, work)?;
-        let stages = role.stages(&profile, options.spectral, f64::from(rate));
-        let level = amplitude(role.level(options.mix));
-        if !stages.is_empty() || level != 1.0 {
+    for decision in decisions {
+        let file = decision.role.file(tracks);
+        let stages = decision.stages(spectral, f64::from(rate));
+        if !stages.is_empty() || decision.level != 1.0 {
             changed.push(Track {
-                raw: Pass::open(file, Vec::new(), work)?,
-                treated: Pass::open(file, stages, work)?,
-                level,
+                raw: Pass::open(&file, Vec::new(), work)?,
+                treated: Pass::open(&file, stages, work)?,
+                level: decision.level,
             });
         } else {
-            work.skip(Source::open(file)?.frames * CHANGE_PASSES);
+            work.skip(Source::open(&file)?.frames * CHANGE_PASSES);
         }
     }
     let mut sink = Sink::create(target, WaveFormat::Float32, frames, rate, 2)?;

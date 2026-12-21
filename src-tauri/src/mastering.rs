@@ -1,35 +1,52 @@
 //! Mastering of finished songs on request. The original file never changes.
 pub(crate) mod audio;
+#[cfg(test)]
+mod bleed;
 mod booming;
 pub(crate) mod chain;
 pub(crate) mod commands;
+mod decision;
+mod excerpt;
 mod gain;
 mod level;
 mod limiter;
 mod loudness;
 mod loudness_target;
+mod makeup;
 pub(crate) mod maximizer;
+mod memo;
 mod oversample;
 mod plan;
 mod preset;
+mod preview;
+pub(crate) mod preview_requests;
 mod profile;
+mod proposal;
 mod reach;
 pub(crate) mod render;
 pub(crate) mod requests;
 pub(crate) mod resonance;
 pub(crate) mod separation;
+mod song_tracks;
 pub(crate) mod store;
 mod track_plan;
+mod track_settings;
+mod track_target;
 mod tracks;
 mod true_peak;
 mod width;
 pub(crate) mod work;
 
 #[cfg(test)]
+mod listening;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod track_tests;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+pub use track_settings::{Band, Compressor, Equalizer, TrackSettings, Treatment};
 
 /// The sound mastering aims for.
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
@@ -126,6 +143,15 @@ pub struct Options {
     pub tracks: bool,
     #[serde(default)]
     pub mix: Mix,
+    #[serde(default, skip_serializing_if = "Treatment::is_automatic")]
+    pub treatment: Treatment,
+}
+
+impl Options {
+    /// Whether every value lies within its limits.
+    pub(crate) fn valid(&self) -> bool {
+        self.mix.valid() && self.treatment.valid()
+    }
 }
 
 /// What a master was made from.
