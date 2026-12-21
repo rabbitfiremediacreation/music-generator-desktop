@@ -27,6 +27,11 @@ impl Correction {
         }
     }
 
+    /// Whether the correction is switched off on purpose, without room in either direction.
+    pub fn is_off(self) -> bool {
+        self.cut == 0.0 && self.boost == 0.0
+    }
+
     /// How far `measured` lies below the target.
     pub fn distance(self, measured: f64) -> f64 {
         self.target - measured

@@ -64,9 +64,18 @@ impl Goal {
         self.gain(correction, measure, profile, before, Toward::Curve)
     }
 
-    /// The gain for one band of a track.
+    /// The gain for one band of a track. A band the preset switches off stays off, because it
+    /// would mostly raise what leaked in from other tracks. With a style the gain is cut to tenths
+    /// towards zero, so that rounding never takes it past its reach.
     pub fn track(&self, correction: Correction, measure: Measure, profile: &Profile) -> f64 {
-        self.gain(correction, measure, profile, 0.0, Toward::Target)
+        match self {
+            Self::Preset => self.gain(correction, measure, profile, 0.0, Toward::Target),
+            Self::Curve { .. } if correction.is_off() => 0.0,
+            Self::Curve { .. } => {
+                let gain = self.gain(correction, measure, profile, 0.0, Toward::Target);
+                (gain * 10.0).trunc() / 10.0
+            }
+        }
     }
 
     /// How far the target curve lies above the neutral curve where `measure` is taken. The tone
@@ -85,6 +94,10 @@ impl Goal {
         }
     }
 
+    /// The gain of the preset towards its shifted target and the step of the style beyond it.
+    /// While other filters already give the band `before`, a small rest on top of them stays,
+    /// because it only completes what is audible anyway. So a stronger style never moves the band
+    /// less.
     fn gain(
         &self,
         correction: Correction,
@@ -109,7 +122,12 @@ impl Goal {
             Toward::Curve => target - level,
             Toward::Target => shifted.distance(level),
         };
-        audible(within + beyond(distance, within + before, shift, *reach))
+        let gain = within + beyond(distance, within + before, shift, *reach);
+        if before == 0.0 {
+            audible(gain)
+        } else {
+            gain
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 //! Compressor and equalizer of single tracks, with synthetic signals.
 use super::{
     audio::Block,
-    balance_tests::{AMOUNTS, STYLES},
+    balance_tests::{scattered, sweep, STYLES},
     chain::Chain,
     curve::Curve,
     decision::decide,
@@ -14,7 +14,8 @@ use super::{
     track_plan::{Role, ROLES},
     tracks,
     work::Work,
-    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Treatment,
+    Amount, Band, Compressor, Equalizer, Options, Preset, Spectral, Style, TrackSettings,
+    Treatment,
 };
 use crate::{
     error::Error,
@@ -378,25 +379,69 @@ fn profile(loudness: f64, crest: f64, tone: f64) -> Profile {
     }
 }
 
+fn gains(settings: TrackSettings) -> [f64; 3] {
+    let Equalizer { low, mid, high } = settings.equalizer;
+    [low.gain, mid.gain, high.gain]
+}
+
 #[test]
 fn proposals_stay_within_the_limits() {
     let mut seed = 11;
-    for _ in 0..2_000 {
-        let profile = profile(
-            -25.0 + 20.0 * noise(&mut seed),
-            15.0 + 15.0 * noise(&mut seed),
-            40.0 * noise(&mut seed),
-        );
+    let extreme = |tone: f64, preset: Preset, role: Role| {
+        let profile = profile(-20.0, 10.0, tone);
+        let goal = Goal::new(Style::Pop, Amount(0), &profile.spectrum);
+        gains(propose(&profile, &preset.track(role), &goal))
+    };
+    for _ in 0..300 {
+        let profile = Profile {
+            spectrum: scattered(&mut seed),
+            ..profile(
+                -25.0 + 20.0 * noise(&mut seed),
+                15.0 + 15.0 * noise(&mut seed),
+                40.0 * noise(&mut seed),
+            )
+        };
         for (style, amount) in STYLES
             .into_iter()
-            .flat_map(|style| AMOUNTS.map(|amount| (style, amount)))
+            .flat_map(|style| sweep().map(move |amount| (style, amount)))
         {
             let goal = Goal::new(style, amount, &profile.spectrum);
+            let reach = 3.0 * f64::from(amount.0) / 100.0 + 1e-9;
             for preset in PRESETS {
                 for role in ROLES {
                     let proposal = propose(&profile, &preset.track(role), &goal);
                     assert!(options(only(role, proposal)).valid(), "{proposal:?}");
+                    let (most, least) = (extreme(-60.0, preset, role), extreme(60.0, preset, role));
+                    for (band, gain) in gains(proposal).into_iter().enumerate() {
+                        assert!(
+                            (least[band] - reach..=most[band] + reach).contains(&gain),
+                            "{preset:?} {style:?} {amount:?} {role:?} {band}: {gain}"
+                        );
+                    }
                 }
+            }
+        }
+    }
+}
+
+#[test]
+fn bands_the_preset_switches_off_stay_off_with_every_style() {
+    let mut seed = 13;
+    for _ in 0..100 {
+        let profile = Profile {
+            spectrum: scattered(&mut seed),
+            ..profile(-20.0, 10.0, 0.0)
+        };
+        for (style, amount) in STYLES
+            .into_iter()
+            .flat_map(|style| sweep().map(move |amount| (style, amount)))
+        {
+            let goal = Goal::new(style, amount, &profile.spectrum);
+            for preset in PRESETS {
+                let bass = propose(&profile, &preset.track(Role::Bass), &goal);
+                assert_eq!(gains(bass), [0.0; 3], "{preset:?} {style:?} {amount:?}");
+                let [low, ..] = gains(propose(&profile, &preset.track(Role::Vocals), &goal));
+                assert_eq!(low, 0.0, "{preset:?} {style:?} {amount:?}");
             }
         }
     }

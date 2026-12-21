@@ -1,5 +1,9 @@
 use super::{preview, requests, song_tracks, Amount, Options, Preset, Style, Treatment};
-use crate::{error::Result, state::AppState, types::Song};
+use crate::{
+    error::{message, Result},
+    state::AppState,
+    types::Song,
+};
 use std::sync::Arc;
 use tauri::{AppHandle, State};
 
@@ -72,7 +76,7 @@ pub(crate) fn cancel_master_preview(state: Desktop<'_>, request: u64) {
 }
 
 /// The proposal for each separated track, or `None` while the song has no separated tracks.
-/// Without a style the app detects it from the song.
+/// Without a style the app detects it from the song. A strength above 100 % is refused.
 #[tauri::command]
 pub(crate) async fn propose_master(
     state: Desktop<'_>,
@@ -87,6 +91,9 @@ pub(crate) async fn propose_master(
         style_amount: style_amount.unwrap_or_default(),
         ..Options::default()
     };
+    if !options.valid() {
+        return Err(message("stem_parameters"));
+    }
     song_tracks::proposals(&state, &id, options).await
 }
 

@@ -1,7 +1,7 @@
 //! The tonal balance of the whole song against the target curve of its style, measured the way
 //! the app measures songs.
 use super::{
-    curve::{Curve, BODY},
+    curve::{Curve, BANDS, BODY},
     goal::Goal,
     plan::balance,
     profile::{Meter, Profile},
@@ -26,6 +26,20 @@ pub(super) const STYLES: [Style; 6] = [
     Style::Acoustic,
 ];
 pub(super) const AMOUNTS: [Amount; 3] = [Amount(0), Amount(50), Amount(100)];
+
+/// Every strength in steps of 5 %.
+pub(super) fn sweep() -> impl Iterator<Item = Amount> {
+    (0..=100).step_by(5).map(Amount)
+}
+
+/// A spectrum with a random level between -20 and 20 dB in every band.
+pub(super) fn scattered(seed: &mut u32) -> Curve {
+    let levels: Vec<f64> = (0..BANDS).map(|_| 20.0 * noise(seed)).collect();
+    Curve::through(|frequency| {
+        let band = (3.0 * (frequency / 1_000.0).log2()).round() as i32 + 15;
+        Some(levels[band as usize])
+    })
+}
 
 /// What `style` with `amount` gives a song with `profile`.
 fn gains(profile: &Profile, preset: Preset, style: Style, amount: Amount) -> [f64; 4] {
@@ -179,12 +193,14 @@ fn styles_stay_within_the_limits_of_the_preset_and_their_reach() {
     for preset in PRESETS {
         let most = gains(&flat(|_| -60.0), preset, Style::Pop, Amount(0));
         let least = gains(&flat(|_| 60.0), preset, Style::Pop, Amount(0));
-        for _ in 0..300 {
-            let level = 20.0 * noise(&mut seed);
-            let profile = flat(|_| level);
+        for _ in 0..100 {
+            let profile = Profile {
+                spectrum: scattered(&mut seed),
+                ..flat(|_| 0.0)
+            };
             for (style, amount) in STYLES
                 .into_iter()
-                .flat_map(|style| AMOUNTS.map(|amount| (style, amount)))
+                .flat_map(|style| sweep().map(move |amount| (style, amount)))
             {
                 let reach = 3.0 * amount.share() + 1e-9;
                 let gains = gains(&profile, preset, style, amount);
@@ -192,6 +208,46 @@ fn styles_stay_within_the_limits_of_the_preset_and_their_reach() {
                     assert!(
                         (least[band] - reach..=most[band] + reach).contains(&gains[band]),
                         "{preset:?} {style:?} {amount:?} {gains:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_stronger_style_never_moves_a_band_less() {
+    let mut seed = 9;
+    for _ in 0..100 {
+        let profile = Profile {
+            spectrum: scattered(&mut seed),
+            ..flat(|_| 0.0)
+        };
+        for (preset, style) in PRESETS
+            .into_iter()
+            .flat_map(|preset| STYLES.map(|style| (preset, style)))
+        {
+            let goal = Goal::new(style, Amount(100), &profile.spectrum);
+            let direction = |measure: Measure| goal.shift(measure).signum();
+            // Presence reaches into the air, so the highs count as presence and air together.
+            let highs = (direction(Measure::Presence) == direction(Measure::Air))
+                .then(|| direction(Measure::Air));
+            let moves = |[bass, warmth, presence, air]: [f64; 4]| {
+                [
+                    bass * direction(Measure::Bass),
+                    warmth * direction(Measure::Warmth),
+                    presence * direction(Measure::Presence),
+                    highs.map_or(0.0, |highs| (presence + air) * highs),
+                ]
+            };
+            let all: Vec<_> = sweep()
+                .map(|amount| moves(gains(&profile, preset, style, amount)))
+                .collect();
+            for (weaker, stronger) in all.iter().zip(&all[1..]) {
+                for band in 0..4 {
+                    assert!(
+                        stronger[band] >= weaker[band] - 1e-9,
+                        "{preset:?} {style:?} {band}: {all:?}"
                     );
                 }
             }

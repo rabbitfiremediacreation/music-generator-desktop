@@ -64,14 +64,29 @@ impl Style {
 }
 
 /// The style whose genre comes first in `text`. Of two genres at the same place the longer one
-/// wins, so "electro pop" counts as pop.
+/// wins, so "electro pop" counts as pop. A negated genre takes its words with it, so neither
+/// "electro" nor "pop" count in "no electro pop".
 fn named(text: &str) -> Option<Style> {
-    KEYWORDS
+    let mut found: Vec<_> = KEYWORDS
         .iter()
         .flat_map(|(style, keywords)| keywords.iter().map(move |keyword| (*style, *keyword)))
-        .filter_map(|(style, keyword)| Some((find(text, keyword)?, Reverse(keyword.len()), style)))
-        .min_by_key(|&(place, longer, _)| (place, longer))
-        .map(|(_, _, style)| style)
+        .flat_map(|(style, keyword)| {
+            places(text, keyword).map(move |place| (place, keyword.len(), style))
+        })
+        .collect();
+    found.sort_by_key(|&(place, length, _)| (place, Reverse(length)));
+    let mut taken = 0;
+    for (place, length, style) in found {
+        if place < taken {
+            continue;
+        }
+        let end = place + length;
+        if !negated(&text[..place], &text[end..]) {
+            return Some(style);
+        }
+        taken = end;
+    }
+    None
 }
 
 /// Lowercase words separated by single spaces, so that "Hip-Hop" and "hip hop" read the same.
@@ -83,14 +98,11 @@ fn words(text: &str) -> String {
         .join(" ")
 }
 
-/// Where `keyword` first stands as a whole word in `text` without a negation next to it.
-fn find(text: &str, keyword: &str) -> Option<usize> {
+/// Every place where `keyword` stands as a whole word in `text`.
+fn places<'a>(text: &'a str, keyword: &'a str) -> impl Iterator<Item = usize> + 'a {
     text.match_indices(keyword)
         .map(|(place, _)| place)
-        .find(|&place| {
-            let (before, after) = (&text[..place], &text[place + keyword.len()..]);
-            whole(before, keyword, after) && !negated(before, after)
-        })
+        .filter(move |&place| whole(&text[..place], keyword, &text[place + keyword.len()..]))
 }
 
 /// Whether `word` stands on its own between `before` and `after`. Scripts without spaces

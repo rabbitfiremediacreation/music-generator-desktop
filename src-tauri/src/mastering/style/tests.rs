@@ -174,6 +174,13 @@ fn negated_genres_do_not_count() {
         ("没有摇滚，流行", Style::Pop),
         ("nonstop dance", Style::Electronic),
         ("piano, no drums", Style::Neutral),
+        ("no electro pop, acoustic folk", Style::Acoustic),
+        ("ohne Synth-Pop, Rock", Style::Rock),
+        ("no hardcore techno, folk", Style::Acoustic),
+        ("hardcore techno-free, folk", Style::Acoustic),
+        ("no k-pop, acoustic", Style::Acoustic),
+        ("electro pop free, hip hop", Style::HipHop),
+        ("kein Trip-Hop, nur Techno", Style::Electronic),
     ] {
         assert_eq!(Style::detect([text]), style, "{text}");
     }
