@@ -8,6 +8,7 @@ use super::{
     profile::Profile,
     proposal::Measure,
     resonance::{Resonance, Settings},
+    transients::Shaper,
     width::Width,
     Options, Preset, Spectral,
 };
@@ -20,7 +21,7 @@ use crate::{
 const DENSE: f64 = 10.0;
 
 /// The stages that bring the whole song closer to the target curve of its style and the sound of
-/// its preset.
+/// its preset. The hits are shaped last, right before the limiter.
 pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<dyn Stage>> {
     let Some(loudness) = profile.loudness else {
         return Vec::new();
@@ -49,6 +50,7 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
             rate,
         )));
     }
+    stages.extend(Shaper::stage(target.impact.propose(profile), rate));
     stages
 }
 

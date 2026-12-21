@@ -25,8 +25,8 @@ Mastering runs in the [queue](../queue/). You can close the window and carry on 
 | Preset | Direction |
 | --- | --- |
 | **Balanced** | Rounds off tone, width and loudness without drawing attention |
-| **Punchy** | More bass, denser and louder |
-| **Warm** | More low mids, softer highs |
+| **Punchy** | More bass, denser and louder, harder hits |
+| **Warm** | More low mids, softer highs and hits |
 | **Clear** | Tidy mids, more detail |
 
 A preset is a target, not a fixed effect. The app only corrects what differs from it, and only within limits. How much you notice therefore depends on the song. Feel free to try several.
@@ -69,10 +69,12 @@ With separated tracks, **Adjust mix** lets you turn vocals, drums, bass and othe
 
 Under **Treat tracks**, every track gets a compressor and an EQ. The app measures the tracks and proposes values that suit the preset and style: very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
 
+For the drums you also set **Hit attack** and **Hit sustain**, each up to 4 dB louder or 6 dB quieter. More attack makes kick and snare strike harder, less makes them softer. Less sustain makes the hits shorter and drier, more lets them ring longer. This works the same for loud and quiet hits. With **Punchy**, the app proposes a little more attack and a little less sustain for drums that hardly stand out, with **Warm** the opposite for very spiky drums. With these two presets the app also shapes the whole song a little, without a control of its own.
+
 Proposals and preview are available once the song has separated tracks. If a finished stem project of the same recording already exists, separated with HTDemucs into four tracks, you can fine-tune and preview right away. Otherwise master the song with separated tracks once first; the first master uses the proposal. Then you can fine-tune:
 
 1. Open **Treat tracks**.
-2. Set **Compression**, **Lows**, **Mids** or **Highs** for a track. **Details** holds threshold, attack, release and the frequencies.
+2. Set **Compression**, **Lows**, **Mids** or **Highs** for a track, and for the drums also **Hit attack** and **Hit sustain**. **Details** holds threshold, attack, release and the frequencies.
 3. Click **Preview passage** and switch between **Original** and **Master**. You hear the loudest 20 seconds, as loud as the original. The player pauses meanwhile, and the volume stays as set there.
 4. Click **Master again**.
 
@@ -145,7 +147,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength as well. It can also set the compressor and EQ of single tracks, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength as well. It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 

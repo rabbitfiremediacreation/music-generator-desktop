@@ -25,8 +25,8 @@ Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster sc
 | Preset | Richtung |
 | --- | --- |
 | **Ausgewogen** | Rundet Klang, Breite und Lautheit unauffällig ab |
-| **Druckvoll** | Mehr Bass, dichter und lauter |
-| **Warm** | Mehr tiefe Mitten, weichere Höhen |
+| **Druckvoll** | Mehr Bass, dichter und lauter, kräftigere Anschläge |
+| **Warm** | Mehr tiefe Mitten, weichere Höhen und Anschläge |
 | **Klar** | Aufgeräumte Mitten, mehr Details |
 
 Ein Preset ist ein Ziel und kein fester Effekt. Die App korrigiert nur, was davon abweicht, und das nur in Grenzen. Je nach Song fällt der Unterschied deshalb größer oder kleiner aus. Probier ruhig mehrere aus.
@@ -69,10 +69,12 @@ Mit getrennten Spuren kannst du unter **Mix anpassen** Gesang, Schlagzeug, Bass 
 
 Unter **Spuren bearbeiten** bekommt jede Spur einen Kompressor und einen EQ. Die App misst die Spuren und schlägt Werte passend zu Preset und Stilrichtung vor: Sehr dynamische Spuren werden etwas verdichtet, dumpfe oder dröhnende etwas entzerrt. Was schon passt, bleibt unverändert.
 
+Beim Schlagzeug stellst du außerdem **Anschlag** und **Ausklang** ein, jeweils um bis zu 4 dB lauter oder 6 dB leiser. Mehr Anschlag lässt Kick und Snare härter einsetzen, weniger macht sie weicher. Weniger Ausklang macht die Schläge kürzer und trockener, mehr lässt sie länger nachklingen. Das wirkt gleich, ob ein Schlag laut oder leise ist. Mit **Druckvoll** schlägt die App bei Schlagzeug, das wenig heraussticht, etwas mehr Anschlag und etwas weniger Ausklang vor, mit **Warm** bei sehr spitzem Schlagzeug das Gegenteil. Den ganzen Song formt die App mit diesen beiden Presets ebenfalls ein wenig, dafür gibt es keinen eigenen Regler.
+
 Vorschläge und Vorhören gibt es, sobald der Song getrennte Spuren hat. Gibt es schon ein fertiges Spurprojekt derselben Aufnahme, getrennt mit HTDemucs in vier Spuren, kannst du sofort feinjustieren und vorhören. Sonst mastere den Song zuerst einmal mit getrennten Spuren, der erste Master verwendet den Vorschlag. Danach kannst du feinjustieren:
 
 1. Öffne **Spuren bearbeiten**.
-2. Stell bei einer Spur **Kompression**, **Tiefen**, **Mitten** oder **Höhen** ein. Unter **Details** findest du Schwelle, Attack, Release und die Frequenzen.
+2. Stell bei einer Spur **Kompression**, **Tiefen**, **Mitten** oder **Höhen** ein, beim Schlagzeug auch **Anschlag** und **Ausklang**. Unter **Details** findest du Schwelle, Attack, Release und die Frequenzen.
 3. Klicke auf **Ausschnitt vorhören** und wechsle zwischen **Original** und **Master**. Du hörst die lauteste Stelle, 20 Sekunden lang und gleich laut wie das Original. Der Player hält dafür an, die Lautstärke bleibt wie dort eingestellt.
 4. Klicke auf **Neu mastern**.
 
@@ -145,7 +147,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
 
-Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso die Stilstärke. Auch Kompressor und EQ einzelner Spuren kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso die Stilstärke. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
 
 ## Neu mastern oder entfernen
 

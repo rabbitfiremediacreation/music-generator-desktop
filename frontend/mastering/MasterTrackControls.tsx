@@ -1,26 +1,36 @@
 import { useI18n } from "../react/i18n";
-import { COMPRESSOR_LIMITS, FREQUENCY_LIMITS, GAIN_LIMITS, MASTER_BANDS, withBand } from "./limits";
+import { COMPRESSOR_LIMITS, FREQUENCY_LIMITS, GAIN_LIMITS, MASTER_BANDS, NEUTRAL_TRANSIENTS, TRANSIENT_LIMITS, withBand } from "./limits";
 import { MasterSlider } from "./MasterSlider";
-import type { MasterCompressor, MasterTrackSettings } from "./types";
+import type { MasterCompressor, MasterTrackSettings, MasterTransients } from "./types";
 
 interface Props {
   label: string; settings: MasterTrackSettings; manual: boolean; disabled: boolean;
+  /** Only the drums shape their hits. */
+  shapesHits: boolean;
   onChange: (settings: MasterTrackSettings) => void; onReset: () => void;
 }
 
-/** Compression and three bands for one track, the finer settings behind details. Reset returns to the proposal. */
-export function MasterTrackControls({ label, settings, manual, disabled, onChange, onReset }: Props) {
+/**
+ * Compression and three bands for one track, attack and sustain of the hits for the drums, the finer settings behind
+ * details. Reset returns to the proposal.
+ */
+export function MasterTrackControls({ label, settings, manual, disabled, shapesHits, onChange, onReset }: Props) {
   const { t, language } = useI18n();
   const number = (value: number, signed = false) =>
     value.toLocaleString(language, { maximumFractionDigits: 1, signDisplay: signed ? "exceptZero" : "auto" });
   const compressor = settings.compressor, equalizer = settings.equalizer;
   const compress = (change: Partial<MasterCompressor>) => onChange({ ...settings, compressor: { ...compressor, ...change } });
+  const transients = settings.transients ?? NEUTRAL_TRANSIENTS;
+  const shape = (change: Partial<MasterTransients>) => onChange({ ...settings, transients: { ...transients, ...change } });
+  const hits = shapesHits ? (["attack", "sustain"] as const) : [];
   return <fieldset className="master-track" disabled={disabled}>
     <legend>{label} <small>{t(manual ? "master_manual" : "master_proposed")}</small></legend>
     <MasterSlider label={t("master_compression")} value={compressor.ratio} range={COMPRESSOR_LIMITS.ratio} step={0.1}
       text={compressor.ratio > 1 ? `${number(compressor.ratio)}:1` : t("master_off")} onChange={ratio => compress({ ratio })} />
     {MASTER_BANDS.map(band => <MasterSlider key={band} label={t(`master_${band}`)} value={equalizer[band].gain} range={GAIN_LIMITS} step={0.5}
       text={`${number(equalizer[band].gain, true)} dB`} onChange={gain => onChange(withBand(settings, band, { gain }))} />)}
+    {hits.map(part => <MasterSlider key={part} label={t(`master_hits_${part}`)} value={transients[part]} range={TRANSIENT_LIMITS} step={0.1}
+      text={`${number(transients[part], true)} dB`} onChange={amount => shape({ [part]: amount })} />)}
     <details>
       <summary>{t("master_details")}</summary>
       <MasterSlider label={t("master_threshold")} value={compressor.threshold} range={COMPRESSOR_LIMITS.threshold} step={1}

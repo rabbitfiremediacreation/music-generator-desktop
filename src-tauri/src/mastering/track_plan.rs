@@ -7,6 +7,7 @@ use super::{
     profile::Profile,
     resonance::{Resonance, Settings},
     track_settings::{TrackSettings, Treatment},
+    transients::Shaper,
     width::{MonoBass, Width},
     Mix, Spectral,
 };
@@ -74,6 +75,7 @@ impl Role {
     ) -> Vec<Box<dyn Stage>> {
         let mut stages = tone(settings, rate);
         stages.extend(compressor(profile, settings, makeup, rate));
+        stages.extend(Shaper::stage(settings.transients, rate));
         stages.extend(self.balance(profile, spectral, rate));
         stages
     }

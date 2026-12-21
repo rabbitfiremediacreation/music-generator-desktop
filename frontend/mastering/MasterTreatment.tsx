@@ -15,7 +15,7 @@ const SETTLE_MS = 300;
 interface Props { song: Song; value: MasterOptions; instrumental: boolean; disabled: boolean; onChange: (options: MasterOptions) => void }
 
 /**
- * Compressor and equalizer per separated track. The app proposes them once the song has separated tracks,
+ * Compressor and equalizer per separated track, and how the drums hit. The app proposes them once the song has separated tracks,
  * the listener may change them, and the master keeps what was chosen for the next attempt. The proposal is
  * checked again whenever the section opens, a master or separation of the song ends, or the backend keeps or drops
  * separated tracks, which a master of another song may do. A track the proposal leaves out is silent: the master
@@ -49,7 +49,7 @@ export function MasterTreatment({ song, value, instrumental, disabled, onChange 
       {tracks.map(track => {
         const settings = shown(track);
         if (settings) return <MasterTrackControls key={track} label={t(`stem_role_${track}`)} settings={settings} manual={Boolean(chosen[track])}
-          disabled={disabled} onChange={next => change(track, next)} onReset={() => change(track)} />;
+          disabled={disabled} shapesHits={track === "drums"} onChange={next => change(track, next)} onReset={() => change(track)} />;
         return proposal.data && <p key={track} className="small">{t(`stem_role_${track}`)}: {t("master_track_silent")}</p>;
       })}
     </div>

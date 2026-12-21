@@ -15,7 +15,7 @@ use super::{
     tracks,
     work::Work,
     Amount, Band, Compressor, Equalizer, Options, Preset, Spectral, Style, TrackSettings,
-    Treatment,
+    Transients, Treatment,
 };
 use crate::{
     error::Error,
@@ -60,6 +60,7 @@ pub(super) fn neutral() -> TrackSettings {
                 gain: 0.0,
             },
         },
+        transients: Transients::NEUTRAL,
     }
 }
 
@@ -75,7 +76,7 @@ pub(super) fn only(role: Role, settings: TrackSettings) -> Treatment {
     treatment
 }
 
-fn options(treatment: Treatment) -> Options {
+pub(super) fn options(treatment: Treatment) -> Options {
     Options {
         spectral: Spectral::Off,
         tracks: true,
@@ -199,7 +200,7 @@ fn expected(track: &Block, tracks: &Path, role: Role, options: Options, studio: 
 
 /// Check that `track`, treated alone with `options`, lines up sample by sample with its stages
 /// run in memory, and that the stages change it.
-fn assert_on_the_sample(track: &Block, role: Role, options: Options) {
+pub(super) fn assert_on_the_sample(track: &Block, role: Role, options: Options) {
     let studio = Studio::new();
     let (treated, tracks) = treat_in(&studio, track, role, options);
     let expected = expected(track, &tracks, role, options, &studio);

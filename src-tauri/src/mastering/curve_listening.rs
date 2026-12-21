@@ -89,7 +89,7 @@ fn target_curves_of_real_songs() {
 /// from the stereo mix.
 #[test]
 #[ignore = "needs real songs"]
-fn masters_for_listening() {
+fn masters_per_style() {
     let out = folder("MUSIC_MASTER_SONGS_OUT");
     let desk = tempfile::tempdir().unwrap();
     for song in songs() {

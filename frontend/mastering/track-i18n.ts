@@ -5,16 +5,18 @@ type Key =
   | "master_treatment" | "master_treatment_hint" | "master_treatment_waiting" | "master_treatment_measuring" | "master_track_silent"
   | "master_compression" | "master_low" | "master_mid" | "master_high" | "master_details" | "master_threshold" | "master_attack"
   | "master_release" | "master_frequency" | "master_manual" | "master_proposed" | "master_reset" | "master_preview"
-  | "master_preview_loading" | "master_preview_stop" | "master_preview_hint" | "master_tracks_missing" | "master_preview_failed";
+  | "master_preview_loading" | "master_preview_stop" | "master_preview_hint" | "master_tracks_missing" | "master_preview_failed"
+  | "master_hits_attack" | "master_hits_sustain";
 
-/** Texts for compressor, equalizer and preview of the separated tracks. */
+/** Texts for compressor, equalizer, transients and preview of the separated tracks. */
 const texts: Record<Language, Record<Key, string>> = {
   de: {
     master_treatment: "Spuren bearbeiten",
-    master_treatment_hint: "Kompressor und EQ je Spur. Die App schlägt sie aus Messung, Preset und Stilrichtung vor. Kräftige Eingriffe heben auch an, was aus anderen Spuren hineinklingt, deshalb sind die Regler begrenzt.",
+    master_treatment_hint: "Kompressor und EQ je Spur, beim Schlagzeug auch Anschlag und Ausklang. Die App schlägt sie aus Messung, Preset und Stilrichtung vor. Kräftige Eingriffe heben auch an, was aus anderen Spuren hineinklingt, deshalb sind die Regler begrenzt.",
     master_treatment_waiting: "Vorschläge und Vorhören gibt es, sobald die Spuren getrennt sind. Der erste Master mit getrennten Spuren verwendet den Vorschlag.",
     master_treatment_measuring: "Spuren werden gemessen …",
     master_track_silent: "still, bleibt unverändert",
+    master_hits_attack: "Anschlag", master_hits_sustain: "Ausklang",
     master_compression: "Kompression", master_low: "Tiefen", master_mid: "Mitten", master_high: "Höhen", master_details: "Details",
     master_threshold: "Schwelle über Spurlautheit", master_attack: "Attack", master_release: "Release", master_frequency: "Frequenz",
     master_manual: "eigene Werte", master_proposed: "Vorschlag", master_reset: "Vorschlag wiederherstellen",
@@ -25,10 +27,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   en: {
     master_treatment: "Treat tracks",
-    master_treatment_hint: "Compressor and EQ per track. The app proposes them from its measurements, the preset and the style. Strong changes also raise what leaked in from other tracks, so the controls are limited.",
+    master_treatment_hint: "Compressor and EQ per track, for the drums also attack and sustain of the hits. The app proposes them from its measurements, the preset and the style. Strong changes also raise what leaked in from other tracks, so the controls are limited.",
     master_treatment_waiting: "Proposals and preview are available once the tracks are separated. The first master with separated tracks uses the proposal.",
     master_treatment_measuring: "Measuring tracks…",
     master_track_silent: "silent, stays as it is",
+    master_hits_attack: "Hit attack", master_hits_sustain: "Hit sustain",
     master_compression: "Compression", master_low: "Lows", master_mid: "Mids", master_high: "Highs", master_details: "Details",
     master_threshold: "Threshold above track loudness", master_attack: "Attack", master_release: "Release", master_frequency: "Frequency",
     master_manual: "your settings", master_proposed: "proposal", master_reset: "Restore proposal",
@@ -39,10 +42,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   es: {
     master_treatment: "Tratar pistas",
-    master_treatment_hint: "Compresor y ecualizador por pista. La app los propone a partir de sus mediciones, el preset y el estilo. Los cambios fuertes también realzan lo que se filtró de otras pistas, por eso los controles están limitados.",
+    master_treatment_hint: "Compresor y ecualizador por pista; en la batería, también ataque y sostenido de los golpes. La app los propone a partir de sus mediciones, el preset y el estilo. Los cambios fuertes también realzan lo que se filtró de otras pistas, por eso los controles están limitados.",
     master_treatment_waiting: "Las propuestas y la escucha previa estarán disponibles cuando las pistas estén separadas. El primer máster con pistas separadas usa la propuesta.",
     master_treatment_measuring: "Midiendo pistas…",
     master_track_silent: "en silencio, se queda igual",
+    master_hits_attack: "Ataque de los golpes", master_hits_sustain: "Sostenido de los golpes",
     master_compression: "Compresión", master_low: "Graves", master_mid: "Medios", master_high: "Agudos", master_details: "Detalles",
     master_threshold: "Umbral sobre la sonoridad de la pista", master_attack: "Ataque", master_release: "Liberación", master_frequency: "Frecuencia",
     master_manual: "ajustes propios", master_proposed: "propuesta", master_reset: "Restaurar propuesta",
@@ -53,10 +57,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   fr: {
     master_treatment: "Traiter les pistes",
-    master_treatment_hint: "Compresseur et égaliseur par piste. L’app les propose à partir de ses mesures, du preset et du style. Des réglages forts renforcent aussi ce qui a débordé des autres pistes, c’est pourquoi les curseurs sont limités.",
+    master_treatment_hint: "Compresseur et égaliseur par piste, pour la batterie aussi l’attaque et le maintien des frappes. L’app les propose à partir de ses mesures, du preset et du style. Des réglages forts renforcent aussi ce qui a débordé des autres pistes, c’est pourquoi les curseurs sont limités.",
     master_treatment_waiting: "Propositions et pré-écoute sont disponibles dès que les pistes sont séparées. Le premier master avec pistes séparées utilise la proposition.",
     master_treatment_measuring: "Mesure des pistes…",
     master_track_silent: "silencieuse, reste inchangée",
+    master_hits_attack: "Attaque des frappes", master_hits_sustain: "Maintien des frappes",
     master_compression: "Compression", master_low: "Graves", master_mid: "Médiums", master_high: "Aigus", master_details: "Détails",
     master_threshold: "Seuil au-dessus du volume de la piste", master_attack: "Attaque", master_release: "Relâchement", master_frequency: "Fréquence",
     master_manual: "réglages personnels", master_proposed: "proposition", master_reset: "Rétablir la proposition",
@@ -67,10 +72,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   it: {
     master_treatment: "Trattare le tracce",
-    master_treatment_hint: "Compressore ed equalizzatore per traccia. L’app li propone in base alle misure, al preset e allo stile. Interventi forti alzano anche ciò che è filtrato dalle altre tracce, perciò i controlli sono limitati.",
+    master_treatment_hint: "Compressore ed equalizzatore per traccia, per la batteria anche attacco e sustain dei colpi. L’app li propone in base alle misure, al preset e allo stile. Interventi forti alzano anche ciò che è filtrato dalle altre tracce, perciò i controlli sono limitati.",
     master_treatment_waiting: "Proposte e preascolto sono disponibili appena le tracce sono separate. Il primo master con tracce separate usa la proposta.",
     master_treatment_measuring: "Misurazione delle tracce…",
     master_track_silent: "silenziosa, resta invariata",
+    master_hits_attack: "Attacco dei colpi", master_hits_sustain: "Sustain dei colpi",
     master_compression: "Compressione", master_low: "Bassi", master_mid: "Medi", master_high: "Alti", master_details: "Dettagli",
     master_threshold: "Soglia sopra il volume della traccia", master_attack: "Attacco", master_release: "Rilascio", master_frequency: "Frequenza",
     master_manual: "valori propri", master_proposed: "proposta", master_reset: "Ripristina proposta",
@@ -81,10 +87,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   pt: {
     master_treatment: "Tratar faixas",
-    master_treatment_hint: "Compressor e equalizador por faixa. O app os propõe a partir das medições, do preset e do estilo. Ajustes fortes também realçam o que vazou de outras faixas, por isso os controles são limitados.",
+    master_treatment_hint: "Compressor e equalizador por faixa e, na bateria, também ataque e sustentação das batidas. O app os propõe a partir das medições, do preset e do estilo. Ajustes fortes também realçam o que vazou de outras faixas, por isso os controles são limitados.",
     master_treatment_waiting: "Propostas e pré-escuta ficam disponíveis quando as faixas estiverem separadas. O primeiro master com faixas separadas usa a proposta.",
     master_treatment_measuring: "Medindo faixas…",
     master_track_silent: "em silêncio, fica como está",
+    master_hits_attack: "Ataque das batidas", master_hits_sustain: "Sustentação das batidas",
     master_compression: "Compressão", master_low: "Graves", master_mid: "Médios", master_high: "Agudos", master_details: "Detalhes",
     master_threshold: "Limiar acima da sonoridade da faixa", master_attack: "Ataque", master_release: "Liberação", master_frequency: "Frequência",
     master_manual: "ajustes próprios", master_proposed: "proposta", master_reset: "Restaurar proposta",
@@ -95,10 +102,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   tr: {
     master_treatment: "Kanalları işle",
-    master_treatment_hint: "Her kanal için kompresör ve EQ. Uygulama bunları ölçümlerden, ön ayardan ve tarzdan önerir. Güçlü ayarlar diğer kanallardan sızanı da yükseltir, bu yüzden kontroller sınırlıdır.",
+    master_treatment_hint: "Her kanal için kompresör ve EQ, davulda ayrıca vuruşların ataki ve sönümü. Uygulama bunları ölçümlerden, ön ayardan ve tarzdan önerir. Güçlü ayarlar diğer kanallardan sızanı da yükseltir, bu yüzden kontroller sınırlıdır.",
     master_treatment_waiting: "Öneriler ve ön dinleme, kanallar ayrıldığında kullanılabilir. Ayrılmış kanallarla yapılan ilk master öneriyi kullanır.",
     master_treatment_measuring: "Kanallar ölçülüyor…",
     master_track_silent: "sessiz, olduğu gibi kalır",
+    master_hits_attack: "Vuruş ataki", master_hits_sustain: "Vuruş sönümü",
     master_compression: "Sıkıştırma", master_low: "Baslar", master_mid: "Ortalar", master_high: "Tizler", master_details: "Ayrıntılar",
     master_threshold: "Kanal yüksekliğinin üzerindeki eşik", master_attack: "Atak", master_release: "Bırakma", master_frequency: "Frekans",
     master_manual: "kendi ayarlar", master_proposed: "öneri", master_reset: "Öneriyi geri yükle",
@@ -109,10 +117,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   pl: {
     master_treatment: "Obróbka ścieżek",
-    master_treatment_hint: "Kompresor i korektor dla każdej ścieżki. Aplikacja proponuje je na podstawie pomiarów, presetu i stylu. Mocne zmiany wzmacniają też to, co przeniknęło z innych ścieżek, dlatego suwaki są ograniczone.",
+    master_treatment_hint: "Kompresor i korektor dla każdej ścieżki, dla perkusji także atak i wybrzmienie uderzeń. Aplikacja proponuje je na podstawie pomiarów, presetu i stylu. Mocne zmiany wzmacniają też to, co przeniknęło z innych ścieżek, dlatego suwaki są ograniczone.",
     master_treatment_waiting: "Propozycje i odsłuch są dostępne, gdy ścieżki zostaną rozdzielone. Pierwszy master z rozdzielonymi ścieżkami używa propozycji.",
     master_treatment_measuring: "Mierzenie ścieżek…",
     master_track_silent: "cicha, pozostaje bez zmian",
+    master_hits_attack: "Atak uderzeń", master_hits_sustain: "Wybrzmienie uderzeń",
     master_compression: "Kompresja", master_low: "Niskie", master_mid: "Średnie", master_high: "Wysokie", master_details: "Szczegóły",
     master_threshold: "Próg powyżej głośności ścieżki", master_attack: "Atak", master_release: "Zwolnienie", master_frequency: "Częstotliwość",
     master_manual: "własne ustawienia", master_proposed: "propozycja", master_reset: "Przywróć propozycję",
@@ -123,10 +132,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   ru: {
     master_treatment: "Обработка дорожек",
-    master_treatment_hint: "Компрессор и эквалайзер для каждой дорожки. Приложение предлагает их по измерениям, пресету и стилю. Сильные изменения усиливают и то, что просочилось из других дорожек, поэтому регуляторы ограничены.",
+    master_treatment_hint: "Компрессор и эквалайзер для каждой дорожки, для ударных также атака и затухание ударов. Приложение предлагает их по измерениям, пресету и стилю. Сильные изменения усиливают и то, что просочилось из других дорожек, поэтому регуляторы ограничены.",
     master_treatment_waiting: "Предложения и прослушивание доступны, когда дорожки разделены. Первый мастер с разделёнными дорожками использует предложение.",
     master_treatment_measuring: "Измерение дорожек…",
     master_track_silent: "тишина, остаётся без изменений",
+    master_hits_attack: "Атака ударов", master_hits_sustain: "Затухание ударов",
     master_compression: "Компрессия", master_low: "Низы", master_mid: "Середина", master_high: "Верха", master_details: "Подробнее",
     master_threshold: "Порог выше громкости дорожки", master_attack: "Атака", master_release: "Восстановление", master_frequency: "Частота",
     master_manual: "свои значения", master_proposed: "предложение", master_reset: "Вернуть предложение",
@@ -137,10 +147,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   uk: {
     master_treatment: "Обробка доріжок",
-    master_treatment_hint: "Компресор і еквалайзер для кожної доріжки. Застосунок пропонує їх за вимірюваннями, пресетом і стилем. Сильні зміни підсилюють і те, що просочилося з інших доріжок, тому регулятори обмежені.",
+    master_treatment_hint: "Компресор і еквалайзер для кожної доріжки, для ударних також атака й згасання ударів. Застосунок пропонує їх за вимірюваннями, пресетом і стилем. Сильні зміни підсилюють і те, що просочилося з інших доріжок, тому регулятори обмежені.",
     master_treatment_waiting: "Пропозиції та прослуховування доступні, щойно доріжки розділено. Перший мастер із розділеними доріжками використовує пропозицію.",
     master_treatment_measuring: "Вимірювання доріжок…",
     master_track_silent: "тиша, залишається без змін",
+    master_hits_attack: "Атака ударів", master_hits_sustain: "Згасання ударів",
     master_compression: "Компресія", master_low: "Низи", master_mid: "Середина", master_high: "Верхи", master_details: "Докладніше",
     master_threshold: "Поріг над гучністю доріжки", master_attack: "Атака", master_release: "Відновлення", master_frequency: "Частота",
     master_manual: "власні значення", master_proposed: "пропозиція", master_reset: "Відновити пропозицію",
@@ -151,10 +162,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   ja: {
     master_treatment: "トラックを処理",
-    master_treatment_hint: "トラックごとのコンプレッサーとEQ。アプリが測定結果、プリセット、スタイルから提案します。強い処理は他のトラックからの漏れも持ち上げるため、調整範囲は制限されています。",
+    master_treatment_hint: "トラックごとのコンプレッサーとEQ、ドラムでは打音のアタックと余韻も調整できます。アプリが測定結果、プリセット、スタイルから提案します。強い処理は他のトラックからの漏れも持ち上げるため、調整範囲は制限されています。",
     master_treatment_waiting: "トラックが分離されると、提案と試聴が使えます。分離トラックでの最初のマスターは提案を使います。",
     master_treatment_measuring: "トラックを測定中…",
     master_track_silent: "無音のため変更なし",
+    master_hits_attack: "打音のアタック", master_hits_sustain: "打音の余韻",
     master_compression: "コンプレッション", master_low: "低域", master_mid: "中域", master_high: "高域", master_details: "詳細",
     master_threshold: "トラック音量からのしきい値", master_attack: "アタック", master_release: "リリース", master_frequency: "周波数",
     master_manual: "手動設定", master_proposed: "提案", master_reset: "提案に戻す",
@@ -165,10 +177,11 @@ const texts: Record<Language, Record<Key, string>> = {
   },
   zh: {
     master_treatment: "处理音轨",
-    master_treatment_hint: "每条音轨的压缩器和均衡器。应用会根据测量结果、预设和风格给出建议。强烈的处理也会放大从其他音轨渗入的声音，因此调节范围有限。",
+    master_treatment_hint: "每条音轨的压缩器和均衡器，鼓轨还可调整打击的起音和余音。应用会根据测量结果、预设和风格给出建议。强烈的处理也会放大从其他音轨渗入的声音，因此调节范围有限。",
     master_treatment_waiting: "音轨分离后即可查看建议并试听。第一次使用分离音轨的母带处理会采用建议。",
     master_treatment_measuring: "正在测量音轨…",
     master_track_silent: "静音，保持不变",
+    master_hits_attack: "打击起音", master_hits_sustain: "打击余音",
     master_compression: "压缩", master_low: "低频", master_mid: "中频", master_high: "高频", master_details: "详细设置",
     master_threshold: "高于音轨响度的阈值", master_attack: "启动", master_release: "释放", master_frequency: "频率",
     master_manual: "自定义", master_proposed: "建议", master_reset: "恢复建议",
