@@ -1,10 +1,11 @@
 //! A passage of the master before it is rendered, next to the original at the same loudness.
 use super::{
     audio::Source,
-    decision::decide,
+    decision::{decide, Decision},
     excerpt,
     maximizer::CEILING_DB,
     memo::measured,
+    plan::GLUE_MS,
     profile::Profile,
     render::{measure, run, shaping},
     resonance::HOP,
@@ -89,9 +90,11 @@ pub(super) struct Passage {
     after: Profile,
 }
 
-/// Seconds before a passage that its stages hear first, so that detectors, compressors and
-/// filters have settled when it begins, as they have at that moment of the master.
+/// Seconds before a passage that its stages hear at least, so that detectors and filters have
+/// settled when it begins, as they have at that moment of the master.
 const WARM_UP: u64 = 4;
+/// Release times after which a compressor has forgotten what came before, down to e^-16.
+const SETTLE: f64 = 16.0;
 /// Seconds after a passage that the tracks keep for the filters that look ahead and for the
 /// conversion to the rate of the song.
 const LOOK_AHEAD: u64 = 1;
@@ -110,7 +113,7 @@ pub(super) fn passage(
     passage_at(source, tracks, folder, options, start, work)
 }
 
-/// Like `passage`, from the whole second `start`. The stages begin `WARM_UP` seconds earlier and
+/// Like `passage`, from the whole second `start`. The stages begin `warm_up` seconds earlier and
 /// the tracks end `LOOK_AHEAD` seconds later, which the passage leaves out again. So it matches
 /// the master sample by sample, apart from loudness and limiter.
 pub(super) fn passage_at(
@@ -124,7 +127,7 @@ pub(super) fn passage_at(
     let before = measured(source, work)?;
     let decisions = decide(tracks, options, work)?;
     let rate = Source::open(source)?.rate;
-    let from = start.saturating_sub(WARM_UP);
+    let from = start.saturating_sub(warm_up(&decisions));
     let seconds = from..start + excerpt::SECONDS;
     let song = folder.join("song.wav");
     excerpt::cut(source, &song, frames(rate, &seconds), work)?;
@@ -154,6 +157,16 @@ pub(super) fn passage_at(
         treated,
         rate,
     })
+}
+
+/// Seconds the stages hear before a passage: long enough for the slowest compressor of the tracks
+/// and of the whole song to settle, and never shorter than `WARM_UP`.
+fn warm_up(decisions: &[Decision]) -> u64 {
+    let longest = decisions
+        .iter()
+        .filter_map(Decision::release_ms)
+        .fold(GLUE_MS.1, f64::max);
+    ((SETTLE * longest / 1000.0).ceil() as u64).max(WARM_UP)
 }
 
 /// The frames of `seconds` at `rate`.

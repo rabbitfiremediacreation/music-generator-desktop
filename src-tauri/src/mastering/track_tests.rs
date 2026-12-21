@@ -59,7 +59,8 @@ pub(super) fn neutral() -> TrackSettings {
     }
 }
 
-fn only(role: Role, settings: TrackSettings) -> Treatment {
+/// A treatment that sets only `role`.
+pub(super) fn only(role: Role, settings: TrackSettings) -> Treatment {
     let mut treatment = Treatment::default();
     *match role {
         Role::Vocals => &mut treatment.vocals,

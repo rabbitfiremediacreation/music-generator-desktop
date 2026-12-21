@@ -62,7 +62,7 @@ pub(super) fn equalizer(bands: &[(Band, f64, f64)], rate: f64) -> Vec<Box<dyn St
 }
 
 /// Slow, gentle compression of the whole song that leaves the attack of every sound alone.
-const GLUE_MS: (f64, f64) = (20.0, 200.0);
+pub(super) const GLUE_MS: (f64, f64) = (20.0, 200.0);
 
 /// A compressor with a soft knee. `makeup` restores in decibels what it takes away.
 pub(super) struct Compression(Dynamics);

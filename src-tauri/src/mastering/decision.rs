@@ -39,6 +39,14 @@ impl Decision {
             stages
         })
     }
+
+    /// The release of the compressor of the track in milliseconds, if it has one.
+    pub fn release_ms(&self) -> Option<f64> {
+        self.settings
+            .map(|settings| settings.compressor)
+            .filter(|compressor| compressor.active())
+            .map(|compressor| compressor.release_ms)
+    }
 }
 
 /// Measure every track in `tracks` and take the settings of the listener or the proposal.

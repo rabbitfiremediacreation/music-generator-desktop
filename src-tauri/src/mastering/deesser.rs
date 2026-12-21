@@ -26,8 +26,8 @@ pub(super) struct Settings {
 }
 
 /// A de-esser without delay. Both channels share one detector. It blends the voice with a fixed
-/// shelf that lowers the highs by `limit`. Neither of the two ever raises a frequency, so no blend
-/// of them does, and without a blend the voice stays exactly as it was.
+/// shelf that lowers the highs by `limit`. Neither of the two raises a frequency, so at any fixed
+/// blend the response never rises above unity. Without a blend the voice stays exactly as it was.
 pub(super) struct Deesser {
     settings: Settings,
     detector: Biquad,
