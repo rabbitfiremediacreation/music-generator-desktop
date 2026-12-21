@@ -35,6 +35,7 @@ const open = async (shown: Song) => {
 /** Let the backend propose `proposed`, or `null` while the song has no separated tracks. */
 const serve = (proposed: MasterTreatment | null) => mocks.invoke.mockImplementation(async (command: string) => {
   if (command === "stem_models") return { models: [{ id: "htdemucs", status: "ready" }] };
+  if (command === "master_style") return "rock";
   return command === "propose_master" ? proposed : song();
 });
 
@@ -111,4 +112,17 @@ it("shows the proposal once a cancelled master leaves its separated tracks behin
   await view.client.invalidateQueries({ queryKey: ["master-proposal"] });
   await screen.findByText("Schlagzeug", { selector: "legend" });
   expect(screen.getByRole("button", { name: "Ausschnitt vorhören" })).toBeTruthy();
+});
+
+it("measures the tracks once for a dragged style strength, where it stops", async () => {
+  await open(song());
+  const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Stilstärke" });
+  await waitFor(() => expect(strength.disabled).toBe(false));
+  for (let amount = 51; amount <= 80; amount++) fireEvent.change(strength, { target: { value: String(amount) } });
+  expect(strength.getAttribute("aria-valuetext")).toBe("80\u00a0%");
+  fireEvent.click(screen.getByRole("button", { name: "Neu mastern" }));
+  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style_amount: 80 } }));
+  await waitFor(() => expect(calls("propose_master")).toHaveLength(2));
+  await new Promise(resolve => setTimeout(resolve, 400));
+  expect(calls("propose_master").map(call => call.styleAmount)).toEqual([50, 80]);
 });
