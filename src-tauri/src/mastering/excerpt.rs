@@ -4,7 +4,7 @@ use super::{
     work::Work,
 };
 use crate::{error::Result, stems::wave::WaveFormat};
-use std::path::Path;
+use std::{ops::Range, path::Path};
 
 /// Long enough for a chorus, short enough to prepare in a few seconds.
 pub(super) const SECONDS: u64 = 20;
@@ -44,12 +44,11 @@ fn second_powers(source: &Path, work: &Work) -> Result<Vec<f64>> {
     }
 }
 
-/// Copy `SECONDS` from the whole second `start` of `source` into `target`, or less at the end.
-pub(super) fn cut(source: &Path, target: &Path, start: u64, work: &Work) -> Result<()> {
+/// Copy the frames in `range` of `source` into `target`, fewer at the end of the file.
+pub(super) fn cut(source: &Path, target: &Path, range: Range<u64>, work: &Work) -> Result<()> {
     let mut source = Source::open(source)?;
-    let rate = u64::from(source.rate);
-    let first = (start * rate).min(source.frames);
-    let frames = (SECONDS * rate).min(source.frames - first);
+    let first = range.start.min(source.frames);
+    let frames = range.end.clamp(first, source.frames) - first;
     let mut sink = Sink::create(target, WaveFormat::Float32, frames, source.rate, 2)?;
     let (mut block, mut position) = (Block::new(), 0);
     while position < first + frames {

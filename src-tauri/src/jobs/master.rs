@@ -9,7 +9,7 @@ use crate::{
         separation,
         store::{part, remove_file, Job},
         work::Work,
-        Way,
+        Options, Way,
     },
     runtime::Operation,
     state::AppState,
@@ -74,7 +74,11 @@ async fn master(
     let start = tracks.as_ref().map_or(STARTED, |_| SEPARATED);
     report(Progress::new("mastering"), start);
     let target = desk.path().join("master.wav");
-    let (folder, output, options) = (desk.path().to_owned(), target.clone(), job.options);
+    let options = Options {
+        instrumental: job.song.is_instrumental(),
+        ..job.options
+    };
+    let (folder, output) = (desk.path().to_owned(), target.clone());
     let work = Work::new(cancel.clone());
     let mut progress = work.progress();
     let rendering = tokio::task::spawn_blocking(move || {

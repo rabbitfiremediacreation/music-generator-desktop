@@ -228,6 +228,37 @@ fn hissing() -> Block {
         .collect()
 }
 
+/// Level change of `track` in decibels through the stages that `role` gets with "Strong".
+fn strong_change(track: &Block, role: Role, instrumental: bool) -> f64 {
+    let studio = Studio::new();
+    let tracks = separate(&studio, role.name(), track);
+    let options = Options {
+        spectral: Spectral::Strong,
+        instrumental,
+        ..options(only(role, neutral()))
+    };
+    let treated = expected(track, &tracks, role, options, &studio);
+    let power = |frames: &Block| frames.iter().map(|pair| pair[0] * pair[0]).sum::<f64>();
+    10.0 * (power(&treated) / power(track)).log10()
+}
+
+#[test]
+fn only_sung_vocals_are_deessed() {
+    let leakage: Block = hissing()
+        .into_iter()
+        .map(|pair| pair.map(|sample| 0.2 * sample))
+        .collect();
+    let sung = strong_change(&leakage, Role::Vocals, false);
+    assert!(sung < -1.0, "{sung}");
+    for (role, instrumental) in [(Role::Vocals, true), (Role::Drums, false)] {
+        let kept = strong_change(&leakage, role, instrumental);
+        assert!(
+            kept.abs() < 0.3,
+            "{role:?}, instrumental {instrumental}: {kept}"
+        );
+    }
+}
+
 #[test]
 fn deessed_vocals_stay_on_the_sample() {
     let options = Options {

@@ -304,6 +304,11 @@ impl Song {
         self.path.as_deref().filter(|_| self.output_kind.is_audio())
     }
 
+    /// Whether the song was requested without vocals, not merely whether they are hard to hear.
+    pub fn is_instrumental(&self) -> bool {
+        self.params["instrumental"] == true || self.lyrics.as_deref() == Some("[Instrumental]")
+    }
+
     /// The version people hear and export. Everything that builds on a song uses the original.
     pub fn listening_path(&self) -> Option<&str> {
         let original = self.audio_path()?;

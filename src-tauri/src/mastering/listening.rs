@@ -74,18 +74,22 @@ fn passages_for_listening() {
     write_passages(&variants());
 }
 
-/// Passages with the strong spectral filter, named after `MUSIC_MASTER_LABEL`. Run it on main and
-/// on a branch to hear what the branch changes, for example `B-stark` and `C-stark-deesser`.
+/// Passages with the strong spectral filter, once without the de-esser (`B-stark`) and once with
+/// it (`C-stark-deesser`). The app skips the de-esser for instrumentals, so B marks the song as one
+/// and otherwise matches C.
 #[test]
 #[ignore = "needs real separated songs"]
 fn strong_passages_for_listening() {
-    let label = std::env::var("MUSIC_MASTER_LABEL").expect("MUSIC_MASTER_LABEL is missing");
-    let options = Options {
+    let strong = |instrumental| Options {
         spectral: Spectral::Strong,
         tracks: true,
+        instrumental,
         ..Options::default()
     };
-    write_passages(&[(&label, options)]);
+    write_passages(&[
+        ("B-stark", strong(true)),
+        ("C-stark-deesser", strong(false)),
+    ]);
 }
 
 /// Write the passage of every song as `<song>-<label>.wav` for each variant, and the original

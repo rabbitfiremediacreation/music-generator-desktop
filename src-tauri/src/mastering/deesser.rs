@@ -7,9 +7,12 @@ mod listening;
 #[cfg(test)]
 mod tests;
 
-/// Sibilants lie above this frequency, the body of the voice below.
+/// The detector hears the voice above this frequency as its highs.
 const SPLIT_HZ: f64 = 4_500.0;
-const ATTACK_MS: f64 = 1.0;
+/// The middle of the shelf that lowers the highs.
+const SHELF_HZ: f64 = 6_000.0;
+/// Slow enough to average over the periods of a sung tone, so bright vowels stay untouched.
+const ATTACK_MS: f64 = 10.0;
 const RELEASE_MS: f64 = 60.0;
 const SILENCE: f64 = 1e-12;
 
@@ -22,10 +25,13 @@ pub(super) struct Settings {
     pub limit: f64,
 }
 
-/// A split-band de-esser without delay. Both channels share one detector.
+/// A de-esser without delay. Both channels share one detector. It blends the voice with a fixed
+/// shelf that lowers the highs by `limit`. Neither of the two ever raises a frequency, so no blend
+/// of them does, and without a blend the voice stays exactly as it was.
 pub(super) struct Deesser {
     settings: Settings,
-    split: Biquad,
+    detector: Biquad,
+    shelf: Biquad,
     highs: f64,
     whole: f64,
     attack: f64,
@@ -41,7 +47,8 @@ impl Deesser {
         let coefficient = |ms: f64| 1.0 - (-1000.0 / (ms * rate)).exp();
         Self {
             settings,
-            split: Biquad::new(eq(Band::HighPass, SPLIT_HZ, 0.0, rate)),
+            detector: Biquad::new(eq(Band::HighPass, SPLIT_HZ, 0.0, rate)),
+            shelf: Biquad::new(eq(Band::High, SHELF_HZ, -settings.limit, rate)),
             highs: 0.0,
             whole: 0.0,
             attack: coefficient(ATTACK_MS),
@@ -59,8 +66,8 @@ impl Deesser {
         envelope + (power - envelope) * speed
     }
 
-    /// The share of the highs to take away for the current levels.
-    fn share(&self) -> f64 {
+    /// How much of the shelf to blend in for the current levels, from 0 to 1.
+    fn blend(&self) -> f64 {
         if self.whole <= SILENCE {
             return 0.0;
         }
@@ -71,7 +78,7 @@ impl Deesser {
         } = self.settings;
         let closeness = 10.0 * (self.highs.max(SILENCE) / self.whole).log10();
         let reduction = ((closeness - threshold) * (1.0 - 1.0 / ratio)).clamp(0.0, limit);
-        1.0 - amplitude(-reduction)
+        (1.0 - amplitude(-reduction)) / (1.0 - amplitude(-limit))
     }
 }
 
@@ -79,13 +86,14 @@ impl Stage for Deesser {
     fn process(&mut self, block: &mut Block) {
         let power = |[left, right]: [f64; 2]| (left * left + right * right) / 2.0;
         for pair in block {
-            let mut highs = *pair;
-            self.split.process(&mut highs);
+            let (mut highs, mut shelved) = (*pair, *pair);
+            self.detector.process(&mut highs);
+            self.shelf.process(&mut shelved);
             self.highs = self.follow(self.highs, power(highs));
             self.whole = self.follow(self.whole, power(*pair));
-            let share = self.share();
-            pair[0] -= highs[0] * share;
-            pair[1] -= highs[1] * share;
+            let blend = self.blend();
+            pair[0] += (shelved[0] - pair[0]) * blend;
+            pair[1] += (shelved[1] - pair[1]) * blend;
         }
     }
 }
