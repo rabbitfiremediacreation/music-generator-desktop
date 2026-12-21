@@ -189,24 +189,43 @@ fn a_hit_after_silence_starts_without_gain() {
     }
 }
 
+/// The largest change of the gain within 3 ms, from 100 ms on, while `tone` follows 20 ms of a
+/// hit that is 17 dB louder. The tone is a cosine of `frequency` with `ripple` decibels of 6 Hz
+/// tremolo.
+fn release_jump(rate: f64, frequency: f64, ripple: f64) -> f64 {
+    let mut shaper = Shaper::new(amounts(0.0, -6.0), rate);
+    let gains: Vec<f64> = (0..(2.0 * rate) as usize)
+        .map(|frame| {
+            let seconds = frame as f64 / rate;
+            let level = if seconds < 0.02 {
+                0.7
+            } else {
+                0.1 * amplitude(ripple * (TAU * 6.0 * seconds).sin())
+            };
+            shaper.next((level * (TAU * frequency * seconds).cos()).abs())
+        })
+        .collect();
+    let window = (0.003 * rate) as usize;
+    gains[(0.1 * rate) as usize..]
+        .windows(window)
+        .map(|gains| (gains[window - 1] - gains[0]).abs())
+        .fold(0.0, f64::max)
+}
+
 #[test]
 fn a_steady_tone_after_a_hit_releases_the_sustain_smoothly() {
     for rate in [44_100.0, 48_000.0] {
-        let mut shaper = Shaper::new(amounts(0.0, -6.0), rate);
-        let gains: Vec<f64> = (0..(2.0 * rate) as usize)
-            .map(|frame| {
-                let seconds = frame as f64 / rate;
-                let amplitude = if seconds < 0.02 { 0.7 } else { 0.1 };
-                shaper.next((amplitude * (TAU * 220.0 * seconds).cos()).abs())
-            })
-            .collect();
-        let window = (0.003 * rate) as usize;
-        let settled = (0.1 * rate) as usize;
-        let jump = gains[settled..]
-            .windows(window)
-            .map(|gains| (gains[window - 1] - gains[0]).abs())
-            .fold(0.0, f64::max);
-        assert!(jump < 0.5, "{rate}: {jump}");
+        let tones = [
+            (220.0, 0.0),
+            (1000.0, 0.0),
+            (rate / 8.0 + 1.0, 0.0),
+            (rate / 4.0 + 1.0, 0.0),
+            (220.0, 0.2),
+        ];
+        for (frequency, ripple) in tones {
+            let jump = release_jump(rate, frequency, ripple);
+            assert!(jump < 0.5, "{rate}, {frequency} Hz, {ripple} dB: {jump}");
+        }
     }
 }
 

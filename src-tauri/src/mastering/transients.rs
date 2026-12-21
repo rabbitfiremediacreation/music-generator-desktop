@@ -23,11 +23,13 @@ const ONSET_MS: f64 = 15.0;
 pub(super) const DECAY_MS: f64 = 150.0;
 /// Smooths every change of the gain, so that it never clicks.
 const SMOOTH_MS: f64 = 1.0;
-/// From this many decibels above or below its reference, a sound gets the full amount.
-const SPAN_DB: f64 = 6.0;
-/// A hit must rise this far above the onset reference to end the decay of the sound before, so
-/// that the sampled peaks of a steady tone, which differ by far less, never do.
-const RISE_DB: f64 = 0.1;
+/// A sound gets a share of the amount from the lower bound in decibels above or below its
+/// reference on, and all of it from the upper bound on.
+const SPAN_DB: (f64, f64) = (0.0, 6.0);
+/// A rise this far above the onset reference starts to end the decay of the sound before, and
+/// ends it at once from the upper bound on. The sampled peaks of steady tones and gentle tremolo
+/// stay below the lower bound, so their decay fades smoothly.
+const HIT_DB: (f64, f64) = (1.0, 6.0);
 /// Below -120 dBFS nothing counts as a hit or as decay.
 const SILENCE: f64 = 1e-6;
 /// Envelopes below this rest at zero, so that long silence never reaches subnormal numbers.
@@ -104,7 +106,6 @@ pub(super) struct Shaper {
     onset: f64,
     decay: f64,
     gain: f64,
-    rise: f64,
     follow: f64,
     fall: f64,
     smooth: f64,
@@ -123,27 +124,32 @@ impl Shaper {
             onset: 0.0,
             decay: 0.0,
             gain: 0.0,
-            rise: amplitude(RISE_DB),
             follow: coefficient(ONSET_MS),
             fall: coefficient(DECAY_MS),
             smooth: coefficient(SMOOTH_MS),
         }
     }
 
-    /// The gain in decibels for the next `level`. A new hit and silence both end the decay of the
-    /// sound before, so a quieter hit after a loud one gets its own attack and silence no gain.
+    /// The gain in decibels for the next `level`.
     fn next(&mut self, level: f64) -> f64 {
         let level = self.held.next(level);
         self.onset = flushed(self.onset + (level - self.onset) * self.follow);
-        self.decay = flushed(if level >= self.onset * self.rise || level < SILENCE {
-            level
-        } else {
-            level.max(self.decay + (level - self.decay) * self.fall)
-        });
-        let wanted = self.amounts.attack * share(level, self.onset)
-            + self.amounts.sustain * share(self.decay, level);
+        self.decay = flushed(self.decayed(level));
+        let wanted = self.amounts.attack * share(level, self.onset, SPAN_DB)
+            + self.amounts.sustain * share(self.decay, level, SPAN_DB);
         self.gain = flushed(self.gain + (wanted - self.gain) * self.smooth);
         self.gain
+    }
+
+    /// The decay reference for `level`. It rises at once and falls slowly, but a new hit pulls it
+    /// down to the level, the clearer the hit the further, and silence ends it. So a quieter hit
+    /// after a loud one gets its own attack, and silence no gain.
+    fn decayed(&self, level: f64) -> f64 {
+        if level < SILENCE {
+            return level;
+        }
+        let fading = level.max(self.decay + (level - self.decay) * self.fall);
+        fading + (level - fading) * share(level, self.onset, HIT_DB)
     }
 }
 
@@ -156,10 +162,10 @@ impl Stage for Shaper {
     }
 }
 
-/// How much of the amount `level` gets for standing above `reference`, from 0 to 1.
-fn share(level: f64, reference: f64) -> f64 {
+/// How far `level` stands above `reference` within `span` decibels, from 0 to 1.
+fn share(level: f64, reference: f64, span: (f64, f64)) -> f64 {
     let above = 20.0 * (level.max(SILENCE) / reference.max(SILENCE)).log10();
-    (above / SPAN_DB).clamp(0.0, 1.0)
+    ((above - span.0) / (span.1 - span.0)).clamp(0.0, 1.0)
 }
 
 fn flushed(value: f64) -> f64 {
