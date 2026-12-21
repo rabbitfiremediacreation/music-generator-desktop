@@ -1,0 +1,25 @@
+.jukebox { position: relative; z-index: 3; display: grid; gap: .7rem; }
+.deck { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6rem clamp(1rem, 2.2vw, 2rem); padding: .9rem clamp(1rem, 2vw, 1.8rem) .9rem .9rem; border: 1px solid color-mix(in srgb, var(--b) 60%, transparent); background: #0a0812d9; box-shadow: 0 0 calc(1.2rem + var(--beat) * 4rem) color-mix(in srgb, var(--b) 35%, transparent), inset .25rem 0 var(--a); }
+.neon-play { display: grid; place-items: center; width: clamp(3.6rem, 5vw, 4.6rem); aspect-ratio: 1; padding: 0; border: 2px solid var(--a); border-radius: 50%; background: color-mix(in srgb, var(--a) 22%, #0a0812); color: #fff; cursor: pointer; box-shadow: 0 0 1.2rem var(--a), inset 0 0 1rem color-mix(in srgb, var(--a) 60%, transparent); transform: scale(calc(1 + var(--beat) * .12)); }
+.neon-play:hover { background: var(--a); }
+.neon-play span { width: 1.2rem; height: 1.35rem; background: currentColor; clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
+[data-playing] .neon-play span { clip-path: polygon(8% 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 92% 0, 92% 100%, 8% 100%); }
+.product-page .song-facts h2 { font: 600 clamp(1.25rem, 2.1vw, 1.9rem)/1.15 var(--display); letter-spacing: -.01em; }
+.song-facts p { margin-top: .25rem !important; color: #c3bcd2; font-size: .9rem; }
+.song-facts a { text-decoration: underline; text-underline-offset: .2em; }
+.song-position { grid-column: 1 / -1; display: flex; align-items: center; gap: .8rem; color: #c3bcd2; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.song-position input { --progress: 0; flex: 1; min-width: 0; height: 1.6rem; margin: 0; appearance: none; background: linear-gradient(90deg, var(--a), var(--b)) 0 50% / calc(var(--progress) * 100%) .3rem no-repeat, linear-gradient(#4a4560, #4a4560) 0 50% / 100% .3rem no-repeat; cursor: pointer; }
+.song-position input::-webkit-slider-thumb { appearance: none; width: 1rem; height: 1rem; border-radius: 50%; background: #fff; box-shadow: 0 0 .8rem var(--b); }
+.song-position input::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 .8rem var(--b); }
+.song-error { display: none; color: #ffb3c4; }
+[data-error] .song-error { display: block; }
+
+/* Each track glows in the colors that it brings to the city. */
+.tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.tracks button { position: relative; display: grid; align-content: center; gap: .1rem; width: 100%; height: 100%; padding: .55rem 1rem .6rem 1.2rem; border: 1px solid color-mix(in srgb, var(--glow) 40%, transparent); background: #0a0812d9; color: #fff; font: inherit; text-align: start; cursor: pointer; }
+.tracks button::before { content: ""; position: absolute; inset: .55rem auto .55rem .45rem; width: .2rem; border-radius: 1rem; background: var(--tube); box-shadow: 0 0 .6rem var(--tube); }
+.tracks button:hover { border-color: var(--tube); box-shadow: 0 0 1.2rem color-mix(in srgb, var(--tube) 45%, transparent); }
+.tracks [aria-current] { border-color: var(--tube); background: color-mix(in srgb, var(--tube) 20%, #0a0812); }
+[data-playing] .tracks [aria-current] { box-shadow: 0 0 calc(.6rem + var(--beat) * 2.4rem) var(--tube); }
+.tracks strong { font-weight: 650; line-height: 1.25; text-wrap: balance; }
+.tracks span { color: #c3bcd2; font-size: .88rem; font-variant-numeric: tabular-nums; }

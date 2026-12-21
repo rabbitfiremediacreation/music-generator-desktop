@@ -1,6 +1,6 @@
 export async function loadPicture(name: string): Promise<HTMLImageElement> {
   const image = new Image();
-  image.src = `/themes/cybertek/${name}.webp`;
+  image.src = `${import.meta.env.BASE_URL}themes/cybertek/${name}.webp`;
   await image.decode();
   return image;
 }

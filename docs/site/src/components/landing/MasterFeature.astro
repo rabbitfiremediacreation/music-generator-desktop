@@ -1,0 +1,18 @@
+---
+import { districtOf } from "../../data/districts";
+import type { Locale } from "../../data/releases";
+import { features } from "../../data/tour";
+import FeatureCopy from "./FeatureCopy.astro";
+import MasterDemo from "./MasterDemo.astro";
+import Resident from "./Resident.astro";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+---
+<section id="master" class="feature" aria-labelledby="title-master" data-feature {...districtOf("master")}>
+  <div class="shell">
+    <FeatureCopy id="master" text={features.master[locale]} />
+    <Resident name="dj" />
+    <MasterDemo locale={locale} />
+  </div>
+</section>

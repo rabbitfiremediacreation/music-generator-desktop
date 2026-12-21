@@ -1,20 +1,23 @@
-.arrival { position: relative; isolation: isolate; padding-block: clamp(6rem, 11vw, 10rem) clamp(3rem, 6vw, 6rem); scroll-margin-top: -4rem; color: #2a2230; background: linear-gradient(#05070b, #141a33 9rem, #4b4773 26rem, #8d6283 42rem, #d08f8c 56rem, #f3c09d 70rem, #fbe0c0); }
-.product-page .arrival h2 { max-width: 14ch; color: #fff3e0; font: 600 clamp(2.6rem, 6vw, 5.6rem)/1.02 var(--display); letter-spacing: -.035em; text-wrap: balance; }
-.arrival-intro { max-width: 38rem; margin-top: 1.2rem !important; color: #fff3e0; font-size: clamp(1.05rem, 1.35vw, 1.25rem); }
-.platforms { margin-top: clamp(2rem, 4vw, 3.5rem) !important; padding: .4rem clamp(1.2rem, 3.5vw, 3rem); border-radius: .9rem; background: #fdf1de; box-shadow: 0 2rem 4rem #4b24332e; list-style: none; }
+.arrival { padding-bottom: clamp(3rem, 6vw, 6rem); scroll-margin-top: 0; }
+.product-page .arrival h2 { text-align: center; font-size: clamp(3.4rem, 11.5vw, 13rem); }
+.arrival-intro { max-width: 44rem; margin: 1.4rem auto 0 !important; padding: 1rem 1.6rem; background: #0a0812d9; font-size: clamp(1.05rem, 1.35vw, 1.25rem); text-align: center; }
+/* The whole cast comes out for the finale and stands behind the downloads. */
+.curtain-call { display: flex; justify-content: center; align-items: end; margin-top: 2rem; }
+.curtain-call .resident { flex: 0 1 24rem; min-width: 0; width: 0; margin-inline: -2.6%; }
+.curtain-call .resident:nth-child(even) { flex-basis: 27rem; z-index: 1; }
+.curtain-call .resident:nth-child(3) { flex-basis: 31rem; z-index: 2; }
+.platforms { position: relative; z-index: 3; margin-top: -4rem !important; padding: .4rem clamp(1.2rem, 3.5vw, 3rem); border: 1px solid var(--b); background: #0a0812f5; box-shadow: 0 0 calc(var(--power) * 4rem) color-mix(in srgb, var(--a) 60%, transparent); list-style: none; }
 .platforms > li { display: grid; gap: 1rem 2.5rem; padding-block: 1.7rem; }
-.platforms > li + li { border-top: 1px solid #dcc5ab; }
+.platforms > li + li { border-top: 1px solid #39344f; }
 .platform-name { display: flex; align-items: center; gap: .8rem; }
-.platform-name svg { width: 1.9rem; height: 1.9rem; }
-.product-page .platform-name h3 { color: inherit; font: 600 1.9rem/1 var(--display); letter-spacing: -.02em; }
-.platform-note { margin-top: .4rem !important; max-width: 36rem; color: #594a57; font-size: .875rem; }
+.platform-name svg { width: 2.2rem; height: 2.2rem; color: var(--b); }
+.product-page .platform-name h3 { font: 700 2.4rem/1 var(--display); font-stretch: 75%; text-transform: uppercase; }
+.platform-note { margin-top: .4rem !important; max-width: 36rem; color: var(--muted); font-size: .875rem; }
 .platform-files { display: grid; justify-items: start; gap: .5rem; font-size: .9rem; }
-.product-page .arrival .download-button { background: #21192a; color: #fbe8cf; }
-.product-page .arrival .download-button:hover { background: #47365a; color: #fff; }
 .product-page .arrival a:not(.download-button) { text-decoration: underline; text-underline-offset: .2em; }
-.product-page .arrival a:not(.download-button):hover { color: #7c2f3f; }
-.product-page .arrival .arrival-intro a:hover { color: #fbe0c0; }
+.product-page .arrival a:not(.download-button):hover { color: var(--b); }
 .platform-files summary { cursor: pointer; }
 .platform-files details ul { display: grid; gap: .35rem; margin-top: .5rem; padding: 0; list-style: none; }
-.more-builds { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 2rem; padding-top: 1.4rem; }
+.more-builds { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 2rem; margin-top: 1.4rem !important; padding: .8rem 1.2rem; background: #0a0812d9; }
 @media (min-width: 60rem) { .platforms > li { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) minmax(14rem, .8fr); } }
+@media (max-width: 37rem) { .curtain-call { width: 180%; margin-inline: -40%; } }

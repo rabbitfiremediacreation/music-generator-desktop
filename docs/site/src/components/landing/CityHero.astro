@@ -1,0 +1,57 @@
+---
+import studioDe from "../../assets/city/studio-de.webp";
+import studioEn from "../../assets/city/studio-en.webp";
+import { cityCopy, cityPalettes, cityScenes } from "../../data/city";
+import { songsFor } from "../../data/demoSongs";
+import { districtOf } from "../../data/districts";
+import { landingCopy } from "../../data/landing";
+import { currentReleaseHref } from "../../data/releaseNotes";
+import { desktopRelease, type Locale } from "../../data/releases";
+import HeroNews from "./HeroNews.astro";
+import Jukebox from "./Jukebox.astro";
+import MiniPlayer from "./MiniPlayer.astro";
+import NeonTape from "./NeonTape.astro";
+import PowerKnob from "./PowerKnob.astro";
+import "../../styles/landing/cityHero.css";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const copy = cityCopy[locale];
+const songs = songsFor(locale);
+const { download, notes } = landingCopy[locale];
+const studio = { de: studioDe, en: studioEn }[locale];
+const picture = (name: string) => `${import.meta.env.BASE_URL}themes/cybertek/${name}.webp`;
+const characters = ["dj", "singer", "netrunner", "bassist", "samurai"];
+---
+<city-stage data-character="dj" {...districtOf("hero")}>
+  <section class="city-hero" aria-labelledby="hero-title">
+    <div class="shell city-copy">
+      <h1 id="hero-title">{copy.title.map(line => <span data-line={line}>{line} </span>)}</h1>
+      <div class="city-pitch">
+        <p>{copy.pitch}{songs.length > 0 && ` ${copy.invitation}`}</p>
+        <div class="hero-actions">
+          <a class="download-button" href="#download">{download} <span aria-hidden="true">↓</span></a>
+          <a class="notes-link" href={currentReleaseHref(locale)}>{desktopRelease.version} {desktopRelease.codename}: {notes}</a>
+        </div>
+      </div>
+      <Jukebox locale={locale} songs={songs} />
+      <PowerKnob locale={locale} />
+    </div>
+    <figure class="shell city-window">
+      <div class="window-frame"><img src={studio.src} width={studio.width} height={studio.height} alt={copy.windowAlt} fetchpriority="high" />
+        <span class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="cast" aria-hidden="true">{characters.map(name => <img data-cast={name} src={picture(name)} alt="" width="720" height="1080" loading={name === "dj" ? "eager" : "lazy"} />)}</div>
+    </figure>
+    <div class="shell city-desk">
+      <fieldset class="scene-switch"><legend>{copy.scene}</legend>
+        {cityScenes.map(({ id, name }, index) => <label><input type="radio" name="city-scene" value={id} checked={index === 0} autocomplete="off" />{name[locale]}</label>)}</fieldset>
+      <fieldset class="color-switch"><legend>{copy.colors}</legend>
+        {cityPalettes.map(({ id, name, lights }, index) => <label style={`--swatch:conic-gradient(${lights.map((light, turn) => `${light} ${turn * 25}% ${turn * 25 + 25}%`).join(",")})`}>
+          <input type="radio" name="city-colors" value={id} checked={index === 0} autocomplete="off" /><i aria-hidden="true"></i>{name}</label>)}</fieldset>
+      <p class="window-note">{copy.windowNote}</p>
+    </div>
+  </section>
+  <div class="crossing"><NeonTape words={copy.tape} /><div class="neon-tape"><HeroNews locale={locale} /></div></div>
+  <MiniPlayer label={copy.pause} button="data-mini-play" />
+</city-stage>
+<script>import "../../scripts/city/jukebox";</script>

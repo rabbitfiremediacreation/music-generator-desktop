@@ -1,0 +1,31 @@
+---
+import { cityCopy, cityPalettes } from "../../data/city";
+import { songModel, type DemoSong } from "../../data/demoSongs";
+import type { Locale } from "../../data/releases";
+import { timecode } from "../../scripts/city/timecode";
+import "../../styles/landing/jukebox.css";
+
+interface Props { locale: Locale; songs: readonly DemoSong[]; }
+const { locale, songs } = Astro.props;
+const copy = cityCopy[locale];
+const [first] = songs;
+const neon = (id: string) => cityPalettes.find(palette => palette.id === id)!.lights;
+---
+{first && <div class="jukebox" role="group" aria-label={copy.songs}>
+  <div class="deck">
+    <button type="button" class="neon-play" data-play data-play-label={copy.play} data-pause-label={copy.pause} aria-label={`${copy.play}: ${first.title}`}><span aria-hidden="true"></span></button>
+    <div class="song-facts">
+      <h2 data-title>{first.title}</h2>
+      <p>{songModel.name}, {songModel.note[locale]}. {copy.by} <a href={songModel.url}>{songModel.maker}</a>.</p>
+    </div>
+    <div class="song-position"><span data-clock>0:00</span>
+      <input type="range" data-seek min="0" max={first.seconds} step="1" value="0" aria-label={copy.seek} autocomplete="off" disabled />
+      <span data-length>{timecode(first.seconds)}</span></div>
+  </div>
+  <ul class="tracks">{songs.map(({ title, style, source, seconds, look }, index) =>
+    <li><button type="button" data-song={title} data-source={source} data-seconds={seconds}
+      data-scene={look.scene} data-palette={look.palette} data-character={look.character}
+      aria-current={index === 0 ? "true" : undefined} style={`--tube:${neon(look.palette)[0]};--glow:${neon(look.palette)[1]}`}>
+      <strong>{title}</strong> <span>{style[locale]}, {timecode(seconds)}</span></button></li>)}</ul>
+  <p class="song-error" role="status">{copy.error}</p>
+</div>}

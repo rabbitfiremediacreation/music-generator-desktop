@@ -1,0 +1,16 @@
+power-knob { display: grid; justify-items: center; gap: .3rem; width: fit-content; text-align: center; text-shadow: 0 1px .6rem #000; }
+power-knob:not(:defined) { display: none; }
+power-knob label { display: grid; justify-items: center; cursor: grab; }
+power-knob small { color: #c3bcd2; font-size: .875rem; }
+.knob-name { font: 700 clamp(1.2rem, 1.6vw, 1.5rem)/1.2 var(--display); font-stretch: 75%; text-transform: uppercase; }
+/* The scale runs from 7 to 5 o'clock, like on an amplifier. */
+.dial { --turn: calc(-150deg + var(--power) * 300deg); position: relative; display: grid; place-items: center; width: clamp(12rem, 17vw, 16rem); aspect-ratio: 1; }
+.dial > * { grid-area: 1 / 1; }
+.dial::before { content: ""; position: absolute; inset: 13%; border-radius: 50%; background: conic-gradient(from -150deg, var(--a), var(--c), var(--b) 300deg, transparent 0); mask: conic-gradient(from -150deg, #000 calc(var(--power) * 300deg), #0003 0 300deg, transparent 0), radial-gradient(closest-side, transparent 90%, #000 91%); mask-composite: intersect; filter: drop-shadow(0 0 .5rem var(--a)); }
+.ticks { position: absolute; inset: 0; }
+.ticks i { --angle: calc(-150deg + var(--step) * 300deg / 11); position: absolute; inset: 0; transform: rotate(var(--angle)); font: 700 1.05rem/1 var(--display); }
+.ticks i:last-child { color: var(--c); font-size: 1.5rem; text-shadow: 0 0 .8rem var(--c); }
+.cap { width: 58%; aspect-ratio: 1; border: 1px solid #77718f; border-radius: 50%; background: radial-gradient(circle at 50% 12%, #fff 0 .28rem, transparent .32rem), repeating-conic-gradient(#191626 0 5deg, #2d2940 5deg 10deg); box-shadow: 0 .8rem 2rem #000, 0 0 calc(var(--power) * 3.5rem) color-mix(in srgb, var(--a) 80%, transparent), inset 0 0 1.4rem #000; transform: rotate(var(--turn)); transition: transform .18s; }
+.dial output { z-index: 1; font: 700 clamp(2.4rem, 3.6vw, 3.4rem)/1 var(--display); font-variant-numeric: tabular-nums; pointer-events: none; }
+.dial input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; }
+.dial:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 4px; border-radius: 50%; }

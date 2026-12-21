@@ -1,0 +1,26 @@
+/* A scope with both recordings: the one that is heard glows, the other one stays behind it. */
+master-demo { --at: 0; display: grid; gap: 1.2rem; padding: clamp(1rem, 2.2vw, 2rem); border: 1px solid color-mix(in srgb, var(--b) 70%, #fff); border-radius: .6rem; background: #0a0812eb; box-shadow: 0 0 0 .3rem #0a0812, 0 0 calc(1.5rem + var(--power) * 3rem + var(--beat) * 5rem) color-mix(in srgb, var(--a) 65%, transparent); }
+.scope { position: relative; height: clamp(9rem, 20vw, 17rem); border-block: 1px solid #ffffff1f; background: linear-gradient(#ffffff24, #ffffff24) 0 50% / 100% 1px no-repeat, repeating-linear-gradient(90deg, #ffffff12 0 1px, transparent 1px 12.5%); }
+.scope::after { content: ""; position: absolute; inset-block: 0; left: calc(var(--at) * 100%); width: 2px; background: #fff; box-shadow: 0 0 .8rem #fff; }
+.scope svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .22; transition: opacity .2s; }
+.scope path { fill: none; stroke: var(--tone); stroke-width: .62; }
+[data-wave="original"] { --tone: var(--b); }
+[data-wave="master"] { --tone: var(--c); }
+:is([data-version="original"] [data-wave="original"], [data-version="master"] [data-wave="master"]) { z-index: 1; opacity: 1; filter: drop-shadow(0 0 calc(.3rem + var(--beat) * 1rem) var(--tone)); }
+.compare { display: flex; align-items: end; gap: clamp(1rem, 2.5vw, 2rem); }
+.compare fieldset { display: flex; flex: 1; margin: 0; padding: 0; border: 0; }
+.compare legend { margin-bottom: .45rem; font-weight: 650; }
+.compare label { position: relative; flex: 1; padding: .7rem 1rem; border: 1px solid #6b6588; color: #fff; font: 700 clamp(1.1rem, 1.9vw, 1.6rem)/1.1 var(--display); text-align: center; cursor: pointer; }
+.compare label:has([value="original"]) { --tone: var(--b); }
+.compare label:has([value="master"]) { --tone: var(--c); }
+.compare label:hover { border-color: var(--tone); }
+.compare label:has(:checked) { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 22%, #0a0812); box-shadow: 0 0 1.2rem color-mix(in srgb, var(--tone) 55%, transparent); }
+.compare label:has(:focus-visible) { z-index: 1; outline: 2px solid #fff; outline-offset: 3px; }
+.compare input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+master-demo > p { color: #c3bcd2; font-size: .9rem; }
+master-demo > .compare-error { display: none; color: #ffb3c4; }
+[data-error] > .compare-error { display: block; }
+master-demo:not([data-ready]) .compare { display: none; }
+@media (min-width: 60rem) {
+  #master .shell { grid-template: "title title" auto "window figure" auto "text figure" 1fr / minmax(0, 1.5fr) minmax(0, 1fr); }
+}

@@ -1,0 +1,16 @@
+:root { --power: .73; }
+.city-page { --bg: #08070e; --muted: #c3bcd2; --beat: 0; --cut: polygon(0 0, calc(100% - 1.4rem) 0, 100% 1.4rem, 100% 100%, 1.4rem 100%, 0 calc(100% - 1.4rem)); isolation: isolate; background: var(--bg); }
+.light-filters { position: absolute; }
+
+/* The canvas stays in place while the page scrolls through the city. */
+city-backdrop { position: fixed; inset: 0 0 auto; z-index: -1; display: block; height: 100lvh; background: var(--still) 70% 100% / cover; }
+city-backdrop canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s; }
+city-backdrop canvas[data-ready] { opacity: 1; }
+city-backdrop::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, #07060dcc); }
+
+/* People of the city take the light of their district. */
+.resident { display: block; height: auto; pointer-events: none; filter: var(--repaint) drop-shadow(0 0 calc(.5rem + var(--power) * 1.4rem) color-mix(in srgb, var(--b) 55%, transparent)); transform: translateY(calc(var(--beat) * -1.2rem)) scale(calc(1 + var(--beat) * .03)); transform-origin: 50% 100%; }
+
+.city-page .product-footer.shell { width: 100%; padding-inline: max(5%, 50% - 44rem); background: #07060df2; border-color: #39344f; }
+.product-page.city-page .download-button { background: linear-gradient(100deg, var(--a), color-mix(in srgb, var(--a) 45%, var(--b))); color: #0a0710; border-radius: 0; clip-path: polygon(0 0, calc(100% - .8rem) 0, 100% .8rem, 100% 100%, .8rem 100%, 0 calc(100% - .8rem)); text-shadow: none; }
+.product-page.city-page .download-button:hover { background: #fff; }

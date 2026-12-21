@@ -1,0 +1,5 @@
+.mini-player { position: fixed; left: 1rem; bottom: 1rem; z-index: 5; display: flex; align-items: center; gap: .7rem; padding: .4rem 1.1rem .4rem .4rem; border: 1px solid var(--b); background: #0a0812f2; color: #eef0f4; font-weight: 600; box-shadow: 0 0 1.6rem color-mix(in srgb, var(--b) 45%, transparent); }
+.mini-player[hidden] { display: none; }
+.play-button { display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: var(--a); color: #0a0710; cursor: pointer; }
+.play-button:hover { background: #fff; }
+.mini-player .play-icon { display: block; width: .8rem; height: .85rem; background: currentColor; clip-path: polygon(8% 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 92% 0, 92% 100%, 8% 100%); }

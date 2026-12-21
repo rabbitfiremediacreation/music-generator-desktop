@@ -27,6 +27,8 @@ export default defineConfig({
   output: "static",
   trailingSlash: "always",
   redirects: movedReleaseNotes,
+  // The hero draws the city with code from the app, which must use the packages installed here.
+  vite: { resolve: { dedupe: ["slop3.js"] }, server: { fs: { allow: ["../.."] } } },
   integrations: [
     starlight({
       title: "Music Generator",

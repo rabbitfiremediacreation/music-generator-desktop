@@ -1,0 +1,24 @@
+---
+import { masterDemo } from "../../data/masterDemo";
+import type { Locale } from "../../data/releases";
+import "../../styles/landing/masterDemo.css";
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const { sources, waves, play, pause, version, caption, error } = masterDemo[locale];
+const versions = [{ id: "original", name: "Original" }, { id: "master", name: "Master" }] as const;
+const bars = (peaks: readonly number[]) => peaks.map((peak, index) => `M${index + .5} ${50 - peak / 2}v${peak}`).join("");
+---
+<master-demo data-version="original" data-original={sources.original} data-master={sources.master} data-seconds={masterDemo.seconds} data-play-label={play} data-pause-label={pause}>
+  <div class="scope" aria-hidden="true">
+    {versions.map(({ id }) => <svg data-wave={id} viewBox={`0 22 ${waves[id].length} 56`} preserveAspectRatio="none"><path d={bars(waves[id])} /></svg>)}
+  </div>
+  <div class="compare">
+    <button type="button" class="neon-play" data-play aria-label={play}><span aria-hidden="true"></span></button>
+    <fieldset><legend>{version}</legend>
+      {versions.map(({ id, name }) => <label><input type="radio" name="master-version" value={id} checked={id === "original"} autocomplete="off" />{name}</label>)}</fieldset>
+  </div>
+  <p>{caption}</p>
+  <p class="compare-error" role="status">{error}</p>
+</master-demo>
+<script>import "../../scripts/masterDemo";</script>

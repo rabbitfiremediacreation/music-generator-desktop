@@ -1,17 +1,15 @@
-.theme-feature { --muted: color-mix(in srgb, var(--ink) 74%, var(--scene)); background: var(--scene); color: var(--ink); transition: background .6s, color .6s; }
-.theme-feature h2 { color: inherit !important; }
-.theme-feature .shell { display: grid; gap: clamp(1.8rem, 3vw, 3rem); }
-.theme-picker { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; padding: 0; border: 0; }
+/* CyberTek leaves the city visible; every other theme paints the section in its own colors. */
+.feature.theme-feature { --muted: color-mix(in srgb, var(--ink) 80%, transparent); --a: var(--accent); background: var(--scene); color: var(--ink); transition: background .6s, color .6s; }
+.product-page .feature.theme-feature h2 { color: var(--ink); text-shadow: 0 0 .12em color-mix(in srgb, var(--accent) 70%, transparent), 0 0 .35em color-mix(in srgb, var(--accent) 45%, transparent); }
+.theme-feature :is(.feature-card, .theme-picker label) { background: linear-gradient(var(--scene), var(--scene)), #0a0812e0; }
+.theme-picker { grid-area: picker; display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; padding: 0; border: 0; }
 .theme-picker legend { margin-bottom: .8rem; font-weight: 650; }
-.theme-picker label { position: relative; display: inline-flex; align-items: center; gap: .6rem; padding: .55rem 1.1rem .55rem .6rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 3rem; cursor: pointer; }
-.theme-picker label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.theme-picker label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.theme-picker label { position: relative; display: inline-flex; align-items: center; gap: .6rem; padding: .55rem 1.1rem .55rem .6rem; border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); cursor: pointer; }
+.theme-picker label:has(:checked) { border-color: var(--accent); box-shadow: 0 0 1rem color-mix(in srgb, var(--accent) 60%, transparent), inset 0 -.2rem var(--accent); }
+.theme-picker label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
 .theme-picker input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .swatch { width: 1.6rem; height: 1.6rem; border: 1px solid #8886; border-radius: 50%; background: radial-gradient(circle, var(--dot) 34%, var(--swatch) 36%); }
-.theme-window { display: grid; }
-.theme-window img { grid-area: 1 / 1; display: block; width: 100%; height: auto; border-radius: .6rem; box-shadow: 0 2rem 5rem #0006; opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; }
-@media (min-width: 60rem) {
-  .theme-feature .shell { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }
-  .theme-feature .theme-picker { grid-column: 1; align-content: start; }
-  .theme-feature .theme-window { grid-area: 1 / 2 / span 2; align-self: center; }
-}
+.theme-window { display: grid; align-self: center; }
+.theme-window img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; }
+.theme-feature .shell { grid-template: "title" "picker" "window" "text" / minmax(0, 1fr); }
+@media (min-width: 60rem) { .theme-feature .shell { grid-template: "title title" "picker picker" "text window" / minmax(0, 1fr) minmax(0, 1.9fr); } }

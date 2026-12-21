@@ -1,0 +1,10 @@
+---
+import "../../styles/landing/miniPlayer.css";
+
+interface Props { label: string; title?: string; /** Attribute by which the player finds the button. */ button: "data-play" | "data-mini-play"; }
+const { label, title, button } = Astro.props;
+---
+<div class="mini-player" hidden>
+  <button type="button" class="play-button" {...{ [button]: true }} aria-label={label}><span class="play-icon" aria-hidden="true"></span></button>
+  <span data-mini-title>{title}</span>
+</div>

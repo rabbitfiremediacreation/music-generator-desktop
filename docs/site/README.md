@@ -72,6 +72,12 @@ The hero shows the app's real mixer with a real song, and it can be played. `mix
 
 Create, Remix and Mix use short silent clips that play while they are on screen. Each clip has a pause button, and reduced motion keeps it on its poster until someone presses play. Without JavaScript, the native video controls remain. The theme picker works with CSS only.
 
+### Songs on the home page
+
+`src/assets/songs/` holds the songs of the jukebox, listed in `src/data/demoSongs.ts`. They were made in December 2026 in a development build of 0.5.0 with ACE Music v1 Flash and the experimental engine Native MLX, and mastered in the app. Each file is the master as AAC with 128 kbit/s, lowered by 1.5 dB so that the compression does not clip. A song appears on the pages named in `locales` and loads only after someone presses play.
+
+`src/assets/mastering/` holds 24 seconds of one song per language before and after mastering. Both files are matched to the same loudness, and `waves.json` holds their peaks for the picture. Replace all of them together.
+
 ### Demo song
 
 `src/assets/studio/` holds a real song, generated on 18 December 2026 on a Mac with an M5 Pro (64 GB) in the app, version 0.4.0, over MCP:

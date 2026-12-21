@@ -1,4 +1,5 @@
 ---
+import { districtOf } from "../../data/districts";
 import type { Locale } from "../../data/releases";
 import { studioThemes } from "../../data/themes";
 import { features } from "../../data/tour";
@@ -8,12 +9,12 @@ import "../../styles/landing/themes.css";
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const legend = locale === "de" ? "Theme ausprobieren" : "Try a theme";
-const alt = (name: string) => locale === "de" ? `Das Studio im Theme ${name}.` : `The studio in the ${name} theme. German interface.`;
+const alt = (name: string, germanOnly: boolean) => locale === "de" ? `Das Studio im Theme ${name}.` : `The studio in the ${name} theme.${germanOnly ? " German interface." : ""}`;
 const palette = studioThemes.map(({ id, colors }) =>
   `.theme-feature:has([value="${id}"]:checked){--scene:${colors.background};--ink:${colors.text};--accent:${colors.accent}}.theme-feature:has([value="${id}"]:checked) [data-theme-image="${id}"]{opacity:1;visibility:visible}`).join("");
 ---
 <style is:inline set:html={palette}></style>
-<section id="themes" class="feature theme-feature" aria-labelledby="title-themes" data-feature>
+<section id="themes" class="feature theme-feature" aria-labelledby="title-themes" data-feature {...districtOf("themes")}>
   <div class="shell">
     <FeatureCopy id="themes" text={features.themes[locale]} />
     <fieldset class="theme-picker">
@@ -24,8 +25,8 @@ const palette = studioThemes.map(({ id, colors }) =>
       </label>)}
     </fieldset>
     <div class="theme-window">
-      {studioThemes.map(({ id, name, image }) =>
-        <img data-theme-image={id} src={image.src} width={image.width} height={image.height} alt={alt(name[locale])} loading="lazy" />)}
+      {studioThemes.map(({ id, name, images: { de, [locale]: image } }) =>
+        <img data-theme-image={id} src={image.src} width={image.width} height={image.height} alt={alt(name[locale], image === de)} loading="lazy" />)}
     </div>
   </div>
 </section>
