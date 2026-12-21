@@ -7,12 +7,15 @@ use crate::{
     state::AppState,
 };
 use std::path::{Path, PathBuf};
+use tokio_util::sync::CancellationToken;
 
 /// Run `task` with the original as WAV file, its separated tracks, a folder for files in between
-/// and the work it may report to. Gives `None` if the song has no complete tracks yet.
+/// and the work it may report to. Gives `None` if the song has no complete tracks yet. `cancel`
+/// stops the conversion, the lookup and the task.
 pub(crate) async fn with_tracks<T: Send + 'static>(
     state: &AppState,
     id: &str,
+    cancel: CancellationToken,
     task: impl FnOnce(&Path, &Path, &Path, &Work) -> Result<T> + Send + 'static,
 ) -> Result<Option<T>> {
     let song = state.db.song(id)?;
@@ -21,7 +24,6 @@ pub(crate) async fn with_tracks<T: Send + 'static>(
             .filter(|_| song.status == "done")
             .ok_or_else(|| message("Song audio is unavailable"))?,
     );
-    let cancel = state.runtime.cancellation();
     let audio = audio_export::convert(
         &state.resources,
         &state.db.root,
@@ -52,8 +54,11 @@ pub(crate) async fn proposals(
     id: &str,
     preset: Preset,
 ) -> Result<Option<Treatment>> {
-    with_tracks(state, id, move |_, tracks, _, work| {
-        decision::proposals(tracks, preset, work)
-    })
+    with_tracks(
+        state,
+        id,
+        state.runtime.cancellation(),
+        move |_, tracks, _, work| decision::proposals(tracks, preset, work),
+    )
     .await
 }

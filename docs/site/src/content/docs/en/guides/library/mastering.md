@@ -52,7 +52,7 @@ Proposals and preview are available once the song has separated tracks. So maste
 
 1. Open **Treat tracks**.
 2. Set **Compression**, **Lows**, **Mids** or **Highs** for a track. **Details** holds threshold, attack, release and the frequencies.
-3. Click **Preview passage** and switch between **Original** and **Master**. You hear the loudest 20 seconds, as loud as the original.
+3. Click **Preview passage** and switch between **Original** and **Master**. You hear the loudest 20 seconds, as loud as the original. The player pauses meanwhile, and the volume stays as set there.
 4. Click **Master again**.
 
 **Restore proposal** resets a track. The master remembers your values, so they are there the next time you open the window.

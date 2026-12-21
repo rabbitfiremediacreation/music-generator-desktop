@@ -50,15 +50,23 @@ pub(crate) fn select_master(
     state.db.song(&id)
 }
 
-/// A passage of the master with `options` next to the original, see `preview::render`.
+/// A passage of the master with `options` next to the original, see `preview::render`. A newer
+/// preview cancels this one, so does `cancel_master_preview` with the same `request`.
 #[tauri::command]
 pub(crate) async fn preview_master(
     state: Desktop<'_>,
     id: String,
     options: Options,
+    request: u64,
 ) -> Result<tauri::ipc::Response> {
-    let bytes = preview::preview(&state, &id, options).await?;
+    let bytes = preview::preview(&state, &id, options, request).await?;
     Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// Stop preparing preview `request`. A finished or replaced preview stays as it is.
+#[tauri::command]
+pub(crate) fn cancel_master_preview(state: Desktop<'_>, request: u64) {
+    preview::cancel(&state, request);
 }
 
 /// The proposal for each separated track, or `None` while the song has no separated tracks.

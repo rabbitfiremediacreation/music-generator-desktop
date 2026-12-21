@@ -62,3 +62,11 @@ it("keeps manual values of the last master and returns to the proposal on reset"
   expect(track("Gesang").getByRole("slider", { name: "Kompression" }).getAttribute("aria-valuetext")).toBe("1,5:1");
   expect(track("Gesang").getByText("Vorschlag")).toBeTruthy();
 });
+
+it("asks for the proposal again when the section opens, because the tracks may have changed", async () => {
+  await open(song());
+  const summary = screen.getByText("Spuren bearbeiten");
+  fireEvent.click(summary);
+  fireEvent.click(summary);
+  await waitFor(() => expect(calls("propose_master")).toHaveLength(2));
+});

@@ -157,6 +157,8 @@ impl Database {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The queued master `id`. Fails if it was cancelled or its stored options leave the limits,
+    /// which a library written by another version or by hand could hold.
     pub(crate) fn master_job(&self, id: &str) -> Result<Job> {
         let (song, source, options, current): (String, String, String, Option<String>) = self
             .lock()
@@ -168,6 +170,10 @@ impl Database {
             )
             .optional()?
             .ok_or(Error::Cancelled)?;
+        let options: Options = serde_json::from_str(&options)?;
+        if !options.valid() {
+            return Err(message("stem_parameters"));
+        }
         let songs = self.settings()?.songs_dir;
         let [first, second] = names(id);
         Ok(Job {
@@ -178,7 +184,7 @@ impl Database {
             },
             song: self.song(&song)?,
             source: safe_song_path(Path::new(&songs), &source)?,
-            options: serde_json::from_str(&options)?,
+            options,
         })
     }
 

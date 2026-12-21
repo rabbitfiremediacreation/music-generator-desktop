@@ -12,7 +12,8 @@ interface Props { song: Song; value: MasterOptions; instrumental: boolean; disab
 
 /**
  * Compressor and equalizer per separated track. The app proposes them once the song has separated tracks,
- * the listener may change them, and the master keeps what was chosen for the next attempt.
+ * the listener may change them, and the master keeps what was chosen for the next attempt. The proposal is
+ * checked again whenever the section opens and whenever the library changes, because tracks come and go.
  */
 export function MasterTreatment({ song, value, instrumental, disabled, onChange }: Props) {
   const { t } = useI18n();
@@ -20,7 +21,7 @@ export function MasterTreatment({ song, value, instrumental, disabled, onChange 
   const [open, setOpen] = useState(Object.values(chosen).some(Boolean));
   const proposal = useQuery({
     queryKey: ["master-proposal", song.id, song.file, song.master?.finished_at, value.preset],
-    queryFn: () => backend.proposeMaster(song.id, value.preset), enabled: open, staleTime: Infinity, retry: false,
+    queryFn: () => backend.proposeMaster(song.id, value.preset), enabled: open, staleTime: 0, retry: false,
   });
   const tracks = MASTER_TRACKS.filter(track => track !== "vocals" || !instrumental);
   const change = (track: MasterTrack, settings?: MasterTrackSettings) => {

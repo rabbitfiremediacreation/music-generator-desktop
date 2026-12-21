@@ -52,7 +52,7 @@ Vorschläge und Vorhören gibt es, sobald der Song getrennte Spuren hat. Mastere
 
 1. Öffne **Spuren bearbeiten**.
 2. Stell bei einer Spur **Kompression**, **Tiefen**, **Mitten** oder **Höhen** ein. Unter **Details** findest du Schwelle, Attack, Release und die Frequenzen.
-3. Klicke auf **Ausschnitt vorhören** und wechsle zwischen **Original** und **Master**. Du hörst die lauteste Stelle, 20 Sekunden lang und gleich laut wie das Original.
+3. Klicke auf **Ausschnitt vorhören** und wechsle zwischen **Original** und **Master**. Du hörst die lauteste Stelle, 20 Sekunden lang und gleich laut wie das Original. Der Player hält dafür an, die Lautstärke bleibt wie dort eingestellt.
 4. Klicke auf **Neu mastern**.
 
 **Vorschlag wiederherstellen** setzt eine Spur zurück. Der Master merkt sich deine Werte, beim nächsten Öffnen stehen sie wieder da.

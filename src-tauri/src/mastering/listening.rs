@@ -1,7 +1,8 @@
 //! Listening material from real separated songs. Each folder in `MUSIC_MASTER_TRACKS_QA` holds
-//! `original.wav` and the four tracks. The passages land in `MUSIC_MASTER_TRACKS_OUT`.
+//! `original.wav` and the four tracks. The passages land in `MUSIC_MASTER_TRACKS_OUT` as 32-bit
+//! float WAV files, so levels above full scale survive.
 use super::{
-    audio::{Sink, Source},
+    audio::Source,
     bleed::changes,
     makeup::makeup,
     preview,
@@ -11,8 +12,8 @@ use super::{
     work::Work,
     Band, Compressor, Equalizer, Options, Preset, TrackSettings, Treatment,
 };
-use crate::{signal::biquad::amplitude, stems::wave::WaveFormat};
-use std::path::{Path, PathBuf};
+use crate::signal::biquad::amplitude;
+use std::path::PathBuf;
 use tokio_util::sync::CancellationToken;
 
 const PRESETS: [Preset; 4] = [
@@ -36,42 +37,6 @@ fn songs() -> Vec<PathBuf> {
         .collect();
     songs.sort();
     songs
-}
-
-/// Write the original and the treated passage of `song` as `<song>-A-original.wav` and
-/// `<song>-<label>.wav`, at the same loudness.
-fn listen(song: &Path, label: &str, options: Options) {
-    let work = tempfile::tempdir().unwrap();
-    let bytes = preview::render(
-        &song.join("original.wav"),
-        song,
-        work.path(),
-        options,
-        &Work::new(CancellationToken::new()),
-    )
-    .unwrap();
-    let rate = u32::from_le_bytes(bytes[..4].try_into().unwrap());
-    let samples: Vec<f64> = bytes[4..]
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .map(|sample| f64::from(f32::from_le_bytes(*sample)))
-        .collect();
-    let name = song.file_name().unwrap().to_string_lossy();
-    let out = folder("MUSIC_MASTER_TRACKS_OUT");
-    for (side, file) in [(0, "A-original"), (2, label)] {
-        let frames: Vec<[f64; 2]> = samples
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|frame| [frame[side], frame[side + 1]])
-            .collect();
-        let path = out.join(format!("{name}-{file}.wav"));
-        let mut sink =
-            Sink::create(&path, WaveFormat::Pcm24, frames.len() as u64, rate, 2).unwrap();
-        sink.write(&frames).unwrap();
-        sink.finish().unwrap();
-    }
 }
 
 /// The same change for every track: `boost` on the band that suits it and a compressor that
@@ -100,37 +65,46 @@ fn everywhere(boost: f64, threshold: f64, ratio: f64) -> Treatment {
     }
 }
 
-/// Passages for a listening test: B with the treatment before proposals comes from main.
+/// Passages for a listening test, as the preview cuts and treats them but without matching their
+/// loudness: the comparison page does that. A is the original, written once per song. B, the
+/// treatment before the proposals, comes from main.
 #[test]
 #[ignore = "needs real separated songs"]
 fn passages_for_listening() {
-    let options = Options {
+    let out = folder("MUSIC_MASTER_TRACKS_OUT");
+    for song in songs() {
+        let name = song.file_name().unwrap().to_string_lossy().into_owned();
+        for (index, (label, options)) in variants().into_iter().enumerate() {
+            let folder = tempfile::tempdir().unwrap();
+            let work = Work::new(CancellationToken::new());
+            let source = song.join("original.wav");
+            let passage = preview::passage(&source, &song, folder.path(), options, &work).unwrap();
+            if index == 0 {
+                std::fs::copy(
+                    &passage.original,
+                    out.join(format!("{name}-A-original.wav")),
+                )
+                .unwrap();
+            }
+            std::fs::copy(&passage.treated, out.join(format!("{name}-{label}.wav"))).unwrap();
+        }
+    }
+}
+
+/// The proposal, an exaggerated treatment and the strongest the controls allow.
+fn variants() -> [(&'static str, Options); 3] {
+    let options = |treatment| Options {
         tracks: true,
+        treatment,
         ..Options::default()
     };
-    for song in songs() {
-        listen(&song, "C-proposal", options);
-        let treatment = everywhere(9.0, -6.0, 8.0);
-        listen(
-            &song,
-            "D-exaggerated",
-            Options {
-                treatment,
-                ..options
-            },
-        );
-        let (_, highest) = Band::GAIN;
-        let treatment = everywhere(highest, Compressor::THRESHOLD.0, Compressor::RATIO.1);
-        assert!(treatment.valid());
-        listen(
-            &song,
-            "E-limits",
-            Options {
-                treatment,
-                ..options
-            },
-        );
-    }
+    let limits = everywhere(Band::GAIN.1, Compressor::THRESHOLD.0, Compressor::RATIO.1);
+    assert!(limits.valid());
+    [
+        ("C-proposal", options(Treatment::default())),
+        ("D-exaggerated", options(everywhere(9.0, -6.0, 8.0))),
+        ("E-limits", options(limits)),
+    ]
 }
 
 /// Settings for the measurement: neutral, with one change.

@@ -52,10 +52,10 @@ it("switches between sample-aligned stereo loops without restarting or applying 
   expect(invoke).toHaveBeenCalledExactlyOnceWith("stem_spectral_audition", { id: "project", role: "vocals", selection });
   expect(buffers.flatMap(channels => channels.map(channel => channel[2]))).toEqual(middleFrame);
   expect(sources.map(node => node.start.mock.calls)).toEqual([[[1.02]], [[1.02]]]);
-  expect(gains.map(node => node.gain.value)).toEqual([1, 0]);
+  expect(gains.map(node => node.gain.value)).toEqual([1, 1, 0]);
 
   fireEvent.click(screen.getByRole("button", { name: t("stem_spectral_after") }));
-  expect(gains.map(node => node.gain.setTargetAtTime.mock.calls)).toEqual([[[0, 1, .004]], [[1, 1, .004]]]);
+  expect(gains.slice(1).map(node => node.gain.setTargetAtTime.mock.calls)).toEqual([[[0, 1, .004]], [[1, 1, .004]]]);
   expect(sources.every(node => node.start.mock.calls.length === 1 && node.stop.mock.calls.length === 0)).toBe(true);
   fireEvent.click(stop);
   expect(sources.every(node => node.stop.mock.calls.length === 1)).toBe(true);

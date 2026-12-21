@@ -1,5 +1,8 @@
 //! A short passage of a song and of its tracks, cut at the same moment.
-use super::audio::{Block, Sink, Source};
+use super::{
+    audio::{Block, Sink, Source},
+    work::Work,
+};
 use crate::{error::Result, stems::wave::WaveFormat};
 use std::path::Path;
 
@@ -8,8 +11,8 @@ pub(super) const SECONDS: u64 = 20;
 
 /// The whole second at which the loudest `SECONDS` of the file begin. Whole seconds hold a whole
 /// number of frames at every rate, so tracks with another rate can be cut at the same moment.
-pub(super) fn loudest(source: &Path) -> Result<u64> {
-    let powers = second_powers(source)?;
+pub(super) fn loudest(source: &Path, work: &Work) -> Result<u64> {
+    let powers = second_powers(source, work)?;
     let window = (SECONDS as usize).min(powers.len()).max(1);
     let sums = powers
         .windows(window)
@@ -21,11 +24,12 @@ pub(super) fn loudest(source: &Path) -> Result<u64> {
 }
 
 /// The summed power of both channels in every complete second.
-fn second_powers(source: &Path) -> Result<Vec<f64>> {
+fn second_powers(source: &Path, work: &Work) -> Result<Vec<f64>> {
     let mut source = Source::open(source)?;
     let rate = u64::from(source.rate);
     let (mut block, mut powers, mut frame, mut sum) = (Block::new(), Vec::new(), 0, 0.0);
     loop {
+        work.check()?;
         source.read(&mut block)?;
         if block.is_empty() {
             return Ok(powers);
@@ -41,7 +45,7 @@ fn second_powers(source: &Path) -> Result<Vec<f64>> {
 }
 
 /// Copy `SECONDS` from the whole second `start` of `source` into `target`, or less at the end.
-pub(super) fn cut(source: &Path, target: &Path, start: u64) -> Result<()> {
+pub(super) fn cut(source: &Path, target: &Path, start: u64, work: &Work) -> Result<()> {
     let mut source = Source::open(source)?;
     let rate = u64::from(source.rate);
     let first = (start * rate).min(source.frames);
@@ -49,6 +53,7 @@ pub(super) fn cut(source: &Path, target: &Path, start: u64) -> Result<()> {
     let mut sink = Sink::create(target, WaveFormat::Float32, frames, source.rate, 2)?;
     let (mut block, mut position) = (Block::new(), 0);
     while position < first + frames {
+        work.check()?;
         source.read(&mut block)?;
         let from = first.saturating_sub(position).min(block.len() as u64) as usize;
         let to = (first + frames - position).min(block.len() as u64) as usize;

@@ -19,6 +19,7 @@ pub struct AppState {
     pub(crate) flash: crate::flash::Flash,
     pub synthesis_probe: crate::synthesis_policy::Probe,
     pub(crate) stem_search: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
+    pub(crate) master_preview: std::sync::Mutex<Option<(u64, tokio_util::sync::CancellationToken)>>,
     pub phone_access: crate::phone_access::PhoneAccess,
     pub folder_grants: crate::folder_grants::FolderGrants,
 }
@@ -36,6 +37,7 @@ impl AppState {
             phone_access: Default::default(),
             folder_grants: Default::default(),
             stem_search: Default::default(),
+            master_preview: Default::default(),
         }
     }
 

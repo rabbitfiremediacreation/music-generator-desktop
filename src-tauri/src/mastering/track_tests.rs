@@ -3,15 +3,25 @@ use super::{
     audio::Block,
     chain::Chain,
     decision::decide,
+    preview,
     profile::{Meter, Profile},
     proposal::propose,
     render::render,
     tests::{noise, read, separate, tone, write, Studio, RATE},
     track_plan::{Role, ROLES},
-    tracks, Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Treatment,
+    tracks,
+    work::Work,
+    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Treatment,
 };
-use crate::stems::wave::WaveFormat;
-use std::f64::consts::TAU;
+use crate::{
+    error::Error,
+    stems::{
+        resample::{convert, WaveOutput},
+        wave::WaveFormat,
+    },
+};
+use std::{f64::consts::TAU, path::Path};
+use tokio_util::sync::CancellationToken;
 
 const PRESETS: [Preset; 4] = [
     Preset::Balanced,
@@ -152,17 +162,33 @@ fn a_compressor_evens_out_a_track_and_keeps_its_loudness() {
     assert!(kept.abs() < 0.5, "{kept}");
 }
 
-#[test]
-fn treated_tracks_stay_on_the_sample() {
+/// Two tones and noise that swell once a second, at the rate of the separation.
+fn swelling() -> Block {
     let mut seed = 3;
-    let track: Block = sines(3.0, &[(90.0, 0.2), (2_500.0, 0.05)])
+    sines(3.0, &[(90.0, 0.2), (2_500.0, 0.05)])
         .into_iter()
         .enumerate()
         .map(|(frame, pair)| {
             let swell = 0.5 + 0.5 * (TAU * frame as f64 / f64::from(RATE)).sin();
             pair.map(|sample| swell * (sample + 0.05 * noise(&mut seed)))
         })
-        .collect();
+        .collect()
+}
+
+/// The stages that `decide` chooses for `role`, run over the whole `track` in memory.
+fn expected(track: &Block, tracks: &Path, role: Role, options: Options, studio: &Studio) -> Block {
+    let decisions = decide(tracks, options, &studio.work).unwrap();
+    let decision = decisions.iter().find(|item| item.role == role).unwrap();
+    let mut chain = Chain::new(decision.stages(options.spectral, f64::from(RATE)));
+    let mut expected = track.clone();
+    expected.extend(vec![[0.0; 2]; chain.latency()]);
+    chain.process(&mut expected);
+    expected
+}
+
+#[test]
+fn treated_tracks_stay_on_the_sample() {
+    let track = swelling();
     let mut settings = neutral();
     settings.equalizer.low.gain = 4.0;
     settings.equalizer.mid.gain = -3.0;
@@ -171,13 +197,8 @@ fn treated_tracks_stay_on_the_sample() {
     let treated = treat_alone(&track, Role::Other, settings);
     let studio = Studio::new();
     let tracks = separate(&studio, "other", &track);
-    let decisions = decide(&tracks, options(only(Role::Other, settings)), &studio.work).unwrap();
-    let other = decisions
-        .iter()
-        .find(|item| item.role == Role::Other)
-        .unwrap();
-    let mut expected = track.clone();
-    Chain::new(other.stages(Spectral::Off, f64::from(RATE))).process(&mut expected);
+    let options = options(only(Role::Other, settings));
+    let expected = expected(&track, &tracks, Role::Other, options, &studio);
     assert_eq!(treated.len(), track.len());
     let largest = |shift: usize| {
         (0..track.len() - shift)
@@ -186,6 +207,80 @@ fn treated_tracks_stay_on_the_sample() {
     };
     assert!(largest(0) < 1e-6, "{}", largest(0));
     assert!(largest(1) > 1e-3);
+}
+
+#[test]
+fn treated_tracks_meet_a_song_at_another_rate_up_to_its_last_sample() {
+    let track = swelling();
+    let mut settings = neutral();
+    settings.equalizer.low.gain = Band::GAIN.1;
+    settings.equalizer.mid.gain = -3.0;
+    settings.equalizer.high.gain = Band::GAIN.1;
+    settings.compressor.threshold = Compressor::THRESHOLD.0;
+    settings.compressor.ratio = Compressor::RATIO.1;
+    let options = Options {
+        spectral: Spectral::Strong,
+        ..options(only(Role::Other, settings))
+    };
+    assert!(options.valid());
+    let studio = Studio::new();
+    let song: Block = (0..144_000)
+        .map(|frame| [0.1 * (TAU * 440.0 * f64::from(frame) / 48_000.0).sin(); 2])
+        .collect();
+    write(&studio.source(), WaveFormat::Float32, 48_000, 2, &song);
+    let tracks = separate(&studio, "other", &track);
+    let (treated, _) = tracks::treat(
+        &studio.source(),
+        &tracks,
+        studio.folder.path(),
+        options,
+        &studio.work,
+    )
+    .unwrap();
+    let treated = read(&treated);
+    let expected = expected(&track, &tracks, Role::Other, options, &studio);
+    let change: Block = expected
+        .iter()
+        .zip(&track)
+        .map(|(treated, raw)| [0, 1].map(|side| treated[side] - raw[side]))
+        .collect();
+    let change = resampled(&studio, &change, 48_000);
+    assert_eq!(treated.len(), song.len());
+    let largest = |shift: usize| {
+        (0..song.len() - shift)
+            .map(|frame| {
+                let added = change.get(frame + shift).map_or(0.0, |pair| pair[0]);
+                (treated[frame][0] - song[frame][0] - added).abs()
+            })
+            .fold(0.0, f64::max)
+    };
+    let tail = song.len() - 480..song.len();
+    assert!(tail.clone().any(|frame| change[frame][0].abs() > 1e-2));
+    assert!(largest(0) < 1e-5, "{}", largest(0));
+    assert!(largest(1) > 1e-3);
+}
+
+/// `frames` at the rate of the separation, converted to `rate` like the master does.
+fn resampled(studio: &Studio, frames: &Block, rate: u32) -> Block {
+    let [from, to] = ["from.wav", "to.wav"].map(|name| studio.folder.path().join(name));
+    write(&from, WaveFormat::Float32, RATE, 2, frames);
+    let output = WaveOutput {
+        rate,
+        channels: 2,
+        format: WaveFormat::Float32,
+        clip_ceiling: None,
+        finish: Chain::default(),
+    };
+    convert(
+        &from,
+        &to,
+        frames.len() as u64,
+        output,
+        &CancellationToken::new(),
+        |_| {},
+    )
+    .unwrap();
+    read(&to)
 }
 
 #[test]
@@ -287,4 +382,36 @@ fn the_master_reports_what_each_track_got() {
     assert_eq!(proposed.vocals, None);
     let manual = run(only(Role::Drums, chosen));
     assert_eq!(manual.drums, Some(chosen));
+}
+
+#[test]
+fn a_cancelled_preview_stops_and_a_running_one_plays_both_versions() {
+    let studio = Studio::new();
+    let track = sines(3.0, &[(200.0, 0.2)]);
+    write(&studio.source(), WaveFormat::Float32, RATE, 2, &track);
+    let tracks = separate(&studio, "drums", &track);
+    let options = options(Treatment::default());
+    let folder = |name: &str| {
+        let folder = studio.folder.path().join(name);
+        std::fs::create_dir(&folder).unwrap();
+        folder
+    };
+    let bytes = preview::render(
+        &studio.source(),
+        &tracks,
+        &folder("heard"),
+        options,
+        &studio.work,
+    );
+    assert_eq!(bytes.unwrap().len(), 4 + track.len() * 16);
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+    let stopped = preview::render(
+        &studio.source(),
+        &tracks,
+        &folder("stopped"),
+        options,
+        &Work::new(cancel),
+    );
+    assert!(matches!(stopped, Err(Error::Cancelled)));
 }

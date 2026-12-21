@@ -205,6 +205,33 @@ fn only_finished_recordings_with_a_small_mix_change_are_accepted() {
     assert!(db.enqueue_master(SONG, Options::default()).is_err());
 }
 
+#[test]
+fn a_restored_master_beyond_the_limits_is_refused() {
+    let (_root, db) = library();
+    let options = Options {
+        tracks: true,
+        ..Options::default()
+    };
+    let id = claim(&db, options);
+    assert!(db.master_job(&id).is_ok());
+    let mut stored = serde_json::to_value(options).unwrap();
+    stored["treatment"]["vocals"] = serde_json::json!({
+        "compressor": {"threshold": -6.0, "ratio": 8.0, "attack_ms": 10.0, "release_ms": 100.0},
+        "equalizer": {
+            "low": {"frequency": 100.0, "gain": 0.0},
+            "mid": {"frequency": 1000.0, "gain": 0.0},
+            "high": {"frequency": 5000.0, "gain": 0.0}
+        }
+    });
+    db.lock()
+        .execute(
+            "UPDATE song_masters SET options=?1 WHERE id=?2",
+            rusqlite::params![stored.to_string(), id],
+        )
+        .unwrap();
+    assert!(db.master_job(&id).is_err());
+}
+
 /// Give the song a second quality level and play it from now on.
 fn add_level(root: &tempfile::TempDir, db: &Database, file: &str) {
     std::fs::write(root.path().join("songs").join(file), file).unwrap();

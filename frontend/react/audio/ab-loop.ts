@@ -20,9 +20,12 @@ export function decodePairs(context: AudioContext, bytes: ArrayBuffer, rate: num
   return [before, after];
 }
 
-/** Run both versions on the same sample clock so A/B switches keep their position. */
-export function startLoop(context: AudioContext, buffers: Buffers, mode: Mode) {
+/** Run both versions on the same sample clock so A/B switches keep their position. `volume` scales both alike. */
+export function startLoop(context: AudioContext, buffers: Buffers, mode: Mode, volume = 1) {
   const start = context.currentTime + .020;
+  const output = context.createGain();
+  output.gain.value = volume;
+  output.connect(context.destination);
   const nodes = buffers.map((buffer, index) => {
     const source = context.createBufferSource();
     const gain = context.createGain();
@@ -31,7 +34,7 @@ export function startLoop(context: AudioContext, buffers: Buffers, mode: Mode) {
     source.loop = true;
     gain.gain.value = mode === side ? 1 : 0;
     source.connect(gain);
-    gain.connect(context.destination);
+    gain.connect(output);
     source.start(start);
     return { source, gain, side };
   });
@@ -45,6 +48,7 @@ export function startLoop(context: AudioContext, buffers: Buffers, mode: Mode) {
         source.disconnect();
         gain.disconnect();
       }
+      output.disconnect();
     },
   };
 }
