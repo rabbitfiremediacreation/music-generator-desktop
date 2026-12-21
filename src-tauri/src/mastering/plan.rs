@@ -6,6 +6,7 @@ use super::{
     deesser,
     profile::Profile,
     resonance::{Resonance, Settings},
+    transients::Shaper,
     width::Width,
     Options, Spectral,
 };
@@ -18,7 +19,8 @@ use crate::{
 const DENSE: f64 = 10.0;
 
 /// The stages that bring the whole song closer to the sound of its preset. The shelf for presence
-/// already reaches into the air, so only the rest of the air is corrected on its own.
+/// already reaches into the air, so only the rest of the air is corrected on its own. The hits are
+/// shaped last, right before the limiter.
 pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<dyn Stage>> {
     let Some(loudness) = profile.loudness else {
         return Vec::new();
@@ -47,6 +49,7 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
             rate,
         )));
     }
+    stages.extend(Shaper::stage(target.impact.propose(profile), rate));
     stages
 }
 

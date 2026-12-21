@@ -1,9 +1,11 @@
-//! Proposes compressor and equalizer for a track from its measurements and a target. The presets
-//! give the target today, see `track_target.rs`. Target curves per style can give another one.
+//! Proposes compressor, equalizer and transients for a track from its measurements and a target.
+//! The presets give the target today, see `track_target.rs`. Target curves per style can give
+//! another one.
 use super::{
     preset::Correction,
     profile::Profile,
     track_settings::{Band, Compressor, Equalizer, TrackSettings},
+    transients::Impact,
 };
 
 /// Ratios closer to 1 change too little to be worth a compressor.
@@ -51,6 +53,8 @@ pub(super) struct TrackTarget {
     pub reduction: f64,
     pub attack_ms: f64,
     pub release_ms: f64,
+    /// How the hits of the track should stand out.
+    pub impact: Impact,
 }
 
 /// Settings that bring a track closer to `target`. A track that already fits keeps neutral ones.
@@ -66,6 +70,7 @@ pub(super) fn propose(profile: &Profile, target: &TrackTarget) -> TrackSettings 
             mid: band(target.mid),
             high: band(target.high),
         },
+        transients: target.impact.propose(profile),
     }
 }
 
@@ -91,6 +96,6 @@ fn compressor(profile: &Profile, target: &TrackTarget) -> Compressor {
 }
 
 /// Round to the precision the controls show.
-fn tenths(value: f64) -> f64 {
+pub(super) fn tenths(value: f64) -> f64 {
     (value * 10.0).round() / 10.0
 }

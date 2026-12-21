@@ -269,9 +269,27 @@ async fn unsuitable_songs_and_missing_models_are_refused_without_a_job() {
     let loud = json!({"compressor": {"threshold": 0.0, "ratio": 2.0, "attack_ms": 10.0, "release_ms": 100.0},
         "equalizer": {"low": {"frequency": 100.0, "gain": 9.0}, "mid": {"frequency": 1000.0, "gain": 0.0},
             "high": {"frequency": 5000.0, "gain": 0.0}}});
-    let beyond = json!({"id": SONG, "tracks": false, "treatment": {"vocals": loud}});
-    assert!(call(&server, "master_song", beyond).await.is_err());
+    state
+        .db
+        .lock()
+        .execute("UPDATE songs SET status='done'", [])
+        .unwrap();
+    let treated = |treatment: Value| {
+        let args = json!({"id": SONG, "tracks": false, "treatment": treatment});
+        call(&server, "master_song", args)
+    };
+    let refused = treated(json!({"vocals": loud})).await.unwrap_err();
+    assert!(
+        refused.contains("/treatment/vocals/equalizer/low/gain"),
+        "{refused}"
+    );
+    let mut shaped = loud;
+    shaped["equalizer"]["low"]["gain"] = json!(0.0);
+    shaped["transients"] = json!({"attack": 2.0});
+    let refused = treated(json!({"vocals": shaped})).await.unwrap_err();
+    assert_eq!(refused, "stem_parameters");
     assert!(state.db.claim_work().unwrap().is_none());
+    treated(json!({"drums": shaped})).await.unwrap();
 }
 
 #[tokio::test]

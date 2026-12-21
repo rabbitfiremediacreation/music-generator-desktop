@@ -112,3 +112,32 @@ it("shows the proposal once a cancelled master leaves its separated tracks behin
   await screen.findByText("Schlagzeug", { selector: "legend" });
   expect(screen.getByRole("button", { name: "Ausschnitt vorhören" })).toBeTruthy();
 });
+
+it("lets only the drums shape their hits, starting from the proposal", async () => {
+  const shaped = { ...settings(1.3), transients: { attack: 1.5, sustain: -0.5 } };
+  serve({ ...proposal, drums: shaped });
+  await open(song());
+  expect(track("Gesang").queryByRole("slider", { name: "Anschlag" })).toBeNull();
+  const drums = track("Schlagzeug");
+  expect(drums.getByRole("slider", { name: "Ausklang" }).getAttribute("aria-valuetext")).toBe("-0,5 dB");
+  fireEvent.change(drums.getByRole("slider", { name: "Anschlag" }), { target: { value: "4" } });
+  fireEvent.click(screen.getByRole("button", { name: "Neu mastern" }));
+  await waitFor(() => expect(calls("master_song")).toHaveLength(1));
+  const { treatment } = (calls("master_song")[0] as { options: MasterOptions }).options;
+  expect(treatment).toEqual({ drums: { ...shaped, transients: { attack: 4, sustain: -0.5 } } });
+});
+
+it("shows neutral hits for drums proposed before transients existed", async () => {
+  await open(song());
+  expect(track("Schlagzeug").getByRole("slider", { name: "Anschlag" }).getAttribute("aria-valuetext")).toBe("0 dB");
+});
+
+it("keeps a proposal between half decibels on the hit controls", async () => {
+  serve({ ...proposal, drums: { ...settings(1.3), transients: { attack: 0.3, sustain: -0.1 } } });
+  await open(song());
+  const attack = track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Anschlag" });
+  expect(attack.value).toBe("0.3");
+  expect(attack.step).toBe("0.1");
+  expect(attack.getAttribute("aria-valuetext")).toBe("+0,3 dB");
+  expect(track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Ausklang" }).value).toBe("-0.1");
+});
