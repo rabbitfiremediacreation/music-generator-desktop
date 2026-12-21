@@ -22,13 +22,25 @@ pub(crate) const SUMMARY: &str =
     "json_object('id',id,'options',json(options),'status',status,'error',error,\
      'finished_at',finished_at,'file',file,'result',json(result))";
 
-/// How a finished master was made. Loudness is in LUFS and missing for silence.
+/// How a finished master was made. Loudness is in LUFS and missing for silence. Masters from
+/// before loudness targets lack the true peak in dBTP and the limiting in dB.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct Outcome {
     pub options: Options,
     pub way: Way,
     pub loudness_before: Option<f64>,
     pub loudness_after: Option<f64>,
+    #[serde(default)]
+    pub true_peak: Option<f64>,
+    /// How far the limiter lowered the loudest hundredth of the song.
+    #[serde(default)]
+    pub limiting: Option<f64>,
+    /// The limiting is deep enough to be heard as distortion or pumping.
+    #[serde(default)]
+    pub audible: bool,
+    /// Whether the loudness target was reached. Missing for the loudness of the preset.
+    #[serde(default)]
+    pub reached: Option<bool>,
 }
 
 /// The latest mastering run of a file. A finished master stays in use until the next one is done.

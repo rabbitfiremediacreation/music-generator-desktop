@@ -236,11 +236,11 @@ Der Song muss fertig sein und bleibt währenddessen abspielbar. `export_file` ge
 3. Mit `master_song` die aktive Stufe mastern:
 
    ```json
-   {"id":"SONG_ID","tracks":true,"preset":"balanced","spectral":"gentle","maximizer":"adaptive","mix":{"vocals":0.5}}
+   {"id":"SONG_ID","tracks":true,"preset":"balanced","spectral":"gentle","maximizer":"adaptive","loudness":"streaming","mix":{"vocals":0.5}}
    ```
 
-   `tracks` ist Pflicht: `true` arbeitet mit getrennten Spuren, `false` mit der Stereosumme. Die übrigen Werte sind optional, ohne Angabe gelten `balanced`, `gentle`, `off` und ein unveränderter Mix. `mix` wirkt nur mit `tracks: true`. [Wirkung der Einstellungen](mastering.md)
-4. Wieder mit `get_song` warten und `master.status` prüfen. `master.result` enthält die Lautheit vorher und nachher und in `way` die Grundlage. `fallback` heißt, dass die Trennung fehlschlug und die Stereosumme gemastert wurde.
+   `tracks` ist Pflicht: `true` arbeitet mit getrennten Spuren, `false` mit der Stereosumme. Die übrigen Werte sind optional, ohne Angabe gelten `balanced`, `gentle`, `off`, `preset` und ein unveränderter Mix. `mix` wirkt nur mit `tracks: true`. `loudness` ist `preset`, `streaming`, `apple` oder `loud`. [Wirkung der Einstellungen](mastering.md)
+4. Wieder mit `get_song` warten und `master.status` prüfen. `master.result` enthält die Lautheit vorher und nachher, `true_peak` in dBTP, `limiting` in dB und in `way` die Grundlage. `fallback` heißt, dass die Trennung fehlschlug und die Stereosumme gemastert wurde. `audible: true` warnt vor hörbarer Begrenzung, `reached` sagt bei einem Lautheitsziel, ob es erreicht wurde. [Lautheitsziele](mastering.md#lautheitsziele)
 5. `export_file` liefert die aktive Fassung.
 
 `active_version` in `get_song` nennt die Schritte und ob der Master aktiv ist. `master` beschreibt immer den letzten Auftrag der aktiven Stufe, `path` immer deren Original. `masters` enthält den letzten Auftrag jeder Stufe samt `steps`. So siehst du auch, wie ein Master ausging, wenn inzwischen eine andere Stufe aktiv ist. `completed` wird erst `true`, wenn keiner dieser Aufträge mehr läuft.

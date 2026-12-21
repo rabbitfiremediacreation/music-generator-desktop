@@ -9,6 +9,7 @@
 | Mix anpassen | Gesang, Drums, Bass und übrige Begleitung um je −3 bis +3 dB. Nur mit getrennten Spuren, bei Instrumentals ohne Gesang |
 | Spektralfilter | Aus, Sanft oder Stark |
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
+| Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
 
 Während der Arbeit zeigt der Dialog den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent.
 
@@ -29,7 +30,7 @@ Ein Preset beschreibt ein Ziel. Die App misst den Song und korrigiert nur, was d
 | Warm | bis +1,5 dB | bis +2,5 dB | bis −3 dB | bis −3 dB | bis +5 dB | 1,5:1 | −14 LUFS |
 | Klar | – | bis −3 dB | bis +4 dB | bis +3 dB | bis +5 dB | 1,5:1 | −14 LUFS |
 
-Die Lautheit ist eine Obergrenze. Würde der Limiter die Spitzen zu stark drücken, bleibt der Master leiser. Alle Werte stehen in `src-tauri/src/mastering/preset.rs`.
+Mit der Lautheit **Preset** ist dieser Wert eine Obergrenze. Würde der Limiter die Spitzen zu stark drücken, bleibt der Master leiser. Die übrigen [Lautheitsziele](#lautheitsziele) erreicht die App genau. Alle Werte stehen in `src-tauri/src/mastering/preset.rs`.
 
 Ein fünftes Preset „Club“ gab es nur im Entwurf. Bei gleicher Lautheit war es auf basslastigen Songs kaum von Druckvoll zu unterscheiden, deshalb ging es darin auf.
 
@@ -38,7 +39,7 @@ Ein fünftes Preset „Club“ gab es nur im Entwurf. Bei gleicher Lautheit war 
 1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz) und Anteil des Seitensignals.
 2. **Spuren behandeln** (`tracks.rs`, nur mit getrennten Spuren): Jede Spur bekommt kleine, gemessene Korrekturen mit Entzerrungen bis 1,5 dB. Auf 14 Testsongs änderte sich der Pegel einer Spur dadurch um höchstens 0,8 dB.
 3. **Gesamtklang** (`plan.rs`): Entzerrung, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung.
-4. **Lautheit und Limiter** (`render.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter bei −1,2 dBTP. Musik bleibt damit unter −1 dBTP, siehe [Spitzengrenze](#spitzengrenze).
+4. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
 Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
 
@@ -75,13 +76,13 @@ Nur der dritte Fall braucht die GPU. Die App lädt kein Modell ungefragt.
 
 ### Spitzengrenze
 
-Der Limiter schätzt Spitzen zwischen den Samples aus den 64 umliegenden Werten. Für Musik genügt das, die Grenze von −1 dBTP hat dafür 0,2 dB Reserve. Ein Test prüft sie mit der exakten Interpolationsformel an kurzen Wechselfolgen, die zwischen den Samples weit überschwingen.
+Der Limiter schätzt Spitzen zwischen den Samples aus den 64 umliegenden Werten. Für Musik genügt das, jede Grenze hat dafür 0,2 dB Reserve (`RESERVE_DB` in `maximizer.rs`). Ein Test prüft sie mit der exakten Interpolationsformel an kurzen Wechselfolgen, die zwischen den Samples weit überschwingen.
 
 Künstliche Signale können die Grenze überschreiten. Wechselt das Vorzeichen mit voller Höhe bei jedem Sample, wächst die Spitze mit der Länge der Folge immer weiter, und kein endlicher Filter erfasst sie ganz. Nach 4096 solchen Samples liegt sie rechnerisch bei bis zu +3,2 dBTP. Auch volles Rauschen bis zur höchsten darstellbaren Frequenz kann die Grenze überschreiten.
 
 ### Maximizer
 
-Ohne Maximizer bleibt der Master bei der Lautheit seines Presets. Eingeschaltet steigt das Ziel um 3 LU, höchstens bis −9 LUFS, und der Limiter darf 3 dB mehr arbeiten. Die Verfahren unterscheiden sich darin, was mit den Spitzen geschieht. Dahinter arbeitet immer der True-Peak-Limiter, die [Spitzengrenze](#spitzengrenze) gilt also für alle.
+Ohne Maximizer bleibt der Master bei der Lautheit seines Presets. Eingeschaltet steigt das Ziel um 3 LU, höchstens bis −9 LUFS, und der Limiter darf 3 dB mehr arbeiten. Mit einem [Lautheitsziel](#lautheitsziele) entfällt diese Anhebung, das Verfahren bestimmt dann nur, wie die Spitzen behandelt werden. Die Verfahren unterscheiden sich darin, was mit den Spitzen geschieht. Dahinter arbeitet immer der True-Peak-Limiter, die [Spitzengrenze](#spitzengrenze) gilt also für alle.
 
 | Verfahren | Umgang mit Spitzen |
 | --- | --- |
@@ -99,6 +100,44 @@ Gemessen an Ausschnitten aus drei Songs mit dem Preset Ausgewogen, verglichen mi
 | Mehrband | 0,13 bis 0,28 dB | 0,11 bis 0,27 dB | 0,17 bis 0,36 dB |
 
 Die Messung erfasst nicht, dass Soft-Clip Obertöne hinzufügt. Wie das klingt, entscheidet das Ohr.
+
+### Lautheitsziele
+
+Die Einstellung **Lautheit** wählt, wie laut der Master wird. **Preset** ist der Weg von oben: Lautheit des Presets, mit Maximizer 3 LU mehr, als Obergrenze. Die übrigen Ziele erreicht `level.rs` genau und darf dafür so stark begrenzen, wie es nötig ist. Ohne Maximizer arbeitet dabei der Limiter mit fester Rückkehrzeit allein.
+
+| Ziel | Lautheit | True Peak | Grundlage |
+| --- | --- | --- | --- |
+| Streaming | −14 LUFS | −1 dBTP | Spotify regelt standardmäßig auf −14 LUFS und empfiehlt höchstens −1 dBTP.[^spotify] |
+| Apple Music | −16 LUFS | −1 dBTP | Sound Check in der Musik-App spielt Inhalte mit Lautheitsdaten bei −16 dB ab.[^podcasts] Apple empfiehlt mindestens 1 dB Abstand zur Vollaussteuerung.[^adm] |
+| Laut | −9 LUFS | −2 dBTP | Für Master über −14 LUFS empfiehlt Spotify höchstens −2 dBTP, weil die Kodierung sonst verzerrt.[^spotify] |
+
+Apple nennt die −16 dB nur auf der Seite für Podcasts und ohne Einheit. Eine eigene Angabe für Musik gibt es nicht. Für YouTube fand sich keine offizielle Zahl.
+
+[^spotify]: [Spotify for Artists: Loudness normalization](https://support.spotify.com/us/artists/article/loudness-normalization/), abgerufen am 21.12.2026
+[^podcasts]: [Apple Podcasts for Creators: Audio requirements](https://podcasters.apple.com/support/893-audio-requirements), Abschnitt zu Lautheitsdaten, abgerufen am 21.12.2026
+[^adm]: [Apple Digital Masters, Technology Brief](https://www.apple.com/apple-music/apple-digital-masters/docs/apple-digital-masters.pdf), abgerufen am 21.12.2026
+
+**Suche:** Mit der Verstärkung wächst die Lautheit immer langsamer, weil der Limiter mehr wegnimmt. `reach.rs` rechnet deshalb mehrmals. Der erste Versuch nimmt an, dass nichts begrenzt wird. Danach folgt jeder Versuch der Steigung zwischen den letzten beiden. Bis zu vier Durchläufe, ein Treffer liegt innerhalb von 0,25 LU. Geschrieben bleibt immer der Versuch, der dem Ziel am nächsten kam, notfalls in einem fünften Durchlauf. Das braucht es, weil Mehrband bei sehr starker Verstärkung wieder leiser werden kann. Leisere Ziele brauchen meist einen Durchlauf, Laut in der Messreihe meist zwei bis drei, höchstens vier.
+
+**Bericht:** Das Ergebnis nennt die erreichte Lautheit, den True Peak und die **Begrenzung** (`limiting`). Sie gibt an, um wie viele dB die Verstärkung die lautesten 1 % der 10-ms-Fenster über die Grenze hebt, also wie tief Soft-Clip, Mehrband und Limiter sie zusammen absenken müssen. Dasselbe Maß begrenzt schon die Presets, Ausgewogen erlaubt 2,5 dB, mit Maximizer 5,5 dB.
+
+- Ab 8 dB setzt die App `audible` und warnt vor hörbarer Verzerrung oder hörbarem Pumpen. In der Messreihe blieben alle leichten Master, Streaming und Apple Music unter 4 dB. Bei Laut lagen 10 von 20 Mastern darüber, Soft-Clip nur beim leisen Akustiksong.
+- Mehr als 12 dB lässt kein Ziel zu. Reicht das nicht, bleibt der Master leiser, und `reached` ist `false`. Ein Ziel gilt als erreicht, wenn die Lautheit höchstens 0,5 LU daneben liegt.
+
+Die Schwelle von 8 dB ist ein Vorschlag aus der Messreihe und noch nicht durch Hörtests bestätigt.
+
+Gemessen an je 20 Sekunden aus fünf Songs der Bibliothek (Dance, Boom Bap, Jazz, Hardtekk, Akustik, vorher −16,9 bis −12,5 LUFS), Preset Ausgewogen, Spektralfilter aus, Stereosumme. Streaming und Apple Music trafen ihr Ziel mit jedem Verfahren auf 0,2 LU, ohne mehr als 1,6 dB Begrenzung. Für Laut:
+
+| Verfahren | Erreicht | Begrenzung | Absenkung im Mittel | an Anschlägen | 30 bis 80 ms danach | Schwankung |
+| --- | --- | --- | --- | --- | --- | --- |
+| Limiter allein (Aus) | −9,4 bis −9,0 LUFS | 7,0 bis 12,0 dB | 2,7 bis 6,2 dB | 5,2 bis 9,7 dB | 3,9 bis 8,8 dB | 1,8 bis 2,8 dB |
+| Adaptiv | −9,2 bis −9,0 LUFS | 5,4 bis 12,0 dB | 1,5 bis 6,1 dB | 3,6 bis 9,7 dB | 1,5 bis 8,0 dB | 1,1 bis 2,3 dB |
+| Soft-Clip | −9,1 bis −8,8 LUFS | 3,6 bis 8,3 dB | 0,1 bis 0,5 dB | 0,5 bis 4,2 dB | 0,1 bis 1,9 dB | 0,1 bis 1,2 dB |
+| Mehrband | −10,2 bis −9,1 LUFS | 7,3 bis 12,0 dB | 3,0 bis 7,4 dB | 5,9 bis 12,8 dB | 4,2 bis 11,6 dB | 1,9 bis 4,2 dB |
+
+Die Absenkung vergleicht je 10-ms-Fenster den Pegel des bearbeiteten Songs mal Verstärkung mit dem Master. Anschläge sind Fenster, die 6 dB über dem Mittel der 50 ms davor liegen. Die Schwankung ist die Standardabweichung der Absenkung über alle Fenster bis 30 dB unter dem lautesten. Anders als in der Tabelle oben sind die Werte absolut und nicht auf den üblichen Verlauf bezogen. Keine Spitze lag über −2,2 dBTP.
+
+Soft-Clip erreicht −9 LUFS mit der geringsten Absenkung, weil es Spitzen abrundet, statt den Pegel zu senken. Die dabei entstehenden Obertöne erfasst die Messung nicht. Mehrband verliert bei dieser Verstärkung am meisten und verfehlte das Ziel beim Jazz-Ausschnitt mit −10,2 LUFS. Die App meldet das.
 
 ## Hörvergleich
 

@@ -54,6 +54,10 @@ fn finish_claimed_master(state: &AppState, id: &str) {
         way: Way::Stereo,
         loudness_before: Some(-18.0),
         loudness_after: Some(-14.0),
+        true_peak: None,
+        limiting: None,
+        audible: false,
+        reached: None,
     };
     state.db.finish_master(id, &file, &outcome).unwrap();
 }
@@ -97,12 +101,12 @@ async fn a_master_is_made_heard_compared_and_removed() {
     );
 
     let options = json!({"id": SONG, "tracks": false, "preset": "warm", "spectral": "strong",
-        "maximizer": "clip", "mix": {"bass": 1.5}});
+        "maximizer": "clip", "loudness": "streaming", "mix": {"bass": 1.5}});
     let started = call(&server, "master_song", options.clone()).await.unwrap();
     assert_eq!(started["master"]["status"], "queued");
     assert_eq!(
         started["master"]["options"],
-        json!({"preset": "warm", "spectral": "strong", "maximizer": "clip", "tracks": false,
+        json!({"preset": "warm", "spectral": "strong", "maximizer": "clip", "loudness": "streaming", "tracks": false,
             "mix": {"vocals": 0.0, "drums": 0.0, "bass": 1.5, "other": 0.0}})
     );
     let refused = call(&server, "master_song", options).await.unwrap_err();

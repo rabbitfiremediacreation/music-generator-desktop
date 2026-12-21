@@ -12,7 +12,7 @@ import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterTracks } from "./MasterTracks";
 import { isInstrumental, isMastering } from "./song";
-import { defaultMasterOptions, MASTER_MAXIMIZERS, MASTER_PRESETS, MASTER_SPECTRA } from "./types";
+import { defaultMasterOptions, MASTER_LOUDNESS, MASTER_MAXIMIZERS, MASTER_PRESETS, MASTER_SPECTRA } from "./types";
 import "./mastering.css";
 
 const SEPARATION_MODEL = "htdemucs";
@@ -42,6 +42,10 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     <MasterChoice legend={t("master_maximizer")} value={options.maximizer} disabled={pending} hint={t(`master_${options.maximizer}_maximizer_hint`)}
       options={MASTER_MAXIMIZERS.map(maximizer => ({ value: maximizer, label: t(`master_${maximizer}`) }))}
       onChange={maximizer => setOptions({ ...options, maximizer })} />
+    <MasterChoice legend={t("master_loudness")} value={options.loudness} disabled={pending}
+      hint={t(options.loudness === "preset" ? "master_loudness_preset_hint" : "master_loudness_target_hint")}
+      options={MASTER_LOUDNESS.map(loudness => ({ value: loudness, label: t(`master_loudness_${loudness}`) }))}
+      onChange={loudness => setOptions({ ...options, loudness })} />
     <MasterResult song={song} disabled={pending} />
     {master?.status === "error" && <p className="setup-error" role="alert">{t("master_failed")} {t(master.error ?? "")}</p>}
     {run.error && <ErrorState error={run.error} />}

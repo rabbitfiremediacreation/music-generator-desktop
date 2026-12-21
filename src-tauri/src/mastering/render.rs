@@ -2,36 +2,47 @@
 use super::{
     audio::{Block, Sink, Source},
     chain::{Pass, Stage},
-    maximizer::CEILING_DB,
-    plan,
+    level, plan,
     profile::{Meter, Profile},
     store::Outcome,
     tracks,
     work::Work,
     Options, Spectral, Way,
 };
-use crate::{error::Result, signal::biquad::amplitude, stems::wave::WaveFormat};
+use crate::{error::Result, stems::wave::WaveFormat};
 use std::path::Path;
 
-const MOST_GAIN: f64 = 12.0;
-/// Smaller differences in loudness are left alone.
-const AUDIBLE_DB: f64 = 0.2;
-/// How often a master reads the whole song: to measure it, to correct it and to limit it.
-const PASSES: u64 = 3;
+/// How often a master reads the whole song before it limits it: to measure it and to correct it.
+const PASSES: u64 = 2;
+/// Deeper limiting of the loudest hundredth of a song is likely heard as distortion or pumping.
+const AUDIBLE_LIMITING_DB: f64 = 8.0;
+/// A loudness target counts as reached this close, in LU.
+const REACHED_LU: f64 = 0.5;
 
 pub(crate) struct Measured {
     pub(super) before: Profile,
     pub(super) after: Profile,
+    /// How far the limiter lowered the loudest hundredth of the song, in decibels.
+    pub(super) limiting: f64,
 }
 
 impl Measured {
     /// What the library keeps about the finished master.
     pub(crate) fn outcome(&self, options: Options, way: Way) -> Outcome {
+        let reached = options.loudness.level().map(|level| {
+            self.after
+                .loudness
+                .is_none_or(|loudness| (loudness - level.loudness).abs() <= REACHED_LU)
+        });
         Outcome {
             options,
             way,
             loudness_before: self.before.loudness,
             loudness_after: self.after.loudness,
+            true_peak: Some(self.after.true_peak),
+            limiting: Some(self.limiting),
+            audible: self.limiting > AUDIBLE_LIMITING_DB,
+            reached,
         }
     }
 }
@@ -49,7 +60,7 @@ pub(crate) fn render(
 ) -> Result<Measured> {
     let Source { frames, rate, .. } = Source::open(source)?;
     let treating = tracks.map(|tracks| tracks::frames(tracks, frames));
-    work.expect(frames * PASSES + treating.transpose()?.unwrap_or(0));
+    work.expect(frames * (PASSES + level::passes(options)) + treating.transpose()?.unwrap_or(0));
     let rate = f64::from(rate);
     let before = measure(source, work)?;
     let treated = tracks
@@ -70,27 +81,12 @@ pub(crate) fn render(
     let shaped = folder.join("shaped.wav");
     let input = treated.as_deref().unwrap_or(source);
     let profile = run(input, stages, Some((&shaped, WaveFormat::Float32)), work)?;
-    let gain = amplitude(gain(&profile, options));
-    let limiting = options.maximizer.stages(gain, amplitude(CEILING_DB), rate);
-    let after = run(&shaped, limiting, Some((target, WaveFormat::Pcm24)), work)?;
-    Ok(Measured { before, after })
-}
-
-/// Reach the target without pressing the peaks into the limiter.
-fn gain(profile: &Profile, options: Options) -> f64 {
-    let Some(loudness) = profile.loudness else {
-        return 0.0;
-    };
-    let target = options.maximizer.raise(options.preset.target());
-    let room = CEILING_DB + target.limiting - profile.usual_peak;
-    let gain = (target.loudness - loudness)
-        .min(room.max(0.0))
-        .min(MOST_GAIN);
-    if gain.abs() < AUDIBLE_DB {
-        0.0
-    } else {
-        gain
-    }
+    let (after, limiting) = level::limit(&shaped, target, &profile, options, work)?;
+    Ok(Measured {
+        before,
+        after,
+        limiting,
+    })
 }
 
 pub(super) fn measure(source: &Path, work: &Work) -> Result<Profile> {
@@ -98,7 +94,7 @@ pub(super) fn measure(source: &Path, work: &Work) -> Result<Profile> {
 }
 
 /// Send a file through the stages, measure the result and optionally write it.
-fn run(
+pub(super) fn run(
     source: &Path,
     stages: Vec<Box<dyn Stage>>,
     target: Option<(&Path, WaveFormat)>,

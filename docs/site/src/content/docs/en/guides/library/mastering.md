@@ -14,7 +14,8 @@ Mastering gives a finished song its final polish: the app measures it and adjust
 3. Choose what it is **Based on**: **Stereo mix** or **Separated tracks**.
 4. Choose the strength of the **Spectral filter** or turn it off.
 5. If you want the song to be louder, choose a method for the **Maximizer**.
-6. Click **Master**.
+6. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
+7. Click **Master**.
 
 Mastering runs in the [queue](../queue/). You can close the window and carry on working. The window shows the current step and, while the master is being rendered, the progress in percent. Stop it with **Cancel** in the window or in the queue. Once it is done, the song plays the master automatically. The song row then shows **✓ Master** instead of **Master**. Clicking it opens the same window.
 
@@ -50,7 +51,7 @@ The filter lowers booming notes, narrow resonances and harsh highs only where th
 
 ## Maximizer
 
-The maximizer makes the master up to 3 dB louder. The default is **Off**, which keeps the loudness of the preset. The three methods treat loud peaks differently:
+The maximizer makes the master up to 3 dB louder. The default is **Off**, which keeps the loudness of the preset. With a [loudness target](#loudness) it only decides how peaks are treated. The three methods treat loud peaks differently:
 
 | Method | What happens to peaks |
 | --- | --- |
@@ -59,6 +60,18 @@ The maximizer makes the master up to 3 dB louder. The default is **Off**, which 
 | **Multiband** | Lowers only the range that causes the peak, such as the kick |
 
 Louder is not automatically better. In the app, original and master play equally loud, so you only hear the gain in loudness in the exported file.
+
+## Loudness
+
+The default is **Preset**: the master gets the loudness of the preset, up to 3 dB more with the maximizer. If the limiter would have to work too hard for it, the master stays quieter. The app reaches the other targets exactly:
+
+| Target | Loudness | Peaks at most | For |
+| --- | --- | --- | --- |
+| **Streaming** | −14 LUFS | −1 dBTP | Spotify and similar services |
+| **Apple Music** | −16 LUFS | −1 dBTP | Apple Music with Sound Check |
+| **Loud** | −9 LUFS | −2 dBTP | A dense, loud master, for club and pop |
+
+To get there, the limiter may work hard. The result shows the loudness reached, the highest peak and the **Limiting**: by how many dB the loudest passages were lowered. From 8 dB on, the app warns that you may hear it as distortion or pumping. If it cannot reach the target even with 12 dB of limiting, the master stays quieter and the result tells you so. Then choose a quieter target or try **Soft clip**, which usually needs less limiting for the same loudness.
 
 ## Compare with the original
 

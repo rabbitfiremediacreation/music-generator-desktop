@@ -4,13 +4,16 @@ mod booming;
 pub(crate) mod chain;
 pub(crate) mod commands;
 mod gain;
+mod level;
 mod limiter;
 mod loudness;
+mod loudness_target;
 pub(crate) mod maximizer;
 mod oversample;
 mod plan;
 mod preset;
 mod profile;
+mod reach;
 pub(crate) mod render;
 pub(crate) mod requests;
 pub(crate) mod resonance;
@@ -67,6 +70,23 @@ pub enum Maximizer {
     Bands,
 }
 
+/// How loud a master gets. A target other than `Preset` is reached with as much limiting as it
+/// takes, and the result tells how hard the limiter had to work.
+#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum LoudnessTarget {
+    /// The loudness of the preset, raised by the maximizer. It stays quieter where the limiter
+    /// would have to work too hard.
+    #[default]
+    Preset,
+    /// -14 LUFS at -1 dBTP, where Spotify plays music by default.
+    Streaming,
+    /// -16 LUFS at -1 dBTP, where Sound Check in Apple Music plays music.
+    Apple,
+    /// -9 LUFS at -2 dBTP, as loud as dense club and pop releases.
+    Loud,
+}
+
 /// Level changes of the separated tracks in decibels. They apply only with `tracks`.
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[serde(default)]
@@ -100,6 +120,8 @@ pub struct Options {
     pub spectral: Spectral,
     #[serde(default)]
     pub maximizer: Maximizer,
+    #[serde(default)]
+    pub loudness: LoudnessTarget,
     /// Separate the song first and treat its tracks one by one. Only then the mix can change.
     pub tracks: bool,
     #[serde(default)]

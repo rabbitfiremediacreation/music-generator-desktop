@@ -40,13 +40,16 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
   fireEvent.click(radio("Stark"));
   fireEvent.click(radio("Soft-Clip"));
   expect(screen.getByText(/Rundet kurze Spitzen ab/)).toBeTruthy();
+  expect(radio("Preset").checked).toBe(true);
+  fireEvent.click(radio("Laut −9 LUFS"));
+  expect(screen.getByText(/Erreicht das Ziel genau/)).toBeTruthy();
   fireEvent.click(screen.getByText("Mix anpassen"));
   const vocals = screen.getByRole<HTMLInputElement>("slider", { name: /Gesang/ });
   fireEvent.change(vocals, { target: { value: "1.5" } });
   expect(vocals.getAttribute("aria-valuetext")).toBe("+1,5 dB");
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")).toEqual([
-    { id: "song", options: { preset: "warm", spectral: "strong", maximizer: "clip", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
+    { id: "song", options: { preset: "warm", spectral: "strong", maximizer: "clip", loudness: "loud", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
   ]));
 });
 
@@ -89,15 +92,28 @@ it("offers no vocals for an instrumental", async () => {
 });
 
 it("opens an existing master with its values and can switch to the original or remove it", async () => {
-  const options: MasterOptions = { preset: "clear", spectral: "off", maximizer: "bands", tracks: false, mix: defaultMasterOptions.mix };
+  const options: MasterOptions = { preset: "clear", spectral: "off", maximizer: "bands", loudness: "apple", tracks: false, mix: defaultMasterOptions.mix };
   await open(song({ master_active: true, master: master({}, options) }));
-  expect(radio("Klar").checked && radio("Mehrband").checked && radio("Stereosumme").checked && radio("Master").checked).toBe(true);
+  expect(radio("Klar").checked && radio("Mehrband").checked && radio("Apple Music −16 LUFS").checked).toBe(true);
+  expect(radio("Stereosumme").checked && radio("Master").checked).toBe(true);
   expect(screen.getByRole("button", { name: "Neu mastern" })).toBeTruthy();
-  expect(screen.getByText(/Maximizer: Mehrband/)).toBeTruthy();
+  expect(screen.getByText(/Maximizer: Mehrband · Lautheit: Apple Music −16 LUFS/)).toBeTruthy();
   fireEvent.click(radio("Original"));
   await waitFor(() => expect(calls("select_master")).toEqual([{ id: "song", master: false }]));
   fireEvent.click(screen.getByRole("button", { name: "Master entfernen" }));
   await waitFor(() => expect(calls("remove_master")).toEqual([{ id: "song", master: "master" }]));
+});
+
+it.each([
+  [{ reached: true, audible: false }, null],
+  [{ reached: true, audible: true }, /hörbar verzerren oder pumpen/],
+  [{ reached: false, audible: true }, /Lautheitsziel wurde nicht erreicht/],
+])("reports peak and limiting of a loud master and warns about %o", async (verdict, warning) => {
+  const options: MasterOptions = { ...defaultMasterOptions, maximizer: "clip", loudness: "loud" };
+  const result = { options, way: "stereo" as const, loudness_before: -13.8, loudness_after: -9, true_peak: -2.3, limiting: 9.4, ...verdict };
+  await open(song({ master_active: true, master: master({ result }, options) }));
+  expect(screen.getByText(/-13,8 → -9,0 LUFS · -2,3 dBTP · Begrenzung 9,4 dB/)).toBeTruthy();
+  expect(screen.queryByText(/⚠/)?.textContent ?? null).toEqual(warning ? expect.stringMatching(warning) : null);
 });
 
 it("shows the running step, cancels it and explains a failure", async () => {
