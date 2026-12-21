@@ -115,9 +115,17 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
     };
     let defaults = json!(crate::mastering::Options::default());
     let options = &tools["master_song"]["inputSchema"]["properties"];
-    for name in ["preset", "spectral", "maximizer", "loudness", "mix"] {
+    for name in [
+        "preset",
+        "style_amount",
+        "spectral",
+        "maximizer",
+        "loudness",
+        "mix",
+    ] {
         assert_eq!(options[name]["default"], defaults[name], "{name}");
     }
+    assert_eq!(options["style"]["default"], Value::Null);
     assert!(!options.to_string().contains("$ref"));
     assert!(valid("master_song", json!({"id": "s", "tracks": false})));
     assert!(valid(
@@ -125,6 +133,29 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "preset": "warm", "spectral": "strong",
             "maximizer": "bands", "loudness": "apple", "mix": {"vocals": -3, "drums": 1.5}})
     ));
+    for style in [
+        "neutral",
+        "pop",
+        "electronic",
+        "rock",
+        "hip_hop",
+        "acoustic",
+    ] {
+        assert!(valid(
+            "master_song",
+            json!({"id": "s", "tracks": false, "style": style})
+        ));
+    }
+    assert!(valid(
+        "master_song",
+        json!({"id": "s", "tracks": false, "style": null})
+    ));
+    for amount in [0, 50, 100] {
+        assert!(valid(
+            "master_song",
+            json!({"id": "s", "tracks": false, "style": "rock", "style_amount": amount})
+        ));
+    }
     for invalid in [
         json!({"id": "s"}),
         json!({"tracks": true}),
@@ -133,6 +164,10 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "mix": {"guitar": 1}}),
         json!({"id": "s", "tracks": true, "maximiser": "clip"}),
         json!({"id": "s", "tracks": true, "loudness": "quiet"}),
+        json!({"id": "s", "tracks": true, "style": "jazz"}),
+        json!({"id": "s", "tracks": true, "style_amount": 101}),
+        json!({"id": "s", "tracks": true, "style_amount": -1}),
+        json!({"id": "s", "tracks": true, "style_amount": 0.5}),
     ] {
         assert!(!valid("master_song", invalid.clone()), "{invalid}");
     }

@@ -1,0 +1,78 @@
+//! The tonal balance as a curve. A smoothed long-term spectrum of a song and a target curve of a
+//! style share this shape, so any measured curve can serve as a target.
+use super::profile::decibels;
+
+/// Thirds of an octave around 1 kHz, from 31 Hz to 16 kHz.
+pub(super) const BANDS: usize = 28;
+const LOWEST: i32 = -15;
+/// The body of a song, see `Profile`.
+pub(super) const BODY: (f64, f64) = (500.0, 2_500.0);
+
+/// Level of every band in decibels compared with the body, as power per octave: pink noise lies
+/// at 0 dB everywhere. A band is missing where a song holds no signal or its sample rate ends.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(super) struct Curve([Option<f64>; BANDS]);
+
+impl Curve {
+    /// The curve through `level` at the center of every band, shifted so that its body lies at
+    /// 0 dB.
+    pub fn from_fn(level: impl Fn(f64) -> Option<f64>) -> Self {
+        let absolute = Self::through(level);
+        let body = absolute.level(BODY);
+        Self(
+            absolute
+                .0
+                .map(|level| level.zip(body).map(|(level, body)| level - body)),
+        )
+    }
+
+    /// The curve through `level` at the center of every band, as it is.
+    pub fn through(level: impl Fn(f64) -> Option<f64>) -> Self {
+        Self(std::array::from_fn(|band| level(center(band))))
+    }
+
+    /// The level of the bands whose centers lie within `from` and `to`, averaged as power.
+    pub fn level(&self, (from, to): (f64, f64)) -> Option<f64> {
+        let powers: Vec<f64> = (0..BANDS)
+            .filter(|&band| (from..=to).contains(&center(band)))
+            .filter_map(|band| self.0[band])
+            .map(|level| 10f64.powf(level / 10.0))
+            .collect();
+        (!powers.is_empty()).then(|| decibels(powers.iter().sum::<f64>() / powers.len() as f64))
+    }
+
+    /// This curve in the bands that `support` holds, so that both cover the same frequencies.
+    pub fn within(&self, support: &Self) -> Self {
+        Self(std::array::from_fn(|band| {
+            self.0[band].filter(|_| support.0[band].is_some())
+        }))
+    }
+
+    /// How far this curve lies above `target` in every band that both have.
+    #[cfg(test)]
+    pub fn deviation(&self, target: &Self) -> Self {
+        Self(std::array::from_fn(|band| {
+            self.0[band].zip(target.0[band]).map(|(own, aim)| own - aim)
+        }))
+    }
+
+    /// Center frequency and level of every band.
+    #[cfg(test)]
+    pub fn bands(&self) -> impl Iterator<Item = (f64, Option<f64>)> + '_ {
+        self.0
+            .iter()
+            .enumerate()
+            .map(|(band, &level)| (center(band), level))
+    }
+}
+
+/// The center of a band in hertz.
+pub(super) fn center(band: usize) -> f64 {
+    1_000.0 * 2f64.powf(f64::from(LOWEST + band as i32) / 3.0)
+}
+
+/// Where the band around `center` begins and ends in hertz.
+pub(super) fn edges(center: f64) -> (f64, f64) {
+    let half = 2f64.powf(1.0 / 6.0);
+    (center / half, center * half)
+}

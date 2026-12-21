@@ -4,6 +4,7 @@
 use super::{
     audio::Source,
     bleed::changes,
+    goal::Goal,
     makeup::makeup,
     preview,
     proposal::{propose, Aim, TrackTarget},
@@ -173,7 +174,7 @@ fn treatments_change_the_other_tracks() {
                 .map(|preset| {
                     (
                         format!("proposal-{preset:?}"),
-                        propose(&profile, &preset.track(role)),
+                        propose(&profile, &preset.track(role), &Goal::Preset),
                     )
                 })
                 .collect();

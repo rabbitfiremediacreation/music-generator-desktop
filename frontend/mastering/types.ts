@@ -1,4 +1,6 @@
 export const MASTER_PRESETS = ["balanced", "punchy", "warm", "clear"] as const;
+/** Styles with their own target curve of the tonal balance. Without a chosen style the app detects one from the song. */
+export const MASTER_STYLES = ["neutral", "pop", "electronic", "rock", "hip_hop", "acoustic"] as const;
 export const MASTER_SPECTRA = ["off", "gentle", "strong"] as const;
 /** How a louder master treats its peaks. */
 export const MASTER_MAXIMIZERS = ["off", "adaptive", "clip", "bands"] as const;
@@ -6,6 +8,9 @@ export const MASTER_MAXIMIZERS = ["off", "adaptive", "clip", "bands"] as const;
 export const MASTER_LOUDNESS = ["preset", "streaming", "apple", "loud"] as const;
 export const MASTER_TRACKS = ["vocals", "drums", "bass", "other"] as const;
 export type MasterPreset = typeof MASTER_PRESETS[number];
+export type MasterStyle = typeof MASTER_STYLES[number];
+/** At 0 % a style stays within the limits of the preset, at 100 % it reaches up to 3 dB beyond them. */
+export const DEFAULT_STYLE_AMOUNT = 50;
 export type MasterSpectral = typeof MASTER_SPECTRA[number];
 export type MasterMaximizer = typeof MASTER_MAXIMIZERS[number];
 export type MasterLoudness = typeof MASTER_LOUDNESS[number];
@@ -31,6 +36,10 @@ export type MasterTreatment = Partial<Record<MasterTrack, MasterTrackSettings | 
 
 export interface MasterOptions {
   preset: MasterPreset;
+  /** Missing while the app detects the style from the song. The options of a finished result name the style it used. */
+  style?: MasterStyle | null;
+  /** How far the style may reach beyond the limits of the preset, in percent. Missing in options stored before it existed. */
+  style_amount?: number;
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;
   loudness: MasterLoudness;
@@ -42,7 +51,7 @@ export interface MasterOptions {
 }
 
 export const defaultMasterOptions: MasterOptions = {
-  preset: "balanced", spectral: "gentle", maximizer: "off", loudness: "preset", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
+  preset: "balanced", style_amount: DEFAULT_STYLE_AMOUNT, spectral: "gentle", maximizer: "off", loudness: "preset", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
 };
 
 /** How the finished master was made. Loudness in LUFS, silence has none. Older masters lack the rest. */

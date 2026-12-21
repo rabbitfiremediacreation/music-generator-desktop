@@ -35,6 +35,7 @@ const open = async (shown: Song) => {
 /** Let the backend propose `proposed`, or `null` while the song has no separated tracks. */
 const serve = (proposed: MasterTreatment | null) => mocks.invoke.mockImplementation(async (command: string) => {
   if (command === "stem_models") return { models: [{ id: "htdemucs", status: "ready" }] };
+  if (command === "master_style") return "rock";
   return command === "propose_master" ? proposed : song();
 });
 
@@ -47,7 +48,7 @@ afterEach(cleanup);
 
 it("shows the proposal and masters with the changed track only", async () => {
   await open(song());
-  expect(calls("propose_master")).toEqual([{ id: "song", preset: "balanced" }]);
+  expect(calls("propose_master")).toEqual([{ id: "song", preset: "balanced", style: null, styleAmount: 50 }]);
   expect(screen.getByText(/Übrige Begleitung: still/)).toBeTruthy();
   const compression = track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Kompression" });
   expect(compression.getAttribute("aria-valuetext")).toBe("1,3:1");
@@ -111,6 +112,107 @@ it("shows the proposal once a cancelled master leaves its separated tracks behin
   await view.client.invalidateQueries({ queryKey: ["master-proposal"] });
   await screen.findByText("Schlagzeug", { selector: "legend" });
   expect(screen.getByRole("button", { name: "Ausschnitt vorhören" })).toBeTruthy();
+});
+
+it("measures the tracks once for a dragged style strength, where it stops", async () => {
+  await open(song());
+  const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Stilstärke" });
+  await waitFor(() => expect(strength.disabled).toBe(false));
+  for (let amount = 51; amount <= 80; amount++) fireEvent.change(strength, { target: { value: String(amount) } });
+  expect(strength.getAttribute("aria-valuetext")).toBe("80\u00a0%");
+  fireEvent.click(screen.getByRole("button", { name: "Neu mastern" }));
+  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style_amount: 80 } }));
+  await waitFor(() => expect(calls("propose_master")).toHaveLength(2));
+  await new Promise(resolve => setTimeout(resolve, 400));
+  expect(calls("propose_master").map(call => call.styleAmount)).toEqual([50, 80]);
+});
+
+/** Let the backend propose drums whose compression follows the style strength, 1.5:1 at 50 % and 1.6:1 at 60 %. */
+const followStrength = (failing?: number) => mocks.invoke.mockImplementation(async (command: string, args?: { styleAmount?: number }) => {
+  if (command === "stem_models") return { models: [{ id: "htdemucs", status: "ready" }] };
+  if (command === "master_style") return "rock";
+  if (command === "propose_master" && args?.styleAmount === failing) throw new Error("measuring failed");
+  if (command === "propose_master") return { ...proposal, drums: settings(1 + (args?.styleAmount ?? 50) / 100) };
+  if (command === "preview_master") return new Promise(() => {});
+  return song();
+});
+const settle = () => new Promise(resolve => setTimeout(resolve, 400));
+const strengthTo = async (amount: number) => {
+  const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Stilstärke" });
+  await waitFor(() => expect(strength.disabled).toBe(false));
+  fireEvent.change(strength, { target: { value: String(amount) } });
+};
+
+it("counts a drag back to the old strength as moving", async () => {
+  followStrength();
+  await open(song());
+  for (const amount of [51, 50, 49, 50, 51, 50]) await strengthTo(amount);
+  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  await strengthTo(65);
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await settle();
+  expect(calls("propose_master").map(call => call.styleAmount)).toEqual([50, 65]);
+});
+
+it("offers no retry of an old failure while the strength settles", async () => {
+  followStrength(60);
+  await open(song());
+  await strengthTo(60);
+  await screen.findByRole("button", { name: t("retry") });
+  await strengthTo(65);
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await strengthTo(60);
+  expect(screen.queryByRole("button", { name: t("retry") })).toBeNull();
+  await screen.findByRole("button", { name: t("retry") });
+  expect(calls("propose_master").map(call => call.styleAmount)).toEqual([50, 60, 65, 60]);
+});
+
+it("offers no stale proposal to change while the strength settles", async () => {
+  followStrength();
+  // Manual values of the last master open the section by themselves.
+  renderFlash(dialog(song({ ...defaultMasterOptions, treatment: { vocals: settings(3) } })));
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await strengthTo(60);
+  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  expect(screen.getByText(t("master_treatment_measuring"))).toBeTruthy();
+  expect(track("Gesang").getByRole("slider", { name: "Kompression" }).getAttribute("aria-valuetext")).toBe("3:1");
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+  const drums = track("Schlagzeug");
+  expect(drums.getByRole("slider", { name: "Kompression" }).getAttribute("aria-valuetext")).toBe("1,6:1");
+  fireEvent.change(drums.getByRole("slider", { name: "Anschlag" }), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Neu mastern" }));
+  await waitFor(() => expect(calls("master_song")).toHaveLength(1));
+  const { treatment } = (calls("master_song")[0] as { options: MasterOptions }).options;
+  expect(treatment).toEqual({ vocals: settings(3), drums: { ...settings(1.6), transients: { attack: 2, sustain: 0 } } });
+});
+
+it("asks once for a preset and style chosen while the strength settles", async () => {
+  followStrength();
+  await open(song());
+  await strengthTo(60);
+  fireEvent.click(screen.getByRole("radio", { name: "Druckvoll" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Pop" }));
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await settle();
+  expect(calls("propose_master")).toEqual([
+    { id: "song", preset: "balanced", style: null, styleAmount: 50 },
+    { id: "song", preset: "punchy", style: "pop", styleAmount: 60 },
+  ]);
+});
+
+it("starts the preview only once the strength has settled, and keeps it", async () => {
+  vi.stubGlobal("AudioContext", class { resume = vi.fn().mockResolvedValue(undefined); close = vi.fn().mockResolvedValue(undefined); });
+  followStrength();
+  await open(song());
+  await screen.findByRole("button", { name: "Ausschnitt vorhören" });
+  await strengthTo(60);
+  expect(screen.queryByRole("button", { name: "Ausschnitt vorhören" })).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "Ausschnitt vorhören" }));
+  await waitFor(() => expect(calls("preview_master")).toHaveLength(1));
+  expect(calls("preview_master")[0]).toMatchObject({ options: { style_amount: 60 } });
+  await settle();
+  expect(calls("cancel_master_preview")).toEqual([]);
+  vi.unstubAllGlobals();
 });
 
 it("lets only the drums shape their hits, starting from the proposal", async () => {

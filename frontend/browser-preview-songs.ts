@@ -47,7 +47,7 @@ export function previewScore(id: string, order?: number[]) {
 export function previewMaster(options: MasterOptions): SongMaster {
   return {
     id: "demo-master", options, status: "done", error: null, finished_at: new Date().toISOString(),
-    result: { options, way: options.tracks ? "tracks" : "stereo", loudness_before: -16, loudness_after: -14 },
+    result: { options: { ...options, style: options.style ?? "electronic" }, way: options.tracks ? "tracks" : "stereo", loudness_before: -16, loudness_after: -14 },
   };
 }
 

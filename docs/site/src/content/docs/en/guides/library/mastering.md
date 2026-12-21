@@ -11,11 +11,12 @@ Mastering gives a finished song its final polish: the app measures it and adjust
 
 1. Click **Master** in the song row or in the song details.
 2. Choose a **Preset**.
-3. Choose what it is **Based on**: **Stereo mix** or **Separated tracks**.
-4. Choose the strength of the **Spectral filter** or turn it off.
-5. If you want the song to be louder, choose a method for the **Maximizer**.
-6. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
-7. Click **Master**.
+3. Check the **Style** and its **Style strength**. **Automatic** and 50 % usually fit.
+4. Choose what it is **Based on**: **Stereo mix** or **Separated tracks**.
+5. Choose the strength of the **Spectral filter** or turn it off.
+6. If you want the song to be louder, choose a method for the **Maximizer**.
+7. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
+8. Click **Master**.
 
 Mastering runs in the [queue](../queue/). You can close the window and carry on working. The window shows the current step and, while the master is being rendered, the progress in percent. Stop it with **Cancel** in the window or in the queue. Once it is done, the song plays the master automatically. The song row then shows **✓ Master** instead of **Master**. Clicking it opens the same window.
 
@@ -29,6 +30,25 @@ Mastering runs in the [queue](../queue/). You can close the window and carry on 
 | **Clear** | Tidy mids, more detail |
 
 A preset is a target, not a fixed effect. The app only corrects what differs from it, and only within limits. How much you notice therefore depends on the song. Feel free to try several.
+
+## Style
+
+Every style has its own target curve for the tonal balance: roughly how much bass, mids and highs a finished mix of that style has. The app measures the song and compares it with this curve. The preset stays the sound character on top.
+
+| Style | Target curve compared with Neutral |
+| --- | --- |
+| **Neutral** | Suits every song, the presets are tuned to it |
+| **Pop** | A little more bass, brighter presence and more air |
+| **Electronic/Club** | Clearly more low bass, a little more air |
+| **Rock** | Less low bass, highs about as Neutral |
+| **Hip-hop** | The most bass, darker highs |
+| **Acoustic** | Less low bass, natural highs |
+
+**Automatic** reads the style of the song first, then the prompt, then the description, and takes the style named there first, such as "trip-hop" or "punk". Negated ones such as "no rock" do not count. If it finds none, it takes **Neutral**. What it detected is shown in brackets. If that does not fit, choose the style yourself.
+
+**Style strength** sets how far the style may go beyond the limits of the preset. At 0 % it only acts within them: with **Balanced**, the bass of the stereo mix then stays untouched and presence and air are never lowered. The higher the strength, the further the style may pull the song its way, up to 3 dB per band at 100 %, but never past its curve. So a hip-hop song with too little bass gets more bass even with **Balanced**, and dark styles may take back presence and air. A song that already fits the curve stays unchanged at any strength. **Neutral** ignores the strength and sounds as before.
+
+**Punchy** and **Warm** also bring more bass, and so does the proposal for the drums with separated tracks. The bass track keeps its tone and is only evened out.
 
 ## Stereo mix or separated tracks?
 
@@ -47,7 +67,7 @@ With separated tracks, **Adjust mix** lets you turn vocals, drums, bass and othe
 
 ### Treat tracks
 
-Under **Treat tracks**, every track gets a compressor and an EQ. The app measures the tracks and proposes values that suit the preset: very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
+Under **Treat tracks**, every track gets a compressor and an EQ. The app measures the tracks and proposes values that suit the preset and style: very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
 
 For the drums you also set **Hit attack** and **Hit sustain**, each up to 4 dB louder or 6 dB quieter. More attack makes kick and snare strike harder, less makes them softer. Less sustain makes the hits shorter and drier, more lets them ring longer. This works the same for loud and quiet hits. With **Punchy**, the app proposes a little more attack and a little less sustain for drums that hardly stand out, with **Warm** the opposite for very spiky drums. With these two presets the app also shapes the whole song a little, without a control of its own.
 
@@ -127,7 +147,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength as well. It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 

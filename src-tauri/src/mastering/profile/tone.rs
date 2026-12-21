@@ -1,10 +1,12 @@
-//! Average spectrum of a song, summed up in a few wide bands.
-use super::decibels;
+//! Average spectrum of a song: summed up in a few wide bands and as a smoothed curve.
+use super::{
+    super::curve::{edges, Curve, BODY},
+    decibels,
+};
 use crate::signal::fft::{pair_power, Spectrum, Transform, SIZE};
 
-const BODY: (f64, f64) = (500.0, 2_500.0);
 /// Bass, warmth, presence and air.
-const BANDS: [(f64, f64); 4] = [
+pub(in crate::mastering) const BANDS: [(f64, f64); 4] = [
     (40.0, 120.0),
     (160.0, 500.0),
     (4_000.0, 8_000.0),
@@ -53,14 +55,36 @@ impl Tone {
         (sum > 0.0).then(|| decibels(sum / (to / from).log2()))
     }
 
-    /// Bass, warmth, presence and air compared with the body. A band without any signal counts as
-    /// balanced, because there is nothing to correct.
-    pub fn finish(self) -> [f64; 4] {
+    /// Bass, warmth, presence and air compared with the body, and the smoothed long-term spectrum.
+    /// A band without any signal counts as balanced, because there is nothing to correct.
+    pub fn finish(self) -> ([f64; 4], Curve) {
         let body = self.level(BODY);
-        BANDS.map(|band| {
+        let bands = BANDS.map(|band| {
             self.level(band)
                 .zip(body)
                 .map_or(0.0, |(level, body)| level - body)
+        });
+        (bands, self.curve())
+    }
+
+    /// Power per octave in every third of an octave. Each bin counts with the part of its width
+    /// that lies in the band, so that even the narrow bands of the bass get their share.
+    fn curve(&self) -> Curve {
+        let width = self.rate / SIZE as f64;
+        let nyquist = self.rate / 2.0;
+        Curve::from_fn(|center| {
+            let (from, to) = edges(center);
+            let to = to.min(nyquist);
+            let power: f64 = self
+                .power
+                .iter()
+                .enumerate()
+                .map(|(bin, power)| {
+                    let (low, high) = ((bin as f64 - 0.5) * width, (bin as f64 + 0.5) * width);
+                    power * ((high.min(to) - low.max(from)) / width).max(0.0)
+                })
+                .sum();
+            (from < to && power > 0.0).then(|| decibels(power / (to / from).log2()))
         })
     }
 }

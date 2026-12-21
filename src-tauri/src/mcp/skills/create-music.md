@@ -77,8 +77,13 @@ first, because a master belongs to one quality.
 3. Call `master_song`, for example with
    `{"id":"SONG_ID","tracks":true,"preset":"balanced","maximizer":"adaptive"}`. `tracks: true` needs
    the `htdemucs` model from `list_stem_models`. Without it, use `tracks: false` or ask the user
-   before installing it with `set_stem_model`.
-4. Wait with `get_song` again and check `master.status`. `master.result` holds the loudness in LUFS.
+   before installing it with `set_stem_model`. Without `style` the app detects the style of the
+   song (neutral, pop, electronic, rock, hip_hop or acoustic) from its style, prompt and caption and
+   follows that target curve of the tonal balance. Set `style` only when the user wants another one.
+   `style_amount` (0-100, default 50) sets how far the style may reach beyond the preset; leave it
+   unless the user asks for a weaker or stronger style.
+4. Wait with `get_song` again and check `master.status`. `master.result` holds the loudness in LUFS
+   and in `options.style` the style that was used.
    `way: "fallback"` means that the separation failed and the stereo mix was used.
 
 If another quality became active while mastering, look up the run in `masters` by its id.

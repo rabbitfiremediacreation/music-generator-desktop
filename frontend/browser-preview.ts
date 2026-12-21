@@ -141,6 +141,7 @@ export function installBrowserPreview() {
         return undefined;
       }
       case "propose_master": return previewTreatment(getSong(args.id));
+      case "master_style": return "electronic";
       case "preview_master": return previewPassage(8);
       case "cancel_master_preview": return null;
       case "cancel_master": {

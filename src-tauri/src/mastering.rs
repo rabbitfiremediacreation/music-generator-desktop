@@ -5,10 +5,12 @@ mod bleed;
 mod booming;
 pub(crate) mod chain;
 pub(crate) mod commands;
+mod curve;
 mod decision;
 mod deesser;
 mod excerpt;
 mod gain;
+mod goal;
 mod level;
 mod limiter;
 mod loudness;
@@ -30,6 +32,7 @@ pub(crate) mod resonance;
 pub(crate) mod separation;
 mod song_tracks;
 pub(crate) mod store;
+mod style;
 mod track_plan;
 mod track_settings;
 mod track_target;
@@ -40,6 +43,10 @@ mod width;
 pub(crate) mod work;
 
 #[cfg(test)]
+mod balance_tests;
+#[cfg(test)]
+mod curve_listening;
+#[cfg(test)]
 mod listening;
 #[cfg(test)]
 mod preview_tests;
@@ -48,8 +55,12 @@ mod tests;
 #[cfg(test)]
 mod track_tests;
 
+use crate::types::Song;
+use curve::Curve;
+use goal::Goal;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+pub use style::{Amount, Style};
 pub use track_settings::{Band, Compressor, Equalizer, TrackSettings, Treatment};
 pub use transients::Transients;
 
@@ -138,6 +149,14 @@ impl Mix {
 pub struct Options {
     #[serde(default)]
     pub preset: Preset,
+    /// The style whose target curve the tonal balance follows. Missing, the app detects it from
+    /// the style, prompt and caption of the song. A finished master names the style it used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<Style>,
+    /// How far the style may reach beyond the limits of the preset, in percent: at 100 up to
+    /// 3 dB per band. The neutral style ignores it.
+    #[serde(default)]
+    pub style_amount: Amount,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -160,7 +179,22 @@ pub struct Options {
 impl Options {
     /// Whether every value lies within its limits.
     pub(crate) fn valid(&self) -> bool {
-        self.mix.valid() && self.treatment.valid()
+        self.mix.valid() && self.treatment.valid() && self.style_amount.valid()
+    }
+
+    /// These options for `song`, with what the app knows about it: whether it was requested
+    /// without vocals and, unless chosen, its style.
+    pub(crate) fn for_song(self, song: &Song) -> Self {
+        Self {
+            instrumental: song.is_instrumental(),
+            style: Some(self.style.unwrap_or_else(|| Style::of(song))),
+            ..self
+        }
+    }
+
+    /// What the tone of a song or track with the smoothed `spectrum` aims for.
+    fn goal(&self, spectrum: &Curve) -> Goal {
+        Goal::new(self.style.unwrap_or_default(), self.style_amount, spectrum)
     }
 }
 

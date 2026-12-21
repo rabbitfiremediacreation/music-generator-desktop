@@ -38,10 +38,7 @@ pub(crate) async fn preview(
     if !options.valid() {
         return Err(message("stem_parameters"));
     }
-    let options = Options {
-        instrumental: state.db.song(id)?.is_instrumental(),
-        ..options
-    };
+    let options = options.for_song(&state.db.song(id)?);
     let cancel = state.runtime.cancellation();
     if !state
         .master_preview

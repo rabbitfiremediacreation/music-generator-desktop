@@ -27,13 +27,32 @@ impl Correction {
         }
     }
 
+    /// Whether the correction is switched off on purpose, without room in either direction.
+    pub fn is_off(self) -> bool {
+        self.cut == 0.0 && self.boost == 0.0
+    }
+
+    /// How far `measured` lies below the target.
+    pub fn distance(self, measured: f64) -> f64 {
+        self.target - measured
+    }
+
+    /// The distance to the target within the limits of the correction.
+    pub fn clamped(self, measured: f64) -> f64 {
+        self.distance(measured).clamp(-self.cut, self.boost)
+    }
+
     pub fn gain(self, measured: f64) -> f64 {
-        let gain = (self.target - measured).clamp(-self.cut, self.boost);
-        if gain.abs() < AUDIBLE {
-            0.0
-        } else {
-            gain
-        }
+        audible(self.clamped(measured))
+    }
+}
+
+/// `gain`, or nothing where it is too small to hear.
+pub(super) fn audible(gain: f64) -> f64 {
+    if gain.abs() < AUDIBLE {
+        0.0
+    } else {
+        gain
     }
 }
 
