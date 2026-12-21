@@ -5,6 +5,7 @@
 | Einstellung | Wirkung |
 | --- | --- |
 | Preset | Zielwerte für Klangbalance, Dichte, Breite und Lautheit |
+| Stilrichtung | Zielkurve der Klangbalance: Automatisch, Neutral, Pop, Elektronisch/Club, Rock, Hip-Hop oder Akustisch, siehe [Zielkurven](#zielkurven) |
 | Grundlage | Stereosumme oder getrennte Spuren |
 | Mix anpassen | Gesang, Drums, Bass und übrige Begleitung um je −3 bis +3 dB. Nur mit getrennten Spuren, bei Instrumentals ohne Gesang |
 | Spuren bearbeiten | Kompressor und EQ je Spur, vorgeschlagen und vorhörbar, sobald getrennte Spuren vorliegen, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur) |
@@ -35,11 +36,78 @@ Mit der Lautheit **Preset** ist dieser Wert eine Obergrenze. Würde der Limiter 
 
 Ein fünftes Preset „Club“ gab es nur im Entwurf. Bei gleicher Lautheit war es auf basslastigen Songs kaum von Druckvoll zu unterscheiden, deshalb ging es darin auf.
 
+Die Zielwerte der Klangbalance gelten für die neutrale Zielkurve. Eine andere Stilrichtung verschiebt sie, siehe [Zielkurven](#zielkurven).
+
+## Zielkurven
+
+Eine Zielkurve beschreibt die Klangbalance, der ein Master folgt: den Pegel jedes Terzbands von 31 Hz bis 16 kHz relativ zur Songmitte (500 bis 2500 Hz). Gezählt wird die Leistung je Oktave, rosa Rauschen liegt also überall bei 0 dB. Das geglättete Langzeitspektrum eines Songs hat dieselbe Form (`Curve` in `curve.rs`). Jede gemessene Kurve kann deshalb ebenso als Ziel dienen wie die gerechneten Kurven der Stilrichtungen.
+
+**Herkunft und Lizenz:** Alle Kurven sind eigene Rechnungen dieses Projekts aus drei Parametern je Stilrichtung und stehen unter der Lizenz des Projekts. Sie übernehmen keine Kurven oder Daten aus kommerziellen Produkten und keine fremden Datensätze. Die Parameter stehen in `src-tauri/src/mastering/style.rs`, die Begründung in der Tabelle unten. Messungen an Songs der Bibliothek dienten nur der Prüfung auf Plausibilität, siehe unten. Abgeleitet ist keine Kurve daraus.
+
+```text
+Pegel(f) = Neigung × max(0, log2(f / 2 kHz)) + Bass / (1 + (f / 120 Hz)²) + Luft / (1 + (8 kHz / f)²)
+```
+
+Danach verschiebt die App die Kurve, bis die Songmitte bei 0 dB liegt. Bis 2 kHz folgt sie rosa Rauschen, darüber fällt sie um die Neigung je Oktave, denn viele fertige Mixe fallen zu den Höhen hin steiler ab als rosa Rauschen, wie stark, hängt vom Stil ab. Bass und Luft sind sanfte Kuhschwänze, die bei 120 Hz und 8 kHz halb wirken.
+
+| Stilrichtung | Neigung | Bass | Luft | Bass, Tiefmitten, Präsenz, Luft | Begründung |
+| --- | --- | --- | --- | --- | --- |
+| Neutral | −2,5 dB/Okt. | +2 dB | – | +1,4 / +0,2 / −3,7 / −6,7 dB | Ausgangspunkt, auf den die Presets abgestimmt sind. So gewählt, dass ein Song genau auf der Kurve mit „Ausgewogen“ unverändert bleibt |
+| Pop | −2 dB/Okt. | +3 dB | +1 dB | +2,1 / +0,4 / −2,7 / −4,7 dB | Stimme und Glanz stehen vorn: hellere Präsenz, mehr Luft, etwas mehr Fundament |
+| Elektronisch/Club | −2,5 dB/Okt. | +5 dB | +1 dB | +3,6 / +0,6 / −3,5 / −6,0 dB | Kick und Sub tragen den Track, Hi-Hats brauchen etwas Luft |
+| Rock | −2 dB/Okt. | +1 dB | −2 dB | +0,8 / +0,2 / −3,6 / −6,7 dB | Gitarren und Stimme tragen die Präsenz, deshalb fällt die Kurve flacher. Weniger Luft gleicht das in den obersten Höhen aus, damit verzerrte Becken nicht zischeln. Weniger Tiefbass als Pop und Club |
+| Hip-Hop | −3 dB/Okt. | +6 dB | −0,5 dB | +4,3 / +0,8 / −4,6 / −8,4 dB | Bass und Kick bestimmen den Beat, die Höhen bleiben dunkler und wärmer |
+| Akustisch | −2,5 dB/Okt. | – | +0,5 dB | 0,0 / 0,0 / −3,5 / −6,3 dB | Natürliche Instrumente ohne Sub-Bass, leicht offene Höhen |
+
+Die vier Werte sind der Pegel der Kurve in den Bereichen, die die App korrigiert (40 bis 120 Hz, 160 bis 500 Hz, 4 bis 8 kHz, 9 bis 16 kHz), gemittelt als Leistung über die Terzbänder, deren Mitte darin liegt (`Curve::level`).
+
+**Plausibilität:** Gemessen mit `target_curves_of_real_songs` an 41 Songs der Bibliothek, länger als eine Minute, je Beschreibung einer, Stil automatisch erkannt. Ein fast stiller Ambient-Song blieb außen vor. Median der vier Bereiche, in Klammern die Kurve:
+
+| Erkannt | Songs | Bass | Tiefmitten | Präsenz | Luft |
+| --- | --- | --- | --- | --- | --- |
+| Pop | 3 | +4,7 (+2,1) | +0,1 (+0,4) | −5,3 (−2,7) | −5,9 (−4,7) |
+| Elektronisch/Club | 4 | +5,3 (+3,6) | +1,8 (+0,6) | −5,1 (−3,5) | −7,0 (−6,0) |
+| Rock | 11 | +1,2 (+0,8) | +0,8 (+0,2) | −6,2 (−3,6) | −10,1 (−6,7) |
+| Hip-Hop | 16 | +7,2 (+4,3) | +3,6 (+0,8) | −6,2 (−4,6) | −7,2 (−8,4) |
+| Akustisch | 2 | +3,0 (0,0) | +5,1 (0,0) | −5,3 (−3,5) | −9,7 (−6,3) |
+| Neutral | 4 | +3,6 (+1,4) | +2,5 (+0,2) | −9,8 (−3,7) | −13,0 (−6,7) |
+
+Die Reihenfolge im Bass stimmt: Hip-Hop vor Club und Pop, Rock am wenigsten. Die erzeugten Songs sind meist dumpfer und in den Tiefmitten voller als die Kurven, die Master heben deshalb eher Präsenz und Luft an und senken die Tiefmitten, wie „Ausgewogen“ es schon bisher tut. Die Streuung innerhalb eines Stils ist groß, Trip-Hop reicht im Bass von +2,5 bis +14 dB. Für Akustisch gab es nur zwei Songs, einer davon Country mit Techno.
+
+**Stilrichtung und Preset:** Die Zielwerte der Presets sind auf die neutrale Kurve abgestimmt. In jedem Bereich verschiebt eine andere Kurve das Ziel um ihren Abstand zur neutralen Kurve (`preset::offset`). Das Ziel ist also die Stilkurve plus der Charakter des Presets. Die Grenzen bleiben die des Presets: Eine Stilrichtung ändert, wohin die App korrigiert, nie wie weit. Ein Song, der zum Ziel passt, bleibt unverändert. Mit „Ausgewogen“ hat der Bass der Summe keinen Spielraum, die Stilrichtung wirkt dort auf Tiefmitten, Präsenz und Luft.
+
+| Stilrichtung | Bass | Tiefmitten | Präsenz | Luft |
+| --- | --- | --- | --- | --- |
+| Neutral | – | – | – | – |
+| Pop | +0,7 dB | +0,1 dB | +1,0 dB | +2,0 dB |
+| Elektronisch/Club | +2,1 dB | +0,4 dB | +0,2 dB | +0,6 dB |
+| Rock | −0,7 dB | −0,1 dB | +0,1 dB | – |
+| Hip-Hop | +2,9 dB | +0,5 dB | −0,9 dB | −1,7 dB |
+| Akustisch | −1,4 dB | −0,3 dB | +0,2 dB | +0,4 dB |
+
+Dieselbe Verschiebung bekommen die Ziele der getrennten Spuren, jedes Band nach seinem Messwert (`Preset::track(Role, &Curve)`). Die Vorschläge für die Regler unter [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur) beginnen also auf der Kurve der Stilrichtung und bleiben in ihren Grenzen. Den Zielpegel des Bassbereichs liefert `curve.level(Measure::Bass.range())`.
+
+**Messung** (`profile/tone.rs`): Die App summiert die Leistung aller FFT-Frames des ganzen Songs (2048 Samples, Hann-Fenster) und fasst sie in Terzbänder zusammen. Jeder Bin zählt mit dem Anteil seiner Breite, der im Band liegt, so bekommen auch die schmalen Bänder im Bass ihren Anteil. Bänder ohne Signal oder oberhalb der halben Abtastrate fehlen. Das Ergebnis ist `Profile::spectrum`, `Curve::deviation` gibt die Abweichung von einem Ziel je Band. Die vier Bereiche selbst misst die App wie bisher direkt aus den Bins, damit die abgestimmten Ziele der Presets und Spuren gültig bleiben.
+
+**Erkennung** (`style/detection.rs`): „Automatisch“ liest Stil, Prompt und Caption des Songs in dieser Reihenfolge, in Kleinbuchstaben und mit Leerzeichen statt Satz- und Bindezeichen, „Hip-Hop“ und „hip hop“ lesen sich also gleich. Es gewinnt die Stilrichtung, deren Genre zuerst genannt ist, an derselben Stelle das längere („electro pop“ ist Pop, „hardcore techno“ Elektronisch). Genres zählen nur als ganze Wörter, „rapped“ ist kein Rap. In Chinesisch und Japanisch, die keine Leerzeichen zwischen Wörtern kennen, zählt jede Fundstelle. Findet die App kein Genre, nimmt sie Neutral, zum Beispiel für „ambient“.
+
+| Stilrichtung | Genres, Auswahl |
+| --- | --- |
+| Pop | pop, synthpop, electro pop, dance pop, k-pop, Schlager, поп, ポップ, 流行 |
+| Elektronisch/Club | electronic, electro, edm, techno, house, trance, dubstep, drum and bass, hardtekk, gabber, club, dance, rave, synthwave, elektronisch, electrónica, электроника, テクノ, 电子 |
+| Rock | rock, punk, Deutschpunk, metal, grunge, hardcore, ska, emo, рок, панк, ロック, 摇滚 |
+| Hip-Hop | hip hop, rap, trap, boom bap, trip hop, drill, grime, lo-fi, хип-хоп, рэп, ヒップホップ, 嘻哈, 说唱 |
+| Akustisch | acoustic, unplugged, folk, singer-songwriter, country, classical, orchestral, chamber, akustisch, Volksmusik, Klassik, Kammermusik, Liedermacher, Streichmusik, acústico, акустика, アコースティック, 民谣 |
+
+Die vollständige Liste steht in `style/detection.rs`. Sie deckt die zwölf Sprachen der App ab. Meist bleiben Genres auch dort englisch, eigene Wörter gibt es vor allem für „elektronisch“ und „akustisch“.
+
+**Speichern:** `options.style` fehlt für „Automatisch“. Der Auftrag setzt den erkannten Stil ein (`Options::for_song`), `result.options.style` nennt also immer die verwendete Stilrichtung. Der Dialog öffnet die Wahl des letzten Masters wieder, „Automatisch“ zeigt den erkannten Stil in Klammern (Befehl `master_style`). Gespeicherte Master und Aufträge ohne `style` laden als „Automatisch“.
+
 ## Ablauf
 
-1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz) und Anteil des Seitensignals.
+1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz), das geglättete Langzeitspektrum in Terzbändern und Anteil des Seitensignals.
 2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Jede Spur bekommt einen EQ und einen Kompressor, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter, bei „Stark“ auf dem Gesang zusätzlich einen De-Esser. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
-3. **Gesamtklang** (`plan.rs`): Entzerrung, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung.
+3. **Gesamtklang** (`plan.rs`): Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung.
 4. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
 Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
@@ -73,7 +141,7 @@ Nur der dritte Fall braucht die GPU. Die App lädt kein Modell ungefragt.
 
 Jede Spur durchläuft einen EQ mit drei Bändern (Tiefen als Kuhschwanz, Mitten als Glocke mit Q 0,7, Höhen als Kuhschwanz) und dahinter einen Kompressor ohne Vorausschau mit weichem Knie von 6 dB. Die Schwelle zählt in dB über der integrierten Lautheit der Spur, so passt derselbe Wert zu leisen und lauten Spuren. Ein zusätzlicher Lesedurchgang (`makeup.rs`) misst die Lautheit vor und nach dem Kompressor und gleicht den Unterschied aus. Der Kompressor verändert also die Dynamik, aber nicht den Anteil der Spur am Mix. Den Pegel regelt weiterhin „Mix anpassen“. Spuren unter −45 LUFS gelten als still. Sie bekommen weder EQ noch Kompressor, auch keine eigenen Werte, „Mix anpassen“ wirkt aber weiterhin.
 
-**Vorschlag** (`proposal.rs`, `track_target.rs`): Die App misst jede Spur mit `profile.rs` und vergleicht sie mit einem Ziel je Spur.
+**Vorschlag** (`proposal.rs`, `track_target.rs`): Die App misst jede Spur mit `profile.rs` und vergleicht sie mit einem Ziel je Spur. Die Tabelle gilt für die neutrale Zielkurve, andere Stilrichtungen verschieben Tiefen, Mitten und Höhen wie unter [Zielkurven](#zielkurven).
 
 - **EQ:** Jedes Band folgt einem Messwert relativ zur Spurmitte (500 bis 2500 Hz) und korrigiert nur, was vom Ziel abweicht, höchstens um 1,5 dB.
 - **Kompressor:** Der Crestfaktor ist der Abstand zwischen üblicher Spitze (99. Perzentil der Spitzen in 10-ms-Fenstern) und Lautheit. Liegt er über dem Ziel, setzt die App die Schwelle um die Tiefe unter den Crestfaktor und wählt das Verhältnis so, dass die übliche Spitze um den Überschuss sinkt, höchstens um die maximale Absenkung. Dichte Spuren bekommen keinen Kompressor (Verhältnis 1:1).
@@ -104,7 +172,7 @@ Die Presets verschieben die Ziele aller Spuren:
 | Warm | +0,5 dB | +1 dB | −1 dB | +1 dB |
 | Klar | – | −1 dB | +1 dB | – |
 
-`Preset::track(Role)` liefert das Ziel einer Spur. Zielkurven je Genre (#520) können dort später ein eigenes `TrackTarget` liefern, ohne Vorschlag, Regler oder Speicherung zu ändern.
+`Preset::track(Role, &Curve)` liefert das Ziel einer Spur mit der Zielkurve der Stilrichtung.
 
 **Grenzen** (`track_settings.rs`): Die App rechnet nur die Änderung einer Spur zum Original hinzu. Was aus anderen Spuren in eine Spur hineinklingt, ändert sich deshalb mit. `bleed.rs` misst das: Jeder Frequenzanteil gehört der lautesten Rohspur, und gezählt wird, wie stark die Behandlung einer Spur die Anteile der anderen Spuren verändert, relativ zum Mix. Als Maßstab dient „Mix anpassen“ mit +3 dB, die bisher größte erlaubte Änderung einer Spur. Gemessen an den Songs 01 bis 03, ungünstigster Fall über alle Spuren, positiv heißt stärker als der Maßstab:
 
@@ -236,6 +304,8 @@ Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remast
 
 Die normalen Tests verwenden synthetische Signale und keine Modelle. `track_tests.rs` prüft EQ, Kompressor, Ausrichtung auf das Sample, auch für Gesang mit De-Esser, Grenzen und Vorschläge je Spur. `deesser/tests.rs` prüft, dass Zischlaute sinken, helle Stimmen bei 220 und 660 Hz ohne Zischlaute unberührt bleiben, die Stufe zwischen 3 und 10 kHz bei 44,1 und 48 kHz nie anhebt und nur „Stark“ einen De-Esser hat. `track_tests.rs` prüft außerdem, dass Übersprechen in der Gesangsspur eines Instrumentals unberührt bleibt. `preview_tests.rs` vergleicht einen Ausschnitt aus der Mitte eines Songs mit derselben Stelle des ganzen Masters, auch mit einem Kompressor mit 1000 ms Release nach einem lauten Vokal und einer Pause. Der Hardwaretest trennt mit echtem HTDemucs, mastert zweimal und prüft, dass der zweite Versuch dieselben Spuren nutzt. Die Variablen erklärt [Lokale Stem-Separation](stem-separation.md#prüfen).
 
+Zu den [Zielkurven](#zielkurven) prüft `style/tests.rs` Form und Verschiebung der Kurven und die Erkennung, auch in Kyrillisch, Japanisch und Chinesisch und mit Teilwörtern wie „rapped“. `balance_tests.rs` misst weißes Rauschen (3 dB mehr je Oktave, alle Bänder vorhanden), prüft, dass ein Song genau auf der Kurve seiner Stilrichtung mit „Ausgewogen“ unverändert bleibt und dass keine Stilrichtung über die Grenzen eines Presets hinaus korrigiert. `jobs/master/tests.rs` prüft, dass das Ergebnis den erkannten Stil nennt, während die gespeicherte Wahl „Automatisch“ bleibt.
+
 ```sh
 MUSIC_STEM_QA=/path/to/stem-fixtures MUSIC_STEM_QA_RESOURCES=/path/to/resources \
 MUSIC_STEM_QA_SUPERVISOR=/path/to/music-engine-supervisor \
@@ -257,4 +327,12 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages 
 MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages \
   cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored --nocapture \
   strong_passages_for_listening deesser_on_real_vocals
+```
+
+Messungen und Hörproben zu den Zielkurven liefern die ignorierten Tests in `curve_listening.rs`. `MUSIC_MASTER_SONGS_QA` nennt einen Ordner mit WAV-Dateien, daneben je Song optional eine Textdatei gleichen Namens mit Stil und Prompt. `target_curves_of_real_songs` gibt je Song den erkannten Stil, die vier Bereiche gemessen und auf der Kurve, die Korrekturen von „Ausgewogen“ mit neutraler und mit erkannter Kurve und die Abweichung je Terzband aus. `masters_for_listening` schreibt nach `MUSIC_MASTER_SONGS_OUT` je Song das Original (`A`), den Master mit „Ausgewogen“ und neutraler Kurve wie auf `main` (`B`) und mit der Kurve des erkannten Stils (`C`), dazu dasselbe mit „Druckvoll“ (`D`, `E`), alle aus der Stereosumme. An sechs Songs (Punk, Boom Bap, Electro Pop, Hardtekk, Streichmusik, Trip-Hop) waren B und C bei drei Songs bitgleich, bei den übrigen lag ihr Unterschied 30 bis 46 dB unter dem Signal. D und E unterschieden sich nur bei Hardtekk (21 dB unter dem Signal) und Trip-Hop (15 dB) deutlicher. Die Grenzen der Presets bestimmen also meist das Ergebnis: Mit „Ausgewogen“ hat der Bass keinen Spielraum, und wo Präsenz, Luft oder der Bass von „Druckvoll“ weit vom Ziel liegen, korrigiert jede Kurve bis an dieselbe Grenze. Die Kurve entscheidet bei Songs nahe am Ziel und in den Vorschlägen für die Spuren. Ein Hörvergleich steht noch aus.
+
+```sh
+MUSIC_MASTER_SONGS_QA=/path/to/songs MUSIC_MASTER_SONGS_OUT=/path/to/masters \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib mastering::curve_listening \
+  -- --ignored --nocapture --test-threads 1
 ```

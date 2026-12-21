@@ -11,11 +11,12 @@ Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn
 
 1. Klicke in der Songzeile oder in den Songdetails auf **Mastern**.
 2. Wähle ein **Preset**.
-3. Wähle die **Grundlage**: **Stereosumme** oder **Getrennte Spuren**.
-4. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
-5. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
-6. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
-7. Klicke auf **Mastern**.
+3. Prüfe die **Stilrichtung**. Meist passt **Automatisch**.
+4. Wähle die **Grundlage**: **Stereosumme** oder **Getrennte Spuren**.
+5. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
+6. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
+7. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
+8. Klicke auf **Mastern**.
 
 Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster schließen und weiterarbeiten. Das Fenster zeigt den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent. Mit **Abbrechen** im Fenster oder in der Auftragsqueue stoppst du es. Ist es fertig, spielt der Song automatisch den Master. In der Songzeile steht dann **✓ Master** statt **Mastern**. Ein Klick darauf öffnet dasselbe Fenster.
 
@@ -29,6 +30,23 @@ Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster sc
 | **Klar** | Aufgeräumte Mitten, mehr Details |
 
 Ein Preset ist ein Ziel und kein fester Effekt. Die App korrigiert nur, was davon abweicht, und das nur in Grenzen. Je nach Song fällt der Unterschied deshalb größer oder kleiner aus. Probier ruhig mehrere aus.
+
+## Stilrichtung
+
+Jede Stilrichtung hat eine eigene Zielkurve für die Klangbalance, also dafür, wie viel Bass, Mitten und Höhen ein fertiger Mix dieser Richtung ungefähr hat. Die App misst den Song und vergleicht ihn mit dieser Kurve. Das Preset bleibt der Klangcharakter darüber, die Grenzen des Presets gelten weiter.
+
+| Stilrichtung | Zielkurve im Vergleich zu Neutral |
+| --- | --- |
+| **Neutral** | Passt zu jedem Song, die Presets sind darauf abgestimmt |
+| **Pop** | Etwas mehr Bass, hellere Präsenz und mehr Luft |
+| **Elektronisch/Club** | Deutlich mehr Tiefbass, etwas mehr Luft |
+| **Rock** | Weniger Tiefbass, Höhen etwa wie Neutral |
+| **Hip-Hop** | Am meisten Bass, dunklere Höhen |
+| **Akustisch** | Weniger Tiefbass, natürliche Höhen |
+
+**Automatisch** liest Stil, Prompt und Beschreibung des Songs und nimmt die Stilrichtung, die dort zuerst genannt ist, etwa „Trip-Hop“ oder „Deutschpunk“. Findet die App keine, nimmt sie **Neutral**. In Klammern steht, was sie erkannt hat. Passt das nicht, wähle die Stilrichtung selbst.
+
+Mit dem Preset **Ausgewogen** bleibt der Bass der Stereosumme unberührt, dort wirkt die Stilrichtung vor allem auf Mitten und Höhen. Mehr Bass bringen **Druckvoll** und **Warm** und, mit getrennten Spuren, der Vorschlag für Schlagzeug und Bass.
 
 ## Stereosumme oder getrennte Spuren?
 
@@ -47,7 +65,7 @@ Mit getrennten Spuren kannst du unter **Mix anpassen** Gesang, Schlagzeug, Bass 
 
 ### Spuren bearbeiten
 
-Unter **Spuren bearbeiten** bekommt jede Spur einen Kompressor und einen EQ. Die App misst die Spuren und schlägt Werte passend zum Preset vor: Sehr dynamische Spuren werden etwas verdichtet, dumpfe oder dröhnende etwas entzerrt. Was schon passt, bleibt unverändert.
+Unter **Spuren bearbeiten** bekommt jede Spur einen Kompressor und einen EQ. Die App misst die Spuren und schlägt Werte passend zu Preset und Stilrichtung vor: Sehr dynamische Spuren werden etwas verdichtet, dumpfe oder dröhnende etwas entzerrt. Was schon passt, bleibt unverändert.
 
 Vorschläge und Vorhören gibt es, sobald der Song getrennte Spuren hat. Gibt es schon ein fertiges Spurprojekt derselben Aufnahme, getrennt mit HTDemucs in vier Spuren, kannst du sofort feinjustieren und vorhören. Sonst mastere den Song zuerst einmal mit getrennten Spuren, der erste Master verwendet den Vorschlag. Danach kannst du feinjustieren:
 
@@ -125,7 +143,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
 
-Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Auch Kompressor und EQ einzelner Spuren kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen. Auch Kompressor und EQ einzelner Spuren kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
 
 ## Neu mastern oder entfernen
 

@@ -11,11 +11,12 @@ Mastering gives a finished song its final polish: the app measures it and adjust
 
 1. Click **Master** in the song row or in the song details.
 2. Choose a **Preset**.
-3. Choose what it is **Based on**: **Stereo mix** or **Separated tracks**.
-4. Choose the strength of the **Spectral filter** or turn it off.
-5. If you want the song to be louder, choose a method for the **Maximizer**.
-6. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
-7. Click **Master**.
+3. Check the **Style**. **Automatic** usually fits.
+4. Choose what it is **Based on**: **Stereo mix** or **Separated tracks**.
+5. Choose the strength of the **Spectral filter** or turn it off.
+6. If you want the song to be louder, choose a method for the **Maximizer**.
+7. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
+8. Click **Master**.
 
 Mastering runs in the [queue](../queue/). You can close the window and carry on working. The window shows the current step and, while the master is being rendered, the progress in percent. Stop it with **Cancel** in the window or in the queue. Once it is done, the song plays the master automatically. The song row then shows **✓ Master** instead of **Master**. Clicking it opens the same window.
 
@@ -29,6 +30,23 @@ Mastering runs in the [queue](../queue/). You can close the window and carry on 
 | **Clear** | Tidy mids, more detail |
 
 A preset is a target, not a fixed effect. The app only corrects what differs from it, and only within limits. How much you notice therefore depends on the song. Feel free to try several.
+
+## Style
+
+Every style has its own target curve for the tonal balance: roughly how much bass, mids and highs a finished mix of that style has. The app measures the song and compares it with this curve. The preset stays the sound character on top, and its limits still apply.
+
+| Style | Target curve compared with Neutral |
+| --- | --- |
+| **Neutral** | Suits every song, the presets are tuned to it |
+| **Pop** | A little more bass, brighter presence and more air |
+| **Electronic/Club** | Clearly more low bass, a little more air |
+| **Rock** | Less low bass, highs about as Neutral |
+| **Hip-hop** | The most bass, darker highs |
+| **Acoustic** | Less low bass, natural highs |
+
+**Automatic** reads the style, prompt and description of the song and takes the style named there first, such as "trip-hop" or "punk". If it finds none, it takes **Neutral**. What it detected is shown in brackets. If that does not fit, choose the style yourself.
+
+With the preset **Balanced**, the bass of the stereo mix stays untouched, so the style mainly acts on mids and highs there. **Punchy** and **Warm** bring more bass, and so does the proposal for drums and bass with separated tracks.
 
 ## Stereo mix or separated tracks?
 
@@ -47,7 +65,7 @@ With separated tracks, **Adjust mix** lets you turn vocals, drums, bass and othe
 
 ### Treat tracks
 
-Under **Treat tracks**, every track gets a compressor and an EQ. The app measures the tracks and proposes values that suit the preset: very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
+Under **Treat tracks**, every track gets a compressor and an EQ. The app measures the tracks and proposes values that suit the preset and style: very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
 
 Proposals and preview are available once the song has separated tracks. If a finished stem project of the same recording already exists, separated with HTDemucs into four tracks, you can fine-tune and preview right away. Otherwise master the song with separated tracks once first; the first master uses the proposal. Then you can fine-tune:
 
@@ -125,7 +143,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* It can also set the compressor and EQ of single tracks, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one. It can also set the compressor and EQ of single tracks, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 
