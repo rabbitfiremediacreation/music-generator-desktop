@@ -17,13 +17,18 @@ impl Curve {
     /// The curve through `level` at the center of every band, shifted so that its body lies at
     /// 0 dB.
     pub fn from_fn(level: impl Fn(f64) -> Option<f64>) -> Self {
-        let absolute = Self(std::array::from_fn(|band| level(center(band))));
+        let absolute = Self::through(level);
         let body = absolute.level(BODY);
         Self(
             absolute
                 .0
                 .map(|level| level.zip(body).map(|(level, body)| level - body)),
         )
+    }
+
+    /// The curve through `level` at the center of every band, as it is.
+    pub fn through(level: impl Fn(f64) -> Option<f64>) -> Self {
+        Self(std::array::from_fn(|band| level(center(band))))
     }
 
     /// The level of the bands whose centers lie within `from` and `to`, averaged as power.
@@ -34,6 +39,13 @@ impl Curve {
             .map(|level| 10f64.powf(level / 10.0))
             .collect();
         (!powers.is_empty()).then(|| decibels(powers.iter().sum::<f64>() / powers.len() as f64))
+    }
+
+    /// This curve in the bands that `support` holds, so that both cover the same frequencies.
+    pub fn within(&self, support: &Self) -> Self {
+        Self(std::array::from_fn(|band| {
+            self.0[band].filter(|_| support.0[band].is_some())
+        }))
     }
 
     /// How far this curve lies above `target` in every band that both have.

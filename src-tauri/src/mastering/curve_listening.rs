@@ -1,9 +1,10 @@
 //! Target curves against real songs. `MUSIC_MASTER_SONGS_QA` names a folder of WAV files, each
-//! with an optional text file of the same name that holds the style and prompt of the song.
+//! with an optional text file of the same name that holds style, prompt and caption of the song,
+//! one per line.
 //! Masters land in `MUSIC_MASTER_SONGS_OUT`.
 use super::{
-    plan::balance, proposal::Measure, render::measure, render::render, work::Work, Options, Preset,
-    Style,
+    goal::Goal, plan::balance, proposal::Measure, render::measure, render::render, work::Work,
+    Amount, Options, Preset, Style,
 };
 use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
@@ -33,7 +34,8 @@ fn songs() -> Vec<PathBuf> {
 
 /// The style the app detects from the text next to `song`.
 fn style(song: &Path) -> Style {
-    Style::detect(&std::fs::read_to_string(song.with_extension("txt")).unwrap_or_default())
+    let text = std::fs::read_to_string(song.with_extension("txt")).unwrap_or_default();
+    Style::detect(text.lines())
 }
 
 fn work() -> Work {
@@ -60,21 +62,19 @@ fn target_curves_of_real_songs() {
         let curve = style.curve();
         let measured = MEASURES.map(|measure| measure.of(&profile));
         let target = MEASURES.map(|measure| curve.level(measure.range()).unwrap());
-        let gains = |style| {
-            let options = Options {
-                style: Some(style),
-                ..Options::default()
-            };
-            decibels(balance(&profile, options))
+        let gains = |style, amount| {
+            let goal = Goal::new(style, amount, &profile.spectrum);
+            decibels(balance(&profile, Preset::Balanced, &goal))
         };
         let deviation = profile.spectrum.deviation(&curve);
         println!(
-            "{}\t{style:?}\tmeasured {}\tcurve {}\tneutral {}\tstyle {}\tbands {}",
+            "{}\t{style:?}\tmeasured {}\tcurve {}\tneutral {}\tstyle {}\tfull {}\tbands {}",
             song.file_stem().unwrap().to_string_lossy(),
             decibels(measured),
             decibels(target),
-            gains(Style::Neutral),
-            gains(style),
+            gains(Style::Neutral, Amount::default()),
+            gains(style, Amount::default()),
+            gains(style, Amount(100)),
             decibels(
                 deviation
                     .bands()
@@ -84,9 +84,9 @@ fn target_curves_of_real_songs() {
     }
 }
 
-/// Per song the original (`A`), the master of "Balanced" with the neutral curve as on `main`
-/// (`B`) and with the curve of the detected style (`C`), and the same with "Punchy" (`D`, `E`),
-/// whose bass has room to move. All come from the stereo mix.
+/// Per song the original (`A`) and masters with "Balanced": with the neutral curve as on `main`
+/// (`B`), and with the curve of the detected style at half (`C`) and full amount (`D`). All come
+/// from the stereo mix.
 #[test]
 #[ignore = "needs real songs"]
 fn masters_for_listening() {
@@ -96,16 +96,18 @@ fn masters_for_listening() {
         let name = song.file_stem().unwrap().to_string_lossy().into_owned();
         let detected = style(&song);
         std::fs::copy(&song, out.join(format!("{name}-A-original.wav"))).unwrap();
-        for (letter, preset, style) in [
-            ("B", Preset::Balanced, Style::Neutral),
-            ("C", Preset::Balanced, detected),
-            ("D", Preset::Punchy, Style::Neutral),
-            ("E", Preset::Punchy, detected),
+        for (letter, style, amount) in [
+            ("B", Style::Neutral, Amount(0)),
+            ("C", detected, Amount(50)),
+            ("D", detected, Amount(100)),
         ] {
-            let label = format!("{preset:?}-{style:?}").to_lowercase();
+            let label = match style {
+                Style::Neutral => "balanced-neutral".to_owned(),
+                style => format!("balanced-{style:?}-{}", amount.0).to_lowercase(),
+            };
             let options = Options {
-                preset,
                 style: Some(style),
+                style_amount: amount,
                 ..Options::default()
             };
             let target = out.join(format!("{name}-{letter}-{label}.wav"));

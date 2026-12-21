@@ -11,7 +11,7 @@ Mastering gives a finished song its final polish: the app measures it and adjust
 
 1. Click **Master** in the song row or in the song details.
 2. Choose a **Preset**.
-3. Check the **Style**. **Automatic** usually fits.
+3. Check the **Style** and its **Style strength**. **Automatic** and 50 % usually fit.
 4. Choose what it is **Based on**: **Stereo mix** or **Separated tracks**.
 5. Choose the strength of the **Spectral filter** or turn it off.
 6. If you want the song to be louder, choose a method for the **Maximizer**.
@@ -33,7 +33,7 @@ A preset is a target, not a fixed effect. The app only corrects what differs fro
 
 ## Style
 
-Every style has its own target curve for the tonal balance: roughly how much bass, mids and highs a finished mix of that style has. The app measures the song and compares it with this curve. The preset stays the sound character on top, and its limits still apply.
+Every style has its own target curve for the tonal balance: roughly how much bass, mids and highs a finished mix of that style has. The app measures the song and compares it with this curve. The preset stays the sound character on top.
 
 | Style | Target curve compared with Neutral |
 | --- | --- |
@@ -44,9 +44,11 @@ Every style has its own target curve for the tonal balance: roughly how much bas
 | **Hip-hop** | The most bass, darker highs |
 | **Acoustic** | Less low bass, natural highs |
 
-**Automatic** reads the style, prompt and description of the song and takes the style named there first, such as "trip-hop" or "punk". If it finds none, it takes **Neutral**. What it detected is shown in brackets. If that does not fit, choose the style yourself.
+**Automatic** reads the style of the song first, then the prompt, then the description, and takes the style named there first, such as "trip-hop" or "punk". Negated ones such as "no rock" do not count. If it finds none, it takes **Neutral**. What it detected is shown in brackets. If that does not fit, choose the style yourself.
 
-With the preset **Balanced**, the bass of the stereo mix stays untouched, so the style mainly acts on mids and highs there. **Punchy** and **Warm** bring more bass, and so does the proposal for drums and bass with separated tracks.
+**Style strength** sets how far the style may go beyond the limits of the preset. At 0 % it only acts within them: with **Balanced**, the bass of the stereo mix then stays untouched and presence and air are never lowered. The higher the strength, the further the style may pull the song its way, up to 3 dB per band at 100 %, but never past its curve. So a hip-hop song with too little bass gets more bass even with **Balanced**, and dark styles may take back presence and air. A song that already fits the curve stays unchanged at any strength. **Neutral** ignores the strength and sounds as before.
+
+**Punchy** and **Warm** also bring more bass, and so does the proposal for the drums with separated tracks. The bass track keeps its tone and is only evened out.
 
 ## Stereo mix or separated tracks?
 
@@ -143,7 +145,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one. It can also set the compressor and EQ of single tracks, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength as well. It can also set the compressor and EQ of single tracks, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 

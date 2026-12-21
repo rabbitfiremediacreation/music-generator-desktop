@@ -10,6 +10,7 @@ mod decision;
 mod deesser;
 mod excerpt;
 mod gain;
+mod goal;
 mod level;
 mod limiter;
 mod loudness;
@@ -55,9 +56,10 @@ mod track_tests;
 
 use crate::types::Song;
 use curve::Curve;
+use goal::Goal;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-pub use style::Style;
+pub use style::{Amount, Style};
 pub use track_settings::{Band, Compressor, Equalizer, TrackSettings, Treatment};
 
 /// The sound mastering aims for.
@@ -149,6 +151,10 @@ pub struct Options {
     /// the style, prompt and caption of the song. A finished master names the style it used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<Style>,
+    /// How far the style may reach beyond the limits of the preset, in percent: at 100 up to
+    /// 3 dB per band. The neutral style ignores it.
+    #[serde(default)]
+    pub style_amount: Amount,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -171,7 +177,7 @@ pub struct Options {
 impl Options {
     /// Whether every value lies within its limits.
     pub(crate) fn valid(&self) -> bool {
-        self.mix.valid() && self.treatment.valid()
+        self.mix.valid() && self.treatment.valid() && self.style_amount.valid()
     }
 
     /// These options for `song`, with what the app knows about it: whether it was requested
@@ -184,9 +190,9 @@ impl Options {
         }
     }
 
-    /// The target curve of the tonal balance.
-    fn curve(&self) -> Curve {
-        self.style.unwrap_or_default().curve()
+    /// What the tone of a song or track with the smoothed `spectrum` aims for.
+    fn goal(&self, spectrum: &Curve) -> Goal {
+        Goal::new(self.style.unwrap_or_default(), self.style_amount, spectrum)
     }
 }
 

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flashSong, renderFlash } from "../flash/test-support";
 import { setLang } from "../i18n.js";
@@ -55,7 +55,7 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
   expect(vocals.getAttribute("aria-valuetext")).toBe("+1,5 dB");
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")).toEqual([
-    { id: "song", options: { preset: "warm", spectral: "strong", maximizer: "clip", loudness: "loud", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
+    { id: "song", options: { preset: "warm", style_amount: 50, spectral: "strong", maximizer: "clip", loudness: "loud", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
   ]));
 });
 
@@ -81,6 +81,20 @@ it("follows the detected style until the listener picks another one", async () =
   fireEvent.click(radio("Automatisch (Hip-Hop)"));
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")[2]).toMatchObject({ options: { style: null } }));
+});
+
+it("lets the listener set how strongly the style reaches beyond the preset", async () => {
+  mocks.invoke.mockImplementation(async (command: string) =>
+    command === "stem_models" ? { models: [{ id: "htdemucs", status: "ready" }] } : command === "master_style" ? "rock" : song());
+  await open(song());
+  const strength = await screen.findByRole<HTMLInputElement>("slider", { name: "Stilstärke" });
+  await waitFor(() => expect(strength.disabled).toBe(false));
+  expect(strength.getAttribute("aria-valuetext")).toBe("50\u00a0%");
+  fireEvent.change(strength, { target: { value: "100" } });
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style_amount: 100 } }));
+  fireEvent.click(radio("Neutral"));
+  expect(strength.disabled).toBe(true);
 });
 
 it("explains a missing separation model and leads to the models", async () => {
@@ -110,7 +124,7 @@ it.each([
 it("offers no vocals for an instrumental", async () => {
   await open(song({ lyrics: "[Instrumental]" }));
   fireEvent.click(screen.getByText("Mix anpassen"));
-  expect(screen.getAllByRole("slider").length).toBe(3);
+  expect(within(screen.getByText("Mix anpassen").closest("details")!).getAllByRole("slider").length).toBe(3);
 });
 
 it("opens an existing master with its values and can switch to the original or remove it", async () => {

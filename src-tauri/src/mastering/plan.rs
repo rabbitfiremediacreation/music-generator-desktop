@@ -4,12 +4,12 @@ use super::{
     booming::Booming,
     chain::Stage,
     deesser,
-    preset::{offset, Correction},
+    goal::Goal,
     profile::Profile,
     proposal::Measure,
     resonance::{Resonance, Settings},
     width::Width,
-    Options, Spectral,
+    Options, Preset, Spectral,
 };
 use crate::{
     signal::biquad::{eq, Band, Biquad},
@@ -26,7 +26,8 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
         return Vec::new();
     };
     let target = options.preset.target();
-    let [bass, warmth, presence, air] = balance(profile, options);
+    let goal = options.goal(&profile.spectrum);
+    let [bass, warmth, presence, air] = balance(profile, options.preset, &goal);
     let mut stages = equalizer(
         &[
             (Band::Low, 90.0, bass),
@@ -51,21 +52,16 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
     stages
 }
 
-/// Gains for bass, warmth, presence and air. Each band moves towards the target of the preset,
-/// shifted onto the target curve of the style, see `offset`. The shelf for presence already reaches
-/// into the air, so only the rest of the air is corrected on its own.
-pub(super) fn balance(profile: &Profile, options: Options) -> [f64; 4] {
-    let target = options.preset.target();
-    let curve = options.curve();
-    let gain = |correction: Correction, measure: Measure, measured: f64| {
-        correction.shifted(offset(&curve, measure)).gain(measured)
-    };
-    let presence = gain(target.presence, Measure::Presence, profile.presence);
+/// Gains for bass, warmth, presence and air, as `preset` and `goal` aim for them. The shelf for
+/// presence already reaches into the air, so only the rest of the air is corrected on its own.
+pub(super) fn balance(profile: &Profile, preset: Preset, goal: &Goal) -> [f64; 4] {
+    let target = preset.target();
+    let presence = goal.sum(target.presence, Measure::Presence, profile, 0.0);
     [
-        gain(target.bass, Measure::Bass, profile.bass),
-        gain(target.warmth, Measure::Warmth, profile.warmth),
+        goal.sum(target.bass, Measure::Bass, profile, 0.0),
+        goal.sum(target.warmth, Measure::Warmth, profile, 0.0),
         presence,
-        gain(target.air, Measure::Air, profile.air + presence),
+        goal.sum(target.air, Measure::Air, profile, presence),
     ]
 }
 

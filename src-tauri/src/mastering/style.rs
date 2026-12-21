@@ -23,6 +23,29 @@ pub enum Style {
     Acoustic,
 }
 
+/// How far a style may reach beyond the limits of the preset, in percent. At 0 it acts only
+/// within them.
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
+#[serde(transparent)]
+pub struct Amount(#[schemars(range(max = 100))] pub u8);
+
+impl Default for Amount {
+    fn default() -> Self {
+        Self(50)
+    }
+}
+
+impl Amount {
+    pub(super) fn valid(self) -> bool {
+        self.0 <= 100
+    }
+
+    /// The amount as a share between 0 and 1.
+    pub(super) fn share(self) -> f64 {
+        f64::from(self.0) / 100.0
+    }
+}
+
 /// A target curve as parameters. It follows pink noise up to `PIVOT` and falls by `tilt` decibels
 /// per octave above, with `low` decibels more in the bass and `high` more in the air.
 struct Shape {

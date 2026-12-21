@@ -1,6 +1,7 @@
 //! Proposes compressor and equalizer for a track from its measurements and a target. The presets
-//! and the target curve of the style give the target, see `track_target.rs`.
+//! give the target, see `track_target.rs`, and the style moves it, see `Goal`.
 use super::{
+    goal::Goal,
     preset::Correction,
     profile::{tone::BANDS, Profile},
     track_settings::{Band, Compressor, Equalizer, TrackSettings},
@@ -58,11 +59,13 @@ pub(super) struct TrackTarget {
     pub release_ms: f64,
 }
 
-/// Settings that bring a track closer to `target`. A track that already fits keeps neutral ones.
-pub(super) fn propose(profile: &Profile, target: &TrackTarget) -> TrackSettings {
+/// Settings that bring a track closer to `target` and `goal`, within what the controls allow. A
+/// track that already fits keeps neutral ones.
+pub(super) fn propose(profile: &Profile, target: &TrackTarget, goal: &Goal) -> TrackSettings {
+    let (lowest, highest) = Band::GAIN;
     let band = |aim: Aim| Band {
         frequency: aim.frequency,
-        gain: tenths(aim.correction.gain(aim.measure.of(profile))),
+        gain: tenths(goal.track(aim.correction, aim.measure, profile)).clamp(lowest, highest),
     };
     TrackSettings {
         compressor: compressor(profile, target),

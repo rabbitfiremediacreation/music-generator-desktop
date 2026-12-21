@@ -1,4 +1,4 @@
-use super::{preview, requests, song_tracks, Options, Preset, Style, Treatment};
+use super::{preview, requests, song_tracks, Amount, Options, Preset, Style, Treatment};
 use crate::{error::Result, state::AppState, types::Song};
 use std::sync::Arc;
 use tauri::{AppHandle, State};
@@ -79,8 +79,15 @@ pub(crate) async fn propose_master(
     id: String,
     preset: Preset,
     style: Option<Style>,
+    style_amount: Option<Amount>,
 ) -> Result<Option<Treatment>> {
-    song_tracks::proposals(&state, &id, preset, style).await
+    let options = Options {
+        preset,
+        style,
+        style_amount: style_amount.unwrap_or_default(),
+        ..Options::default()
+    };
+    song_tracks::proposals(&state, &id, options).await
 }
 
 /// The style the app detects from the style, prompt and caption of the song.

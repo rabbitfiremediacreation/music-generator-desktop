@@ -1,8 +1,11 @@
 //! Compressor and equalizer of single tracks, with synthetic signals.
 use super::{
     audio::Block,
+    balance_tests::{AMOUNTS, STYLES},
     chain::Chain,
+    curve::Curve,
     decision::decide,
+    goal::Goal,
     preview,
     profile::{Meter, Profile},
     proposal::propose,
@@ -11,7 +14,7 @@ use super::{
     track_plan::{Role, ROLES},
     tracks,
     work::Work,
-    Band, Compressor, Equalizer, Options, Preset, Spectral, Style, TrackSettings, Treatment,
+    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Treatment,
 };
 use crate::{
     error::Error,
@@ -31,14 +34,6 @@ const PRESETS: [Preset; 4] = [
     Preset::Punchy,
     Preset::Warm,
     Preset::Clear,
-];
-const STYLES: [Style; 6] = [
-    Style::Neutral,
-    Style::Pop,
-    Style::Electronic,
-    Style::Rock,
-    Style::HipHop,
-    Style::Acoustic,
 ];
 
 /// Settings that leave a track as it is.
@@ -378,6 +373,7 @@ fn profile(loudness: f64, crest: f64, tone: f64) -> Profile {
         warmth: tone,
         presence: tone,
         air: tone,
+        spectrum: Curve::through(|_| Some(tone)),
         ..Profile::default()
     }
 }
@@ -391,13 +387,16 @@ fn proposals_stay_within_the_limits() {
             15.0 + 15.0 * noise(&mut seed),
             40.0 * noise(&mut seed),
         );
-        for (preset, style) in PRESETS
+        for (style, amount) in STYLES
             .into_iter()
-            .flat_map(|preset| STYLES.map(|style| (preset, style)))
+            .flat_map(|style| AMOUNTS.map(|amount| (style, amount)))
         {
-            for role in ROLES {
-                let proposal = propose(&profile, &preset.track(role, &style.curve()));
-                assert!(options(only(role, proposal)).valid(), "{proposal:?}");
+            let goal = Goal::new(style, amount, &profile.spectrum);
+            for preset in PRESETS {
+                for role in ROLES {
+                    let proposal = propose(&profile, &preset.track(role), &goal);
+                    assert!(options(only(role, proposal)).valid(), "{proposal:?}");
+                }
             }
         }
     }
@@ -405,17 +404,17 @@ fn proposals_stay_within_the_limits() {
 
 #[test]
 fn only_dynamic_tracks_get_a_compressor() {
-    let neutral = Style::Neutral.curve();
-    let target = Preset::Balanced.track(Role::Vocals, &neutral);
-    let dynamic = propose(&profile(-20.0, 20.0, 0.0), &target).compressor;
-    let dense = propose(&profile(-20.0, 6.0, 0.0), &target).compressor;
+    let target = Preset::Balanced.track(Role::Vocals);
+    let dynamic = propose(&profile(-20.0, 20.0, 0.0), &target, &Goal::Preset).compressor;
+    let dense = propose(&profile(-20.0, 6.0, 0.0), &target, &Goal::Preset).compressor;
     assert!(dynamic.ratio > 1.2, "{dynamic:?}");
     assert_eq!(dense.ratio, 1.0);
-    let punchy = Preset::Punchy.track(Role::Drums, &neutral);
-    let balanced = Preset::Balanced.track(Role::Drums, &neutral);
+    let punchy = Preset::Punchy.track(Role::Drums);
+    let balanced = Preset::Balanced.track(Role::Drums);
     let drums = profile(-20.0, 13.0, 0.0);
     assert!(
-        propose(&drums, &punchy).compressor.ratio > propose(&drums, &balanced).compressor.ratio
+        propose(&drums, &punchy, &Goal::Preset).compressor.ratio
+            > propose(&drums, &balanced, &Goal::Preset).compressor.ratio
     );
 }
 

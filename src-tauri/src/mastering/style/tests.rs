@@ -1,10 +1,10 @@
 use super::{
     super::{
         curve::{Curve, BODY},
-        preset::offset,
+        goal::Goal,
         proposal::Measure,
     },
-    Style,
+    Amount, Style,
 };
 
 const STYLES: [Style; 6] = [
@@ -21,6 +21,12 @@ const MEASURES: [Measure; 4] = [
     Measure::Presence,
     Measure::Air,
 ];
+
+/// How far `curve` moves the target of `measure`, for a song that holds every band.
+fn offset(curve: &Curve, measure: Measure) -> f64 {
+    let everywhere = Curve::through(|_| Some(0.0));
+    Goal::curve(curve, Amount::default(), &everywhere).shift(measure)
+}
 
 fn level(curve: &Curve, frequency: f64) -> f64 {
     curve
@@ -133,7 +139,7 @@ fn the_genre_named_first_decides() {
         ("lagoon ambient, muted bell mallets", Style::Neutral),
         ("", Style::Neutral),
     ] {
-        assert_eq!(Style::detect(text), style, "{text}");
+        assert_eq!(Style::detect([text]), style, "{text}");
     }
 }
 
@@ -145,8 +151,42 @@ fn parts_of_words_do_not_count() {
         "emotional ballad",
         "popular tune",
     ] {
-        assert_eq!(Style::detect(text), Style::Neutral, "{text}");
+        assert_eq!(Style::detect([text]), Style::Neutral, "{text}");
     }
+}
+
+#[test]
+fn negated_genres_do_not_count() {
+    for (text, style) in [
+        ("no rock, acoustic folk", Style::Acoustic),
+        ("ohne Rock, nur Pop", Style::Pop),
+        ("no rock", Style::Neutral),
+        ("rock without pop vocals", Style::Rock),
+        ("techno, not rap", Style::Electronic),
+        ("kein Schlager, sondern Techno", Style::Electronic),
+        ("sans rock, électronique", Style::Electronic),
+        ("sin rock, hip hop", Style::HipHop),
+        ("senza rock, folk", Style::Acoustic),
+        ("bez rock, pop", Style::Pop),
+        ("без рок, поп", Style::Pop),
+        ("rock yok, pop", Style::Pop),
+        ("ロックなし、ポップ", Style::Pop),
+        ("没有摇滚，流行", Style::Pop),
+        ("nonstop dance", Style::Electronic),
+        ("piano, no drums", Style::Neutral),
+    ] {
+        assert_eq!(Style::detect([text]), style, "{text}");
+    }
+}
+
+#[test]
+fn each_field_is_read_on_its_own() {
+    assert_eq!(Style::detect(["dance", "pop vocals"]), Style::Electronic);
+    assert_eq!(
+        Style::detect(["", "ambient", "hip hop beat"]),
+        Style::HipHop
+    );
+    assert_eq!(Style::detect(["no rock", "rock anthem"]), Style::Rock);
 }
 
 #[test]

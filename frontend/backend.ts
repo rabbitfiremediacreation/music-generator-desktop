@@ -98,8 +98,8 @@ export const backend = {
   },
   startMaster: (id: string, options: MasterOptions) => command<void>("master_song", { id, options }),
   /** The proposal per separated track, null while the song has no separated tracks. */
-  proposeMaster: (id: string, preset: MasterPreset, style?: MasterStyle | null) =>
-    command<MasterTreatment | null>("propose_master", { id, preset, style: style ?? null }),
+  proposeMaster: (id: string, preset: MasterPreset, style?: MasterStyle | null, styleAmount?: number) =>
+    command<MasterTreatment | null>("propose_master", { id, preset, style: style ?? null, styleAmount: styleAmount ?? null }),
   /** The style the app detects from the style, prompt and caption of the song. */
   masterStyle: (id: string) => command<MasterStyle>("master_style", { id }),
   /** The sample rate as u32, then original and master as paired float32 stereo frames, all little-endian. */
