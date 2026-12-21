@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { backend } from "../backend";
 import { curvesQuery } from "./curves";
 import type { CurveProgress, MasterCurve } from "./types";
@@ -11,19 +11,30 @@ let requests = Date.now();
 export interface CurveDraft { name: string; songs: string[]; files: string[] }
 export type CurveMeasurement = ReturnType<typeof useCurveMeasurement>;
 
-/** Computes one curve at a time and reports it to `onCreated`. Leaving the dialog stops the measurement. */
+/**
+ * Computes one curve at a time and reports it to `onCreated`. Leaving the dialog stops the measurement. `isRunning` is
+ * true from the click on, `measuring` only once the interface was drawn again.
+ */
 export function useCurveMeasurement(onCreated: (curve: MasterCurve) => void) {
-  const client = useQueryClient(), request = useRef(0), [progress, setProgress] = useState<CurveProgress | null>(null);
+  const client = useQueryClient(), running = useRef<number>(null), [progress, setProgress] = useState<CurveProgress | null>(null);
   const compute = useMutation({
-    mutationFn: ({ name, songs, files }: CurveDraft) => backend.createMasterCurve(name, songs, files, request.current = ++requests, setProgress),
+    mutationFn: ({ request, name, songs, files }: CurveDraft & { request: number }) => backend.createMasterCurve(name, songs, files, request, setProgress),
     onMutate: () => setProgress(null),
     onSuccess: async curve => {
       await client.invalidateQueries({ queryKey: curvesQuery().queryKey });
       onCreated(curve);
     },
+    onSettled: (_curve, _error, { request }) => { if (running.current === request) running.current = null; },
   });
-  const cancel = () => void backend.cancelMasterCurve(request.current).catch(() => {});
-  const leave = useEffectEvent(() => { if (compute.isPending) cancel(); });
-  useEffect(() => () => leave(), []);
-  return { compute, progress, cancel };
+  const isRunning = () => running.current !== null;
+  function start(draft: CurveDraft, onSuccess: () => void) {
+    if (isRunning()) return;
+    running.current = ++requests;
+    compute.mutate({ ...draft, request: running.current }, { onSuccess });
+  }
+  function cancel() {
+    if (running.current !== null) void backend.cancelMasterCurve(running.current).catch(() => {});
+  }
+  useEffect(() => cancel, []);
+  return { start, cancel, isRunning, measuring: compute.isPending, error: compute.error, progress };
 }

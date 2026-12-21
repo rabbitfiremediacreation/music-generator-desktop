@@ -16,7 +16,7 @@ interface Props { song: string; value: MasterOptions; disabled: boolean; onChang
 /**
  * The style or own curve whose target curve the master follows and how far it may reach beyond the preset.
  * "Automatic" names the style the app detects from the song.
- * Own curves follow the styles. A chosen curve that was deleted stays visible, because the app never picks another one instead.
+ * Own curves follow the styles and are marked, because a name may be the same as that of a style. A chosen curve that was deleted stays visible, because the app never picks another one instead.
  */
 export function MasterStyleChoice({ song, value, disabled, onChange }: Props) {
   const { t, language } = useI18n(), id = useId();
@@ -27,7 +27,7 @@ export function MasterStyleChoice({ song, value, disabled, onChange }: Props) {
   const options: { value: Choice; label: string }[] = [
     { value: AUTOMATIC, label: automatic },
     ...MASTER_STYLES.map(style => ({ value: style, label: t(`master_style_${style}`) })),
-    ...own.map(curve => ({ value: curve.id, label: curve.name })),
+    ...own.map(curve => ({ value: curve.id, label: t("master_curve_own", curve.name) })),
     ...(deleted ? [{ value: chosen, label: t("master_curve_deleted") }] : []),
   ];
   const choose = (choice: Choice) => onChange(choice === AUTOMATIC || isStyle(choice)

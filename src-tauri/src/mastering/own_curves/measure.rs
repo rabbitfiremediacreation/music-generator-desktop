@@ -118,13 +118,17 @@ async fn copy(path: &Path, folder: &Path) -> Result<PathBuf> {
     .await
 }
 
-/// The smoothed spectrum of a WAV file, in the bands that hold music.
+/// The smoothed spectrum of a WAV file, in the bands that music fills.
 pub(in crate::mastering) fn curve(wav: &Path, work: &Work) -> Result<Curve> {
     let Source { frames, rate, .. } = Source::open(wav)?;
     if frames > MAX_SECONDS * u64::from(rate) {
         return Err(message("master_curve_length"));
     }
-    let curve = render::measure(wav, work)?.spectrum.above(FLOOR_DB);
+    let profile = render::measure(wav, work)?;
+    let curve = profile
+        .spectrum
+        .above(FLOOR_DB)
+        .filled(&profile.upper.above(FLOOR_DB));
     if curve.level(BODY).is_none() {
         return Err(message("master_curve_silent"));
     }

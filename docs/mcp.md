@@ -126,7 +126,7 @@ Es ist keine Node-/Python-Installation nötig. stdout enthält ausschließlich M
 | Einstellungen | `update_settings`, `preview_library_move` | Expert Mode, CPU-Verhalten, Sprachmodellgerät, Exportformat, Timeout und vorab prüfbarer Bibliotheksort |
 | Bildanalyse | `suggest_music_from_images` | Eine Bildfolge lokal auswerten und zwei Instrumentalvorschläge für dieselbe Szene zurückgeben |
 | Audio | `analyze_audio`, `export_file` | Analyse lokaler Dateien; Audio, Lyrics und ZIP exportieren, mit `format` pro Export als WAV, MP3 (128/192/320 kbit/s), AAC, Ogg oder Original |
-| Übernahme | `preview_import`, `import_library` | Bestehende Installation prüfen und in eine leere Bibliothek importieren |
+| Übernahme | `preview_import`, `import_library` | Bestehende Installation prüfen und in eine leere Bibliothek importieren. `skipped_curves` nennt nicht übernommene eigene Zielkurven |
 | Stem-Modelle | `list_stem_models`, `set_stem_model` | Trennprofile und Engine prüfen, installierte Revision aktivieren oder die Katalogrevision samt Engine einrichten |
 | Trennung | `separate_song`, `list_stem_jobs`, `get_stem_job`, `cancel_stem_job`, `retry_stem_job` | Audioquelle und Zeitbereich trennen, Vorschau erzeugen, Projekt verfolgen und erneut starten |
 | Mixer | `list_stem_mixes`, `save_stem_mix`, `add_stem_track`, `generate_stem_track` | Mischfassungen lesen und speichern, externe oder mit ACE-Step erzeugte Spuren als Kanal hinzufügen |

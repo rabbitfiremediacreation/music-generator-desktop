@@ -42,6 +42,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     mutationFn: async () => { await (pending && master ? backend.cancelMaster(master.id) : backend.startMaster(song.id, options)); },
     onSettled: () => invalidateLibrary(client),
   });
+  const start = () => { if (pending || !measurement.isRunning()) run.mutate(); };
   return <Dialog open title={t("master_start")} onClose={onClose} className="master-dialog">
     <h2>{t("master_start")}</h2>
     <p className="small">{songLabel(song)} · {t("master_hint")}</p>
@@ -68,7 +69,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     {pending && master && <MasterProgress master={master} />}
     <div className="submit">
       <button type="button" className="sek" onClick={onClose}>{t("desktop_close")}</button>
-      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending || (!pending && measurement.compute.isPending)} onClick={() => run.mutate()}>
+      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending || (!pending && measurement.measuring)} onClick={start}>
         {t(pending ? "cancel" : master?.result ? "master_again" : "master_start")}
       </button>
     </div>

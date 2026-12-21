@@ -23,7 +23,12 @@ impl Curve {
 
     /// This curve shifted so that its body lies at 0 dB.
     pub fn relative(self) -> Self {
-        let body = self.level(BODY);
+        self.relative_to(&self)
+    }
+
+    /// This curve shifted like `song` when its body moves to 0 dB.
+    pub fn relative_to(self, song: &Self) -> Self {
+        let body = song.level(BODY);
         Self(
             self.0
                 .map(|level| level.zip(body).map(|(level, body)| level - body)),
@@ -71,9 +76,36 @@ impl Curve {
         }))
     }
 
+    /// This curve without the bands above the body that `upper` lacks, the levels where every band
+    /// ends. A band filled only in part, up to the cutoff of a codec or a sample rate, tells
+    /// nothing about its upper end.
+    pub fn filled(&self, upper: &Self) -> Self {
+        Self(std::array::from_fn(|band| {
+            self.0[band].filter(|_| center(band) <= BODY.1 || upper.0[band].is_some())
+        }))
+    }
+
+    /// Whether this curve knows every band between `from` and `to` that `song` holds.
+    pub fn covers(&self, song: &Self, (from, to): (f64, f64)) -> bool {
+        (0..BANDS)
+            .filter(|&band| (from..=to).contains(&center(band)))
+            .all(|band| self.0[band].is_some() || song.0[band].is_none())
+    }
+
     /// Whether every level lies within `most` decibels of the body.
     pub fn stays_within(&self, most: f64) -> bool {
         self.0.iter().flatten().all(|level| level.abs() <= most)
+    }
+
+    /// Whether both curves have the same bands with levels at most `most` decibels apart.
+    pub fn equals(&self, other: &Self, most: f64) -> bool {
+        self.0
+            .iter()
+            .zip(other.0)
+            .all(|(own, other)| match (own, other) {
+                (Some(own), Some(other)) => (own - other).abs() <= most,
+                (own, other) => own.is_none() && other.is_none(),
+            })
     }
 
     /// How far this curve lies above `target` in every band that both have.

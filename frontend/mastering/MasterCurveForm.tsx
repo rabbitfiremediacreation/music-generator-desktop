@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { backend } from "../backend";
 import { useI18n } from "../react/i18n";
 import { ErrorState } from "../react/ui";
@@ -18,31 +18,33 @@ function release(files: string[]) {
 }
 
 /** Choose songs from the library and files, then compute their curve. */
-export function MasterCurveForm({ song, disabled, measurement: { compute } }: { song: Song; disabled: boolean; measurement: CurveMeasurement }) {
-  const { t, language } = useI18n(), open = useRef(false);
+export function MasterCurveForm({ song, disabled, measurement: { start, measuring, error } }: { song: Song; disabled: boolean; measurement: CurveMeasurement }) {
+  const { t, language } = useI18n(), open = useRef(false), keys = useRef(new Set<string>());
   const [name, setName] = useState(""), [sources, setSources] = useState<Source[]>([]);
   const add = (added: Source[]) => setSources(current => [...current, ...added]);
   const drop = (id: string) => setSources(current => current.filter(source => source.id !== id));
   const ids = (kind: Source["kind"]) => sources.filter(source => source.kind === kind).map(source => source.id);
   const pick = useMutation({
     mutationFn: () => backend.pickMasterCurveFiles(t("master_curve_files")),
-    onSuccess: files => open.current
-      ? add(files.map(file => ({ id: file.id, label: file.name, kind: "file" })))
-      : release(files.map(file => file.id)),
+    onSuccess: files => {
+      if (!open.current) return release(files.map(file => file.id));
+      files.forEach(file => keys.current.add(file.id));
+      add(files.map(file => ({ id: file.id, label: file.name, kind: "file" })));
+    },
   });
-  const leave = useEffectEvent(() => release(ids("file")));
   useEffect(() => {
+    const held = keys.current;
     open.current = true;
-    return () => { open.current = false; leave(); };
+    return () => { open.current = false; release([...held]); };
   }, []);
   const remove = ({ id, kind }: Source) => {
     drop(id);
-    if (kind === "file") release([id]);
+    if (kind === "file") { keys.current.delete(id); release([id]); }
   };
-  const start = () => compute.mutate({ name, songs: ids("song"), files: ids("file") }, { onSuccess: () => { setName(""); setSources([]); } });
+  const compute = () => start({ name, songs: ids("song"), files: ids("file") }, () => { keys.current.clear(); setName(""); setSources([]); });
   const number = (value: number) => value.toLocaleString(language);
-  const cancelled = compute.error?.message === "Operation cancelled";
-  return <fieldset className="master-curve-form" disabled={disabled || compute.isPending}>
+  const cancelled = error?.message === "Operation cancelled";
+  return <fieldset className="master-curve-form" disabled={disabled || measuring}>
     <legend className="lbl">{t("master_curve_new")}</legend>
     <input aria-label={t("master_curve_label")} placeholder={t("master_curve_label")} value={name} maxLength={60} onChange={event => setName(event.currentTarget.value)} />
     <MasterCurveSongs first={song} chosen={ids("song")} onAdd={item => add([{ id: item.id, label: songLabel(item), kind: "song" }])} onDrop={drop} />
@@ -55,7 +57,7 @@ export function MasterCurveForm({ song, disabled, measurement: { compute } }: { 
     </ul>}
     <span className="small">{t("master_curve_chosen", number(sources.length), number(MAX_CURVE_SONGS))}</span>
     {pick.error && <ErrorState error={pick.error} />}
-    {compute.error && !cancelled && <ErrorState error={compute.error} />}
-    <div><button type="button" className="aktion" disabled={!name.trim() || !sources.length || sources.length > MAX_CURVE_SONGS || pick.isPending} onClick={start}>{t("master_curve_compute")}</button></div>
+    {error && !cancelled && <ErrorState error={error} />}
+    <div><button type="button" className="aktion" disabled={!name.trim() || !sources.length || sources.length > MAX_CURVE_SONGS || pick.isPending} onClick={compute}>{t("master_curve_compute")}</button></div>
   </fieldset>;
 }

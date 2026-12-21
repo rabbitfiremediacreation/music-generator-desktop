@@ -12,6 +12,15 @@ use super::{
 /// How far a style reaches beyond the limits of the preset at full amount, in decibels.
 const REACH: f64 = 3.0;
 
+/// Where the filters for bass, warmth, presence and air change a song, in hertz. That is wider than
+/// where they measure: both filters for the highs raise everything up to the top.
+const FILTERED: [(f64, f64); 4] = [
+    (0.0, 250.0),
+    (60.0, 1_300.0),
+    (2_500.0, f64::INFINITY),
+    (4_000.0, f64::INFINITY),
+];
+
 /// The neutral style leaves the preset as it was before target curves existed, measurement
 /// included. Every other style measures on the smoothed spectrum, the same way as its target
 /// curve, and keeps per measure the levels to compare.
@@ -72,20 +81,19 @@ impl Goal {
 
     /// The goal of a measured curve, which may lack bands that the song holds. All curves are
     /// compared in their common bands and related to the same part of the body, then moved to where
-    /// the whole neutral curve lies, because the presets are tuned to that. The shelf for presence
-    /// also raises the air, so without the air both stay as they are.
+    /// the whole neutral curve lies, because the presets are tuned to that. A filter acts only
+    /// where the curve knows every band of the song that it changes.
     pub fn own(target: &Curve, amount: Amount, spectrum: &Curve) -> Self {
         let target = target.within(spectrum).relative();
         let song = spectrum.within(&target).relative();
         let whole = Style::Neutral.curve();
         let neutral = whole.within(&target).relative();
         let mut levels = levels(&song, &target, &neutral);
-        for (levels, range) in levels.iter_mut().zip(BANDS) {
-            *levels = levels.zip(whole.level(range)).map(|(l, to)| l.moved(to));
-        }
-        let air = Measure::Air;
-        if levels[air as usize].is_none() && spectrum.level(air.range()).is_some() {
-            levels[Measure::Presence as usize] = None;
+        for ((levels, range), filtered) in levels.iter_mut().zip(BANDS).zip(FILTERED) {
+            *levels = levels
+                .filter(|_| target.covers(spectrum, filtered))
+                .zip(whole.level(range))
+                .map(|(levels, neutral)| levels.moved(neutral));
         }
         Self::Curve {
             levels,

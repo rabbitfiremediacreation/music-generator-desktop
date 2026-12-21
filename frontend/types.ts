@@ -360,7 +360,7 @@ export interface ImportPreview {
   songs: number; folders: number; files: number; bytes: number; free_bytes: number | null;
   songs_source: string; missing: MissingAudio[]; issues: ImportIssue[]; can_import: boolean;
 }
-export interface ImportResult { songs: number; files: number; songs_dir: string; missing: MissingAudio[] }
+export interface ImportResult { songs: number; files: number; songs_dir: string; missing: MissingAudio[]; skipped_curves: number }
 /** What moving the managed model files into another folder involves. */
 export interface ModelsFolderPreview { files: number; bytes: number; existing: number; copy_required: boolean; free_bytes: number | null; can_move: boolean }
 export interface ImportProgress { phase: "checking" | "copying" | "committing"; copied_bytes: number; total_bytes: number; files: number; total_files: number }

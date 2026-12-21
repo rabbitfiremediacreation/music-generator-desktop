@@ -23,6 +23,8 @@ pub(super) struct Profile {
     pub air: f64,
     /// The smoothed long-term spectrum.
     pub spectrum: Curve,
+    /// The level at the upper end of every band of `spectrum`, missing beyond the sample rate.
+    pub upper: Curve,
     /// Side compared with mid above the bass, over the whole song and in its widest passages.
     pub side: f64,
     pub widest: f64,
@@ -57,7 +59,7 @@ impl Meter {
     pub fn finish(mut self) -> Profile {
         let (usual_peak, true_peak) = self.peaks.finish();
         let (side, widest) = self.sides.finish();
-        let ([bass, warmth, presence, air], spectrum) = self.tone.finish();
+        let ([bass, warmth, presence, air], spectrum, upper) = self.tone.finish();
         Profile {
             loudness: self.loudness.integrated(),
             true_peak,
@@ -67,6 +69,7 @@ impl Meter {
             presence,
             air,
             spectrum,
+            upper,
             side,
             widest,
         }

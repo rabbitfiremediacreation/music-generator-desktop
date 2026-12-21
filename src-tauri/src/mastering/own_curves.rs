@@ -5,6 +5,7 @@ pub(crate) mod measure;
 pub(crate) mod store;
 #[cfg(test)]
 mod tests;
+pub(crate) mod transfer;
 
 use super::{
     curve::{Curve, BODY},

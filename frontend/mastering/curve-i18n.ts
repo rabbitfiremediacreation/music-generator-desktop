@@ -5,8 +5,9 @@ type Key =
   | "master_curves" | "master_curves_hint" | "master_curve_deleted" | "master_curve_new" | "master_curve_label"
   | "master_curve_search" | "master_curve_files" | "master_curve_compute" | "master_curve_rename" | "master_curve_save"
   | "master_curve_delete" | "master_curve_unknown" | "master_curve_name" | "master_curve_name_taken" | "master_curve_songs"
-  | "master_curve_size" | "master_curve_length" | "master_curve_silent" | "master_curve_disjoint" | "master_curve_cancel";
+  | "master_curve_size" | "master_curve_length" | "master_curve_silent" | "master_curve_disjoint" | "master_curve_cancel" | "master_curves_skipped";
 type Texts = Record<Key, string> & {
+  master_curve_own: (name: string) => string;
   master_curve_chosen: (count: string, most: string) => string;
   master_curve_progress: (step: string, total: string) => string;
   master_curve_delete_sure: (name: string) => string;
@@ -35,6 +36,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Einer der Songs ist still oder zu kurz zum Messen.",
     master_curve_disjoint: "Die Songs haben zu wenige gemeinsame Frequenzbereiche für eine Kurve.",
     master_curve_cancel: "Berechnung abbrechen",
+    master_curves_skipped: "Nicht übernommene eigene Kurven (beschädigt oder schon vorhanden)",
+    master_curve_own: (name) => `${name} (eigene Kurve)`,
     master_curve_chosen: (count, most) => `${count} von höchstens ${most} Songs gewählt`,
     master_curve_progress: (step, total) => `Song ${step} von ${total} wird gemessen …`,
     master_curve_delete_sure: (name) => `Kurve „${name}“ löschen? Fertige und wartende Master behalten sie.`,
@@ -60,6 +63,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "One of the songs is silent or too short to measure.",
     master_curve_disjoint: "The songs have too few frequency ranges in common for one curve.",
     master_curve_cancel: "Stop computing",
+    master_curves_skipped: "Own curves not imported (damaged or already in use)",
+    master_curve_own: (name) => `${name} (own curve)`,
     master_curve_chosen: (count, most) => `${count} of at most ${most} songs chosen`,
     master_curve_progress: (step, total) => `Measuring song ${step} of ${total} …`,
     master_curve_delete_sure: (name) => `Delete the curve “${name}”? Finished and waiting masters keep it.`,
@@ -85,6 +90,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Una de las canciones está en silencio o es demasiado corta para medirla.",
     master_curve_disjoint: "Las canciones tienen muy pocos rangos de frecuencia en común para una curva.",
     master_curve_cancel: "Cancelar el cálculo",
+    master_curves_skipped: "Curvas propias no importadas (dañadas o ya existentes)",
+    master_curve_own: (name) => `${name} (curva propia)`,
     master_curve_chosen: (count, most) => `${count} de un máximo de ${most} canciones elegidas`,
     master_curve_progress: (step, total) => `Midiendo la canción ${step} de ${total} …`,
     master_curve_delete_sure: (name) => `¿Eliminar la curva «${name}»? Los másteres terminados y en espera la conservan.`,
@@ -110,6 +117,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Un des morceaux est silencieux ou trop court pour être mesuré.",
     master_curve_disjoint: "Les morceaux ont trop peu de plages de fréquences en commun pour une courbe.",
     master_curve_cancel: "Annuler le calcul",
+    master_curves_skipped: "Courbes personnelles non importées (endommagées ou déjà présentes)",
+    master_curve_own: (name) => `${name} (courbe personnelle)`,
     master_curve_chosen: (count, most) => `${count} morceaux choisis sur ${most} au maximum`,
     master_curve_progress: (step, total) => `Mesure du morceau ${step} sur ${total} …`,
     master_curve_delete_sure: (name) => `Supprimer la courbe « ${name} » ? Les masters terminés et en attente la conservent.`,
@@ -135,6 +144,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Uno dei brani è silenzioso o troppo breve per essere misurato.",
     master_curve_disjoint: "I brani hanno troppo pochi intervalli di frequenza in comune per una curva.",
     master_curve_cancel: "Annulla il calcolo",
+    master_curves_skipped: "Curve personali non importate (danneggiate o già presenti)",
+    master_curve_own: (name) => `${name} (curva personale)`,
     master_curve_chosen: (count, most) => `${count} brani scelti su un massimo di ${most}`,
     master_curve_progress: (step, total) => `Misurazione del brano ${step} di ${total} …`,
     master_curve_delete_sure: (name) => `Eliminare la curva “${name}”? I master finiti e in attesa la conservano.`,
@@ -160,6 +171,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Uma das músicas está em silêncio ou é demasiado curta para medir.",
     master_curve_disjoint: "As músicas têm poucas faixas de frequência em comum para uma curva.",
     master_curve_cancel: "Cancelar o cálculo",
+    master_curves_skipped: "Curvas próprias não importadas (danificadas ou já existentes)",
+    master_curve_own: (name) => `${name} (curva própria)`,
     master_curve_chosen: (count, most) => `${count} de no máximo ${most} músicas escolhidas`,
     master_curve_progress: (step, total) => `A medir a música ${step} de ${total} …`,
     master_curve_delete_sure: (name) => `Eliminar a curva “${name}”? Os masters prontos e em espera mantêm-na.`,
@@ -185,6 +198,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Şarkılardan biri sessiz veya ölçmek için çok kısa.",
     master_curve_disjoint: "Şarkıların bir eğri için çok az ortak frekans aralığı var.",
     master_curve_cancel: "Hesaplamayı iptal et",
+    master_curves_skipped: "Aktarılmayan kendi eğrilerin (hasarlı veya zaten mevcut)",
+    master_curve_own: (name) => `${name} (kendi eğrin)`,
     master_curve_chosen: (count, most) => `En fazla ${most} şarkıdan ${count} tanesi seçildi`,
     master_curve_progress: (step, total) => `${total} şarkıdan ${step}. ölçülüyor …`,
     master_curve_delete_sure: (name) => `“${name}” eğrisi silinsin mi? Biten ve bekleyen masterlar onu korur.`,
@@ -210,6 +225,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Jeden z utworów jest cichy lub zbyt krótki, by go zmierzyć.",
     master_curve_disjoint: "Utwory mają zbyt mało wspólnych zakresów częstotliwości na jedną krzywą.",
     master_curve_cancel: "Anuluj obliczanie",
+    master_curves_skipped: "Niezaimportowane własne krzywe (uszkodzone lub już istniejące)",
+    master_curve_own: (name) => `${name} (własna krzywa)`,
     master_curve_chosen: (count, most) => `Wybrane utwory: ${count} z najwyżej ${most}`,
     master_curve_progress: (step, total) => `Pomiar utworu ${step} z ${total} …`,
     master_curve_delete_sure: (name) => `Usunąć krzywą „${name}”? Gotowe i oczekujące mastery ją zachowają.`,
@@ -235,6 +252,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Одна из песен беззвучна или слишком коротка для измерения.",
     master_curve_disjoint: "У песен слишком мало общих частотных диапазонов для одной кривой.",
     master_curve_cancel: "Отменить расчёт",
+    master_curves_skipped: "Неимпортированные свои кривые (повреждены или уже есть)",
+    master_curve_own: (name) => `${name} (своя кривая)`,
     master_curve_chosen: (count, most) => `Выбрано песен: ${count} из не более ${most}`,
     master_curve_progress: (step, total) => `Измеряется песня ${step} из ${total} …`,
     master_curve_delete_sure: (name) => `Удалить кривую «${name}»? Готовые и ожидающие мастера сохранят её.`,
@@ -260,6 +279,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "Одна з пісень беззвучна або закоротка для вимірювання.",
     master_curve_disjoint: "У пісень замало спільних частотних діапазонів для однієї кривої.",
     master_curve_cancel: "Скасувати обчислення",
+    master_curves_skipped: "Неімпортовані власні криві (пошкоджені або вже наявні)",
+    master_curve_own: (name) => `${name} (власна крива)`,
     master_curve_chosen: (count, most) => `Вибрано пісень: ${count} із щонайбільше ${most}`,
     master_curve_progress: (step, total) => `Вимірюється пісня ${step} із ${total} …`,
     master_curve_delete_sure: (name) => `Видалити криву «${name}»? Готові та майбутні майстри збережуть її.`,
@@ -285,6 +306,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "無音の曲、または測定するには短すぎる曲があります。",
     master_curve_disjoint: "曲に共通する周波数帯域が少なすぎて、カーブを作成できません。",
     master_curve_cancel: "計算を中止",
+    master_curves_skipped: "インポートされなかった自分のカーブ（破損または使用中）",
+    master_curve_own: (name) => `${name}（自分のカーブ）`,
     master_curve_chosen: (count, most) => `${count} 曲を選択中（最大 ${most} 曲）`,
     master_curve_progress: (step, total) => `${total} 曲中 ${step} 曲目を測定中…`,
     master_curve_delete_sure: (name) => `カーブ「${name}」を削除しますか？完成済みと待機中のマスターには残ります。`,
@@ -310,6 +333,8 @@ const texts: Record<Language, Texts> = {
     master_curve_silent: "其中一首歌曲无声或太短，无法测量。",
     master_curve_disjoint: "这些歌曲的共同频率范围太少，无法得出一条曲线。",
     master_curve_cancel: "取消计算",
+    master_curves_skipped: "未导入的自定义曲线（已损坏或已存在）",
+    master_curve_own: (name) => `${name}（自定义曲线）`,
     master_curve_chosen: (count, most) => `已选 ${count} 首，最多 ${most} 首`,
     master_curve_progress: (step, total) => `正在测量第 ${step} 首，共 ${total} 首…`,
     master_curve_delete_sure: (name) => `删除曲线“${name}”？已完成和等待中的母带会保留它。`,

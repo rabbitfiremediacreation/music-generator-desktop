@@ -25,6 +25,6 @@ export function MasterCurves({ song, disabled, measurement }: { song: Song; disa
       </ul>}
       {opened && <MasterCurveForm song={song} disabled={disabled} measurement={measurement} />}
     </details>
-    {measurement.compute.isPending && <MasterCurveProgress measurement={measurement} />}
+    {measurement.measuring && <MasterCurveProgress measurement={measurement} />}
   </>;
 }

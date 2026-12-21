@@ -13,6 +13,9 @@ pub(in crate::mastering) const BANDS: [(f64, f64); 4] = [
     (9_000.0, 16_000.0),
 ];
 
+/// The upper end of a band is its last twenty-fourth of an octave.
+const UPPER: f64 = 1.029_302_236_643_492;
+
 pub(super) struct Tone {
     rate: f64,
     transform: Transform,
@@ -55,36 +58,40 @@ impl Tone {
         (sum > 0.0).then(|| decibels(sum / (to / from).log2()))
     }
 
-    /// Bass, warmth, presence and air compared with the body, and the smoothed long-term spectrum.
+    /// Bass, warmth, presence and air compared with the body, the smoothed long-term spectrum and
+    /// the level at the upper end of its bands.
     /// A band without any signal counts as balanced, because there is nothing to correct.
-    pub fn finish(self) -> ([f64; 4], Curve) {
+    pub fn finish(self) -> ([f64; 4], Curve, Curve) {
         let body = self.level(BODY);
         let bands = BANDS.map(|band| {
             self.level(band)
                 .zip(body)
                 .map_or(0.0, |(level, body)| level - body)
         });
-        (bands, self.curve())
+        let spectrum = Curve::through(|center| self.density(edges(center)));
+        let upper = Curve::through(|center| {
+            let (_, to) = edges(center);
+            let from = to / UPPER;
+            (to <= self.rate / 2.0).then(|| self.density((from, to)))?
+        });
+        (bands, spectrum.relative(), upper.relative_to(&spectrum))
     }
 
-    /// Power per octave in every third of an octave. Each bin counts with the part of its width
-    /// that lies in the band, so that even the narrow bands of the bass get their share.
-    fn curve(&self) -> Curve {
+    /// Power per octave between two frequencies, as far as the sample rate reaches. Each bin counts
+    /// with the part of its width that lies in between, so that even the narrow bands of the bass
+    /// get their share.
+    fn density(&self, (from, to): (f64, f64)) -> Option<f64> {
         let width = self.rate / SIZE as f64;
-        let nyquist = self.rate / 2.0;
-        Curve::from_fn(|center| {
-            let (from, to) = edges(center);
-            let to = to.min(nyquist);
-            let power: f64 = self
-                .power
-                .iter()
-                .enumerate()
-                .map(|(bin, power)| {
-                    let (low, high) = ((bin as f64 - 0.5) * width, (bin as f64 + 0.5) * width);
-                    power * ((high.min(to) - low.max(from)) / width).max(0.0)
-                })
-                .sum();
-            (from < to && power > 0.0).then(|| decibels(power / (to / from).log2()))
-        })
+        let to = to.min(self.rate / 2.0);
+        let power: f64 = self
+            .power
+            .iter()
+            .enumerate()
+            .map(|(bin, power)| {
+                let (low, high) = ((bin as f64 - 0.5) * width, (bin as f64 + 0.5) * width);
+                power * ((high.min(to) - low.max(from)) / width).max(0.0)
+            })
+            .sum();
+        (from < to && power > 0.0).then(|| decibels(power / (to / from).log2()))
     }
 }

@@ -1,3 +1,6 @@
+mod coverage;
+mod transfer;
+
 use super::{
     measure::{create, curve, Progress, Reference},
     store::Entry,
@@ -8,13 +11,14 @@ use crate::{
     error::{Error, Result},
     mastering::{
         curve::BANDS,
-        plan::{balance, stages},
+        plan::{balance, equalizer, stages},
         profile::Profile,
         render::measure,
         tests::{noise, RATE},
         work::Work,
         Amount, Options, Preset, Spectral, Style,
     },
+    signal::biquad::Band,
     state::AppState,
     stems::{
         jobs::Work as Queued,
@@ -349,46 +353,6 @@ async fn a_decoded_library_song_leaves_no_working_files() {
     let songs = [Reference::Song("song".into())];
     compute(&state, "Mine", &songs).await.unwrap();
     assert_no_working_files(root.path());
-}
-
-#[test]
-fn an_import_takes_only_curves_the_app_could_have_written() {
-    let (_root, state) = studio();
-    let con = state.db.lock();
-    con.execute_batch(
-        "ATTACH ':memory:' AS legacy;
-         CREATE TABLE legacy.master_curves(id,name,levels,created_at);",
-    )
-    .unwrap();
-    let flat = serde_json::to_string(&Curve::from_fn(|_| Some(0.0))).unwrap();
-    let id = "4d2b6e0a-0000-4000-8000-00000000000";
-    let extreme = flat.replacen("0.0", "500.0", 1);
-    let silent = flat.replace("0.0", "null");
-    for (id, name, levels) in [
-        (format!("{id}1"), "Good", flat.as_str()),
-        ("broken".into(), "Bad id", &flat),
-        (format!("{id}2"), "Two\nlines", &flat),
-        (format!("{id}3"), "Short", "[0.0]"),
-        (format!("{id}4"), "Extreme", &extreme),
-        (format!("{id}5"), "No body", &silent),
-        (format!("{id}6"), "No numbers", "{}"),
-    ] {
-        con.execute(
-            "INSERT INTO legacy.master_curves VALUES(?1,?2,?3,'2026-01-01')",
-            [&id, name, levels],
-        )
-        .unwrap();
-    }
-    con.execute(
-        "INSERT INTO legacy.master_curves VALUES(NULL,'No id',?1,'2026-01-01')",
-        [&flat],
-    )
-    .unwrap();
-    super::store::import(&con).unwrap();
-    drop(con);
-    let curves = state.db.master_curves().unwrap();
-    assert_eq!(curves.len(), 1);
-    assert_eq!(curves[0].name, "Good");
 }
 
 #[tokio::test]

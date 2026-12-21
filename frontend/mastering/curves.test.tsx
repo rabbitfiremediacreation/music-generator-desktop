@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flashSong, renderFlash } from "../flash/test-support";
 import { I18N, setLang } from "../i18n.js";
@@ -67,8 +67,8 @@ it("offers an own curve like a style, with its strength", async () => {
   await open();
   const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Stilstärke" });
   await waitFor(() => expect(strength.disabled).toBe(true));
-  fireEvent.click(radio("Trip-Hop"));
-  expect(radio("Trip-Hop").checked).toBe(true);
+  fireEvent.click(radio("Trip-Hop (eigene Kurve)"));
+  expect(radio("Trip-Hop (eigene Kurve)").checked).toBe(true);
   expect(strength.disabled).toBe(false);
   fireEvent.click(button("Mastern"));
   await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style: null, curve: { id: "mine" }, style_amount: 50 } }));
@@ -89,7 +89,7 @@ it("computes a curve from library songs and files and chooses it", async () => {
   expect(screen.getByText("2 von höchstens 20 Songs gewählt")).toBeTruthy();
   type("Name der Kurve", "Nacht");
   fireEvent.click(button("Kurve berechnen"));
-  await waitFor(() => expect(radio("Nacht").checked).toBe(true));
+  await waitFor(() => expect(radio("Nacht (eigene Kurve)").checked).toBe(true));
   expect(calls("create_master_curve")[0]).toMatchObject({ name: "Nacht", songs: ["other"], files: ["key"] });
   expect(screen.queryByText("reference.flac")).toBeNull();
 });
@@ -141,6 +141,42 @@ it("masters only with the new curve once it is computed", async () => {
   await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { curve: { id: "new" } } }));
 });
 
+it("knows of a measurement from the click on, before the dialog is drawn again", async () => {
+  create = () => new Promise(() => {});
+  const view = await open();
+  fireEvent.click(screen.getByLabelText("Quay A"));
+  type("Name der Kurve", "Nacht");
+  const compute = button("Kurve berechnen"), master = button("Mastern");
+  act(() => { compute.click(); compute.click(); master.click(); view.unmount(); });
+  expect(calls("cancel_master_curve")).toHaveLength(1);
+  await waitFor(() => expect(calls("create_master_curve")).toHaveLength(1));
+  expect(calls("cancel_master_curve")[0]).toEqual({ request: calls("create_master_curve")[0].request });
+  expect(calls("master_song")).toHaveLength(0);
+});
+
+it("tells an own curve from the style of the same name", async () => {
+  curves = [{ id: "mine", name: "Pop" }];
+  await open();
+  fireEvent.click(radio("Pop (eigene Kurve)"));
+  expect(radio("Pop").checked).toBe(false);
+  expect(screen.getByText("Pop (eigene Kurve)")).toBeTruthy();
+});
+
+it("forgets a file whose choice was not drawn before the dialog closed", async () => {
+  const view = await open();
+  let choose = (_: MasterCurve[]) => {};
+  mocks.invoke.mockImplementationOnce(() => new Promise(resolve => { choose = resolve; }));
+  fireEvent.click(button("Dateien hinzufügen …"));
+  await waitFor(() => expect(calls("pick_master_curve_files")).toHaveLength(1));
+  await act(async () => {
+    choose([{ id: "early", name: "early.wav" }]);
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+    expect(screen.queryByText("early.wav")).toBeNull();
+    view.unmount();
+  });
+  expect(calls("release_master_curve_files")).toEqual([{ files: ["early"] }]);
+});
+
 it("forgets files that were removed, left behind or chosen too late", async () => {
   const view = await open();
   fireEvent.click(button("Dateien hinzufügen …"));
@@ -176,7 +212,7 @@ it("renames a curve in place", async () => {
   fireEvent.click(button("Umbenennen: Trip-Hop"));
   fireEvent.change(screen.getByDisplayValue("Trip-Hop"), { target: { value: "Nacht" } });
   fireEvent.click(button("Speichern"));
-  await waitFor(() => expect(radio("Nacht").checked).toBe(true));
+  await waitFor(() => expect(radio("Nacht (eigene Kurve)").checked).toBe(true));
   expect(calls("rename_master_curve")).toEqual([{ id: "mine", name: "Nacht" }]);
 });
 
