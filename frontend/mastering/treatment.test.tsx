@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flashSong, renderFlash } from "../flash/test-support";
-import { setLang } from "../i18n.js";
+import { setLang, t } from "../i18n.js";
 import type { Song } from "../types";
 import { MasterDialog } from "./MasterDialog";
 import { defaultMasterOptions, type MasterOptions, type MasterTrackSettings, type MasterTreatment } from "./types";
@@ -32,13 +32,16 @@ const open = async (shown: Song) => {
   return view;
 };
 
+/** Let the backend propose `proposed`, or `null` while the song has no separated tracks. */
+const serve = (proposed: MasterTreatment | null) => mocks.invoke.mockImplementation(async (command: string) => {
+  if (command === "stem_models") return { models: [{ id: "htdemucs", status: "ready" }] };
+  return command === "propose_master" ? proposed : song();
+});
+
 beforeEach(() => {
   setLang("de");
   mocks.invoke.mockReset();
-  mocks.invoke.mockImplementation(async (command: string) => {
-    if (command === "stem_models") return { models: [{ id: "htdemucs", status: "ready" }] };
-    return command === "propose_master" ? proposal : song();
-  });
+  serve(proposal);
 });
 afterEach(cleanup);
 
@@ -88,4 +91,24 @@ it("shows a silent track as silent and keeps its stored values, which the master
   fireEvent.click(screen.getByRole("button", { name: "Neu mastern" }));
   await waitFor(() => expect(calls("master_song")).toHaveLength(1));
   expect((calls("master_song")[0] as { options: MasterOptions }).options.treatment).toEqual(stored);
+});
+
+it("drops the proposal and the preview once a master of another song evicts the tracks", async () => {
+  const view = await open(song());
+  await screen.findByRole("button", { name: "Ausschnitt vorhören" });
+  serve(null);
+  await view.client.invalidateQueries({ queryKey: ["master-proposal"] });
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Ausschnitt vorhören" })).toBeNull());
+  expect(screen.getByText(t("master_treatment_waiting"))).toBeTruthy();
+});
+
+it("shows the proposal once a cancelled master leaves its separated tracks behind", async () => {
+  serve(null);
+  const view = renderFlash(dialog(song()));
+  fireEvent.click(await screen.findByText("Spuren bearbeiten"));
+  await screen.findByText(t("master_treatment_waiting"));
+  serve(proposal);
+  await view.client.invalidateQueries({ queryKey: ["master-proposal"] });
+  await screen.findByText("Schlagzeug", { selector: "legend" });
+  expect(screen.getByRole("button", { name: "Ausschnitt vorhören" })).toBeTruthy();
 });

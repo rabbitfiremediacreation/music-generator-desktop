@@ -46,6 +46,11 @@ impl AppState {
         let _ = app.emit("library-changed", ());
     }
 
+    /// Separated tracks kept for masters came or went, so proposals and previews may have changed.
+    pub(crate) fn master_tracks_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
+        let _ = app.emit("master-tracks-changed", ());
+    }
+
     pub(crate) fn work_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
         let _ = app.emit("work-queue-changed", ());
     }

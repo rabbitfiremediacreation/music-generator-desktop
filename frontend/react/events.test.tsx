@@ -53,3 +53,15 @@ it("ignores stale progress and cleans every subscription under StrictMode", asyn
   view.unmount();
   await waitFor(() => expect(stops.every(off => off.mock.calls.length === 1)).toBe(true));
 });
+
+it("asks for proposals again when master tracks change, without refreshing the library", async () => {
+  mocks.invoke.mockReset().mockResolvedValue([]);
+  const client = createAppQueryClient();
+  client.setQueryData(["master-proposal", "song"], {});
+  render(<QueryClientProvider client={client}><EventBridge><Snapshot /></EventBridge></QueryClientProvider>);
+  await waitFor(() => expect(callbacks.has("master-tracks-changed")).toBe(true));
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledOnce());
+  act(() => { callbacks.get("master-tracks-changed")!({payload:null}); });
+  expect(client.getQueryState(["master-proposal", "song"])?.isInvalidated).toBe(true);
+  expect(client.getQueryState(["songs", {}])?.isInvalidated).toBe(false);
+});

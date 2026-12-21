@@ -13,8 +13,9 @@ interface Props { song: Song; value: MasterOptions; instrumental: boolean; disab
 /**
  * Compressor and equalizer per separated track. The app proposes them once the song has separated tracks,
  * the listener may change them, and the master keeps what was chosen for the next attempt. The proposal is
- * checked again whenever the section opens and whenever a master or separation changes the tracks. A track
- * the proposal leaves out is silent: the master ignores its settings, so they are kept but not shown.
+ * checked again whenever the section opens, a master or separation of the song ends, or the backend keeps or drops
+ * separated tracks, which a master of another song may do. A track the proposal leaves out is silent: the master
+ * ignores its settings, so they are kept but not shown. The preview only lives while the section is open.
  */
 export function MasterTreatment({ song, value, instrumental, disabled, onChange }: Props) {
   const { t } = useI18n();
@@ -46,6 +47,6 @@ export function MasterTreatment({ song, value, instrumental, disabled, onChange 
         return proposal.data && <p key={track} className="small">{t(`stem_role_${track}`)}: {t("master_track_silent")}</p>;
       })}
     </div>
-    {proposal.data && <MasterPreview song={song.id} options={value} disabled={disabled} />}
+    {open && proposal.data && <MasterPreview song={song.id} options={value} disabled={disabled} />}
   </details>;
 }

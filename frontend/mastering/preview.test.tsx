@@ -98,3 +98,16 @@ it("lets the listener stop a playing passage even while a master runs", async ()
   await waitFor(() => expect(sources.every(source => source.stop.mock.calls.length === 1)).toBe(true));
   expect(screen.getByRole("button", { name: "Ausschnitt vorhören" })).toBeTruthy();
 });
+
+it("stops a pending and a playing passage when the section closes", async () => {
+  const { answer } = await preview(song());
+  const request = (calls("preview_master")[0] as { request: number }).request;
+  fireEvent.click(screen.getByText("Spuren bearbeiten"));
+  await waitFor(() => expect(calls("cancel_master_preview")).toEqual([{ request }]));
+  answer(passage());
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(sources).toHaveLength(0);
+  fireEvent.click(screen.getByText("Spuren bearbeiten"));
+  fireEvent.click(await screen.findByRole("button", { name: "Ausschnitt vorhören" }));
+  await waitFor(() => expect(calls("preview_master")).toHaveLength(2));
+});

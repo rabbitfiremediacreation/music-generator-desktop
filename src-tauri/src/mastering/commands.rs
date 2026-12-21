@@ -34,6 +34,7 @@ pub(crate) fn remove_master(
 ) -> Result<Song> {
     requests::remove(&state, &id, &master)?;
     state.changed(&app);
+    state.master_tracks_changed(&app);
     state.db.song(&id)
 }
 
