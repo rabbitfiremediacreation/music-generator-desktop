@@ -5,10 +5,12 @@ use crate::error::Result;
 #[cfg(test)]
 mod tests;
 
-/// The most passes that search for the gain.
+/// The most passes that search for the gain before the target is bracketed.
 const SEARCH: usize = 7;
+/// The most passes that search for the gain once a try below and one above bracket the target.
+const BRACKETED: usize = 10;
 /// The most limited passes of one target: the search and one more for its closest try.
-pub(super) const TRIES: u64 = SEARCH as u64 + 1;
+pub(super) const TRIES: u64 = BRACKETED as u64 + 1;
 /// A try this close to the target in LU is a hit.
 const TOLERANCE: f64 = 0.25;
 /// Gains closer than this in decibels to an earlier try change nothing audible.
@@ -35,7 +37,8 @@ struct Try {
 
 /// Run `limit` with ever better gains in decibels until its result is within the tolerance of
 /// `target`, and leave the closest measured try written. `loudness` is the level before any gain,
-/// and no try applies more than `most`. The first try assumes that nothing is limited.
+/// and no try applies more than `most`. The first try assumes that nothing is limited. The search
+/// gives up after `SEARCH` tries, or after `BRACKETED` once it has the target between two tries.
 pub(super) fn reach(
     target: f64,
     loudness: f64,
@@ -52,13 +55,19 @@ pub(super) fn reach(
             loudness: measured,
         });
         let hit = measured.is_some_and(|loudness| (loudness - target).abs() <= TOLERANCE);
-        let next = next_gain(target, most, &tries).filter(|next| {
+        let (low, high) = bracket(target, &tries);
+        let budget = if low.is_some() && high.is_some() {
+            BRACKETED
+        } else {
+            SEARCH
+        };
+        let next = next_gain(target, most, low, high, &tries).filter(|next| {
             tries
                 .iter()
                 .all(|done| (next - done.gain).abs() >= LEAST_STEP)
         });
         match next {
-            Some(next) if !hit && tries.len() < SEARCH => gain = next,
+            Some(next) if !hit && tries.len() < budget => gain = next,
             _ => {
                 let closest = closest(target, &tries).unwrap_or(gain);
                 let redo = closest != gain;
@@ -72,28 +81,45 @@ pub(super) fn reach(
     }
 }
 
-/// The next gain to try. Loudness rises with the gain, so the quietest try that is too loud and
-/// the loudest try below it that is too quiet bracket the target. Inside the bracket the step
-/// interpolates; outside it, it follows the slope of the nearest tries. Tries that could not be
-/// measured count as too quiet.
-fn next_gain(target: f64, most: f64, tries: &[Try]) -> Option<f64> {
-    let too_loud = |done: &Try| done.loudness.is_some_and(|loudness| loudness > target);
-    let stuck = match tries {
-        [.., before, last] => Some(too_loud(before)).filter(|side| *side == too_loud(last)),
-        _ => None,
-    };
+/// Loudness rises with the gain, so the quietest try that is too loud and the loudest try below
+/// it that is not bracket the target. Tries that could not be measured count as too quiet.
+fn bracket(target: f64, tries: &[Try]) -> (Option<Try>, Option<Try>) {
     let high = tries
         .iter()
-        .filter(|done| too_loud(done))
-        .min_by(|a, b| a.gain.total_cmp(&b.gain));
+        .filter(|done| too_loud(target, done))
+        .min_by(|a, b| a.gain.total_cmp(&b.gain))
+        .copied();
     let low = tries
         .iter()
-        .filter(|done| !too_loud(done) && high.is_none_or(|high| done.gain < high.gain))
-        .max_by(|a, b| a.gain.total_cmp(&b.gain));
+        .filter(|done| !too_loud(target, done) && high.is_none_or(|high| done.gain < high.gain))
+        .max_by(|a, b| a.gain.total_cmp(&b.gain))
+        .copied();
+    (low, high)
+}
+
+fn too_loud(target: f64, done: &Try) -> bool {
+    done.loudness.is_some_and(|loudness| loudness > target)
+}
+
+/// The next gain to try. Inside the bracket the step interpolates; outside it, it follows the
+/// slope of the nearest tries.
+fn next_gain(
+    target: f64,
+    most: f64,
+    low: Option<Try>,
+    high: Option<Try>,
+    tries: &[Try],
+) -> Option<f64> {
+    let stuck = match tries {
+        [.., before, last] => {
+            Some(too_loud(target, before)).filter(|side| *side == too_loud(target, last))
+        }
+        _ => None,
+    };
     match (low, high) {
-        (Some(low), Some(high)) => Some(inside(target, *low, *high, stuck)),
-        (Some(low), None) => Some(upward(target, most, *low, tries)),
-        (None, Some(high)) => Some(downward(target, *high, tries)),
+        (Some(low), Some(high)) => Some(inside(target, low, high, stuck)),
+        (Some(low), None) => Some(upward(target, most, low, tries)),
+        (None, Some(high)) => Some(downward(target, high, tries)),
         (None, None) => None,
     }
 }

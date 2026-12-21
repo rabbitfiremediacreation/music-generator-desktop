@@ -6,7 +6,7 @@ use super::{
     render::{measure, render, Measured},
     store::Outcome,
     work::Work,
-    Maximizer, Mix, Options, Preset, Spectral,
+    LoudnessTarget, Maximizer, Mix, Options, Preset, Spectral,
 };
 use crate::{error::Error, stems::wave::WaveFormat};
 use std::{f64::consts::TAU, path::Path};
@@ -348,11 +348,11 @@ fn a_run_reports_its_progress_up_to_the_end() {
         bass: 1.0,
         other: 1.0,
     };
-    for (rate, mix) in [
-        (RATE, louder),
-        (22_050, louder),
-        (48_000, louder),
-        (48_000, Mix::default()),
+    for (rate, mix, loudness) in [
+        (RATE, louder, LoudnessTarget::Preset),
+        (22_050, louder, LoudnessTarget::Preset),
+        (48_000, louder, LoudnessTarget::Streaming),
+        (48_000, Mix::default(), LoudnessTarget::Loud),
     ] {
         let studio = Studio::new();
         let song = music(1.0, rate, 0.3, 0.4);
@@ -363,6 +363,7 @@ fn a_run_reports_its_progress_up_to_the_end() {
             let mut progress = work.progress();
             let options = Options {
                 mix,
+                loudness,
                 ..Options::default()
             };
             let target = studio.folder.path().join("master.wav");
@@ -380,7 +381,7 @@ fn a_run_reports_its_progress_up_to_the_end() {
             assert_eq!(
                 work.remaining(),
                 0,
-                "{rate} Hz, tracks: {}",
+                "{rate} Hz, {loudness:?}, tracks: {}",
                 tracks.is_some()
             );
         }

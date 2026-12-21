@@ -86,6 +86,22 @@ fn a_lone_impulse_over_a_quiet_tone_still_reaches_loud() {
     }
 }
 
+/// The same tone with a loud stretch of 10 ms: a target the search must bracket for several tries.
+#[test]
+fn a_short_loud_stretch_over_a_quiet_tone_still_reaches_streaming() {
+    let studio = Studio::new();
+    let mut song: Block = (0..2 * RATE as usize)
+        .map(|frame| [sine(frame, f64::from(RATE), 0.001); 2])
+        .collect();
+    for frame in &mut song[22_050..22_491] {
+        *frame = frame.map(|sample| sample * 900.0);
+    }
+    write(&studio.source(), WaveFormat::Float32, RATE, 2, &song);
+    for maximizer in [Maximizer::Adaptive, Maximizer::Clip] {
+        assert_reached(&master(&studio, maximizer, LoudnessTarget::Streaming));
+    }
+}
+
 /// Full-scale samples that alternate and turn over shortly before their end swing far above
 /// themselves between the samples, more than the limiter sees at a low rate.
 fn burst(rate: u32, seconds: f64, level: f64) -> Block {
@@ -130,6 +146,21 @@ fn peaks_between_the_samples_stay_below_the_limit_in_the_written_file() {
         ..options(Maximizer::Adaptive, LoudnessTarget::Loud)
     };
     master_with(&studio, Some(&tracks), louder_drums);
+}
+
+/// The burst alone over a tone far below it: its peaks need the correction pass, and the search
+/// must judge every try by the loudness that remains after it.
+#[test]
+fn the_search_counts_the_loudness_the_peak_correction_takes() {
+    let studio = Studio::new();
+    write(
+        &studio.source(),
+        WaveFormat::Pcm24,
+        8_000,
+        2,
+        &burst(8_000, 2.0, 0.0001),
+    );
+    assert_reached(&master(&studio, Maximizer::Off, LoudnessTarget::Loud));
 }
 
 /// A quiet tone with loud clicks, so that every decibel of loudness costs a decibel of limiting.

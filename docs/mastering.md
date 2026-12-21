@@ -78,7 +78,7 @@ Nur der dritte Fall braucht die GPU. Die App lädt kein Modell ungefragt.
 
 Der Limiter schätzt Spitzen zwischen den Samples aus den 64 umliegenden Werten. Für Musik genügt das, jede Grenze hat dafür 0,2 dB Reserve (`RESERVE_DB` in `maximizer.rs`). Ein Test prüft sie mit der exakten Interpolationsformel an kurzen Wechselfolgen, die zwischen den Samples weit überschwingen.
 
-Misst die App am fertigen Master trotzdem eine höhere Spitze, senkt ein weiterer Durchlauf den ganzen Master um den Überschuss und 0,05 dB ab (`level.rs`). Das Ergebnis nennt die Werte nach dieser Korrektur. Das kommt bei Musik kaum vor, aber etwa bei Wechselfolgen in Dateien mit 8 kHz.
+Misst die App am fertigen Master trotzdem eine höhere Spitze, senkt ein weiterer Durchlauf den ganzen Master um den Überschuss und 0,05 dB ab (`level.rs`). Das Ergebnis nennt die Werte nach dieser Korrektur, und die Suche nach einem Lautheitsziel bewertet jeden Versuch mit der Lautheit, die ihm nach der Korrektur bliebe. Das kommt bei Musik kaum vor, aber etwa bei Wechselfolgen in Dateien mit 8 kHz.
 
 Künstliche Signale können die Grenze trotzdem überschreiten, denn auch die Messung schätzt die Spitzen. Wechselt das Vorzeichen mit voller Höhe bei jedem Sample, wächst die Spitze mit der Länge der Folge immer weiter, und kein endlicher Filter erfasst sie ganz. Nach 4096 solchen Samples liegt sie rechnerisch bei bis zu +3,2 dBTP. Auch volles Rauschen bis zur höchsten darstellbaren Frequenz kann die Grenze überschreiten.
 
@@ -125,7 +125,7 @@ Apple nennt die −16 dB nur auf der Seite für Podcasts und ohne Einheit. Eine 
 2. Solange alle Versuche zu leise oder alle zu laut sind, folgt der nächste der Steigung der beiden nächstliegenden Versuche, nach oben höchstens bis 12 dB Begrenzung.
 3. Sobald ein Versuch zu leise und einer zu laut ist, schließen sie das Ziel ein. Der nächste Versuch liegt immer dazwischen und wird nach dem Illinois-Verfahren interpoliert. Bewegt sich zweimal nacheinander dasselbe Ende, zählt das andere halb, damit die Suche nicht an einer Seite hängen bleibt. Ist keine Interpolation möglich, halbiert sie den Bereich.
 
-Ein Treffer liegt innerhalb von 0,25 LU. Versuche ohne messbare Lautheit gelten als zu leise und werden nie gewählt. Nach höchstens sieben Versuchen bleibt der Versuch geschrieben, der dem Ziel am nächsten kam, notfalls in einem weiteren Durchlauf. Streaming und Apple Music brauchten in der Messreihe meist einen Durchlauf, Laut meist zwei bis drei, höchstens vier.
+Ein Treffer liegt innerhalb von 0,25 LU. Versuche ohne messbare Lautheit gelten als zu leise und werden nie gewählt. Nach höchstens sieben Versuchen bleibt der Versuch geschrieben, der dem Ziel am nächsten kam, notfalls in einem weiteren Durchlauf. Ist das Ziel schon eingeschlossen, darf die Suche bis zu zehn Versuche machen. Ein leiser Ton mit einem lauten Abschnitt von 10 ms braucht für Streaming acht, weil die Rückkehr des Limiters den Ton in der Mitte des Bereichs leiser macht. Streaming und Apple Music brauchten in der Messreihe meist einen Durchlauf, Laut meist zwei bis drei, höchstens vier.
 
 **Bericht:** Das Ergebnis nennt die erreichte Lautheit, den True Peak und zwei Schätzungen der Begrenzung aus den Spitzen des bearbeiteten Songs und der Verstärkung:
 
@@ -159,7 +159,7 @@ Player, Bibliothek und Export verwenden dieselbe Fassung. Es gilt immer der letz
 
 `song_masters` hält einen Eintrag je Song und Originaldatei, `songs.master_active` die gehörte Fassung. `Song::listening_path()` liefert die gehörte Datei, `Song::audio_path()` immer das Original. Neue Funktionen, die aus einem Song etwas berechnen, müssen `audio_path()` verwenden.
 
-Der Auftrag `master` läuft in der gemeinsamen Warteschlange und lässt sich dort oder im Dialog abbrechen. Nach einem Neustart beginnt ein unterbrochener Auftrag von vorn. `work.rs` zählt die gelesenen Samples und meldet daraus den Fortschritt beim Rechnen. Die erwartete Menge folgt aus den Längen der Dateien. Spuren, an denen nichts zu ändern ist, zieht sie nach der Messung ab. Die Trennung meldet keinen, der Balken läuft dann ohne Prozentangabe.
+Der Auftrag `master` läuft in der gemeinsamen Warteschlange und lässt sich dort oder im Dialog abbrechen. Nach einem Neustart beginnt ein unterbrochener Auftrag von vorn. `work.rs` zählt die gelesenen Samples und meldet daraus den Fortschritt beim Rechnen. Die erwartete Menge folgt aus den Längen der Dateien. Spuren, an denen nichts zu ändern ist, zieht sie nach der Messung ab. Für den Pegel rechnet sie mit allen möglichen Versuchen der Suche und dem Korrekturdurchlauf. Was davon nicht gebraucht wurde, zieht sie am Ende ab, der Balken springt dann auf 100 %. Die Trennung meldet keinen, der Balken läuft dann ohne Prozentangabe.
 
 Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remaster.wav`. Reste eines Absturzes überschreibt deshalb der nächste Versuch, und das Entfernen des Masters oder Songs löscht sie mit. Die App sucht nicht nach fremden Dateien im Songordner. Beim Import und Umzug verliert ein Song nur den Verweis auf Masterdateien, die nicht mitgekommen sind. Ein Export darf keine Datei der Bibliothek überschreiben.
 

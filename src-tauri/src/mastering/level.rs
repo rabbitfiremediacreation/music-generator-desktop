@@ -31,7 +31,8 @@ pub(crate) struct Depth {
 
 /// Raise the shaped file to its loudness and write it with its peaks below the promised limit.
 /// A loudness target takes as many passes as it needs, the preset one. Should the peaks still
-/// rise above the limit, one more pass lowers the whole master. Returns the measured master.
+/// rise above the limit, one more pass lowers the whole master, and the search judges every try
+/// by the loudness it keeps after that. Returns the measured master.
 pub(super) fn limit(
     shaped: &Path,
     target: &Path,
@@ -60,7 +61,9 @@ pub(super) fn limit(
                 gain,
                 profile,
                 tries,
-            } = reach(level.loudness, loudness, most, |gain| pass(gain, 0.0))?;
+            } = reach(level.loudness, loudness, most, |gain| {
+                pass(gain, 0.0).map(|profile| trimmed(profile, peak))
+            })?;
             (gain, profile, tries)
         }
         _ => {
@@ -68,9 +71,11 @@ pub(super) fn limit(
             (gain, pass(gain, 0.0)?, 1)
         }
     };
-    let (after, tries) = match after.true_peak - peak {
-        excess if excess > 0.0 => (pass(gain, -excess - PEAK_MARGIN_DB)?, tries + 1),
-        _ => (after, tries),
+    let correction = trim(&after, peak);
+    let (after, tries) = if correction < 0.0 {
+        (pass(gain, correction)?, tries + 1)
+    } else {
+        (after, tries)
     };
     work.skip(frames * passes(options).saturating_sub(tries));
     let depth = |peak: f64| (peak + gain - ceiling).max(0.0);
@@ -83,9 +88,26 @@ pub(super) fn limit(
     ))
 }
 
-/// How many times the limiter may read the whole song, besides a pass that corrects its peaks.
+/// How many times the limiter may read the whole song, including a pass that corrects its peaks.
 pub(super) fn passes(options: Options) -> u64 {
-    options.loudness.level().map_or(1, |_| reach::TRIES)
+    options.loudness.level().map_or(1, |_| reach::TRIES) + 1
+}
+
+/// The decibels that bring the peaks of a limited master below `peak`, or zero if they are.
+fn trim(limited: &Profile, peak: f64) -> f64 {
+    match limited.true_peak - peak {
+        excess if excess > 0.0 => -excess - PEAK_MARGIN_DB,
+        _ => 0.0,
+    }
+}
+
+/// A limited master with the loudness it keeps once its peaks are trimmed below `peak`.
+fn trimmed(limited: Profile, peak: f64) -> Profile {
+    let trim = trim(&limited, peak);
+    Profile {
+        loudness: limited.loudness.map(|loudness| loudness + trim),
+        ..limited
+    }
 }
 
 /// Lowers a whole master whose peaks rose above the promised limit between the samples.
