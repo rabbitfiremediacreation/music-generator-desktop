@@ -131,3 +131,13 @@ it("shows neutral hits for drums proposed before transients existed", async () =
   await open(song());
   expect(track("Schlagzeug").getByRole("slider", { name: "Anschlag" }).getAttribute("aria-valuetext")).toBe("0 dB");
 });
+
+it("keeps a proposal between half decibels on the hit controls", async () => {
+  serve({ ...proposal, drums: { ...settings(1.3), transients: { attack: 0.3, sustain: -0.1 } } });
+  await open(song());
+  const attack = track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Anschlag" });
+  expect(attack.value).toBe("0.3");
+  expect(attack.step).toBe("0.1");
+  expect(attack.getAttribute("aria-valuetext")).toBe("+0,3 dB");
+  expect(track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Ausklang" }).value).toBe("-0.1");
+});

@@ -93,7 +93,8 @@ impl Impact {
 
 /// A transient shaper without delay. Both channels share one gain. It compares the level with two
 /// references: one that rises slowly, which a hit leaves behind, and one that falls slowly, which
-/// a decaying sound leaves behind. Only these ratios count, so the level of a sound does not.
+/// a decaying sound leaves behind until the next hit. Only these ratios count, so the level of a
+/// sound does not.
 pub(super) struct Shaper {
     amounts: Transients,
     held: Held,
@@ -124,11 +125,16 @@ impl Shaper {
         }
     }
 
-    /// The gain in decibels for the next `level`.
+    /// The gain in decibels for the next `level`. A new hit and silence both end the decay of the
+    /// sound before, so a quieter hit after a loud one gets its own attack and silence no gain.
     fn next(&mut self, level: f64) -> f64 {
         let level = self.held.next(level);
         self.onset = flushed(self.onset + (level - self.onset) * self.follow);
-        self.decay = flushed(level.max(self.decay + (level - self.decay) * self.fall));
+        self.decay = flushed(if level >= self.onset || level < SILENCE {
+            level
+        } else {
+            level.max(self.decay + (level - self.decay) * self.fall)
+        });
         let wanted = self.amounts.attack * share(level, self.onset)
             + self.amounts.sustain * share(self.decay, level);
         self.gain = flushed(self.gain + (wanted - self.gain) * self.smooth);

@@ -29,7 +29,7 @@ export function MasterTrackControls({ label, settings, manual, disabled, shapesH
       text={compressor.ratio > 1 ? `${number(compressor.ratio)}:1` : t("master_off")} onChange={ratio => compress({ ratio })} />
     {MASTER_BANDS.map(band => <MasterSlider key={band} label={t(`master_${band}`)} value={equalizer[band].gain} range={GAIN_LIMITS} step={0.5}
       text={`${number(equalizer[band].gain, true)} dB`} onChange={gain => onChange(withBand(settings, band, { gain }))} />)}
-    {hits.map(part => <MasterSlider key={part} label={t(`master_hits_${part}`)} value={transients[part]} range={TRANSIENT_LIMITS} step={0.5}
+    {hits.map(part => <MasterSlider key={part} label={t(`master_hits_${part}`)} value={transients[part]} range={TRANSIENT_LIMITS} step={0.1}
       text={`${number(transients[part], true)} dB`} onChange={amount => shape({ [part]: amount })} />)}
     <details>
       <summary>{t("master_details")}</summary>

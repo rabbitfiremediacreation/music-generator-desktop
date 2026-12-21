@@ -25,7 +25,7 @@ pub(super) fn hits(seconds: f64) -> Block {
 
 fn shaped(frames: &Block, amounts: Transients) -> Block {
     let mut shaped = frames.clone();
-    Shaper::stage(amounts, RATE).unwrap().process(&mut shaped);
+    Shaper::new(amounts, RATE).process(&mut shaped);
     shaped
 }
 
@@ -109,6 +109,82 @@ fn steady_tones_stay_as_they_are() {
                 .map(|(after, before)| (20.0 * (after[0] / before[0]).log10()).abs())
                 .fold(0.0, f64::max);
             assert!(largest < 0.05, "{frequency} Hz, {amounts:?}: {largest} dB");
+        }
+    }
+}
+
+/// Bursts of noise 20 ms long every 125 ms, every second one 20 dB quieter, over a tone at
+/// `background`, or over digital silence.
+fn alternating(background: f64) -> Block {
+    let mut seed = 9;
+    (0..2 * RATE as usize)
+        .map(|frame| {
+            let (index, inside) = (frame / BEAT, frame % BEAT);
+            let level = if index % 2 == 0 { 0.5 } else { 0.05 };
+            let hit = if inside < BURST {
+                level * noise(&mut seed)
+            } else {
+                0.0
+            };
+            let sample = hit + background * (TAU * 220.0 * frame as f64 / RATE).sin();
+            [sample, sample]
+        })
+        .collect()
+}
+
+const BEAT: usize = RATE as usize / 8;
+const BURST: usize = RATE as usize / 50;
+
+/// How many decibels `amounts` change the first 2 to 15 ms of the loud and the quiet bursts.
+fn burst_changes(original: &Block, amounts: Transients) -> [f64; 2] {
+    let shaped = shaped(original, amounts);
+    let inside = (2 * RATE as usize / 1000)..(15 * RATE as usize / 1000);
+    [0, 1].map(|parity| {
+        let power = |frames: &Block| {
+            frames
+                .iter()
+                .enumerate()
+                .skip(RATE as usize / 2)
+                .filter(|(frame, _)| (frame / BEAT) % 2 == parity)
+                .filter(|(frame, _)| inside.contains(&(frame % BEAT)))
+                .map(|(_, pair)| pair[0] * pair[0])
+                .sum::<f64>()
+        };
+        10.0 * (power(&shaped) / power(original)).log10()
+    })
+}
+
+#[test]
+fn a_quieter_hit_after_a_loud_one_gets_its_own_attack_whatever_the_sustain() {
+    for background in [0.0, 0.005] {
+        let original = alternating(background);
+        for attack in [4.0, 0.0, -6.0] {
+            let [loud, quiet] = burst_changes(&original, amounts(attack, 0.0));
+            assert!((quiet - loud).abs() < 0.5, "{attack}: {loud} {quiet}");
+            assert!((quiet - attack).abs() < 1.5, "{attack}: {quiet}");
+            for sustain in [4.0, -6.0] {
+                let [_, combined] = burst_changes(&original, amounts(attack, sustain));
+                let shift = combined - quiet;
+                assert!(
+                    shift.abs() < 0.3,
+                    "{background} {attack}/{sustain}: {shift}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_hit_after_silence_starts_without_gain() {
+    let original = alternating(0.0);
+    for amounts in [amounts(4.0, -6.0), amounts(-6.0, 4.0)] {
+        let shaped = shaped(&original, amounts);
+        for start in (BEAT..original.len()).step_by(BEAT) {
+            let first = (start..start + BURST)
+                .find(|frame| original[*frame][0] != 0.0)
+                .unwrap();
+            let change = 20.0 * (shaped[first][0] / original[first][0]).log10();
+            assert!(change.abs() < 0.2, "{amounts:?} at {start}: {change}");
         }
     }
 }
