@@ -35,6 +35,7 @@ pub(crate) async fn preview(
     options: Options,
     request: u64,
 ) -> Result<Vec<u8>> {
+    let options = state.db.resolve_curve(options)?;
     if !options.valid() {
         return Err(message("stem_parameters"));
     }

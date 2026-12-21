@@ -14,12 +14,14 @@ const REACH: f64 = 3.0;
 
 /// The neutral style leaves the preset as it was before target curves existed, measurement
 /// included. Every other style measures on the smoothed spectrum, the same way as its target
-/// curve, and keeps per measure the level of its curve and of the neutral curve.
+/// curve, and keeps per measure the level of its curve and of the neutral curve. `support` holds
+/// the bands that both the target curve and the song have.
 pub(super) enum Goal {
     Preset,
     Curve {
         levels: [Option<(f64, f64)>; 4],
         reach: f64,
+        support: Box<Curve>,
     },
 }
 
@@ -40,16 +42,15 @@ impl Goal {
         }
     }
 
-    /// The goal of any target curve, a measured one too. Both curves keep only the bands that
-    /// `spectrum` holds, so they cover the same frequencies as the measured level.
+    /// The goal of any target curve, a measured one too. Target, neutral curve and song are
+    /// compared only in the bands that both the target and `spectrum` hold.
     pub fn curve(target: &Curve, amount: Amount, spectrum: &Curve) -> Self {
-        let (target, neutral) = (
-            target.within(spectrum),
-            Style::Neutral.curve().within(spectrum),
-        );
+        let target = target.within(spectrum);
+        let neutral = Style::Neutral.curve().within(&target);
         Self::Curve {
             levels: BANDS.map(|range| target.level(range).zip(neutral.level(range))),
             reach: REACH * amount.share(),
+            support: Box::new(target),
         }
     }
 
@@ -103,7 +104,8 @@ impl Goal {
 
     /// The gain of the preset towards its shifted target and the step of the style beyond it, on
     /// top of what other filters already give the band `before`. Only a band that completes
-    /// others keeps a rest too small to hear on its own.
+    /// others keeps a rest too small to hear on its own. Where the target curve says nothing about
+    /// a band that the song has, the band stays as it is.
     fn gain(
         &self,
         correction: Correction,
@@ -114,14 +116,17 @@ impl Goal {
     ) -> f64 {
         let completes = before.is_some();
         let before = before.unwrap_or_default();
-        let Self::Curve { reach, .. } = self else {
+        let Self::Curve { reach, support, .. } = self else {
             return correction.gain(measure.of(profile) + before);
         };
+        if profile.spectrum.level(measure.range()).is_none() {
+            return correction.gain(before);
+        }
         let (Some(level), Some((target, neutral))) = (
-            profile.spectrum.level(measure.range()),
+            profile.spectrum.within(support).level(measure.range()),
             self.levels(measure),
         ) else {
-            return correction.gain(before);
+            return 0.0;
         };
         let shift = target - neutral;
         let shifted = correction.shifted(shift);

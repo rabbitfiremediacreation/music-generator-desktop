@@ -5,7 +5,7 @@
 | Einstellung | Wirkung |
 | --- | --- |
 | Preset | Zielwerte für Klangbalance, Dichte, Breite und Lautheit |
-| Stilrichtung | Zielkurve der Klangbalance: Automatisch, Neutral, Pop, Elektronisch/Club, Rock, Hip-Hop oder Akustisch, siehe [Zielkurven](#zielkurven) |
+| Stilrichtung | Zielkurve der Klangbalance: Automatisch, Neutral, Pop, Elektronisch/Club, Rock, Hip-Hop, Akustisch oder eine [eigene Kurve](#eigene-kurven), siehe [Zielkurven](#zielkurven) |
 | Stilstärke | Wie weit die Stilrichtung über die Grenzen des Presets hinausgehen darf, 0 bis 100 %, Vorgabe 50 %. Neutral nutzt sie nicht |
 | Grundlage | Stereosumme oder getrennte Spuren |
 | Mix anpassen | Gesang, Drums, Bass und übrige Begleitung um je −3 bis +3 dB. Nur mit getrennten Spuren, bei Instrumentals ohne Gesang |
@@ -109,6 +109,20 @@ Ein synthetisches Signal genau auf einer Stilkurve misst die App in den vier Ber
 Die vollständige Liste steht in `style/detection.rs`. Sie deckt die zwölf Sprachen der App ab. Meist bleiben Genres auch dort englisch, eigene Wörter gibt es vor allem für „elektronisch“ und „akustisch“.
 
 **Speichern:** `options.style_amount` hält die Stilstärke, gespeicherte Master und Aufträge ohne sie laden mit 50 %. `options.style` fehlt für „Automatisch“. Der Auftrag setzt den erkannten Stil ein (`Options::for_song`), `result.options.style` nennt also immer die verwendete Stilrichtung. Der Dialog öffnet die Wahl des letzten Masters wieder, „Automatisch“ zeigt den erkannten Stil in Klammern (Befehl `master_style`). Gespeicherte Master und Aufträge ohne `style` laden als „Automatisch“.
+
+### Eigene Kurven
+
+Statt einer Stilrichtung kann ein Master einer Kurve folgen, die aus 1 bis 20 Songs berechnet ist, aus der Bibliothek, aus eigenen Dateien oder gemischt (`own_curves/`). Preset, Stilstärke und Grenzen wirken wie bei einer Stilrichtung.
+
+- **Messung:** `render::measure`, dieselbe Funktion, die auch einen Song vor dem Mastern misst. Bibliothekssongs zählen mit ihrem Original, nicht mit dem Master.
+- **Mittelung** (`Curve::mean`): Jede Songkurve liegt mit ihrer Songmitte bei 0 dB und ist über die Songlänge gemittelt. Der Mittelwert in Dezibel je Terzband gibt deshalb jedem Song dasselbe Gewicht, egal wie laut oder lang er ist. Ein Mittel der Leistung würde dagegen dem Song mit dem stärksten Band folgen.
+- **Fehlende Bänder:** Ein Band zählt nur, wenn alle Songs es enthalten. Aus den übrigen Songs allein gemittelt, könnte es gegenüber den Nachbarbändern springen. Als fehlend gilt auch, was mehr als 60 dB unter der Songmitte liegt, etwa oberhalb der Grenze eines MP3 oder nach einem Hochrechnen der Abtastrate. Ziel, neutrale Kurve und Song vergleicht `goal.rs` nur in gemeinsamen Bändern. Fehlt der Kurve ein ganzer Bereich, bleibt er im Master unverändert.
+- **Speicherung:** Tabelle `master_curves` mit Kennung, Name, Pegeln und Zeitpunkt. Songs, Dateinamen und Pfade stehen nirgends. Arbeitskopien verschwinden nach jedem Song.
+- **Wiederholbarkeit:** Der Auftrag bekommt beim Einreihen eine Kopie der Pegel (`resolve_curve`) und behält sie auch im Ergebnis. Umbenennen und Löschen ändern deshalb weder wartende noch fertige Master. Ein neuer Master, eine Vorschau oder ein Vorschlag mit einer gelöschten Kurve scheitert mit `master_curve_unknown`, eine andere Stilrichtung springt nie ein. Pegel, die Oberfläche oder Agenten mitschicken, ersetzt die App durch die gespeicherten.
+- **Grenzen:** 250 MB je Datei, 30 Minuten je Song, WAV, MP3, FLAC, M4A und Ogg Vorbis. FLAC, M4A und Ogg dürfen dekodiert höchstens 128 MB belegen, das sind rund 11 Minuten bei 48 kHz.
+- **Dateien** wählt nur der Systemdialog. Die Oberfläche bekommt einen Schlüssel und den Dateinamen, der Pfad bleibt bis zur Berechnung im Arbeitsspeicher. Über MCP gibt es nur Bibliothekssongs.
+
+Ein Import der Bibliothek übernimmt die Kurven, soweit ihr Name noch frei ist.
 
 ## Ablauf
 
@@ -379,6 +393,8 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages 
 ```
 
 Messungen und Hörproben zu den Zielkurven liefern die ignorierten Tests in `curve_listening.rs`. `MUSIC_MASTER_SONGS_QA` nennt einen Ordner mit WAV-Dateien, daneben je Song optional eine Textdatei gleichen Namens mit Stil, Prompt und Caption, je eine Zeile. `target_curves_of_real_songs` gibt je Song den erkannten Stil, die vier Bereiche in der bisherigen Messung und auf der Kurve, die Korrekturen von „Ausgewogen“ mit Neutral, mit erkannter Stilrichtung bei 50 % und bei 100 % und die Abweichung je Terzband aus. `masters_per_style` schreibt nach `MUSIC_MASTER_SONGS_OUT` je Song das Original (`A`), den Master mit „Ausgewogen“ und Neutral wie auf `main` (`B`) und mit der erkannten Stilrichtung bei 50 % (`C`) und 100 % (`D`), alle aus der Stereosumme. An sechs Songs (Punk, Boom Bap, Electro Pop, Hardtekk, Streichmusik, Trip-Hop) lag der Unterschied zwischen B und C 18 (Boom Bap) bis 38 dB (Streichmusik) unter dem Signal. C und D waren bei vier Songs bitgleich, bei Boom Bap und Trip-Hop lag ihr Unterschied 42 und 54 dB unter dem Signal. Über 50 % ändert die Stilstärke an diesen Songs also kaum etwas: Der Schritt endet meist an der Kurve oder an der Verschiebung der Stilrichtung, nicht an den 3 dB. Probeweise ohne die Grenze der Verschiebung hätte Boom Bap bei 100 % Präsenz und Luft um 3 statt 1,5 dB abgesenkt und Streichmusik Präsenz und Luft um 6 und 5 dB angehoben, dazu hätten Electro Pop und Hardtekk die Tiefmitten angehoben, wo Neutral sie absenkt. Die Grenze bleibt deshalb. Ein Hörvergleich mit Stilstärke steht aus.
+
+`own_curves/tests.rs` prüft zu den [eigenen Kurven](#eigene-kurven), dass Lautstärke und Länge eines Songs nicht zählen, dass fehlende Bänder keine Stufe hinterlassen, dass ein Song mit seiner eigenen Kurve und „Ausgewogen“ bei jeder Stärke unverändert bleibt, dass keine Spuren der Songs bleiben und Fehler keinen Pfad nennen und dass ein wartender Auftrag seine Kurve nach Umbenennen, Löschen und Neustart behält. `masters_with_an_own_curve` in `curve_listening.rs` schreibt Hörproben mit der Kurve aller Songs in `MUSIC_MASTER_REFERENCES_QA`: Original (`A`), Neutral (`B`), eigene Kurve bei 50 % (`C`) und 100 % (`D`).
 
 ```sh
 MUSIC_MASTER_SONGS_QA=/path/to/songs MUSIC_MASTER_SONGS_OUT=/path/to/masters \

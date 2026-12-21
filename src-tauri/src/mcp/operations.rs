@@ -1,4 +1,5 @@
 //! Agent operations share the desktop runtime, authorization and durable services.
+mod curves;
 mod files;
 mod installed_models;
 mod models;
@@ -20,6 +21,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 pub fn tools() -> Vec<Value> {
     let mut tools = schemas::tools();
+    tools.extend(curves::tools());
     tools.extend(stems::tools());
     tools
 }
@@ -63,6 +65,8 @@ pub async fn call<R: tauri::Runtime>(
         }
         "suggest_music_from_images" => files::suggest_music(&state, app, args),
         "analyze_audio" => files::analyze(state, app, args),
+        "list_master_curves" => curves::list(&state),
+        "create_master_curve" => curves::create(state, app, args),
         "export_file" => files::export(state, app, args),
         "preview_import" => files::preview_import(state, args).await,
         "preview_library_move" => files::preview_move(state, args).await,

@@ -9,7 +9,7 @@ import { previewContinuation, previewFlashSongs, previewMaster, previewParts, pr
 import { previewAudio, previewPassage } from "./browser-preview-audio";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
-import type { MasterOptions } from "./mastering/types";
+import type { MasterCurve, MasterOptions } from "./mastering/types";
 import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
@@ -34,6 +34,7 @@ export function installBrowserPreview() {
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;
+  let curves: MasterCurve[] = [{ id: "demo-curve", name: "Trip-Hop" }];
   let loras = [...previewFlashLoras];
   const removedModels = new Set<string>();
   const missing: Song[] = [
@@ -142,6 +143,16 @@ export function installBrowserPreview() {
       }
       case "propose_master": return previewTreatment(getSong(args.id));
       case "master_style": return "electronic";
+      case "master_curves": return curves;
+      case "pick_master_curve_files": return [{ id: crypto.randomUUID(), name: "reference.wav" }];
+      case "create_master_curve": {
+        const curve = { id: crypto.randomUUID(), name: String(args.name) };
+        curves = [...curves, curve];
+        return curve;
+      }
+      case "cancel_master_curve": return null;
+      case "rename_master_curve": curves = curves.map(curve => curve.id === args.id ? { ...curve, name: String(args.name) } : curve); return null;
+      case "delete_master_curve": curves = curves.filter(curve => curve.id !== args.id); return null;
       case "preview_master": return previewPassage(8);
       case "cancel_master_preview": return null;
       case "cancel_master": {

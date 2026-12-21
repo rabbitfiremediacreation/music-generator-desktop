@@ -2,7 +2,7 @@ import { useId } from "react";
 
 interface Props<T extends string> {
   legend: string; options: readonly { value: T; label: string; hint?: string; disabled?: boolean }[]; value: T;
-  hint?: string; layout?: "row" | "compact" | "cards"; disabled?: boolean; onChange: (value: T) => void;
+  hint?: string; layout?: "row" | "wrap" | "compact" | "cards"; disabled?: boolean; onChange: (value: T) => void;
 }
 
 /** Exclusive options that behave as one radio group for keyboards and screen readers. */

@@ -34,11 +34,19 @@ export interface MasterTrackSettings {
 /** Settings per track. A missing track follows the proposal, which has none for silent tracks. */
 export type MasterTreatment = Partial<Record<MasterTrack, MasterTrackSettings | null>>;
 
+/** A target curve that was computed from songs, under the name it has now. */
+export interface MasterCurve { id: string; name: string }
+/** How many songs one curve may come from. */
+export const MAX_CURVE_SONGS = 20;
+export interface CurveProgress { done: number; total: number }
+
 export interface MasterOptions {
   preset: MasterPreset;
   /** Missing while the app detects the style from the song. The options of a finished result name the style it used. */
   style?: MasterStyle | null;
-  /** How far the style may reach beyond the limits of the preset, in percent. Missing in options stored before it existed. */
+  /** An own curve in place of a style. The backend adds the values it had when the master was started. */
+  curve?: { id: string } | null;
+  /** How far the style or own curve may reach beyond the limits of the preset, in percent. Missing in options stored before it existed. */
   style_amount?: number;
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;

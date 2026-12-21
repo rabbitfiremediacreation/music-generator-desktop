@@ -50,6 +50,21 @@ Every style has its own target curve for the tonal balance: roughly how much bas
 
 **Punchy** and **Warm** also bring more bass, and so does the proposal for the drums with separated tracks. The bass track keeps its tone and is only evened out.
 
+## Own curves
+
+If you like the tonal balance of certain songs, compute your own target curve from them:
+
+1. Open **Own curves** in the **Master** window.
+2. Give the curve a name.
+3. Tick songs from the library or choose recordings from your computer with **Add files …**. You can mix both, up to 20 songs.
+4. Click **Compute curve**. **Cancel** stops the measurement.
+
+The new curve then appears under **Style** and is already selected. Several songs count the same, however loud or long they are. Style strength and limits apply as with every style: your song moves towards the curve but is not bent out of shape.
+
+Only the curve is stored on your device, not the songs and not where they came from. You can rename and delete curves in the same section. Finished and waiting masters keep their curve even then. For a new master with a deleted curve, choose another one.
+
+WAV, MP3, FLAC, M4A and Ogg Vorbis work, up to 250 MB and 30 minutes. FLAC, M4A and Ogg go up to about 11 minutes.
+
 ## Stereo mix or separated tracks?
 
 - **Stereo mix** treats the song as a whole. This is faster and needs no other model.

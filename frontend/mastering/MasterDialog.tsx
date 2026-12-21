@@ -8,6 +8,7 @@ import { Dialog, ErrorState } from "../react/ui";
 import { songLabel } from "../song-result";
 import type { Song } from "../types";
 import { MasterChoice } from "./MasterChoice";
+import { MasterCurves } from "./MasterCurves";
 import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterStyleChoice } from "./MasterStyleChoice";
@@ -43,6 +44,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
       options={MASTER_PRESETS.map(preset => ({ value: preset, label: t(`master_${preset}`), hint: t(`master_${preset}_hint`) }))}
       onChange={preset => setOptions({ ...options, preset })} />
     <MasterStyleChoice song={song.id} value={options} disabled={pending} onChange={setOptions} />
+    <MasterCurves song={song} disabled={pending} onCreated={curve => setOptions(options => ({ ...options, style: null, curve: { id: curve.id } }))} />
     {!models.isPending && <MasterTracks song={song} value={options} ready={separable} instrumental={isInstrumental(song)} disabled={pending} onChange={setOptions}
       onModels={onModels && (() => { onClose(); onModels(); })} />}
     <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={pending} hint={t("master_spectral_hint")}

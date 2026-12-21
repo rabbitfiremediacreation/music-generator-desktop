@@ -167,6 +167,10 @@ pub fn import_library_authorized(
             [],
         )?;
         tx.execute(
+            "INSERT OR IGNORE INTO master_curves SELECT id,name,levels,created_at FROM legacy.master_curves",
+            [],
+        )?;
+        tx.execute(
             "INSERT INTO folders SELECT id,name,created_at FROM legacy.folders",
             [],
         )?;
