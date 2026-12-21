@@ -10,7 +10,7 @@ use super::{
     render::measure,
     track_plan::{compressor, silent, tone, Role, ROLES},
     work::Work,
-    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Treatment,
+    Band, Compressor, Equalizer, Options, Preset, Spectral, Style, TrackSettings, Treatment,
 };
 use crate::signal::biquad::amplitude;
 use std::path::PathBuf;
@@ -43,7 +43,7 @@ pub(super) fn songs() -> Vec<PathBuf> {
 /// starts at `threshold` above the loudness with `ratio`.
 fn everywhere(boost: f64, threshold: f64, ratio: f64) -> Treatment {
     let settings = |role: Role| {
-        let target = Preset::Balanced.track(role);
+        let target = Preset::Balanced.track(role, &Style::Neutral.curve());
         varied(&target, |settings| {
             match role {
                 Role::Vocals => {
@@ -165,14 +165,14 @@ fn treatments_change_the_other_tracks() {
             if silent(&profile) {
                 continue;
             }
-            let target = Preset::Balanced.track(role);
+            let target = Preset::Balanced.track(role, &Style::Neutral.curve());
             let crest = profile.usual_peak - profile.loudness.unwrap();
             let mut cases: Vec<(String, TrackSettings)> = PRESETS
                 .iter()
                 .map(|preset| {
                     (
                         format!("proposal-{preset:?}"),
-                        propose(&profile, &preset.track(role)),
+                        propose(&profile, &preset.track(role, &Style::Neutral.curve())),
                     )
                 })
                 .collect();

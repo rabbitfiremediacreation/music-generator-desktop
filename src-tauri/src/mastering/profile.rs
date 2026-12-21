@@ -1,9 +1,9 @@
 //! What mastering needs to know about a song before it changes anything.
 mod peaks;
 mod sides;
-mod tone;
+pub(super) mod tone;
 
-use super::{audio::Block, loudness::Loudness};
+use super::{audio::Block, curve::Curve, loudness::Loudness};
 use peaks::Peaks;
 use sides::Sides;
 use tone::Tone;
@@ -21,6 +21,8 @@ pub(super) struct Profile {
     pub warmth: f64,
     pub presence: f64,
     pub air: f64,
+    /// The smoothed long-term spectrum.
+    pub spectrum: Curve,
     /// Side compared with mid above the bass, over the whole song and in its widest passages.
     pub side: f64,
     pub widest: f64,
@@ -55,7 +57,7 @@ impl Meter {
     pub fn finish(mut self) -> Profile {
         let (usual_peak, true_peak) = self.peaks.finish();
         let (side, widest) = self.sides.finish();
-        let [bass, warmth, presence, air] = self.tone.finish();
+        let ([bass, warmth, presence, air], spectrum) = self.tone.finish();
         Profile {
             loudness: self.loudness.integrated(),
             true_peak,
@@ -64,6 +66,7 @@ impl Meter {
             warmth,
             presence,
             air,
+            spectrum,
             side,
             widest,
         }
@@ -78,6 +81,6 @@ fn quantile(values: &mut [f64], share: f64) -> Option<f64> {
 }
 
 /// Decibels of a power, with a floor for silence.
-fn decibels(power: f64) -> f64 {
+pub(super) fn decibels(power: f64) -> f64 {
     10.0 * power.max(1e-20).log10()
 }

@@ -118,12 +118,30 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
     for name in ["preset", "spectral", "maximizer", "loudness", "mix"] {
         assert_eq!(options[name]["default"], defaults[name], "{name}");
     }
+    assert_eq!(options["style"]["default"], Value::Null);
     assert!(!options.to_string().contains("$ref"));
     assert!(valid("master_song", json!({"id": "s", "tracks": false})));
     assert!(valid(
         "master_song",
         json!({"id": "s", "tracks": true, "preset": "warm", "spectral": "strong",
             "maximizer": "bands", "loudness": "apple", "mix": {"vocals": -3, "drums": 1.5}})
+    ));
+    for style in [
+        "neutral",
+        "pop",
+        "electronic",
+        "rock",
+        "hip_hop",
+        "acoustic",
+    ] {
+        assert!(valid(
+            "master_song",
+            json!({"id": "s", "tracks": false, "style": style})
+        ));
+    }
+    assert!(valid(
+        "master_song",
+        json!({"id": "s", "tracks": false, "style": null})
     ));
     for invalid in [
         json!({"id": "s"}),
@@ -133,6 +151,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "mix": {"guitar": 1}}),
         json!({"id": "s", "tracks": true, "maximiser": "clip"}),
         json!({"id": "s", "tracks": true, "loudness": "quiet"}),
+        json!({"id": "s", "tracks": true, "style": "jazz"}),
     ] {
         assert!(!valid("master_song", invalid.clone()), "{invalid}");
     }

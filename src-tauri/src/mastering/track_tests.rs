@@ -11,7 +11,7 @@ use super::{
     track_plan::{Role, ROLES},
     tracks,
     work::Work,
-    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Treatment,
+    Band, Compressor, Equalizer, Options, Preset, Spectral, Style, TrackSettings, Treatment,
 };
 use crate::{
     error::Error,
@@ -31,6 +31,14 @@ const PRESETS: [Preset; 4] = [
     Preset::Punchy,
     Preset::Warm,
     Preset::Clear,
+];
+const STYLES: [Style; 6] = [
+    Style::Neutral,
+    Style::Pop,
+    Style::Electronic,
+    Style::Rock,
+    Style::HipHop,
+    Style::Acoustic,
 ];
 
 /// Settings that leave a track as it is.
@@ -383,9 +391,12 @@ fn proposals_stay_within_the_limits() {
             15.0 + 15.0 * noise(&mut seed),
             40.0 * noise(&mut seed),
         );
-        for preset in PRESETS {
+        for (preset, style) in PRESETS
+            .into_iter()
+            .flat_map(|preset| STYLES.map(|style| (preset, style)))
+        {
             for role in ROLES {
-                let proposal = propose(&profile, &preset.track(role));
+                let proposal = propose(&profile, &preset.track(role, &style.curve()));
                 assert!(options(only(role, proposal)).valid(), "{proposal:?}");
             }
         }
@@ -394,13 +405,14 @@ fn proposals_stay_within_the_limits() {
 
 #[test]
 fn only_dynamic_tracks_get_a_compressor() {
-    let target = Preset::Balanced.track(Role::Vocals);
+    let neutral = Style::Neutral.curve();
+    let target = Preset::Balanced.track(Role::Vocals, &neutral);
     let dynamic = propose(&profile(-20.0, 20.0, 0.0), &target).compressor;
     let dense = propose(&profile(-20.0, 6.0, 0.0), &target).compressor;
     assert!(dynamic.ratio > 1.2, "{dynamic:?}");
     assert_eq!(dense.ratio, 1.0);
-    let punchy = Preset::Punchy.track(Role::Drums);
-    let balanced = Preset::Balanced.track(Role::Drums);
+    let punchy = Preset::Punchy.track(Role::Drums, &neutral);
+    let balanced = Preset::Balanced.track(Role::Drums, &neutral);
     let drums = profile(-20.0, 13.0, 0.0);
     assert!(
         propose(&drums, &punchy).compressor.ratio > propose(&drums, &balanced).compressor.ratio

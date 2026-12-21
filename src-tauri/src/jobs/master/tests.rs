@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     db::Database,
-    mastering::Options,
+    mastering::{Options, Style},
     runtime::OperationKind,
     stems::{
         jobs::Work,
@@ -94,6 +94,37 @@ async fn the_job_stores_the_master_next_to_the_untouched_original() {
 }
 
 #[tokio::test]
+async fn the_result_names_the_style_the_app_detected() {
+    let (_root, state) = studio("song.wav", &wav(), PathBuf::new());
+    state
+        .db
+        .lock()
+        .execute(
+            "UPDATE songs SET params='{\"style\":\"boom bap hip hop\"}' WHERE id=?1",
+            [SONG],
+        )
+        .unwrap();
+    let style = |song: &Song| {
+        let master = song.master.as_ref().unwrap();
+        (
+            master.options.style,
+            master.result.as_ref().unwrap().options.style,
+        )
+    };
+    let detected = process(&state, Options::default(), false).await;
+    assert_eq!(style(&detected), (None, Some(Style::HipHop)));
+    let chosen = Options {
+        style: Some(Style::Acoustic),
+        ..Options::default()
+    };
+    let chosen = process(&state, chosen, false).await;
+    assert_eq!(
+        style(&chosen),
+        (Some(Style::Acoustic), Some(Style::Acoustic))
+    );
+}
+
+#[tokio::test]
 async fn a_missing_separation_model_falls_back_to_the_stereo_mix() {
     let (_root, state) = studio("song.wav", &wav(), PathBuf::new());
     let options = Options {
@@ -156,6 +187,7 @@ fn project(root: &Path, state: &AppState) -> PathBuf {
 
 const WITH_TRACKS: Options = Options {
     preset: crate::mastering::Preset::Balanced,
+    style: None,
     spectral: crate::mastering::Spectral::Off,
     maximizer: crate::mastering::Maximizer::Off,
     loudness: crate::mastering::LoudnessTarget::Preset,

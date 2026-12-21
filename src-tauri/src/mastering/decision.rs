@@ -11,7 +11,7 @@ use super::{
     track_plan::{silent, Role, ROLES},
     track_settings::{TrackSettings, Treatment},
     work::Work,
-    Options, Preset, Spectral,
+    Options, Preset, Spectral, Style,
 };
 use crate::{error::Result, signal::biquad::amplitude};
 use std::path::Path;
@@ -61,7 +61,7 @@ fn decide_track(role: Role, file: &Path, options: Options, work: &Work) -> Resul
     let profile = measured(file, work)?;
     let settings = (!silent(&profile)).then(|| {
         role.settings(&options.treatment)
-            .unwrap_or_else(|| propose(&profile, &options.preset.track(role)))
+            .unwrap_or_else(|| propose(&profile, &options.preset.track(role, &options.curve())))
     });
     let makeup = match &settings {
         Some(settings) if settings.compressor.active() => makeup(file, &profile, settings, work)?,
@@ -100,14 +100,20 @@ pub(super) fn treatment(decisions: &[Decision]) -> Treatment {
 }
 
 /// What the app proposes for every track in `tracks` that is not silent.
-pub(super) fn proposals(tracks: &Path, preset: Preset, work: &Work) -> Result<Treatment> {
+pub(super) fn proposals(
+    tracks: &Path,
+    preset: Preset,
+    style: Style,
+    work: &Work,
+) -> Result<Treatment> {
+    let curve = style.curve();
     let mut profiles = Vec::new();
     for role in ROLES {
         profiles.push((role, measured(&role.file(tracks), work)?));
     }
     Ok(collect(|role| {
         let (_, profile) = profiles.iter().find(|(other, _)| *other == role)?;
-        (!silent(profile)).then(|| propose(profile, &preset.track(role)))
+        (!silent(profile)).then(|| propose(profile, &preset.track(role, &curve)))
     }))
 }
 

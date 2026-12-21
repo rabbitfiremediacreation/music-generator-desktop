@@ -4,7 +4,9 @@ use super::{
     booming::Booming,
     chain::Stage,
     deesser,
+    preset::{offset, Correction},
     profile::Profile,
+    proposal::Measure,
     resonance::{Resonance, Settings},
     width::Width,
     Options, Spectral,
@@ -17,19 +19,18 @@ use crate::{
 /// Songs with less distance between loudness and peaks are dense enough.
 const DENSE: f64 = 10.0;
 
-/// The stages that bring the whole song closer to the sound of its preset. The shelf for presence
-/// already reaches into the air, so only the rest of the air is corrected on its own.
+/// The stages that bring the whole song closer to the target curve of its style and the sound of
+/// its preset.
 pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<dyn Stage>> {
     let Some(loudness) = profile.loudness else {
         return Vec::new();
     };
     let target = options.preset.target();
-    let presence = target.presence.gain(profile.presence);
-    let air = target.air.gain(profile.air + presence);
+    let [bass, warmth, presence, air] = balance(profile, options);
     let mut stages = equalizer(
         &[
-            (Band::Low, 90.0, target.bass.gain(profile.bass)),
-            (Band::Mid, 300.0, target.warmth.gain(profile.warmth)),
+            (Band::Low, 90.0, bass),
+            (Band::Mid, 300.0, warmth),
             (Band::High, 5_000.0, presence),
             (Band::High, 10_000.0, air),
         ],
@@ -48,6 +49,24 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
         )));
     }
     stages
+}
+
+/// Gains for bass, warmth, presence and air. Each band moves towards the target of the preset,
+/// shifted onto the target curve of the style, see `offset`. The shelf for presence already reaches
+/// into the air, so only the rest of the air is corrected on its own.
+pub(super) fn balance(profile: &Profile, options: Options) -> [f64; 4] {
+    let target = options.preset.target();
+    let curve = options.curve();
+    let gain = |correction: Correction, measure: Measure, measured: f64| {
+        correction.shifted(offset(&curve, measure)).gain(measured)
+    };
+    let presence = gain(target.presence, Measure::Presence, profile.presence);
+    [
+        gain(target.bass, Measure::Bass, profile.bass),
+        gain(target.warmth, Measure::Warmth, profile.warmth),
+        presence,
+        gain(target.air, Measure::Air, profile.air + presence),
+    ]
 }
 
 /// One filter for every gain that is not zero.

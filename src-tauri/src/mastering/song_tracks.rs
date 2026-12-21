@@ -1,6 +1,6 @@
 //! Separated tracks of a song outside a master job, for proposals and previews. Nothing is
 //! separated here, so these requests never wait for the GPU.
-use super::{decision, separation, work::Work, Preset, Treatment};
+use super::{decision, separation, work::Work, Preset, Style, Treatment};
 use crate::{
     audio_export::{self, AudioFormat},
     error::{message, Result},
@@ -48,17 +48,23 @@ pub(crate) async fn with_tracks<T: Send + 'static>(
     .map_err(|error| message(error.to_string()))?
 }
 
-/// What the app proposes for each track of song `id` with `preset`, or `None` without tracks.
+/// What the app proposes for each track of song `id` with `preset` and `style`, or `None` without
+/// tracks. Without a style the app detects it from the song.
 pub(crate) async fn proposals(
     state: &AppState,
     id: &str,
     preset: Preset,
+    style: Option<Style>,
 ) -> Result<Option<Treatment>> {
+    let style = match style {
+        Some(style) => style,
+        None => Style::of(&state.db.song(id)?),
+    };
     with_tracks(
         state,
         id,
         state.runtime.cancellation(),
-        move |_, tracks, _, work| decision::proposals(tracks, preset, work),
+        move |_, tracks, _, work| decision::proposals(tracks, preset, style, work),
     )
     .await
 }

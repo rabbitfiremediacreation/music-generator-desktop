@@ -5,6 +5,7 @@ mod bleed;
 mod booming;
 pub(crate) mod chain;
 pub(crate) mod commands;
+mod curve;
 mod decision;
 mod deesser;
 mod excerpt;
@@ -30,6 +31,7 @@ pub(crate) mod resonance;
 pub(crate) mod separation;
 mod song_tracks;
 pub(crate) mod store;
+mod style;
 mod track_plan;
 mod track_settings;
 mod track_target;
@@ -39,6 +41,10 @@ mod width;
 pub(crate) mod work;
 
 #[cfg(test)]
+mod balance_tests;
+#[cfg(test)]
+mod curve_listening;
+#[cfg(test)]
 mod listening;
 #[cfg(test)]
 mod preview_tests;
@@ -47,8 +53,11 @@ mod tests;
 #[cfg(test)]
 mod track_tests;
 
+use crate::types::Song;
+use curve::Curve;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+pub use style::Style;
 pub use track_settings::{Band, Compressor, Equalizer, TrackSettings, Treatment};
 
 /// The sound mastering aims for.
@@ -136,6 +145,10 @@ impl Mix {
 pub struct Options {
     #[serde(default)]
     pub preset: Preset,
+    /// The style whose target curve the tonal balance follows. Missing, the app detects it from
+    /// the style, prompt and caption of the song. A finished master names the style it used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<Style>,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -159,6 +172,21 @@ impl Options {
     /// Whether every value lies within its limits.
     pub(crate) fn valid(&self) -> bool {
         self.mix.valid() && self.treatment.valid()
+    }
+
+    /// These options for `song`, with what the app knows about it: whether it was requested
+    /// without vocals and, unless chosen, its style.
+    pub(crate) fn for_song(self, song: &Song) -> Self {
+        Self {
+            instrumental: song.is_instrumental(),
+            style: Some(self.style.unwrap_or_else(|| Style::of(song))),
+            ..self
+        }
+    }
+
+    /// The target curve of the tonal balance.
+    fn curve(&self) -> Curve {
+        self.style.unwrap_or_default().curve()
     }
 }
 

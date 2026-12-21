@@ -1,5 +1,5 @@
 //! Target values of the presets. The corrections still depend on what a song lacks.
-use super::Preset;
+use super::{curve::Curve, proposal::Measure, Preset, Style};
 
 /// Move a measured level towards a target by at most `cut` or `boost` decibels.
 #[derive(Clone, Copy)]
@@ -35,6 +35,16 @@ impl Correction {
             gain
         }
     }
+}
+
+/// How far `curve` lies above the neutral curve where `measure` is taken. The tone of every preset
+/// is tuned to the neutral curve, so this moves it onto `curve` and keeps its character on top.
+pub(super) fn offset(curve: &Curve, measure: Measure) -> f64 {
+    let range = measure.range();
+    curve
+        .level(range)
+        .zip(Style::Neutral.curve().level(range))
+        .map_or(0.0, |(level, neutral)| level - neutral)
 }
 
 /// Tone and width are relative to the body of the song, see `Profile`.

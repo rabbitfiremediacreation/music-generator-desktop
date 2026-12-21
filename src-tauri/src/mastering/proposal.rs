@@ -1,8 +1,8 @@
 //! Proposes compressor and equalizer for a track from its measurements and a target. The presets
-//! give the target today, see `track_target.rs`. Target curves per style can give another one.
+//! and the target curve of the style give the target, see `track_target.rs`.
 use super::{
     preset::Correction,
-    profile::Profile,
+    profile::{tone::BANDS, Profile},
     track_settings::{Band, Compressor, Equalizer, TrackSettings},
 };
 
@@ -19,7 +19,12 @@ pub(super) enum Measure {
 }
 
 impl Measure {
-    fn of(self, profile: &Profile) -> f64 {
+    /// The frequencies it covers in hertz. `BANDS` lists them in the order of this enum.
+    pub fn range(self) -> (f64, f64) {
+        BANDS[self as usize]
+    }
+
+    pub fn of(self, profile: &Profile) -> f64 {
         match self {
             Self::Bass => profile.bass,
             Self::Warmth => profile.warmth,

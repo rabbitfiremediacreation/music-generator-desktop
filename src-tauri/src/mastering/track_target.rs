@@ -1,7 +1,8 @@
 //! Targets of the separated tracks for every preset. Tone is relative to the body of a track, see
 //! `Profile`, and corrections stay small, because the sum of all tracks gets its own in `plan.rs`.
 use super::{
-    preset::Correction,
+    curve::Curve,
+    preset::{offset, Correction},
     proposal::{Aim, Measure, TrackTarget},
     track_plan::Role,
     Preset,
@@ -75,8 +76,8 @@ struct Lean {
 }
 
 impl Preset {
-    /// The target of one track with this preset.
-    pub(super) fn track(self, role: Role) -> TrackTarget {
+    /// The target of one track with this preset, moved onto the target curve of the style.
+    pub(super) fn track(self, role: Role, curve: &Curve) -> TrackTarget {
         let base = match role {
             Role::Vocals => VOCALS,
             Role::Drums => DRUMS,
@@ -85,7 +86,7 @@ impl Preset {
         };
         let lean = self.lean();
         let shift = |aim: Aim, by: f64| Aim {
-            correction: aim.correction.shifted(by),
+            correction: aim.correction.shifted(by + offset(curve, aim.measure)),
             ..aim
         };
         TrackTarget {

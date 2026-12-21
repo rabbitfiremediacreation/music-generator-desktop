@@ -1,4 +1,4 @@
-use super::{preview, requests, song_tracks, Options, Preset, Treatment};
+use super::{preview, requests, song_tracks, Options, Preset, Style, Treatment};
 use crate::{error::Result, state::AppState, types::Song};
 use std::sync::Arc;
 use tauri::{AppHandle, State};
@@ -72,11 +72,19 @@ pub(crate) fn cancel_master_preview(state: Desktop<'_>, request: u64) {
 }
 
 /// The proposal for each separated track, or `None` while the song has no separated tracks.
+/// Without a style the app detects it from the song.
 #[tauri::command]
 pub(crate) async fn propose_master(
     state: Desktop<'_>,
     id: String,
     preset: Preset,
+    style: Option<Style>,
 ) -> Result<Option<Treatment>> {
-    song_tracks::proposals(&state, &id, preset).await
+    song_tracks::proposals(&state, &id, preset, style).await
+}
+
+/// The style the app detects from the style, prompt and caption of the song.
+#[tauri::command]
+pub(crate) fn master_style(state: Desktop<'_>, id: String) -> Result<Style> {
+    Ok(Style::of(&state.db.song(&id)?))
 }
