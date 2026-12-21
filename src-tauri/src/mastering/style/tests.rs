@@ -181,9 +181,100 @@ fn negated_genres_do_not_count() {
         ("no k-pop, acoustic", Style::Acoustic),
         ("electro pop free, hip hop", Style::HipHop),
         ("kein Trip-Hop, nur Techno", Style::Electronic),
+        ("no dance, pop", Style::Pop),
+        ("no electro, pop vocals", Style::Pop),
+        ("no hardcore, techno", Style::Electronic),
+        ("no rap rock, folk", Style::Acoustic),
+        ("kein Elektro-Pop; Folk", Style::Acoustic),
+        ("没有电子流行，民谣", Style::Acoustic),
+        ("エレクトロポップなし、フォーク", Style::Acoustic),
     ] {
         assert_eq!(Style::detect([text]), style, "{text}");
     }
+}
+
+/// Genres of every style that `named` holds apart, in Latin, Chinese and Japanese script.
+#[rustfmt::skip]
+const GENRES: [[(&str, Style); 5]; 3] = [
+    [("pop", Style::Pop), ("electro", Style::Electronic), ("hardcore", Style::Rock),
+        ("rap", Style::HipHop), ("folk", Style::Acoustic)],
+    [("流行", Style::Pop), ("电子", Style::Electronic), ("摇滚", Style::Rock),
+        ("说唱", Style::HipHop), ("民谣", Style::Acoustic)],
+    [("ポップ", Style::Pop), ("エレクトロ", Style::Electronic), ("ロック", Style::Rock),
+        ("ラップ", Style::HipHop), ("フォーク", Style::Acoustic)],
+];
+
+/// Every pair of genres of different styles in `script`, with the space they need between them.
+fn pairs(script: usize) -> impl Iterator<Item = ((&'static str, Style), (&'static str, Style))> {
+    let genres = GENRES[script];
+    genres
+        .into_iter()
+        .flat_map(move |first| genres.map(|second| (first, second)))
+        .filter(|((_, first), (_, second))| first != second)
+}
+
+#[test]
+fn a_negation_ends_with_its_clause() {
+    for ((first, _), (second, style)) in pairs(0) {
+        for mark in [", ", "; ", ". ", ": ", "\n"] {
+            for text in [
+                format!("no {first}{mark}{second}"),
+                format!("{first} free{mark}{second}"),
+            ] {
+                assert_eq!(Style::detect([text.as_str()]), style, "{text}");
+            }
+        }
+    }
+    for script in [1, 2] {
+        for ((first, _), (second, style)) in pairs(script) {
+            for mark in ["，", "、", "。", "；"] {
+                for text in [
+                    format!("没有{first}{mark}{second}"),
+                    format!("{first}なし{mark}{second}"),
+                ] {
+                    assert_eq!(Style::detect([text.as_str()]), style, "{text}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_negation_cancels_a_whole_compound() {
+    let space = [" ", "", ""];
+    for script in 0..3 {
+        let (before, after) = if script == 0 {
+            ("no ", " free")
+        } else {
+            ("没有", "なし")
+        };
+        for ((first, _), (second, _)) in pairs(script) {
+            let compound = format!("{first}{}{second}", space[script]);
+            assert_ne!(Style::detect([compound.as_str()]), Style::Neutral);
+            for (rest, style) in GENRES[script] {
+                for text in [
+                    format!("{before}{compound}, {rest}"),
+                    format!("{compound}{after}, {rest}"),
+                ] {
+                    assert_eq!(Style::detect([text.as_str()]), style, "{text}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn compounds_of_two_genres_count_as_the_one_they_name() {
+    for text in [
+        "electro pop",
+        "Elektro-Pop",
+        "techno pop",
+        "エレクトロポップ",
+        "电子流行",
+    ] {
+        assert_eq!(Style::detect([text]), Style::Pop, "{text}");
+    }
+    assert_eq!(Style::detect(["hardcore techno"]), Style::Electronic);
 }
 
 #[test]

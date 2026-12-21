@@ -27,9 +27,9 @@ pub(super) const STYLES: [Style; 6] = [
 ];
 pub(super) const AMOUNTS: [Amount; 3] = [Amount(0), Amount(50), Amount(100)];
 
-/// Every strength in steps of 5 %.
+/// Every strength the dialog offers, in steps of 1 %.
 pub(super) fn sweep() -> impl Iterator<Item = Amount> {
-    (0..=100).step_by(5).map(Amount)
+    (0..=100).map(Amount)
 }
 
 /// A spectrum with a random level between -20 and 20 dB in every band.
@@ -135,12 +135,25 @@ fn a_measured_curve_as_its_own_target_changes_nothing() {
 
 #[test]
 fn a_song_on_the_curve_of_its_style_stays_unchanged() {
+    for style in STYLES.into_iter().skip(1) {
+        let gains = AMOUNTS.map(|amount| gains(&on_curve(style), Preset::Balanced, style, amount));
+        assert_eq!(gains, [[0.0; 4]; 3], "{style:?}");
+    }
+}
+
+#[test]
+fn a_measured_song_on_the_curve_of_its_style_gets_nothing_audible() {
+    // The measurement reads within 0.2 dB, and air keeps a rest that small next to presence.
     for rate in [44_100, 48_000] {
         for style in STYLES.into_iter().skip(1) {
             let profile = shaped(&style.curve(), rate);
             for amount in AMOUNTS {
                 let gains = gains(&profile, Preset::Balanced, style, amount);
-                assert_eq!(gains, [0.0; 4], "{rate} {style:?} {amount:?}");
+                assert_eq!(gains[..3], [0.0; 3], "{rate} {style:?} {amount:?}");
+                assert!(
+                    gains[3].abs() < 0.1,
+                    "{rate} {style:?} {amount:?} {gains:?}"
+                );
             }
         }
     }
@@ -215,6 +228,49 @@ fn styles_stay_within_the_limits_of_the_preset_and_their_reach() {
     }
 }
 
+/// What `style` gives `profile` at every strength, each band counted in the direction its style
+/// moves it, so it may only grow. Presence reaches into the air, so the highs also count as
+/// presence and air together where the style moves both the same way.
+fn moves(profile: &Profile, preset: Preset, style: Style) -> Vec<[f64; 4]> {
+    let goal = Goal::new(style, Amount(100), &profile.spectrum);
+    let direction = |measure: Measure| goal.shift(measure).signum();
+    let highs =
+        (direction(Measure::Presence) == direction(Measure::Air)).then(|| direction(Measure::Air));
+    sweep()
+        .map(|amount| {
+            let [bass, warmth, presence, air] = gains(profile, preset, style, amount);
+            [
+                bass * direction(Measure::Bass),
+                warmth * direction(Measure::Warmth),
+                presence * direction(Measure::Presence),
+                highs.map_or(0.0, |highs| (presence + air) * highs),
+            ]
+        })
+        .collect()
+}
+
+/// That no band of `profile` ever moves less under a stronger style.
+fn assert_onwards(profile: &Profile, preset: Preset, style: Style) {
+    let moves = moves(profile, preset, style);
+    for (weaker, stronger) in moves.iter().zip(&moves[1..]) {
+        for band in 0..4 {
+            assert!(
+                stronger[band] >= weaker[band] - 1e-9,
+                "{preset:?} {style:?} {band}: {weaker:?} {stronger:?}"
+            );
+        }
+    }
+}
+
+/// A song at 0 dB everywhere but `presence` and `air` in those measures.
+fn highs(presence: f64, air: f64) -> Profile {
+    flat(|frequency| match frequency {
+        3_500.0..8_500.0 => presence,
+        9_000.0.. => air,
+        _ => 0.0,
+    })
+}
+
 #[test]
 fn a_stronger_style_never_moves_a_band_less() {
     let mut seed = 9;
@@ -223,32 +279,33 @@ fn a_stronger_style_never_moves_a_band_less() {
             spectrum: scattered(&mut seed),
             ..flat(|_| 0.0)
         };
-        for (preset, style) in PRESETS
-            .into_iter()
-            .flat_map(|preset| STYLES.map(|style| (preset, style)))
-        {
-            let goal = Goal::new(style, Amount(100), &profile.spectrum);
-            let direction = |measure: Measure| goal.shift(measure).signum();
-            // Presence reaches into the air, so the highs count as presence and air together.
-            let highs = (direction(Measure::Presence) == direction(Measure::Air))
-                .then(|| direction(Measure::Air));
-            let moves = |[bass, warmth, presence, air]: [f64; 4]| {
-                [
-                    bass * direction(Measure::Bass),
-                    warmth * direction(Measure::Warmth),
-                    presence * direction(Measure::Presence),
-                    highs.map_or(0.0, |highs| (presence + air) * highs),
-                ]
-            };
-            let all: Vec<_> = sweep()
-                .map(|amount| moves(gains(&profile, preset, style, amount)))
-                .collect();
-            for (weaker, stronger) in all.iter().zip(&all[1..]) {
-                for band in 0..4 {
-                    assert!(
-                        stronger[band] >= weaker[band] - 1e-9,
-                        "{preset:?} {style:?} {band}: {all:?}"
-                    );
+        for preset in PRESETS {
+            for style in STYLES {
+                assert_onwards(&profile, preset, style);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_highs_never_turn_back_where_presence_starts_to_count() {
+    // Presence is corrected from about 0.3 dB on, which once let the air turn the other way.
+    let song = highs(-1.3, -9.0);
+    let both = |amount| {
+        let [_, _, presence, air] = gains(&song, Preset::Balanced, Style::HipHop, Amount(amount));
+        presence + air
+    };
+    assert!(
+        both(10) <= both(0) + 1e-9 && both(20) <= both(10) + 1e-9,
+        "{} {}",
+        both(0),
+        both(10)
+    );
+    for presence in (-60..=10).map(|tenths| f64::from(tenths) / 10.0) {
+        for air in [-12.0, -9.0, -6.0, -3.0] {
+            for preset in PRESETS {
+                for style in STYLES {
+                    assert_onwards(&highs(presence, air), preset, style);
                 }
             }
         }

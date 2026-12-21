@@ -392,6 +392,14 @@ fn proposals_stay_within_the_limits() {
         let goal = Goal::new(Style::Pop, Amount(0), &profile.spectrum);
         gains(propose(&profile, &preset.track(role), &goal))
     };
+    let limits: Vec<_> = PRESETS
+        .into_iter()
+        .flat_map(|preset| ROLES.map(|role| (preset, role)))
+        .map(|(preset, role)| {
+            let (most, least) = (extreme(-60.0, preset, role), extreme(60.0, preset, role));
+            (preset, role, most, least)
+        })
+        .collect();
     for _ in 0..300 {
         let profile = Profile {
             spectrum: scattered(&mut seed),
@@ -407,17 +415,14 @@ fn proposals_stay_within_the_limits() {
         {
             let goal = Goal::new(style, amount, &profile.spectrum);
             let reach = 3.0 * f64::from(amount.0) / 100.0 + 1e-9;
-            for preset in PRESETS {
-                for role in ROLES {
-                    let proposal = propose(&profile, &preset.track(role), &goal);
-                    assert!(options(only(role, proposal)).valid(), "{proposal:?}");
-                    let (most, least) = (extreme(-60.0, preset, role), extreme(60.0, preset, role));
-                    for (band, gain) in gains(proposal).into_iter().enumerate() {
-                        assert!(
-                            (least[band] - reach..=most[band] + reach).contains(&gain),
-                            "{preset:?} {style:?} {amount:?} {role:?} {band}: {gain}"
-                        );
-                    }
+            for (preset, role, most, least) in &limits {
+                let proposal = propose(&profile, &preset.track(*role), &goal);
+                assert!(options(only(*role, proposal)).valid(), "{proposal:?}");
+                for (band, gain) in gains(proposal).into_iter().enumerate() {
+                    assert!(
+                        (least[band] - reach..=most[band] + reach).contains(&gain),
+                        "{preset:?} {style:?} {amount:?} {role:?} {band}: {gain}"
+                    );
                 }
             }
         }

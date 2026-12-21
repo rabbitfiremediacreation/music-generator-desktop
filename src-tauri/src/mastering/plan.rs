@@ -56,12 +56,12 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
 /// presence already reaches into the air, so only the rest of the air is corrected on its own.
 pub(super) fn balance(profile: &Profile, preset: Preset, goal: &Goal) -> [f64; 4] {
     let target = preset.target();
-    let presence = goal.sum(target.presence, Measure::Presence, profile, 0.0);
+    let presence = goal.sum(target.presence, Measure::Presence, profile);
     [
-        goal.sum(target.bass, Measure::Bass, profile, 0.0),
-        goal.sum(target.warmth, Measure::Warmth, profile, 0.0),
+        goal.sum(target.bass, Measure::Bass, profile),
+        goal.sum(target.warmth, Measure::Warmth, profile),
         presence,
-        goal.sum(target.air, Measure::Air, profile, presence),
+        goal.rest(target.air, Measure::Air, profile, presence),
     ]
 }
 

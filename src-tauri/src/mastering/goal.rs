@@ -53,15 +53,22 @@ impl Goal {
         }
     }
 
-    /// The gain for one band of the whole song. `before` is what other filters already give it.
-    pub fn sum(
+    /// The gain for one band of the whole song.
+    pub fn sum(&self, correction: Correction, measure: Measure, profile: &Profile) -> f64 {
+        self.gain(correction, measure, profile, None, Toward::Curve)
+    }
+
+    /// The gain for the band of the whole song that completes what another filter already gives
+    /// it, `before`. With a style even a small rest stays, because the other filter is audible
+    /// anyway, so a stronger style never moves both bands together less.
+    pub fn rest(
         &self,
         correction: Correction,
         measure: Measure,
         profile: &Profile,
         before: f64,
     ) -> f64 {
-        self.gain(correction, measure, profile, before, Toward::Curve)
+        self.gain(correction, measure, profile, Some(before), Toward::Curve)
     }
 
     /// The gain for one band of a track. A band the preset switches off stays off, because it
@@ -69,10 +76,10 @@ impl Goal {
     /// towards zero, so that rounding never takes it past its reach.
     pub fn track(&self, correction: Correction, measure: Measure, profile: &Profile) -> f64 {
         match self {
-            Self::Preset => self.gain(correction, measure, profile, 0.0, Toward::Target),
+            Self::Preset => self.gain(correction, measure, profile, None, Toward::Target),
             Self::Curve { .. } if correction.is_off() => 0.0,
             Self::Curve { .. } => {
-                let gain = self.gain(correction, measure, profile, 0.0, Toward::Target);
+                let gain = self.gain(correction, measure, profile, None, Toward::Target);
                 (gain * 10.0).trunc() / 10.0
             }
         }
@@ -94,18 +101,19 @@ impl Goal {
         }
     }
 
-    /// The gain of the preset towards its shifted target and the step of the style beyond it.
-    /// While other filters already give the band `before`, a small rest on top of them stays,
-    /// because it only completes what is audible anyway. So a stronger style never moves the band
-    /// less.
+    /// The gain of the preset towards its shifted target and the step of the style beyond it, on
+    /// top of what other filters already give the band `before`. Only a band that completes
+    /// others keeps a rest too small to hear on its own.
     fn gain(
         &self,
         correction: Correction,
         measure: Measure,
         profile: &Profile,
-        before: f64,
+        before: Option<f64>,
         toward: Toward,
     ) -> f64 {
+        let completes = before.is_some();
+        let before = before.unwrap_or_default();
         let Self::Curve { reach, .. } = self else {
             return correction.gain(measure.of(profile) + before);
         };
@@ -123,10 +131,10 @@ impl Goal {
             Toward::Target => shifted.distance(level),
         };
         let gain = within + beyond(distance, within + before, shift, *reach);
-        if before == 0.0 {
-            audible(gain)
-        } else {
+        if completes {
             gain
+        } else {
+            audible(gain)
         }
     }
 }

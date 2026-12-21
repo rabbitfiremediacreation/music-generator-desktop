@@ -90,9 +90,11 @@ it("lets the listener set how strongly the style reaches beyond the preset", asy
   const strength = await screen.findByRole<HTMLInputElement>("slider", { name: "Stilstärke" });
   await waitFor(() => expect(strength.disabled).toBe(false));
   expect(strength.getAttribute("aria-valuetext")).toBe("50\u00a0%");
-  fireEvent.change(strength, { target: { value: "100" } });
+  expect(strength.step).toBe("1");
+  fireEvent.change(strength, { target: { value: "55" } });
+  expect(strength.getAttribute("aria-valuetext")).toBe("55\u00a0%");
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
-  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style_amount: 100 } }));
+  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style_amount: 55 } }));
   fireEvent.click(radio("Neutral"));
   expect(strength.disabled).toBe(true);
 });

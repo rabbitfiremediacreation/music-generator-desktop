@@ -1,6 +1,7 @@
 //! Finds the style of a song in the words it was requested with. The genre named first wins, so
 //! "trip hop with pop vocals" counts as hip-hop, and a negated genre does not count, so "no rock,
-//! acoustic folk" counts as acoustic. Words are written as `words` turns them out.
+//! acoustic folk" counts as acoustic. A negation reaches to the end of its clause at most, and
+//! keywords are written as `words` turns them out.
 use super::Style;
 use crate::types::Song;
 use std::cmp::Reverse;
@@ -9,8 +10,9 @@ use std::cmp::Reverse;
 #[rustfmt::skip]
 const KEYWORDS: [(Style, &[&str]); 5] = [
     (Style::Pop, &[
-        "pop", "synthpop", "synth pop", "electropop", "electro pop", "dance pop", "k pop", "j pop",
-        "schlager", "europop", "поп", "ポップ", "流行",
+        "pop", "synthpop", "synth pop", "electropop", "electro pop", "elektropop", "elektro pop",
+        "techno pop", "technopop", "dance pop", "k pop", "j pop", "schlager", "europop", "поп",
+        "ポップ", "エレクトロポップ", "テクノポップ", "流行", "电子流行", "电音流行",
     ]),
     (Style::Electronic, &[
         "electronic", "electronica", "electro", "edm", "techno", "house", "trance", "dubstep",
@@ -37,6 +39,12 @@ const KEYWORDS: [(Style, &[&str]); 5] = [
     ]),
 ];
 
+/// Marks that end a clause, in Latin and in Chinese and Japanese script.
+#[rustfmt::skip]
+const BREAKS: [char; 14] = [
+    ',', ';', '.', ':', '!', '?', '\n', '，', '、', '。', '；', '：', '！', '？',
+];
+
 /// Words that cancel the genre right after them, as in "no rock" or "ohne Rock".
 #[rustfmt::skip]
 const BEFORE: [&str; 23] = [
@@ -53,40 +61,64 @@ impl Style {
         Self::detect([field("style"), field("prompt"), &song.caption])
     }
 
-    /// The style of the first of `fields` that names a genre, or `Neutral`. Fields stay apart, so
-    /// the end of one and the start of the next never form a genre.
+    /// The style of the first of `fields` that names a genre, or `Neutral`. Fields and their
+    /// clauses stay apart, so the end of one and the start of the next never form a genre.
     pub(crate) fn detect<'a>(fields: impl IntoIterator<Item = &'a str>) -> Self {
         fields
             .into_iter()
-            .find_map(|field| named(&words(field)))
+            .flat_map(|field| field.split(BREAKS))
+            .find_map(|clause| named(&words(clause)))
             .unwrap_or_default()
     }
 }
 
-/// The style whose genre comes first in `text`. Of two genres at the same place the longer one
-/// wins, so "electro pop" counts as pop. A negated genre takes its words with it, so neither
-/// "electro" nor "pop" count in "no electro pop".
+/// The style of the first genre in `text` that is not negated. Of two genres at the same place
+/// the longer one wins, so "electro pop" counts as pop.
 fn named(text: &str) -> Option<Style> {
     let mut found: Vec<_> = KEYWORDS
         .iter()
         .flat_map(|(style, keywords)| keywords.iter().map(move |keyword| (*style, *keyword)))
         .flat_map(|(style, keyword)| {
-            places(text, keyword).map(move |place| (place, keyword.len(), style))
+            places(text, keyword).map(move |start| Genre {
+                start,
+                end: start + keyword.len(),
+                style,
+            })
         })
         .collect();
-    found.sort_by_key(|&(place, length, _)| (place, Reverse(length)));
-    let mut taken = 0;
-    for (place, length, style) in found {
-        if place < taken {
-            continue;
-        }
-        let end = place + length;
-        if !negated(&text[..place], &text[end..]) {
-            return Some(style);
-        }
-        taken = end;
+    found.sort_by_key(|genre| (genre.start, Reverse(genre.end)));
+    compounds(text, found)
+        .into_iter()
+        .find(|genre| !negated(&text[..genre.start], &text[genre.end..]))
+        .map(|genre| genre.style)
+}
+
+/// A genre and where it stands in the text.
+struct Genre {
+    start: usize,
+    end: usize,
+    style: Style,
+}
+
+impl Genre {
+    /// Whether `next` overlaps this genre or follows it with nothing but spaces between them.
+    fn touches(&self, next: &Self, text: &str) -> bool {
+        text[self.end.min(next.start)..next.start].trim().is_empty()
     }
-    None
+}
+
+/// `found` with every run of genres that follow each other directly joined into one compound,
+/// which keeps the style of its first genre. A negation cancels a compound as a whole, so "no
+/// electro pop" and "no rap rock" count as nothing.
+fn compounds(text: &str, found: Vec<Genre>) -> Vec<Genre> {
+    let mut compounds: Vec<Genre> = Vec::new();
+    for genre in found {
+        match compounds.last_mut() {
+            Some(last) if last.touches(&genre, text) => last.end = last.end.max(genre.end),
+            _ => compounds.push(genre),
+        }
+    }
+    compounds
 }
 
 /// Lowercase words separated by single spaces, so that "Hip-Hop" and "hip hop" read the same.

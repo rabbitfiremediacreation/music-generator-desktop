@@ -25,7 +25,7 @@ export function MasterStyleChoice({ song, value, disabled, onChange }: Props) {
     <div className="master-style-amount">
       <label>
         <span>{t("master_style_amount")}</span>
-        <input type="range" min={0} max={100} step={10} value={amount} disabled={disabled || neutral} aria-valuetext={text} aria-describedby={`${id}-hint`}
+        <input type="range" min={0} max={100} step={1} value={amount} disabled={disabled || neutral} aria-valuetext={text} aria-describedby={`${id}-hint`}
           onChange={event => onChange({ ...value, style_amount: event.currentTarget.valueAsNumber })} />
         <output>{text}</output>
       </label>
