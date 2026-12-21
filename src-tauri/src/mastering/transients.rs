@@ -25,6 +25,9 @@ pub(super) const DECAY_MS: f64 = 150.0;
 const SMOOTH_MS: f64 = 1.0;
 /// From this many decibels above or below its reference, a sound gets the full amount.
 const SPAN_DB: f64 = 6.0;
+/// A hit must rise this far above the onset reference to end the decay of the sound before, so
+/// that the sampled peaks of a steady tone, which differ by far less, never do.
+const RISE_DB: f64 = 0.1;
 /// Below -120 dBFS nothing counts as a hit or as decay.
 const SILENCE: f64 = 1e-6;
 /// Envelopes below this rest at zero, so that long silence never reaches subnormal numbers.
@@ -101,6 +104,7 @@ pub(super) struct Shaper {
     onset: f64,
     decay: f64,
     gain: f64,
+    rise: f64,
     follow: f64,
     fall: f64,
     smooth: f64,
@@ -119,6 +123,7 @@ impl Shaper {
             onset: 0.0,
             decay: 0.0,
             gain: 0.0,
+            rise: amplitude(RISE_DB),
             follow: coefficient(ONSET_MS),
             fall: coefficient(DECAY_MS),
             smooth: coefficient(SMOOTH_MS),
@@ -130,7 +135,7 @@ impl Shaper {
     fn next(&mut self, level: f64) -> f64 {
         let level = self.held.next(level);
         self.onset = flushed(self.onset + (level - self.onset) * self.follow);
-        self.decay = flushed(if level >= self.onset || level < SILENCE {
+        self.decay = flushed(if level >= self.onset * self.rise || level < SILENCE {
             level
         } else {
             level.max(self.decay + (level - self.decay) * self.fall)

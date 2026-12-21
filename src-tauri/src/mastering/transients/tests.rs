@@ -190,6 +190,27 @@ fn a_hit_after_silence_starts_without_gain() {
 }
 
 #[test]
+fn a_steady_tone_after_a_hit_releases_the_sustain_smoothly() {
+    for rate in [44_100.0, 48_000.0] {
+        let mut shaper = Shaper::new(amounts(0.0, -6.0), rate);
+        let gains: Vec<f64> = (0..(2.0 * rate) as usize)
+            .map(|frame| {
+                let seconds = frame as f64 / rate;
+                let amplitude = if seconds < 0.02 { 0.7 } else { 0.1 };
+                shaper.next((amplitude * (TAU * 220.0 * seconds).cos()).abs())
+            })
+            .collect();
+        let window = (0.003 * rate) as usize;
+        let settled = (0.1 * rate) as usize;
+        let jump = gains[settled..]
+            .windows(window)
+            .map(|gains| (gains[window - 1] - gains[0]).abs())
+            .fold(0.0, f64::max);
+        assert!(jump < 0.5, "{rate}: {jump}");
+    }
+}
+
+#[test]
 fn silence_stays_silent_and_the_detector_comes_to_rest() {
     let mut frames = hits(0.25);
     frames.extend(vec![[0.0; 2]; 30 * RATE as usize]);
