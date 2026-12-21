@@ -63,6 +63,8 @@ Die Regler sind bewusst begrenzt. In jeder getrennten Spur klingt ein wenig von 
 
 Der Filter senkt dröhnende Töne, schmale Resonanzen und scharfe Höhen nur dort ab, wo sie hervorstechen. Zur Wahl stehen **Aus**, **Sanft** und **Stark**. Kick und Tiefbass fasst er nicht gezielt an.
 
+Mit getrennten Spuren dämpft **Stark** außerdem scharfe S- und Zischlaute im Gesang. Eine Stimme ohne solche Zischlaute bleibt dabei, wie sie ist.
+
 ## Maximizer
 
 Der Maximizer macht den Master bis zu 3 dB lauter. Voreingestellt ist **Aus**, dann bleibt es bei der Lautheit des Presets. Die drei Verfahren gehen unterschiedlich mit lauten Spitzen um:

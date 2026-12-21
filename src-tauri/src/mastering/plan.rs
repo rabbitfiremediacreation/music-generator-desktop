@@ -3,6 +3,7 @@ use super::{
     audio::Block,
     booming::Booming,
     chain::Stage,
+    deesser,
     profile::Profile,
     resonance::{Resonance, Settings},
     width::Width,
@@ -111,5 +112,14 @@ impl Spectral {
                 limit: 8.0,
             }),
         }
+    }
+
+    /// The de-esser of separated vocals. Only "Strong" has one.
+    pub(super) fn deesser(self) -> Option<deesser::Settings> {
+        (self == Self::Strong).then_some(deesser::Settings {
+            threshold: -8.0,
+            ratio: 3.0,
+            limit: 6.0,
+        })
     }
 }

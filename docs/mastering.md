@@ -37,7 +37,7 @@ Ein fünftes Preset „Club“ gab es nur im Entwurf. Bei gleicher Lautheit war 
 ## Ablauf
 
 1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz) und Anteil des Seitensignals.
-2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Jede Spur bekommt einen EQ und einen Kompressor, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
+2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Jede Spur bekommt einen EQ und einen Kompressor, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter, bei „Stark“ auf dem Gesang zusätzlich einen De-Esser. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
 3. **Gesamtklang** (`plan.rs`): Entzerrung, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung.
 4. **Lautheit und Limiter** (`render.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter bei −1,2 dBTP. Musik bleibt damit unter −1 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
@@ -129,6 +129,10 @@ Daraus folgen die Grenzen der Regler: EQ von −6 bis +3 dB, Schwelle 0 bis 20 d
 
 `booming.rs` ergänzt ihn zwischen 80 und 500 Hz. Die Stufe senkt Töne, die ihre Umgebung anhaltend überragen, also dröhnen. Sie vergleicht neun Bänder im Terzabstand mit der lauteren Seite ihrer Umgebung. Die Oktave darüber zählt dazu, Töne mit kräftigen Obertönen bleiben deshalb unberührt. Unter 200 Hz steigt die Schwelle um 3 dB je Oktave, unterhalb von etwa 80 Hz greift die Stufe nicht ein. So behalten Kick und Bass ihr Fundament. Sie arbeitet nur auf dem Gesamtklang, denn ob ein Ton dröhnt, entscheidet erst der ganze Mix, und der Grundton einer einzelnen Stimme ragt immer heraus.
 
+`deesser.rs` ergänzt „Stark“ auf der getrennten Gesangsspur und dämpft Zischlaute. Ein Hochpass bei 4,5 kHz trennt die Höhen vom Körper der Stimme. Kommen die Höhen dem Pegel der ganzen Stimme näher als 8 dB, senkt die Stufe nur die Höhen, um zwei Drittel des Überschusses und höchstens um 6 dB, mit 1 ms Attack und 60 ms Release. Vokale und Worte behalten ihren Pegel. Beide Kanäle teilen einen Detektor, die Stufe hat keine Verzögerung. Sie läuft hinter dem Spektralfilter der Spur und nur, wenn der Gesang nicht still ist. „Sanft“, die Stereosumme und der Spektralfilter im Mixer haben keinen De-Esser. Master und Vorhören bauen die Stufen beide über `track_plan.rs` und klingen deshalb gleich. Das Ergebnis nennt den De-Esser nicht eigens, wie es auch den Spektralfilter nur als Einstellung führt.
+
+DEESSER_TABLE
+
 ### Spitzengrenze
 
 Der Limiter schätzt Spitzen zwischen den Samples aus den 64 umliegenden Werten. Für Musik genügt das, die Grenze von −1 dBTP hat dafür 0,2 dB Reserve. Ein Test prüft sie mit der exakten Interpolationsformel an kurzen Wechselfolgen, die zwischen den Samples weit überschwingen.
@@ -181,7 +185,7 @@ MUSIC_STEM_QA_SUPERVISOR=/path/to/music-engine-supervisor \
   separated_tracks_are_made_once -- --ignored
 ```
 
-Hörproben und Messungen an echten Spuren liefern ignorierte Tests in `listening.rs`. `MUSIC_MASTER_TRACKS_QA` nennt einen Ordner mit einem Unterordner je Song. Darin liegen `original.wav` und die vier Spuren als `vocals.wav`, `drums.wav`, `bass.wav` und `other.wav` mit 44,1 kHz. Die Tests trennen nichts und schreiben nur in `MUSIC_MASTER_TRACKS_OUT`.
+Hörproben und Messungen an echten Spuren liefern ignorierte Tests in `listening.rs` und `deesser/listening.rs`. `MUSIC_MASTER_TRACKS_QA` nennt einen Ordner mit einem Unterordner je Song. Darin liegen `original.wav` und die vier Spuren als `vocals.wav`, `drums.wav`, `bass.wav` und `other.wav` mit 44,1 kHz. Die Tests trennen nichts und schreiben nur in `MUSIC_MASTER_TRACKS_OUT`.
 
 ```sh
 MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages \
@@ -189,4 +193,4 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages 
   mastering::listening -- --ignored --nocapture --test-threads 1
 ```
 
-`passages_for_listening` schreibt je Song die lauteste Stelle einmal als Original (`A`) und dann mit dem Vorschlag (`C`), übertrieben (`D`) und an den Grenzen der Regler (`E`), als 32-Bit-Float-WAV ohne Angleichung der Lautheit. Den Vergleich bei gleicher Lautheit übernimmt die Hörseite. `B`, die Behandlung vor den Vorschlägen, stammt aus einem Build von `main`. Ergebnisse eines Hörvergleichs liegen noch nicht vor. `treatments_change_the_other_tracks` gibt die Messwerte der Tabelle unter [Grenzen](#kompressor-und-eq-je-spur) aus, `profiles_of_real_tracks` die Messwerte der Spuren.
+`passages_for_listening` schreibt je Song die lauteste Stelle einmal als Original (`A`) und dann mit dem Vorschlag (`C`), übertrieben (`D`) und an den Grenzen der Regler (`E`), als 32-Bit-Float-WAV ohne Angleichung der Lautheit. Den Vergleich bei gleicher Lautheit übernimmt die Hörseite. `B`, die Behandlung vor den Vorschlägen, stammt aus einem Build von `main`. Ergebnisse eines Hörvergleichs liegen noch nicht vor. `treatments_change_the_other_tracks` gibt die Messwerte der Tabelle unter [Grenzen](#kompressor-und-eq-je-spur) aus, `profiles_of_real_tracks` die Messwerte der Spuren. `strong_passages_for_listening` schreibt dieselben Stellen mit „Stark“ unter dem Namen aus `MUSIC_MASTER_LABEL`, einmal auf `main` und einmal auf einem Branch gerechnet, etwa als `B-stark` und `C-stark-deesser`. `deesser_on_real_vocals` (Filter `mastering::deesser::listening`) gibt die Messwerte zum [De-Esser](#spektralfilter) aus.

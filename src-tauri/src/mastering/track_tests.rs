@@ -20,7 +20,10 @@ use crate::{
         wave::WaveFormat,
     },
 };
-use std::{f64::consts::TAU, path::Path};
+use std::{
+    f64::consts::TAU,
+    path::{Path, PathBuf},
+};
 use tokio_util::sync::CancellationToken;
 
 const PRESETS: [Preset; 4] = [
@@ -79,10 +82,13 @@ fn options(treatment: Treatment) -> Options {
 /// A song that consists of one track only, treated with `settings`. Without other tracks the
 /// result is the treated track itself.
 fn treat_alone(track: &Block, role: Role, settings: TrackSettings) -> Block {
-    let studio = Studio::new();
+    treat_in(&Studio::new(), track, role, options(only(role, settings))).0
+}
+
+/// Treat `track` in `studio` as the only track of a song and return the result and the tracks.
+fn treat_in(studio: &Studio, track: &Block, role: Role, options: Options) -> (Block, PathBuf) {
     write(&studio.source(), WaveFormat::Float32, RATE, 2, track);
-    let tracks = separate(&studio, role.name(), track);
-    let options = options(only(role, settings));
+    let tracks = separate(studio, role.name(), track);
     let (treated, _) = tracks::treat(
         &studio.source(),
         &tracks,
@@ -91,7 +97,7 @@ fn treat_alone(track: &Block, role: Role, settings: TrackSettings) -> Block {
         &studio.work,
     )
     .unwrap();
-    read(&treated)
+    (read(&treated), tracks)
 }
 
 fn sines(seconds: f64, parts: &[(f64, f64)]) -> Block {
@@ -186,19 +192,12 @@ fn expected(track: &Block, tracks: &Path, role: Role, options: Options, studio: 
     expected
 }
 
-#[test]
-fn treated_tracks_stay_on_the_sample() {
-    let track = swelling();
-    let mut settings = neutral();
-    settings.equalizer.low.gain = 4.0;
-    settings.equalizer.mid.gain = -3.0;
-    settings.compressor.threshold = 2.0;
-    settings.compressor.ratio = 3.0;
-    let treated = treat_alone(&track, Role::Other, settings);
+/// Check that `track`, treated alone with `options`, lines up sample by sample with its stages
+/// run in memory, and that the stages change it.
+fn assert_on_the_sample(track: &Block, role: Role, options: Options) {
     let studio = Studio::new();
-    let tracks = separate(&studio, "other", &track);
-    let options = options(only(Role::Other, settings));
-    let expected = expected(&track, &tracks, Role::Other, options, &studio);
+    let (treated, tracks) = treat_in(&studio, track, role, options);
+    let expected = expected(track, &tracks, role, options, &studio);
     assert_eq!(treated.len(), track.len());
     let largest = |shift: usize| {
         (0..track.len() - shift)
@@ -207,6 +206,35 @@ fn treated_tracks_stay_on_the_sample() {
     };
     assert!(largest(0) < 1e-6, "{}", largest(0));
     assert!(largest(1) > 1e-3);
+}
+
+#[test]
+fn treated_tracks_stay_on_the_sample() {
+    let mut settings = neutral();
+    settings.equalizer.low.gain = 4.0;
+    settings.equalizer.mid.gain = -3.0;
+    settings.compressor.threshold = 2.0;
+    settings.compressor.ratio = 3.0;
+    let options = options(only(Role::Other, settings));
+    assert_on_the_sample(&swelling(), Role::Other, options);
+}
+
+/// A low tone under hiss as loud as the tone, which the de-esser of the vocals lowers.
+fn hissing() -> Block {
+    let mut seed = 5;
+    sines(3.0, &[(220.0, 0.1)])
+        .into_iter()
+        .map(|pair| pair.map(|sample| sample + 0.2 * noise(&mut seed)))
+        .collect()
+}
+
+#[test]
+fn deessed_vocals_stay_on_the_sample() {
+    let options = Options {
+        spectral: Spectral::Strong,
+        ..options(only(Role::Vocals, neutral()))
+    };
+    assert_on_the_sample(&hissing(), Role::Vocals, options);
 }
 
 #[test]

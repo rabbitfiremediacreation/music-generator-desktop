@@ -2,6 +2,7 @@
 //! the proposal, and a few fixed stages that keep the mix in balance.
 use super::{
     chain::Stage,
+    deesser::Deesser,
     plan::{equalizer, Compression},
     preset::Correction,
     profile::Profile,
@@ -78,7 +79,8 @@ impl Role {
         stages
     }
 
-    /// Stages that keep the mix in balance whatever the listener chose.
+    /// Stages that keep the mix in balance whatever the listener chose, with the spectral filter
+    /// and, on the vocals, its de-esser.
     fn balance(self, profile: &Profile, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
         let mut stages: Vec<Box<dyn Stage>> = match self {
             Self::Bass => vec![Box::new(MonoBass::new(rate))],
@@ -87,12 +89,15 @@ impl Role {
                 .collect(),
             Self::Vocals | Self::Drums => Vec::new(),
         };
-        let spectral = match self {
+        let resonance = match self {
             Self::Bass => None,
             Self::Drums => spectral.settings().map(Settings::halved),
             Self::Vocals | Self::Other => spectral.settings(),
         };
-        stages.extend(Resonance::stage(spectral, rate));
+        stages.extend(Resonance::stage(resonance, rate));
+        if self == Self::Vocals {
+            stages.extend(Deesser::stage(spectral.deesser(), rate));
+        }
         stages
     }
 }

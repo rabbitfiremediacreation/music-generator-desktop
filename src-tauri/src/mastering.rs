@@ -6,6 +6,7 @@ mod booming;
 pub(crate) mod chain;
 pub(crate) mod commands;
 mod decision;
+mod deesser;
 mod excerpt;
 mod gain;
 mod limiter;
