@@ -153,3 +153,41 @@ fn zip_contains_all_finished_songs_even_after_reading_one_studio_page() {
     assert_eq!(archive.len(), SONG_COUNT as usize);
     assert!(archive.file_names().any(|name| name == "Night 0000 A.wav"));
 }
+
+#[test]
+fn a_page_of_recordings_skips_newer_songs_without_one() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Database::open(root.path()).unwrap();
+    let con = Connection::open(root.path().join("music.db")).unwrap();
+    let add = |id: &str, day: u32, status: &str, kind: &str, missing: bool, file: Option<&str>| {
+        con.execute(
+            "INSERT INTO songs (id, group_id, created_at, status, caption, seed, params, output_kind, audio_missing, file)
+             VALUES (?1, ?1, ?2, ?3, 'Prompt', 0, '{}', ?4, ?5, ?6)",
+            params![id, format!("2026-01-{day:02}"), status, kind, missing, file],
+        )
+        .unwrap();
+    };
+    add("first", 1, "done", "audio", false, Some("first.wav"));
+    add("second", 2, "done", "audio", false, Some("second.wav"));
+    for index in 0..8 {
+        let id = format!("newer-{index}");
+        match index % 4 {
+            0 => add(&id, 10 + index, "done", "midi", false, Some("song.mid")),
+            1 => add(&id, 10 + index, "failed", "audio", false, None),
+            2 => add(&id, 10 + index, "done", "audio", true, Some("gone.wav")),
+            _ => add(&id, 10 + index, "queued", "audio", false, None),
+        }
+    }
+    let recorded = SongFilter {
+        recorded: true,
+        ..SongFilter::default()
+    };
+    let page = db.song_page(&recorded, 0, 8).unwrap();
+    let ids: Vec<_> = page.songs.iter().map(|song| song.id.as_str()).collect();
+    assert_eq!(ids, ["second", "first"]);
+    assert_eq!(page.total, 2);
+    assert_eq!(
+        db.song_page(&SongFilter::default(), 0, 8).unwrap().total,
+        10
+    );
+}

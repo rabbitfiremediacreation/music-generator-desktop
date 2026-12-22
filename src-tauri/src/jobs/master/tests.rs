@@ -188,6 +188,7 @@ fn project(root: &Path, state: &AppState) -> PathBuf {
 const WITH_TRACKS: Options = Options {
     preset: crate::mastering::Preset::Balanced,
     style: None,
+    curve: None,
     style_amount: crate::mastering::Amount(50),
     low_end: crate::mastering::Amount(50),
     spectral: crate::mastering::Spectral::Off,

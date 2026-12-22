@@ -144,12 +144,33 @@ impl Envelope {
     }
 }
 
-/// The mean of `powers` with Hann weights, so that a beat enters and leaves smoothly.
+/// The mean of `powers` with Hann weights, so that a beat enters and leaves smoothly. A single power
+/// is its own mean.
 fn weighted(powers: &[f64]) -> f64 {
+    if let [power] = powers {
+        return *power;
+    }
     let turn = TAU / powers.len() as f64;
     let weight = |step: usize| 1.0 - (turn * (step as f64 + 0.5)).cos();
     let sum: f64 = (powers.iter().enumerate())
         .map(|(step, power)| power * weight(step))
         .sum();
     sum / powers.len() as f64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_clip_of_one_step_lies_at_its_own_mean() {
+        for steps in 1..4 {
+            let envelope = Envelope {
+                powers: vec![0.01; steps],
+                ..Envelope::new(44_100.0)
+            };
+            let body = envelope.finish();
+            assert!(body.iter().all(|level| level.abs() < 1e-9), "{body:?}");
+        }
+    }
 }

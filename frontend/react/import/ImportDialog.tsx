@@ -40,7 +40,7 @@ function ImportSession({ mode, songsDirectory, platform, onClose, onImported }: 
     mutationFn: async () => {
       if (mode === "import") return backend.importLibrary({ ...request });
       await backend.saveSettings({ songs_dir: request.songs_dir });
-      return { songs: preview.data!.songs, files: preview.data!.files, songs_dir: request.songs_dir, missing: preview.data!.missing };
+      return { songs: preview.data!.songs, files: preview.data!.files, songs_dir: request.songs_dir, missing: preview.data!.missing, skipped_curves: 0 };
     },
   });
   const translate = (key: string) => t(platform !== "macos" && platformKeys.some(value => key === `import_${value}`) ? `${key}_plain` : key);
@@ -113,6 +113,7 @@ function ImportSession({ mode, songsDirectory, platform, onClose, onImported }: 
       {!result && <ul>{preview.data?.issues.map((issue, index) => <li key={`${issue.code}:${issue.path}:${index}`}>{translate(`import_${issue.code}`)} · {issue.path}</li>)}</ul>}
       {!result && mode === "import" && missing.length > 0 && <Switch className="check-row" label={t("import_allow_partial")}
         checked={request.allow_partial} disabled={disabled} onChange={event => setRequest(value => ({ ...value, allow_partial: event.target.checked }))} />}
+      {!!result?.skipped_curves && <p>{t("master_curves_skipped")}: {result.skipped_curves}</p>}
       {missing.length > 0 && <details><summary>{t("import_missing_list")}: {missing.length}</summary><ul>{missing.map(item => <li key={item.id}>{item.title} · {item.file || item.id}</li>)}</ul></details>}
     </section>
     {busy && <><progress max="1" value={progress.data?.phase === "copying" ? Math.min(progress.data.copied_bytes / Math.max(progress.data.total_bytes, 1), 1) : undefined} aria-label={t(mode === "import" ? "import_copying" : "import_moving")} /><p role="status">{progress.data?.phase === "copying" ? `${progress.data.files} / ${progress.data.total_files} · ${bytes(progress.data.copied_bytes)} / ${bytes(progress.data.total_bytes)}` : t(progress.data?.phase === "committing" ? "import_committing" : "import_checking")}</p></>}

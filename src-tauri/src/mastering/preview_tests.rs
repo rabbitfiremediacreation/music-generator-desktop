@@ -7,7 +7,8 @@ use super::{
     tests::{noise, read, separate, write, Studio, RATE},
     track_plan::Role,
     track_tests::{neutral, only},
-    tracks, Amount, Compressor, Options, Preset, Spectral, TrackSettings, Transients,
+    tracks, Amount, Compressor, Curve, Options, OwnCurve, Preset, Spectral, TrackSettings,
+    Transients,
 };
 use crate::stems::wave::WaveFormat;
 use std::f64::consts::TAU;
@@ -153,9 +154,9 @@ fn shaped_hits_sound_in_the_preview_as_in_the_master() {
 }
 
 /// The body gets louder within the passage, so a wrong position in the song would be heard.
-#[test]
-fn a_controlled_low_end_sounds_in_the_preview_as_in_the_master() {
+fn assert_controlled_low_end_matches_master(curve: Option<OwnCurve>) {
     let options = Options {
+        curve,
         low_end: Amount(100),
         spectral: Spectral::Off,
         tracks: true,
@@ -202,4 +203,17 @@ fn a_controlled_low_end_sounds_in_the_preview_as_in_the_master() {
         .fold(0.0, f64::max);
     assert!(largest > 0.05, "{largest}");
     assert_passage_of_song_matches_master(&song, Role::Bass, &bass(RATE), start, options);
+}
+
+#[test]
+fn a_controlled_low_end_sounds_in_the_preview_as_in_the_master() {
+    assert_controlled_low_end_matches_master(None);
+}
+
+#[test]
+fn a_low_end_towards_an_own_curve_sounds_in_the_preview_as_in_the_master() {
+    assert_controlled_low_end_matches_master(Some(OwnCurve {
+        id: uuid::Uuid::nil(),
+        levels: Curve::from_fn(|_| Some(0.0)),
+    }));
 }

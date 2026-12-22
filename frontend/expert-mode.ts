@@ -33,13 +33,13 @@ export function modelErrorText(error: unknown, translate: (key: string, ...args:
   const [, verifyKey, file] = raw.match(/^(model_verify_(?:damaged|missing)):(.+)$/) ?? [];
   if (verifyKey) return translate(verifyKey, file);
   if (raw.startsWith("vision_")) return translate(raw === "vision_invalid_result" ? "vision_failed" : raw);
-  if (raw.startsWith("flash_") || raw.startsWith("lora_")) return translate(raw);
+  if (raw.startsWith("flash_") || raw.startsWith("lora_") || raw.startsWith("master_curve_")) return translate(raw);
   const message = raw === "Open the ModelPicker and download or verify the selected models first" ? "model_setup_required" : raw;
   return [
     "expert_mode_required", "model_setup_required", "text2midi_runtime_required", "model_remove_active", "model_remove_queued",
     "model_remove_unsafe", "model_remove_use_profile", "hf_download_auth", "hf_token_read_failed", "engine_install_required",
     "extend_source_format", "extend_source_duration", "extend_transition_invalid", "extend_result_invalid", "extend_result_silent",
-    "stem_engine_missing", "stem_model_missing", "master_running", "master_tracks_missing", "master_preview_failed",
+    "stem_engine_missing", "stem_model_missing", "master_running", "master_format", "master_tracks_missing", "master_preview_failed",
   ].includes(message) ? translate(message) : message;
 }
 

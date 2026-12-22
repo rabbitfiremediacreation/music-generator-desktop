@@ -8,12 +8,14 @@ import { Dialog, ErrorState } from "../react/ui";
 import { songLabel } from "../song-result";
 import type { Song } from "../types";
 import { MasterChoice } from "./MasterChoice";
+import { MasterCurves } from "./MasterCurves";
 import { MasterPercent } from "./MasterPercent";
 import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterStyleChoice } from "./MasterStyleChoice";
 import { MasterTracks } from "./MasterTracks";
 import { isInstrumental, isMastering } from "./song";
+import { useCurveMeasurement } from "./useCurveMeasurement";
 import { defaultMasterOptions, MASTER_LOUDNESS, MASTER_MAXIMIZERS, MASTER_PRESETS, MASTER_SPECTRA, type MasterLoudness } from "./types";
 import "./mastering.css";
 
@@ -26,17 +28,22 @@ function loudnessHint(loudness: MasterLoudness, t: (key: string) => string) {
   return loudness === "apple" ? `${hint} ${t("master_loudness_apple_hint")}` : hint;
 }
 
-/** Everything about the master of one song. It opens with the values of the last run. */
+/**
+ * Everything about the master of one song. It opens with the values of the last run. A new own curve becomes the choice,
+ * so a master waits until the curve is there. A running master can always be stopped.
+ */
 export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose: () => void; onModels?: () => void }) {
   const { t } = useI18n(), client = useQueryClient(), master = song.master;
   const [chosen, setOptions] = useState(master?.options ?? defaultMasterOptions), models = useStemCatalog();
   const separable = models.data?.models.some(model => model.id === SEPARATION_MODEL && model.status === "ready") ?? false;
   const options = { ...chosen, tracks: chosen.tracks && separable };
   const pending = isMastering(song);
+  const measurement = useCurveMeasurement(curve => setOptions(options => ({ ...options, style: null, curve: { id: curve.id } })));
   const run = useMutation({
     mutationFn: async () => { await (pending && master ? backend.cancelMaster(master.id) : backend.startMaster(song.id, options)); },
     onSettled: () => invalidateLibrary(client),
   });
+  const start = () => { if (pending || !measurement.isRunning()) run.mutate(); };
   return <Dialog open title={t("master_start")} onClose={onClose} className="master-dialog">
     <h2>{t("master_start")}</h2>
     <p className="small">{songLabel(song)} · {t("master_hint")}</p>
@@ -44,6 +51,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
       options={MASTER_PRESETS.map(preset => ({ value: preset, label: t(`master_${preset}`), hint: t(`master_${preset}_hint`) }))}
       onChange={preset => setOptions({ ...options, preset })} />
     <MasterStyleChoice song={song.id} value={options} disabled={pending} onChange={setOptions} />
+    <MasterCurves song={song} disabled={pending || run.isPending} measurement={measurement} />
     {!models.isPending && <MasterTracks song={song} value={options} ready={separable} instrumental={isInstrumental(song)} disabled={pending} onChange={setOptions}
       onModels={onModels && (() => { onClose(); onModels(); })} />}
     <MasterPercent label={t("master_low_end")} hint={t("master_low_end_hint")} value={options.low_end ?? 0} disabled={pending}
@@ -64,7 +72,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     {pending && master && <MasterProgress master={master} />}
     <div className="submit">
       <button type="button" className="sek" onClick={onClose}>{t("desktop_close")}</button>
-      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending} onClick={() => run.mutate()}>
+      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending || (!pending && measurement.measuring)} onClick={start}>
         {t(pending ? "cancel" : master?.result ? "master_again" : "master_start")}
       </button>
     </div>

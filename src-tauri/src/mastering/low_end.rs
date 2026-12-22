@@ -2,6 +2,7 @@
 use super::{
     audio::Block,
     chain::Stage,
+    curve::Curve,
     plan::balance,
     profile::{decibels, Profile, STEP},
     Options,
@@ -13,6 +14,8 @@ use std::{collections::VecDeque, sync::Arc};
 mod baseline;
 #[cfg(test)]
 mod listening;
+#[cfg(test)]
+mod own_curve;
 #[cfg(test)]
 mod tests;
 
@@ -52,10 +55,10 @@ impl Settings {
     pub fn new(profile: &Profile, options: Options) -> Option<Self> {
         let share = options.low_end.share();
         let low = profile.low.as_ref()?;
-        let target = options.style.unwrap_or_default().curve().level(RANGE)?;
+        let excess = excess(profile, options)?;
         let [bass, ..] = balance(profile, options.preset, &options.goal(&profile.spectrum));
         (share > 0.0).then(|| Self {
-            threshold: low.power - (low.level - target) + TOLERANCE + (-bass).max(0.0),
+            threshold: low.power - excess + TOLERANCE + (-bass).max(0.0),
             share,
             body: low.body.clone(),
         })
@@ -66,8 +69,9 @@ impl Settings {
         (level - self.threshold - self.lift(seconds)).clamp(0.0, LIMIT) * self.share
     }
 
-    /// How far a louder section lifts the threshold, blended between the middles of two steps. A quieter one never lowers it, so bass or kick
-    /// on their own may stay as loud as in the rest of the song.
+    /// How far a louder section lifts the threshold, blended between the middles of two steps. A
+    /// quieter one never lowers it, so bass or kick on their own may stay as loud as in the rest
+    /// of the song.
     fn lift(&self, seconds: f64) -> f64 {
         let position = (seconds / STEP - 0.5).max(0.0);
         let at = |index: usize| self.body.get(index).or(self.body.last()).copied();
@@ -76,6 +80,25 @@ impl Settings {
             (before + (after - before) * position.fract()).max(0.0)
         })
     }
+}
+
+/// How many decibels the low end of a song lies above its target curve. An own curve comes from the
+/// smoothed spectrum of songs, which reads the lowest notes too low. It is compared with the same
+/// spectrum of this song, so that the error cancels out. Without every band of the low end that the
+/// song holds, an own curve says nothing about it.
+fn excess(profile: &Profile, options: Options) -> Option<f64> {
+    let Some(own) = options.curve else {
+        let target = options.style.unwrap_or_default().curve().level(RANGE)?;
+        return Some(profile.low.as_ref()?.level - target);
+    };
+    let song = &profile.spectrum;
+    let level = |curve: Curve| curve.relative().level(RANGE);
+    let known = own.levels.covers(song, RANGE);
+    let (song, target) = (song.within(&own.levels), own.levels.within(song));
+    level(song)
+        .zip(level(target))
+        .filter(|_| known)
+        .map(|(song, target)| song - target)
 }
 
 /// The part of the sound that counts as low end.

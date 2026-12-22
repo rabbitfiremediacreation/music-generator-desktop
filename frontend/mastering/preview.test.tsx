@@ -8,7 +8,8 @@ import { MasterDialog } from "./MasterDialog";
 import { defaultMasterOptions, type MasterTrackSettings, type SongMaster } from "./types";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: async (...call: unknown[]) => call[0] === "master_curves" ? [] : mocks.invoke(...call), convertFileSrc: (path: string) => path, Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 
 const settings: MasterTrackSettings = {

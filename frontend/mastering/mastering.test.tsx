@@ -11,7 +11,8 @@ import { canMaster } from "./song";
 import { defaultMasterOptions, type MasterOptions, type SongMaster } from "./types";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: async (...call: unknown[]) => call[0] === "master_curves" ? [] : mocks.invoke(...call), convertFileSrc: (path: string) => path, Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 
 const song = (patch: Partial<Song> = {}) => flashSong({ lyrics: "[Verse]\nText", params: {}, ...patch });

@@ -8,7 +8,8 @@ import { MasterDialog } from "./MasterDialog";
 import { defaultMasterOptions, type MasterOptions, type MasterTrackSettings, type MasterTreatment } from "./types";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: async (...call: unknown[]) => call[0] === "master_curves" ? [] : mocks.invoke(...call), convertFileSrc: (path: string) => path, Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 
 const settings = (ratio: number): MasterTrackSettings => ({
@@ -48,7 +49,7 @@ afterEach(cleanup);
 
 it("shows the proposal and masters with the changed track only", async () => {
   await open(song());
-  expect(calls("propose_master")).toEqual([{ id: "song", preset: "balanced", style: null, styleAmount: 50 }]);
+  expect(calls("propose_master")).toEqual([{ id: "song", preset: "balanced", style: null, curve: null, styleAmount: 50 }]);
   expect(screen.getByText(/Übrige Begleitung: still/)).toBeTruthy();
   const compression = track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Kompression" });
   expect(compression.getAttribute("aria-valuetext")).toBe("1,3:1");
@@ -195,8 +196,8 @@ it("asks once for a preset and style chosen while the strength settles", async (
   await screen.findByText("Schlagzeug", { selector: "legend" });
   await settle();
   expect(calls("propose_master")).toEqual([
-    { id: "song", preset: "balanced", style: null, styleAmount: 50 },
-    { id: "song", preset: "punchy", style: "pop", styleAmount: 60 },
+    { id: "song", preset: "balanced", style: null, curve: null, styleAmount: 50 },
+    { id: "song", preset: "punchy", style: "pop", curve: null, styleAmount: 60 },
   ]);
 });
 

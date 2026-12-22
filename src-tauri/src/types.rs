@@ -327,6 +327,8 @@ pub struct SongFilter {
     pub favorites: bool,
     pub group: String,
     pub folder: String,
+    /// Only finished songs with a recording.
+    pub recorded: bool,
 }
 
 #[derive(Debug, Serialize)]

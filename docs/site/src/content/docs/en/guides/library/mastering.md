@@ -51,12 +51,30 @@ Every style has its own target curve for the tonal balance: roughly how much bas
 
 **Punchy** and **Warm** also bring more bass, and so does the proposal for the drums with separated tracks. The bass track keeps its tone and is only evened out.
 
+## Own curves
+
+If you like the tonal balance of certain songs, compute your own target curve from them:
+
+1. Open **Own curves** in the **Master** window.
+2. Give the curve a name.
+3. Tick songs from the library or choose recordings from your computer with **Add files …**. You can mix both, up to 20 songs.
+4. Click **Compute curve**. **Stop computing** ends the measurement.
+
+The new curve then appears under **Style** and is already selected. Several songs count the same, however loud or long they are. Style strength and limits apply as with every style: your song moves towards the curve but is not bent out of shape.
+
+Only the curve is stored on your device, not the songs and not where they came from. You can rename and delete curves in the same section. Finished and waiting masters keep their curve even then. For a new master with a deleted curve, choose another one.
+
+WAV, MP3, FLAC, M4A and Ogg Vorbis work, up to 250 MB and 30 minutes. FLAC, M4A and Ogg go up to about 11 minutes.
+
+Use complete songs in good quality, with full highs and at a normal level. If even one of them ends below 17 kHz, like many MP3s with 128 kbit/s, the master leaves presence and air of your song unchanged. The same goes for very quiet recordings whose highs lie in the noise.
+
 ## Low-end control
 
-If the bass booms or single low notes are much louder than others, the **Low-end control** evens that out. It compares everything below about 120 Hz with the target curve of the style and only lowers what lies clearly above it, by at most 6 dB at 100 %. A song with a fitting or thin low end stays as it is. The attack of the kick is kept.
+If the bass booms or single low notes are much louder than others, the **Low-end control** evens that out. It compares everything below about 120 Hz with the target curve of the style or your own curve and only lowers what lies clearly above it, by at most 6 dB at 100 %. A song with a fitting or thin low end stays as it is. The attack of the kick is kept.
 
 - With **Separated tracks** it only acts on the bass, with **Stereo mix** on bass and kick together.
 - At 0 % it is off.
+- If your own curve lacks low notes that your song has, it does nothing.
 - If you mastered the song before this feature existed, it starts at 0 %, because your master was made without it. Raise it if you want to use it next time.
 
 You hear the difference best on headphones or large speakers. Small speakers barely reproduce notes this low.

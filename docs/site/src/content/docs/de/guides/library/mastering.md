@@ -51,12 +51,30 @@ Die **Stilstärke** legt fest, wie weit die Stilrichtung über die Grenzen des P
 
 Mehr Bass bringen auch **Druckvoll** und **Warm** und, mit getrennten Spuren, der Vorschlag für das Schlagzeug. Die Bassspur behält ihren Klang und wird nur verdichtet.
 
+## Eigene Kurven
+
+Gefällt dir die Klangbalance bestimmter Songs, berechnest du daraus eine eigene Zielkurve:
+
+1. Öffne im Fenster **Mastern** den Bereich **Eigene Kurven**.
+2. Gib der Kurve einen Namen.
+3. Hake Songs aus der Bibliothek an oder wähle mit **Dateien hinzufügen …** Aufnahmen von deinem Rechner. Beides lässt sich mischen, bis zu 20 Songs.
+4. Klicke auf **Kurve berechnen**. **Berechnung abbrechen** stoppt die Messung.
+
+Die neue Kurve steht dann bei der **Stilrichtung** und ist gleich ausgewählt. Mehrere Songs zählen gleich viel, egal wie laut oder lang sie sind. Stilstärke und Grenzen gelten wie bei jeder Stilrichtung: Dein Song nähert sich der Kurve an, wird aber nicht verbogen.
+
+Gespeichert wird nur die Kurve auf deinem Gerät, nicht die Songs und nicht, woher sie stammen. Im selben Bereich kannst du Kurven umbenennen und löschen. Fertige und wartende Master behalten ihre Kurve auch danach. Für einen neuen Master mit einer gelöschten Kurve wählst du eine andere.
+
+Möglich sind WAV, MP3, FLAC, M4A und Ogg Vorbis bis 250 MB und 30 Minuten. FLAC, M4A und Ogg gehen bis etwa 11 Minuten.
+
+Nimm vollständige Songs in guter Qualität, mit vollen Höhen und in normaler Lautstärke. Endet auch nur einer davon unter 17 kHz, wie viele MP3s mit 128 kbit/s, lässt der Master Präsenz und Luft deines Songs unverändert. Dasselbe gilt für sehr leise Aufnahmen, deren Höhen im Rauschen liegen.
+
 ## Tiefbass-Kontrolle
 
-Dröhnt der Bass oder sind einzelne tiefe Töne viel lauter als andere, gleicht die **Tiefbass-Kontrolle** das aus. Sie vergleicht alles unter etwa 120 Hz mit der Zielkurve der Stilrichtung und senkt nur, was deutlich darüber liegt, bei 100 % um höchstens 6 dB. Einen Song mit passendem oder wenig Tiefbass lässt sie, wie er ist. Der Anschlag der Kick bleibt erhalten.
+Dröhnt der Bass oder sind einzelne tiefe Töne viel lauter als andere, gleicht die **Tiefbass-Kontrolle** das aus. Sie vergleicht alles unter etwa 120 Hz mit der Zielkurve der Stilrichtung oder deiner eigenen Kurve und senkt nur, was deutlich darüber liegt, bei 100 % um höchstens 6 dB. Einen Song mit passendem oder wenig Tiefbass lässt sie, wie er ist. Der Anschlag der Kick bleibt erhalten.
 
 - Mit **Getrennte Spuren** wirkt sie nur auf den Bass, mit **Stereosumme** auf Bass und Kick zusammen.
 - Bei 0 % ist sie aus.
+- Fehlen deiner eigenen Kurve tiefe Töne, die dein Song hat, greift sie nicht ein.
 - Hattest du den Song schon vor dieser Funktion gemastert, steht sie auf 0 %, denn dein Master entstand ohne sie. Stell sie höher, wenn du sie beim nächsten Mal nutzen möchtest.
 
 Den Unterschied hörst du am besten mit Kopfhörern oder großen Lautsprechern. Kleine Lautsprecher geben so tiefe Töne kaum wieder.

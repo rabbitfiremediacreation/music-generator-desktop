@@ -5,7 +5,10 @@ use crate::{
     mastering::{store::Outcome, Options, Way},
     runtime::OperationKind,
     state::AppState,
-    stems::jobs::Work,
+    stems::{
+        jobs::Work,
+        wave::{header, WaveFormat},
+    },
 };
 use serde_json::{json, Value};
 use std::{path::Path, time::Duration};
@@ -351,4 +354,96 @@ async fn a_running_master_stays_visible_when_another_quality_becomes_active() {
         finished["active_version"],
         json!({"steps": 32, "master": false})
     );
+}
+
+#[tokio::test]
+async fn an_agent_computes_a_curve_from_library_songs_and_masters_with_it() {
+    let (_root, server) = studio();
+    let state = server.state.clone();
+    let songs = state.db.settings().unwrap().songs_dir;
+    std::fs::write(Path::new(&songs).join("song.wav"), square_wave()).unwrap();
+    let create = |args: Value| call(&server, "create_master_curve", args);
+    for invalid in [
+        json!({"name": "Mine", "song_ids": []}),
+        json!({"name": "Mine", "song_ids": [SONG, SONG]}),
+        json!({"name": "Mine", "song_ids": [SONG], "files": ["/reference.wav"]}),
+        json!({"song_ids": [SONG]}),
+    ] {
+        assert!(create(invalid.clone()).await.is_err(), "{invalid}");
+    }
+    let path = json!({"name": "Mine", "song_ids": [format!("{songs}/song.wav")]});
+    let refused = finished(&server, create(path).await.unwrap()).await;
+    assert_eq!(refused["status"], "failed");
+    assert_eq!(refused["error"], "Song not found");
+
+    let started = create(json!({"name": "Mine", "song_ids": [SONG]}))
+        .await
+        .unwrap();
+    let done = finished(&server, started).await;
+    assert_eq!(done["status"], "completed", "{done}");
+    let listed = call(&server, "list_master_curves", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(listed["curves"], json!([done["result"]]));
+    let id = &done["result"]["id"];
+
+    let master = |curve: Value, style: Value| {
+        let args = json!({"id": SONG, "tracks": false, "curve": curve, "style": style});
+        call(&server, "master_song", args)
+    };
+    let both = master(json!({"id": id}), json!("pop")).await.unwrap_err();
+    assert!(both.contains("either style or curve"), "{both}");
+    let unknown = json!({"id": uuid::Uuid::nil()});
+    let unknown = master(unknown, Value::Null).await.unwrap_err();
+    assert!(unknown.contains("list_master_curves"), "{unknown}");
+    let values = json!({"id": id, "levels": [0.0]});
+    assert!(master(values, Value::Null).await.is_err());
+    let towards = |amounts: Value| {
+        let mut args = json!({"id": SONG, "tracks": false, "curve": {"id": id}});
+        args.as_object_mut()
+            .unwrap()
+            .extend(amounts.as_object().unwrap().clone());
+        call(&server, "master_song", args)
+    };
+    for amount in ["style_amount", "low_end"] {
+        let refused = towards(json!({amount: 101})).await.unwrap_err();
+        assert!(refused.contains(amount), "{refused}");
+    }
+    for (amounts, style_amount, low_end) in [
+        (json!({}), 50, 50),
+        (json!({"style_amount": 80, "low_end": 30}), 80, 30),
+        (json!({"low_end": 0}), 50, 0),
+    ] {
+        let queued = towards(amounts).await.unwrap();
+        let options = &queued["master"]["options"];
+        assert_eq!(options["curve"]["id"], *id);
+        assert_eq!(options["style_amount"], style_amount);
+        assert_eq!(options["low_end"], low_end);
+        let job = json!({"target": "master", "id": queued["master"]["id"]});
+        call(&server, "cancel_job", job).await.unwrap();
+    }
+}
+
+/// Two seconds of a square wave at 500 Hz with 16 bit.
+fn square_wave() -> Vec<u8> {
+    let mut wav = Vec::new();
+    header(&mut wav, WaveFormat::Pcm16, 96_000, 48_000, 1).unwrap();
+    wav.extend((0..96_000).flat_map(|frame| {
+        let level: i16 = if frame / 48 % 2 == 0 { 3_000 } else { -3_000 };
+        level.to_le_bytes()
+    }));
+    wav
+}
+
+/// The operation that `accepted` names, once it has ended.
+async fn finished(server: &MusicServer<MockRuntime>, accepted: Value) -> Value {
+    loop {
+        let args = json!({"operation_id": accepted["operation_id"]});
+        let found = call(server, "get_operations", args).await.unwrap();
+        let operation = &found["operations"][0];
+        if operation["status"] != "running" {
+            return operation.clone();
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
 }

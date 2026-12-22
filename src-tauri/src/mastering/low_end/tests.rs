@@ -13,10 +13,10 @@ use crate::{
 use std::f64::consts::TAU;
 
 /// The amplitude of a sine at 60 Hz that puts the low end of `song` on the neutral curve.
-const FITTING: f64 = 0.032;
+pub(super) const FITTING: f64 = 0.032;
 
 /// A body of noise over a tone at 60 Hz, whose amplitude follows `level` over the seconds.
-fn song(rate: u32, seconds: f64, level: impl Fn(f64) -> f64) -> Block {
+pub(super) fn song(rate: u32, seconds: f64, level: impl Fn(f64) -> f64) -> Block {
     let mut seed = 5;
     let mut body = Biquad::new(eq(Band::HighPass, 400.0, 0.0, f64::from(rate)));
     (0..(seconds * f64::from(rate)) as usize)
@@ -52,7 +52,7 @@ fn options(amount: u8) -> Options {
     }
 }
 
-fn profile(frames: &Block, rate: u32) -> Profile {
+pub(super) fn profile(frames: &Block, rate: u32) -> Profile {
     let mut meter = Meter::new(f64::from(rate), 2);
     meter.add(frames);
     meter.finish()
@@ -69,7 +69,7 @@ fn controlled(frames: &Block, rate: u32, amount: u8) -> Block {
 }
 
 /// The level of the low tone in `frames` between two moments, in seconds.
-fn low(frames: &Block, rate: u32, from: f64, to: f64) -> f64 {
+pub(super) fn low(frames: &Block, rate: u32, from: f64, to: f64) -> f64 {
     let at = |time: f64| (time * f64::from(rate)) as usize;
     tone(&frames[at(from)..at(to)].to_vec(), 60.0, rate)
 }
@@ -135,14 +135,14 @@ fn a_booming_note_comes_closer_to_the_others_which_stay() {
     assert!(change(8.05, 8.3).abs() < 0.05, "{}", change(8.05, 8.3));
 }
 
-/// `beats` per minute of hits over a steady body, the first one after `offset` seconds.
-fn kicks(rate: u32, beats: f64, offset: f64) -> Block {
+/// `beats` per minute of hits at `hz` over a steady body, the first one after `offset` seconds.
+pub(super) fn kicks(rate: u32, beats: f64, offset: f64, hz: f64) -> Block {
     (0..rate * 14)
         .map(|frame| {
             let time = f64::from(frame) / f64::from(rate);
             let since = (time - offset).rem_euclid(60.0 / beats);
             let hit = if since < 0.15 {
-                (TAU * since / 0.3).sin() * (TAU * 60.0 * since).sin()
+                (TAU * since / 0.3).sin() * (TAU * hz * since).sin()
             } else {
                 0.0
             };
@@ -158,7 +158,7 @@ fn the_measurement_does_not_depend_on_where_the_beats_fall() {
             .into_iter()
             .flat_map(|rate| [0.0, 0.17, 0.3, 0.41].map(|offset| (rate, offset)))
             .map(|(rate, offset)| {
-                profile(&kicks(rate, beats, offset), rate)
+                profile(&kicks(rate, beats, offset, 60.0), rate)
                     .low
                     .unwrap()
                     .level
@@ -464,7 +464,7 @@ fn the_low_notes_of_the_measurement_are_not_read_too_low() {
 }
 
 /// The master of `frames`, of the song itself or with them as its only track.
-fn master(frames: &Block, role: Option<Role>, options: Options) -> (f64, Block) {
+pub(super) fn master(frames: &Block, role: Option<Role>, options: Options) -> (f64, Block) {
     let studio = Studio::new();
     write(&studio.source(), WaveFormat::Float32, RATE, 2, frames);
     let tracks = role.map(|role| separate(&studio, role.name(), frames));

@@ -1,4 +1,4 @@
-use super::{preview, requests, song_tracks, Amount, Options, Preset, Style, Treatment};
+use super::{preview, requests, song_tracks, Amount, Options, OwnCurve, Preset, Style, Treatment};
 use crate::{
     error::{message, Result},
     state::AppState,
@@ -76,21 +76,23 @@ pub(crate) fn cancel_master_preview(state: Desktop<'_>, request: u64) {
 }
 
 /// The proposal for each separated track, or `None` while the song has no separated tracks.
-/// Without a style the app detects it from the song. A strength above 100 % is refused.
+/// Without a style or an own curve the app detects the style from the song. A strength above 100 % is refused.
 #[tauri::command]
 pub(crate) async fn propose_master(
     state: Desktop<'_>,
     id: String,
     preset: Preset,
     style: Option<Style>,
+    curve: Option<OwnCurve>,
     style_amount: Option<Amount>,
 ) -> Result<Option<Treatment>> {
-    let options = Options {
+    let options = state.db.resolve_curve(Options {
         preset,
         style,
+        curve,
         style_amount: style_amount.unwrap_or_default(),
         ..Options::default()
-    };
+    })?;
     if !options.valid() {
         return Err(message("stem_parameters"));
     }
