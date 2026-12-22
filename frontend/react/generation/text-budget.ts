@@ -6,7 +6,13 @@ import { useSettled } from "../useSettled";
 export interface TextBudget { used: number; limit: number; unit: "characters" | "bytes" }
 export interface TokenLimit { limit: number; cut: boolean }
 /** Counted by the same code that admits a song, see `src-tauri/src/text_budget.rs`. */
-export interface SongTextBudget { text: TextBudget | null; plan_caption: TextBudget | null; description_tokens: TokenLimit | null }
+export interface SongTextBudget {
+  text: TextBudget | null;
+  /** Whether `text` counts the plan description, which then replaces description and style. */
+  text_from_plan: boolean;
+  plan_caption: TextBudget | null;
+  description_tokens: TokenLimit | null;
+}
 
 const TYPING_PAUSE = 150;
 

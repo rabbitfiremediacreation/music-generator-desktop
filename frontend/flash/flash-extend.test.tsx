@@ -28,7 +28,7 @@ beforeEach(() => {
     if (name === "get_song") { if (original) return original; throw new Error("Song not found"); }
     if (name === "flash_sections") return [];
     if (name === "generation_policy") return { backend: "gpu", available: true };
-    if (name === "song_text_budget") return { text: { used: args?.request.lyrics.length, limit: 4096, unit: "characters" }, plan_caption: null, description_tokens: null };
+    if (name === "song_text_budget") return { text: { used: args?.request.lyrics.length, limit: 4096, unit: "characters" }, text_from_plan: false, plan_caption: null, description_tokens: null };
     if (name === "generate") return { ids: ["new"] };
   });
 });

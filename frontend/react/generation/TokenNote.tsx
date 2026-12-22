@@ -5,5 +5,5 @@ import type { TokenLimit } from "./text-budget";
 export function TokenNote({ id, tokens }: { id: string; tokens?: TokenLimit | null }) {
   const { t, language } = useI18n();
   if (!tokens) return null;
-  return <p id={id} className="small">{t(tokens.cut ? "text_budget_tokens_cut" : "text_budget_tokens_refused", tokens.limit.toLocaleString(language))}</p>;
+  return <p id={id} className="small">{t(tokens.cut ? "text_budget_tokens_cut" : "text_budget_tokens_refused", tokens.limit.toLocaleString(language))} {t("text_budget_tokens_note")}</p>;
 }

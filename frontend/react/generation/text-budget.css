@@ -1,6 +1,6 @@
 .text-budget { margin-block-end: 14px; }
 .text-budget:not(:has(> .text-meter, > p)) { margin: 0; }
-.text-budget > p { margin: 0; }
+.text-budget > p { margin: 4px 0 0; }
 .text-meter { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-variant-numeric: tabular-nums; }
 .text-meter-amount { margin-inline-start: auto; }
 .text-meter-bar { flex: 1 0 100%; block-size: 4px; overflow: hidden; background: var(--border); border-radius: 2px; }

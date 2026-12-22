@@ -26,9 +26,10 @@ import { analyzedValues, keyscaleForRequest, numericValues, songValues, type For
 import { useFormValues } from "./useFormValues";
 import { useReuseFocus, type ReuseRequest } from "./useReuseFocus";
 import { PromptExamples } from "./PromptExamples";
-import { TextMeter } from "./TextMeter";
+import { SongTextMeter, SongTextProblem } from "./SongTextMeter";
 import { TokenNote } from "./TokenNote";
 import { describedBy, exceeds, useTextBudget } from "./text-budget";
+import { useAutoPrompt } from "./useAutoPrompt";
 import { usePromptExamples } from "./usePromptExamples";
 import { Slider } from "./Slider";
 import { InferenceSlider } from "./InferenceSlider";
@@ -132,17 +133,19 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     : (variants > 1 ? t("generate_n", variants) : t("generate"));
   const yue2Problem = yue2 ? yue2OptionsError(yue2Options, instrumental) : undefined;
   const flashProblem = flash ? flashOptionsProblem(flashOptions) : undefined;
+  const hasDescription = hasGenerationText(values.prompt, values.style);
+  const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax;
+  const rolledPrompt = useAutoPrompt(autoPrompt && !hasDescription, instrumental);
   const texts: Generation = {
-    model_selection: selection ?? undefined, prompt: values.prompt, style: values.style, instrumental: abilities.instrumental && instrumental,
+    model_selection: selection ?? undefined, prompt: rolledPrompt ?? values.prompt, style: values.style, instrumental: abilities.instrumental && instrumental,
     ...(!midi && { lyrics: lyricsMode === "custom" ? values.lyrics : "" }),
     ...(flash && { flash: flashRequest(flashOptions, instrumental) }),
   };
   const budget = useTextBudget(texts);
   const tooLong = exceeds(budget?.text), planTooLong = exceeds(budget?.plan_caption);
-  const budgetId = describedBy(budget?.text && "text-budget", budget?.description_tokens && "text-budget-tokens");
+  const countsRolledPrompt = Boolean(rolledPrompt && budget?.text && !budget.text_from_plan);
+  const budgetId = describedBy(budget?.text && "text-budget", countsRolledPrompt && "text-budget-rolled", budget?.description_tokens && "text-budget-tokens");
   const available = policy?.available !== false && (!fixedProfile || Boolean(policy?.capabilities));
-  const hasDescription = hasGenerationText(values.prompt, values.style);
-  const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax;
   const offersExamples = autoPrompt && !sfx;
   const scene = useSceneMusic(durationKey,
     abilities.prompt && abilities.instrumental && !midi && !barOptions && !sfx && !abilities.reference_audio);
@@ -267,10 +270,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     if (yue2 && Object.values(yue2Options).some(value => value !== undefined)) request.yue2 = yue2Options;
     if (!midi) request.duration = duration;
     if (extendedDuration) request.ignore_recommended_duration = true;
-    if (autoPrompt && !hasDescription) {
-      request.prompt = randomPrompt(instrumental);
-      update({ prompt: request.prompt, generated: true });
-    }
+    if (rolledPrompt) update({ prompt: rolledPrompt, generated: true });
     if (bars !== undefined) {
       request.bars = bars;
       request.bpm = Number(tempo);
@@ -327,7 +327,8 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         value={values.style} onChange={style => update({ style })}
         onRoll={abilities.reference_audio ? undefined : () => update({ style: randomStyle(instrumental) })} />
       <div className="text-budget">
-        <TextMeter id="text-budget" label={t("text_budget_label")} budget={budget?.text} announce />
+        <SongTextMeter id="text-budget" budget={budget} announce />
+        {countsRolledPrompt && <p id="text-budget-rolled" className="small">{t("text_budget_rolled")}</p>}
         <TokenNote id="text-budget-tokens" tokens={budget?.description_tokens} />
       </div>
       {barOptions && bars !== undefined ? <>
@@ -365,7 +366,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       </>}
       {lyricsModes.length > 0 && <LyricsFields values={values} update={update} mode={lyricsMode} modes={lyricsModes}
         provider={selection?.provider} autoModel={autoLyricsModel} vocalLanguage={abilities.advanced}
-        open={lyricsOpen ?? abilities.lyrics_required} setOpen={setLyricsOpen} budget={budget?.text} />}
+        open={lyricsOpen ?? abilities.lyrics_required} setOpen={setLyricsOpen} budget={budget} />}
       {hasAdvancedFields && <AdvancedFields values={{ ...values, inference_steps: inferenceSteps, cfg_scale: cfgScale }}
         update={changeAdvanced} risk={risk} open={advancedOpen} setOpen={setAdvancedOpen}
         steps={inferenceDraft.ace?.custom_timesteps ? undefined : abilities.advanced || stepsRange} cfg={cfgRange} extras={abilities.advanced}
@@ -389,7 +390,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         {ready && !available && <p className="setup-error" role="status">{policyUnavailableText(policy?.unavailable_reason, t)}</p>}
         {yue2Problem && <p className="setup-error" role="status">{yue2ErrorText(yue2Problem, language)}</p>}
         {flashProblem && <p className="setup-error" role="status">{t(flashProblem)}</p>}
-        {tooLong && <p className="setup-error">{t("text_budget_too_long")}</p>}
+        {budget && tooLong && <SongTextProblem budget={budget} />}
         {planTooLong && !flashProblem && <p className="setup-error">{t("flash_invalid_plan_caption")}</p>}
         {inferenceError && <p className="setup-error" role="alert">{inferenceError}</p>}
         <div className="field">

@@ -15,7 +15,7 @@ import { TextMeter } from "./TextMeter";
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: ipc.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
 
-const none: SongTextBudget = { text: null, plan_caption: null, description_tokens: null };
+const none: SongTextBudget = { text: null, text_from_plan: false, plan_caption: null, description_tokens: null };
 const flash = catalogWithFlash().profiles![0], heartmula = catalogWithHeartMuLa().profiles![0], stableAudio = catalogWithStableAudio().profiles![0];
 const characters = (used: number): TextBudget => ({ used, limit: 4096, unit: "characters" });
 const bytes = (used: number): TextBudget => ({ used, limit: 8192, unit: "bytes" });
@@ -28,6 +28,7 @@ beforeEach(() => {
     if (command === "generation_policy") return { backend: "gpu", cpu_iteration_behavior: "ask", available: true, capabilities: (profile ?? flash).capabilities } satisfies Partial<GenerationPolicy>;
     if (command === "get_generation_form_preferences") return { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 1 };
     if (command === "song_text_budget") return answer(args.request);
+    if (command === "generate") return { ids: ["song-1"] };
     if (command === "queue") return { queued: 0, running: [], active: false, progress: null, library: { count: 0, bytes: 0 } };
   });
 });
@@ -99,11 +100,48 @@ it("names a token limit without a share until the texts are really too long", as
   const description_tokens = { limit: 256, cut: true };
   answer = ({ prompt }) => ({ ...none, text: bytes(prompt!.length), description_tokens });
   mount(stableAudio);
-  expect(await screen.findByText(/höchstens 256 Token.*lässt es weg.*noch nicht zählen/)).toBeTruthy();
+  expect(await screen.findByText(/höchstens 256 Token.*lässt es weg\. Automatisch ergänzte Angaben zählen mit\..*noch nicht zählen/)).toBeTruthy();
   expect(meters()).toHaveLength(0);
   describe("x".repeat(8193));
   expect(await screen.findByText("101 % belegt")).toBeTruthy();
   expect(generate().disabled).toBe(true);
+});
+
+it("counts the very prompt that an empty description gets and rolls a new one for the next song", async () => {
+  const lyrics = "x".repeat(4096);
+  const used = (request: Generation) => request.prompt!.length + request.lyrics!.length;
+  answer = request => ({ ...none, text: characters(used(request)) });
+  mount(flash); await screen.findAllByText(/frei$/);
+  const write = (text: string) => fireEvent.change(document.querySelector("[name=lyrics]")!, { target: { value: text } });
+  describe(" ".repeat(8193)); write(lyrics);
+  expect(await screen.findByText(/zusammen zu lang/)).toBeTruthy();
+  expect(screen.getByText(/zufälligen Prompt ein. Er ist hier schon mitgezählt/)).toBeTruthy();
+  expect(generate().disabled).toBe(true);
+
+  const counted = () => ipc.invoke.mock.calls.filter(([name]) => name === "song_text_budget").at(-1)![1].request as Generation;
+  const { prompt } = counted();
+  expect(prompt!.trim()).not.toBe("");
+  write(lyrics.slice(prompt!.length));
+  expect(await screen.findAllByText(/Noch 0 von 4.096 Zeichen frei/)).toHaveLength(2);
+  expect(generate().disabled).toBe(false);
+  fireEvent.submit(document.querySelector("#genForm")!);
+  await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("generate", expect.anything()));
+  const sent = ipc.invoke.mock.calls.find(([name]) => name === "generate")![1].request as Generation;
+  expect([sent.prompt, used(sent)]).toEqual([prompt, 4096]);
+  expect(document.querySelector<HTMLTextAreaElement>("#generation-prompt")!.value).toBe(prompt);
+
+  describe("");
+  await waitFor(() => expect(counted().prompt).not.toBe(prompt));
+  expect(counted().prompt!.trim()).not.toBe("");
+});
+
+it("names the plan description where it shares the room with the lyrics", async () => {
+  answer = () => ({ ...none, text: characters(4097), text_from_plan: true });
+  mount(flash);
+  expect(await screen.findAllByText("Platz für Songplan-Beschreibung und Songtext")).toHaveLength(2);
+  expect(screen.getByText(/^Songplan-Beschreibung und Songtext sind zusammen zu lang/)).toBeTruthy();
+  expect(screen.queryByText(/^Beschreibung, Stil und Songtext/)).toBeNull();
+  expect(screen.queryByText(/zufälligen Prompt ein/)).toBeNull();
 });
 
 it("checks the plan description on its own", async () => {

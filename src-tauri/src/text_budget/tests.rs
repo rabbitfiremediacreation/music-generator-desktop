@@ -143,6 +143,21 @@ fn a_plan_description_that_replaces_the_prompt_shares_the_room_with_the_lyrics()
     assert_eq!(agreed(&flash(room, true)).used, 4096);
     assert_eq!(agreed(&flash(room + 1, true)).used, 4097);
     assert_eq!(agreed(&flash(room + 1, false)).used, room + 1 + SHORT.len());
+    assert!(budget(&flash(room + 1, true)).text_from_plan);
+    assert!(!budget(&flash(room + 1, false)).text_from_plan);
+}
+
+#[test]
+fn a_long_description_stays_the_reason_next_to_a_short_plan_description() {
+    let request = GenerateRequest {
+        flash: serde_json::from_value(
+            json!({"plan_caption": "Slow waltz", "plan_caption_prompt": true}),
+        )
+        .unwrap(),
+        ..request(FLASH, "x".repeat(4097), String::new())
+    };
+    assert_eq!(agreed(&request).used, 4097);
+    assert!(!budget(&request).text_from_plan);
 }
 
 #[test]
@@ -179,6 +194,7 @@ fn every_model_without_advanced_settings_has_a_budget() {
 fn ace_step_has_no_limit_to_show() {
     let unlimited = SongTextBudget {
         text: None,
+        text_from_plan: false,
         plan_caption: None,
         description_tokens: None,
     };

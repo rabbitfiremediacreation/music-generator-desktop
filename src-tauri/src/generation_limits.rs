@@ -249,7 +249,7 @@ fn native_text(request: &GenerateRequest, model_input: &str) -> TextBudget {
     TextBudget::bytes(caption_bytes + lyrics_bytes, MAX_NATIVE_TEXT_BYTES)
 }
 
-/// The text limit of `validate_effective_request` that this request reaches first.
+/// Room for description, style and lyrics, by the limit that this request reaches first.
 pub(crate) fn text_budget(
     request: &GenerateRequest,
     capabilities: &GenerationCapabilities,
@@ -259,11 +259,7 @@ pub(crate) fn text_budget(
     let characters = capabilities
         .flash_options
         .then(|| crate::flash::text_budget(model_input, &request.lyrics));
-    let prompt = request
-        .flash
-        .as_ref()
-        .and_then(|options| options.prompt_budget(&request.lyrics));
-    [native, characters, prompt]
+    [native, characters]
         .into_iter()
         .flatten()
         .reduce(TextBudget::tighter)

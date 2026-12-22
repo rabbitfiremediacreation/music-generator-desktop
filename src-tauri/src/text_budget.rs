@@ -51,9 +51,14 @@ impl TextBudget {
         self.used > self.limit
     }
 
-    /// The one of two budgets with the larger used share, which is the one that runs out first.
+    /// Whether this budget runs out before the other one.
+    fn is_fuller_than(&self, other: &Self) -> bool {
+        self.used * other.limit > other.used * self.limit
+    }
+
+    /// The one of two budgets that runs out first.
     pub(crate) fn tighter(self, other: Self) -> Self {
-        if other.used * self.limit > self.used * other.limit {
+        if other.is_fuller_than(&self) {
             other
         } else {
             self
@@ -85,8 +90,10 @@ fn description_tokens(provider: &str) -> Option<TokenLimit> {
 /// Everything the song editor shows about text limits. Missing values mean that no limit applies.
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub(crate) struct SongTextBudget {
-    /// Description, style and lyrics in the form the app hands them to the model.
+    /// The texts in the form the app hands them to the model.
     text: Option<TextBudget>,
+    /// Whether `text` counts the plan description and the lyrics, not description, style and lyrics.
+    text_from_plan: bool,
     plan_caption: Option<TextBudget>,
     description_tokens: Option<TokenLimit>,
 }
@@ -96,8 +103,15 @@ fn song_budget(db: &Database, request: &GenerateRequest) -> Result<SongTextBudge
     let capabilities = catalog::capabilities(&selection)?;
     let caption = model_conditioning::caption(request, &selection.provider);
     let model_input = model_conditioning::runner_input(request, &selection, &caption);
+    let text = generation_limits::text_budget(request, &capabilities, &model_input);
+    let plan = request
+        .flash
+        .as_ref()
+        .and_then(|options| options.prompt_budget(&request.lyrics))
+        .filter(|plan| text.is_none_or(|text| plan.is_fuller_than(&text)));
     Ok(SongTextBudget {
-        text: generation_limits::text_budget(request, &capabilities, &model_input),
+        text: plan.or(text),
+        text_from_plan: plan.is_some(),
         plan_caption: request
             .flash
             .as_ref()
