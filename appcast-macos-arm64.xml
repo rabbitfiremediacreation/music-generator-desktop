@@ -5,18 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.0</title>
-      <sparkle:version>734</sparkle:version>
+      <sparkle:version>735</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<h2>Changes since develop-729</h2>
 <ul>
+<li>Mastering: Tiefbass gezielt kontrollieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/539">#539</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/525">#525 Mastering: Tiefbass gezielt kontrollieren</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/523">#523 Mastering: Klangbalance und Lautheit an einen Referenzsong angleichen</a></li>
 <li>Labs: ACE Music v1 Flash mit nativer Vulkan-Engine (HIGHLY EXPERIMENTAL) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/541">#541</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/540">#540 Labs: ACE Music v1 Flash unter Windows mit nativer Vulkan-Engine (nur Dev-Build)</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502">#502 ACE Music v1 Flash: Windows für 0.5.0 abschalten, bis der Defender-Fund geklärt ist</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/f7e3b4128a87a286a1617c03ab5c3326e120d8f3...8f0102dc60a8733bb08c2831f0fe03c9b73d50ab">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-734/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="iOiBGOAKun/h5yfK/C2wNwDgW+VBd8Tj+6KmkrNKkohacJ5JtaeYUc3k4tjeWG7FkjdGgzym/T/bZlNyqLhwCA==" length="43106886" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/f7e3b4128a87a286a1617c03ab5c3326e120d8f3...d40898a529a9cd4444406e0190fd40f600c680bc">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-735/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="+0FY9rsVD7P/PFwTWwxqDiUzEcn7PnoaUsPDFfkCGl4EyVo3Fx+rSnKqKkyUGEzno44m/KZBIdA3RALsRnUyBw==" length="43103573" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: PjY2tRRHbQGeu4fFb5mVXYx39MtBWKswIxdA6AzT6tg92NVS/xPJbUYJoA4CSO5Big6Pdpf6WbqIqk++XvOCAQ==
-length: 1864
+edSignature: 5l8rZ5DgyteYmYr7ty0QGyer0zPLhdgg5Sj8/5Btz97TLLR2zrP6y3THMFa4QvVw85xCVk3A7uSSpJH5yTjoBw==
+length: 2322
 -->
