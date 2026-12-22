@@ -41,8 +41,15 @@ test("the Labs engine needs its pinned revision, licenses, checksums and model c
   await recordHashes(folder, { revision: "0".repeat(40) });
   await assert.rejects(verifyFlashVulkan(folder, () => contract), /different revision/);
   await recordHashes(folder, { revision: pin.revision });
-  await writeFile(path.join(folder, "model.safetensors"), "");
+  await writeFile(path.join(folder, "extra.txt"), "");
   await assert.rejects(verifyFlashVulkan(folder, () => contract), /inventory/);
+  await rm(path.join(folder, "extra.txt"));
+  for (const weights of ["model.safetensors", "licenses/MODEL.GGUF"]) {
+    await writeFile(path.join(folder, weights), "");
+    await recordHashes(folder, { revision: pin.revision });
+    await assert.rejects(verifyFlashVulkan(folder, () => contract), /contains model weights/);
+    await rm(path.join(folder, weights));
+  }
 
   await assert.rejects(verifyFlashVulkan(await engineFolder(t, "NOTICE"), () => contract), /license is missing: NOTICE/);
 });
