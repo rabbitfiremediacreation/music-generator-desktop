@@ -54,6 +54,14 @@ fn enqueue(
         crate::labs::ensure_request(&selection, request, &caption)?;
         ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
+        let models = Path::new(&settings.models_dir);
+        crate::text_budget::ensure_tokens(
+            &state.tokenizers,
+            models,
+            &selection,
+            request,
+            &caption,
+        )?;
         ensure_flash_source(state, &selection, request)?;
         Ok(selection)
     };

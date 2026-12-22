@@ -28,7 +28,8 @@ fn request(synthesis: &str, prompt: String, lyrics: String) -> GenerateRequest {
 
 fn budget(request: &GenerateRequest) -> SongTextBudget {
     let root = tempfile::tempdir().unwrap();
-    song_budget(&Database::open(root.path()).unwrap(), request).unwrap()
+    let db = Database::open(root.path()).unwrap();
+    song_budget(&db, &Tokenizers::default(), request).unwrap()
 }
 
 /// The budget of a request, after checking that admission comes to the same verdict.
@@ -196,6 +197,8 @@ fn ace_step_has_no_limit_to_show() {
         text: None,
         text_from_plan: false,
         plan_caption: None,
+        description: None,
+        negative_prompt: None,
         description_tokens: None,
     };
     let request = GenerateRequest {

@@ -6,7 +6,7 @@ import { LANGS, setLang } from "../../i18n.js";
 import { textBudgetTexts } from "../../text-budget-i18n";
 import type { Generation, GenerationPolicy, CatalogProfile } from "../../types";
 import { I18nProvider } from "../i18n";
-import { catalogWithFlash, catalogWithHeartMuLa, catalogWithStableAudio } from "../models/model-fixtures";
+import { catalogWithDiffRhythm2, catalogWithFlash, catalogWithHeartMuLa, catalogWithMimetic, catalogWithStableAudio } from "../models/model-fixtures";
 import { GenerationAdmissionProvider } from "./admission";
 import { GenerationForm } from "./GenerationForm";
 import type { SongTextBudget, TextBudget } from "./text-budget";
@@ -15,8 +15,10 @@ import { TextMeter } from "./TextMeter";
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: ipc.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
 
-const none: SongTextBudget = { text: null, text_from_plan: false, plan_caption: null, description_tokens: null };
+const none: SongTextBudget = { text: null, text_from_plan: false, plan_caption: null, description: null, negative_prompt: null, description_tokens: null };
 const flash = catalogWithFlash().profiles![0], heartmula = catalogWithHeartMuLa().profiles![0], stableAudio = catalogWithStableAudio().profiles![0];
+const mimetic = catalogWithMimetic().profiles![0], diffrhythm = catalogWithDiffRhythm2().profiles![0];
+const tokens = (used: number, limit: number): TextBudget => ({ used, limit, unit: "tokens" });
 const characters = (used: number): TextBudget => ({ used, limit: 4096, unit: "characters" });
 const bytes = (used: number): TextBudget => ({ used, limit: 8192, unit: "bytes" });
 let answer: (request: Generation) => SongTextBudget | Promise<SongTextBudget>;
@@ -24,7 +26,7 @@ let answer: (request: Generation) => SongTextBudget | Promise<SongTextBudget>;
 beforeEach(() => {
   setLang("de"); answer = () => none;
   ipc.invoke.mockReset().mockImplementation(async (command: string, args: { request: Generation; selection?: CatalogProfile["selection"] }) => {
-    const profile = [flash, heartmula, stableAudio].find(({ selection }) => selection.synthesis === args?.selection?.synthesis);
+    const profile = [flash, heartmula, stableAudio, mimetic, diffrhythm].find(({ selection }) => selection.synthesis === args?.selection?.synthesis);
     if (command === "generation_policy") return { backend: "gpu", cpu_iteration_behavior: "ask", available: true, capabilities: (profile ?? flash).capabilities } satisfies Partial<GenerationPolicy>;
     if (command === "get_generation_form_preferences") return { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 1 };
     if (command === "song_text_budget") return answer(args.request);
@@ -107,6 +109,37 @@ it("names a token limit without a share until the texts are really too long", as
   expect(generate().disabled).toBe(true);
 });
 
+it("shows the tokens at the description and the share of all texts at the lyrics", async () => {
+  answer = () => ({ ...none, text: bytes(4096), description: tokens(412, 512) });
+  mount(diffrhythm);
+  const atDescription = await screen.findByText("Noch 100 von 512 Token frei");
+  expect(meters().map(meter => meter.textContent)).toEqual([
+    "Platz für Beschreibung und StilNoch 100 von 512 Token frei", expect.stringMatching(/^Platz für alle Texte50 % belegt/),
+  ]);
+  expect(atDescription.closest(".text-budget")).toBeTruthy();
+  expect(document.querySelector(".lyrics-settings .text-meter")!.textContent).toContain("50 % belegt");
+  const ids = document.querySelector("#generation-style")!.getAttribute("aria-describedby")!.split(" ");
+  expect(ids.map(id => document.getElementById(id)?.textContent).join(" ")).toMatch(/Noch 100 von 512 Token.*Automatisch ergänzte Angaben zählen mit/);
+  expect(screen.queryByText(/noch nicht zählen/)).toBeNull();
+});
+
+it("counts tempo, bars and negative prompt of a clip and names the text that is too long", async () => {
+  answer = ({ prompt, mimetic: options }) => ({ ...none, text: bytes(20), description: tokens(prompt!.length, 128), negative_prompt: options?.negative_prompt ? tokens(129, 128) : null });
+  mount(mimetic);
+  const latest = () => ipc.invoke.mock.calls.filter(([name]) => name === "song_text_budget").at(-1)![1].request as Generation;
+  describe("x".repeat(128));
+  expect(await screen.findByText("Noch 0 von 128 Token frei")).toBeTruthy();
+  expect(latest()).toMatchObject({ bars: 1, bpm: 120, cfg_scale: 6 });
+  expect(generate().disabled).toBe(false);
+  fireEvent.change(document.querySelector("[name=negative_prompt]")!, { target: { value: "noise" } });
+  expect(await screen.findByText("1 über der Grenze von 128 Token")).toBeTruthy();
+  expect(screen.getByText("Der Negativprompt ist zu lang für dieses Modell. Kürze ihn.")).toBeTruthy();
+  expect(screen.queryByText(/^Beschreibung und Stil sind zusammen/)).toBeNull();
+  expect(generate().disabled).toBe(true);
+  describe("x".repeat(129));
+  expect(await screen.findByText("Beschreibung und Stil sind zusammen zu lang für dieses Modell. Kürze sie.")).toBeTruthy();
+});
+
 it("counts the very prompt that an empty description gets and rolls a new one for the next song", async () => {
   const lyrics = "x".repeat(4096);
   const used = (request: Generation) => request.prompt!.length + request.lyrics!.length;
@@ -174,7 +207,7 @@ it("never rounds a share to the wrong side of the limit", () => {
 it("has the texts in every language", () => {
   expect(Object.keys(textBudgetTexts).sort()).toEqual(Object.keys(LANGS).sort());
   for (const texts of Object.values(textBudgetTexts)) {
-    for (const text of [texts.free("12", "34"), texts.excess("12", "34")]) expect(text).toMatch(/12.*34|34.*12/);
+    for (const text of [texts.free("12", "34"), texts.excess("12", "34"), texts.tokens_free("12", "34"), texts.tokens_excess("12", "34")]) expect(text).toMatch(/12.*34|34.*12/);
     for (const text of [texts.tokens_cut("128"), texts.tokens_refused("128")]) expect(text).toContain("128");
   }
 });

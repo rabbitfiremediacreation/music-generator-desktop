@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { modelErrorText } from "../expert-mode";
 import { useGenerationAdmission } from "../react/generation/admission";
 import { describedBy, exceeds, useTextBudget } from "../react/generation/text-budget";
-import { SongTextMeter, SongTextProblem } from "../react/generation/SongTextMeter";
+import { SongTextMeter } from "../react/generation/SongTextMeter";
 import { useI18n } from "../react/i18n";
 import { audioTime } from "../song-result";
 import type { Generation, Song } from "../types";
@@ -28,7 +28,7 @@ function useVersionStart() {
 
 /** Continue a finished song past its end. Only offered while its engine can do that. */
 export function FlashExtend({ song, duration }: { song: Song; duration: number }) {
-  const text = extendText(useI18n().language);
+  const { t, language } = useI18n(), text = extendText(language);
   const { start, busy, note } = useVersionStart();
   const [length, setLength] = useState(String(suggestedLength(duration)));
   const [lyrics, setLyrics] = useState(sungLyrics(song));
@@ -52,7 +52,7 @@ export function FlashExtend({ song, duration }: { song: Song; duration: number }
       <button type="button" className="sek flash-version-start" disabled={!valid || tooLong || busy}
         onClick={() => start(request)}>{text.start}</button>
     </div>
-    {budget && tooLong && <SongTextProblem budget={budget} />}
+    {tooLong && <p className="setup-error">{t("text_budget_shorten_lyrics")}</p>}
     {note}
   </div>;
 }

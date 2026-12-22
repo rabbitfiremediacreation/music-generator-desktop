@@ -4,6 +4,7 @@ import { messages, type Language } from "./messages";
 
 const mobileTexts = {
   flash_consent_required: "flashLicense", extend_result_invalid: "extendInvalid", extend_result_silent: "extendSilent",
+  text_budget_description_too_long: "descriptionTooLong", text_budget_negative_too_long: "negativeTooLong",
 } as const;
 
 /** Text for an error code of the desktop app. Codes without a text of their own stay as they are. */

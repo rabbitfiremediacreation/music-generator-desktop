@@ -16,8 +16,9 @@ function useAmount() {
   const number = (value: number) => value.toLocaleString(language);
   return ({ used, limit, unit }: TextBudget) => {
     const over = used > limit;
-    if (unit === "characters") {
-      return over ? t("text_budget_excess", number(used - limit), number(limit)) : t("text_budget_free", number(limit - used), number(limit));
+    if (unit !== "bytes") {
+      const prefix = unit === "tokens" ? "text_budget_tokens" : "text_budget";
+      return over ? t(`${prefix}_excess`, number(used - limit), number(limit)) : t(`${prefix}_free`, number(limit - used), number(limit));
     }
     const percent = used / limit * 100;
     return t("text_budget_share", number(over ? Math.ceil(percent) : Math.floor(percent)));

@@ -12,6 +12,7 @@ import type { ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { InferenceSlider } from "./InferenceSlider";
 import { NegativePromptField } from "./NegativePromptField";
+import type { TextBudget } from "./text-budget";
 import { inferenceOptionKey, negativePromptActive, type ModelInferenceDraft } from "./model-inference";
 
 function ChoiceField<T extends string>({ name, label, value, items, onChange }: {
@@ -25,8 +26,8 @@ function ChoiceField<T extends string>({ name, label, value, items, onChange }: 
   </label>;
 }
 
-export function ModelInferenceFields({ selection, draft, update }: {
-  selection: ModelSelection | null | undefined; draft: ModelInferenceDraft;
+export function ModelInferenceFields({ selection, draft, negativeBudget, update }: {
+  selection: ModelSelection | null | undefined; draft: ModelInferenceDraft; negativeBudget?: TextBudget | null;
   update: (patch: ModelInferenceDraft) => void;
 }) {
   const { language } = useI18n();
@@ -41,7 +42,7 @@ export function ModelInferenceFields({ selection, draft, update }: {
     onChange={magnet => update({ magnet })} />;
   if (key === "text2midi") return <Text2midiFields embedded options={draft.text2midi ?? {}} onChange={text2midi => update({ text2midi })} />;
   if (key === "mimetic" && negativePromptActive(selection, draft)) {
-    return <NegativePromptField value={draft.mimetic?.negative_prompt} onChange={negative_prompt => update({ mimetic: { negative_prompt } })} />;
+    return <NegativePromptField value={draft.mimetic?.negative_prompt} budget={negativeBudget} onChange={negative_prompt => update({ mimetic: { negative_prompt } })} />;
   }
   if (key === "stable_audio") {
     const options = draft.stable_audio ?? {};

@@ -51,6 +51,7 @@ beforeEach(() => {
     if (name === "health") return { ok: true, backend_status: backendStatus };
     if (name === "discover_hugging_face_models") return { candidates: [], unavailable_repositories: [] };
     if (name === "generate") return { ids: ["new"] };
+    if (name === "song_text_budget") return { text: null, text_from_plan: false, plan_caption: null, description: null, negative_prompt: null, description_tokens: null };
     if (name === "retry_song") return songs[1];
     if (name === "model_catalog") return { ...source, expert_mode: false, selection: standard, recommended_profiles: [standard], hardware: setupFixture.hardware, free_bytes: null, models_dir: "/models", busy: false, title_model: { ...setupFixture.title_model, verified: true, present: true, partial_bytes: 0 }, models: source.models.map(model => ({ ...model, verified: true, present: true, partial_bytes: 0 })) };
     if (name === "select_models" || name === "use_models") return args.selection;
@@ -290,4 +291,15 @@ it("keeps detected synthesis availability separate from selected LM device and o
   await act(async () => handlers.get("settings-changed")!({}));
   await waitFor(() => expect(chip.getAttribute("data-evidence")).toBe("observed"));
   expect(chip.getAttribute("title")).toContain(t("backend_observed"));
+});
+
+it("counts the texts again after the installed models or their folder change", async () => {
+  await mount();
+  const counted = () => calls("song_text_budget").length;
+  await waitFor(() => expect(counted()).toBeGreaterThan(0));
+  for (const event of ["models-changed", "settings-changed"]) {
+    const before = counted();
+    await act(async () => handlers.get(event)!({}));
+    await waitFor(() => expect(counted()).toBeGreaterThan(before));
+  }
 });

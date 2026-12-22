@@ -91,8 +91,8 @@ export function EventBridge({ children }: { children: ReactNode }) {
           scheduleRefresh("work");
         }],
         ["master-tracks-changed", measureAgain],
-        ["settings-changed", () => invalidate(["settings", "generation-policy", "health", "models"])],
-        ["models-changed", () => invalidate(["settings", "models", "generation-policy", "health"])],
+        ["settings-changed", () => invalidate(["settings", "generation-policy", "health", "models", "song-text-budget"])],
+        ["models-changed", () => invalidate(["settings", "models", "generation-policy", "health", "song-text-budget"])],
         ["setup-progress", payload => { client.setQueryData(["setup", "progress"], payload); }],
         ["cuda-progress", payload => { client.setQueryData(["cuda", "progress"], payload); }],
         ["cuda-stage", payload => { client.setQueryData(["cuda", "stage"], payload); }],
