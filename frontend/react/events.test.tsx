@@ -79,6 +79,25 @@ it("asks for the own curves again when an agent changed them, without refreshing
   expect(client.getQueryState(["songs", {}])?.isInvalidated).toBe(false);
 });
 
+/** The names of the own curves as an open master dialog asks for them. */
+function Curves() {
+  return <p>{useQuery(curvesQuery()).data?.map(curve => curve.name).join(",")}</p>;
+}
+
+it("drops a first list of own curves that an agent changed under", async () => {
+  const finish: ((curves: { id: string; name: string }[]) => void)[] = [];
+  mocks.invoke.mockReset().mockImplementation(() => new Promise(resolve => { finish.push(resolve); }));
+  render(<QueryClientProvider client={createAppQueryClient()}><EventBridge><Curves /></EventBridge></QueryClientProvider>);
+  await waitFor(() => expect(finish).toHaveLength(1));
+  await waitFor(() => expect(callbacks.has("master-curves-changed")).toBe(true));
+  await act(async () => callbacks.get("master-curves-changed")!({ payload: null }));
+  await act(async () => { finish[0]([{ id: "curve", name: "Old" }]); await shown(); });
+  expect(screen.queryByText("Old")).toBeNull();
+  await waitFor(() => expect(finish).toHaveLength(2));
+  await act(async () => { finish[1]([{ id: "curve", name: "New" }]); await shown(); });
+  await screen.findByText("New");
+});
+
 /** The proposal as the open or closed section of the master dialog asks for it. */
 function Proposal({ open }: { open: boolean }) {
   const proposal = useQuery({ queryKey: ["master-proposal", "song"], queryFn: () => mocks.invoke("propose_master") as Promise<string>, enabled: open, staleTime: 0 });

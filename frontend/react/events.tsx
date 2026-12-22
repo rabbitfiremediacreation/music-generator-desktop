@@ -72,10 +72,10 @@ export function EventBridge({ children }: { children: ReactNode }) {
       }, 100);
     }
     const invalidate = (keys: string[]) => { keys.forEach(key => { void client.invalidateQueries({ queryKey: [key] }); }); };
-    /** Ask for proposals again. A running measurement may have read the old tracks, so its result must not count. */
-    const measureAgain = () => {
-      void client.cancelQueries({ queryKey: ["master-proposal"] });
-      invalidate(["master-proposal"]);
+    /** Ask for `key` again. A running request may have read the old state, so its result must not count. */
+    const askAgain = (key: string) => {
+      void client.cancelQueries({ queryKey: [key] });
+      invalidate([key]);
     };
     const scheduleReconnect = () => {
       clearTimeout(reconnect);
@@ -90,7 +90,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
           recordProgress(payload as JobProgress);
           scheduleRefresh("work");
         }],
-        ["master-tracks-changed", measureAgain],
+        ["master-tracks-changed", () => askAgain("master-proposal")],
         ["settings-changed", () => invalidate(["settings", "generation-policy", "health", "models"])],
         ["models-changed", () => invalidate(["settings", "models", "generation-policy", "health"])],
         ["setup-progress", payload => { client.setQueryData(["setup", "progress"], payload); }],
@@ -105,7 +105,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
         ["flash-install-progress", payload => { client.setQueryData(flashProgressKey, payload); }],
         ["import-progress", payload => { client.setQueryData(["import", "progress"], payload); }],
         ["models-folder-progress", payload => { client.setQueryData(["models-folder", "progress"], payload); }],
-        ["master-curves-changed", () => invalidate(["master-curves"])],
+        ["master-curves-changed", () => askAgain("master-curves")],
       ];
       try {
         for (const [name, handler] of handlers) {
