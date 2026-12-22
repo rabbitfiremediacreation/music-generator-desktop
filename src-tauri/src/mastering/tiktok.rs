@@ -33,23 +33,44 @@ impl TikTok {
             stages.push(Box::new(filter));
         }
         match self {
-            Self::MonoHighs => {
+            Self::MonoHighs if holds(MONO_HZ, rate) => {
+                stages.push(Box::new(Mid(Biquad::all_pass(MONO_HZ, rate))));
                 for filter in cut(MONO_HZ, rate) {
                     stages.push(Box::new(Side(filter)));
                 }
             }
             Self::Mono => stages.push(Box::new(Mono)),
-            Self::Off | Self::FullStereo => {}
+            Self::Off | Self::FullStereo | Self::MonoHighs => {}
         }
         stages
     }
 }
 
+/// Whether a file with this sample rate holds anything worth filtering above `frequency`.
+fn holds(frequency: f64, rate: f64) -> bool {
+    frequency < rate * REACH
+}
+
 /// Falls by 24 dB per octave above `frequency`, where it is 6 dB down. Nothing at a rate too slow
 /// to hold such highs.
 fn cut(frequency: f64, rate: f64) -> impl Iterator<Item = Biquad> {
-    let filters = if frequency < rate * REACH { 2 } else { 0 };
+    let filters = if holds(frequency, rate) { 2 } else { 0 };
     (0..filters).map(move |_| Biquad::new(eq(Band::LowPass, frequency, 0.0, rate)))
+}
+
+/// Filters the mid signal alone. The filters of `MonoHighs` delay the side signal, and without the
+/// same delay in the mid signal a sound on the left would move to the right around `MONO_HZ`.
+struct Mid(Biquad);
+
+impl Stage for Mid {
+    fn process(&mut self, block: &mut Block) {
+        for pair in block {
+            let side = (pair[0] - pair[1]) / 2.0;
+            let mut mid = [(pair[0] + pair[1]) / 2.0, 0.0];
+            self.0.process(&mut mid);
+            *pair = [mid[0] + side, mid[0] - side];
+        }
+    }
 }
 
 /// Drops the side signal.

@@ -25,20 +25,28 @@ const PRESETS: [Preset; 4] = [
     Preset::Clear,
 ];
 
+/// The energy of the left and the right channel after the stages of `level`, for a tone that enters
+/// them with the amplitudes `gains`.
+fn heard(level: TikTok, frequency: f64, rate: f64, gains: [f64; 2]) -> [f64; 2] {
+    let mut block: Block = (0..rate as usize / 2)
+        .map(|frame| (TAU * frequency * frame as f64 / rate).sin())
+        .map(|sample| gains.map(|gain| gain * sample))
+        .collect();
+    Chain::new(level.stages(rate)).process(&mut block);
+    let settled = &block[block.len() / 2..];
+    [0, 1].map(|channel| settled.iter().map(|pair| pair[channel].powi(2)).sum())
+}
+
+fn decibels(energy: f64, reference: f64) -> f64 {
+    10.0 * ((energy + 1e-30) / reference).log10()
+}
+
 /// How many decibels the stages of `level` change a tone, in the mid and in the side signal.
 fn response(level: TikTok, frequency: f64, rate: f64) -> [f64; 2] {
     [1.0, -1.0].map(|right| {
-        let mut block: Block = (0..rate as usize / 2)
-            .map(|frame| (TAU * frequency * frame as f64 / rate).sin())
-            .map(|sample| [sample, right * sample])
-            .collect();
-        let energy = |block: &Block| {
-            let settled = &block[block.len() / 2..];
-            settled.iter().map(|pair| pair[0] * pair[0]).sum::<f64>()
-        };
-        let before = energy(&block);
-        Chain::new(level.stages(rate)).process(&mut block);
-        10.0 * ((energy(&block) + 1e-30) / before).log10()
+        let [before, after] =
+            [TikTok::Off, level].map(|level| heard(level, frequency, rate, [1.0, right])[0]);
+        decibels(after, before)
     })
 }
 
@@ -72,12 +80,33 @@ fn every_level_leaves_out_what_it_names_at_every_rate() {
 }
 
 #[test]
+fn a_tone_stays_on_its_side() {
+    for rate in [16_000.0, 44_100.0, 48_000.0, 96_000.0, 192_000.0] {
+        for frequency in [500.0, 1_000.0, 2_000.0, 3_000.0, 4_000.0, 5_000.0, 6_000.0] {
+            for level in [TikTok::FullStereo, TikTok::MonoHighs] {
+                let [left, quieter] = heard(level, frequency, rate, [1.0, 0.0]);
+                let [other, right] = heard(level, frequency, rate, [0.0, 1.0]);
+                let case = format!("{level:?} at {frequency} of {rate}");
+                assert!(decibels(left, quieter) > 2.0, "{case}: {left} {quieter}");
+                assert!(decibels(right, other) > 2.0, "{case}: {right} {other}");
+            }
+            let [sum, plain] = [TikTok::MonoHighs, TikTok::FullStereo]
+                .map(|level| response(level, frequency, rate)[0]);
+            assert!(
+                (sum - plain).abs() < 1e-3,
+                "{frequency} of {rate}: {sum} {plain}"
+            );
+        }
+    }
+}
+
+#[test]
 fn slow_files_keep_everything_they_hold_but_the_side_signal() {
     for rate in [8_000.0, 11_025.0, 16_000.0, 22_050.0, 32_000.0] {
         for frequency in [500.0, 0.4 * rate] {
             for level in LEVELS {
                 let [mid, _] = response(level, frequency, rate);
-                assert!(mid.abs() < 1e-9, "{level:?} at {rate}: {mid}");
+                assert!(mid.abs() < 1e-3, "{level:?} at {rate}: {mid}");
             }
         }
         let [_, side] = response(TikTok::MonoHighs, 500.0, rate);
@@ -98,6 +127,29 @@ fn wide_song(studio: &Studio) -> Block {
     let song = music(3.0, RATE, 0.3, 0.2);
     write(&studio.source(), WaveFormat::Float32, RATE, 2, &song);
     song
+}
+
+#[test]
+fn a_song_too_quiet_to_measure_is_optimized_as_well() {
+    let studio = Studio::new();
+    let quiet = music(3.0, RATE, 0.3, 0.2)
+        .iter()
+        .map(|pair| pair.map(|sample| sample * 1e-4))
+        .collect();
+    write(&studio.source(), WaveFormat::Float32, RATE, 2, &quiet);
+    let master = |tiktok| {
+        let options = Options {
+            tiktok,
+            ..Options::default()
+        };
+        let (measured, target) = studio.master_with(None, options);
+        assert_eq!(measured.before.loudness, None);
+        read(&target)
+    };
+    let mono = master(TikTok::Mono);
+    assert!(mono.iter().any(|pair| pair[0] != 0.0));
+    assert!(mono.iter().all(|pair| pair[0] == pair[1]));
+    assert!((side(&master(TikTok::Off)) - side(&quiet)).abs() < 0.1);
 }
 
 /// The energy of the side signal against that of the mid signal, in decibels.

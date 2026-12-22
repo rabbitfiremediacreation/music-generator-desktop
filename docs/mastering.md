@@ -408,9 +408,11 @@ TikTok kodiert hochgeladene Videos neu, der Ton wird also ein zweites Mal kompri
 | Höhen in Mono (`mono_highs`), empfohlen | Dazu dasselbe Filter bei 5 kHz auf dem Seitensignal | Becken und Hall klingen schmaler |
 | Ganz mono (`mono`) | Wie Volles Stereo, dazu entfällt das Seitensignal | Das ganze Stereobild |
 
-Beide Filter liegen an ihrer Grenze 6 dB tiefer. Sie arbeiten vor dem Limiter, deshalb gilt die [Spitzengrenze](#spitzengrenze) auch danach. Liegt eine Grenze über dem 0,45-Fachen der Abtastrate, entfällt das Filter, denn darüber enthält die Datei fast nichts. Beim Vorhören der Summe wirkt dieselbe Kette.
+Beide Filter liegen an ihrer Grenze 6 dB tiefer. Sie arbeiten vor dem Limiter, deshalb gilt die [Spitzengrenze](#spitzengrenze) auch danach. Liegt eine Grenze über dem 0,45-Fachen der Abtastrate, entfällt das Filter, denn darüber enthält die Datei fast nichts. Beim Vorhören der Summe wirkt dieselbe Kette. Ein Song, der für eine Messung der Lautheit zu leise ist, bekommt nur diese Filter.
 
-Die Empfehlung folgt einem Hörvergleich der drei Stufen an fünf Songs. Der Dialog stellt beim Einschalten die Lautheit auf Streaming, sie bleibt danach frei wählbar. Beim Ausschalten bleibt sie, wie sie ist. Per MCP gilt die übergebene Lautheit.
+Die Filter auf dem Seitensignal drehen auch dessen Phase. Bei „Höhen in Mono“ läuft die Mitte deshalb durch einen Allpass bei 5 kHz, der sie genauso weit dreht und keinen Pegel ändert. Ohne ihn wäre ein Ton, der nur links liegt, bei 4 kHz rechts um 8,5 dB lauter. Mit ihm bleibt er links, dort um 15,8 dB lauter, und die Monosumme behält ihren Pegel.
+
+Die Empfehlung folgt einem Hörvergleich der drei Stufen an fünf Songs. „Höhen in Mono“ lief dabei noch ohne den Allpass. Die Kodierungsfehler beider Fassungen unterscheiden sich im Mittel um höchstens 0,4 dB, bei AAC-LC mit 128 kbit/s zugunsten der heutigen. Der Dialog stellt beim Einschalten die Lautheit auf Streaming, sie bleibt danach frei wählbar. Beim Ausschalten bleibt sie, wie sie ist. Per MCP gilt die übergebene Lautheit.
 
 **Messung:** 25 Sekunden aus fünf Songs einer Engine, Ausgewogen, Streaming, Stereosumme. Jeder Master lief wie beim Export eines Videos durch AAC mit 256 kbit/s und danach durch eine zweite Kodierung. Angegeben ist der Fehler oberhalb von 4 kHz gegen die Verdeckungsschwelle eines einfachen Hörmodells im Mittel der Songs, in dB. Kleiner ist besser, über 0 dB ist der Fehler eher hörbar.
 
@@ -419,7 +421,7 @@ Die Empfehlung folgt einem Hörvergleich der drei Stufen an fünf Songs. Der Dia
 | Aus | −2,5 | 1,9 | 1,7 | 3,1 |
 | Aus, Lautheit Laut | −2,6 | 1,8 | 1,7 | 3,1 |
 | Volles Stereo | −4,3 | 1,0 | 0,6 | 2,3 |
-| Höhen in Mono | −5,4 | 0,6 | 0,3 | 2,2 |
+| Höhen in Mono | −5,8 | 0,5 | 0,3 | 2,2 |
 | Ganz mono | −7,2 | −0,7 | −0,2 | 2,0 |
 
 AAC-LC stammt aus FFmpeg, HE-AAC aus dem Encoder von Apple.
@@ -492,7 +494,7 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/masters \
 
 Messungen und Hörproben zu den Zielkurven liefern die ignorierten Tests in `curve_listening.rs`. `MUSIC_MASTER_SONGS_QA` nennt einen Ordner mit WAV-Dateien, daneben je Song optional eine Textdatei gleichen Namens mit Stil, Prompt und Caption, je eine Zeile. `target_curves_of_real_songs` gibt je Song den erkannten Stil, die vier Bereiche in der bisherigen Messung und auf der Kurve, die Korrekturen von „Ausgewogen“ mit Neutral, mit erkannter Stilrichtung bei 50 % und bei 100 % und die Abweichung je Terzband aus. `masters_per_style` schreibt nach `MUSIC_MASTER_SONGS_OUT` je Song das Original (`A`), den Master mit „Ausgewogen“ und Neutral wie auf `main` (`B`) und mit der erkannten Stilrichtung bei 50 % (`C`) und 100 % (`D`), alle aus der Stereosumme. An sechs Songs (Punk, Boom Bap, Electro Pop, Hardtekk, Streichmusik, Trip-Hop) lag der Unterschied zwischen B und C 18 (Boom Bap) bis 38 dB (Streichmusik) unter dem Signal. C und D waren bei vier Songs bitgleich, bei Boom Bap und Trip-Hop lag ihr Unterschied 42 und 54 dB unter dem Signal. Über 50 % ändert die Stilstärke an diesen Songs also kaum etwas: Der Schritt endet meist an der Kurve oder an der Verschiebung der Stilrichtung, nicht an den 3 dB. Probeweise ohne die Grenze der Verschiebung hätte Boom Bap bei 100 % Präsenz und Luft um 3 statt 1,5 dB abgesenkt und Streichmusik Präsenz und Luft um 6 und 5 dB angehoben, dazu hätten Electro Pop und Hardtekk die Tiefmitten angehoben, wo Neutral sie absenkt. Die Grenze bleibt deshalb. Ein Hörvergleich mit Stilstärke steht aus.
 
-Zur [TikTok-Optimierung](#tiktok-optimierung) prüft `tiktok/tests.rs` die Wirkung jeder Stufe auf Mitte und Seite bei 8 bis 192 kHz, Lautheit und Spitzen mit allen Presets, jeweils mit einem anderen Maximizer, und dass weder der Song noch eine Spur breiter wird. `tiktok/baseline.rs` vergleicht Master ohne die Optimierung mit festen Werten aus dem Stand davor, `preview_tests.rs` das Vorhören mit dem Master. `masters_for_tiktok` in `tiktok/listening.rs` schreibt je Song den Master mit Streaming ohne Optimierung (`A`), mit Volles Stereo (`B`), Höhen in Mono (`C`) und Ganz mono (`D`). An den fünf gemessenen Ausschnitten waren A bis C bytegleich mit den Fassungen des Hörvergleichs. D unterschied sich nur im Seitensignal, das dort als Rest mindestens 55 dB unter der Musik lag und jetzt ganz fehlt.
+Zur [TikTok-Optimierung](#tiktok-optimierung) prüft `tiktok/tests.rs` die Wirkung jeder Stufe auf Mitte und Seite bei 8 bis 192 kHz, dass Töne nur links oder nur rechts auf ihrer Seite bleiben und die Monosumme ihren Pegel behält, sehr leise Songs, Lautheit und Spitzen mit allen Presets, jeweils mit einem anderen Maximizer, und dass weder der Song noch eine Spur breiter wird. `tiktok/baseline.rs` vergleicht Master ohne die Optimierung mit festen Werten aus dem Stand davor, `preview_tests.rs` das Vorhören mit dem Master. `masters_for_tiktok` in `tiktok/listening.rs` schreibt je Song den Master mit Streaming ohne Optimierung (`A`), mit Volles Stereo (`B`), Höhen in Mono (`C`) und Ganz mono (`D`). An den fünf gemessenen Ausschnitten waren A und B bytegleich mit den Fassungen des Hörvergleichs. C unterscheidet sich durch den Allpass. D unterschied sich nur im Seitensignal, das dort als Rest mindestens 55 dB unter der Musik lag und jetzt ganz fehlt.
 
 ```sh
 MUSIC_MASTER_SONGS_QA=/path/to/songs MUSIC_MASTER_SONGS_OUT=/path/to/masters \

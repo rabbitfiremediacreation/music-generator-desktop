@@ -92,6 +92,15 @@ impl Biquad {
         ])
     }
 
+    /// Keeps every level and turns the phase exactly like two `Band::LowPass` filters in a row.
+    pub(crate) fn all_pass(frequency: f64, rate: f64) -> Self {
+        let (sin, cos) = (std::f64::consts::TAU * frequency / rate).sin_cos();
+        let alpha = sin * std::f64::consts::FRAC_1_SQRT_2;
+        let a0 = 1.0 + alpha;
+        let (a1, a2) = (-2.0 * cos / a0, (1.0 - alpha) / a0);
+        Self::new([a2, a1, 1.0, a1, a2])
+    }
+
     pub(crate) fn new(coefficients: [f64; 5]) -> Self {
         Self {
             coefficients,

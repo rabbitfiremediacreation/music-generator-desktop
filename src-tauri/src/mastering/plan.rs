@@ -23,10 +23,11 @@ const DENSE: f64 = 10.0;
 
 /// The stages that bring the whole song closer to the target curve of its style and the sound of
 /// its preset. The low end is evened out first, on the song as it was measured. The hits are shaped
-/// last, only the optimization for TikTok comes between them and the limiter.
+/// last, only the optimization for TikTok comes between them and the limiter. A song too quiet to
+/// measure gets nothing but that optimization.
 pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<dyn Stage>> {
     let Some(loudness) = profile.loudness else {
-        return Vec::new();
+        return options.tiktok.stages(rate);
     };
     let target = options.preset.target();
     let goal = options.goal(profile);
