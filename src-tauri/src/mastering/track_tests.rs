@@ -199,7 +199,7 @@ fn expected(track: &Block, tracks: &Path, role: Role, options: Options, studio: 
     let song = measured(&studio.source(), &studio.work).unwrap();
     let decisions = decide(tracks, &song, options, &studio.work).unwrap();
     let decision = decisions.iter().find(|item| item.role == role).unwrap();
-    let mut chain = Chain::new(decision.stages(options.spectral, f64::from(RATE)));
+    let mut chain = Chain::new(decision.stages(options.spectral, 0, f64::from(RATE)));
     let mut expected = track.clone();
     expected.extend(vec![[0.0; 2]; chain.latency()]);
     chain.process(&mut expected);

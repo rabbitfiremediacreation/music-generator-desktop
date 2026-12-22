@@ -11,7 +11,8 @@ use super::{
     resonance::HOP,
     song_tracks::with_tracks,
     track_plan::ROLES,
-    tracks, transients,
+    tracks::{self, Cut},
+    transients,
     work::Work,
     Options,
 };
@@ -129,14 +130,14 @@ pub(super) fn passage_at(
     let song = folder.join("song.wav");
     excerpt::cut(source, &song, frames(rate, &seconds), work)?;
     let cut = folder.join("passage");
-    let lead = cut_tracks(tracks, &cut, &(from..seconds.end + LOOK_AHEAD), work)?;
+    let part = cut_tracks(tracks, &cut, &(from..seconds.end + LOOK_AHEAD), work)?;
     let mixed = tracks::apply(
         &song,
         &cut,
         folder,
         &decisions,
         options.spectral,
-        lead,
+        part,
         work,
     )?;
     let shaped = folder.join("shaped.wav");
@@ -160,7 +161,7 @@ pub(super) fn passage_at(
 /// and of the whole song, the transient shaper and the control of the low end to settle, and never shorter than `WARM_UP`.
 fn warm_up(decisions: &[Decision]) -> u64 {
     let longest = decisions.iter().filter_map(Decision::release_ms).fold(
-        GLUE_MS.1.max(transients::DECAY_MS).max(low_end::FOLLOW_MS),
+        GLUE_MS.1.max(transients::DECAY_MS).max(low_end::RISE_MS),
         f64::max,
     );
     ((SETTLE * longest / 1000.0).ceil() as u64).max(WARM_UP)
@@ -173,8 +174,8 @@ fn frames(rate: u32, seconds: &Range<u64>) -> Range<u64> {
 
 /// Cut the tracks for `seconds` into `folder`. They begin a little earlier, where the spectral
 /// filter of the whole track starts a frame, so that its frames fall on the same samples as in
-/// the master. Returns how many frames they begin before `seconds`.
-fn cut_tracks(tracks: &Path, folder: &Path, seconds: &Range<u64>, work: &Work) -> Result<u64> {
+/// the master.
+fn cut_tracks(tracks: &Path, folder: &Path, seconds: &Range<u64>, work: &Work) -> Result<Cut> {
     std::fs::create_dir(folder)?;
     let rate = Source::open(&ROLES[0].file(tracks))?.rate;
     let wanted = frames(rate, seconds);
@@ -183,7 +184,10 @@ fn cut_tracks(tracks: &Path, folder: &Path, seconds: &Range<u64>, work: &Work) -
         let range = wanted.start - lead..wanted.end;
         excerpt::cut(&role.file(tracks), &role.file(folder), range, work)?;
     }
-    Ok(lead)
+    Ok(Cut {
+        start: wanted.start - lead,
+        lead,
+    })
 }
 
 /// Gains that lower the louder version to the quieter one, then both together as far as their

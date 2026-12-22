@@ -33,9 +33,12 @@ pub(super) struct Decision {
 }
 
 impl Decision {
-    pub fn stages(&self, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
+    /// The stages for the track from its frame `start` on.
+    pub fn stages(&self, spectral: Spectral, start: u64, rate: f64) -> Vec<Box<dyn Stage>> {
         self.settings.map_or_else(Vec::new, |settings| {
-            let mut stages: Vec<_> = LowEnd::stage(self.low_end, rate).into_iter().collect();
+            let mut stages: Vec<_> = LowEnd::stage(self.low_end.clone(), start, rate)
+                .into_iter()
+                .collect();
             stages.extend(
                 self.role
                     .stages(&self.profile, &settings, self.makeup, spectral, rate),
@@ -66,7 +69,7 @@ pub(super) fn decide(
     ROLES
         .into_iter()
         .map(|role| {
-            let low_end = low_end.filter(|_| role == Role::Bass);
+            let low_end = low_end.clone().filter(|_| role == Role::Bass);
             decide_track(role, &role.file(tracks), low_end, options, work)
         })
         .collect()
@@ -86,7 +89,7 @@ fn decide_track(
     });
     let makeup = match &settings {
         Some(settings) if settings.compressor.active() => {
-            makeup(file, &profile, settings, low_end, work)?
+            makeup(file, &profile, settings, low_end.clone(), work)?
         }
         _ => {
             work.skip(Source::open(file)?.frames);

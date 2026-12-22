@@ -19,22 +19,39 @@ pub(super) struct Tone {
     frame: Vec<[f64; 2]>,
     spectrum: Box<Spectrum>,
     power: Vec<f64>,
-    frames: usize,
+    /// How far the next window begins behind the last one.
+    hop: usize,
+    samples: usize,
 }
 
 impl Tone {
     pub fn new(rate: f64) -> Self {
+        Self::with_hop(rate, SIZE)
+    }
+
+    /// Windows that overlap by three quarters, so that every sample weighs the same wherever it
+    /// falls. The silence before the first sample completes the windows at the start, see `mean`
+    /// for the end.
+    pub fn overlapping(rate: f64) -> Self {
+        let mut tone = Self::with_hop(rate, SIZE / 4);
+        tone.frame.resize(SIZE - tone.hop, [0.0; 2]);
+        tone
+    }
+
+    fn with_hop(rate: f64, hop: usize) -> Self {
         Self {
             rate,
             transform: Transform::new(),
             frame: Vec::with_capacity(SIZE),
             spectrum: Box::new([[0.0; 2]; SIZE]),
             power: vec![0.0; SIZE / 2],
-            frames: 0,
+            hop,
+            samples: 0,
         }
     }
 
     pub fn add(&mut self, pair: [f64; 2]) {
+        self.samples += 1;
         self.frame.push(pair);
         if self.frame.len() == SIZE {
             self.add_frame();
@@ -43,8 +60,7 @@ impl Tone {
 
     fn add_frame(&mut self) {
         self.transform.analyze_pair(&self.frame, &mut self.spectrum);
-        self.frame.clear();
-        self.frames += 1;
+        self.frame.drain(..self.hop);
         for (bin, power) in self.power.iter_mut().enumerate() {
             *power += pair_power(&self.spectrum, bin);
         }
@@ -76,11 +92,13 @@ impl Tone {
         Curve::from_fn(|center| self.third(center))
     }
 
-    /// Power per octave of the thirds of an octave within `range`, averaged over all frames. It
+    /// Power per octave of the thirds of an octave within `range`, averaged over all samples. It
     /// compares with the same value measured at another sample rate.
-    pub fn mean(&self, range: (f64, f64)) -> Option<f64> {
+    pub fn mean(mut self, range: (f64, f64)) -> Option<f64> {
+        let samples = self.samples as f64;
+        (0..SIZE).for_each(|_| self.add([0.0; 2]));
         let level = Curve::through(|center| self.third(center)).level(range)?;
-        Some(level - decibels(self.frames as f64))
+        Some(level - decibels(samples))
     }
 
     /// Power per octave in the third of an octave around `center`.

@@ -62,7 +62,7 @@ fn profile(frames: &Block, rate: u32) -> Profile {
 fn controlled(frames: &Block, rate: u32, amount: u8) -> Block {
     let mut result = frames.clone();
     let settings = Settings::new(&profile(frames, rate), options(amount));
-    if let Some(mut stage) = LowEnd::stage(settings, f64::from(rate)) {
+    if let Some(mut stage) = LowEnd::stage(settings, 0, f64::from(rate)) {
         stage.process(&mut result);
     }
     result
@@ -130,6 +130,112 @@ fn a_booming_note_comes_closer_to_the_others_which_stay() {
     let change = |from: f64, to: f64| low(&result, RATE, from, to) - low(&frames, RATE, from, to);
     assert!(change(7.75, 8.0) < -1.5, "{}", change(7.75, 8.0));
     assert!(change(7.0, 7.4).abs() < 0.1, "{}", change(7.0, 7.4));
+    let after = change(8.0, 8.1);
+    assert!((-1.2..0.05).contains(&after), "{after}");
+    assert!(change(8.05, 8.3).abs() < 0.05, "{}", change(8.05, 8.3));
+}
+
+/// `beats` per minute of hits over a steady body, the first one after `offset` seconds.
+fn kicks(rate: u32, beats: f64, offset: f64) -> Block {
+    (0..rate * 14)
+        .map(|frame| {
+            let time = f64::from(frame) / f64::from(rate);
+            let since = (time - offset).rem_euclid(60.0 / beats);
+            let hit = if since < 0.15 {
+                (TAU * since / 0.3).sin() * (TAU * 60.0 * since).sin()
+            } else {
+                0.0
+            };
+            [0.3 * hit + 0.1 * (TAU * 1_000.0 * time).sin(); 2]
+        })
+        .collect()
+}
+
+#[test]
+fn the_measurement_does_not_depend_on_where_the_beats_fall() {
+    for beats in [70.0, 88.0, 128.0] {
+        let levels: Vec<f64> = [44_100, 48_000, 96_000]
+            .into_iter()
+            .flat_map(|rate| [0.0, 0.17, 0.3, 0.41].map(|offset| (rate, offset)))
+            .map(|(rate, offset)| {
+                profile(&kicks(rate, beats, offset), rate)
+                    .low
+                    .unwrap()
+                    .level
+            })
+            .collect();
+        let most = levels.iter().copied().fold(f64::MIN, f64::max);
+        let least = levels.iter().copied().fold(f64::MAX, f64::min);
+        assert!(most - least < 0.4, "{beats}: {levels:?}");
+    }
+}
+
+#[test]
+fn a_louder_passage_with_the_same_balance_keeps_its_bass() {
+    let frames: Block = song(RATE, 20.0, |_| FITTING)
+        .into_iter()
+        .enumerate()
+        .map(|(frame, pair)| {
+            let gain = if frame < 16 * RATE as usize {
+                0.0
+            } else {
+                12.0
+            };
+            pair.map(|sample| sample * amplitude(gain))
+        })
+        .collect();
+    assert!(controlled(&frames, RATE, 100) == frames);
+}
+
+#[test]
+fn bass_on_its_own_may_stay_as_loud_as_in_the_rest_of_the_song() {
+    let frames: Block = song(RATE, 16.0, |_| FITTING)
+        .into_iter()
+        .enumerate()
+        .map(|(frame, pair)| {
+            let time = frame as f64 / f64::from(RATE);
+            if (6.0..10.0).contains(&time) {
+                [FITTING * (TAU * 60.0 * time).sin(); 2]
+            } else {
+                pair
+            }
+        })
+        .collect();
+    assert!(controlled(&frames, RATE, 100) == frames);
+}
+
+#[test]
+fn a_fitting_kick_after_a_loud_note_keeps_its_level() {
+    let level = |time: f64| match time {
+        6.0..6.5 => FITTING * amplitude(10.0),
+        6.55..6.7 => FITTING * amplitude(6.0),
+        6.5..7.0 => 0.0,
+        _ => FITTING,
+    };
+    let frames = song(RATE, 12.0, level);
+    let result = controlled(&frames, RATE, 100);
+    let change = low(&result, RATE, 6.55, 6.7) - low(&frames, RATE, 6.55, 6.7);
+    assert!((-1.0..0.05).contains(&change), "{change}");
+}
+
+#[test]
+fn a_lowered_note_is_not_distorted() {
+    for hz in [31.0, 36.0, 41.0, 50.0, 62.0, 80.0] {
+        let frames: Block = (0..RATE as usize * 6)
+            .map(|frame| {
+                let time = frame as f64 / f64::from(RATE);
+                [0.4 * (TAU * hz * time).sin() + 0.03 * (TAU * 1_000.0 * time).sin(); 2]
+            })
+            .collect();
+        let result = controlled(&frames, RATE, 100)[3 * RATE as usize..].to_vec();
+        let reference = frames[3 * RATE as usize..].to_vec();
+        let distance = tone(&result, 3.0 * hz, RATE) - tone(&result, hz, RATE);
+        assert!(distance < -55.0, "{hz}: {distance}");
+        assert!(
+            tone(&result, hz, RATE) - tone(&reference, hz, RATE) < -2.0,
+            "{hz}"
+        );
+    }
 }
 
 #[test]
@@ -142,8 +248,8 @@ fn the_attack_of_a_kick_loses_less_than_its_body() {
     let result = controlled(&frames, RATE, 100);
     let change = |from: f64, to: f64| low(&result, RATE, from, to) - low(&frames, RATE, from, to);
     let (attack, body) = (change(8.0, 8.05), change(8.05, 8.2));
-    assert!(body < -0.5, "{body}");
-    assert!((0.0..2.0).contains(&(attack - body)), "{attack} {body}");
+    assert!(body < -2.0, "{body}");
+    assert!((-1.5..0.0).contains(&attack), "{attack}");
 }
 
 #[test]
@@ -151,13 +257,14 @@ fn the_filter_raises_no_frequency_and_leaves_the_mids_alone() {
     let settings = Settings {
         threshold: -200.0,
         share: 0.5,
+        body: Arc::from([]),
     };
     for hz in [30.0, 60.0, 120.0, 200.0, 300.0, 500.0, 1_000.0] {
         let frames: Block = (0..RATE as usize)
             .map(|frame| [(TAU * hz * frame as f64 / f64::from(RATE)).sin(); 2])
             .collect();
         let mut result = frames.clone();
-        LowEnd::new(settings, f64::from(RATE)).process(&mut result);
+        LowEnd::new(settings.clone(), 0, f64::from(RATE)).process(&mut result);
         let change = tone(&result, hz, RATE) - tone(&frames, hz, RATE);
         assert!(change < 0.02, "{hz}: {change}");
         assert!(hz < 300.0 || change > -0.5, "{hz}: {change}");
@@ -176,12 +283,8 @@ fn both_channels_share_one_gain() {
 }
 
 #[test]
-fn silence_and_short_sounds_stay_as_they_are() {
-    for frames in [
-        vec![[0.0; 2]; 200_000],
-        song(RATE, 0.3, |_| 0.8),
-        Block::new(),
-    ] {
+fn silence_stays_as_it_is() {
+    for frames in [vec![[0.0; 2]; 200_000], Block::new()] {
         assert!(controlled(&frames, RATE, 100) == frames);
     }
 }

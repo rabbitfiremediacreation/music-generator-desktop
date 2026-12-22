@@ -59,12 +59,23 @@ fn assert_preview_matches_master(role: Role, pause: u64, start: u64, options: Op
 
 /// Like `assert_preview_matches_master`, for any `track` of 21 seconds more than `start`.
 fn assert_passage_matches_master(role: Role, track: &Block, start: u64, options: Options) {
-    let studio = Studio::new();
     let seconds = start as f64 + 21.0;
     let song: Block = (0..(seconds * f64::from(SONG_RATE)) as usize)
         .map(|frame| [0.1 * (TAU * 330.0 * frame as f64 / f64::from(SONG_RATE)).sin(); 2])
         .collect();
-    write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, &song);
+    assert_passage_of_song_matches_master(&song, role, track, start, options);
+}
+
+/// The same for any `song` around the `track`.
+fn assert_passage_of_song_matches_master(
+    song: &Block,
+    role: Role,
+    track: &Block,
+    start: u64,
+    options: Options,
+) {
+    let studio = Studio::new();
+    write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, song);
     let tracks = separate(&studio, role.name(), track);
     let master = shaped_master(&studio, &tracks, options);
     let folder = studio.folder.path().join("preview");
@@ -150,17 +161,38 @@ fn a_controlled_low_end_sounds_in_the_preview_as_in_the_master() {
         ..Options::default()
     };
     let start = 9;
-    let seconds = start as f64 + 21.0;
-    let bass: Block = (0..(seconds * f64::from(RATE)) as usize)
-        .map(|frame| {
-            let time = frame as f64 / f64::from(RATE);
-            let loud = if (time as u64).is_multiple_of(3) {
-                0.7
-            } else {
-                0.2
-            };
-            [loud * (TAU * 55.0 * time).sin(); 2]
+    let bass = |rate: u32| -> Block {
+        (0..(start as u32 + 21) * rate)
+            .map(|frame| {
+                let time = f64::from(frame) / f64::from(rate);
+                let loud = if (time as u64).is_multiple_of(3) {
+                    0.4
+                } else {
+                    0.1
+                };
+                [loud * (TAU * 55.0 * time).sin(); 2]
+            })
+            .collect()
+    };
+    let song: Block = bass(SONG_RATE)
+        .iter()
+        .enumerate()
+        .map(|(frame, pair)| {
+            let body = 0.05 * (TAU * 900.0 * frame as f64 / f64::from(SONG_RATE)).sin();
+            pair.map(|sample| sample + body)
         })
         .collect();
-    assert_passage_matches_master(Role::Bass, &bass, start, options);
+    let studio = Studio::new();
+    write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, &song);
+    let tracks = separate(&studio, Role::Bass.name(), &bass(RATE));
+    let [off, on] = [Amount::OFF, options.low_end]
+        .map(|low_end| shaped_master(&studio, &tracks, Options { low_end, ..options }));
+    let passage = start as usize * SONG_RATE as usize..;
+    let largest = off[passage.clone()]
+        .iter()
+        .zip(&on[passage])
+        .map(|(off, on)| (off[0] - on[0]).abs())
+        .fold(0.0, f64::max);
+    assert!(largest > 0.05, "{largest}");
+    assert_passage_of_song_matches_master(&song, Role::Bass, &bass(RATE), start, options);
 }

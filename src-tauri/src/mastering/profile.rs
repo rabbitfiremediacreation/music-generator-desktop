@@ -4,13 +4,9 @@ mod peaks;
 mod sides;
 pub(super) mod tone;
 
-use super::{
-    audio::Block,
-    curve::{Curve, BODY},
-    loudness::Loudness,
-};
-pub(super) use low::Low;
+use super::{audio::Block, curve::Curve, loudness::Loudness};
 use low::LowMeter;
+pub(super) use low::{Low, STEP};
 use peaks::Peaks;
 use sides::Sides;
 use tone::Tone;
@@ -69,7 +65,7 @@ impl Meter {
     pub fn finish(mut self) -> Profile {
         let (usual_peak, true_peak) = self.peaks.finish();
         let (side, widest) = self.sides.finish();
-        let low = self.low.finish(self.tone.mean(BODY));
+        let low = self.low.finish();
         let ([bass, warmth, presence, air], spectrum) = self.tone.finish();
         Profile {
             loudness: self.loudness.integrated(),

@@ -31,7 +31,7 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
     let target = options.preset.target();
     let goal = options.goal(&profile.spectrum);
     let [bass, warmth, presence, air] = balance(profile, options.preset, &goal);
-    let mut stages: Vec<_> = LowEnd::stage(LowEndSettings::new(profile, options), rate)
+    let mut stages: Vec<_> = LowEnd::stage(LowEndSettings::new(profile, options), 0, rate)
         .into_iter()
         .collect();
     stages.extend(equalizer(

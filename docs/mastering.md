@@ -223,35 +223,37 @@ Der De-Esser greift also vor allem bei deutlichen Zischlauten ein, ganz ohne Wir
 
 `low_end.rs` gleicht Töne unter etwa 120 Hz aus, die über die [Zielkurve](#zielkurven) der Stilrichtung hinausragen. Die Stufe senkt nur, sie hebt nie an. Fehlenden Tiefbass ergänzt sie nicht.
 
-**Messung** (`profile/low.rs`): 2048 Samples lösen den Tiefbass zu grob auf. Die App rechnet ihn deshalb auf etwa 3 kHz Abtastrate herunter, dieselbe FFT hat dort Bins von 1,5 Hz. Einzeltöne bei 31, 40, 50, 80 und 120 Hz liest sie so auf 0,5 dB genau. Verglichen werden die sieben Terzbänder von 31 bis 125 Hz mit der Songmitte, bei Lied und Kurve gleich. Das ist etwas weiter als der Bassbereich der Entzerrung (40 bis 120 Hz), damit auch ein Sub um 40 Hz zählt. Neutral nutzt hier ebenfalls seine Zielkurve, die ältere Messung der Presets bleibt davon unberührt.
+**Messung** (`profile/low.rs`): 2048 Samples lösen den Tiefbass zu grob auf. Die App rechnet ihn deshalb auf etwa 3 kHz Abtastrate herunter, dieselbe FFT hat dort Bins von 1,5 Hz. Einzeltöne bei 31, 40, 50, 80 und 120 Hz liest sie so auf 0,5 dB genau. Die Fenster überlappen sich zu 75 %, auch am Anfang und Ende. Jedes Sample zählt damit gleich viel, egal wo ein Schlag liegt: Bei 70, 88 und 128 BPM, vier Versätzen und 44,1, 48 und 96 kHz weichen die Werte um weniger als 0,4 dB voneinander ab. Die Songmitte dazu misst die App ebenso überlappend. Verglichen werden die sieben Terzbänder von 31 bis 125 Hz, bei Song und Kurve gleich. Das ist etwas weiter als der Bassbereich der Entzerrung (40 bis 120 Hz), damit auch ein Sub um 40 Hz zählt. Neutral nutzt hier ebenfalls seine Zielkurve. Die Messungen für Presets und Stilrichtungen bleiben unverändert.
 
-**Verfahren:** Ein Detektor misst die Leistung unterhalb von 120 Hz, geglättet mit 300 ms. Die Schwelle ist der mittlere Pegel dieses Bereichs, verschoben um den Abstand des Songs zur Kurve, plus 3 dB. Sie liegt also immer 3 dB über dem Pegel, den die Zielkurve vorgibt. So viel ragen einzelne Töne und Schläge auch in einem ausgewogenen Song heraus. Was darüber liegt, sinkt um den Überschuss mal Regler, höchstens um 6 dB mal Regler. Daraus folgt:
+**Schwelle:** Sie liegt 3 dB über dem Pegel, den die Zielkurve für den ganzen Song vorgibt. So viel ragen einzelne Töne und Schläge auch in einem ausgewogenen Song heraus. Was darüber liegt, sinkt um den Überschuss mal Regler, höchstens um 6 dB mal Regler. Klingt die Songmitte (500 bis 2500 Hz) an einer Stelle lauter als im Mittel, steigt die Schwelle um denselben Betrag. Ein Refrain mit gleicher Balance behält deshalb seinen Bass. Ist die Mitte leiser, sinkt die Schwelle nicht: Bass oder Kick allein dürfen so laut bleiben wie im übrigen Song. Umgekehrt entgeht der Stufe ein dröhnender Ton in einer leisen Strophe, solange er absolut nicht lauter ist als das Ziel. Den Verlauf der Songmitte misst die App vorab am ganzen Original, alle 10 ms und mit 300 ms geglättet. Die Bassspur bekommt ihn also aus dem ganzen Mix, und Vorhören und Master lesen dieselben Werte.
 
-- Ein zu lauter Tiefbass sinkt überall, ein schwankender nur in seinen lauten Tönen.
-- Ein Ton landet nie unter der Zielkurve, auch nicht bei 100 %. Songs mit wenig Tiefbass bleiben, wie sie sind.
+**Detektor:** Er misst die Leistung unterhalb von 120 Hz über 25 ms, also eine Periode bei 40 Hz. Von dort steigt sein Pegel langsam (300 ms) und fällt schnell (3 ms). Daraus folgt:
+
+- Der Anschlag einer Kick ist vorbei, bevor die Absenkung greift. Im Test mit sehr lauten Schlägen verlor er 1,1 dB, der Ausklang 3,9 dB.
+- Nach einem lauten Ton erholt sich die Stufe in etwa 50 ms. Ein passender Ton danach verliert in den ersten 100 ms höchstens 1,2 dB bei 100 %, danach nichts mehr. Eine passende Kick nach einer kurzen Lücke behält ihren Pegel auf 1 dB.
+- Stehende Töne von 31 bis 80 Hz verzerrt sie nicht, ihre dritte Harmonische bleibt mehr als 55 dB unter dem Ton.
+- Kein gehaltener Ton landet unter der Zielkurve, auch nicht bei 100 %. Songs mit wenig Tiefbass bleiben, wie sie sind.
 - Passt der Tiefbass, gibt die Stufe das Signal bitgleich weiter. Bei 0 % wird sie gar nicht eingebaut.
-
-**Kick:** Der Detektor ist langsamer als ein Schlag. Der Anschlag ist vorbei, bevor die Absenkung ganz greift, und sinkt deshalb weniger als der Ausklang: bei sehr lauten Schlägen im Test um 4,0 statt 5,5 dB. Er sticht also eher etwas mehr heraus. Danach folgen Verdichtung und [Transienten](#transienten) wie bisher.
 
 **Filter:** Wie der De-Esser blendet die Stufe zu einem festen Kuhschwanz über (−6 dB, Mitte bei 110 Hz). Bei keiner festen Mischung hebt er eine Frequenz an, ab 300 Hz ändert er bei halber Mischung weniger als 0,5 dB. Beide Kanäle teilen eine Verstärkung, das Verhältnis von Mitte und Seite und damit die Mono-Kompatibilität bleibt gleich. Die Stufe hat keine Verzögerung.
 
-**Wo sie wirkt:** Mit getrennten Spuren nur auf der Bassspur, vor deren EQ und Kompressor, sonst als erste Stufe der Summe, nie an beiden Stellen. Die Schwelle gilt in beiden Fällen dem ganzen Song. Ist vor allem die Kick zu laut, bleibt die Bassspur deshalb unberührt und wird nicht für die Kick ausgedünnt. Dafür greift die Stufe mit getrennten Spuren seltener. `makeup.rs` misst den Kompressor hinter ihr, hebt die Absenkung also nicht wieder auf. Senkt die Entzerrung der Summe den Bass ohnehin, steigt die Schwelle um denselben Betrag, damit nicht beide dasselbe korrigieren. `booming.rs` arbeitet danach ab 80 Hz auf dem schon ausgeglichenen Signal.
+**Wo sie wirkt:** Mit getrennten Spuren nur auf der Bassspur, vor deren EQ und Kompressor, sonst als erste Stufe der Summe, nie an beiden Stellen. Schwelle und Songmitte stammen in beiden Fällen vom ganzen Song. Ist vor allem die Kick zu laut, bleibt die Bassspur deshalb unberührt und wird nicht für die Kick ausgedünnt. Dafür greift die Stufe mit getrennten Spuren seltener. `makeup.rs` misst den Kompressor hinter ihr, hebt die Absenkung also nicht wieder auf. Senkt die Entzerrung der Summe den Bass ohnehin, steigt die Schwelle um denselben Betrag, damit nicht beide dasselbe korrigieren. `booming.rs` arbeitet danach ab 80 Hz auf dem schon ausgeglichenen Signal.
 
-**Gemessen** mit `low_end_of_real_songs` an elf Songs, Preset Ausgewogen, Regler 100 %. „Pegel“ ist der Tiefbass relativ zur Songmitte. Die Absenkung ist der Median über den ganzen Song, der Wert für die lautesten 5 % der Zeit und der höchste. Bei 50 % halbiert sie sich:
+**Gemessen** mit `low_end_of_real_songs` an elf Songs, Preset Ausgewogen, Regler 100 %. „Pegel“ ist der Tiefbass relativ zur Songmitte. Die Absenkung nennt den Wert, den 5 % der Zeit überschreiten, und den höchsten. Der Median liegt bei allen Songs bei 0 dB, die Stufe greift also nur an einzelnen Stellen. Bei 50 % halbiert sie sich:
 
 | Song | Stilrichtung | Pegel (Kurve) | Absenkung der Summe | Absenkung der Bassspur |
 | --- | --- | --- | --- | --- |
-| Regen malt die Scheiben blau | Elektronisch | +2,9 (+3,7) dB | 0 / 0 / 0 dB | |
-| Fenster auf | Neutral | −0,7 (+1,5) dB | 0 / 0 / 2,1 dB | |
-| Raus aus den Federn | Neutral | +2,2 (+1,5) dB | 0 / 1,2 / 4,2 dB | |
-| Aprikosenhimmel | Neutral | +5,3 (+1,5) dB | 0 / 5,0 / 6,0 dB | |
-| Dreamy Echoes (Remix), Lo-Fi | Hip-Hop | +7,2 (+4,5) dB | 0 / 5,4 / 6,0 dB | |
-| lo-fi dream bap | Hip-Hop | +8,2 (+4,5) dB | 0 / 6,0 / 6,0 dB | 0 / 1,5 / 4,1 dB |
-| Dreamy Echoes | Akustisch | +7,6 (0,0) dB | 0 / 6,0 / 6,0 dB | 0 / 4,7 / 6,0 dB |
-| Dreamy Echoes, zweite Fassung | Akustisch | +4,1 (0,0) dB | 0 / 5,0 / 6,0 dB | |
-| Jazzin' Up | Pop | +8,2 (+2,2) dB | 3,1 / 6,0 / 6,0 dB | |
-| Dreamy Echoes (Remix), Hardtekk | Elektronisch | +8,4 (+3,7) dB | 0,7 / 6,0 / 6,0 dB | |
-| Loopin' in the dark | Elektronisch | +10,9 (+3,7) dB | 5,0 / 6,0 / 6,0 dB | |
+| Regen malt die Scheiben blau | Elektronisch | +2,9 (+3,7) dB | 0 / 0 dB |  |
+| Fenster auf | Neutral | −0,9 (+1,5) dB | 0 / 1,4 dB |  |
+| Raus aus den Federn | Neutral | +2,2 (+1,5) dB | 0 / 2,5 dB |  |
+| Aprikosenhimmel | Neutral | +5,3 (+1,5) dB | 2,3 / 6,0 dB |  |
+| Dreamy Echoes (Remix), Lo-Fi | Hip-Hop | +7,2 (+4,5) dB | 1,9 / 6,0 dB |  |
+| lo-fi dream bap | Hip-Hop | +8,1 (+4,5) dB | 3,2 / 6,0 dB | 0 / 3,9 dB |
+| Dreamy Echoes | Akustisch | +7,7 (0,0) dB | 5,0 / 6,0 dB | 3,5 / 6,0 dB |
+| Dreamy Echoes, zweite Fassung | Akustisch | +4,2 (0,0) dB | 3,0 / 6,0 dB |  |
+| Jazzin' Up | Pop | +8,2 (+2,2) dB | 3,4 / 6,0 dB |  |
+| Dreamy Echoes (Remix), Hardtekk | Elektronisch | +8,3 (+3,7) dB | 4,6 / 6,0 dB |  |
+| Loopin' in the dark | Elektronisch | +10,9 (+3,7) dB | 4,3 / 6,0 dB |  |
 
 Weil die Lautheit nach der Stufe eingestellt wird, wird der übrige Song dabei etwas lauter.
 
@@ -417,7 +419,7 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages 
   strong_passages_for_listening deesser_on_real_vocals
 ```
 
-Zum [Tiefbass](#tiefbass) prüft `low_end/tests.rs` mit synthetischen Signalen stehende, schwankende und passende Töne, Kick mit Bass, Stille, 44,1 und 48 kHz, Grenzen, Reglerstufen, Ausrichtung und Spitzen. `low_end_of_real_songs` gibt die Werte der Tabelle aus und schreibt mit `MUSIC_MASTER_TRACKS_OUT` ganze Master mit 0 % (`B`), 50 % (`C`) und 100 % (`D`). Die vier Spuren sind dafür optional, ebenso `song.txt` mit Stil, Prompt und Caption, je eine Zeile.
+Zum [Tiefbass](#tiefbass) prüft `low_end/tests.rs` mit synthetischen Signalen stehende, schwankende und passende Töne, Kick mit Bass, lautere und karge Stellen, die ersten 100 ms nach einem lauten Ton, Verzerrung, Stille, Abtastraten, Grenzen, Reglerstufen, Ausrichtung und Spitzen. `low_end/baseline.rs` vergleicht Master mit 0 % mit festen Werten aus dem Stand vor dieser Stufe. `low_end_of_real_songs` gibt die Werte der Tabelle aus und schreibt mit `MUSIC_MASTER_TRACKS_OUT` ganze Master mit 0 % (`B`), 50 % (`C`) und 100 % (`D`). Die vier Spuren sind dafür optional, ebenso `song.txt` mit Stil, Prompt und Caption, je eine Zeile.
 
 ```sh
 MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/masters \

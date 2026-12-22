@@ -24,7 +24,7 @@ pub(super) fn makeup(
 ) -> Result<f64> {
     let mut source = Source::open(file)?;
     let rate = f64::from(source.rate);
-    let mut stages: Vec<_> = LowEnd::stage(low_end, rate).into_iter().collect();
+    let mut stages: Vec<_> = LowEnd::stage(low_end, 0, rate).into_iter().collect();
     stages.extend(tone(settings, rate));
     let mut equalizer = Chain::new(stages);
     let mut compressor = Chain::new(

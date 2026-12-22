@@ -15,17 +15,16 @@ use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
 
 /// Median, 95th percentile and highest reduction in decibels that `file` gets.
-fn reductions(file: &Path, settings: Settings) -> [f64; 3] {
+fn reductions(file: &Path, settings: &Settings) -> [f64; 3] {
     let mut source = Source::open(file).unwrap();
-    let mut stage = LowEnd::new(settings, f64::from(source.rate));
+    let mut stage = LowEnd::new(settings.clone(), 0, f64::from(source.rate));
     let (mut block, mut taken) = (Block::new(), Vec::new());
     loop {
         source.read(&mut block).unwrap();
         if block.is_empty() {
             break;
         }
-        stage.process(&mut block);
-        taken.push(settings.reduction(decibels(stage.power)));
+        taken.extend(block.iter().map(|pair| stage.reduction(*pair)));
     }
     taken.sort_by(f64::total_cmp);
     [0.5, 0.95, 1.0].map(|share| taken[((taken.len() - 1) as f64 * share) as usize])
@@ -58,8 +57,8 @@ fn low_end_of_real_songs() {
             "{name}\t{style:?}\tlevel {:+.1}\ttarget {:+.1}\tsong {:.1?}\tbass {:.1?}",
             profile.low.unwrap().level,
             style.curve().level(RANGE).unwrap(),
-            reductions(&source, settings),
-            separated.then(|| reductions(&Role::Bass.file(&song), settings)),
+            reductions(&source, &settings),
+            separated.then(|| reductions(&Role::Bass.file(&song), &settings)),
         );
         let Some(out) = &out else { continue };
         for (letter, amount) in [("B", 0), ("C", 50), ("D", 100)] {
