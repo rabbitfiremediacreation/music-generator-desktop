@@ -12,6 +12,9 @@ const RELEASE_SCHEMA: &str = include_str!("fixtures/schema-v0.2.0.sql");
 // Unmodified schema.sql from 9bf7e91, before generated_name was added.
 const STEMS_SCHEMA: &str = include_str!("fixtures/schema-unversioned-stems.sql");
 
+/// The schema version of this build.
+const LATEST: i32 = 6;
+
 fn version(db: &Connection) -> i32 {
     db.pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap()
@@ -53,7 +56,7 @@ fn opens_a_v020_library_and_keeps_a_pre_migration_snapshot_of_its_wal() {
     assert_eq!(song.output_kind, OutputKind::Audio);
     assert_eq!(song.status, "queued");
     assert!(library.settings().unwrap().expert_mode);
-    assert_eq!(version(&old), 5);
+    assert_eq!(version(&old), LATEST);
 
     let copies = backups(root.path());
     assert_eq!(copies.len(), 1);
@@ -120,7 +123,7 @@ fn unversioned_stem_builds_keep_midi_and_stem_data_with_or_without_the_last_colu
             name.as_deref(),
             has_generated_name.then_some("Recorded layer")
         );
-        assert_eq!(version(&old), 5);
+        assert_eq!(version(&old), LATEST);
         assert_eq!(backups(root.path()).len(), 1);
     }
 }
@@ -161,7 +164,7 @@ fn a_versioned_library_backs_up_its_own_version_before_applying_pending_steps() 
     old.pragma_update(None, "user_version", 2).unwrap();
 
     Database::open(root.path()).unwrap();
-    assert_eq!(version(&old), 5);
+    assert_eq!(version(&old), LATEST);
     old.prepare("SELECT generated_name FROM stem_layers")
         .unwrap();
     let copies = backups(root.path());
@@ -190,7 +193,7 @@ fn backup_failure_prevents_schema_changes_and_a_retry_can_upgrade() {
 
     fs::remove_file(blocking_file).unwrap();
     Database::open(root.path()).unwrap();
-    assert_eq!(version(&old), 5);
+    assert_eq!(version(&old), LATEST);
     assert_eq!(backups(root.path()).len(), 1);
 }
 
@@ -240,11 +243,50 @@ fn simultaneous_openers_upgrade_only_once_and_fresh_libraries_skip_backups() {
             second.join().unwrap();
         });
         let current = Connection::open(root.path().join("music.db")).unwrap();
-        assert_eq!(version(&current), 5);
+        assert_eq!(version(&current), LATEST);
         let journal: String = current
             .pragma_query_value(None, "journal_mode", |row| row.get(0))
             .unwrap();
         assert_eq!(journal, "wal");
         assert_eq!(backups(root.path()).len(), usize::from(existing));
     }
+}
+
+#[test]
+fn a_library_with_masters_gains_the_curves_and_keeps_its_masters() {
+    let root = tempfile::tempdir().unwrap();
+    Database::open(root.path()).unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    old.execute_batch(
+        r#"DROP TABLE master_curves;
+           PRAGMA user_version=5;
+           INSERT INTO songs (id,group_id,created_at,status,caption,seed,params,file)
+           VALUES ('song','group','2026-01-01','done','Prompt',42,'{}','song.wav');
+           INSERT INTO song_masters (id,song_id,source,options,status,file,created_at)
+           VALUES ('done','song','other.wav','{"preset":"warm","style":"pop","tracks":true}','done','done.master.wav','2026-01-01'),
+                  ('waiting','song','song.wav','{"tracks":false}','queued',NULL,'2026-01-02');"#,
+    )
+    .unwrap();
+    let masters = |con: &Connection| -> Vec<(String, String, String)> {
+        let mut stmt = con
+            .prepare("SELECT id,options,status FROM song_masters ORDER BY id")
+            .unwrap();
+        let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)));
+        rows.unwrap().map(Result::unwrap).collect()
+    };
+    let before = masters(&old);
+
+    let library = Database::open(root.path()).unwrap();
+    assert_eq!(version(&old), LATEST);
+    old.prepare("SELECT id,name,levels,created_at FROM master_curves")
+        .unwrap();
+    assert_eq!(masters(&old), before);
+    assert_eq!(library.song("song").unwrap().master.unwrap().id, "waiting");
+
+    let copies = backups(root.path());
+    assert_eq!(copies.len(), 1);
+    let snapshot = Connection::open(&copies[0]).unwrap();
+    assert_eq!(version(&snapshot), 5);
+    assert_eq!(masters(&snapshot), before);
+    assert!(snapshot.prepare("SELECT id FROM master_curves").is_err());
 }

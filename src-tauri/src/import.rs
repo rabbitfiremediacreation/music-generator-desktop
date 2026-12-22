@@ -145,7 +145,7 @@ pub fn import_library_authorized(
             .to_string_lossy()
             .as_ref()],
     )?;
-    let imported = (|| -> Result<usize> {
+    let imported = (|| -> Result<(usize, usize)> {
         let tx = con.transaction()?;
         // The runtime gate excludes app writers; check again for non-app database writers.
         if tx.query_row(
@@ -166,6 +166,7 @@ pub fn import_library_authorized(
              FROM legacy.song_masters WHERE file IS NOT NULL",
             [],
         )?;
+        let skipped = crate::mastering::own_curves::transfer::import(&tx)?;
         tx.execute(
             "INSERT INTO folders SELECT id,name,created_at FROM legacy.folders",
             [],
@@ -175,14 +176,14 @@ pub fn import_library_authorized(
             return Err(Error::Cancelled);
         }
         tx.commit()?;
-        Ok(count)
+        Ok((count, skipped))
     })();
     // Once committed, a detach error must never delete successfully imported files.
     if imported.is_ok() {
         copies.committed = true;
     }
     let detached = con.execute_batch("DETACH DATABASE legacy");
-    let count = imported?;
+    let (count, skipped_curves) = imported?;
     if let Err(error) = detached {
         tracing::warn!(%error, "Could not detach committed import snapshot");
     }
@@ -191,6 +192,7 @@ pub fn import_library_authorized(
         files: update.files,
         songs_dir: request.songs_dir.clone(),
         missing: checked.missing,
+        skipped_curves,
     })
 }
 

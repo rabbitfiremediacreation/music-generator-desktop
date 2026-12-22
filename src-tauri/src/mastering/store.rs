@@ -131,8 +131,10 @@ fn belongings(id: &str, file: Option<String>) -> Vec<String> {
 }
 
 impl Database {
-    /// Queue the active file of a finished song. The finished master stays until the new one is done.
+    /// Queue the active file of a finished song. The finished master stays until the new one is
+    /// done. The job keeps the values of an own curve, so it no longer depends on the stored one.
     pub(crate) fn enqueue_master(&self, song: &str, options: Options) -> Result<()> {
+        let options = self.resolve_curve(options)?;
         if !options.valid() {
             return Err(message("stem_parameters"));
         }

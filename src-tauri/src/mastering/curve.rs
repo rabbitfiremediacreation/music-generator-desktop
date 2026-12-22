@@ -1,6 +1,7 @@
 //! The tonal balance as a curve. A smoothed long-term spectrum of a song and a target curve of a
 //! style share this shape, so any measured curve can serve as a target.
 use super::profile::decibels;
+use serde::{Deserialize, Serialize};
 
 /// Thirds of an octave around 1 kHz, from 31 Hz to 16 kHz.
 pub(super) const BANDS: usize = 28;
@@ -10,20 +11,42 @@ pub(super) const BODY: (f64, f64) = (500.0, 2_500.0);
 
 /// Level of every band in decibels compared with the body, as power per octave: pink noise lies
 /// at 0 dB everywhere. A band is missing where a song holds no signal or its sample rate ends.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct Curve([Option<f64>; BANDS]);
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct Curve([Option<f64>; BANDS]);
 
 impl Curve {
     /// The curve through `level` at the center of every band, shifted so that its body lies at
     /// 0 dB.
     pub fn from_fn(level: impl Fn(f64) -> Option<f64>) -> Self {
-        let absolute = Self::through(level);
-        let body = absolute.level(BODY);
+        Self::through(level).relative()
+    }
+
+    /// This curve shifted so that its body lies at 0 dB.
+    pub fn relative(self) -> Self {
+        let body = self.level(BODY);
         Self(
-            absolute
-                .0
+            self.0
                 .map(|level| level.zip(body).map(|(level, body)| level - body)),
         )
+    }
+
+    /// The mean of several curves in decibels, so that each counts the same in every band. A band
+    /// that one of them lacks stays out: taken from the others alone it could step away from its
+    /// neighbors.
+    pub fn mean(curves: &[Self]) -> Self {
+        Self(std::array::from_fn(|band| {
+            let sum: f64 = curves
+                .iter()
+                .map(|curve| curve.0[band])
+                .sum::<Option<f64>>()?;
+            (!curves.is_empty()).then(|| sum / curves.len() as f64)
+        }))
+        .relative()
+    }
+
+    /// This curve without the bands below `floor`.
+    pub fn above(&self, floor: f64) -> Self {
+        Self(self.0.map(|level| level.filter(|level| *level >= floor)))
     }
 
     /// The curve through `level` at the center of every band, as it is.
@@ -46,6 +69,38 @@ impl Curve {
         Self(std::array::from_fn(|band| {
             self.0[band].filter(|_| support.0[band].is_some())
         }))
+    }
+
+    /// This curve without the bands above the body that reach beyond `top` hertz. A band filled
+    /// only in part tells nothing about its upper end.
+    pub fn below(&self, top: f64) -> Self {
+        Self(std::array::from_fn(|band| {
+            let center = center(band);
+            self.0[band].filter(|_| center <= BODY.1 || edges(center).1 <= top)
+        }))
+    }
+
+    /// Whether this curve knows every band between `from` and `to` that `song` holds.
+    pub fn covers(&self, song: &Self, (from, to): (f64, f64)) -> bool {
+        (0..BANDS)
+            .filter(|&band| (from..=to).contains(&center(band)))
+            .all(|band| self.0[band].is_some() || song.0[band].is_none())
+    }
+
+    /// Whether every level lies within `most` decibels of the body.
+    pub fn stays_within(&self, most: f64) -> bool {
+        self.0.iter().flatten().all(|level| level.abs() <= most)
+    }
+
+    /// Whether both curves have the same bands with levels at most `most` decibels apart.
+    pub fn equals(&self, other: &Self, most: f64) -> bool {
+        self.0
+            .iter()
+            .zip(other.0)
+            .all(|(own, other)| match (own, other) {
+                (Some(own), Some(other)) => (own - other).abs() <= most,
+                (own, other) => own.is_none() && other.is_none(),
+            })
     }
 
     /// How far this curve lies above `target` in every band that both have.

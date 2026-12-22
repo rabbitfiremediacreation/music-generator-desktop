@@ -1,6 +1,6 @@
 .master-dialog { width: min(560px, calc(100vw - 32px)); }
 .master-dialog > h2 { margin: 0 0 4px; }
-.master-dialog > :is(p, fieldset, details, .master-model, .master-result, .master-progress) { margin: 0 0 14px; }
+.master-dialog > :is(p, fieldset, details, .master-model, .master-result, .master-progress, .master-curve-progress) { margin: 0 0 14px; }
 .master-dialog > .submit { align-items: center; }
 .master-progress .song-activity-text { font-size: 13px; color: var(--text); }
 .master-progress .song-activity-meter { height: 8px; }
@@ -15,6 +15,8 @@
 .master-choice-options input:focus-visible + span { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .master-choice:disabled label, .master-choice-options label:has(input:disabled) { cursor: default; opacity: .6; }
 .master-choice > .small { display: block; margin-top: 6px; }
+.master-choice[data-layout="wrap"] .master-choice-options { display: flex; flex-wrap: wrap; }
+.master-choice[data-layout="wrap"] label > span { overflow-wrap: anywhere; }
 .master-choice[data-layout="compact"] { display: flex; align-items: center; }
 .master-choice[data-layout="compact"] > legend { float: left; margin: 0 10px 0 0; }
 .master-choice[data-layout="cards"] .master-choice-options { display: grid; grid: auto / 1fr; border: 0; padding: 0; }
@@ -32,6 +34,14 @@
 .master-style-amount { display: grid; gap: 4px; }
 .master-style-amount label { display: grid; grid-template-columns: 130px 1fr 62px; align-items: center; gap: 10px; font-size: 12px; }
 .master-style-amount output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-curve-list, .master-curve-form, .master-curve-songs { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.master-curve-list > li, .master-curve-list form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.master-curve-list span, .master-curve-list input { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.master-curve-form { margin-top: 14px; border: 0; }
+.master-curve-songs { gap: 4px; }
+.master-curve-progress { display: grid; gap: 8px; }
+.master-curve-progress > button { justify-self: start; }
+.master-curve-songs label { display: flex; align-items: center; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .master-tracks { display: grid; gap: 10px; margin: 8px 0; }
 .master-track { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; display: grid; gap: 6px; }
 .master-track > legend { padding: 0 4px; font-size: 13px; }

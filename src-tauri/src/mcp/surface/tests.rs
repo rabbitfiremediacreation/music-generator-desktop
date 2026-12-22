@@ -12,7 +12,7 @@ fn definitions() -> BTreeMap<String, Value> {
 fn public_vocabulary_has_unique_tools_and_no_superseded_aliases() {
     let all = definitions();
     assert_eq!(tools().len(), all.len());
-    assert_eq!(all.len(), 25 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(all.len(), 27 + crate::mcp::operations::stems::NAMES.len());
     for name in crate::mcp::operations::stems::NAMES {
         assert!(all.contains_key(*name), "{name}");
     }
@@ -165,6 +165,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "maximiser": "clip"}),
         json!({"id": "s", "tracks": true, "loudness": "quiet"}),
         json!({"id": "s", "tracks": true, "style": "jazz"}),
+        json!({"id": "s", "tracks": true, "curve": "mine"}),
         json!({"id": "s", "tracks": true, "style_amount": 101}),
         json!({"id": "s", "tracks": true, "style_amount": -1}),
         json!({"id": "s", "tracks": true, "style_amount": 0.5}),

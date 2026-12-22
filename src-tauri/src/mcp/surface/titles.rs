@@ -14,6 +14,8 @@ pub(super) fn title(name: &str) -> Option<&'static str> {
         "update_song" => "Update song",
         "rerender_song" => "Render song in another quality",
         "master_song" => "Master song",
+        "list_master_curves" => "List own mastering curves",
+        "create_master_curve" => "Compute mastering curve",
         "select_song_version" => "Choose song version",
         "remove_master" => "Remove master",
         "list_songs" => "List songs",

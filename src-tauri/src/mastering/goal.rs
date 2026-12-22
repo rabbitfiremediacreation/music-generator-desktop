@@ -12,15 +12,47 @@ use super::{
 /// How far a style reaches beyond the limits of the preset at full amount, in decibels.
 const REACH: f64 = 3.0;
 
+/// Where the filters for bass, warmth, presence and air change a song, in hertz. That is wider than
+/// where they measure: both filters for the highs raise everything up to the top.
+const FILTERED: [(f64, f64); 4] = [
+    (0.0, 250.0),
+    (60.0, 1_600.0),
+    (2_500.0, f64::INFINITY),
+    (4_000.0, f64::INFINITY),
+];
+
 /// The neutral style leaves the preset as it was before target curves existed, measurement
 /// included. Every other style measures on the smoothed spectrum, the same way as its target
-/// curve, and keeps per measure the level of its curve and of the neutral curve.
+/// curve, and keeps per measure the levels to compare.
 pub(super) enum Goal {
     Preset,
     Curve {
-        levels: [Option<(f64, f64)>; 4],
+        levels: [Option<Levels>; 4],
         reach: f64,
+        /// An own curve leaves a band without levels alone. Every style knows all bands, so there
+        /// only the song can lack one, and the preset decides.
+        own: bool,
     },
+}
+
+/// The levels of a song or track, its target curve and the neutral curve where one measure is taken.
+#[derive(Clone, Copy)]
+pub(super) struct Levels {
+    song: f64,
+    target: f64,
+    neutral: f64,
+}
+
+impl Levels {
+    /// The same distances with the neutral curve at `neutral`.
+    fn moved(self, neutral: f64) -> Self {
+        let by = neutral - self.neutral;
+        Self {
+            song: self.song + by,
+            target: self.target + by,
+            neutral,
+        }
+    }
 }
 
 /// Where the step beyond the limits of the preset ends.
@@ -40,16 +72,37 @@ impl Goal {
         }
     }
 
-    /// The goal of any target curve, a measured one too. Both curves keep only the bands that
-    /// `spectrum` holds, so they cover the same frequencies as the measured level.
+    /// The goal of a target curve that covers every band. All curves keep only the bands that
+    /// `spectrum` holds, so they cover the same frequencies.
     pub fn curve(target: &Curve, amount: Amount, spectrum: &Curve) -> Self {
-        let (target, neutral) = (
-            target.within(spectrum),
-            Style::Neutral.curve().within(spectrum),
-        );
+        let neutral = Style::Neutral.curve().within(spectrum);
         Self::Curve {
-            levels: BANDS.map(|range| target.level(range).zip(neutral.level(range))),
+            levels: levels(spectrum, &target.within(spectrum), &neutral),
             reach: REACH * amount.share(),
+            own: false,
+        }
+    }
+
+    /// The goal of a measured curve, which may lack bands that the song holds. All curves are
+    /// compared in their common bands and related to the same part of the body, then moved to where
+    /// the whole neutral curve lies, because the presets are tuned to that. A filter acts only
+    /// where the curve knows every band of the song that it changes.
+    pub fn own(target: &Curve, amount: Amount, spectrum: &Curve) -> Self {
+        let target = target.within(spectrum).relative();
+        let song = spectrum.within(&target).relative();
+        let whole = Style::Neutral.curve();
+        let neutral = whole.within(&target).relative();
+        let mut levels = levels(&song, &target, &neutral);
+        for ((levels, range), filtered) in levels.iter_mut().zip(BANDS).zip(FILTERED) {
+            *levels = levels
+                .filter(|_| target.covers(spectrum, filtered))
+                .zip(whole.level(range))
+                .map(|(levels, neutral)| levels.moved(neutral));
+        }
+        Self::Curve {
+            levels,
+            reach: REACH * amount.share(),
+            own: true,
         }
     }
 
@@ -91,10 +144,10 @@ impl Goal {
     #[cfg(test)]
     pub fn shift(&self, measure: Measure) -> f64 {
         self.levels(measure)
-            .map_or(0.0, |(target, neutral)| target - neutral)
+            .map_or(0.0, |levels| levels.target - levels.neutral)
     }
 
-    fn levels(&self, measure: Measure) -> Option<(f64, f64)> {
+    fn levels(&self, measure: Measure) -> Option<Levels> {
         match self {
             Self::Preset => None,
             Self::Curve { levels, .. } => levels[measure as usize],
@@ -114,14 +167,16 @@ impl Goal {
     ) -> f64 {
         let completes = before.is_some();
         let before = before.unwrap_or_default();
-        let Self::Curve { reach, .. } = self else {
+        let Self::Curve { reach, own, .. } = self else {
             return correction.gain(measure.of(profile) + before);
         };
-        let (Some(level), Some((target, neutral))) = (
-            profile.spectrum.level(measure.range()),
-            self.levels(measure),
-        ) else {
-            return correction.gain(before);
+        let Some(Levels {
+            song: level,
+            target,
+            neutral,
+        }) = self.levels(measure)
+        else {
+            return if *own { 0.0 } else { correction.gain(before) };
         };
         let shift = target - neutral;
         let shifted = correction.shifted(shift);
@@ -137,6 +192,17 @@ impl Goal {
             audible(gain)
         }
     }
+}
+
+/// What to compare per measure, where all three curves have a level.
+fn levels(song: &Curve, target: &Curve, neutral: &Curve) -> [Option<Levels>; 4] {
+    BANDS.map(|range| {
+        Some(Levels {
+            song: song.level(range)?,
+            target: target.level(range)?,
+            neutral: neutral.level(range)?,
+        })
+    })
 }
 
 /// The step a style adds beyond the limits of the preset. It goes only in the direction of

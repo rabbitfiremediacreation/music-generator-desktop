@@ -38,7 +38,7 @@ export const generationPolicyQuery = (selection: ModelSelection | null) => query
 });
 export const songsQuery = (filter: Filter) => queryOptions({ queryKey: queryKeys.songs(filter), queryFn: () => backend.songs(filter) });
 export function songPageQuery(filter: Filter, offset: number, limit: number) {
-  const scope = ["songs", "page", filter.q, filter.favorites, filter.group, filter.folder, limit] as const;
+  const scope = ["songs", "page", filter.q, filter.favorites, filter.group, filter.folder, filter.recorded, limit] as const;
   return queryOptions({
     queryKey: [...scope, offset] as const,
     queryFn: () => backend.songPage(filter, offset, limit),
