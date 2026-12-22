@@ -1,6 +1,9 @@
 mod coverage;
 mod cutoffs;
 mod noise;
+#[cfg(unix)]
+#[path = "../../../tests/support/program.rs"]
+mod program;
 mod signals;
 mod transfer;
 
@@ -342,7 +345,6 @@ async fn an_undecodable_library_song_leaves_no_working_files() {
 #[tokio::test]
 #[ignore = "requires MUSIC_ENGINE_QA_SUPERVISOR, the path of the built app"]
 async fn a_decoded_library_song_leaves_no_working_files() {
-    use std::os::unix::fs::PermissionsExt;
     let (root, mut state) = studio();
     compress(root.path(), &state);
     let resources = tempfile::tempdir().unwrap();
@@ -350,8 +352,7 @@ async fn a_decoded_library_song_leaves_no_working_files() {
     std::fs::create_dir_all(codec.parent().unwrap()).unwrap();
     let wav = root.path().join("songs/song.wav");
     let script = format!("#!/bin/sh\ncp '{}' \"$4\"\n", wav.display());
-    std::fs::write(&codec, script).unwrap();
-    std::fs::set_permissions(&codec, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program::write_program(&codec, &script);
     state.resources = resources.path().into();
     let songs = [Reference::Song("song".into())];
     compute(&state, "Mine", &songs).await.unwrap();
