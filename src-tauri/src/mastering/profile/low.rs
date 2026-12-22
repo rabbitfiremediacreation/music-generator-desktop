@@ -8,7 +8,7 @@ use super::{
     tone::Tone,
 };
 use crate::signal::biquad::{eq, Band, Biquad};
-use std::sync::Arc;
+use std::{f64::consts::TAU, sync::Arc};
 
 /// The spectrum of the low end is taken at about this sample rate, which gives bins of 1.5 Hz.
 const RATE: f64 = 3_000.0;
@@ -16,9 +16,9 @@ const RATE: f64 = 3_000.0;
 const ALIAS_HZ: f64 = 400.0;
 /// Seconds between two values of `Low::body`.
 pub(in crate::mastering) const STEP: f64 = 0.1;
-/// The level of the body at a moment is the median of this many steps before and after it, about
-/// four seconds in all. Single hits never move it, a chorus does.
-const REACH: usize = 20;
+/// The body is averaged over this many steps, four seconds, so that the beats of any tempo even
+/// out.
+const WINDOW: usize = 40;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::mastering) struct Low {
@@ -26,7 +26,7 @@ pub(in crate::mastering) struct Low {
     pub power: f64,
     /// Level per octave compared with the body of the song.
     pub level: f64,
-    /// How many decibels the body lies above its usual level in every step of `STEP` seconds. It
+    /// How many decibels the body lies above its mean in every step of `STEP` seconds. It
     /// follows the sections of the song, not its hits.
     pub body: Arc<[f64]>,
 }
@@ -126,32 +126,30 @@ impl Envelope {
         (self.energy, self.frames) = (0.0, 0);
     }
 
-    /// The medians around every step compared with their mean. Each step takes the loudest of its
-    /// neighbours, so that a loud section keeps its level up to its very ends.
+    /// The level of every step compared with the mean of all. Each step takes the loudest window
+    /// that contains it. A section as long as the window keeps its level up to its very ends, and
+    /// the seconds around it lie rather too high than too low.
     fn finish(self) -> Arc<[f64]> {
-        let medians: Vec<f64> = (0..self.powers.len())
-            .map(|step| median(&self.powers, step))
-            .collect();
-        let mean = decibels(medians.iter().sum::<f64>() / medians.len() as f64);
-        (0..medians.len())
+        let steps = self.powers.len();
+        let mean = decibels(self.powers.iter().sum::<f64>() / steps as f64);
+        let length = WINDOW.min(steps).max(1);
+        let windows: Vec<f64> = self.powers.windows(length).map(weighted).collect();
+        (0..steps)
             .map(|step| {
-                let loudest = around(&medians, step, 1)
-                    .iter()
-                    .copied()
-                    .fold(0.0, f64::max);
+                let containing = (step + 1).saturating_sub(length)..(step + 1).min(windows.len());
+                let loudest = windows[containing].iter().copied().fold(0.0, f64::max);
                 decibels(loudest) - mean
             })
             .collect()
     }
 }
 
-/// The values up to `reach` steps before and after `step`.
-fn around(values: &[f64], step: usize, reach: usize) -> &[f64] {
-    &values[step.saturating_sub(reach)..(step + reach + 1).min(values.len())]
-}
-
-fn median(powers: &[f64], step: usize) -> f64 {
-    let mut nearby = around(powers, step, REACH).to_vec();
-    let middle = nearby.len() / 2;
-    *nearby.select_nth_unstable_by(middle, f64::total_cmp).1
+/// The mean of `powers` with Hann weights, so that a beat enters and leaves smoothly.
+fn weighted(powers: &[f64]) -> f64 {
+    let turn = TAU / powers.len() as f64;
+    let weight = |step: usize| 1.0 - (turn * (step as f64 + 0.5)).cos();
+    let sum: f64 = (powers.iter().enumerate())
+        .map(|(step, power)| power * weight(step))
+        .sum();
+    sum / powers.len() as f64
 }

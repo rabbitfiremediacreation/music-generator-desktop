@@ -184,31 +184,81 @@ fn a_louder_passage_with_the_same_balance_keeps_its_bass() {
     assert!(controlled(&frames, RATE, 100) == frames);
 }
 
-/// A held bass and a quiet tone under a snare every 1.5 seconds, balanced like the neutral curve
-/// and four times as loud from second 42 on. `bass` scales the bass alone.
-fn sparse_beat(bass: f64) -> Block {
-    let rate = f64::from(RATE);
-    let mut seed = 42;
-    let mut snare = [(Band::LowPass, 3_500.0), (Band::HighPass, 500.0)]
-        .map(|(band, hz)| Biquad::new(eq(band, hz, 0.0, rate)));
-    (0..RATE * 48)
-        .map(|frame| {
-            let time = f64::from(frame) / rate;
-            if frame % (RATE * 3 / 2) == 0 {
-                seed = 42;
-            }
-            let mut hit = [0.5 * noise(&mut seed) * (-20.0 * (time % 1.5)).exp(); 2];
-            snare.iter_mut().for_each(|filter| filter.process(&mut hit));
-            let held = bass * 0.01528 * (TAU * 50.0 * time).sin();
-            let body = 0.003 * (TAU * 1_000.0 * time).sin();
-            hit.map(|hit| (hit + held + body) * if time < 42.0 { 0.5 } else { 2.0 })
+/// A held bass at 50 Hz and a tone at 1 kHz under a snare that fades by `fade` per second.
+struct Beat {
+    seconds: u32,
+    /// Between two hits, in seconds.
+    interval: f64,
+    /// Of the first hit, in seconds.
+    offset: f64,
+    fade: f64,
+    bass: f64,
+    body: f64,
+}
+
+/// As sparse as a beat gets, on the neutral curve while the level changes as in `late_and_loud`.
+const SPARSE: Beat = Beat {
+    seconds: 48,
+    interval: 1.5,
+    offset: 0.0,
+    fade: 20.0,
+    bass: 0.01528,
+    body: 0.003,
+};
+
+fn late_and_loud(time: f64) -> f64 {
+    if time < 42.0 {
+        0.5
+    } else {
+        2.0
+    }
+}
+
+impl Beat {
+    /// The beat, whose level follows `gain` over the seconds.
+    fn play(&self, gain: impl Fn(f64) -> f64) -> Block {
+        let rate = f64::from(RATE);
+        let (mut seed, mut last) = (42, f64::MAX);
+        let mut snare = [(Band::LowPass, 3_500.0), (Band::HighPass, 500.0)]
+            .map(|(band, hz)| Biquad::new(eq(band, hz, 0.0, rate)));
+        (0..RATE * self.seconds)
+            .map(|frame| {
+                let time = f64::from(frame) / rate;
+                let since = (time - self.offset).rem_euclid(self.interval);
+                if since < last {
+                    seed = 42;
+                }
+                last = since;
+                let mut hit = [0.5 * noise(&mut seed) * (-self.fade * since).exp(); 2];
+                snare.iter_mut().for_each(|filter| filter.process(&mut hit));
+                let held = self.bass * (TAU * 50.0 * time).sin();
+                let body = self.body * (TAU * 1_000.0 * time).sin();
+                hit.map(|hit| (hit + held + body) * gain(time))
+            })
+            .collect()
+    }
+}
+
+/// The least and the most change of the held bass in `frames` at 100 %, over every tenth of a
+/// second between two moments.
+fn held(frames: &Block, from: f64, to: f64) -> (f64, f64) {
+    let result = controlled(frames, RATE, 100);
+    let step = RATE as usize / 10;
+    let at = |time: f64| (time * 10.0).round() as usize;
+    (at(from)..at(to))
+        .map(|index| index * step..(index + 1) * step)
+        .map(|part| {
+            let level = |frames: &Block| tone(&frames[part.clone()].to_vec(), 50.0, RATE);
+            level(&result) - level(frames)
         })
-        .collect()
+        .fold((f64::MAX, f64::MIN), |(least, most), change| {
+            (least.min(change), most.max(change))
+        })
 }
 
 #[test]
 fn a_louder_section_over_a_sparse_beat_keeps_its_bass() {
-    let frames = sparse_beat(1.0);
+    let frames = SPARSE.play(late_and_loud);
     let level = profile(&frames, RATE).low.unwrap().level;
     let target = Style::Neutral.curve().level(RANGE).unwrap();
     assert!((level - target).abs() < 0.1, "{level} {target}");
@@ -217,25 +267,65 @@ fn a_louder_section_over_a_sparse_beat_keeps_its_bass() {
 
 #[test]
 fn single_hits_do_not_pump_a_lowered_bass() {
-    let frames = sparse_beat(amplitude(6.0));
-    let result = controlled(&frames, RATE, 100);
-    let changes: Vec<f64> = (0..30)
-        .map(|step| 43.6 + f64::from(step) * 0.1)
-        .map(|from| {
-            let level = |frames| {
-                let at = |time: f64| (time * f64::from(RATE)) as usize;
-                tone(
-                    &Vec::from(&(frames as &Block)[at(from)..at(from + 0.1)]),
-                    50.0,
-                    RATE,
-                )
-            };
-            level(&result) - level(&frames)
-        })
-        .collect();
-    let most = changes.iter().copied().fold(f64::MIN, f64::max);
-    let least = changes.iter().copied().fold(f64::MAX, f64::min);
-    assert!(most < -1.0 && most - least < 0.5, "{changes:?}");
+    let loud = Beat {
+        bass: SPARSE.bass * amplitude(6.0),
+        ..SPARSE
+    };
+    let (least, most) = held(&loud.play(late_and_loud), 43.6, 46.6);
+    assert!(most < -1.0 && most - least < 0.5, "{least} {most}");
+}
+
+/// Tempos that share no grid with the measured steps, each with its first hit elsewhere. The bass
+/// follows the tempo, because more hits make a louder body.
+#[test]
+fn a_steady_beat_of_any_tempo_lowers_a_held_bass_steadily() {
+    let changes = [
+        (60.3, 0.171),
+        (88.1, 0.037),
+        (113.9, 0.0),
+        (148.99, 0.0),
+        (150.0, 0.171),
+        (179.9, 0.037),
+    ]
+    .map(|(tempo, offset)| {
+        let beat = Beat {
+            seconds: 16,
+            interval: 60.0 / tempo,
+            offset,
+            fade: 12.0,
+            bass: 0.1 * (tempo / 150.0_f64).sqrt(),
+            body: 0.01,
+        };
+        held(&beat.play(|_| 1.0), 1.0, 15.0)
+    });
+    let steady = |&(least, most): &(f64, f64)| most < -1.0 && least > -5.5 && most - least < 0.5;
+    assert!(changes.iter().all(steady), "{changes:?}");
+}
+
+/// Two seconds of near silence before and after the drop make its ends as hard as they get.
+#[test]
+fn a_balanced_drop_keeps_its_bass_up_to_its_ends() {
+    for (tempo, length) in [(150.0, 2.0), (148.99, 4.0), (97.3, 6.0), (150.0, 8.0)] {
+        let beat = Beat {
+            seconds: 36,
+            interval: 60.0 / tempo,
+            fade: 12.0,
+            bass: 0.039 * (tempo / 150.0_f64).sqrt(),
+            ..SPARSE
+        };
+        let (from, to) = (14.037, 14.037 + length);
+        let frames = beat.play(|time| {
+            if (from..to).contains(&time) {
+                1.0
+            } else if (from - 2.0..to + 2.0).contains(&time) {
+                0.0625
+            } else {
+                0.25
+            }
+        });
+        let (least, _) = held(&frames, 1.0, 35.0);
+        assert!(least > -0.5, "{tempo} {length}: {least}");
+    }
 }
 
 #[test]
