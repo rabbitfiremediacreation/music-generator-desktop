@@ -225,13 +225,13 @@ Der De-Esser greift also vor allem bei deutlichen Zischlauten ein, ganz ohne Wir
 
 **Messung** (`profile/low.rs`): 2048 Samples lösen den Tiefbass zu grob auf. Die App rechnet ihn deshalb auf etwa 3 kHz Abtastrate herunter, dieselbe FFT hat dort Bins von 1,5 Hz. Einzeltöne bei 31, 40, 50, 80 und 120 Hz liest sie so auf 0,5 dB genau. Die Fenster überlappen sich zu 75 %, auch am Anfang und Ende. Jedes Sample zählt damit gleich viel, egal wo ein Schlag liegt: Bei 70, 88 und 128 BPM, vier Versätzen und 44,1, 48 und 96 kHz weichen die Werte um weniger als 0,4 dB voneinander ab. Die Songmitte dazu misst die App ebenso überlappend. Verglichen werden die sieben Terzbänder von 31 bis 125 Hz, bei Song und Kurve gleich. Das ist etwas weiter als der Bassbereich der Entzerrung (40 bis 120 Hz), damit auch ein Sub um 40 Hz zählt. Neutral nutzt hier ebenfalls seine Zielkurve. Die Messungen für Presets und Stilrichtungen bleiben unverändert.
 
-**Schwelle:** Sie liegt 3 dB über dem Pegel, den die Zielkurve für den ganzen Song vorgibt. So viel ragen einzelne Töne und Schläge auch in einem ausgewogenen Song heraus. Was darüber liegt, sinkt um den Überschuss mal Regler, höchstens um 6 dB mal Regler. Klingt die Songmitte (500 bis 2500 Hz) an einer Stelle lauter als im Mittel, steigt die Schwelle um denselben Betrag. Ein Refrain mit gleicher Balance behält deshalb seinen Bass. Ist die Mitte leiser, sinkt die Schwelle nicht: Bass oder Kick allein dürfen so laut bleiben wie im übrigen Song. Umgekehrt entgeht der Stufe ein dröhnender Ton in einer leisen Strophe, solange er absolut nicht lauter ist als das Ziel. Den Verlauf der Songmitte misst die App vorab am ganzen Original, alle 10 ms und mit 300 ms geglättet. Die Bassspur bekommt ihn also aus dem ganzen Mix, und Vorhören und Master lesen dieselben Werte.
+**Schwelle:** Sie liegt 3 dB über dem Pegel, den die Zielkurve für den ganzen Song vorgibt. So viel ragen einzelne Töne und Schläge auch in einem ausgewogenen Song heraus. Was darüber liegt, sinkt um den Überschuss mal Regler, höchstens um 6 dB mal Regler. Klingt die Songmitte (500 bis 2500 Hz) in einem Abschnitt lauter als sonst, steigt die Schwelle um denselben Betrag. Ein Refrain mit gleicher Balance behält deshalb seinen Bass. Ist die Mitte leiser, sinkt die Schwelle nicht: Bass oder Kick allein dürfen so laut bleiben wie im übrigen Song. Umgekehrt entgeht der Stufe ein dröhnender Ton in einer leisen Strophe, solange er absolut nicht lauter ist als das Ziel. Den Verlauf der Songmitte misst die App vorab am ganzen Original, in Schritten von 100 ms. Es gilt der Median über etwa vier Sekunden rund um jeden Schritt. Ein Refrain hebt ihn deshalb rechtzeitig an, einzelne Snare-Schläge bewegen ihn nicht, sonst würde ein gehaltener Bass im Takt pumpen. Abschnitte unter etwa zwei Sekunden zählen nicht. Die Bassspur bekommt ihn also aus dem ganzen Mix, und Vorhören und Master lesen dieselben Werte.
 
 **Detektor:** Er misst die Leistung unterhalb von 120 Hz über 25 ms, also eine Periode bei 40 Hz. Von dort steigt sein Pegel langsam (300 ms) und fällt schnell (3 ms). Daraus folgt:
 
 - Der Anschlag einer Kick ist vorbei, bevor die Absenkung greift. Im Test mit sehr lauten Schlägen verlor er 1,1 dB, der Ausklang 3,9 dB.
-- Nach einem lauten Ton erholt sich die Stufe in etwa 50 ms. Ein passender Ton danach verliert in den ersten 100 ms höchstens 1,2 dB bei 100 %, danach nichts mehr. Eine passende Kick nach einer kurzen Lücke behält ihren Pegel auf 1 dB.
-- Stehende Töne von 31 bis 80 Hz verzerrt sie nicht, ihre dritte Harmonische bleibt mehr als 55 dB unter dem Ton.
+- Nach einem lauten Ton erholt sich die Stufe in etwa 50 ms. Im Test verliert ein passender gehaltener Ton nach einem 8 dB zu lauten in den ersten 100 ms höchstens 1,2 dB bei 100 %, danach nichts mehr. Eine passende Kick nach 50 ms Lücke behält ihren Pegel auf 1 dB. Bekannte Grenze: Schließt eine ausklingende Kick lückenlos an den lauten Ton an, kann der Detektor beide nicht unterscheiden. Sie verlor im Review bis zu 2 dB.
+- Stehende Töne von 31 bis 80 Hz verzerrt sie nicht, ihre dritte Harmonische bleibt mehr als 52 dB unter dem Ton.
 - Kein gehaltener Ton landet unter der Zielkurve, auch nicht bei 100 %. Songs mit wenig Tiefbass bleiben, wie sie sind.
 - Passt der Tiefbass, gibt die Stufe das Signal bitgleich weiter. Bei 0 % wird sie gar nicht eingebaut.
 
@@ -247,13 +247,13 @@ Der De-Esser greift also vor allem bei deutlichen Zischlauten ein, ganz ohne Wir
 | Fenster auf | Neutral | −0,9 (+1,5) dB | 0 / 1,4 dB |  |
 | Raus aus den Federn | Neutral | +2,2 (+1,5) dB | 0 / 2,5 dB |  |
 | Aprikosenhimmel | Neutral | +5,3 (+1,5) dB | 2,3 / 6,0 dB |  |
-| Dreamy Echoes (Remix), Lo-Fi | Hip-Hop | +7,2 (+4,5) dB | 1,9 / 6,0 dB |  |
-| lo-fi dream bap | Hip-Hop | +8,1 (+4,5) dB | 3,2 / 6,0 dB | 0 / 3,9 dB |
-| Dreamy Echoes | Akustisch | +7,7 (0,0) dB | 5,0 / 6,0 dB | 3,5 / 6,0 dB |
-| Dreamy Echoes, zweite Fassung | Akustisch | +4,2 (0,0) dB | 3,0 / 6,0 dB |  |
+| Dreamy Echoes (Remix), Lo-Fi | Hip-Hop | +7,2 (+4,5) dB | 1,7 / 6,0 dB |  |
+| lo-fi dream bap | Hip-Hop | +8,1 (+4,5) dB | 2,2 / 6,0 dB | 0 / 3,1 dB |
+| Dreamy Echoes | Akustisch | +7,7 (0,0) dB | 4,6 / 6,0 dB | 3,4 / 6,0 dB |
+| Dreamy Echoes, zweite Fassung | Akustisch | +4,2 (0,0) dB | 2,3 / 6,0 dB |  |
 | Jazzin' Up | Pop | +8,2 (+2,2) dB | 3,4 / 6,0 dB |  |
-| Dreamy Echoes (Remix), Hardtekk | Elektronisch | +8,3 (+3,7) dB | 4,6 / 6,0 dB |  |
-| Loopin' in the dark | Elektronisch | +10,9 (+3,7) dB | 4,3 / 6,0 dB |  |
+| Dreamy Echoes (Remix), Hardtekk | Elektronisch | +8,3 (+3,7) dB | 4,3 / 6,0 dB |  |
+| Loopin' in the dark | Elektronisch | +10,9 (+3,7) dB | 4,2 / 6,0 dB |  |
 
 Weil die Lautheit nach der Stufe eingestellt wird, wird der übrige Song dabei etwas lauter.
 

@@ -2,7 +2,7 @@
 use super::{
     super::{
         curve::BODY,
-        low_end::{detector, power, RANGE, RISE_MS},
+        low_end::{detector, power, RANGE},
     },
     decibels,
     tone::Tone,
@@ -15,7 +15,10 @@ const RATE: f64 = 3_000.0;
 /// Removes what would fold back into the low end at that rate.
 const ALIAS_HZ: f64 = 400.0;
 /// Seconds between two values of `Low::body`.
-pub(in crate::mastering) const STEP: f64 = 0.01;
+pub(in crate::mastering) const STEP: f64 = 0.1;
+/// The level of the body at a moment is the median of this many steps before and after it, about
+/// four seconds in all. Single hits never move it, a chorus does.
+const REACH: usize = 20;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::mastering) struct Low {
@@ -23,8 +26,8 @@ pub(in crate::mastering) struct Low {
     pub power: f64,
     /// Level per octave compared with the body of the song.
     pub level: f64,
-    /// How many decibels the body lies above its mean every `STEP` seconds. It follows the song as
-    /// slowly as the detector of the low end rises.
+    /// How many decibels the body lies above its usual level in every step of `STEP` seconds. It
+    /// follows the sections of the song, not its hits.
     pub body: Arc<[f64]>,
 }
 
@@ -68,10 +71,10 @@ impl LowMeter {
         }
         self.body.add(pair);
         self.envelope.add(pair);
-        if self.frames as f64 >= self.envelope.levels.len() as f64 * STEP * self.rate {
+        self.frames += 1;
+        if self.frames as f64 >= (self.envelope.powers.len() + 1) as f64 * STEP * self.rate {
             self.envelope.keep();
         }
-        self.frames += 1;
     }
 
     /// The measured low end, missing for silence.
@@ -80,7 +83,7 @@ impl LowMeter {
         Some(Low {
             level: self.low.mean(RANGE)? - self.body.mean(BODY)?,
             power: decibels(self.energy / frames),
-            body: self.envelope.finish(frames),
+            body: self.envelope.finish(),
         })
     }
 }
@@ -89,9 +92,9 @@ impl LowMeter {
 struct Envelope {
     filters: [Biquad; 3],
     energy: f64,
-    power: f64,
-    follow: f64,
-    levels: Vec<f64>,
+    frames: usize,
+    /// Mean power of every finished step.
+    powers: Vec<f64>,
 }
 
 impl Envelope {
@@ -105,9 +108,8 @@ impl Envelope {
         Self {
             filters: bands.map(|(band, hz)| Biquad::new(eq(band, hz, 0.0, rate))),
             energy: 0.0,
-            power: 0.0,
-            follow: 1.0 - (-1000.0 / (RISE_MS * rate)).exp(),
-            levels: Vec::new(),
+            frames: 0,
+            powers: Vec::new(),
         }
     }
 
@@ -115,18 +117,41 @@ impl Envelope {
         for filter in &mut self.filters {
             filter.process(&mut pair);
         }
-        let power = power(pair);
-        self.energy += power;
-        self.power += (power - self.power) * self.follow;
+        self.energy += power(pair);
+        self.frames += 1;
     }
 
     fn keep(&mut self) {
-        self.levels.push(decibels(self.power));
+        self.powers.push(self.energy / self.frames as f64);
+        (self.energy, self.frames) = (0.0, 0);
     }
 
-    /// The kept levels compared with the mean over all `frames`.
-    fn finish(self, frames: f64) -> Arc<[f64]> {
-        let mean = decibels(self.energy / frames);
-        self.levels.iter().map(|level| level - mean).collect()
+    /// The medians around every step compared with their mean. Each step takes the loudest of its
+    /// neighbours, so that a loud section keeps its level up to its very ends.
+    fn finish(self) -> Arc<[f64]> {
+        let medians: Vec<f64> = (0..self.powers.len())
+            .map(|step| median(&self.powers, step))
+            .collect();
+        let mean = decibels(medians.iter().sum::<f64>() / medians.len() as f64);
+        (0..medians.len())
+            .map(|step| {
+                let loudest = around(&medians, step, 1)
+                    .iter()
+                    .copied()
+                    .fold(0.0, f64::max);
+                decibels(loudest) - mean
+            })
+            .collect()
     }
+}
+
+/// The values up to `reach` steps before and after `step`.
+fn around(values: &[f64], step: usize, reach: usize) -> &[f64] {
+    &values[step.saturating_sub(reach)..(step + reach + 1).min(values.len())]
+}
+
+fn median(powers: &[f64], step: usize) -> f64 {
+    let mut nearby = around(powers, step, REACH).to_vec();
+    let middle = nearby.len() / 2;
+    *nearby.select_nth_unstable_by(middle, f64::total_cmp).1
 }

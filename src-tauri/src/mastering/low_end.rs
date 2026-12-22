@@ -66,10 +66,10 @@ impl Settings {
         (level - self.threshold - self.lift(seconds)).clamp(0.0, LIMIT) * self.share
     }
 
-    /// How far a louder body lifts the threshold. A quieter one never lowers it, so bass or kick
+    /// How far a louder section lifts the threshold, blended between the middles of two steps. A quieter one never lowers it, so bass or kick
     /// on their own may stay as loud as in the rest of the song.
     fn lift(&self, seconds: f64) -> f64 {
-        let position = seconds / STEP;
+        let position = (seconds / STEP - 0.5).max(0.0);
         let at = |index: usize| self.body.get(index).or(self.body.last()).copied();
         let index = position as usize;
         at(index).zip(at(index + 1)).map_or(0.0, |(before, after)| {

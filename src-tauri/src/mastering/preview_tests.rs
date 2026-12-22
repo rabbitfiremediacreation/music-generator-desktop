@@ -152,6 +152,7 @@ fn shaped_hits_sound_in_the_preview_as_in_the_master() {
     assert_preview_matches_master(Role::Drums, 2, 6, options);
 }
 
+/// The body gets louder within the passage, so a wrong position in the song would be heard.
 #[test]
 fn a_controlled_low_end_sounds_in_the_preview_as_in_the_master() {
     let options = Options {
@@ -178,7 +179,13 @@ fn a_controlled_low_end_sounds_in_the_preview_as_in_the_master() {
         .iter()
         .enumerate()
         .map(|(frame, pair)| {
-            let body = 0.05 * (TAU * 900.0 * frame as f64 / f64::from(SONG_RATE)).sin();
+            let time = frame as f64 / f64::from(SONG_RATE);
+            let loud = if (13.0..19.0).contains(&time) {
+                0.12
+            } else {
+                0.05
+            };
+            let body = loud * (TAU * 900.0 * time).sin();
             pair.map(|sample| sample + body)
         })
         .collect();

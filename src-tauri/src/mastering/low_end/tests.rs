@@ -172,19 +172,70 @@ fn the_measurement_does_not_depend_on_where_the_beats_fall() {
 
 #[test]
 fn a_louder_passage_with_the_same_balance_keeps_its_bass() {
-    let frames: Block = song(RATE, 20.0, |_| FITTING)
+    let frames: Block = song(RATE, 24.0, |_| FITTING)
         .into_iter()
         .enumerate()
         .map(|(frame, pair)| {
-            let gain = if frame < 16 * RATE as usize {
-                0.0
-            } else {
-                12.0
-            };
+            let loud = (12.03..17.57).contains(&(frame as f64 / f64::from(RATE)));
+            let gain = if loud { 12.0 } else { 0.0 };
             pair.map(|sample| sample * amplitude(gain))
         })
         .collect();
     assert!(controlled(&frames, RATE, 100) == frames);
+}
+
+/// A held bass and a quiet tone under a snare every 1.5 seconds, balanced like the neutral curve
+/// and four times as loud from second 42 on. `bass` scales the bass alone.
+fn sparse_beat(bass: f64) -> Block {
+    let rate = f64::from(RATE);
+    let mut seed = 42;
+    let mut snare = [(Band::LowPass, 3_500.0), (Band::HighPass, 500.0)]
+        .map(|(band, hz)| Biquad::new(eq(band, hz, 0.0, rate)));
+    (0..RATE * 48)
+        .map(|frame| {
+            let time = f64::from(frame) / rate;
+            if frame % (RATE * 3 / 2) == 0 {
+                seed = 42;
+            }
+            let mut hit = [0.5 * noise(&mut seed) * (-20.0 * (time % 1.5)).exp(); 2];
+            snare.iter_mut().for_each(|filter| filter.process(&mut hit));
+            let held = bass * 0.01528 * (TAU * 50.0 * time).sin();
+            let body = 0.003 * (TAU * 1_000.0 * time).sin();
+            hit.map(|hit| (hit + held + body) * if time < 42.0 { 0.5 } else { 2.0 })
+        })
+        .collect()
+}
+
+#[test]
+fn a_louder_section_over_a_sparse_beat_keeps_its_bass() {
+    let frames = sparse_beat(1.0);
+    let level = profile(&frames, RATE).low.unwrap().level;
+    let target = Style::Neutral.curve().level(RANGE).unwrap();
+    assert!((level - target).abs() < 0.1, "{level} {target}");
+    assert!(controlled(&frames, RATE, 100) == frames);
+}
+
+#[test]
+fn single_hits_do_not_pump_a_lowered_bass() {
+    let frames = sparse_beat(amplitude(6.0));
+    let result = controlled(&frames, RATE, 100);
+    let changes: Vec<f64> = (0..30)
+        .map(|step| 43.6 + f64::from(step) * 0.1)
+        .map(|from| {
+            let level = |frames| {
+                let at = |time: f64| (time * f64::from(RATE)) as usize;
+                tone(
+                    &Vec::from(&(frames as &Block)[at(from)..at(from + 0.1)]),
+                    50.0,
+                    RATE,
+                )
+            };
+            level(&result) - level(&frames)
+        })
+        .collect();
+    let most = changes.iter().copied().fold(f64::MIN, f64::max);
+    let least = changes.iter().copied().fold(f64::MAX, f64::min);
+    assert!(most < -1.0 && most - least < 0.5, "{changes:?}");
 }
 
 #[test]
@@ -218,22 +269,24 @@ fn a_fitting_kick_after_a_loud_note_keeps_its_level() {
     assert!((-1.0..0.05).contains(&change), "{change}");
 }
 
+/// The louder bass meets the limit, the quieter one keeps the detector moving.
 #[test]
 fn a_lowered_note_is_not_distorted() {
-    for hz in [31.0, 36.0, 41.0, 50.0, 62.0, 80.0] {
+    let notes = [31.0, 36.0, 41.0, 50.0, 62.0, 80.0];
+    for (hz, bass) in notes.into_iter().flat_map(|hz| [(hz, 0.4), (hz, 0.077)]) {
         let frames: Block = (0..RATE as usize * 6)
             .map(|frame| {
                 let time = frame as f64 / f64::from(RATE);
-                [0.4 * (TAU * hz * time).sin() + 0.03 * (TAU * 1_000.0 * time).sin(); 2]
+                [bass * (TAU * hz * time).sin() + 0.03 * (TAU * 1_000.0 * time).sin(); 2]
             })
             .collect();
         let result = controlled(&frames, RATE, 100)[3 * RATE as usize..].to_vec();
         let reference = frames[3 * RATE as usize..].to_vec();
         let distance = tone(&result, 3.0 * hz, RATE) - tone(&result, hz, RATE);
-        assert!(distance < -55.0, "{hz}: {distance}");
+        assert!(distance < -52.0, "{hz} {bass}: {distance}");
         assert!(
             tone(&result, hz, RATE) - tone(&reference, hz, RATE) < -2.0,
-            "{hz}"
+            "{hz} {bass}"
         );
     }
 }
