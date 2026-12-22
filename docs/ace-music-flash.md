@@ -78,13 +78,46 @@ Die Engine läuft wie der offizielle Dienst als eigener Prozess, der nur auf `12
 | Eigene LoRA | ja | ja |
 | Schnelleres Schreiben mit dem Drafter | ja | ja |
 | Eigene Partitur, Tempo, Tonart, Takt, Sprache | ja | ja |
-| Modell zwischen zwei Songs geladen | Sprachmodell und Klangerzeugung wechseln sich je Song ab | ja, alle Teile zugleich |
+| Modell zwischen zwei Songs geladen | Sprachmodell und Klangerzeugung wechseln sich je Song ab | ja, alle Teile zugleich. Mit [Low VRAM](#dit-precision-und-low-vram) nein |
 
 Bekannte Unterschiede:
 
 - Eine Pause, während das Sprachmodell schreibt, ergibt nach dem Fortsetzen einen anderen Song als ohne Pause. Eine Pause während der Klangerzeugung ändert nichts.
 - Die Vorschau beginnt mit dem ersten ganzen Fenster von 30,7 s. Der offizielle Dienst liefert davor ein kurzes Stück von 4,5 s.
 - Jede Engine setzt nur ihre eigenen Songs fort. Die Zwischenergebnisse liegen getrennt in `flash/native-sessions/`.
+
+### DiT precision und Low VRAM
+
+Unter **Einstellungen → Modelle → Engines** steht unter der Tabelle der eingeklappte Bereich **ACE Music v1 Flash · Native MLX**. Er erscheint, sobald die Engine installiert ist. Mit den Voreinstellungen rechnet sie wie bisher.
+
+| Einstellung | Werte | Wirkung |
+| --- | --- | --- |
+| `DiT precision` | `BF16` (Voreinstellung), `8-bit`, `4-bit` | Genauigkeit des Diffusion Transformers (DiT), der aus der geschriebenen Musik den Klang macht. Bei gleichem Seed kann ein anderer Song entstehen. |
+| `Low VRAM` | aus (Voreinstellung), an | Hält nur die Modellteile im Speicher, die gerade rechnen. |
+
+Sprachmodell, Drafter und Text-Encoder rechnen weiterhin mit 4-bit oder 8-bit, je nach Modellauswahl.
+
+**DiT precision**
+
+- Die offiziellen Gewichte des DiT liegen in BF16 vor, und seine Schichten rechnen auch so. Normen, der Zustand der rekurrenten Schichten und die Guidance rechnen in FP32. Daran ändert die Einstellung nichts.
+- Für `8-bit` und `4-bit` quantisiert die Engine beim Laden aus den offiziellen Dateien, in Gruppen zu 64 Werten. Eigene Modelldateien gibt es nicht.
+- Quantisiert werden alle Matrizen ohne Bias in den 24 Schichten. Das sind rund 2,7 von 2,9 GB und dieselben Matrizen wie bei den Text-Encodern.
+- Unverändert bleiben die Projektionen am Ein- und Ausgang, die Tabellen, die Refiner, Normen und Faltungen. Sie sind klein, und bei den Projektionen mit Bias kostet schon ein zusätzlicher Rundungsschritt hörbar Genauigkeit.
+- Aus der Größe der Gewichte **berechnet** spart `8-bit` rund 1,3 GB und `4-bit` rund 2,0 GB. Gemessen ist das noch nicht.
+
+Die Precision gehört zum Song. Er behält den Wert, mit dem er eingereiht wurde, auch beim Fortsetzen, bei einem neuen Versuch und in anderer Qualität. Retake und Verlängern übernehmen den Wert des Originals, auch wenn inzwischen etwas anderes eingestellt ist. Songs ohne Angabe gelten als `BF16`. Den verwendeten Wert nennen die **ⓘ Aufnahmedetails**. Der Dienst meldet seine Precision der App und lehnt es ab, einen Song mit einer anderen fortzusetzen.
+
+**Low VRAM**
+
+Das Sprachmodell schreibt die Musik immer vollständig, bevor der DiT anfängt. Mit `Low VRAM` lädt die Engine deshalb zuerst Sprachmodell und Drafter, gibt beide frei, lädt danach DiT und Audiodecoder und gibt nach dem Song alles frei. Vorschau, Pause und Fortsetzen bleiben. Dafür lädt jeder Song die Modelle neu, auch nach einer Pause.
+
+Am Ergebnis soll das nichts ändern. Deshalb gilt für alle Songs die aktuelle Einstellung, auch für ältere. Die Aufnahmedetails nennen `Low VRAM`, wenn es an war.
+
+Eine geänderte Einstellung gilt ab dem nächsten Song. Der Dienst startet dann neu, ein laufender Song wird vorher fertig. MCP und Handyzugriff bieten keine der beiden Einstellungen an und rechnen mit denen des Desktops. Ein älteres Enginepaket kennt sie nicht. Mit den Voreinstellungen läuft es weiter, sonst meldet die App, dass die Engine aktualisiert werden muss.
+
+**Noch nicht mit dem echten Modell geprüft:** Bitgleichheit der Voreinstellung mit dem Stand davor, Klang und Abweichung von `8-bit` und `4-bit`, Speicherbedarf und gleiches Ergebnis mit `Low VRAM`. Die Angaben zum Mindestspeicher bleiben deshalb unverändert. Die Prüfung führt `engines/flash-mlx/tests/precision.py` aus. Sie rechnet Song für Song, lässt sich jederzeit abbrechen und macht danach dort weiter.
+
+Welche Einstellungen eine Engine anbietet, steht in `engine_settings` ihres Eintrags in `models/catalog.json`.
 
 ### Gleichheit mit der offiziellen Runtime
 
@@ -163,7 +196,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
 | `score.rs`, `score/` | liest die ABC-Partitur, schreibt sie als MIDI, berechnet die Positionen der Songparts und stellt sie um |
-| `system.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python und Wahl ihres Builds |
+| `system.rs`, `precision.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python, Wahl ihres Builds und ihrer DiT precision |
 | `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
 
 ## Installation und Offline-Betrieb

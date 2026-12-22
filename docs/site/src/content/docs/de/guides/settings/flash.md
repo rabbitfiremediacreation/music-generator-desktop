@@ -53,6 +53,19 @@ Getestet ist sie bisher auf zwei Macs:
 
 Andere Macs und macOS vor 26.2 sind noch nicht getestet.
 
+### Weniger Speicher verbrauchen
+
+Unter **Einstellungen → Modelle → Engines** klappst du unter der Tabelle **ACE Music v1 Flash · Native MLX** auf. Der Bereich erscheint, sobald die experimentelle Engine installiert ist.
+
+- **DiT precision:** `BF16` ist voreingestellt. `8-bit` und `4-bit` brauchen weniger Speicher für den Teil, der aus der geschriebenen Musik den Klang macht. **Auch bei gleichem Seed kann ein anderer Song entstehen.**
+- **Low VRAM:** hält nur die Modellteile im Speicher, die gerade rechnen. Vorschau, Pause und Fortsetzen bleiben. Dafür lädt jeder Song die Modelle neu und dauert länger, auch nach einer Pause.
+
+Eine neue Precision gilt für neue Songs. Neues Ende, Verlängern und andere Qualität behalten die des Originals. Was benutzt wurde, steht unter **ⓘ Aufnahmedetails**. Über MCP und Handy gelten die Einstellungen des Desktops.
+
+Sprachmodell, Drafter und Text-Encoder rechnen mit 4-bit oder 8-bit, je nachdem, welche Variante du als Modell wählst.
+
+Wie viel Speicher beides spart und wie es klingt, ist noch nicht gemessen. Den Mindestspeicher der App senkt es deshalb nicht.
+
 ## Eigene LoRA verwenden
 
 Flash nimmt eine eigene LoRA von deinem Rechner, als `.safetensors`-Datei oder als PEFT-Ordner. [So fügst du sie hinzu](../loras/#eigene-loras-für-ace-music-v1-flash).
