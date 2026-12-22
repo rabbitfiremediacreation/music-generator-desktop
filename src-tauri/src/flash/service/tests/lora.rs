@@ -42,7 +42,7 @@ fn both_engines_get_the_file_and_its_strength() {
 }
 
 /// A started process whose service reports `info` about itself.
-async fn running(launch: Launch, info: Value) -> Running {
+pub(super) async fn running(launch: Launch, info: Value) -> Running {
     let router = Router::new().route("/api/info", get(move || async move { Json(info) }));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();

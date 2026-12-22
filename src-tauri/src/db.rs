@@ -1,6 +1,7 @@
 use crate::{
     configuration::SettingsPatch,
     error::{message, Result},
+    flash::{DitPrecision, DIT_PRECISION},
     mastering::store::Master,
     types::{
         id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage, UpdateStream,
@@ -129,6 +130,14 @@ impl Database {
                 values.labs_flash_vulkan.map(serde_json::to_value),
             ),
             ("stem_engine", values.stem_engine.map(serde_json::to_value)),
+            (
+                "flash_dit_precision",
+                values.flash_dit_precision.map(serde_json::to_value),
+            ),
+            (
+                "flash_low_vram",
+                values.flash_low_vram.map(serde_json::to_value),
+            ),
         ] {
             if let Some(value) = value {
                 tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, value?.to_string()])?;
@@ -473,6 +482,10 @@ impl Database {
                 req.cfg_scale,
                 range,
             ));
+        }
+        let precision = DitPrecision::for_new_song(self, &selection, req.flash.as_ref())?;
+        if let Some(precision) = precision {
+            params[DIT_PRECISION] = json!(precision);
         }
         params["caption"] = json!(caption);
         params["model_input"] = json!(model_input);

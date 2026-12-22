@@ -189,3 +189,17 @@ async fn another_quality_is_queued_for_complete_songs_only() {
         assert!(refused.contains("Drafts"), "{refused}");
     }
 }
+
+#[tokio::test]
+async fn clients_leave_the_engine_settings_to_the_desktop() {
+    let flash = Flash::new();
+    for change in [
+        json!({"flash_dit_precision": "4-bit"}),
+        json!({"flash_low_vram": true}),
+    ] {
+        assert!(flash.call("update_settings", change).await.is_err());
+    }
+    let settings = flash.server.state.db.settings().unwrap();
+    assert_eq!(settings.flash_dit_precision, Default::default());
+    assert!(!settings.flash_low_vram);
+}

@@ -102,6 +102,8 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
       labs_new_lyrics: draft.labs_new_lyrics,
       labs_flash_vulkan: draft.labs_flash_vulkan,
       stem_engine: draft.stem_engine,
+      flash_dit_precision: draft.flash_dit_precision,
+      flash_low_vram: draft.flash_low_vram,
     });
     setSaving(true); setFailure(undefined); setStatus("");
     try {

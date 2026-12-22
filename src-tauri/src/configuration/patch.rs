@@ -14,6 +14,8 @@ pub struct SettingsPatch {
     pub update_stream: Option<UpdateStream>,
     pub cpu_iteration_behavior: Option<crate::types::CpuIterationBehavior>,
     pub stem_engine: Option<StemEngine>,
+    pub flash_dit_precision: Option<crate::flash::DitPrecision>,
+    pub flash_low_vram: Option<bool>,
     pub lm_device: Option<String>,
     pub export_format: Option<String>,
     pub timeout_minutes: Option<f64>,
@@ -30,6 +32,8 @@ impl SettingsPatch {
             || self.labs_flash_vulkan.is_some()
             || self.cpu_iteration_behavior.is_some()
             || self.stem_engine.is_some()
+            || self.flash_dit_precision.is_some()
+            || self.flash_low_vram.is_some()
             || self.update_stream.is_some())
             && self.lm_device.is_none()
             && self.export_format.is_none()
@@ -72,6 +76,12 @@ impl SettingsPatch {
         }
         if let Some(engine) = self.stem_engine {
             settings.stem_engine = engine;
+        }
+        if let Some(precision) = self.flash_dit_precision {
+            settings.flash_dit_precision = precision;
+        }
+        if let Some(enabled) = self.flash_low_vram {
+            settings.flash_low_vram = enabled;
         }
         if let Some(stream) = self.update_stream {
             settings.update_stream = stream;

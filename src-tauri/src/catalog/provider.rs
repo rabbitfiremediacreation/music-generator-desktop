@@ -282,6 +282,14 @@ pub enum Acquisition {
     Manual,
 }
 
+/// What the engine of a profile lets the user choose deep in the settings. The app shows only what
+/// is listed here.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EngineSettings {
+    pub dit_precision: Vec<crate::flash::DitPrecision>,
+    pub low_vram: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProviderProfile {
     pub selection: Selection,
@@ -291,6 +299,9 @@ pub struct ProviderProfile {
     pub files: Vec<String>,
     pub capabilities: GenerationCapabilities,
     pub runtime: NativeRuntime,
+    /// Not among the capabilities: those are pinned with every song.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine_settings: Option<EngineSettings>,
     pub upstream_sources: Vec<UpstreamSource>,
     pub usage: Usage,
     pub platforms: Vec<TestedPlatform>,

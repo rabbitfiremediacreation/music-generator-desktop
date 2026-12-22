@@ -52,6 +52,10 @@ pub struct Settings {
     pub vision_enabled: bool,
     pub cpu_iteration_behavior: CpuIterationBehavior,
     pub stem_engine: StemEngine,
+    /// For Flash engines that offer the choice. Songs keep the one they were made with.
+    pub flash_dit_precision: crate::flash::DitPrecision,
+    /// Load the parts of a Flash engine only while they compute.
+    pub flash_low_vram: bool,
     pub poll_interval: f64,
     pub timeout_minutes: f64,
     pub mode: String,
@@ -80,6 +84,8 @@ impl Default for Settings {
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
             stem_engine: StemEngine::Pytorch,
+            flash_dit_precision: Default::default(),
+            flash_low_vram: false,
             poll_interval: 1.5,
             timeout_minutes: 30.0,
             mode: "single".into(),
