@@ -49,7 +49,7 @@ fn a_song_that_ends_early_stays_unchanged_with_its_own_curve() {
         store(&path, &cut(&white(), cutoff, SHARP), 0.1, Storage::Pcm16);
         let levels = Curve::mean(&[curve(&path, &work()).unwrap()]);
         let profile = measure(&path, &work()).unwrap();
-        let goal = towards(levels).goal(&profile.spectrum);
+        let goal = towards(levels).goal(&profile);
         let gains = balance(&profile, Preset::Balanced, &goal);
         assert!(
             gains.iter().all(|gain| gain.abs() < 1e-9),
@@ -84,7 +84,10 @@ fn a_band_the_song_lacks_is_left_alone() {
 fn no_filter_changes_a_band_the_curve_does_not_know() {
     let folder = tempfile::tempdir().unwrap();
     let profile = dark(folder.path());
-    let own: Vec<f64> = levels(&profile.spectrum).into_iter().flatten().collect();
+    let own: Vec<f64> = levels(&profile.even.spectrum)
+        .into_iter()
+        .flatten()
+        .collect();
     let gaps = (0..BANDS)
         .map(|band| band..band + 1)
         .chain((1..13).map(|end| 0..end))
@@ -111,7 +114,7 @@ fn no_filter_changes_a_band_the_curve_does_not_know() {
                     preset,
                     ..towards(target)
                 };
-                let gains = balance(&profile, preset, &options.goal(&profile.spectrum));
+                let gains = balance(&profile, preset, &options.goal(&profile));
                 for missing in [edges(center(gap.start)).0, edges(center(gap.end - 1)).1] {
                     let change = filtered(gains, missing);
                     assert!(

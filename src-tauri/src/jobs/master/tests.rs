@@ -190,6 +190,7 @@ const WITH_TRACKS: Options = Options {
     style: None,
     curve: None,
     style_amount: crate::mastering::Amount(50),
+    low_end: crate::mastering::Amount(50),
     spectral: crate::mastering::Spectral::Off,
     maximizer: crate::mastering::Maximizer::Off,
     loudness: crate::mastering::LoudnessTarget::Preset,

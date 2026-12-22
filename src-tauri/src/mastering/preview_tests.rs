@@ -1,13 +1,14 @@
 //! The preview against the same passage of the master, with synthetic signals.
 use super::{
     audio::Block,
+    curve::Curve,
     memo::measured,
     preview,
     render::{run, shaping},
     tests::{noise, read, separate, write, Studio, RATE},
     track_plan::Role,
     track_tests::{neutral, only},
-    tracks, Compressor, Options, Preset, Spectral, TrackSettings, Transients,
+    tracks, Amount, Compressor, Options, OwnCurve, Preset, Spectral, TrackSettings, Transients,
 };
 use crate::stems::wave::WaveFormat;
 use std::f64::consts::TAU;
@@ -34,10 +35,11 @@ fn vowel_pause_hiss(pause: u64, start: u64, seconds: f64) -> Block {
 /// The master without loudness and limiter, as the preview hears it.
 fn shaped_master(studio: &Studio, tracks: &std::path::Path, options: Options) -> Block {
     let source = studio.source();
-    let (treated, _) =
-        tracks::treat(&source, tracks, studio.folder.path(), options, &studio.work).unwrap();
-    let shaped = studio.folder.path().join("shaped-master.wav");
     let before = measured(&source, &studio.work).unwrap();
+    let folder = studio.folder.path();
+    let (treated, _) =
+        tracks::treat(&source, &before, tracks, folder, options, &studio.work).unwrap();
+    let shaped = folder.join("shaped-master.wav");
     let stages = shaping(&before, options, true, f64::from(SONG_RATE));
     run(
         &treated,
@@ -52,17 +54,30 @@ fn shaped_master(studio: &Studio, tracks: &std::path::Path, options: Options) ->
 /// Preview the passage from `start` of a song whose track `role` pauses for `pause` seconds
 /// before it, and compare both channels with the same passage of the master.
 fn assert_preview_matches_master(role: Role, pause: u64, start: u64, options: Options) {
-    let studio = Studio::new();
+    let track = vowel_pause_hiss(pause, start, start as f64 + 21.0);
+    assert_passage_matches_master(role, &track, start, options);
+}
+
+/// Like `assert_preview_matches_master`, for any `track` of 21 seconds more than `start`.
+fn assert_passage_matches_master(role: Role, track: &Block, start: u64, options: Options) {
     let seconds = start as f64 + 21.0;
     let song: Block = (0..(seconds * f64::from(SONG_RATE)) as usize)
         .map(|frame| [0.1 * (TAU * 330.0 * frame as f64 / f64::from(SONG_RATE)).sin(); 2])
         .collect();
-    write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, &song);
-    let tracks = separate(
-        &studio,
-        role.name(),
-        &vowel_pause_hiss(pause, start, seconds),
-    );
+    assert_passage_of_song_matches_master(&song, role, track, start, options);
+}
+
+/// The same for any `song` around the `track`.
+fn assert_passage_of_song_matches_master(
+    song: &Block,
+    role: Role,
+    track: &Block,
+    start: u64,
+    options: Options,
+) {
+    let studio = Studio::new();
+    write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, song);
+    let tracks = separate(&studio, role.name(), track);
     let master = shaped_master(&studio, &tracks, options);
     let folder = studio.folder.path().join("preview");
     std::fs::create_dir(&folder).unwrap();
@@ -136,4 +151,69 @@ fn shaped_hits_sound_in_the_preview_as_in_the_master() {
         ..Options::default()
     };
     assert_preview_matches_master(Role::Drums, 2, 6, options);
+}
+
+/// The body gets louder within the passage, so a wrong position in the song would be heard.
+fn assert_controlled_low_end_matches_master(curve: Option<OwnCurve>) {
+    let options = Options {
+        curve,
+        low_end: Amount(100),
+        spectral: Spectral::Off,
+        tracks: true,
+        ..Options::default()
+    };
+    let start = 9;
+    let bass = |rate: u32| -> Block {
+        (0..(start as u32 + 21) * rate)
+            .map(|frame| {
+                let time = f64::from(frame) / f64::from(rate);
+                let loud = if (time as u64).is_multiple_of(3) {
+                    0.4
+                } else {
+                    0.1
+                };
+                [loud * (TAU * 55.0 * time).sin(); 2]
+            })
+            .collect()
+    };
+    let song: Block = bass(SONG_RATE)
+        .iter()
+        .enumerate()
+        .map(|(frame, pair)| {
+            let time = frame as f64 / f64::from(SONG_RATE);
+            let loud = if (13.0..19.0).contains(&time) {
+                0.12
+            } else {
+                0.05
+            };
+            let body = loud * (TAU * 900.0 * time).sin();
+            pair.map(|sample| sample + body)
+        })
+        .collect();
+    let studio = Studio::new();
+    write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, &song);
+    let tracks = separate(&studio, Role::Bass.name(), &bass(RATE));
+    let [off, on] = [Amount::OFF, options.low_end]
+        .map(|low_end| shaped_master(&studio, &tracks, Options { low_end, ..options }));
+    let passage = start as usize * SONG_RATE as usize..;
+    let largest = off[passage.clone()]
+        .iter()
+        .zip(&on[passage])
+        .map(|(off, on)| (off[0] - on[0]).abs())
+        .fold(0.0, f64::max);
+    assert!(largest > 0.05, "{largest}");
+    assert_passage_of_song_matches_master(&song, Role::Bass, &bass(RATE), start, options);
+}
+
+#[test]
+fn a_controlled_low_end_sounds_in_the_preview_as_in_the_master() {
+    assert_controlled_low_end_matches_master(None);
+}
+
+#[test]
+fn a_low_end_towards_an_own_curve_sounds_in_the_preview_as_in_the_master() {
+    assert_controlled_low_end_matches_master(Some(OwnCurve {
+        id: uuid::Uuid::nil(),
+        levels: Curve::from_fn(|_| Some(0.0)),
+    }));
 }

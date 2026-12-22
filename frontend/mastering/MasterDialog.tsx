@@ -9,6 +9,7 @@ import { songLabel } from "../song-result";
 import type { Song } from "../types";
 import { MasterChoice } from "./MasterChoice";
 import { MasterCurves } from "./MasterCurves";
+import { MasterPercent } from "./MasterPercent";
 import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterStyleChoice } from "./MasterStyleChoice";
@@ -53,6 +54,8 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     <MasterCurves song={song} disabled={pending || run.isPending} measurement={measurement} />
     {!models.isPending && <MasterTracks song={song} value={options} ready={separable} instrumental={isInstrumental(song)} disabled={pending} onChange={setOptions}
       onModels={onModels && (() => { onClose(); onModels(); })} />}
+    <MasterPercent label={t("master_low_end")} hint={t("master_low_end_hint")} value={options.low_end ?? 0} disabled={pending}
+      onChange={low_end => setOptions({ ...options, low_end })} />
     <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={pending} hint={t("master_spectral_hint")}
       options={MASTER_SPECTRA.map(spectral => ({ value: spectral, label: t(`master_${spectral}`) }))}
       onChange={spectral => setOptions({ ...options, spectral })} />

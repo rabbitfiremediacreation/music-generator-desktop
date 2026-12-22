@@ -63,6 +63,18 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("keeps the strength and the low end adjustable with an own curve", async () => {
+  await open();
+  fireEvent.click(radio("Trip-Hop (eigene Kurve)"));
+  for (const [name, value] of [["Stilstärke", 80], ["Tiefbass-Kontrolle", 30]] as const) {
+    const slider = screen.getByRole<HTMLInputElement>("slider", { name });
+    expect(slider.disabled).toBe(false);
+    fireEvent.change(slider, { target: { value } });
+  }
+  fireEvent.click(button("Mastern"));
+  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { curve: { id: "mine" }, style_amount: 80, low_end: 30 } }));
+});
+
 it("offers an own curve like a style, with its strength", async () => {
   await open();
   const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Stilstärke" });

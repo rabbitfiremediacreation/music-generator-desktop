@@ -6,6 +6,7 @@ use super::{
     curve::Curve,
     decision::decide,
     goal::Goal,
+    memo::measured,
     preview,
     profile::{Meter, Profile},
     proposal::propose,
@@ -92,11 +93,17 @@ fn treat_alone(track: &Block, role: Role, settings: TrackSettings) -> Block {
 }
 
 /// Treat `track` in `studio` as the only track of a song and return the result and the tracks.
-fn treat_in(studio: &Studio, track: &Block, role: Role, options: Options) -> (Block, PathBuf) {
+pub(super) fn treat_in(
+    studio: &Studio,
+    track: &Block,
+    role: Role,
+    options: Options,
+) -> (Block, PathBuf) {
     write(&studio.source(), WaveFormat::Float32, RATE, 2, track);
     let tracks = separate(studio, role.name(), track);
     let (treated, _) = tracks::treat(
         &studio.source(),
+        &measured(&studio.source(), &studio.work).unwrap(),
         &tracks,
         studio.folder.path(),
         options,
@@ -189,9 +196,10 @@ fn swelling() -> Block {
 
 /// The stages that `decide` chooses for `role`, run over the whole `track` in memory.
 fn expected(track: &Block, tracks: &Path, role: Role, options: Options, studio: &Studio) -> Block {
-    let decisions = decide(tracks, options, &studio.work).unwrap();
+    let song = measured(&studio.source(), &studio.work).unwrap();
+    let decisions = decide(tracks, &song, options, &studio.work).unwrap();
     let decision = decisions.iter().find(|item| item.role == role).unwrap();
-    let mut chain = Chain::new(decision.stages(options.spectral, f64::from(RATE)));
+    let mut chain = Chain::new(decision.stages(options.spectral, 0, f64::from(RATE)));
     let mut expected = track.clone();
     expected.extend(vec![[0.0; 2]; chain.latency()]);
     chain.process(&mut expected);
@@ -237,6 +245,7 @@ fn hissing() -> Block {
 /// Level change of `track` in decibels through the stages that `role` gets with "Strong".
 fn strong_change(track: &Block, role: Role, instrumental: bool) -> f64 {
     let studio = Studio::new();
+    write(&studio.source(), WaveFormat::Float32, RATE, 2, track);
     let tracks = separate(&studio, role.name(), track);
     let options = Options {
         spectral: Spectral::Strong,
@@ -296,6 +305,7 @@ fn treated_tracks_meet_a_song_at_another_rate_up_to_its_last_sample() {
     let tracks = separate(&studio, "other", &track);
     let (treated, _) = tracks::treat(
         &studio.source(),
+        &measured(&studio.source(), &studio.work).unwrap(),
         &tracks,
         studio.folder.path(),
         options,

@@ -79,7 +79,7 @@ impl Studio {
         self.master_with(None, options)
     }
 
-    fn master_with(
+    pub fn master_with(
         &self,
         tracks: Option<&Path>,
         options: Options,
@@ -425,6 +425,7 @@ fn changes_of_resampled_tracks_meet_the_original_sample_by_sample() {
     };
     let (treated, _) = super::tracks::treat(
         &studio.source(),
+        &super::memo::measured(&studio.source(), &studio.work).unwrap(),
         &tracks,
         studio.folder.path(),
         options,

@@ -16,6 +16,7 @@ mod level;
 mod limiter;
 mod loudness;
 mod loudness_target;
+mod low_end;
 mod makeup;
 pub(crate) mod maximizer;
 mod memo;
@@ -57,9 +58,9 @@ mod tests;
 mod track_tests;
 
 use crate::types::Song;
-use curve::Curve;
 use goal::Goal;
 pub use own_curves::OwnCurve;
+use profile::Profile;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 pub use style::{Amount, Style};
@@ -162,6 +163,12 @@ pub struct Options {
     /// 3 dB per band. The neutral style ignores it.
     #[serde(default)]
     pub style_amount: Amount,
+    /// How firmly notes below about 120 Hz that rise above the target curve are
+    /// lowered, in percent, by at most 6 dB. At 0 the control is off. A low end that fits stays as
+    /// it is. With separated tracks it acts on the bass, otherwise on the whole song.
+    #[serde(default = "Amount::off")]
+    #[schemars(default = "Amount::default")]
+    pub low_end: Amount,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -187,6 +194,7 @@ impl Options {
         self.mix.valid()
             && self.treatment.valid()
             && self.style_amount.valid()
+            && self.low_end.valid()
             && self.curve.is_none_or(|curve| curve.valid())
     }
 
@@ -203,11 +211,15 @@ impl Options {
         }
     }
 
-    /// What the tone of a song or track with the smoothed `spectrum` aims for.
-    fn goal(&self, spectrum: &Curve) -> Goal {
+    /// What the tone of a song or track measured as `profile` aims for.
+    fn goal(&self, profile: &Profile) -> Goal {
         match self.curve {
-            Some(curve) => Goal::own(&curve.levels, self.style_amount, spectrum),
-            None => Goal::new(self.style.unwrap_or_default(), self.style_amount, spectrum),
+            Some(curve) => Goal::own(&curve.levels, self.style_amount, &profile.even.spectrum),
+            None => Goal::new(
+                self.style.unwrap_or_default(),
+                self.style_amount,
+                &profile.spectrum,
+            ),
         }
     }
 }

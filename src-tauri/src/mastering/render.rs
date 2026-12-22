@@ -8,7 +8,7 @@ use super::{
     store::{Outcome, Reach},
     tracks,
     work::Work,
-    Options, Spectral, Treatment, Way,
+    Amount, Options, Spectral, Treatment, Way,
 };
 use crate::{error::Result, stems::wave::WaveFormat};
 use std::path::Path;
@@ -77,7 +77,7 @@ pub(crate) fn render(
     let rate = f64::from(rate);
     let before = measure(source, work)?;
     let treated = tracks
-        .map(|tracks| tracks::treat(source, tracks, folder, options, work))
+        .map(|tracks| tracks::treat(source, &before, tracks, folder, options, work))
         .transpose()?;
     let (treated, treatment) = treated.unzip();
     let stages = shaping(&before, options, treated.is_some(), rate);
@@ -93,26 +93,24 @@ pub(crate) fn render(
     })
 }
 
-/// The stages for the sound of the whole song. Treated tracks already had their spectral filter.
+/// The stages for the sound of the whole song. Treated tracks already had their spectral filter
+/// and the control of the low end.
 pub(super) fn shaping(
     before: &Profile,
     options: Options,
     treated: bool,
     rate: f64,
 ) -> Vec<Box<dyn Stage>> {
-    let spectral = if treated {
-        Spectral::Off
-    } else {
-        options.spectral
-    };
-    plan::stages(
-        before,
+    let options = if treated {
         Options {
-            spectral,
+            spectral: Spectral::Off,
+            low_end: Amount::OFF,
             ..options
-        },
-        rate,
-    )
+        }
+    } else {
+        options
+    };
+    plan::stages(before, options, rate)
 }
 
 pub(super) fn measure(source: &Path, work: &Work) -> Result<Profile> {

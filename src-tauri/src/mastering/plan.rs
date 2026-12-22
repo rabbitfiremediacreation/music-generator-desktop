@@ -5,6 +5,7 @@ use super::{
     chain::Stage,
     deesser,
     goal::Goal,
+    low_end::{LowEnd, Settings as LowEndSettings},
     profile::Profile,
     proposal::Measure,
     resonance::{Resonance, Settings},
@@ -21,15 +22,19 @@ use crate::{
 const DENSE: f64 = 10.0;
 
 /// The stages that bring the whole song closer to the target curve of its style and the sound of
-/// its preset. The hits are shaped last, right before the limiter.
+/// its preset. The low end is evened out first, on the song as it was measured. The hits are shaped
+/// last, right before the limiter.
 pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<dyn Stage>> {
     let Some(loudness) = profile.loudness else {
         return Vec::new();
     };
     let target = options.preset.target();
-    let goal = options.goal(&profile.spectrum);
+    let goal = options.goal(profile);
     let [bass, warmth, presence, air] = balance(profile, options.preset, &goal);
-    let mut stages = equalizer(
+    let mut stages: Vec<_> = LowEnd::stage(LowEndSettings::new(profile, options), 0, rate)
+        .into_iter()
+        .collect();
+    stages.extend(equalizer(
         &[
             (Band::Low, 90.0, bass),
             (Band::Mid, 300.0, warmth),
@@ -37,7 +42,7 @@ pub(super) fn stages(profile: &Profile, options: Options, rate: f64) -> Vec<Box<
             (Band::High, 10_000.0, air),
         ],
         rate,
-    );
+    ));
     stages.extend(Width::stage(target.side.gain(profile.side), profile, rate));
     stages.extend(Booming::stage(options.spectral.settings(), rate));
     stages.extend(Resonance::stage(options.spectral.settings(), rate));

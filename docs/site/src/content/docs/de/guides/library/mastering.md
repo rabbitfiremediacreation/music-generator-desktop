@@ -13,10 +13,11 @@ Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn
 2. Wähle ein **Preset**.
 3. Prüfe die **Stilrichtung** und ihre **Stilstärke**. Meist passen **Automatisch** und 50 %.
 4. Wähle die **Grundlage**: **Stereosumme** oder **Getrennte Spuren**.
-5. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
-6. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
-7. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
-8. Klicke auf **Mastern**.
+5. Prüfe die **Tiefbass-Kontrolle**. Meist passen 50 %.
+6. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
+7. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
+8. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
+9. Klicke auf **Mastern**.
 
 Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster schließen und weiterarbeiten. Das Fenster zeigt den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent. Mit **Abbrechen** im Fenster oder in der Auftragsqueue stoppst du es. Ist es fertig, spielt der Song automatisch den Master. In der Songzeile steht dann **✓ Master** statt **Mastern**. Ein Klick darauf öffnet dasselbe Fenster.
 
@@ -66,6 +67,17 @@ Gespeichert wird nur die Kurve auf deinem Gerät, nicht die Songs und nicht, woh
 Möglich sind WAV, MP3, FLAC, M4A und Ogg Vorbis bis 250 MB und 30 Minuten. FLAC, M4A und Ogg gehen bis etwa 11 Minuten.
 
 Nimm vollständige Songs in guter Qualität, mit vollen Höhen und in normaler Lautstärke. Endet auch nur einer davon unter 17 kHz, wie viele MP3s mit 128 kbit/s, lässt der Master Präsenz und Luft deines Songs unverändert. Dasselbe gilt für sehr leise Aufnahmen, deren Höhen im Rauschen liegen.
+
+## Tiefbass-Kontrolle
+
+Dröhnt der Bass oder sind einzelne tiefe Töne viel lauter als andere, gleicht die **Tiefbass-Kontrolle** das aus. Sie vergleicht alles unter etwa 120 Hz mit der Zielkurve der Stilrichtung oder deiner eigenen Kurve und senkt nur, was deutlich darüber liegt, bei 100 % um höchstens 6 dB. Einen Song mit passendem oder wenig Tiefbass lässt sie, wie er ist. Der Anschlag der Kick bleibt erhalten.
+
+- Mit **Getrennte Spuren** wirkt sie nur auf den Bass, mit **Stereosumme** auf Bass und Kick zusammen.
+- Bei 0 % ist sie aus.
+- Fehlen deiner eigenen Kurve tiefe Töne, die dein Song hat, greift sie nicht ein.
+- Hattest du den Song schon vor dieser Funktion gemastert, steht sie auf 0 %, denn dein Master entstand ohne sie. Stell sie höher, wenn du sie beim nächsten Mal nutzen möchtest.
+
+Den Unterschied hörst du am besten mit Kopfhörern oder großen Lautsprechern. Kleine Lautsprecher geben so tiefe Töne kaum wieder.
 
 ## Stereosumme oder getrennte Spuren?
 
@@ -164,7 +176,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
 
-Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso die Stilstärke. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso Stilstärke und Tiefbass-Kontrolle. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
 
 ## Neu mastern oder entfernen
 

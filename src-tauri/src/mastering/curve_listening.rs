@@ -113,6 +113,7 @@ fn masters_per_style() {
             let options = Options {
                 style: Some(style),
                 style_amount: amount,
+                low_end: Amount::OFF,
                 ..Options::default()
             };
             let target = out.join(format!("{name}-{letter}-{label}.wav"));
@@ -152,7 +153,7 @@ fn masters_with_an_own_curve() {
                 style_amount: Amount(amount),
                 ..Options::default()
             };
-            let goal = options.goal(&profile.spectrum);
+            let goal = options.goal(&profile);
             println!(
                 "{name}\t{label}\t{}",
                 decibels(balance(&profile, Preset::Balanced, &goal))

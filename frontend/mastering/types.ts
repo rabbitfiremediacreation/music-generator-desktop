@@ -11,6 +11,8 @@ export type MasterPreset = typeof MASTER_PRESETS[number];
 export type MasterStyle = typeof MASTER_STYLES[number];
 /** At 0 % a style stays within the limits of the preset, at 100 % it reaches up to 3 dB beyond them. */
 export const DEFAULT_STYLE_AMOUNT = 50;
+/** The strength of the low-end control for a song without an earlier master. */
+export const DEFAULT_LOW_END = 50;
 export type MasterSpectral = typeof MASTER_SPECTRA[number];
 export type MasterMaximizer = typeof MASTER_MAXIMIZERS[number];
 export type MasterLoudness = typeof MASTER_LOUDNESS[number];
@@ -48,6 +50,8 @@ export interface MasterOptions {
   curve?: { id: string } | null;
   /** How far the style or own curve may reach beyond the limits of the preset, in percent. Missing in options stored before it existed. */
   style_amount?: number;
+  /** How firmly a low end above the target curve is lowered, in percent. Missing in options stored before it existed: those masters never had it. */
+  low_end?: number;
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;
   loudness: MasterLoudness;
@@ -59,7 +63,7 @@ export interface MasterOptions {
 }
 
 export const defaultMasterOptions: MasterOptions = {
-  preset: "balanced", style_amount: DEFAULT_STYLE_AMOUNT, spectral: "gentle", maximizer: "off", loudness: "preset", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
+  preset: "balanced", style_amount: DEFAULT_STYLE_AMOUNT, low_end: DEFAULT_LOW_END, spectral: "gentle", maximizer: "off", loudness: "preset", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
 };
 
 /** How the finished master was made. Loudness in LUFS, silence has none. Older masters lack the rest. */

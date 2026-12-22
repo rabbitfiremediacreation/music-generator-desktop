@@ -111,7 +111,7 @@ async fn a_master_is_made_heard_compared_and_removed() {
     assert_eq!(started["master"]["status"], "queued");
     assert_eq!(
         started["master"]["options"],
-        json!({"preset": "warm", "style_amount": 50, "spectral": "strong", "maximizer": "clip", "loudness": "streaming",
+        json!({"preset": "warm", "style_amount": 50, "low_end": 50, "spectral": "strong", "maximizer": "clip", "loudness": "streaming",
             "tracks": false, "mix": {"vocals": 0.0, "drums": 0.0, "bass": 1.5, "other": 0.0}})
     );
     let refused = call(&server, "master_song", options).await.unwrap_err();
@@ -398,8 +398,30 @@ async fn an_agent_computes_a_curve_from_library_songs_and_masters_with_it() {
     assert!(unknown.contains("list_master_curves"), "{unknown}");
     let values = json!({"id": id, "levels": [0.0]});
     assert!(master(values, Value::Null).await.is_err());
-    let queued = master(json!({"id": id}), Value::Null).await.unwrap();
-    assert_eq!(queued["master"]["options"]["curve"]["id"], *id);
+    let towards = |amounts: Value| {
+        let mut args = json!({"id": SONG, "tracks": false, "curve": {"id": id}});
+        args.as_object_mut()
+            .unwrap()
+            .extend(amounts.as_object().unwrap().clone());
+        call(&server, "master_song", args)
+    };
+    for amount in ["style_amount", "low_end"] {
+        let refused = towards(json!({amount: 101})).await.unwrap_err();
+        assert!(refused.contains(amount), "{refused}");
+    }
+    for (amounts, style_amount, low_end) in [
+        (json!({}), 50, 50),
+        (json!({"style_amount": 80, "low_end": 30}), 80, 30),
+        (json!({"low_end": 0}), 50, 0),
+    ] {
+        let queued = towards(amounts).await.unwrap();
+        let options = &queued["master"]["options"];
+        assert_eq!(options["curve"]["id"], *id);
+        assert_eq!(options["style_amount"], style_amount);
+        assert_eq!(options["low_end"], low_end);
+        let job = json!({"target": "master", "id": queued["master"]["id"]});
+        call(&server, "cancel_job", job).await.unwrap();
+    }
 }
 
 /// Two seconds of a square wave at 500 Hz with 16 bit.

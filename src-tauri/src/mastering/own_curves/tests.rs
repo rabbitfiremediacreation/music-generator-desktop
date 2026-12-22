@@ -15,7 +15,7 @@ use crate::{
     mastering::{
         curve::BANDS,
         plan::{balance, equalizer, stages},
-        profile::Profile,
+        profile::{self, Profile},
         render::measure,
         tests::{noise, RATE},
         work::Work,
@@ -202,7 +202,7 @@ fn a_song_measured_as_its_own_curve_stays_unchanged_at_any_strength() {
                 }),
                 ..Options::default()
             };
-            let gains = balance(&profile, Preset::Balanced, &options.goal(&profile.spectrum));
+            let gains = balance(&profile, Preset::Balanced, &options.goal(&profile));
             assert!(
                 gains.iter().all(|gain| gain.abs() < 1e-9),
                 "{rate} {dull} {amount:?} {gains:?}"
@@ -220,7 +220,7 @@ fn a_song_of_few_tones_stays_unchanged_with_its_own_mean() {
         let mean = Curve::mean(&[curve(&path, &work()).unwrap()]);
         let profile = measure(&path, &work()).unwrap();
         let options = towards(mean);
-        let gains = balance(&profile, Preset::Balanced, &options.goal(&profile.spectrum));
+        let gains = balance(&profile, Preset::Balanced, &options.goal(&profile));
         assert!(
             gains.iter().all(|gain| gain.abs() < 1e-9),
             "{tones:?} {gains:?}"

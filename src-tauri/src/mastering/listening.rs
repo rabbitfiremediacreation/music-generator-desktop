@@ -215,7 +215,7 @@ fn treatments_change_the_other_tracks() {
                 .iter()
                 .map(|(_, settings)| {
                     if settings.compressor.active() {
-                        makeup(&file, &profile, settings, &work).unwrap()
+                        makeup(&file, &profile, settings, None, &work).unwrap()
                     } else {
                         0.0
                     }

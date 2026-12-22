@@ -3,6 +3,7 @@ use super::{
     audio::{Block, Sink, Source, BLOCK},
     chain::{Chain, Pass},
     decision::{self, decide, Decision},
+    profile::Profile,
     track_plan::ROLES,
     track_settings::Treatment,
     work::Work,
@@ -32,44 +33,53 @@ pub(super) fn frames(tracks: &Path, original: u64) -> Result<u64> {
 
 /// Write the original plus the changes to its tracks into `folder` and tell what each track got.
 /// Neutral tracks change nothing, and everything above the range of the separation stays as it
-/// was. Reports tracks it leaves out to `work`.
+/// was. `song` is what `source` measures. Reports tracks it leaves out to `work`.
 pub(super) fn treat(
     source: &Path,
+    song: &Profile,
     tracks: &Path,
     folder: &Path,
     options: Options,
     work: &Work,
 ) -> Result<(PathBuf, Treatment)> {
-    let decisions = decide(tracks, options, work)?;
+    let decisions = decide(tracks, song, options, work)?;
     let treated = apply(
         source,
         tracks,
         folder,
         &decisions,
         options.spectral,
-        0,
+        Cut::default(),
         work,
     )?;
     Ok((treated, decision::treatment(&decisions)))
 }
 
-/// Like `treat`, with decisions that were made before, possibly on longer tracks. The tracks may
-/// begin `lead` frames before `source`, so their stages settle on what came before. Those frames
-/// are left out.
+/// Which part of the whole tracks a file holds, in frames.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Cut {
+    /// Where it begins in the whole track.
+    pub start: u64,
+    /// How many of its first frames only let the stages settle and are left out.
+    pub lead: u64,
+}
+
+/// Like `treat`, with decisions that were made before, possibly on longer tracks, of which
+/// `tracks` holds the part `cut`.
 pub(super) fn apply(
     source: &Path,
     tracks: &Path,
     folder: &Path,
     decisions: &[Decision],
     spectral: Spectral,
-    lead: u64,
+    cut: Cut,
     work: &Work,
 ) -> Result<PathBuf> {
     let Source { rate, .. } = Source::open(source)?;
     let changes = folder.join("changes.wav");
     let resampled = folder.join("resampled.wav");
     let treated = folder.join("treated.wav");
-    let frames = write_changes(tracks, &changes, decisions, spectral, lead, work)?;
+    let frames = write_changes(tracks, &changes, decisions, spectral, cut, work)?;
     let output = WaveOutput {
         rate,
         channels: 2,
@@ -91,21 +101,21 @@ struct Track<'a> {
     level: f64,
 }
 
-/// Sum up treated minus raw for all tracks after their first `lead` frames and return the length
+/// Sum up treated minus raw for all tracks after the lead of `cut` and return the length
 /// in frames.
 fn write_changes(
     tracks: &Path,
     target: &Path,
     decisions: &[Decision],
     spectral: Spectral,
-    lead: u64,
+    cut: Cut,
     work: &Work,
 ) -> Result<u64> {
     let Source { frames, rate, .. } = Source::open(&ROLES[0].file(tracks))?;
     let mut changed = Vec::new();
     for decision in decisions {
         let file = decision.role.file(tracks);
-        let stages = decision.stages(spectral, f64::from(rate));
+        let stages = decision.stages(spectral, cut.start, f64::from(rate));
         if !stages.is_empty() || decision.level != 1.0 {
             changed.push(Track {
                 raw: Pass::open(&file, Vec::new(), work)?,
@@ -116,7 +126,7 @@ fn write_changes(
             work.skip(Source::open(&file)?.frames * CHANGE_PASSES);
         }
     }
-    let length = frames.saturating_sub(lead);
+    let length = frames.saturating_sub(cut.lead);
     let mut sink = Sink::create(target, WaveFormat::Float32, length, rate, 2)?;
     let (mut sum, mut raw, mut treated) = (Block::new(), Block::new(), Block::new());
     for first in (0..frames).step_by(BLOCK) {
@@ -129,7 +139,7 @@ fn write_changes(
                 *sum = [0, 1].map(|side| sum[side] + treated[side] * track.level - raw[side]);
             }
         }
-        let skipped = lead.saturating_sub(first).min(sum.len() as u64) as usize;
+        let skipped = cut.lead.saturating_sub(first).min(sum.len() as u64) as usize;
         sink.write(&sum[skipped..])?;
     }
     sink.finish()?;
