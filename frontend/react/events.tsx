@@ -72,6 +72,11 @@ export function EventBridge({ children }: { children: ReactNode }) {
       }, 100);
     }
     const invalidate = (keys: string[]) => { keys.forEach(key => { void client.invalidateQueries({ queryKey: [key] }); }); };
+    /** Ask for proposals again. A running measurement may have read the old tracks, so its result must not count. */
+    const measureAgain = () => {
+      void client.cancelQueries({ queryKey: ["master-proposal"] });
+      invalidate(["master-proposal"]);
+    };
     const scheduleReconnect = () => {
       clearTimeout(reconnect);
       if (!stopped) reconnect = setTimeout(() => { void connect(); }, 3000);
@@ -85,7 +90,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
           recordProgress(payload as JobProgress);
           scheduleRefresh("work");
         }],
-        ["master-tracks-changed", () => invalidate(["master-proposal"])],
+        ["master-tracks-changed", measureAgain],
         ["settings-changed", () => invalidate(["settings", "generation-policy", "health", "models"])],
         ["models-changed", () => invalidate(["settings", "models", "generation-policy", "health"])],
         ["setup-progress", payload => { client.setQueryData(["setup", "progress"], payload); }],
