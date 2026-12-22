@@ -10,14 +10,17 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[schemars(deny_unknown_fields)]
 pub struct Compressor {
-    /// Decibels above the loudness of the track at which compression starts.
+    /// Decibels above the loudness of the track at which compression starts. In the app:
+    /// "Threshold above track loudness" (German "Schwelle über Spurlautheit").
     #[schemars(range(min = Self::THRESHOLD.0, max = Self::THRESHOLD.1))]
     pub threshold: f64,
-    /// 1 leaves the track as it is.
+    /// 1 leaves the track as it is. In the app: "Compression" (German "Kompression").
     #[schemars(range(min = Self::RATIO.0, max = Self::RATIO.1))]
     pub ratio: f64,
+    /// Milliseconds until compression sets in. In the app: "Attack".
     #[schemars(range(min = Self::ATTACK_MS.0, max = Self::ATTACK_MS.1))]
     pub attack_ms: f64,
+    /// Milliseconds until compression lets go. In the app: "Release".
     #[schemars(range(min = Self::RELEASE_MS.0, max = Self::RELEASE_MS.1))]
     pub release_ms: f64,
 }
@@ -45,8 +48,9 @@ impl Compressor {
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[schemars(deny_unknown_fields)]
 pub struct Band {
-    /// Hertz. Each band has its own range, see `Equalizer`.
+    /// Hertz, each band has its own range. In the app: "Frequency" (German "Frequenz").
     pub frequency: f64,
+    /// Decibels, the control that carries the name of the band in the app.
     #[schemars(range(min = Band::GAIN.0, max = Band::GAIN.1))]
     pub gain: f64,
 }
@@ -63,11 +67,11 @@ impl Band {
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[schemars(deny_unknown_fields)]
 pub struct Equalizer {
-    /// Shelf from 30 to 500 Hz.
+    /// Shelf from 30 to 500 Hz. In the app: "Lows" (German "Tiefen").
     pub low: Band,
-    /// Bell from 150 to 8000 Hz.
+    /// Bell from 150 to 8000 Hz. In the app: "Mids" (German "Mitten").
     pub mid: Band,
-    /// Shelf from 1500 to 16000 Hz.
+    /// Shelf from 1500 to 16000 Hz. In the app: "Highs" (German "Höhen").
     pub high: Band,
 }
 
@@ -99,9 +103,10 @@ impl TrackSettings {
     }
 }
 
-/// Compressor, equalizer and transients of the separated tracks, only with `tracks`. A missing
-/// track follows the proposal of the app, which measures the track and looks at the preset. After
-/// a master, `result.treatment` tells what every track got.
+/// Compressor, equalizer and transients of the separated tracks, only with `tracks`. In the app:
+/// "Treat tracks" (German "Spuren bearbeiten"). A missing track follows the proposal of the app,
+/// which measures the track and looks at the preset. After a master, `result.treatment` tells what
+/// every track got.
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[serde(default)]
 #[schemars(deny_unknown_fields)]

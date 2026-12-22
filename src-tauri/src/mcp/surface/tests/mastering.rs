@@ -1,0 +1,160 @@
+//! Agents reach the mastering dialog completely and find its controls under the names they have there.
+use super::definitions;
+use serde_json::Value;
+use std::collections::BTreeSet;
+
+/// How agents get what a command of the interface does.
+enum Agents {
+    Tool(&'static str),
+    /// They do not, for this reason.
+    Never(&'static str),
+}
+use Agents::{Never, Tool};
+
+const COMMANDS: &[(&str, Agents)] = &[
+    ("master_song", Tool("master_song")),
+    ("cancel_master", Tool("cancel_job")),
+    ("remove_master", Tool("remove_master")),
+    ("select_master", Tool("select_song_version")),
+    ("propose_master", Tool("propose_master")),
+    // The result of a proposal names the detected style.
+    ("master_style", Tool("propose_master")),
+    ("master_curves", Tool("list_master_curves")),
+    ("create_master_curve", Tool("create_master_curve")),
+    ("cancel_master_curve", Tool("cancel_job")),
+    ("rename_master_curve", Tool("rename_master_curve")),
+    ("delete_master_curve", Tool("delete_master_curve")),
+    ("preview_master", Never("a passage is for listening")),
+    (
+        "cancel_master_preview",
+        Never("there is no preview to cancel"),
+    ),
+    (
+        "pick_master_curve_files",
+        Never("only the dialog of the system grants access to files outside the library"),
+    ),
+    (
+        "release_master_curve_files",
+        Never("there are no chosen files to forget"),
+    ),
+];
+
+/// The commands under `mastering` that `lib.rs` registers for the interface, whatever module they
+/// are in.
+fn registered() -> BTreeSet<&'static str> {
+    include_str!("../../../lib.rs")
+        .lines()
+        .map(|line| line.trim().trim_end_matches(','))
+        .filter(|path| path.starts_with("mastering::"))
+        .filter_map(|path| path.rsplit("::").next())
+        .collect()
+}
+
+#[test]
+fn every_mastering_command_has_a_tool_or_a_reason() {
+    let listed: BTreeSet<_> = COMMANDS.iter().map(|(command, _)| *command).collect();
+    assert_eq!(
+        registered(),
+        listed,
+        "add a tool for a new command, or the reason why agents do without it"
+    );
+    let tools = definitions();
+    for (command, agents) in COMMANDS {
+        match agents {
+            Tool(name) => assert!(tools.contains_key(*name), "{command}: {name}"),
+            Never(reason) => assert!(!reason.is_empty(), "{command}"),
+        }
+    }
+}
+
+const DIALOG: &str = include_str!("../../../../../frontend/mastering/i18n.ts");
+const LOW_END: &str = include_str!("../../../../../frontend/mastering/low-end-i18n.ts");
+const STYLE: &str = include_str!("../../../../../frontend/mastering/style-i18n.ts");
+const CURVES: &str = include_str!("../../../../../frontend/mastering/curve-i18n.ts");
+const TRACKS: &str = include_str!("../../../../../frontend/mastering/track-i18n.ts");
+
+#[test]
+fn arguments_carry_the_names_of_the_interface() {
+    let tools = definitions();
+    let schema = |name: &str| &tools["master_song"]["inputSchema"]["properties"][name];
+    let drums = &schema("treatment")["properties"]["drums"]["properties"];
+    let compressor = |name: &str| &drums["compressor"]["properties"][name];
+    let band = |name: &str| &drums["equalizer"]["properties"][name];
+    let hits = |name: &str| &drums["transients"]["properties"][name];
+    for (argument, texts, names) in [
+        (
+            schema("low_end"),
+            LOW_END,
+            ["Low-end control", "Tiefbass-Kontrolle"],
+        ),
+        (schema("style"), STYLE, ["Style", "Stilrichtung"]),
+        (
+            schema("style_amount"),
+            STYLE,
+            ["Style strength", "Stilstärke"],
+        ),
+        (schema("curve"), CURVES, ["Own curves", "Eigene Kurven"]),
+        (schema("preset"), DIALOG, ["Punchy", "Druckvoll"]),
+        (
+            schema("spectral"),
+            DIALOG,
+            ["Spectral filter", "Spektralfilter"],
+        ),
+        (schema("maximizer"), DIALOG, ["Multiband", "Mehrband"]),
+        (schema("loudness"), DIALOG, ["Loudness", "Lautheit"]),
+        (
+            schema("tracks"),
+            DIALOG,
+            ["Separated tracks", "Getrennte Spuren"],
+        ),
+        (schema("mix"), DIALOG, ["Adjust mix", "Mix anpassen"]),
+        (
+            schema("treatment"),
+            TRACKS,
+            ["Treat tracks", "Spuren bearbeiten"],
+        ),
+        (compressor("ratio"), TRACKS, ["Compression", "Kompression"]),
+        (
+            compressor("threshold"),
+            TRACKS,
+            [
+                "Threshold above track loudness",
+                "Schwelle über Spurlautheit",
+            ],
+        ),
+        (compressor("attack_ms"), TRACKS, ["Attack", "Attack"]),
+        (compressor("release_ms"), TRACKS, ["Release", "Release"]),
+        (band("low"), TRACKS, ["Lows", "Tiefen"]),
+        (band("mid"), TRACKS, ["Mids", "Mitten"]),
+        (band("high"), TRACKS, ["Highs", "Höhen"]),
+        (
+            &band("low")["properties"]["frequency"],
+            TRACKS,
+            ["Frequency", "Frequenz"],
+        ),
+        (hits("attack"), TRACKS, ["Hit attack", "Anschlag"]),
+        (hits("sustain"), TRACKS, ["Hit sustain", "Ausklang"]),
+    ] {
+        let words = descriptions(argument);
+        let described = words.split_whitespace().collect::<Vec<_>>().join(" ");
+        for name in names.map(|name| format!("\"{name}\"")) {
+            assert!(texts.contains(&name), "the app no longer says {name}");
+            assert!(described.contains(&name), "{name}: {described}");
+        }
+    }
+}
+
+/// Every description in `schema`.
+fn descriptions(schema: &Value) -> String {
+    match schema {
+        Value::Object(fields) => fields
+            .iter()
+            .map(|(key, value)| match value.as_str() {
+                Some(text) if key == "description" => format!("{text}\n"),
+                _ => descriptions(value),
+            })
+            .collect(),
+        Value::Array(items) => items.iter().map(descriptions).collect(),
+        _ => String::new(),
+    }
+}

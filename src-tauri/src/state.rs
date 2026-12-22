@@ -54,6 +54,11 @@ impl AppState {
         let _ = app.emit("master-tracks-changed", ());
     }
 
+    /// An agent changed the own curves, so an open dialog has to ask for them again.
+    pub(crate) fn master_curves_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
+        let _ = app.emit("master-curves-changed", ());
+    }
+
     pub(crate) fn work_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
         let _ = app.emit("work-queue-changed", ());
     }
