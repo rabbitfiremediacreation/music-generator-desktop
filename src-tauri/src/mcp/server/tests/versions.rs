@@ -425,7 +425,7 @@ async fn an_agent_computes_a_curve_from_library_songs_and_masters_with_it() {
 }
 
 /// Two seconds of a square wave at 500 Hz with 16 bit.
-fn square_wave() -> Vec<u8> {
+pub(super) fn square_wave() -> Vec<u8> {
     let mut wav = Vec::new();
     header(&mut wav, WaveFormat::Pcm16, 96_000, 48_000, 1).unwrap();
     wav.extend((0..96_000).flat_map(|frame| {
@@ -436,7 +436,7 @@ fn square_wave() -> Vec<u8> {
 }
 
 /// The operation that `accepted` names, once it has ended.
-async fn finished(server: &MusicServer<MockRuntime>, accepted: Value) -> Value {
+pub(super) async fn finished(server: &MusicServer<MockRuntime>, accepted: Value) -> Value {
     loop {
         let args = json!({"operation_id": accepted["operation_id"]});
         let found = call(server, "get_operations", args).await.unwrap();

@@ -3,6 +3,7 @@ mod curves;
 mod files;
 mod installed_models;
 mod models;
+mod proposal;
 mod schemas;
 pub(super) mod stems;
 mod tasks;
@@ -22,6 +23,7 @@ use tauri::{AppHandle, Emitter, Manager};
 pub fn tools() -> Vec<Value> {
     let mut tools = schemas::tools();
     tools.extend(curves::tools());
+    tools.push(proposal::tool());
     tools.extend(stems::tools());
     tools
 }
@@ -67,6 +69,9 @@ pub async fn call<R: tauri::Runtime>(
         "analyze_audio" => files::analyze(state, app, args),
         "list_master_curves" => curves::list(&state),
         "create_master_curve" => curves::create(state, app, args),
+        "rename_master_curve" => curves::rename(&state, &args),
+        "delete_master_curve" => curves::delete(&state, &args),
+        "propose_master" => proposal::start(state, app, args),
         "export_file" => files::export(state, app, args),
         "preview_import" => files::preview_import(state, args).await,
         "preview_library_move" => files::preview_move(state, args).await,

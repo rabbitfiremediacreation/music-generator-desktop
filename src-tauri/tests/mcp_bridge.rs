@@ -139,17 +139,28 @@ async fn forwards_jsonrpc(binary: &str) {
         assert!(response.get("result").is_some(), "{response}");
         assert!(!line.contains(TOKEN));
     }
-    stdin.write_all(b"not-json\n").await.unwrap();
-    stdin.flush().await.unwrap();
-    let line = tokio::time::timeout(Duration::from_secs(3), stdout.next_line())
-        .await
-        .unwrap()
-        .unwrap()
-        .unwrap();
-    assert_eq!(
-        serde_json::from_str::<Value>(&line).unwrap()["error"]["code"],
-        -32700
-    );
+    for (line, code) in [
+        ("not-json", -32700),
+        (
+            r#"{"jsonrpc":"2.0","id":5,"method":"subscriptions/listen","params":{}}"#,
+            -32601,
+        ),
+    ] {
+        stdin
+            .write_all(format!("{line}\n").as_bytes())
+            .await
+            .unwrap();
+        stdin.flush().await.unwrap();
+        let answer = tokio::time::timeout(Duration::from_secs(3), stdout.next_line())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&answer).unwrap()["error"]["code"],
+            code
+        );
+    }
     drop(stdin);
     assert!(tokio::time::timeout(Duration::from_secs(3), child.wait())
         .await

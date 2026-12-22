@@ -4,11 +4,11 @@ fn text(maximum: u32) -> Value {
     json!({"type": "string", "maxLength": maximum})
 }
 
-pub(super) fn id() -> Value {
+pub(in crate::mcp) fn id() -> Value {
     json!({"type": "string", "minLength": 1, "maxLength": 200})
 }
 
-pub(super) fn confirm() -> Value {
+pub(in crate::mcp) fn confirm() -> Value {
     json!({"type": "boolean", "const": true, "description": "The user's explicit agreement. Without it, elicitation-capable clients ask the user and others receive an error."})
 }
 
@@ -42,7 +42,7 @@ fn yue2_options() -> Value {
 }
 
 /// The app's own option types describe themselves, so schema and checks share their limits.
-pub(super) fn described<T: schemars::JsonSchema>() -> Value {
+pub(in crate::mcp) fn described<T: schemars::JsonSchema>() -> Value {
     schemars::generate::SchemaSettings::draft2020_12()
         .with(|settings| {
             settings.inline_subschemas = true;

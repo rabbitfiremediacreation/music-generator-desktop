@@ -127,6 +127,10 @@ async fn run(info: ConnectionInfo) -> Result<()> {
                 continue;
             }
         };
+        if request["method"] == "subscriptions/listen" {
+            write_message(&output, &json!({"jsonrpc":"2.0","id":request["id"],"error":{"code":-32601,"message":"This adapter forwards single answers and no streams. Reconnect it after an app update."}})).await?;
+            continue;
+        }
         let initialization = request["method"] == "initialize";
         let client = client.clone();
         let info = info.clone();

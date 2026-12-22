@@ -1,3 +1,5 @@
+mod mastering;
+
 use super::*;
 use std::collections::BTreeMap;
 
@@ -12,7 +14,7 @@ fn definitions() -> BTreeMap<String, Value> {
 fn public_vocabulary_has_unique_tools_and_no_superseded_aliases() {
     let all = definitions();
     assert_eq!(tools().len(), all.len());
-    assert_eq!(all.len(), 27 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(all.len(), 30 + crate::mcp::operations::stems::NAMES.len());
     for name in crate::mcp::operations::stems::NAMES {
         assert!(all.contains_key(*name), "{name}");
     }
@@ -252,7 +254,12 @@ fn schemas_express_selective_context_and_broad_model_cancellation_effects() {
     assert_eq!(tools["set_models"]["annotations"]["openWorldHint"], true);
     assert_eq!(tools["cancel_job"]["annotations"]["destructiveHint"], true);
     assert_eq!(tools["cancel_job"]["annotations"]["idempotentHint"], true);
-    for name in ["update_song", "save_folder", "update_settings"] {
+    for name in [
+        "update_song",
+        "save_folder",
+        "update_settings",
+        "rename_master_curve",
+    ] {
         assert_eq!(tools[name]["annotations"]["destructiveHint"], true);
     }
 }

@@ -42,10 +42,11 @@ const FLUSH: f64 = 1e-15;
 #[serde(default)]
 #[schemars(deny_unknown_fields)]
 pub struct Transients {
-    /// The first 10 to 40 ms of every hit.
+    /// The first 10 to 40 ms of every hit. In the app: "Hit attack" (German "Anschlag").
     #[schemars(range(min = Self::LIMITS.0, max = Self::LIMITS.1))]
     pub attack: f64,
-    /// Sounds that fade after a hit, while they fade.
+    /// Sounds that fade after a hit, while they fade. In the app: "Hit sustain" (German
+    /// "Ausklang").
     #[schemars(range(min = Self::LIMITS.0, max = Self::LIMITS.1))]
     pub sustain: f64,
 }

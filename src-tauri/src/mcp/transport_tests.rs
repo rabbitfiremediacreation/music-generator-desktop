@@ -325,6 +325,22 @@ async fn http_client_controls_the_shared_library_and_enforces_access() {
             .status(),
         StatusCode::PAYLOAD_TOO_LARGE
     );
+    let mut listening = post(
+        json!({"jsonrpc":"2.0","id":9,"method":"subscriptions/listen","params":{
+            "notifications":{"toolsListChanged":true},"_meta":meta
+        }}),
+    )
+    .header("Mcp-Method", "subscriptions/listen")
+    .send()
+    .await
+    .unwrap()
+    .error_for_status()
+    .unwrap();
+    let mut events = String::new();
+    while !events.contains("notifications/tools/list_changed") {
+        let chunk = listening.chunk().await.unwrap().expect("open stream");
+        events.push_str(std::str::from_utf8(&chunk).unwrap());
+    }
     println!("MCP HTTP integration: legacy initialize + modern discovery, {} tools, authenticated folder creation, shared running song, Origin/Host/token guards and 1 MiB limit passed.", tools.len());
     state.begin_shutdown();
     tokio::time::timeout(std::time::Duration::from_secs(3), server)

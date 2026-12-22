@@ -6,7 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// Holds the loud passages of a track together. The track keeps its loudness, because the
-/// compressor makes up for what it takes away.
+/// compressor makes up for what it takes away. In the app: "Compression" (German "Kompression").
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[schemars(deny_unknown_fields)]
 pub struct Compressor {
@@ -99,9 +99,10 @@ impl TrackSettings {
     }
 }
 
-/// Compressor, equalizer and transients of the separated tracks, only with `tracks`. A missing
-/// track follows the proposal of the app, which measures the track and looks at the preset. After
-/// a master, `result.treatment` tells what every track got.
+/// Compressor, equalizer and transients of the separated tracks, only with `tracks`. In the app:
+/// "Treat tracks" (German "Spuren bearbeiten"). A missing track follows the proposal of the app,
+/// which measures the track and looks at the preset. After a master, `result.treatment` tells what
+/// every track got.
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[serde(default)]
 #[schemars(deny_unknown_fields)]
