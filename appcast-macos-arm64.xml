@@ -5,19 +5,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.0</title>
-      <sparkle:version>735</sparkle:version>
+      <sparkle:version>761</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-729</h2>
+      <description><![CDATA[<h2>Changes since develop-735</h2>
 <ul>
-<li>Mastering: Tiefbass gezielt kontrollieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/539">#539</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/525">#525 Mastering: Tiefbass gezielt kontrollieren</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/523">#523 Mastering: Klangbalance und Lautheit an einen Referenzsong angleichen</a></li>
-<li>Labs: ACE Music v1 Flash mit nativer Vulkan-Engine (HIGHLY EXPERIMENTAL) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/541">#541</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/540">#540 Labs: ACE Music v1 Flash unter Windows mit nativer Vulkan-Engine (nur Dev-Build)</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502">#502 ACE Music v1 Flash: Windows für 0.5.0 abschalten, bis der Defender-Fund geklärt ist</a></li>
+<li>Count the tokens of a description like the engine does (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/552">#552</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/550">#550 Songeditor: Token für Mimetic A0 und DiffRhythm 2 wirklich zählen</a></li>
+<li>Show how much room a model leaves for description and lyrics (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/551">#551</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/549">#549 Songeditor: freien Platz für Beschreibung und Songtext je Modell anzeigen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/550">#550 Songeditor: Token für Mimetic A0 und DiffRhythm 2 wirklich zählen</a></li>
+<li>Website: Mastering-Seite auf 0.5.0 zurücksetzen, Text für 0.6.0 als Entwurf (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/555">#555</a>)</li>
+<li>Mastering: Veraltete Spurvorschläge während der Neuberechnung ausblenden (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/542">#542</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/537">#537 Mastering: Veraltete Spurvorschläge während der Neuberechnung sperren</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/f7e3b4128a87a286a1617c03ab5c3326e120d8f3...d40898a529a9cd4444406e0190fd40f600c680bc">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-735/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="+0FY9rsVD7P/PFwTWwxqDiUzEcn7PnoaUsPDFfkCGl4EyVo3Fx+rSnKqKkyUGEzno44m/KZBIdA3RALsRnUyBw==" length="43103573" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/d40898a529a9cd4444406e0190fd40f600c680bc...4618e79574ba6c0ba9f547d9a985eaa100ae9f92">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-761/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="x0peAvkSxYtpOz/iOjC+qAveixypCIR+7Ilfa8/wPdt7uqqTlLVQkvcy52qg+/UcTmIuM6nqDdX/LydzO5LyBQ==" length="43687764" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 5l8rZ5DgyteYmYr7ty0QGyer0zPLhdgg5Sj8/5Btz97TLLR2zrP6y3THMFa4QvVw85xCVk3A7uSSpJH5yTjoBw==
-length: 2322
+edSignature: mn5AT04NmVK6n8J1FNzx8Kz3f4FEd+SdFF3yl3V56BTPYf1mWEkgVhcRvSrtzj+62oX7wwoNpihhklhWx7VZBw==
+length: 2694
 -->
