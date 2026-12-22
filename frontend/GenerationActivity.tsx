@@ -16,8 +16,13 @@ type ActivityProgressProps = {
   value?: number; remaining?: number | null; approximate?: boolean;
 };
 
+/** An engine that only reports that it is running gives no basis for a percentage. */
+export function knownPercent(progress?: Pick<JobProgress, "phase" | "step" | "overall_percent"> | null) {
+  return progress?.phase === "generation" && progress.step === null ? undefined : progress?.overall_percent;
+}
+
 export function GenerationProgress({ progress, ...props }: Omit<ActivityProgressProps, "value" | "remaining" | "approximate"> & { progress?: JobProgress | null }) {
-  return <ActivityProgress {...props} value={progress?.overall_percent} remaining={progress?.estimated_remaining_seconds} approximate />;
+  return <ActivityProgress {...props} value={knownPercent(progress)} remaining={progress?.estimated_remaining_seconds} approximate />;
 }
 
 export function ActivityProgress({ value, remaining, approximate, label, details, remainingLabel, wave = true, className = "" }: ActivityProgressProps) {

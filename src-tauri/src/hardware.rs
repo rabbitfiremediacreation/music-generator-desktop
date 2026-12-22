@@ -6,7 +6,7 @@ mod graphics;
 mod recommendation;
 pub use cuda::{CudaCompatibility, NvidiaGpu};
 pub use graphics::cli;
-pub(crate) use graphics::vulkan_environment;
+pub(crate) use graphics::{vulkan_card, vulkan_environment};
 pub use recommendation::{recommend, GpuMemory};
 
 #[derive(Debug, Clone, Serialize)]
@@ -150,6 +150,11 @@ fn adapter() -> Adapter {
         .or_else(|| graphics::detect().map(Adapter::from))
         .or_else(|| windows_adapter_names().map(Adapter::named))
         .unwrap_or_else(|| Adapter::named(std::env::consts::ARCH.into()))
+}
+
+/// Names of all graphics cards where the system lists them, otherwise of the detected one.
+pub(crate) fn graphics_cards() -> String {
+    windows_adapter_names().unwrap_or_else(|| inspect().gpu.clone())
 }
 
 /// Older drivers reject the compute columns, so retry with the two basic ones.

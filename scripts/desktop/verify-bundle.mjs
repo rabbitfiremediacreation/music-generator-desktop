@@ -23,6 +23,7 @@ import { diffrhythm2ArtifactSuffix, diffrhythm2Enabled, verifyDiffRhythm2 } from
 import { appcastUrl, macUpdateRelease } from "./macos-updater.mjs";
 import { appcastName } from "./release-assets.mjs";
 import { verifyFlashMlx } from "./prepare-flash-mlx.mjs";
+import { packagesFlashVulkan, verifyFlashVulkan } from "./prepare-flash-vulkan.mjs";
 import { verifyFlashRuntime } from "./prepare-flash-runtime.mjs";
 import { shipsFlash } from "./engine-recipes.mjs";
 import { verifyFlashBoundary } from "./flash-boundary.mjs";
@@ -138,6 +139,9 @@ try {
     assert.deepEqual(probe.outputs, ["vocal", "lead-vocal", "saxophone", "residual"]);
     console.log(`Verified Mega 53 ${probe.revision} CPU inference from the relocated ${platform} app`);
   }
+  const labsEngine = extracted.find(file => /^one-ace-flash(\.exe)?$/.test(path.basename(file)));
+  assert.equal(Boolean(labsEngine), packagesFlashVulkan(process.env.MUSIC_GENERATOR_UPDATE_BUILD), "Unexpected Labs engine availability");
+  if (labsEngine) await verifyFlashVulkan(path.join(path.dirname(app), "labs/flash-vulkan"));
   let engines;
   if (platform === "macos") {
     engines = {};

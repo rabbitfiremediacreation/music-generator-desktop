@@ -27,6 +27,7 @@ src-tauri/resources/engine/*
 src-tauri/resources/WebView2/
 src-tauri/resources/desktop-utilities/
 src-tauri/resources/cover-art/
+src-tauri/resources/labs/
 
 # Native / CMake build output
 build/

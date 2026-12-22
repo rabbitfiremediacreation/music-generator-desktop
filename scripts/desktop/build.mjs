@@ -11,11 +11,13 @@ import { packageEngines, utilityResources } from "./engine-packages.mjs";
 import { createMacDiskImage } from "./macos-dmg.mjs";
 import { recordTitle } from "./prepare-title.mjs";
 import { diffrhythm2ArtifactSuffix, diffrhythm2Enabled, prepareDiffRhythm2 } from "./prepare-diffrhythm2.mjs";
+import { labsResources, packagesFlashVulkan, prepareFlashVulkan } from "./prepare-flash-vulkan.mjs";
 import { recordMagenta, verifyMagenta } from "./prepare-magenta.mjs";
 import { buildBranding, buildIconConfig } from "./build-branding.mjs";
 import { architecture, exists, files, hash, platform, root, run, target as desktop } from "./common.mjs";
 
 const diffRhythm2 = diffrhythm2Enabled(process.env.MUSIC_GENERATOR_DIFFRHYTHM2, desktop);
+const flashVulkan = packagesFlashVulkan(process.env.MUSIC_GENERATOR_UPDATE_BUILD);
 const audioCraftBundle = process.argv.includes("--audiocraft");
 const audioCraft = audioCraftBundle || process.env.MUSIC_GENERATOR_AUDIOCRAFT === "1";
 if (audioCraft && (platform !== "macos" || architecture !== "arm64")) {
@@ -32,12 +34,13 @@ for (const key of Object.keys(process.env)) {
   if (key.startsWith("APPLE_") || key === "SPARKLE_PRIVATE_KEY") delete process.env[key];
 }
 const provenance = await prepareEngine();
+if (flashVulkan) await prepareFlashVulkan();
 const name = `Music-Generator-${pkg.version}`;
 const cli = path.join(root,"node_modules/@tauri-apps/cli/tauri.js");
 const target = path.join(root,"src-tauri/target/release");
 let artifact;
 const artifacts = [];
-const resources = { "resources/desktop-utilities/": "engine/" };
+const resources = { "resources/desktop-utilities/": "engine/", ...flashVulkan && { "resources/labs/": "labs/" } };
 const workRoot = platform === "windows" ? target : tmpdir();
 await mkdir(workRoot, { recursive: true });
 const work = await mkdtemp(path.join(workRoot, "music-desktop-release-"));
@@ -144,6 +147,7 @@ try {
     await cp(path.join(target,"music-generator.exe"),path.join(portable,"Music Generator.exe"));
     await cp(path.join(target,"music-generator-mcp.exe"),path.join(portable,"music-generator-mcp.exe"));
     await cp(utilityResources,path.join(portable,"engine"),{recursive:true});
+    if (flashVulkan) await cp(labsResources,path.join(portable,"labs"),{recursive:true});
     await cp(runtimeDir,path.join(portable,"WebView2"),{recursive:true});
     await cp(path.join(root,"LICENSE"),path.join(portable,"LICENSE"));
     await cp(path.join(root,"THIRD_PARTY_NOTICES.md"),path.join(portable,"THIRD_PARTY_NOTICES.md"));

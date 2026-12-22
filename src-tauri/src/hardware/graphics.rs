@@ -27,17 +27,30 @@ pub(super) fn detect() -> Option<GraphicsAdapter> {
         .find_map(|line| serde_json::from_str(line).ok())
 }
 
+/// The adapter for GGML's Vulkan backend. Respects a card that the user selected for this app.
+fn selected() -> Option<&'static GraphicsAdapter> {
+    static SELECTED: OnceLock<Option<GraphicsAdapter>> = OnceLock::new();
+    let select = || {
+        std::env::var_os(VISIBLE_DEVICES)
+            .is_none()
+            .then(detect)
+            .flatten()
+    };
+    SELECTED.get_or_init(select).as_ref()
+}
+
+/// Name of the card that [`vulkan_environment`] picks.
+pub(crate) fn vulkan_card() -> Option<&'static str> {
+    selected().map(|adapter| adapter.name.as_str())
+}
+
 /// Run GGML's Vulkan backend on the adapter from the hardware check. Integrated graphics can
 /// be listed first. Short peaks may use system memory instead of ending the job.
 pub(crate) fn vulkan_environment() -> &'static [(&'static str, String)] {
     static ENVIRONMENT: OnceLock<Vec<(&str, String)>> = OnceLock::new();
     ENVIRONMENT.get_or_init(|| {
         let mut environment = vec![("GGML_VK_ALLOW_SYSMEM_FALLBACK", "1".to_owned())];
-        // Respect a card that the user selected for this app.
-        if std::env::var_os(VISIBLE_DEVICES).is_none() {
-            environment
-                .extend(detect().map(|adapter| (VISIBLE_DEVICES, adapter.index.to_string())));
-        }
+        environment.extend(selected().map(|adapter| (VISIBLE_DEVICES, adapter.index.to_string())));
         environment
     })
 }

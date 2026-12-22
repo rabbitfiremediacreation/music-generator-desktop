@@ -1,19 +1,17 @@
 import { useRef } from "react";
 import { InferenceGroup } from "../react/generation/InferenceGroup";
 import { InferenceSlider } from "../react/generation/InferenceSlider";
-import { VOCAL_LANGUAGES } from "../react/generation/form-state";
 import { useI18n } from "../react/i18n";
 import { Switch } from "../Switch";
 import { FlashSamplingFields } from "./FlashCreativity";
 import { FlashMethod } from "./FlashMethod";
 import { FlashOctaves } from "./FlashOctaves";
 import { FlashPlanCaption } from "./FlashPlanCaption";
+import { FlashPlanFields } from "./FlashPlanFields";
 import { flashText } from "./messages";
 import { tuningText } from "./tuning-messages";
 import type { FlashOptions } from "./types";
 
-const notes = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-const meters = { "4": "4/4", "3": "3/4", "6": "6/8", "2": "2/4" };
 const composeModes = { auto: undefined, on: true, off: false } as const;
 type ComposeMode = keyof typeof composeModes;
 
@@ -23,14 +21,11 @@ const withoutScore: FlashOptions = { score: undefined, score_semitones: undefine
 export function FlashFields({ options, onChange, instrumental }: {
   options: FlashOptions; onChange: (options: FlashOptions) => void; instrumental: boolean;
 }) {
-  const { t, language } = useI18n();
+  const { language } = useI18n();
   const text = flashText(language);
   const file = useRef<HTMLInputElement>(null);
   const update = (patch: FlashOptions) => onChange({ ...options, ...patch });
   const hasScore = Boolean(options.score?.trim());
-  const harmony = { major: language === "de" ? "Dur" : "major", minor: language === "de" ? "Moll" : "minor" };
-  const keys = notes.flatMap(note => (["major", "minor"] as const).map(mode => ({ value: `${note} ${mode}`, label: `${note} ${harmony[mode]}` })));
-  if (options.keyscale && !keys.some(key => key.value === options.keyscale)) keys.push({ value: options.keyscale, label: options.keyscale });
   const compose = (Object.keys(composeModes) as ComposeMode[]).find(mode => composeModes[mode] === options.compose) ?? "auto";
   return <div className="inference-settings-groups" role="group" aria-label={text.options}>
     <InferenceGroup title={text.score_group} open={options.score !== undefined} help={<>
@@ -63,27 +58,7 @@ export function FlashFields({ options, onChange, instrumental }: {
       </div>}
     </InferenceGroup>
     <InferenceGroup title={text.hints_group} help={text.hints_text}>
-      <div className="inference-grid">
-        <label className="field"><span className="lbl">{text.bpm}</span>
-          <input name="flash_bpm" type="number" min={1} max={300} placeholder={text.auto} value={options.bpm ?? ""}
-            onChange={event => update({ bpm: event.currentTarget.value === "" ? undefined : event.currentTarget.valueAsNumber })} />
-        </label>
-        <label className="field"><span className="lbl">{text.keyscale}</span>
-          <select name="flash_keyscale" value={options.keyscale ?? ""} onChange={event => update({ keyscale: event.currentTarget.value || undefined })}>
-            <option value="">{text.auto}</option>{keys.map(key => <option key={key.value} value={key.value}>{key.label}</option>)}
-          </select>
-        </label>
-        <label className="field"><span className="lbl">{text.timesignature}</span>
-          <select name="flash_timesignature" value={options.timesignature ?? ""} onChange={event => update({ timesignature: event.currentTarget.value || undefined })}>
-            <option value="">{text.auto}</option>{Object.entries(meters).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        {!instrumental && <label className="field"><span className="lbl">{text.language}</span>
-          <select name="flash_language" value={options.language ?? ""} onChange={event => update({ language: event.currentTarget.value || undefined })}>
-            <option value="">{text.auto}</option>{VOCAL_LANGUAGES.map(code => <option key={code} value={code}>{t(code)}</option>)}
-          </select>
-        </label>}
-      </div>
+      <FlashPlanFields options={options} update={update} instrumental={instrumental} />
     </InferenceGroup>
     <FlashPlanCaption options={options} update={update} />
     <FlashSamplingFields options={options} update={update} />

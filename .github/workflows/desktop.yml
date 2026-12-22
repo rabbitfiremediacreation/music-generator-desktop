@@ -124,6 +124,15 @@ jobs:
           if ! git diff --quiet HEAD^1 HEAD -- src-tauri/src/stems scripts/desktop/stems-runtime; then
             echo 'MUSIC_GENERATOR_VERIFY_MEGA53=1' >> "$GITHUB_ENV"
           fi
+      # Only Develop packages contain the Labs engine. A pull request compiles it when its recipe changes.
+      - name: Decide whether to build the Labs Vulkan engine
+        id: labs
+        if: runner.os == 'Windows' && (env.UPDATE_STREAM == 'develop' || github.event_name == 'pull_request')
+        shell: bash
+        run: |
+          if [[ "$UPDATE_STREAM" == develop ]] || ! git diff --quiet HEAD^1 HEAD -- models/flash-vulkan-runtime.json scripts/desktop/prepare-flash-vulkan.mjs; then
+            echo 'engine=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         if: env.MUSIC_GENERATOR_VERIFY_MEGA53 == '1'
         with:
@@ -186,8 +195,14 @@ jobs:
         id: compilation
         if: runner.os != 'macOS' && steps.shared-runtime.outputs.restored != 'true'
         run: node scripts/desktop/cache-runtime.mjs check-compilation
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: labs-cache
+        if: steps.labs.outputs.engine == 'true'
+        with:
+          path: src-tauri/resources/labs
+          key: labs-flash-vulkan-${{ matrix.name }}-${{ hashFiles('models/flash-vulkan-runtime.json', 'scripts/desktop/prepare-flash-vulkan.mjs') }}
       - name: Pinned Vulkan SDK
-        if: steps.compilation.outputs.vulkan == 'true'
+        if: steps.compilation.outputs.vulkan == 'true' || (steps.labs.outputs.engine == 'true' && steps.labs-cache.outputs.cache-hit != 'true')
         shell: bash
         run: bash scripts/desktop/prepare-vulkan.sh
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -205,6 +220,9 @@ jobs:
             src-tauri/resources/engine
             src-tauri/resources/WebView2
           key: ${{ steps.runtime-key.outputs.key }}
+      - name: Build and verify the Labs Vulkan engine
+        if: steps.labs.outputs.engine == 'true'
+        run: node scripts/desktop/prepare-flash-vulkan.mjs
       - run: npm run bundle
         if: env.SIGN_MACOS != 'true'
         env:
@@ -217,6 +235,8 @@ jobs:
       - name: Verify Windows MSI installation and removal
         if: runner.os == 'Windows'
         timeout-minutes: 25
+        env:
+          MUSIC_GENERATOR_UPDATE_BUILD: ${{ env.UPDATE_STREAM != '' && format('{0}-{1}', env.UPDATE_STREAM, github.run_number) || '' }}
         run: node scripts/desktop/verify-bundle.mjs --msi
       - name: Upload Windows Installer diagnostics
         if: always() && runner.os == 'Windows'

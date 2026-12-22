@@ -43,8 +43,15 @@ fn enqueue(
                 "The active model changed. Reopen the generation form and try again",
             ));
         }
-        catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
+        let catalog = catalog::catalog();
+        if current_only {
+            catalog.ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
+        } else {
+            catalog.ensure_admitted(&settings, &selection, Some(hardware))?;
+        }
         catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
+        let caption = crate::model_conditioning::caption(request, &selection.provider);
+        crate::labs::ensure_request(&selection, request, &caption)?;
         ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
         ensure_flash_source(state, &selection, request)?;
@@ -207,7 +214,7 @@ fn ensure_saved_request(state: &AppState, song: &Song) -> Result<()> {
     let hardware = crate::hardware::inspect();
     let settings = state.db.settings()?;
     let selection = profile_for_song(&settings, &song.params)?;
-    catalog::catalog().ensure_allowed(&selection, settings.expert_mode, Some(hardware))?;
+    catalog::catalog().ensure_admitted(&settings, &selection, Some(hardware))?;
     catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
     validate_saved_profile(&selection, &song.params)?;
     ensure_lora_runtime(state, &selection, !song.params["lora"].is_null())?;

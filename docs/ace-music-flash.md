@@ -2,11 +2,11 @@
 
 Optionale, lokal rechnende Engine mit dem Modell von [ACE Music](https://acemusic.ai). Sie ergänzt ACE-Step und die übrigen Engines. Ohne Auswahl und Zustimmung lädt, startet und installiert die App dafür nichts. Standardauswahl, Songs, Presets und installierte Modelle bleiben unverändert.
 
-[Aufgaben vor einer Veröffentlichung und Zuordnung der Auflagen](ace-music-flash-release.md)
+[Aufgaben vor einer Veröffentlichung und Zuordnung der Auflagen](ace-music-flash-release.md) · [Labs: Vulkan-Engine ohne Python](ace-music-flash-vulkan.md)
 
 ## Windows vorerst nicht verfügbar
 
-Beim ersten Test unter Windows 11 hat Microsoft Defender den Dienst `acemusic.exe` aus dem offiziellen Release 0.3.2 als Trojaner eingestuft und unter Quarantäne gestellt. Ein Fehlalarm ist wahrscheinlich, aber nicht bewiesen. Bis das geklärt ist, bietet die App Flash unter Windows nicht an ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)):
+Beim ersten Test unter Windows 11 hat Microsoft Defender den Dienst `acemusic.exe` aus dem offiziellen Release 0.3.2 als Trojaner eingestuft und unter Quarantäne gestellt. Ein Fehlalarm ist wahrscheinlich, aber nicht bewiesen. Bis das geklärt ist, bietet die App Flash unter Windows nicht an. Die einzige Ausnahme ist ein [Labs-Versuch in Develop-Versionen](ace-music-flash-vulkan.md), der diesen Dienst nicht verwendet ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)):
 
 - Modellauswahl, Modellmanager, MCP und Handy zeigen keine Flash-Variante zur Auswahl. Die App installiert und lädt nichts dafür.
 - Unter **Einstellungen → Engines** steht der Grund.

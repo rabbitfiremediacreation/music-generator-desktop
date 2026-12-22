@@ -80,6 +80,9 @@ pub struct Catalog {
     pub models: Vec<Asset>,
     #[serde(default)]
     pub profiles: Vec<ProviderProfile>,
+    /// Kept out of everything clients read. Only this build's Labs features use them.
+    #[serde(skip)]
+    pub(crate) labs: Vec<ProviderProfile>,
 }
 
 fn embedded_catalog() -> Catalog {
@@ -89,6 +92,7 @@ fn embedded_catalog() -> Catalog {
 pub fn catalog() -> Catalog {
     let mut catalog = embedded_catalog();
     hugging_face::extend(&mut catalog);
+    catalog.labs = crate::labs::profiles(&catalog);
     catalog
 }
 
@@ -185,6 +189,9 @@ impl Catalog {
         expert_mode: bool,
         hardware: Option<&Hardware>,
     ) -> Result<()> {
+        if crate::labs::contains(selection) {
+            return Err(message("flash_vulkan_labs_only"));
+        }
         self.required(selection)?;
         if let Some(profile) = self.profile(selection) {
             profile.ensure_released()?;
@@ -199,6 +206,25 @@ impl Catalog {
         if !expert_mode && !hardware.is_some_and(|hw| self.starter_profiles(hw).contains(selection))
         {
             return Err(message("expert_mode_required"));
+        }
+        Ok(())
+    }
+
+    /// Policy for single songs and downloads. Unlike `ensure_allowed`, which also guards the
+    /// active profile, it lets a Labs model through while its switch is on.
+    pub(crate) fn ensure_admitted(
+        &self,
+        settings: &Settings,
+        selection: &Selection,
+        hardware: Option<&Hardware>,
+    ) -> Result<()> {
+        if !crate::labs::contains(selection) {
+            return self.ensure_allowed(selection, settings.expert_mode, hardware);
+        }
+        crate::labs::ensure_enabled(settings, selection)?;
+        self.required(selection)?;
+        if let (Some(profile), Some(hardware)) = (self.profile(selection), hardware) {
+            profile.platform(hardware)?;
         }
         Ok(())
     }
@@ -391,6 +417,20 @@ pub async fn install_profile(
     activate_installed(db, &mut settings, selection, cancel)
 }
 
+/// Bytes still to download, counting what earlier attempts left behind.
+pub(crate) fn missing_bytes(root: &Path, models: &[Asset]) -> u64 {
+    models
+        .iter()
+        .filter(|model| !root.join(&model.file).is_file())
+        .map(|model| {
+            let partial = root.join(format!("{}.part", model.file)).metadata();
+            model
+                .estimated_bytes
+                .saturating_sub(partial.map_or(0, |metadata| metadata.len()))
+        })
+        .sum()
+}
+
 /// Verify and cache a profile's assets without activating it.
 pub(crate) async fn prepare_profile(
     catalog: &Catalog,
@@ -400,9 +440,9 @@ pub(crate) async fn prepare_profile(
     cancel: &CancellationToken,
     progress: impl Fn(crate::download::DownloadProgress) + Sync,
 ) -> Result<()> {
-    catalog.ensure_allowed(
+    catalog.ensure_admitted(
+        settings,
         selection,
-        settings.expert_mode,
         (!settings.expert_mode).then(crate::hardware::inspect),
     )?;
     crate::flash::consent::ensure(&selection.provider, &db.root)?;
@@ -415,18 +455,7 @@ pub(crate) async fn prepare_profile(
         return verify_imported_files(db, root, &models, cancel, &progress).await;
     }
     tokio::fs::create_dir_all(root).await?;
-    let missing: u64 = models
-        .iter()
-        .filter(|m| !root.join(&m.file).is_file())
-        .map(|m| {
-            m.estimated_bytes.saturating_sub(
-                root.join(format!("{}.part", m.file))
-                    .metadata()
-                    .map(|m| m.len())
-                    .unwrap_or(0),
-            )
-        })
-        .sum();
+    let missing = missing_bytes(root, &models);
     if missing > 0 {
         crate::download::ensure_space(root, missing.saturating_add(512 * 1024 * 1024))?;
     }
