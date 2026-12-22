@@ -30,3 +30,15 @@ it("rechecks the selected destination before moving and refreshes the library af
   await waitFor(() => expect(imported).toHaveBeenCalledWith("/new"));
   expect(client.getQueryState(["songs"])?.isInvalidated).toBe(true);
 });
+it("tells how many own curves stayed behind", async () => {
+  mocks.previewImport.mockResolvedValue(preview);
+  mocks.pickFolder.mockResolvedValue("/old");
+  mocks.importLibrary.mockResolvedValue({ songs: 3, files: 3, songs_dir: "/new", missing: [], skipped_curves: 2 });
+  render(<QueryClientProvider client={new QueryClient()}><I18nProvider><ImportDialog open mode="import" songsDirectory="/new" platform="windows" onClose={vi.fn()} /></I18nProvider></QueryClientProvider>);
+  const [source] = screen.getAllByRole("button");
+  fireEvent.click(source);
+  const start = [...document.querySelectorAll<HTMLButtonElement>("button.aktion")].at(-1)!;
+  await waitFor(() => expect(start.disabled).toBe(false));
+  fireEvent.click(start);
+  expect(await screen.findByText(/^(Own curves not imported|Nicht übernommene eigene Kurven).*: 2$/)).toBeTruthy();
+});

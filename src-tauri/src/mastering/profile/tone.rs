@@ -1,6 +1,7 @@
 //! Average spectrum of a song: summed up in a few wide bands and as a smoothed curve.
 use super::{
     super::curve::{edges, Curve, BODY},
+    cutoff::cutoff,
     decibels,
 };
 use crate::signal::fft::{pair_power, Spectrum, Transform, SIZE};
@@ -19,6 +20,7 @@ pub(super) struct Tone {
     frame: Vec<[f64; 2]>,
     spectrum: Box<Spectrum>,
     power: Vec<f64>,
+    frames: usize,
 }
 
 impl Tone {
@@ -29,6 +31,7 @@ impl Tone {
             frame: Vec::with_capacity(SIZE),
             spectrum: Box::new([[0.0; 2]; SIZE]),
             power: vec![0.0; SIZE / 2],
+            frames: 0,
         }
     }
 
@@ -42,6 +45,7 @@ impl Tone {
     fn add_frame(&mut self) {
         self.transform.analyze_pair(&self.frame, &mut self.spectrum);
         self.frame.clear();
+        self.frames += 1;
         for (bin, power) in self.power.iter_mut().enumerate() {
             *power += pair_power(&self.spectrum, bin);
         }
@@ -55,36 +59,52 @@ impl Tone {
         (sum > 0.0).then(|| decibels(sum / (to / from).log2()))
     }
 
-    /// Bass, warmth, presence and air compared with the body, and the smoothed long-term spectrum.
+    /// Bass, warmth, presence and air compared with the body, the smoothed long-term spectrum, how
+    /// far it lies above the noise of 16 bits and the frequency in hertz where the song ends.
     /// A band without any signal counts as balanced, because there is nothing to correct.
-    pub fn finish(self) -> ([f64; 4], Curve) {
+    pub fn finish(self) -> ([f64; 4], Curve, Curve, f64) {
         let body = self.level(BODY);
         let bands = BANDS.map(|band| {
             self.level(band)
                 .zip(body)
                 .map_or(0.0, |(level, body)| level - body)
         });
-        (bands, self.curve())
+        let spectrum = Curve::from_fn(|center| self.density(edges(center)));
+        let noise = self.noise();
+        let clearance = Curve::through(|center| {
+            let (from, to) = edges(center);
+            let bins = (to.min(self.rate / 2.0) - from) * SIZE as f64 / self.rate;
+            Some(self.density((from, to))? - decibels(noise * bins / (to / from).log2()))
+        });
+        let nyquist = self.rate / 2.0;
+        let top = cutoff(nyquist, |band| self.density(band)).unwrap_or(nyquist);
+        (bands, spectrum, clearance, top)
     }
 
-    /// Power per octave in every third of an octave. Each bin counts with the part of its width
-    /// that lies in the band, so that even the narrow bands of the bass get their share.
-    fn curve(&self) -> Curve {
+    /// The power that the noise of a 16-bit file adds to every bin of `power`. Rounding with the
+    /// usual triangular dither has a variance of a quarter of a squared step. It lies evenly over
+    /// all bins of both channels, weighted by the window.
+    fn noise(&self) -> f64 {
+        let step: f64 = 1.0 / 32_768.0;
+        let window: f64 = self.transform.window.iter().map(|gain| gain * gain).sum();
+        2.0 * step * step / 4.0 * window * self.frames as f64
+    }
+
+    /// Power per octave between two frequencies, as far as the sample rate reaches. Each bin counts
+    /// with the part of its width that lies in between, so that even the narrow bands of the bass
+    /// get their share.
+    fn density(&self, (from, to): (f64, f64)) -> Option<f64> {
         let width = self.rate / SIZE as f64;
-        let nyquist = self.rate / 2.0;
-        Curve::from_fn(|center| {
-            let (from, to) = edges(center);
-            let to = to.min(nyquist);
-            let power: f64 = self
-                .power
-                .iter()
-                .enumerate()
-                .map(|(bin, power)| {
-                    let (low, high) = ((bin as f64 - 0.5) * width, (bin as f64 + 0.5) * width);
-                    power * ((high.min(to) - low.max(from)) / width).max(0.0)
-                })
-                .sum();
-            (from < to && power > 0.0).then(|| decibels(power / (to / from).log2()))
-        })
+        let to = to.min(self.rate / 2.0);
+        let power: f64 = self
+            .power
+            .iter()
+            .enumerate()
+            .map(|(bin, power)| {
+                let (low, high) = ((bin as f64 - 0.5) * width, (bin as f64 + 0.5) * width);
+                power * ((high.min(to) - low.max(from)) / width).max(0.0)
+            })
+            .sum();
+        (from < to && power > 0.0).then(|| decibels(power / (to / from).log2()))
     }
 }

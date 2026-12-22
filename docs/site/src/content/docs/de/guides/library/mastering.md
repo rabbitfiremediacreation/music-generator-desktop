@@ -50,6 +50,23 @@ Die **Stilstärke** legt fest, wie weit die Stilrichtung über die Grenzen des P
 
 Mehr Bass bringen auch **Druckvoll** und **Warm** und, mit getrennten Spuren, der Vorschlag für das Schlagzeug. Die Bassspur behält ihren Klang und wird nur verdichtet.
 
+## Eigene Kurven
+
+Gefällt dir die Klangbalance bestimmter Songs, berechnest du daraus eine eigene Zielkurve:
+
+1. Öffne im Fenster **Mastern** den Bereich **Eigene Kurven**.
+2. Gib der Kurve einen Namen.
+3. Hake Songs aus der Bibliothek an oder wähle mit **Dateien hinzufügen …** Aufnahmen von deinem Rechner. Beides lässt sich mischen, bis zu 20 Songs.
+4. Klicke auf **Kurve berechnen**. **Berechnung abbrechen** stoppt die Messung.
+
+Die neue Kurve steht dann bei der **Stilrichtung** und ist gleich ausgewählt. Mehrere Songs zählen gleich viel, egal wie laut oder lang sie sind. Stilstärke und Grenzen gelten wie bei jeder Stilrichtung: Dein Song nähert sich der Kurve an, wird aber nicht verbogen.
+
+Gespeichert wird nur die Kurve auf deinem Gerät, nicht die Songs und nicht, woher sie stammen. Im selben Bereich kannst du Kurven umbenennen und löschen. Fertige und wartende Master behalten ihre Kurve auch danach. Für einen neuen Master mit einer gelöschten Kurve wählst du eine andere.
+
+Möglich sind WAV, MP3, FLAC, M4A und Ogg Vorbis bis 250 MB und 30 Minuten. FLAC, M4A und Ogg gehen bis etwa 11 Minuten.
+
+Nimm vollständige Songs in guter Qualität, mit vollen Höhen und in normaler Lautstärke. Endet auch nur einer davon unter 17 kHz, wie viele MP3s mit 128 kbit/s, lässt der Master Präsenz und Luft deines Songs unverändert. Dasselbe gilt für sehr leise Aufnahmen, deren Höhen im Rauschen liegen.
+
 ## Stereosumme oder getrennte Spuren?
 
 - **Stereosumme** bearbeitet den Song als Ganzes. Das geht schneller und braucht kein weiteres Modell.

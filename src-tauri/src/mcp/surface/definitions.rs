@@ -14,6 +14,8 @@ pub(super) const FORWARDED: &[&str] = &[
     "update_settings",
     "suggest_music_from_images",
     "analyze_audio",
+    "list_master_curves",
+    "create_master_curve",
     "export_file",
     "preview_import",
     "preview_library_move",
@@ -93,6 +95,7 @@ pub(super) fn tools() -> Vec<Value> {
             "download_title_model"
                 | "suggest_music_from_images"
                 | "analyze_audio"
+                | "create_master_curve"
                 | "export_file"
                 | "import_library"
         ) {

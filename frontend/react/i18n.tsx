@@ -33,6 +33,7 @@ import "../labs/messages";
 import "../mastering/i18n";
 import "../mastering/track-i18n";
 import "../mastering/style-i18n";
+import "../mastering/curve-i18n";
 import "../theme-image-i18n";
 import "../cybertek/i18n";
 import "../models-folder-i18n";

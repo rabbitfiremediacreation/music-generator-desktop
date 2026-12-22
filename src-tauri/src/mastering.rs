@@ -11,6 +11,7 @@ mod deesser;
 mod excerpt;
 mod gain;
 mod goal;
+pub(crate) mod latest_request;
 mod level;
 mod limiter;
 mod loudness;
@@ -19,10 +20,10 @@ mod makeup;
 pub(crate) mod maximizer;
 mod memo;
 mod oversample;
+pub(crate) mod own_curves;
 mod plan;
 mod preset;
 mod preview;
-pub(crate) mod preview_requests;
 mod profile;
 mod proposal;
 mod reach;
@@ -58,6 +59,7 @@ mod track_tests;
 use crate::types::Song;
 use curve::Curve;
 use goal::Goal;
+pub use own_curves::OwnCurve;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 pub use style::{Amount, Style};
@@ -153,7 +155,10 @@ pub struct Options {
     /// the style, prompt and caption of the song. A finished master names the style it used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<Style>,
-    /// How far the style may reach beyond the limits of the preset, in percent: at 100 up to
+    /// A curve computed from songs, in place of a style.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub curve: Option<OwnCurve>,
+    /// How far the style or own curve may reach beyond the limits of the preset, in percent: at 100 up to
     /// 3 dB per band. The neutral style ignores it.
     #[serde(default)]
     pub style_amount: Amount,
@@ -179,22 +184,31 @@ pub struct Options {
 impl Options {
     /// Whether every value lies within its limits.
     pub(crate) fn valid(&self) -> bool {
-        self.mix.valid() && self.treatment.valid() && self.style_amount.valid()
+        self.mix.valid()
+            && self.treatment.valid()
+            && self.style_amount.valid()
+            && self.curve.is_none_or(|curve| curve.valid())
     }
 
     /// These options for `song`, with what the app knows about it: whether it was requested
-    /// without vocals and, unless chosen, its style.
+    /// without vocals and, unless a style or an own curve was chosen, its style.
     pub(crate) fn for_song(self, song: &Song) -> Self {
         Self {
             instrumental: song.is_instrumental(),
-            style: Some(self.style.unwrap_or_else(|| Style::of(song))),
+            style: match self.curve {
+                Some(_) => None,
+                None => self.style.or_else(|| Some(Style::of(song))),
+            },
             ..self
         }
     }
 
     /// What the tone of a song or track with the smoothed `spectrum` aims for.
     fn goal(&self, spectrum: &Curve) -> Goal {
-        Goal::new(self.style.unwrap_or_default(), self.style_amount, spectrum)
+        match self.curve {
+            Some(curve) => Goal::own(&curve.levels, self.style_amount, spectrum),
+            None => Goal::new(self.style.unwrap_or_default(), self.style_amount, spectrum),
+        }
     }
 }
 

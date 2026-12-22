@@ -50,6 +50,8 @@ pub struct ImportResult {
     pub files: usize,
     pub songs_dir: String,
     pub missing: Vec<MissingAudio>,
+    /// Own target curves that were damaged or whose name or ID is already in use.
+    pub skipped_curves: usize,
 }
 
 #[derive(Clone, Serialize)]

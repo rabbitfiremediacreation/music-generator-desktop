@@ -1,4 +1,5 @@
 //! What mastering needs to know about a song before it changes anything.
+mod cutoff;
 mod peaks;
 mod sides;
 pub(super) mod tone;
@@ -23,6 +24,11 @@ pub(super) struct Profile {
     pub air: f64,
     /// The smoothed long-term spectrum.
     pub spectrum: Curve,
+    /// How many decibels each band of the song lies above the noise of a 16-bit file, before
+    /// anything is related to the body.
+    pub clearance: Curve,
+    /// Where the song ends in hertz: at the cutoff of a codec or at the end of its sample rate.
+    pub top: f64,
     /// Side compared with mid above the bass, over the whole song and in its widest passages.
     pub side: f64,
     pub widest: f64,
@@ -57,7 +63,7 @@ impl Meter {
     pub fn finish(mut self) -> Profile {
         let (usual_peak, true_peak) = self.peaks.finish();
         let (side, widest) = self.sides.finish();
-        let ([bass, warmth, presence, air], spectrum) = self.tone.finish();
+        let ([bass, warmth, presence, air], spectrum, clearance, top) = self.tone.finish();
         Profile {
             loudness: self.loudness.integrated(),
             true_peak,
@@ -67,6 +73,8 @@ impl Meter {
             presence,
             air,
             spectrum,
+            clearance,
+            top,
             side,
             widest,
         }
