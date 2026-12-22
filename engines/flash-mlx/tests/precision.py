@@ -66,6 +66,7 @@ def inputs(name, options):
     song, precision, low_vram, kind = plan()[name]
     program = options.baseline if kind == "baseline" else options.program
     return {
+        "kind": kind,
         "build": build(program),
         "models": options.models.resolve().name,
         "bits": options.bits,
@@ -76,9 +77,10 @@ def inputs(name, options):
 
 
 def facts(folder):
-    """What a run noted, or nothing if there is no finished one."""
-    path = folder / "facts.json"
-    return json.loads(path.read_text()) if path.is_file() else {}
+    """What a run noted, or nothing if it did not finish or its results are gone."""
+    results = ("facts.json", "song.wav", "out/versions/*/session.json", "out/versions/*/timeline.bin")
+    complete = all(any(folder.glob(result)) for result in results)
+    return json.loads((folder / "facts.json").read_text()) if complete else {}
 
 
 class Service:
@@ -204,7 +206,8 @@ class Result:
         """Size of the difference between the latents, relative to those of `other`."""
         assert len(self.latents) == len(other.latents), "The same tokens have to give the same length"
         distance = sum((a - b) ** 2 for a, b in zip(self.latents, other.latents))
-        return math.sqrt(distance / sum(b * b for b in other.latents))
+        size = sum(b * b for b in other.latents)
+        return math.sqrt(distance / size) if size else math.inf
 
 
 def mismatches(results):
@@ -221,6 +224,8 @@ def mismatches(results):
     for name, result in results.items():
         song, precision, low_vram, kind = plan()[name]
         info = result.facts["info"]
+        if noted[name]["kind"] != kind:
+            yield f"{name}: this is a run of the kind {noted[name]['kind']}"
         if noted[name]["request"] != request(song):
             yield f"{name}: the request changed since"
         reported = info.get("dit_precision"), info.get("low_vram")
@@ -242,7 +247,10 @@ def deviations(name, results):
     expected = results[reference]
     if result.music != expected.music:
         return f"{line}, other tokens than {reference}", [f"{name}: other tokens than {reference}"]
-    line += f", latents differ from {reference} by {result.difference(expected):.2%}"
+    difference = result.difference(expected)
+    line += f", latents differ from {reference} by {difference:.2%}"
+    if not math.isfinite(difference):
+        wrong.append(f"{name}: no usable difference to {reference}")
     if (low_vram or kind == "baseline") and (result.wav, result.latents) != (expected.wav, expected.latents):
         wrong.append(f"{name}: not identical to {reference}")
     return line, wrong
@@ -255,6 +263,8 @@ def same_precisions(results):
         for one, other in itertools.combinations(present, 2):
             if results[one].latents == results[other].latents:
                 yield f"{one} and {other} have identical latents"
+            if results[one].wav == results[other].wav:
+                yield f"{one} and {other} have identical audio"
 
 
 def report(options):
@@ -262,6 +272,9 @@ def report(options):
     results = {name: Result(options.work / name) for name in plan() if facts(options.work / name)}
     problems = [f"{name}: missing" for name in plan() if name not in results]
     problems += mismatches(results)
+    problems += [f"{name}: latents are not finite" for name, result in results.items() if not all(map(math.isfinite, result.latents))]
+    for models, bits in sorted({(noted["models"], noted["bits"]) for noted in (result.facts["inputs"] for result in results.values())}):
+        print(f"Model revision {models}, language model with {bits}-bit")
     for name in results:
         line, wrong = deviations(name, results)
         print(line)
