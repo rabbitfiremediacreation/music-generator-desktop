@@ -41,7 +41,7 @@ Die Engine meldet keinen Fortschritt. Die App zeigt deshalb nur die verstrichene
 - eine Grafikkarte mit aktuellem Vulkan-Treiber. Wie viel Grafikspeicher nötig ist, ist **unbekannt**.
 - 10,55 GB freier Speicherplatz für die Modelldateien der Variante BF16
 
-Bisher gibt es nur Messwerte von einem M5 Pro mit 64 GB: 131 bis 151 s für 30 Sekunden Musik und höchstens 8,0 GB Arbeitsspeicher, gemessen am 2026-12-22 direkt mit der Engine, während andere Builds liefen. Über den Bedarf unter Windows sagen sie nichts.
+Bisher gibt es nur Messwerte von einem M5 Pro mit 64 GB: rund 126 s für 30 Sekunden Musik und höchstens 8,6 GB Arbeitsspeicher, gemessen am 2026-12-22 direkt mit der Engine. Über den Bedarf unter Windows sagen sie nichts.
 
 ## Testbericht
 
