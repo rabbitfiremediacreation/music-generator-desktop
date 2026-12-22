@@ -13,7 +13,7 @@ const MAX_PROMPT_CHARACTERS: usize = 4096;
 /// What the engines write around description and lyrics, in the longest form: a song without lyrics.
 const PROMPT_FRAME: &str = "# Caption\n\n\n# Lyric\n[Instrumental]\n";
 /// Room for description and lyrics together.
-const MAX_TEXT_CHARACTERS: usize = MAX_PROMPT_CHARACTERS - PROMPT_FRAME.len();
+pub(crate) const MAX_TEXT_CHARACTERS: usize = MAX_PROMPT_CHARACTERS - PROMPT_FRAME.len();
 pub(super) const MAX_SCORE_BYTES: usize = 32 * 1024;
 
 /// Overlaps the service accepts between two pieces of a song, in latent frames (25 per second).

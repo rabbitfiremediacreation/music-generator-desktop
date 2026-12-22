@@ -1,3 +1,4 @@
+import { isFlashSong } from "../../flash/profile";
 import { hasGenerationText } from "../../generation-limits";
 import { samplingForSong } from "../../song-sampling";
 import { extractStyleTags } from "../../style-tags";
@@ -32,7 +33,7 @@ export function songValues(song: Song, selection: ModelSelection | null): FormVa
   const p = song.params;
   const lyricsMode = savedLyricsMode(p.lyrics ?? "", p.instrumental, p.generation_profile?.capabilities?.instrumental_experimental || song.result_meta?.instrumental_experimental === true);
   const sampling = samplingForSong(p, selection ?? undefined);
-  const captionWasDescription = song.output_kind === "midi" || p.model_selection?.provider === "minimax-music3";
+  const captionWasDescription = song.output_kind === "midi" || p.model_selection?.provider === "minimax-music3" || isFlashSong(song);
   const useSavedCaption = captionWasDescription && !hasGenerationText(p.prompt ?? "", p.style ?? "");
   return {
     ...INITIAL_VALUES, ...sampling,

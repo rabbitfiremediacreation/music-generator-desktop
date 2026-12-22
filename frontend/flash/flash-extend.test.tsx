@@ -69,7 +69,7 @@ it("explains texts that are too long for the model", async () => {
   const button = await start();
   fireEvent.change(screen.getByRole("textbox", { hidden: true }), { target: { value: "x".repeat(4062) } });
   expect(await screen.findByText(/1 über der Grenze von 4.061 Zeichen/)).toBeTruthy();
-  expect(screen.getByText(/ist der Songtext zu lang für dieses Modell. Kürze den Songtext.$/)).toBeTruthy();
+  expect(screen.getByText(/Kürze den Songtext. Reicht das nicht, übernimm die Einstellungen ins Formular/)).toBeTruthy();
   expect(button.disabled).toBe(true);
 });
 
@@ -77,8 +77,7 @@ it("explains an old song whose description alone is too long now", async () => {
   budgetUsed = 4062;
   renderFlash(<FlashExtend song={flashSong()} duration={60} />);
   const button = await start();
-  expect(await screen.findByText(/höchstens 4.061 Zeichen.*übernimm seine Einstellungen ins Formular/)).toBeTruthy();
-  expect(screen.queryByText(/Kürze den Songtext/)).toBeNull();
+  expect(await screen.findByText(/übernimm die Einstellungen ins Formular und kürze dort die Beschreibung/)).toBeTruthy();
   expect(button.disabled).toBe(true);
 });
 

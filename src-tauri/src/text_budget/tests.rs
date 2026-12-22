@@ -100,7 +100,7 @@ fn flash_reads_every_text_that_is_admitted_to_its_end() {
         "la ",
         "  la  \n",
         "la\r\n",
-        "[Verse]\n",
+        "[Verse]\nla\n",
         "la\n\n",
         "la\u{2028}",
     ] {
@@ -111,6 +111,19 @@ fn flash_reads_every_text_that_is_admitted_to_its_end() {
             characters(&flash_prompt(SHORT, &lyrics)) <= 4096,
             "{line:?}"
         );
+    }
+}
+
+/// The engines write their longest frame for lyrics without a sung word.
+#[test]
+fn flash_reads_a_description_beside_nothing_but_section_tags_to_its_end() {
+    for lyrics in ["[Verse]".to_owned(), "[Verse]\n".repeat(250)] {
+        let description = "x".repeat(FLASH_LIMIT - characters(&lyrics));
+        let song = request(FLASH, description.clone(), lyrics.clone());
+        assert_eq!(agreed(&song).used, FLASH_LIMIT);
+        let prompt = flash_prompt(&description, &lyrics);
+        assert!(prompt.ends_with("# Lyric\n[Instrumental]\n"));
+        assert!(characters(&prompt) <= 4096);
     }
 }
 

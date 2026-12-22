@@ -52,7 +52,7 @@ export function FlashExtend({ song, duration }: { song: Song; duration: number }
       <button type="button" className="sek flash-version-start" disabled={!valid || tooLong || busy}
         onClick={() => start(request)}>{text.start}</button>
     </div>
-    {tooLong && <p className="setup-error">{t(lyrics === null ? "flash_text_too_long" : "text_budget_shorten_lyrics")}</p>}
+    {tooLong && <p className="setup-error">{t("text_budget_shorten_texts")}</p>}
     {note}
   </div>;
 }
