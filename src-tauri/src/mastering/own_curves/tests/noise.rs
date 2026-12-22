@@ -29,7 +29,7 @@ fn the_noise_of_16_bits_has_no_clearance() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("noise.wav");
     store(&path, &vec![0.0; 4 * RATE as usize], 1.0, Storage::Dithered);
-    let clearance = measure(&path, &work()).unwrap().clearance;
+    let clearance = measure(&path, &work()).unwrap().even.clearance;
     for (center, level) in clearance.bands().filter(|(center, _)| *center > 1_000.0) {
         let level = level.unwrap();
         assert!(level.abs() < 1.0, "{center} Hz: {level} dB");

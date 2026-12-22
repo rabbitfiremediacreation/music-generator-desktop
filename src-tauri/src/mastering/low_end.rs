@@ -56,7 +56,7 @@ impl Settings {
         let share = options.low_end.share();
         let low = profile.low.as_ref()?;
         let excess = excess(profile, options)?;
-        let [bass, ..] = balance(profile, options.preset, &options.goal(&profile.spectrum));
+        let [bass, ..] = balance(profile, options.preset, &options.goal(profile));
         (share > 0.0).then(|| Self {
             threshold: low.power - excess + TOLERANCE + (-bass).max(0.0),
             share,
@@ -91,7 +91,7 @@ fn excess(profile: &Profile, options: Options) -> Option<f64> {
         let target = options.style.unwrap_or_default().curve().level(RANGE)?;
         return Some(profile.low.as_ref()?.level - target);
     };
-    let song = &profile.spectrum;
+    let song = &profile.even.spectrum;
     let level = |curve: Curve| curve.relative().level(RANGE);
     let known = own.levels.covers(song, RANGE);
     let (song, target) = (song.within(&own.levels), own.levels.within(song));

@@ -131,13 +131,13 @@ pub(in crate::mastering) fn curve(wav: &Path, work: &Work) -> Result<Curve> {
     if frames > MAX_SECONDS * u64::from(rate) {
         return Err(message("master_curve_length"));
     }
-    let profile = render::measure(wav, work)?;
-    let mut curve = profile
+    let even = render::measure(wav, work)?.even;
+    let mut curve = even
         .spectrum
         .above(FLOOR_DB)
-        .within(&profile.clearance.above(CLEARANCE_DB));
-    if profile.top < FULL_RANGE {
-        curve = curve.below(profile.top);
+        .within(&even.clearance.above(CLEARANCE_DB));
+    if even.top < FULL_RANGE {
+        curve = curve.below(even.top);
     }
     if curve.level(BODY).is_none() {
         return Err(message("master_curve_silent"));

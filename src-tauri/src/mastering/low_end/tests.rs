@@ -441,7 +441,7 @@ fn what_the_equalizer_lowers_later_is_left_to_it() {
         style: Some(Style::Acoustic),
         ..options(100)
     };
-    let [bass, ..] = balance(&profile, acoustic.preset, &acoustic.goal(&profile.spectrum));
+    let [bass, ..] = balance(&profile, acoustic.preset, &acoustic.goal(&profile));
     assert!(bass < -0.5, "{bass}");
     let curve = |style: Style| style.curve().level(RANGE).unwrap();
     let moved = curve(Style::Acoustic) - curve(Style::Neutral);

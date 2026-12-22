@@ -126,7 +126,7 @@ pub fn highs(profile: &Profile, levels: Curve, preset: Preset) -> [f64; 2] {
         preset,
         ..towards(levels)
     };
-    let gains = balance(profile, preset, &options.goal(&profile.spectrum));
+    let gains = balance(profile, preset, &options.goal(profile));
     [gains[2], gains[3]]
 }
 

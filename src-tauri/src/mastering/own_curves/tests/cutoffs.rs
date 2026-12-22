@@ -72,7 +72,7 @@ fn dark_songs_with_all_highs_are_not_cut_off() {
                 let quiet = amplitude < 0.01 || (dull > 0.9 && amplitude < 0.1);
                 assert!(complete || quiet, "{case}");
                 assert_eq!(
-                    measure(&path, &work()).unwrap().top,
+                    measure(&path, &work()).unwrap().even.top,
                     f64::from(RATE) / 2.0,
                     "{case}"
                 );
@@ -221,8 +221,7 @@ fn no_curve_takes_the_highs_beyond_the_limits_of_a_style() {
                 style_amount: Amount(amount),
                 ..towards(levels)
             };
-            let [_, _, presence, air] =
-                balance(&song, Preset::Balanced, &options.goal(&song.spectrum));
+            let [_, _, presence, air] = balance(&song, Preset::Balanced, &options.goal(&song));
             let reach = 3.0 * f64::from(amount) / 100.0;
             assert!(
                 (-reach..=3.0 + reach).contains(&presence),
@@ -259,7 +258,7 @@ fn real_codecs() {
     let song = run(&assets.join("mastering/de-original.m4a"), &wav, "song.wav");
     let song = measure(&song, &work()).unwrap();
     let boost = |options: Options| {
-        let [_, _, presence, air] = balance(&song, options.preset, &options.goal(&song.spectrum));
+        let [_, _, presence, air] = balance(&song, options.preset, &options.goal(&song));
         [12_000.0, 16_000.0].map(|at| filtered([0.0, 0.0, presence, air], at))
     };
     let [low, high] = boost(Options {
@@ -298,7 +297,7 @@ fn real_codecs() {
         let output = run(&source, &["-af", &quieter[1]], "source-quiet.wav");
         versions.push(("source -48 dB", output));
         for (version, path) in versions {
-            let Profile { top, clearance, .. } = measure(&path, &work()).unwrap();
+            let profile::Even { top, clearance, .. } = measure(&path, &work()).unwrap().even;
             let clearance = levels(&clearance)[BANDS - 1].unwrap_or(f64::NEG_INFINITY);
             let Ok(levels) = curve(&path, &work()) else {
                 println!("{name}\t{version}\tonly noise");

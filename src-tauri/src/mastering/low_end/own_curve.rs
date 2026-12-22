@@ -1,13 +1,14 @@
 //! The control of the low end towards own curves, with synthetic signals.
 use super::{
-    tests::{kicks, low, master, profile, song, FITTING},
+    tests::{low, master, profile, song, FITTING},
     *,
 };
 use crate::mastering::{
     own_curves::measure::curve,
-    tests::{tone, write, Studio, RATE},
+    profile::tone::BANDS,
+    tests::{noise, tone, write, Studio, RATE},
     track_plan::Role,
-    Amount, OwnCurve,
+    Amount, OwnCurve, Preset,
 };
 use crate::stems::wave::WaveFormat;
 use std::f64::consts::TAU;
@@ -109,20 +110,101 @@ fn a_curve_without_every_band_of_the_low_end_lowers_nothing() {
     }
 }
 
-/// The reference has another sample rate and other places of the beats than most of the songs.
+/// A held bass and a quiet hiss under short hits, the first one after `offset` seconds. The hiss is
+/// as loud per hertz at every sample rate.
+struct Beat {
+    rate: u32,
+    beats: f64,
+    offset: f64,
+    hit: f64,
+    hiss: f64,
+}
+
+impl Beat {
+    fn profile(&self) -> Profile {
+        let rate = f64::from(self.rate);
+        let mut seed = 3;
+        let hiss = self.hiss * (rate / f64::from(RATE)).sqrt();
+        let frames = (0..self.rate * 8)
+            .map(|frame| {
+                let time = f64::from(frame) / rate;
+                let since = (time - self.offset).rem_euclid(60.0 / self.beats);
+                let sine = |hz: f64, time: f64| (TAU * hz * time).sin();
+                let held = 0.04 * sine(60.0, time) + 0.003 * sine(1_000.0, time);
+                let hit = 0.5 * (-100.0 * since).exp() * sine(self.hit, since);
+                [held + hit + hiss * noise(&mut seed); 2]
+            })
+            .collect();
+        profile(&frames, self.rate)
+    }
+}
+
+/// How the low end and the four ranges of the equalizer of `song` differ from the curve of
+/// `reference`, and how much its gains do from those of a song on that curve, in decibels.
+fn differences(song: &Profile, reference: &Profile) -> Vec<f64> {
+    let options = Options {
+        preset: Preset::Punchy,
+        style_amount: Amount(100),
+        ..towards(reference.even.spectrum)
+    };
+    let gains = |song: &Profile| balance(song, options.preset, &options.goal(song));
+    let level = |song: &Profile, range| song.even.spectrum.level(range).unwrap();
+    let ranges = BANDS.map(|range| level(song, range) - level(reference, range));
+    let gains = gains(song).into_iter().zip(gains(reference));
+    std::iter::once(excess(song, options).unwrap())
+        .chain(ranges)
+        .chain(gains.map(|(gain, fitting)| gain - fitting))
+        .collect()
+}
+
+/// The same recording 20 milliseconds later, with hits that once fell between two windows.
 #[test]
-fn the_distance_to_an_own_curve_hardly_depends_on_where_the_beats_fall() {
-    for (hz, beats) in [(40.0, 70.0), (60.0, 70.0), (60.0, 88.0), (60.0, 128.0)] {
-        let options = towards(profile(&kicks(RATE, beats, 0.0, hz), RATE).spectrum);
+fn a_song_that_starts_a_moment_later_lies_on_its_own_curve() {
+    let beat = |offset| {
+        Beat {
+            rate: 48_000,
+            beats: 128.0,
+            offset,
+            hit: 1_000.0,
+            hiss: 0.0,
+        }
+        .profile()
+    };
+    let differences = differences(&beat(0.02), &beat(0.0));
+    assert!(
+        differences.iter().all(|by| by.abs() < 0.2),
+        "{differences:?}"
+    );
+}
+
+/// Against a reference of the same sample rate only the places of the hits differ. The low end also
+/// has to come close to one of another sample rate.
+#[test]
+fn the_distance_to_an_own_curve_hardly_depends_on_where_the_hits_fall() {
+    for (hit, beats) in [(1_000.0, 88.0), (1_000.0, 128.0), (60.0, 88.0)] {
+        let beat = |rate, offset| {
+            Beat {
+                rate,
+                beats,
+                offset,
+                hit,
+                hiss: 0.002,
+            }
+            .profile()
+        };
+        let common = beat(44_100, 0.0);
         for rate in [44_100, 48_000, 96_000] {
-            let distances = [0.0, 0.17, 0.3, 0.41].map(|offset| {
-                excess(&profile(&kicks(rate, beats, offset, hz), rate), options).unwrap()
-            });
-            let near = |distance: &f64| distance.abs() < 1.0;
-            assert!(
-                distances.iter().all(near),
-                "{hz} {beats} {rate}: {distances:?}"
-            );
+            let reference = beat(rate, 0.0);
+            for offset in [0.02, 0.3] {
+                let song = beat(rate, offset);
+                let same = differences(&song, &reference);
+                let other = differences(&song, &common);
+                assert!(
+                    same.iter().all(|by| by.abs() < 0.5),
+                    "{hit} {beats} {rate}: {same:?}"
+                );
+                assert!(other[0].abs() < 1.0, "{hit} {beats} {rate}: {other:?}");
+            }
         }
     }
 }

@@ -10,6 +10,7 @@ use low::LowMeter;
 pub(super) use low::{Low, STEP};
 use peaks::Peaks;
 use sides::Sides;
+pub(super) use tone::Even;
 use tone::Tone;
 
 /// All values are in decibels, the balance of tone and sides is relative.
@@ -25,15 +26,13 @@ pub(super) struct Profile {
     pub warmth: f64,
     pub presence: f64,
     pub air: f64,
-    /// The smoothed long-term spectrum.
+    /// The smoothed long-term spectrum. The styles are tuned to it. Its windows do not overlap, so it
+    /// depends a little on where the hits of a song fall.
     pub spectrum: Curve,
+    /// The balance for own curves.
+    pub even: Even,
     /// The low end, missing for silence and very short songs.
     pub low: Option<Low>,
-    /// How many decibels each band of the song lies above the noise of a 16-bit file, before
-    /// anything is related to the body.
-    pub clearance: Curve,
-    /// Where the song ends in hertz: at the cutoff of a codec or at the end of its sample rate.
-    pub top: f64,
     /// Side compared with mid above the bass, over the whole song and in its widest passages.
     pub side: f64,
     pub widest: f64,
@@ -43,6 +42,7 @@ pub(super) struct Meter {
     loudness: Loudness,
     peaks: Peaks,
     tone: Tone,
+    even: Tone,
     low: LowMeter,
     sides: Sides,
 }
@@ -53,6 +53,7 @@ impl Meter {
             loudness: Loudness::new(rate, channels),
             peaks: Peaks::new(rate),
             tone: Tone::new(rate),
+            even: Tone::overlapping(rate),
             low: LowMeter::new(rate),
             sides: Sides::new(rate),
         }
@@ -63,6 +64,7 @@ impl Meter {
         for pair in block {
             self.peaks.add(*pair);
             self.tone.add(*pair);
+            self.even.add(*pair);
             self.low.add(*pair);
             self.sides.add(*pair);
         }
@@ -71,8 +73,7 @@ impl Meter {
     pub fn finish(mut self) -> Profile {
         let (usual_peak, true_peak) = self.peaks.finish();
         let (side, widest) = self.sides.finish();
-        let low = self.low.finish();
-        let ([bass, warmth, presence, air], spectrum, clearance, top) = self.tone.finish();
+        let ([bass, warmth, presence, air], spectrum) = self.tone.finish();
         Profile {
             loudness: self.loudness.integrated(),
             true_peak,
@@ -82,9 +83,8 @@ impl Meter {
             presence,
             air,
             spectrum,
-            low,
-            clearance,
-            top,
+            even: self.even.even(),
+            low: self.low.finish(),
             side,
             widest,
         }

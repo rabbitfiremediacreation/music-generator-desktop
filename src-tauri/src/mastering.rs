@@ -58,9 +58,9 @@ mod tests;
 mod track_tests;
 
 use crate::types::Song;
-use curve::Curve;
 use goal::Goal;
 pub use own_curves::OwnCurve;
+use profile::Profile;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 pub use style::{Amount, Style};
@@ -211,11 +211,15 @@ impl Options {
         }
     }
 
-    /// What the tone of a song or track with the smoothed `spectrum` aims for.
-    fn goal(&self, spectrum: &Curve) -> Goal {
+    /// What the tone of a song or track measured as `profile` aims for.
+    fn goal(&self, profile: &Profile) -> Goal {
         match self.curve {
-            Some(curve) => Goal::own(&curve.levels, self.style_amount, spectrum),
-            None => Goal::new(self.style.unwrap_or_default(), self.style_amount, spectrum),
+            Some(curve) => Goal::own(&curve.levels, self.style_amount, &profile.even.spectrum),
+            None => Goal::new(
+                self.style.unwrap_or_default(),
+                self.style_amount,
+                &profile.spectrum,
+            ),
         }
     }
 }

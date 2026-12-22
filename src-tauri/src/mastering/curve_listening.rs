@@ -153,7 +153,7 @@ fn masters_with_an_own_curve() {
                 style_amount: Amount(amount),
                 ..Options::default()
             };
-            let goal = options.goal(&profile.spectrum);
+            let goal = options.goal(&profile);
             println!(
                 "{name}\t{label}\t{}",
                 decibels(balance(&profile, Preset::Balanced, &goal))

@@ -1,14 +1,14 @@
 //! The preview against the same passage of the master, with synthetic signals.
 use super::{
     audio::Block,
+    curve::Curve,
     memo::measured,
     preview,
     render::{run, shaping},
     tests::{noise, read, separate, write, Studio, RATE},
     track_plan::Role,
     track_tests::{neutral, only},
-    tracks, Amount, Compressor, Curve, Options, OwnCurve, Preset, Spectral, TrackSettings,
-    Transients,
+    tracks, Amount, Compressor, Options, OwnCurve, Preset, Spectral, TrackSettings, Transients,
 };
 use crate::stems::wave::WaveFormat;
 use std::f64::consts::TAU;

@@ -140,11 +140,7 @@ pub(super) fn proposals(tracks: &Path, options: Options, work: &Work) -> Result<
 
 /// What the app proposes for the track of `role` with `profile`.
 fn proposal(role: Role, profile: &Profile, options: Options) -> TrackSettings {
-    propose(
-        profile,
-        &options.preset.track(role),
-        &options.goal(&profile.spectrum),
-    )
+    propose(profile, &options.preset.track(role), &options.goal(profile))
 }
 
 fn collect(settings: impl Fn(Role) -> Option<TrackSettings>) -> Treatment {

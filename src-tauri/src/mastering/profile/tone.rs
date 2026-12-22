@@ -26,16 +26,35 @@ pub(super) struct Tone {
     frames: usize,
 }
 
+/// The balance of a song in which every moment counts the same, wherever its hits fall. Own curves are
+/// computed from it and compared with it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(in crate::mastering) struct Even {
+    /// The smoothed long-term spectrum.
+    pub spectrum: Curve,
+    /// How many decibels each band of the song lies above the noise of a 16-bit file, before
+    /// anything is related to the body.
+    pub clearance: Curve,
+    /// Where the song ends in hertz: at the cutoff of a codec or at the end of its sample rate.
+    pub top: f64,
+}
+
 impl Tone {
     pub fn new(rate: f64) -> Self {
         Self::with_hop(rate, SIZE)
     }
 
     /// Windows that overlap by three quarters, so that every sample weighs the same wherever it
-    /// falls. The silence before the first sample completes the windows at the start, see `mean`
-    /// for the end.
+    /// falls. Only the first and last 40 milliseconds weigh less: windows with silence around the
+    /// song would hold a hard edge, which looks like highs that the song does not have.
     pub fn overlapping(rate: f64) -> Self {
-        let mut tone = Self::with_hop(rate, SIZE / 4);
+        Self::with_hop(rate, SIZE / 4)
+    }
+
+    /// Like `overlapping`, but the first and last samples weigh the same as well. The silence before
+    /// the first sample completes the windows at the start, see `mean` for the end.
+    pub fn complete(rate: f64) -> Self {
+        let mut tone = Self::overlapping(rate);
         tone.frame.resize(SIZE - tone.hop, [0.0; 2]);
         tone
     }
@@ -78,26 +97,16 @@ impl Tone {
         (sum > 0.0).then(|| decibels(sum / (to / from).log2()))
     }
 
-    /// Bass, warmth, presence and air compared with the body, the smoothed long-term spectrum, how
-    /// far it lies above the noise of 16 bits and the frequency in hertz where the song ends.
+    /// Bass, warmth, presence and air compared with the body, and the smoothed long-term spectrum.
     /// A band without any signal counts as balanced, because there is nothing to correct.
-    pub fn finish(self) -> ([f64; 4], Curve, Curve, f64) {
+    pub fn finish(self) -> ([f64; 4], Curve) {
         let body = self.level(BODY);
         let bands = BANDS.map(|band| {
             self.level(band)
                 .zip(body)
                 .map_or(0.0, |(level, body)| level - body)
         });
-        let spectrum = Curve::from_fn(|center| self.density(edges(center)));
-        let noise = self.noise();
-        let clearance = Curve::through(|center| {
-            let (from, to) = edges(center);
-            let bins = (to.min(self.rate / 2.0) - from) * SIZE as f64 / self.rate;
-            Some(self.density((from, to))? - decibels(noise * bins / (to / from).log2()))
-        });
-        let nyquist = self.rate / 2.0;
-        let top = cutoff(nyquist, |band| self.density(band)).unwrap_or(nyquist);
-        (bands, spectrum, clearance, top)
+        (bands, self.curve())
     }
 
     /// Power per octave of the thirds of an octave within `range`, averaged over all samples. It
@@ -107,6 +116,25 @@ impl Tone {
         (0..SIZE).for_each(|_| self.add([0.0; 2]));
         let level = Curve::through(|center| self.density(edges(center))).level(range)?;
         Some(level - decibels(samples))
+    }
+
+    /// What own curves need to know, from overlapping windows.
+    pub fn even(self) -> Even {
+        let noise = self.noise();
+        let nyquist = self.rate / 2.0;
+        Even {
+            spectrum: self.curve(),
+            clearance: Curve::through(|center| {
+                let (from, to) = edges(center);
+                let bins = (to.min(nyquist) - from) * SIZE as f64 / self.rate;
+                Some(self.density((from, to))? - decibels(noise * bins / (to / from).log2()))
+            }),
+            top: cutoff(nyquist, |band| self.density(band)).unwrap_or(nyquist),
+        }
+    }
+
+    fn curve(&self) -> Curve {
+        Curve::from_fn(|center| self.density(edges(center)))
     }
 
     /// The power that the noise of a 16-bit file adds to every bin of `power`. Rounding with the
