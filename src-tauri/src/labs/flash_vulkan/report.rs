@@ -20,10 +20,15 @@ pub(super) struct Report {
     app_revision: String,
     engine_revision: String,
     system: String,
-    graphics_card: String,
-    graphics_driver: Option<String>,
     memory_bytes: u64,
-    graphics_memory_bytes: Option<u64>,
+    /// The card that did the work, named by the engine.
+    engine_graphics_card: Option<String>,
+    /// The card the app picked for the engine. Missing if none was found or the user picked one.
+    selected_graphics_card: Option<String>,
+    /// What the system reports. With several cards, driver and memory may belong to another one.
+    system_graphics_cards: String,
+    system_graphics_driver: Option<String>,
+    system_graphics_memory_bytes: Option<u64>,
     requested_seconds: Option<u32>,
     vocals: Option<bool>,
     elapsed_seconds: f64,
@@ -66,10 +71,14 @@ impl Report {
             app_revision: env!("MUSIC_GENERATOR_BUILD_REVISION").into(),
             engine_revision: run.engine_revision.into(),
             system: system(),
-            graphics_card: hardware.gpu.clone(),
-            graphics_driver: driver.and_then(|gpu| gpu.driver_version.clone()),
             memory_bytes: hardware.ram_bytes,
-            graphics_memory_bytes: hardware.vram_bytes,
+            engine_graphics_card: run
+                .ended
+                .and_then(|ended| answer::graphics_card(&ended.stdout)),
+            selected_graphics_card: crate::hardware::vulkan_card().map(Into::into),
+            system_graphics_cards: crate::hardware::graphics_cards(),
+            system_graphics_driver: driver.and_then(|gpu| gpu.driver_version.clone()),
+            system_graphics_memory_bytes: hardware.vram_bytes,
             requested_seconds: run.request.map(|request| request.duration_seconds),
             vocals: run.request.map(EngineRequest::has_vocals),
             elapsed_seconds: (run.elapsed_seconds * 10.0).round() / 10.0,

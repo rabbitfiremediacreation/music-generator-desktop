@@ -77,7 +77,7 @@ fn ensure_supported(request: &GenerateRequest, options: &FlashOptions) -> Result
         language: options.language.clone(),
         ..Default::default()
     };
-    if request.lora.is_some() || *options != supported {
+    if request.variants != 1 || request.lora.is_some() || *options != supported {
         return Err(message("flash_vulkan_unsupported_option"));
     }
     Ok(())
@@ -180,6 +180,12 @@ mod tests {
                 translate(json!({"flash": options})),
                 Err("flash_vulkan_unsupported_option".into()),
                 "{options}"
+            );
+        }
+        for seed in [7, -1] {
+            assert_eq!(
+                translate(json!({"variants": 2, "seed": seed})),
+                Err("flash_vulkan_unsupported_option".into())
             );
         }
         let lora = json!({"lora": {"id": "voice", "scale": 1.0}});

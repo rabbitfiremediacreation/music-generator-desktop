@@ -27,6 +27,7 @@ pub(crate) mod gates;
 mod report;
 mod request;
 mod run;
+mod song;
 
 pub use check::Check;
 pub use request::EngineRequest;

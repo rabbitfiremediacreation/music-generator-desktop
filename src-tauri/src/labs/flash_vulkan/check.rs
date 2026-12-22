@@ -49,8 +49,5 @@ impl Check<'_> {
 }
 
 fn verdict(ended: &Ended) -> Result<()> {
-    if ended.exit_code == Some(0) {
-        return Ok(());
-    }
-    Err(message(answer::refusal(ended.exit_code, &ended.stdout)))
+    answer::read_check(ended.exit_code, &ended.stdout).map_err(message)
 }

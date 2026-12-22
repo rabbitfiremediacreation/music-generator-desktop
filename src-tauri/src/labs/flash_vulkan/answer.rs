@@ -4,9 +4,6 @@ use serde::{Deserialize, Serialize};
 /// The facts of a finished run that the app keeps. Everything else in the answer is dropped.
 #[derive(Debug, Default, Deserialize, PartialEq, Serialize)]
 pub(super) struct Answer {
-    /// Name of the graphics card that ran the model.
-    #[serde(rename(deserialize = "driver"))]
-    pub graphics_card: String,
     pub seconds: Seconds,
     pub audio_graphs: Graphs,
     #[serde(default)]
@@ -37,6 +34,19 @@ struct Graph {
     cpu_nodes: Option<u64>,
 }
 
+/// The answer to a check of the graphics card.
+#[derive(Deserialize)]
+struct Verdict {
+    available: bool,
+}
+
+/// A song and a check name the graphics card in different fields.
+#[derive(Deserialize)]
+struct Card {
+    #[serde(alias = "driver", alias = "description")]
+    name: String,
+}
+
 #[derive(Deserialize)]
 struct Refusal {
     error: RefusalCode,
@@ -49,8 +59,8 @@ struct RefusalCode {
     message: String,
 }
 
-/// Longest part of a message that a test report repeats.
-const MAX_MESSAGE_CHARS: usize = 300;
+/// Longest text of the engine that a test report repeats.
+const MAX_TEXT_CHARS: usize = 300;
 
 /// Read a finished run or name why it failed.
 pub(super) fn read(exit_code: Option<i32>, stdout: &[u8]) -> Result<Answer, &'static str> {
@@ -60,8 +70,25 @@ pub(super) fn read(exit_code: Option<i32>, stdout: &[u8]) -> Result<Answer, &'st
     Err(refusal(exit_code, stdout))
 }
 
+/// Read a check of the graphics card or name why it failed.
+pub(super) fn read_check(exit_code: Option<i32>, stdout: &[u8]) -> Result<(), &'static str> {
+    if exit_code != Some(0) {
+        return Err(refusal(exit_code, stdout));
+    }
+    match serde_json::from_slice(stdout) {
+        Ok(Verdict { available: true }) => Ok(()),
+        _ => Err("flash_vulkan_invalid_answer"),
+    }
+}
+
+/// The graphics card the engine really used, as far as it came to name it.
+pub(super) fn graphics_card(stdout: &[u8]) -> Option<String> {
+    let card = serde_json::from_slice::<Card>(stdout).ok()?;
+    Some(without_paths(&card.name))
+}
+
 /// Name why a call of the engine failed.
-pub(super) fn refusal(exit_code: Option<i32>, stdout: &[u8]) -> &'static str {
+fn refusal(exit_code: Option<i32>, stdout: &[u8]) -> &'static str {
     let refusal = serde_json::from_slice::<Refusal>(stdout).ok();
     let code = refusal.as_ref().map(|refusal| refusal.error.code.as_str());
     match (code, exit_code) {
@@ -92,7 +119,7 @@ fn without_paths(message: &str) -> String {
         }
         words.push(word);
     }
-    words.join(" ").chars().take(MAX_MESSAGE_CHARS).collect()
+    words.join(" ").chars().take(MAX_TEXT_CHARS).collect()
 }
 
 #[cfg(test)]
@@ -128,6 +155,29 @@ mod tests {
         }
         let unknown = r#"{"error":{"code":"surprise"}}"#;
         assert_eq!(failure(Some(1), unknown), "flash_vulkan_crashed");
+    }
+
+    #[test]
+    fn a_check_needs_more_than_a_successful_exit() {
+        assert_eq!(read_check(Some(0), br#"{"available":true}"#), Ok(()));
+        for answer in ["", "{}", r#"{"available":false}"#, r#"{"available":"yes"}"#] {
+            let refused = read_check(Some(0), answer.as_bytes());
+            assert_eq!(refused, Err("flash_vulkan_invalid_answer"), "{answer}");
+        }
+        let refused = read_check(Some(3), br#"{"available":true}"#);
+        assert_eq!(refused, Err("flash_vulkan_device_unavailable"));
+    }
+
+    #[test]
+    fn songs_and_checks_name_the_graphics_card_without_paths() {
+        let card = |answer: &str| graphics_card(answer.as_bytes());
+        assert_eq!(card(r#"{"driver":"Radeon"}"#).as_deref(), Some("Radeon"));
+        assert_eq!(card(r#"{"description":"Arc"}"#).as_deref(), Some("Arc"));
+        assert_eq!(
+            card(r#"{"driver":"Radeon /Users/max"}"#).as_deref(),
+            Some("Radeon [...]")
+        );
+        assert_eq!(card(r#"{"available":false}"#), None);
     }
 
     fn device_message_for(code: &str, message: &str) -> Option<String> {
@@ -168,12 +218,12 @@ mod tests {
             );
         }
         let long = device_message_for("device_unavailable", &"ä".repeat(1_000)).unwrap();
-        assert_eq!(long.chars().count(), MAX_MESSAGE_CHARS);
+        assert_eq!(long.chars().count(), MAX_TEXT_CHARS);
     }
 
     #[test]
     fn success_without_a_valid_answer_is_a_failure() {
-        for answer in ["", "{", "{}", "[]", r#"{"driver":1}"#] {
+        for answer in ["", "{", "{}", "[]", r#"{"seconds":1}"#] {
             assert_eq!(failure(Some(0), answer), "flash_vulkan_invalid_answer");
         }
     }

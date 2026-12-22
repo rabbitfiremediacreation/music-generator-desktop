@@ -11,6 +11,7 @@ use crate::{
     verification::install_for_test,
 };
 use std::{path::Path, sync::Arc};
+use tokio_util::sync::CancellationToken;
 
 /// An app with engine and weights in which ACE-Step is active and the Labs switch is still off.
 pub(crate) fn ready_except_for_switch_and_license(data: &Path) -> AppState {
@@ -121,6 +122,34 @@ async fn a_waiting_song_does_not_start_after_the_switch_went_off() {
     assert_eq!(refused.to_string(), "flash_vulkan_disabled");
     state.begin_shutdown();
     worker.await.unwrap();
+}
+
+/// The card check and the model verification take minutes, in which the user can change their mind.
+#[tokio::test]
+async fn switch_and_license_count_again_right_before_download_and_start() {
+    let root = tempfile::tempdir().unwrap();
+    let state = ready_except_for_switch_and_license(root.path());
+    set_switch(&state, true);
+    consent::accept_for_test(root.path());
+    let accepted = state.db.settings().unwrap();
+    let cancel = CancellationToken::new();
+    let params = serde_json::json!({});
+    let labs = selection();
+    let refusals = async || {
+        let start = state.generate_native(&accepted, &labs, &params, &cancel, |_| {});
+        let fetch = commands::fetch(&state, &cancel, |_| panic!("download started"));
+        let (start, fetch) = tokio::join!(start, fetch);
+        [
+            start.unwrap_err().to_string(),
+            fetch.unwrap_err().to_string(),
+        ]
+    };
+    set_switch(&state, false);
+    assert_eq!(refusals().await, ["flash_vulkan_disabled"; 2]);
+
+    set_switch(&state, true);
+    consent::reset(&crate::flash::Layout::new(root.path())).unwrap();
+    assert_eq!(refusals().await, [consent::REQUIRED; 2]);
 }
 
 #[test]

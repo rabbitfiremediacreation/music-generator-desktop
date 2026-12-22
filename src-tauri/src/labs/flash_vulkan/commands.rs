@@ -9,6 +9,7 @@ use crate::{
 use serde::Serialize;
 use std::{path::Path, sync::Arc};
 use tauri::{AppHandle, Emitter, State};
+use tokio_util::sync::CancellationToken;
 
 /// What the Labs dialog shows. It contains no paths.
 #[derive(Debug, Serialize)]
@@ -82,8 +83,7 @@ pub(super) async fn download(
     progress: impl Fn(DownloadProgress) + Sync,
 ) -> Result<()> {
     let selection = selection();
-    let settings = state.db.settings()?;
-    crate::labs::ensure_enabled(&settings, &selection)?;
+    crate::labs::ensure_enabled(&state.db.settings()?, &selection)?;
     catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
     let key = serde_json::to_string(&selection)?;
     let transfer = state.runtime.transfer("models", &key)?;
@@ -96,12 +96,21 @@ pub(super) async fn download(
     }
     .run(&cancel)
     .await?;
+    fetch(state, &cancel, progress).await
+}
+
+/// Get the weights. Settings are read here, because the switch can go off during the check.
+pub(super) async fn fetch(
+    state: &AppState,
+    cancel: &CancellationToken,
+    progress: impl Fn(DownloadProgress) + Sync,
+) -> Result<()> {
     catalog::prepare_profile(
         &catalog::catalog(),
         &state.db,
-        &settings,
-        &selection,
-        &cancel,
+        &state.db.settings()?,
+        &selection(),
+        cancel,
         progress,
     )
     .await

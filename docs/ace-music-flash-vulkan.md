@@ -33,7 +33,7 @@ Die Sprachauswahl enthält zehn Sprachen. Schriften mit Kombinationszeichen wie 
 
 Vorschau, Pause, Partitur, LoRA, Varianten, Qualitätsstufen und Verlängern gibt es nicht. Aufträge mit solchen Optionen lehnt die App ab.
 
-Die Engine meldet keinen Fortschritt. Die App zeigt deshalb nur die verstrichene Zeit. Nach dem Zeitlimit aus den Einstellungen, mindestens aber nach zwei Stunden, beendet sie die Engine. **Abbrechen** beendet den Prozess mit allen Kindprozessen und löscht seine Dateien.
+Die Engine meldet keinen Fortschritt. Die App zeigt deshalb nur die verstrichene Zeit. Nach dem Zeitlimit aus den Einstellungen, mindestens aber nach zwei Stunden, beendet sie die Engine. **Abbrechen** beendet den Prozess der Engine und löscht seine Dateien. Weitere Prozesse startet die Engine nicht.
 
 ## Voraussetzungen
 
@@ -43,9 +43,13 @@ Die Engine meldet keinen Fortschritt. Die App zeigt deshalb nur die verstrichene
 
 Bisher gibt es nur Messwerte von einem M5 Pro mit 64 GB: rund 126 s für 30 Sekunden Musik und höchstens 8,6 GB Arbeitsspeicher, gemessen am 2026-12-22 direkt mit der Engine. Über den Bedarf unter Windows sagen sie nichts.
 
+Unter Windows darf der Pfad des Modellordners rechnerisch höchstens 200 Zeichen lang sein. Die Engine öffnet nur Dateien mit Pfaden unter 260 Zeichen, auch wenn der Download an einen längeren Pfad gelingt.
+
 ## Testbericht
 
-Nach jedem Song und nach jeder Prüfung der Grafikkarte zeigt das Labs-Fenster einen Bericht zum Kopieren, auch nach einem Fehler: Ergebnis oder Fehlercode, Grafikkarte, Treiber, Speicher, Zeiten je Stufe, Betriebssystem, Engine-Commit und App-Build. Lehnt die Engine die Karte ab, steht auch ihre Begründung darin. Enthält sie einen Pfad, endet sie davor. Beschreibungen, Songtexte, Pfade und Tokens gehören nicht dazu. Die App sendet ihn nicht.
+Nach jedem Song und nach jeder Prüfung der Grafikkarte zeigt das Labs-Fenster einen Bericht zum Kopieren, auch nach einem Fehler: Ergebnis oder Fehlercode, Grafikkarten, Treiber, Speicher, Zeiten je Stufe, Betriebssystem, Engine-Commit und App-Build. Lehnt die Engine die Karte ab, steht auch ihre Begründung darin. Enthält sie einen Pfad, endet sie davor. Beschreibungen, Songtexte, Pfade und Tokens gehören nicht dazu. Die App sendet ihn nicht.
+
+Der Bericht unterscheidet die Karte, auf der die Engine wirklich gerechnet hat (`engine_graphics_card`), die von der App gewählte (`selected_graphics_card`) und die Karten des Systems (`system_graphics_cards`). Stürzt die Engine ab oder lehnt sie die Karte ab, ist nur die gewählte bekannt. Bei mehreren Karten können Treiber und Grafikspeicher zu einer anderen gehören.
 
 Die Treiberversion ermittelt die App bisher nur bei NVIDIA. Bei AMD und Intel steht dort `null`, bitte ergänze sie von Hand. Nach einem Absturz fehlen die Zeiten je Stufe. Weitere Meldungen der Engine stehen in `logs/flash-vulkan.log`.
 

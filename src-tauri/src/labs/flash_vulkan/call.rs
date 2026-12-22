@@ -6,12 +6,16 @@ use std::{
     path::Path,
     time::{Duration, Instant},
 };
+use tokio::io::AsyncReadExt;
 use tokio_util::sync::CancellationToken;
 
 const LOG: &str = "flash-vulkan.log";
 /// Lets the engine use faster Vulkan features that distort lyrics. The app never passes it on.
 const FAST_MODE: &str = "ONE_FLASH_FAST_VULKAN";
 const POLL: Duration = Duration::from_millis(200);
+
+/// A complete answer has about two kilobytes. A longer one is cut and thereby invalid.
+const MAX_ANSWER_BYTES: u64 = 64 * 1024;
 
 /// One start of the engine, for a song or for a check of the graphics card.
 pub(super) struct Call<'a> {
@@ -34,6 +38,9 @@ impl Call<'_> {
         cancel: &CancellationToken,
         elapsed: impl Fn(u64),
     ) -> Result<Ended> {
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
         let logs = self.data_root.join("logs");
         tokio::fs::create_dir_all(&logs).await?;
         let answer = tempfile::NamedTempFile::new()?;
@@ -55,7 +62,7 @@ impl Call<'_> {
             if let Some(status) = process.status()? {
                 return Ok(Ended {
                     exit_code: status.code(),
-                    stdout: tokio::fs::read(answer.path()).await?,
+                    stdout: read_at_most(answer.path(), MAX_ANSWER_BYTES).await?,
                 });
             }
             if started.elapsed() >= self.timeout {
@@ -71,4 +78,12 @@ impl Call<'_> {
             }
         }
     }
+}
+
+/// A faulty engine must not fill the memory of the app.
+pub(super) async fn read_at_most(file: &Path, bytes: u64) -> std::io::Result<Vec<u8>> {
+    let mut content = Vec::new();
+    let file = tokio::fs::File::open(file).await?;
+    file.take(bytes).read_to_end(&mut content).await?;
+    Ok(content)
 }

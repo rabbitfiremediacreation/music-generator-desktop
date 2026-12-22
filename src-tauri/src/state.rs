@@ -207,7 +207,7 @@ impl AppState {
             .await
     }
 
-    async fn generate_native(
+    pub(crate) async fn generate_native(
         &self,
         settings: &Settings,
         selection: &crate::catalog::Selection,
@@ -221,6 +221,7 @@ impl AppState {
             .ok_or_else(|| message("Unknown native generation profile"))?;
         let resources = profile.runtime.resources(&self.resources, &self.db.root);
         if crate::labs::contains(selection) {
+            crate::labs::ensure_still_allowed(&self.db, selection)?;
             return crate::labs::flash_vulkan::generate(
                 &profile.runtime.executable(&resources),
                 &self.db.root,

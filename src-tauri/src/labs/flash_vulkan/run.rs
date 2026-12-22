@@ -2,10 +2,9 @@ use super::{
     answer::{self, Answer},
     call::{Call, Ended},
     report::Run,
-    EngineRequest,
+    song, EngineRequest,
 };
 use crate::{
-    audio_facts,
     engine::progress::Progress,
     error::{message, Error, Result},
 };
@@ -87,8 +86,9 @@ impl Engine<'_> {
             .await?;
         let ended = finished.insert(ended);
         let answer = answer::read(ended.exit_code, &ended.stdout).map_err(message)?;
-        let audio = tokio::fs::read(&song).await.unwrap_or_default();
-        audio_facts::duration(&audio).map_err(|_| message("flash_vulkan_invalid_answer"))?;
+        let audio = song::read(&song, request.duration_seconds)
+            .await
+            .ok_or_else(|| message("flash_vulkan_invalid_answer"))?;
         Ok((audio, answer))
     }
 

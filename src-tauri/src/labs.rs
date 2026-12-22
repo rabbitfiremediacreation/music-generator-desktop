@@ -1,6 +1,7 @@
 //! Highly experimental engines. Only Develop packages and local development builds offer them.
 use crate::{
     catalog::{Catalog, ProviderProfile, Selection},
+    db::Database,
     error::{message, Result},
     types::{GenerateRequest, Settings, UpdateStream},
 };
@@ -54,6 +55,12 @@ fn ensure_enabled_in(offered: bool, settings: &Settings, selection: &Selection) 
         return Err(message("flash_vulkan_disabled"));
     }
     Ok(())
+}
+
+/// Switch and license decision as they are now. Both can change while models are verified.
+pub(crate) fn ensure_still_allowed(db: &Database, selection: &Selection) -> Result<()> {
+    ensure_enabled(&db.settings()?, selection)?;
+    crate::flash::consent::ensure(&selection.provider, &db.root)
 }
 
 /// Refuse options a Labs engine lacks before a song waits in the queue. Other models pass.

@@ -12,8 +12,8 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
-/// Tells the stand-in that the graphics card is unsuitable.
-const UNSUITABLE: &str = "ONE_STAND_IN_UNSUITABLE";
+/// Chooses how the stand-in answers a check: `unsuitable`, `silent` or normally.
+const CHECK: &str = "ONE_STAND_IN_CHECK";
 const UNSUITABLE_REASON: &str = "Vulkan attention is unavailable.";
 const FAST_MODE: &str = "ONE_FLASH_FAST_VULKAN";
 const LYRICS: &str = "[verse]\nsecret lyrics";
@@ -76,6 +76,11 @@ fn stand_in(arguments: &[String]) -> i32 {
             return 0;
         }
         "damaged song" => std::fs::write(song, b"RIFF").unwrap(),
+        "short song" => std::fs::write(song, wav(1)).unwrap(),
+        "endless answer" => {
+            std::fs::write(song, wav(2)).unwrap();
+            print!("{}", " ".repeat(1 << 20));
+        }
         "no song" => {}
         _ => {
             let seconds = request["duration_seconds"].as_u64().unwrap() as u32;
@@ -89,12 +94,19 @@ fn stand_in(arguments: &[String]) -> i32 {
 fn stand_in_check(arguments: &[String]) -> i32 {
     assert_eq!(arguments, ["check"]);
     assert!(std::env::var_os(FAST_MODE).is_none());
-    if std::env::var_os(UNSUITABLE).is_some() {
-        let error = json!({"code": "device_unavailable", "message": UNSUITABLE_REASON});
-        println!("{}", json!({"available": false, "error": error}));
-        return 3;
+    match std::env::var(CHECK).as_deref() {
+        Ok("unsuitable") => {
+            let error = json!({"code": "device_unavailable", "message": UNSUITABLE_REASON});
+            println!("{}", json!({"available": false, "error": error}));
+            return 3;
+        }
+        Ok("silent") => {}
+        _ => {
+            let answer = json!({"available": true, "description": "Radeon Test",
+                "device": "Vulkan0", "model_verified": false});
+            println!("{answer}");
+        }
     }
-    println!("{}", json!({"available": true, "model_verified": false}));
     0
 }
 
@@ -233,7 +245,7 @@ async fn a_finished_run_returns_the_song_and_its_facts() {
     assert_eq!(report["requested_seconds"], 2);
     assert_eq!(report["vocals"], true);
     let measurements = &report["measurements"];
-    assert_eq!(measurements["graphics_card"], "Radeon Test");
+    assert_eq!(report["engine_graphics_card"], "Radeon Test");
     assert_eq!(measurements["seconds"]["dit"], 2.0);
     assert_eq!(measurements["audio_graphs"]["dit"]["weight_bytes"], 5_000);
     assert_eq!(measurements["peak_working_set_bytes"], 1_234);
@@ -249,6 +261,8 @@ async fn failures_are_named_and_leave_nothing_behind() {
         ("no answer", "flash_vulkan_invalid_answer"),
         ("no song", "flash_vulkan_invalid_answer"),
         ("damaged song", "flash_vulkan_invalid_answer"),
+        ("short song", "flash_vulkan_invalid_answer"),
+        ("endless answer", "flash_vulkan_invalid_answer"),
     ] {
         let studio = Studio::new();
         let error = studio
@@ -317,10 +331,15 @@ async fn the_graphics_card_is_checked_without_a_model() {
     let cancel = CancellationToken::new();
     studio.check(&cancel).await.unwrap();
     assert_eq!(studio.report()["result"], "ok");
+    assert_eq!(studio.report()["engine_graphics_card"], "Radeon Test");
 
-    std::env::set_var(UNSUITABLE, "1");
+    std::env::set_var(CHECK, "silent");
+    let silent = studio.check(&cancel).await.unwrap_err();
+    assert_eq!(silent.to_string(), "flash_vulkan_invalid_answer");
+
+    std::env::set_var(CHECK, "unsuitable");
     let refused = studio.check(&cancel).await;
-    std::env::remove_var(UNSUITABLE);
+    std::env::remove_var(CHECK);
     let code = "flash_vulkan_device_unavailable";
     assert_eq!(refused.unwrap_err().to_string(), code);
     let report = studio.report();
@@ -330,13 +349,20 @@ async fn the_graphics_card_is_checked_without_a_model() {
     assert_eq!(report["engine_message"], UNSUITABLE_REASON);
     assert_eq!(report["engine_revision"], "c0ffee");
     assert_eq!(report["requested_seconds"], Value::Null);
-    for known in ["app_version", "app_revision", "graphics_card", "system"] {
+    for known in [
+        "app_version",
+        "app_revision",
+        "system_graphics_cards",
+        "system",
+    ] {
         assert!(!report[known].as_str().unwrap().is_empty(), "{known}");
     }
     studio.assert_clean("a private description");
 
+    let studio = Studio::new();
     cancel.cancel();
     let cancelled = studio.check(&cancel).await;
     assert!(matches!(cancelled, Err(Error::Cancelled)));
-    assert_eq!(studio.report()["result"], "cancelled");
+    let log = studio.data.path().join("logs/flash-vulkan.log");
+    assert!(!log.exists(), "a cancelled check must not start the engine");
 }
