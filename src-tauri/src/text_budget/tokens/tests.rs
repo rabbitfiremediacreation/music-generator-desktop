@@ -64,10 +64,8 @@ fn budget(state: &AppState, request: &GenerateRequest) -> crate::text_budget::So
     song_budget(&state.db, &state.tokenizers, request).unwrap()
 }
 
-fn admitted(state: &AppState, models: &Path, request: &GenerateRequest) -> Result<(), String> {
-    let selection = request.model_selection.as_ref().unwrap();
-    let caption = crate::model_conditioning::caption(request, &selection.provider);
-    crate::text_budget::ensure_tokens(&state.tokenizers, models, selection, request, &caption)
+fn admitted(state: &AppState, request: &GenerateRequest) -> Result<(), String> {
+    crate::text_budget::ensure_tokens(&state.db, &state.tokenizers, request)
         .map_err(|error| error.to_string())
 }
 
@@ -85,7 +83,7 @@ fn a_description_is_refused_exactly_where_its_budget_ends() {
             let budget = budget(&state, &request);
             assert_eq!(budget.description, Some(TextBudget::tokens(used, limit)));
             assert_eq!(budget.description_tokens, None);
-            assert_eq!(admitted(&state, &models, &request), result);
+            assert_eq!(admitted(&state, &request), result);
         }
     }
 }
@@ -102,7 +100,7 @@ fn the_negative_prompt_counts_on_its_own_and_only_with_guidance() {
             negative_prompt: Some("noise ".repeat(words)),
         });
         let budget = budget(&state, &request).negative_prompt;
-        (budget, admitted(&state, &models, &request))
+        (budget, admitted(&state, &request))
     };
     assert_eq!(with(128, 6.0), (Some(TextBudget::tokens(128, 128)), Ok(())));
     let refused = Err("text_budget_negative_too_long".into());
@@ -126,7 +124,7 @@ fn the_count_follows_the_installed_file() {
             budget.description_tokens.is_some()
         );
         assert_eq!(
-            admitted(&state, &models, &request).is_err(),
+            admitted(&state, &request).is_err(),
             budget.description.is_some()
         );
         budget.description.is_some()

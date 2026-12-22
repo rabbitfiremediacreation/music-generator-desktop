@@ -26,7 +26,7 @@ import { analyzedValues, keyscaleForRequest, numericValues, songValues, type For
 import { useFormValues } from "./useFormValues";
 import { useReuseFocus, type ReuseRequest } from "./useReuseFocus";
 import { PromptExamples } from "./PromptExamples";
-import { SongTextMeter } from "./SongTextMeter";
+import { SongTextAnnouncement, SongTextMeter } from "./SongTextMeter";
 import { DescriptionTokens, describedByTokens } from "./DescriptionTokens";
 import { describedBy, nearDescription, nearLyrics, textProblems, useTextBudget } from "./text-budget";
 import { useAutoPrompt } from "./useAutoPrompt";
@@ -143,7 +143,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     ...(bars !== undefined && { bars, bpm: Number(tempo), cfg_scale: cfgScale, ...modelInferenceOptions(selection, inferenceDraft) }),
   };
   const budget = useTextBudget(texts);
-  const descriptionBudget = budget && nearDescription(budget);
+  const descriptionBudget = budget && nearDescription(budget), lyricsBudget = budget && nearLyrics(budget);
   const problems = budget ? textProblems(budget) : [];
   const countsRolledPrompt = Boolean(rolledPrompt && !budget?.text_from_plan && (descriptionBudget?.text || budget?.description));
   const budgetId = describedBy(descriptionBudget?.text && "text-budget", describedByTokens(budget), countsRolledPrompt && "text-budget-rolled");
@@ -326,7 +326,8 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         value={values.style} onChange={style => update({ style })}
         onRoll={abilities.reference_audio ? undefined : () => update({ style: randomStyle(instrumental) })} />
       <div className="text-budget">
-        <SongTextMeter id="text-budget" budget={descriptionBudget} announce={!budget?.description} />
+        <SongTextMeter id="text-budget" budget={descriptionBudget} />
+        <SongTextAnnouncement budget={lyricsBudget} />
         <DescriptionTokens budget={budget} />
         {countsRolledPrompt && <p id="text-budget-rolled" className="small">{t("text_budget_rolled")}</p>}
       </div>
@@ -365,7 +366,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       </>}
       {lyricsModes.length > 0 && <LyricsFields values={values} update={update} mode={lyricsMode} modes={lyricsModes}
         provider={selection?.provider} autoModel={autoLyricsModel} vocalLanguage={abilities.advanced}
-        open={lyricsOpen ?? abilities.lyrics_required} setOpen={setLyricsOpen} budget={budget && nearLyrics(budget)} />}
+        open={lyricsOpen ?? abilities.lyrics_required} setOpen={setLyricsOpen} budget={lyricsBudget} />}
       {hasAdvancedFields && <AdvancedFields values={{ ...values, inference_steps: inferenceSteps, cfg_scale: cfgScale }}
         update={changeAdvanced} risk={risk} open={advancedOpen} setOpen={setAdvancedOpen}
         steps={inferenceDraft.ace?.custom_timesteps ? undefined : abilities.advanced || stepsRange} cfg={cfgRange} extras={abilities.advanced}

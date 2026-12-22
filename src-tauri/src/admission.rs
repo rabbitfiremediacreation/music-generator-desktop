@@ -25,8 +25,8 @@ pub(crate) fn generate_for_current_profile(
     enqueue(state, request, true)
 }
 
-/// Everything is checked before the runtime is locked, because reading a source or a tokenizer takes time.
-/// The check under the lock then sees the settings that the job is queued with.
+/// Reading the source of a remix or a tokenizer takes time, so both happen before the runtime is locked.
+/// Should the model change right after its tokens were counted, the runner still refuses a text that is too long.
 fn enqueue(
     state: &AppState,
     mut request: GenerateRequest,
@@ -56,23 +56,16 @@ fn enqueue(
         crate::labs::ensure_request(&selection, request, &caption)?;
         ensure_lora_runtime(state, &selection, request.lora.is_some())?;
         ensure_cached(state, &settings, &selection)?;
-        let models = Path::new(&settings.models_dir);
-        crate::text_budget::ensure_tokens(
-            &state.tokenizers,
-            models,
-            &selection,
-            request,
-            &caption,
-        )?;
         ensure_flash_source(state, &selection, request)?;
         Ok(selection)
     };
-    state.runtime.check_enqueue()?;
-    validate_selection(&request)?;
     if request.remix.is_some() {
+        state.runtime.check_enqueue()?;
+        validate_selection(&request)?;
         let codec = crate::audio_export::codec_path(&state.resources);
         state.db.prepare_generation(&mut request, Some(&codec))?;
     }
+    crate::text_budget::ensure_tokens(&state.db, &state.tokenizers, &request)?;
     state.runtime.enqueue(|| {
         let selection = validate_selection(&request)?;
         let profile = catalog::generation_profile(&selection)?;

@@ -25,11 +25,21 @@ function useAmount() {
   };
 }
 
-/** Room left for a text. Only the change to nearly full or too long is announced, not every key press. */
+function useWarning(budget?: TextBudget | null) {
+  const { t } = useI18n(), level = budget ? levelOf(budget) : "free";
+  return { level, warning: level === "free" ? undefined : t(`text_budget_${level}`) };
+}
+
+/** Tells screen readers about the change to nearly full or too long, not about every key press. */
+export function TextAnnouncement({ label, budget }: { label?: string; budget?: TextBudget | null }) {
+  const { warning } = useWarning(budget);
+  return <span className="sr-only" role="status">{warning && [label, warning].filter(Boolean).join(": ")}</span>;
+}
+
+/** Room left for a text. */
 export function TextMeter({ id, label, budget, announce }: { id?: string; label?: string; budget?: TextBudget | null; announce?: boolean }) {
   const { t } = useI18n(), amount = useAmount();
-  const level = budget ? levelOf(budget) : "free";
-  const warning = level === "free" ? undefined : t(`text_budget_${level}`);
+  const { level, warning } = useWarning(budget);
   return <>
     {budget && <div id={id} className="text-meter small" data-level={level}>
       {label && <span>{label}</span>}
@@ -37,6 +47,6 @@ export function TextMeter({ id, label, budget, announce }: { id?: string; label?
       <span className="text-meter-bar" aria-hidden="true"><span style={{ inlineSize: `${Math.min(100, budget.used / budget.limit * 100)}%` }} /></span>
       {budget.unit === "bytes" && <span className="text-meter-note">{t("text_budget_share_hint")}</span>}
     </div>}
-    {announce && <span className="sr-only" role="status">{warning && [label, warning].filter(Boolean).join(": ")}</span>}
+    {announce && <TextAnnouncement label={label} budget={budget} />}
   </>;
 }

@@ -1,6 +1,6 @@
 //! How much of its model's text limits a song uses. Admission and the song editor share the numbers.
 use crate::{
-    catalog::{self, Selection},
+    catalog,
     db::Database,
     error::{message, Result},
     generation_limits, model_conditioning,
@@ -150,22 +150,20 @@ fn song_budget(
     })
 }
 
-/// Refuse texts that the engine would refuse after loading its model. Texts that cannot be counted pass.
+/// Refuse texts that the engine would refuse after loading its model.
+/// Requests that cannot be counted pass, because admission names their actual problem.
 pub(crate) fn ensure_tokens(
+    db: &Database,
     tokenizers: &Tokenizers,
-    models: &Path,
-    selection: &Selection,
     request: &GenerateRequest,
-    caption: &str,
 ) -> Result<()> {
-    let model_input = model_conditioning::runner_input(request, selection, caption);
-    let Some(tokens) = tokens::count(tokenizers, models, selection, request, &model_input) else {
+    let Ok(budget) = song_budget(db, tokenizers, request) else {
         return Ok(());
     };
-    if tokens.description.exceeded() {
+    if budget.description.is_some_and(|text| text.exceeded()) {
         return Err(message("text_budget_description_too_long"));
     }
-    if tokens.negative_prompt.is_some_and(|text| text.exceeded()) {
+    if budget.negative_prompt.is_some_and(|text| text.exceeded()) {
         return Err(message("text_budget_negative_too_long"));
     }
     Ok(())

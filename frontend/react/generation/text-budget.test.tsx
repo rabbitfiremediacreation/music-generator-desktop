@@ -123,12 +123,16 @@ it("shows the tokens at the description and the share of all texts at the lyrics
   expect(screen.queryByText(/noch nicht zählen/)).toBeNull();
 });
 
-it("announces the share of all texts once, at the lyrics where the description has its own count", async () => {
+it("announces the share of all texts once, also while the lyrics are folded away", async () => {
   answer = ({ prompt }) => ({ ...none, text: bytes(prompt!.length), description: tokens(9, 512) });
   mount(diffrhythm);
   await screen.findByText("Noch 503 von 512 Token frei");
-  const said = () => [...document.querySelectorAll(".text-budget [role=status], .lyrics-settings [role=status]")].map(status => status.textContent).filter(Boolean);
+  const lyrics = document.querySelector<HTMLDetailsElement>(".lyrics-settings")!;
+  const said = () => [...document.querySelectorAll("#genForm [role=status]")].map(status => status.textContent).filter(text => text?.startsWith("Platz"));
   expect(said()).toEqual([]);
+  fireEvent.click(lyrics.querySelector("summary")!);
+  await waitFor(() => expect(lyrics.open).toBe(false));
+  expect(lyrics.querySelector("[role=status]")).toBeNull();
   for (const [length, text] of [[7500, "Platz für alle Texte: Fast voll"], [8193, "Platz für alle Texte: Zu lang"]] as const) {
     describe("x".repeat(length));
     await waitFor(() => expect(said()).toEqual([text]));
