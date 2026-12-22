@@ -29,6 +29,8 @@ Rust prüft Build und Schalter beim Einreihen und noch einmal beim Start jedes S
 | Tempo, Tonart, Takt | immer fest, vorbelegt mit 120 BPM, C-Dur und 4/4 |
 | Seed | frei oder zufällig |
 
+Die Sprachauswahl enthält zehn Sprachen. Schriften mit Kombinationszeichen wie Hindi fehlen, weil die Engine sie nicht verlässlich in Token zerlegt.
+
 Vorschau, Pause, Partitur, LoRA, Varianten, Qualitätsstufen und Verlängern gibt es nicht. Aufträge mit solchen Optionen lehnt die App ab.
 
 Die Engine meldet keinen Fortschritt. Die App zeigt deshalb nur die verstrichene Zeit. Nach dem Zeitlimit aus den Einstellungen, mindestens aber nach zwei Stunden, beendet sie die Engine. **Abbrechen** beendet den Prozess mit allen Kindprozessen und löscht seine Dateien.

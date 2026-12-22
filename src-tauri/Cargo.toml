@@ -48,6 +48,7 @@ libloading = "0.8"
 ash = { version = "0.38", default-features = false, features = ["loaded", "std"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 thiserror = "2"
+unicode-normalization = "0.1"
 semver = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }

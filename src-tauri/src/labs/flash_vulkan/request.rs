@@ -6,6 +6,7 @@ use crate::{
 };
 use serde::Serialize;
 use std::ops::RangeInclusive;
+use unicode_normalization::UnicodeNormalization;
 
 /// Limit of the engine for description and lyrics together.
 const MAX_TEXT_BYTES: usize = 4_000;
@@ -37,12 +38,13 @@ impl EngineRequest {
     pub fn new(request: &GenerateRequest, caption: &str) -> Result<Self> {
         let options = request.flash.clone().unwrap_or_default();
         ensure_supported(request, &options)?;
-        let lyrics = (!request.instrumental).then(|| request.lyrics.trim().to_owned());
+        let caption = composed(caption);
+        let lyrics = (!request.instrumental).then(|| composed(request.lyrics.trim()));
         if caption.len() + lyrics.as_ref().map_or(0, String::len) > MAX_TEXT_BYTES {
             return Err(message("flash_vulkan_text_too_long"));
         }
         Ok(Self {
-            caption: caption.into(),
+            caption,
             language: language(&options, lyrics.is_some())?,
             lyrics,
             duration_seconds: whole_seconds(request.duration)?,
@@ -56,6 +58,11 @@ impl EngineRequest {
     pub(super) fn has_vocals(&self) -> bool {
         self.lyrics.is_some()
     }
+}
+
+/// The engine tokenizes letters as they come, so a decomposed umlaut would become other tokens.
+fn composed(text: &str) -> String {
+    text.nfc().collect()
 }
 
 fn invalid() -> Error {
@@ -147,6 +154,16 @@ mod tests {
                 "duration_seconds": 12, "bpm": 96, "keyscale": "D minor", "timesignature": 3,
                 "seed": 4_294_967_295u32})
         );
+    }
+
+    #[test]
+    fn decomposed_letters_reach_the_engine_composed() {
+        let request = json!({"instrumental": false, "lyrics": "Scho\u{308}ne Gru\u{308}ße",
+            "duration": 30, "flash": {"language": "de"}});
+        let request = serde_json::from_value(request).unwrap();
+        let request = EngineRequest::new(&request, "Cafe\u{301}").unwrap();
+        assert_eq!(request.caption, "Caf\u{e9}");
+        assert_eq!(request.lyrics.unwrap(), "Sch\u{f6}ne Gr\u{fc}ße");
     }
 
     #[test]
