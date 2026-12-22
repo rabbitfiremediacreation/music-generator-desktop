@@ -112,6 +112,17 @@ it("cancels exactly its own download without reporting an error", async () => {
   expect(screen.queryByRole("alert", { hidden: true })).toBeNull();
 });
 
+it("offers the report as soon as the graphics card is rejected", async () => {
+  status = { ...ready, models_ready: false, missing_bytes: 1024 ** 3 };
+  download = async () => { latest = report; throw "flash_vulkan_device_unavailable"; };
+  dialog();
+  const start = await button("Modell herunterladen");
+  expect(screen.queryByRole("button", { name: "Testbericht kopieren", hidden: true })).toBeNull();
+  fireEvent.click(start);
+  expect(await screen.findByText(/keine geeignete Grafikkarte/)).toBeTruthy();
+  await button("Testbericht kopieren");
+});
+
 it("says when the engine is missing or the disk is full", async () => {
   status = { ...ready, unavailable_reason: "engine_install_required" };
   dialog();

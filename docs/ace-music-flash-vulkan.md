@@ -45,7 +45,7 @@ Bisher gibt es nur Messwerte von einem M5 Pro mit 64 GB: rund 126 s für 30 Seku
 
 ## Testbericht
 
-Nach jedem Lauf, auch nach einem Fehler, zeigt das Labs-Fenster einen Bericht zum Kopieren: Ergebnis oder Fehlercode, Grafikkarte, Treiber, Speicher, Zeiten je Stufe, Engine-Commit und App-Build. Beschreibungen, Songtexte, Pfade und Tokens gehören nicht dazu. Die App sendet ihn nicht.
+Nach jedem Song und nach jeder Prüfung der Grafikkarte zeigt das Labs-Fenster einen Bericht zum Kopieren, auch nach einem Fehler: Ergebnis oder Fehlercode, Grafikkarte, Treiber, Speicher, Zeiten je Stufe, Betriebssystem, Engine-Commit und App-Build. Lehnt die Engine die Karte ab, steht auch ihre Begründung darin. Enthält sie einen Pfad, endet sie davor. Beschreibungen, Songtexte, Pfade und Tokens gehören nicht dazu. Die App sendet ihn nicht.
 
 Die Treiberversion ermittelt die App bisher nur bei NVIDIA. Bei AMD und Intel steht dort `null`, bitte ergänze sie von Hand. Nach einem Absturz fehlen die Zeiten je Stufe. Weitere Meldungen der Engine stehen in `logs/flash-vulkan.log`.
 

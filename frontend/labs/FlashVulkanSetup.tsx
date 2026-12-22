@@ -7,7 +7,7 @@ import { formatBytes } from "../flash/format";
 import { useI18n } from "../react/i18n";
 import { ModelDownloadProgress } from "../react/models/ModelDownloadProgress";
 import { invalidateModels } from "../react/models/model-state";
-import { flashVulkanApi, type FlashVulkanStatus } from "./api";
+import { flashVulkanApi, flashVulkanReportQuery, type FlashVulkanStatus } from "./api";
 import { flashVulkanText } from "./messages";
 
 const downloadKey = ["models", "labs-flash-vulkan"] as const;
@@ -46,7 +46,7 @@ function Weights({ status }: { status: FlashVulkanStatus }) {
   const download = useMutation({
     mutationKey: downloadKey, mutationFn: flashVulkanApi.download, networkMode: "always",
     onMutate: () => { client.setQueryData(["models", "progress"], null); },
-    onSettled: () => invalidateModels(client),
+    onSettled: () => Promise.all([invalidateModels(client), client.invalidateQueries({ queryKey: flashVulkanReportQuery().queryKey })]),
   });
   const busy = useIsMutating({ mutationKey: downloadKey }) > 0;
   const missing = status.missing_bytes > 0;

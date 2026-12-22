@@ -28,5 +28,5 @@ export const flashVulkanApi = {
 
 // `null` means that this build does not offer the feature. Model changes refresh everything below "models".
 export const flashVulkanQuery = () => queryOptions({ queryKey: ["models", "labs-flash-vulkan"], queryFn: flashVulkanApi.status });
-// Library changes refresh everything below "song", so the report appears as soon as a run ends.
+// Library changes refresh everything below "song", so the report appears as soon as a run ends. The download refreshes it too.
 export const flashVulkanReportQuery = () => queryOptions({ queryKey: ["song", "labs-flash-vulkan-report"], queryFn: flashVulkanApi.report });

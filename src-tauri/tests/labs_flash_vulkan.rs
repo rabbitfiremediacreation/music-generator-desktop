@@ -3,7 +3,7 @@
 use music_generator::{
     engine::process,
     error::Error,
-    labs::flash_vulkan::{check, Engine, EngineRequest},
+    labs::flash_vulkan::{Check, Engine, EngineRequest},
 };
 use serde_json::{json, Value};
 use std::{
@@ -14,6 +14,7 @@ use tokio_util::sync::CancellationToken;
 
 /// Tells the stand-in that the graphics card is unsuitable.
 const UNSUITABLE: &str = "ONE_STAND_IN_UNSUITABLE";
+const UNSUITABLE_REASON: &str = "Vulkan attention is unavailable.";
 const FAST_MODE: &str = "ONE_FLASH_FAST_VULKAN";
 const LYRICS: &str = "[verse]\nsecret lyrics";
 
@@ -89,7 +90,7 @@ fn stand_in_check(arguments: &[String]) -> i32 {
     assert_eq!(arguments, ["check"]);
     assert!(std::env::var_os(FAST_MODE).is_none());
     if std::env::var_os(UNSUITABLE).is_some() {
-        let error = json!({"code": "device_unavailable", "message": "Vulkan0"});
+        let error = json!({"code": "device_unavailable", "message": UNSUITABLE_REASON});
         println!("{}", json!({"available": false, "error": error}));
         return 3;
     }
@@ -178,6 +179,15 @@ impl Studio {
         engine.run(&request, cancel, |_| {}).await
     }
 
+    async fn check(&self, cancel: &CancellationToken) -> Result<(), Error> {
+        let check = Check {
+            executable: &self.program,
+            revision: "c0ffee",
+            data_root: self.data.path(),
+        };
+        check.run(cancel).await
+    }
+
     fn report(&self) -> Value {
         let file = self.data.path().join("logs/flash-vulkan-report.json");
         serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap()
@@ -219,6 +229,7 @@ async fn a_finished_run_returns_the_song_and_its_facts() {
     assert_eq!(report["result"], "ok");
     assert_eq!(report["exit_code"], 0);
     assert_eq!(report["engine_revision"], "c0ffee");
+    assert_eq!(report["operation"], "generate_audio");
     assert_eq!(report["requested_seconds"], 2);
     assert_eq!(report["vocals"], true);
     let measurements = &report["measurements"];
@@ -248,7 +259,8 @@ async fn failures_are_named_and_leave_nothing_behind() {
         let report = studio.report();
         assert_eq!(report["result"], code);
         assert_eq!(report["measurements"], Value::Null);
-        assert!(!report.to_string().contains("Cannot use"));
+        let message = (caption == "device").then_some("Cannot use [...]");
+        assert_eq!(report["engine_message"], json!(message), "{caption}");
     }
     let missing = Studio {
         program: "missing-engine".into(),
@@ -303,18 +315,28 @@ async fn assert_stopped(alive: &Path) {
 async fn the_graphics_card_is_checked_without_a_model() {
     let studio = Studio::new();
     let cancel = CancellationToken::new();
-    check(&studio.program, studio.data.path(), &cancel)
-        .await
-        .unwrap();
+    studio.check(&cancel).await.unwrap();
+    assert_eq!(studio.report()["result"], "ok");
 
     std::env::set_var(UNSUITABLE, "1");
-    let refused = check(&studio.program, studio.data.path(), &cancel).await;
+    let refused = studio.check(&cancel).await;
     std::env::remove_var(UNSUITABLE);
-    assert!(
-        matches!(refused, Err(Error::Message(code)) if code == "flash_vulkan_device_unavailable")
-    );
+    let code = "flash_vulkan_device_unavailable";
+    assert_eq!(refused.unwrap_err().to_string(), code);
+    let report = studio.report();
+    assert_eq!(report["operation"], "check");
+    assert_eq!(report["result"], code);
+    assert_eq!(report["exit_code"], 3);
+    assert_eq!(report["engine_message"], UNSUITABLE_REASON);
+    assert_eq!(report["engine_revision"], "c0ffee");
+    assert_eq!(report["requested_seconds"], Value::Null);
+    for known in ["app_version", "app_revision", "graphics_card", "system"] {
+        assert!(!report[known].as_str().unwrap().is_empty(), "{known}");
+    }
+    studio.assert_clean("a private description");
 
     cancel.cancel();
-    let cancelled = check(&studio.program, studio.data.path(), &cancel).await;
+    let cancelled = studio.check(&cancel).await;
     assert!(matches!(cancelled, Err(Error::Cancelled)));
+    assert_eq!(studio.report()["result"], "cancelled");
 }

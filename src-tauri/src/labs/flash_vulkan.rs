@@ -28,7 +28,7 @@ mod report;
 mod request;
 mod run;
 
-pub use check::check;
+pub use check::Check;
 pub use request::EngineRequest;
 pub use run::Engine;
 

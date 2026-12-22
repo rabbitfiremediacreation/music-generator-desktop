@@ -1,7 +1,7 @@
 use super::{
     answer::{self, Answer},
-    call::Call,
-    report::{Report, Run},
+    call::{Call, Ended},
+    report::Run,
     EngineRequest,
 };
 use crate::{
@@ -37,19 +37,17 @@ impl Engine<'_> {
             return Err(Error::Cancelled);
         }
         let started = Instant::now();
-        let mut exit_code = None;
-        let outcome = self.render(request, cancel, progress, &mut exit_code).await;
+        let mut ended = None;
+        let outcome = self.render(request, cancel, progress, &mut ended).await;
         let elapsed_seconds = started.elapsed().as_secs_f64();
-        let run = Run {
+        Run {
             engine_revision: self.revision,
-            request,
+            request: Some(request),
             elapsed_seconds,
-            exit_code,
-            outcome: outcome.as_ref().map(|(_, answer)| answer),
-        };
-        if let Err(error) = Report::new(&run).and_then(|report| report.save(self.data_root)) {
-            tracing::warn!(%error, "Could not keep the Labs test report");
+            ended: ended.as_ref(),
+            outcome: outcome.as_ref().map(|(_, answer)| Some(answer)),
         }
+        .keep_report(self.data_root);
         let (audio, _) = outcome?;
         let metadata = json!({
             "runtime": "one-ace-flash",
@@ -66,7 +64,7 @@ impl Engine<'_> {
         request: &EngineRequest,
         cancel: &CancellationToken,
         progress: impl Fn(Progress),
-        exit_code: &mut Option<i32>,
+        finished: &mut Option<Ended>,
     ) -> Result<(Vec<u8>, Answer)> {
         let work = tempfile::Builder::new()
             .prefix("music-job-")
@@ -87,7 +85,7 @@ impl Engine<'_> {
                 });
             })
             .await?;
-        *exit_code = ended.exit_code;
+        let ended = finished.insert(ended);
         let answer = answer::read(ended.exit_code, &ended.stdout).map_err(message)?;
         let audio = tokio::fs::read(&song).await.unwrap_or_default();
         audio_facts::duration(&audio).map_err(|_| message("flash_vulkan_invalid_answer"))?;

@@ -1,4 +1,4 @@
-use super::{check, report, runtime, selection, MAX_SECONDS};
+use super::{report, runtime, selection, Check, MAX_SECONDS};
 use crate::{
     catalog::{self, Selection},
     download::{DownloadProgress, ProgressEvents},
@@ -88,8 +88,14 @@ pub(super) async fn download(
     let key = serde_json::to_string(&selection)?;
     let transfer = state.runtime.transfer("models", &key)?;
     let cancel = transfer.cancellation();
-    let engine = runtime().executable(&state.resources);
-    check(&engine, &state.db.root, &cancel).await?;
+    let runtime = runtime();
+    Check {
+        executable: &runtime.executable(&state.resources),
+        revision: &runtime.revision,
+        data_root: &state.db.root,
+    }
+    .run(&cancel)
+    .await?;
     catalog::prepare_profile(
         &catalog::catalog(),
         &state.db,

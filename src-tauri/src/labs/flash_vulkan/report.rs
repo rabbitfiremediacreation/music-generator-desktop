@@ -1,14 +1,21 @@
 //! The test report testers can copy. The app never sends it.
-use super::{answer::Answer, EngineRequest};
+use super::{
+    answer::{self, Answer},
+    call::Ended,
+    EngineRequest,
+};
 use crate::error::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-/// Every field of the report. Texts, paths and messages of the engine have no place here.
+/// Every field of the report. Texts of the user and paths have no place here.
 #[derive(Debug, Deserialize, Serialize)]
 pub(super) struct Report {
+    operation: String,
     result: String,
     exit_code: Option<i32>,
+    /// Why the engine rejected the graphics card.
+    engine_message: Option<String>,
     app_version: String,
     app_revision: String,
     engine_revision: String,
@@ -17,48 +24,78 @@ pub(super) struct Report {
     graphics_driver: Option<String>,
     memory_bytes: u64,
     graphics_memory_bytes: Option<u64>,
-    requested_seconds: u32,
-    vocals: bool,
+    requested_seconds: Option<u32>,
+    vocals: Option<bool>,
     elapsed_seconds: f64,
     /// Seconds per stage and memory use, known only after a finished run.
     measurements: Option<serde_json::Value>,
 }
 
-/// One finished, failed or cancelled run.
+/// One finished, failed or cancelled start of the engine.
 pub(super) struct Run<'a> {
     pub engine_revision: &'a str,
-    pub request: &'a EngineRequest,
+    /// Missing when the engine only checked the graphics card.
+    pub request: Option<&'a EngineRequest>,
     pub elapsed_seconds: f64,
-    pub exit_code: Option<i32>,
-    pub outcome: std::result::Result<&'a Answer, &'a Error>,
+    /// Missing when the process did not end by itself.
+    pub ended: Option<&'a Ended>,
+    pub outcome: std::result::Result<Option<&'a Answer>, &'a Error>,
+}
+
+impl Run<'_> {
+    /// Replace the report of the previous run. A report that cannot be kept does not fail the run.
+    pub(super) fn keep_report(&self, data: &Path) {
+        if let Err(error) = Report::new(self).and_then(|report| report.save(data)) {
+            tracing::warn!(%error, "Could not keep the Labs test report");
+        }
+    }
 }
 
 impl Report {
-    pub(super) fn new(run: &Run<'_>) -> Result<Self> {
+    fn new(run: &Run<'_>) -> Result<Self> {
         let hardware = crate::hardware::inspect();
         let driver = hardware.nvidia.as_ref();
         Ok(Self {
+            operation: run.request.map_or("check", |_| "generate_audio").into(),
             result: run.outcome.map_or_else(result_code, |_| "ok".into()),
-            exit_code: run.exit_code,
+            exit_code: run.ended.and_then(|ended| ended.exit_code),
+            engine_message: run
+                .ended
+                .and_then(|ended| answer::device_message(&ended.stdout)),
             app_version: crate::updates::installed_version(),
             app_revision: env!("MUSIC_GENERATOR_BUILD_REVISION").into(),
             engine_revision: run.engine_revision.into(),
-            system: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+            system: system(),
             graphics_card: hardware.gpu.clone(),
             graphics_driver: driver.and_then(|gpu| gpu.driver_version.clone()),
             memory_bytes: hardware.ram_bytes,
             graphics_memory_bytes: hardware.vram_bytes,
-            requested_seconds: run.request.duration_seconds,
-            vocals: run.request.has_vocals(),
+            requested_seconds: run.request.map(|request| request.duration_seconds),
+            vocals: run.request.map(EngineRequest::has_vocals),
             elapsed_seconds: (run.elapsed_seconds * 10.0).round() / 10.0,
-            measurements: run.outcome.ok().map(serde_json::to_value).transpose()?,
+            measurements: run
+                .outcome
+                .ok()
+                .flatten()
+                .map(serde_json::to_value)
+                .transpose()?,
         })
     }
 
-    pub(super) fn save(&self, data: &Path) -> Result<()> {
+    fn save(&self, data: &Path) -> Result<()> {
         std::fs::write(file(data), serde_json::to_vec_pretty(self)?)?;
         Ok(())
     }
+}
+
+/// Name, version and architecture, such as `windows 11 (26100) x86_64`.
+fn system() -> String {
+    let version = sysinfo::System::os_version().unwrap_or_default();
+    format!(
+        "{} {version} {}",
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    )
 }
 
 /// The report of the latest run in the form testers copy it.

@@ -45,10 +45,14 @@ struct Refusal {
 #[derive(Deserialize)]
 struct RefusalCode {
     code: String,
+    #[serde(default)]
+    message: String,
 }
 
-/// Read a finished run or name why it failed. The engine's own message is never passed on,
-/// because it can contain paths.
+/// Longest part of a message that a test report repeats.
+const MAX_MESSAGE_CHARS: usize = 300;
+
+/// Read a finished run or name why it failed.
 pub(super) fn read(exit_code: Option<i32>, stdout: &[u8]) -> Result<Answer, &'static str> {
     if exit_code == Some(0) {
         return serde_json::from_slice(stdout).map_err(|_| "flash_vulkan_invalid_answer");
@@ -70,6 +74,25 @@ pub(super) fn refusal(exit_code: Option<i32>, stdout: &[u8]) -> &'static str {
         (Some("inference_failed"), _) | (None, Some(6)) => "flash_vulkan_inference_failed",
         _ => "flash_vulkan_crashed",
     }
+}
+
+/// Why the engine rejected the graphics card. Any other message can quote the request and stays private.
+pub(super) fn device_message(stdout: &[u8]) -> Option<String> {
+    let error = serde_json::from_slice::<Refusal>(stdout).ok()?.error;
+    (error.code == "device_unavailable").then(|| without_paths(&error.message))
+}
+
+/// Folder names can contain spaces, so the end of a path is unknown. Everything from its start is cut.
+fn without_paths(message: &str) -> String {
+    let mut words = Vec::new();
+    for word in message.split_whitespace() {
+        if word.contains(['/', '\\']) {
+            words.push("[...]");
+            break;
+        }
+        words.push(word);
+    }
+    words.join(" ").chars().take(MAX_MESSAGE_CHARS).collect()
 }
 
 #[cfg(test)]
@@ -105,6 +128,47 @@ mod tests {
         }
         let unknown = r#"{"error":{"code":"surprise"}}"#;
         assert_eq!(failure(Some(1), unknown), "flash_vulkan_crashed");
+    }
+
+    fn device_message_for(code: &str, message: &str) -> Option<String> {
+        let answer = serde_json::json!({"error": {"code": code, "message": message}});
+        device_message(answer.to_string().as_bytes())
+    }
+
+    #[test]
+    fn only_a_rejected_graphics_card_explains_itself() {
+        let reason = "Vulkan attention is unavailable.";
+        assert_eq!(
+            device_message_for("device_unavailable", reason).as_deref(),
+            Some(reason)
+        );
+        for code in [
+            "invalid_request",
+            "model_invalid",
+            "output_failed",
+            "inference_failed",
+        ] {
+            assert_eq!(device_message_for(code, reason), None, "{code}");
+        }
+        assert_eq!(device_message(b""), None);
+    }
+
+    #[test]
+    fn a_device_message_loses_paths_and_excess_length() {
+        for path in [
+            r"C:\Users\Max Muster\x.dll",
+            "/Users/max/My Songs/x",
+            r"\\?\C:\Max",
+            "'/home/max'",
+        ] {
+            let message = format!("Cannot open {path}: denied for Max");
+            assert_eq!(
+                device_message_for("device_unavailable", &message).unwrap(),
+                "Cannot open [...]"
+            );
+        }
+        let long = device_message_for("device_unavailable", &"ä".repeat(1_000)).unwrap();
+        assert_eq!(long.chars().count(), MAX_MESSAGE_CHARS);
     }
 
     #[test]
