@@ -2,7 +2,7 @@
 use super::{
     audio::Source,
     decision::{decide, Decision},
-    excerpt,
+    excerpt, low_end,
     maximizer::CEILING_DB,
     memo::measured,
     plan::GLUE_MS,
@@ -122,7 +122,7 @@ pub(super) fn passage_at(
     work: &Work,
 ) -> Result<Passage> {
     let before = measured(source, work)?;
-    let decisions = decide(tracks, options, work)?;
+    let decisions = decide(tracks, &before, options, work)?;
     let rate = Source::open(source)?.rate;
     let from = start.saturating_sub(warm_up(&decisions));
     let seconds = from..start + excerpt::SECONDS;
@@ -157,12 +157,12 @@ pub(super) fn passage_at(
 }
 
 /// Seconds the stages hear before a passage: long enough for the slowest compressor of the tracks
-/// and of the whole song and for the transient shaper to settle, and never shorter than `WARM_UP`.
+/// and of the whole song, the transient shaper and the control of the low end to settle, and never shorter than `WARM_UP`.
 fn warm_up(decisions: &[Decision]) -> u64 {
-    let longest = decisions
-        .iter()
-        .filter_map(Decision::release_ms)
-        .fold(GLUE_MS.1.max(transients::DECAY_MS), f64::max);
+    let longest = decisions.iter().filter_map(Decision::release_ms).fold(
+        GLUE_MS.1.max(transients::DECAY_MS).max(low_end::FOLLOW_MS),
+        f64::max,
+    );
     ((SETTLE * longest / 1000.0).ceil() as u64).max(WARM_UP)
 }
 

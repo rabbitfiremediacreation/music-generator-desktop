@@ -108,7 +108,7 @@ async fn a_master_is_made_heard_compared_and_removed() {
     assert_eq!(started["master"]["status"], "queued");
     assert_eq!(
         started["master"]["options"],
-        json!({"preset": "warm", "style_amount": 50, "spectral": "strong", "maximizer": "clip", "loudness": "streaming",
+        json!({"preset": "warm", "style_amount": 50, "low_end": 50, "spectral": "strong", "maximizer": "clip", "loudness": "streaming",
             "tracks": false, "mix": {"vocals": 0.0, "drums": 0.0, "bass": 1.5, "other": 0.0}})
     );
     let refused = call(&server, "master_song", options).await.unwrap_err();

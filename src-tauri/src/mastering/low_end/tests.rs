@@ -1,0 +1,299 @@
+//! The control of the low end, with synthetic signals.
+use super::*;
+use crate::{
+    mastering::{
+        profile::Meter,
+        tests::{noise, read, separate, tone, write, Studio, RATE},
+        track_plan::Role,
+        track_tests::{assert_on_the_sample, options as on_tracks},
+        Amount, Maximizer, Style, Treatment,
+    },
+    stems::wave::WaveFormat,
+};
+use std::f64::consts::TAU;
+
+/// The amplitude of a sine at 60 Hz that puts the low end of `song` on the neutral curve.
+const FITTING: f64 = 0.032;
+
+/// A body of noise over a tone at 60 Hz, whose amplitude follows `level` over the seconds.
+fn song(rate: u32, seconds: f64, level: impl Fn(f64) -> f64) -> Block {
+    let mut seed = 5;
+    let mut body = Biquad::new(eq(Band::HighPass, 400.0, 0.0, f64::from(rate)));
+    (0..(seconds * f64::from(rate)) as usize)
+        .map(|frame| {
+            let time = frame as f64 / f64::from(rate);
+            let mut pair = [0.12 * noise(&mut seed), 0.12 * noise(&mut seed)];
+            body.process(&mut pair);
+            let low = level(time) * (TAU * 60.0 * time).sin();
+            pair.map(|sample| sample + low)
+        })
+        .collect()
+}
+
+/// Notes of half a second. Every fourth one is 8 dB louder than a fitting low end.
+fn booming(time: f64) -> f64 {
+    if (time * 2.0) as u32 % 4 == 3 {
+        FITTING * amplitude(8.0)
+    } else {
+        FITTING * 0.7
+    }
+}
+
+/// Hits of 100 ms on every beat over a steady tone, together as loud as a fitting low end.
+fn kick_and_bass(time: f64) -> f64 {
+    FITTING * (0.7 + 1.4 * (-(time * 2.0).fract() * 10.0).exp())
+}
+
+fn options(amount: u8) -> Options {
+    Options {
+        style: Some(Style::Neutral),
+        low_end: Amount(amount),
+        ..Options::default()
+    }
+}
+
+fn profile(frames: &Block, rate: u32) -> Profile {
+    let mut meter = Meter::new(f64::from(rate), 2);
+    meter.add(frames);
+    meter.finish()
+}
+
+/// `frames` after the control of their low end.
+fn controlled(frames: &Block, rate: u32, amount: u8) -> Block {
+    let mut result = frames.clone();
+    let settings = Settings::new(&profile(frames, rate), options(amount));
+    if let Some(mut stage) = LowEnd::stage(settings, f64::from(rate)) {
+        stage.process(&mut result);
+    }
+    result
+}
+
+/// The level of the low tone in `frames` between two moments, in seconds.
+fn low(frames: &Block, rate: u32, from: f64, to: f64) -> f64 {
+    let at = |time: f64| (time * f64::from(rate)) as usize;
+    tone(&frames[at(from)..at(to)].to_vec(), 60.0, rate)
+}
+
+#[test]
+fn a_low_end_that_fits_stays_bit_identical_at_every_strength() {
+    for rate in [44_100, 48_000] {
+        for frames in [
+            song(rate, 12.0, |_| FITTING),
+            song(rate, 12.0, kick_and_bass),
+        ] {
+            let level = profile(&frames, rate).low.unwrap().level;
+            let target = Style::Neutral.curve().level(RANGE).unwrap();
+            assert!((level - target).abs() < 1.5, "{level} {target}");
+            for amount in [1, 50, 100] {
+                assert!(controlled(&frames, rate, amount) == frames, "{rate}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_low_end_below_the_curve_is_never_lowered_or_raised() {
+    let frames = song(RATE, 8.0, |time| booming(time) / 4.0);
+    assert!(controlled(&frames, RATE, 100) == frames);
+}
+
+#[test]
+fn too_much_low_end_moves_towards_the_curve_but_never_below_it() {
+    for rate in [44_100, 48_000] {
+        let frames = song(rate, 12.0, |_| FITTING * amplitude(7.0));
+        let level = |amount| {
+            let result = controlled(&frames, rate, amount);
+            low(&result, rate, 4.0, 11.0) - low(&frames, rate, 4.0, 11.0)
+        };
+        let levels = [0, 25, 50, 75, 100].map(level);
+        assert_eq!(levels[0], 0.0);
+        assert!(
+            levels.windows(2).all(|pair| pair[1] < pair[0] - 0.5),
+            "{levels:?}"
+        );
+        assert!((-4.8..-3.0).contains(&levels[4]), "{levels:?}");
+    }
+}
+
+#[test]
+fn no_low_end_loses_more_than_the_limit() {
+    let frames = song(RATE, 12.0, |_| FITTING * amplitude(16.0));
+    let result = controlled(&frames, RATE, 100);
+    let change = low(&result, RATE, 4.0, 11.0) - low(&frames, RATE, 4.0, 11.0);
+    assert!((-LIMIT - 0.01..-LIMIT + 0.6).contains(&change), "{change}");
+}
+
+#[test]
+fn a_booming_note_comes_closer_to_the_others_which_stay() {
+    let frames = song(RATE, 12.0, booming);
+    let result = controlled(&frames, RATE, 100);
+    let change = |from: f64, to: f64| low(&result, RATE, from, to) - low(&frames, RATE, from, to);
+    assert!(change(7.75, 8.0) < -1.5, "{}", change(7.75, 8.0));
+    assert!(change(7.0, 7.4).abs() < 0.1, "{}", change(7.0, 7.4));
+}
+
+#[test]
+fn the_attack_of_a_kick_loses_less_than_its_body() {
+    let hit = |time: f64| {
+        let since = (time * 2.0).fract() / 2.0;
+        FITTING * amplitude(19.0) * (-since * 12.0).exp()
+    };
+    let frames = song(RATE, 12.0, hit);
+    let result = controlled(&frames, RATE, 100);
+    let change = |from: f64, to: f64| low(&result, RATE, from, to) - low(&frames, RATE, from, to);
+    let (attack, body) = (change(8.0, 8.05), change(8.05, 8.2));
+    assert!(body < -0.5, "{body}");
+    assert!((0.0..2.0).contains(&(attack - body)), "{attack} {body}");
+}
+
+#[test]
+fn the_filter_raises_no_frequency_and_leaves_the_mids_alone() {
+    let settings = Settings {
+        threshold: -200.0,
+        share: 0.5,
+    };
+    for hz in [30.0, 60.0, 120.0, 200.0, 300.0, 500.0, 1_000.0] {
+        let frames: Block = (0..RATE as usize)
+            .map(|frame| [(TAU * hz * frame as f64 / f64::from(RATE)).sin(); 2])
+            .collect();
+        let mut result = frames.clone();
+        LowEnd::new(settings, f64::from(RATE)).process(&mut result);
+        let change = tone(&result, hz, RATE) - tone(&frames, hz, RATE);
+        assert!(change < 0.02, "{hz}: {change}");
+        assert!(hz < 300.0 || change > -0.5, "{hz}: {change}");
+    }
+}
+
+#[test]
+fn both_channels_share_one_gain() {
+    let mut frames = song(RATE, 8.0, |_| FITTING * amplitude(8.0));
+    frames.iter_mut().for_each(|pair| pair[1] = -0.5 * pair[0]);
+    let result = controlled(&frames, RATE, 100);
+    assert!(result != frames);
+    assert!(result
+        .iter()
+        .all(|pair| (pair[1] + 0.5 * pair[0]).abs() < 1e-12));
+}
+
+#[test]
+fn silence_and_short_sounds_stay_as_they_are() {
+    for frames in [
+        vec![[0.0; 2]; 200_000],
+        song(RATE, 0.3, |_| 0.8),
+        Block::new(),
+    ] {
+        assert!(controlled(&frames, RATE, 100) == frames);
+    }
+}
+
+#[test]
+fn what_the_equalizer_lowers_later_is_left_to_it() {
+    let frames = song(RATE, 8.0, |_| FITTING * amplitude(8.0));
+    let profile = profile(&frames, RATE);
+    let threshold = |options| Settings::new(&profile, options).unwrap().threshold;
+    let acoustic = Options {
+        style: Some(Style::Acoustic),
+        ..options(100)
+    };
+    let [bass, ..] = balance(&profile, acoustic.preset, &acoustic.goal(&profile.spectrum));
+    assert!(bass < -0.5, "{bass}");
+    let curve = |style: Style| style.curve().level(RANGE).unwrap();
+    let moved = curve(Style::Acoustic) - curve(Style::Neutral);
+    assert!((threshold(acoustic) - threshold(options(100)) - moved + bass).abs() < 1e-9);
+}
+
+#[test]
+fn the_low_notes_of_the_measurement_are_not_read_too_low() {
+    for hz in [31.25, 40.0, 50.0, 80.0, 120.0] {
+        let frames: Block = (0..RATE as usize * 8)
+            .map(|frame| {
+                let time = frame as f64 / f64::from(RATE);
+                [0.1 * (TAU * hz * time).sin() + 0.1 * (TAU * 1_000.0 * time).sin(); 2]
+            })
+            .collect();
+        let level = profile(&frames, RATE).low.unwrap().level;
+        // One of 7 thirds against one of 7 thirds of an octave of the body.
+        assert!(level.abs() < 0.5, "{hz}: {level}");
+    }
+}
+
+/// The master of `frames`, of the song itself or with them as its only track.
+fn master(frames: &Block, role: Option<Role>, options: Options) -> (f64, Block) {
+    let studio = Studio::new();
+    write(&studio.source(), WaveFormat::Float32, RATE, 2, frames);
+    let tracks = role.map(|role| separate(&studio, role.name(), frames));
+    let (measured, target) = studio.master_with(tracks.as_deref(), options);
+    (measured.after.true_peak, read(&target))
+}
+
+#[test]
+fn separated_tracks_control_the_bass_and_nothing_twice() {
+    let frames = song(RATE, 10.0, |_| FITTING * amplitude(8.0));
+    let change = |role: Option<Role>| {
+        let options = |amount| Options {
+            tracks: role.is_some(),
+            ..options(amount)
+        };
+        let [off, on] = [0, 100].map(|amount| {
+            let (_, result) = master(&frames, role, options(amount));
+            low(&result, RATE, 4.0, 9.0) - tone(&result, 2_000.0, RATE)
+        });
+        on - off
+    };
+    let (song, bass) = (change(None), change(Some(Role::Bass)));
+    assert!(song < -2.0, "{song}");
+    assert!((song - bass).abs() < 0.7, "{song} {bass}");
+    assert_eq!(change(Some(Role::Drums)), 0.0);
+}
+
+#[test]
+fn a_controlled_bass_track_stays_on_the_sample() {
+    let options = Options {
+        low_end: Amount(100),
+        ..on_tracks(Treatment::default())
+    };
+    let track = song(RATE, 6.0, |_| FITTING * amplitude(9.0));
+    assert_on_the_sample(&track, Role::Bass, options);
+}
+
+#[test]
+fn a_master_stays_below_the_peak_limit_of_every_target() {
+    use crate::mastering::LoudnessTarget;
+    let frames = song(RATE, 6.0, |time| 6.0 * booming(time));
+    for (loudness, limit) in [
+        (LoudnessTarget::Preset, -1.0),
+        (LoudnessTarget::Streaming, -1.0),
+        (LoudnessTarget::Loud, -2.0),
+    ] {
+        for maximizer in [Maximizer::Off, Maximizer::Clip] {
+            let options = Options {
+                loudness,
+                maximizer,
+                ..options(100)
+            };
+            let (peak, _) = master(&frames, None, options);
+            assert!(peak <= limit, "{loudness:?} {maximizer:?}: {peak}");
+        }
+    }
+}
+
+#[test]
+fn stored_options_without_the_control_leave_it_off() {
+    let stored = r#"{"preset":"warm","style":"neutral","tracks":false}"#;
+    let old: Options = serde_json::from_str(stored).unwrap();
+    assert_eq!(old.low_end, Amount(0));
+    assert_eq!(Options::default().low_end, Amount(50));
+    let frames = song(RATE, 6.0, |_| FITTING * amplitude(8.0));
+    let off = Options {
+        preset: old.preset,
+        ..options(0)
+    };
+    assert!(Settings::new(&profile(&frames, RATE), old).is_none());
+    assert!(master(&frames, None, old).1 == master(&frames, None, off).1);
+}
+
+#[test]
+fn a_control_beyond_its_limits_is_refused() {
+    assert!(options(100).valid());
+    assert!(!options(101).valid());
+}

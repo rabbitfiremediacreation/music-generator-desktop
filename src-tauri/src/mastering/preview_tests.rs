@@ -7,7 +7,7 @@ use super::{
     tests::{noise, read, separate, write, Studio, RATE},
     track_plan::Role,
     track_tests::{neutral, only},
-    tracks, Compressor, Options, Preset, Spectral, TrackSettings, Transients,
+    tracks, Amount, Compressor, Options, Preset, Spectral, TrackSettings, Transients,
 };
 use crate::stems::wave::WaveFormat;
 use std::f64::consts::TAU;
@@ -34,10 +34,11 @@ fn vowel_pause_hiss(pause: u64, start: u64, seconds: f64) -> Block {
 /// The master without loudness and limiter, as the preview hears it.
 fn shaped_master(studio: &Studio, tracks: &std::path::Path, options: Options) -> Block {
     let source = studio.source();
-    let (treated, _) =
-        tracks::treat(&source, tracks, studio.folder.path(), options, &studio.work).unwrap();
-    let shaped = studio.folder.path().join("shaped-master.wav");
     let before = measured(&source, &studio.work).unwrap();
+    let folder = studio.folder.path();
+    let (treated, _) =
+        tracks::treat(&source, &before, tracks, folder, options, &studio.work).unwrap();
+    let shaped = folder.join("shaped-master.wav");
     let stages = shaping(&before, options, true, f64::from(SONG_RATE));
     run(
         &treated,
@@ -52,17 +53,19 @@ fn shaped_master(studio: &Studio, tracks: &std::path::Path, options: Options) ->
 /// Preview the passage from `start` of a song whose track `role` pauses for `pause` seconds
 /// before it, and compare both channels with the same passage of the master.
 fn assert_preview_matches_master(role: Role, pause: u64, start: u64, options: Options) {
+    let track = vowel_pause_hiss(pause, start, start as f64 + 21.0);
+    assert_passage_matches_master(role, &track, start, options);
+}
+
+/// Like `assert_preview_matches_master`, for any `track` of 21 seconds more than `start`.
+fn assert_passage_matches_master(role: Role, track: &Block, start: u64, options: Options) {
     let studio = Studio::new();
     let seconds = start as f64 + 21.0;
     let song: Block = (0..(seconds * f64::from(SONG_RATE)) as usize)
         .map(|frame| [0.1 * (TAU * 330.0 * frame as f64 / f64::from(SONG_RATE)).sin(); 2])
         .collect();
     write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, &song);
-    let tracks = separate(
-        &studio,
-        role.name(),
-        &vowel_pause_hiss(pause, start, seconds),
-    );
+    let tracks = separate(&studio, role.name(), track);
     let master = shaped_master(&studio, &tracks, options);
     let folder = studio.folder.path().join("preview");
     std::fs::create_dir(&folder).unwrap();
@@ -136,4 +139,28 @@ fn shaped_hits_sound_in_the_preview_as_in_the_master() {
         ..Options::default()
     };
     assert_preview_matches_master(Role::Drums, 2, 6, options);
+}
+
+#[test]
+fn a_controlled_low_end_sounds_in_the_preview_as_in_the_master() {
+    let options = Options {
+        low_end: Amount(100),
+        spectral: Spectral::Off,
+        tracks: true,
+        ..Options::default()
+    };
+    let start = 9;
+    let seconds = start as f64 + 21.0;
+    let bass: Block = (0..(seconds * f64::from(RATE)) as usize)
+        .map(|frame| {
+            let time = frame as f64 / f64::from(RATE);
+            let loud = if (time as u64).is_multiple_of(3) {
+                0.7
+            } else {
+                0.2
+            };
+            [loud * (TAU * 55.0 * time).sin(); 2]
+        })
+        .collect();
+    assert_passage_matches_master(Role::Bass, &bass, start, options);
 }

@@ -29,9 +29,9 @@
 .master-mix-tracks { display: grid; gap: 8px; }
 .master-mix-tracks label { display: grid; grid-template-columns: 130px 1fr 62px; align-items: center; gap: 10px; font-size: 12px; }
 .master-mix-tracks output { text-align: end; font-variant-numeric: tabular-nums; }
-.master-style-amount { display: grid; gap: 4px; }
-.master-style-amount label { display: grid; grid-template-columns: 130px 1fr 62px; align-items: center; gap: 10px; font-size: 12px; }
-.master-style-amount output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-percent { display: grid; gap: 4px; }
+.master-percent label { display: grid; grid-template-columns: 130px 1fr 62px; align-items: center; gap: 10px; font-size: 12px; }
+.master-percent output { text-align: end; font-variant-numeric: tabular-nums; }
 .master-tracks { display: grid; gap: 10px; margin: 8px 0; }
 .master-track { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; display: grid; gap: 6px; }
 .master-track > legend { padding: 0 4px; font-size: 13px; }

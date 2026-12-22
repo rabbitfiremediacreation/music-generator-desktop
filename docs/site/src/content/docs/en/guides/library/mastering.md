@@ -13,10 +13,11 @@ Mastering gives a finished song its final polish: the app measures it and adjust
 2. Choose a **Preset**.
 3. Check the **Style** and its **Style strength**. **Automatic** and 50 % usually fit.
 4. Choose what it is **Based on**: **Stereo mix** or **Separated tracks**.
-5. Choose the strength of the **Spectral filter** or turn it off.
-6. If you want the song to be louder, choose a method for the **Maximizer**.
-7. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
-8. Click **Master**.
+5. Check the **Low-end control**. 50 % usually fits.
+6. Choose the strength of the **Spectral filter** or turn it off.
+7. If you want the song to be louder, choose a method for the **Maximizer**.
+8. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
+9. Click **Master**.
 
 Mastering runs in the [queue](../queue/). You can close the window and carry on working. The window shows the current step and, while the master is being rendered, the progress in percent. Stop it with **Cancel** in the window or in the queue. Once it is done, the song plays the master automatically. The song row then shows **✓ Master** instead of **Master**. Clicking it opens the same window.
 
@@ -49,6 +50,16 @@ Every style has its own target curve for the tonal balance: roughly how much bas
 **Style strength** sets how far the style may go beyond the limits of the preset. At 0 % it only acts within them: with **Balanced**, the bass of the stereo mix then stays untouched and presence and air are never lowered. The higher the strength, the further the style may pull the song its way, up to 3 dB per band at 100 %, but never past its curve. So a hip-hop song with too little bass gets more bass even with **Balanced**, and dark styles may take back presence and air. A song that already fits the curve stays unchanged at any strength. **Neutral** ignores the strength and sounds as before.
 
 **Punchy** and **Warm** also bring more bass, and so does the proposal for the drums with separated tracks. The bass track keeps its tone and is only evened out.
+
+## Low-end control
+
+If the bass booms or single low notes are much louder than others, the **Low-end control** evens that out. It compares everything below about 120 Hz with the target curve of the style and only lowers what lies clearly above it, by at most 6 dB at 100 %. A song with a fitting or thin low end stays as it is. The attack of the kick is kept.
+
+- With **Separated tracks** it only acts on the bass, with **Stereo mix** on bass and kick together.
+- At 0 % it is off.
+- If you mastered the song before this feature existed, it starts at 0 %, because your master was made without it. Raise it if you want to use it next time.
+
+You hear the difference best on headphones or large speakers. Small speakers barely reproduce notes this low.
 
 ## Stereo mix or separated tracks?
 
@@ -147,7 +158,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength as well. It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength and low-end control as well. It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 

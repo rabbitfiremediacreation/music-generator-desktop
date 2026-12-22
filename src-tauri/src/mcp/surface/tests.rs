@@ -118,6 +118,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
     for name in [
         "preset",
         "style_amount",
+        "low_end",
         "spectral",
         "maximizer",
         "loudness",
@@ -168,6 +169,9 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "style_amount": 101}),
         json!({"id": "s", "tracks": true, "style_amount": -1}),
         json!({"id": "s", "tracks": true, "style_amount": 0.5}),
+        json!({"id": "s", "tracks": true, "low_end": 101}),
+        json!({"id": "s", "tracks": true, "low_end": -1}),
+        json!({"id": "s", "tracks": true, "low_end": 0.5}),
     ] {
         assert!(!valid("master_song", invalid.clone()), "{invalid}");
     }

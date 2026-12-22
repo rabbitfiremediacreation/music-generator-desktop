@@ -13,10 +13,11 @@ Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn
 2. Wähle ein **Preset**.
 3. Prüfe die **Stilrichtung** und ihre **Stilstärke**. Meist passen **Automatisch** und 50 %.
 4. Wähle die **Grundlage**: **Stereosumme** oder **Getrennte Spuren**.
-5. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
-6. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
-7. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
-8. Klicke auf **Mastern**.
+5. Prüfe die **Tiefbass-Kontrolle**. Meist passen 50 %.
+6. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
+7. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
+8. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
+9. Klicke auf **Mastern**.
 
 Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster schließen und weiterarbeiten. Das Fenster zeigt den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent. Mit **Abbrechen** im Fenster oder in der Auftragsqueue stoppst du es. Ist es fertig, spielt der Song automatisch den Master. In der Songzeile steht dann **✓ Master** statt **Mastern**. Ein Klick darauf öffnet dasselbe Fenster.
 
@@ -49,6 +50,16 @@ Jede Stilrichtung hat eine eigene Zielkurve für die Klangbalance, also dafür, 
 Die **Stilstärke** legt fest, wie weit die Stilrichtung über die Grenzen des Presets hinausgehen darf. Bei 0 % wirkt sie nur innerhalb dieser Grenzen: Mit **Ausgewogen** bleibt der Bass der Stereosumme dann unberührt, und Präsenz und Luft werden nie abgesenkt. Je höher die Stärke, desto weiter darf der Stil den Song in seine Richtung ziehen, bei 100 % bis zu 3 dB je Band, aber nie weiter als bis zu seiner Kurve. So bekommt ein Hip-Hop-Song mit zu wenig Bass auch mit **Ausgewogen** mehr Bass, und dunkle Stilrichtungen dürfen Präsenz und Luft zurücknehmen. Ein Song, der schon zur Kurve passt, bleibt bei jeder Stärke unverändert. **Neutral** nutzt die Stilstärke nicht und klingt wie bisher.
 
 Mehr Bass bringen auch **Druckvoll** und **Warm** und, mit getrennten Spuren, der Vorschlag für das Schlagzeug. Die Bassspur behält ihren Klang und wird nur verdichtet.
+
+## Tiefbass-Kontrolle
+
+Dröhnt der Bass oder sind einzelne tiefe Töne viel lauter als andere, gleicht die **Tiefbass-Kontrolle** das aus. Sie vergleicht alles unter etwa 120 Hz mit der Zielkurve der Stilrichtung und senkt nur, was deutlich darüber liegt, bei 100 % um höchstens 6 dB. Einen Song mit passendem oder wenig Tiefbass lässt sie, wie er ist. Der Anschlag der Kick bleibt erhalten.
+
+- Mit **Getrennte Spuren** wirkt sie nur auf den Bass, mit **Stereosumme** auf Bass und Kick zusammen.
+- Bei 0 % ist sie aus.
+- Hattest du den Song schon vor dieser Funktion gemastert, steht sie auf 0 %, denn dein Master entstand ohne sie. Stell sie höher, wenn du sie beim nächsten Mal nutzen möchtest.
+
+Den Unterschied hörst du am besten mit Kopfhörern oder großen Lautsprechern. Kleine Lautsprecher geben so tiefe Töne kaum wieder.
 
 ## Stereosumme oder getrennte Spuren?
 
@@ -147,7 +158,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
 
-Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso die Stilstärke. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso Stilstärke und Tiefbass-Kontrolle. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern).
 
 ## Neu mastern oder entfernen
 

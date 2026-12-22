@@ -1,9 +1,16 @@
 //! What mastering needs to know about a song before it changes anything.
+mod low;
 mod peaks;
 mod sides;
 pub(super) mod tone;
 
-use super::{audio::Block, curve::Curve, loudness::Loudness};
+use super::{
+    audio::Block,
+    curve::{Curve, BODY},
+    loudness::Loudness,
+};
+pub(super) use low::Low;
+use low::LowMeter;
 use peaks::Peaks;
 use sides::Sides;
 use tone::Tone;
@@ -23,6 +30,8 @@ pub(super) struct Profile {
     pub air: f64,
     /// The smoothed long-term spectrum.
     pub spectrum: Curve,
+    /// The low end, missing for silence and very short songs.
+    pub low: Option<Low>,
     /// Side compared with mid above the bass, over the whole song and in its widest passages.
     pub side: f64,
     pub widest: f64,
@@ -32,6 +41,7 @@ pub(super) struct Meter {
     loudness: Loudness,
     peaks: Peaks,
     tone: Tone,
+    low: LowMeter,
     sides: Sides,
 }
 
@@ -41,6 +51,7 @@ impl Meter {
             loudness: Loudness::new(rate, channels),
             peaks: Peaks::new(rate),
             tone: Tone::new(rate),
+            low: LowMeter::new(rate),
             sides: Sides::new(rate),
         }
     }
@@ -50,6 +61,7 @@ impl Meter {
         for pair in block {
             self.peaks.add(*pair);
             self.tone.add(*pair);
+            self.low.add(*pair);
             self.sides.add(*pair);
         }
     }
@@ -57,6 +69,7 @@ impl Meter {
     pub fn finish(mut self) -> Profile {
         let (usual_peak, true_peak) = self.peaks.finish();
         let (side, widest) = self.sides.finish();
+        let low = self.low.finish(self.tone.mean(BODY));
         let ([bass, warmth, presence, air], spectrum) = self.tone.finish();
         Profile {
             loudness: self.loudness.integrated(),
@@ -67,6 +80,7 @@ impl Meter {
             presence,
             air,
             spectrum,
+            low,
             side,
             widest,
         }

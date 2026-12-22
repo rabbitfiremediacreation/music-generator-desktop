@@ -15,6 +15,7 @@ mod level;
 mod limiter;
 mod loudness;
 mod loudness_target;
+mod low_end;
 mod makeup;
 pub(crate) mod maximizer;
 mod memo;
@@ -157,6 +158,12 @@ pub struct Options {
     /// 3 dB per band. The neutral style ignores it.
     #[serde(default)]
     pub style_amount: Amount,
+    /// How firmly notes below about 120 Hz that rise above the target curve of the style are
+    /// lowered, in percent, by at most 6 dB. At 0 the control is off. A low end that fits stays as
+    /// it is. With separated tracks it acts on the bass, otherwise on the whole song.
+    #[serde(default = "Amount::off")]
+    #[schemars(default = "Amount::default")]
+    pub low_end: Amount,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -179,7 +186,10 @@ pub struct Options {
 impl Options {
     /// Whether every value lies within its limits.
     pub(crate) fn valid(&self) -> bool {
-        self.mix.valid() && self.treatment.valid() && self.style_amount.valid()
+        self.mix.valid()
+            && self.treatment.valid()
+            && self.style_amount.valid()
+            && self.low_end.valid()
     }
 
     /// These options for `song`, with what the app knows about it: whether it was requested

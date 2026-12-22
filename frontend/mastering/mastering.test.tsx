@@ -55,7 +55,7 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
   expect(vocals.getAttribute("aria-valuetext")).toBe("+1,5 dB");
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")).toEqual([
-    { id: "song", options: { preset: "warm", style_amount: 50, spectral: "strong", maximizer: "clip", loudness: "loud", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
+    { id: "song", options: { preset: "warm", style_amount: 50, low_end: 50, spectral: "strong", maximizer: "clip", loudness: "loud", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
   ]));
 });
 
@@ -97,6 +97,21 @@ it("lets the listener set how strongly the style reaches beyond the preset", asy
   await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style_amount: 55 } }));
   fireEvent.click(radio("Neutral"));
   expect(strength.disabled).toBe(true);
+});
+
+it("controls the low end by half unless the listener or an older master says otherwise", async () => {
+  await open(song());
+  const control = screen.getByRole<HTMLInputElement>("slider", { name: "Tiefbass-Kontrolle" });
+  expect(control.getAttribute("aria-valuetext")).toBe("50\u00a0%");
+  fireEvent.change(control, { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { low_end: 0 } }));
+});
+
+it("shows the low-end control as off for a master from before it existed", async () => {
+  const { low_end: _, ...options } = defaultMasterOptions;
+  await open(song({ master: master({}, options) }));
+  expect(screen.getByRole<HTMLInputElement>("slider", { name: "Tiefbass-Kontrolle" }).value).toBe("0");
 });
 
 it("explains a missing separation model and leads to the models", async () => {

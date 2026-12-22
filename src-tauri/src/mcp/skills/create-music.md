@@ -81,7 +81,8 @@ first, because a master belongs to one quality.
    song (neutral, pop, electronic, rock, hip_hop or acoustic) from its style, prompt and caption and
    follows that target curve of the tonal balance. Set `style` only when the user wants another one.
    `style_amount` (0-100, default 50) sets how far the style may reach beyond the preset; leave it
-   unless the user asks for a weaker or stronger style.
+   unless the user asks for a weaker or stronger style. `low_end` (0-100, default 50) lowers low notes
+   that rise above the target curve; use 0 only when the user wants the low end untouched.
 4. Wait with `get_song` again and check `master.status`. `master.result` holds the loudness in LUFS
    and in `options.style` the style that was used.
    `way: "fallback"` means that the separation failed and the stereo mix was used.

@@ -23,8 +23,7 @@ pub enum Style {
     Acoustic,
 }
 
-/// How far a style may reach beyond the limits of the preset, in percent. At 0 it acts only
-/// within them.
+/// How strongly an optional part of mastering acts, in percent.
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
 #[serde(transparent)]
 pub struct Amount(#[schemars(range(max = 100))] pub u8);
@@ -36,6 +35,13 @@ impl Default for Amount {
 }
 
 impl Amount {
+    pub(super) const OFF: Self = Self(0);
+
+    /// What options from before a control existed stand for.
+    pub(super) fn off() -> Self {
+        Self::OFF
+    }
+
     pub(super) fn valid(self) -> bool {
         self.0 <= 100
     }

@@ -19,6 +19,7 @@ pub(super) struct Tone {
     frame: Vec<[f64; 2]>,
     spectrum: Box<Spectrum>,
     power: Vec<f64>,
+    frames: usize,
 }
 
 impl Tone {
@@ -29,6 +30,7 @@ impl Tone {
             frame: Vec::with_capacity(SIZE),
             spectrum: Box::new([[0.0; 2]; SIZE]),
             power: vec![0.0; SIZE / 2],
+            frames: 0,
         }
     }
 
@@ -42,6 +44,7 @@ impl Tone {
     fn add_frame(&mut self) {
         self.transform.analyze_pair(&self.frame, &mut self.spectrum);
         self.frame.clear();
+        self.frames += 1;
         for (bin, power) in self.power.iter_mut().enumerate() {
             *power += pair_power(&self.spectrum, bin);
         }
@@ -70,21 +73,31 @@ impl Tone {
     /// Power per octave in every third of an octave. Each bin counts with the part of its width
     /// that lies in the band, so that even the narrow bands of the bass get their share.
     fn curve(&self) -> Curve {
+        Curve::from_fn(|center| self.third(center))
+    }
+
+    /// Power per octave of the thirds of an octave within `range`, averaged over all frames. It
+    /// compares with the same value measured at another sample rate.
+    pub fn mean(&self, range: (f64, f64)) -> Option<f64> {
+        let level = Curve::through(|center| self.third(center)).level(range)?;
+        Some(level - decibels(self.frames as f64))
+    }
+
+    /// Power per octave in the third of an octave around `center`.
+    fn third(&self, center: f64) -> Option<f64> {
         let width = self.rate / SIZE as f64;
         let nyquist = self.rate / 2.0;
-        Curve::from_fn(|center| {
-            let (from, to) = edges(center);
-            let to = to.min(nyquist);
-            let power: f64 = self
-                .power
-                .iter()
-                .enumerate()
-                .map(|(bin, power)| {
-                    let (low, high) = ((bin as f64 - 0.5) * width, (bin as f64 + 0.5) * width);
-                    power * ((high.min(to) - low.max(from)) / width).max(0.0)
-                })
-                .sum();
-            (from < to && power > 0.0).then(|| decibels(power / (to / from).log2()))
-        })
+        let (from, to) = edges(center);
+        let to = to.min(nyquist);
+        let power: f64 = self
+            .power
+            .iter()
+            .enumerate()
+            .map(|(bin, power)| {
+                let (low, high) = ((bin as f64 - 0.5) * width, (bin as f64 + 0.5) * width);
+                power * ((high.min(to) - low.max(from)) / width).max(0.0)
+            })
+            .sum();
+        (from < to && power > 0.0).then(|| decibels(power / (to / from).log2()))
     }
 }

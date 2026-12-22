@@ -10,6 +10,7 @@
 | Grundlage | Stereosumme oder getrennte Spuren |
 | Mix anpassen | Gesang, Drums, Bass und übrige Begleitung um je −3 bis +3 dB. Nur mit getrennten Spuren, bei Instrumentals ohne Gesang |
 | Spuren bearbeiten | Kompressor und EQ je Spur, beim Schlagzeug auch Anschlag und Ausklang, vorgeschlagen und vorhörbar, sobald getrennte Spuren vorliegen, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur) und [Transienten](#transienten) |
+| Tiefbass-Kontrolle | Wie stark Töne unter etwa 120 Hz sinken, die über die Zielkurve hinausragen, 0 bis 100 %, Vorgabe 50 %, siehe [Tiefbass](#tiefbass) |
 | Spektralfilter | Aus, Sanft oder Stark |
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
 | Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
@@ -113,8 +114,8 @@ Die vollständige Liste steht in `style/detection.rs`. Sie deckt die zwölf Spra
 ## Ablauf
 
 1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz), das geglättete Langzeitspektrum in Terzbändern und Anteil des Seitensignals.
-2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Jede Spur bekommt einen EQ und einen Kompressor, das Schlagzeug dahinter die Formung seiner Anschläge, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter, bei „Stark“ auf dem Gesang zusätzlich einen De-Esser. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
-3. **Gesamtklang** (`plan.rs`): Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung, bei Druckvoll und Warm zuletzt die Formung der Anschläge.
+2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Die Bassspur durchläuft zuerst die Kontrolle des [Tiefbasses](#tiefbass). Jede Spur bekommt einen EQ und einen Kompressor, das Schlagzeug dahinter die Formung seiner Anschläge, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter, bei „Stark“ auf dem Gesang zusätzlich einen De-Esser. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
+3. **Gesamtklang** (`plan.rs`): Kontrolle des [Tiefbasses](#tiefbass), sofern nicht schon auf der Bassspur, Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung, bei Druckvoll und Warm zuletzt die Formung der Anschläge.
 4. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
 Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
@@ -203,7 +204,7 @@ Daraus folgen die Grenzen der Regler: EQ von −6 bis +3 dB, Schwelle 0 bis 20 d
 
 `resonance.rs` senkt schmale Resonanzen und scharfe Höhen nur dort, wo sie aus ihrer Umgebung herausragen. Der Filter hebt nie an, behandelt beide Kanäle gleich und glättet seine Bewegungen über Zeit und Frequenz. Unterhalb von 3 kHz steigt die Schwelle, damit Stimme und Melodie unberührt bleiben. Mit getrennten Spuren arbeitet er auf Gesang und Begleitung, bei den Drums mit halber Stärke.
 
-`booming.rs` ergänzt ihn zwischen 80 und 500 Hz. Die Stufe senkt Töne, die ihre Umgebung anhaltend überragen, also dröhnen. Sie vergleicht neun Bänder im Terzabstand mit der lauteren Seite ihrer Umgebung. Die Oktave darüber zählt dazu, Töne mit kräftigen Obertönen bleiben deshalb unberührt. Unter 200 Hz steigt die Schwelle um 3 dB je Oktave, unterhalb von etwa 80 Hz greift die Stufe nicht ein. So behalten Kick und Bass ihr Fundament. Sie arbeitet nur auf dem Gesamtklang, denn ob ein Ton dröhnt, entscheidet erst der ganze Mix, und der Grundton einer einzelnen Stimme ragt immer heraus.
+`booming.rs` ergänzt ihn zwischen 80 und 500 Hz. Die Stufe senkt Töne, die ihre Umgebung anhaltend überragen, also dröhnen. Sie vergleicht neun Bänder im Terzabstand mit der lauteren Seite ihrer Umgebung. Die Oktave darüber zählt dazu, Töne mit kräftigen Obertönen bleiben deshalb unberührt. Unter 200 Hz steigt die Schwelle um 3 dB je Oktave, unterhalb von etwa 80 Hz greift die Stufe nicht ein, das übernimmt die Kontrolle des [Tiefbasses](#tiefbass). So behalten Kick und Bass ihr Fundament. Sie arbeitet nur auf dem Gesamtklang, denn ob ein Ton dröhnt, entscheidet erst der ganze Mix, und der Grundton einer einzelnen Stimme ragt immer heraus.
 
 `deesser.rs` ergänzt „Stark“ auf der getrennten Gesangsspur und dämpft Zischlaute. Der Detektor trennt mit einem Hochpass bei 4,5 kHz die Höhen vom Körper der Stimme. Kommen die Höhen dem Pegel der ganzen Stimme näher als 8 dB, senkt die Stufe um zwei Drittel des Überschusses, höchstens um 6 dB, mit 10 ms Attack und 60 ms Release. Dafür blendet sie stufenlos zu einem festen Höhenregal bei 6 kHz über, das bei voller Absenkung um 6 dB senkt (bei 4 kHz um 0,9 dB, bei 3 kHz um 0,3 dB). Bei jeder festen Mischung aus unbearbeitetem Signal und Regal liegt der Frequenzgang nirgends über 0 dB, die Stufe hebt also keine Frequenz an. Während sich die Mischung bewegt, entstehen nur leise Modulationsprodukte, laut Review um −55 dBc. Ohne Absenkung gibt sie das Signal unverändert aus. Beide Kanäle teilen einen Detektor, die Stufe hat keine Verzögerung. Sie läuft hinter dem Spektralfilter der Spur und nur, wenn der Gesang nicht still ist und der Song nicht als Instrumental gilt (`Song::is_instrumental()`, wie `isInstrumental` im Frontend). In einem Instrumental enthält die Gesangsspur nur Übersprechen der übrigen Instrumente, das der Detektor sonst für Zischlaute halten könnte. Ob ein Song gesungen ist, setzt die App aus dem Song in `Options.instrumental`, Menschen und Agenten setzen es nicht. Bei gesungenen Songs kann helles Übersprechen in der Gesangsspur die Stufe ebenfalls auslösen. Der Detektor unterscheidet Zischlaute nur am Verhältnis der Höhen zur ganzen Spur. „Sanft“, die Stereosumme und der Spektralfilter im Mixer haben keinen De-Esser. Master und Vorhören bauen die Stufen beide über `decision.rs`. Das Ergebnis nennt den De-Esser nicht eigens, wie es auch den Spektralfilter nur als Einstellung führt.
 
@@ -217,6 +218,44 @@ Gemessen mit `deesser_on_real_vocals` an den ganzen Gesangsspuren von vier YuE2-
 | Lo-fi beats in the night | +2,0 → +0,9 dB | 12 % | 0,0 dB | −1,6 dB | −20,3 dB |
 
 Der De-Esser greift also vor allem bei deutlichen Zischlauten ein, ganz ohne Wirkung bleibt er aber auch bei Songs mit wenig Zischlauten nicht. Im Hörtest zu #528 klang „Echoes of the Night“ mit der ersten Fassung klar besser, die Zischlaute um 2,2 statt 2,7 dB senkte. Zwei Instrumentals blieben außen vor, ihre Gesangsspur ist still. Ein Song von vier Minuten braucht im Debug-Build etwa eine Sekunde.
+
+### Tiefbass
+
+`low_end.rs` gleicht Töne unter etwa 120 Hz aus, die über die [Zielkurve](#zielkurven) der Stilrichtung hinausragen. Die Stufe senkt nur, sie hebt nie an. Fehlenden Tiefbass ergänzt sie nicht.
+
+**Messung** (`profile/low.rs`): 2048 Samples lösen den Tiefbass zu grob auf. Die App rechnet ihn deshalb auf etwa 3 kHz Abtastrate herunter, dieselbe FFT hat dort Bins von 1,5 Hz. Einzeltöne bei 31, 40, 50, 80 und 120 Hz liest sie so auf 0,5 dB genau. Verglichen werden die sieben Terzbänder von 31 bis 125 Hz mit der Songmitte, bei Lied und Kurve gleich. Das ist etwas weiter als der Bassbereich der Entzerrung (40 bis 120 Hz), damit auch ein Sub um 40 Hz zählt. Neutral nutzt hier ebenfalls seine Zielkurve, die ältere Messung der Presets bleibt davon unberührt.
+
+**Verfahren:** Ein Detektor misst die Leistung unterhalb von 120 Hz, geglättet mit 300 ms. Die Schwelle ist der mittlere Pegel dieses Bereichs, verschoben um den Abstand des Songs zur Kurve, plus 3 dB. Sie liegt also immer 3 dB über dem Pegel, den die Zielkurve vorgibt. So viel ragen einzelne Töne und Schläge auch in einem ausgewogenen Song heraus. Was darüber liegt, sinkt um den Überschuss mal Regler, höchstens um 6 dB mal Regler. Daraus folgt:
+
+- Ein zu lauter Tiefbass sinkt überall, ein schwankender nur in seinen lauten Tönen.
+- Ein Ton landet nie unter der Zielkurve, auch nicht bei 100 %. Songs mit wenig Tiefbass bleiben, wie sie sind.
+- Passt der Tiefbass, gibt die Stufe das Signal bitgleich weiter. Bei 0 % wird sie gar nicht eingebaut.
+
+**Kick:** Der Detektor ist langsamer als ein Schlag. Der Anschlag ist vorbei, bevor die Absenkung ganz greift, und sinkt deshalb weniger als der Ausklang: bei sehr lauten Schlägen im Test um 4,0 statt 5,5 dB. Er sticht also eher etwas mehr heraus. Danach folgen Verdichtung und [Transienten](#transienten) wie bisher.
+
+**Filter:** Wie der De-Esser blendet die Stufe zu einem festen Kuhschwanz über (−6 dB, Mitte bei 110 Hz). Bei keiner festen Mischung hebt er eine Frequenz an, ab 300 Hz ändert er bei halber Mischung weniger als 0,5 dB. Beide Kanäle teilen eine Verstärkung, das Verhältnis von Mitte und Seite und damit die Mono-Kompatibilität bleibt gleich. Die Stufe hat keine Verzögerung.
+
+**Wo sie wirkt:** Mit getrennten Spuren nur auf der Bassspur, vor deren EQ und Kompressor, sonst als erste Stufe der Summe, nie an beiden Stellen. Die Schwelle gilt in beiden Fällen dem ganzen Song. Ist vor allem die Kick zu laut, bleibt die Bassspur deshalb unberührt und wird nicht für die Kick ausgedünnt. Dafür greift die Stufe mit getrennten Spuren seltener. `makeup.rs` misst den Kompressor hinter ihr, hebt die Absenkung also nicht wieder auf. Senkt die Entzerrung der Summe den Bass ohnehin, steigt die Schwelle um denselben Betrag, damit nicht beide dasselbe korrigieren. `booming.rs` arbeitet danach ab 80 Hz auf dem schon ausgeglichenen Signal.
+
+**Gemessen** mit `low_end_of_real_songs` an elf Songs, Preset Ausgewogen, Regler 100 %. „Pegel“ ist der Tiefbass relativ zur Songmitte. Die Absenkung ist der Median über den ganzen Song, der Wert für die lautesten 5 % der Zeit und der höchste. Bei 50 % halbiert sie sich:
+
+| Song | Stilrichtung | Pegel (Kurve) | Absenkung der Summe | Absenkung der Bassspur |
+| --- | --- | --- | --- | --- |
+| Regen malt die Scheiben blau | Elektronisch | +2,9 (+3,7) dB | 0 / 0 / 0 dB | |
+| Fenster auf | Neutral | −0,7 (+1,5) dB | 0 / 0 / 2,1 dB | |
+| Raus aus den Federn | Neutral | +2,2 (+1,5) dB | 0 / 1,2 / 4,2 dB | |
+| Aprikosenhimmel | Neutral | +5,3 (+1,5) dB | 0 / 5,0 / 6,0 dB | |
+| Dreamy Echoes (Remix), Lo-Fi | Hip-Hop | +7,2 (+4,5) dB | 0 / 5,4 / 6,0 dB | |
+| lo-fi dream bap | Hip-Hop | +8,2 (+4,5) dB | 0 / 6,0 / 6,0 dB | 0 / 1,5 / 4,1 dB |
+| Dreamy Echoes | Akustisch | +7,6 (0,0) dB | 0 / 6,0 / 6,0 dB | 0 / 4,7 / 6,0 dB |
+| Dreamy Echoes, zweite Fassung | Akustisch | +4,1 (0,0) dB | 0 / 5,0 / 6,0 dB | |
+| Jazzin' Up | Pop | +8,2 (+2,2) dB | 3,1 / 6,0 / 6,0 dB | |
+| Dreamy Echoes (Remix), Hardtekk | Elektronisch | +8,4 (+3,7) dB | 0,7 / 6,0 / 6,0 dB | |
+| Loopin' in the dark | Elektronisch | +10,9 (+3,7) dB | 5,0 / 6,0 / 6,0 dB | |
+
+Weil die Lautheit nach der Stufe eingestellt wird, wird der übrige Song dabei etwas lauter.
+
+**Speichern:** `options.low_end` hält den Regler. Gespeicherte Master und Aufträge ohne ihn laden mit 0 %, denn sie entstanden ohne diese Stufe. Ein alter Master behauptet so keine Behandlung, die er nie hatte, und ein wartender Auftrag klingt, wie er bestellt wurde. Der Dialog öffnet wie bei allen Werten die des letzten Masters, bei einem alten also 0 %. Neue Master beginnen bei 50 %, ebenso `master_song` über MCP ohne Angabe. Der Regler ändert die Vorschläge je Spur nicht, er löst deshalb keine neue Messung aus.
 
 ### Transienten
 
@@ -376,6 +415,13 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages 
 MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages \
   cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored --nocapture \
   strong_passages_for_listening deesser_on_real_vocals
+```
+
+Zum [Tiefbass](#tiefbass) prüft `low_end/tests.rs` mit synthetischen Signalen stehende, schwankende und passende Töne, Kick mit Bass, Stille, 44,1 und 48 kHz, Grenzen, Reglerstufen, Ausrichtung und Spitzen. `low_end_of_real_songs` gibt die Werte der Tabelle aus und schreibt mit `MUSIC_MASTER_TRACKS_OUT` ganze Master mit 0 % (`B`), 50 % (`C`) und 100 % (`D`). Die vier Spuren sind dafür optional, ebenso `song.txt` mit Stil, Prompt und Caption, je eine Zeile.
+
+```sh
+MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/masters \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib low_end_of_real_songs -- --ignored --nocapture
 ```
 
 Messungen und Hörproben zu den Zielkurven liefern die ignorierten Tests in `curve_listening.rs`. `MUSIC_MASTER_SONGS_QA` nennt einen Ordner mit WAV-Dateien, daneben je Song optional eine Textdatei gleichen Namens mit Stil, Prompt und Caption, je eine Zeile. `target_curves_of_real_songs` gibt je Song den erkannten Stil, die vier Bereiche in der bisherigen Messung und auf der Kurve, die Korrekturen von „Ausgewogen“ mit Neutral, mit erkannter Stilrichtung bei 50 % und bei 100 % und die Abweichung je Terzband aus. `masters_per_style` schreibt nach `MUSIC_MASTER_SONGS_OUT` je Song das Original (`A`), den Master mit „Ausgewogen“ und Neutral wie auf `main` (`B`) und mit der erkannten Stilrichtung bei 50 % (`C`) und 100 % (`D`), alle aus der Stereosumme. An sechs Songs (Punk, Boom Bap, Electro Pop, Hardtekk, Streichmusik, Trip-Hop) lag der Unterschied zwischen B und C 18 (Boom Bap) bis 38 dB (Streichmusik) unter dem Signal. C und D waren bei vier Songs bitgleich, bei Boom Bap und Trip-Hop lag ihr Unterschied 42 und 54 dB unter dem Signal. Über 50 % ändert die Stilstärke an diesen Songs also kaum etwas: Der Schritt endet meist an der Kurve oder an der Verschiebung der Stilrichtung, nicht an den 3 dB. Probeweise ohne die Grenze der Verschiebung hätte Boom Bap bei 100 % Präsenz und Luft um 3 statt 1,5 dB abgesenkt und Streichmusik Präsenz und Luft um 6 und 5 dB angehoben, dazu hätten Electro Pop und Hardtekk die Tiefmitten angehoben, wo Neutral sie absenkt. Die Grenze bleibt deshalb. Ein Hörvergleich mit Stilstärke steht aus.

@@ -3,6 +3,7 @@ use super::{
     audio::{Block, Sink, Source, BLOCK},
     chain::{Chain, Pass},
     decision::{self, decide, Decision},
+    profile::Profile,
     track_plan::ROLES,
     track_settings::Treatment,
     work::Work,
@@ -32,15 +33,16 @@ pub(super) fn frames(tracks: &Path, original: u64) -> Result<u64> {
 
 /// Write the original plus the changes to its tracks into `folder` and tell what each track got.
 /// Neutral tracks change nothing, and everything above the range of the separation stays as it
-/// was. Reports tracks it leaves out to `work`.
+/// was. `song` is what `source` measures. Reports tracks it leaves out to `work`.
 pub(super) fn treat(
     source: &Path,
+    song: &Profile,
     tracks: &Path,
     folder: &Path,
     options: Options,
     work: &Work,
 ) -> Result<(PathBuf, Treatment)> {
-    let decisions = decide(tracks, options, work)?;
+    let decisions = decide(tracks, song, options, work)?;
     let treated = apply(
         source,
         tracks,

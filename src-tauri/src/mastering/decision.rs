@@ -4,6 +4,7 @@ use super::{
     audio::Source,
     chain::Stage,
     deesser::{self, Deesser},
+    low_end::{LowEnd, Settings as LowEndSettings},
     makeup::makeup,
     memo::measured,
     profile::Profile,
@@ -25,6 +26,8 @@ pub(super) struct Decision {
     /// Missing for a track that only holds what leaked from the others.
     settings: Option<TrackSettings>,
     makeup: f64,
+    /// Only for the bass, which carries the low end next to the kick.
+    low_end: Option<LowEndSettings>,
     deesser: Option<deesser::Settings>,
     pub level: f64,
 }
@@ -32,9 +35,11 @@ pub(super) struct Decision {
 impl Decision {
     pub fn stages(&self, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
         self.settings.map_or_else(Vec::new, |settings| {
-            let mut stages =
+            let mut stages: Vec<_> = LowEnd::stage(self.low_end, rate).into_iter().collect();
+            stages.extend(
                 self.role
-                    .stages(&self.profile, &settings, self.makeup, spectral, rate);
+                    .stages(&self.profile, &settings, self.makeup, spectral, rate),
+            );
             stages.extend(Deesser::stage(self.deesser, rate));
             stages
         })
@@ -49,22 +54,40 @@ impl Decision {
     }
 }
 
-/// Measure every track in `tracks` and take the settings of the listener or the proposal.
-pub(super) fn decide(tracks: &Path, options: Options, work: &Work) -> Result<Vec<Decision>> {
+/// Measure every track in `tracks` and take the settings of the listener or the proposal. The low
+/// end is judged by the whole `song`.
+pub(super) fn decide(
+    tracks: &Path,
+    song: &Profile,
+    options: Options,
+    work: &Work,
+) -> Result<Vec<Decision>> {
+    let low_end = LowEndSettings::new(song, options);
     ROLES
         .into_iter()
-        .map(|role| decide_track(role, &role.file(tracks), options, work))
+        .map(|role| {
+            let low_end = low_end.filter(|_| role == Role::Bass);
+            decide_track(role, &role.file(tracks), low_end, options, work)
+        })
         .collect()
 }
 
-fn decide_track(role: Role, file: &Path, options: Options, work: &Work) -> Result<Decision> {
+fn decide_track(
+    role: Role,
+    file: &Path,
+    low_end: Option<LowEndSettings>,
+    options: Options,
+    work: &Work,
+) -> Result<Decision> {
     let profile = measured(file, work)?;
     let settings = (!silent(&profile)).then(|| {
         role.settings(&options.treatment)
             .unwrap_or_else(|| proposal(role, &profile, options))
     });
     let makeup = match &settings {
-        Some(settings) if settings.compressor.active() => makeup(file, &profile, settings, work)?,
+        Some(settings) if settings.compressor.active() => {
+            makeup(file, &profile, settings, low_end, work)?
+        }
         _ => {
             work.skip(Source::open(file)?.frames);
             0.0
@@ -75,6 +98,7 @@ fn decide_track(role: Role, file: &Path, options: Options, work: &Work) -> Resul
         profile,
         settings,
         makeup,
+        low_end,
         deesser: deesser(role, options),
         level: amplitude(role.level(options.mix)),
     })

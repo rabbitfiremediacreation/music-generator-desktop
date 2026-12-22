@@ -108,6 +108,7 @@ fn masters_per_style() {
             let options = Options {
                 style: Some(style),
                 style_amount: amount,
+                low_end: Amount::OFF,
                 ..Options::default()
             };
             let target = out.join(format!("{name}-{letter}-{label}.wav"));
