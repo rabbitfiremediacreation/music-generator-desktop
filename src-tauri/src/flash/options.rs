@@ -2,13 +2,18 @@ use super::{plan_caption, sampler::Sampler, sampling::Sampling};
 use crate::{
     error::{message, Result},
     text_budget::TextBudget,
+    types::GenerateRequest,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
 
-/// Limit of the service for description and lyrics together, in characters.
-const MAX_TEXT_CHARACTERS: usize = 4096;
+/// The engines cut the text for their language model here, without a word.
+const MAX_PROMPT_CHARACTERS: usize = 4096;
+/// What the engines write around description and lyrics, in the longest form: a song without lyrics.
+const PROMPT_FRAME: &str = "# Caption\n\n\n# Lyric\n[Instrumental]\n";
+/// Room for description and lyrics together.
+pub(crate) const MAX_TEXT_CHARACTERS: usize = MAX_PROMPT_CHARACTERS - PROMPT_FRAME.len();
 pub(super) const MAX_SCORE_BYTES: usize = 32 * 1024;
 
 /// Overlaps the service accepts between two pieces of a song, in latent frames (25 per second).
@@ -117,18 +122,6 @@ impl FlashOptions {
             .map(|caption| plan_caption::budget(&caption))
     }
 
-    /// Room for a plan description that also replaces the prompt, together with the lyrics.
-    pub(crate) fn prompt_budget(&self, lyrics: &str) -> Option<TextBudget> {
-        self.plan_caption()
-            .filter(|_| self.plan_caption_prompt)
-            .map(|caption| plan_caption::prompt_budget(&caption, lyrics))
-    }
-
-    /// Check values that depend on the lyrics of the song.
-    pub(crate) fn validate_prompt(&self, lyrics: &str) -> Result<()> {
-        ensure_fits(self.prompt_budget(lyrics))
-    }
-
     pub(crate) fn validate(&self) -> Result<()> {
         if let Some(score) = self.score() {
             if !is_abc(score) {
@@ -184,16 +177,31 @@ fn is_abc(score: &str) -> bool {
             .is_some_and(|(_, music)| music.contains('|'))
 }
 
-pub(crate) fn text_budget(caption: &str, lyrics: &str) -> TextBudget {
-    TextBudget::characters(&[caption, lyrics], MAX_TEXT_CHARACTERS)
+/// Room for description and lyrics. They count as typed, although the engines drop spaces around
+/// lines, because the publisher's service also limits the text before it does so.
+pub(crate) fn text_budget(request: &GenerateRequest, description: &str) -> TextBudget {
+    let lyrics = if request.instrumental {
+        ""
+    } else {
+        &request.lyrics
+    };
+    TextBudget::characters(&[description, lyrics], MAX_TEXT_CHARACTERS)
 }
 
-pub(crate) fn validate_text(caption: &str, lyrics: &str) -> Result<()> {
-    ensure_fits(Some(text_budget(caption, lyrics)))
+/// The same room where the plan description replaces the one the model reads first.
+pub(crate) fn plan_text_budget(request: &GenerateRequest) -> Option<TextBudget> {
+    let options = request.flash.as_ref()?;
+    let description = options
+        .plan_caption()
+        .filter(|_| options.plan_caption_prompt)?;
+    Some(text_budget(request, &description))
 }
 
-fn ensure_fits(budget: Option<TextBudget>) -> Result<()> {
-    if budget.is_some_and(|budget| budget.exceeded()) {
+pub(crate) fn validate_text(request: &GenerateRequest, description: &str) -> Result<()> {
+    let exceeded = |budget: TextBudget| budget.exceeded();
+    if exceeded(text_budget(request, description))
+        || plan_text_budget(request).is_some_and(exceeded)
+    {
         return Err(message("flash_text_too_long"));
     }
     Ok(())
@@ -238,10 +246,5 @@ mod tests {
         ] {
             assert!(options(invalid.clone()).validate().is_err(), "{invalid}");
         }
-        assert!(validate_text(&"ä".repeat(4000), &"x".repeat(96)).is_ok());
-        assert!(validate_text(&"ä".repeat(4000), &"x".repeat(97)).is_err());
-        let replaced = options(json!({"plan_caption": "warm", "plan_caption_prompt": true}));
-        assert!(replaced.validate_prompt(&"x".repeat(4000)).is_ok());
-        assert!(replaced.validate_prompt(&"x".repeat(4096)).is_err());
     }
 }

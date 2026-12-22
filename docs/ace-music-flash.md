@@ -297,6 +297,23 @@ Die Stufen ändern nur die Schrittzahl der Klangerzeugung. Plan, Partitur und Mu
 
 Höhere dB-Werte bedeuten einen kleineren Unterschied. 50 Schritte erreichten 35,6 und 35,2 dB bei 72,9 s und 59,7 s und sind deshalb keine eigene Stufe. Die Schrittzahlen gelten für das Verfahren Midpoint. Andere Verfahren stehen unter [Rechenverfahren](#rechenverfahren). Ob ein Unterschied hörbar ist, sagen diese Werte nicht.
 
+### Textlänge
+
+Beschreibung, Stil und Songtext dürfen zusammen höchstens **4.061 Zeichen** haben. Beide Engines schreiben vor dem Sprachmodell eigene Überschriften um die Texte (`# Caption`, `# Lyric`) und schneiden das Ergebnis bei 4.096 Zeichen ohne Hinweis ab. Die App zieht deshalb den längsten Rahmen ab, 35 Zeichen bei einem Song ohne Songtext. Mit Songtext bleiben so bis zu 14 Zeichen ungenutzt, dafür gilt immer dieselbe Grenze. Ersetzt eine eigene Songplan-Beschreibung den Prompt, gilt sie genauso für diese Beschreibung und den Songtext.
+
+Gezählt wird, was im Formular steht, auch Leerzeichen am Zeilenrand. Die Engines entfernen sie zwar, der offizielle Dienst prüft die Länge aber schon vorher. Zusätzlich gilt die Grenze von 8 KiB für alle nativen Modelle. Auf Japanisch und Chinesisch ist sie nach rund 2.700 Zeichen erreicht, also vor der Zeichengrenze.
+
+Ein vorhandener Song mit 4.062 bis 4.096 Zeichen lässt sich weder erneut versuchen noch ab einer Stelle neu erzeugen. Dafür müssen die Texte im Formular kürzer werden. Wer einen Song verlängert, behält seine Beschreibungen, auch eine Songplan-Beschreibung, die über MCP nicht noch einmal mitgeschickt wurde. Deshalb prüft die native Engine die Länge vor dem Rechnen mit den Texten, die wirklich gelten. Aufträge, die schon in der Warteschlange stehen, laufen wie bisher.
+
+Das Klangmodell liest höchstens 512 Token der Beschreibung aus dem Songplan und 2.048 Token des Songtexts. Den Rest lässt es ohne Hinweis weg. Gezählt mit seinem Tokenizer und fortlaufend wiederholten Beispieltexten:
+
+| Sprache | Songtext in voller Länge | Eigene Songplan-Beschreibung: 512 Token erreicht nach |
+| --- | ---: | ---: |
+| Deutsch | 1.070 Token | etwa 1.800 Zeichen |
+| Englisch | 993 Token | über 2.048 Zeichen, also nie |
+| Japanisch | 1.982 Token | etwa 790 Zeichen |
+| Chinesisch | 1.749 Token | etwa 670 Zeichen |
+
 ### Weitere Einstellungen
 
 Im Songformular findest du **Kreativität** direkt unter **Qualität**. Unter **Erweitert** kannst du [eigene LoRAs](ace-music-flash-lora.md) verwalten und die Einstellungen für Partitur, Songplan und Klangberechnung anpassen. Öffne einen Abschnitt und klicke auf **ⓘ**, um die Erklärungen einzublenden.

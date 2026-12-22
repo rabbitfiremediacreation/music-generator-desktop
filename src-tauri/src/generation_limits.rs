@@ -66,10 +66,9 @@ pub(crate) fn validate_effective_request(
             return Err(message("flash_options_unsupported"));
         }
         options.validate()?;
-        options.validate_prompt(&request.lyrics)?;
     }
     if capabilities.flash_options {
-        crate::flash::validate_text(model_input, &request.lyrics)?;
+        crate::flash::validate_text(request, model_input)?;
     }
     match (
         capabilities.reference_audio || request.remix.is_some(),
@@ -258,7 +257,7 @@ pub(crate) fn text_budget(
     let native = (!capabilities.advanced).then(|| native_text(request, model_input));
     let characters = capabilities
         .flash_options
-        .then(|| crate::flash::text_budget(model_input, &request.lyrics));
+        .then(|| crate::flash::text_budget(request, model_input));
     [native, characters]
         .into_iter()
         .flatten()

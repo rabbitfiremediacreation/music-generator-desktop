@@ -7,6 +7,8 @@ const YUE2: &str = "yue2/YuE2-3B-Q8_0.gguf";
 const STABLE_AUDIO: &str = "stable-audio-3-small-music-q8_0";
 const TEXT2MIDI: &str = "text2midi";
 const SHORT: &str = "Warm jazz";
+/// The frame of a song without lyrics is 35 characters long.
+const FLASH_LIMIT: usize = 4096 - 35;
 
 /// One, two and four bytes; the last two samples are several code points that show as one sign.
 const SIGNS: [&str; 5] = ["x", "ä", "🎹", "e\u{301}", "👨\u{200d}👩\u{200d}👧"];
@@ -57,17 +59,81 @@ fn characters(text: &str) -> usize {
 
 #[test]
 fn flash_counts_characters_exactly_as_admission_does() {
-    for sign in ["x", "ä", "e\u{301}"] {
-        let lyrics = filled(sign, 4096 - SHORT.len(), characters);
+    for sign in ["x", "ä", "e\u{301}", " x \n"] {
+        let lyrics = filled(sign, FLASH_LIMIT - SHORT.len(), characters);
         for (extra, exceeded) in [("", false), ("x", true)] {
             let budget = agreed(&request(FLASH, SHORT.into(), format!("{lyrics}{extra}")));
             assert_eq!(
                 budget,
-                TextBudget::characters(&[&"x".repeat(4096), extra], 4096)
+                TextBudget::characters(&[&"x".repeat(FLASH_LIMIT), extra], FLASH_LIMIT)
             );
             assert_eq!(budget.exceeded(), exceeded);
         }
     }
+}
+
+/// The text as `user_prompt` in `engines/flash-mlx/src/plan.rs` writes it, before it is cut at 4096
+/// characters. `prepare_user_prompt` in `acemusic/lm/contract.py` of the publisher does the same.
+fn flash_prompt(description: &str, lyrics: &str) -> String {
+    let lyrics = lyrics.trim().replace("\r\n", "\n");
+    let lines: Vec<_> = lyrics.lines().map(str::trim).collect();
+    let lyrics = match lines
+        .iter()
+        .all(|line| line.is_empty() || *line == "[Verse]")
+    {
+        true => "[Instrumental]".into(),
+        false => lines.join("\n"),
+    };
+    format!("# Caption\n{}\n\n# Lyric\n{lyrics}\n", description.trim())
+}
+
+#[test]
+fn flash_reads_every_text_that_is_admitted_to_its_end() {
+    let empty = agreed(&request(FLASH, "x".repeat(FLASH_LIMIT), String::new()));
+    assert_eq!(
+        empty,
+        TextBudget::characters(&[&"x".repeat(FLASH_LIMIT)], FLASH_LIMIT)
+    );
+    let prompt = flash_prompt(&"x".repeat(FLASH_LIMIT), "");
+    assert_eq!(characters(&prompt), 4096);
+    for line in [
+        "la ",
+        "  la  \n",
+        "la\r\n",
+        "[Verse]\nla\n",
+        "la\n\n",
+        "la\u{2028}",
+    ] {
+        let lyrics = filled(line, FLASH_LIMIT - SHORT.len(), characters);
+        let song = request(FLASH, SHORT.into(), lyrics.clone());
+        assert!(!agreed(&song).exceeded());
+        assert!(
+            characters(&flash_prompt(SHORT, &lyrics)) <= 4096,
+            "{line:?}"
+        );
+    }
+}
+
+/// The engines write their longest frame for lyrics without a sung word.
+#[test]
+fn flash_reads_a_description_beside_nothing_but_section_tags_to_its_end() {
+    for lyrics in ["[Verse]".to_owned(), "[Verse]\n".repeat(250)] {
+        let description = "x".repeat(FLASH_LIMIT - characters(&lyrics));
+        let song = request(FLASH, description.clone(), lyrics.clone());
+        assert_eq!(agreed(&song).used, FLASH_LIMIT);
+        let prompt = flash_prompt(&description, &lyrics);
+        assert!(prompt.ends_with("# Lyric\n[Instrumental]\n"));
+        assert!(characters(&prompt) <= 4096);
+    }
+}
+
+#[test]
+fn an_instrumental_song_needs_no_room_for_its_lyrics() {
+    let song = GenerateRequest {
+        instrumental: true,
+        ..request(FLASH, "x".repeat(FLASH_LIMIT), "[Instrumental]".into())
+    };
+    assert_eq!(agreed(&song).used, FLASH_LIMIT);
 }
 
 #[test]
@@ -110,7 +176,7 @@ fn text_the_app_adds_takes_up_room() {
     });
     assert_eq!(
         separator,
-        TextBudget::characters(&["Warm jazz. Piano"], 4096)
+        TextBudget::characters(&["Warm jazz. Piano"], FLASH_LIMIT)
     );
     for (model, added) in [
         (YUE2, "Instrumental, , no vocals"),
@@ -130,7 +196,6 @@ fn text_the_app_adds_takes_up_room() {
 
 #[test]
 fn a_plan_description_that_replaces_the_prompt_shares_the_room_with_the_lyrics() {
-    let frame = characters("# Caption\n\n\n# Lyric\n\n");
     let flash = |lyrics: usize, replaces: bool| GenerateRequest {
         flash: Some(
             serde_json::from_value::<FlashOptions>(
@@ -140,9 +205,9 @@ fn a_plan_description_that_replaces_the_prompt_shares_the_room_with_the_lyrics()
         ),
         ..request(FLASH, SHORT.into(), "x".repeat(lyrics))
     };
-    let room = 4096 - frame - "Slow waltz".len();
-    assert_eq!(agreed(&flash(room, true)).used, 4096);
-    assert_eq!(agreed(&flash(room + 1, true)).used, 4097);
+    let room = FLASH_LIMIT - "Slow waltz".len();
+    assert_eq!(agreed(&flash(room, true)).used, FLASH_LIMIT);
+    assert_eq!(agreed(&flash(room + 1, true)).used, FLASH_LIMIT + 1);
     assert_eq!(agreed(&flash(room + 1, false)).used, room + 1 + SHORT.len());
     assert!(budget(&flash(room + 1, true)).text_from_plan);
     assert!(!budget(&flash(room + 1, false)).text_from_plan);
@@ -155,9 +220,9 @@ fn a_long_description_stays_the_reason_next_to_a_short_plan_description() {
             json!({"plan_caption": "Slow waltz", "plan_caption_prompt": true}),
         )
         .unwrap(),
-        ..request(FLASH, "x".repeat(4097), String::new())
+        ..request(FLASH, "x".repeat(FLASH_LIMIT + 1), String::new())
     };
-    assert_eq!(agreed(&request).used, 4097);
+    assert_eq!(agreed(&request).used, FLASH_LIMIT + 1);
     assert!(!budget(&request).text_from_plan);
 }
 
