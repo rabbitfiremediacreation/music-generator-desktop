@@ -307,7 +307,7 @@ Der Server verwendet rmcp 3.12 und unterstützt den aktuellen Protokollstand `20
 Ein Agent kennt die Werkzeugliste, die sein Client zuletzt geladen hat. Kennt er nach einem Update der App ein Werkzeug oder Argument nicht, ist meist diese Liste veraltet.
 
 - **HTTP mit Protokoll `2026-07-28`:** Der Client hält einen Stream über `subscriptions/listen` offen. Er endet mit der alten App. Beim erneuten Öffnen meldet der Server sofort `notifications/tools/list_changed`, weil er nicht wissen kann, welche Liste der Client kennt. Claude Code 2.1.355 lud die Liste im Versuch daraufhin ohne Zutun neu.
-- **Ältere Clients und die stdio-Brücke:** Sie erfahren nichts vom Neustart. Der Server führt keine Sitzungen und bietet keinen Stream per `GET`, und die Brücke leitet nur einzelne Antworten weiter. Die MCP-Verbindung im Client neu herstellen oder eine neue Sitzung beginnen.
+- **Ältere Clients und die stdio-Brücke:** Sie erfahren nichts vom Neustart. Der Server führt keine Sitzungen und bietet keinen Stream per `GET`, und die Brücke leitet nur einzelne Antworten weiter. Sie kündigt `listChanged` deshalb nicht an. Die MCP-Verbindung im Client neu herstellen oder eine neue Sitzung beginnen.
 - **Hinweis für Agenten:** Das Ergebnis von `master_song` und Fehler bei unbekannten Werkzeugen oder Argumenten erinnern daran, die Liste neu zu laden.
 
 ## Ressourcen und Prompt

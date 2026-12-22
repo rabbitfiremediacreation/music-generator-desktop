@@ -105,6 +105,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
         ["flash-install-progress", payload => { client.setQueryData(flashProgressKey, payload); }],
         ["import-progress", payload => { client.setQueryData(["import", "progress"], payload); }],
         ["models-folder-progress", payload => { client.setQueryData(["models-folder", "progress"], payload); }],
+        ["master-curves-changed", () => invalidate(["master-curves"])],
       ];
       try {
         for (const [name, handler] of handlers) {

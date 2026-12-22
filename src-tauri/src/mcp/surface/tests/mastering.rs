@@ -39,13 +39,14 @@ const COMMANDS: &[(&str, Agents)] = &[
     ),
 ];
 
-/// The mastering commands that `lib.rs` registers for the interface.
+/// The commands under `mastering` that `lib.rs` registers for the interface, whatever module they
+/// are in.
 fn registered() -> BTreeSet<&'static str> {
     include_str!("../../../lib.rs")
         .lines()
-        .filter_map(|line| line.trim().strip_prefix("mastering::"))
-        .filter_map(|path| path.trim_end_matches(',').split_once("commands::"))
-        .map(|(_, command)| command)
+        .map(|line| line.trim().trim_end_matches(','))
+        .filter(|path| path.starts_with("mastering::"))
+        .filter_map(|path| path.rsplit("::").next())
         .collect()
 }
 
@@ -76,7 +77,10 @@ const TRACKS: &str = include_str!("../../../../../frontend/mastering/track-i18n.
 fn arguments_carry_the_names_of_the_interface() {
     let tools = definitions();
     let schema = |name: &str| &tools["master_song"]["inputSchema"]["properties"][name];
-    let drums = &schema("treatment")["properties"]["drums"];
+    let drums = &schema("treatment")["properties"]["drums"]["properties"];
+    let compressor = |name: &str| &drums["compressor"]["properties"][name];
+    let band = |name: &str| &drums["equalizer"]["properties"][name];
+    let hits = |name: &str| &drums["transients"]["properties"][name];
     for (argument, texts, names) in [
         (
             schema("low_end"),
@@ -109,9 +113,27 @@ fn arguments_carry_the_names_of_the_interface() {
             TRACKS,
             ["Treat tracks", "Spuren bearbeiten"],
         ),
-        (drums, TRACKS, ["Compression", "Kompression"]),
-        (drums, TRACKS, ["Hit attack", "Anschlag"]),
-        (drums, TRACKS, ["Hit sustain", "Ausklang"]),
+        (compressor("ratio"), TRACKS, ["Compression", "Kompression"]),
+        (
+            compressor("threshold"),
+            TRACKS,
+            [
+                "Threshold above track loudness",
+                "Schwelle über Spurlautheit",
+            ],
+        ),
+        (compressor("attack_ms"), TRACKS, ["Attack", "Attack"]),
+        (compressor("release_ms"), TRACKS, ["Release", "Release"]),
+        (band("low"), TRACKS, ["Lows", "Tiefen"]),
+        (band("mid"), TRACKS, ["Mids", "Mitten"]),
+        (band("high"), TRACKS, ["Highs", "Höhen"]),
+        (
+            &band("low")["properties"]["frequency"],
+            TRACKS,
+            ["Frequency", "Frequenz"],
+        ),
+        (hits("attack"), TRACKS, ["Hit attack", "Anschlag"]),
+        (hits("sustain"), TRACKS, ["Hit sustain", "Ausklang"]),
     ] {
         let words = descriptions(argument);
         let described = words.split_whitespace().collect::<Vec<_>>().join(" ");

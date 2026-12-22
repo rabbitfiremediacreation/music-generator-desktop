@@ -35,11 +35,13 @@ pub(super) fn create<R: tauri::Runtime>(
     let task = tasks::for_app(app).begin("create_master_curve", cancel.clone())?;
     let accepted = task.accepted();
     let progress = task.clone();
+    let app = app.clone();
     task.spawn(async move {
         let curve = compute(&state, &name, &references, &cancel, |update| {
             progress.progress(update)
         })
         .await?;
+        state.master_curves_changed(&app);
         value(curve)
     });
     Ok(accepted)
@@ -54,15 +56,24 @@ fn named(state: &AppState, args: &Value) -> Result<Entry> {
         .ok_or_else(|| message("master_curve_unknown"))
 }
 
-pub(super) fn rename(state: &AppState, args: &Value) -> Result<Value> {
+pub(super) fn rename<R: tauri::Runtime>(
+    state: &AppState,
+    app: &AppHandle<R>,
+    args: &Value,
+) -> Result<Value> {
     let curve = named(state, args)?;
     state
         .db
         .rename_master_curve(curve.id, string(args, "name")?)?;
+    state.master_curves_changed(app);
     value(named(state, args)?)
 }
 
-pub(super) fn delete(state: &AppState, args: &Value) -> Result<Value> {
+pub(super) fn delete<R: tauri::Runtime>(
+    state: &AppState,
+    app: &AppHandle<R>,
+    args: &Value,
+) -> Result<Value> {
     let Entry { id, name } = named(state, args)?;
     confirmation(
         args,
@@ -71,6 +82,7 @@ pub(super) fn delete(state: &AppState, args: &Value) -> Result<Value> {
         ),
     )?;
     state.db.delete_master_curve(id)?;
+    state.master_curves_changed(app);
     Ok(json!({"deleted": true, "id": id}))
 }
 

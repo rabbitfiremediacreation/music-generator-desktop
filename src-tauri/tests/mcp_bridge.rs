@@ -54,7 +54,10 @@ async fn endpoint(
     seen.lock().unwrap().push(request.clone());
     let result = match request["method"].as_str().unwrap_or("") {
         "initialize" => {
-            json!({"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"bridge-test-fixture","version":"1"}})
+            json!({"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":true}},"serverInfo":{"name":"bridge-test-fixture","version":"1"}})
+        }
+        "server/discover" => {
+            json!({"supportedVersions":["2026-07-28"],"capabilities":{"tools":{"listChanged":true}}})
         }
         "tools/list" => json!({"tools":[{"name":"fixture_tool","inputSchema":{"type":"object"}}]}),
         _ => json!({}),
@@ -138,6 +141,9 @@ async fn forwards_jsonrpc(binary: &str) {
         assert_eq!(response["id"], id);
         assert!(response.get("result").is_some(), "{response}");
         assert!(!line.contains(TOKEN));
+        if matches!(method, "initialize" | "server/discover") {
+            assert_eq!(response["result"]["capabilities"], json!({"tools":{}}));
+        }
     }
     for (line, code) in [
         ("not-json", -32700),

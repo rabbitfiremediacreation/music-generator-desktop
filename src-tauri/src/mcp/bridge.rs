@@ -151,7 +151,8 @@ async fn run(info: ConnectionInfo) -> Result<()> {
                 .unwrap_or(version.lock().await.clone());
             match forward(&client, &info, &request, &protocol).await {
                 Ok(messages) => {
-                    for response in messages {
+                    for mut response in messages {
+                        withhold_streams(&mut response);
                         if initialization {
                             if let Some(negotiated) = response
                                 .pointer("/result/protocolVersion")
@@ -182,6 +183,17 @@ async fn run(info: ConnectionInfo) -> Result<()> {
     // EOF ends this connection, not the desktop or its already accepted durable jobs.
     tasks.abort_all();
     Ok(())
+}
+
+/// Take back the announced change notices from `response`. They need a stream, which this adapter
+/// refuses.
+fn withhold_streams(response: &mut Value) {
+    if let Some(tools) = response
+        .pointer_mut("/result/capabilities/tools")
+        .and_then(Value::as_object_mut)
+    {
+        tools.remove("listChanged");
+    }
 }
 
 async fn read_line<R: AsyncBufRead + Unpin>(

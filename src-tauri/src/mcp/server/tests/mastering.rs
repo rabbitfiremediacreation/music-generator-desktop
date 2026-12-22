@@ -6,8 +6,15 @@ use super::{
 };
 use crate::{mastering::own_curves::store::Entry, stems::wave::WaveFormat};
 use serde_json::{json, Value};
-use std::path::Path;
-use tauri::test::MockRuntime;
+use std::{
+    path::Path,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
+use tauri::{test::MockRuntime, Listener};
 
 const SECONDS: u32 = 5;
 
@@ -76,13 +83,46 @@ async fn a_proposal_goes_back_into_a_master_unchanged_or_adjusted() {
         treatment["bass"]["equalizer"]["low"]["gain"] = json!(-2.5);
         treatment
     };
-    for treatment in [treatment.take(), adjusted] {
+    for treatment in [treatment.take(), adjusted.clone()] {
         let args = json!({"id": SONG, "tracks": false, "preset": "punchy", "treatment": treatment});
         let queued = call(&server, "master_song", args).await.unwrap();
         assert_eq!(queued["master"]["options"]["treatment"], treatment);
         let job = json!({"target": "master", "id": queued["master"]["id"]});
         call(&server, "cancel_job", job).await.unwrap();
     }
+
+    let args = json!({"id": SONG, "tracks": true, "preset": "punchy", "treatment": adjusted});
+    let refused = call(&server, "master_song", args.clone()).await;
+    let missing = refused.unwrap_err();
+    assert!(missing.contains("engine is not installed"), "{missing}");
+    let result = mastered(&server, args).await;
+    assert_eq!(result["way"], "tracks");
+    assert_eq!(result["treatment"], adjusted);
+}
+
+/// The result of a master with the arguments of `master_song`. It is queued without the tool,
+/// which wants the separation installed even when the song has its tracks already.
+async fn mastered(server: &MusicServer<MockRuntime>, args: Value) -> Value {
+    let state = &server.state;
+    let options = serde_json::from_value(args).unwrap();
+    state.db.enqueue_master(SONG, options).unwrap();
+    let app = server.app.clone();
+    let worker = tokio::spawn(crate::jobs::worker(state.clone(), app));
+    let waiting = json!({"id": SONG, "wait_seconds": 30});
+    let song = tokio::time::timeout(Duration::from_secs(300), async {
+        loop {
+            let song = call(server, "get_song", waiting.clone()).await.unwrap();
+            if song["completed"] == true {
+                break song;
+            }
+        }
+    })
+    .await
+    .expect("the master ends");
+    state.begin_shutdown();
+    worker.await.unwrap();
+    assert_eq!(song["master"]["status"], "done", "{song}");
+    song["master"]["result"].clone()
 }
 
 #[tokio::test]
@@ -109,7 +149,7 @@ async fn a_proposal_can_be_cancelled_and_reports_what_went_wrong() {
         if operation["status"] != "cancelling" {
             break operation;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        tokio::time::sleep(Duration::from_millis(20)).await;
     };
     assert_eq!(ended["status"], "cancelled", "{ended}");
 
@@ -139,6 +179,8 @@ fn curves(server: &MusicServer<MockRuntime>) -> Entry {
 async fn an_own_curve_is_renamed_and_deleted_only_after_a_confirmation() {
     let (_root, server) = studio();
     let id = curves(&server).id;
+    let changes = curve_changes(&server);
+    let changed = || changes.load(Ordering::Relaxed);
     let rename = |name: &str| {
         let args = json!({"id": id, "name": name});
         call(&server, "rename_master_curve", args)
@@ -147,6 +189,7 @@ async fn an_own_curve_is_renamed_and_deleted_only_after_a_confirmation() {
     assert_eq!(renamed, json!({"id": id, "name": "Night"}));
     let taken = rename("Taken").await.unwrap_err();
     assert!(taken.contains("already has this name"), "{taken}");
+    assert_eq!(changed(), 1);
 
     let delete = |args: Value| call(&server, "delete_master_curve", args);
     let question = delete(json!({"id": id})).await.unwrap_err();
@@ -155,6 +198,7 @@ async fn an_own_curve_is_renamed_and_deleted_only_after_a_confirmation() {
         "{question}"
     );
     assert_eq!(server.state.db.master_curves().unwrap().len(), 2);
+    assert_eq!(changed(), 1);
     let confirmed = json!({"id": id, "confirm": true});
     delete(confirmed.clone()).await.unwrap();
     let left = server.state.db.master_curves().unwrap();
@@ -162,6 +206,31 @@ async fn an_own_curve_is_renamed_and_deleted_only_after_a_confirmation() {
     assert_eq!(left[0].name, "Taken");
     for gone in [rename("Back").await, delete(confirmed).await] {
         assert!(gone.unwrap_err().contains("no own curve with this id"));
+    }
+    assert_eq!(changed(), 2);
+}
+
+/// Counts how often an open dialog hears that the own curves changed.
+fn curve_changes(server: &MusicServer<MockRuntime>) -> Arc<AtomicUsize> {
+    let changes = Arc::new(AtomicUsize::new(0));
+    let heard = changes.clone();
+    server.app.listen("master-curves-changed", move |_| {
+        heard.fetch_add(1, Ordering::Relaxed);
+    });
+    changes
+}
+
+#[tokio::test]
+async fn an_open_dialog_hears_of_a_curve_once_it_is_stored() {
+    let (_root, server) = separated();
+    let changes = curve_changes(&server);
+    let args = json!({"name": "Mine", "song_ids": [SONG]});
+    for status in ["completed", "failed"] {
+        let accepted = call(&server, "create_master_curve", args.clone());
+        let accepted = accepted.await.unwrap();
+        let operation = finished(&server, accepted).await;
+        assert_eq!(operation["status"], status, "{operation}");
+        assert_eq!(changes.load(Ordering::Relaxed), 1);
     }
 }
 

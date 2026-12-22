@@ -25,6 +25,7 @@ Die Event-Bridge registriert Tauri-Listener vor dem ersten Bibliotheksabruf:
 | Ereignis | Wirkung |
 | --- | --- |
 | `library-changed` | Nach 100 ms gebündelt Songs, Details, Ordner und Queue aktualisieren; Ereignisse während Abrufen nachholen |
+| `master-curves-changed` | Eigene Zielkurven neu laden, nachdem ein Agent sie über MCP geändert hat |
 | `generation-progress` | Fortschritt je Job mit monotoner Sequenz; Queue-Snapshot ergänzt Wiederherstellung |
 | `settings-changed`, `models-changed` | Settings, Katalog, Richtlinie und Health gezielt invalidieren |
 | `setup-progress`, `setup-stage` | Assistentenfortschritt im Query Cache |

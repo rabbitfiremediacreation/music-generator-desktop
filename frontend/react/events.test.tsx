@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { curvesQuery } from "../mastering/curves";
 import { createAppQueryClient } from "./data";
 import { EventBridge } from "./events";
 
@@ -63,6 +64,18 @@ it("asks for proposals again when master tracks change, without refreshing the l
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledOnce());
   act(() => { callbacks.get("master-tracks-changed")!({payload:null}); });
   expect(client.getQueryState(["master-proposal", "song"])?.isInvalidated).toBe(true);
+  expect(client.getQueryState(["songs", {}])?.isInvalidated).toBe(false);
+});
+
+it("asks for the own curves again when an agent changed them, without refreshing the library", async () => {
+  mocks.invoke.mockReset().mockResolvedValue([]);
+  const client = createAppQueryClient();
+  client.setQueryData(curvesQuery().queryKey, []);
+  render(<QueryClientProvider client={client}><EventBridge><Snapshot /></EventBridge></QueryClientProvider>);
+  await waitFor(() => expect(callbacks.has("master-curves-changed")).toBe(true));
+  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledOnce());
+  act(() => { callbacks.get("master-curves-changed")!({payload:null}); });
+  expect(client.getQueryState(curvesQuery().queryKey)?.isInvalidated).toBe(true);
   expect(client.getQueryState(["songs", {}])?.isInvalidated).toBe(false);
 });
 
