@@ -58,7 +58,7 @@ Other Macs and macOS before 26.2 have not been tested yet.
 Under **Settings → Models → Engines**, unfold **ACE Music v1 Flash · Native MLX** below the table. The section appears once the experimental engine is installed.
 
 - **DiT precision:** `BF16` is the default. `8-bit` and `4-bit` need less memory for the part that turns the written music into sound. **Even with the same seed, a different song can result.**
-- **Low VRAM:** keeps only the parts of the model in memory that are computing. Preview, pause and resume still work. In return, every song loads the models again and takes longer, also after a pause.
+- **Low VRAM:** keeps only the parts of the model in memory that are computing. Preview, pause and resume still work. In return, every song loads the models again and takes longer, also after a pause. A change applies from the next song.
 
 A new precision applies to new songs. A new ending, an extended song and another quality keep the one of the original. **ⓘ Recording details** show what was used. MCP and phone access follow the desktop settings.
 

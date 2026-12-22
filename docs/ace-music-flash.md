@@ -109,13 +109,15 @@ Die Precision gehört zum Song. Er behält den Wert, mit dem er eingereiht wurde
 
 **Low VRAM**
 
-Das Sprachmodell schreibt die Musik immer vollständig, bevor der DiT anfängt. Mit `Low VRAM` lädt die Engine deshalb zuerst Sprachmodell und Drafter, gibt beide frei, lädt danach DiT und Audiodecoder und gibt nach dem Song alles frei. Vorschau, Pause und Fortsetzen bleiben. Dafür lädt jeder Song die Modelle neu, auch nach einer Pause.
+Das Sprachmodell schreibt die Musik immer vollständig, bevor der DiT anfängt. Mit `Low VRAM` lädt die Engine deshalb zuerst Sprachmodell und Drafter, gibt beide frei, lädt danach DiT und Audiodecoder und gibt nach dem Song alles frei. Vorschau, Pause und Fortsetzen bleiben. Dafür lädt jeder Song die Modelle neu, auch nach einer Pause. Ist die Musik schon fertig geschrieben, bleibt das Sprachmodell beim Fortsetzen weg. Beim Start des Dienstes prüft die Engine dann nur die LoRA. Fehlende oder beschädigte Modelldateien fallen erst beim ersten Song auf.
 
 Am Ergebnis soll das nichts ändern. Deshalb gilt für alle Songs die aktuelle Einstellung, auch für ältere. Die Aufnahmedetails nennen `Low VRAM`, wenn es an war.
 
-Eine geänderte Einstellung gilt ab dem nächsten Song. Der Dienst startet dann neu, ein laufender Song wird vorher fertig. MCP und Handyzugriff bieten keine der beiden Einstellungen an und rechnen mit denen des Desktops. Ein älteres Enginepaket kennt sie nicht. Mit den Voreinstellungen läuft es weiter, sonst meldet die App, dass die Engine aktualisiert werden muss.
+Eine geänderte Einstellung gilt ab dem nächsten Song. Der Dienst startet dann neu, ein laufender oder pausierter Song geht vorher im bisherigen Dienst zu Ende. MCP und Handyzugriff bieten keine der beiden Einstellungen an und rechnen mit denen des Desktops. Ein älteres Enginepaket kennt sie nicht. Mit den Voreinstellungen läuft es weiter, sonst meldet die App, dass die Engine aktualisiert werden muss.
 
-**Noch nicht mit dem echten Modell geprüft:** Bitgleichheit der Voreinstellung mit dem Stand davor, Klang und Abweichung von `8-bit` und `4-bit`, Speicherbedarf und gleiches Ergebnis mit `Low VRAM`. Die Angaben zum Mindestspeicher bleiben deshalb unverändert. Die Prüfung führt `engines/flash-mlx/tests/precision.py` aus. Sie rechnet Song für Song, lässt sich jederzeit abbrechen und macht danach dort weiter.
+**Downgrade der Engine:** Ein älteres Enginepaket schreibt gespeicherte Songs beim Öffnen neu und verliert dabei die Angabe zur Precision. Nach der Rückkehr zur neuen Version gelten solche Songs in der Engine als `BF16`. Wurden sie mit `8-bit` oder `4-bit` begonnen, lehnt die Engine Fortsetzen, Retake und Verlängern ab. Sie mischt nichts unbemerkt, der Song muss dann neu erzeugt werden.
+
+**Noch nicht mit dem echten Modell geprüft:** Bitgleichheit der Voreinstellung mit dem Stand davor, Klang und Abweichung von `8-bit` und `4-bit`, Speicherbedarf und gleiches Ergebnis mit `Low VRAM`. Die Angaben zum Mindestspeicher bleiben deshalb unverändert. Die Prüfung führt `engines/flash-mlx/tests/precision.py` aus. Sie rechnet Song für Song, lässt sich jederzeit abbrechen und macht danach dort weiter. Fertige Läufe zählen nur, solange Engine, Modelle und Eingaben dieselben sind.
 
 Welche Einstellungen eine Engine anbietet, steht in `engine_settings` ihres Eintrags in `models/catalog.json`.
 
