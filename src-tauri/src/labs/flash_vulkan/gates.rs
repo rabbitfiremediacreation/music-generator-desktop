@@ -11,7 +11,6 @@ use crate::{
     verification::install_for_test,
 };
 use std::{path::Path, sync::Arc};
-use tokio_util::sync::CancellationToken;
 
 /// An app with engine and weights in which ACE-Step is active and the Labs switch is still off.
 pub(crate) fn ready_except_for_switch_and_license(data: &Path) -> AppState {
@@ -54,17 +53,9 @@ fn generate(state: &AppState) -> Result<Vec<String>, String> {
 }
 
 async fn download(state: &AppState) -> Result<(), String> {
-    let settings = state.db.settings().unwrap();
-    catalog::prepare_profile(
-        &catalog::catalog(),
-        &state.db,
-        &settings,
-        &selection(),
-        &CancellationToken::new(),
-        |_| panic!("download started"),
-    )
-    .await
-    .map_err(|error| error.to_string())
+    commands::download(state, |_| panic!("download started"))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 #[tokio::test]

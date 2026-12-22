@@ -1,7 +1,7 @@
-use super::{report, runtime, selection, MAX_SECONDS};
+use super::{check, report, runtime, selection, MAX_SECONDS};
 use crate::{
     catalog::{self, Selection},
-    download::ProgressEvents,
+    download::{DownloadProgress, ProgressEvents},
     error::{message, Result},
     state::AppState,
     verification::ModelVerifier,
@@ -69,24 +69,34 @@ pub(crate) async fn labs_flash_vulkan_download(
     state: State<'_, Arc<AppState>>,
     app: AppHandle,
 ) -> Result<()> {
+    let progress = ProgressEvents::new(&app, "model-download-progress");
+    let outcome = download(&state, |update| progress.report(update)).await;
+    drop(progress);
+    let _ = app.emit("models-changed", ());
+    outcome
+}
+
+/// The engine checks the graphics card first, so an unsuitable one does not cost gigabytes.
+pub(super) async fn download(
+    state: &AppState,
+    progress: impl Fn(DownloadProgress) + Sync,
+) -> Result<()> {
     let selection = selection();
     let settings = state.db.settings()?;
     crate::labs::ensure_enabled(&settings, &selection)?;
     catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
     let key = serde_json::to_string(&selection)?;
     let transfer = state.runtime.transfer("models", &key)?;
-    let progress = ProgressEvents::new(&app, "model-download-progress");
-    let outcome = catalog::prepare_profile(
+    let cancel = transfer.cancellation();
+    let engine = runtime().executable(&state.resources);
+    check(&engine, &state.db.root, &cancel).await?;
+    catalog::prepare_profile(
         &catalog::catalog(),
         &state.db,
         &settings,
         &selection,
-        &transfer.cancellation(),
-        |update| progress.report(update),
+        &cancel,
+        progress,
     )
-    .await;
-    drop(progress);
-    drop(transfer);
-    let _ = app.emit("models-changed", ());
-    outcome
+    .await
 }

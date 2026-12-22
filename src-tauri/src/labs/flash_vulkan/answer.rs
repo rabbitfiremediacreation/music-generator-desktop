@@ -53,9 +53,14 @@ pub(super) fn read(exit_code: Option<i32>, stdout: &[u8]) -> Result<Answer, &'st
     if exit_code == Some(0) {
         return serde_json::from_slice(stdout).map_err(|_| "flash_vulkan_invalid_answer");
     }
+    Err(refusal(exit_code, stdout))
+}
+
+/// Name why a call of the engine failed.
+pub(super) fn refusal(exit_code: Option<i32>, stdout: &[u8]) -> &'static str {
     let refusal = serde_json::from_slice::<Refusal>(stdout).ok();
     let code = refusal.as_ref().map(|refusal| refusal.error.code.as_str());
-    Err(match (code, exit_code) {
+    match (code, exit_code) {
         (Some("draft_required" | "invalid_request"), _) | (None, Some(2)) => {
             "flash_vulkan_invalid_request"
         }
@@ -64,7 +69,7 @@ pub(super) fn read(exit_code: Option<i32>, stdout: &[u8]) -> Result<Answer, &'st
         (Some("output_failed"), _) | (None, Some(5)) => "flash_vulkan_output_failed",
         (Some("inference_failed"), _) | (None, Some(6)) => "flash_vulkan_inference_failed",
         _ => "flash_vulkan_crashed",
-    })
+    }
 }
 
 #[cfg(test)]

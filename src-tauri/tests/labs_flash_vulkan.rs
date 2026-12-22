@@ -3,7 +3,7 @@
 use music_generator::{
     engine::process,
     error::Error,
-    labs::flash_vulkan::{Engine, EngineRequest},
+    labs::flash_vulkan::{check, Engine, EngineRequest},
 };
 use serde_json::{json, Value};
 use std::{
@@ -12,6 +12,8 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
+/// Tells the stand-in that the graphics card is unsuitable.
+const UNSUITABLE: &str = "ONE_STAND_IN_UNSUITABLE";
 const FAST_MODE: &str = "ONE_FLASH_FAST_VULKAN";
 const LYRICS: &str = "[verse]\nsecret lyrics";
 
@@ -22,6 +24,7 @@ fn main() {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     match arguments.first().map(String::as_str) {
         Some("generate_audio") => std::process::exit(stand_in(&arguments)),
+        Some("check") => std::process::exit(stand_in_check(&arguments)),
         Some("--graphics-probe") => std::process::exit(1),
         _ => {}
     }
@@ -35,6 +38,7 @@ fn main() {
             failures_are_named_and_leave_nothing_behind().await;
             cancelling_ends_the_engine_and_removes_partial_files().await;
             a_run_that_takes_too_long_is_stopped().await;
+            the_graphics_card_is_checked_without_a_model().await;
         });
 }
 
@@ -78,6 +82,18 @@ fn stand_in(arguments: &[String]) -> i32 {
         }
     }
     println!("{}", success());
+    0
+}
+
+fn stand_in_check(arguments: &[String]) -> i32 {
+    assert_eq!(arguments, ["check"]);
+    assert!(std::env::var_os(FAST_MODE).is_none());
+    if std::env::var_os(UNSUITABLE).is_some() {
+        let error = json!({"code": "device_unavailable", "message": "Vulkan0"});
+        println!("{}", json!({"available": false, "error": error}));
+        return 3;
+    }
+    println!("{}", json!({"available": true, "model_verified": false}));
     0
 }
 
@@ -282,4 +298,23 @@ async fn assert_stopped(alive: &Path) {
     let last = std::fs::read(alive).unwrap();
     tokio::time::sleep(Duration::from_millis(400)).await;
     assert_eq!(std::fs::read(alive).unwrap(), last);
+}
+
+async fn the_graphics_card_is_checked_without_a_model() {
+    let studio = Studio::new();
+    let cancel = CancellationToken::new();
+    check(&studio.program, studio.data.path(), &cancel)
+        .await
+        .unwrap();
+
+    std::env::set_var(UNSUITABLE, "1");
+    let refused = check(&studio.program, studio.data.path(), &cancel).await;
+    std::env::remove_var(UNSUITABLE);
+    assert!(
+        matches!(refused, Err(Error::Message(code)) if code == "flash_vulkan_device_unavailable")
+    );
+
+    cancel.cancel();
+    let cancelled = check(&studio.program, studio.data.path(), &cancel).await;
+    assert!(matches!(cancelled, Err(Error::Cancelled)));
 }

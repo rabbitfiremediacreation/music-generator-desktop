@@ -19,7 +19,7 @@ Rust prüft Build und Schalter beim Einreihen und noch einmal beim Start jedes S
 1. **Einstellungen → Labs → ACE Music v1 Flash mit Vulkan** einschalten und speichern.
 2. Dort das Labs-Fenster öffnen.
 3. Die Lizenz lesen und selbst zustimmen. Eine frühere Zustimmung zu ACE Music v1 Flash gilt weiter.
-4. Die Modelldateien laden. Sie kommen direkt aus dem [offiziellen Repository](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/tree/24af681c6be59f85cca8213a898de2e0b854ea04). Vorhandene Dateien verwendet die App weiter.
+4. Die Modelldateien laden. Vorher prüft die Engine die Grafikkarte. Ist sie ungeeignet, lädt die App nichts. Sie kommen direkt aus dem [offiziellen Repository](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/tree/24af681c6be59f85cca8213a898de2e0b854ea04). Vorhandene Dateien verwendet die App weiter.
 5. Beschreibung eingeben und **Song erzeugen** wählen. Der Song läuft durch die normale Warteschlange und liegt danach in der Mediathek.
 
 | Angabe | Umfang |
