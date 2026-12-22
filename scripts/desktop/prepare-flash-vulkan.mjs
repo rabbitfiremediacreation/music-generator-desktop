@@ -20,12 +20,15 @@ export function packagesFlashVulkan(tag, buildPlatform = platform) {
   return buildPlatform === "windows" && buildBranding(tag) === "dev";
 }
 
-/** Check origin, inventory, absence of weights, licenses and the contract the app relies on. No model or graphics card is needed. */
+/**
+ * Check origin, inventory, absence of weights, licenses and the contract the app relies on. No model or graphics card is needed.
+ * The whole Labs folder is packaged, so nothing else may lie beside the engine.
+ */
 export async function verifyFlashVulkan(folder, describe = describeProgram) {
   const provenance = JSON.parse(await readFile(path.join(folder, "VERSION.desktop.json"), "utf8"));
   assert.equal(provenance.revision, pin.revision, "The Flash Vulkan engine has a different revision");
-  const present = (await files(folder)).map(file => path.relative(folder, file).split(path.sep).join("/"));
-  assert.equal(present.find(file => /\.(safetensors|gguf)$/i.test(file)), undefined, "The Flash Vulkan engine folder contains model weights");
+  const present = (await files(path.dirname(folder))).map(file => path.relative(folder, file).split(path.sep).join("/"));
+  assert.equal(present.find(file => /\.(safetensors|gguf)$/i.test(file)), undefined, "The Labs folder contains model weights");
   assert.deepEqual(present.filter(file => file !== "VERSION.desktop.json").sort(), Object.keys(provenance.files).sort(), "Unexpected Flash Vulkan inventory");
   for (const [file, checksum] of Object.entries(provenance.files)) {
     assert.equal(await hash(path.join(folder, file)), checksum, `Flash Vulkan file failed verification: ${file}`);

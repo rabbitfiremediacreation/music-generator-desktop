@@ -12,9 +12,10 @@ const model = { revision: "24af681c6be59f85cca8213a898de2e0b854ea04" };
 const contract = { engine: "ace-music-flash", vulkan_compiled: true, model };
 
 async function engineFolder(t, omitted) {
-  const folder = await mkdtemp(path.join(tmpdir(), "flash-vulkan-"));
-  t.after(() => rm(folder, { recursive: true, force: true }));
-  await mkdir(path.join(folder, "licenses"));
+  const labs = await mkdtemp(path.join(tmpdir(), "labs-"));
+  t.after(() => rm(labs, { recursive: true, force: true }));
+  const folder = path.join(labs, "flash-vulkan");
+  await mkdir(path.join(folder, "licenses"), { recursive: true });
   for (const file of ["one-ace-flash", "LICENSE", "NOTICE", "licenses/llama.cpp.LICENSE", "licenses/acestep.cpp.LICENSE", "licenses/LICENSE-jsonhpp"]) {
     if (file !== omitted) await writeFile(path.join(folder, file), file);
   }
@@ -41,10 +42,12 @@ test("the Labs engine needs its pinned revision, licenses, checksums and model c
   await recordHashes(folder, { revision: "0".repeat(40) });
   await assert.rejects(verifyFlashVulkan(folder, () => contract), /different revision/);
   await recordHashes(folder, { revision: pin.revision });
-  await writeFile(path.join(folder, "extra.txt"), "");
-  await assert.rejects(verifyFlashVulkan(folder, () => contract), /inventory/);
-  await rm(path.join(folder, "extra.txt"));
-  for (const weights of ["model.safetensors", "licenses/MODEL.GGUF"]) {
+  for (const extra of ["extra.txt", "../extra.txt"]) {
+    await writeFile(path.join(folder, extra), "");
+    await assert.rejects(verifyFlashVulkan(folder, () => contract), /inventory/);
+    await rm(path.join(folder, extra));
+  }
+  for (const weights of ["model.safetensors", "licenses/MODEL.GGUF", "../example.gguf"]) {
     await writeFile(path.join(folder, weights), "");
     await recordHashes(folder, { revision: pin.revision });
     await assert.rejects(verifyFlashVulkan(folder, () => contract), /contains model weights/);
