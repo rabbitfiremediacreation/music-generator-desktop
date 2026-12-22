@@ -1,5 +1,5 @@
 use super::*;
-use crate::{admission, db::Database, state::AppState, text_budget::song_budget};
+use crate::{db::Database, state::AppState, text_budget::song_budget};
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::HashMap;
@@ -232,7 +232,7 @@ fn a_song_with_too_many_tokens_never_reaches_the_queue() {
     let Some((state, models)) = mimetic_installed(root.path()) else {
         return;
     };
-    let generate = |words| admission::generate(&state, request(MIMETIC, words));
+    let generate = |words| crate::admission::generate(&state, request(MIMETIC, words));
     assert_eq!(generate(500).unwrap().len(), 1);
     install_words(root.path(), &models);
     let refused = generate(125).unwrap_err().to_string();
@@ -254,7 +254,7 @@ fn a_loading_tokenizer_does_not_block_the_runtime() {
     let (answer, answered) = mpsc::channel();
     std::thread::scope(|scope| {
         let loading = state.tokenizers.slot();
-        let song = scope.spawn(|| admission::generate(&state, request(MIMETIC, 3)));
+        let song = scope.spawn(|| crate::admission::generate(&state, request(MIMETIC, 3)));
         std::thread::sleep(Duration::from_millis(500));
         scope.spawn(|| answer.send(state.runtime.is_busy()));
         let free = answered.recv_timeout(Duration::from_secs(5));
