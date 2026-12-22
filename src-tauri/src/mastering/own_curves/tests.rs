@@ -1,5 +1,6 @@
 mod coverage;
 mod cutoffs;
+mod noise;
 mod signals;
 mod transfer;
 

@@ -21,6 +21,10 @@ const MAX_FILE_BYTES: usize = 250 * 1024 * 1024;
 const MAX_SECONDS: u64 = 30 * 60;
 /// A band this far below the body holds no music, only what a codec or a low sample rate left.
 const FLOOR_DB: f64 = -60.0;
+/// A band less than this far above the noise of a 16-bit file counts as empty. That noise has a
+/// fixed level, so it looks like loud highs once a quiet song is related to its body. Noise that was
+/// added twice reaches 3 dB, the highs of songs at a normal level over 40 dB (`real_codecs`).
+const CLEARANCE_DB: f64 = 10.0;
 /// A song that reaches this many hertz counts as complete, although the highest band ends at 18 kHz.
 /// That keeps MP3 files from 160 kbit/s usable, while those with 128 kbit/s end below.
 const FULL_RANGE: f64 = 17_000.0;
@@ -128,7 +132,10 @@ pub(in crate::mastering) fn curve(wav: &Path, work: &Work) -> Result<Curve> {
         return Err(message("master_curve_length"));
     }
     let profile = render::measure(wav, work)?;
-    let mut curve = profile.spectrum.above(FLOOR_DB);
+    let mut curve = profile
+        .spectrum
+        .above(FLOOR_DB)
+        .within(&profile.clearance.above(CLEARANCE_DB));
     if profile.top < FULL_RANGE {
         curve = curve.below(profile.top);
     }

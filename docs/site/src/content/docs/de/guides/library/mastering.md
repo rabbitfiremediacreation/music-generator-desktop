@@ -65,7 +65,7 @@ Gespeichert wird nur die Kurve auf deinem Gerät, nicht die Songs und nicht, woh
 
 Möglich sind WAV, MP3, FLAC, M4A und Ogg Vorbis bis 250 MB und 30 Minuten. FLAC, M4A und Ogg gehen bis etwa 11 Minuten.
 
-Nimm Aufnahmen mit vollen Höhen. Endet auch nur eine davon unter 17 kHz, wie viele MP3s mit 128 kbit/s, lässt der Master Präsenz und Luft deines Songs unverändert.
+Nimm vollständige Songs in guter Qualität, mit vollen Höhen und in normaler Lautstärke. Endet auch nur einer davon unter 17 kHz, wie viele MP3s mit 128 kbit/s, lässt der Master Präsenz und Luft deines Songs unverändert. Dasselbe gilt für sehr leise Aufnahmen, deren Höhen im Rauschen liegen.
 
 ## Stereosumme oder getrennte Spuren?
 

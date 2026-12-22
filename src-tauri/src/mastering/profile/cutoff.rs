@@ -9,53 +9,38 @@ const SLICES: usize = 96;
 const SIDE: usize = 12;
 /// How wide the first fall of an edge may be, in slices.
 const EDGE: usize = 6;
+/// Codecs and former sample rates cut off above this many hertz. Below, a steep fall is music, like
+/// the end of a bass.
+const LOWEST: f64 = 10_000.0;
 /// The least fall over an edge in decibels. Music would have to lose over 60 dB per octave.
 const DROP: f64 = 12.0;
 
-/// The frequency in hertz where the song ends, if it is cut off above `from` and below `to`.
-/// `density` gives the level of a range in decibels per octave, or nothing for silence.
-pub(super) fn cutoff(
-    from: f64,
-    to: f64,
-    density: impl Fn((f64, f64)) -> Option<f64>,
-) -> Option<f64> {
-    // The octave below `from` only serves as the surroundings of the first edge.
-    let frequency = |slice: usize| from * 2f64.powf(slice as f64 / SLICES as f64 - 1.0);
+/// The frequency in hertz where the song is cut off below `to`, if it is. `density` gives the level
+/// of a range in decibels per octave, or nothing for silence.
+pub(super) fn cutoff(to: f64, density: impl Fn((f64, f64)) -> Option<f64>) -> Option<f64> {
+    // The octave below only serves as the surroundings of the first edge.
+    let frequency = |slice: usize| LOWEST * 2f64.powf(slice as f64 / SLICES as f64 - 1.0);
     let slices: Vec<f64> = (0..)
         .map(|slice| (frequency(slice), frequency(slice + 1)))
         .take_while(|(_, high)| *high <= to)
         .map(|slice| density(slice).unwrap_or(-200.0))
         .collect();
-    let (edge, level) = first_edge(&slices)?;
-    let beyond = (edge + 2 * SIDE + EDGE).min(slices.len());
-    let last = (0..beyond)
-        .rev()
-        .find(|&slice| slices[slice] >= level - DROP)?;
-    Some(frequency(last + 1))
-}
-
-/// Where the lasting fall begins: the first slice above the music and the level of the music.
-fn first_edge(slices: &[f64]) -> Option<(usize, f64)> {
     // Means of decibels, so that a single whistling tone does not count as music.
-    let sides: Vec<f64> = slices
-        .windows(SIDE)
-        .map(|side| side.iter().sum::<f64>() / SIDE as f64)
-        .collect();
-    let mut above = f64::NEG_INFINITY;
+    let mean = |start: usize| slices[start..start + SIDE].iter().sum::<f64>() / SIDE as f64;
+    let mut beyond = f64::NEG_INFINITY;
     let mut first = None;
     for edge in (SLICES..(slices.len() + 1).checked_sub(SIDE + EDGE)?).rev() {
-        above = above.max(sides[edge + EDGE]);
-        let level = surroundings(&slices[edge - SLICES..edge]).min(sides[edge - SIDE]);
-        if level - above > DROP {
-            first = Some((edge, level));
+        beyond = beyond.max(mean(edge + EDGE));
+        // A loud tone or instrument ends steeply too, but stands out from the octave around it. A
+        // dark song falls below the octave, but not below its side. An edge falls below both.
+        let octave = quantile(&mut slices[edge - SLICES..edge].to_vec(), 0.5)?;
+        let quiet = octave.min(mean(edge - SIDE)) - DROP;
+        if beyond < quiet {
+            first = Some((edge, quiet));
         }
     }
-    first
-}
-
-/// The usual level of an octave. A loud tone or instrument ends steeply too, but it stands out from
-/// its surroundings, while music that is cut off fills them. The side alone would take it for an
-/// edge, the octave alone the fall of a dark song: an edge falls below both.
-fn surroundings(octave: &[f64]) -> f64 {
-    quantile(&mut octave.to_vec(), 0.5).unwrap_or(f64::NEG_INFINITY)
+    let (edge, quiet) = first?;
+    (edge..slices.len())
+        .find(|&slice| slices[slice] < quiet)
+        .map(frequency)
 }

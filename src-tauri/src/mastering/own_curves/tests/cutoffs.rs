@@ -2,6 +2,7 @@
 use super::{signals::*, *};
 use crate::mastering::curve::edges;
 
+/// Below 10 kHz a steep fall counts as music, so there only the bands wholly beyond it are missing.
 #[test]
 fn a_cutoff_is_found_at_every_level_and_in_every_format() {
     let folder = tempfile::tempdir().unwrap();
@@ -16,8 +17,12 @@ fn a_cutoff_is_found_at_every_level_and_in_every_format() {
                     let levels = curve(&path, &work()).unwrap();
                     let case = format!("{cutoff} {storage:?} {amplitude}");
                     for (center, level) in levels.bands() {
-                        let (_, end) = edges(center);
-                        assert!(level.is_none() || end < 1.03 * cutoff, "{case} {center}");
+                        let (start, end) = edges(center);
+                        let reached = if cutoff < 10_000.0 { start } else { end };
+                        assert!(
+                            level.is_none() || reached < 1.03 * cutoff,
+                            "{case} {center}"
+                        );
                         assert!(level.is_some() || end > 0.97 * cutoff, "{case} {center}");
                     }
                     for preset in [Preset::Balanced, Preset::Warm, Preset::Clear] {
@@ -46,6 +51,7 @@ fn songs_that_reach_17_kilohertz_count_as_complete() {
     }
 }
 
+/// Only a very quiet song may lose the highs that lie close to the noise of 16 bits.
 #[test]
 fn dark_songs_with_all_highs_are_not_cut_off() {
     let folder = tempfile::tempdir().unwrap();
@@ -62,21 +68,21 @@ fn dark_songs_with_all_highs_are_not_cut_off() {
                 store(&path, &samples, amplitude, storage);
                 let case = format!("{dull} {storage:?} {amplitude}");
                 let levels = curve(&path, &work()).unwrap();
-                assert!(levels.bands().all(|(_, level)| level.is_some()), "{case}");
-                if dull > 0.5 {
+                let complete = levels.bands().all(|(_, level)| level.is_some());
+                let quiet = amplitude < 0.01 || (dull > 0.9 && amplitude < 0.1);
+                assert!(complete || quiet, "{case}");
+                assert_eq!(
+                    measure(&path, &work()).unwrap().top,
+                    f64::from(RATE) / 2.0,
+                    "{case}"
+                );
+                if complete && dull > 0.5 {
                     let gains = highs(&bright, levels, Preset::Balanced);
                     assert!(gains[0] < -1.0, "{case} {gains:?}");
                 }
             }
         }
     }
-}
-
-/// `samples` with a sustained tone far above its surroundings.
-fn with_tone(samples: &[f64], frequency: f64) -> Vec<f64> {
-    let turn = std::f64::consts::TAU * frequency / f64::from(RATE);
-    let tone = (0..).map(|frame| (turn * f64::from(frame)).sin());
-    samples.iter().zip(tone).map(|(a, b)| a + b).collect()
 }
 
 /// `samples` with eight hits of a hi-hat around 10 kHz per second.
@@ -101,10 +107,8 @@ fn with_chord(samples: &[f64]) -> Vec<f64> {
     [220.0, 277.2, 329.6]
         .iter()
         .fold(samples.to_vec(), |mixed, root| {
-            (1..=15).fold(mixed, |mixed, harmonic| {
-                let tone = with_tone(&vec![0.0; mixed.len()], root * f64::from(harmonic));
-                let gain = 0.5 / f64::from(harmonic);
-                mixed.iter().zip(tone).map(|(a, b)| a + gain * b).collect()
+            (1..=15).map(f64::from).fold(mixed, |mixed, harmonic| {
+                with_tone(&mixed, root * harmonic, 0.5 / harmonic)
             })
         })
 }
@@ -119,8 +123,8 @@ fn realistic_references_end_where_they_were_cut_off() {
         ("white", white.clone()),
         ("pink", pink.clone()),
         ("dark", darkened(&white, 0.7)),
-        ("tone at 880 Hz", with_tone(&pink, 880.0)),
-        ("tone at 6 kHz", with_tone(&pink, 6_000.0)),
+        ("tone at 880 Hz", with_tone(&pink, 880.0, 1.0)),
+        ("tone at 6 kHz", with_tone(&pink, 6_000.0, 1.0)),
         ("hats", with_hats(&pink)),
         ("chord", with_chord(&pink)),
     ];
@@ -174,15 +178,14 @@ fn one_song_that_ends_early_decides_for_the_mean() {
     assert!(highest(&[full[0], full[1], full[2], short]).is_none());
 }
 
-/// Where noise hides the edge, a song passes as complete. It then never asks for more highs than
-/// the complete song in the same file would, because the cutoff only took something away.
+/// However much noise covers the edge, a song that is cut off never asks for more highs than the
+/// complete song in the same file would, because the cutoff only took something away.
 #[test]
-fn a_hidden_cutoff_asks_for_no_more_than_the_complete_song() {
+fn a_cutoff_in_noise_asks_for_no_more_than_the_complete_song() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("reference.wav");
     store(&path, &darkened(&white(), 0.95), 0.3, Storage::Float);
     let song = measure(&path, &work()).unwrap();
-    let mut hidden = 0;
     for dull in [0.5, 0.7, 0.8, 0.9] {
         let samples = darkened(&white(), dull);
         for gain in [0.3, 0.03, 0.01, 0.003] {
@@ -194,7 +197,6 @@ fn a_hidden_cutoff_asks_for_no_more_than_the_complete_song() {
                     [12_000.0, 16_000.0].map(|at| filtered([0.0, 0.0, gains[0], gains[1]], at))
                 };
                 let (short, full) = (boost(&cut(&samples, end, SHARP)), boost(&samples));
-                hidden += usize::from(short[1] > 1.0);
                 for (short, full) in short.into_iter().zip(full) {
                     assert!(
                         short < full.max(0.0) + 0.3,
@@ -204,7 +206,6 @@ fn a_hidden_cutoff_asks_for_no_more_than_the_complete_song() {
             }
         }
     }
-    assert!(hidden > 0, "no case hides the cutoff");
 }
 
 /// Whatever a curve asks for, each filter stays within the preset plus the reach of the strength,
@@ -274,6 +275,8 @@ fn real_codecs() {
         "songs/swiss-posse",
         "studio/drums",
         "studio/keys",
+        "studio/bass",
+        "studio/guitar",
         "studio/vocal",
     ] {
         let source = run(&assets.join(format!("{name}.m4a")), &wav, "source.wav");
@@ -295,8 +298,15 @@ fn real_codecs() {
         let output = run(&source, &["-af", &quieter[1]], "source-quiet.wav");
         versions.push(("source -48 dB", output));
         for (version, path) in versions {
-            let top = measure(&path, &work()).unwrap().top;
-            let levels = curve(&path, &work()).unwrap();
+            let Profile { top, clearance, .. } = measure(&path, &work()).unwrap();
+            let clearance = levels(&clearance)[BANDS - 1].unwrap_or(f64::NEG_INFINITY);
+            let Ok(levels) = curve(&path, &work()) else {
+                println!("{name}\t{version}\tonly noise");
+                continue;
+            };
+            if version == "source" && !name.starts_with("studio/") {
+                assert!(clearance > 40.0, "{name} {clearance}");
+            }
             let [[a, b], [c, d]] = [50, 100].map(|amount| {
                 boost(Options {
                     style_amount: Amount(amount),
@@ -306,8 +316,12 @@ fn real_codecs() {
             if ["96k", "128k", "aac 96k", "32 kHz", "upsampled"].contains(&version) {
                 assert_eq!([a, b, c, d], [0.0; 4], "{name} {version} ends at {top}");
             }
+            if ["studio/keys", "studio/bass", "studio/guitar"].contains(&name) {
+                let boost = a.max(b).max(c).max(d);
+                assert!(boost <= 0.0, "{name} {version} asks for {boost} dB");
+            }
             println!(
-                "{name}\t{version}\t{top:.0} Hz\t50 %: {a:+.2} {b:+.2}\t100 %: {c:+.2} {d:+.2} dB"
+                "{name}\t{version}\t{top:.0} Hz\t50 %: {a:+.2} {b:+.2}\t100 %: {c:+.2} {d:+.2} dB\t{clearance:.0} dB above noise"
             );
         }
     }

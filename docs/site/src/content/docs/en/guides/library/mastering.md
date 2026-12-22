@@ -65,7 +65,7 @@ Only the curve is stored on your device, not the songs and not where they came f
 
 WAV, MP3, FLAC, M4A and Ogg Vorbis work, up to 250 MB and 30 minutes. FLAC, M4A and Ogg go up to about 11 minutes.
 
-Use recordings with full highs. If even one of them ends below 17 kHz, like many MP3s with 128 kbit/s, the master leaves presence and air of your song unchanged.
+Use complete songs in good quality, with full highs and at a normal level. If even one of them ends below 17 kHz, like many MP3s with 128 kbit/s, the master leaves presence and air of your song unchanged. The same goes for very quiet recordings whose highs lie in the noise.
 
 ## Stereo mix or separated tracks?
 

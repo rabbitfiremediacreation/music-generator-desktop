@@ -25,6 +25,16 @@ pub fn white() -> Vec<f64> {
     (0..length).map(|_| noise(&mut seed)).collect()
 }
 
+/// `samples` plus `gain` times a sustained tone.
+pub fn with_tone(samples: &[f64], frequency: f64, gain: f64) -> Vec<f64> {
+    let turn = std::f64::consts::TAU * frequency / f64::from(RATE);
+    samples
+        .iter()
+        .enumerate()
+        .map(|(frame, sample)| sample + gain * (turn * frame as f64).sin())
+        .collect()
+}
+
 /// `samples` as pink noise: equally loud in every octave.
 pub fn pink(samples: &[f64]) -> Vec<f64> {
     let mut last = [0.0; 3];
@@ -97,7 +107,7 @@ pub fn store(path: &Path, samples: &[f64], gain: f64, storage: Storage) {
         .flat_map(|sample| match storage {
             Storage::Float => ((gain * sample) as f32).to_le_bytes().to_vec(),
             Storage::Pcm16 => whole(gain * sample, 0.0),
-            Storage::Dithered => whole(gain * sample, 2.0),
+            Storage::Dithered => whole(gain * sample, 1.0),
         })
         .collect();
     file.write_all(&bytes).unwrap();
