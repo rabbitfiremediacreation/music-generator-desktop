@@ -221,12 +221,12 @@ impl AppState {
             .ok_or_else(|| message("Unknown native generation profile"))?;
         let resources = profile.runtime.resources(&self.resources, &self.db.root);
         if crate::labs::contains(selection) {
-            return crate::labs::flash_vulkan::generate(
+            return crate::labs::generate(
+                &self.db,
                 &profile.runtime.executable(&resources),
-                &self.db.root,
                 settings,
+                selection,
                 params,
-                &|| crate::labs::ensure_still_allowed(&self.db, selection),
                 cancel,
                 progress,
             )

@@ -1,5 +1,5 @@
 //! Every way to a Labs song or download needs the build, the switch and the license decision.
-use super::{commands, selection};
+use super::{super::models, commands, selection};
 use crate::{
     admission,
     catalog::{self, Catalog},
@@ -137,7 +137,7 @@ async fn switch_and_license_count_again_right_before_download_and_start() {
     let labs = selection();
     let refusals = async || {
         let start = state.generate_native(&accepted, &labs, &params, &cancel, |_| {});
-        let fetch = commands::fetch(&state, &cancel, |_| panic!("download started"));
+        let fetch = models::fetch(&state, &labs, &cancel, |_| panic!("download started"));
         let (start, fetch) = tokio::join!(start, fetch);
         [
             start.unwrap_err().to_string(),
@@ -188,7 +188,8 @@ async fn the_switch_is_a_plain_preference_that_starts_switched_off() {
 fn the_status_tells_what_is_missing_without_naming_folders() {
     let root = tempfile::tempdir().unwrap();
     let state = ready_except_for_switch_and_license(root.path());
-    let status = || serde_json::to_value(commands::status(&state).unwrap().unwrap()).unwrap();
+    let status =
+        || serde_json::to_value(models::status(&state, selection()).unwrap().unwrap()).unwrap();
     assert_eq!(status()["unavailable_reason"], consent::REQUIRED);
     consent::accept_for_test(root.path());
     let ready = status();

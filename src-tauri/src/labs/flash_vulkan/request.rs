@@ -1,4 +1,4 @@
-use super::MAX_SECONDS;
+use super::{super::request, MAX_SECONDS};
 use crate::{
     error::{message, Error, Result},
     flash::FlashOptions,
@@ -6,7 +6,6 @@ use crate::{
 };
 use serde::Serialize;
 use std::ops::RangeInclusive;
-use unicode_normalization::UnicodeNormalization;
 
 /// Limit of the engine for description and lyrics together.
 const MAX_TEXT_BYTES: usize = 4_000;
@@ -37,9 +36,11 @@ impl EngineRequest {
     /// Translate a request of the app. Whatever the engine cannot do is an error, never ignored.
     pub fn new(request: &GenerateRequest, caption: &str) -> Result<Self> {
         let options = request.flash.clone().unwrap_or_default();
-        ensure_supported(request, &options)?;
-        let caption = composed(caption);
-        let lyrics = (!request.instrumental).then(|| composed(request.lyrics.trim()));
+        if !request::is_supported(request, &options) {
+            return Err(message("flash_vulkan_unsupported_option"));
+        }
+        let caption = request::composed(caption);
+        let lyrics = (!request.instrumental).then(|| request::composed(request.lyrics.trim()));
         if caption.len() + lyrics.as_ref().map_or(0, String::len) > MAX_TEXT_BYTES {
             return Err(message("flash_vulkan_text_too_long"));
         }
@@ -60,27 +61,8 @@ impl EngineRequest {
     }
 }
 
-/// The engine tokenizes letters as they come, so a decomposed umlaut would become other tokens.
-fn composed(text: &str) -> String {
-    text.nfc().collect()
-}
-
 fn invalid() -> Error {
     message("flash_vulkan_invalid_options")
-}
-
-fn ensure_supported(request: &GenerateRequest, options: &FlashOptions) -> Result<()> {
-    let supported = FlashOptions {
-        bpm: options.bpm,
-        keyscale: options.keyscale.clone(),
-        timesignature: options.timesignature.clone(),
-        language: options.language.clone(),
-        ..Default::default()
-    };
-    if request.variants != 1 || request.lora.is_some() || *options != supported {
-        return Err(message("flash_vulkan_unsupported_option"));
-    }
-    Ok(())
 }
 
 /// Lyrics need a language. For instrumental music it has no meaning.

@@ -74,20 +74,33 @@ async fn songs_wait_for_the_license_decision_on_the_computer() {
 }
 
 #[tokio::test]
-async fn the_phone_cannot_use_the_labs_model_of_the_computer() {
+async fn the_phone_cannot_use_a_labs_model_of_the_computer() {
     use crate::labs::flash_vulkan::gates::{ready_except_for_switch_and_license, set_switch};
     let root = tempfile::tempdir().unwrap();
     let state = ready_except_for_switch_and_license(root.path());
     set_switch(&state, true);
+    let acemusic_cpp = crate::configuration::SettingsPatch {
+        labs_acemusic_cpp: Some(true),
+        ..Default::default()
+    };
+    state.db.set_preferences(&acemusic_cpp).unwrap();
     consent::accept_for_test(root.path());
     let phone = Phone::pair(state).await;
-    let labs = json!({"provider": "ace-music-flash", "synthesis": "ace-music-flash-vulkan-bf16",
-        "language": ""});
-    let form = json!({"model_selection": labs, "title": "", "prompt": "Warm jazz", "style": "",
-        "instrumental": true, "lyrics": "", "duration": 10, "variants": 1, "folder_id": null,
-        "keep_caption": true, "seed": -1});
-    let request = phone.http.post(format!("{}/api/generate", phone.base));
-    assert_eq!(phone.answer(request.json(&form)).await.0, 400);
+    for synthesis in [
+        "ace-music-flash-vulkan-bf16",
+        "ace-music-flash-acemusic-cpp-Q8_0",
+    ] {
+        let labs = json!({"provider": "ace-music-flash", "synthesis": synthesis, "language": ""});
+        let form = json!({"model_selection": labs, "title": "", "prompt": "Warm jazz", "style": "",
+            "instrumental": true, "lyrics": "", "duration": 10, "variants": 1, "folder_id": null,
+            "keep_caption": true, "seed": -1});
+        let request = phone.http.post(format!("{}/api/generate", phone.base));
+        assert_eq!(
+            phone.answer(request.json(&form)).await.0,
+            400,
+            "{synthesis}"
+        );
+    }
     assert!(phone.songs().is_empty());
     phone.state.phone_access.stop().await;
 }

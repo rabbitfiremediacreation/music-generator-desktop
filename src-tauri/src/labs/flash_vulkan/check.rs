@@ -1,7 +1,9 @@
 use super::{
+    super::{report::Run, LabsEngine},
     answer,
-    call::{Call, Ended, Permission},
-    report::Run,
+    report::keep_report,
+    start::{Ended, Start},
+    Permission,
 };
 use crate::error::{message, Result};
 use std::{
@@ -25,27 +27,28 @@ impl Check<'_> {
     /// Check the card and keep a test report, so testers can tell why a card is rejected.
     pub async fn run(&self, cancel: &CancellationToken) -> Result<()> {
         let started = Instant::now();
-        let call = Call {
+        let start = Start {
             executable: self.executable,
             data_root: self.data_root,
             timeout: TIMEOUT,
             permission: self.permission,
         };
-        let (ended, outcome) = match call.run(&["check".into()], cancel, |_| {}).await {
+        let (ended, outcome) = match start.run(&["check".into()], cancel, |_| {}).await {
             Ok(ended) => {
                 let outcome = verdict(&ended);
                 (Some(ended), outcome)
             }
             Err(error) => (None, Err(error)),
         };
-        Run {
+        let run = Run {
+            engine: LabsEngine::FlashVulkan,
             engine_revision: self.revision,
-            request: None,
+            song: None,
             elapsed_seconds: started.elapsed().as_secs_f64(),
-            ended: ended.as_ref(),
-            outcome: outcome.as_ref().map(|()| None),
-        }
-        .keep_report(self.data_root);
+            exit_code: ended.as_ref().and_then(|ended| ended.exit_code),
+            failure: outcome.as_ref().err(),
+        };
+        keep_report(&run, ended.as_ref(), None, self.data_root);
         outcome
     }
 }

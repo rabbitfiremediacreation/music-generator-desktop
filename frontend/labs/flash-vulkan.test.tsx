@@ -6,21 +6,21 @@ import { acceptedTerms, termsFixture } from "../flash/test-support";
 import { I18N, setLang } from "../i18n.js";
 import { createAppQueryClient } from "../react/data";
 import { I18nProvider } from "../react/i18n";
-import type { FlashVulkanStatus } from "./api";
+import type { LabsStatus } from "./api";
 import { FlashVulkanDialog } from "./FlashVulkanDialog";
-import { FlashVulkanSettings } from "./FlashVulkanSettings";
+import { LabsEngineSettings } from "./LabsEngineSettings";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), openUrl: vi.fn(), writeText: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.openUrl }));
 
 const selection = { provider: "ace-music-flash", synthesis: "ace-music-flash-vulkan-bf16", language: "" };
-const ready: FlashVulkanStatus = {
+const ready: LabsStatus = {
   selection, engine_revision: "c0ffee", unavailable_reason: null, models_ready: true,
   total_bytes: 10 * 1024 ** 3, missing_bytes: 0, free_bytes: 100 * 1024 ** 3, max_seconds: 30,
 };
 const report = '{\n  "result": "ok"\n}';
-let status: FlashVulkanStatus | null, saved: boolean, latest: string | null;
+let status: LabsStatus | null, saved: boolean, latest: string | null;
 let download: () => Promise<void>;
 const calls = (name: string) => mocks.invoke.mock.calls.filter(([command]) => command === name);
 
@@ -54,7 +54,7 @@ const enter = (name: string, value: string) => fireEvent.change(field(name), { t
 
 it("hides the switch in builds that do not offer the engine, even if it was saved", async () => {
   status = null;
-  show(<FlashVulkanSettings enabled onChange={() => {}} />);
+  show(<LabsEngineSettings engine="labs_flash_vulkan" Dialog={FlashVulkanDialog} enabled onChange={() => {}} />);
   await waitFor(() => expect(calls("labs_flash_vulkan_status")).toHaveLength(1));
   await act(async () => {});
   expect(screen.queryByRole("switch")).toBeNull();
@@ -64,7 +64,7 @@ it("hides the switch in builds that do not offer the engine, even if it was save
 it("warns beside the switch and opens the window only after the setting was saved", async () => {
   saved = false;
   const change = vi.fn();
-  show(<FlashVulkanSettings enabled onChange={change} />);
+  show(<LabsEngineSettings engine="labs_flash_vulkan" Dialog={FlashVulkanDialog} enabled onChange={change} />);
   fireEvent.click(await screen.findByRole("switch", { name: "ACE Music v1 Flash mit Vulkan" }));
   expect(change).toHaveBeenCalledWith(false);
   expect(screen.getByText("HIGHLY EXPERIMENTAL")).toBeTruthy();
@@ -73,7 +73,7 @@ it("warns beside the switch and opens the window only after the setting was save
   expect(screen.queryByRole("button", { name: "Labs-Fenster öffnen" })).toBeNull();
   cleanup();
   saved = true;
-  show(<FlashVulkanSettings enabled onChange={change} />);
+  show(<LabsEngineSettings engine="labs_flash_vulkan" Dialog={FlashVulkanDialog} enabled onChange={change} />);
   fireEvent.click(await button("Labs-Fenster öffnen"));
   expect(await screen.findByText(/noch nie auf einer echten Windows-Grafikkarte geprüft/)).toBeTruthy();
 });

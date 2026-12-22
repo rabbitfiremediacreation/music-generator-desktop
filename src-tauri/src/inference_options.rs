@@ -6,6 +6,7 @@ use crate::{
         text2midi::Text2midiOptions,
     },
     error::{message, Result},
+    labs::{self, acemusic_cpp::AcemusicCppOptions},
     magnet::MagnetOptions,
 };
 use serde::{Deserialize, Serialize};
@@ -61,6 +62,8 @@ pub struct InferenceOptions {
     pub mulacover: Option<MulacoverOptions>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text2midi: Option<Text2midiOptions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub acemusic_cpp: Option<AcemusicCppOptions>,
 }
 
 impl InferenceOptions {
@@ -75,6 +78,7 @@ impl InferenceOptions {
             "magenta-realtime-2" => "magenta",
             "audiocraft" if crate::magnet::matches(&selection.synthesis) => "magnet",
             "audiocraft" => "musicgen",
+            _ if labs::acemusic_cpp::matches(selection) => "acemusic_cpp",
             _ => provider,
         };
         let supplied = [
@@ -88,6 +92,7 @@ impl InferenceOptions {
             ("magnet", self.magnet.is_some()),
             ("mulacover", self.mulacover.is_some()),
             ("text2midi", self.text2midi.is_some()),
+            ("acemusic_cpp", self.acemusic_cpp.is_some()),
         ];
         for (key, present) in supplied {
             if present && key != active {

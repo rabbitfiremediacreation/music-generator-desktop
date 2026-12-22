@@ -13,7 +13,6 @@ use std::{path::Path, time::Duration};
 use tokio_util::sync::CancellationToken;
 
 mod answer;
-mod call;
 mod check;
 pub(crate) mod commands;
 #[cfg(all(
@@ -27,9 +26,9 @@ pub(crate) mod gates;
 mod report;
 mod request;
 mod run;
-mod song;
+mod start;
 
-pub use call::Permission;
+pub use super::Permission;
 pub use check::Check;
 pub use request::EngineRequest;
 pub use run::Engine;
