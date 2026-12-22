@@ -1,0 +1,8 @@
+{
+  "name": "one-ace-flash",
+  "revision": "c29c5ea647d8ef746ff350d7b21ae542a4b3e527",
+  "source": "https://github.com/OpenNativeEngines/ace-music-flash",
+  "license": "Apache-2.0",
+  "license_url": "https://github.com/OpenNativeEngines/ace-music-flash/blob/main/LICENSE",
+  "executable": "labs/flash-vulkan/one-ace-flash"
+}

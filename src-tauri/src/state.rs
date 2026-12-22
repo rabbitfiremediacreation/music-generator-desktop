@@ -154,7 +154,8 @@ impl AppState {
             return Err(message("Native generation requires a generation operation"));
         }
         crate::catalog::ensure_runtime(selection, &self.resources, &self.db.root)?;
-        let flash = selection.provider == crate::flash::PROVIDER;
+        let flash =
+            selection.provider == crate::flash::PROVIDER && !crate::labs::contains(selection);
         if flash {
             // Consecutive songs reuse the loaded model.
             self.engine.stop();
@@ -218,6 +219,17 @@ impl AppState {
             .profile(selection)
             .ok_or_else(|| message("Unknown native generation profile"))?;
         let resources = profile.runtime.resources(&self.resources, &self.db.root);
+        if crate::labs::contains(selection) {
+            return crate::labs::flash_vulkan::generate(
+                &profile.runtime.executable(&resources),
+                &self.db.root,
+                settings,
+                params,
+                cancel,
+                progress,
+            )
+            .await;
+        }
         match selection.provider.as_str() {
             "text2midi" => {
                 crate::engine::text2midi::generate(

@@ -123,6 +123,10 @@ impl Database {
                 "labs_new_lyrics",
                 values.labs_new_lyrics.map(serde_json::to_value),
             ),
+            (
+                "labs_flash_vulkan",
+                values.labs_flash_vulkan.map(serde_json::to_value),
+            ),
             ("stem_engine", values.stem_engine.map(serde_json::to_value)),
         ] {
             if let Some(value) = value {

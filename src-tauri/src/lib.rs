@@ -26,6 +26,7 @@ pub mod import;
 pub mod inference_options;
 mod install_staging;
 mod jobs;
+pub mod labs;
 mod lan_tls;
 mod launch_location;
 pub mod library;
@@ -287,6 +288,8 @@ pub fn run() {
             flash::commands::flash_continuation,
             flash::commands::flash_score_parts,
             flash::commands::flash_arrange_score,
+            labs::flash_vulkan::commands::labs_flash_vulkan_status,
+            labs::flash_vulkan::commands::labs_flash_vulkan_download,
             vision::install::download_vision_model,
             vision::install::disable_vision_model,
             vision::suggest_music_from_images,

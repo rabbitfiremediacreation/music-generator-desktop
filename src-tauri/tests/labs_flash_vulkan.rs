@@ -1,0 +1,276 @@
+//! Labs runs against a stand-in that speaks the contract of the native Vulkan engine.
+//! This binary plays the supervisor and the engine as well; the caption chooses what happens.
+use music_generator::{
+    engine::process,
+    error::Error,
+    labs::flash_vulkan::{Engine, EngineRequest},
+};
+use serde_json::{json, Value};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
+use tokio_util::sync::CancellationToken;
+
+const LYRICS: &str = "[verse]\nsecret lyrics";
+
+fn main() {
+    if let Some(code) = process::supervise() {
+        std::process::exit(code);
+    }
+    let arguments: Vec<_> = std::env::args().skip(1).collect();
+    match arguments.first().map(String::as_str) {
+        Some("generate_audio") => std::process::exit(stand_in(&arguments)),
+        Some("--graphics-probe") => std::process::exit(1),
+        _ => {}
+    }
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            a_finished_run_returns_the_song_and_its_facts().await;
+            failures_are_named_and_leave_nothing_behind().await;
+            cancelling_ends_the_engine_and_removes_partial_files().await;
+            a_run_that_takes_too_long_is_stopped().await;
+        });
+}
+
+/// Answer like the engine. Unknown arguments or fields fail the run, as in the original.
+fn stand_in(arguments: &[String]) -> i32 {
+    let [_, draft, model, folder, request, file, output, song] = arguments else {
+        return 2;
+    };
+    assert_eq!(
+        [draft, model, request, output],
+        ["--draft", "--model", "--request", "--output"]
+    );
+    assert!(!Path::new(song).exists(), "the output must be a new file");
+    let request: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    let failure = |exit_code: i32, code: &str| {
+        let message = format!("Cannot use {folder} for {}", request["caption"]);
+        let error = json!({"code": code, "message": message});
+        println!("{}", json!({"available": false, "error": error}));
+        exit_code
+    };
+    match request["caption"].as_str().unwrap() {
+        "device" => return failure(3, "device_unavailable"),
+        "model" => return failure(4, "model_invalid"),
+        "inference" => return failure(6, "inference_failed"),
+        "crash" => std::process::abort(),
+        "hang" => hang(Path::new(folder), Path::new(song)),
+        "no answer" => {
+            std::fs::write(song, wav(1)).unwrap();
+            println!("Song ready");
+            return 0;
+        }
+        "damaged song" => std::fs::write(song, b"RIFF").unwrap(),
+        "no song" => {}
+        _ => {
+            let seconds = request["duration_seconds"].as_u64().unwrap() as u32;
+            std::fs::write(song, wav(seconds)).unwrap();
+        }
+    }
+    println!("{}", success());
+    0
+}
+
+/// Show signs of life until the app ends the process.
+fn hang(folder: &Path, song: &Path) {
+    std::fs::write(song, b"partial").unwrap();
+    for beat in 0..1_200 {
+        std::fs::write(folder.join("alive"), beat.to_string()).unwrap();
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+fn success() -> Value {
+    let graph = json!({"weight_bytes": 5_000, "compute_bytes": 700, "cpu_compute_bytes": 0,
+        "vulkan_nodes": 900, "cpu_nodes": 2, "cpu_operations": {"MAP_CUSTOM": 2}});
+    json!({"operation": "generate_audio", "status": "draft", "revision": "24af",
+        "device": "Vulkan0", "driver": "Radeon Test", "mode": "text",
+        "audio_graphs": {"dit": graph, "decoder": graph}, "music_tokens": 50,
+        "seconds": {"language": 1.5, "dit": 2.0, "decoder": 0.5, "prepare": 0.25, "total": 4.25},
+        "peak_working_set_bytes": 1_234, "attribution": "ACE Music https://acemusic.ai"})
+}
+
+/// Stereo float audio with the extended format chunk the engine writes.
+fn wav(seconds: u32) -> Vec<u8> {
+    let data = seconds * 48_000 * 8;
+    let mut wav = Vec::from(*b"RIFF");
+    wav.extend((50 + data).to_le_bytes());
+    wav.extend(b"WAVEfmt ");
+    wav.extend(18u32.to_le_bytes());
+    for value in [3u16, 2] {
+        wav.extend(value.to_le_bytes());
+    }
+    wav.extend(48_000u32.to_le_bytes());
+    wav.extend(384_000u32.to_le_bytes());
+    for value in [8u16, 32, 0] {
+        wav.extend(value.to_le_bytes());
+    }
+    wav.extend(b"fact\x04\0\0\0");
+    wav.extend((seconds * 48_000).to_le_bytes());
+    wav.extend(b"data");
+    wav.extend(data.to_le_bytes());
+    wav.resize(58 + data as usize, 0);
+    wav
+}
+
+struct Studio {
+    data: tempfile::TempDir,
+    models: tempfile::TempDir,
+    program: PathBuf,
+    timeout: Duration,
+}
+
+impl Studio {
+    fn new() -> Self {
+        Self {
+            data: tempfile::tempdir().unwrap(),
+            models: tempfile::tempdir().unwrap(),
+            program: std::env::current_exe().unwrap(),
+            timeout: Duration::from_secs(60),
+        }
+    }
+
+    async fn run(
+        &self,
+        caption: &str,
+        cancel: &CancellationToken,
+    ) -> Result<(Vec<u8>, Value), Error> {
+        let request = json!({"lyrics": LYRICS, "instrumental": false, "duration": 2, "seed": 7,
+            "flash": {"language": "en", "bpm": 90}});
+        let request = serde_json::from_value(request).unwrap();
+        let engine = Engine {
+            executable: &self.program,
+            revision: "c0ffee",
+            model_folder: self.models.path(),
+            data_root: self.data.path(),
+            timeout: self.timeout,
+        };
+        let request = EngineRequest::new(&request, caption)?;
+        engine.run(&request, cancel, |_| {}).await
+    }
+
+    fn report(&self) -> Value {
+        let file = self.data.path().join("logs/flash-vulkan-report.json");
+        serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap()
+    }
+
+    /// Only logs and the report stay, and the report never tells what the song is about.
+    fn assert_clean(&self, caption: &str) {
+        let left: Vec<_> = std::fs::read_dir(self.data.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(left, ["logs"], "{caption}");
+        let report = self.report().to_string();
+        for private in [
+            "secret",
+            caption,
+            self.data.path().to_str().unwrap(),
+            self.models.path().to_str().unwrap(),
+        ] {
+            assert!(!report.contains(private), "{private} in {report}");
+        }
+    }
+}
+
+async fn a_finished_run_returns_the_song_and_its_facts() {
+    let studio = Studio::new();
+    let caption = "a private description";
+    let (audio, metadata) = studio
+        .run(caption, &CancellationToken::new())
+        .await
+        .unwrap();
+    assert_eq!(audio, wav(2));
+    assert_eq!(metadata["runtime_revision"], "c0ffee");
+    assert!(
+        metadata["flash"].is_null(),
+        "renditions and retakes need the official service"
+    );
+    let report = studio.report();
+    assert_eq!(report["result"], "ok");
+    assert_eq!(report["exit_code"], 0);
+    assert_eq!(report["engine_revision"], "c0ffee");
+    assert_eq!(report["requested_seconds"], 2);
+    assert_eq!(report["vocals"], true);
+    let measurements = &report["measurements"];
+    assert_eq!(measurements["graphics_card"], "Radeon Test");
+    assert_eq!(measurements["seconds"]["dit"], 2.0);
+    assert_eq!(measurements["audio_graphs"]["dit"]["weight_bytes"], 5_000);
+    assert_eq!(measurements["peak_working_set_bytes"], 1_234);
+    studio.assert_clean(caption);
+}
+
+async fn failures_are_named_and_leave_nothing_behind() {
+    for (caption, code) in [
+        ("device", "flash_vulkan_device_unavailable"),
+        ("model", "flash_vulkan_model_invalid"),
+        ("inference", "flash_vulkan_inference_failed"),
+        ("crash", "flash_vulkan_crashed"),
+        ("no answer", "flash_vulkan_invalid_answer"),
+        ("no song", "flash_vulkan_invalid_answer"),
+        ("damaged song", "flash_vulkan_invalid_answer"),
+    ] {
+        let studio = Studio::new();
+        let error = studio
+            .run(caption, &CancellationToken::new())
+            .await
+            .unwrap_err();
+        assert_eq!(error.to_string(), code, "{caption}");
+        let report = studio.report();
+        assert_eq!(report["result"], code);
+        assert_eq!(report["measurements"], Value::Null);
+        assert!(!report.to_string().contains("Cannot use"));
+    }
+    let missing = Studio {
+        program: "missing-engine".into(),
+        ..Studio::new()
+    };
+    assert!(missing
+        .run("song", &CancellationToken::new())
+        .await
+        .is_err());
+    missing.assert_clean("song");
+}
+
+async fn cancelling_ends_the_engine_and_removes_partial_files() {
+    let studio = Studio::new();
+    let cancel = CancellationToken::new();
+    let alive = studio.models.path().join("alive");
+    let stop = async {
+        while !alive.is_file() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        cancel.cancel();
+    };
+    let (result, ()) = tokio::join!(studio.run("hang", &cancel), stop);
+    assert!(matches!(result, Err(Error::Cancelled)));
+    assert_stopped(&alive).await;
+    assert_eq!(studio.report()["result"], "cancelled");
+    studio.assert_clean("hang");
+
+    let again = studio.run("song", &cancel).await;
+    assert!(matches!(again, Err(Error::Cancelled)));
+}
+
+async fn a_run_that_takes_too_long_is_stopped() {
+    let studio = Studio {
+        timeout: Duration::from_secs(1),
+        ..Studio::new()
+    };
+    let result = studio.run("hang", &CancellationToken::new()).await;
+    assert!(matches!(result, Err(Error::EngineTimeout { .. })));
+    assert_stopped(&studio.models.path().join("alive")).await;
+    assert_eq!(studio.report()["result"], "timeout");
+    studio.assert_clean("hang");
+}
+
+/// A living stand-in would change the file every 50 milliseconds.
+async fn assert_stopped(alive: &Path) {
+    let last = std::fs::read(alive).unwrap();
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    assert_eq!(std::fs::read(alive).unwrap(), last);
+}

@@ -396,6 +396,7 @@ impl Catalog {
     pub fn profile(&self, selection: &Selection) -> Option<&ProviderProfile> {
         self.profiles
             .iter()
+            .chain(&self.labs)
             .find(|profile| &profile.selection == selection)
     }
 }

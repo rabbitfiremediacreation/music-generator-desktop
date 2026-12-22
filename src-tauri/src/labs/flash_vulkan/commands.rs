@@ -1,0 +1,89 @@
+use super::{report, runtime, selection, MAX_SECONDS};
+use crate::{
+    catalog::{self, Selection},
+    download::ProgressEvents,
+    error::{message, Result},
+    state::AppState,
+    verification::ModelVerifier,
+};
+use serde::Serialize;
+use std::{path::Path, sync::Arc};
+use tauri::{AppHandle, Emitter, State};
+
+/// What the Labs dialog shows. It contains no paths.
+#[derive(Debug, Serialize)]
+pub(crate) struct Status {
+    /// Goes into the request of a song and into the cancellation of a download.
+    selection: Selection,
+    engine_revision: String,
+    /// Why this computer cannot use the feature yet, such as a missing engine or license decision.
+    unavailable_reason: Option<String>,
+    models_ready: bool,
+    total_bytes: u64,
+    missing_bytes: u64,
+    free_bytes: Option<u64>,
+    max_seconds: u32,
+    /// Report of the latest run, exactly as it is copied.
+    report: Option<String>,
+}
+
+/// `None` hides the feature in builds and on computers that do not offer it.
+pub(super) fn status(state: &AppState) -> Result<Option<Status>> {
+    if !crate::labs::offered() {
+        return Ok(None);
+    }
+    let selection = selection();
+    let folder = state.db.settings()?.models_dir;
+    let folder = Path::new(&folder);
+    let models = catalog::required(&selection)?;
+    let runtime_state = catalog::ensure_runtime(&selection, &state.resources, &state.db.root);
+    Ok(Some(Status {
+        engine_revision: runtime().revision,
+        unavailable_reason: runtime_state.err().map(|error| error.to_string()),
+        models_ready: catalog::cached(&selection, folder, &ModelVerifier::open(&state.db.root))?,
+        total_bytes: models.iter().map(|model| model.estimated_bytes).sum(),
+        missing_bytes: catalog::missing_bytes(folder, &models),
+        free_bytes: fs2::available_space(folder).ok(),
+        max_seconds: MAX_SECONDS,
+        report: report::latest(&state.db.root),
+        selection,
+    }))
+}
+
+#[tauri::command]
+pub(crate) async fn labs_flash_vulkan_status(
+    state: State<'_, Arc<AppState>>,
+) -> Result<Option<Status>> {
+    let state = state.inner().clone();
+    tokio::task::spawn_blocking(move || status(&state))
+        .await
+        .map_err(|error| message(error.to_string()))?
+}
+
+/// Download or verify the official weights. The active model stays as it is.
+#[tauri::command]
+pub(crate) async fn labs_flash_vulkan_download(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+) -> Result<()> {
+    let selection = selection();
+    let settings = state.db.settings()?;
+    crate::labs::ensure_enabled(&settings, &selection)?;
+    catalog::ensure_runtime(&selection, &state.resources, &state.db.root)?;
+    let key = serde_json::to_string(&selection)?;
+    let transfer = state.runtime.transfer("models", &key)?;
+    let progress = ProgressEvents::new(&app, "model-download-progress");
+    let outcome = catalog::prepare_profile(
+        &catalog::catalog(),
+        &state.db,
+        &settings,
+        &selection,
+        &transfer.cancellation(),
+        |update| progress.report(update),
+    )
+    .await;
+    drop(progress);
+    drop(transfer);
+    let _ = app.emit("models-changed", ());
+    outcome
+}

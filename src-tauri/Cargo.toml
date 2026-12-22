@@ -94,6 +94,10 @@ harness = false
 name = "native_generation"
 harness = false
 
+[[test]]
+name = "labs_flash_vulkan"
+harness = false
+
 [profile.release]
 lto = "thin"
 codegen-units = 1
