@@ -3,7 +3,7 @@
 
 use crate::{
     audio,
-    model::{decoder::SAMPLES_PER_FRAME, lora::Identity},
+    model::{decoder::SAMPLES_PER_FRAME, lora::Identity, precision::DitPrecision},
     plan::MAX_SECONDS,
     stages::{State, Step},
     timeline::{from_bytes, Timeline},
@@ -68,6 +68,16 @@ pub struct Extension {
     pub lyrics: Option<String>,
 }
 
+/// What decides, next to the request, how a song sounds. It stays the same for the whole song.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+pub struct Setup {
+    /// The adapter the song is written with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lora: Option<Identity>,
+    #[serde(default, skip_serializing_if = "DitPrecision::is_default")]
+    pub dit_precision: DitPrecision,
+}
+
 /// The part of a session that is saved as JSON.
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Record {
@@ -76,9 +86,8 @@ pub struct Record {
     /// Seconds since 1970, for the order of the list.
     pub created: u64,
     pub request: Request,
-    /// The adapter the song is written with.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lora: Option<Identity>,
+    #[serde(flatten)]
+    pub setup: Setup,
     pub state: State,
     /// A new take that still has to go back to this many frames of music.
     pub cut: Option<usize>,
@@ -248,8 +257,8 @@ impl Session {
         self.inner().record.request.song.seed
     }
 
-    pub fn lora(&self) -> Option<Identity> {
-        self.inner().record.lora.clone()
+    pub fn setup(&self) -> Setup {
+        self.inner().record.setup.clone()
     }
 
     pub fn created(&self) -> u64 {

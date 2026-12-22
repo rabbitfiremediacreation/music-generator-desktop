@@ -5,6 +5,7 @@ use crate::{
     model::{
         decoder::{Decoder, SAMPLES_PER_FRAME},
         dit::{Condition, Dit, Overlap, Sampler, Stretch, LATENT_WIDTH},
+        precision::DitPrecision,
     },
     timeline::{Timeline, Window, HOP, WINDOW},
 };
@@ -68,9 +69,9 @@ fn windows(frames: usize) -> usize {
 
 impl Renderer {
     /// `models` is the folder of the official model files.
-    pub fn open(models: &Path) -> Result<Self> {
+    pub fn open(models: &Path, precision: DitPrecision) -> Result<Self> {
         Ok(Self {
-            dit: Dit::open(&models.join("dit"))?,
+            dit: Dit::open(&models.join("dit"), precision)?,
             decoder: Decoder::open(&models.join("decoder"))?,
         })
     }

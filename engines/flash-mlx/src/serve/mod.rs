@@ -7,6 +7,7 @@ mod session;
 mod store;
 mod worker;
 
+use crate::model::precision::DitPrecision;
 use anyhow::{bail, Context, Result};
 use routes::{Reply, Service};
 use std::{
@@ -28,12 +29,16 @@ pub struct Arguments {
     pub bits: i32,
     /// LoRA file for the language model and its strength.
     pub lora: Option<(PathBuf, f32)>,
+    pub dit_precision: DitPrecision,
+    /// Keep only the models in memory that are computing.
+    pub low_vram: bool,
 }
 
 impl Arguments {
     pub fn parse(mut values: impl Iterator<Item = String>) -> Result<Self> {
         let (mut models, mut out, mut port, mut bits) = (None, None, None, None);
         let (mut lora, mut scale) = (None, 1.0);
+        let (mut dit_precision, mut low_vram) = (DitPrecision::default(), false);
         while let Some(name) = values.next() {
             let value = values
                 .next()
@@ -45,6 +50,10 @@ impl Arguments {
                 "--bits" => bits = Some(value.parse().context("--bits needs a number")?),
                 "--lora" => lora = Some(PathBuf::from(value)),
                 "--lora-scale" => scale = value.parse().context("--lora-scale needs a number")?,
+                "--dit-precision" => dit_precision = value.parse()?,
+                "--low-vram" => {
+                    low_vram = value.parse().context("--low-vram needs true or false")?;
+                }
                 _ => bail!("Unknown option {name}"),
             }
         }
@@ -54,6 +63,8 @@ impl Arguments {
             port: port.context("--port is missing")?,
             bits: bits.context("--bits is missing")?,
             lora: lora.map(|file| (file, scale)),
+            dit_precision,
+            low_vram,
         })
     }
 }
@@ -99,13 +110,29 @@ pub fn run(arguments: &Arguments) -> Result<()> {
 mod tests {
     use super::*;
 
+    fn parse(extra: &[&str]) -> Result<Arguments> {
+        let values = ["--models", "m", "--out", "o", "--port", "1", "--bits", "4"];
+        Arguments::parse(values.iter().chain(extra).map(ToString::to_string))
+    }
+
+    #[test]
+    fn precision_and_memory_are_as_published_unless_chosen() {
+        let chosen = |extra: &[&str]| {
+            parse(extra).map(|arguments| (arguments.dit_precision, arguments.low_vram))
+        };
+        assert_eq!(chosen(&[]).unwrap(), (DitPrecision::Bf16, false));
+        assert_eq!(
+            chosen(&["--dit-precision", "8-bit", "--low-vram", "true"]).unwrap(),
+            (DitPrecision::Bits8, true)
+        );
+        for invalid in [["--dit-precision", "FP16"], ["--low-vram", "yes"]] {
+            assert!(chosen(&invalid).is_err(), "{invalid:?}");
+        }
+    }
+
     #[test]
     fn a_lora_is_optional_and_has_full_strength_by_default() {
-        let parse = |extra: &[&str]| {
-            let values = ["--models", "m", "--out", "o", "--port", "1", "--bits", "4"];
-            let values = values.iter().chain(extra).map(ToString::to_string);
-            Arguments::parse(values).map(|arguments| arguments.lora)
-        };
+        let parse = |extra: &[&str]| parse(extra).map(|arguments| arguments.lora);
         let file = PathBuf::from("a.safetensors");
         assert_eq!(parse(&[]).unwrap(), None);
         assert_eq!(

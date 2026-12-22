@@ -1,15 +1,12 @@
 //! What each route of the service does.
 
 use super::{
-    session::{Session, Status, Wish},
+    session::{Session, Setup, Status, Wish},
     store::Store,
     worker::{Job, Readiness, Worker},
     Arguments,
 };
-use crate::{
-    model::lora::{Identity, Source},
-    Request,
-};
+use crate::{model::lora::Source, Request};
 use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
 use std::{
@@ -56,7 +53,8 @@ pub struct Service {
     models: PathBuf,
     out: PathBuf,
     bits: i32,
-    lora: Option<Identity>,
+    setup: Setup,
+    low_vram: bool,
     store: Store,
     readiness: Arc<Readiness>,
     jobs: Mutex<Sender<Job>>,
@@ -82,13 +80,18 @@ impl Service {
         let lora = lora
             .map(|(file, scale)| Source::open(file, scale))
             .transpose()?;
-        let identity = lora.as_ref().map(|source| source.identity.clone());
+        let setup = Setup {
+            lora: lora.as_ref().map(|source| source.identity.clone()),
+            dit_precision: arguments.dit_precision,
+        };
         let readiness = Arc::new(Readiness::default());
         let (jobs, queue) = channel();
         let worker = Worker {
             models: arguments.models.clone(),
             bits: arguments.bits,
             lora,
+            dit_precision: arguments.dit_precision,
+            low_vram: arguments.low_vram,
             readiness: readiness.clone(),
         };
         std::thread::Builder::new()
@@ -98,7 +101,8 @@ impl Service {
             models: arguments.models.clone(),
             out: arguments.out.clone(),
             bits: arguments.bits,
-            lora: identity,
+            setup,
+            low_vram: arguments.low_vram,
             store,
             readiness,
             jobs: Mutex::new(jobs),
@@ -168,7 +172,9 @@ impl Service {
 
     fn info(&self) -> Value {
         json!({
-            "lora": self.lora,
+            "lora": self.setup.lora,
+            "dit_precision": self.setup.dit_precision,
+            "low_vram": self.low_vram,
             "readiness": self.readiness.name(),
             "lm_backend": "mlx",
             "flash_precision": format!("{}-bit", self.bits),
@@ -207,20 +213,20 @@ impl Service {
 
     fn create(&self, body: &[u8]) -> Result<Value> {
         let request: Request = serde_json::from_slice(body)?;
-        self.start(self.store.create(request.prepared()?, self.lora.clone())?)
+        self.start(self.store.create(request.prepared()?, self.setup.clone())?)
     }
 
-    /// What is written with one adapter cannot go on with another, or without one.
-    fn ensure_same_lora(&self, session: &Session) -> Result<()> {
+    /// What is made with one adapter and precision cannot go on with others.
+    fn ensure_same_setup(&self, session: &Session) -> Result<()> {
         ensure!(
-            session.lora() == self.lora,
-            "Select the original LoRA and strength before continuing this song"
+            session.setup() == self.setup,
+            "Select the original LoRA, strength and DiT precision before continuing this song"
         );
         Ok(())
     }
 
     fn retake(&self, source: &Session, body: &[u8]) -> Result<Value> {
-        self.ensure_same_lora(source)?;
+        self.ensure_same_setup(source)?;
         let body: Value = serde_json::from_slice(body)?;
         let seconds = body["seconds"]
             .as_f64()
@@ -232,7 +238,7 @@ impl Service {
 
     fn ask(&self, session: &Arc<Session>, wish: Wish) -> Result<Value> {
         if wish == Wish::Run {
-            self.ensure_same_lora(session)?;
+            self.ensure_same_setup(session)?;
         }
         if session.ask(wish)? == Status::Queued && wish == Wish::Run {
             return self.start(session.clone());
@@ -272,5 +278,49 @@ mod tests {
         assert_eq!(parameter("start=0&end=48000", "end"), Some(48_000));
         assert_eq!(parameter("", "since"), None);
         assert_eq!(parameter("since=x", "since"), None);
+    }
+
+    /// The service on the songs in `out`. It loads no models until a song needs them.
+    fn service(out: &std::path::Path, extra: &[&str]) -> Service {
+        let out = out.to_str().unwrap();
+        let values = [
+            "--models", "missing", "--out", out, "--port", "1", "--bits", "4",
+        ];
+        let values = values.iter().chain(extra).map(ToString::to_string);
+        Service::open(&Arguments::parse(values).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_song_does_not_go_on_with_another_precision() {
+        let out = std::env::temp_dir().join(format!("flash-routes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let request = serde_json::from_value(json!({"caption": "Warm jazz", "seed": 7})).unwrap();
+        let song = {
+            let store = Store::open(out.clone()).unwrap();
+            let session = store.create(request, Setup::default()).unwrap();
+            session.ask(Wish::Pause).unwrap();
+            session.id.clone()
+        };
+        let other = service(&out, &["--dit-precision", "8-bit", "--low-vram", "true"]);
+        let info = other.info();
+        assert_eq!(
+            (&info["dit_precision"], &info["low_vram"]),
+            (&json!("8-bit"), &json!(true))
+        );
+        let retake = json!({"seconds": 1.0, "seed": 9}).to_string();
+        for (action, body) in [("resume", ""), ("retake", retake.as_str())] {
+            let url = format!("/api/sessions/{song}/{action}");
+            let Reply::Json(status, answer) = other.answer(false, &url, body.as_bytes()) else {
+                panic!("Unexpected answer");
+            };
+            assert_eq!(status, 400);
+            assert!(answer["error"].as_str().unwrap().contains("DiT precision"));
+        }
+        assert_eq!(other.store.get(&song).unwrap().status(), Status::Paused);
+        // Low VRAM does not change what a song sounds like, so it does not bind it.
+        let same = service(&out, &["--low-vram", "true"]);
+        let session = same.store.get(&song).unwrap();
+        assert!(same.ensure_same_setup(&session).is_ok());
+        std::fs::remove_dir_all(out).unwrap();
     }
 }
