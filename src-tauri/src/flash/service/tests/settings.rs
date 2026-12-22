@@ -1,4 +1,4 @@
-//! The user's engine settings decide which service runs, and it has to prove the precision.
+//! The user's engine settings decide which service runs, and it has to prove both.
 use super::{lora::running, *};
 use serde_json::Value;
 use DitPrecision::{Bf16, Bits4, Bits8};
@@ -33,8 +33,9 @@ fn only_changed_settings_reach_the_engine_and_ask_for_another_service() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_service_with_another_precision_is_not_used() {
+async fn a_service_with_other_settings_is_not_used() {
     let ready = |precision: Value| json!({"readiness": "ready", "dit_precision": precision});
+    let low_vram = |value: Value| json!({"readiness": "ready", "low_vram": value});
     let failed = Some("flash_engine_settings_failed");
     for (launch, info, expected) in [
         (native(), json!({"readiness": "ready"}), None),
@@ -45,7 +46,24 @@ async fn a_service_with_another_precision_is_not_used() {
             ready("4-bit".into()),
             None,
         ),
-        // An engine package from before the setting reports nothing.
+        (native(), low_vram(false.into()), None),
+        (native(), low_vram(true.into()), failed),
+        (
+            native().with_engine_settings(Bf16, true),
+            low_vram(true.into()),
+            None,
+        ),
+        (
+            native().with_engine_settings(Bf16, true),
+            low_vram(false.into()),
+            failed,
+        ),
+        // An engine package from before the settings reports nothing.
+        (
+            native().with_engine_settings(Bf16, true),
+            json!({"readiness": "ready"}),
+            failed,
+        ),
         (
             native().with_engine_settings(Bits4, false),
             json!({"readiness": "ready"}),

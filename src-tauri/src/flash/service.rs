@@ -191,7 +191,9 @@ impl Launch {
     /// Whether a ready service computes what was asked for.
     fn ensure_applied(&self, info: &Info) -> Result<()> {
         adapter::ensure_applied(self.lora.as_ref(), info.lora.as_ref())?;
-        (info.dit_precision.unwrap_or_default() == self.dit_precision)
+        let same_precision = info.dit_precision.unwrap_or_default() == self.dit_precision;
+        let same_memory = info.low_vram.unwrap_or_default() == self.low_vram;
+        (same_precision && same_memory)
             .then_some(())
             .ok_or_else(|| message("flash_engine_settings_failed"))
     }
