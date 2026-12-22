@@ -2,8 +2,6 @@
 use crate::text_budget::TextBudget;
 
 pub(super) const MAX_CHARACTERS: usize = 2048;
-/// Limit for description and lyrics in the form the model reads them.
-const MAX_PROMPT_CHARACTERS: usize = 4096;
 const PLACEHOLDERS: [&str; 3] = ["n/a", "none", "null"];
 
 /// Control words of the model, such as `</think>` or `<|im_end|>`, would end the plan early.
@@ -41,18 +39,6 @@ pub(super) fn is_valid(caption: &str) -> bool {
     })
 }
 
-/// Room for the description when it also replaces the one the model reads first.
-/// The engines drop the spaces around every line of the lyrics.
-pub(super) fn prompt_budget(caption: &str, lyrics: &str) -> TextBudget {
-    let lines: Vec<_> = lyrics.trim().lines().map(str::trim).collect();
-    let lyrics = match lines.as_slice() {
-        [] => "[Instrumental]".into(),
-        lines => lines.join("\n"),
-    };
-    let prompt = format!("# Caption\n{caption}\n\n# Lyric\n{lyrics}\n");
-    TextBudget::characters(&[&prompt], MAX_PROMPT_CHARACTERS)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,15 +67,5 @@ mod tests {
         ] {
             assert!(!is_valid(invalid), "{invalid}");
         }
-    }
-
-    #[test]
-    fn caption_and_lyrics_share_the_limit_of_the_prompt() {
-        let fits = |caption: &str, lyrics: &str| !prompt_budget(caption, lyrics).exceeded();
-        let frame = "# Caption\n\n\n# Lyric\n\n".chars().count();
-        assert!(fits("ab", &"x".repeat(4096 - frame - 2)));
-        assert!(!fits("abc", &"x".repeat(4096 - frame - 2)));
-        let indented = format!("a\n{}b \r\nc", " ".repeat(4096));
-        assert!(fits("ab", &indented));
     }
 }
