@@ -5,11 +5,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pin from "../../models/acemusic-cpp-runtime.json" with { type: "json" };
 import { buildBranding } from "./build-branding.mjs";
-import { executableName, platform, root, run } from "./common.mjs";
+import { executableName, hash, platform, root, run } from "./common.mjs";
 import { cmakeGenerator, labsResources, prepareLabsEngine, verifyLabsFiles } from "./labs-engine.mjs";
 
 const [, name, program] = pin.executable.split("/");
-const languagePatch = path.join(root, "scripts/desktop/patches/acemusic-language.patch");
+export const languagePatch = path.join(root, "scripts/desktop/patches/acemusic-language.patch");
 
 // Run on every x86-64 processor; the model itself runs on the GPU.
 const processorExtensions = ["SSE42", "AVX", "AVX2", "AVX512", "BMI2", "FMA", "F16C"];
@@ -29,7 +29,7 @@ const licenseHeaders = {
   "licenses/yyjson.LICENSE": "vendor/yyjson/yyjson.h",
   "licenses/minimp3.LICENSE": "vendor/minimp3/minimp3.h",
 };
-const patchNotice = "PATCH.diff";
+export const patchNotice = "PATCH.diff";
 export const acemusicCppNotices = [...[licenseFiles, ownLicenseFiles, licenseHeaders].flatMap(Object.keys), patchNotice];
 
 export const acemusicCppFolder = path.join(labsResources, name);
@@ -42,6 +42,7 @@ export function packagesAcemusicCpp(tag, buildPlatform = platform) {
 /** Check the files and that the program starts as the pinned version. No model or graphics card is needed. */
 export async function verifyAcemusicCpp(folder, usage = readUsage) {
   await verifyLabsFiles(folder, { pin, notices: acemusicCppNotices });
+  assert.equal(await hash(path.join(folder, patchNotice)), await hash(languagePatch), "The engine was built with a different patch");
   const text = await usage(path.join(folder, executableName(program)));
   assert(text.includes(`acemusic.cpp ${pin.revision.slice(0, 7)}`), "The engine reports a different version");
   for (const option of ["--lm", "--dit", "--decoder", "--request", "--out", "--device", "--low-vram"]) {
