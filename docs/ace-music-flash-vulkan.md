@@ -65,8 +65,17 @@ MUSIC_GENERATOR_DEV_DATA_DIR="$HOME/music-generator-labs" npm run dev
 
 Der zweite Befehl baut die Engine in etwa einer Minute und legt sie nach `src-tauri/resources/labs/`. Der dritte startet die App mit einer eigenen, leeren Bibliothek. Die installierte App und ihre Songs bleiben unberührt.
 
-1. Den Einrichtungsassistenten durchgehen und **Ohne Engines fortfahren** wählen. ACE-Step wird für diesen Versuch nicht gebraucht.
-2. Unter **Einstellungen → Bibliothek & Export** den vorhandenen Modellordner wählen, wenn dort schon Flash-Modelle liegen. Mit einer MLX-Variante fehlen dann nur noch rund 3,9 GB.
+1. Im Einrichtungsassistenten die Ordner so lassen und **Ohne Engines fortfahren** wählen. ACE-Step wird für diesen Versuch nicht gebraucht.
+2. Wer schon eine MLX-Variante von Flash hat, übernimmt vor dem Download die gemeinsamen Dateien. Dann fehlen nur noch rund 3,9 GB:
+
+   ```sh
+   FLASH="<Modellordner>/ace-music-flash/24af681c6be5"
+   LABS="$HOME/music-generator-labs/models/ace-music-flash/24af681c6be5"
+   mkdir -p "$LABS"
+   cp -Rc "$FLASH"/{LICENSE*,dit,decoder} "$LABS/"
+   ```
+
+   Liegen beide Ordner auf demselben APFS-Volume, belegt die Kopie keinen zusätzlichen Platz. Der vorhandene Modellordner bleibt unverändert.
 3. Weiter wie unter [Benutzen](#benutzen). Die Zustimmung zur Lizenz gilt je Bibliothek und ist hier einmal nötig.
 
 Ohne `MUSIC_GENERATOR_DEV_DATA_DIR` öffnet der Entwicklungsbuild `~/Library/Application Support/de.alphatester.music-generator`. Das ist nicht die Bibliothek der installierten App, die in ihrer Sandbox liegt.
