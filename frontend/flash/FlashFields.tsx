@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { InferenceGroup } from "../react/generation/InferenceGroup";
 import { InferenceSlider } from "../react/generation/InferenceSlider";
 import { useI18n } from "../react/i18n";
+import type { TextBudget } from "../react/generation/text-budget";
 import { Switch } from "../Switch";
 import { FlashSamplingFields } from "./FlashCreativity";
 import { FlashMethod } from "./FlashMethod";
@@ -18,8 +19,8 @@ type ComposeMode = keyof typeof composeModes;
 const withoutScore: FlashOptions = { score: undefined, score_semitones: undefined, score_octaves: undefined, source_song_id: undefined };
 
 /** Tempo, key, meter and language are written into the model's plan, so they are labelled as hints. */
-export function FlashFields({ options, onChange, instrumental }: {
-  options: FlashOptions; onChange: (options: FlashOptions) => void; instrumental: boolean;
+export function FlashFields({ options, onChange, instrumental, planBudget }: {
+  options: FlashOptions; onChange: (options: FlashOptions) => void; instrumental: boolean; planBudget?: TextBudget | null;
 }) {
   const { language } = useI18n();
   const text = flashText(language);
@@ -60,7 +61,7 @@ export function FlashFields({ options, onChange, instrumental }: {
     <InferenceGroup title={text.hints_group} help={text.hints_text}>
       <FlashPlanFields options={options} update={update} instrumental={instrumental} />
     </InferenceGroup>
-    <FlashPlanCaption options={options} update={update} />
+    <FlashPlanCaption options={options} update={update} budget={planBudget} />
     <FlashSamplingFields options={options} update={update} />
     <FlashMethod options={options} update={update} />
   </div>;

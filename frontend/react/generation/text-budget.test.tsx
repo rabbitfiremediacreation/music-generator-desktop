@@ -1,0 +1,142 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { LANGS, setLang } from "../../i18n.js";
+import { textBudgetTexts } from "../../text-budget-i18n";
+import type { Generation, GenerationPolicy, CatalogProfile } from "../../types";
+import { I18nProvider } from "../i18n";
+import { catalogWithFlash, catalogWithHeartMuLa, catalogWithStableAudio } from "../models/model-fixtures";
+import { GenerationAdmissionProvider } from "./admission";
+import { GenerationForm } from "./GenerationForm";
+import type { SongTextBudget, TextBudget } from "./text-budget";
+import { TextMeter } from "./TextMeter";
+
+const ipc = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: ipc.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
+
+const none: SongTextBudget = { text: null, plan_caption: null, description_tokens: null };
+const flash = catalogWithFlash().profiles![0], heartmula = catalogWithHeartMuLa().profiles![0], stableAudio = catalogWithStableAudio().profiles![0];
+const characters = (used: number): TextBudget => ({ used, limit: 4096, unit: "characters" });
+const bytes = (used: number): TextBudget => ({ used, limit: 8192, unit: "bytes" });
+let answer: (request: Generation) => SongTextBudget | Promise<SongTextBudget>;
+
+beforeEach(() => {
+  setLang("de"); answer = () => none;
+  ipc.invoke.mockReset().mockImplementation(async (command: string, args: { request: Generation; selection?: CatalogProfile["selection"] }) => {
+    const profile = [flash, heartmula, stableAudio].find(({ selection }) => selection.synthesis === args?.selection?.synthesis);
+    if (command === "generation_policy") return { backend: "gpu", cpu_iteration_behavior: "ask", available: true, capabilities: (profile ?? flash).capabilities } satisfies Partial<GenerationPolicy>;
+    if (command === "get_generation_form_preferences") return { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 1 };
+    if (command === "song_text_budget") return answer(args.request);
+    if (command === "queue") return { queued: 0, running: [], active: false, progress: null, library: { count: 0, bytes: 0 } };
+  });
+});
+afterEach(cleanup);
+
+function mount(profile: CatalogProfile) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = ({ selection }: CatalogProfile) => <QueryClientProvider client={client}><I18nProvider><GenerationAdmissionProvider>
+    <GenerationForm selection={selection} settingsBlocked={false} />
+  </GenerationAdmissionProvider></I18nProvider></QueryClientProvider>;
+  const { rerender } = render(view(profile));
+  return (next: CatalogProfile) => rerender(view(next));
+}
+const describe = (text: string) => fireEvent.change(document.querySelector("#generation-prompt")!, { target: { value: text } });
+const sing = () => fireEvent.change(document.querySelector("[name=lyrics]")!, { target: { value: "La la" } });
+const meters = () => [...document.querySelectorAll<HTMLElement>(".text-meter")];
+const generate = () => document.querySelector<HTMLButtonElement>("#genBtn")!;
+
+it("shows the backend's count at description and lyrics and connects it with the fields", async () => {
+  answer = () => ({ ...none, text: characters(2856) });
+  mount(flash);
+  expect(await screen.findAllByText("Noch 1.240 von 4.096 Zeichen frei")).toHaveLength(2);
+  for (const field of ["#generation-prompt", "#generation-style", "[name=lyrics]"]) {
+    const ids = document.querySelector(field)!.getAttribute("aria-describedby")!.split(" ");
+    expect(ids.some(id => document.getElementById(id)?.textContent?.includes("1.240"))).toBe(true);
+  }
+  expect(meters().map(meter => meter.dataset.level)).toEqual(["free", "free"]);
+});
+
+it("blocks a song whose texts are too long and keeps every letter", async () => {
+  answer = ({ prompt }) => ({ ...none, text: characters(prompt!.length) });
+  mount(flash); await screen.findAllByText(/frei$/); sing();
+  describe("x".repeat(4096));
+  expect(await screen.findAllByText("Noch 0 von 4.096 Zeichen frei")).toHaveLength(2);
+  expect(generate().disabled).toBe(false);
+  describe("x".repeat(4097));
+  expect(await screen.findAllByText("1 über der Grenze von 4.096 Zeichen")).toHaveLength(2);
+  expect(screen.getAllByText("Zu lang:")).toHaveLength(2);
+  expect(screen.getByText(/zusammen zu lang für dieses Modell/)).toBeTruthy();
+  expect(generate().disabled).toBe(true);
+  expect(document.querySelector<HTMLTextAreaElement>("#generation-prompt")!.value).toHaveLength(4097);
+});
+
+it("drops the numbers of the previous model at once", async () => {
+  let reply = (_: SongTextBudget) => {};
+  answer = ({ model_selection }) => model_selection!.synthesis === flash.selection.synthesis
+    ? { ...none, text: characters(5000) } : new Promise(resolve => { reply = resolve; });
+  const change = mount(flash);
+  await waitFor(() => expect(meters()).toHaveLength(2));
+  change(heartmula);
+  expect(meters()).toHaveLength(0);
+  await waitFor(() => expect(ipc.invoke.mock.lastCall?.[1]?.request?.model_selection).toEqual(heartmula.selection));
+  reply({ ...none, text: bytes(4096) });
+  expect((await screen.findAllByText("50 % belegt")).length).toBeGreaterThan(0);
+  expect(document.body.textContent).not.toContain("von 4.096 Zeichen");
+});
+
+it("shows nothing where no limit is known or the count fails", async () => {
+  const change = mount(flash);
+  await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("song_text_budget", expect.anything()));
+  expect(meters()).toHaveLength(0);
+  answer = () => { throw new Error("offline"); };
+  change(heartmula); describe("Folk"); sing();
+  await waitFor(() => expect(generate().disabled).toBe(false));
+  expect(meters()).toHaveLength(0);
+});
+
+it("names a token limit without a share until the texts are really too long", async () => {
+  const description_tokens = { limit: 256, cut: true };
+  answer = ({ prompt }) => ({ ...none, text: bytes(prompt!.length), description_tokens });
+  mount(stableAudio);
+  expect(await screen.findByText(/höchstens 256 Token.*lässt es weg.*noch nicht zählen/)).toBeTruthy();
+  expect(meters()).toHaveLength(0);
+  describe("x".repeat(8193));
+  expect(await screen.findByText("101 % belegt")).toBeTruthy();
+  expect(generate().disabled).toBe(true);
+});
+
+it("checks the plan description on its own", async () => {
+  answer = () => ({ ...none, text: characters(10), plan_caption: { used: 2049, limit: 2048, unit: "characters" } });
+  mount(flash);
+  expect(await screen.findByText("1 über der Grenze von 2.048 Zeichen")).toBeTruthy();
+  expect(document.querySelector("#flash-plan-caption-budget")).toBeTruthy();
+  expect(generate().disabled).toBe(true);
+});
+
+it("announces only the change to nearly full and too long", () => {
+  const view = (used: number) => <I18nProvider><TextMeter label="Platz" budget={characters(used)} announce /></I18nProvider>;
+  const { rerender } = render(view(3000)), said = () => screen.getByRole("status").textContent;
+  expect(said()).toBe("");
+  for (const [used, text] of [[3686, ""], [3687, "Platz: Fast voll"], [4096, "Platz: Fast voll"], [4097, "Platz: Zu lang"], [5000, "Platz: Zu lang"], [10, ""]] as const) {
+    rerender(view(used));
+    expect(said()).toBe(text);
+  }
+});
+
+it("never rounds a share to the wrong side of the limit", () => {
+  const view = (used: number) => <I18nProvider><TextMeter budget={bytes(used)} /></I18nProvider>;
+  const { rerender } = render(view(8191));
+  for (const [used, share] of [[8191, "99 % belegt"], [8192, "100 % belegt"], [8193, "101 % belegt"]] as const) {
+    rerender(view(used));
+    expect(screen.getByText(share)).toBeTruthy();
+  }
+});
+
+it("has the texts in every language", () => {
+  expect(Object.keys(textBudgetTexts).sort()).toEqual(Object.keys(LANGS).sort());
+  for (const texts of Object.values(textBudgetTexts)) {
+    for (const text of [texts.free("12", "34"), texts.excess("12", "34")]) expect(text).toMatch(/12.*34|34.*12/);
+    for (const text of [texts.tokens_cut("128"), texts.tokens_refused("128")]) expect(text).toContain("128");
+  }
+});

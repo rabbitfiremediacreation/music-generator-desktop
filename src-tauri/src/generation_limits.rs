@@ -2,6 +2,7 @@ use crate::{
     catalog::{FloatRange, GenerationCapabilities, IntegerRange},
     error::{message, Result},
     model_conditioning,
+    text_budget::TextBudget,
     types::GenerateRequest,
 };
 
@@ -209,15 +210,7 @@ pub(crate) fn validate_effective_request(
             "This model does not support the supplied generation controls",
         ));
     }
-    let caption_bytes = (request.style.len() + request.prompt.len())
-        .max(request.caption.len())
-        .max(model_input.len());
-    let lyrics_bytes = if request.instrumental && request.lyrics == "[Instrumental]" {
-        0
-    } else {
-        request.lyrics.len()
-    };
-    if !capabilities.advanced && caption_bytes + lyrics_bytes > MAX_NATIVE_TEXT_BYTES {
+    if !capabilities.advanced && exceeds_native_text(request, model_input) {
         return Err(message(
             "Description, style and lyrics must total at most 8 KiB of UTF-8 text",
         ));
@@ -237,6 +230,43 @@ pub(crate) fn validate_effective_request(
         ));
     }
     Ok(duration)
+}
+
+/// Whether description, style and lyrics together are too long for the native engines.
+pub(crate) fn exceeds_native_text(request: &GenerateRequest, model_input: &str) -> bool {
+    native_text(request, model_input).exceeded()
+}
+
+fn native_text(request: &GenerateRequest, model_input: &str) -> TextBudget {
+    let caption_bytes = (request.style.len() + request.prompt.len())
+        .max(request.caption.len())
+        .max(model_input.len());
+    let lyrics_bytes = if request.instrumental && request.lyrics == "[Instrumental]" {
+        0
+    } else {
+        request.lyrics.len()
+    };
+    TextBudget::bytes(caption_bytes + lyrics_bytes, MAX_NATIVE_TEXT_BYTES)
+}
+
+/// The text limit of `validate_effective_request` that this request reaches first.
+pub(crate) fn text_budget(
+    request: &GenerateRequest,
+    capabilities: &GenerationCapabilities,
+    model_input: &str,
+) -> Option<TextBudget> {
+    let native = (!capabilities.advanced).then(|| native_text(request, model_input));
+    let characters = capabilities
+        .flash_options
+        .then(|| crate::flash::text_budget(model_input, &request.lyrics));
+    let prompt = request
+        .flash
+        .as_ref()
+        .and_then(|options| options.prompt_budget(&request.lyrics));
+    [native, characters, prompt]
+        .into_iter()
+        .flatten()
+        .reduce(TextBudget::tighter)
 }
 
 /// Flash always computes with a guidance scale; without a range it accepts only 1, which is off.

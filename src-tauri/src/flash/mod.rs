@@ -30,8 +30,8 @@ mod system;
 
 pub(crate) use generation::{finished, generate};
 pub(crate) use layout::Layout;
-pub(crate) use options::validate_text;
 pub use options::FlashOptions;
+pub(crate) use options::{text_budget, validate_text};
 pub(crate) use release::MODEL_FOLDER;
 pub(crate) use retake::ensure_source;
 pub(crate) use sampler::{Sampler, MAX_STEPS};

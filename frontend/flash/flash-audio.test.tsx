@@ -159,7 +159,6 @@ it("sends only options that have an effect and checks scores before the request"
   expect(flashOptionsProblem({ score: "CDEF|" })).toBe("flash_invalid_score");
   expect(flashOptionsProblem({ score: "X:1\nK:C\nCDEF|" })).toBeUndefined();
   expect(flashOptionsProblem({ bpm: 301 })).toBe("flash_invalid_options");
-  expect(flashOptionsProblem({}, "ä".repeat(4000), "x".repeat(97))).toBe("flash_text_too_long");
   const song = flashSong({ params: { flash: { bpm: 90, retake: { song_id: "other", seconds: 3 } } } });
   expect(reusedFlashOptions(song)).toEqual({ bpm: 90 });
 });
