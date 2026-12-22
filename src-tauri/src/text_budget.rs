@@ -8,11 +8,14 @@ use crate::{
     types::GenerateRequest,
 };
 use serde::Serialize;
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 use tauri::State;
 
 #[cfg(test)]
 mod tests;
+mod tokens;
+
+pub(crate) use tokens::Tokenizers;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -21,6 +24,8 @@ pub(crate) enum TextUnit {
     Characters,
     /// UTF-8 bytes. Only plain Latin letters, digits and punctuation take a single one.
     Bytes,
+    /// Pieces of text as the tokenizer of the model cuts them.
+    Tokens,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -47,6 +52,14 @@ impl TextBudget {
         }
     }
 
+    fn tokens(used: usize, limit: usize) -> Self {
+        Self {
+            used,
+            limit,
+            unit: TextUnit::Tokens,
+        }
+    }
+
     pub(crate) fn exceeded(&self) -> bool {
         self.used > self.limit
     }
@@ -67,7 +80,6 @@ impl TextBudget {
 }
 
 /// A limit of the engine's own text encoder. It applies to the description only.
-/// The app cannot count these tokens, because that needs the tokenizer of the installed model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 struct TokenLimit {
     limit: u32,
@@ -95,10 +107,18 @@ pub(crate) struct SongTextBudget {
     /// Whether `text` counts the plan description and the lyrics, not description, style and lyrics.
     text_from_plan: bool,
     plan_caption: Option<TextBudget>,
+    /// Description and style alone, in tokens.
+    description: Option<TextBudget>,
+    negative_prompt: Option<TextBudget>,
+    /// The limit for `description` where the app cannot count its tokens.
     description_tokens: Option<TokenLimit>,
 }
 
-fn song_budget(db: &Database, request: &GenerateRequest) -> Result<SongTextBudget> {
+fn song_budget(
+    db: &Database,
+    tokenizers: &Tokenizers,
+    request: &GenerateRequest,
+) -> Result<SongTextBudget> {
     let selection = db.request_selection(request)?;
     let capabilities = catalog::capabilities(&selection)?;
     let caption = model_conditioning::caption(request, &selection.provider);
@@ -109,6 +129,14 @@ fn song_budget(db: &Database, request: &GenerateRequest) -> Result<SongTextBudge
         .as_ref()
         .and_then(|options| options.prompt_budget(&request.lyrics))
         .filter(|plan| text.is_none_or(|text| plan.is_fuller_than(&text)));
+    let models = db.settings()?.models_dir;
+    let tokens = tokens::count(
+        tokenizers,
+        Path::new(&models),
+        &selection,
+        request,
+        &model_input,
+    );
     Ok(SongTextBudget {
         text: plan.or(text),
         text_from_plan: plan.is_some(),
@@ -116,8 +144,29 @@ fn song_budget(db: &Database, request: &GenerateRequest) -> Result<SongTextBudge
             .flash
             .as_ref()
             .and_then(|options| options.plan_caption_budget()),
-        description_tokens: description_tokens(&selection.provider),
+        description: tokens.map(|tokens| tokens.description),
+        negative_prompt: tokens.and_then(|tokens| tokens.negative_prompt),
+        description_tokens: description_tokens(&selection.provider).filter(|_| tokens.is_none()),
     })
+}
+
+/// Refuse texts that the engine would refuse after loading its model.
+/// Requests that cannot be counted pass, because admission names their actual problem.
+pub(crate) fn ensure_tokens(
+    db: &Database,
+    tokenizers: &Tokenizers,
+    request: &GenerateRequest,
+) -> Result<()> {
+    let Ok(budget) = song_budget(db, tokenizers, request) else {
+        return Ok(());
+    };
+    if budget.description.is_some_and(|text| text.exceeded()) {
+        return Err(message("text_budget_description_too_long"));
+    }
+    if budget.negative_prompt.is_some_and(|text| text.exceeded()) {
+        return Err(message("text_budget_negative_too_long"));
+    }
+    Ok(())
 }
 
 /// Measure an unfinished request. Only its model and texts matter.
@@ -127,7 +176,9 @@ pub(crate) async fn song_text_budget(
     request: GenerateRequest,
 ) -> Result<SongTextBudget> {
     let state = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || song_budget(&state.db, &request))
-        .await
-        .map_err(|error| message(error.to_string()))?
+    tauri::async_runtime::spawn_blocking(move || {
+        song_budget(&state.db, &state.tokenizers, &request)
+    })
+    .await
+    .map_err(|error| message(error.to_string()))?
 }

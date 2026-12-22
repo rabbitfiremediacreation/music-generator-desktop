@@ -5,7 +5,10 @@ interface Texts {
   label: string; near: string; over: string; too_long: string;
   free: (left: string, limit: string) => string; excess: (extra: string, limit: string) => string;
   share: (percent: string) => string; share_hint: string;
-  plan_label: string; plan_too_long: string; rolled: string; tokens_note: string;
+  plan_label: string; plan_too_long: string; rolled: string; shorten_lyrics: string;
+  description_label: string; description_too_long: string; negative_label: string; negative_too_long: string;
+  tokens_free: (left: string, limit: string) => string; tokens_excess: (extra: string, limit: string) => string;
+  tokens_hint: string; tokens_added: string; tokens_uncounted: string;
   tokens_cut: (limit: string) => string; tokens_refused: (limit: string) => string;
 }
 
@@ -21,7 +24,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Platz für Songplan-Beschreibung und Songtext",
     plan_too_long: "Songplan-Beschreibung und Songtext sind zusammen zu lang für dieses Modell. Kürze einen der beiden Texte.",
     rolled: "Ohne Beschreibung setzt die App beim Generieren einen zufälligen Prompt ein. Er ist hier schon mitgezählt.",
-    tokens_note: "Automatisch ergänzte Angaben zählen mit. Die App kann Token noch nicht zählen.",
+    shorten_lyrics: "Zusammen mit den übrigen Angaben des Songs ist der Songtext zu lang für dieses Modell. Kürze den Songtext.",
+    description_label: "Platz für Beschreibung und Stil", description_too_long: "Beschreibung und Stil sind zusammen zu lang für dieses Modell. Kürze sie.",
+    negative_label: "Platz für den Negativprompt", negative_too_long: "Der Negativprompt ist zu lang für dieses Modell. Kürze ihn.",
+    tokens_free: (left, limit) => `Noch ${left} von ${limit} Token frei`, tokens_excess: (extra, limit) => `${extra} über der Grenze von ${limit} Token`,
+    tokens_hint: "Token sind Wortteile, wie das Modell sie liest.", tokens_added: "Automatisch ergänzte Angaben zählen mit.", tokens_uncounted: "Die App kann Token noch nicht zählen.",
   },
   en: {
     label: "Room for all texts", near: "Almost full", over: "Too long",
@@ -33,7 +40,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Room for song plan description and lyrics",
     plan_too_long: "The description in the song plan and the lyrics together are too long for this model. Shorten one of the two.",
     rolled: "Without a description, the app inserts a random prompt when generating. It is already counted here.",
-    tokens_note: "Details added automatically count too. The app cannot count tokens yet.",
+    shorten_lyrics: "Together with the other details of the song, the lyrics are too long for this model. Shorten the lyrics.",
+    description_label: "Room for description and style", description_too_long: "Description and style together are too long for this model. Shorten them.",
+    negative_label: "Room for the negative prompt", negative_too_long: "The negative prompt is too long for this model. Shorten it.",
+    tokens_free: (left, limit) => `${left} of ${limit} tokens left`, tokens_excess: (extra, limit) => `${extra} over the limit of ${limit} tokens`,
+    tokens_hint: "Tokens are the pieces of words that the model reads.", tokens_added: "Details added automatically count too.", tokens_uncounted: "The app cannot count tokens yet.",
   },
   es: {
     label: "Espacio para todos los textos", near: "Casi lleno", over: "Demasiado largo",
@@ -45,7 +56,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Espacio para la descripción del plan y la letra",
     plan_too_long: "La descripción del plan de la canción y la letra juntas son demasiado largas para este modelo. Acorta una de las dos.",
     rolled: "Sin descripción, la aplicación inserta un prompt aleatorio al generar. Ya está contado aquí.",
-    tokens_note: "Los datos añadidos automáticamente también cuentan. La aplicación aún no puede contar tokens.",
+    shorten_lyrics: "Junto con los demás datos de la canción, la letra es demasiado larga para este modelo. Acorta la letra.",
+    description_label: "Espacio para la descripción y el estilo", description_too_long: "La descripción y el estilo juntos son demasiado largos para este modelo. Acórtalos.",
+    negative_label: "Espacio para el prompt negativo", negative_too_long: "El prompt negativo es demasiado largo para este modelo. Acórtalo.",
+    tokens_free: (left, limit) => `Quedan ${left} de ${limit} tokens`, tokens_excess: (extra, limit) => `${extra} por encima del límite de ${limit} tokens`,
+    tokens_hint: "Los tokens son los fragmentos de palabras que lee el modelo.", tokens_added: "Los datos añadidos automáticamente también cuentan.", tokens_uncounted: "La aplicación aún no puede contar tokens.",
   },
   fr: {
     label: "Place pour tous les textes", near: "Presque plein", over: "Trop long",
@@ -57,7 +72,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Place pour la description du plan et les paroles",
     plan_too_long: "La description du plan de la chanson et les paroles réunies sont trop longues pour ce modèle. Raccourcis l’une des deux.",
     rolled: "Sans description, l’application insère un prompt aléatoire lors de la génération. Il est déjà compté ici.",
-    tokens_note: "Les indications ajoutées automatiquement comptent aussi. L’application ne sait pas encore compter les tokens.",
+    shorten_lyrics: "Avec les autres indications de la chanson, les paroles sont trop longues pour ce modèle. Raccourcis les paroles.",
+    description_label: "Place pour la description et le style", description_too_long: "La description et le style réunis sont trop longs pour ce modèle. Raccourcis-les.",
+    negative_label: "Place pour le prompt négatif", negative_too_long: "Le prompt négatif est trop long pour ce modèle. Raccourcis-le.",
+    tokens_free: (left, limit) => `Encore ${left} tokens sur ${limit}`, tokens_excess: (extra, limit) => `${extra} au-delà de la limite de ${limit} tokens`,
+    tokens_hint: "Les tokens sont les fragments de mots que lit le modèle.", tokens_added: "Les indications ajoutées automatiquement comptent aussi.", tokens_uncounted: "L’application ne sait pas encore compter les tokens.",
   },
   it: {
     label: "Spazio per tutti i testi", near: "Quasi pieno", over: "Troppo lungo",
@@ -69,7 +88,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Spazio per descrizione del piano e testo",
     plan_too_long: "La descrizione del piano della canzone e il testo insieme sono troppo lunghi per questo modello. Accorcia uno dei due.",
     rolled: "Senza descrizione, l’app inserisce un prompt casuale durante la generazione. Qui è già conteggiato.",
-    tokens_note: "Contano anche le indicazioni aggiunte automaticamente. L’app non può ancora contare i token.",
+    shorten_lyrics: "Insieme alle altre indicazioni della canzone, il testo è troppo lungo per questo modello. Accorcia il testo.",
+    description_label: "Spazio per descrizione e stile", description_too_long: "Descrizione e stile insieme sono troppo lunghi per questo modello. Accorciali.",
+    negative_label: "Spazio per il prompt negativo", negative_too_long: "Il prompt negativo è troppo lungo per questo modello. Accorcialo.",
+    tokens_free: (left, limit) => `Restano ${left} token su ${limit}`, tokens_excess: (extra, limit) => `${extra} oltre il limite di ${limit} token`,
+    tokens_hint: "I token sono le parti di parola che il modello legge.", tokens_added: "Contano anche le indicazioni aggiunte automaticamente.", tokens_uncounted: "L’app non può ancora contare i token.",
   },
   pt: {
     label: "Espaço para todos os textos", near: "Quase cheio", over: "Demasiado longo",
@@ -81,7 +104,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Espaço para a descrição do plano e a letra",
     plan_too_long: "A descrição do plano da canção e a letra juntas são demasiado longas para este modelo. Encurta uma das duas.",
     rolled: "Sem descrição, a aplicação insere um prompt aleatório ao gerar. Já está contado aqui.",
-    tokens_note: "Os dados acrescentados automaticamente também contam. A aplicação ainda não consegue contar tokens.",
+    shorten_lyrics: "Juntamente com os outros dados da canção, a letra é demasiado longa para este modelo. Encurta a letra.",
+    description_label: "Espaço para a descrição e o estilo", description_too_long: "A descrição e o estilo juntos são demasiado longos para este modelo. Encurta-os.",
+    negative_label: "Espaço para o prompt negativo", negative_too_long: "O prompt negativo é demasiado longo para este modelo. Encurta-o.",
+    tokens_free: (left, limit) => `Restam ${left} de ${limit} tokens`, tokens_excess: (extra, limit) => `${extra} acima do limite de ${limit} tokens`,
+    tokens_hint: "Os tokens são os pedaços de palavras que o modelo lê.", tokens_added: "Os dados acrescentados automaticamente também contam.", tokens_uncounted: "A aplicação ainda não consegue contar tokens.",
   },
   tr: {
     label: "Tüm metinler için alan", near: "Neredeyse dolu", over: "Çok uzun",
@@ -93,7 +120,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Şarkı planı açıklaması ve sözler için alan",
     plan_too_long: "Şarkı planındaki açıklama ve şarkı sözleri birlikte bu model için çok uzun. İkisinden birini kısaltın.",
     rolled: "Açıklama yoksa uygulama, oluşturma sırasında rastgele bir prompt ekler. Bu prompt burada zaten sayılmıştır.",
-    tokens_note: "Otomatik eklenen bilgiler de sayılır. Uygulama henüz token sayamıyor.",
+    shorten_lyrics: "Şarkı sözleri, şarkının diğer bilgileriyle birlikte bu model için çok uzun. Şarkı sözlerini kısaltın.",
+    description_label: "Açıklama ve tarz için alan", description_too_long: "Açıklama ve tarz birlikte bu model için çok uzun. Bunları kısaltın.",
+    negative_label: "Negatif prompt için alan", negative_too_long: "Negatif prompt bu model için çok uzun. Kısaltın.",
+    tokens_free: (left, limit) => `Kalan token: ${left} / ${limit}`, tokens_excess: (extra, limit) => `${limit} token sınırını aşan: ${extra}`,
+    tokens_hint: "Token, modelin okuduğu kelime parçasıdır.", tokens_added: "Otomatik eklenen bilgiler de sayılır.", tokens_uncounted: "Uygulama henüz token sayamıyor.",
   },
   pl: {
     label: "Miejsce na wszystkie teksty", near: "Prawie pełne", over: "Za długie",
@@ -105,7 +136,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Miejsce na opis planu i tekst piosenki",
     plan_too_long: "Opis w planie piosenki i tekst piosenki są razem za długie dla tego modelu. Skróć jeden z nich.",
     rolled: "Bez opisu aplikacja wstawia przy generowaniu losowy prompt. Jest on tu już wliczony.",
-    tokens_note: "Informacje dodane automatycznie też się liczą. Aplikacja nie potrafi jeszcze liczyć tokenów.",
+    shorten_lyrics: "Razem z pozostałymi danymi utworu tekst piosenki jest za długi dla tego modelu. Skróć tekst piosenki.",
+    description_label: "Miejsce na opis i styl", description_too_long: "Opis i styl są razem za długie dla tego modelu. Skróć je.",
+    negative_label: "Miejsce na negatywny prompt", negative_too_long: "Negatywny prompt jest za długi dla tego modelu. Skróć go.",
+    tokens_free: (left, limit) => `Wolne tokeny: ${left} z ${limit}`, tokens_excess: (extra, limit) => `Tokeny ponad limit ${limit}: ${extra}`,
+    tokens_hint: "Tokeny to części słów, które czyta model.", tokens_added: "Informacje dodane automatycznie też się liczą.", tokens_uncounted: "Aplikacja nie potrafi jeszcze liczyć tokenów.",
   },
   ru: {
     label: "Место для всех текстов", near: "Почти заполнено", over: "Слишком длинно",
@@ -117,7 +152,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Место для описания в плане и текста песни",
     plan_too_long: "Описание в плане песни и текст песни вместе слишком длинные для этой модели. Сократите что-то одно.",
     rolled: "Если описания нет, приложение при генерации подставляет случайный промпт. Здесь он уже учтён.",
-    tokens_note: "Автоматически добавленные сведения тоже учитываются. Приложение пока не умеет считать токены.",
+    shorten_lyrics: "Вместе с остальными данными песни её текст слишком длинный для этой модели. Сократите текст песни.",
+    description_label: "Место для описания и стиля", description_too_long: "Описание и стиль вместе слишком длинные для этой модели. Сократите их.",
+    negative_label: "Место для негативного промпта", negative_too_long: "Негативный промпт слишком длинный для этой модели. Сократите его.",
+    tokens_free: (left, limit) => `Свободно токенов: ${left} из ${limit}`, tokens_excess: (extra, limit) => `Токенов сверх предела ${limit}: ${extra}`,
+    tokens_hint: "Токены — это части слов, которые читает модель.", tokens_added: "Автоматически добавленные сведения тоже учитываются.", tokens_uncounted: "Приложение пока не умеет считать токены.",
   },
   uk: {
     label: "Місце для всіх текстів", near: "Майже заповнено", over: "Задовго",
@@ -129,7 +168,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "Місце для опису в плані та тексту пісні",
     plan_too_long: "Опис у плані пісні й текст пісні разом задовгі для цієї моделі. Скоротіть щось одне.",
     rolled: "Якщо опису немає, застосунок під час генерування підставляє випадковий промпт. Тут його вже враховано.",
-    tokens_note: "Автоматично додані відомості теж враховуються. Застосунок поки не вміє рахувати токени.",
+    shorten_lyrics: "Разом з іншими даними пісні її текст задовгий для цієї моделі. Скоротіть текст пісні.",
+    description_label: "Місце для опису та стилю", description_too_long: "Опис і стиль разом задовгі для цієї моделі. Скоротіть їх.",
+    negative_label: "Місце для негативного промпту", negative_too_long: "Негативний промпт задовгий для цієї моделі. Скоротіть його.",
+    tokens_free: (left, limit) => `Вільно токенів: ${left} з ${limit}`, tokens_excess: (extra, limit) => `Токенів понад межу ${limit}: ${extra}`,
+    tokens_hint: "Токени — це частини слів, які читає модель.", tokens_added: "Автоматично додані відомості теж враховуються.", tokens_uncounted: "Застосунок поки не вміє рахувати токени.",
   },
   ja: {
     label: "全テキストの合計", near: "残りわずか", over: "長すぎます",
@@ -141,7 +184,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "ソングプランの説明と歌詞の合計",
     plan_too_long: "ソングプランの説明と歌詞の合計がこのモデルには長すぎます。どちらかを短くしてください。",
     rolled: "説明が空の場合、生成時にランダムなプロンプトが入ります。その分はここに含まれています。",
-    tokens_note: "自動的に追加される情報も数に含まれます。アプリはまだトークンを数えられません。",
+    shorten_lyrics: "曲のほかの情報と合わせると、歌詞がこのモデルには長すぎます。歌詞を短くしてください。",
+    description_label: "説明とスタイルに使える長さ", description_too_long: "説明とスタイルの合計がこのモデルには長すぎます。短くしてください。",
+    negative_label: "ネガティブプロンプトに使える長さ", negative_too_long: "ネガティブプロンプトがこのモデルには長すぎます。短くしてください。",
+    tokens_free: (left, limit) => `残り ${left} / ${limit} トークン`, tokens_excess: (extra, limit) => `上限 ${limit} トークンを ${extra} トークン超過`,
+    tokens_hint: "トークンは、モデルが読み取る単語の断片です。", tokens_added: "自動的に追加される情報も数に含まれます。", tokens_uncounted: "アプリはまだトークンを数えられません。",
   },
   zh: {
     label: "所有文本共用的空间", near: "即将用完", over: "过长",
@@ -153,7 +200,11 @@ export const textBudgetTexts: Record<Language, Texts> = {
     plan_label: "歌曲计划描述和歌词的空间",
     plan_too_long: "歌曲计划中的描述和歌词合计对该模型来说过长。请缩短其中一项。",
     rolled: "如果没有描述，应用会在生成时填入随机提示词，这里已将其计入。",
-    tokens_note: "自动添加的信息也计算在内。应用目前还无法统计词元。",
+    shorten_lyrics: "加上歌曲的其他信息，歌词对该模型来说过长。请缩短歌词。",
+    description_label: "描述和风格的空间", description_too_long: "描述和风格合计对该模型来说过长。请缩短。",
+    negative_label: "负面提示词的空间", negative_too_long: "负面提示词对该模型来说过长。请缩短。",
+    tokens_free: (left, limit) => `剩余 ${left} / ${limit} 个词元`, tokens_excess: (extra, limit) => `超出 ${limit} 个词元的上限 ${extra} 个`,
+    tokens_hint: "词元是模型读取的词语片段。", tokens_added: "自动添加的信息也计算在内。", tokens_uncounted: "应用目前还无法统计词元。",
   },
 };
 for (const [language, texts] of Object.entries(textBudgetTexts)) {
