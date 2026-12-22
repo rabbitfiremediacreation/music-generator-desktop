@@ -1,0 +1,79 @@
+# Labs: ACE Music v1 Flash mit Vulkan
+
+**HIGHLY EXPERIMENTAL.** Die Engine ist auf echten Windows-Grafikkarten ungeprüft. Sie kann abstürzen, mittendrin abbrechen oder statt Musik nur Rauschen erzeugen.
+
+Die App startet dafür [`ace-music-flash`](https://github.com/OpenNativeEngines/ace-music-flash) von OpenNativeEngines, eine eigenständige Umsetzung in C++ mit Vulkan. ACE Music hat sie weder entwickelt noch geprüft. Sie braucht weder den Dienst `acemusic.exe` noch Python oder uv. Die [Sperre von Flash unter Windows](ace-music-flash.md#windows-vorerst-nicht-verfügbar) bleibt davon unberührt.
+
+## Wo es die Funktion gibt
+
+| Build | Windows x64 | macOS (Apple Silicon) | Linux |
+| --- | --- | --- | --- |
+| Develop | ja, Engine im Paket | nein | nein |
+| Daily, Stable | nein | nein | nein |
+| Lokaler Entwicklungsbuild | ja, Engine selbst bauen | ja, Engine selbst bauen | nein |
+
+Rust prüft Build und Schalter beim Einreihen und noch einmal beim Start jedes Songs. Ein gespeicherter Schalter allein reicht deshalb nicht. MCP und Handy sehen das Modell nicht und können den Schalter nicht setzen.
+
+## Benutzen
+
+1. **Einstellungen → Labs → ACE Music v1 Flash mit Vulkan** einschalten und speichern.
+2. Dort das Labs-Fenster öffnen.
+3. Die Lizenz lesen und selbst zustimmen. Eine frühere Zustimmung zu ACE Music v1 Flash gilt weiter.
+4. Die Modelldateien laden. Sie kommen direkt aus dem [offiziellen Repository](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/tree/24af681c6be59f85cca8213a898de2e0b854ea04). Vorhandene Dateien verwendet die App weiter.
+5. Beschreibung eingeben und **Song erzeugen** wählen. Der Song läuft durch die normale Warteschlange und liegt danach in der Mediathek.
+
+| Angabe | Umfang |
+| --- | --- |
+| Beschreibung und Songtext | zusammen höchstens 4.000 Byte, der Songtext ist optional und braucht eine Sprache |
+| Länge | 1 bis 30 ganze Sekunden. Die Engine kann höchstens 30,72 Sekunden. |
+| Tempo, Tonart, Takt | immer fest, vorbelegt mit 120 BPM, C-Dur und 4/4 |
+| Seed | frei oder zufällig |
+
+Vorschau, Pause, Partitur, LoRA, Varianten, Qualitätsstufen und Verlängern gibt es nicht. Aufträge mit solchen Optionen lehnt die App ab.
+
+Die Engine meldet keinen Fortschritt. Die App zeigt deshalb nur die verstrichene Zeit. Nach dem Zeitlimit aus den Einstellungen, mindestens aber nach zwei Stunden, beendet sie die Engine. **Abbrechen** beendet den Prozess mit allen Kindprozessen und löscht seine Dateien.
+
+## Voraussetzungen
+
+- 16 GB Arbeitsspeicher als vorläufige Untergrenze
+- eine Grafikkarte mit aktuellem Vulkan-Treiber. Wie viel Grafikspeicher nötig ist, ist **unbekannt**.
+- 10,55 GB freier Speicherplatz für die Modelldateien der Variante BF16
+
+Bisher gibt es nur Messwerte von einem M5 Pro mit 64 GB: 131 bis 151 s für 30 Sekunden Musik und höchstens 8,0 GB Arbeitsspeicher, gemessen am 2026-12-22 direkt mit der Engine, während andere Builds liefen. Über den Bedarf unter Windows sagen sie nichts.
+
+## Testbericht
+
+Nach jedem Lauf, auch nach einem Fehler, zeigt das Labs-Fenster einen Bericht zum Kopieren: Ergebnis oder Fehlercode, Grafikkarte, Treiber, Speicher, Zeiten je Stufe, Engine-Commit und App-Build. Beschreibungen, Songtexte, Pfade und Tokens gehören nicht dazu. Die App sendet ihn nicht.
+
+Die Treiberversion ermittelt die App bisher nur bei NVIDIA. Bei AMD und Intel steht dort `null`, bitte ergänze sie von Hand. Nach einem Absturz fehlen die Zeiten je Stufe. Weitere Meldungen der Engine stehen in `logs/flash-vulkan.log`.
+
+## Auf dem Mac ausprobieren
+
+Gebraucht werden die üblichen [Werkzeuge für die Entwicklung](desktop.md#build) und einmalig:
+
+```sh
+brew install cmake ninja molten-vk vulkan-loader vulkan-headers spirv-headers shaderc
+```
+
+Dann im Projektordner:
+
+```sh
+npm ci
+node scripts/desktop/prepare-flash-vulkan.mjs
+npm run dev
+```
+
+Der zweite Befehl baut die Engine in etwa einer Minute und legt sie nach `src-tauri/resources/labs/`. Weiter geht es wie unter [Benutzen](#benutzen). Das Programm verwendet MoltenVK und den Vulkan-Loader aus Homebrew. Es läuft deshalb nur auf dem eigenen Mac und kommt nicht ins Mac-Paket.
+
+`npm run dev` arbeitet mit deiner normalen Bibliothek und deinem Modellordner. Für einen getrennten Versuch `MUSIC_GENERATOR_DEV_DATA_DIR=<Ordner>` voranstellen. Dort sind dann eine eigene Zustimmung und ein eigener Download nötig.
+
+## Paket und Herkunft
+
+`models/flash-vulkan-runtime.json` nennt den Commit der Engine. Nur diese Datei ändert sich bei einem Update. `prepare-flash-vulkan.mjs` lädt genau diesen Commit und baut ihn. Die beiden Archive, die sein CMake nachlädt, haben feste Prüfsummen. Danach prüft das Skript Inventar, Prüfsummen, Lizenztexte, die Vulkan-Unterstützung und die Modellrevision. `verify-bundle.mjs` wiederholt das am fertigen Paket und stellt sicher, dass die Engine in allen anderen Paketen fehlt.
+
+| Teil | Aufgabe |
+| --- | --- |
+| `src-tauri/src/labs.rs` | Freigabe nach Build, System und Schalter |
+| `src-tauri/src/labs/flash_vulkan/` | Anfrage, Prozess, Antwort und Testbericht |
+| `frontend/labs/` | Schalter, Labs-Fenster und Texte |
+| `src-tauri/tests/labs_flash_vulkan.rs` | Tests mit einer Attrappe, die den Vertrag der Engine spricht |
