@@ -32,6 +32,7 @@ fn main() {
         _ => {}
     }
     std::env::set_var(FAST_MODE, "1");
+    std::env::remove_var("GGML_VK_VISIBLE_DEVICES");
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -244,7 +245,7 @@ impl Studio {
     }
 }
 
-/// Runs first, because the app looks for graphics cards only once.
+/// Runs first, because the app looks for graphics cards only once, and only if the user picked none.
 async fn a_switch_that_goes_off_during_preparation_prevents_the_start() {
     let folder = tempfile::tempdir().unwrap();
     std::env::set_var(PROBED, folder.path().join("probed"));
