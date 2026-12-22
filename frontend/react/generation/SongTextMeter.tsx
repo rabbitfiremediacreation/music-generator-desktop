@@ -1,15 +1,18 @@
 import { useI18n } from "../i18n";
 import type { SongTextBudget } from "./text-budget";
-import { TextMeter } from "./TextMeter";
+import { TextAnnouncement, TextMeter } from "./TextMeter";
 
-/** Room left for the texts of a song, naming those that share it. */
+/** Names the texts that share the room. */
+const labelOf = (budget?: SongTextBudget) => budget?.text_from_plan ? "text_budget_plan_label" : "text_budget_label";
+
+/** Room left for the texts of a song. */
 export function SongTextMeter({ id, budget, announce }: { id: string; budget?: SongTextBudget; announce?: boolean }) {
   const { t } = useI18n();
-  return <TextMeter id={id} label={t(budget?.text_from_plan ? "text_budget_plan_label" : "text_budget_label")} budget={budget?.text} announce={announce} />;
+  return <TextMeter id={id} label={t(labelOf(budget))} budget={budget?.text} announce={announce} />;
 }
 
-/** What to shorten when the texts do not fit. */
-export function SongTextProblem({ budget }: { budget: SongTextBudget }) {
+/** Speaks for all meters of the same budget, also for one that is folded away. */
+export function SongTextAnnouncement({ budget }: { budget?: SongTextBudget }) {
   const { t } = useI18n();
-  return <p className="setup-error">{t(budget.text_from_plan ? "text_budget_plan_too_long" : "text_budget_too_long")}</p>;
+  return <TextAnnouncement label={t(labelOf(budget))} budget={budget?.text} />;
 }

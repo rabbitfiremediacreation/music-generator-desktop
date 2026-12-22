@@ -28,7 +28,7 @@ beforeEach(() => {
     if (name === "get_song") { if (original) return original; throw new Error("Song not found"); }
     if (name === "flash_sections") return [];
     if (name === "generation_policy") return { backend: "gpu", available: true };
-    if (name === "song_text_budget") return { text: { used: args?.request.lyrics.length, limit: 4096, unit: "characters" }, text_from_plan: false, plan_caption: null, description_tokens: null };
+    if (name === "song_text_budget") return { text: { used: args?.request.lyrics.length, limit: 4096, unit: "characters" }, text_from_plan: false, plan_caption: null, description: null, negative_prompt: null, description_tokens: null };
     if (name === "generate") return { ids: ["new"] };
   });
 });
@@ -66,6 +66,7 @@ it("explains texts that are too long for the model", async () => {
   const button = await start();
   fireEvent.change(screen.getByRole("textbox", { hidden: true }), { target: { value: "x".repeat(4097) } });
   expect(await screen.findByText(/1 über der Grenze von 4.096 Zeichen/)).toBeTruthy();
+  expect(screen.getByText(/ist der Songtext zu lang für dieses Modell. Kürze den Songtext.$/)).toBeTruthy();
   expect(button.disabled).toBe(true);
 });
 
