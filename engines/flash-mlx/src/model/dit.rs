@@ -410,7 +410,9 @@ impl Dit {
     pub fn open(directory: &Path, precision: DitPrecision) -> Result<Self> {
         let network = Rc::new(Network::load(directory, precision)?);
         // Quantizing leaves the buffers of the published weights in MLX's cache.
-        memory::clear_cache()?;
+        if precision.bits().is_some() {
+            memory::clear_cache()?;
+        }
         let traced = network.clone();
         let velocity = move |inputs: &[Array]| {
             let velocity = traced.velocity(inputs);
