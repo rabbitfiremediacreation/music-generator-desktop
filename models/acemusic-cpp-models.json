@@ -1,0 +1,147 @@
+{
+  "source": {
+    "id": "ace-music-v1-flash-gguf",
+    "role": "weights",
+    "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+    "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+    "license": "ACE Music v1 Flash Community License",
+    "license_url": "https://huggingface.co/Serveurperso/ACE-Music-V1-Flash-GGUF/blob/ecafd84bdfeb3335ef97736c56b1cd21bada8000/LICENSE"
+  },
+  "models": [
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-lm-Q8_0.gguf",
+      "provider": "ace-music-flash",
+      "role": "weights",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "Q8_0",
+      "estimated_bytes": 2088167040,
+      "sha256": "1d8fedee9a141795eabfea791eddfc0d6dead336fa368bc1a4a62ccdbe9de437",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-lm-Q8_0.gguf"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-dit-Q8_0.gguf",
+      "provider": "ace-music-flash",
+      "role": "weights",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "Q8_0",
+      "estimated_bytes": 3195109792,
+      "sha256": "aee4b1d7563513e9a8486324fcfbcd0dcae105fa698b9fcbfad76fc7061c6f67",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-dit-Q8_0.gguf"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-lm-BF16.gguf",
+      "provider": "ace-music-flash",
+      "role": "weights",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "BF16",
+      "estimated_bytes": 3916917024,
+      "sha256": "5aeb682a7b78622c11852c083cc24672bd1a9c54ff18347b0287b671b1a64f52",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-lm-BF16.gguf"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-dit-BF16.gguf",
+      "provider": "ace-music-flash",
+      "role": "weights",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "BF16",
+      "estimated_bytes": 5893076224,
+      "sha256": "c599c3fe4ee997700e8b2d6dcc2c47a2b4011789dee6ff66442fbfec0ac891e1",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-dit-BF16.gguf"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-decoder-F32.gguf",
+      "provider": "ace-music-flash",
+      "role": "codec",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "F32",
+      "estimated_bytes": 724339840,
+      "sha256": "1cf44fe9b25ac5c0e077fabd1a98318120237b4c59566a4c83d34cc71a700a05",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-decoder-F32.gguf"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/LICENSE",
+      "provider": "ace-music-flash",
+      "role": "license",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "",
+      "estimated_bytes": 14145,
+      "sha256": "git:4ea9ab62f103705c740649634144bb37dbcfd033",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "LICENSE"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/LICENSE-APACHE-2.0.txt",
+      "provider": "ace-music-flash",
+      "role": "license",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "",
+      "estimated_bytes": 11358,
+      "sha256": "git:d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "LICENSE-APACHE-2.0.txt"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/LICENSE-py3langid.txt",
+      "provider": "ace-music-flash",
+      "role": "license",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "",
+      "estimated_bytes": 1676,
+      "sha256": "git:0fe5497e6ec0c31a974783851d8b9d0a97cafd12",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "LICENSE-py3langid.txt"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/NOTICE",
+      "provider": "ace-music-flash",
+      "role": "license",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "",
+      "estimated_bytes": 1577,
+      "sha256": "git:4594f81cdeaa3d64ac8bb8198f2541cb670d755b",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "NOTICE"
+      }
+    }
+  ]
+}

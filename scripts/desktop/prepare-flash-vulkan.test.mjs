@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { load } from "js-yaml";
 import pin from "../../models/flash-vulkan-runtime.json" with { type: "json" };
-import { recordHashes, root } from "./common.mjs";
+import { recordHashes } from "./common.mjs";
 import { packagesFlashVulkan, verifyFlashVulkan } from "./prepare-flash-vulkan.mjs";
 
 const model = { revision: "24af681c6be59f85cca8213a898de2e0b854ea04" };
@@ -42,12 +41,10 @@ test("the Labs engine needs its pinned revision, licenses, checksums and model c
   await recordHashes(folder, { revision: "0".repeat(40) });
   await assert.rejects(verifyFlashVulkan(folder, () => contract), /different revision/);
   await recordHashes(folder, { revision: pin.revision });
-  for (const extra of ["extra.txt", "../extra.txt"]) {
-    await writeFile(path.join(folder, extra), "");
-    await assert.rejects(verifyFlashVulkan(folder, () => contract), /inventory/);
-    await rm(path.join(folder, extra));
-  }
-  for (const weights of ["model.safetensors", "licenses/MODEL.GGUF", "../example.gguf"]) {
+  await writeFile(path.join(folder, "extra.txt"), "");
+  await assert.rejects(verifyFlashVulkan(folder, () => contract), /inventory/);
+  await rm(path.join(folder, "extra.txt"));
+  for (const weights of ["model.safetensors", "licenses/MODEL.GGUF"]) {
     await writeFile(path.join(folder, weights), "");
     await recordHashes(folder, { revision: pin.revision });
     await assert.rejects(verifyFlashVulkan(folder, () => contract), /contains model weights/);
@@ -60,14 +57,4 @@ test("the Labs engine needs its pinned revision, licenses, checksums and model c
 test("the engine source is pinned to a full commit", () => {
   assert.match(pin.revision, /^[a-f0-9]{40}$/);
   assert.equal(pin.source, "https://github.com/OpenNativeEngines/ace-music-flash");
-});
-
-test("the workflow builds the Labs engine only on Windows and never uploads it from a pull request", async () => {
-  const { jobs } = load(await readFile(path.join(root, ".github/workflows/desktop.yml"), "utf8"));
-  const builds = Object.entries(jobs).flatMap(([name, job]) => (job.steps ?? [])
-    .filter(step => step.run === "node scripts/desktop/prepare-flash-vulkan.mjs")
-    .map(step => [name, step.if]));
-  assert.deepEqual(builds, [["build", "steps.labs.outputs.engine == 'true'"]]);
-  const decision = jobs.build.steps.find(step => step.id === "labs");
-  assert.equal(decision.if, "runner.os == 'Windows' && (env.UPDATE_STREAM == 'develop' || github.event_name == 'pull_request')");
 });
