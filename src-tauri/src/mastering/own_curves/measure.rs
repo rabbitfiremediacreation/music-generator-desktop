@@ -21,6 +21,9 @@ const MAX_FILE_BYTES: usize = 250 * 1024 * 1024;
 const MAX_SECONDS: u64 = 30 * 60;
 /// A band this far below the body holds no music, only what a codec or a low sample rate left.
 const FLOOR_DB: f64 = -60.0;
+/// A song that reaches this many hertz counts as complete, although the highest band ends at 18 kHz.
+/// That keeps MP3 files from 160 kbit/s usable, while those with 128 kbit/s end below.
+const FULL_RANGE: f64 = 17_000.0;
 
 /// A song that a curve is computed from.
 pub(crate) enum Reference {
@@ -125,10 +128,10 @@ pub(in crate::mastering) fn curve(wav: &Path, work: &Work) -> Result<Curve> {
         return Err(message("master_curve_length"));
     }
     let profile = render::measure(wav, work)?;
-    let curve = profile
-        .spectrum
-        .above(FLOOR_DB)
-        .filled(&profile.upper.above(FLOOR_DB));
+    let mut curve = profile.spectrum.above(FLOOR_DB);
+    if profile.top < FULL_RANGE {
+        curve = curve.below(profile.top);
+    }
     if curve.level(BODY).is_none() {
         return Err(message("master_curve_silent"));
     }

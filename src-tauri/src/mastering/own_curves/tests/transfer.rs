@@ -145,6 +145,8 @@ fn an_imported_master_never_takes_another_curve_with_its_id() {
     };
     add("same", &serde_json::to_string(&levels).unwrap());
     add("other", &flat(9.0));
+    add("twin", &flat(9.0));
+    add("third", &flat(7.0));
     add("damaged", "[1]");
     state
         .db
@@ -162,7 +164,11 @@ fn an_imported_master_never_takes_another_curve_with_its_id() {
              FROM song_masters WHERE id=?1", [master], |row| Ok([row.get(0)?, row.get(1)?])).unwrap()
     };
     assert_eq!(ids("same"), [here.to_string(), here.to_string()]);
-    for master in ["other", "damaged"] {
+    let [options, result] = ids("other");
+    assert_eq!(options, result);
+    assert_eq!(ids("twin"), [options.clone(), result]);
+    assert_ne!(ids("third")[0], options);
+    for master in ["other", "twin", "third", "damaged"] {
         for id in ids(master) {
             let id = Uuid::parse_str(&id).unwrap();
             assert_ne!(id, here);

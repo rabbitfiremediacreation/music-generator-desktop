@@ -3,7 +3,7 @@
 use super::{
     goal::Goal,
     preset::Correction,
-    profile::{tone::BANDS, Profile},
+    profile::Profile,
     track_settings::{Band, Compressor, Equalizer, TrackSettings},
     transients::Impact,
 };
@@ -22,8 +22,9 @@ pub(super) enum Measure {
 
 impl Measure {
     /// The frequencies it covers in hertz. `BANDS` lists them in the order of this enum.
+    #[cfg(test)]
     pub fn range(self) -> (f64, f64) {
-        BANDS[self as usize]
+        super::profile::tone::BANDS[self as usize]
     }
 
     pub fn of(self, profile: &Profile) -> f64 {

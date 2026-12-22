@@ -16,7 +16,7 @@ const REACH: f64 = 3.0;
 /// where they measure: both filters for the highs raise everything up to the top.
 const FILTERED: [(f64, f64); 4] = [
     (0.0, 250.0),
-    (60.0, 1_300.0),
+    (60.0, 1_600.0),
     (2_500.0, f64::INFINITY),
     (4_000.0, f64::INFINITY),
 ];
@@ -29,6 +29,9 @@ pub(super) enum Goal {
     Curve {
         levels: [Option<Levels>; 4],
         reach: f64,
+        /// An own curve leaves a band without levels alone. Every style knows all bands, so there
+        /// only the song can lack one, and the preset decides.
+        own: bool,
     },
 }
 
@@ -76,6 +79,7 @@ impl Goal {
         Self::Curve {
             levels: levels(spectrum, &target.within(spectrum), &neutral),
             reach: REACH * amount.share(),
+            own: false,
         }
     }
 
@@ -98,6 +102,7 @@ impl Goal {
         Self::Curve {
             levels,
             reach: REACH * amount.share(),
+            own: true,
         }
     }
 
@@ -151,8 +156,7 @@ impl Goal {
 
     /// The gain of the preset towards its shifted target and the step of the style beyond it, on
     /// top of what other filters already give the band `before`. Only a band that completes
-    /// others keeps a rest too small to hear on its own. Where the target curve says nothing about
-    /// a band that the song has, the band stays as it is.
+    /// others keeps a rest too small to hear on its own.
     fn gain(
         &self,
         correction: Correction,
@@ -163,19 +167,16 @@ impl Goal {
     ) -> f64 {
         let completes = before.is_some();
         let before = before.unwrap_or_default();
-        let Self::Curve { reach, .. } = self else {
+        let Self::Curve { reach, own, .. } = self else {
             return correction.gain(measure.of(profile) + before);
         };
-        if profile.spectrum.level(measure.range()).is_none() {
-            return correction.gain(before);
-        }
         let Some(Levels {
             song: level,
             target,
             neutral,
         }) = self.levels(measure)
         else {
-            return 0.0;
+            return if *own { 0.0 } else { correction.gain(before) };
         };
         let shift = target - neutral;
         let shifted = correction.shifted(shift);

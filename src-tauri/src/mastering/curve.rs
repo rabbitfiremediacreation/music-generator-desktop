@@ -23,12 +23,7 @@ impl Curve {
 
     /// This curve shifted so that its body lies at 0 dB.
     pub fn relative(self) -> Self {
-        self.relative_to(&self)
-    }
-
-    /// This curve shifted like `song` when its body moves to 0 dB.
-    pub fn relative_to(self, song: &Self) -> Self {
-        let body = song.level(BODY);
+        let body = self.level(BODY);
         Self(
             self.0
                 .map(|level| level.zip(body).map(|(level, body)| level - body)),
@@ -76,12 +71,12 @@ impl Curve {
         }))
     }
 
-    /// This curve without the bands above the body that `upper` lacks, the levels where every band
-    /// ends. A band filled only in part, up to the cutoff of a codec or a sample rate, tells
-    /// nothing about its upper end.
-    pub fn filled(&self, upper: &Self) -> Self {
+    /// This curve without the bands above the body that reach beyond `top` hertz. A band filled
+    /// only in part tells nothing about its upper end.
+    pub fn below(&self, top: f64) -> Self {
         Self(std::array::from_fn(|band| {
-            self.0[band].filter(|_| center(band) <= BODY.1 || upper.0[band].is_some())
+            let center = center(band);
+            self.0[band].filter(|_| center <= BODY.1 || edges(center).1 <= top)
         }))
     }
 

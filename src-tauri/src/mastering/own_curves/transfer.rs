@@ -1,5 +1,5 @@
 //! Takes own curves over from another library, attached as `legacy`.
-use super::{store::cleaned, usable, Curve};
+use super::{store::cleaned, usable, Curve, OwnCurve};
 use crate::error::Result;
 use rusqlite::{params, types::ValueRef, Connection, OptionalExtension, Row};
 use serde_json::{json, Value};
@@ -87,6 +87,7 @@ fn holds(con: &Connection, id: Uuid, levels: &Curve) -> Result<Option<bool>> {
 /// with, get an ID that no curve has. They keep their own levels and count as made with a deleted
 /// curve, so their next run never takes the wrong one.
 fn detach_foreign(con: &Connection) -> Result<()> {
+    let mut renamed = Vec::new();
     for (column, path) in [("options", "/curve"), ("result", "/options/curve")] {
         let mut stmt = con.prepare(&format!("SELECT rowid,{column} FROM song_masters"))?;
         let mut rows = stmt.query([])?;
@@ -96,7 +97,7 @@ fn detach_foreign(con: &Connection) -> Result<()> {
             let Ok(value) = serde_json::from_slice(text) else {
                 continue;
             };
-            if let Some(value) = detached(con, value, path)? {
+            if let Some(value) = detached(con, value, path, &mut renamed)? {
                 changes.push((row.get::<_, i64>(0)?, value));
             }
         }
@@ -111,7 +112,13 @@ fn detach_foreign(con: &Connection) -> Result<()> {
 }
 
 /// `value` with a new ID for the curve at `path`, if the library has another curve with its ID.
-fn detached(con: &Connection, mut value: Value, path: &str) -> Result<Option<String>> {
+/// `renamed` holds the new IDs so far, as the same curve gets the same one everywhere.
+fn detached(
+    con: &Connection,
+    mut value: Value,
+    path: &str,
+    renamed: &mut Vec<(OwnCurve, Uuid)>,
+) -> Result<Option<String>> {
     let Some(curve) = value.pointer_mut(path) else {
         return Ok(None);
     };
@@ -122,6 +129,13 @@ fn detached(con: &Connection, mut value: Value, path: &str) -> Result<Option<Str
     if holds(con, id, &levels)? != Some(false) {
         return Ok(None);
     }
-    curve["id"] = json!(Uuid::new_v4());
+    let known = renamed
+        .iter()
+        .find(|(old, _)| old.id == id && old.levels.equals(&levels, ROUNDING_DB));
+    let new = known.map_or_else(Uuid::new_v4, |(_, new)| *new);
+    if known.is_none() {
+        renamed.push((OwnCurve { id, levels }, new));
+    }
+    curve["id"] = json!(new);
     Ok(Some(value.to_string()))
 }
