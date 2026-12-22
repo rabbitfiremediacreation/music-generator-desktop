@@ -98,8 +98,9 @@ pub async fn bootstrap<R: tauri::Runtime>(
     );
     startup.ensure_current(attempt)?;
     startup.report(&app, attempt, "interface", None);
+    let optional_engines = crate::engine_packages::managed() || crate::labs::offered();
     Ok(
-        json!({"needs_setup":needs_setup,"optional_engines":crate::engine_packages::managed(),"recommended_profiles":crate::catalog::catalog().recommended_profiles(hardware),"starter_profiles":crate::catalog::catalog().starter_profiles(hardware),"settings":settings,"hardware":hardware,"manifest":crate::manifest::manifest(),"title_model":crate::titles::manifest().model,"error":null,"version":env!("CARGO_PKG_VERSION"),"data_dir":state.db.root,
+        json!({"needs_setup":needs_setup,"optional_engines":optional_engines,"recommended_profiles":crate::catalog::catalog().recommended_profiles(hardware),"starter_profiles":crate::catalog::catalog().starter_profiles(hardware),"settings":settings,"hardware":hardware,"manifest":crate::manifest::manifest(),"title_model":crate::titles::manifest().model,"error":null,"version":env!("CARGO_PKG_VERSION"),"data_dir":state.db.root,
             "installed_build": { "version": crate::updates::installed_version(), "stream": crate::updates::bundled_stream() }
         }),
     )
