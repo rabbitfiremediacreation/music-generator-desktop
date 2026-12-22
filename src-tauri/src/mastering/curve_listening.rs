@@ -16,13 +16,13 @@ const MEASURES: [Measure; 4] = [
     Measure::Air,
 ];
 
-fn folder(variable: &str) -> PathBuf {
+pub(super) fn folder(variable: &str) -> PathBuf {
     std::env::var_os(variable)
         .map(PathBuf::from)
         .unwrap_or_else(|| panic!("{variable} is missing"))
 }
 
-fn songs() -> Vec<PathBuf> {
+pub(super) fn songs() -> Vec<PathBuf> {
     wavs("MUSIC_MASTER_SONGS_QA")
 }
 
@@ -43,7 +43,7 @@ fn style(song: &Path) -> Style {
     Style::detect(text.lines())
 }
 
-fn work() -> Work {
+pub(super) fn work() -> Work {
     Work::new(CancellationToken::new())
 }
 

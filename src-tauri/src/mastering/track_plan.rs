@@ -8,8 +8,8 @@ use super::{
     resonance::{Resonance, Settings},
     track_settings::{TrackSettings, Treatment},
     transients::Shaper,
-    width::{MonoBass, Width},
-    Mix, Spectral,
+    width::{mono_bass, Width},
+    Mix, Options,
 };
 use crate::signal::biquad::Band;
 use std::path::{Path, PathBuf};
@@ -70,29 +70,31 @@ impl Role {
         profile: &Profile,
         settings: &TrackSettings,
         makeup: f64,
-        spectral: Spectral,
+        options: Options,
         rate: f64,
     ) -> Vec<Box<dyn Stage>> {
         let mut stages = tone(settings, rate);
         stages.extend(compressor(profile, settings, makeup, rate));
         stages.extend(Shaper::stage(settings.transients, rate));
-        stages.extend(self.balance(profile, spectral, rate));
+        stages.extend(self.balance(profile, options, rate));
         stages
     }
 
     /// Stages that keep the mix in balance whatever the listener chose.
-    fn balance(self, profile: &Profile, spectral: Spectral, rate: f64) -> Vec<Box<dyn Stage>> {
+    fn balance(self, profile: &Profile, options: Options, rate: f64) -> Vec<Box<dyn Stage>> {
         let mut stages: Vec<Box<dyn Stage>> = match self {
-            Self::Bass => vec![Box::new(MonoBass::new(rate))],
-            Self::Other => Width::stage(ROOM.gain(profile.side), profile, rate)
-                .into_iter()
-                .collect(),
-            Self::Vocals | Self::Drums => Vec::new(),
+            Self::Bass => vec![mono_bass(rate)],
+            Self::Other if options.tiktok.widens() => {
+                Width::stage(ROOM.gain(profile.side), profile, rate)
+                    .into_iter()
+                    .collect()
+            }
+            Self::Vocals | Self::Drums | Self::Other => Vec::new(),
         };
         let spectral = match self {
             Self::Bass => None,
-            Self::Drums => spectral.settings().map(Settings::halved),
-            Self::Vocals | Self::Other => spectral.settings(),
+            Self::Drums => options.spectral.settings().map(Settings::halved),
+            Self::Vocals | Self::Other => options.spectral.settings(),
         };
         stages.extend(Resonance::stage(spectral, rate));
         stages

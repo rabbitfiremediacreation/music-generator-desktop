@@ -46,7 +46,7 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
   expect(screen.getByText(/Zielt auf diesen Wert, auf ±0,5 LU genau/)).toBeTruthy();
   expect(screen.getByText(/bestimmt der Maximizer nur, wie die Spitzen/)).toBeTruthy();
   expect(screen.queryByText(/Rundet kurze Spitzen ab/)).toBeNull();
-  expect(screen.queryByText(/Richtwert der App/)).toBeNull();
+  expect(screen.queryByText(/Richtwert der App für Apple/)).toBeNull();
   fireEvent.click(radio("Apple Music −16 LUFS"));
   expect(screen.getByText(/Richtwert der App für Apple Music/)).toBeTruthy();
   fireEvent.click(radio("Laut −9 LUFS"));
@@ -56,7 +56,7 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
   expect(vocals.getAttribute("aria-valuetext")).toBe("+1,5 dB");
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")).toEqual([
-    { id: "song", options: { preset: "warm", style_amount: 50, low_end: 50, spectral: "strong", maximizer: "clip", loudness: "loud", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
+    { id: "song", options: { preset: "warm", style_amount: 50, low_end: 50, spectral: "strong", maximizer: "clip", loudness: "loud", tiktok: "off", tracks: true, mix: { vocals: 1.5, drums: 0, bass: 0, other: 0 } } },
   ]));
 });
 
@@ -113,6 +113,49 @@ it("shows the low-end control as off for a master from before it existed", async
   const { low_end: _, ...options } = defaultMasterOptions;
   await open(song({ master: master({}, options) }));
   expect(screen.getByRole<HTMLInputElement>("slider", { name: "Tiefbass-Kontrolle" }).value).toBe("0");
+});
+
+const optimization = () => screen.getByRole<HTMLInputElement>("switch", { name: "TikTok-Optimierung" });
+const started = async () => {
+  fireEvent.click(screen.getByRole("button", { name: /^(Mastern|Neu mastern)$/ }));
+  await waitFor(() => expect(calls("master_song")).toHaveLength(1));
+  return calls("master_song")[0].options;
+};
+
+it("optimizes for TikTok only on request, with highs in mono and the loudness of streaming", async () => {
+  await open(song());
+  expect(optimization().checked).toBe(false);
+  expect(screen.queryByRole("radio", { name: "Höhen in Mono" })).toBeNull();
+  expect(screen.getByText(/keine Vorgabe von TikTok/)).toBeTruthy();
+  fireEvent.click(radio("Laut −9 LUFS"));
+  fireEvent.click(optimization());
+  expect(radio("Höhen in Mono").checked && radio("Streaming −14 LUFS").checked).toBe(true);
+  expect(await started()).toMatchObject({ tiktok: "mono_highs", loudness: "streaming" });
+});
+
+it("leaves the level and the loudness of the TikTok optimization to the listener", async () => {
+  await open(song());
+  fireEvent.click(optimization());
+  fireEvent.click(radio("Apple Music −16 LUFS"));
+  fireEvent.click(radio("Ganz mono"));
+  expect(radio("Apple Music −16 LUFS").checked).toBe(true);
+  expect(await started()).toMatchObject({ tiktok: "mono", loudness: "apple" });
+});
+
+it("keeps the chosen loudness when the TikTok optimization is turned off again", async () => {
+  const options: MasterOptions = { ...defaultMasterOptions, tiktok: "full_stereo", loudness: "loud" };
+  await open(song({ master: master({}, options) }));
+  expect(radio("Volles Stereo").checked).toBe(true);
+  expect(screen.getByText(/TikTok-Optimierung: Volles Stereo/)).toBeTruthy();
+  fireEvent.click(optimization());
+  expect(await started()).toMatchObject({ tiktok: "off", loudness: "loud" });
+});
+
+it("shows the TikTok optimization as off for a master from before it existed", async () => {
+  const { tiktok: _, ...options } = defaultMasterOptions;
+  await open(song({ master: master({}, options) }));
+  expect(optimization().checked).toBe(false);
+  expect(screen.queryByText(/TikTok-Optimierung:/)).toBeNull();
 });
 
 it("explains a missing separation model and leads to the models", async () => {

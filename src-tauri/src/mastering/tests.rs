@@ -40,7 +40,7 @@ pub(super) fn noise(seed: &mut u32) -> f64 {
 }
 
 /// A beat with bass, chords and hiss. `side` is the level of everything that differs left and right.
-fn music(seconds: f64, rate: u32, level: f64, side: f64) -> Block {
+pub(super) fn music(seconds: f64, rate: u32, level: f64, side: f64) -> Block {
     let rate = f64::from(rate);
     let mut seed = 7;
     (0..(seconds * rate) as usize)

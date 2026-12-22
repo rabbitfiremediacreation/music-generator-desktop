@@ -18,8 +18,9 @@ Mastering gives a finished song its final polish: the app measures it and adjust
 5. Check the **Low-end control**. 50 % usually fits.
 6. Choose the strength of the **Spectral filter** or turn it off.
 7. If you want the song to be louder, choose a method for the **Maximizer**.
-8. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
-9. Click **Master**.
+8. If the song is for TikTok, turn on the **TikTok optimization**.
+9. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
+10. Click **Master**.
 
 Mastering runs in the [queue](../queue/). You can close the window and carry on working. The window shows the current step and, while the master is being rendered, the progress in percent. Stop it with **Cancel** in the window or in the queue. Once it is done, the song plays the master automatically. The song row then shows **✓ Master** instead of **Master**. Clicking it opens the same window.
 
@@ -143,6 +144,22 @@ The default is **Preset**: the master gets the loudness of the preset, up to 3 d
 
 To get there, the limiter may work hard. The result shows the loudness reached, the highest peak and the estimated **Limiting**: by how many dB the loudest passages and single peaks were lowered. Above 8 dB, or above 15 dB for single peaks, the app warns that you may hear it as distortion or pumping. If it cannot reach the target even with 12 dB of limiting, the master stays quieter and the result tells you so. Then choose a quieter target or try **Soft clip**, which usually needs less limiting for the same loudness.
 
+## TikTok optimization
+
+TikTok compresses uploaded videos once more. Cymbals, reverb and wide highs can turn metallic, even if your own video sounds clean. The **TikTok optimization** leaves out what suffers most. It is off at first.
+
+When you turn it on, **Highs in mono** is selected and the **Loudness** switches to **Streaming**. You can change both afterwards.
+
+| Level | What happens | What it costs |
+| --- | --- | --- |
+| **Full stereo** | The app does not widen the song and leaves out highs above 16 kHz | The least, but it also helps the least |
+| **Highs in mono** | Everything above about 5 kHz also sits in the center. Recommended | Cymbals and reverb sound narrower |
+| **Fully mono** | The whole song is mono | The whole stereo image, but it helps the most |
+
+This can soften the metallic sound, but there is no promise. The values are guide values of the app and not a TikTok specification. Use this master only for TikTok, and master the song without the optimization for other services.
+
+A song has only one master per quality level. If you need both versions, [export](../export/) the first one before you master again.
+
 ## Compare with the original
 
 Under **Listening version** you switch between **Original** and **Master**, in the window or in the song details. The player carries on from the same position without a pause.
@@ -178,7 +195,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength and low-end control as well. It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If the song already has separated tracks, it can start from the proposals of the app and change only what you want. It computes own curves from songs in your library, renames them, and deletes them once you agree. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength and low-end control as well. Mention it if the song is for TikTok, so it can use the **TikTok optimization**. It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If the song already has separated tracks, it can start from the proposals of the app and change only what you want. It computes own curves from songs in your library, renames them, and deletes them once you agree. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 

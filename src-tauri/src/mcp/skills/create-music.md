@@ -83,6 +83,10 @@ first, because a master belongs to one quality.
    `style_amount` (0-100, default 50) sets how far the style may reach beyond the preset; leave it
    unless the user asks for a weaker or stronger style. `low_end` (0-100, default 50) lowers low notes
    that rise above the target curve; use 0 only when the user wants the low end untouched.
+   For a song meant for TikTok, pass `tiktok: "mono_highs"` with `loudness: "streaming"`. It can make
+   the song sound less metallic there, but it is a guide value of the app and no promise. Offer
+   `full_stereo` if the user wants to keep the stereo image, `mono` if it still sounds metallic.
+   Leave `tiktok` out for everything else, because it costs highs and stereo width.
    Users may name controls as the app shows them. The schema of `master_song` lists these names, for
    example "Low-end control" (German "Tiefbass-Kontrolle") is `low_end` and the maximizer
    "Multiband" ("Mehrband") is `maximizer: "bands"`.

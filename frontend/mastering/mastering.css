@@ -1,6 +1,6 @@
 .master-dialog { width: min(560px, calc(100vw - 32px)); }
 .master-dialog > h2 { margin: 0 0 4px; }
-.master-dialog > :is(p, fieldset, details, .master-model, .master-result, .master-progress, .master-curve-progress) { margin: 0 0 14px; }
+.master-dialog > :is(p, fieldset, details, .master-model, .master-result, .master-progress, .master-curve-progress, .master-tiktok) { margin: 0 0 14px; }
 .master-dialog > .submit { align-items: center; }
 .master-progress .song-activity-text { font-size: 13px; color: var(--text); }
 .master-progress .song-activity-meter { height: 8px; }
@@ -34,6 +34,9 @@
 .master-percent { display: grid; gap: 4px; }
 .master-percent label { display: grid; grid-template-columns: 130px 1fr 62px; align-items: center; gap: 10px; font-size: 12px; }
 .master-percent output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-tiktok { display: grid; gap: 6px; }
+.master-tiktok > .ui-switch-row { font-size: 13px; }
+.master-tiktok > .master-choice { margin-top: 6px; }
 .master-curve-list, .master-curve-form, .master-curve-songs { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .master-curve-list > li, .master-curve-list form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .master-curve-list span, .master-curve-list input { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
