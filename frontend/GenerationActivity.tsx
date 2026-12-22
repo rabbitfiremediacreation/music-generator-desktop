@@ -17,7 +17,7 @@ type ActivityProgressProps = {
 };
 
 /** An engine that only reports that it is running gives no basis for a percentage. */
-function knownPercent(progress?: JobProgress | null) {
+export function knownPercent(progress?: Pick<JobProgress, "phase" | "step" | "overall_percent"> | null) {
   return progress?.phase === "generation" && progress.step === null ? undefined : progress?.overall_percent;
 }
 

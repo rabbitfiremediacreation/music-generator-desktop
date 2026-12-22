@@ -124,7 +124,7 @@ export interface QueuedDownload {
   downloaded: number; total: number; error: string | null;
 }
 export interface WorkQueue {
-  jobs: WorkJob[]; progress: Pick<JobProgress, "job_id" | "overall_percent"> | null; downloads: QueuedDownload[]; download_limit: number;
+  jobs: WorkJob[]; progress: Pick<JobProgress, "job_id" | "phase" | "step" | "overall_percent"> | null; downloads: QueuedDownload[]; download_limit: number;
 }
 export interface CompletedWorkPage {
   jobs: { id: string; kind: WorkJob["kind"] | "remix"; label: string | null; finished_at: string; status: "done" | "error" | "cancelled" }[];

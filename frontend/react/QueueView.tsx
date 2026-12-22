@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../backend";
 import { flashApi } from "../flash/api";
+import { knownPercent } from "../GenerationActivity";
 import { stemApi } from "../stems";
 import type { WorkJob, QueuedDownload } from "../types";
 import { workQueueQuery } from "./data";
@@ -60,7 +61,7 @@ export function QueueView({ onModels, onEngines }: { onModels: () => void; onEng
           {data.jobs.length === 0 ? <p className="small">{t("queue_no_jobs")}</p> : <ul>
             {data.jobs.map(job => {
               const label = job.title || job.caption || t(`queue_${job.kind}`);
-              const progress = data.progress?.job_id === job.id ? data.progress.overall_percent : job.progress ?? undefined;
+              const progress = data.progress?.job_id === job.id ? knownPercent(data.progress) : job.progress ?? undefined;
               return <li key={job.id} data-state={job.status}>
                 <div><strong>{label}</strong>
                   <p className="small queue-item-status">{t(`queue_${job.kind}`)} · {t(`queue_${job.status}`)}</p>
