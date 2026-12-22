@@ -133,7 +133,7 @@ async fn switch_and_license_count_again_right_before_download_and_start() {
     consent::accept_for_test(root.path());
     let accepted = state.db.settings().unwrap();
     let cancel = CancellationToken::new();
-    let params = serde_json::json!({});
+    let params = serde_json::json!({"instrumental": true, "duration": 10});
     let labs = selection();
     let refusals = async || {
         let start = state.generate_native(&accepted, &labs, &params, &cancel, |_| {});

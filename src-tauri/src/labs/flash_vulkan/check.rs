@@ -1,6 +1,6 @@
 use super::{
     answer,
-    call::{Call, Ended},
+    call::{Call, Ended, Permission},
     report::Run,
 };
 use crate::error::{message, Result};
@@ -18,6 +18,7 @@ pub struct Check<'a> {
     pub executable: &'a Path,
     pub revision: &'a str,
     pub data_root: &'a Path,
+    pub permission: Permission<'a>,
 }
 
 impl Check<'_> {
@@ -28,6 +29,7 @@ impl Check<'_> {
             executable: self.executable,
             data_root: self.data_root,
             timeout: TIMEOUT,
+            permission: self.permission,
         };
         let (ended, outcome) = match call.run(&["check".into()], cancel, |_| {}).await {
             Ok(ended) => {
@@ -49,5 +51,7 @@ impl Check<'_> {
 }
 
 fn verdict(ended: &Ended) -> Result<()> {
-    answer::read_check(ended.exit_code, &ended.stdout).map_err(message)
+    answer::read_check(ended.exit_code, &ended.stdout)
+        .map(|_| ())
+        .map_err(message)
 }

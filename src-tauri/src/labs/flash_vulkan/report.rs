@@ -48,6 +48,16 @@ pub(super) struct Run<'a> {
 }
 
 impl Run<'_> {
+    /// The engine names its card only in a successful answer, which can still come with a damaged song.
+    fn engine_graphics_card(&self) -> Option<String> {
+        let Ended { exit_code, stdout } = self.ended?;
+        let card = match self.request {
+            Some(_) => answer::read(*exit_code, stdout).map(|answer| answer.graphics_card),
+            None => answer::read_check(*exit_code, stdout),
+        };
+        card.ok().map(|name| answer::without_paths(&name))
+    }
+
     /// Replace the report of the previous run. A report that cannot be kept does not fail the run.
     pub(super) fn keep_report(&self, data: &Path) {
         if let Err(error) = Report::new(self).and_then(|report| report.save(data)) {
@@ -72,9 +82,7 @@ impl Report {
             engine_revision: run.engine_revision.into(),
             system: system(),
             memory_bytes: hardware.ram_bytes,
-            engine_graphics_card: run
-                .ended
-                .and_then(|ended| answer::graphics_card(&ended.stdout)),
+            engine_graphics_card: run.engine_graphics_card(),
             selected_graphics_card: crate::hardware::vulkan_card().map(Into::into),
             system_graphics_cards: crate::hardware::graphics_cards(),
             system_graphics_driver: driver.and_then(|gpu| gpu.driver_version.clone()),

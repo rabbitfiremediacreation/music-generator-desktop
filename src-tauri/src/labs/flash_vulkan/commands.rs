@@ -93,6 +93,7 @@ pub(super) async fn download(
         executable: &runtime.executable(&state.resources),
         revision: &runtime.revision,
         data_root: &state.db.root,
+        permission: &|| crate::labs::ensure_still_allowed(&state.db, &selection),
     }
     .run(&cancel)
     .await?;

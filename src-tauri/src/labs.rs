@@ -57,7 +57,7 @@ fn ensure_enabled_in(offered: bool, settings: &Settings, selection: &Selection) 
     Ok(())
 }
 
-/// Switch and license decision as they are now. Both can change while models are verified.
+/// Switch and license decision as they are now. Both can change while a start is prepared.
 pub(crate) fn ensure_still_allowed(db: &Database, selection: &Selection) -> Result<()> {
     ensure_enabled(&db.settings()?, selection)?;
     crate::flash::consent::ensure(&selection.provider, &db.root)

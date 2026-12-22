@@ -1,9 +1,13 @@
 //! What the engine says about a run: one JSON object on standard output and an exit code.
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 /// The facts of a finished run that the app keeps. Everything else in the answer is dropped.
 #[derive(Debug, Default, Deserialize, PartialEq, Serialize)]
 pub(super) struct Answer {
+    /// Name of the graphics card that ran the model.
+    #[serde(rename(deserialize = "driver"), skip_serializing)]
+    pub graphics_card: String,
     pub seconds: Seconds,
     pub audio_graphs: Graphs,
     #[serde(default)]
@@ -38,13 +42,8 @@ struct Graph {
 #[derive(Deserialize)]
 struct Verdict {
     available: bool,
-}
-
-/// A song and a check name the graphics card in different fields.
-#[derive(Deserialize)]
-struct Card {
-    #[serde(alias = "driver", alias = "description")]
-    name: String,
+    #[serde(rename = "description")]
+    graphics_card: String,
 }
 
 #[derive(Deserialize)]
@@ -62,34 +61,34 @@ struct RefusalCode {
 /// Longest text of the engine that a test report repeats.
 const MAX_TEXT_CHARS: usize = 300;
 
+/// Serde would also read a struct from a plain list of values. An answer has to be an object.
+fn object<T: DeserializeOwned>(stdout: &[u8]) -> Option<T> {
+    let answer: Map<String, Value> = serde_json::from_slice(stdout).ok()?;
+    serde_json::from_value(answer.into()).ok()
+}
+
 /// Read a finished run or name why it failed.
 pub(super) fn read(exit_code: Option<i32>, stdout: &[u8]) -> Result<Answer, &'static str> {
     if exit_code == Some(0) {
-        return serde_json::from_slice(stdout).map_err(|_| "flash_vulkan_invalid_answer");
+        return object(stdout).ok_or("flash_vulkan_invalid_answer");
     }
     Err(refusal(exit_code, stdout))
 }
 
-/// Read a check of the graphics card or name why it failed.
-pub(super) fn read_check(exit_code: Option<i32>, stdout: &[u8]) -> Result<(), &'static str> {
+/// Read the name of a suitable graphics card or name why the check failed.
+pub(super) fn read_check(exit_code: Option<i32>, stdout: &[u8]) -> Result<String, &'static str> {
     if exit_code != Some(0) {
         return Err(refusal(exit_code, stdout));
     }
-    match serde_json::from_slice(stdout) {
-        Ok(Verdict { available: true }) => Ok(()),
-        _ => Err("flash_vulkan_invalid_answer"),
-    }
-}
-
-/// The graphics card the engine really used, as far as it came to name it.
-pub(super) fn graphics_card(stdout: &[u8]) -> Option<String> {
-    let card = serde_json::from_slice::<Card>(stdout).ok()?;
-    Some(without_paths(&card.name))
+    object::<Verdict>(stdout)
+        .filter(|verdict| verdict.available)
+        .map(|verdict| verdict.graphics_card)
+        .ok_or("flash_vulkan_invalid_answer")
 }
 
 /// Name why a call of the engine failed.
 fn refusal(exit_code: Option<i32>, stdout: &[u8]) -> &'static str {
-    let refusal = serde_json::from_slice::<Refusal>(stdout).ok();
+    let refusal = object::<Refusal>(stdout);
     let code = refusal.as_ref().map(|refusal| refusal.error.code.as_str());
     match (code, exit_code) {
         (Some("draft_required" | "invalid_request"), _) | (None, Some(2)) => {
@@ -105,12 +104,12 @@ fn refusal(exit_code: Option<i32>, stdout: &[u8]) -> &'static str {
 
 /// Why the engine rejected the graphics card. Any other message can quote the request and stays private.
 pub(super) fn device_message(stdout: &[u8]) -> Option<String> {
-    let error = serde_json::from_slice::<Refusal>(stdout).ok()?.error;
+    let error = object::<Refusal>(stdout)?.error;
     (error.code == "device_unavailable").then(|| without_paths(&error.message))
 }
 
 /// Folder names can contain spaces, so the end of a path is unknown. Everything from its start is cut.
-fn without_paths(message: &str) -> String {
+pub(super) fn without_paths(message: &str) -> String {
     let mut words = Vec::new();
     for word in message.split_whitespace() {
         if word.contains(['/', '\\']) {
@@ -159,25 +158,22 @@ mod tests {
 
     #[test]
     fn a_check_needs_more_than_a_successful_exit() {
-        assert_eq!(read_check(Some(0), br#"{"available":true}"#), Ok(()));
-        for answer in ["", "{}", r#"{"available":false}"#, r#"{"available":"yes"}"#] {
+        let suitable = br#"{"available":true,"description":"Radeon"}"#;
+        assert_eq!(read_check(Some(0), suitable).as_deref(), Ok("Radeon"));
+        for answer in [
+            "",
+            "{}",
+            "[true]",
+            r#"[true,"Radeon"]"#,
+            r#"{"available":true}"#,
+            r#"{"available":true,"driver":"Radeon"}"#,
+            r#"{"available":false,"description":"Radeon"}"#,
+        ] {
             let refused = read_check(Some(0), answer.as_bytes());
             assert_eq!(refused, Err("flash_vulkan_invalid_answer"), "{answer}");
         }
-        let refused = read_check(Some(3), br#"{"available":true}"#);
+        let refused = read_check(Some(3), suitable);
         assert_eq!(refused, Err("flash_vulkan_device_unavailable"));
-    }
-
-    #[test]
-    fn songs_and_checks_name_the_graphics_card_without_paths() {
-        let card = |answer: &str| graphics_card(answer.as_bytes());
-        assert_eq!(card(r#"{"driver":"Radeon"}"#).as_deref(), Some("Radeon"));
-        assert_eq!(card(r#"{"description":"Arc"}"#).as_deref(), Some("Arc"));
-        assert_eq!(
-            card(r#"{"driver":"Radeon /Users/max"}"#).as_deref(),
-            Some("Radeon [...]")
-        );
-        assert_eq!(card(r#"{"available":false}"#), None);
     }
 
     fn device_message_for(code: &str, message: &str) -> Option<String> {
@@ -223,7 +219,8 @@ mod tests {
 
     #[test]
     fn success_without_a_valid_answer_is_a_failure() {
-        for answer in ["", "{", "{}", "[]", r#"{"seconds":1}"#] {
+        let listed = r#"["Radeon",[1,1,1,1,1],[[1,1,1,1,1],[1,1,1,1,1]],1]"#;
+        for answer in ["", "{", "{}", "[]", listed, r#"{"seconds":1}"#] {
             assert_eq!(failure(Some(0), answer), "flash_vulkan_invalid_answer");
         }
     }

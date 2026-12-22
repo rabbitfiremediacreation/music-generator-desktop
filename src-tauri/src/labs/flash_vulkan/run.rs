@@ -1,6 +1,6 @@
 use super::{
     answer::{self, Answer},
-    call::{Call, Ended},
+    call::{Call, Ended, Permission},
     report::Run,
     song, EngineRequest,
 };
@@ -22,6 +22,7 @@ pub struct Engine<'a> {
     pub model_folder: &'a Path,
     pub data_root: &'a Path,
     pub timeout: Duration,
+    pub permission: Permission<'a>,
 }
 
 impl Engine<'_> {
@@ -75,6 +76,7 @@ impl Engine<'_> {
             executable: self.executable,
             data_root: self.data_root,
             timeout: self.timeout,
+            permission: self.permission,
         };
         let ended = call
             .run(&self.arguments(&file, &song), cancel, |elapsed_seconds| {

@@ -1,5 +1,5 @@
 //! The audio file of the engine, which has to match its contract exactly.
-use super::call::read_at_most;
+use super::call::read_within;
 use crate::audio_facts;
 use std::{io::Cursor, path::Path};
 
@@ -13,7 +13,7 @@ const MAX_HEADER_BYTES: u64 = 4_096;
 pub(super) async fn read(file: &Path, seconds: u32) -> Option<Vec<u8>> {
     let frames = u64::from(seconds) * u64::from(SAMPLE_RATE);
     let limit = frames * FRAME_BYTES + MAX_HEADER_BYTES;
-    let audio = read_at_most(file, limit).await.ok()?;
+    let audio = read_within(file, limit).await.ok()??;
     is_complete(&audio, frames).then_some(audio)
 }
 

@@ -29,6 +29,7 @@ mod request;
 mod run;
 mod song;
 
+pub use call::Permission;
 pub use check::Check;
 pub use request::EngineRequest;
 pub use run::Engine;
@@ -97,6 +98,7 @@ pub(crate) async fn generate(
     data_root: &Path,
     settings: &Settings,
     params: &Value,
+    permission: Permission<'_>,
     cancel: &CancellationToken,
     progress: impl Fn(Progress),
 ) -> Result<(Vec<u8>, String, Value)> {
@@ -109,6 +111,7 @@ pub(crate) async fn generate(
         model_folder: &Path::new(&settings.models_dir).join(crate::flash::MODEL_FOLDER),
         data_root,
         timeout: Duration::from_secs_f64(minutes * 60.0),
+        permission,
     };
     let request = EngineRequest::new(&request, caption)?;
     let (audio, mut metadata) = engine.run(&request, cancel, progress).await?;

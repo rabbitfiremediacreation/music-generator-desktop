@@ -3,7 +3,7 @@
 use music_generator::{
     engine::process,
     error::Error,
-    labs::flash_vulkan::{Check, Engine, EngineRequest},
+    labs::flash_vulkan::{Check, Engine, EngineRequest, Permission},
 };
 use serde_json::{json, Value};
 use std::{
@@ -15,6 +15,8 @@ use tokio_util::sync::CancellationToken;
 /// Chooses how the stand-in answers a check: `unsuitable`, `silent` or normally.
 const CHECK: &str = "ONE_STAND_IN_CHECK";
 const UNSUITABLE_REASON: &str = "Vulkan attention is unavailable.";
+/// Names the file that the search for graphics cards leaves behind.
+const PROBED: &str = "ONE_STAND_IN_PROBED";
 const FAST_MODE: &str = "ONE_FLASH_FAST_VULKAN";
 const LYRICS: &str = "[verse]\nsecret lyrics";
 
@@ -26,7 +28,7 @@ fn main() {
     match arguments.first().map(String::as_str) {
         Some("generate_audio") => std::process::exit(stand_in(&arguments)),
         Some("check") => std::process::exit(stand_in_check(&arguments)),
-        Some("--graphics-probe") => std::process::exit(1),
+        Some("--graphics-probe") => std::process::exit(stand_in_probe()),
         _ => {}
     }
     std::env::set_var(FAST_MODE, "1");
@@ -35,6 +37,7 @@ fn main() {
         .build()
         .unwrap()
         .block_on(async {
+            a_switch_that_goes_off_during_preparation_prevents_the_start().await;
             a_finished_run_returns_the_song_and_its_facts().await;
             failures_are_named_and_leave_nothing_behind().await;
             cancelling_ends_the_engine_and_removes_partial_files().await;
@@ -79,7 +82,8 @@ fn stand_in(arguments: &[String]) -> i32 {
         "short song" => std::fs::write(song, wav(1)).unwrap(),
         "endless answer" => {
             std::fs::write(song, wav(2)).unwrap();
-            print!("{}", " ".repeat(1 << 20));
+            println!("{}{}", success(), " ".repeat(1 << 20));
+            return 0;
         }
         "no song" => {}
         _ => {
@@ -89,6 +93,14 @@ fn stand_in(arguments: &[String]) -> i32 {
     }
     println!("{}", success());
     0
+}
+
+/// Finds no card. The file tells the test that the app is still preparing the start.
+fn stand_in_probe() -> i32 {
+    if let Some(file) = std::env::var_os(PROBED) {
+        std::fs::write(file, b"").unwrap();
+    }
+    1
 }
 
 fn stand_in_check(arguments: &[String]) -> i32 {
@@ -160,6 +172,7 @@ struct Studio {
     models: tempfile::TempDir,
     program: PathBuf,
     timeout: Duration,
+    permission: Permission<'static>,
 }
 
 impl Studio {
@@ -169,6 +182,7 @@ impl Studio {
             models: tempfile::tempdir().unwrap(),
             program: std::env::current_exe().unwrap(),
             timeout: Duration::from_secs(60),
+            permission: &|| Ok(()),
         }
     }
 
@@ -186,6 +200,7 @@ impl Studio {
             model_folder: self.models.path(),
             data_root: self.data.path(),
             timeout: self.timeout,
+            permission: self.permission,
         };
         let request = EngineRequest::new(&request, caption)?;
         engine.run(&request, cancel, |_| {}).await
@@ -196,6 +211,7 @@ impl Studio {
             executable: &self.program,
             revision: "c0ffee",
             data_root: self.data.path(),
+            permission: self.permission,
         };
         check.run(cancel).await
     }
@@ -203,6 +219,10 @@ impl Studio {
     fn report(&self) -> Value {
         let file = self.data.path().join("logs/flash-vulkan-report.json");
         serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap()
+    }
+
+    fn engine_started(&self) -> bool {
+        self.data.path().join("logs/flash-vulkan.log").exists()
     }
 
     /// Only logs and the report stay, and the report never tells what the song is about.
@@ -222,6 +242,29 @@ impl Studio {
             assert!(!report.contains(private), "{private} in {report}");
         }
     }
+}
+
+/// Runs first, because the app looks for graphics cards only once.
+async fn a_switch_that_goes_off_during_preparation_prevents_the_start() {
+    let folder = tempfile::tempdir().unwrap();
+    std::env::set_var(PROBED, folder.path().join("probed"));
+    let studio = Studio {
+        permission: &|| match std::env::var_os(PROBED) {
+            Some(file) if Path::new(&file).exists() => {
+                Err(Error::Message("flash_vulkan_disabled".into()))
+            }
+            _ => Ok(()),
+        },
+        ..Studio::new()
+    };
+    let cancel = CancellationToken::new();
+    let song = studio.run("song", &cancel).await.unwrap_err();
+    let check = studio.check(&cancel).await.unwrap_err();
+    std::env::remove_var(PROBED);
+    for refused in [song, check] {
+        assert_eq!(refused.to_string(), "flash_vulkan_disabled");
+    }
+    assert!(!studio.engine_started());
 }
 
 async fn a_finished_run_returns_the_song_and_its_facts() {
@@ -273,6 +316,8 @@ async fn failures_are_named_and_leave_nothing_behind() {
         let report = studio.report();
         assert_eq!(report["result"], code);
         assert_eq!(report["measurements"], Value::Null);
+        let card = caption.ends_with(" song").then_some("Radeon Test");
+        assert_eq!(report["engine_graphics_card"], json!(card), "{caption}");
         let message = (caption == "device").then_some("Cannot use [...]");
         assert_eq!(report["engine_message"], json!(message), "{caption}");
     }
@@ -363,6 +408,5 @@ async fn the_graphics_card_is_checked_without_a_model() {
     cancel.cancel();
     let cancelled = studio.check(&cancel).await;
     assert!(matches!(cancelled, Err(Error::Cancelled)));
-    let log = studio.data.path().join("logs/flash-vulkan.log");
-    assert!(!log.exists(), "a cancelled check must not start the engine");
+    assert!(!studio.engine_started());
 }
