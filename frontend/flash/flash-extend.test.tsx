@@ -23,11 +23,12 @@ const start = () => screen.findByRole<HTMLButtonElement>("button", { name: "Song
 const requests = () => mocks.invoke.mock.calls.filter(([name]) => name === "generate").map(([, args]) => args.request);
 beforeEach(() => {
   setLang("de"); continuation = { retake: true, extend: true }; original = flashSong();
-  mocks.invoke.mockReset().mockImplementation(async (name: string) => {
+  mocks.invoke.mockReset().mockImplementation(async (name: string, args?: { request: { lyrics: string } }) => {
     if (name === "flash_continuation") return continuation;
     if (name === "get_song") { if (original) return original; throw new Error("Song not found"); }
     if (name === "flash_sections") return [];
     if (name === "generation_policy") return { backend: "gpu", available: true };
+    if (name === "song_text_budget") return { text: { used: args?.request.lyrics.length, limit: 4096, unit: "characters" }, text_from_plan: false, plan_caption: null, description_tokens: null };
     if (name === "generate") return { ids: ["new"] };
   });
 });
@@ -64,7 +65,7 @@ it("explains texts that are too long for the model", async () => {
   renderFlash(<FlashExtend song={sung()} duration={60} />);
   const button = await start();
   fireEvent.change(screen.getByRole("textbox", { hidden: true }), { target: { value: "x".repeat(4097) } });
-  expect(screen.getByRole("alert").textContent).toContain("4.096");
+  expect(await screen.findByText(/1 über der Grenze von 4.096 Zeichen/)).toBeTruthy();
   expect(button.disabled).toBe(true);
 });
 

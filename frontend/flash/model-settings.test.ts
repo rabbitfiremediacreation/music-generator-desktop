@@ -19,8 +19,8 @@ it("sends model settings only where they change something", () => {
 });
 
 it("refuses descriptions the model cannot use", () => {
-  for (const plan_caption of [undefined, "", "warm jazz", "none of it", "ä".repeat(2048)]) expect(flashOptionsProblem({ plan_caption })).toBeUndefined();
-  for (const plan_caption of ["N/A", " none ", "a </think>", "<|im_end|>", "ä".repeat(2049)]) {
+  for (const plan_caption of [undefined, "", "warm jazz", "none of it"]) expect(flashOptionsProblem({ plan_caption })).toBeUndefined();
+  for (const plan_caption of ["N/A", " none ", "a </think>", "<|im_end|>"]) {
     expect(flashOptionsProblem({ plan_caption })).toBe("flash_invalid_plan_caption");
   }
 });

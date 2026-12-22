@@ -1,5 +1,8 @@
 use super::{plan_caption, sampler::Sampler, sampling::Sampling};
-use crate::error::{message, Result};
+use crate::{
+    error::{message, Result},
+    text_budget::TextBudget,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
@@ -108,14 +111,22 @@ impl FlashOptions {
             .and_then(plan_caption::normalized)
     }
 
+    /// How much of its own limit the plan description uses.
+    pub(crate) fn plan_caption_budget(&self) -> Option<TextBudget> {
+        self.plan_caption()
+            .map(|caption| plan_caption::budget(&caption))
+    }
+
+    /// Room for a plan description that also replaces the prompt, together with the lyrics.
+    pub(crate) fn prompt_budget(&self, lyrics: &str) -> Option<TextBudget> {
+        self.plan_caption()
+            .filter(|_| self.plan_caption_prompt)
+            .map(|caption| plan_caption::prompt_budget(&caption, lyrics))
+    }
+
     /// Check values that depend on the lyrics of the song.
     pub(crate) fn validate_prompt(&self, lyrics: &str) -> Result<()> {
-        let fits = !self.plan_caption_prompt
-            || self
-                .plan_caption()
-                .is_none_or(|caption| plan_caption::fits_prompt(&caption, lyrics));
-        fits.then_some(())
-            .ok_or_else(|| message("flash_text_too_long"))
+        ensure_fits(self.prompt_budget(lyrics))
     }
 
     pub(crate) fn validate(&self) -> Result<()> {
@@ -173,8 +184,16 @@ fn is_abc(score: &str) -> bool {
             .is_some_and(|(_, music)| music.contains('|'))
 }
 
+pub(crate) fn text_budget(caption: &str, lyrics: &str) -> TextBudget {
+    TextBudget::characters(&[caption, lyrics], MAX_TEXT_CHARACTERS)
+}
+
 pub(crate) fn validate_text(caption: &str, lyrics: &str) -> Result<()> {
-    if caption.chars().count() + lyrics.chars().count() > MAX_TEXT_CHARACTERS {
+    ensure_fits(Some(text_budget(caption, lyrics)))
+}
+
+fn ensure_fits(budget: Option<TextBudget>) -> Result<()> {
+    if budget.is_some_and(|budget| budget.exceeded()) {
         return Err(message("flash_text_too_long"));
     }
     Ok(())

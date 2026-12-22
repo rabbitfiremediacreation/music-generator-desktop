@@ -22,6 +22,7 @@ import "../model-folder-i18n";
 import "../import-i18n";
 import "../path-i18n";
 import "../form-preferences-i18n";
+import "../text-budget-i18n";
 import "../prompt-examples-i18n";
 import "../inference-i18n";
 import "../cpu-i18n";

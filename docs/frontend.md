@@ -30,6 +30,8 @@ Die Event-Bridge registriert Tauri-Listener vor dem ersten Bibliotheksabruf:
 | `setup-progress`, `setup-stage` | Assistentenfortschritt im Query Cache |
 | `model-download-progress`, `import-progress` | Download- und Importfortschritt im Query Cache |
 
+Wie viel Platz ein Modell für Beschreibung, Stil und Songtext lässt, zählt allein das Backend: `song_text_budget` (`src-tauri/src/text_budget.rs`) nutzt dieselbe Rechnung wie die Annahme eines Songs. Token-Grenzen einzelner Modelle stehen dort als Tabelle, die App zählt Token noch nicht.
+
 Bei Listenerfehlern oder fehlgeschlagenen Bibliotheksabrufen werden temporär alle 1,5 Sekunden Snapshots nachgeladen; die Verbindung wird nach 3 Sekunden erneut aufgebaut. Wiederverbindung löst einen frischen Snapshot aus. Im fehlerfreien Leerlauf gibt es kein Bibliothekspolling. Health wird im Studio alle 15 Sekunden geprüft. Eine autoritative neue Policy verwirft ältere Healthantworten; neuere bestätigte Ausführung oder ein gestoppter Prozess behalten Vorrang.
 
 Alle Listener, verspätet abgeschlossenen Registrierungen und Timer werden beim Unmount bereinigt. WaveSurfer, ResizeObserver, Recorder und Mikrofonstreams haben ebenfalls explizite Lebenszyklen. Die Generierungszugänge teilen ein einziges Admission-Gate für frische Richtlinien, CPU-Bestätigung, Settings-Sperren und Duplikatschutz.
