@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flashSong, renderFlash } from "../flash/test-support";
 import { setLang, t } from "../i18n.js";
@@ -26,9 +26,11 @@ const song = (options: MasterOptions = defaultMasterOptions): Song => flashSong(
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
 const track = (name: string) => within(screen.getByText(name, { selector: "legend" }).closest("fieldset")!);
 const dialog = (shown: Song) => <MasterDialog song={shown} onClose={vi.fn()} onModels={vi.fn()} />;
+/** Show the dialog with the section open, which manual values of the last master open by themselves. */
 const open = async (shown: Song) => {
   const view = renderFlash(dialog(shown));
-  fireEvent.click(await screen.findByText("Spuren bearbeiten"));
+  const summary = await screen.findByText("Spuren bearbeiten");
+  if (!summary.closest("details")!.open) fireEvent.click(summary);
   await screen.findByText("Schlagzeug", { selector: "legend" });
   return view;
 };
@@ -214,6 +216,78 @@ it("starts the preview only once the strength has settled, and keeps it", async 
   await settle();
   expect(calls("cancel_master_preview")).toEqual([]);
   vi.unstubAllGlobals();
+});
+
+/** Keep the next measurement running until the test finishes or fails it. */
+const holdMeasurement = () => {
+  let finish!: (proposed: MasterTreatment) => void, fail!: (error: Error) => void;
+  const measurement = new Promise<MasterTreatment>((resolve, reject) => { finish = resolve; fail = reject; });
+  mocks.invoke.mockImplementation(async (command: string) => command === "propose_master" ? measurement : song());
+  return { finish, fail };
+};
+/** Open the section with own vocals next to the proposal, then measure the tracks again. */
+const remeasure = async () => {
+  const view = await open(song({ ...defaultMasterOptions, treatment: { vocals: settings(3) } }));
+  expect(screen.getByRole("button", { name: "Ausschnitt vorhören" })).toBeTruthy();
+  const next = holdMeasurement();
+  act(() => void view.client.invalidateQueries({ queryKey: ["master-proposal"] }));
+  await screen.findByText(t("master_treatment_measuring"));
+  return next;
+};
+const compression = (name: string) => track(name).getByRole<HTMLInputElement>("slider", { name: "Kompression" });
+const expectOnlyOwnVocals = () => {
+  expect(screen.getAllByRole("group").filter(group => group.matches(".master-track"))).toHaveLength(1);
+  expect(screen.queryByText(t("master_track_silent"), { exact: false })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Ausschnitt vorhören" })).toBeNull();
+  expect(compression("Gesang").getAttribute("aria-valuetext")).toBe("3:1");
+};
+
+it("hides the old proposal and the preview while the tracks are measured again", async () => {
+  const next = await remeasure();
+  expectOnlyOwnVocals();
+  next.finish({ ...proposal, drums: settings(2) });
+  await screen.findByRole("button", { name: "Ausschnitt vorhören" });
+  expect(compression("Schlagzeug").getAttribute("aria-valuetext")).toBe("2:1");
+  expect(screen.queryByText(t("master_treatment_measuring"))).toBeNull();
+});
+
+it("hides the old proposal and the preview after measuring again failed, until a retry succeeds", async () => {
+  const next = await remeasure();
+  next.fail(new Error("measuring failed"));
+  const retry = await screen.findByRole("button", { name: t("retry") });
+  expectOnlyOwnVocals();
+  serve(proposal);
+  fireEvent.click(retry);
+  await screen.findByRole("button", { name: "Ausschnitt vorhören" });
+  expect(compression("Schlagzeug").getAttribute("aria-valuetext")).toBe("1,3:1");
+});
+
+it.each(["running", "failed"])("keeps own values editable and resets them to no old proposal with a %s measurement", async state => {
+  const next = await remeasure();
+  const slider = compression("Gesang");
+  slider.focus();
+  if (state === "failed") {
+    next.fail(new Error("measuring failed"));
+    await screen.findByRole("button", { name: t("retry") });
+  }
+  fireEvent.change(slider, { target: { value: "4" } });
+  expect(compression("Gesang").getAttribute("aria-valuetext")).toBe("4:1");
+  expect(document.activeElement).toBe(compression("Gesang"));
+  fireEvent.click(track("Gesang").getByRole("button", { name: "Vorschlag wiederherstellen" }));
+  expect(screen.queryByText("Gesang", { selector: "legend" })).toBeNull();
+});
+
+it("keeps no old proposal in the closed section, nor shows one when it opens again", async () => {
+  await open(song());
+  const summary = screen.getByText("Spuren bearbeiten");
+  fireEvent.click(summary);
+  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  const next = holdMeasurement();
+  fireEvent.click(summary);
+  await waitFor(() => expect(calls("propose_master")).toHaveLength(2));
+  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  next.finish(proposal);
+  await screen.findByText("Schlagzeug", { selector: "legend" });
 });
 
 it("lets only the drums shape their hits, starting from the proposal", async () => {
