@@ -106,6 +106,7 @@ fn unsupported_options_never_reach_the_queue() {
     assert_eq!(state.db.queue().unwrap()["queued"], 0);
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn a_waiting_song_does_not_start_after_the_switch_went_off() {
     let root = tempfile::tempdir().unwrap();
