@@ -15,6 +15,8 @@ use tokio_util::sync::CancellationToken;
 
 /// Names the only backends the stand-in finds. The default is a card and the processor.
 const BACKENDS: &str = "STAND_IN_BACKENDS";
+/// Ends the stand-in with another code, or as a crash, after it listed its backends.
+const ENDING: &str = "STAND_IN_ENDING";
 const FULL_PRECISION: [&str; 5] = [
     "GGML_VK_DISABLE_F16",
     "GGML_VK_DISABLE_COOPMAT",
@@ -47,6 +49,7 @@ fn main() {
             cancelling_ends_the_engine_and_removes_partial_files().await;
             a_run_that_takes_too_long_is_stopped().await;
             the_graphics_card_is_checked_without_a_model().await;
+            a_check_that_ends_unexpectedly_fails().await;
             a_song_never_moves_to_the_processor().await;
         });
 }
@@ -65,6 +68,7 @@ fn stand_in(arguments: &[String]) -> i32 {
             return 9;
         }
     }
+    println!("{LYRICS} {arguments:?}");
     let backends = std::env::var(BACKENDS).unwrap_or("Vulkan0 CPU".into());
     if backends == "crash" {
         std::process::abort();
@@ -72,7 +76,11 @@ fn stand_in(arguments: &[String]) -> i32 {
     let device = value(arguments, "--device");
     if !backends.split(' ').any(|backend| backend == device) {
         eprintln!("--device {device} not found. Available: {backends}");
-        return 1;
+        return match std::env::var(ENDING).as_deref() {
+            Ok("crash") => std::process::abort(),
+            Ok(code) => code.parse().unwrap(),
+            Err(_) => 1,
+        };
     }
     render(arguments)
 }
@@ -442,6 +450,20 @@ async fn the_graphics_card_is_checked_without_a_model() {
     cancel.cancel();
     let cancelled = studio.check(&cancel).await;
     assert!(matches!(cancelled, Err(Error::Cancelled)));
+}
+
+async fn a_check_that_ends_unexpectedly_fails() {
+    let studio = Studio::new();
+    for ending in ["3", "crash"] {
+        std::env::set_var(ENDING, ending);
+        let refused = studio.check(&CancellationToken::new()).await;
+        std::env::remove_var(ENDING);
+        let code = "acemusic_cpp_inference_failed";
+        assert_eq!(refused.unwrap_err().to_string(), code, "{ending}");
+        let report = studio.report();
+        assert_eq!(report["result"], code);
+        assert_eq!(report["devices"], json!(["Vulkan0", "CPU"]));
+    }
 }
 
 async fn a_song_never_moves_to_the_processor() {

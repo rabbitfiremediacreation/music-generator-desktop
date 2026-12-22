@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { I18N, setLang } from "../i18n.js";
 import { createAppQueryClient } from "../react/data";
 import { I18nProvider } from "../react/i18n";
+import { songErrorKey } from "../song-errors";
 import { AcemusicCppDialog } from "./AcemusicCppDialog";
 import type { LabsStatus, Quantization } from "./api";
 import { LabsEngineSettings } from "./LabsEngineSettings";
@@ -127,6 +128,16 @@ it("cancels the running download, even while other weights are chosen", async ()
   await act(async () => fail("Operation cancelled"));
   await button("Modell herunterladen");
   expect(screen.queryByRole("alert", { hidden: true })).toBeNull();
+});
+
+it("shows why a song was refused in the user's language", async () => {
+  dialog();
+  await button("Song erzeugen");
+  mocks.invoke.mockImplementationOnce(async () => { throw "acemusic_cpp_text_too_long"; });
+  enter("prompt", "Folk");
+  fireEvent.submit(field("prompt").form!);
+  expect(await screen.findByText(/höchstens 4.000 Zeichen und 8 KiB/)).toBeTruthy();
+  expect(songErrorKey("acemusic_cpp_out_of_memory")).toBe("acemusic_cpp_out_of_memory");
 });
 
 it("explains engine failures in German and English", () => {

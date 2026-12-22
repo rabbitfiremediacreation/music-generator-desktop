@@ -114,6 +114,30 @@ fn a_waiting_song_keeps_engine_quantization_and_low_vram() {
     }
 }
 
+/// The engine counts characters and the queue bytes. Either limit has to end in the same helpful message.
+#[test]
+fn the_queue_names_a_text_that_is_too_long() {
+    let root = tempfile::tempdir().unwrap();
+    let state = ready_except_for_switch_and_license(root.path());
+    set_switch(&state, true);
+    consent::accept_for_test(root.path());
+    let sing = |lyrics: String| {
+        let song = GenerateRequest {
+            lyrics,
+            instrumental: false,
+            ..request(Quantization::Q8.selection())
+        };
+        admission::generate(&state, song).map_err(|error| error.to_string())
+    };
+    let too_long = || Err("acemusic_cpp_text_too_long".into());
+    let description = "Warm jazz".len();
+    assert!(sing("a".repeat(4_000 - description)).is_ok());
+    assert_eq!(sing("a".repeat(4_001 - description)), too_long());
+    let fitting = (8 * 1024 - description) / "爱".len();
+    assert!(sing("爱".repeat(fitting)).is_ok());
+    assert_eq!(sing("爱".repeat(fitting + 1)), too_long());
+}
+
 #[test]
 fn the_other_labs_engine_refuses_the_options_of_this_one() {
     let options = InferenceOptions {

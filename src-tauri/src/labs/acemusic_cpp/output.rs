@@ -25,6 +25,8 @@ const NO_MEMORY: [&str; 4] = [
     "ErrorOutOfHostMemory",
     "not enough space in the buffer",
 ];
+/// The supervisor adds this when a signal ended the engine. Its own exit code is then 1, as after an error.
+const CRASHED: &str = "Engine exited: ";
 const MAX_LINE_BYTES: u64 = 16 * 1024;
 
 /// Follows the error output of one process while it grows.
@@ -35,6 +37,8 @@ pub(super) struct Output {
     /// Backends the engine lists when it does not know the requested one.
     pub devices: Option<Vec<String>>,
     pub failure: Option<Failure>,
+    /// Only macOS and Linux tell. On Windows the exit code does.
+    pub crashed: bool,
 }
 
 /// The first message that explains why the engine stopped.
@@ -51,6 +55,7 @@ impl Output {
             stages,
             devices: None,
             failure: None,
+            crashed: false,
         }
     }
 
@@ -96,6 +101,7 @@ impl Output {
         if let Some((_, devices)) = message.split_once(DEVICES) {
             self.devices = Some(devices.split_whitespace().map(Into::into).collect());
         }
+        self.crashed |= message.contains(CRASHED);
         if self.failure.is_none() {
             self.failure = failure(message);
         }

@@ -91,10 +91,22 @@ impl Run<'_> {
 }
 
 /// The report of the latest run in the form testers copy it. `T` drops everything it does not know.
+/// Builds without the engine do not even open a report that a Develop build left behind.
 pub(super) fn latest<T: DeserializeOwned + Serialize>(
     engine: LabsEngine,
     data: &Path,
 ) -> Option<String> {
+    latest_if::<T>(engine.offered(), engine, data)
+}
+
+fn latest_if<T: DeserializeOwned + Serialize>(
+    offered: bool,
+    engine: LabsEngine,
+    data: &Path,
+) -> Option<String> {
+    if !offered {
+        return None;
+    }
     let content = std::fs::read(file(engine, data)).ok()?;
     let report: Report<T> = serde_json::from_slice(&content).ok()?;
     serde_json::to_string_pretty(&report).ok()
@@ -125,5 +137,31 @@ fn result_code(engine: LabsEngine, error: &Error) -> String {
         Error::Message(code) if engine.owns(code) => code.clone(),
         Error::Cancelled => "cancelled".into(),
         _ => "app_error".into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    #[test]
+    fn other_builds_do_not_read_a_report_left_by_a_develop_build() {
+        let data = tempfile::tempdir().unwrap();
+        std::fs::create_dir(data.path().join("logs")).unwrap();
+        for engine in LabsEngine::ALL {
+            let run = Run {
+                engine,
+                engine_revision: "c0ffee",
+                song: None,
+                elapsed_seconds: 1.0,
+                exit_code: Some(0),
+                failure: None,
+            };
+            run.keep_report(json!({}), data.path());
+            let read = |offered| latest_if::<Value>(offered, engine, data.path());
+            assert!(read(true).unwrap().contains("c0ffee"), "{engine:?}");
+            assert_eq!(read(false), None, "{engine:?}");
+        }
     }
 }

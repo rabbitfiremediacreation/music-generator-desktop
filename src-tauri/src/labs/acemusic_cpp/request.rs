@@ -4,6 +4,7 @@ use super::{
 };
 use crate::{
     error::{Error, Result},
+    generation_limits::exceeds_native_text,
     types::GenerateRequest,
 };
 use serde::{Deserialize, Serialize};
@@ -49,6 +50,10 @@ impl EngineRequest {
         let options = request.flash.clone().unwrap_or_default();
         if !request::is_supported(request, &options) {
             return Err(error("unsupported_option"));
+        }
+        // The queue refuses such a text too, but only with a message for all engines.
+        if exceeds_native_text(request, caption) {
+            return Err(error("text_too_long"));
         }
         let caption = request::composed(caption);
         let lyrics = match request.instrumental {

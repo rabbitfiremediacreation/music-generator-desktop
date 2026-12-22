@@ -26,6 +26,9 @@ const LIST_DEVICES: [&str; 8] = [
     "none",
 ];
 
+/// Exit code of the engine after it refused a device name.
+const UNKNOWN_DEVICE: i32 = 1;
+
 /// Asks the engine whether it can use a graphics card. This needs no model files.
 pub struct Check<'a> {
     pub executable: &'a Path,
@@ -62,11 +65,15 @@ impl Check<'_> {
     }
 }
 
-/// An engine that cannot even list its devices found no working Vulkan driver.
+/// An engine that cannot even list its devices found no working Vulkan driver. One that lists a card and
+/// then ends in another way than expected cannot be trusted with it.
 fn verdict(ended: &Ended) -> Result<()> {
     let mut devices = ended.output.devices.iter().flatten();
-    devices
-        .any(|device| device == DEVICE)
-        .then_some(())
-        .ok_or_else(|| LabsEngine::AcemusicCpp.error("device_unavailable"))
+    if !devices.any(|device| device == DEVICE) {
+        return Err(LabsEngine::AcemusicCpp.error("device_unavailable"));
+    }
+    if ended.output.crashed || ended.exit_code != Some(UNKNOWN_DEVICE) {
+        return Err(LabsEngine::AcemusicCpp.error("inference_failed"));
+    }
+    Ok(())
 }

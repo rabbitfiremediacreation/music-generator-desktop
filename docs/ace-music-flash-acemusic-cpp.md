@@ -41,12 +41,14 @@ Rust prüft Build und Schalter beim Einreihen und noch einmal beim Start jedes S
 
 | Angabe | Umfang |
 | --- | --- |
-| Beschreibung und Songtext | zusammen höchstens 4.000 Zeichen, der Songtext ist optional |
+| Beschreibung und Songtext | zusammen höchstens 4.000 Zeichen und zugleich höchstens 8 KiB, der Songtext ist optional |
 | Länge | 5 bis 600 ganze Sekunden |
 | Tempo, Tonart, Takt, Sprache | vorgeben oder dem Modell überlassen |
 | Seed | frei oder zufällig |
 | `Q8_0` oder `BF16` | 6,01 GB oder 10,53 GB Download, voreingestellt ist `Q8_0` |
 | `Low VRAM` | hält immer nur ein Modell auf der Grafikkarte, voreingestellt ist aus |
+
+Die 4.000 Zeichen setzt die Engine, die 8 KiB gelten in der App für alle nativen Engines. Umlaute belegen zwei Byte, chinesische, japanische und koreanische Zeichen meist drei. Davon passen also rund 2.700.
 
 Die letzten beiden Angaben stehen im eingeklappten Bereich **Gewichte und Grafikspeicher**.
 
@@ -87,6 +89,8 @@ acemusic.cpp bringt zwei Programme mit. Die App verwendet `am-synth`, das genau 
 ## Testbericht
 
 Nach jedem Song und nach jeder Prüfung der Grafikkarte zeigt das Labs-Fenster einen Bericht zum Kopieren, auch nach einem Fehler. Er enthält Ergebnis oder Fehlercode, Grafikkarten, Zeiten, Quantisierung, Low VRAM, Betriebssystem, Engine-Commit und App-Build. Beschreibungen, Songtexte, Pfade und Tokens gehören nicht dazu. Die App sendet ihn nicht.
+
+Unter macOS und Linux steht nach einem Absturz der Engine der Exitcode 1 im Bericht, genau wie nach einem Fehler, den sie selbst meldet. Bei einem Song lässt der Bericht deshalb offen, was von beidem es war. Die Prüfung der Grafikkarte erkennt einen Absturz trotzdem.
 
 ## Selbst bauen
 

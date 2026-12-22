@@ -7,7 +7,11 @@ use super::{
     stages::Stages,
 };
 use crate::{engine::progress::Progress, error::Result};
-use std::{path::Path, process::Command, time::Duration};
+use std::{
+    path::Path,
+    process::{Command, Stdio},
+    time::Duration,
+};
 use tokio_util::sync::CancellationToken;
 
 /// The first Vulkan card. The app chooses which one the engine sees. Without a card the engine
@@ -40,6 +44,7 @@ pub(super) struct Ended {
 
 impl Start<'_> {
     /// Run the engine and follow its messages. They stay available for the report when the run fails.
+    /// Its standard output would reach the log unread, so it is dropped.
     pub async fn run(
         &self,
         arguments: &[String],
@@ -61,6 +66,7 @@ impl Start<'_> {
         let configure = |command: &mut Command| {
             command
                 .envs(FULL_PRECISION.map(|name| (name, "1")))
+                .stdout(Stdio::null())
                 .stderr(stderr);
         };
         let report = |seconds| {
