@@ -22,7 +22,7 @@ struct Version {
 
 struct Loaded {
     version: Version,
-    /// Missing if the file cannot be read as a tokenizer.
+    /// Missing if the file is not a tokenizer.
     tokenizer: Option<Arc<Tokenizer>>,
 }
 
@@ -41,6 +41,7 @@ impl Tokenizers {
     }
 
     /// Callers that need a file which is still loading wait for it instead of reading it again.
+    /// A file that cannot be read right now is tried again next time.
     fn open(&self, file: PathBuf) -> Option<Arc<Tokenizer>> {
         let metadata = file.metadata().ok();
         let mut slot = self.slot();
@@ -54,7 +55,9 @@ impl Tokenizers {
             bytes: metadata.len(),
         };
         if slot.as_ref().is_none_or(|loaded| loaded.version != version) {
-            let tokenizer = load(&version.file).map(Arc::new);
+            *slot = None;
+            let content = std::fs::read(&version.file).ok()?;
+            let tokenizer = parse(&content).map(Arc::new);
             *slot = Some(Loaded { version, tokenizer });
         }
         slot.as_ref()?.tokenizer.clone()
@@ -62,8 +65,8 @@ impl Tokenizers {
 }
 
 /// The runners count the whole text, so nothing may be cut or padded.
-fn load(file: &Path) -> Option<Tokenizer> {
-    let mut tokenizer = Tokenizer::from_file(file).ok()?;
+fn parse(content: &[u8]) -> Option<Tokenizer> {
+    let mut tokenizer = Tokenizer::from_bytes(content).ok()?;
     tokenizer.with_padding(None).with_truncation(None).ok()?;
     Some(tokenizer)
 }

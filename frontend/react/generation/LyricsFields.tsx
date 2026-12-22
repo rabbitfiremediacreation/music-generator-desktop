@@ -92,7 +92,7 @@ export function LyricsFields({ values, update, mode, modes, provider, autoModel,
               update({ lyricsMode: "instrumental" });
             }
           }} />
-        <SongTextMeter id={`${id}Budget`} budget={budget} />
+        <SongTextMeter id={`${id}Budget`} budget={budget} announce={Boolean(budget?.description)} />
         {format.hint && <p className="small" id={`${id}Format`}>{format.hint}</p>}
         {format.tags.length > 0 && <div className="chips">
           {format.tags.map(tag => <button type="button" className="chip" key={tag} onClick={() => insertSection(tag)}>{tag}</button>)}

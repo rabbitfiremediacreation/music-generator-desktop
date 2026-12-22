@@ -123,6 +123,18 @@ it("shows the tokens at the description and the share of all texts at the lyrics
   expect(screen.queryByText(/noch nicht zählen/)).toBeNull();
 });
 
+it("announces the share of all texts once, at the lyrics where the description has its own count", async () => {
+  answer = ({ prompt }) => ({ ...none, text: bytes(prompt!.length), description: tokens(9, 512) });
+  mount(diffrhythm);
+  await screen.findByText("Noch 503 von 512 Token frei");
+  const said = () => [...document.querySelectorAll(".text-budget [role=status], .lyrics-settings [role=status]")].map(status => status.textContent).filter(Boolean);
+  expect(said()).toEqual([]);
+  for (const [length, text] of [[7500, "Platz für alle Texte: Fast voll"], [8193, "Platz für alle Texte: Zu lang"]] as const) {
+    describe("x".repeat(length));
+    await waitFor(() => expect(said()).toEqual([text]));
+  }
+});
+
 it("counts tempo, bars and negative prompt of a clip and names the text that is too long", async () => {
   answer = ({ prompt, mimetic: options }) => ({ ...none, text: bytes(20), description: tokens(prompt!.length, 128), negative_prompt: options?.negative_prompt ? tokens(129, 128) : null });
   mount(mimetic);

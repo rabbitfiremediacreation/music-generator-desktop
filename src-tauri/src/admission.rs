@@ -25,6 +25,8 @@ pub(crate) fn generate_for_current_profile(
     enqueue(state, request, true)
 }
 
+/// Everything is checked before the runtime is locked, because reading a source or a tokenizer takes time.
+/// The check under the lock then sees the settings that the job is queued with.
 fn enqueue(
     state: &AppState,
     mut request: GenerateRequest,
@@ -65,9 +67,9 @@ fn enqueue(
         ensure_flash_source(state, &selection, request)?;
         Ok(selection)
     };
+    state.runtime.check_enqueue()?;
+    validate_selection(&request)?;
     if request.remix.is_some() {
-        state.runtime.check_enqueue()?;
-        validate_selection(&request)?;
         let codec = crate::audio_export::codec_path(&state.resources);
         state.db.prepare_generation(&mut request, Some(&codec))?;
     }

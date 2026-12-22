@@ -303,3 +303,23 @@ it("counts the texts again after the installed models or their folder change", a
     await waitFor(() => expect(counted()).toBeGreaterThan(before));
   }
 });
+
+it.each(["models-changed", "settings-changed"])("drops a first count that was still running at %s", async event => {
+  const usual = mocks.invoke.getMockImplementation()!;
+  const count = (used: number) => ({ text: { used, limit: 100, unit: "characters" }, text_from_plan: false, plan_caption: null, description: null, negative_prompt: null, description_tokens: null });
+  let changed = false, finishFirst: (budget: unknown) => void = () => {};
+  const first = new Promise(resolve => { finishFirst = resolve; });
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name !== "song_text_budget") return usual(name, args);
+    return changed ? count(20) : first;
+  });
+  await mount();
+  await waitFor(() => expect(calls("song_text_budget").length).toBeGreaterThan(0));
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 300)); });
+  changed = true;
+  await act(async () => handlers.get(event)!({}));
+  expect((await screen.findAllByText("80 of 100 characters left")).length).toBeGreaterThan(0);
+  await act(async () => finishFirst(count(90)));
+  expect(screen.queryByText(/10 of 100 characters left/)).toBeNull();
+  expect(screen.getAllByText("80 of 100 characters left").length).toBeGreaterThan(0);
+});

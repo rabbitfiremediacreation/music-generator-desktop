@@ -151,6 +151,19 @@ fn an_unchanged_file_is_read_once() {
     assert!(Arc::ptr_eq(&first, &tokenizers.open(file).unwrap()));
 }
 
+#[cfg(unix)]
+#[test]
+fn a_file_that_was_locked_for_a_moment_is_read_again() {
+    use std::{fs::Permissions, os::unix::fs::PermissionsExt};
+    let root = tempfile::tempdir().unwrap();
+    let file = words(root.path(), MIMETIC);
+    let tokenizers = Tokenizers::default();
+    std::fs::set_permissions(&file, Permissions::from_mode(0o000)).unwrap();
+    assert!(tokenizers.open(file.clone()).is_none());
+    std::fs::set_permissions(&file, Permissions::from_mode(0o600)).unwrap();
+    assert!(tokenizers.open(file).is_some());
+}
+
 #[test]
 fn a_model_without_a_token_count_frees_the_tokenizer() {
     let root = tempfile::tempdir().unwrap();
@@ -195,25 +208,32 @@ fn install_words(data: &Path, models: &Path) {
 }
 
 /// Everything admission asks for apart from the engine itself, which never starts.
+/// `None` where this Mac cannot run Mimetic A0.
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-#[test]
-fn a_song_with_too_many_tokens_never_reaches_the_queue() {
-    let root = tempfile::tempdir().unwrap();
-    let (state, models) = state(root.path());
+fn mimetic_installed(root: &Path) -> Option<(AppState, PathBuf)> {
+    let (state, models) = state(root);
     let selection = selection(MIMETIC);
     let profile = catalog::catalog().profile(&selection).unwrap().clone();
-    if profile.platform(crate::hardware::inspect()).is_err() {
-        return;
-    }
+    profile.platform(crate::hardware::inspect()).ok()?;
     for file in [
         "engine/mimetic-synth",
         "engine/pytorch/PYTORCH_RUNTIME.json",
     ] {
-        let file = root.path().join(file);
+        let file = root.join(file);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, b"x").unwrap();
     }
-    crate::verification::install_for_test(root.path(), &models, &[selection]);
+    crate::verification::install_for_test(root, &models, &[selection]);
+    Some((state, models))
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn a_song_with_too_many_tokens_never_reaches_the_queue() {
+    let root = tempfile::tempdir().unwrap();
+    let Some((state, models)) = mimetic_installed(root.path()) else {
+        return;
+    };
     let generate = |words| admission::generate(&state, request(MIMETIC, words));
     assert_eq!(generate(500).unwrap().len(), 1);
     install_words(root.path(), &models);
@@ -221,6 +241,30 @@ fn a_song_with_too_many_tokens_never_reaches_the_queue() {
     assert_eq!(refused, "text_budget_description_too_long");
     assert_eq!(generate(124).unwrap().len(), 1);
     assert_eq!(state.db.queue().unwrap()["queued"], 2);
+}
+
+/// The test holds the tokenizer slot, as a file that is still loading would.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn a_loading_tokenizer_does_not_block_the_runtime() {
+    use std::{sync::mpsc, time::Duration};
+    let root = tempfile::tempdir().unwrap();
+    let Some((state, models)) = mimetic_installed(root.path()) else {
+        return;
+    };
+    install_words(root.path(), &models);
+    let (answer, answered) = mpsc::channel();
+    std::thread::scope(|scope| {
+        let loading = state.tokenizers.slot();
+        let song = scope.spawn(|| admission::generate(&state, request(MIMETIC, 3)));
+        std::thread::sleep(Duration::from_millis(500));
+        scope.spawn(|| answer.send(state.runtime.is_busy()));
+        let free = answered.recv_timeout(Duration::from_secs(5));
+        assert!(!song.is_finished());
+        drop(loading);
+        assert_eq!(free, Ok(false));
+        assert_eq!(song.join().unwrap().unwrap().len(), 1);
+    });
 }
 
 #[derive(Deserialize)]

@@ -326,7 +326,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         value={values.style} onChange={style => update({ style })}
         onRoll={abilities.reference_audio ? undefined : () => update({ style: randomStyle(instrumental) })} />
       <div className="text-budget">
-        <SongTextMeter id="text-budget" budget={descriptionBudget} announce />
+        <SongTextMeter id="text-budget" budget={descriptionBudget} announce={!budget?.description} />
         <DescriptionTokens budget={budget} />
         {countsRolledPrompt && <p id="text-budget-rolled" className="small">{t("text_budget_rolled")}</p>}
       </div>
