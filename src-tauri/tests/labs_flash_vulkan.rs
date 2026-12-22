@@ -12,6 +12,7 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
+const FAST_MODE: &str = "ONE_FLASH_FAST_VULKAN";
 const LYRICS: &str = "[verse]\nsecret lyrics";
 
 fn main() {
@@ -24,6 +25,7 @@ fn main() {
         Some("--graphics-probe") => std::process::exit(1),
         _ => {}
     }
+    std::env::set_var(FAST_MODE, "1");
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -46,6 +48,10 @@ fn stand_in(arguments: &[String]) -> i32 {
         ["--draft", "--model", "--request", "--output"]
     );
     assert!(!Path::new(song).exists(), "the output must be a new file");
+    assert!(
+        std::env::var_os(FAST_MODE).is_none(),
+        "fast mode distorts lyrics"
+    );
     let request: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
     let failure = |exit_code: i32, code: &str| {
         let message = format!("Cannot use {folder} for {}", request["caption"]);
@@ -75,9 +81,12 @@ fn stand_in(arguments: &[String]) -> i32 {
     0
 }
 
-/// Show signs of life until the app ends the process.
+/// Show signs of life until the app ends the process. Like the engine, leave a probe folder next to the song.
 fn hang(folder: &Path, song: &Path) {
     std::fs::write(song, b"partial").unwrap();
+    let probe = song.with_extension("probe");
+    std::fs::create_dir(&probe).unwrap();
+    std::fs::write(probe.join("probe"), b"").unwrap();
     for beat in 0..1_200 {
         std::fs::write(folder.join("alive"), beat.to_string()).unwrap();
         std::thread::sleep(Duration::from_millis(50));

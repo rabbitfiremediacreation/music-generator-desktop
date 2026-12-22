@@ -16,6 +16,8 @@ use std::{
 use tokio_util::sync::CancellationToken;
 
 const LOG: &str = "flash-vulkan.log";
+/// Lets the engine use faster Vulkan features that distort lyrics. The app never passes it on.
+const FAST_MODE: &str = "ONE_FLASH_FAST_VULKAN";
 const POLL: Duration = Duration::from_millis(200);
 
 /// A native engine that renders one song per process.
@@ -110,6 +112,7 @@ impl Engine<'_> {
             OwnedProcess::spawn_configured(self.executable, &arguments, &log, |command| {
                 command
                     .envs(crate::hardware::vulkan_environment().iter().cloned())
+                    .env_remove(FAST_MODE)
                     .stdout(stdout);
             })?;
         let started = Instant::now();
