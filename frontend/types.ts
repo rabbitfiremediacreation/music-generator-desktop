@@ -20,6 +20,7 @@ export interface Settings {
   expert_mode: boolean;
   generate_cover_art?: boolean;
   labs_new_lyrics?: boolean;
+  labs_flash_vulkan?: boolean;
   cover_art_supported?: boolean;
   cover_art_installed?: boolean;
   update_stream: UpdateStream;
@@ -349,7 +350,7 @@ export interface ModelCatalog {
   models_dir: string; busy: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "stem_engine">>;
+export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_flash_vulkan" | "stem_engine">>;
 
 /** Export content and dialog labels; the destination is chosen in the backend's native dialog. */
 export interface ExportRequest { kind: "audio" | "midi" | "score_midi" | "lyrics" | "zip"; id: string | null; folder: string | null; filename: string; title: string; format?: AudioFormat }

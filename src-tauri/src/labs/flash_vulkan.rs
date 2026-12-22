@@ -34,6 +34,8 @@ const OFFICIAL: &str = "ace-music-flash-bf16";
 const SYNTHESIS: &str = "ace-music-flash-vulkan-bf16";
 /// The engine renders up to 30.72 seconds. The app offers whole seconds.
 const MAX_SECONDS: u32 = 30;
+/// How long a slow graphics card needs is unknown, so a shorter time limit does not apply here.
+const MINIMUM_TIMEOUT_MINUTES: f64 = 120.0;
 /// A computer sold with 16 GB reports slightly less.
 const MINIMUM_RAM_BYTES: u64 = 15 << 30;
 
@@ -96,12 +98,13 @@ pub(crate) async fn generate(
 ) -> Result<(Vec<u8>, String, Value)> {
     let request: GenerateRequest = serde_json::from_value(params.clone())?;
     let caption = crate::model_conditioning::saved(params).unwrap_or(&request.caption);
+    let minutes = settings.timeout_minutes.max(MINIMUM_TIMEOUT_MINUTES);
     let engine = Engine {
         executable,
         revision: &runtime().revision,
         model_folder: &Path::new(&settings.models_dir).join(crate::flash::MODEL_FOLDER),
         data_root,
-        timeout: Duration::from_secs_f64(settings.timeout_minutes * 60.0),
+        timeout: Duration::from_secs_f64(minutes * 60.0),
     };
     let request = EngineRequest::new(&request, caption)?;
     let (audio, mut metadata) = engine.run(&request, cancel, progress).await?;

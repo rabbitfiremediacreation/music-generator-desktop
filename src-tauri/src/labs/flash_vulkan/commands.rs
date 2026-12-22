@@ -23,8 +23,6 @@ pub(crate) struct Status {
     missing_bytes: u64,
     free_bytes: Option<u64>,
     max_seconds: u32,
-    /// Report of the latest run, exactly as it is copied.
-    report: Option<String>,
 }
 
 /// `None` hides the feature in builds and on computers that do not offer it.
@@ -45,7 +43,6 @@ pub(super) fn status(state: &AppState) -> Result<Option<Status>> {
         missing_bytes: catalog::missing_bytes(folder, &models),
         free_bytes: fs2::available_space(folder).ok(),
         max_seconds: MAX_SECONDS,
-        report: report::latest(&state.db.root),
         selection,
     }))
 }
@@ -58,6 +55,12 @@ pub(crate) async fn labs_flash_vulkan_status(
     tokio::task::spawn_blocking(move || status(&state))
         .await
         .map_err(|error| message(error.to_string()))?
+}
+
+/// Report of the latest run, exactly as testers copy it.
+#[tauri::command]
+pub(crate) fn labs_flash_vulkan_report(state: State<'_, Arc<AppState>>) -> Option<String> {
+    report::latest(&state.db.root)
 }
 
 /// Download or verify the official weights. The active model stays as it is.

@@ -122,10 +122,7 @@ impl Engine<'_> {
                 });
             }
             if started.elapsed() >= self.timeout {
-                return Err(Error::EngineTimeout {
-                    operation: "ACE Music v1 Flash (Vulkan)".into(),
-                    minutes: self.timeout.as_secs() / 60,
-                });
+                return Err(message("flash_vulkan_timeout"));
             }
             let elapsed_seconds = started.elapsed().as_secs();
             if reported.replace(elapsed_seconds) != Some(elapsed_seconds) {

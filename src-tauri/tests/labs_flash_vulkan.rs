@@ -262,9 +262,9 @@ async fn a_run_that_takes_too_long_is_stopped() {
         ..Studio::new()
     };
     let result = studio.run("hang", &CancellationToken::new()).await;
-    assert!(matches!(result, Err(Error::EngineTimeout { .. })));
+    assert!(matches!(result, Err(Error::Message(code)) if code == "flash_vulkan_timeout"));
     assert_stopped(&studio.models.path().join("alive")).await;
-    assert_eq!(studio.report()["result"], "timeout");
+    assert_eq!(studio.report()["result"], "flash_vulkan_timeout");
     studio.assert_clean("hang");
 }
 

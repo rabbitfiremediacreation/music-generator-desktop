@@ -100,6 +100,7 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
       update_stream: draft.update_stream,
       generate_cover_art: draft.generate_cover_art,
       labs_new_lyrics: draft.labs_new_lyrics,
+      labs_flash_vulkan: draft.labs_flash_vulkan,
       stem_engine: draft.stem_engine,
     });
     setSaving(true); setFailure(undefined); setStatus("");

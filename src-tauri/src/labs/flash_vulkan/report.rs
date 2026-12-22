@@ -76,7 +76,6 @@ fn result_code(error: &Error) -> String {
     match error {
         Error::Message(code) if code.starts_with("flash_vulkan_") => code.clone(),
         Error::Cancelled => "cancelled".into(),
-        Error::EngineTimeout { .. } => "timeout".into(),
         _ => "app_error".into(),
     }
 }

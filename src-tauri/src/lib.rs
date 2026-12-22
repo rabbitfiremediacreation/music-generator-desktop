@@ -290,6 +290,7 @@ pub fn run() {
             flash::commands::flash_arrange_score,
             labs::flash_vulkan::commands::labs_flash_vulkan_status,
             labs::flash_vulkan::commands::labs_flash_vulkan_download,
+            labs::flash_vulkan::commands::labs_flash_vulkan_report,
             vision::install::download_vision_model,
             vision::install::disable_vision_model,
             vision::suggest_music_from_images,

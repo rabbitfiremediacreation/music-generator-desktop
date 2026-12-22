@@ -6,6 +6,7 @@ export const labsKeys = [
   "labs_new_lyrics", "labs_new_lyrics_warning", "labs_new_lyrics_hint", "labs_disabled",
   "stem_new_lyrics", "stem_new_lyrics_track", "stem_new_lyrics_source", "stem_new_lyrics_text", "stem_new_lyrics_voice",
   "stem_new_lyrics_hint", "stem_new_lyrics_model", "stem_new_lyrics_invalid",
+  "labs_flash_vulkan", "labs_flash_vulkan_warning", "labs_flash_vulkan_hint", "labs_flash_vulkan_save", "labs_flash_vulkan_open",
 ] as const;
 
 export const labsTranslations: Record<Language, readonly string[]> = {
@@ -19,6 +20,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Ähnlich viele Silben pro Zeile helfen. Jeder Versuch klingt anders, also probiere mehrere. Danach wird die Vorlage stummgeschaltet.",
     "Dafür brauchst du ACE-Step 1.5 SFT oder XL SFT. XL SFT traf den Text in unseren Tests besser.",
     "Gib einen neuen Text mit höchstens 10.000 Zeichen ein.",
+    "ACE Music v1 Flash mit Vulkan", "Auf echten Windows-Grafikkarten ungeprüft. Die Engine kann abstürzen oder Unsinn erzeugen.",
+    "Native Engine des Open-Source-Projekts OpenNativeEngines, ohne Hintergrunddienst und ohne Python. Sie stammt nicht von ACE Music und erzeugt Songs bis 30 Sekunden.",
+    "Speichere die Einstellungen. Danach öffnest du das Labs-Fenster hier.", "Labs-Fenster öffnen",
   ],
   en: [
     "Labs", "Try features that are still unfinished.",
@@ -30,6 +34,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "A similar number of syllables per line helps. Every attempt sounds different, so try several. The source track is muted afterwards.",
     "This requires ACE-Step 1.5 SFT or XL SFT. XL SFT matched the lyrics better in our tests.",
     "Enter new lyrics with up to 10,000 characters.",
+    "ACE Music v1 Flash with Vulkan", "Untested on real Windows graphics cards. The engine can crash or produce nonsense.",
+    "Native engine by the open-source project OpenNativeEngines, without a background service or Python. It is not made by ACE Music and generates songs of up to 30 seconds.",
+    "Save the settings. Then open the Labs window here.", "Open Labs window",
   ],
   es: [
     "Labs", "Prueba funciones que aún no están terminadas.",
@@ -41,6 +48,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Ayuda usar un número similar de sílabas por línea. Cada intento suena distinto, así que prueba varios. Después se silencia la pista original.",
     "Se necesita ACE-Step 1.5 SFT o XL SFT. En nuestras pruebas, XL SFT respetó mejor la letra.",
     "Introduce una letra nueva de hasta 10 000 caracteres.",
+    "ACE Music v1 Flash con Vulkan", "Sin probar en tarjetas gráficas reales con Windows. El motor puede fallar o generar resultados sin sentido.",
+    "Motor nativo del proyecto de código abierto OpenNativeEngines, sin servicio en segundo plano ni Python. No es de ACE Music y genera canciones de hasta 30 segundos.",
+    "Guarda los ajustes. Después podrás abrir aquí la ventana de Labs.", "Abrir la ventana de Labs",
   ],
   fr: [
     "Labs", "Essayez des fonctions encore inachevées.",
@@ -52,6 +62,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Un nombre de syllabes proche par ligne aide. Chaque essai sonne différemment, faites-en plusieurs. La piste d’origine est ensuite coupée.",
     "Il faut ACE-Step 1.5 SFT ou XL SFT. Dans nos tests, XL SFT respectait mieux les paroles.",
     "Saisissez de nouvelles paroles de 10 000 caractères au maximum.",
+    "ACE Music v1 Flash avec Vulkan", "Non testé sur de vraies cartes graphiques sous Windows. Le moteur peut planter ou produire n’importe quoi.",
+    "Moteur natif du projet open source OpenNativeEngines, sans service en arrière-plan ni Python. Il n’est pas développé par ACE Music et génère des morceaux de 30 secondes au maximum.",
+    "Enregistrez les paramètres. Vous pourrez ensuite ouvrir la fenêtre Labs ici.", "Ouvrir la fenêtre Labs",
   ],
   it: [
     "Labs", "Prova funzioni non ancora complete.",
@@ -63,6 +76,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Aiuta usare un numero simile di sillabe per riga. Ogni tentativo è diverso, quindi provane più di uno. Poi la traccia originale viene silenziata.",
     "Serve ACE-Step 1.5 SFT o XL SFT. Nei nostri test XL SFT ha rispettato meglio il testo.",
     "Inserisci un nuovo testo di massimo 10.000 caratteri.",
+    "ACE Music v1 Flash con Vulkan", "Non testato su schede grafiche reali con Windows. Il motore può bloccarsi o produrre risultati senza senso.",
+    "Motore nativo del progetto open source OpenNativeEngines, senza servizio in background e senza Python. Non è di ACE Music e genera brani fino a 30 secondi.",
+    "Salva le impostazioni. Poi potrai aprire qui la finestra Labs.", "Apri la finestra Labs",
   ],
   pt: [
     "Labs", "Experimente funções ainda inacabadas.",
@@ -74,6 +90,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Ajuda usar um número semelhante de sílabas por linha. Cada tentativa soa diferente, por isso experimente várias. Depois, a faixa original é silenciada.",
     "É necessário o ACE-Step 1.5 SFT ou XL SFT. Nos nossos testes, o XL SFT respeitou melhor a letra.",
     "Introduza uma nova letra com até 10 000 caracteres.",
+    "ACE Music v1 Flash com Vulkan", "Não testado em placas gráficas reais no Windows. O motor pode falhar ou gerar resultados sem sentido.",
+    "Motor nativo do projeto de código aberto OpenNativeEngines, sem serviço em segundo plano nem Python. Não é da ACE Music e gera músicas de até 30 segundos.",
+    "Guarde as definições. Depois pode abrir aqui a janela Labs.", "Abrir a janela Labs",
   ],
   tr: [
     "Labs", "Henüz tamamlanmamış özellikleri deneyin.",
@@ -85,6 +104,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Satır başına benzer hece sayısı yardımcı olur. Her deneme farklı duyulur, birkaç kez deneyin. Ardından kaynak parça sessize alınır.",
     "ACE-Step 1.5 SFT veya XL SFT gerekir. Testlerimizde XL SFT sözlere daha iyi uydu.",
     "En fazla 10.000 karakterlik yeni sözler girin.",
+    "Vulkan ile ACE Music v1 Flash", "Gerçek Windows ekran kartlarında denenmedi. Motor çökebilir veya anlamsız sonuçlar üretebilir.",
+    "Açık kaynaklı OpenNativeEngines projesinin yerel motoru; arka plan hizmeti ve Python gerektirmez. ACE Music tarafından geliştirilmemiştir ve en fazla 30 saniyelik şarkılar üretir.",
+    "Ayarları kaydedin. Ardından Labs penceresini buradan açabilirsiniz.", "Labs penceresini aç",
   ],
   pl: [
     "Labs", "Wypróbuj funkcje, które nie są jeszcze gotowe.",
@@ -96,6 +118,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Pomaga podobna liczba sylab w wierszu. Każda próba brzmi inaczej, więc wykonaj kilka. Potem ścieżka źródłowa zostanie wyciszona.",
     "Potrzebny jest ACE-Step 1.5 SFT lub XL SFT. W naszych testach XL SFT lepiej oddawał tekst.",
     "Wpisz nowy tekst o długości do 10 000 znaków.",
+    "ACE Music v1 Flash z Vulkanem", "Nie sprawdzono na prawdziwych kartach graficznych w systemie Windows. Silnik może się zawiesić albo wygenerować bezsensowny wynik.",
+    "Natywny silnik projektu open source OpenNativeEngines, bez usługi w tle i bez Pythona. Nie pochodzi od ACE Music i generuje utwory do 30 sekund.",
+    "Zapisz ustawienia. Potem otworzysz tutaj okno Labs.", "Otwórz okno Labs",
   ],
   ru: [
     "Labs", "Попробуйте ещё не завершённые функции.",
@@ -107,6 +132,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Помогает близкое число слогов в строке. Каждая попытка звучит по-разному, сделайте несколько. Затем исходная дорожка будет заглушена.",
     "Нужна модель ACE-Step 1.5 SFT или XL SFT. В наших тестах XL SFT точнее передавала текст.",
     "Введите новый текст длиной до 10 000 символов.",
+    "ACE Music v1 Flash с Vulkan", "Не проверено на настоящих видеокартах под Windows. Движок может аварийно завершиться или выдать бессмыслицу.",
+    "Нативный движок открытого проекта OpenNativeEngines, без фоновой службы и без Python. Он создан не ACE Music и генерирует песни длиной до 30 секунд.",
+    "Сохраните настройки. После этого окно Labs можно открыть здесь.", "Открыть окно Labs",
   ],
   uk: [
     "Labs", "Спробуйте ще не завершені функції.",
@@ -118,6 +146,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Допомагає подібна кількість складів у рядку. Кожна спроба звучить інакше, зробіть кілька. Потім вихідну доріжку буде вимкнено.",
     "Потрібна модель ACE-Step 1.5 SFT або XL SFT. У наших тестах XL SFT точніше передавала текст.",
     "Введіть новий текст довжиною до 10 000 символів.",
+    "ACE Music v1 Flash з Vulkan", "Не перевірено на справжніх відеокартах під Windows. Рушій може аварійно завершитися або видати нісенітницю.",
+    "Нативний рушій відкритого проєкту OpenNativeEngines, без фонової служби та без Python. Його створили не в ACE Music, він генерує пісні до 30 секунд.",
+    "Збережіть налаштування. Після цього вікно Labs можна відкрити тут.", "Відкрити вікно Labs",
   ],
   ja: [
     "Labs", "開発途中の機能を試せます。",
@@ -129,6 +160,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "1行の音節数を近づけるとうまくいきやすくなります。結果は毎回異なるため、何度か試してください。生成後、元のトラックはミュートされます。",
     "ACE-Step 1.5 SFTまたはXL SFTが必要です。テストではXL SFTのほうが歌詞を正確に歌いました。",
     "10,000文字以内で新しい歌詞を入力してください。",
+    "Vulkan版 ACE Music v1 Flash", "実際のWindows用グラフィックカードでは未検証です。エンジンがクラッシュしたり、意味のない音を生成したりすることがあります。",
+    "オープンソースプロジェクトOpenNativeEnginesのネイティブエンジンです。バックグラウンドサービスもPythonも使いません。ACE Musicが開発したものではなく、最長30秒の曲を生成します。",
+    "設定を保存すると、ここからLabsウィンドウを開けます。", "Labsウィンドウを開く",
   ],
   zh: [
     "Labs", "试用尚未完成的功能。",
@@ -140,6 +174,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "每行音节数相近会更有帮助。每次结果都不同，请多试几次。完成后，原音轨会被静音。",
     "需要 ACE-Step 1.5 SFT 或 XL SFT。在我们的测试中，XL SFT 更贴合歌词。",
     "请输入不超过 10,000 个字符的新歌词。",
+    "使用 Vulkan 的 ACE Music v1 Flash", "尚未在真实的 Windows 显卡上测试。引擎可能崩溃或生成无意义的结果。",
+    "开源项目 OpenNativeEngines 的原生引擎，无需后台服务和 Python。它并非由 ACE Music 开发，可生成最长 30 秒的歌曲。",
+    "请先保存设置，然后即可在此打开 Labs 窗口。", "打开 Labs 窗口",
   ],
 };
 
