@@ -4,6 +4,7 @@ pub mod drafter;
 pub mod kernel;
 pub mod language;
 pub mod lora;
+pub mod precision;
 pub mod qwen;
 pub mod snake;
 pub mod stream;

@@ -4,7 +4,9 @@ use super::{
     api::{Client, Info},
     environment,
     layout::Layout,
-    package, release,
+    package,
+    precision::DitPrecision,
+    release,
 };
 use crate::{
     engine::process::{self, OwnedProcess},
@@ -80,7 +82,7 @@ pub(super) struct Launch {
     pub models: PathBuf,
     /// Version the service has to report.
     pub version: String,
-    /// Precision switch of the selected variant.
+    /// Precision switch of the selected variant, for the language model and the text encoders.
     pub precision: Vec<String>,
     /// The user's model folder, which also holds the files of other models and LoRAs.
     models_dir: PathBuf,
@@ -88,6 +90,8 @@ pub(super) struct Launch {
     python: Option<PathBuf>,
     /// Loaded into the language model at the start, so another one needs another service.
     lora: Option<Adapter>,
+    pub dit_precision: DitPrecision,
+    low_vram: bool,
 }
 
 impl Launch {
@@ -109,6 +113,8 @@ impl Launch {
             models_dir: models_dir.into(),
             python: None,
             lora: None,
+            dit_precision: DitPrecision::default(),
+            low_vram: false,
         };
         Ok(match package::folder(layout.data()) {
             Some(folder) => launch.packaged(&folder),
@@ -141,6 +147,8 @@ impl Launch {
             models_dir: models_dir.into(),
             python: None,
             lora: None,
+            dit_precision: DitPrecision::default(),
+            low_vram: false,
         })
     }
 
@@ -148,12 +156,46 @@ impl Launch {
         Self { lora, ..self }
     }
 
-    /// A service that ends or fails while it starts. With a LoRA that is the likely reason.
+    /// What the user chose for the app's own engine.
+    pub fn with_engine_settings(self, dit_precision: DitPrecision, low_vram: bool) -> Self {
+        Self {
+            dit_precision,
+            low_vram,
+            ..self
+        }
+    }
+
+    /// The switches for everything that differs from the defaults. An engine package from before
+    /// they existed does not know them and still runs with the defaults.
+    fn engine_settings(&self) -> Vec<String> {
+        let mut arguments = Vec::new();
+        if self.dit_precision != DitPrecision::default() {
+            arguments.extend(["--dit-precision", self.dit_precision.name()].map(str::to_owned));
+        }
+        if self.low_vram {
+            arguments.extend(["--low-vram", "true"].map(str::to_owned));
+        }
+        arguments
+    }
+
+    /// A service that ends or fails while it starts. A LoRA or a changed engine setting is the
+    /// likely reason.
     fn failure(&self) -> Error {
         message(match self.lora {
             Some(_) => "flash_lora_failed",
+            None if !self.engine_settings().is_empty() => "flash_engine_settings_failed",
             None => "flash_start_failed",
         })
+    }
+
+    /// Whether a ready service computes what was asked for.
+    fn ensure_applied(&self, info: &Info) -> Result<()> {
+        adapter::ensure_applied(self.lora.as_ref(), info.lora.as_ref())?;
+        let same_precision = info.dit_precision.unwrap_or_default() == self.dit_precision;
+        let same_memory = info.low_vram.unwrap_or_default() == self.low_vram;
+        (same_precision && same_memory)
+            .then_some(())
+            .ok_or_else(|| message("flash_engine_settings_failed"))
     }
 
     /// Folder the sandbox of an engine package has to open; the publisher's own setup has none.
@@ -178,6 +220,7 @@ impl Launch {
         }
         arguments.extend(self.precision.iter().cloned());
         arguments.extend(self.lora.iter().flat_map(Adapter::arguments));
+        arguments.extend(self.engine_settings());
         arguments
     }
 
@@ -437,15 +480,13 @@ async fn wait_ready(running: &mut Running, cancel: &CancellationToken) -> Result
     let started = Instant::now();
     let mut woken = false;
     loop {
-        let Info {
-            readiness, lora, ..
-        } = match running.client.info().await {
+        let info = match running.client.info().await {
             Ok(info) => info,
             Err(_) if !running.alive() => return Err(running.launch.failure()),
             Err(error) => return Err(error),
         };
-        match readiness.as_str() {
-            "ready" => return adapter::ensure_applied(running.launch.lora.as_ref(), lora.as_ref()),
+        match info.readiness.as_str() {
+            "ready" => return running.launch.ensure_applied(&info),
             "failed" => return Err(running.launch.failure()),
             "cold" if !woken => {
                 running.client.wake().await?;

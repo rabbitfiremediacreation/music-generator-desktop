@@ -228,3 +228,42 @@ impl Norm {
         &self.weight
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One made-up layer in BF16, as the official files store the diffusion transformer.
+    fn weights() -> Weights {
+        let values: Vec<f32> = (0..256).map(|index| (index as f32 * 0.7).sin()).collect();
+        let weight = Array::from_slice(&values, &[4, 64]);
+        let weight = weight.as_dtype(Dtype::Bfloat16).unwrap();
+        Weights(HashMap::from([("layer.weight".into(), weight)]))
+    }
+
+    #[test]
+    fn a_layer_stays_as_published_unless_bits_are_asked_for() {
+        let published = weights().take("layer.weight").unwrap();
+        let full = Linear::load(&mut weights(), "layer", None).unwrap();
+        let Linear::Full(weight) = &full else {
+            panic!("The layer was quantized");
+        };
+        assert_eq!(weight.dtype(), Dtype::Bfloat16);
+        let difference = (weight - &published).abs().unwrap().max(None).unwrap();
+        let difference = difference.as_dtype(Dtype::Float32).unwrap();
+        assert_eq!(difference.item_exact::<f32>(), 0.0);
+
+        let x = ops::ones_dtype(&[1, 64], Dtype::Bfloat16).unwrap();
+        let exact = full.forward(&x).unwrap();
+        let mut errors = Vec::new();
+        for bits in [8, 4] {
+            let packed = Linear::load(&mut weights(), "layer", Some(bits)).unwrap();
+            assert!(matches!(&packed, Linear::Quantized(quantized) if quantized.bits == bits));
+            let output = packed.forward(&x).unwrap();
+            assert_eq!(output.dtype(), Dtype::Bfloat16);
+            let error = (output - &exact).abs().unwrap().max(None).unwrap();
+            errors.push(error.as_dtype(Dtype::Float32).unwrap().item_exact::<f32>());
+        }
+        assert!(errors[0] < 0.2 && errors[1] < 3.0, "{errors:?}");
+    }
+}

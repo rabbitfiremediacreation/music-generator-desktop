@@ -18,9 +18,14 @@ function facts(result_meta: Record<string, unknown>) {
 
 it("names engine, commit, quantization and Low VRAM of a Labs song", () => {
   const shown = facts({ runtime: "acemusic.cpp", runtime_revision: "33b15b042f7fd0e47765f991e8817ac7d153216d", quantization: "Q8_0", low_vram: true });
-  expect(shown).toEqual(expect.arrayContaining(["acemusic.cpp 33b15b04", "Q8_0", "Low VRAM"]));
+  expect(shown).toEqual(["acemusic.cpp 33b15b04", "Q8_0", "Low VRAM"]);
 });
 
 it("mentions Low VRAM only if it was on", () => {
   expect(facts({ runtime: "acemusic.cpp", quantization: "BF16", low_vram: false })).not.toContain("Low VRAM");
+});
+
+it("names the DiT precision and Low VRAM of a native MLX song once", () => {
+  const shown = facts({ runtime: "flash-mlx", flash: { dit_precision: "8-bit", low_vram: true } });
+  expect(shown).toEqual(["flash-mlx", "DiT precision 8-bit", "Low VRAM"]);
 });

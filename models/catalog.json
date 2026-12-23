@@ -2799,6 +2799,10 @@
         "license_url": "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/engines/flash-mlx/LICENSE",
         "executable": "engine/flash-mlx/flash-mlx"
       },
+      "engine_settings": {
+        "dit_precision": ["BF16", "8-bit", "4-bit"],
+        "low_vram": true
+      },
       "experimental": true,
       "runtime_note": "flash_native_note",
       "upstream_sources": [
@@ -2901,6 +2905,10 @@
         "license": "Apache-2.0",
         "license_url": "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/engines/flash-mlx/LICENSE",
         "executable": "engine/flash-mlx/flash-mlx"
+      },
+      "engine_settings": {
+        "dit_precision": ["BF16", "8-bit", "4-bit"],
+        "low_vram": true
       },
       "experimental": true,
       "runtime_note": "flash_native_note",

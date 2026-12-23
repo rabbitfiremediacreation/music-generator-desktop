@@ -16,7 +16,7 @@ import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCa
 export function installBrowserPreview() {
   const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
   const profiles = catalog.profiles.map(profile => ({ ...profile, ...(profile.capabilities.flash_options
-    ? { available: false, engine_installed: false, unavailable_reason: "flash_consent_required" }
+    ? { available: false, engine_installed: !profile.capabilities.flash_service, unavailable_reason: "flash_consent_required" }
     : { available: true, engine_installed: true }) }));
   const recommendations = catalog.basic_models.synthesis.map(synthesis => ({ ...standard, synthesis }));
   const [, owner, repository, , revision] = new URL(catalog.base_url).pathname.split("/");
@@ -31,7 +31,7 @@ export function installBrowserPreview() {
       selection: profile, provider: model.provider, role: model.role, family: model.family, precision: model.precision,
     }];
   });
-  let settings: Settings = { ...setupFixture.settings, setup_complete: true, expert_mode: true, mp3_available: true, recommended_profiles: recommendations };
+  let settings: Settings = { ...setupFixture.settings, setup_complete: true, expert_mode: true, flash_dit_precision: "BF16", flash_low_vram: false, mp3_available: true, recommended_profiles: recommendations };
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;

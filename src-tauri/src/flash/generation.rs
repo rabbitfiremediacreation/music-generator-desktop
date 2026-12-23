@@ -7,6 +7,7 @@ use super::{
     },
     jobs::{Job, Jobs},
     layout::Layout,
+    precision::DitPrecision,
     release,
     retake::{is_resumable, requested, source},
     service::Launch,
@@ -198,7 +199,8 @@ pub(crate) async fn generate(
     let layout = Layout::new(&db.root);
     let (models, variant) = (Path::new(&settings.models_dir), &selection.synthesis);
     let launch = match native {
-        Some(engine) => Launch::native(engine.program, engine.version, models, variant)?,
+        Some(engine) => Launch::native(engine.program, engine.version, models, variant)?
+            .with_engine_settings(DitPrecision::saved(params)?, settings.flash_low_vram),
         None => Launch::new(&layout, models, variant)?,
     }
     .with_lora(Adapter::saved(&db.root, models, selection, params)?);
@@ -437,6 +439,8 @@ impl Run<'_> {
                 "session_id": session,
                 "model_revision": release::MODEL_REVISION,
                 "precision": info.flash_precision,
+                "dit_precision": info.dit_precision,
+                "low_vram": info.low_vram,
                 "audio_backend": info.audio_backend,
                 "audio_device": info.audio_device,
                 "plan": track.plan,

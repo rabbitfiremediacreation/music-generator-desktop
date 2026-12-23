@@ -57,3 +57,9 @@
 .flash-rerender-menu .engine-update-hint { display: block; width: 0; min-width: 100%; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
 .flash-rerender-menu .engine-update-hint .small { display: block; padding: 0 9px 4px; }
 .flash-version-note { margin: 0 0 12px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+
+.flash-engine-settings { margin-top: 24px; }
+.flash-engine-settings > summary { text-transform: none; letter-spacing: normal; }
+.flash-engine-settings[open] > summary { margin-bottom: 18px; }
+.flash-engine-settings p { margin: 0; }
+#settingsDlg .flash-engine-settings select { max-width: 160px; }

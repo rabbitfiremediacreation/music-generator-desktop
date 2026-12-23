@@ -1,5 +1,5 @@
 //! Typed client for the official local service. It only ever talks to the loopback interface.
-use super::{sampler::Sampler, sampling::Sampling};
+use super::{precision::DitPrecision, sampler::Sampler, sampling::Sampling};
 use crate::error::{message, Error, Result};
 use reqwest::{Method, StatusCode};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -44,6 +44,9 @@ pub(super) struct Info {
     pub audio_device: Option<String>,
     /// The LoRA the language model computes with, known once the service is ready.
     pub lora: Option<Applied>,
+    /// Only from the app's own engine, and only since it can compute with others than the default.
+    pub dit_precision: Option<DitPrecision>,
+    pub low_vram: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]

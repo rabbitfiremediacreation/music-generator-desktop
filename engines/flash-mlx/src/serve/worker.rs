@@ -1,14 +1,21 @@
 //! The one thread that owns the models: it loads them when a song needs them, keeps them
-//! between songs and releases them after a while without work.
+//! between songs and releases them after a while without work. With little memory it holds
+//! only the models that are computing.
 
-use super::session::{Session, Status, Wish, FRAME_RATE};
+use super::session::{Record, Session, Status, Wish, FRAME_RATE};
 use crate::{
     condition::Texts,
-    model::{decoder::SAMPLES_PER_FRAME, dit::Condition, lora::Source},
+    model::{
+        decoder::SAMPLES_PER_FRAME,
+        dit::Condition,
+        lora::{Pairs, Source},
+        precision::DitPrecision,
+    },
     plan::Plan,
     render::{Renderer, Sink, Take},
-    stages::{Composer, Event, Listener, Outcome},
+    stages::{Composer, Event, Listener, Outcome, State},
     timeline::Timeline,
+    tokens::Text,
 };
 use anyhow::{Context, Result};
 use std::{
@@ -25,7 +32,7 @@ use std::{
 const IDLE: Duration = Duration::from_secs(10 * 60);
 
 pub enum Job {
-    /// Load the models ahead of the first song.
+    /// Get ready ahead of the first song.
     Wake,
     Run(Arc<Session>),
 }
@@ -47,9 +54,19 @@ impl Readiness {
     }
 }
 
+/// The models in memory: those that write a song and those that render it.
+#[derive(Default)]
 struct Models {
-    composer: Composer,
-    renderer: Renderer,
+    composer: Option<Composer>,
+    renderer: Option<Renderer>,
+}
+
+impl Models {
+    /// Give the memory of every model back.
+    fn release(&mut self) {
+        *self = Self::default();
+        let _ = mlx_rs::memory::clear_cache();
+    }
 }
 
 pub struct Worker {
@@ -59,6 +76,10 @@ pub struct Worker {
     pub bits: i32,
     /// Stays in the language model for as long as the service runs.
     pub lora: Option<Source>,
+    pub dit_precision: DitPrecision,
+    /// Release the models that write a song before those that render it are loaded, and all of
+    /// them after the song. A song is written to its end first, so nothing else changes.
+    pub low_vram: bool,
     pub readiness: Arc<Readiness>,
 }
 
@@ -114,22 +135,22 @@ impl Sink for Follower<'_> {
 impl Worker {
     /// Work through the jobs until the service drops its end of the queue.
     pub fn run(self, jobs: Receiver<Job>) {
-        let mut models = None;
+        let mut models = Models::default();
         loop {
             match jobs.recv_timeout(IDLE) {
-                Ok(Job::Wake) => {
-                    let _ = self.loaded(&mut models);
-                }
+                Ok(Job::Wake) => self.wake(&mut models),
                 Ok(Job::Run(session)) => {
                     if let Err(error) = self.song(&mut models, &session) {
                         session.fail(&format!("{error:#}"));
                         eprintln!("flash-mlx: a song failed");
                     }
+                    if self.low_vram {
+                        self.release(&mut models);
+                    }
                 }
                 Err(RecvTimeoutError::Timeout) => {
-                    if models.take().is_some() {
-                        let _ = mlx_rs::memory::clear_cache();
-                        self.readiness.set("cold");
+                    if models.composer.is_some() {
+                        self.release(&mut models);
                     }
                 }
                 Err(RecvTimeoutError::Disconnected) => return,
@@ -137,44 +158,102 @@ impl Worker {
         }
     }
 
-    fn loaded<'a>(&self, models: &'a mut Option<Models>) -> Result<&'a Models> {
-        if models.is_none() {
+    fn release(&self, models: &mut Models) {
+        models.release();
+        self.readiness.set("cold");
+    }
+
+    /// Load the models ahead of the first song. With little memory they wait for the song, and
+    /// only the LoRA is checked.
+    fn wake(&self, models: &mut Models) {
+        if self.low_vram {
+            let usable = self.adapter().is_ok();
+            self.readiness.set(if usable { "ready" } else { "failed" });
+        } else {
+            let _ = self.prepare(models);
+        }
+    }
+
+    /// Load what a song starts with.
+    fn prepare(&self, models: &mut Models) -> Result<()> {
+        if models.composer.is_none() {
             self.readiness.set("loading");
             let opened = self.open();
             self.readiness
                 .set(if opened.is_ok() { "ready" } else { "failed" });
-            *models = Some(opened?);
+            *models = opened?;
         }
-        models.as_ref().context("The models are not loaded")
+        Ok(())
     }
 
     fn open(&self) -> Result<Models> {
-        let language = self.models.join(format!("lm-mlx-{}bit", self.bits));
         let drafter = self.models.join("drafter");
-        let adapter = self.lora.as_ref().map(Source::load).transpose()?;
+        let adapter = self.adapter()?;
+        let composer = Composer::open(&self.language_model(), &drafter, self.bits, adapter)?;
+        let renderer = (!self.low_vram).then(|| self.open_renderer()).transpose()?;
         Ok(Models {
-            composer: Composer::open(&language, &drafter, self.bits, adapter)?,
-            renderer: Renderer::open(&self.models)?,
+            composer: Some(composer),
+            renderer,
         })
     }
 
+    fn adapter(&self) -> Result<Option<Pairs>> {
+        self.lora.as_ref().map(Source::load).transpose()
+    }
+
+    fn language_model(&self) -> PathBuf {
+        self.models.join(format!("lm-mlx-{}bit", self.bits))
+    }
+
+    fn open_renderer(&self) -> Result<Renderer> {
+        Renderer::open(&self.models, self.dit_precision)
+    }
+
+    /// Write the music of `record` from where it stands. None when the user interrupts it.
+    /// With little memory, music that is already written loads no models.
+    fn compose(
+        &self,
+        models: &mut Models,
+        record: &Record,
+        follower: &mut Follower,
+    ) -> Result<Option<State>> {
+        let (song, mut state) = (&record.request.song, record.state.clone());
+        if self.low_vram && state.complete && record.cut.is_none() {
+            return Ok(Some(state));
+        }
+        self.prepare(models)?;
+        let composer = models
+            .composer
+            .as_ref()
+            .context("The models are not loaded")?;
+        if let Some(frames) = record.cut {
+            state.rewind(frames, composer.text().music())?;
+            if record.extends.is_some() {
+                let seconds = frames as f64 / FRAME_RATE;
+                composer.extend(song, &mut state, seconds)?;
+            }
+            follower.session.checkpoint(&state)?;
+        }
+        let outcome = composer.write(song, &mut state, follower)?;
+        Ok((outcome == Outcome::Complete).then_some(state))
+    }
+
+    /// The token ids of the caption and the lyrics.
+    fn encode(&self, models: &Models, texts: &Texts) -> Result<(Vec<u32>, Vec<u32>)> {
+        let encode = |text: &Text| Ok((text.encode(&texts.caption)?, text.encode(&texts.lyrics)?));
+        match &models.composer {
+            Some(composer) => encode(composer.text()),
+            None => encode(&Text::open(&self.language_model())?),
+        }
+    }
+
     /// Compute a song from where it stands until it is complete or the user interrupts it.
-    fn song(&self, models: &mut Option<Models>, session: &Session) -> Result<()> {
+    fn song(&self, models: &mut Models, session: &Session) -> Result<()> {
         if session.wish() != Wish::Run {
             return session.settle();
         }
         session.set_status(Status::Running)?;
-        let models = self.loaded(models)?;
         let (record, mut timeline) = session.snapshot();
-        let (song, mut state) = (&record.request.song, record.state.clone());
-        if let Some(frames) = record.cut {
-            state.rewind(frames, models.composer.text().music())?;
-            if record.extends.is_some() {
-                let seconds = frames as f64 / FRAME_RATE;
-                models.composer.extend(song, &mut state, seconds)?;
-            }
-            session.checkpoint(&state)?;
-        }
         // A new take keeps rendered audio, which only a window can go on from.
         let whole = !record.request.streaming && timeline.is_empty();
         let mut follower = Follower {
@@ -182,19 +261,22 @@ impl Worker {
             whole,
             music: 0,
         };
-        if models.composer.write(song, &mut state, &mut follower)? == Outcome::Paused {
+        let Some(state) = self.compose(models, &record, &mut follower)? else {
             return session.settle();
-        }
+        };
         record.ensure_extended(&state)?;
         let plan: Plan = serde_json::from_value(session.plan().context("The song has no plan")?)?;
+        let song = &record.request.song;
         let texts = Texts::new(&plan, &song.caption, &song.lyrics);
-        let text = models.composer.text();
-        let condition = Condition::encode(
-            &self.models.join("dit"),
-            text.encode(&texts.caption)?,
-            text.encode(&texts.lyrics)?,
-            self.bits,
-        )?;
+        let (caption, lyrics) = self.encode(models, &texts)?;
+        if self.low_vram {
+            models.release();
+        }
+        let condition = Condition::encode(&self.models.join("dit"), caption, lyrics, self.bits)?;
+        let renderer = match &mut models.renderer {
+            Some(renderer) => renderer,
+            missing => missing.insert(self.open_renderer()?),
+        };
         let take = Take {
             music: &state.music,
             condition: &condition,
@@ -202,10 +284,8 @@ impl Worker {
             redo: record.request.redo,
         };
         match whole {
-            true => models.renderer.whole(&take, &mut timeline, &mut follower)?,
-            false => models
-                .renderer
-                .windows(&take, &mut timeline, true, &mut follower)?,
+            true => renderer.whole(&take, &mut timeline, &mut follower)?,
+            false => renderer.windows(&take, &mut timeline, true, &mut follower)?,
         }
         mlx_rs::memory::clear_cache()?;
         match timeline.committed() == state.music.len() * SAMPLES_PER_FRAME {
@@ -214,3 +294,6 @@ impl Worker {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
