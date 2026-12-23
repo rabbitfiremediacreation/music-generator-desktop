@@ -98,6 +98,12 @@ fn a_waiting_song_keeps_engine_quantization_and_low_vram() {
     let root = tempfile::tempdir().unwrap();
     let state = ready_except_for_switch_and_license(root.path());
     set_switch(&state, true);
+    let native = SettingsPatch {
+        flash_dit_precision: Some(crate::flash::DitPrecision::Bits4),
+        flash_low_vram: Some(true),
+        ..Default::default()
+    };
+    state.db.set_preferences(&native).unwrap();
     consent::accept_for_test(root.path());
     for quantization in Quantization::ALL {
         let ids = generate(&state, quantization).unwrap();
@@ -107,6 +113,8 @@ fn a_waiting_song_keeps_engine_quantization_and_low_vram() {
             quantization.selection().synthesis
         );
         assert_eq!(params["acemusic_cpp"]["low_vram"], true);
+        // The precision chosen for the native engine does not reach this one.
+        assert!(params[crate::flash::DIT_PRECISION].is_null());
         let profile = &params["generation_profile"];
         assert_eq!(profile["runtime_revision"], super::runtime().revision);
         assert_eq!(

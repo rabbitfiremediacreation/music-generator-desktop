@@ -221,7 +221,8 @@ impl Setup {
             .route(
                 "/api/info",
                 get(|| async {
-                    Json(json!({"readiness": "ready", "lm_backend": "mlx", "flash_precision": "4-bit"}))
+                    Json(json!({"readiness": "ready", "lm_backend": "mlx", "flash_precision": "4-bit",
+                        "dit_precision": "8-bit", "low_vram": true}))
                 }),
             )
             .with_state(fake.clone());
@@ -315,6 +316,8 @@ async fn a_song_is_requested_once_and_exported_with_its_facts() {
     assert_eq!(meta["flash"]["score"], "K:C\nCDEF|");
     assert_eq!(meta["flash"]["plan"]["bpm"], 90);
     assert_eq!(meta["flash"]["draft"], false);
+    assert_eq!(meta["flash"]["dit_precision"], "8-bit");
+    assert_eq!(meta["flash"]["low_vram"], true);
     assert_eq!(meta["flash"]["streaming"], true);
     assert_eq!(meta["flash"]["model_revision"], release::MODEL_REVISION);
     assert_eq!(setup.created(), 1);

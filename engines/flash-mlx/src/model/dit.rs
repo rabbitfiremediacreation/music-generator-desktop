@@ -3,6 +3,7 @@
 
 use super::{
     kernel::Kernel,
+    precision::DitPrecision,
     qwen::{gated_delta_kernel, Format, Layer, Mixed},
     weights::{Linear, Norm, Weights},
 };
@@ -233,11 +234,15 @@ struct Song {
 }
 
 impl Network {
-    fn load(directory: &Path) -> Result<Self> {
+    /// `precision` applies to the matrices without bias in the layers, which hold nearly all of
+    /// the weights and are the ones the official runtime quantizes in the text encoders. The
+    /// rest stays as published: the projections with bias need their one fused step, and the
+    /// refiners, tables, norms and convolutions are small.
+    fn load(directory: &Path, precision: DitPrecision) -> Result<Self> {
         let weights = &mut Weights::open(&weights_file(directory))?;
         let format = Format {
             original: true,
-            bits: None,
+            bits: precision.bits(),
         };
         let layers = (0..LAYERS)
             .map(|index| {
@@ -402,8 +407,12 @@ pub struct Dit {
 }
 
 impl Dit {
-    pub fn open(directory: &Path) -> Result<Self> {
-        let network = Rc::new(Network::load(directory)?);
+    pub fn open(directory: &Path, precision: DitPrecision) -> Result<Self> {
+        let network = Rc::new(Network::load(directory, precision)?);
+        // Quantizing leaves the buffers of the published weights in MLX's cache.
+        if precision.bits().is_some() {
+            memory::clear_cache()?;
+        }
         let traced = network.clone();
         let velocity = move |inputs: &[Array]| {
             let velocity = traced.velocity(inputs);

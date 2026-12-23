@@ -10,6 +10,7 @@ import type { EnginePackage, ModelCatalog, Settings } from "../../types";
 import { restoreTheme } from "../../desktop-theme";
 import { setLang, t } from "../../i18n.js";
 import source from "../../../models/catalog.json";
+import { catalogWithFlash } from "../models/model-fixtures";
 import { setupFixture, standard } from "../setup/fixtures";
 
 const mocks = vi.hoisted(() => ({ previewModelsFolder: vi.fn(), moveModels: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
@@ -57,6 +58,20 @@ it("turns on new lyrics in Labs only after showing that the results are experime
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button", { name: t("save") }));
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_new_lyrics: true }));
+});
+
+it("saves the settings of the Flash engine with the other changes and not before", async () => {
+  mocks.settings.mockResolvedValue({ ...settings, flash_dit_precision: "BF16", flash_low_vram: false });
+  mocks.modelCatalog.mockResolvedValue(catalogWithFlash(null));
+  mocks.enginePackages.mockResolvedValue([]);
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("engines");
+  fireEvent.change(await screen.findByLabelText("DiT precision"), { target: { value: "8-bit" } });
+  fireEvent.click(screen.getByLabelText("Low VRAM"));
+  expect(mocks.saveSettings).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ flash_dit_precision: "8-bit", flash_low_vram: true }));
 });
 
 it("installs the fixed cover model from model settings without opting into automatic covers", async () => {

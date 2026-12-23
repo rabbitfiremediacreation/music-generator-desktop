@@ -1,0 +1,66 @@
+use super::*;
+use crate::serve::{session::Setup, store::Store};
+use serde_json::json;
+use std::sync::mpsc::channel;
+
+/// A worker without any model files.
+fn worker(low_vram: bool, lora: Option<Source>) -> Worker {
+    Worker {
+        models: "missing".into(),
+        bits: 4,
+        lora,
+        dit_precision: DitPrecision::default(),
+        low_vram,
+        readiness: Arc::default(),
+    }
+}
+
+/// The readiness the app reads after it woke the service.
+fn woken(worker: Worker) -> &'static str {
+    let readiness = worker.readiness.clone();
+    let (jobs, queue) = channel();
+    jobs.send(Job::Wake).unwrap();
+    drop(jobs);
+    worker.run(queue);
+    readiness.name()
+}
+
+fn folder(name: &str) -> PathBuf {
+    let folder = std::env::temp_dir().join(format!("flash-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+#[test]
+fn low_vram_loads_no_models_until_a_song_needs_them() {
+    assert_eq!(woken(worker(false, None)), "failed");
+    assert_eq!(woken(worker(true, None)), "ready");
+}
+
+#[test]
+fn low_vram_still_reports_an_unusable_lora_at_the_start() {
+    let folder = folder("worker-lora");
+    let file = folder.join("lora.safetensors");
+    std::fs::write(&file, b"no tensors").unwrap();
+    let lora = Source::open(file, 1.0).unwrap();
+    assert_eq!(woken(worker(true, Some(lora))), "failed");
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn low_vram_renders_written_music_without_the_language_model() {
+    let folder = folder("worker-written");
+    let store = Store::open(folder.clone()).unwrap();
+    let request = serde_json::from_value(json!({"caption": "Warm jazz", "seed": 7})).unwrap();
+    let session = store.create(request, Setup::default()).unwrap();
+    session.planned(json!({"duration": 1.0})).unwrap();
+    let mut state = State::default();
+    (state.complete, state.music) = (true, vec![1; 25]);
+    session.checkpoint(&state).unwrap();
+    let worker = worker(true, None);
+    let error = worker.song(&mut Models::default(), &session).unwrap_err();
+    assert!(format!("{error:#}").contains("tokenizer.json"), "{error:#}");
+    assert_eq!(worker.readiness.name(), "cold");
+    std::fs::remove_dir_all(folder).unwrap();
+}

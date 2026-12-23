@@ -7,6 +7,7 @@ use crate::{
         dit::{Condition, Dit, Sampler, Stretch},
         language::LanguageModel,
         lora::{Pairs, Source},
+        precision::DitPrecision,
     },
     plan::{self, Plan},
     rounds::Call,
@@ -95,7 +96,7 @@ impl Reference {
             guidance,
         };
         let music = self.ids(&self.values["music"]);
-        Dit::open(&self.models.join("dit"))
+        Dit::open(&self.models.join("dit"), DitPrecision::default())
             .unwrap()
             .generate(&music, &condition, &sampler, Stretch::Whole, |_| Ok(()))
             .unwrap()
