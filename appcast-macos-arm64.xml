@@ -5,18 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.0</title>
-      <sparkle:version>764</sparkle:version>
+      <sparkle:version>769</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-761</h2>
+      <description><![CDATA[<h2>Changes since develop-764</h2>
 <ul>
-<li>Give agents the whole mastering dialog over MCP (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/558">#558</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/557">#557 MCP: Alle Mastering-Funktionen für Agenten zugänglich machen</a></li>
+<li>Add a TikTok optimization to the mastering (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/560">#560</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/559">#559 Mastering: Ziel für TikTok, das Kodierung und Handylautsprecher übersteht</a></li>
+<li>Admit only Flash texts that the engine reads to the end (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/556">#556</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/554">#554 ACE Music v1 Flash: Textende geht kurz vor der Grenze still verloren</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/4618e79574ba6c0ba9f547d9a985eaa100ae9f92...7cf4d4419f973511b1892386af708fcd47ef7cf5">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-764/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="Px01EAG2ObOO/MJRL09xaIWmrVYlAIwfI6l88xpXhVT+LhOErEQM/O8Jt+HTA/duHnjDvuHGYMK1r7Wg0HjADQ==" length="43708412" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7cf4d4419f973511b1892386af708fcd47ef7cf5...cc065cafb3d358d6a90fa607c019290777ea9f73">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-769/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="3W08jO8lPTFfTIbY6Beg5A0xMsJiIGU2crnHiNY3cgv5TPtB/yukKy7mFSbn1w7eT21LnEF+vDRCumA49geICA==" length="43732648" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: BtJqUEUejFHqAkmx/64HCwlUGCSb3S1G8IpCHHuQwvh6glNpEXWbVhkq0gJyAyZIvQSJh3GOxsJsbXIvEIA7BA==
-length: 1637
+edSignature: gOrzWxsJdgsv4ebiaNZ+VXa1smrMz3FSkbSR+gqeyZtjrYrW05GtHYb5jk0NIveSKG0dBWzPxCpqau06lU6ABA==
+length: 1976
 -->
