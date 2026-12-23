@@ -1,4 +1,5 @@
 //! What the engine says about a run: one JSON object on standard output and an exit code.
+use super::super::privacy::without_paths;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -58,9 +59,6 @@ struct RefusalCode {
     message: String,
 }
 
-/// Longest text of the engine that a test report repeats.
-const MAX_TEXT_CHARS: usize = 300;
-
 /// Serde would also read a struct from a plain list of values. An answer has to be an object.
 fn object<T: DeserializeOwned>(stdout: &[u8]) -> Option<T> {
     let answer: Map<String, Value> = serde_json::from_slice(stdout).ok()?;
@@ -106,19 +104,6 @@ fn refusal(exit_code: Option<i32>, stdout: &[u8]) -> &'static str {
 pub(super) fn device_message(stdout: &[u8]) -> Option<String> {
     let error = object::<Refusal>(stdout)?.error;
     (error.code == "device_unavailable").then(|| without_paths(&error.message))
-}
-
-/// Folder names can contain spaces, so the end of a path is unknown. Everything from its start is cut.
-pub(super) fn without_paths(message: &str) -> String {
-    let mut words = Vec::new();
-    for word in message.split_whitespace() {
-        if word.contains(['/', '\\']) {
-            words.push("[...]");
-            break;
-        }
-        words.push(word);
-    }
-    words.join(" ").chars().take(MAX_TEXT_CHARS).collect()
 }
 
 #[cfg(test)]
@@ -214,7 +199,7 @@ mod tests {
             );
         }
         let long = device_message_for("device_unavailable", &"ä".repeat(1_000)).unwrap();
-        assert_eq!(long.chars().count(), MAX_TEXT_CHARS);
+        assert_eq!(long.chars().count(), 300);
     }
 
     #[test]

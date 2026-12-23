@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { flashWeights, verifyFlashBoundary } from "./flash-boundary.mjs";
+import { flashModels, flashWeights, verifyFlashBoundary } from "./flash-boundary.mjs";
 import { sha256 } from "./release-assets.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -22,7 +22,7 @@ test("a package with Flash weights, its program or mails is rejected", async t =
     return file;
   };
   const renamed = await put("engine.bin", "synthetic weights");
-  const fixture = { models: [{ provider: "ace-music-flash", file: "dit/weights.safetensors", estimated_bytes: 17, sha256: await sha256(renamed) }] };
+  const fixture = [{ file: "dit/weights.safetensors", estimated_bytes: 17, sha256: await sha256(renamed) }];
   const other = await put("other.bin", "unrelated content");
   await verifyFlashBoundary([other, folder], fixture, sha256);
   await assert.rejects(verifyFlashBoundary([renamed], fixture, sha256), /weights must not/);
@@ -34,15 +34,22 @@ test("a package with Flash weights, its program or mails is rejected", async t =
 
 test("the repository contains no Flash weights, program or mails", async () => {
   const list = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" });
-  await verifyFlashBoundary(list.split("\0").filter(Boolean).map(file => path.join(root, file)), catalog, sha256);
+  await verifyFlashBoundary(list.split("\0").filter(Boolean).map(file => path.join(root, file)), flashModels, sha256);
 });
 
 test("every Flash file comes from one fixed revision of the official repository", () => {
-  assert.equal(flashWeights(catalog).size > 0, true);
+  assert.equal(flashWeights(flash).size > 0, true);
   for (const { source } of flash) {
     assert.equal(source.repository, "ACE-Music/ACE-Music-V1-Flash");
     assert.equal(source.revision, "24af681c6be59f85cca8213a898de2e0b854ea04");
   }
+});
+
+test("the converted weights of the Labs feature are compared as well", () => {
+  const known = [...flashWeights(flashModels).values()].flat();
+  const converted = flashModels.filter(({ file }) => file.endsWith(".gguf"));
+  assert.equal(converted.length, 5);
+  for (const { file, sha256 } of converted) assert(known.includes(sha256), file);
 });
 
 test("README, notices and release texts carry the required attribution", async () => {

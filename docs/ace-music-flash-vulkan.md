@@ -94,7 +94,7 @@ Das Programm verwendet MoltenVK und den Vulkan-Loader aus Homebrew. Es läuft de
 
 | Teil | Aufgabe |
 | --- | --- |
-| `src-tauri/src/labs.rs` | Freigabe nach Build, System und Schalter |
+| `src-tauri/src/labs.rs` | Freigabe nach Build, System und Schalter, gemeinsam mit [acemusic.cpp](ace-music-flash-acemusic-cpp.md) |
 | `src-tauri/src/labs/flash_vulkan/` | Anfrage, Prozess, Antwort und Testbericht |
 | `frontend/labs/` | Schalter, Labs-Fenster und Texte |
 | `src-tauri/tests/labs_flash_vulkan.rs` | Tests mit einer Attrappe, die den Vertrag der Engine spricht |

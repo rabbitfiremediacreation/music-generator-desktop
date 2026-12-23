@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { open, stat } from "node:fs/promises";
 import path from "node:path";
+import converted from "../../models/acemusic-cpp-models.json" with { type: "json" };
+import catalog from "../../models/catalog.json" with { type: "json" };
+
+/** Every file of ACE Music v1 Flash the app can download: the official ones and those converted for acemusic.cpp. */
+export const flashModels = [...catalog.models, ...converted.models].filter(({ provider }) => provider === "ace-music-flash");
 
 const program = /^acemusic(\.exe)?$/i;
 const mail = /\.(eml|mbox|emlx)$/i;
@@ -18,11 +23,11 @@ async function isMail(file) {
   }
 }
 
-/** SHA-256 digests of the official Flash weights, grouped by file size. */
-export function flashWeights(catalog) {
+/** SHA-256 digests of Flash weights, grouped by file size. */
+export function flashWeights(models) {
   const weights = new Map();
-  for (const { provider, file, estimated_bytes, sha256 } of catalog.models) {
-    if (provider !== "ace-music-flash" || !file.endsWith(".safetensors")) continue;
+  for (const { file, estimated_bytes, sha256 } of models) {
+    if (!/\.(safetensors|gguf)$/.test(file)) continue;
     weights.set(estimated_bytes, [...(weights.get(estimated_bytes) ?? []), sha256]);
   }
   return weights;
@@ -33,9 +38,9 @@ export function flashWeights(catalog) {
  * Nothing we distribute may contain its weights, its ready-made program or correspondence about it.
  * The macOS engine package brings the publisher's Apache-2.0 code as our own signed build.
  */
-export async function verifyFlashBoundary(files, catalog, hash) {
-  const weights = flashWeights(catalog);
-  assert(weights.size, "The catalog lists no Flash weights to compare with");
+export async function verifyFlashBoundary(files, models, hash) {
+  const weights = flashWeights(models);
+  assert(weights.size, "There are no Flash weights to compare with");
   for (const file of files) {
     const name = path.basename(file);
     assert(!program.test(name), `The Flash program must not be distributed: ${file}`);

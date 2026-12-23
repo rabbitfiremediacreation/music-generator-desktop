@@ -1,4 +1,6 @@
-import { FlashVulkanSettings } from "../../labs/FlashVulkanSettings";
+import { AcemusicCppDialog } from "../../labs/AcemusicCppDialog";
+import { FlashVulkanDialog } from "../../labs/FlashVulkanDialog";
+import { LabsEngineSettings } from "../../labs/LabsEngineSettings";
 import { Switch } from "../../Switch";
 import { useI18n } from "../i18n";
 import type { useSettingsDraft } from "./useSettingsDraft";
@@ -13,6 +15,9 @@ export function LabsSettings({ state }: { state: ReturnType<typeof useSettingsDr
       onChange={event => change({ labs_new_lyrics: event.target.checked })} />
     <p id="labsNewLyricsWarning" className="small"><strong>{t("labs_new_lyrics_warning")}</strong></p>
     <p id="labsNewLyricsHint" className="small">{t("labs_new_lyrics_hint")}</p>
-    <FlashVulkanSettings enabled={!!draft.labs_flash_vulkan} onChange={labs_flash_vulkan => change({ labs_flash_vulkan })} />
+    <LabsEngineSettings engine="labs_flash_vulkan" Dialog={FlashVulkanDialog}
+      enabled={!!draft.labs_flash_vulkan} onChange={labs_flash_vulkan => change({ labs_flash_vulkan })} />
+    <LabsEngineSettings engine="labs_acemusic_cpp" variant={{ quantization: "Q8_0" }} Dialog={AcemusicCppDialog}
+      enabled={!!draft.labs_acemusic_cpp} onChange={labs_acemusic_cpp => change({ labs_acemusic_cpp })} />
   </div>;
 }

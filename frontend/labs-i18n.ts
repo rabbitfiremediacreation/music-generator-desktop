@@ -6,7 +6,8 @@ export const labsKeys = [
   "labs_new_lyrics", "labs_new_lyrics_warning", "labs_new_lyrics_hint", "labs_disabled",
   "stem_new_lyrics", "stem_new_lyrics_track", "stem_new_lyrics_source", "stem_new_lyrics_text", "stem_new_lyrics_voice",
   "stem_new_lyrics_hint", "stem_new_lyrics_model", "stem_new_lyrics_invalid",
-  "labs_flash_vulkan", "labs_flash_vulkan_warning", "labs_flash_vulkan_hint", "labs_flash_vulkan_save", "labs_flash_vulkan_open",
+  "labs_flash_vulkan", "labs_flash_vulkan_warning", "labs_flash_vulkan_hint", "labs_engine_save", "labs_engine_open",
+  "labs_acemusic_cpp", "labs_acemusic_cpp_warning", "labs_acemusic_cpp_hint",
 ] as const;
 
 export const labsTranslations: Record<Language, readonly string[]> = {
@@ -23,6 +24,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash mit Vulkan", "Auf echten Windows-Grafikkarten ungeprüft. Die Engine kann abstürzen oder Unsinn erzeugen.",
     "Native Engine des Open-Source-Projekts OpenNativeEngines, ohne Hintergrunddienst und ohne Python. Sie stammt nicht von ACE Music und erzeugt Songs bis 30 Sekunden.",
     "Speichere die Einstellungen. Danach öffnest du das Labs-Fenster hier.", "Labs-Fenster öffnen",
+    "ACE Music v1 Flash mit acemusic.cpp", "Auf echten Windows- und Linux-Grafikkarten ungeprüft. Die Engine kann abstürzen oder Unsinn erzeugen.",
+    "Native Engine des Open-Source-Projekts acemusic.cpp für Grafikkarten mit Vulkan, ohne Hintergrunddienst und ohne Python. Engine und umgewandelte Gewichte stammen von Serveurperso, nicht von ACE Music. Sie erzeugt Songs bis 10 Minuten.",
   ],
   en: [
     "Labs", "Try features that are still unfinished.",
@@ -37,6 +40,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash with Vulkan", "Untested on real Windows graphics cards. The engine can crash or produce nonsense.",
     "Native engine by the open-source project OpenNativeEngines, without a background service or Python. It is not made by ACE Music and generates songs of up to 30 seconds.",
     "Save the settings. Then open the Labs window here.", "Open Labs window",
+    "ACE Music v1 Flash with acemusic.cpp", "Untested on real Windows and Linux graphics cards. The engine can crash or produce nonsense.",
+    "Native engine by the open-source project acemusic.cpp for graphics cards with Vulkan, without a background service or Python. The engine and the converted weights come from Serveurperso, not from ACE Music. It generates songs of up to 10 minutes.",
   ],
   es: [
     "Labs", "Prueba funciones que aún no están terminadas.",
@@ -51,6 +56,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash con Vulkan", "Sin probar en tarjetas gráficas reales con Windows. El motor puede fallar o generar resultados sin sentido.",
     "Motor nativo del proyecto de código abierto OpenNativeEngines, sin servicio en segundo plano ni Python. No es de ACE Music y genera canciones de hasta 30 segundos.",
     "Guarda los ajustes. Después podrás abrir aquí la ventana de Labs.", "Abrir la ventana de Labs",
+    "ACE Music v1 Flash con acemusic.cpp", "Sin probar en tarjetas gráficas reales con Windows y Linux. El motor puede fallar o generar resultados sin sentido.",
+    "Motor nativo del proyecto de código abierto acemusic.cpp para tarjetas gráficas con Vulkan, sin servicio en segundo plano ni Python. El motor y los pesos convertidos son de Serveurperso, no de ACE Music. Genera canciones de hasta 10 minutos.",
   ],
   fr: [
     "Labs", "Essayez des fonctions encore inachevées.",
@@ -65,6 +72,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash avec Vulkan", "Non testé sur de vraies cartes graphiques sous Windows. Le moteur peut planter ou produire n’importe quoi.",
     "Moteur natif du projet open source OpenNativeEngines, sans service en arrière-plan ni Python. Il n’est pas développé par ACE Music et génère des morceaux de 30 secondes au maximum.",
     "Enregistrez les paramètres. Vous pourrez ensuite ouvrir la fenêtre Labs ici.", "Ouvrir la fenêtre Labs",
+    "ACE Music v1 Flash avec acemusic.cpp", "Non testé sur de vraies cartes graphiques sous Windows et Linux. Le moteur peut planter ou produire n’importe quoi.",
+    "Moteur natif du projet open source acemusic.cpp pour cartes graphiques avec Vulkan, sans service en arrière-plan ni Python. Le moteur et les poids convertis viennent de Serveurperso, pas d’ACE Music. Il génère des morceaux de 10 minutes au maximum.",
   ],
   it: [
     "Labs", "Prova funzioni non ancora complete.",
@@ -79,6 +88,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash con Vulkan", "Non testato su schede grafiche reali con Windows. Il motore può bloccarsi o produrre risultati senza senso.",
     "Motore nativo del progetto open source OpenNativeEngines, senza servizio in background e senza Python. Non è di ACE Music e genera brani fino a 30 secondi.",
     "Salva le impostazioni. Poi potrai aprire qui la finestra Labs.", "Apri la finestra Labs",
+    "ACE Music v1 Flash con acemusic.cpp", "Non testato su schede grafiche reali con Windows e Linux. Il motore può bloccarsi o produrre risultati senza senso.",
+    "Motore nativo del progetto open source acemusic.cpp per schede grafiche con Vulkan, senza servizio in background e senza Python. Il motore e i pesi convertiti sono di Serveurperso, non di ACE Music. Genera brani fino a 10 minuti.",
   ],
   pt: [
     "Labs", "Experimente funções ainda inacabadas.",
@@ -93,6 +104,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash com Vulkan", "Não testado em placas gráficas reais no Windows. O motor pode falhar ou gerar resultados sem sentido.",
     "Motor nativo do projeto de código aberto OpenNativeEngines, sem serviço em segundo plano nem Python. Não é da ACE Music e gera músicas de até 30 segundos.",
     "Guarde as definições. Depois pode abrir aqui a janela Labs.", "Abrir a janela Labs",
+    "ACE Music v1 Flash com acemusic.cpp", "Não testado em placas gráficas reais no Windows e no Linux. O motor pode falhar ou gerar resultados sem sentido.",
+    "Motor nativo do projeto de código aberto acemusic.cpp para placas gráficas com Vulkan, sem serviço em segundo plano nem Python. O motor e os pesos convertidos são de Serveurperso, não da ACE Music. Gera músicas de até 10 minutos.",
   ],
   tr: [
     "Labs", "Henüz tamamlanmamış özellikleri deneyin.",
@@ -107,6 +120,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Vulkan ile ACE Music v1 Flash", "Gerçek Windows ekran kartlarında denenmedi. Motor çökebilir veya anlamsız sonuçlar üretebilir.",
     "Açık kaynaklı OpenNativeEngines projesinin yerel motoru; arka plan hizmeti ve Python gerektirmez. ACE Music tarafından geliştirilmemiştir ve en fazla 30 saniyelik şarkılar üretir.",
     "Ayarları kaydedin. Ardından Labs penceresini buradan açabilirsiniz.", "Labs penceresini aç",
+    "acemusic.cpp ile ACE Music v1 Flash", "Gerçek Windows ve Linux ekran kartlarında denenmedi. Motor çökebilir veya anlamsız sonuçlar üretebilir.",
+    "Açık kaynaklı acemusic.cpp projesinin Vulkan destekli ekran kartları için yerel motoru; arka plan hizmeti ve Python gerektirmez. Motor ve dönüştürülmüş ağırlıklar ACE Music’ten değil, Serveurperso’dan gelir. En fazla 10 dakikalık şarkılar üretir.",
   ],
   pl: [
     "Labs", "Wypróbuj funkcje, które nie są jeszcze gotowe.",
@@ -121,6 +136,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash z Vulkanem", "Nie sprawdzono na prawdziwych kartach graficznych w systemie Windows. Silnik może się zawiesić albo wygenerować bezsensowny wynik.",
     "Natywny silnik projektu open source OpenNativeEngines, bez usługi w tle i bez Pythona. Nie pochodzi od ACE Music i generuje utwory do 30 sekund.",
     "Zapisz ustawienia. Potem otworzysz tutaj okno Labs.", "Otwórz okno Labs",
+    "ACE Music v1 Flash z acemusic.cpp", "Nie sprawdzono na prawdziwych kartach graficznych w systemach Windows i Linux. Silnik może się zawiesić albo wygenerować bezsensowny wynik.",
+    "Natywny silnik projektu open source acemusic.cpp dla kart graficznych z Vulkanem, bez usługi w tle i bez Pythona. Silnik i przekonwertowane wagi pochodzą od Serveurperso, a nie od ACE Music. Generuje utwory do 10 minut.",
   ],
   ru: [
     "Labs", "Попробуйте ещё не завершённые функции.",
@@ -135,6 +152,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash с Vulkan", "Не проверено на настоящих видеокартах под Windows. Движок может аварийно завершиться или выдать бессмыслицу.",
     "Нативный движок открытого проекта OpenNativeEngines, без фоновой службы и без Python. Он создан не ACE Music и генерирует песни длиной до 30 секунд.",
     "Сохраните настройки. После этого окно Labs можно открыть здесь.", "Открыть окно Labs",
+    "ACE Music v1 Flash с acemusic.cpp", "Не проверено на настоящих видеокартах под Windows и Linux. Движок может аварийно завершиться или выдать бессмыслицу.",
+    "Нативный движок открытого проекта acemusic.cpp для видеокарт с Vulkan, без фоновой службы и без Python. Движок и преобразованные веса созданы Serveurperso, а не ACE Music. Генерирует песни длиной до 10 минут.",
   ],
   uk: [
     "Labs", "Спробуйте ще не завершені функції.",
@@ -149,6 +168,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "ACE Music v1 Flash з Vulkan", "Не перевірено на справжніх відеокартах під Windows. Рушій може аварійно завершитися або видати нісенітницю.",
     "Нативний рушій відкритого проєкту OpenNativeEngines, без фонової служби та без Python. Його створили не в ACE Music, він генерує пісні до 30 секунд.",
     "Збережіть налаштування. Після цього вікно Labs можна відкрити тут.", "Відкрити вікно Labs",
+    "ACE Music v1 Flash з acemusic.cpp", "Не перевірено на справжніх відеокартах під Windows і Linux. Рушій може аварійно завершитися або видати нісенітницю.",
+    "Нативний рушій відкритого проєкту acemusic.cpp для відеокарт із Vulkan, без фонової служби та без Python. Рушій і перетворені ваги створив Serveurperso, а не ACE Music. Генерує пісні до 10 хвилин.",
   ],
   ja: [
     "Labs", "開発途中の機能を試せます。",
@@ -163,6 +184,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Vulkan版 ACE Music v1 Flash", "実際のWindows用グラフィックカードでは未検証です。エンジンがクラッシュしたり、意味のない音を生成したりすることがあります。",
     "オープンソースプロジェクトOpenNativeEnginesのネイティブエンジンです。バックグラウンドサービスもPythonも使いません。ACE Musicが開発したものではなく、最長30秒の曲を生成します。",
     "設定を保存すると、ここからLabsウィンドウを開けます。", "Labsウィンドウを開く",
+    "acemusic.cpp版 ACE Music v1 Flash", "実際のWindows・Linux用グラフィックカードでは未検証です。エンジンがクラッシュしたり、意味のない音を生成したりすることがあります。",
+    "オープンソースプロジェクトacemusic.cppの、Vulkan対応グラフィックカード向けネイティブエンジンです。バックグラウンドサービスもPythonも使いません。エンジンと変換済みの重みはACE MusicではなくServeurpersoが提供しています。最長10分の曲を生成します。",
   ],
   zh: [
     "Labs", "试用尚未完成的功能。",
@@ -177,6 +200,8 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "使用 Vulkan 的 ACE Music v1 Flash", "尚未在真实的 Windows 显卡上测试。引擎可能崩溃或生成无意义的结果。",
     "开源项目 OpenNativeEngines 的原生引擎，无需后台服务和 Python。它并非由 ACE Music 开发，可生成最长 30 秒的歌曲。",
     "请先保存设置，然后即可在此打开 Labs 窗口。", "打开 Labs 窗口",
+    "使用 acemusic.cpp 的 ACE Music v1 Flash", "尚未在真实的 Windows 和 Linux 显卡上测试。引擎可能崩溃或生成无意义的结果。",
+    "开源项目 acemusic.cpp 的原生引擎，适用于支持 Vulkan 的显卡，无需后台服务和 Python。引擎和转换后的权重来自 Serveurperso，而非 ACE Music。可生成最长 10 分钟的歌曲。",
   ],
 };
 
