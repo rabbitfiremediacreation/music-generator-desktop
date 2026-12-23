@@ -13,6 +13,7 @@
 | Tiefbass-Kontrolle | Wie stark Töne unter etwa 120 Hz sinken, die über die Zielkurve hinausragen, 0 bis 100 %, Vorgabe 50 %, siehe [Tiefbass](#tiefbass) |
 | Spektralfilter | Aus, Sanft oder Stark |
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
+| TikTok-Optimierung | Aus, Volles Stereo, Höhen in Mono oder Ganz mono, Vorgabe Aus. Lässt weg, was eine zweite Kodierung metallisch macht, siehe [TikTok-Optimierung](#tiktok-optimierung) |
 | Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
 
 Während der Arbeit zeigt der Dialog den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent.
@@ -124,7 +125,7 @@ Statt einer Stilrichtung kann ein Master einer Kurve folgen, die aus 1 bis 20 So
 - **Speicherung:** Tabelle `master_curves` mit Kennung, Name, Pegeln und Zeitpunkt. Songs, Dateinamen und Pfade stehen nirgends. Namen vergleicht die App Zeichen für Zeichen, in jeder Schrift gleich. Alle Arbeitskopien, auch dekodierte Bibliothekssongs, liegen in einem Arbeitsordner, der nach jedem Song verschwindet.
 - **Wiederholbarkeit:** Der Auftrag bekommt beim Einreihen eine Kopie der Pegel (`resolve_curve`) und behält sie auch im Ergebnis. Umbenennen und Löschen ändern deshalb weder wartende noch fertige Master. Ein neuer Master, eine Vorschau oder ein Vorschlag mit einer gelöschten Kurve scheitert mit `master_curve_unknown`, eine andere Stilrichtung springt nie ein. Pegel, die Oberfläche oder Agenten mitschicken, ersetzt die App durch die gespeicherten.
 - **Grenzen:** 250 MB je Datei, 30 Minuten je Song, WAV, MP3, FLAC, M4A und Ogg Vorbis. FLAC, M4A und Ogg dürfen dekodiert höchstens 128 MB belegen, das sind rund 11 Minuten bei 48 kHz.
-- **Dateien** wählt nur der Systemdialog. Die Oberfläche bekommt einen Schlüssel und den Dateinamen, der Pfad bleibt im Arbeitsspeicher, bis die Kurve berechnet, die Datei entfernt oder der Dialog geschlossen ist. Über MCP gibt es nur Bibliothekssongs.
+- **Dateien** wählt nur der Systemdialog. Die Oberfläche bekommt einen Schlüssel und den Dateinamen, der Pfad bleibt im Arbeitsspeicher, bis die Kurve berechnet, die Datei entfernt oder der Dialog geschlossen ist. Über MCP gibt es nur Bibliothekssongs. Umbenennen und Löschen können auch Agenten, das Löschen nur nach Bestätigung.
 
 Jede Berechnung im Dialog trägt eine wachsende Nummer (`latest_request.rs`, wie beim Vorhören). Ein Abbruch trifft nur seine eigene Berechnung, auch wenn er vor ihr ankommt. Solange die App rechnet, lässt sich kein Master starten, weil die neue Kurve danach ausgewählt ist.
 
@@ -134,7 +135,7 @@ Ein Import der Bibliothek übernimmt die Kurven, soweit ihr Name noch frei ist. 
 
 1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz), das geglättete Langzeitspektrum in Terzbändern und Anteil des Seitensignals.
 2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Die Bassspur durchläuft zuerst die Kontrolle des [Tiefbasses](#tiefbass). Jede Spur bekommt einen EQ und einen Kompressor, das Schlagzeug dahinter die Formung seiner Anschläge, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter, bei „Stark“ auf dem Gesang zusätzlich einen De-Esser. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
-3. **Gesamtklang** (`plan.rs`): Kontrolle des [Tiefbasses](#tiefbass), sofern nicht schon auf der Bassspur, Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung, bei Druckvoll und Warm zuletzt die Formung der Anschläge.
+3. **Gesamtklang** (`plan.rs`): Kontrolle des [Tiefbasses](#tiefbass), sofern nicht schon auf der Bassspur, Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung, bei Druckvoll und Warm die Formung der Anschläge. Mit der [TikTok-Optimierung](#tiktok-optimierung) entfällt die Breite, zuletzt folgen ihre Filter.
 4. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
 Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
@@ -168,7 +169,7 @@ Nur der dritte Fall braucht die GPU. Die App lädt kein Modell ungefragt.
 
 Jede Spur durchläuft einen EQ mit drei Bändern (Tiefen als Kuhschwanz, Mitten als Glocke mit Q 0,7, Höhen als Kuhschwanz) und dahinter einen Kompressor ohne Vorausschau mit weichem Knie von 6 dB. Die Schwelle zählt in dB über der integrierten Lautheit der Spur, so passt derselbe Wert zu leisen und lauten Spuren. Ein zusätzlicher Lesedurchgang (`makeup.rs`) misst die Lautheit vor und nach dem Kompressor und gleicht den Unterschied aus. Der Kompressor verändert also die Dynamik, aber nicht den Anteil der Spur am Mix. Den Pegel regelt weiterhin „Mix anpassen“. Spuren unter −45 LUFS gelten als still. Sie bekommen weder EQ noch Kompressor, auch keine eigenen Werte, „Mix anpassen“ wirkt aber weiterhin.
 
-**Vorschlag** (`proposal.rs`, `track_target.rs`): Die App misst jede Spur mit `profile.rs` und vergleicht sie mit einem Ziel je Spur. Die Tabelle gilt für die neutrale Zielkurve, andere Stilrichtungen verschieben Tiefen, Mitten und Höhen und reichen mit ihrer Stilstärke darüber hinaus, wie unter [Zielkurven](#zielkurven). Jeder Vorschlag misst alle getrennten Spuren neu. Der Dialog fragt ihn deshalb erst ab, wenn der Regler der Stilstärke 300 ms ruht. Bis dahin gilt der Vorschlag als in Messung, und Mastern übernimmt die Stärke sofort. Während jeder Messung und nach einer fehlgeschlagenen sind Spuren mit Vorschlag und das Vorhören ausgeblendet, Spuren mit eigenen Werten bleiben einstellbar.
+**Vorschlag** (`proposal.rs`, `track_target.rs`): Die App misst jede Spur mit `profile.rs` und vergleicht sie mit einem Ziel je Spur. Die Tabelle gilt für die neutrale Zielkurve, andere Stilrichtungen verschieben Tiefen, Mitten und Höhen und reichen mit ihrer Stilstärke darüber hinaus, wie unter [Zielkurven](#zielkurven). Jeder Vorschlag misst alle getrennten Spuren neu. Der Dialog fragt ihn deshalb erst ab, wenn der Regler der Stilstärke 300 ms ruht. Bis dahin gilt der Vorschlag als in Messung, und Mastern übernimmt die Stärke sofort. Während jeder Messung und nach einer fehlgeschlagenen sind Spuren mit Vorschlag und das Vorhören ausgeblendet, Spuren mit eigenen Werten bleiben einstellbar. Agenten fragen denselben Vorschlag mit `propose_master` ab, siehe [MCP](mcp.md#song-hochrechnen-und-mastern).
 
 - **EQ:** Jedes Band folgt einem Messwert relativ zur Spurmitte (500 bis 2500 Hz) und korrigiert nur, was vom Ziel abweicht, höchstens um 1,5 dB.
 - **Kompressor:** Der Crestfaktor ist der Abstand zwischen üblicher Spitze (99. Perzentil der Spitzen in 10-ms-Fenstern) und Lautheit. Liegt er über dem Ziel, setzt die App die Schwelle um die Tiefe unter den Crestfaktor und wählt das Verhältnis so, dass die übliche Spitze um den Überschuss sinkt, höchstens um die maximale Absenkung. Dichte Spuren bekommen keinen Kompressor (Verhältnis 1:1).
@@ -397,6 +398,48 @@ Die Absenkung vergleicht je 10-ms-Fenster den Pegel des bearbeiteten Songs mal V
 
 `audible` traf 10 der 20 lauten Master, alle vom Akustiksong und keinen von Dance und Hardtekk, Soft-Clip nur beim Akustiksong. Soft-Clip erreicht −9 LUFS mit der geringsten Absenkung, weil es Spitzen abrundet, statt den Pegel zu senken. Die dabei entstehenden Obertöne erfasst die Messung nicht. Mehrband verliert bei dieser Verstärkung am meisten und blieb beim Jazz-Ausschnitt mit −10,2 LUFS als `capped` stehen.
 
+### TikTok-Optimierung
+
+TikTok kodiert hochgeladene Videos neu, der Ton wird also ein zweites Mal komprimiert. Songs klingen dort deutlich metallischer als im eigenen Video. Die Optimierung (`tiktok.rs`) lässt weg, was dabei am stärksten leidet. Sie ist ab Werk aus. Master ohne sie und gespeicherte Master ohne diesen Wert klingen unverändert.
+
+| Stufe | Wirkung | Kosten |
+| --- | --- | --- |
+| Volles Stereo (`full_stereo`) | Verbreitert weder den Song noch eine Spur und senkt alles über 16 kHz mit 24 dB je Oktave | Etwas Luft und Breite |
+| Höhen in Mono (`mono_highs`), empfohlen | Dazu dasselbe Filter bei 5 kHz auf dem Seitensignal | Becken und Hall klingen schmaler |
+| Ganz mono (`mono`) | Wie Volles Stereo, dazu entfällt das Seitensignal | Das ganze Stereobild |
+
+Beide Filter liegen an ihrer Grenze 6 dB tiefer. Sie arbeiten vor dem Limiter, deshalb gilt die [Spitzengrenze](#spitzengrenze) auch danach. Liegt eine Grenze über dem 0,45-Fachen der Abtastrate, entfällt das Filter, denn darüber enthält die Datei fast nichts. Beim Vorhören der Summe wirkt dieselbe Kette. Ein Song, der für eine Messung der Lautheit zu leise ist, bekommt nur diese Filter.
+
+Die Filter auf dem Seitensignal drehen auch dessen Phase. Bei „Höhen in Mono“ läuft die Mitte deshalb durch einen Allpass bei 5 kHz, der sie genauso weit dreht und keinen Pegel ändert. Ohne ihn wäre ein Ton, der nur links liegt, bei 4 kHz rechts um 8,5 dB lauter. Mit ihm bleibt er links, dort um 15,8 dB lauter, und die Monosumme behält ihren Pegel.
+
+Die Empfehlung folgt einem Hörvergleich der drei Stufen an fünf Songs. „Höhen in Mono“ lief dabei noch ohne den Allpass. Die Kodierungsfehler beider Fassungen unterscheiden sich im Mittel um höchstens 0,4 dB, bei AAC-LC mit 128 kbit/s zugunsten der heutigen. Der Dialog stellt beim Einschalten die Lautheit auf Streaming, sie bleibt danach frei wählbar. Beim Ausschalten bleibt sie, wie sie ist. Per MCP gilt die übergebene Lautheit.
+
+**Messung:** 25 Sekunden aus fünf Songs einer Engine, Ausgewogen, Streaming, Stereosumme. Jeder Master lief wie beim Export eines Videos durch AAC mit 256 kbit/s und danach durch eine zweite Kodierung. Angegeben ist der Fehler oberhalb von 4 kHz gegen die Verdeckungsschwelle eines einfachen Hörmodells im Mittel der Songs, in dB. Kleiner ist besser, über 0 dB ist der Fehler eher hörbar.
+
+| Master | AAC-LC 128k | AAC-LC 64k | HE-AAC 64k | HE-AACv2 32k |
+| --- | --- | --- | --- | --- |
+| Aus | −2,5 | 1,9 | 1,7 | 3,1 |
+| Aus, Lautheit Laut | −2,6 | 1,8 | 1,7 | 3,1 |
+| Volles Stereo | −4,3 | 1,0 | 0,6 | 2,3 |
+| Höhen in Mono | −5,8 | 0,5 | 0,3 | 2,2 |
+| Ganz mono | −7,2 | −0,7 | −0,2 | 2,0 |
+
+AAC-LC stammt aus FFmpeg, HE-AAC aus dem Encoder von Apple.
+
+- Bei 128 kbit/s bleibt die Mitte fast unversehrt, während der Pegel des Seitensignals über 4 kHz um 9 bis 11 dB schwankt. Deshalb hilft es, die Seite dort zu entlasten. HE-AAC baut auch die Höhen der Mitte künstlich nach, dagegen hilft keine der Stufen.
+- Nur nicht zu verbreitern bringt bei 128 kbit/s 0,9 dB, nur das Filter bei 16 kHz ebenfalls.
+- Ohne messbaren Nutzen blieben andere Lautheit, mehr Abstand der Spitzen, ein stärkerer Spektralfilter, Mono unter 120 Hz und ein Schnitt bei 30 Hz. Weniger Präsenz und Luft senkt nur den Pegel der Höhen.
+- Streaming ist trotzdem empfohlen: Laut brauchte bei diesen Songs 8 bis 10 dB Begrenzung und kam nach dem Dekodieren auf bis zu +3,5 dBTP, Streaming auf höchstens +1,4 dBTP.
+- Als Mono abgespielt verlieren die Master mit Streaming im Mittel 0,6 LU, höchstens 1,1 LU.
+
+**Grenzen:** Die Kodierungen sind nachgebildet. Welche TikTok verwendet, ist nicht bekannt, und kein Download von TikTok wurde verglichen. Die Stufen können den metallischen Klang mildern, versprechen lässt sich das nicht. Die fünf Songs stammen von einer Engine.
+
+Alle Werte sind Richtwerte der App. TikTok nennt weder ein Lautheitsziel noch eine Spitzengrenze oder Bitrate für den Ton: Die Vorgaben für hochgeladene Medien enthalten keine Angaben zum Ton[^tiktok-media], die für Werbevideos nur eine Gesamtbitrate ab 516 kbit/s[^tiktok-ads]. SoundOn, der Musikvertrieb von TikTok, erwähnt eine Angleichung der Lautheit ohne Zahlen[^soundon].
+
+[^tiktok-media]: [TikTok for Developers: Media requirements](https://developers.tiktok.com/doc/content-posting-api-media-requirements), abgerufen am 22.12.2026
+[^tiktok-ads]: [TikTok Ads: Video ads specifications](https://ads.tiktok.com/help/article/video-ads-specifications), abgerufen am 22.12.2026
+[^soundon]: [SoundOn: TikTok music published louder](https://www.soundon.global/forum/tiktok-music-published-louder), abgerufen am 22.12.2026
+
 ## Hörvergleich
 
 Für Songs mit Master hält `frontend/mastering/deck.ts` beide Fassungen dekodiert im Speicher, je Songminute und Fassung etwa 20 MB. Ein Wechsel startet die andere Fassung auf derselben Zeitachse genau an dem Sample, das die bisherige erreicht, und blendet 12 ms über. Songs ohne Master spielt weiterhin das Audioelement des Systems. Erhält ein laufender Song seinen ersten Master, lädt der Player ihn deshalb einmal neu und setzt an derselben Stelle fort. Eine Abschnittsschleife und das Ende eines vorgehörten Ausschnitts bleiben dabei erhalten.
@@ -412,6 +455,8 @@ Der Auftrag `master` läuft in der gemeinsamen Warteschlange und lässt sich dor
 Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remaster.wav`. Reste eines Absturzes überschreibt deshalb der nächste Versuch, und das Entfernen des Masters oder Songs löscht sie mit. Die App sucht nicht nach fremden Dateien im Songordner. Beim Import und Umzug verliert ein Song nur den Verweis auf Masterdateien, die nicht mitgekommen sind. Ein Export darf keine Datei der Bibliothek überschreiben.
 
 ## Prüfen
+
+Jeder Mastering-Befehl der Oberfläche braucht ein Werkzeug für Agenten oder einen Grund, warum es keins gibt. Das prüft `mcp/surface/tests/mastering.rs` anhand der Liste in `lib.rs`, ebenso die Namen der Regler in den Beschreibungen. Neue Felder in `Options` erscheinen von selbst in `master_song`.
 
 Die normalen Tests verwenden synthetische Signale und keine Modelle. `track_tests.rs` prüft EQ, Kompressor, Ausrichtung auf das Sample, auch für Gesang mit De-Esser, Grenzen und Vorschläge je Spur. `deesser/tests.rs` prüft, dass Zischlaute sinken, helle Stimmen bei 220 und 660 Hz ohne Zischlaute unberührt bleiben, die Stufe zwischen 3 und 10 kHz bei 44,1 und 48 kHz nie anhebt und nur „Stark“ einen De-Esser hat. `track_tests.rs` prüft außerdem, dass Übersprechen in der Gesangsspur eines Instrumentals unberührt bleibt. `transients/tests.rs` prüft an synthetischen Schlägen, dass der Anschlag die Schläge hebt oder senkt und den Ausklang lässt und umgekehrt, dass der Pegel nichts an der Form ändert, dass ein 20 dB leiserer Schlag 125 ms nach einem lauten bei jeder Einstellung des Ausklangs denselben Anschlag bekommt (über Stille und über einem leisen Ton), dass ein Schlag nach Stille ohne Verstärkung beginnt, stehende Töne bei 220 Hz, 1 kHz, einem Achtel und einem Viertel der Abtastrate und ein Ton mit ±0,2 dB Tremolo nach einem Schlag bei 44,1 und 48 kHz ihren Ausklang ohne Sprung verlieren, stehende Töne bei 50 Hz und 1 kHz unberührt bleiben, Stille still bleibt und die Detektoren danach ohne subnormale Zahlen auf null ruhen, und dass die Presets nur Songs und Drums formen, die ihr Ziel verfehlen. `transients/tests/master.rs` prüft Ausrichtung auf das Sample, die Grenzen, dass nur die Drums formen dürfen, dass gespeicherte Werte ohne `transients` laden, und dass keine Spitze über die Grenze eines Lautheitsziels steigt. `preview_tests.rs` vergleicht einen Ausschnitt aus der Mitte eines Songs mit derselben Stelle des ganzen Masters, auch mit einem Kompressor mit 1000 ms Release nach einem lauten Vokal und einer Pause und mit geformten Drums und Druckvoll. Der Hardwaretest trennt mit echtem HTDemucs, mastert zweimal und prüft, dass der zweite Versuch dieselben Spuren nutzt. Die Variablen erklärt [Lokale Stem-Separation](stem-separation.md#prüfen).
 
@@ -448,6 +493,13 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/masters \
 ```
 
 Messungen und Hörproben zu den Zielkurven liefern die ignorierten Tests in `curve_listening.rs`. `MUSIC_MASTER_SONGS_QA` nennt einen Ordner mit WAV-Dateien, daneben je Song optional eine Textdatei gleichen Namens mit Stil, Prompt und Caption, je eine Zeile. `target_curves_of_real_songs` gibt je Song den erkannten Stil, die vier Bereiche in der bisherigen Messung und auf der Kurve, die Korrekturen von „Ausgewogen“ mit Neutral, mit erkannter Stilrichtung bei 50 % und bei 100 % und die Abweichung je Terzband aus. `masters_per_style` schreibt nach `MUSIC_MASTER_SONGS_OUT` je Song das Original (`A`), den Master mit „Ausgewogen“ und Neutral wie auf `main` (`B`) und mit der erkannten Stilrichtung bei 50 % (`C`) und 100 % (`D`), alle aus der Stereosumme. An sechs Songs (Punk, Boom Bap, Electro Pop, Hardtekk, Streichmusik, Trip-Hop) lag der Unterschied zwischen B und C 18 (Boom Bap) bis 38 dB (Streichmusik) unter dem Signal. C und D waren bei vier Songs bitgleich, bei Boom Bap und Trip-Hop lag ihr Unterschied 42 und 54 dB unter dem Signal. Über 50 % ändert die Stilstärke an diesen Songs also kaum etwas: Der Schritt endet meist an der Kurve oder an der Verschiebung der Stilrichtung, nicht an den 3 dB. Probeweise ohne die Grenze der Verschiebung hätte Boom Bap bei 100 % Präsenz und Luft um 3 statt 1,5 dB abgesenkt und Streichmusik Präsenz und Luft um 6 und 5 dB angehoben, dazu hätten Electro Pop und Hardtekk die Tiefmitten angehoben, wo Neutral sie absenkt. Die Grenze bleibt deshalb. Ein Hörvergleich mit Stilstärke steht aus.
+
+Zur [TikTok-Optimierung](#tiktok-optimierung) prüft `tiktok/tests.rs` die Wirkung jeder Stufe auf Mitte und Seite bei 8 bis 192 kHz, dass Töne nur links oder nur rechts auf ihrer Seite bleiben und die Monosumme ihren Pegel behält, sehr leise Songs, Lautheit und Spitzen mit allen Presets, jeweils mit einem anderen Maximizer, und dass weder der Song noch eine Spur breiter wird. `tiktok/baseline.rs` vergleicht Master ohne die Optimierung mit festen Werten aus dem Stand davor, `preview_tests.rs` das Vorhören mit dem Master. `masters_for_tiktok` in `tiktok/listening.rs` schreibt je Song den Master mit Streaming ohne Optimierung (`A`), mit Volles Stereo (`B`), Höhen in Mono (`C`) und Ganz mono (`D`). An den fünf gemessenen Ausschnitten waren A und B bytegleich mit den Fassungen des Hörvergleichs. C unterscheidet sich durch den Allpass. D unterschied sich nur im Seitensignal, das dort als Rest mindestens 55 dB unter der Musik lag und jetzt ganz fehlt.
+
+```sh
+MUSIC_MASTER_SONGS_QA=/path/to/songs MUSIC_MASTER_SONGS_OUT=/path/to/masters \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib masters_for_tiktok -- --ignored
+```
 
 `own_curves/tests.rs` prüft zu den [eigenen Kurven](#eigene-kurven), dass Lautstärke und Länge eines Songs nicht zählen, dass fehlende Bänder keine Stufe hinterlassen, dass ein Song mit seiner eigenen Kurve und „Ausgewogen“ bei jeder Stärke unverändert bleibt, dass keine Spuren der Songs bleiben und Fehler keinen Pfad nennen und dass ein wartender Auftrag seine Kurve nach Umbenennen, Löschen und Neustart behält. `masters_with_an_own_curve` in `curve_listening.rs` schreibt Hörproben mit der Kurve aller Songs in `MUSIC_MASTER_REFERENCES_QA`: Original (`A`), Neutral (`B`), eigene Kurve bei 50 % (`C`) und 100 % (`D`).
 

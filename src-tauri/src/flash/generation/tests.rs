@@ -46,6 +46,8 @@ struct Fake {
     script: Vec<(&'static str, Vec<Value>)>,
     /// Accept the request but drop the answer, as a connection loss would.
     lose_answer: bool,
+    /// Why the service refuses a retake.
+    refusal: Option<&'static str>,
     actions: Vec<String>,
     trouble: Trouble,
 }
@@ -151,12 +153,15 @@ async fn control(
     State(fake): State<Shared>,
     Segment((id, action)): Segment<(String, String)>,
     Json(body): Json<Value>,
-) -> Json<Value> {
+) -> Response {
     let mut fake = fake.lock().unwrap();
     if action == "retake" {
+        if let Some(reason) = fake.refusal {
+            return (StatusCode::BAD_REQUEST, Json(json!({"error": reason}))).into_response();
+        }
         let take = add_session(&mut fake, body["seed"].as_i64().unwrap());
         fake.created.push(body);
-        return Json(json!({"id": take, "status": "queued"}));
+        return Json(json!({"id": take, "status": "queued"})).into_response();
     }
     let computes = fake.trouble == Trouble::Computes;
     let session = fake.sessions.get_mut(&id).unwrap();
@@ -170,7 +175,7 @@ async fn control(
         _ => {}
     }
     fake.actions.push(action);
-    Json(json!({"id": id, "status": "running"}))
+    Json(json!({"id": id, "status": "running"})).into_response()
 }
 
 async fn delete(State(fake): State<Shared>, Json(body): Json<Value>) -> Json<Value> {
@@ -260,6 +265,14 @@ impl Setup {
             params: &self.params,
             timeout: Duration::from_secs(30),
             stop_timeout: Duration::from_secs(5),
+        }
+    }
+
+    fn native_run(&self) -> Run<'_> {
+        let variant = "ace-music-flash-native-4bit";
+        Run {
+            launch: Launch::native(Path::new("/p"), "1", Path::new("/m"), variant).unwrap(),
+            ..self.run()
         }
     }
 
@@ -556,18 +569,30 @@ async fn an_extension_sends_its_length_and_text_and_a_retake_does_not() {
         // The publisher's service never continues a song of the native engine.
         let refused = setup.run().execute(|_| {}).await.unwrap_err();
         assert_eq!(refused.to_string(), "flash_retake_unavailable");
-        let mut run = setup.run();
-        run.launch = Launch::native(
-            Path::new("/p"),
-            "1",
-            Path::new("/m"),
-            "ace-music-flash-native-4bit",
-        )
-        .unwrap();
-        let (_, _, meta) = run.execute(|_| {}).await.unwrap();
+        let (_, _, meta) = setup.native_run().execute(|_| {}).await.unwrap();
         assert_eq!(setup.fake.lock().unwrap().created, [expected]);
         assert_eq!(meta["flash"]["retake"]["song_id"], "source");
     }
+}
+
+/// The source keeps a description of 1,000 characters that this request does not mention.
+#[tokio::test]
+async fn an_extension_whose_text_the_engine_finds_too_long_says_so() {
+    use super::super::{retake::tests::store, service::Engine};
+    let mut setup = Setup::new(finished_script()).await;
+    store(&setup.db, "source", Engine::Native);
+    setup.params["duration"] = 90.0.into();
+    setup.params["lyrics"] = "x".repeat(3500).into();
+    setup.params["flash"] =
+        json!({"retake": {"song_id": "source", "seconds": 50.0, "extend": true}});
+    let request: crate::types::GenerateRequest =
+        serde_json::from_value(setup.params.clone()).unwrap();
+    crate::flash::validate_text(&request, "Warm jazz").unwrap();
+    setup.fake.lock().unwrap().refusal =
+        Some("The description and lyrics must fit 4096 characters with their headings");
+    let refused = setup.native_run().execute(|_| {}).await.unwrap_err();
+    assert_eq!(refused.to_string(), "flash_text_too_long");
+    assert_eq!(setup.created(), 0);
 }
 
 #[tokio::test]

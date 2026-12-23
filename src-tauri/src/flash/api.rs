@@ -217,6 +217,15 @@ struct Refusal {
     error: String,
 }
 
+/// Name a refusal in words the interface can translate. The native engine alone knows which
+/// description an extended song keeps, so it may find texts too long that the app let pass.
+fn refused(reason: &str) -> Error {
+    if reason.contains("must fit 4096 characters with their headings") {
+        return message("flash_text_too_long");
+    }
+    message(format!("ACE Music v1 Flash: {reason}"))
+}
+
 impl Client {
     /// No proxy and no redirects: a request can never leave this computer.
     pub fn new(port: u16) -> Result<Self> {
@@ -257,7 +266,7 @@ impl Client {
             |_| format!("HTTP {}", status.as_u16()),
             |refusal| refusal.error,
         );
-        Err(message(format!("ACE Music v1 Flash: {reason}")))
+        Err(refused(&reason))
     }
 
     async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T> {

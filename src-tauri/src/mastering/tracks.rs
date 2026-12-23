@@ -7,7 +7,7 @@ use super::{
     track_plan::ROLES,
     track_settings::Treatment,
     work::Work,
-    Options, Spectral,
+    Options,
 };
 use crate::{
     error::Result,
@@ -48,7 +48,7 @@ pub(super) fn treat(
         tracks,
         folder,
         &decisions,
-        options.spectral,
+        options,
         Cut::default(),
         work,
     )?;
@@ -71,7 +71,7 @@ pub(super) fn apply(
     tracks: &Path,
     folder: &Path,
     decisions: &[Decision],
-    spectral: Spectral,
+    options: Options,
     cut: Cut,
     work: &Work,
 ) -> Result<PathBuf> {
@@ -79,7 +79,7 @@ pub(super) fn apply(
     let changes = folder.join("changes.wav");
     let resampled = folder.join("resampled.wav");
     let treated = folder.join("treated.wav");
-    let frames = write_changes(tracks, &changes, decisions, spectral, cut, work)?;
+    let frames = write_changes(tracks, &changes, decisions, options, cut, work)?;
     let output = WaveOutput {
         rate,
         channels: 2,
@@ -107,7 +107,7 @@ fn write_changes(
     tracks: &Path,
     target: &Path,
     decisions: &[Decision],
-    spectral: Spectral,
+    options: Options,
     cut: Cut,
     work: &Work,
 ) -> Result<u64> {
@@ -115,7 +115,7 @@ fn write_changes(
     let mut changed = Vec::new();
     for decision in decisions {
         let file = decision.role.file(tracks);
-        let stages = decision.stages(spectral, cut.start, f64::from(rate));
+        let stages = decision.stages(options, cut.start, f64::from(rate));
         if !stages.is_empty() || decision.level != 1.0 {
             changed.push(Track {
                 raw: Pass::open(&file, Vec::new(), work)?,

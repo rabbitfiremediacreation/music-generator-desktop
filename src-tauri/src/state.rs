@@ -21,6 +21,7 @@ pub struct AppState {
     pub(crate) stem_search: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
     pub(crate) master_preview: std::sync::Mutex<crate::mastering::latest_request::LatestRequest>,
     pub(crate) own_curves: crate::mastering::own_curves::Workbench,
+    pub(crate) tokenizers: crate::text_budget::Tokenizers,
     pub phone_access: crate::phone_access::PhoneAccess,
     pub folder_grants: crate::folder_grants::FolderGrants,
 }
@@ -35,6 +36,7 @@ impl AppState {
             engine: EngineManager::default(),
             flash: Default::default(),
             synthesis_probe,
+            tokenizers: Default::default(),
             phone_access: Default::default(),
             folder_grants: Default::default(),
             stem_search: Default::default(),
@@ -50,6 +52,11 @@ impl AppState {
     /// Separated tracks kept for masters came or went, so proposals and previews may have changed.
     pub(crate) fn master_tracks_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
         let _ = app.emit("master-tracks-changed", ());
+    }
+
+    /// An agent changed the own curves, so an open dialog has to ask for them again.
+    pub(crate) fn master_curves_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
+        let _ = app.emit("master-curves-changed", ());
     }
 
     pub(crate) fn work_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {

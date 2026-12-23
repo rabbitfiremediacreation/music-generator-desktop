@@ -1,3 +1,5 @@
+mod mastering;
+
 use super::*;
 use std::collections::BTreeMap;
 
@@ -12,7 +14,7 @@ fn definitions() -> BTreeMap<String, Value> {
 fn public_vocabulary_has_unique_tools_and_no_superseded_aliases() {
     let all = definitions();
     assert_eq!(tools().len(), all.len());
-    assert_eq!(all.len(), 27 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(all.len(), 30 + crate::mcp::operations::stems::NAMES.len());
     for name in crate::mcp::operations::stems::NAMES {
         assert!(all.contains_key(*name), "{name}");
     }
@@ -122,6 +124,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         "spectral",
         "maximizer",
         "loudness",
+        "tiktok",
         "mix",
     ] {
         assert_eq!(options[name]["default"], defaults[name], "{name}");
@@ -151,6 +154,12 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         "master_song",
         json!({"id": "s", "tracks": false, "style": null})
     ));
+    for level in ["off", "full_stereo", "mono_highs", "mono"] {
+        assert!(valid(
+            "master_song",
+            json!({"id": "s", "tracks": false, "tiktok": level})
+        ));
+    }
     for amount in [0, 50, 100] {
         assert!(valid(
             "master_song",
@@ -165,6 +174,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "mix": {"guitar": 1}}),
         json!({"id": "s", "tracks": true, "maximiser": "clip"}),
         json!({"id": "s", "tracks": true, "loudness": "quiet"}),
+        json!({"id": "s", "tracks": true, "tiktok": true}),
         json!({"id": "s", "tracks": true, "style": "jazz"}),
         json!({"id": "s", "tracks": true, "curve": "mine"}),
         json!({"id": "s", "tracks": true, "style_amount": 101}),
@@ -252,7 +262,12 @@ fn schemas_express_selective_context_and_broad_model_cancellation_effects() {
     assert_eq!(tools["set_models"]["annotations"]["openWorldHint"], true);
     assert_eq!(tools["cancel_job"]["annotations"]["destructiveHint"], true);
     assert_eq!(tools["cancel_job"]["annotations"]["idempotentHint"], true);
-    for name in ["update_song", "save_folder", "update_settings"] {
+    for name in [
+        "update_song",
+        "save_folder",
+        "update_settings",
+        "rename_master_curve",
+    ] {
         assert_eq!(tools[name]["annotations"]["destructiveHint"], true);
     }
 }

@@ -132,15 +132,7 @@ pub(super) fn passage_at(
     excerpt::cut(source, &song, frames(rate, &seconds), work)?;
     let cut = folder.join("passage");
     let part = cut_tracks(tracks, &cut, &(from..seconds.end + LOOK_AHEAD), work)?;
-    let mixed = tracks::apply(
-        &song,
-        &cut,
-        folder,
-        &decisions,
-        options.spectral,
-        part,
-        work,
-    )?;
+    let mixed = tracks::apply(&song, &cut, folder, &decisions, options, part, work)?;
     let shaped = folder.join("shaped.wav");
     let stages = shaping(&before, options, true, f64::from(rate));
     run(&mixed, stages, Some((&shaped, WaveFormat::Float32)), work)?;

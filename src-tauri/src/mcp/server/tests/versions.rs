@@ -106,12 +106,12 @@ async fn a_master_is_made_heard_compared_and_removed() {
     );
 
     let options = json!({"id": SONG, "tracks": false, "preset": "warm", "spectral": "strong",
-        "maximizer": "clip", "loudness": "streaming", "mix": {"bass": 1.5}});
+        "maximizer": "clip", "loudness": "streaming", "tiktok": "mono_highs", "mix": {"bass": 1.5}});
     let started = call(&server, "master_song", options.clone()).await.unwrap();
     assert_eq!(started["master"]["status"], "queued");
     assert_eq!(
         started["master"]["options"],
-        json!({"preset": "warm", "style_amount": 50, "low_end": 50, "spectral": "strong", "maximizer": "clip", "loudness": "streaming",
+        json!({"preset": "warm", "style_amount": 50, "low_end": 50, "spectral": "strong", "maximizer": "clip", "loudness": "streaming", "tiktok": "mono_highs",
             "tracks": false, "mix": {"vocals": 0.0, "drums": 0.0, "bass": 1.5, "other": 0.0}})
     );
     let refused = call(&server, "master_song", options).await.unwrap_err();
@@ -419,13 +419,14 @@ async fn an_agent_computes_a_curve_from_library_songs_and_masters_with_it() {
         assert_eq!(options["curve"]["id"], *id);
         assert_eq!(options["style_amount"], style_amount);
         assert_eq!(options["low_end"], low_end);
+        assert_eq!(options["tiktok"], "off");
         let job = json!({"target": "master", "id": queued["master"]["id"]});
         call(&server, "cancel_job", job).await.unwrap();
     }
 }
 
 /// Two seconds of a square wave at 500 Hz with 16 bit.
-fn square_wave() -> Vec<u8> {
+pub(super) fn square_wave() -> Vec<u8> {
     let mut wav = Vec::new();
     header(&mut wav, WaveFormat::Pcm16, 96_000, 48_000, 1).unwrap();
     wav.extend((0..96_000).flat_map(|frame| {
@@ -436,7 +437,7 @@ fn square_wave() -> Vec<u8> {
 }
 
 /// The operation that `accepted` names, once it has ended.
-async fn finished(server: &MusicServer<MockRuntime>, accepted: Value) -> Value {
+pub(super) async fn finished(server: &MusicServer<MockRuntime>, accepted: Value) -> Value {
     loop {
         let args = json!({"operation_id": accepted["operation_id"]});
         let found = call(server, "get_operations", args).await.unwrap();

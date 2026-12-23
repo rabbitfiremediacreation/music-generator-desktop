@@ -25,6 +25,8 @@ pub(crate) fn generate_for_current_profile(
     enqueue(state, request, true)
 }
 
+/// Reading the source of a remix or a tokenizer takes time, so both happen before the runtime is locked.
+/// Should the model change right after its tokens were counted, the runner still refuses a text that is too long.
 fn enqueue(
     state: &AppState,
     mut request: GenerateRequest,
@@ -63,6 +65,7 @@ fn enqueue(
         let codec = crate::audio_export::codec_path(&state.resources);
         state.db.prepare_generation(&mut request, Some(&codec))?;
     }
+    crate::text_budget::ensure_tokens(&state.db, &state.tokenizers, &request)?;
     state.runtime.enqueue(|| {
         let selection = validate_selection(&request)?;
         let profile = catalog::generation_profile(&selection)?;

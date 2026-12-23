@@ -31,8 +31,8 @@ mod system;
 
 pub(crate) use generation::{finished, generate};
 pub(crate) use layout::Layout;
-pub(crate) use options::validate_text;
 pub use options::FlashOptions;
+pub(crate) use options::{plan_text_budget, text_budget, validate_text, MAX_TEXT_CHARACTERS};
 pub use precision::DitPrecision;
 pub(crate) use precision::KEY as DIT_PRECISION;
 pub(crate) use release::MODEL_FOLDER;

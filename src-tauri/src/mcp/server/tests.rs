@@ -5,6 +5,7 @@ mod flash;
     all(target_os = "windows", target_arch = "x86_64")
 ))]
 mod labs;
+mod mastering;
 mod modern;
 mod stems;
 mod versions;
@@ -40,7 +41,7 @@ async fn call(
 fn complete_catalog_has_valid_unique_strict_schemas() {
     let tools = surface::tools();
     assert_eq!(definitions().len(), tools.len(), "duplicate tool names");
-    assert_eq!(tools.len(), 27 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(tools.len(), 30 + crate::mcp::operations::stems::NAMES.len());
     for obsolete in [
         "get_status",
         "get_settings",

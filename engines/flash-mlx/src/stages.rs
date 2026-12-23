@@ -108,12 +108,11 @@ impl Song {
         let caption = self.plan_caption.take().unwrap_or_default();
         self.plan_caption = plan::usable_caption(&caption)?;
         if self.plan_caption_prompt {
-            let caption = self.plan_caption.as_deref();
-            let caption = caption.context("plan_caption_prompt needs plan_caption")?;
             ensure!(
-                plan::fits_prompt(caption, &self.lyrics),
-                "The description and lyrics must fit 4096 characters with their headings"
+                self.plan_caption.is_some(),
+                "plan_caption_prompt needs plan_caption"
             );
+            self.ensure_later_prompt_fits()?;
         }
         Ok(())
     }
@@ -130,14 +129,27 @@ impl Song {
         plan::chat_prompt(&self.caption, &self.lyrics, with_score)
     }
 
+    /// The description that the stages after the plan read.
+    fn later_caption(&self) -> &str {
+        match &self.plan_caption {
+            Some(caption) if self.plan_caption_prompt => caption,
+            _ => &self.caption,
+        }
+    }
+
     /// The prompt of the stages after the plan.
     fn later_chat(&self, with_score: bool) -> String {
-        match &self.plan_caption {
-            Some(caption) if self.plan_caption_prompt => {
-                plan::chat_prompt(caption, &self.lyrics, with_score)
-            }
-            _ => self.chat(with_score),
-        }
+        plan::chat_prompt(self.later_caption(), &self.lyrics, with_score)
+    }
+
+    /// Refuse texts that the stages after the plan would read only in part. The app recognises
+    /// the reason by its words.
+    pub fn ensure_later_prompt_fits(&self) -> Result<()> {
+        ensure!(
+            plan::fits_prompt(self.later_caption(), &self.lyrics),
+            "The description and lyrics must fit 4096 characters with their headings"
+        );
+        Ok(())
     }
 }
 

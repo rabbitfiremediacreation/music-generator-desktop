@@ -1,7 +1,11 @@
 //! MCP protocol surface: capabilities, cache hints, tools, resources, prompts, tasks and skills.
 use super::{definitions, Delivery, MusicServer};
 use crate::mcp::{elicitation::Interaction, native_tasks, resources, skills};
-use rmcp::{model::*, service::RequestContext, ErrorData, RoleServer, ServerHandler};
+use rmcp::{
+    model::*,
+    service::{RequestContext, SubscriptionContext},
+    ErrorData, RoleServer, ServerHandler,
+};
 use serde_json::{json, Value};
 use tauri::Runtime;
 
@@ -44,6 +48,7 @@ impl<R: Runtime> ServerHandler for MusicServer<R> {
         ServerConfig::new(
             ServerCapabilities::builder()
                 .enable_tools()
+                .enable_tool_list_changed()
                 .enable_resources()
                 .enable_prompts()
                 .enable_tasks()
@@ -55,6 +60,25 @@ impl<R: Runtime> ServerHandler for MusicServer<R> {
                 .with_title("Music Generator"),
         )
         .with_instructions(resources::INSTRUCTIONS)
+    }
+
+    /// Clients may listen for a changed tool list. An app update ends their stream, and opening
+    /// it again leads to the new app.
+    fn accepted_subscription_filter(
+        &self,
+        requested: &SubscriptionFilter,
+    ) -> Option<SubscriptionFilter> {
+        Some(requested.supported_by(&self.get_info().capabilities))
+    }
+
+    /// Announce the tool list once, because this client may still know that of an older app.
+    /// Afterwards it never changes, so the stream only waits for its end.
+    async fn listen(&self, subscription: SubscriptionContext) -> Result<(), ErrorData> {
+        if subscription.accepted().tools_list_changed == Some(true) {
+            let _ = subscription.sink().notify_tool_list_changed().await;
+        }
+        subscription.cancelled().await;
+        Ok(())
     }
 
     fn get_tool(&self, name: &str) -> Option<Tool> {

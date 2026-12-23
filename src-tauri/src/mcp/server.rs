@@ -12,6 +12,9 @@ use tauri::{AppHandle, Runtime};
 
 mod handler;
 
+/// Read by agents whose client keeps the tool list from before an app update.
+pub(super) const OUTDATED_TOOLS: &str = "If your tool list was loaded before an app update, it may lack tools and arguments. Reload it or reconnect the MCP server before you conclude that the app cannot do something.";
+
 pub struct MusicServer<R: Runtime> {
     state: Arc<AppState>,
     app: AppHandle<R>,
@@ -30,11 +33,21 @@ fn definitions() -> &'static BTreeMap<String, Definition> {
             .map(|value| {
                 let validator = jsonschema::validator_for(&value["inputSchema"])
                     .expect("MCP tool schemas must be valid");
-                let tool: Tool = serde_json::from_value(value).expect("MCP tool definition");
+                let tool = published(value);
                 (tool.name.to_string(), Definition { tool, validator })
             })
             .collect()
     })
+}
+
+/// The tool as clients see it. Claude Code drops tools whose schema lists alternatives at the top
+/// level, so only the validator of the app knows these and the description names them.
+fn published(mut definition: Value) -> Tool {
+    let schema = definition["inputSchema"]
+        .as_object_mut()
+        .expect("MCP tool schemas are objects");
+    schema.retain(|key, _| !matches!(key.as_str(), "oneOf" | "anyOf" | "allOf"));
+    serde_json::from_value(definition).expect("MCP tool definition")
 }
 
 /// How the current client wants long work and missing decisions delivered.
@@ -114,15 +127,15 @@ impl<R: Runtime> MusicServer<R> {
 
     /// Validate arguments against the published schema before any side effect.
     async fn execute(&self, name: &str, args: Value) -> Result<error::Result<Value>, ErrorData> {
-        let definition = definitions()
-            .get(name)
-            .ok_or_else(|| ErrorData::invalid_params(format!("Unknown tool: {name}"), None))?;
+        let definition = definitions().get(name).ok_or_else(|| {
+            ErrorData::invalid_params(format!("Unknown tool: {name}. {OUTDATED_TOOLS}"), None)
+        })?;
         if let Err(error) = definition.validator.validate(&args) {
             if name == "suggest_music_from_images" {
                 return Ok(Err(error::message("Expected 1–5 base64 JPEG frames (up to 96 KiB each) and a duration of up to 900 seconds")));
             }
             return Ok(Err(error::message(format!(
-                "Invalid arguments at {}: {error}",
+                "Invalid arguments at {}: {error}. {OUTDATED_TOOLS}",
                 error.instance_path()
             ))));
         }

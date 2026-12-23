@@ -1,9 +1,5 @@
 use super::{preview, requests, song_tracks, Amount, Options, OwnCurve, Preset, Style, Treatment};
-use crate::{
-    error::{message, Result},
-    state::AppState,
-    types::Song,
-};
+use crate::{error::Result, state::AppState, types::Song};
 use std::sync::Arc;
 use tauri::{AppHandle, State};
 
@@ -75,8 +71,8 @@ pub(crate) fn cancel_master_preview(state: Desktop<'_>, request: u64) {
     preview::cancel(&state, request);
 }
 
-/// The proposal for each separated track, or `None` while the song has no separated tracks.
-/// Without a style or an own curve the app detects the style from the song. A strength above 100 % is refused.
+/// The proposal for each separated track, or `None` while the song has no separated tracks, see
+/// `song_tracks::proposals`.
 #[tauri::command]
 pub(crate) async fn propose_master(
     state: Desktop<'_>,
@@ -86,17 +82,16 @@ pub(crate) async fn propose_master(
     curve: Option<OwnCurve>,
     style_amount: Option<Amount>,
 ) -> Result<Option<Treatment>> {
-    let options = state.db.resolve_curve(Options {
+    let options = Options {
         preset,
         style,
         curve,
         style_amount: style_amount.unwrap_or_default(),
         ..Options::default()
-    })?;
-    if !options.valid() {
-        return Err(message("stem_parameters"));
-    }
-    song_tracks::proposals(&state, &id, options).await
+    };
+    let cancel = state.runtime.cancellation();
+    let proposal = song_tracks::proposals(&state, &id, options, cancel).await?;
+    Ok(proposal.treatment)
 }
 
 /// The style the app detects from the style, prompt and caption of the song.

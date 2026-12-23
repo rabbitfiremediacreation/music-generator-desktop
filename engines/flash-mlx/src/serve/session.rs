@@ -99,7 +99,8 @@ pub struct Record {
 }
 
 impl Record {
-    /// Give a new take of a song of `old` frames the length and text of `extension`.
+    /// Give a new take of a song of `old` frames the length and text of `extension`. It keeps the
+    /// descriptions of the song, so only here it is known whether the new text fits beside them.
     fn extend(&mut self, old: usize, extension: Extension) -> Result<()> {
         let frames = extension.duration * FRAME_RATE;
         ensure!(
@@ -111,6 +112,7 @@ impl Record {
         if let Some(lyrics) = extension.lyrics {
             song.lyrics = lyrics.trim().to_owned();
         }
+        song.ensure_later_prompt_fits()?;
         if let Some(plan) = &mut self.plan {
             plan["duration"] = json!(extension.duration);
         }

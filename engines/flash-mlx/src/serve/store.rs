@@ -359,6 +359,40 @@ mod tests {
     }
 
     #[test]
+    fn an_extension_is_refused_when_its_text_does_not_fit_beside_the_kept_description() {
+        let store = Store::open(folder("kept-description")).unwrap();
+        let source = rendered(&store);
+        let (mut record, timeline) = source.snapshot();
+        record.request.song.plan_caption = Some("p".repeat(1000));
+        record.request.song.plan_caption_prompt = true;
+        record.status = Status::Complete;
+        let audio = source.pcm(0, usize::MAX).unwrap();
+        let directory = folder("kept-description-source");
+        let song = Session::create(directory, record, timeline, &audio).unwrap();
+        let extension = |lyrics: usize| {
+            Some(Extension {
+                duration: 80.0,
+                lyrics: Some("x".repeat(lyrics)),
+            })
+        };
+        let refusal = |session: &Session, lyrics| {
+            let take = session.fork("take".into(), 0, 50.0, 9, extension(lyrics));
+            take.err().map(|error| error.to_string())
+        };
+        let reason = "The description and lyrics must fit 4096 characters with their headings";
+        assert_eq!(refusal(&song, 3500).as_deref(), Some(reason));
+        assert_eq!(refusal(&song, 3000), None);
+
+        let (mut record, timeline, audio) = song
+            .fork("take".into(), 0, 50.0, 9, extension(3000))
+            .unwrap();
+        record.status = Status::Complete;
+        let directory = folder("kept-description-take");
+        let extended = Session::create(directory, record, timeline, &audio).unwrap();
+        assert_eq!(refusal(&extended, 3500).as_deref(), Some(reason));
+    }
+
+    #[test]
     fn an_extension_does_not_pass_on_the_old_score() {
         let store = Store::open(folder("old-score")).unwrap();
         let source = rendered(&store);

@@ -1,5 +1,8 @@
 //! Bounded, app-scoped results for operations that outlive an MCP request.
-use crate::error::{message, Error, Result};
+use crate::{
+    error::{message, Error, Result},
+    mcp::explanation::explanation,
+};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::{
@@ -175,7 +178,7 @@ impl Task {
                 }
                 Err(error) => {
                     entry.status = "failed";
-                    entry.error = Some(error.to_string());
+                    entry.error = Some(explanation(&error));
                 }
             }
         }

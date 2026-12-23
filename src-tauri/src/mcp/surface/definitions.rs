@@ -16,6 +16,9 @@ pub(super) const FORWARDED: &[&str] = &[
     "analyze_audio",
     "list_master_curves",
     "create_master_curve",
+    "rename_master_curve",
+    "delete_master_curve",
+    "propose_master",
     "export_file",
     "preview_import",
     "preview_library_move",
@@ -87,7 +90,10 @@ pub(super) fn tools() -> Vec<Value> {
         .chain(operations::stems::NAMES)
     {
         let mut definition = originals[*name].clone();
-        if matches!(*name, "update_song" | "save_folder" | "update_settings") {
+        if matches!(
+            *name,
+            "update_song" | "save_folder" | "update_settings" | "rename_master_curve"
+        ) {
             definition["annotations"]["destructiveHint"] = true.into();
         }
         if matches!(
@@ -96,6 +102,7 @@ pub(super) fn tools() -> Vec<Value> {
                 | "suggest_music_from_images"
                 | "analyze_audio"
                 | "create_master_curve"
+                | "propose_master"
                 | "export_file"
                 | "import_library"
         ) {

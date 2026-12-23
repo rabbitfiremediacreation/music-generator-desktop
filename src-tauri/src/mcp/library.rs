@@ -15,6 +15,7 @@ mod generation;
 #[path = "library_versions.rs"]
 mod versions;
 
+pub(super) use definitions::{confirm, described, id};
 pub(super) use versions::NAMES as VERSION_TOOLS;
 
 pub fn tools() -> Vec<Value> {
@@ -30,7 +31,7 @@ fn string<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
 }
 
 /// Require an explicit confirmation that an MCP client may collect from its user.
-fn confirmation(args: &Value, question: &str) -> Result<()> {
+pub(super) fn confirmation(args: &Value, question: &str) -> Result<()> {
     if args["confirm"] != true {
         return Err(decision_required(
             "confirm",

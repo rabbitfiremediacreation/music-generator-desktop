@@ -6,6 +6,8 @@ export const MASTER_SPECTRA = ["off", "gentle", "strong"] as const;
 export const MASTER_MAXIMIZERS = ["off", "adaptive", "clip", "bands"] as const;
 /** How loud the master gets. Every value but "preset" is a target within ±0.5 LU and a limiting cap. */
 export const MASTER_LOUDNESS = ["preset", "streaming", "apple", "loud"] as const;
+/** What a master gives up so that a second encoding on TikTok garbles less of it, from the least to the most. */
+export const MASTER_TIKTOK = ["full_stereo", "mono_highs", "mono"] as const;
 export const MASTER_TRACKS = ["vocals", "drums", "bass", "other"] as const;
 export type MasterPreset = typeof MASTER_PRESETS[number];
 export type MasterStyle = typeof MASTER_STYLES[number];
@@ -16,6 +18,7 @@ export const DEFAULT_LOW_END = 50;
 export type MasterSpectral = typeof MASTER_SPECTRA[number];
 export type MasterMaximizer = typeof MASTER_MAXIMIZERS[number];
 export type MasterLoudness = typeof MASTER_LOUDNESS[number];
+export type MasterTikTok = "off" | typeof MASTER_TIKTOK[number];
 /** Level changes in decibels, from -3 to 3. */
 export type MasterMix = Record<typeof MASTER_TRACKS[number], number>;
 
@@ -55,6 +58,8 @@ export interface MasterOptions {
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;
   loudness: MasterLoudness;
+  /** Missing in options stored before it existed: those masters never had it. */
+  tiktok?: MasterTikTok;
   /** Separate the song first. Only then the mix can change. */
   tracks: boolean;
   mix: MasterMix;
@@ -63,7 +68,7 @@ export interface MasterOptions {
 }
 
 export const defaultMasterOptions: MasterOptions = {
-  preset: "balanced", style_amount: DEFAULT_STYLE_AMOUNT, low_end: DEFAULT_LOW_END, spectral: "gentle", maximizer: "off", loudness: "preset", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
+  preset: "balanced", style_amount: DEFAULT_STYLE_AMOUNT, low_end: DEFAULT_LOW_END, spectral: "gentle", maximizer: "off", loudness: "preset", tiktok: "off", tracks: true, mix: { vocals: 0, drums: 0, bass: 0, other: 0 },
 };
 
 /** How the finished master was made. Loudness in LUFS, silence has none. Older masters lack the rest. */

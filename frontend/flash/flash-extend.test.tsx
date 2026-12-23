@@ -6,6 +6,7 @@ import { invalidateLibrary } from "../react/data";
 import type { Song } from "../types";
 import { FlashExtend, FlashExtended } from "./FlashExtend";
 import { extensionRequest, extensionStart, suggestedLength } from "./extension";
+import { FlashRetake } from "./FlashRetake";
 import { FlashSongDetails } from "./FlashSongDetails";
 import { flashSong, renderFlash } from "./test-support";
 import type { FlashContinuation } from "./types";
@@ -15,6 +16,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (
 
 let continuation: FlashContinuation = { retake: true, extend: true };
 let original: Song | null = null;
+let budgetUsed: number | undefined;
+let refusal: string | undefined;
 const sung = (patch: Partial<Song> = {}) => flashSong({
   lyrics: "[Verse]\nOld words", ...patch,
   params: { ...flashSong().params, lyrics: "[Verse]\nOld words", instrumental: false, duration: 600, seed: 7, variants: 4, flash: { auto_duration: true, bpm: 90 }, ...patch.params },
@@ -22,13 +25,14 @@ const sung = (patch: Partial<Song> = {}) => flashSong({
 const start = () => screen.findByRole<HTMLButtonElement>("button", { name: "Song verlängern" });
 const requests = () => mocks.invoke.mock.calls.filter(([name]) => name === "generate").map(([, args]) => args.request);
 beforeEach(() => {
-  setLang("de"); continuation = { retake: true, extend: true }; original = flashSong();
-  mocks.invoke.mockReset().mockImplementation(async (name: string) => {
+  setLang("de"); continuation = { retake: true, extend: true }; original = flashSong(); budgetUsed = refusal = undefined;
+  mocks.invoke.mockReset().mockImplementation(async (name: string, args?: { request: { lyrics: string } }) => {
     if (name === "flash_continuation") return continuation;
     if (name === "get_song") { if (original) return original; throw new Error("Song not found"); }
     if (name === "flash_sections") return [];
     if (name === "generation_policy") return { backend: "gpu", available: true };
-    if (name === "generate") return { ids: ["new"] };
+    if (name === "song_text_budget") return { text: { used: budgetUsed ?? args?.request.lyrics.length, limit: 4061, unit: "characters" }, text_from_plan: false, plan_caption: null, description: null, negative_prompt: null, description_tokens: null };
+    if (name === "generate") { if (refusal) throw new Error(refusal); return { ids: ["new"] }; }
   });
 });
 afterEach(cleanup);
@@ -63,9 +67,26 @@ it("accepts only lengths that add music and that the model can write", async () 
 it("explains texts that are too long for the model", async () => {
   renderFlash(<FlashExtend song={sung()} duration={60} />);
   const button = await start();
-  fireEvent.change(screen.getByRole("textbox", { hidden: true }), { target: { value: "x".repeat(4097) } });
-  expect(screen.getByRole("alert").textContent).toContain("4.096");
+  fireEvent.change(screen.getByRole("textbox", { hidden: true }), { target: { value: "x".repeat(4062) } });
+  expect(await screen.findByText(/1 über der Grenze von 4.061 Zeichen/)).toBeTruthy();
+  expect(screen.getByText(/Kürze den Songtext. Reicht das nicht, übernimm die Einstellungen ins Formular/)).toBeTruthy();
   expect(button.disabled).toBe(true);
+});
+
+it("explains an old song whose description alone is too long now", async () => {
+  budgetUsed = 4062;
+  renderFlash(<FlashExtend song={flashSong()} duration={60} />);
+  const button = await start();
+  expect(await screen.findByText(/übernimm die Einstellungen ins Formular und kürze dort die Beschreibung/)).toBeTruthy();
+  expect(button.disabled).toBe(true);
+});
+
+it("says how to shorten an old song whose texts no longer allow a new ending", async () => {
+  refusal = "flash_text_too_long";
+  renderFlash(<FlashRetake song={sung()} duration={60} />);
+  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "30" } });
+  fireEvent.click(screen.getByRole("button", { name: "Neues Ende erzeugen" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/höchstens 4.061 Zeichen.*übernimm seine Einstellungen ins Formular/);
 });
 
 it("is not offered where the song cannot be extended", async () => {

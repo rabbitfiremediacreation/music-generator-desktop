@@ -72,10 +72,14 @@ export function EventBridge({ children }: { children: ReactNode }) {
       }, 100);
     }
     const invalidate = (keys: string[]) => { keys.forEach(key => { void client.invalidateQueries({ queryKey: [key] }); }); };
-    /** Ask for proposals again. A running measurement may have read the old tracks, so its result must not count. */
-    const measureAgain = () => {
-      void client.cancelQueries({ queryKey: ["master-proposal"] });
-      invalidate(["master-proposal"]);
+    /** Ask again. A running request may have read the old state, so its result must not count. */
+    const askAgain = (key: string) => {
+      void client.cancelQueries({ queryKey: [key] });
+      invalidate([key]);
+    };
+    const modelsChanged = () => {
+      invalidate(["settings", "models", "generation-policy", "health"]);
+      askAgain("song-text-budget");
     };
     const scheduleReconnect = () => {
       clearTimeout(reconnect);
@@ -90,9 +94,9 @@ export function EventBridge({ children }: { children: ReactNode }) {
           recordProgress(payload as JobProgress);
           scheduleRefresh("work");
         }],
-        ["master-tracks-changed", measureAgain],
-        ["settings-changed", () => invalidate(["settings", "generation-policy", "health", "models"])],
-        ["models-changed", () => invalidate(["settings", "models", "generation-policy", "health"])],
+        ["master-tracks-changed", () => askAgain("master-proposal")],
+        ["settings-changed", modelsChanged],
+        ["models-changed", modelsChanged],
         ["setup-progress", payload => { client.setQueryData(["setup", "progress"], payload); }],
         ["cuda-progress", payload => { client.setQueryData(["cuda", "progress"], payload); }],
         ["cuda-stage", payload => { client.setQueryData(["cuda", "stage"], payload); }],
@@ -105,6 +109,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
         ["flash-install-progress", payload => { client.setQueryData(flashProgressKey, payload); }],
         ["import-progress", payload => { client.setQueryData(["import", "progress"], payload); }],
         ["models-folder-progress", payload => { client.setQueryData(["models-folder", "progress"], payload); }],
+        ["master-curves-changed", () => askAgain("master-curves")],
       ];
       try {
         for (const [name, handler] of handlers) {

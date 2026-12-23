@@ -8,47 +8,33 @@ const MONO_HZ: f64 = 120.0;
 /// Even the widest passages keep more mid than side.
 const WIDEST: f64 = -1.0;
 
-fn process_side(filter: &mut Biquad, block: &mut Block) {
-    for pair in block {
-        let mid = (pair[0] + pair[1]) / 2.0;
-        let mut side = [(pair[0] - pair[1]) / 2.0, 0.0];
-        filter.process(&mut side);
-        *pair = [mid + side[0], mid - side[0]];
+/// Filters the side signal alone.
+pub(super) struct Side(pub Biquad);
+
+impl Stage for Side {
+    fn process(&mut self, block: &mut Block) {
+        for pair in block {
+            let mid = (pair[0] + pair[1]) / 2.0;
+            let mut side = [(pair[0] - pair[1]) / 2.0, 0.0];
+            self.0.process(&mut side);
+            *pair = [mid + side[0], mid - side[0]];
+        }
     }
 }
 
 /// Widen everything above the bass.
-pub(super) struct Width(Biquad);
+pub(super) struct Width;
 
 impl Width {
     /// Widen by up to `gain_db`, as far as the widest passages leave room for it.
     pub fn stage(gain_db: f64, profile: &Profile, rate: f64) -> Option<Box<dyn Stage>> {
         let gain = gain_db.min(WIDEST - profile.widest);
-        (gain > 0.0).then(|| Box::new(Self::new(gain, rate)) as Box<dyn Stage>)
-    }
-
-    fn new(gain_db: f64, rate: f64) -> Self {
-        Self(Biquad::new(eq(Band::High, BASS_HZ, gain_db, rate)))
-    }
-}
-
-impl Stage for Width {
-    fn process(&mut self, block: &mut Block) {
-        process_side(&mut self.0, block);
+        let widen = eq(Band::High, BASS_HZ, gain, rate);
+        (gain > 0.0).then(|| Box::new(Side(Biquad::new(widen))) as Box<dyn Stage>)
     }
 }
 
 /// Remove the side signal of the lowest notes.
-pub(super) struct MonoBass(Biquad);
-
-impl MonoBass {
-    pub fn new(rate: f64) -> Self {
-        Self(Biquad::new(eq(Band::HighPass, MONO_HZ, 0.0, rate)))
-    }
-}
-
-impl Stage for MonoBass {
-    fn process(&mut self, block: &mut Block) {
-        process_side(&mut self.0, block);
-    }
+pub(super) fn mono_bass(rate: f64) -> Box<dyn Stage> {
+    Box::new(Side(Biquad::new(eq(Band::HighPass, MONO_HZ, 0.0, rate))))
 }
