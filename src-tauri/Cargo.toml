@@ -53,6 +53,7 @@ semver = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 tempfile = "3"
+tokenizers = { version = "0.22.2", default-features = false, features = ["fancy-regex"] }
 midly = { version = "0.5.3", default-features = false, features = ["std", "strict"] }
 rmcp = { version = "3.12.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 schemars = "1"

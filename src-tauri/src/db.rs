@@ -384,7 +384,11 @@ impl Database {
         Ok(())
     }
 
-    fn request_selection(&self, req: &GenerateRequest) -> Result<crate::catalog::Selection> {
+    /// The model of a request, or the active one if it names none.
+    pub(crate) fn request_selection(
+        &self,
+        req: &GenerateRequest,
+    ) -> Result<crate::catalog::Selection> {
         if let Some(selection) = &req.model_selection {
             crate::catalog::required(selection)?;
             Ok(selection.clone())

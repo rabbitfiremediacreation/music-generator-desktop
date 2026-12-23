@@ -5,15 +5,13 @@ import { changedSampling } from "./sampling";
 import type { FlashOptions } from "./types";
 
 export const MAX_SCORE_BYTES = 32 * 1024;
-const MAX_TEXT_CHARACTERS = 4096;
 
-/** Mirrors the checks in `src-tauri/src/flash/options.rs`; the service validates the music itself. */
-export function flashOptionsProblem({ score, bpm, plan_caption }: FlashOptions, ...texts: string[]): string | undefined {
+/** Mirrors the checks in `src-tauri/src/flash/options.rs`, except for text lengths, which `useTextBudget` reads from there. */
+export function flashOptionsProblem({ score, bpm, plan_caption }: FlashOptions): string | undefined {
   const music = score?.trim();
   if (music && (new TextEncoder().encode(music).length > MAX_SCORE_BYTES || !/K:[^]*\|/.test(music))) return "flash_invalid_score";
   if (bpm !== undefined && !(bpm >= 1 && bpm <= 300)) return "flash_invalid_options";
   if (planCaptionProblem(plan_caption)) return "flash_invalid_plan_caption";
-  if (texts.reduce((total, text) => total + [...text].length, 0) > MAX_TEXT_CHARACTERS) return "flash_text_too_long";
 }
 
 /** Send only options that have an effect, so untouched forms keep the model's own choices. */

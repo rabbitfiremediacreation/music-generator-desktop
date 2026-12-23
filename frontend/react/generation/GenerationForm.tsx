@@ -26,6 +26,10 @@ import { analyzedValues, keyscaleForRequest, numericValues, songValues, type For
 import { useFormValues } from "./useFormValues";
 import { useReuseFocus, type ReuseRequest } from "./useReuseFocus";
 import { PromptExamples } from "./PromptExamples";
+import { SongTextAnnouncement, SongTextMeter } from "./SongTextMeter";
+import { DescriptionTokens, describedByTokens } from "./DescriptionTokens";
+import { describedBy, nearDescription, nearLyrics, textProblems, useTextBudget } from "./text-budget";
+import { useAutoPrompt } from "./useAutoPrompt";
 import { usePromptExamples } from "./usePromptExamples";
 import { Slider } from "./Slider";
 import { InferenceSlider } from "./InferenceSlider";
@@ -99,7 +103,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const restoreReference = reference?.restore;
   const barOptions = abilities.bars?.length ? abilities.bars : undefined;
   const promptLabel = t(barOptions ? "clip_description" : minimax ? "minimax_music3_prompt" : "prompt");
-  const promptHint = t(stableAudio ? "stable_audio_prompt_limit_hint" : midi ? "midi_prompt_hint" : abilities.reference_audio || abilities.style_description ? "prompt_tip" : "prompt_style_combined_hint");
+  const promptHint = t(midi ? "midi_prompt_hint" : abilities.reference_audio || abilities.style_description ? "prompt_tip" : "prompt_style_combined_hint");
   const meter = profileMeters[durationKey];
   const bars = barOptions?.find(count => count === meter?.bars) ?? barOptions?.[0];
   const tempo = meter?.tempo ?? DEFAULT_CLIP_BPM;
@@ -128,10 +132,22 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     ? (variants > 1 ? `${variants}× ${t("midi_generate")}` : t("midi_generate"))
     : (variants > 1 ? t("generate_n", variants) : t("generate"));
   const yue2Problem = yue2 ? yue2OptionsError(yue2Options, instrumental) : undefined;
-  const flashProblem = flash ? flashOptionsProblem(flashOptions, values.prompt, values.style, instrumental ? "" : values.lyrics) : undefined;
-  const available = policy?.available !== false && (!fixedProfile || Boolean(policy?.capabilities));
+  const flashProblem = flash ? flashOptionsProblem(flashOptions) : undefined;
   const hasDescription = hasGenerationText(values.prompt, values.style);
   const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax;
+  const rolledPrompt = useAutoPrompt(autoPrompt && !hasDescription, instrumental);
+  const texts: Generation = {
+    model_selection: selection ?? undefined, prompt: rolledPrompt ?? values.prompt, style: values.style, instrumental: abilities.instrumental && instrumental,
+    ...(!midi && { lyrics: lyricsMode === "custom" ? values.lyrics : "" }),
+    ...(flash && { flash: flashRequest(flashOptions, instrumental) }),
+    ...(bars !== undefined && { bars, bpm: Number(tempo), cfg_scale: cfgScale, ...modelInferenceOptions(selection, inferenceDraft) }),
+  };
+  const budget = useTextBudget(texts);
+  const descriptionBudget = budget && nearDescription(budget), lyricsBudget = budget && nearLyrics(budget);
+  const problems = budget ? textProblems(budget) : [];
+  const countsRolledPrompt = Boolean(rolledPrompt && !budget?.text_from_plan && (descriptionBudget?.text || budget?.description));
+  const budgetId = describedBy(descriptionBudget?.text && "text-budget", describedByTokens(budget), countsRolledPrompt && "text-budget-rolled");
+  const available = policy?.available !== false && (!fixedProfile || Boolean(policy?.capabilities));
   const offersExamples = autoPrompt && !sfx;
   const scene = useSceneMusic(durationKey,
     abilities.prompt && abilities.instrumental && !midi && !barOptions && !sfx && !abilities.reference_audio);
@@ -244,28 +260,20 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     update({ seed: "", keyscale: "", timesignature: "", vocal_language: "en" });
   }
   async function submit() {
-    if (!ready || !available || incomplete || yue2Problem || flashProblem || inferenceError || settingsBlocked || admission.busy || submitting.current) return;
+    if (!ready || !available || incomplete || yue2Problem || flashProblem || problems.length || inferenceError || settingsBlocked || admission.busy || submitting.current) return;
     if (!modelAllowed) { setError(new Error("expert_mode_required")); return; }
     submitting.current = true; setError(null); setQueued(null);
     const request: Generation = {
-      model_selection: selection ?? undefined, folder_id: folderId && folderId !== "none" ? folderId : null,
-      title: values.title, instrumental: abilities.instrumental && instrumental,
+      ...texts, folder_id: folderId && folderId !== "none" ? folderId : null,
+      title: values.title,
       keep_caption: ace ? inferenceDraft.keep_caption ?? true : true, seed, variants,
-      prompt: values.prompt, style: values.style,
     };
     if (abilities.reference_audio && reference?.file) request.reference_audio = reference.file.id;
     if (yue2 && Object.values(yue2Options).some(value => value !== undefined)) request.yue2 = yue2Options;
-    if (flash) request.flash = flashRequest(flashOptions, instrumental);
-    if (!midi) Object.assign(request, { lyrics: lyricsMode === "custom" ? values.lyrics : "", duration });
+    if (!midi) request.duration = duration;
     if (extendedDuration) request.ignore_recommended_duration = true;
-    if (autoPrompt && !hasDescription) {
-      request.prompt = randomPrompt(instrumental);
-      update({ prompt: request.prompt, generated: true });
-    }
-    if (bars !== undefined) {
-      request.bars = bars;
-      request.bpm = Number(tempo);
-    } else if (abilities.bpm) request.bpm = values.bpm;
+    if (rolledPrompt) update({ prompt: rolledPrompt, generated: true });
+    if (bars === undefined && abilities.bpm) request.bpm = values.bpm;
     if (abilities.advanced) Object.assign(request, {
       inference_steps: values.inference_steps, lm_temperature: values.lm_temperature, keyscale: keyscaleForRequest(values.keyscale),
       timesignature: values.timesignature, vocal_language: instrumental ? "" : values.vocal_language,
@@ -298,7 +306,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         hint={promptHint}
         value={values.prompt} rows={midi || minimax ? 3 : 2}
         placeholder={barOptions ? t("clip_description_example") : minimax ? t("minimax_music3_prompt_placeholder") : midi ? t("midi_prompt_placeholder") : autoPrompt && !hasGenerationText(values.style) ? t("prompt_ph") : undefined}
-        generated={values.generated} generatedId="promptGenerated"
+        generated={values.generated} generatedId="promptGenerated" budgetId={budgetId}
         actions={<>
           {scene.available && <SceneMusicToggle panelId="scene-music" open={scene.open} onToggle={scene.toggle} />}
           {offersExamples && <PromptExamples promptId="generation-prompt" examples={examples} />}
@@ -314,9 +322,15 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
           })} />}
       </GenerationPromptField>
       <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
-        label={t(styleLabel)} hint={t(styleHint)} descriptionId={autoPrompt ? "generation-prompt-hint" : undefined}
+        label={t(styleLabel)} hint={t(styleHint)} descriptionId={autoPrompt ? "generation-prompt-hint" : undefined} budgetId={budgetId}
         value={values.style} onChange={style => update({ style })}
         onRoll={abilities.reference_audio ? undefined : () => update({ style: randomStyle(instrumental) })} />
+      <div className="text-budget">
+        <SongTextMeter id="text-budget" budget={descriptionBudget} />
+        <SongTextAnnouncement budget={lyricsBudget} />
+        <DescriptionTokens budget={budget} />
+        {countsRolledPrompt && <p id="text-budget-rolled" className="small">{t("text_budget_rolled")}</p>}
+      </div>
       {barOptions && bars !== undefined ? <>
         <div className="clip-meter">
           <label className="field">
@@ -352,12 +366,12 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       </>}
       {lyricsModes.length > 0 && <LyricsFields values={values} update={update} mode={lyricsMode} modes={lyricsModes}
         provider={selection?.provider} autoModel={autoLyricsModel} vocalLanguage={abilities.advanced}
-        open={lyricsOpen ?? abilities.lyrics_required} setOpen={setLyricsOpen} />}
+        open={lyricsOpen ?? abilities.lyrics_required} setOpen={setLyricsOpen} budget={lyricsBudget} />}
       {hasAdvancedFields && <AdvancedFields values={{ ...values, inference_steps: inferenceSteps, cfg_scale: cfgScale }}
         update={changeAdvanced} risk={risk} open={advancedOpen} setOpen={setAdvancedOpen}
         steps={inferenceDraft.ace?.custom_timesteps ? undefined : abilities.advanced || stepsRange} cfg={cfgRange} extras={abilities.advanced}
         ace={ace ? { selection, draft: inferenceDraft, update: changeInference, reuseCodes: typeof sourceCodes === "string" ? sourceCodes : undefined } : undefined}>
-        {!ace && <ModelInferenceFields selection={selection} draft={inferenceDraft} update={changeInference} />}
+        {!ace && <ModelInferenceFields selection={selection} draft={inferenceDraft} negativeBudget={budget?.negative_prompt} update={changeInference} />}
         {(extraOptions === "musicgen" || selection?.provider === "diffrhythm2" || flash ||
           ((extraOptions === "stable_audio" || extraOptions === "heartmula" || extraOptions === "minimax") &&
             loraFamily(undefined, selection))) &&
@@ -367,7 +381,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
             nar={inferenceDraft.yue2_nar_lora} onNarChange={yue2_nar_lora => changeInference({ yue2_nar_lora })} />
           <Yue2Fields embedded options={yue2Options} onChange={setYue2Options} language={language} />
         </>}
-        {flash && <FlashFields options={flashOptions} onChange={setFlashOptions} instrumental={instrumental} />}
+        {flash && <FlashFields options={flashOptions} onChange={setFlashOptions} instrumental={instrumental} planBudget={budget?.plan_caption} />}
       </AdvancedFields>}
       {!abilities.advanced && <label className="field"><span className="lbl">{yue2 ? yue2Text(language).acousticSeed : "Seed"}</span><input name="seed" type="number" min={-1} max={abilities.max_seed ?? Number.MAX_SAFE_INTEGER} placeholder={t("seed_ph")} value={values.seed} onChange={event => update({ seed: event.target.value })} /></label>}
       <div className="genbar">
@@ -376,13 +390,14 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
         {ready && !available && <p className="setup-error" role="status">{policyUnavailableText(policy?.unavailable_reason, t)}</p>}
         {yue2Problem && <p className="setup-error" role="status">{yue2ErrorText(yue2Problem, language)}</p>}
         {flashProblem && <p className="setup-error" role="status">{t(flashProblem)}</p>}
+        {problems.filter(problem => problem !== flashProblem).map(problem => <p key={problem} className="setup-error">{t(problem)}</p>)}
         {inferenceError && <p className="setup-error" role="alert">{inferenceError}</p>}
         <div className="field">
           {randomSeed && <span className="lbl" title={t("versions_tip")}>{t("versions")}</span>}
           <div className="genrow">
             {randomSeed && <Slider name="variants" label={t("versions")} title={t("versions_tip")} value={variants} min={1}
               max={RANDOM_SEED_VARIANT_LIMIT} onChange={updateVariants} />}
-            <button type="submit" id="genBtn" className="aktion big" disabled={!ready || !available || incomplete || Boolean(yue2Problem || flashProblem || inferenceError) || admission.busy || settingsBlocked || !modelAllowed}>{generateLabel}</button>
+            <button type="submit" id="genBtn" className="aktion big" disabled={!ready || !available || incomplete || Boolean(yue2Problem || flashProblem || inferenceError) || problems.length > 0 || admission.busy || settingsBlocked || !modelAllowed}>{generateLabel}</button>
           </div>
         </div>
         {(!fixedProfile || hasAdvancedFields) && <div className="form-preferences-actions"><button type="button" id="resetGenPreferences" className="sek" onClick={restoreDefaults}>{t("form_preferences_reset")}</button>{failed && <span id="genPreferencesError" className="small" role="status">{t("form_preferences_error")}</span>}</div>}

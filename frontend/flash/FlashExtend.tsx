@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { modelErrorText } from "../expert-mode";
 import { useGenerationAdmission } from "../react/generation/admission";
+import { describedBy, exceeds, useTextBudget } from "../react/generation/text-budget";
+import { SongTextMeter } from "../react/generation/SongTextMeter";
 import { useI18n } from "../react/i18n";
 import { audioTime } from "../song-result";
 import type { Generation, Song } from "../types";
 import { extendText } from "./extend-messages";
 import { extensionRequest, extensionStart, LONGEST_SECONDS, repeatedExtension, shortestExtension, suggestedLength, sungLyrics } from "./extension";
 import { useOrigin } from "./FlashVersion";
-import { flashOptionsProblem } from "./options";
 import { useFlashContinuation } from "./useFlashContinuation";
 import "./extend.css";
 
@@ -32,24 +33,26 @@ export function FlashExtend({ song, duration }: { song: Song; duration: number }
   const [length, setLength] = useState(String(suggestedLength(duration)));
   const [lyrics, setLyrics] = useState(sungLyrics(song));
   const shortest = shortestExtension(duration), seconds = Number(length);
-  const problem = flashOptionsProblem({}, song.params.prompt ?? "", song.params.style ?? "", lyrics ?? "");
+  const request = extensionRequest(song, duration, seconds, lyrics);
+  const budget = useTextBudget(request), tooLong = exceeds(budget?.text);
   const valid = Number.isInteger(seconds) && seconds >= shortest && seconds <= LONGEST_SECONDS;
   return <div className="flash-extend">
     <p className="small">{text.hint(audioTime(extensionStart(duration)))}</p>
     {lyrics !== null && <label className="field"><span className="lbl">{text.lyrics}</span>
-      <textarea rows={4} value={lyrics} onChange={event => setLyrics(event.currentTarget.value)} />
+      <textarea rows={4} value={lyrics} aria-describedby={describedBy(budget?.text && "extend-text-budget")} onChange={event => setLyrics(event.currentTarget.value)} />
       <span className="small">{text.lyrics_hint}</span>
     </label>}
+    {lyrics !== null && <SongTextMeter id="extend-text-budget" budget={budget} announce />}
     <div className="flash-live-actions">
       <label className="field"><span className="lbl">{text.length} ({text.range(shortest, LONGEST_SECONDS)})</span>
         <input type="number" min={shortest} max={LONGEST_SECONDS} step={1} value={length} aria-invalid={!valid}
           onChange={event => setLength(event.currentTarget.value)} />
       </label>
       {valid && <span className="flash-time-change">{audioTime(duration)} → {audioTime(seconds)}</span>}
-      <button type="button" className="sek flash-version-start" disabled={!valid || Boolean(problem) || busy}
-        onClick={() => start(extensionRequest(song, duration, seconds, lyrics))}>{text.start}</button>
+      <button type="button" className="sek flash-version-start" disabled={!valid || tooLong || busy}
+        onClick={() => start(request)}>{text.start}</button>
     </div>
-    {problem && <p className="setup-error" role="alert">{t(problem)}</p>}
+    {tooLong && <p className="setup-error">{t("text_budget_shorten_texts")}</p>}
     {note}
   </div>;
 }

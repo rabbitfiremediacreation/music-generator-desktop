@@ -18,6 +18,7 @@ export function MasterResult({ song, disabled }: { song: Song; disabled: boolean
   if (!result) return null;
   const level = (value: number) => value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const { loudness_before: before, loudness_after: after, true_peak: peak, limiting, deepest } = result;
+  const tiktok = result.options.tiktok ?? "off";
   const missed = result.reach === "capped" || result.reach === "missed" ? `master_${result.reach}` : null;
   const warnings = [missed, result.audible ? "master_audible" : null].filter(warning => warning != null);
   const playing = player.playing && player.song?.id === song.id;
@@ -31,6 +32,7 @@ export function MasterResult({ song, disabled }: { song: Song; disabled: boolean
       {t(`master_${result.options.preset}`)} · {t(`master_way_${result.way}`)}
       {result.options.maximizer !== "off" && ` · ${t("master_maximizer")}: ${t(`master_${result.options.maximizer}`)}`}
       {result.options.loudness !== "preset" && ` · ${t("master_loudness")}: ${t(`master_loudness_${result.options.loudness}`)}`}
+      {tiktok !== "off" && ` · ${t("master_tiktok")}: ${t(`master_tiktok_${tiktok}`)}`}
       {before != null && after != null && ` · ${level(before)} → ${level(after)} LUFS`}
       {peak != null && ` · ${level(peak)} dBTP`}
       {limiting != null && ` · ${t("master_limiting")} ≈ ${level(limiting)} dB`}

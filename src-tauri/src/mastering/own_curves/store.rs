@@ -72,7 +72,7 @@ impl Database {
         })
     }
 
-    pub(super) fn rename_master_curve(&self, id: Uuid, name: &str) -> Result<()> {
+    pub(crate) fn rename_master_curve(&self, id: Uuid, name: &str) -> Result<()> {
         let (id, name) = (id.to_string(), cleaned(name)?);
         let con = self.lock();
         let taken: bool = con.query_row(
@@ -90,7 +90,7 @@ impl Database {
     }
 
     /// Forget a curve. Masters and queued jobs made with it keep its values.
-    pub(super) fn delete_master_curve(&self, id: Uuid) -> Result<()> {
+    pub(crate) fn delete_master_curve(&self, id: Uuid) -> Result<()> {
         self.lock()
             .execute("DELETE FROM master_curves WHERE id=?1", [id.to_string()])?;
         Ok(())

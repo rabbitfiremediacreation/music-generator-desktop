@@ -12,7 +12,7 @@ use super::{
     track_plan::{silent, Role, ROLES},
     track_settings::{TrackSettings, Treatment},
     work::Work,
-    Options, Spectral,
+    Options,
 };
 use crate::{error::Result, signal::biquad::amplitude};
 use std::path::Path;
@@ -34,14 +34,14 @@ pub(super) struct Decision {
 
 impl Decision {
     /// The stages for the track from its frame `start` on.
-    pub fn stages(&self, spectral: Spectral, start: u64, rate: f64) -> Vec<Box<dyn Stage>> {
+    pub fn stages(&self, options: Options, start: u64, rate: f64) -> Vec<Box<dyn Stage>> {
         self.settings.map_or_else(Vec::new, |settings| {
             let mut stages: Vec<_> = LowEnd::stage(self.low_end.clone(), start, rate)
                 .into_iter()
                 .collect();
             stages.extend(
                 self.role
-                    .stages(&self.profile, &settings, self.makeup, spectral, rate),
+                    .stages(&self.profile, &settings, self.makeup, options, rate),
             );
             stages.extend(Deesser::stage(self.deesser, rate));
             stages

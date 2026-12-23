@@ -8,7 +8,8 @@ use super::{
     tests::{noise, read, separate, write, Studio, RATE},
     track_plan::Role,
     track_tests::{neutral, only},
-    tracks, Amount, Compressor, Options, OwnCurve, Preset, Spectral, TrackSettings, Transients,
+    tracks, Amount, Compressor, Options, OwnCurve, Preset, Spectral, TikTok, TrackSettings,
+    Transients,
 };
 use crate::stems::wave::WaveFormat;
 use std::f64::consts::TAU;
@@ -216,4 +217,14 @@ fn a_low_end_towards_an_own_curve_sounds_in_the_preview_as_in_the_master() {
         id: uuid::Uuid::nil(),
         levels: Curve::from_fn(|_| Some(0.0)),
     }));
+}
+
+#[test]
+fn a_master_for_tiktok_sounds_in_the_preview_as_in_the_master() {
+    let options = Options {
+        tiktok: TikTok::MonoHighs,
+        tracks: true,
+        ..Options::default()
+    };
+    assert_preview_matches_master(Role::Other, 0, 6, options);
 }

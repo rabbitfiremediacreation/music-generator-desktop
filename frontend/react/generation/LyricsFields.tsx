@@ -4,6 +4,8 @@ import { useI18n } from "../i18n";
 import { VOCAL_LANGUAGES, type FormValues } from "./form-state";
 import { isInstrumentalLyrics, isInstrumentalMode, type LyricsMode } from "./lyrics-mode";
 import { lyricsFormat } from "./lyrics-format";
+import { describedBy, type SongTextBudget } from "./text-budget";
+import { SongTextMeter } from "./SongTextMeter";
 import "./lyrics-fields.css";
 
 export type LyricValues = Pick<FormValues, "lyrics" | "lyricsMode" | "vocal_language">;
@@ -19,9 +21,10 @@ interface Props {
   open: boolean;
   setOpen: (open: boolean) => void;
   idPrefix?: string;
+  budget?: SongTextBudget;
 }
 
-export function LyricsFields({ values, update, mode, modes, provider, autoModel, vocalLanguage, open, setOpen, idPrefix = "" }: Props) {
+export function LyricsFields({ values, update, mode, modes, provider, autoModel, vocalLanguage, open, setOpen, idPrefix = "", budget }: Props) {
   const { t, language } = useI18n();
   const textarea = useRef<HTMLTextAreaElement>(null);
   const de = language === "de";
@@ -82,13 +85,14 @@ export function LyricsFields({ values, update, mode, modes, provider, autoModel,
         {de ? "Im Modellbrowser lässt sich das Sprachmodell im Expertenmodus ändern." : "Change the language model in the model browser in expert mode."}
       </p>}
       {mode === "custom" && <>
-        <textarea ref={textarea} name="lyrics" aria-label={t("lyrics")} aria-describedby={format.hint ? `${id}Format` : undefined}
+        <textarea ref={textarea} name="lyrics" aria-label={t("lyrics")} aria-describedby={describedBy(format.hint && `${id}Format`, budget?.text && `${id}Budget`)}
           required rows={7} value={values.lyrics} placeholder={format.placeholder}
           onChange={event => update({ lyrics: event.currentTarget.value })} onBlur={event => {
             if (modes.includes("instrumental") && isInstrumentalLyrics(event.currentTarget.value)) {
               update({ lyricsMode: "instrumental" });
             }
           }} />
+        <SongTextMeter id={`${id}Budget`} budget={budget} />
         {format.hint && <p className="small" id={`${id}Format`}>{format.hint}</p>}
         {format.tags.length > 0 && <div className="chips">
           {format.tags.map(tag => <button type="button" className="chip" key={tag} onClick={() => insertSection(tag)}>{tag}</button>)}

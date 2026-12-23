@@ -194,6 +194,7 @@ const WITH_TRACKS: Options = Options {
     spectral: crate::mastering::Spectral::Off,
     maximizer: crate::mastering::Maximizer::Off,
     loudness: crate::mastering::LoudnessTarget::Preset,
+    tiktok: crate::mastering::TikTok::Off,
     tracks: true,
     mix: crate::mastering::Mix {
         vocals: 0.0,

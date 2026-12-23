@@ -25,10 +25,13 @@ Die Event-Bridge registriert Tauri-Listener vor dem ersten Bibliotheksabruf:
 | Ereignis | Wirkung |
 | --- | --- |
 | `library-changed` | Nach 100 ms gebündelt Songs, Details, Ordner und Queue aktualisieren; Ereignisse während Abrufen nachholen |
+| `master-curves-changed` | Eigene Zielkurven neu laden, nachdem ein Agent sie über MCP geändert hat |
 | `generation-progress` | Fortschritt je Job mit monotoner Sequenz; Queue-Snapshot ergänzt Wiederherstellung |
 | `settings-changed`, `models-changed` | Settings, Katalog, Richtlinie und Health gezielt invalidieren |
 | `setup-progress`, `setup-stage` | Assistentenfortschritt im Query Cache |
 | `model-download-progress`, `import-progress` | Download- und Importfortschritt im Query Cache |
+
+Wie viel Platz ein Modell für Beschreibung, Stil und Songtext lässt, zählt allein das Backend: `song_text_budget` (`src-tauri/src/text_budget.rs`) nutzt dieselbe Rechnung wie die Annahme eines Songs. Token-Grenzen einzelner Modelle stehen dort als Tabelle. Bei Mimetic A0 und DiffRhythm 2 zählt `text_budget/tokens.rs` die Token mit der `tokenizer.json` des installierten Modells, genau den Text, den der Python-Runner prüft. Zu lange Texte lehnt die App damit schon beim Einreihen ab. Fehlt die Datei oder ist sie nicht lesbar, nennt die Anzeige nur die Grenze und die App lehnt nichts ab. Die Vergleichszahlen in `src-tauri/tests/fixtures/token-counts.json` erzeugt `scripts/desktop/token-counts.py` mit der Prüfung der Runner. Der Test dazu braucht die Tokenizerdateien: `MUSIC_TOKENIZER_QA=<Modellordner> cargo test --manifest-path src-tauri/Cargo.toml counts_match_the_python_runners -- --ignored`.
 
 Bei Listenerfehlern oder fehlgeschlagenen Bibliotheksabrufen werden temporär alle 1,5 Sekunden Snapshots nachgeladen; die Verbindung wird nach 3 Sekunden erneut aufgebaut. Wiederverbindung löst einen frischen Snapshot aus. Im fehlerfreien Leerlauf gibt es kein Bibliothekspolling. Health wird im Studio alle 15 Sekunden geprüft. Eine autoritative neue Policy verwirft ältere Healthantworten; neuere bestätigte Ausführung oder ein gestoppter Prozess behalten Vorrang.
 

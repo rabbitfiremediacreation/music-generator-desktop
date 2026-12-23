@@ -57,6 +57,7 @@ mod startup_windows;
 pub mod state;
 pub mod stems;
 pub mod synthesis_policy;
+mod text_budget;
 pub mod titles;
 pub mod types;
 mod updates;
@@ -232,6 +233,7 @@ pub fn run() {
             commands::save_settings,
             commands::get_generation_form_preferences,
             commands::generation_policy,
+            text_budget::song_text_budget,
             commands::save_generation_form_preferences,
             commands::health,
             commands::export_file,

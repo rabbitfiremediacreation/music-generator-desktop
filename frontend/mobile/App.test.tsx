@@ -638,5 +638,5 @@ it("explains Flash errors instead of showing their codes", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Create" }));
   fireEvent.change(await screen.findByRole("textbox", { name: "Your idea" }), { target: { value: "warm jazz" } });
   fireEvent.click(screen.getByRole("button", { name: "Generate on computer" }));
-  expect(await screen.findByText(/together may have up to 4,096 characters/)).toBeTruthy();
+  expect(await screen.findByText(/together may have up to 4,061 characters/)).toBeTruthy();
 });

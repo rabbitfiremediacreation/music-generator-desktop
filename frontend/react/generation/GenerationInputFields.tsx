@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { randomTitle, STYLE_TAGS } from "../../prompts";
 import { useI18n } from "../i18n";
 import { DiceButton } from "./DiceButton";
+import { describedBy } from "./text-budget";
 
 export function GenerationTitleField({ id, diceId, value, onChange }: {
   id: string; diceId: string; value: string; onChange: (value: string) => void;
@@ -16,9 +17,9 @@ export function GenerationTitleField({ id, diceId, value, onChange }: {
   </div>;
 }
 
-export function GenerationPromptField({ id, diceId, label, hint, title, value, placeholder, rows, generated, generatedId, actions, children, onChange, onRoll }: {
+export function GenerationPromptField({ id, diceId, label, hint, title, value, placeholder, rows, generated, generatedId, budgetId, actions, children, onChange, onRoll }: {
   id: string; diceId: string; label: string; hint: string; title?: string; value: string; placeholder?: string; rows: number;
-  generated?: boolean; generatedId?: string; actions?: ReactNode; children?: ReactNode; onChange: (value: string) => void; onRoll?: () => void;
+  generated?: boolean; generatedId?: string; budgetId?: string; actions?: ReactNode; children?: ReactNode; onChange: (value: string) => void; onRoll?: () => void;
 }) {
   const { t } = useI18n();
   const hintId = `${id}-hint`;
@@ -35,14 +36,14 @@ export function GenerationPromptField({ id, diceId, label, hint, title, value, p
       </div>
     </div>
     {children}
-    <textarea id={id} name="prompt" rows={rows} aria-describedby={hintId}
+    <textarea id={id} name="prompt" rows={rows} aria-describedby={describedBy(hintId, budgetId)}
       value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)} />
     <span className="small" id={hintId}>{hint}</span>
   </div>;
 }
 
-export function GenerationStyleField({ id, diceId, chipId, label, hint, descriptionId, value, onChange, onRoll }: {
-  id: string; diceId: string; chipId: string; label: string; hint: string; descriptionId?: string; value: string;
+export function GenerationStyleField({ id, diceId, chipId, label, hint, descriptionId, budgetId, value, onChange, onRoll }: {
+  id: string; diceId: string; chipId: string; label: string; hint: string; descriptionId?: string; budgetId?: string; value: string;
   onChange: (value: string) => void; onRoll?: () => void;
 }) {
   const { t } = useI18n();
@@ -53,7 +54,7 @@ export function GenerationStyleField({ id, diceId, chipId, label, hint, descript
       <label className="lbl" htmlFor={id} title={hint}>{label}</label>
       {onRoll && <DiceButton id={diceId} label={t("style_dice")} onClick={onRoll} />}
     </div>
-    <textarea id={id} name="style" rows={2} aria-describedby={descriptionId ?? hintId}
+    <textarea id={id} name="style" rows={2} aria-describedby={describedBy(descriptionId ?? hintId, budgetId)}
       value={value} onChange={event => onChange(event.target.value)} />
     {!descriptionId && <span className="small" id={hintId}>{hint}</span>}
     {onRoll && <details className="style-suggestions">
