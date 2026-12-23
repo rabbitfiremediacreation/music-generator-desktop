@@ -1,8 +1,12 @@
 use super::{
+    super::{
+        report::{Run, Song},
+        song, LabsEngine,
+    },
     answer::{self, Answer},
-    call::{Call, Ended, Permission},
-    report::Run,
-    song, EngineRequest,
+    report::keep_report,
+    start::{Ended, Start},
+    EngineRequest, Permission,
 };
 use crate::{
     engine::progress::Progress,
@@ -40,14 +44,19 @@ impl Engine<'_> {
         let mut ended = None;
         let outcome = self.render(request, cancel, progress, &mut ended).await;
         let elapsed_seconds = started.elapsed().as_secs_f64();
-        Run {
+        let run = Run {
+            engine: LabsEngine::FlashVulkan,
             engine_revision: self.revision,
-            request: Some(request),
+            song: Some(Song {
+                seconds: request.duration_seconds,
+                vocals: request.has_vocals(),
+            }),
             elapsed_seconds,
-            ended: ended.as_ref(),
-            outcome: outcome.as_ref().map(|(_, answer)| Some(answer)),
-        }
-        .keep_report(self.data_root);
+            exit_code: ended.as_ref().and_then(|ended| ended.exit_code),
+            failure: outcome.as_ref().err(),
+        };
+        let answer = outcome.as_ref().ok().map(|(_, answer)| answer);
+        keep_report(&run, ended.as_ref(), answer, self.data_root);
         let (audio, _) = outcome?;
         let metadata = json!({
             "runtime": "one-ace-flash",
@@ -72,13 +81,13 @@ impl Engine<'_> {
         let song = work.path().join("song.wav");
         let file = work.path().join("request.json");
         tokio::fs::write(&file, serde_json::to_vec(request)?).await?;
-        let call = Call {
+        let start = Start {
             executable: self.executable,
             data_root: self.data_root,
             timeout: self.timeout,
             permission: self.permission,
         };
-        let ended = call
+        let ended = start
             .run(&self.arguments(&file, &song), cancel, |elapsed_seconds| {
                 progress(Progress {
                     elapsed_seconds,
@@ -88,7 +97,7 @@ impl Engine<'_> {
             .await?;
         let ended = finished.insert(ended);
         let answer = answer::read(ended.exit_code, &ended.stdout).map_err(message)?;
-        let audio = song::read(&song, request.duration_seconds)
+        let audio = song::read(&song, request.duration_seconds..=request.duration_seconds)
             .await
             .ok_or_else(|| message("flash_vulkan_invalid_answer"))?;
         Ok((audio, answer))

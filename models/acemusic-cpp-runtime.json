@@ -1,0 +1,8 @@
+{
+  "name": "acemusic.cpp",
+  "revision": "33b15b042f7fd0e47765f991e8817ac7d153216d",
+  "source": "https://github.com/ServeurpersoCom/acemusic.cpp",
+  "license": "MIT",
+  "license_url": "https://github.com/ServeurpersoCom/acemusic.cpp/blob/33b15b042f7fd0e47765f991e8817ac7d153216d/LICENSE",
+  "executable": "labs/acemusic-cpp/am-synth"
+}

@@ -2,6 +2,7 @@
 use crate::{
     error::{message, Result},
     hardware::Hardware,
+    labs::LabsEngine,
     manifest::Model,
     types::Settings,
     verification::{ModelVerifier, Verification},
@@ -83,6 +84,8 @@ pub struct Catalog {
     /// Kept out of everything clients read. Only this build's Labs features use them.
     #[serde(skip)]
     pub(crate) labs: Vec<ProviderProfile>,
+    #[serde(skip)]
+    pub(crate) labs_models: Vec<Asset>,
 }
 
 fn embedded_catalog() -> Catalog {
@@ -93,6 +96,7 @@ pub fn catalog() -> Catalog {
     let mut catalog = embedded_catalog();
     hugging_face::extend(&mut catalog);
     catalog.labs = crate::labs::profiles(&catalog);
+    catalog.labs_models = crate::labs::models();
     catalog
 }
 
@@ -189,8 +193,8 @@ impl Catalog {
         expert_mode: bool,
         hardware: Option<&Hardware>,
     ) -> Result<()> {
-        if crate::labs::contains(selection) {
-            return Err(message("flash_vulkan_labs_only"));
+        if let Some(engine) = LabsEngine::of(selection) {
+            return Err(engine.error("labs_only"));
         }
         self.required(selection)?;
         if let Some(profile) = self.profile(selection) {
@@ -337,6 +341,7 @@ impl Catalog {
                 .map(|file| {
                     self.models
                         .iter()
+                        .chain(&self.labs_models)
                         .find(|model| model.provider == selection.provider && &model.file == file)
                         .cloned()
                         .ok_or_else(|| message("Unknown model profile file"))

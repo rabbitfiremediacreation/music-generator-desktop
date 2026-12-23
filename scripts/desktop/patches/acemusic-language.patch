@@ -1,0 +1,59 @@
+diff --git a/src/pipeline.h b/src/pipeline.h
+index 40541c5..f0dc4e3 100644
+--- a/src/pipeline.h
++++ b/src/pipeline.h
+@@ -351,4 +351,5 @@ static bool pipeline_job(const AceRequest & r, LMJob * job) {
+     job->keyscale                 = text_strip(r.keyscale);
+     job->timesignature            = text_strip(r.timesignature);
++    job->language                 = text_strip(r.language);
+     job->duration                 = r.duration < 0 ? 0 : atof(text_float(r.duration).c_str());
+     job->duration                 = job->duration > LM_DURATION_MAX ? LM_DURATION_MAX : job->duration;
+diff --git a/src/request.cpp b/src/request.cpp
+index 444df91..fcb612d 100644
+--- a/src/request.cpp
++++ b/src/request.cpp
+@@ -26,4 +26,5 @@ void request_init(AceRequest * r) {
+     r->keyscale      = "";
+     r->timesignature = "";
++    r->language      = "";
+     r->duration      = -1.0f;
+ 
+@@ -138,4 +139,5 @@ static void request_parse_obj(yyjson_val * obj, AceRequest * r) {
+     get_str(obj, "keyscale", &r->keyscale);
+     get_str(obj, "timesignature", &r->timesignature);
++    get_str(obj, "language", &r->language);
+     get_float(obj, "duration", &r->duration);
+     get_seed(obj, "lm_seed", &r->lm_seed);
+@@ -232,4 +234,5 @@ std::string request_to_json(const AceRequest * r, bool sparse) {
+     add_str("keyscale", r->keyscale, d.keyscale);
+     add_str("timesignature", r->timesignature, d.timesignature);
++    add_str("language", r->language, d.language);
+     add_real("duration", r->duration, d.duration);
+     add_int("lm_seed", r->lm_seed, d.lm_seed);
+diff --git a/src/request.h b/src/request.h
+index 9b8f7d0..ddd88d6 100644
+--- a/src/request.h
++++ b/src/request.h
+@@ -31,4 +31,5 @@ struct AceRequest {
+     std::string keyscale;       // ""
+     std::string timesignature;  // ""
++    std::string language;       // ""
+ 
+     // target length in seconds, the budget the music stage stops at. -1
+diff --git a/src/stages.h b/src/stages.h
+index da4c44c..e541481 100644
+--- a/src/stages.h
++++ b/src/stages.h
+@@ -34,5 +34,5 @@ struct LMJob {
+     std::string      score;
+     // Plan values the model has to write, empty: its own
+-    std::string      bpm, keyscale, timesignature;
++    std::string      bpm, keyscale, timesignature, language;
+     double           duration;      // seconds, 0: the length the plan chooses
+     double           max_duration;  // seconds, the longest song
+@@ -173,4 +173,5 @@ static bool lm_run_stages(LM *                  lm,
+     given.keyscale      = job.keyscale;
+     given.timesignature = job.timesignature;
++    given.language      = job.language;
+     if (job.duration > 0) {
+         given.duration = text_number(job.duration < job.max_duration ? job.duration : job.max_duration);

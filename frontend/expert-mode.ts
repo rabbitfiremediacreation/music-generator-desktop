@@ -33,7 +33,7 @@ export function modelErrorText(error: unknown, translate: (key: string, ...args:
   const [, verifyKey, file] = raw.match(/^(model_verify_(?:damaged|missing)):(.+)$/) ?? [];
   if (verifyKey) return translate(verifyKey, file);
   if (raw.startsWith("vision_")) return translate(raw === "vision_invalid_result" ? "vision_failed" : raw);
-  if (raw.startsWith("flash_") || raw.startsWith("lora_") || raw.startsWith("text_budget_") || raw.startsWith("master_curve_")) return translate(raw);
+  if (raw.startsWith("flash_") || raw.startsWith("acemusic_cpp_") || raw.startsWith("lora_") || raw.startsWith("text_budget_") || raw.startsWith("master_curve_")) return translate(raw);
   const message = raw === "Open the ModelPicker and download or verify the selected models first" ? "model_setup_required" : raw;
   return [
     "expert_mode_required", "model_setup_required", "text2midi_runtime_required", "model_remove_active", "model_remove_queued",

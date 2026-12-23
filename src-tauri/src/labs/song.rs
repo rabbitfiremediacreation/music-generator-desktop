@@ -1,7 +1,7 @@
-//! The audio file of the engine, which has to match its contract exactly.
+//! The audio file of a Labs engine: stereo float audio at 48 kHz.
 use super::call::read_within;
 use crate::audio_facts;
-use std::{io::Cursor, path::Path};
+use std::{io::Cursor, ops::RangeInclusive, path::Path};
 
 const SAMPLE_RATE: u32 = 48_000;
 const CHANNELS: u32 = 2;
@@ -9,22 +9,25 @@ const FRAME_BYTES: u64 = 8;
 /// Room for everything around the samples.
 const MAX_HEADER_BYTES: u64 = 4_096;
 
-/// Read stereo float audio of exactly the requested length, or nothing if the engine wrote anything else.
-pub(super) async fn read(file: &Path, seconds: u32) -> Option<Vec<u8>> {
-    let frames = u64::from(seconds) * u64::from(SAMPLE_RATE);
-    let limit = frames * FRAME_BYTES + MAX_HEADER_BYTES;
+/// Read a song of an accepted length, or nothing if the engine wrote anything else.
+pub(super) async fn read(file: &Path, seconds: RangeInclusive<u32>) -> Option<Vec<u8>> {
+    let frames = |seconds: u32| u64::from(seconds) * u64::from(SAMPLE_RATE);
+    let accepted = frames(*seconds.start())..=frames(*seconds.end());
+    let limit = accepted.end() * FRAME_BYTES + MAX_HEADER_BYTES;
     let audio = read_within(file, limit).await.ok()??;
-    is_complete(&audio, frames).then_some(audio)
+    is_complete(&audio, accepted).then_some(audio)
 }
 
-fn is_complete(audio: &[u8], frames: u64) -> bool {
+fn is_complete(audio: &[u8], accepted: RangeInclusive<u64>) -> bool {
     let Ok((facts, start)) = audio_facts::float_data(&mut Cursor::new(audio)) else {
         return false;
     };
-    if (facts.channels, facts.sample_rate_hz, facts.frames) != (CHANNELS, SAMPLE_RATE, frames) {
+    if (facts.channels, facts.sample_rate_hz) != (CHANNELS, SAMPLE_RATE)
+        || !accepted.contains(&facts.frames)
+    {
         return false;
     }
-    let samples = &audio[start as usize..][..(frames * FRAME_BYTES) as usize];
+    let samples = &audio[start as usize..][..(facts.frames * FRAME_BYTES) as usize];
     samples
         .as_chunks::<4>()
         .0
@@ -57,20 +60,22 @@ mod tests {
     }
 
     #[test]
-    fn only_finite_stereo_float_audio_of_the_requested_length_counts() {
+    fn only_finite_stereo_float_audio_of_an_accepted_length_counts() {
         let samples = [0.5f32, -0.5, 0.25, -0.25];
-        assert!(is_complete(&wav(3, 2, SAMPLE_RATE, &samples), 2));
-        assert!(!is_complete(&wav(3, 2, SAMPLE_RATE, &samples), 3));
-        assert!(!is_complete(&wav(3, 2, SAMPLE_RATE, &samples), 1));
-        assert!(!is_complete(&wav(3, 1, SAMPLE_RATE, &samples), 4));
-        assert!(!is_complete(&wav(3, 2, 44_100, &samples), 2));
-        assert!(!is_complete(&wav(1, 2, SAMPLE_RATE, &samples), 2));
+        for accepted in [2..=2, 0..=2, 2..=3] {
+            assert!(is_complete(&wav(3, 2, SAMPLE_RATE, &samples), accepted));
+        }
+        assert!(!is_complete(&wav(3, 2, SAMPLE_RATE, &samples), 3..=3));
+        assert!(!is_complete(&wav(3, 2, SAMPLE_RATE, &samples), 0..=1));
+        assert!(!is_complete(&wav(3, 1, SAMPLE_RATE, &samples), 4..=4));
+        assert!(!is_complete(&wav(3, 2, 44_100, &samples), 2..=2));
+        assert!(!is_complete(&wav(1, 2, SAMPLE_RATE, &samples), 2..=2));
         for broken in [f32::NAN, f32::INFINITY] {
             assert!(!is_complete(
                 &wav(3, 2, SAMPLE_RATE, &[0.0, 0.0, 0.0, broken]),
-                2
+                2..=2
             ));
         }
-        assert!(!is_complete(b"RIFF", 2));
+        assert!(!is_complete(b"RIFF", 2..=2));
     }
 }

@@ -23,10 +23,10 @@ import { diffrhythm2ArtifactSuffix, diffrhythm2Enabled, verifyDiffRhythm2 } from
 import { appcastUrl, macUpdateRelease } from "./macos-updater.mjs";
 import { appcastName } from "./release-assets.mjs";
 import { verifyFlashMlx } from "./prepare-flash-mlx.mjs";
-import { packagesFlashVulkan, verifyFlashVulkan } from "./prepare-flash-vulkan.mjs";
+import { packagedLabsEngines, verifyLabsFolder } from "./labs-packages.mjs";
 import { verifyFlashRuntime } from "./prepare-flash-runtime.mjs";
 import { shipsFlash } from "./engine-recipes.mjs";
-import { verifyFlashBoundary } from "./flash-boundary.mjs";
+import { flashModels, verifyFlashBoundary } from "./flash-boundary.mjs";
 
 function startupLocation(app) {
   return JSON.parse(execFileSync(app, ["--startup-location-probe"], { encoding: "utf8", timeout: 15000 }));
@@ -139,9 +139,10 @@ try {
     assert.deepEqual(probe.outputs, ["vocal", "lead-vocal", "saxophone", "residual"]);
     console.log(`Verified Mega 53 ${probe.revision} CPU inference from the relocated ${platform} app`);
   }
-  const labsEngine = extracted.find(file => /^one-ace-flash(\.exe)?$/.test(path.basename(file)));
-  assert.equal(Boolean(labsEngine), packagesFlashVulkan(process.env.MUSIC_GENERATOR_UPDATE_BUILD), "Unexpected Labs engine availability");
-  if (labsEngine) await verifyFlashVulkan(path.join(path.dirname(app), "labs/flash-vulkan"));
+  const labsEngines = packagedLabsEngines(process.env.MUSIC_GENERATOR_UPDATE_BUILD);
+  const labsPrograms = extracted.filter(file => /^(one-ace-flash|am-synth)(\.exe)?$/.test(path.basename(file)));
+  assert.equal(labsPrograms.length, labsEngines.length, "Unexpected Labs engine availability");
+  if (labsEngines.length) await verifyLabsFolder(path.join(path.dirname(utilities), "labs"), labsEngines);
   let engines;
   if (platform === "macos") {
     engines = {};
@@ -157,7 +158,7 @@ try {
     engines = JSON.parse(result.trim().split(/\r?\n/).at(-1));
   }
   const distributed = [...extracted, ...(await Promise.all(Object.values(engines).map(files))).flat()];
-  await verifyFlashBoundary(distributed, JSON.parse(await readFile(path.join(root, "models/catalog.json"), "utf8")), hash);
+  await verifyFlashBoundary(distributed, flashModels, hash);
   const engine = engines["ace-step"];
   assert(engine, "ACE-Step engine package is missing");
   assert.equal(Boolean(engines.diffrhythm2), diffRhythm2, "Unexpected DiffRhythm 2 runtime availability");

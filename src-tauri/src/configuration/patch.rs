@@ -11,6 +11,7 @@ pub struct SettingsPatch {
     pub generate_cover_art: Option<bool>,
     pub labs_new_lyrics: Option<bool>,
     pub labs_flash_vulkan: Option<bool>,
+    pub labs_acemusic_cpp: Option<bool>,
     pub update_stream: Option<UpdateStream>,
     pub cpu_iteration_behavior: Option<crate::types::CpuIterationBehavior>,
     pub stem_engine: Option<StemEngine>,
@@ -28,6 +29,7 @@ impl SettingsPatch {
             || self.generate_cover_art.is_some()
             || self.labs_new_lyrics.is_some()
             || self.labs_flash_vulkan.is_some()
+            || self.labs_acemusic_cpp.is_some()
             || self.cpu_iteration_behavior.is_some()
             || self.stem_engine.is_some()
             || self.update_stream.is_some())
@@ -66,6 +68,9 @@ impl SettingsPatch {
         }
         if let Some(enabled) = self.labs_flash_vulkan {
             settings.labs_flash_vulkan = enabled;
+        }
+        if let Some(enabled) = self.labs_acemusic_cpp {
+            settings.labs_acemusic_cpp = enabled;
         }
         if let Some(behavior) = self.cpu_iteration_behavior {
             settings.cpu_iteration_behavior = behavior;

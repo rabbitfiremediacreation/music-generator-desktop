@@ -1,5 +1,5 @@
 //! Every way to a Labs song or download needs the build, the switch and the license decision.
-use super::{commands, selection};
+use super::{super::models, commands, selection};
 use crate::{
     admission,
     catalog::{self, Catalog},
@@ -98,6 +98,23 @@ fn unsupported_options_never_reach_the_queue() {
     assert_eq!(state.db.queue().unwrap()["queued"], 0);
 }
 
+/// Blank lines do not reach the engine, but the queue counts them.
+#[test]
+fn a_text_that_only_the_queue_refuses_gets_the_message_of_this_engine() {
+    let root = tempfile::tempdir().unwrap();
+    let state = ready_except_for_switch_and_license(root.path());
+    set_switch(&state, true);
+    consent::accept_for_test(root.path());
+    let song = GenerateRequest {
+        lyrics: format!("la{}", "\n".repeat(4_100)),
+        instrumental: false,
+        flash: serde_json::from_value(serde_json::json!({"language": "en"})).unwrap(),
+        ..request()
+    };
+    let refused = admission::generate(&state, song).unwrap_err();
+    assert_eq!(refused.to_string(), "flash_vulkan_text_too_long");
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn a_waiting_song_does_not_start_after_the_switch_went_off() {
@@ -137,7 +154,7 @@ async fn switch_and_license_count_again_right_before_download_and_start() {
     let labs = selection();
     let refusals = async || {
         let start = state.generate_native(&accepted, &labs, &params, &cancel, |_| {});
-        let fetch = commands::fetch(&state, &cancel, |_| panic!("download started"));
+        let fetch = models::fetch(&state, &labs, &cancel, |_| panic!("download started"));
         let (start, fetch) = tokio::join!(start, fetch);
         [
             start.unwrap_err().to_string(),
@@ -188,7 +205,8 @@ async fn the_switch_is_a_plain_preference_that_starts_switched_off() {
 fn the_status_tells_what_is_missing_without_naming_folders() {
     let root = tempfile::tempdir().unwrap();
     let state = ready_except_for_switch_and_license(root.path());
-    let status = || serde_json::to_value(commands::status(&state).unwrap().unwrap()).unwrap();
+    let status =
+        || serde_json::to_value(models::status(&state, selection()).unwrap().unwrap()).unwrap();
     assert_eq!(status()["unavailable_reason"], consent::REQUIRED);
     consent::accept_for_test(root.path());
     let ready = status();
