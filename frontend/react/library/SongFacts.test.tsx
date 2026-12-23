@@ -21,6 +21,14 @@ it("names engine, commit, quantization and Low VRAM of a Labs song", () => {
   expect(shown).toEqual(expect.arrayContaining(["acemusic.cpp 33b15b04", "Q8_0", "Low VRAM"]));
 });
 
+it("names the language model that a song of the Vulkan engine used", () => {
+  const shown = facts({ runtime: "one-ace-flash", runtime_revision: "9ef27d441c26cba6f3835e082f81eb74b80268f1", language_model: "lm-int4" });
+  expect(shown).toEqual(expect.arrayContaining(["one-ace-flash 9ef27d44", expect.stringMatching(/ lm-int4$/)]));
+  cleanup();
+  const older = facts({ runtime: "one-ace-flash", runtime_revision: "e7c507fe401262098e96adc219d119c42837139f" });
+  expect(older).toEqual(["one-ace-flash e7c507fe"]);
+});
+
 it("mentions Low VRAM only if it was on", () => {
   expect(facts({ runtime: "acemusic.cpp", quantization: "BF16", low_vram: false })).not.toContain("Low VRAM");
 });

@@ -48,7 +48,7 @@ impl Check<'_> {
             exit_code: ended.as_ref().and_then(|ended| ended.exit_code),
             failure: outcome.as_ref().err(),
         };
-        keep_report(&run, ended.as_ref(), None, self.data_root);
+        keep_report(&run, None, ended.as_ref(), None, self.data_root);
         outcome
     }
 }

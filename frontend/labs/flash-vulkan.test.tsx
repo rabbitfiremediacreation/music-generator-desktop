@@ -6,7 +6,7 @@ import { acceptedTerms, termsFixture } from "../flash/test-support";
 import { I18N, setLang } from "../i18n.js";
 import { createAppQueryClient } from "../react/data";
 import { I18nProvider } from "../react/i18n";
-import type { LabsStatus } from "./api";
+import type { LabsStatus, LanguageModel } from "./api";
 import { FlashVulkanDialog } from "./FlashVulkanDialog";
 import { LabsEngineSettings } from "./LabsEngineSettings";
 
@@ -22,16 +22,18 @@ const ready: LabsStatus = {
 const report = '{\n  "result": "ok"\n}';
 let status: LabsStatus | null, saved: boolean, latest: string | null;
 let download: () => Promise<void>;
+/** Answers for language models other than `lm`. */
+let others: Partial<Record<LanguageModel, LabsStatus>>;
 const calls = (name: string) => mocks.invoke.mock.calls.filter(([command]) => command === name);
 
 beforeEach(() => {
   setLang("de");
-  status = ready; saved = true; latest = null;
+  status = ready; others = {}; saved = true; latest = null;
   download = async () => { status = ready; };
   mocks.writeText.mockReset().mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: mocks.writeText } });
-  mocks.invoke.mockReset().mockImplementation(async (name: string) => {
-    if (name === "labs_flash_vulkan_status") return status;
+  mocks.invoke.mockReset().mockImplementation(async (name: string, args: { language_model: LanguageModel }) => {
+    if (name === "labs_flash_vulkan_status") return others[args.language_model] ?? status;
     if (name === "labs_flash_vulkan_report") return latest;
     if (name === "labs_flash_vulkan_download") return download();
     if (name === "get_settings") return { labs_flash_vulkan: saved };
@@ -54,7 +56,7 @@ const enter = (name: string, value: string) => fireEvent.change(field(name), { t
 
 it("hides the switch in builds that do not offer the engine, even if it was saved", async () => {
   status = null;
-  show(<LabsEngineSettings engine="labs_flash_vulkan" Dialog={FlashVulkanDialog} enabled onChange={() => {}} />);
+  show(<LabsEngineSettings engine="labs_flash_vulkan" variant={{ language_model: "lm" }} Dialog={FlashVulkanDialog} enabled onChange={() => {}} />);
   await waitFor(() => expect(calls("labs_flash_vulkan_status")).toHaveLength(1));
   await act(async () => {});
   expect(screen.queryByRole("switch")).toBeNull();
@@ -64,7 +66,7 @@ it("hides the switch in builds that do not offer the engine, even if it was save
 it("warns beside the switch and opens the window only after the setting was saved", async () => {
   saved = false;
   const change = vi.fn();
-  show(<LabsEngineSettings engine="labs_flash_vulkan" Dialog={FlashVulkanDialog} enabled onChange={change} />);
+  show(<LabsEngineSettings engine="labs_flash_vulkan" variant={{ language_model: "lm" }} Dialog={FlashVulkanDialog} enabled onChange={change} />);
   fireEvent.click(await screen.findByRole("switch", { name: "ACE Music v1 Flash mit Vulkan" }));
   expect(change).toHaveBeenCalledWith(false);
   expect(screen.getByText("HIGHLY EXPERIMENTAL")).toBeTruthy();
@@ -73,7 +75,7 @@ it("warns beside the switch and opens the window only after the setting was save
   expect(screen.queryByRole("button", { name: "Labs-Fenster öffnen" })).toBeNull();
   cleanup();
   saved = true;
-  show(<LabsEngineSettings engine="labs_flash_vulkan" Dialog={FlashVulkanDialog} enabled onChange={change} />);
+  show(<LabsEngineSettings engine="labs_flash_vulkan" variant={{ language_model: "lm" }} Dialog={FlashVulkanDialog} enabled onChange={change} />);
   fireEvent.click(await button("Labs-Fenster öffnen"));
   expect(await screen.findByText(/noch nie auf einer echten Windows-Grafikkarte geprüft/)).toBeTruthy();
 });
@@ -165,6 +167,34 @@ it("sends lyrics with their language and offers no automatic choice", async () =
   });
 });
 
+it("offers every language model under its original name and size without choosing for the user", async () => {
+  others = { "lm-int8": { ...ready, total_bytes: 9 * 1024 ** 3 }, "lm-int4": { ...ready, total_bytes: 8 * 1024 ** 3 } };
+  dialog();
+  await screen.findByRole("option", { name: "lm-int4 · 8 GiB", hidden: true });
+  const options = [...field("language_model").querySelectorAll("option")].map(option => option.textContent);
+  expect(options).toEqual(["lm · 10 GiB", "lm-int8 · 9 GiB", "lm-int4 · 8 GiB"]);
+  expect(field("language_model").value).toBe("lm");
+  expect(field("language_model").closest("details")!.open).toBe(false);
+  expect(screen.getByText(/ändert nur das Sprachmodell.*senken aber nicht den Spitzenbedarf an Grafikspeicher/)).toBeTruthy();
+});
+
+it("downloads only the chosen language model and generates with it", async () => {
+  const int4 = { ...ready, selection: { ...selection, synthesis: "ace-music-flash-vulkan-int4" } };
+  others = { "lm-int4": { ...int4, models_ready: false, missing_bytes: 2 * 1024 ** 3 } };
+  download = async () => { others = { "lm-int4": int4 }; };
+  dialog();
+  await button("Song erzeugen");
+  enter("prompt", "Folk");
+  enter("language_model", "lm-int4");
+  expect(await screen.findByText(/müssen noch geladen werden: 2 GiB/)).toBeTruthy();
+  fireEvent.click(await button("Modell herunterladen"));
+  await button("Song erzeugen");
+  expect(calls("labs_flash_vulkan_download")).toEqual([["labs_flash_vulkan_download", { language_model: "lm-int4" }]]);
+  fireEvent.submit(field("prompt").form!);
+  await waitFor(() => expect(calls("generate")).toHaveLength(1));
+  expect(calls("generate")[0][1].request).toMatchObject({ prompt: "Folk", model_selection: int4.selection });
+});
+
 it("shows the whole report before it is copied and sends nothing", async () => {
   latest = report;
   dialog();
@@ -178,7 +208,7 @@ it("shows the whole report before it is copied and sends nothing", async () => {
 
 it("explains engine failures in German and English", () => {
   const texts = I18N as unknown as Record<string, Record<string, string>>;
-  for (const code of ["crashed", "timeout", "device_unavailable", "model_invalid", "inference_failed", "output_failed", "invalid_answer", "invalid_request", "disabled", "unavailable", "labs_only"]) {
+  for (const code of ["crashed", "timeout", "device_unavailable", "model_invalid", "model_missing", "inference_failed", "output_failed", "invalid_answer", "invalid_request", "disabled", "unavailable", "labs_only"]) {
     const key = `flash_vulkan_${code}`;
     expect(texts.de[key], key).toBeTruthy();
     expect(texts.en[key], key).toBeTruthy();

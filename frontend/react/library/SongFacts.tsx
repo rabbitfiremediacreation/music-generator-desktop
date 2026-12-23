@@ -16,6 +16,7 @@ export function SongFacts({ song }: { song: Song }) {
   const runtime = typeof meta.runtime === "string" && meta.runtime;
   const revision = typeof meta.runtime_revision === "string" && meta.runtime_revision;
   const quantization = typeof meta.quantization === "string" && meta.quantization;
+  const languageModel = typeof meta.language_model === "string" && meta.language_model;
   const iterations = songIterations(song);
   const variance = song.params.lm_temperature;
   const took = song.status === "done" ? generationSeconds(song) : null;
@@ -31,6 +32,7 @@ export function SongFacts({ song }: { song: Song }) {
       {wav && <span>{t("result_wav_format", number.format(wav.sampleRateHz / 1000), wav.channels, wav.bitsPerSample)}</span>}
       {runtime && <span title={revision || undefined}>{runtime}{revision && ` ${revision.slice(0, 8)}`}</span>}
       {quantization && <span>{quantization}</span>}
+      {languageModel && <span>{t("desktop_language_model")} {languageModel}</span>}
       {meta.low_vram === true && <span>Low VRAM</span>}
       {iterations && <span>{t("iterations")} {iterations}</span>}
       {variance != null && <span>{t("variance")} {metric.format(variance)}</span>}

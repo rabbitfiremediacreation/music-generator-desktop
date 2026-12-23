@@ -5,10 +5,14 @@ import type { ModelSelection } from "../types";
 /** Name of the setting that turns an engine on, and the beginning of its commands. */
 export type LabsEngine = "labs_flash_vulkan" | "labs_acemusic_cpp";
 
-export type Quantization = "Q8_0" | "BF16";
+/** Weights of acemusic.cpp for language model and DiT, named as in their files. */
+export type Quantization = "BF16" | "Q8_0" | "Q6_K" | "Q5_K_M";
 
-/** Which weights a command is about, for engines that offer more than one version. */
-export interface LabsVariant { quantization?: Quantization }
+/** Official language models of the Vulkan engine, named as their folders. */
+export type LanguageModel = "lm" | "lm-int8" | "lm-int4";
+
+/** Which weights a command is about. Each engine has its own choice. */
+export interface LabsVariant { quantization?: Quantization; language_model?: LanguageModel }
 
 export interface LabsStatus {
   /** Passed back unchanged in the request of a song. */

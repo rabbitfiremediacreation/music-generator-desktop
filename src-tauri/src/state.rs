@@ -179,7 +179,8 @@ impl AppState {
         )
         .await?
         {
-            return Err(message(
+            return Err(crate::labs::missing_models(
+                selection,
                 "Models are missing or invalid. Open the ModelPicker to verify the selected files",
             ));
         }

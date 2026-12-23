@@ -114,6 +114,18 @@ it("keeps the typed song while other weights are downloaded and then uses them",
   });
 });
 
+it("offers every published quantization under its original name and size", async () => {
+  const gibibytes = { BF16: 10, Q8_0: 6, Q6_K: 5, Q5_K_M: 4 };
+  status = quantization => ({ ...ready(quantization), total_bytes: gibibytes[quantization] * 1024 ** 3 });
+  dialog();
+  await screen.findByRole("option", { name: "Q5_K_M · 4 GiB", hidden: true });
+  const options = [...field("quantization").querySelectorAll("option")].map(option => option.textContent);
+  expect(options).toEqual(["BF16 · 10 GiB", "Q8_0 · 6 GiB", "Q6_K · 5 GiB", "Q5_K_M · 4 GiB"]);
+  expect(field("quantization").value).toBe("Q8_0");
+  enter("quantization", "Q5_K_M");
+  expect(await screen.findByText("GGUF Q5_K_M")).toBeTruthy();
+});
+
 it("cancels the running download, even while other weights are chosen", async () => {
   status = missing;
   let fail!: (error: string) => void;
@@ -143,7 +155,7 @@ it("shows why a song was refused in the user's language", async () => {
 it("explains engine failures in German and English", () => {
   const texts = I18N as unknown as Record<string, Record<string, string>>;
   for (const code of ["unavailable", "disabled", "labs_only", "unsupported_option", "invalid_options", "invalid_duration", "text_too_long",
-    "device_unavailable", "model_invalid", "out_of_memory", "inference_failed", "invalid_answer", "timeout"]) {
+    "device_unavailable", "model_invalid", "model_missing", "out_of_memory", "inference_failed", "invalid_answer", "timeout"]) {
     const key = `acemusic_cpp_${code}`;
     expect(texts.de[key], key).toBeTruthy();
     expect(texts.en[key], key).toBeTruthy();

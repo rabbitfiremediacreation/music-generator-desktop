@@ -2,8 +2,9 @@ import { useI18n } from "../react/i18n";
 import { Switch } from "../Switch";
 import type { Quantization } from "./api";
 import { weightsText } from "./weights-messages";
+import { WeightsSelect } from "./WeightsSelect";
 
-const quantizations: Quantization[] = ["Q8_0", "BF16"];
+const quantizations: Quantization[] = ["BF16", "Q8_0", "Q6_K", "Q5_K_M"];
 
 export interface AcemusicCppChoice { quantization: Quantization; low_vram: boolean }
 
@@ -14,12 +15,11 @@ export function AcemusicCppOptions({ options, update }: { options: AcemusicCppCh
   const text = weightsText(useI18n().language);
   return <details className="labs-details">
     <summary>{text.options}</summary>
-    <label className="field"><span className="lbl">{text.heading}</span>
-      <select name="quantization" value={options.quantization} onChange={event => update({ quantization: event.currentTarget.value as Quantization })}>
-        {quantizations.map(name => <option key={name} value={name}>{name}</option>)}
-      </select>
-    </label>
+    <WeightsSelect engine="labs_acemusic_cpp" field="quantization" label={text.heading}
+      names={quantizations} value={options.quantization} onChange={quantization => update({ quantization })} />
+    <p className="small">{text.quantization_hint}</p>
+    <p className="small">{text.size_hint}</p>
     <Switch name="low_vram" label="Low VRAM" checked={options.low_vram} onChange={event => update({ low_vram: event.currentTarget.checked })} />
-    <p className="small">{text.options_hint}</p>
+    <p className="small">{text.low_vram_hint}</p>
   </details>;
 }

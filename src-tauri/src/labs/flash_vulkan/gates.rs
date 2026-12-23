@@ -1,8 +1,8 @@
 //! Every way to a Labs song or download needs the build, the switch and the license decision.
-use super::{super::models, commands, selection};
+use super::{super::models, commands, LanguageModel};
 use crate::{
     admission,
-    catalog::{self, Catalog},
+    catalog::{self, ModelTarget, Selection},
     configuration::{self, SettingsPatch},
     db::Database,
     flash::consent,
@@ -13,12 +13,18 @@ use crate::{
 use std::{path::Path, sync::Arc};
 use tokio_util::sync::CancellationToken;
 
+/// The language model of songs from before there was a choice. No other one is installed here.
+fn selection() -> Selection {
+    LanguageModel::Bf16.selection()
+}
+
 /// An app with engine and weights in which ACE-Step is active and the Labs switch is still off.
 pub(crate) fn ready_except_for_switch_and_license(data: &Path) -> AppState {
     let db = Database::open(data).unwrap();
     let settings = Settings {
         setup_complete: true,
         models_dir: data.join("models").to_string_lossy().into(),
+        lm_model: crate::manifest::lm_file("0.6B"),
         ..db.settings().unwrap()
     };
     db.save_settings(&settings).unwrap();
@@ -54,7 +60,7 @@ fn generate(state: &AppState) -> Result<Vec<String>, String> {
 }
 
 async fn download(state: &AppState) -> Result<(), String> {
-    commands::download(state, |_| panic!("download started"))
+    commands::download(state, LanguageModel::Int8, |_| panic!("download started"))
         .await
         .map_err(|error| error.to_string())
 }
@@ -77,7 +83,7 @@ async fn songs_and_downloads_need_the_switch_and_then_the_license() {
     let song = state.db.song(&ids[0]).unwrap();
     assert_eq!(
         song.params["model_selection"]["synthesis"],
-        super::SYNTHESIS
+        "ace-music-flash-vulkan-bf16"
     );
     assert_eq!(
         song.params["generation_profile"]["runtime_revision"],
@@ -221,23 +227,73 @@ fn the_status_tells_what_is_missing_without_naming_folders() {
 }
 
 #[test]
-fn the_profile_takes_weights_and_terms_from_the_official_one() {
-    let catalog = catalog::catalog();
-    let labs = catalog.profile(&selection()).unwrap();
-    let official = official(&catalog);
-    assert_eq!(labs.files, official.files);
-    assert_eq!(labs.usage.outputs, official.usage.outputs);
-    assert!(!labs.capabilities.flash_service);
-    assert_eq!(labs.runtime.revision.len(), 40);
-    for file in catalog.required(&selection()).unwrap() {
-        let source = file.source.unwrap();
-        assert_eq!(source.repository, "ACE-Music/ACE-Music-V1-Flash");
+fn a_missing_language_model_is_named_and_no_other_one_replaces_it() {
+    let root = tempfile::tempdir().unwrap();
+    let state = ready_except_for_switch_and_license(root.path());
+    set_switch(&state, true);
+    consent::accept_for_test(root.path());
+    for (language_model, total, missing) in [
+        (LanguageModel::Bf16, 10_554_642_349_u64, 0_u64),
+        (LanguageModel::Int8, 9_267_772_310, 2_644_538_870),
+        (LanguageModel::Int4, 8_602_888_007, 1_979_654_567),
+    ] {
+        let selection = language_model.selection();
+        let status = models::status(&state, selection.clone()).unwrap().unwrap();
+        let status = serde_json::to_value(status).unwrap();
+        assert_eq!(status["total_bytes"], total);
+        assert_eq!(status["missing_bytes"], missing, "shared files count once");
+        let song = GenerateRequest {
+            model_selection: Some(selection),
+            ..request()
+        };
+        let queued = admission::generate(&state, song).map_err(|error| error.to_string());
+        match missing {
+            0 => assert!(queued.is_ok()),
+            _ => assert_eq!(queued, Err("flash_vulkan_model_missing".into())),
+        }
+    }
+    assert_eq!(state.db.queue().unwrap()["queued"], 1);
+}
+
+#[test]
+fn removing_a_language_model_keeps_what_the_others_need() {
+    let root = tempfile::tempdir().unwrap();
+    let state = ready_except_for_switch_and_license(root.path());
+    let folder = root.path().join("models");
+    let selections = LanguageModel::ALL.map(LanguageModel::selection);
+    install_for_test(root.path(), &folder, &selections);
+    let installed = |selection: &Selection| {
+        let files = catalog::required(selection).unwrap();
+        files.iter().all(|model| folder.join(&model.file).is_file())
+    };
+    let files = folder.join(crate::flash::MODEL_FOLDER);
+    let mut left = LanguageModel::ALL.to_vec();
+    while let Some(removed) = left.pop() {
+        let selection = removed.selection();
+        catalog::remove_installed(&state.db, &ModelTarget::Profile { selection }, || {}).unwrap();
+        assert!(!files
+            .join(removed.name())
+            .join("model.safetensors")
+            .exists());
+        let shared = files.join("dit/weights.safetensors");
+        assert_eq!(shared.exists(), !left.is_empty());
+        assert!(left.iter().all(|kept| installed(&kept.selection())));
     }
 }
 
-fn official(catalog: &Catalog) -> &catalog::ProviderProfile {
-    let mut profiles = catalog.profiles.iter();
-    profiles
-        .find(|profile| profile.selection.synthesis == super::OFFICIAL)
-        .unwrap()
+#[test]
+fn the_profiles_take_weights_and_terms_from_the_official_ones() {
+    let catalog = catalog::catalog();
+    for language_model in LanguageModel::ALL {
+        let labs = catalog.profile(&language_model.selection()).unwrap();
+        let official = catalog.profile(&language_model.official()).unwrap();
+        assert_eq!(labs.files, official.files);
+        assert_eq!(labs.usage.outputs, official.usage.outputs);
+        assert!(!labs.capabilities.flash_service);
+        assert_eq!(labs.runtime.revision.len(), 40);
+        for file in catalog.required(&labs.selection).unwrap() {
+            let source = file.source.unwrap();
+            assert_eq!(source.repository, "ACE-Music/ACE-Music-V1-Flash");
+        }
+    }
 }

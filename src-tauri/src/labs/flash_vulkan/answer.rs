@@ -1,14 +1,17 @@
 //! What the engine says about a run: one JSON object on standard output and an exit code.
-use super::super::privacy::without_paths;
+use super::{super::privacy::without_paths, LanguageModel};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// The facts of a finished run that the app keeps. Everything else in the answer is dropped.
-#[derive(Debug, Default, Deserialize, PartialEq, Serialize)]
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
 pub(super) struct Answer {
     /// Name of the graphics card that ran the model.
     #[serde(rename(deserialize = "driver"), skip_serializing)]
     pub graphics_card: String,
+    /// The one the engine used.
+    #[serde(skip_serializing)]
+    pub language_model: LanguageModel,
     pub seconds: Seconds,
     pub audio_graphs: Graphs,
     #[serde(default)]

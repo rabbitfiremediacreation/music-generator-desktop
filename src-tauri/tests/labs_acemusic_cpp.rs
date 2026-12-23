@@ -319,6 +319,8 @@ async fn quantization_and_low_vram_reach_the_engine() {
     for (quantization, low_vram, name) in [
         (Quantization::Q8, true, "Q8_0"),
         (Quantization::Bf16, false, "BF16"),
+        (Quantization::Q6, false, "Q6_K"),
+        (Quantization::Q5, true, "Q5_K_M"),
     ] {
         let studio = Studio {
             quantization,
