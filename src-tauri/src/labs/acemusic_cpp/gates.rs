@@ -8,6 +8,7 @@ use crate::{
     flash::consent,
     inference_options::InferenceOptions,
     state::AppState,
+    text_budget::song_budget,
     types::{GenerateRequest, Settings},
     verification::install_for_test,
 };
@@ -136,6 +137,34 @@ fn the_queue_names_a_text_that_is_too_long() {
     let fitting = (8 * 1024 - description) / "爱".len();
     assert!(sing("爱".repeat(fitting)).is_ok());
     assert_eq!(sing("爱".repeat(fitting + 1)), too_long());
+    let typed_apart = "a\u{308}".repeat(2_100);
+    assert_eq!(sing(typed_apart), too_long(), "4,200 characters as typed");
+}
+
+/// Settings of a Labs song can be taken over into the normal form, which shows how much room is left.
+#[test]
+fn the_song_editor_shows_the_limits_of_the_labs_engines() {
+    let root = tempfile::tempdir().unwrap();
+    let state = ready_except_for_switch_and_license(root.path());
+    let vulkan = Selection {
+        synthesis: "ace-music-flash-vulkan-bf16".into(),
+        ..Quantization::Q8.selection()
+    };
+    let mut expected = vec![(Quantization::Q8.selection(), "characters", 2_009)];
+    if crate::labs::LabsEngine::FlashVulkan.offered() {
+        expected.push((vulkan, "bytes", 4_009));
+    }
+    for (selection, unit, used) in expected {
+        let song = GenerateRequest {
+            lyrics: "ä".repeat(2_000),
+            instrumental: false,
+            ..request(selection)
+        };
+        let budget = song_budget(&state.db, &state.tokenizers, &song).unwrap();
+        let text = serde_json::to_value(budget).unwrap()["text"].clone();
+        let shown = serde_json::json!({"used": used, "limit": 4_000, "unit": unit});
+        assert_eq!(text, shown);
+    }
 }
 
 #[test]

@@ -30,6 +30,7 @@ mod start;
 
 pub use super::Permission;
 pub use check::Check;
+pub(crate) use request::text_budget;
 pub use request::EngineRequest;
 pub use run::Engine;
 

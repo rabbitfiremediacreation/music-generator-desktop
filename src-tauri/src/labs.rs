@@ -4,6 +4,7 @@ use crate::{
     db::Database,
     engine::progress::Progress,
     error::{message, Error, Result},
+    text_budget::TextBudget,
     types::{GenerateRequest, Settings, UpdateStream},
 };
 use serde_json::Value;
@@ -162,6 +163,18 @@ pub(crate) fn ensure_request(
         }
         None => Ok(()),
     }
+}
+
+/// Room for the texts of a song by the limit of its Labs engine. Other models have none here.
+pub(crate) fn text_budget(
+    selection: &Selection,
+    request: &GenerateRequest,
+    caption: &str,
+) -> Option<TextBudget> {
+    LabsEngine::of(selection).map(|engine| match engine {
+        LabsEngine::FlashVulkan => flash_vulkan::text_budget(request, caption),
+        LabsEngine::AcemusicCpp => acemusic_cpp::text_budget(request, caption),
+    })
 }
 
 /// Render a queued song with its Labs engine.

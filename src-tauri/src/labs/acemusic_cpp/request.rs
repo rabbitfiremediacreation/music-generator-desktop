@@ -4,7 +4,7 @@ use super::{
 };
 use crate::{
     error::{Error, Result},
-    generation_limits::exceeds_native_text,
+    text_budget::TextBudget,
     types::GenerateRequest,
 };
 use serde::{Deserialize, Serialize};
@@ -51,18 +51,12 @@ impl EngineRequest {
         if !request::is_supported(request, &options) {
             return Err(error("unsupported_option"));
         }
-        // The queue refuses such a text too, but only with a message for all engines.
-        if exceeds_native_text(request, caption) {
+        if text_budget(request, caption).exceeded()
+            || request::exceeds_shared_limits(request, caption)
+        {
             return Err(error("text_too_long"));
         }
-        let caption = request::composed(caption);
-        let lyrics = match request.instrumental {
-            true => String::new(),
-            false => request::composed(request.lyrics.trim()),
-        };
-        if caption.chars().count() + lyrics.chars().count() > MAX_TEXT_CHARACTERS {
-            return Err(error("text_too_long"));
-        }
+        let (caption, lyrics) = request::texts(request, caption);
         if options.language.is_some() && lyrics.is_empty() {
             return Err(error("invalid_options"));
         }
@@ -85,6 +79,12 @@ impl EngineRequest {
     pub(super) fn has_vocals(&self) -> bool {
         !self.lyrics.is_empty()
     }
+}
+
+/// Room for description and lyrics together.
+pub(crate) fn text_budget(request: &GenerateRequest, caption: &str) -> TextBudget {
+    let (caption, lyrics) = request::texts(request, caption);
+    TextBudget::characters(&[&caption, &lyrics], MAX_TEXT_CHARACTERS)
 }
 
 fn error(reason: &str) -> Error {

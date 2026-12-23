@@ -48,7 +48,7 @@ Rust prüft Build und Schalter beim Einreihen und noch einmal beim Start jedes S
 | `Q8_0` oder `BF16` | 6,01 GB oder 10,53 GB Download, voreingestellt ist `Q8_0` |
 | `Low VRAM` | hält immer nur ein Modell auf der Grafikkarte, voreingestellt ist aus |
 
-Die 4.000 Zeichen setzt die Engine, die 8 KiB gelten in der App für alle nativen Engines. Umlaute belegen zwei Byte, chinesische, japanische und koreanische Zeichen meist drei. Davon passen also rund 2.700.
+Die 4.000 Zeichen setzt die Engine, die 8 KiB gelten in der App für alle nativen Engines. Umlaute belegen zwei Byte, chinesische, japanische und koreanische Zeichen meist drei. Davon passen also rund 2.700. Außerdem gilt die [gemeinsame Grenze aller Flash-Varianten](ace-music-flash.md#textlänge), die auch Leerzeichen und Leerzeilen am Rand mitzählt. Die App meldet in jedem Fall die Grenze dieser Engine. Übernimmst du die Einstellungen eines Labs-Songs in das normale Formular, zeigt es dieselbe Grenze an.
 
 Die letzten beiden Angaben stehen im eingeklappten Bereich **Gewichte und Grafikspeicher**.
 

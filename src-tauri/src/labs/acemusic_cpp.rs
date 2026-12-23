@@ -36,6 +36,7 @@ mod start;
 pub use super::Permission;
 pub use check::Check;
 pub use quantization::Quantization;
+pub(crate) use request::text_budget;
 pub use request::{AcemusicCppOptions, EngineRequest};
 pub use run::Engine;
 

@@ -2,6 +2,7 @@ use super::{super::request, MAX_SECONDS};
 use crate::{
     error::{message, Error, Result},
     flash::FlashOptions,
+    text_budget::TextBudget,
     types::GenerateRequest,
 };
 use serde::Serialize;
@@ -39,11 +40,13 @@ impl EngineRequest {
         if !request::is_supported(request, &options) {
             return Err(message("flash_vulkan_unsupported_option"));
         }
-        let caption = request::composed(caption);
-        let lyrics = (!request.instrumental).then(|| request::composed(request.lyrics.trim()));
-        if caption.len() + lyrics.as_ref().map_or(0, String::len) > MAX_TEXT_BYTES {
+        if text_budget(request, caption).exceeded()
+            || request::exceeds_shared_limits(request, caption)
+        {
             return Err(message("flash_vulkan_text_too_long"));
         }
+        let (caption, lyrics) = request::texts(request, caption);
+        let lyrics = (!request.instrumental).then_some(lyrics);
         Ok(Self {
             caption,
             language: language(&options, lyrics.is_some())?,
@@ -59,6 +62,12 @@ impl EngineRequest {
     pub(super) fn has_vocals(&self) -> bool {
         self.lyrics.is_some()
     }
+}
+
+/// Room for description and lyrics together.
+pub(crate) fn text_budget(request: &GenerateRequest, caption: &str) -> TextBudget {
+    let (caption, lyrics) = request::texts(request, caption);
+    TextBudget::bytes(caption.len() + lyrics.len(), MAX_TEXT_BYTES)
 }
 
 fn invalid() -> Error {

@@ -3,7 +3,7 @@ use crate::{
     catalog,
     db::Database,
     error::{message, Result},
-    flash, generation_limits, model_conditioning,
+    flash, generation_limits, labs, model_conditioning,
     state::AppState,
     types::GenerateRequest,
 };
@@ -114,7 +114,7 @@ pub(crate) struct SongTextBudget {
     description_tokens: Option<TokenLimit>,
 }
 
-fn song_budget(
+pub(crate) fn song_budget(
     db: &Database,
     tokenizers: &Tokenizers,
     request: &GenerateRequest,
@@ -123,7 +123,13 @@ fn song_budget(
     let capabilities = catalog::capabilities(&selection)?;
     let caption = model_conditioning::caption(request, &selection.provider);
     let model_input = model_conditioning::runner_input(request, &selection, &caption);
-    let text = generation_limits::text_budget(request, &capabilities, &model_input);
+    let text = [
+        generation_limits::text_budget(request, &capabilities, &model_input),
+        labs::text_budget(&selection, request, &caption),
+    ]
+    .into_iter()
+    .flatten()
+    .reduce(TextBudget::tighter);
     let plan = flash::plan_text_budget(request)
         .filter(|plan| text.is_none_or(|text| plan.is_fuller_than(&text)));
     let models = db.settings()?.models_dir;
