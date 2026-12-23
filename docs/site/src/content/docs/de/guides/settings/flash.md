@@ -64,7 +64,7 @@ Eine neue Precision gilt für neue Songs. Neues Ende, Verlängern und andere Qua
 
 Sprachmodell, Drafter und Text-Encoder rechnen mit 4-bit oder 8-bit, je nachdem, welche Variante du als Modell wählst.
 
-Wie viel Speicher beides spart und wie es klingt, ist noch nicht gemessen. Den Mindestspeicher der App senkt es deshalb nicht.
+Auf einem M5 Pro brauchten Testsongs von rund 60 s mit der 8-bit-Variante höchstens 11,1 GB. Mit `8-bit` waren es 9,8 GB, mit `4-bit` 9,1 GB und mit Low VRAM 6,4 bis 7,1 GB. Low VRAM änderte am Ergebnis nichts. Andere Macs und längere Songs sind nicht gemessen, deshalb bleibt der Mindestspeicher der App gleich.
 
 ## Eigene LoRA verwenden
 

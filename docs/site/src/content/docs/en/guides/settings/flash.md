@@ -64,7 +64,7 @@ A new precision applies to new songs. A new ending, an extended song and another
 
 The language model, drafter and text encoders use 4-bit or 8-bit, depending on the variant you choose as the model.
 
-How much memory the two save and how they sound has not been measured yet. They therefore do not lower the minimum memory of the app.
+On an M5 Pro, test songs of about 60 s needed up to 11.1 GB with the 8-bit variant. With `8-bit` it was 9.8 GB, with `4-bit` 9.1 GB and with Low VRAM 6.4 to 7.1 GB. Low VRAM did not change the result. Other Macs and longer songs have not been measured, so the minimum memory of the app stays the same.
 
 ## Use your own LoRA
 
