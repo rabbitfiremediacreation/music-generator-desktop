@@ -18,8 +18,9 @@ Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn
 5. Prüfe die **Tiefbass-Kontrolle**. Meist passen 50 %.
 6. Wähle die Stärke des **Spektralfilters** oder schalte ihn aus.
 7. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
-8. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
-9. Klicke auf **Mastern**.
+8. Ist der Song für TikTok, schalte die **TikTok-Optimierung** ein.
+9. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
+10. Klicke auf **Mastern**.
 
 Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster schließen und weiterarbeiten. Das Fenster zeigt den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent. Mit **Abbrechen** im Fenster oder in der Auftragsqueue stoppst du es. Ist es fertig, spielt der Song automatisch den Master. In der Songzeile steht dann **✓ Master** statt **Mastern**. Ein Klick darauf öffnet dasselbe Fenster.
 
@@ -143,6 +144,22 @@ Voreingestellt ist **Preset**: Der Master bekommt die Lautheit des Presets, mit 
 
 Dafür darf der Limiter deutlich arbeiten. Das Ergebnis nennt die erreichte Lautheit, die höchste Spitze und die geschätzte **Begrenzung**: um wie viele dB die lautesten Stellen und einzelne Spitzen abgesenkt wurden. Liegt sie über 8 dB, bei einzelnen Spitzen über 15 dB, warnt die App, dass man das als Verzerrung oder Pumpen hören kann. Schafft sie das Ziel auch mit 12 dB Begrenzung nicht, bleibt der Master leiser, und das Ergebnis sagt es dir. Wähle dann ein leiseres Ziel oder probier **Soft-Clip**, das bei gleicher Lautheit meist weniger begrenzen muss.
 
+## TikTok-Optimierung
+
+TikTok komprimiert hochgeladene Videos noch einmal. Dabei können Becken, Hall und breite Höhen metallisch klingen, auch wenn dein eigenes Video sauber klingt. Die **TikTok-Optimierung** lässt weg, was darunter am meisten leidet. Sie ist zunächst aus.
+
+Beim Einschalten ist **Höhen in Mono** gewählt, und die **Lautheit** wechselt auf **Streaming**. Beides kannst du danach ändern.
+
+| Stufe | Was passiert | Was es kostet |
+| --- | --- | --- |
+| **Volles Stereo** | Die App verbreitert den Song nicht und lässt Höhen über 16 kHz weg | Am wenigsten, hilft aber auch am wenigsten |
+| **Höhen in Mono** | Zusätzlich liegt alles über etwa 5 kHz in der Mitte. Empfohlen | Becken und Hall klingen schmaler |
+| **Ganz mono** | Der ganze Song ist mono | Das ganze Stereobild, hilft dafür am meisten |
+
+Das kann den metallischen Klang mildern, versprechen lässt es sich nicht. Die Werte sind Richtwerte der App und keine Vorgabe von TikTok. Nimm den Master nur für TikTok und mastere den Song für andere Dienste ohne die Optimierung.
+
+Ein Song hat je Qualitätsstufe nur einen Master. Brauchst du beide Fassungen, [exportiere](../export/) die erste, bevor du neu masterst.
+
 ## Mit dem Original vergleichen
 
 Unter **Hörfassung** wechselst du zwischen **Original** und **Master**, im Fenster oder in den Songdetails. Der Player spielt ohne Pause an derselben Stelle weiter.
@@ -178,7 +195,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
 
-Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso Stilstärke und Tiefbass-Kontrolle. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Liegen schon getrennte Spuren vor, kann er mit den Vorschlägen der App beginnen und nur ändern, was du möchtest. Eigene Kurven berechnet er aus Songs deiner Bibliothek, benennt sie um und löscht sie, wenn du zustimmst. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern).
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso Stilstärke und Tiefbass-Kontrolle. Sag dazu, wenn der Song für TikTok ist, dann kann er die **TikTok-Optimierung** nutzen. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Liegen schon getrennte Spuren vor, kann er mit den Vorschlägen der App beginnen und nur ändern, was du möchtest. Eigene Kurven berechnet er aus Songs deiner Bibliothek, benennt sie um und löscht sie, wenn du zustimmst. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern).
 
 ## Neu mastern oder entfernen
 

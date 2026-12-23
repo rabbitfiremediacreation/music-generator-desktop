@@ -35,6 +35,7 @@ pub(crate) mod separation;
 pub(crate) mod song_tracks;
 pub(crate) mod store;
 mod style;
+mod tiktok;
 mod track_plan;
 mod track_settings;
 mod track_target;
@@ -126,6 +127,25 @@ pub enum LoudnessTarget {
     Loud,
 }
 
+/// How much a master gives up so that less of it turns metallic when TikTok encodes it again. In
+/// the app: "TikTok optimization" (German "TikTok-Optimierung"). It can help but is a guide value of
+/// the app, not a specification by TikTok. Combine it with `loudness: "streaming"`, as the app
+/// suggests. Use `mono_highs` unless the user wants another one.
+#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TikTok {
+    #[default]
+    Off,
+    /// "Full stereo" (German "Volles Stereo"): never widens and leaves out highs above 16 kHz.
+    /// Helps the least.
+    FullStereo,
+    /// "Highs in mono" (German "Höhen in Mono"), recommended: also turns everything above about
+    /// 5 kHz mono, so cymbals and reverb sound narrower.
+    MonoHighs,
+    /// "Fully mono" (German "Ganz mono"): helps the most but gives up the whole stereo image.
+    Mono,
+}
+
 /// Level changes of the separated tracks in decibels, only with `tracks`. In the app: "Adjust mix"
 /// (German "Mix anpassen").
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq)]
@@ -185,6 +205,8 @@ pub struct Options {
     pub maximizer: Maximizer,
     #[serde(default)]
     pub loudness: LoudnessTarget,
+    #[serde(default)]
+    pub tiktok: TikTok,
     /// Separate the song first and treat its tracks one by one. Only then `mix` and `treatment`
     /// apply. In the app: "Based on" (German "Grundlage") with "Separated tracks" ("Getrennte
     /// Spuren") for true and "Stereo mix" ("Stereosumme") for false.

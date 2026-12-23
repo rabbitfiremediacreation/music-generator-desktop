@@ -13,6 +13,7 @@ import { MasterPercent } from "./MasterPercent";
 import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterStyleChoice } from "./MasterStyleChoice";
+import { MasterTikTok } from "./MasterTikTok";
 import { MasterTracks } from "./MasterTracks";
 import { isInstrumental, isMastering } from "./song";
 import { useCurveMeasurement } from "./useCurveMeasurement";
@@ -62,6 +63,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
     <MasterChoice legend={t("master_maximizer")} value={options.maximizer} disabled={pending} hint={t(options.loudness === "preset" ? `master_${options.maximizer}_maximizer_hint` : "master_maximizer_target_hint")}
       options={MASTER_MAXIMIZERS.map(maximizer => ({ value: maximizer, label: t(`master_${maximizer}`) }))}
       onChange={maximizer => setOptions({ ...options, maximizer })} />
+    <MasterTikTok value={options} disabled={pending} onChange={setOptions} />
     <MasterChoice legend={t("master_loudness")} value={options.loudness} disabled={pending}
       hint={loudnessHint(options.loudness, t)}
       options={MASTER_LOUDNESS.map(loudness => ({ value: loudness, label: t(`master_loudness_${loudness}`) }))}

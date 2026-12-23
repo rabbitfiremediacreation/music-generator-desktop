@@ -124,6 +124,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         "spectral",
         "maximizer",
         "loudness",
+        "tiktok",
         "mix",
     ] {
         assert_eq!(options[name]["default"], defaults[name], "{name}");
@@ -153,6 +154,12 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         "master_song",
         json!({"id": "s", "tracks": false, "style": null})
     ));
+    for level in ["off", "full_stereo", "mono_highs", "mono"] {
+        assert!(valid(
+            "master_song",
+            json!({"id": "s", "tracks": false, "tiktok": level})
+        ));
+    }
     for amount in [0, 50, 100] {
         assert!(valid(
             "master_song",
@@ -167,6 +174,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "mix": {"guitar": 1}}),
         json!({"id": "s", "tracks": true, "maximiser": "clip"}),
         json!({"id": "s", "tracks": true, "loudness": "quiet"}),
+        json!({"id": "s", "tracks": true, "tiktok": true}),
         json!({"id": "s", "tracks": true, "style": "jazz"}),
         json!({"id": "s", "tracks": true, "curve": "mine"}),
         json!({"id": "s", "tracks": true, "style_amount": 101}),
