@@ -163,6 +163,6 @@ async fn offline_queue_library_export_and_cancel() {
             .unwrap()
             .file_name()
             .to_string_lossy()
-            .starts_with("music-job-")
+            .starts_with(crate::work_folder::PREFIX)
     }));
 }

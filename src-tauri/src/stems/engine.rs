@@ -345,7 +345,7 @@ pub async fn check_weights(
     let local = if external_python_required(state) && !profile.is_mega53() {
         None
     } else {
-        let folder = tempfile::tempdir_in(&state.db.root)?;
+        let folder = crate::work_folder::create(&state.db.root)?;
         let path = folder.path().join(
             weights
                 .file_name()

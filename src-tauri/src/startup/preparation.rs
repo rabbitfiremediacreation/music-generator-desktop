@@ -55,13 +55,14 @@ impl Startup {
         self.report(app, attempt, "data", None);
         let root = self.root.clone();
         let resources = self.resources.clone();
-        let state = tauri::async_runtime::spawn_blocking(move || -> Result<Arc<AppState>> {
+        let (state, claim) = tauri::async_runtime::spawn_blocking(move || -> Result<_> {
             let db = db::Database::open(&root)?;
             sandbox::initialize(&root)?;
             crate::catalog::hugging_face::initialize(&root);
             crate::audio_export::cleanup_stale(&root);
             crate::install_staging::cleanup_stale(&root);
-            Ok(Arc::new(AppState::new(db, resources)))
+            let claim = crate::work_folder::claim(&root);
+            Ok((Arc::new(AppState::new(db, resources)), claim))
         })
         .await
         .map_err(|e| message(e.to_string()))??;
@@ -70,6 +71,7 @@ impl Startup {
             splash_ms = self.painted_ms.load(Ordering::Relaxed),
             "Startup data initialization finished"
         );
+        app.manage(claim);
         app.manage(state.clone());
         tauri::async_runtime::spawn(jobs::worker(state.clone(), app.clone()));
         tauri::async_runtime::spawn(watch_downloads(state.clone(), app.clone()));

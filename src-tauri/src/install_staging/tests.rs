@@ -1,4 +1,5 @@
 use super::*;
+use std::fs;
 
 #[test]
 fn removes_only_abandoned_install_directories() {

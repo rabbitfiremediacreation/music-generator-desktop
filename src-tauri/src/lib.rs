@@ -29,6 +29,7 @@ mod jobs;
 pub mod labs;
 mod lan_tls;
 mod launch_location;
+mod leftovers;
 pub mod library;
 mod lora;
 pub mod magnet;
@@ -64,6 +65,7 @@ mod updates;
 pub mod verification;
 mod vision;
 mod windows;
+mod work_folder;
 
 use std::sync::Arc;
 use tauri::{Emitter, Manager};
