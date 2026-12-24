@@ -126,6 +126,10 @@ impl Database {
                 values.labs_new_lyrics.map(serde_json::to_value),
             ),
             (
+                "labs_older_gpus",
+                values.labs_older_gpus.map(serde_json::to_value),
+            ),
+            (
                 "labs_flash_vulkan",
                 values.labs_flash_vulkan.map(serde_json::to_value),
             ),

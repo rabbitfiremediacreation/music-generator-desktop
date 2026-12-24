@@ -28,6 +28,7 @@ export interface SettingsDialogProps {
   open: boolean; onClose: () => void; onBusyChange: (busy: boolean) => void;
   modelManager: SettingsModelManager; onMoveLibrary: () => void;
   build: InstalledBuild;
+  platform: string;
   pageRequest?: { page: SettingsPage };
   layout: "auto" | "stack" | "side"; onLayoutChange: (value: "auto" | "stack" | "side") => void;
 }
@@ -112,7 +113,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
                 onEngineChange={stem_engine => state.change({ stem_engine })} onOpenEngines={() => selectPage("engines")} />}
               {value === "library" && <LibrarySettings state={state} onMoveLibrary={() => navigate(props.onMoveLibrary)} />}
               {value === "appearance" && <AppearanceSettings layout={props.layout} onLayoutChange={props.onLayoutChange} />}
-              {value === "labs" && <LabsSettings state={state} />}
+              {value === "labs" && <LabsSettings state={state} platform={props.platform} />}
               {value === "mcp" && <McpSettings provider={draft?.model_provider} onBusyChange={setMcpSaving} />}
               {value === "about" && <AboutSettings state={state} build={props.build} onError={setPathError} />}
             </fieldset>}

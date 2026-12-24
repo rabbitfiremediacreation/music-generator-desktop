@@ -23,7 +23,8 @@ pub(crate) struct EngineManager {
 }
 
 impl EngineManager {
-    // Callers hold the runtime's exclusive operation permit while starting an engine.
+    /// Reuse the resident engine or replace it, also after support for older graphics cards was
+    /// switched. Callers hold the runtime's exclusive operation permit while starting an engine.
     pub async fn start(
         &self,
         resources: &Path,
@@ -37,9 +38,11 @@ impl EngineManager {
         {
             let mut engine = self.engine.lock().unwrap();
             if !self.refresh.swap(false, Ordering::AcqRel)
-                && engine
-                    .as_mut()
-                    .is_some_and(|engine| !engine.client.restart_required() && engine.alive())
+                && engine.as_mut().is_some_and(|engine| {
+                    engine.older_gpus == settings.labs_older_gpus
+                        && !engine.client.restart_required()
+                        && engine.alive()
+                })
             {
                 return Ok(engine.as_ref().unwrap().client.clone());
             }
@@ -151,6 +154,7 @@ mod tests {
                     None,
                     false,
                 ),
+                older_gpus: false,
             })),
             has_started: AtomicBool::new(true),
             ..EngineManager::default()
@@ -253,6 +257,27 @@ mod tests {
             Some(Path::new("synthesis.log"))
         );
     }
+
+    #[tokio::test]
+    async fn older_gpu_support_keeps_the_running_engine_and_restarts_it_for_the_next_song() {
+        let manager = resident();
+        let before = Settings::default();
+        let after = Settings {
+            labs_older_gpus: true,
+            ..before.clone()
+        };
+        manager.apply_settings(&before, &after);
+        assert!(manager.engine.lock().unwrap().is_some());
+
+        // There is no executable in the test directory, so only a reused engine can succeed.
+        let resources = tempfile::tempdir().unwrap();
+        let cancel = CancellationToken::new();
+        let start = |settings| manager.start(resources.path(), resources.path(), settings, &cancel);
+        assert!(start(&before).await.is_ok());
+        assert!(start(&after).await.is_err());
+        assert!(manager.engine.lock().unwrap().is_none());
+    }
+
     #[tokio::test]
     async fn changing_the_device_clears_the_old_backend_from_health() {
         let manager = resident();

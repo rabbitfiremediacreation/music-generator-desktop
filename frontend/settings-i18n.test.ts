@@ -40,7 +40,7 @@ it("provides every new message in all registered languages", () => {
 it("switches the settings heading and live loading message without restarting the read", async () => {
   mocks.settings.mockReturnValue(new Promise(() => {}));
   render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(I18nProvider, null, createElement(SettingsDialog, {
-    open: true, layout: "auto", build: setupFixture.installed_build, onClose: vi.fn(), onBusyChange: vi.fn(), modelManager: { selection: null, currentSelection: null, selectionRevision: 0, onUse: vi.fn() }, onMoveLibrary: vi.fn(), onLayoutChange: vi.fn(),
+    open: true, layout: "auto", build: setupFixture.installed_build, platform: "macos", onClose: vi.fn(), onBusyChange: vi.fn(), modelManager: { selection: null, currentSelection: null, selectionRevision: 0, onUse: vi.fn() }, onMoveLibrary: vi.fn(), onLayoutChange: vi.fn(),
   }))));
   expect(screen.getByText("Einstellungen werden geladen…")).toBeTruthy();
   await act(async () => setLang("en"));

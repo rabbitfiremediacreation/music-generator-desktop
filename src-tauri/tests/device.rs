@@ -2,7 +2,10 @@
 #[path = "support/program.rs"]
 mod program;
 
-use music_generator::engine::device::{arguments, cpu_arguments};
+use music_generator::{
+    engine::device::{arguments, cpu_arguments, explain_silence},
+    error::message,
+};
 use program::write_program;
 use tokio_util::sync::CancellationToken;
 
@@ -34,21 +37,43 @@ async fn cpu_selection_supports_both_engine_cli_generations() {
 }
 
 #[tokio::test]
-async fn only_gpu_processes_on_windows_and_linux_clamp_hidden_states() {
+async fn only_older_gpus_on_windows_and_linux_clamp_hidden_states() {
     let root = tempfile::tempdir().unwrap();
     let binary = root.path().join("engine");
     write_program(&binary, "#!/bin/sh\necho '[--device NAME]'\n");
-    for (os, gpu) in [
-        ("windows", &["--clamp-fp16"][..]),
-        ("linux", &["--clamp-fp16"]),
-        ("macos", &[]),
+    let cancel = CancellationToken::new();
+    for (os, older_gpus, gpu) in [
+        ("windows", true, &["--clamp-fp16"][..]),
+        ("linux", true, &["--clamp-fp16"]),
+        ("macos", true, &[]),
+        ("windows", false, &[]),
+        ("linux", false, &[]),
+        ("macos", false, &[]),
     ] {
-        let cancel = CancellationToken::new();
-        assert_eq!(arguments(&binary, os, false, &cancel).await.unwrap(), gpu);
-        assert_eq!(
-            arguments(&binary, os, true, &cancel).await.unwrap(),
-            ["--device", "CPU"]
-        );
+        let start = |cpu| arguments(&binary, os, cpu, older_gpus, &cancel);
+        assert_eq!(start(false).await.unwrap(), gpu);
+        assert_eq!(start(true).await.unwrap(), ["--device", "CPU"]);
+    }
+}
+
+#[test]
+fn silent_extensions_name_the_older_gpu_support_only_where_it_can_be_switched_on() {
+    let silent = "extend_result_silent";
+    let hint = "extend_result_silent_older_gpu";
+    for (code, os, older_gpus, expected) in [
+        (silent, "windows", false, hint),
+        (silent, "linux", false, hint),
+        (silent, "windows", true, silent),
+        (silent, "macos", false, silent),
+        (
+            "extend_result_invalid",
+            "windows",
+            false,
+            "extend_result_invalid",
+        ),
+    ] {
+        let explained = explain_silence(message(code), os, older_gpus);
+        assert_eq!(explained.to_string(), expected);
     }
 }
 

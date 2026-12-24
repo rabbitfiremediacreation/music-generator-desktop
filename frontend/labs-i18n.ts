@@ -8,6 +8,7 @@ export const labsKeys = [
   "stem_new_lyrics_hint", "stem_new_lyrics_model", "stem_new_lyrics_invalid",
   "labs_flash_vulkan", "labs_flash_vulkan_warning", "labs_flash_vulkan_hint", "labs_engine_save", "labs_engine_open",
   "labs_acemusic_cpp", "labs_acemusic_cpp_warning", "labs_acemusic_cpp_hint",
+  "labs_older_gpus", "labs_older_gpus_hint", "extend_result_silent_older_gpu",
 ] as const;
 
 export const labsTranslations: Record<Language, readonly string[]> = {
@@ -26,6 +27,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Speichere die Einstellungen. Danach öffnest du das Labs-Fenster hier.", "Labs-Fenster öffnen",
     "ACE Music v1 Flash mit acemusic.cpp", "Auf echten Windows- und Linux-Grafikkarten ungeprüft. Die Engine kann abstürzen oder Unsinn erzeugen.",
     "Native Engine des Open-Source-Projekts acemusic.cpp für Grafikkarten mit Vulkan, ohne Hintergrunddienst und ohne Python. Engine und umgewandelte Gewichte stammen von Serveurperso, nicht von ACE Music. Sie erzeugt Songs bis 10 Minuten.",
+    "Unterstützung für ältere oder kleinere Grafikkarten",
+    "Schalte das ein, wenn du eine ältere Grafikkarte hast und Songs stumm bleiben, vor allem beim Verlängern. Sonst lass es aus. Die Änderung gilt ab dem nächsten Song und startet ACE-Step auf der Grafikkarte mit --clamp-fp16.",
+    "ACE-Step hat für den neuen Teil nur Stille geliefert. Schalte unter Einstellungen → Labs die Unterstützung für ältere oder kleinere Grafikkarten ein und versuche es noch einmal. Bleibt der Teil stumm, melde den Fehler mit Grafikkarte und App-Version.",
   ],
   en: [
     "Labs", "Try features that are still unfinished.",
@@ -42,6 +46,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Save the settings. Then open the Labs window here.", "Open Labs window",
     "ACE Music v1 Flash with acemusic.cpp", "Untested on real Windows and Linux graphics cards. The engine can crash or produce nonsense.",
     "Native engine by the open-source project acemusic.cpp for graphics cards with Vulkan, without a background service or Python. The engine and the converted weights come from Serveurperso, not from ACE Music. It generates songs of up to 10 minutes.",
+    "Support for older or smaller graphics cards",
+    "Turn this on if you have an older graphics card and songs stay silent, especially when you extend them. Otherwise leave it off. The change applies from the next song and starts ACE-Step on the graphics card with --clamp-fp16.",
+    "ACE-Step returned only silence for the new part. Turn on support for older or smaller graphics cards under Settings → Labs and try again. If the part stays silent, report this error with your graphics card and app version.",
   ],
   es: [
     "Labs", "Prueba funciones que aún no están terminadas.",
@@ -58,6 +65,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Guarda los ajustes. Después podrás abrir aquí la ventana de Labs.", "Abrir la ventana de Labs",
     "ACE Music v1 Flash con acemusic.cpp", "Sin probar en tarjetas gráficas reales con Windows y Linux. El motor puede fallar o generar resultados sin sentido.",
     "Motor nativo del proyecto de código abierto acemusic.cpp para tarjetas gráficas con Vulkan, sin servicio en segundo plano ni Python. El motor y los pesos convertidos son de Serveurperso, no de ACE Music. Genera canciones de hasta 10 minutos.",
+    "Compatibilidad con tarjetas gráficas antiguas o más pequeñas",
+    "Actívala si tienes una tarjeta gráfica antigua y las canciones quedan en silencio, sobre todo al alargarlas. Si no, déjala desactivada. El cambio se aplica desde la siguiente canción e inicia ACE-Step en la tarjeta gráfica con --clamp-fp16.",
+    "ACE-Step solo devolvió silencio en la parte nueva. Activa en los ajustes, en Labs, la compatibilidad con tarjetas gráficas antiguas o más pequeñas e inténtalo de nuevo. Si la parte sigue en silencio, informa de este error indicando la tarjeta gráfica y la versión de la aplicación.",
   ],
   fr: [
     "Labs", "Essayez des fonctions encore inachevées.",
@@ -74,6 +84,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Enregistrez les paramètres. Vous pourrez ensuite ouvrir la fenêtre Labs ici.", "Ouvrir la fenêtre Labs",
     "ACE Music v1 Flash avec acemusic.cpp", "Non testé sur de vraies cartes graphiques sous Windows et Linux. Le moteur peut planter ou produire n’importe quoi.",
     "Moteur natif du projet open source acemusic.cpp pour cartes graphiques avec Vulkan, sans service en arrière-plan ni Python. Le moteur et les poids convertis viennent de Serveurperso, pas d’ACE Music. Il génère des morceaux de 10 minutes au maximum.",
+    "Prise en charge des cartes graphiques anciennes ou plus modestes",
+    "Activez cette option si votre carte graphique est ancienne et que des morceaux restent silencieux, surtout quand vous les prolongez. Sinon, laissez-la désactivée. Le changement s’applique dès le prochain morceau et démarre ACE-Step sur la carte graphique avec --clamp-fp16.",
+    "ACE-Step n’a renvoyé que du silence pour la nouvelle partie. Activez dans les paramètres, sous Labs, la prise en charge des cartes graphiques anciennes ou plus modestes, puis réessayez. Si la partie reste silencieuse, signalez cette erreur en indiquant la carte graphique et la version de l’application.",
   ],
   it: [
     "Labs", "Prova funzioni non ancora complete.",
@@ -90,6 +103,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Salva le impostazioni. Poi potrai aprire qui la finestra Labs.", "Apri la finestra Labs",
     "ACE Music v1 Flash con acemusic.cpp", "Non testato su schede grafiche reali con Windows e Linux. Il motore può bloccarsi o produrre risultati senza senso.",
     "Motore nativo del progetto open source acemusic.cpp per schede grafiche con Vulkan, senza servizio in background e senza Python. Il motore e i pesi convertiti sono di Serveurperso, non di ACE Music. Genera brani fino a 10 minuti.",
+    "Supporto per schede grafiche meno recenti o più piccole",
+    "Attivalo se hai una scheda grafica meno recente e i brani restano muti, soprattutto quando li prolunghi. Altrimenti lascialo disattivato. La modifica vale dal prossimo brano e avvia ACE-Step sulla scheda grafica con --clamp-fp16.",
+    "ACE-Step ha restituito solo silenzio nella nuova parte. Attiva nelle impostazioni, in Labs, il supporto per schede grafiche meno recenti o più piccole e riprova. Se la parte resta muta, segnala questo errore indicando la scheda grafica e la versione dell’app.",
   ],
   pt: [
     "Labs", "Experimente funções ainda inacabadas.",
@@ -106,6 +122,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Guarde as definições. Depois pode abrir aqui a janela Labs.", "Abrir a janela Labs",
     "ACE Music v1 Flash com acemusic.cpp", "Não testado em placas gráficas reais no Windows e no Linux. O motor pode falhar ou gerar resultados sem sentido.",
     "Motor nativo do projeto de código aberto acemusic.cpp para placas gráficas com Vulkan, sem serviço em segundo plano nem Python. O motor e os pesos convertidos são de Serveurperso, não da ACE Music. Gera músicas de até 10 minutos.",
+    "Suporte para placas gráficas mais antigas ou mais pequenas",
+    "Ative esta opção se tiver uma placa gráfica mais antiga e as músicas ficarem em silêncio, sobretudo ao prolongá-las. Caso contrário, deixe-a desativada. A alteração aplica-se a partir da próxima música e inicia o ACE-Step na placa gráfica com --clamp-fp16.",
+    "O ACE-Step devolveu apenas silêncio na parte nova. Ative nas definições, em Labs, o suporte para placas gráficas mais antigas ou mais pequenas e tente novamente. Se a parte continuar em silêncio, comunique este erro, indicando a placa gráfica e a versão da aplicação.",
   ],
   tr: [
     "Labs", "Henüz tamamlanmamış özellikleri deneyin.",
@@ -122,6 +141,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Ayarları kaydedin. Ardından Labs penceresini buradan açabilirsiniz.", "Labs penceresini aç",
     "acemusic.cpp ile ACE Music v1 Flash", "Gerçek Windows ve Linux ekran kartlarında denenmedi. Motor çökebilir veya anlamsız sonuçlar üretebilir.",
     "Açık kaynaklı acemusic.cpp projesinin Vulkan destekli ekran kartları için yerel motoru; arka plan hizmeti ve Python gerektirmez. Motor ve dönüştürülmüş ağırlıklar ACE Music’ten değil, Serveurperso’dan gelir. En fazla 10 dakikalık şarkılar üretir.",
+    "Eski veya daha küçük ekran kartları için destek",
+    "Eski bir ekran kartınız varsa ve şarkılar, özellikle uzatırken, sessiz kalıyorsa bunu açın. Aksi hâlde kapalı bırakın. Değişiklik bir sonraki şarkıdan itibaren geçerli olur ve ACE-Step’i ekran kartında --clamp-fp16 ile başlatır.",
+    "ACE-Step yeni bölüm için yalnızca sessizlik döndürdü. Ayarlarda Labs altından eski veya daha küçük ekran kartları için desteği açıp yeniden deneyin. Bölüm yine sessiz kalırsa ekran kartınızı ve uygulama sürümünü belirterek bu hatayı bildirin.",
   ],
   pl: [
     "Labs", "Wypróbuj funkcje, które nie są jeszcze gotowe.",
@@ -138,6 +160,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Zapisz ustawienia. Potem otworzysz tutaj okno Labs.", "Otwórz okno Labs",
     "ACE Music v1 Flash z acemusic.cpp", "Nie sprawdzono na prawdziwych kartach graficznych w systemach Windows i Linux. Silnik może się zawiesić albo wygenerować bezsensowny wynik.",
     "Natywny silnik projektu open source acemusic.cpp dla kart graficznych z Vulkanem, bez usługi w tle i bez Pythona. Silnik i przekonwertowane wagi pochodzą od Serveurperso, a nie od ACE Music. Generuje utwory do 10 minut.",
+    "Obsługa starszych lub mniejszych kart graficznych",
+    "Włącz tę opcję, jeśli masz starszą kartę graficzną, a utwory pozostają nieme, zwłaszcza przy przedłużaniu. W innym przypadku pozostaw ją wyłączoną. Zmiana działa od następnego utworu i uruchamia ACE-Step na karcie graficznej z --clamp-fp16.",
+    "ACE-Step zwrócił w nowej części tylko ciszę. Włącz w ustawieniach w sekcji Labs obsługę starszych lub mniejszych kart graficznych i spróbuj ponownie. Jeśli ta część nadal jest niema, zgłoś ten błąd, podając kartę graficzną i wersję aplikacji.",
   ],
   ru: [
     "Labs", "Попробуйте ещё не завершённые функции.",
@@ -154,6 +179,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Сохраните настройки. После этого окно Labs можно открыть здесь.", "Открыть окно Labs",
     "ACE Music v1 Flash с acemusic.cpp", "Не проверено на настоящих видеокартах под Windows и Linux. Движок может аварийно завершиться или выдать бессмыслицу.",
     "Нативный движок открытого проекта acemusic.cpp для видеокарт с Vulkan, без фоновой службы и без Python. Движок и преобразованные веса созданы Serveurperso, а не ACE Music. Генерирует песни длиной до 10 минут.",
+    "Поддержка старых или менее мощных видеокарт",
+    "Включите, если у вас старая видеокарта и песни получаются без звука, особенно при продлении. В остальных случаях оставьте выключенным. Изменение действует со следующей песни и запускает ACE-Step на видеокарте с --clamp-fp16.",
+    "ACE-Step вернул в новой части только тишину. Включите в настройках в разделе Labs поддержку старых или менее мощных видеокарт и попробуйте ещё раз. Если звука по-прежнему нет, сообщите об этой ошибке, указав видеокарту и версию приложения.",
   ],
   uk: [
     "Labs", "Спробуйте ще не завершені функції.",
@@ -170,6 +198,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Збережіть налаштування. Після цього вікно Labs можна відкрити тут.", "Відкрити вікно Labs",
     "ACE Music v1 Flash з acemusic.cpp", "Не перевірено на справжніх відеокартах під Windows і Linux. Рушій може аварійно завершитися або видати нісенітницю.",
     "Нативний рушій відкритого проєкту acemusic.cpp для відеокарт із Vulkan, без фонової служби та без Python. Рушій і перетворені ваги створив Serveurperso, а не ACE Music. Генерує пісні до 10 хвилин.",
+    "Підтримка старіших або менш потужних відеокарт",
+    "Увімкніть, якщо у вас старіша відеокарта і пісні виходять без звуку, особливо під час подовження. В інших випадках залиште вимкненим. Зміна діє з наступної пісні й запускає ACE-Step на відеокарті з --clamp-fp16.",
+    "ACE-Step повернув у новій частині лише тишу. Увімкніть у налаштуваннях у розділі Labs підтримку старіших або менш потужних відеокарт і спробуйте ще раз. Якщо звуку й далі немає, повідомте про цю помилку, вказавши відеокарту та версію застосунку.",
   ],
   ja: [
     "Labs", "開発途中の機能を試せます。",
@@ -186,6 +217,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "設定を保存すると、ここからLabsウィンドウを開けます。", "Labsウィンドウを開く",
     "acemusic.cpp版 ACE Music v1 Flash", "実際のWindows・Linux用グラフィックカードでは未検証です。エンジンがクラッシュしたり、意味のない音を生成したりすることがあります。",
     "オープンソースプロジェクトacemusic.cppの、Vulkan対応グラフィックカード向けネイティブエンジンです。バックグラウンドサービスもPythonも使いません。エンジンと変換済みの重みはACE MusicではなくServeurpersoが提供しています。最長10分の曲を生成します。",
+    "古い、または小型のグラフィックカードのサポート",
+    "古いグラフィックカードを使っていて、特に延長時に曲が無音になる場合に有効にしてください。それ以外はオフのままにしてください。変更は次の曲から適用され、グラフィックカード上のACE-Stepが--clamp-fp16付きで起動します。",
+    "ACE-Step が生成した追加部分は無音でした。設定のLabsで古い、または小型のグラフィックカードのサポートを有効にして、もう一度お試しください。それでも無音の場合は、グラフィックカードとアプリのバージョンを添えて、この不具合を報告してください。",
   ],
   zh: [
     "Labs", "试用尚未完成的功能。",
@@ -202,6 +236,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "请先保存设置，然后即可在此打开 Labs 窗口。", "打开 Labs 窗口",
     "使用 acemusic.cpp 的 ACE Music v1 Flash", "尚未在真实的 Windows 和 Linux 显卡上测试。引擎可能崩溃或生成无意义的结果。",
     "开源项目 acemusic.cpp 的原生引擎，适用于支持 Vulkan 的显卡，无需后台服务和 Python。引擎和转换后的权重来自 Serveurperso，而非 ACE Music。可生成最长 10 分钟的歌曲。",
+    "支持较旧或较小的显卡",
+    "如果您的显卡较旧，并且歌曲没有声音（尤其是在延长歌曲时），请开启此选项。否则请保持关闭。更改从下一首歌曲开始生效，并使 ACE-Step 在显卡上以 --clamp-fp16 启动。",
+    "ACE-Step 在新增部分只返回了静音。请在设置的 Labs 中开启对较旧或较小显卡的支持，然后重试。如果仍然没有声音，请报告此错误，并注明显卡型号和应用版本。",
   ],
 };
 

@@ -10,6 +10,7 @@ pub struct SettingsPatch {
     pub expert_mode: Option<bool>,
     pub generate_cover_art: Option<bool>,
     pub labs_new_lyrics: Option<bool>,
+    pub labs_older_gpus: Option<bool>,
     pub labs_flash_vulkan: Option<bool>,
     pub labs_acemusic_cpp: Option<bool>,
     pub update_stream: Option<UpdateStream>,
@@ -30,6 +31,7 @@ impl SettingsPatch {
         (self.expert_mode.is_some()
             || self.generate_cover_art.is_some()
             || self.labs_new_lyrics.is_some()
+            || self.labs_older_gpus.is_some()
             || self.labs_flash_vulkan.is_some()
             || self.labs_acemusic_cpp.is_some()
             || self.cpu_iteration_behavior.is_some()
@@ -69,6 +71,9 @@ impl SettingsPatch {
         }
         if let Some(enabled) = self.labs_new_lyrics {
             settings.labs_new_lyrics = enabled;
+        }
+        if let Some(enabled) = self.labs_older_gpus {
+            settings.labs_older_gpus = enabled;
         }
         if let Some(enabled) = self.labs_flash_vulkan {
             settings.labs_flash_vulkan = enabled;
