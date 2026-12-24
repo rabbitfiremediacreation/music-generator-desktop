@@ -492,7 +492,7 @@ it("updates the favorite view after mutation and preserves inline edits during a
   await openDetails();
   expect(screen.getByText("Iterations 200")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));
-  await screen.findByText("Nothing yet");
+  await screen.findByText("Search or the favorites filter hides all songs");
   fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));
   await screen.findByText("A song A");
   fireEvent.click(screen.getByRole("button",{name:"Favorite"}));
@@ -762,7 +762,7 @@ it("keeps the loaded song after a rejected deletion or a filtered library refres
   fireEvent.click(screen.getByRole("menuitem",{name:"Delete"}));fireEvent.click(screen.getByRole("menuitem",{name:"Delete song?"}));
   await screen.findByRole("alert");
   expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(false);expect(waveform.destroy).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));await screen.findByText("Nothing yet");
+  fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));await screen.findByText("Search or the favorites filter hides all songs");
   expect(document.querySelector("#pTitle")!.textContent).toBe("A song");expect(waveform.destroy).not.toHaveBeenCalled();
 });
 
