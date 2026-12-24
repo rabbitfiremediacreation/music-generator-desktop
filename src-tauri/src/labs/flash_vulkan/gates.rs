@@ -18,13 +18,13 @@ fn selection() -> Selection {
     LanguageModel::Bf16.selection()
 }
 
-/// An app with engine and weights in which ACE-Step is active and the Labs switch is still off.
+/// An app with engine and weights as "Continue without engines" leaves it.
+/// The Labs switch is still off.
 pub(crate) fn ready_except_for_switch_and_license(data: &Path) -> AppState {
     let db = Database::open(data).unwrap();
     let settings = Settings {
         setup_complete: true,
         models_dir: data.join("models").to_string_lossy().into(),
-        lm_model: crate::manifest::lm_file("0.6B"),
         ..db.settings().unwrap()
     };
     db.save_settings(&settings).unwrap();
