@@ -1,6 +1,6 @@
 # ACE-Step 1.5 TURBO-CONTINUOUS (`#272`)
 
-Family `acestep-v15-turbo-continuous` (every published GGUF precision). Unique settings live in [`frontend/ace-turbo-continuous.ts`](../../frontend/ace-turbo-continuous.ts) and [`src-tauri/src/ace_turbo_continuous.rs`](../../src-tauri/src/ace_turbo_continuous.rs). Shared ACE transport is [#268](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/268). Shared editor/request/catalog/DB is [#287](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287). Cross-cutting wiring is staged in `.cache/issue-258/272`.
+Family `acestep-v15-turbo-continuous` (every published GGUF precision). Unique settings live in `frontend/ace-turbo-continuous.ts` and `src-tauri/src/ace_turbo_continuous.rs`. Shared ACE transport is [#268](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/268). Shared editor/request/catalog/DB is [#287](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287). Cross-cutting wiring is staged in `.cache/issue-258/272`.
 
 Standard TURBO is [#271](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/271). Shift-1 / shift-3 are [#273](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/273) / [#274](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/274). `matches()` only accepts the `acestep-v15-turbo-continuous-` prefix.
 
