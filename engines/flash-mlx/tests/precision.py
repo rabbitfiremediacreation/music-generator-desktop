@@ -15,6 +15,7 @@ read. Songs and measurements stay in WORK, and no lyrics are printed.
 
 import argparse
 from array import array
+import functools
 import hashlib
 import http.client
 import itertools
@@ -61,6 +62,26 @@ def build(program):
     return checksum.hexdigest()
 
 
+def checksum(path):
+    """Checksum of a file of any size."""
+    content = hashlib.sha256()
+    with path.open("rb") as file:
+        while block := file.read(1 << 20):
+            content.update(block)
+    return content.hexdigest()
+
+
+@functools.lru_cache(maxsize=None)
+def revision(models):
+    """Checksum of the model files, wherever the folder is and without a trace of its path. Hidden
+    files are none of the engine's. Read once per call of this script, it takes some seconds."""
+    files = [Path(folder, name) for folder, _, names in os.walk(models, followlinks=True) for name in names]
+    listed = sorted((path.relative_to(models).as_posix(), checksum(path)) for path in files if not path.name.startswith("."))
+    if not listed:
+        raise SystemExit("The model folder has no files")
+    return hashlib.sha256(json.dumps(listed).encode()).hexdigest()
+
+
 def inputs(name, options):
     """Everything that decides what a run computes, to tell whether a finished one still counts."""
     song, precision, low_vram, kind = plan()[name]
@@ -68,7 +89,7 @@ def inputs(name, options):
     return {
         "kind": kind,
         "build": build(program),
-        "models": options.models.resolve().name,
+        "models": revision(options.models),
         "bits": options.bits,
         "dit_precision": precision,
         "low_vram": low_vram,
@@ -274,7 +295,7 @@ def report(options):
     problems += mismatches(results)
     problems += [f"{name}: latents are not finite" for name, result in results.items() if not all(map(math.isfinite, result.latents))]
     for models, bits in sorted({(noted["models"], noted["bits"]) for noted in (result.facts["inputs"] for result in results.values())}):
-        print(f"Model revision {models}, language model with {bits}-bit")
+        print(f"Model files {models[:12]}, language model with {bits}-bit")
     for name in results:
         line, wrong = deviations(name, results)
         print(line)
