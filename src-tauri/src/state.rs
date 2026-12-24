@@ -205,6 +205,9 @@ impl AppState {
                 .map(|(profile, program)| crate::flash::NativeEngine {
                     program,
                     version: &profile.runtime.revision,
+                    low_vram: profile.engine_settings.as_ref().is_some_and(|offered| {
+                        offered.low_vram_on(settings.flash_low_vram, crate::hardware::inspect())
+                    }),
                 });
             return crate::flash::generate(
                 &self.flash,

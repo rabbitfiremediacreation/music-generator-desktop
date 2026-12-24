@@ -64,7 +64,7 @@ Neu in 0.5.0. Das Modell stammt von [ACE Music](https://acemusic.ai) und rechnet
 
 | Plattform | Stand |
 | --- | --- |
-| macOS, Apple Silicon ab 24 GiB RAM | Als signiertes Enginepaket vorgesehen. Ein Song aus dem signierten Paket ist noch nicht geprüft. |
+| macOS, Apple Silicon ab 24 GiB RAM, mit der experimentellen Engine ab 16 GiB (auf einem solchen Mac noch nicht getestet) | Als signiertes Enginepaket vorgesehen. Ein Song aus dem signierten Paket ist noch nicht geprüft. |
 | Linux x64, NVIDIA ab 7,5 GB VRAM | Implementiert, noch nicht auf echter Hardware getestet ([#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412)). |
 | Windows x64 | Vorerst nicht verfügbar, weil die Windows-Sicherheit den Dienst des Herstellers meldet. Das wird geklärt ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)). |
 

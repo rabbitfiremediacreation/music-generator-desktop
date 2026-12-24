@@ -12,7 +12,8 @@ export function FlashEngineSettings({ settings, onChange }: { settings: Settings
   const catalog = useQuery({ queryKey: ["models", "catalog"], queryFn: backend.modelCatalog });
   const profile = catalog.data?.profiles?.find(profile => profile.engine_settings && profile.engine_installed);
   if (!profile?.engine_settings) return null;
-  const { dit_precision, low_vram } = profile.engine_settings;
+  const { dit_precision, low_vram, low_vram_below_ram_bytes } = profile.engine_settings;
+  const lowVramRequired = catalog.data!.hardware.ram_bytes < low_vram_below_ram_bytes;
   return <details className="settings-section flash-engine-settings">
     <summary>{profile.name}</summary>
     <div className="field">
@@ -25,9 +26,9 @@ export function FlashEngineSettings({ settings, onChange }: { settings: Settings
       <p id="flashDitScope" className="small">{text.dit_scope}</p>
     </div>
     {low_vram && <div className="field">
-      <Switch className="settings-toggle" name="flash_low_vram" label="Low VRAM" checked={!!settings.flash_low_vram}
+      <Switch className="settings-toggle" name="flash_low_vram" label="Low VRAM" checked={lowVramRequired || !!settings.flash_low_vram} disabled={lowVramRequired}
         aria-describedby="flashLowVramHint" onChange={event => onChange({ flash_low_vram: event.target.checked })} />
-      <p id="flashLowVramHint" className="small">{text.low_vram_hint}</p>
+      <p id="flashLowVramHint" className="small">{lowVramRequired ? text.low_vram_required : text.low_vram_hint}</p>
     </div>}
     <p className="small">{text.other_parts}</p>
   </details>;
