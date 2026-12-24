@@ -58,6 +58,17 @@ fn names_are_the_ones_that_are_saved_and_offered() {
 }
 
 #[test]
+fn only_computers_short_of_memory_start_with_8_bit() {
+    for (gib, preset) in [
+        (16, DitPrecision::Bits8),
+        (24, DitPrecision::Bf16),
+        (64, DitPrecision::Bf16),
+    ] {
+        assert_eq!(DitPrecision::preset_for(gib << 30), preset, "{gib} GB");
+    }
+}
+
+#[test]
 fn a_song_without_a_precision_has_the_default_and_an_unknown_one_is_refused() {
     assert_eq!(DitPrecision::saved(&json!({})).unwrap(), DitPrecision::Bf16);
     let saved = |value: &str| DitPrecision::saved(&json!({KEY: value}));
