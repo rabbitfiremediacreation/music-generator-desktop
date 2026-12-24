@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/Stability-AI/stable-audio-3",
+  "revision": "4007b6f2987bcb760626c2b4ae3e3541753984e9",
+  "directory": "optimized/mlx",
+  "license": "MIT",
+  "weights": {
+    "repository": "stabilityai/stable-audio-3-optimized",
+    "revision": "30cb2644da54bfa63275d1bc7f1fa67fc718680f",
+    "files": {
+      "MLX/dit_sm-music-base_f16.npz": "4a8ee6dc2f5ef3fbaa595cb337f1c0718c0fbc1916071f929f78beda4335e231",
+      "MLX/same_s_encoder_f32.npz": "a48f80d81c30d74c45e2a3047082c4891f715e24c44645adb9c1f4f07afdaf0c",
+      "MLX/t5gemma_f16.npz": "8deb20489f36d9aec539f26c9c67321f99bc5fe300d470435ed6e76be4f16bbd"
+    }
+  }
+}
