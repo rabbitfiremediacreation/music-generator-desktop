@@ -65,6 +65,7 @@ mod updates;
 pub mod verification;
 mod vision;
 mod windows;
+mod work_folder;
 
 use std::sync::Arc;
 use tauri::{Emitter, Manager};

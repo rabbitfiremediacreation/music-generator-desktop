@@ -84,9 +84,7 @@ impl Engine<'_> {
         progress: impl Fn(Progress),
         finished: &mut Option<Ended>,
     ) -> Result<(Vec<u8>, Answer)> {
-        let work = tempfile::Builder::new()
-            .prefix("music-job-")
-            .tempdir_in(self.data_root)?;
+        let work = crate::work_folder::create(self.data_root)?;
         let song = work.path().join("song.wav");
         let file = work.path().join("request.json");
         tokio::fs::write(&file, serde_json::to_vec(request)?).await?;

@@ -80,7 +80,7 @@ async fn magenta_offline_queue() {
     assert!(!root.read_dir().unwrap().flatten().any(|entry| entry
         .file_name()
         .to_string_lossy()
-        .starts_with("music-job-")));
+        .starts_with(crate::work_folder::PREFIX)));
     state.begin_shutdown();
     worker.await.unwrap();
 }
@@ -121,7 +121,7 @@ fn recording_started(root: &Path) -> bool {
         entry
             .file_name()
             .to_string_lossy()
-            .starts_with("music-job-")
+            .starts_with(crate::work_folder::PREFIX)
             && entry
                 .path()
                 .join("song.wav")

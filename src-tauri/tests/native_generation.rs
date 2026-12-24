@@ -1,9 +1,14 @@
+use fs2::FileExt;
 use music_generator::{
     engine::{native::WavJob, process},
     error::Error,
 };
 use serde_json::json;
-use std::{path::Path, time::Duration};
+use std::{
+    path::Path,
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
 use tokio_util::sync::CancellationToken;
 
 fn write_wav(path: &Path) {
@@ -18,12 +23,70 @@ fn write_wav(path: &Path) {
     std::fs::write(path, audio).unwrap();
 }
 
+fn wait_until(what: &str, mut ready: impl FnMut() -> bool) {
+    let started = Instant::now();
+    while !ready() {
+        assert!(started.elapsed() < Duration::from_secs(30), "{what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Start an engine below a supervisor, let `interrupt` end it like a crash would and report
+/// whether the engine still held the lock right afterwards.
+fn lock_after(interrupt: impl FnOnce(&mut std::process::Child)) -> bool {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("work-folders.lock");
+    let lock = std::fs::File::create(&path).unwrap();
+    let is_held = || {
+        let free = FileExt::try_lock_exclusive(&lock).is_ok();
+        if free {
+            FileExt::unlock(&lock).unwrap();
+        }
+        !free
+    };
+    let started = root.path().join("started");
+    let finish = root.path().join("finish");
+    let executable = std::env::current_exe().unwrap();
+    let mut supervisor = Command::new(&executable)
+        .arg("--engine-supervisor")
+        .arg(&executable)
+        .arg("--lock-fixture")
+        .args([&started, &finish])
+        .env("MUSIC_GENERATOR_WORK_FOLDERS_LOCK", &path)
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    wait_until("engine did not start", || started.is_file());
+    assert!(is_held());
+
+    interrupt(&mut supervisor);
+    supervisor.wait().unwrap();
+    let held = is_held();
+    std::fs::write(finish, b"").unwrap();
+    wait_until("lock was not released", || !is_held());
+    held
+}
+
+/// The lock of the work folders lasts as long as an engine can still write into them.
+fn verify_work_folder_lock() {
+    assert!(!lock_after(|supervisor| drop(supervisor.stdin.take())));
+    #[cfg(unix)]
+    assert!(lock_after(|supervisor| supervisor.kill().unwrap()));
+}
+
 fn main() {
     if let Some(code) = process::supervise() {
         std::process::exit(code);
     }
     let mut args = std::env::args_os().skip(1);
-    if args.next().as_deref() == Some(std::ffi::OsStr::new("--native-wave-fixture")) {
+    let mode = args.next();
+    if mode.as_deref() == Some(std::ffi::OsStr::new("--lock-fixture")) {
+        std::fs::write(args.next().unwrap(), b"started").unwrap();
+        let finish = args.next().unwrap();
+        wait_until("nobody ended the engine", || Path::new(&finish).is_file());
+        return;
+    }
+    if mode.as_deref() == Some(std::ffi::OsStr::new("--native-wave-fixture")) {
         let output = args.next().unwrap();
         write_wav(Path::new(&output));
         if let Some(started) = args.next() {
@@ -33,6 +96,7 @@ fn main() {
         }
         return;
     }
+    verify_work_folder_lock();
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
