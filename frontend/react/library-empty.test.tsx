@@ -142,3 +142,19 @@ it("shows a song that finished while the unfiltered page was still loading", asy
   release();
   await screen.findByRole("article", { name: "Remix" });
 });
+
+it("shows a song that finished while an abandoned page was still loading", async () => {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  holdPage = filter => filter.favorites ? undefined : held;
+  mount();
+  await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("list_song_page", expect.anything()));
+  await userEvent.click(favoritesOnly());
+  await screen.findByText("Nothing yet");
+  finish(song("Remix"));
+  await screen.findByRole("button", { name: "All 1" });
+  await new Promise(resolve => setTimeout(resolve, 150));
+  await act(async () => { release(); });
+  await userEvent.click(favoritesOnly());
+  await screen.findByRole("article", { name: "Remix" });
+});

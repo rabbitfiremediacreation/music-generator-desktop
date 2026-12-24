@@ -44,6 +44,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
       clearTimeout(fallback);
       if (!stopped && (!connected || failed)) fallback = setTimeout(refresh, 1500);
     }
+    /** Reloads shown views and marks all others as outdated. Reads of closed views are cancelled first, or their late results would pass for current. */
     async function refresh(scope: RefreshScope = "library") {
       if (stopped) return;
       pending = prioritize(pending, scope);
@@ -56,6 +57,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
           const predicate = (query: { queryKey: readonly unknown[] }) => matches(query.queryKey);
           const fetching = client.getQueryCache().findAll({ predicate: query => predicate(query) && query.state.fetchStatus === "fetching" }).length > 0;
           if (fetching) await client.refetchQueries({ type: "active", predicate }, { cancelRefetch: false });
+          await client.cancelQueries({ type: "inactive", predicate });
           if (!stopped) await client.invalidateQueries({ predicate }, { cancelRefetch: false, throwOnError: true });
         }
       } catch { failed = true; }
