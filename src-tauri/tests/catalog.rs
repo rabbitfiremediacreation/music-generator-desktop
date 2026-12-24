@@ -950,6 +950,105 @@ fn flash_files_are_protected_whichever_engine_is_selected() {
     }
 }
 
+/// A library as "Continue without engines" leaves it, which names no language model.
+fn library_without_language(synthesis: &str, files: &[String]) -> (tempfile::TempDir, Database) {
+    let (root, db) = library_with(&selection(), files);
+    let mut settings = db.settings().unwrap();
+    settings.synthesis_model = synthesis.into();
+    settings.lm_model.clear();
+    db.save_settings(&settings).unwrap();
+    (root, db)
+}
+
+#[test]
+fn models_can_go_before_a_language_model_is_chosen() {
+    let single = |file: &String| catalog::ModelTarget::File { file: file.clone() };
+    let flash = flash_profile("mlx-4bit");
+    let language = selection().language;
+    let chosen = "acestep-v15-turbo-Q8_0.gguf".to_owned();
+    let vae = "vae-BF16.gguf".to_owned();
+    let kept = [chosen.clone(), vae];
+    let files: Vec<_> = flash
+        .files
+        .iter()
+        .chain([&language])
+        .chain(&kept)
+        .cloned()
+        .collect();
+    let (root, db) = library_without_language(&chosen, &files);
+    let profile = catalog::ModelTarget::Profile {
+        selection: flash.selection,
+    };
+    for target in [profile, single(&language)] {
+        catalog::remove_installed(&db, &target, || {}).unwrap();
+    }
+    for file in &kept {
+        assert_eq!(removal_error(&db, &single(file)), "model_remove_active");
+    }
+    for file in &files {
+        assert_eq!(
+            root.path().join(file).exists(),
+            kept.contains(file),
+            "{file}"
+        );
+    }
+}
+
+/// Songs from before each one named its model take the one from the settings.
+#[test]
+fn waiting_songs_stay_protected_before_a_language_model_is_chosen() {
+    let flash = flash_profile("mlx-4bit");
+    let native = flash_profile("native-4bit");
+    let heartmula = catalog::catalog()
+        .profiles
+        .into_iter()
+        .find(|profile| profile.selection.provider == "heartmula")
+        .unwrap();
+    let files: Vec<_> = flash
+        .files
+        .iter()
+        .chain(&heartmula.files)
+        .cloned()
+        .collect();
+    let (root, db) = library_without_language("", &files);
+    let waiting = [json!({}), json!({ "model_selection": native.selection })];
+    let songs = rusqlite::Connection::open(root.path().join("music.db")).unwrap();
+    for (id, params) in waiting.iter().enumerate() {
+        songs
+            .execute(
+                "INSERT INTO songs(id,group_id,created_at,status,caption,seed,params)
+                 VALUES(?1,'group','2026-01-01','queued','piano',1,?2)",
+                rusqlite::params![id.to_string(), params.to_string()],
+            )
+            .unwrap();
+    }
+    let target = |selection| catalog::ModelTarget::Profile { selection };
+    assert_eq!(
+        removal_error(&db, &target(flash.selection)),
+        "model_remove_queued"
+    );
+    catalog::remove_installed(&db, &target(heartmula.selection), || {}).unwrap();
+}
+
+#[test]
+fn an_unknown_selection_is_not_taken_for_none() {
+    let flash = flash_profile("mlx-4bit");
+    for (synthesis, language) in [("", "unknown.gguf"), ("unknown.gguf", "")] {
+        let (root, db) = library_without_language(synthesis, &flash.files);
+        let mut settings = db.settings().unwrap();
+        settings.lm_model = language.into();
+        db.save_settings(&settings).unwrap();
+        let target = catalog::ModelTarget::Profile {
+            selection: flash.selection.clone(),
+        };
+        assert!(removal_error(&db, &target).starts_with("Unknown model"));
+        assert!(flash
+            .files
+            .iter()
+            .all(|file| root.path().join(file).is_file()));
+    }
+}
+
 #[test]
 fn single_files_of_an_installation_stay_but_shared_leftovers_can_go() {
     let single = |file: &String| catalog::ModelTarget::File { file: file.clone() };
