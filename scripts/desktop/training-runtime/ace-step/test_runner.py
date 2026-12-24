@@ -2,6 +2,8 @@ import contextlib
 import io
 import json
 import signal
+import subprocess
+import sys
 import tempfile
 import unittest
 from importlib.util import find_spec
@@ -155,6 +157,10 @@ class MainTest(FolderTest):
         for text, code in (("MPS backend out of memory", "out_of_memory"), ("broken", "training_failed")):
             _, reported = self.run_command(mock.Mock(side_effect=RuntimeError(text)))
             self.assertEqual(reported, [{"type": "error", "code": code}])
+
+    def test_leaves_without_the_teardown_that_can_crash(self):
+        script = "import atexit, os, runner; atexit.register(os.abort); runner.leave(0)"
+        self.assertEqual(subprocess.run([sys.executable, "-c", script], cwd=Path(__file__).parent).returncode, 0)
 
     def test_a_stop_is_neither_a_result_nor_an_error(self):
         self.assertEqual(self.run_command(mock.Mock(side_effect=stop.Stopped)), (128 + signal.SIGTERM, []))

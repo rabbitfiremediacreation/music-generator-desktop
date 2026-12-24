@@ -10,6 +10,7 @@ from prompts import caption_prompt, lyric_prompt
 
 RATE = 48000
 MAX_SECONDS = 600
+WINDOW_SECONDS = 10
 
 
 def read_audio(path):
@@ -67,7 +68,9 @@ class Conditioner:
 
         waveform = read_audio(item.audio)
         torch.manual_seed(0)
-        latents = tiled_vae_encode(self.vae, waveform[None].to(self.device), torch.float32)
+        latents = tiled_vae_encode(
+            self.vae, waveform[None].to(self.device), torch.float32, chunk_size=RATE * WINDOW_SECONDS,
+        )
         frames = latents.shape[1]
         states = self._condition(caption_prompt(item, trigger, waveform.shape[1] / RATE), lyric_prompt(item))
         context = build_context_latents(self.silence, frames, self.device, self.dtype)

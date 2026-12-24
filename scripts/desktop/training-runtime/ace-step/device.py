@@ -19,6 +19,13 @@ def accelerator():
     raise TrainingError("accelerator_missing")
 
 
+def release_memory(device):
+    """Return buffers the allocator keeps for reuse. Songs of many lengths would pile them up."""
+    import torch
+
+    getattr(torch, device.type).empty_cache()
+
+
 class _ResourceUsage(ctypes.Structure):
     """The kernel's rusage_info_v4: an identifier followed by plain counters."""
 

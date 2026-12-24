@@ -56,6 +56,7 @@ def identify(request):
 def fill(cache, request, keys, model):
     """Encode the songs that are not cached yet."""
     from conditioning import Conditioner
+    from device import release_memory
 
     total = len(keys)
     missing = [index for index, key in enumerate(keys) if key not in cache]
@@ -69,6 +70,7 @@ def fill(cache, request, keys, model):
             cache.store(keys[index], conditioner.encode(request.items[index], request.trigger))
         except TrainingError as error:
             raise TrainingError(error.code, item=index) from error
+        release_memory(model.device)
         progress("cache", done, total)
 
 
@@ -146,5 +148,11 @@ def main(command, *arguments):
     return 1
 
 
+def leave(code):
+    """Exit without dismantling Python: the native libraries can crash there after a finished run."""
+    sys.stderr.flush()
+    os._exit(code)
+
+
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:]))
+    leave(main(*sys.argv[1:]))
