@@ -41,7 +41,7 @@ Downloadadressen, Größen und Prüfsummen der Programme stehen in `src-tauri/sr
 
 | Variante | System | Mindestspeicher | Modell |
 | --- | --- | --- | --- |
-| MLX 4-bit | Apple Silicon | 24 GiB gemeinsamer Speicher | 10,87 GB |
+| MLX 4-bit | Apple Silicon | 24 GiB gemeinsamer Speicher, mit der [experimentellen Engine](#macs-mit-16-gb) 16 GiB | 10,87 GB |
 | MLX 8-bit | Apple Silicon | 32 GiB gemeinsamer Speicher | 11,84 GB |
 | INT4 | Linux x64, NVIDIA | 15 GiB RAM, 7,5 GiB VRAM | 8,60 GB |
 | INT8 | Linux x64, NVIDIA | 15 GiB RAM, 9,5 GiB VRAM | 9,27 GB |
@@ -129,9 +129,23 @@ Eine geänderte Einstellung gilt ab dem nächsten Song. Der Dienst startet dann 
 - `Low VRAM` ergibt mit jeder Precision (geprüft mit einem der beiden Songs) dieselben Latents und dieselbe WAV-Datei wie ohne, mit `BF16` auch nach einer Pause.
 - Die Token sind je Song in allen Läufen gleich. Die Precision ändert also nur die Klangerzeugung.
 
-**Nicht geprüft:** Speicherbedarf mit dem Sprachmodell in 4 Bit, längere Songs, Berechnung am Stück, Retake, Verlängern, LoRA und andere Macs. Die Angaben zum Mindestspeicher bleiben deshalb unverändert. Die Prüfung führt `engines/flash-mlx/tests/precision.py` aus. Sie rechnet Song für Song, lässt sich jederzeit abbrechen und macht danach dort weiter. Fertige Läufe zählen nur, solange Engine, Modelle und Eingaben dieselben sind.
+**Hier nicht geprüft:** Retake, Verlängern und LoRA. Das Sprachmodell in 4 Bit, einen langen Song am Stück und einen M1 Pro behandelt der [nächste Abschnitt](#macs-mit-16-gb). Die Prüfung führt `engines/flash-mlx/tests/precision.py` aus. Sie rechnet Song für Song, lässt sich jederzeit abbrechen und macht danach dort weiter. Fertige Läufe zählen nur, solange Engine, Modelle und Eingaben dieselben sind.
 
 Welche Einstellungen eine Engine anbietet, steht in `engine_settings` ihres Eintrags in `models/catalog.json`.
+
+#### Macs mit 16 GB
+
+Die experimentelle Engine bietet MLX 4-bit ab 16 GiB an. Unter 24 GiB ist `Low VRAM` immer an, und der Schalter lässt sich nicht ausschalten. Die Grenze steht als `low_vram_below_ram_bytes` in `engine_settings`. Die `DiT precision` bleibt frei wählbar. Die offizielle Runtime verlangt weiter 24 GiB, MLX 8-bit weiter 32 GiB.
+
+**Auf einem Mac mit 16 GB hat das noch niemand geprüft.** Die Grenze folgt aus Messungen auf einem M1 Pro mit 16 GPU-Kernen und 32 GB, macOS 27.2.1, am 2026-12-24: Engine auf Stand `17c87260`, gebaut für macOS 26.2, Sprachmodell in 4 Bit, `Low VRAM` an, je ein Lauf. Es wurde nichts zusätzlich ausgelagert. Der Speicherdruck war bei den kurzen Songs durchgehend normal und stand beim langen in einer von 125 Proben auf Warnung.
+
+| Song | DiT precision | Höchster Speicherbedarf | Dauer mit Laden |
+| --- | --- | --- | --- |
+| 60 s Gesang, 16 Schritte | `BF16` | 9,5 GB | 156 s |
+| 60 s Gesang, 16 Schritte | `8-bit` | 8,2 GB | 162 s |
+| 583 s Instrumental am Stück, 4 Schritte | `BF16` | 9,8 GB | 627 s |
+
+Zum Vergleich: Ohne `Low VRAM` brauchte derselbe Mac am 2026-12-20 für einen anderen Song 11,9 GB. Der M5 Pro kam mit `Low VRAM` und dem größeren Sprachmodell auf 7,1 GB, andere Chips können also deutlich mehr brauchen als er.
 
 ### Gleichheit mit der offiziellen Runtime
 
@@ -433,7 +447,7 @@ Gemessen am 2026-12-20 mit der experimentellen Engine auf einem M5 Pro mit 64 GB
 | 3 Minuten | 8,7 GiB | 8,6 GiB | 10,4 GiB | 10,3 GiB |
 | 10 Minuten | 8,8 GiB | 11,3 GiB | 10,5 GiB | 13,0 GiB |
 
-Die App verlangt für 4-bit mindestens 24 GB und für 8-bit mindestens 32 GB Arbeitsspeicher. Für die offizielle Runtime und für NVIDIA-Karten ist der Bedarf am Stück **nicht gemessen**.
+Die App verlangt für 4-bit mindestens 24 GB und für 8-bit mindestens 32 GB Arbeitsspeicher, mit der experimentellen Engine reichen für 4-bit [16 GB](#macs-mit-16-gb). Für die offizielle Runtime und für NVIDIA-Karten ist der Bedarf am Stück **nicht gemessen**.
 
 #### Wiederverwenden und neue Fassungen
 

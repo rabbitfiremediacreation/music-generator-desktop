@@ -200,7 +200,7 @@ pub(crate) async fn generate(
     let (models, variant) = (Path::new(&settings.models_dir), &selection.synthesis);
     let launch = match native {
         Some(engine) => Launch::native(engine.program, engine.version, models, variant)?
-            .with_engine_settings(DitPrecision::saved(params)?, settings.flash_low_vram),
+            .with_engine_settings(DitPrecision::saved(params)?, engine.low_vram),
         None => Launch::new(&layout, models, variant)?,
     }
     .with_lora(Adapter::saved(&db.root, models, selection, params)?);

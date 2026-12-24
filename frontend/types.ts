@@ -242,7 +242,11 @@ export interface CatalogProfile {
   acquisition?: "download" | "manual";
   upstream_sources: ProfileSource[];
   /** What the user can choose for this engine in the settings. Missing if it offers nothing. */
-  engine_settings?: { dit_precision: string[]; low_vram: boolean };
+  engine_settings?: {
+    dit_precision: string[]; low_vram: boolean;
+    /** Computers with less memory always run the engine with Low VRAM. */
+    low_vram_below_ram_bytes: number;
+  };
   runtime: ProfileRuntimeComponent & { components?: ProfileRuntimeComponent[] };
   usage: { model_use: string; redistribution: string; outputs: string; policy_url?: string; noncommercial_evaluation?: boolean };
   platforms: ProfilePlatform[];

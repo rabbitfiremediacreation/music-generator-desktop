@@ -131,3 +131,23 @@ fn songs_of_the_other_engine_are_refused_before_they_wait_in_the_queue() {
     assert_eq!(state.db.queue().unwrap()["queued"], 0);
     assert_eq!(continued("official").unwrap().len(), 1);
 }
+
+#[test]
+fn a_mac_with_16_gb_runs_only_the_native_4_bit_model_and_always_with_low_vram() {
+    let profile = |synthesis: &str| {
+        let mut profiles = catalog::catalog().profiles.into_iter();
+        profiles
+            .find(|profile| profile.selection.synthesis == format!("ace-music-flash-{synthesis}"))
+            .unwrap()
+    };
+    let native = profile("native-4bit");
+    assert!(native.platform(&mac(16)).is_ok());
+    assert!(native.platform(&mac(8)).is_err());
+    for other in ["mlx-4bit", "mlx-8bit", "native-8bit"] {
+        assert!(profile(other).platform(&mac(16)).is_err(), "{other}");
+    }
+    let settings = native.engine_settings.unwrap();
+    for (ram, chose, on) in [(16, false, true), (24, false, false), (24, true, true)] {
+        assert_eq!(settings.low_vram_on(chose, &mac(ram)), on, "{ram} GB");
+    }
+}
