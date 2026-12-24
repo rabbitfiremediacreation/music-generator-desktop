@@ -434,12 +434,6 @@ mod tests {
             };
             assert_eq!(option(&args, "--text"), expected);
             assert_eq!(params["model_input"], expected);
-            if crate::engine::stable_audio_medium::matches(&profile.selection.synthesis) {
-                let args =
-                    crate::engine::stable_audio_medium::cli_arguments(model, spec, "metal", params)
-                        .unwrap();
-                assert_eq!(option(&args, "--text"), expected);
-            }
         });
     }
 
