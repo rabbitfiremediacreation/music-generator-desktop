@@ -216,7 +216,7 @@ pub async fn upload(state: &AppState, name: &str, data: Vec<u8>) -> Result<Sourc
     if !AUDIO_EXTENSIONS.contains(&extension.as_str()) {
         return Err(message("audio_type"));
     }
-    let directory = tempfile::tempdir_in(&state.db.root)?;
+    let directory = crate::work_folder::create(&state.db.root)?;
     let file = directory.path().join(format!("upload.{extension}"));
     tokio::fs::write(&file, data).await?;
     let name = decoded

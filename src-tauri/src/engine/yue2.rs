@@ -146,10 +146,10 @@ pub(crate) async fn generate(
         progress(update);
     };
     let timeout = Duration::from_secs_f64(settings.timeout_minutes * 60.0);
+    let work = crate::work_folder::create(data)?;
     let input = tempfile::Builder::new()
-        .prefix("yue2-request-")
         .suffix(".json")
-        .tempfile_in(data)?;
+        .tempfile_in(work.path())?;
     let models = Path::new(&settings.models_dir);
     let selection = crate::catalog::Selection::from_settings(settings);
     let adapters = crate::lora::yue_adapters(data, models, &selection, params)?;
