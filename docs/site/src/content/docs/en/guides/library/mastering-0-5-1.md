@@ -4,7 +4,7 @@ title: Master songs
 description: Adjust tone, stereo width and loudness of finished songs and compare them with the original.
 sidebar:
   order: 4
-  badge: "0.6.0"
+  badge: "0.5.1"
 ---
 
 Mastering gives a finished song its final polish: the app measures it and adjusts tone, stereo width and loudness. This works with every song that exists as audio, no matter which engine made it. None of it happens on its own, and the original is always kept.

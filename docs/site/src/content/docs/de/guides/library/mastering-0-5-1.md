@@ -4,7 +4,7 @@ title: Songs mastern
 description: Klang, Stereobreite und Lautheit fertiger Songs anpassen und mit dem Original vergleichen.
 sidebar:
   order: 4
-  badge: "0.6.0"
+  badge: "0.5.1"
 ---
 
 Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn und passt Klang, Stereobreite und Lautheit an. Das geht mit allen Songs, die als Audio vorliegen, egal mit welcher Engine sie entstanden sind. Nichts davon läuft von selbst, und das Original bleibt immer erhalten.

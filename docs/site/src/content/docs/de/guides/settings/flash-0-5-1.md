@@ -4,10 +4,10 @@ title: Weniger Speicher mit ACE Music v1 Flash
 description: DiT precision und Low VRAM der nativen MLX-Engine einstellen.
 sidebar:
   order: 7
-  badge: "0.6.0"
+  badge: "0.5.1"
 ---
 
-<!-- Für 0.6.0: gehört als Abschnitt in flash.md, vor „Eigene LoRA verwenden“. -->
+<!-- Für 0.5.1: gehört als Abschnitt in flash.md, vor „Eigene LoRA verwenden“. -->
 
 Unter **Einstellungen → Modelle → Engines** klappst du unter der Tabelle **ACE Music v1 Flash · Native MLX** auf. Der Bereich erscheint, sobald die experimentelle Engine installiert ist.
 
