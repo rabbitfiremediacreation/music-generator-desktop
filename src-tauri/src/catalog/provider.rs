@@ -405,10 +405,13 @@ pub struct GenerationProfile {
 
 impl Catalog {
     pub fn profile(&self, selection: &Selection) -> Option<&ProviderProfile> {
-        self.profiles
-            .iter()
-            .chain(&self.labs)
+        self.with_labs()
             .find(|profile| &profile.selection == selection)
+    }
+
+    /// Every profile whose files can be on this computer, also those that clients never see.
+    pub(super) fn with_labs(&self) -> impl Iterator<Item = &ProviderProfile> {
+        self.profiles.iter().chain(&self.labs)
     }
 }
 

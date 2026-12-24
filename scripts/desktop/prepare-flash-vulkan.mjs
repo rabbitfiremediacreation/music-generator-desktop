@@ -11,6 +11,9 @@ import { cmakeGenerator, labsResources, prepareLabsEngine, verifyLabsFiles } fro
 const [, name, program] = pin.executable.split("/");
 const notices = ["LICENSE", "NOTICE", "licenses/llama.cpp.LICENSE", "licenses/acestep.cpp.LICENSE", "licenses/LICENSE-jsonhpp"];
 
+/** Values of `--language-model` that the app offers. */
+const languageModels = ["lm", "lm-int8", "lm-int4"];
+
 export const flashVulkanFolder = path.join(labsResources, name);
 
 /** Only the Windows package of the Develop stream contains the experimental engine. */
@@ -25,6 +28,7 @@ export async function verifyFlashVulkan(folder, describe = describeProgram) {
   assert.equal(contract.engine, "ace-music-flash");
   assert.equal(contract.vulkan_compiled, true, "The engine was built without Vulkan");
   assert.equal(contract.model.revision, await modelRevision(), "The engine expects different model files");
+  assert.deepEqual(contract.operations.generate_audio.language_models, languageModels, "The engine offers different language models");
 }
 
 /** Build the pinned engine source unless the verified result already exists. */

@@ -23,7 +23,9 @@ mod report;
 mod request;
 mod song;
 
+use acemusic_cpp::Quantization;
 pub use call::Permission;
+use flash_vulkan::LanguageModel;
 
 /// An engine with a switch of its own under Settings → Labs.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -106,6 +108,15 @@ impl LabsEngine {
     }
 }
 
+/// The ID of a model that a Labs engine runs.
+fn selection(synthesis: String) -> Selection {
+    Selection {
+        provider: crate::flash::PROVIDER.into(),
+        synthesis,
+        language: String::new(),
+    }
+}
+
 /// Whether this build and computer offer any Labs engine.
 pub(crate) fn offered() -> bool {
     LabsEngine::ALL.into_iter().any(LabsEngine::offered)
@@ -115,7 +126,7 @@ pub(crate) fn offered() -> bool {
 pub(crate) fn profiles(catalog: &Catalog) -> Vec<ProviderProfile> {
     let mut profiles = Vec::new();
     if LabsEngine::FlashVulkan.offered() {
-        profiles.extend(flash_vulkan::profile(catalog));
+        profiles.extend(flash_vulkan::profiles(catalog));
     }
     if LabsEngine::AcemusicCpp.offered() {
         profiles.extend(acemusic_cpp::profiles(catalog));
@@ -140,6 +151,14 @@ pub(crate) fn ensure_enabled(settings: &Settings, selection: &Selection) -> Resu
     LabsEngine::of(selection).map_or(Ok(()), |engine| {
         engine.ensure_enabled(engine.offered(), settings)
     })
+}
+
+/// Missing or damaged weights. Only the window of a Labs engine offers its models, so other models get another hint.
+pub(crate) fn missing_models(selection: &Selection, otherwise: &str) -> Error {
+    LabsEngine::of(selection).map_or_else(
+        || message(otherwise),
+        |engine| engine.error("model_missing"),
+    )
 }
 
 /// Switch and license decision as they are now. Both can change while a start is prepared.
@@ -188,27 +207,32 @@ pub(crate) async fn generate(
     progress: impl Fn(Progress),
 ) -> Result<(Vec<u8>, String, Value)> {
     let (data, allowed) = (&db.root, || ensure_still_allowed(db, selection));
-    match acemusic_cpp::Quantization::of(selection) {
-        Some(quantization) => {
-            acemusic_cpp::generate(
-                executable,
-                data,
-                settings,
-                quantization,
-                params,
-                &allowed,
-                cancel,
-                progress,
-            )
-            .await
-        }
-        None => {
-            flash_vulkan::generate(
-                executable, data, settings, params, &allowed, cancel, progress,
-            )
-            .await
-        }
+    if let Some(quantization) = Quantization::of(selection) {
+        return acemusic_cpp::generate(
+            executable,
+            data,
+            settings,
+            quantization,
+            params,
+            &allowed,
+            cancel,
+            progress,
+        )
+        .await;
     }
+    let language_model =
+        LanguageModel::of(selection).ok_or_else(|| message("Unknown model profile"))?;
+    flash_vulkan::generate(
+        executable,
+        data,
+        settings,
+        language_model,
+        params,
+        &allowed,
+        cancel,
+        progress,
+    )
+    .await
 }
 
 #[cfg(test)]

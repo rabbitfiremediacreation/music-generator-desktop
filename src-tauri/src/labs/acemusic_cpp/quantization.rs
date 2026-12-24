@@ -1,16 +1,20 @@
+use super::super::selection;
 use crate::catalog::{Asset, Selection};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// Folder of the converted files below the user's model folder.
 const FOLDER: &str = "ace-music-flash-gguf/ecafd84bdfeb";
-const SYNTHESIS: &str = "ace-music-flash-acemusic-cpp-";
 
 /// How the weights of language model and DiT are stored, named as in the files. The decoder is always `F32`.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 pub enum Quantization {
     #[serde(rename = "Q8_0")]
     Q8,
+    #[serde(rename = "Q6_K")]
+    Q6,
+    #[serde(rename = "Q5_K_M")]
+    Q5,
     #[serde(rename = "BF16")]
     Bf16,
 }
@@ -23,11 +27,13 @@ pub(super) struct Weights {
 }
 
 impl Quantization {
-    pub(super) const ALL: [Self; 2] = [Self::Q8, Self::Bf16];
+    pub(super) const ALL: [Self; 4] = [Self::Bf16, Self::Q8, Self::Q6, Self::Q5];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Q8 => "Q8_0",
+            Self::Q6 => "Q6_K",
+            Self::Q5 => "Q5_K_M",
             Self::Bf16 => "BF16",
         }
     }
@@ -39,11 +45,7 @@ impl Quantization {
     }
 
     pub(super) fn selection(self) -> Selection {
-        Selection {
-            provider: crate::flash::PROVIDER.into(),
-            synthesis: format!("{SYNTHESIS}{}", self.name()),
-            language: String::new(),
-        }
+        selection(format!("ace-music-flash-acemusic-cpp-{}", self.name()))
     }
 
     /// Decoder and license texts belong to every quantization.

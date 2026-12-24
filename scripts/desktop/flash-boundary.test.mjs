@@ -48,7 +48,7 @@ test("every Flash file comes from one fixed revision of the official repository"
 test("the converted weights of the Labs feature are compared as well", () => {
   const known = [...flashWeights(flashModels).values()].flat();
   const converted = flashModels.filter(({ file }) => file.endsWith(".gguf"));
-  assert.equal(converted.length, 5);
+  assert.equal(converted.length, 9);
   for (const { file, sha256 } of converted) assert(known.includes(sha256), file);
 });
 

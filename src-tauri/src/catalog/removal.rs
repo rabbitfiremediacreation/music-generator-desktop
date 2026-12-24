@@ -40,7 +40,7 @@ impl ModelTarget {
                 let files: Vec<_> = assets
                     .into_iter()
                     .filter(|asset| {
-                        !catalog.profiles.iter().any(|other| {
+                        !catalog.with_labs().any(|other| {
                             other.selection != profile.selection
                                 && other.files.contains(&asset.file)
                                 && other.files.iter().any(|file| {
@@ -65,8 +65,7 @@ fn unfinished_downloads(
     removed: &[String],
 ) -> HashSet<String> {
     catalog
-        .profiles
-        .iter()
+        .with_labs()
         .filter(|other| other.files.iter().any(|file| removed.contains(file)))
         .flat_map(|other| &other.files)
         .filter(|file| !profile.files.contains(file))

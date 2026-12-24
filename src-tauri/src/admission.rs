@@ -118,7 +118,8 @@ fn ensure_cached(state: &AppState, settings: &Settings, selection: &Selection) -
         Path::new(&settings.models_dir),
         &ModelVerifier::open(&state.db.root),
     )? {
-        return Err(message(
+        return Err(crate::labs::missing_models(
+            selection,
             "Open the ModelPicker and download or verify the selected models first",
         ));
     }

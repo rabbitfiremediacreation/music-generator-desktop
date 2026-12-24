@@ -39,6 +39,66 @@
       }
     },
     {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-lm-Q6_K.gguf",
+      "provider": "ace-music-flash",
+      "role": "weights",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "Q6_K",
+      "estimated_bytes": 1615682912,
+      "sha256": "a831df9178c2b1a49073b5230360d5f40082676475f983b25263794e77bd1cab",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-lm-Q6_K.gguf"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-dit-Q6_K.gguf",
+      "provider": "ace-music-flash",
+      "role": "weights",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "Q6_K",
+      "estimated_bytes": 2498011552,
+      "sha256": "3ce6d57474ecf19f8cba0c386d47433230b3a8491da49321d7b0d582d666cf11",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-dit-Q6_K.gguf"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-lm-Q5_K_M.gguf",
+      "provider": "ace-music-flash",
+      "role": "weights",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "Q5_K_M",
+      "estimated_bytes": 1451769184,
+      "sha256": "c66b8259e5576e0b042c898b5fcea1476e3109a46bb484b75d599c6cf46e6803",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-lm-Q5_K_M.gguf"
+      }
+    },
+    {
+      "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-dit-Q5_K_M.gguf",
+      "provider": "ace-music-flash",
+      "role": "weights",
+      "family": "ACE-Music-V1-Flash",
+      "precision": "Q5_K_M",
+      "estimated_bytes": 2213216672,
+      "sha256": "727f0f7019ae35883a17fe82d66a802d4d311035804e266b3c86e2217c590e3a",
+      "recommended_steps": null,
+      "source": {
+        "repository": "Serveurperso/ACE-Music-V1-Flash-GGUF",
+        "revision": "ecafd84bdfeb3335ef97736c56b1cd21bada8000",
+        "path": "ACE-Music-V1-Flash-dit-Q5_K_M.gguf"
+      }
+    },
+    {
       "file": "ace-music-flash-gguf/ecafd84bdfeb/ACE-Music-V1-Flash-lm-BF16.gguf",
       "provider": "ace-music-flash",
       "role": "weights",

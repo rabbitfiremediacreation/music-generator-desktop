@@ -23,6 +23,7 @@ pub(crate) mod commands;
     )
 ))]
 pub(crate) mod gates;
+mod language_model;
 mod report;
 mod request;
 mod run;
@@ -30,13 +31,11 @@ mod start;
 
 pub use super::Permission;
 pub use check::Check;
+pub use language_model::LanguageModel;
 pub(crate) use request::text_budget;
 pub use request::EngineRequest;
 pub use run::Engine;
 
-/// The official profile with the same weights, which this one takes its files and terms from.
-const OFFICIAL: &str = "ace-music-flash-bf16";
-const SYNTHESIS: &str = "ace-music-flash-vulkan-bf16";
 /// The engine renders up to 30.72 seconds. The app offers whole seconds.
 const MAX_SECONDS: u32 = 30;
 /// How long a slow graphics card needs is unknown, so a shorter time limit does not apply here.
@@ -44,16 +43,8 @@ const MINIMUM_TIMEOUT_MINUTES: f64 = 120.0;
 /// A computer sold with 16 GB reports slightly less.
 const MINIMUM_RAM_BYTES: u64 = 15 << 30;
 
-pub(super) fn selection() -> Selection {
-    Selection {
-        provider: crate::flash::PROVIDER.into(),
-        synthesis: SYNTHESIS.into(),
-        language: String::new(),
-    }
-}
-
 pub(crate) fn matches(selection: &Selection) -> bool {
-    selection.provider == crate::flash::PROVIDER && selection.synthesis == SYNTHESIS
+    LanguageModel::of(selection).is_some()
 }
 
 /// The engine this app was built with, also read by `prepare-flash-vulkan.mjs`.
@@ -62,11 +53,16 @@ fn runtime() -> NativeRuntime {
         .expect("embedded Vulkan engine pin")
 }
 
-pub(super) fn profile(catalog: &Catalog) -> Option<ProviderProfile> {
-    let official = catalog
-        .profiles
-        .iter()
-        .find(|profile| profile.selection.synthesis == OFFICIAL)?;
+/// One profile per language model.
+pub(super) fn profiles(catalog: &Catalog) -> Vec<ProviderProfile> {
+    LanguageModel::ALL
+        .into_iter()
+        .filter_map(|language_model| profile(catalog, language_model))
+        .collect()
+}
+
+fn profile(catalog: &Catalog, language_model: LanguageModel) -> Option<ProviderProfile> {
+    let official = catalog.profile(&language_model.official())?;
     let target = |os: &str, arch: &str| TestedPlatform {
         os: os.into(),
         arch: arch.into(),
@@ -75,8 +71,11 @@ pub(super) fn profile(catalog: &Catalog) -> Option<ProviderProfile> {
         minimum_vram_bytes: None,
     };
     Some(ProviderProfile {
-        selection: selection(),
-        name: "ACE Music v1 Flash (Labs, Vulkan)".into(),
+        selection: language_model.selection(),
+        name: format!(
+            "ACE Music v1 Flash (Labs, Vulkan, {})",
+            language_model.name()
+        ),
         capabilities: GenerationCapabilities {
             min_duration: 1,
             max_duration: MAX_SECONDS,
@@ -93,10 +92,12 @@ pub(super) fn profile(catalog: &Catalog) -> Option<ProviderProfile> {
 }
 
 /// Render a queued song.
-pub(crate) async fn generate(
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn generate(
     executable: &Path,
     data_root: &Path,
     settings: &Settings,
+    language_model: LanguageModel,
     params: &Value,
     permission: Permission<'_>,
     cancel: &CancellationToken,
@@ -109,6 +110,7 @@ pub(crate) async fn generate(
         executable,
         revision: &runtime().revision,
         model_folder: &Path::new(&settings.models_dir).join(crate::flash::MODEL_FOLDER),
+        language_model,
         data_root,
         timeout: Duration::from_secs_f64(minutes * 60.0),
         permission,

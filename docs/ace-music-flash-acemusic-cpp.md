@@ -10,7 +10,7 @@ Die App startet dafür [`acemusic.cpp`](https://github.com/ServeurpersoCom/acemu
 | --- | --- |
 | Herkunft | **Angepasste Gewichte**: von Dritten umgewandelt, nicht vom Hersteller veröffentlicht oder geprüft |
 | Umgewandelt von | [Serveurperso](https://huggingface.co/Serveurperso/ACE-Music-V1-Flash-GGUF/tree/ecafd84bdfeb3335ef97736c56b1cd21bada8000) |
-| Format | GGUF, `Q8_0` oder `BF16` |
+| Format | GGUF, `BF16`, `Q8_0`, `Q6_K` oder `Q5_K_M` |
 | Original | ACE Music v1 Flash von [ACE Music](https://acemusic.ai) |
 | Lizenz | ACE Music v1 Flash Community License |
 | Außerdem enthalten | Spracherkennung py3langid (BSD) in den DiT-Dateien |
@@ -45,7 +45,7 @@ Rust prüft Build und Schalter beim Einreihen und noch einmal beim Start jedes S
 | Länge | 5 bis 600 ganze Sekunden |
 | Tempo, Tonart, Takt, Sprache | vorgeben oder dem Modell überlassen |
 | Seed | frei oder zufällig |
-| `Q8_0` oder `BF16` | 6,01 GB oder 10,53 GB Download, voreingestellt ist `Q8_0` |
+| Gewichte | `BF16`, `Q8_0`, `Q6_K` oder `Q5_K_M`, voreingestellt ist `Q8_0` |
 | `Low VRAM` | hält immer nur ein Modell auf der Grafikkarte, voreingestellt ist aus |
 
 Die 4.000 Zeichen setzt die Engine, die 8 KiB gelten in der App für alle nativen Engines. Umlaute belegen zwei Byte, chinesische, japanische und koreanische Zeichen meist drei. Davon passen also rund 2.700. Außerdem gilt die [gemeinsame Grenze aller Flash-Varianten](ace-music-flash.md#textlänge), die auch Leerzeichen und Leerzeilen am Rand mitzählt. Die App meldet in jedem Fall die Grenze dieser Engine. Übernimmst du die Einstellungen eines Labs-Songs in das normale Formular, zeigt es dieselbe Grenze an.
@@ -56,7 +56,22 @@ Vorschau, Pause, Partitur, Cover, LoRA, Retake, Varianten und Verlängern gibt e
 
 Die App zeigt den Fortschritt aus den Meldungen der Engine. **Abbrechen** beendet ihren Prozess und löscht seine Dateien. Nach dem Zeitlimit aus den Einstellungen, mindestens aber nach vier Stunden, beendet die App die Engine ebenfalls. In den Aufnahmedetails stehen Engine, Commit, Quantisierung und Low VRAM.
 
-Zum Entfernen der Gewichte den Ordner `ace-music-flash-gguf` im Modellordner löschen. Im Modellmanager erscheinen sie nicht.
+## Gewichte wählen
+
+Zur Wahl stehen alle Fassungen, die Serveurperso für Sprachmodell und DiT veröffentlicht hat, unter ihren Originalnamen. Die App empfiehlt keine davon.
+
+| Name | Sprachmodell | DiT | Vollständiger Download |
+| --- | --- | --- | --- |
+| `BF16` | 3,92 GB | 5,89 GB | 10,53 GB |
+| `Q8_0` | 2,09 GB | 3,20 GB | 6,01 GB |
+| `Q6_K` | 1,62 GB | 2,50 GB | 4,84 GB |
+| `Q5_K_M` | 1,45 GB | 2,21 GB | 4,39 GB |
+
+Sprachmodell und DiT haben immer dieselbe Quantisierung. `BF16` behält das Zahlenformat der offiziellen Gewichte, die anderen runden sie auf etwa 8, 6 und 5 Bit je Wert. Der Decoder ist immer `F32`. Ihn und die Lizenzen lädt die App nur einmal.
+
+Fehlen die gewählten Gewichte oder scheitern sie, meldet die App das. Sie wechselt nie zu anderen. Wie sich die Fassungen anhören und wie viel Grafikspeicher sie auf Windows- und Linux-Karten brauchen, ist **ungeprüft**.
+
+Im Modellmanager erscheinen diese Gewichte nicht. Zum Entfernen einer Fassung ihre beiden Dateien `ACE-Music-V1-Flash-lm-…` und `ACE-Music-V1-Flash-dit-…` im Modellordner unter `ace-music-flash-gguf` löschen. Der Decoder muss bleiben, solange eine andere Fassung installiert ist. Sollen alle weg, den ganzen Ordner löschen.
 
 ## Voraussetzungen
 
@@ -66,7 +81,7 @@ Zum Entfernen der Gewichte den Ordner `ace-music-flash-gguf` im Modellordner lö
 
 ## Rechnen in FP32
 
-Die App setzt bei jedem Start fünf Umgebungsvariablen für die Engine: `GGML_VK_DISABLE_F16`, `GGML_VK_DISABLE_COOPMAT`, `GGML_VK_DISABLE_COOPMAT2`, `GGML_VK_DISABLE_COOPMAT2_DECODE_VECTOR` und `GGML_VK_DISABLE_INTEGER_DOT_PRODUCT`. Damit bildet ggml seine Summen in voller Genauigkeit. Das gilt für beide Quantisierungen und lässt sich nicht abschalten.
+Die App setzt bei jedem Start fünf Umgebungsvariablen für die Engine: `GGML_VK_DISABLE_F16`, `GGML_VK_DISABLE_COOPMAT`, `GGML_VK_DISABLE_COOPMAT2`, `GGML_VK_DISABLE_COOPMAT2_DECODE_VECTOR` und `GGML_VK_DISABLE_INTEGER_DOT_PRODUCT`. Damit bildet ggml seine Summen in voller Genauigkeit. Das gilt für jede Quantisierung und lässt sich nicht abschalten.
 
 Der Grund ist eine Messung auf einem M5 Pro mit MoltenVK: `Q8_0` wich im Songtext-Encoder mit der Voreinstellung um 55,9 % ab, mit FP32 um 0,62 %. Über Windows- und Linux-Karten sagt das nichts. Langsamer kann es dort trotzdem sein.
 

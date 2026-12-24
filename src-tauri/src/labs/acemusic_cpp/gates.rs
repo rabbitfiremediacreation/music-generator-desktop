@@ -2,7 +2,7 @@
 use super::{super::models, commands, AcemusicCppOptions, Quantization};
 use crate::{
     admission,
-    catalog::{self, Selection},
+    catalog::{self, ModelTarget, Selection},
     configuration::SettingsPatch,
     db::Database,
     flash::consent,
@@ -28,6 +28,7 @@ fn ready_except_for_switch_and_license(data: &Path) -> AppState {
     let settings = Settings {
         setup_complete: true,
         models_dir: data.join("models").to_string_lossy().into(),
+        lm_model: crate::manifest::lm_file("0.6B"),
         ..db.settings().unwrap()
     };
     db.save_settings(&settings).unwrap();
@@ -247,6 +248,8 @@ fn the_status_tells_what_is_missing_without_naming_folders() {
     for (quantization, bytes) in [
         (Quantization::Q8, 6_007_645_428_u64),
         (Quantization::Bf16, 10_534_361_844),
+        (Quantization::Q6, 4_838_063_060),
+        (Quantization::Q5, 4_389_354_452),
     ] {
         let ready = status(quantization);
         assert!(ready["unavailable_reason"].is_null());
@@ -262,7 +265,7 @@ fn the_status_tells_what_is_missing_without_naming_folders() {
 }
 
 #[test]
-fn a_damaged_model_file_counts_as_missing() {
+fn damaged_weights_count_as_missing_and_no_others_replace_them() {
     let root = tempfile::tempdir().unwrap();
     let state = ready_except_for_switch_and_license(root.path());
     set_switch(&state, true);
@@ -273,7 +276,29 @@ fn a_damaged_model_file_counts_as_missing() {
     let status = serde_json::to_value(status.unwrap()).unwrap();
     assert_eq!(status["models_ready"], false);
     let refused = generate(&state, Quantization::Q8).unwrap_err();
-    assert!(refused.contains("download or verify"), "{refused}");
+    assert_eq!(refused, "acemusic_cpp_model_missing");
+    assert_eq!(state.db.queue().unwrap()["queued"], 0);
+    assert!(generate(&state, Quantization::Q6).is_ok());
+}
+
+#[test]
+fn removing_a_quantization_keeps_what_the_others_need() {
+    let root = tempfile::tempdir().unwrap();
+    let state = ready_except_for_switch_and_license(root.path());
+    let folder = root.path().join("models");
+    let installed = |quantization: Quantization| {
+        let files = catalog::required(&quantization.selection()).unwrap();
+        files.iter().all(|model| folder.join(&model.file).is_file())
+    };
+    let mut left = Quantization::ALL.to_vec();
+    while let Some(removed) = left.pop() {
+        let selection = removed.selection();
+        catalog::remove_installed(&state.db, &ModelTarget::Profile { selection }, || {}).unwrap();
+        let weights = removed.weights(&folder);
+        assert!(!weights.language.exists() && !weights.dit.exists());
+        assert_eq!(weights.decoder.exists(), !left.is_empty());
+        assert!(left.iter().copied().all(installed), "{left:?}");
+    }
 }
 
 #[test]

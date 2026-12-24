@@ -8,7 +8,7 @@ import { recordHashes } from "./common.mjs";
 import { packagesFlashVulkan, verifyFlashVulkan } from "./prepare-flash-vulkan.mjs";
 
 const model = { revision: "24af681c6be59f85cca8213a898de2e0b854ea04" };
-const contract = { engine: "ace-music-flash", vulkan_compiled: true, model };
+const contract = { engine: "ace-music-flash", vulkan_compiled: true, model, operations: { generate_audio: { language_models: ["lm", "lm-int8", "lm-int4"] } } };
 
 async function engineFolder(t, omitted) {
   const labs = await mkdtemp(path.join(tmpdir(), "labs-"));
@@ -35,6 +35,7 @@ test("the Labs engine needs its pinned revision, licenses, checksums and model c
   await verifyFlashVulkan(folder, () => contract);
   await assert.rejects(verifyFlashVulkan(folder, () => ({ ...contract, vulkan_compiled: false })), /without Vulkan/);
   await assert.rejects(verifyFlashVulkan(folder, () => ({ ...contract, model: { revision: "other" } })), /different model files/);
+  await assert.rejects(verifyFlashVulkan(folder, () => ({ ...contract, operations: { generate_audio: { language_models: ["lm"] } } })), /different language models/);
 
   await writeFile(path.join(folder, "one-ace-flash"), "changed");
   await assert.rejects(verifyFlashVulkan(folder, () => contract), /failed verification/);

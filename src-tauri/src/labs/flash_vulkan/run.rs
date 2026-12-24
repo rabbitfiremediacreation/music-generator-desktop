@@ -6,7 +6,7 @@ use super::{
     answer::{self, Answer},
     report::keep_report,
     start::{Ended, Start},
-    EngineRequest, Permission,
+    EngineRequest, LanguageModel, Permission,
 };
 use crate::{
     engine::progress::Progress,
@@ -24,6 +24,7 @@ pub struct Engine<'a> {
     pub executable: &'a Path,
     pub revision: &'a str,
     pub model_folder: &'a Path,
+    pub language_model: LanguageModel,
     pub data_root: &'a Path,
     pub timeout: Duration,
     pub permission: Permission<'a>,
@@ -56,18 +57,26 @@ impl Engine<'_> {
             failure: outcome.as_ref().err(),
         };
         let answer = outcome.as_ref().ok().map(|(_, answer)| answer);
-        keep_report(&run, ended.as_ref(), answer, self.data_root);
+        keep_report(
+            &run,
+            Some(self.language_model),
+            ended.as_ref(),
+            answer,
+            self.data_root,
+        );
         let (audio, _) = outcome?;
         let metadata = json!({
             "runtime": "one-ace-flash",
             "runtime_revision": self.revision,
             "runtime_seconds": elapsed_seconds,
             "backend": "vulkan",
+            "language_model": self.language_model,
         });
         Ok((audio, metadata))
     }
 
-    /// The working folder disappears with everything in it once the process has ended.
+    /// The working folder disappears with everything in it once the process has ended. A song that the engine
+    /// made with another language model than the chosen one does not count.
     async fn render(
         &self,
         request: &EngineRequest,
@@ -99,6 +108,7 @@ impl Engine<'_> {
         let answer = answer::read(ended.exit_code, &ended.stdout).map_err(message)?;
         let audio = song::read(&song, request.duration_seconds..=request.duration_seconds)
             .await
+            .filter(|_| answer.language_model == self.language_model)
             .ok_or_else(|| message("flash_vulkan_invalid_answer"))?;
         Ok((audio, answer))
     }
@@ -110,6 +120,8 @@ impl Engine<'_> {
             "--draft".into(),
             "--model".into(),
             path(self.model_folder),
+            "--language-model".into(),
+            self.language_model.name().into(),
             "--request".into(),
             path(request),
             "--output".into(),

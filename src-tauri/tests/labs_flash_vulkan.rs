@@ -3,7 +3,7 @@
 use music_generator::{
     engine::process,
     error::Error,
-    labs::flash_vulkan::{Check, Engine, EngineRequest, Permission},
+    labs::flash_vulkan::{Check, Engine, EngineRequest, LanguageModel, Permission},
 };
 use serde_json::{json, Value};
 use std::{
@@ -40,6 +40,7 @@ fn main() {
         .block_on(async {
             a_switch_that_goes_off_during_preparation_prevents_the_start().await;
             a_finished_run_returns_the_song_and_its_facts().await;
+            the_chosen_language_model_reaches_the_engine_and_the_report().await;
             failures_are_named_and_leave_nothing_behind().await;
             cancelling_ends_the_engine_and_removes_partial_files().await;
             a_run_that_takes_too_long_is_stopped().await;
@@ -49,12 +50,19 @@ fn main() {
 
 /// Answer like the engine. Unknown arguments or fields fail the run, as in the original.
 fn stand_in(arguments: &[String]) -> i32 {
-    let [_, draft, model, folder, request, file, output, song] = arguments else {
+    let [_, draft, model, folder, option, language_model, request, file, output, song] = arguments
+    else {
         return 2;
     };
     assert_eq!(
-        [draft, model, request, output],
-        ["--draft", "--model", "--request", "--output"]
+        [draft, model, option, request, output],
+        [
+            "--draft",
+            "--model",
+            "--language-model",
+            "--request",
+            "--output"
+        ]
     );
     assert!(!Path::new(song).exists(), "the output must be a new file");
     assert!(
@@ -83,7 +91,7 @@ fn stand_in(arguments: &[String]) -> i32 {
         "short song" => std::fs::write(song, wav(1)).unwrap(),
         "endless answer" => {
             std::fs::write(song, wav(2)).unwrap();
-            println!("{}{}", success(), " ".repeat(1 << 20));
+            println!("{}{}", success(language_model), " ".repeat(1 << 20));
             return 0;
         }
         "no song" => {}
@@ -92,7 +100,11 @@ fn stand_in(arguments: &[String]) -> i32 {
             std::fs::write(song, wav(seconds)).unwrap();
         }
     }
-    println!("{}", success());
+    let used: &str = match request["caption"].as_str() {
+        Some("other language model") => "lm-int4",
+        _ => language_model,
+    };
+    println!("{}", success(used));
     0
 }
 
@@ -135,11 +147,12 @@ fn hang(folder: &Path, song: &Path) {
     }
 }
 
-fn success() -> Value {
+fn success(language_model: &str) -> Value {
     let graph = json!({"weight_bytes": 5_000, "compute_bytes": 700, "cpu_compute_bytes": 0,
         "vulkan_nodes": 900, "cpu_nodes": 2, "cpu_operations": {"MAP_CUSTOM": 2}});
     json!({"operation": "generate_audio", "status": "draft", "revision": "24af",
         "device": "Vulkan0", "driver": "Radeon Test", "mode": "text",
+        "language_model": language_model,
         "audio_graphs": {"dit": graph, "decoder": graph}, "music_tokens": 50,
         "seconds": {"language": 1.5, "dit": 2.0, "decoder": 0.5, "prepare": 0.25, "total": 4.25},
         "peak_working_set_bytes": 1_234, "attribution": "ACE Music https://acemusic.ai"})
@@ -172,6 +185,7 @@ struct Studio {
     data: tempfile::TempDir,
     models: tempfile::TempDir,
     program: PathBuf,
+    language_model: LanguageModel,
     timeout: Duration,
     permission: Permission<'static>,
 }
@@ -182,6 +196,7 @@ impl Studio {
             data: tempfile::tempdir().unwrap(),
             models: tempfile::tempdir().unwrap(),
             program: std::env::current_exe().unwrap(),
+            language_model: LanguageModel::Bf16,
             timeout: Duration::from_secs(60),
             permission: &|| Ok(()),
         }
@@ -199,6 +214,7 @@ impl Studio {
             executable: &self.program,
             revision: "c0ffee",
             model_folder: self.models.path(),
+            language_model: self.language_model,
             data_root: self.data.path(),
             timeout: self.timeout,
             permission: self.permission,
@@ -296,6 +312,26 @@ async fn a_finished_run_returns_the_song_and_its_facts() {
     studio.assert_clean(caption);
 }
 
+/// The stand-in answers with the language model it was told to use.
+async fn the_chosen_language_model_reaches_the_engine_and_the_report() {
+    for (language_model, name) in [
+        (LanguageModel::Bf16, "lm"),
+        (LanguageModel::Int8, "lm-int8"),
+        (LanguageModel::Int4, "lm-int4"),
+    ] {
+        let studio = Studio {
+            language_model,
+            ..Studio::new()
+        };
+        let cancel = CancellationToken::new();
+        let (_, metadata) = studio.run("a private song", &cancel).await.unwrap();
+        assert_eq!(metadata["language_model"], name);
+        assert_eq!(studio.report()["language_model"], name);
+        studio.run("model", &cancel).await.unwrap_err();
+        assert_eq!(studio.report()["language_model"], name, "also on failure");
+    }
+}
+
 async fn failures_are_named_and_leave_nothing_behind() {
     for (caption, code) in [
         ("device", "flash_vulkan_device_unavailable"),
@@ -307,6 +343,7 @@ async fn failures_are_named_and_leave_nothing_behind() {
         ("damaged song", "flash_vulkan_invalid_answer"),
         ("short song", "flash_vulkan_invalid_answer"),
         ("endless answer", "flash_vulkan_invalid_answer"),
+        ("other language model", "flash_vulkan_invalid_answer"),
     ] {
         let studio = Studio::new();
         let error = studio
@@ -317,7 +354,8 @@ async fn failures_are_named_and_leave_nothing_behind() {
         let report = studio.report();
         assert_eq!(report["result"], code);
         assert_eq!(report["measurements"], Value::Null);
-        let card = caption.ends_with(" song").then_some("Radeon Test");
+        let answered = caption.ends_with(" song") || caption == "other language model";
+        let card = answered.then_some("Radeon Test");
         assert_eq!(report["engine_graphics_card"], json!(card), "{caption}");
         let message = (caption == "device").then_some("Cannot use [...]");
         assert_eq!(report["engine_message"], json!(message), "{caption}");
@@ -395,6 +433,7 @@ async fn the_graphics_card_is_checked_without_a_model() {
     assert_eq!(report["engine_message"], UNSUITABLE_REASON);
     assert_eq!(report["engine_revision"], "c0ffee");
     assert_eq!(report["requested_seconds"], Value::Null);
+    assert_eq!(report["language_model"], Value::Null);
     for known in [
         "app_version",
         "app_revision",
