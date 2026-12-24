@@ -148,6 +148,8 @@ Hat eine Testversion unter Windows die optionale Runtime von ACE Music v1 Flash 
 
 Modell- und Song-Ordner lassen sich separat wählen. Beim Wechsel des Song-Ordners werden bestehende Songs an den neuen Ort verschoben; den Hinweis im Assistenten vor dem Fortfahren beachten. Auf macOS externe Ordner über den Auswahldialog freigeben. Protokolle stehen unter `logs/`, insbesondere `desktop.log`, `ace-server.log` und bei separatem Sprachmodell `ace-lm.log`.
 
+Während ein Song entsteht, liegt im Datenordner ein Ordner `music-job-…`. Bleibt er nach einem Absturz liegen, [entfernt ihn der nächste Start](docs/work-folders.md).
+
 macOS-Pakete mit Sparkle können Updates des jeweiligen Kanals im Hintergrund laden und beim Beenden installieren. Installiere die erste Version mit Sparkle einmalig aus dem DMG in „Programme“ und wähle in den Einstellungen den Kanal des installierten Pakets. Im App-Menü startet „Nach Updates suchen“ die Prüfung direkt. Daily (Nightly) und Develop erscheinen auch ohne Apple-Notarisierung mit Update-Notes auf GitHub. Pakete ohne Sparkle, Kanalwechsel und Updates unter Windows und Linux laufen über den angebotenen Download. Für eine Sicherung die App schließen und den Datenordner sowie separat gewählte Song-Ordner kopieren; Modelle können zusätzlich gesichert oder erneut geladen werden. Beim Wechsel von älteren Installationen die Importfunktion verwenden, damit die ursprünglichen Daten erhalten bleiben. Details zu Ordnerfreigaben und Profilwechseln: [Daten und Updates](docs/desktop.md#data-and-updates).
 
 ## Erprobung und bekannte Grenzen
