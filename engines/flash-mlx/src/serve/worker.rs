@@ -248,6 +248,7 @@ impl Worker {
     }
 
     /// Compute a song from where it stands until it is complete or the user interrupts it.
+    /// The wish is read again before each load, which can take long or fail for lack of memory.
     fn song(&self, models: &mut Models, session: &Session) -> Result<()> {
         if session.wish() != Wish::Run {
             return session.settle();
@@ -272,7 +273,13 @@ impl Worker {
         if self.low_vram {
             models.release();
         }
+        if session.wish() != Wish::Run {
+            return session.settle();
+        }
         let condition = Condition::encode(&self.models.join("dit"), caption, lyrics, self.bits)?;
+        if session.wish() != Wish::Run {
+            return session.settle();
+        }
         let renderer = match &mut models.renderer {
             Some(renderer) => renderer,
             missing => missing.insert(self.open_renderer()?),
