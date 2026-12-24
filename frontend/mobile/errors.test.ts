@@ -4,6 +4,8 @@ import { errorText } from "./errors";
 it("names why an extension failed on the desktop", () => {
   expect(errorText("extend_result_silent", "de")).toMatch(/nur Stille geliefert/);
   expect(errorText("extend_result_silent", "en")).toMatch(/only silence/);
+  expect(errorText("extend_result_silent_older_gpu", "de")).toMatch(/Einstellungen → Labs/);
+  expect(errorText("extend_result_silent_older_gpu", "en")).toMatch(/Settings → Labs/);
   expect(errorText("extend_result_invalid", "de")).toMatch(/anderen Seed/);
 });
 

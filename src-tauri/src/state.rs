@@ -146,7 +146,14 @@ impl AppState {
                 let source = crate::reference_audio::resolve(&self.db.root, reference)?;
                 return engine
                     .remix(&params, &selection.synthesis, &source, &cancel, progress)
-                    .await;
+                    .await
+                    .map_err(|error| {
+                        crate::engine::device::explain_silence(
+                            error,
+                            std::env::consts::OS,
+                            settings.labs_older_gpus,
+                        )
+                    });
             }
             return engine
                 .generate(

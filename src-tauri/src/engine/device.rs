@@ -2,21 +2,40 @@ use crate::error::{message, Error, Result};
 use std::{path::Path, time::Duration};
 use tokio_util::sync::CancellationToken;
 
-/// Choose the device arguments of one engine process. GPU runs on Windows and Linux keep hidden
-/// states within the FP16 range, because some drivers overflow there and return only silence.
+/// Choose the device arguments of one engine process. With support for older graphics cards, GPU
+/// runs on Windows and Linux keep hidden states within the FP16 range, because some cards overflow
+/// there and return only silence.
 pub async fn arguments(
     binary: &Path,
     os: &str,
     cpu: bool,
+    older_gpus: bool,
     cancel: &CancellationToken,
 ) -> Result<Vec<String>> {
     if cpu {
         return cpu_arguments(binary, cancel).await;
     }
-    Ok(match os {
-        "windows" | "linux" => vec!["--clamp-fp16".into()],
-        _ => Vec::new(),
+    Ok(if older_gpus && supports_older_gpus(os) {
+        vec!["--clamp-fp16".into()]
+    } else {
+        Vec::new()
     })
+}
+
+fn supports_older_gpus(os: &str) -> bool {
+    matches!(os, "windows" | "linux")
+}
+
+/// Point a silent extension to the support for older graphics cards where it is available but off.
+pub fn explain_silence(error: Error, os: &str, older_gpus: bool) -> Error {
+    match error {
+        Error::Message(code)
+            if code == "extend_result_silent" && !older_gpus && supports_older_gpus(os) =>
+        {
+            message("extend_result_silent_older_gpu")
+        }
+        error => error,
+    }
 }
 
 // Older engines use GGML_BACKEND; newer engines also require an explicit device flag.

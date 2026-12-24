@@ -45,9 +45,9 @@ Two instrumental runs requesting 10 seconds with seed `12345`, the 4B Q8 languag
 
 ## Extend a song
 
-ACE-Step renders the whole song again and the app restores the original up to the cut. On Windows and Linux, engine processes on the graphics card start with `--clamp-fp16`, which keeps intermediate values of the language model and the lyric and timbre encoders within the FP16 range. Without it, the reference audio overflowed on a GTX 1060 under Vulkan and the new part was silent. macOS and CPU processes start without the switch.
+ACE-Step renders the whole song again and the app restores the original up to the cut. On a GTX 1060 under Vulkan, the reference audio overflowed and the new part was silent. For such cards, turn on **Settings → Labs → Support for older or smaller graphics cards** on Windows or Linux. From the next song, engine processes on the graphics card then start with `--clamp-fp16`, which keeps intermediate values of the language model and the lyric and timbre encoders within the FP16 range. The setting is off by default and available in every build. macOS does not show it, and CPU processes always start without the switch.
 
-The app rejects a render with the wrong format, one that is too short, or one whose new part contains only zero samples. `logs/desktop.log` then records `Song extension rejected` with the reason `Format`, `Length` or `Silent`. A silent result has its own message that asks for an error report, because another seed does not help.
+The app rejects a render with the wrong format, one that is too short, or one whose new part contains only zero samples. `logs/desktop.log` then records `Song extension rejected` with the reason `Format`, `Length` or `Silent`. A silent result has its own message, because another seed does not help. On Windows and Linux it points to the Labs setting while that is off; otherwise it asks for an error report.
 
 ## Automatic song titles
 

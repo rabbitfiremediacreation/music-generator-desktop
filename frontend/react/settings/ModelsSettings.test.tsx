@@ -60,7 +60,7 @@ afterEach(cleanup);
 function mount(strict = false, currentSelection = standard) {
   const client = createAppQueryClient();
   const view = <QueryClientProvider client={client}><I18nProvider><EventBridge>
-    <SettingsDialog open layout="auto" build={setupFixture.installed_build} onClose={onClose} onBusyChange={() => {}} onMoveLibrary={() => {}} onLayoutChange={() => {}}
+    <SettingsDialog open layout="auto" build={setupFixture.installed_build} platform="macos" onClose={onClose} onBusyChange={() => {}} onMoveLibrary={() => {}} onLayoutChange={() => {}}
       modelManager={{ selection: standard, currentSelection, selectionRevision: 1, onUse }} />
   </EventBridge></I18nProvider></QueryClientProvider>;
   render(strict ? <StrictMode>{view}</StrictMode> : view);

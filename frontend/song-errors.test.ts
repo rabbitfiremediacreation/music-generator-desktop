@@ -21,5 +21,5 @@ it("retains the existing summaries for other failures", () => {
 });
 
 it("shows the stored reason for a failed extension", () => {
-  for (const key of ["extend_result_invalid", "extend_result_silent"]) expect(songErrorKey(key)).toBe(key);
+  for (const key of ["extend_result_invalid", "extend_result_silent", "extend_result_silent_older_gpu"]) expect(songErrorKey(key)).toBe(key);
 });

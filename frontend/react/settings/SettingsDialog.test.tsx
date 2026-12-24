@@ -31,8 +31,8 @@ const catalog = { ...source, expert_mode: false, recommended_profiles: [standard
 } as ModelCatalog;
 const callbacks = { onClose: vi.fn(), onBusyChange: vi.fn(), onMoveLibrary: vi.fn(), onLayoutChange: vi.fn() };
 const modelCallbacks = { onUse: vi.fn(), onManage: vi.fn(), onRecommendedSteps: vi.fn() };
-function view(open = true, client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), build = setupFixture.installed_build) {
-  return <QueryClientProvider client={client}><I18nProvider><SettingsDialog open={open} layout="auto" build={build} modelManager={{ selection: standard, currentSelection: standard, selectionRevision: 1, ...modelCallbacks }} {...callbacks} /></I18nProvider></QueryClientProvider>;
+function view(open = true, client = new QueryClient({ defaultOptions: { queries: { retry: false } } }), build = setupFixture.installed_build, platform = "macos") {
+  return <QueryClientProvider client={client}><I18nProvider><SettingsDialog open={open} layout="auto" build={build} platform={platform} modelManager={{ selection: standard, currentSelection: standard, selectionRevision: 1, ...modelCallbacks }} {...callbacks} /></I18nProvider></QueryClientProvider>;
 }
 function goTo(page: SettingsPage) {
   fireEvent.click(screen.getByRole("button", { name: t(`settings_page_${page}`) }));
@@ -58,6 +58,24 @@ it("turns on new lyrics in Labs only after showing that the results are experime
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button", { name: t("save") }));
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_new_lyrics: true }));
+});
+
+it.each(["windows", "linux"])("turns on support for older graphics cards in Labs on %s", async platform => {
+  render(view(true, undefined, undefined, platform));
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_older_gpus") });
+  expect(toggle.checked).toBe(false);
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_older_gpus: true }));
+});
+
+it("leaves support for older graphics cards out of Labs on macOS", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  expect(screen.queryByRole("switch", { name: t("labs_older_gpus") })).toBeNull();
 });
 
 it("saves the settings of the Flash engine with the other changes and not before", async () => {
