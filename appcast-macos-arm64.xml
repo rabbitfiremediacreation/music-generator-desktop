@@ -5,22 +5,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.0</title>
-      <sparkle:version>784</sparkle:version>
+      <sparkle:version>792</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-769</h2>
+      <description><![CDATA[<h2>Changes since develop-784</h2>
 <ul>
-<li>Let users choose the quantization of the Labs engines (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/564">#564</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/563">#563 Labs: Quantisierung der Flash-Gewichte selbst wählen (native Vulkan-Engine und acemusic.cpp)</a></li>
-<li>Docs: draft page about the room for texts in 0.6.0 (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/568">#568</a>)</li>
-<li>DiT precision und Low VRAM für die native Flash-Engine einstellbar machen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/547">#547</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/544">#544 ACE Music v1 Flash: Precision und Low VRAM als Pro-Einstellungen für die native MLX-Engine</a></li>
-<li>Labs: ACE Music v1 Flash mit acemusic.cpp (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/548">#548</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/545">#545 Labs: ACE Music v1 Flash unter Windows und Linux mit acemusic.cpp (nur Dev-Build)</a></li>
-<li>Tests: „Text file busy“ beim Start frisch geschriebener Skripte verhindern (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/562">#562</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/561">#561 Tests: „Text file busy“ lässt den Linux-Build zufällig scheitern</a></li>
+<li>Clippy-Fehler mit Rust 1.101 beheben (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/572">#572</a>)</li>
+<li>FP16-Begrenzung für ältere Grafikkarten als Labs-Schalter, standardmäßig aus (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/571">#571</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/565">#565 Version 0.5.0 generiert bei mir nur noch Müll bei Übernahme alter Songeinstellung aus Version 0.3.0</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/479">#479 Song verlängern: Unter Vulkan (GTX 1060) wird der neue Teil stumm und verworfen – `--clamp-fp16` behebt es</a></li>
+<li>Modelle auch ohne gewähltes Sprachmodell entfernen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/570">#570</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/566">#566 Modelle lassen sich nach „Ohne Engines fortfahren“ nicht entfernen</a></li>
+<li>Flash MLX: Pausieren und Stoppen mit Low VRAM ohne weiteres Laden (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/569">#569</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/567">#567 Flash MLX: Pausieren mit Low VRAM lädt erst noch Modelle und kann den Song scheitern lassen</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/cc065cafb3d358d6a90fa607c019290777ea9f73...1b7e2071115a9111f7faffbbe2c94f4fa4185f5f">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-784/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="fdJUZSVcjeEmzQBXQhCr/ogM7nM0vNruRkEAIgwNYC3lI0z1vQf0mFrkIyMLhksYfXyY44cZRmmTxCHKh7bLCw==" length="43770570" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/1b7e2071115a9111f7faffbbe2c94f4fa4185f5f...17c872601db4b39e604c8e195e67f8217595c30d">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-792/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="MMFv2wJyMZuQKGCw9YBK3APpYAAmg1CILx3mj0U8M/O3yG+BspTOD2qzojV1bW0A3JxshraJYlBzi+P381ntBQ==" length="43800241" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: q8CToZaL8ZCrfBc933flqXzlC5fM8rK9APGRxAy3NEFt+2jLYGqWTdyZYOKH1HeshR9axdn8hlkcIYNszuWRCA==
-length: 2890
+edSignature: aPw9dt2xYz71RJicH1IUNKFZI/dC+rtyyKIHQt98YEVKs0AwmTh7XiQ1VuieZJ4opc8BbxUjGzkdDqBS4+b2BQ==
+length: 2754
 -->
