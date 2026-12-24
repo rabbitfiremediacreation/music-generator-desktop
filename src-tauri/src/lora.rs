@@ -494,3 +494,6 @@ fn hex(text: &str, len: usize) -> bool {
             .bytes()
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
 }
+
+#[cfg(all(test, unix))]
+mod trained_tests;
