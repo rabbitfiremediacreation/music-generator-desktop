@@ -238,8 +238,9 @@ fn extract(archive: &Path, program: &str, target: &Path) -> Result<()> {
         let mut zip = zip::ZipArchive::new(file).map_err(|error| message(error.to_string()))?;
         let name = zip
             .file_names()
-            .find(|name| is_program(Path::new(name)))
-            .map(str::to_owned);
+            .flatten()
+            .find(|name| is_program(Path::new(name.as_ref())))
+            .map(|name| name.into_owned());
         match name {
             Some(name) => {
                 let mut entry = zip

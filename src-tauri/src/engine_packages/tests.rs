@@ -52,7 +52,9 @@ async fn repacked_engine_with_the_same_revision_needs_no_update() {
         .open(&zip)
         .unwrap();
     let mut archive = zip::ZipWriter::new_append(file).unwrap();
-    archive.set_comment("Repacked for another desktop release");
+    archive
+        .set_comment("Repacked for another desktop release")
+        .unwrap();
     archive.finish().unwrap();
     let bytes = fs::read(&zip).unwrap();
     let available = Package {

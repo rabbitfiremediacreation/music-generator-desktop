@@ -325,7 +325,7 @@ Es gibt JSON-Ressourcen unter `music://status`, `music://settings`, `music://mod
 
 ## Entwicklung und Tests
 
-Rust 1.88+ ist für das MCP-SDK erforderlich. Nach `npm ci` und `npm run build`:
+Rust 1.89+ ist erforderlich. Nach `npm ci` und `npm run build`:
 
 ```sh
 cargo test --manifest-path src-tauri/Cargo.toml --locked
