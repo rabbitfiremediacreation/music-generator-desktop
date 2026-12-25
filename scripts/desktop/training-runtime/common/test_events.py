@@ -2,7 +2,9 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from common import events
 from common.events import TrainingError, failure
 from common.testing import reported_events
 
@@ -26,6 +28,10 @@ class EventsTest(unittest.TestCase):
         self.assertEqual(reported, [
             {"type": "error", "code": "audio_unreadable", "item": 0}, {"type": "error", "code": "base_missing"},
         ])
+
+    def test_goes_on_when_the_app_is_gone(self):
+        with mock.patch.object(events, "_stream", mock.Mock(flush=mock.Mock(side_effect=BrokenPipeError))):
+            events.progress("train", 1, 2)
 
 
 if __name__ == "__main__":

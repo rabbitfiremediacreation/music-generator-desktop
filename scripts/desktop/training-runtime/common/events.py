@@ -1,5 +1,6 @@
 """Newline-delimited JSON events for the app. Everything else belongs to the log on stderr."""
 
+import contextlib
 import json
 import os
 import sys
@@ -24,7 +25,10 @@ def claim_stdout():
 
 
 def report(kind, **fields):
-    print(json.dumps({"type": kind, **fields}, allow_nan=False), file=_stream, flush=True)
+    """Send an event. If the app is gone, nobody hears it, but the last step still has to be saved."""
+    event = json.dumps({"type": kind, **fields}, allow_nan=False)
+    with contextlib.suppress(OSError):
+        print(event, file=_stream, flush=True)
 
 
 def progress(phase, completed, total, **fields):
