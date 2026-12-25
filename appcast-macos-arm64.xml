@@ -4,21 +4,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Music Generator</title>
     <item>
-      <title>Music Generator 0.5.0</title>
-      <sparkle:version>806</sparkle:version>
-      <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
+      <title>Music Generator 0.5.1</title>
+      <sparkle:version>814</sparkle:version>
+      <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-802</h2>
+      <description><![CDATA[<h2>Changes since develop-806</h2>
 <ul>
-<li>Start Flash with DiT 8-bit on Macs with less than 24 GB (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/579">#579</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/505">#505 ACE Music v1 Flash auf dem Mac ohne die Python-Runtime im Alltag prüfen</a></li>
-<li>Ungenutzte Modellmodule entfernen, die nur ihre eigenen Tests nutzten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/577">#577</a>)</li>
-<li>Abhängigkeiten mit bekannten Sicherheitslücken aktualisieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/576">#576</a>)</li>
+<li>Labs: LoRA-Training mit eigenen Aufnahmen auf dem Mac (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/583">#583</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/326">#326 Trainingsdaten lokal auswählen, beschriften und in Training und Hörtest aufteilen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/327">#327 Lokale Trainer als optionale Pakete ausführen und Trainingsaufträge fortsetzen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/328">#328 Trainierte Adapter in die Modellverwaltung übernehmen und per Hörvergleich abnehmen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/325">#325 Lokales LoRA-Training für Musikmodelle mit eigenen Daten anbieten</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/329">#329 ACE-Step 1.5 Standard und XL lokal mit eigenen Songs trainieren</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/330">#330 Stable Audio 3 Small und Medium mit CUDA oder Apple MLX trainieren</a></li>
+<li>Version 0.5.1 vorbereiten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/582">#582</a>)</li>
+<li>zip und rusqlite aktualisieren: verbliebene Sicherheitslücken schließen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/580">#580</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/f16e296cfd395dd3aeb07936e0906ca51f692e96...2063b79f465b0606a81a0f6a5a80d2deaab16e8e">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-806/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="rHvMrPbv7lddb3+MxrGNjQ89Me3121TvQjygSxdahAjkYh4cZfLXtwNEGEEofEfOoWXDlCDDRItxQYGCTTh8CQ==" length="43798806" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/2063b79f465b0606a81a0f6a5a80d2deaab16e8e...b594067910cfc85cdeed9f305c5a3054b135ce3a">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-814/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="tpLpbmB8xHRRVTISwBBgOOeUgucQwEM9259OTs3k9zwZp5WvJJ2lS9x/NTM2HRA41fRVm9KLTjs9Awy+fzdbCA==" length="55444913" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: FseeYK/qLizvM3T2UXcGouyz+H1hnRR3qLVJE+HMwVwOZdexs80mM9UPNJFLttgA0yn3tq93IftHkbNVpEgSAg==
-length: 2000
+edSignature: 7/Gk7l9J4s0zfYNzqL785a9/zWr2enfkotEIkckaH02mDlCgZWdn8ktMSJg35s3onIkj6rZEKkWWFgHtcOE6Dw==
+length: 2831
 -->
