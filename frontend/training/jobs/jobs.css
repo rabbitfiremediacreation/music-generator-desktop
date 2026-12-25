@@ -30,6 +30,7 @@
 .training-loss polyline { fill: none; stroke: var(--accent2, var(--accent)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .training-loss line { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .training-loss .training-loss-cursor { stroke: var(--muted); }
+.training-loss .training-loss-best { stroke: var(--accent); stroke-width: 9; stroke-linecap: round; }
 .training-loss-value { font-variant-numeric: tabular-nums; }
 
 .training-weights { display: grid; gap: 8px; }

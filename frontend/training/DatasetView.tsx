@@ -52,7 +52,7 @@ export function DatasetView({ id, active, imports, onBack }: { id: string; activ
       {imports.progress?.dataset === id && <ImportStatus progress={imports.progress} onCancel={imports.cancel} />}
       <Readiness dataset={dataset} />
       {(dataset.ready || trainings > 0) && <Trainings dataset={id} name={dataset.name} ready={dataset.ready}
-        clips={trainingClips(dataset)} visible={active} />}
+        clips={trainingClips(dataset)} heldOut={dataset.recordings.some(({ split }) => split === "held_out")} visible={active} />}
       <ul className="training-recordings" aria-label={t("training_recordings")}>
         {dataset.recordings.map(recording => <RecordingCard key={recording.id} recording={recording} active={active} />)}
       </ul>

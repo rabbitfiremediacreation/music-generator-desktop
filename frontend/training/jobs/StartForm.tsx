@@ -11,7 +11,7 @@ import type { Length, Options, Trainer } from "./types";
 import { WeightsDownload } from "./WeightsDownload";
 
 /** Choose a model and a length. The raw options only appear in expert mode. */
-export function StartForm({ dataset, trainers, clips }: { dataset: string; trainers: Trainer[]; clips: number }) {
+export function StartForm({ dataset, trainers, clips, heldOut }: { dataset: string; trainers: Trainer[]; clips: number; heldOut: boolean }) {
   const { t, language } = useI18n(), { memory, disk } = useSizes(), number = new Intl.NumberFormat(language);
   const [chosen, setChosen] = useState(trainers[0].id), [length, setLength] = useState<Length>("normal");
   const [own, setOwn] = useState<Partial<Options>>({});
@@ -41,6 +41,7 @@ export function StartForm({ dataset, trainers, clips }: { dataset: string; train
       </label>)}
     </fieldset>
     <p className="small">{t("training_passes", number.format(passes))}</p>
+    {!heldOut && <p className="small">{t("training_nothing_held_out")}</p>}
     {expert && <OptionFields key={`${trainer.id}:${length}`} options={options} onChange={change => setOwn({ ...own, ...change })} />}
     {check.data && <>
       {check.data.problems.length > 0 && <ul className="setup-error" role="alert">

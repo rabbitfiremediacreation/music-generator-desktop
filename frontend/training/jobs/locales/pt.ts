@@ -52,6 +52,8 @@ export const pt: JobTexts = {
   training_delete_job_sure: "Excluir o treinamento com todos os pontos de controle e a comparação auditiva? Os adaptadores adicionados às suas LoRAs são mantidos.",
   training_course: "Evolução e pontos de controle",
   training_loss_hint: "Uma perda em queda diz pouco sobre o som. Só ouvindo dá para saber.",
+  training_held_out_hint: "Perda nas gravações de teste, em comparação com o modelo sem adaptador. Elas não são treinadas. Se a curva cai, o modelo aprende o estilo. Se sobe, ele só decora as suas gravações.",
+  training_nothing_held_out: "Sem uma gravação de teste, o app não consegue mostrar quando o treinamento só decora. Para ver isso, defina pelo menos uma gravação como “Teste de audição”.",
   training_error_invalid_request: "O treinador não conseguiu ler a tarefa.",
   training_error_base_missing: "Faltam os pesos de treinamento do modelo.",
   training_error_base_mismatch: "Os pesos de treinamento estão danificados ou são de outra versão.",
@@ -77,5 +79,8 @@ export const pt: JobTexts = {
   training_checkpoints: "Pontos de controle",
   training_loss_point: (step, loss) => `Passo ${step} · perda ${loss}`,
   training_loss_chart: (firstLoss, firstStep, lastLoss, lastStep) => `Perda de ${firstLoss} no passo ${firstStep} a ${lastLoss} no passo ${lastStep}`,
+  training_held_out_point: (step, change) => `Passo ${step} · gravações de teste ${change}`,
+  training_held_out_chart: (best, bestStep, last, lastStep) => `Perda nas gravações de teste: menor ${best} no passo ${bestStep}, última ${last} no passo ${lastStep}`,
+  training_better_step: (step) => `Nas gravações de teste, o passo ${step} foi melhor que o resultado. Compare os dois.`,
   training_delete_dataset_jobs_sure: (name, count) => `Excluir o conjunto de dados “${name}” com todas as cópias? Os treinamentos dele (${count}) e seus adaptadores também serão excluídos. Seus arquivos e as músicas da biblioteca são mantidos.`,
 };

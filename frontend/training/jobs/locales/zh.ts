@@ -52,6 +52,8 @@ export const zh: JobTexts = {
   training_delete_job_sure: "要删除此训练及其所有检查点和试听对比吗？已添加到 LoRA 的适配器会保留。",
   training_course: "过程和检查点",
   training_loss_hint: "损失下降并不能说明声音好坏。只有试听才能判断。",
+  training_held_out_hint: "测试录音的损失，与不使用适配器的模型相比。这些录音不参与训练。曲线下降时，模型在学习风格；曲线上升时，它只是在死记你的录音。",
+  training_nothing_held_out: "没有测试录音，应用就无法显示训练从何时起只是在死记。想要看到这一点，请至少将一个录音设为“试听测试”。",
   training_error_invalid_request: "训练程序无法读取任务。",
   training_error_base_missing: "缺少该模型的训练权重。",
   training_error_base_mismatch: "训练权重已损坏或版本不符。",
@@ -77,5 +79,8 @@ export const zh: JobTexts = {
   training_checkpoints: "检查点",
   training_loss_point: (step, loss) => `第 ${step} 步 · 损失 ${loss}`,
   training_loss_chart: (firstLoss, firstStep, lastLoss, lastStep) => `损失从第 ${firstStep} 步的 ${firstLoss} 变为第 ${lastStep} 步的 ${lastLoss}`,
+  training_held_out_point: (step, change) => `第 ${step} 步 · 测试录音 ${change}`,
+  training_held_out_chart: (best, bestStep, last, lastStep) => `测试录音的损失：最低为第 ${bestStep} 步的 ${best}，最近为第 ${lastStep} 步的 ${last}`,
+  training_better_step: (step) => `在测试录音上，第 ${step} 步的表现优于最终结果。请对比两者。`,
   training_delete_dataset_jobs_sure: (name, count) => `要删除数据集“${name}”及其所有副本吗？它的训练（${count} 个）及其适配器也会被删除。你的文件和曲库中的歌曲会保留。`,
 };

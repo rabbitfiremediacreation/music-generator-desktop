@@ -52,6 +52,8 @@ export const it: JobTexts = {
   training_delete_job_sure: "Eliminare l’addestramento con tutti i punti di salvataggio e il confronto d’ascolto? Gli adattatori aggiunti alle tue LoRA restano.",
   training_course: "Andamento e punti di salvataggio",
   training_loss_hint: "Una perdita che scende dice poco sul suono. Solo l’ascolto può dirlo.",
+  training_held_out_hint: "Perdita sulle registrazioni di prova, rispetto al modello senza adattatore. Non vengono addestrate. Se la curva scende, il modello impara lo stile. Se sale, memorizza soltanto le tue registrazioni.",
+  training_nothing_held_out: "Senza una registrazione di prova l’app non può mostrare quando l’addestramento memorizza soltanto. Per vederlo, imposta almeno una registrazione su “Prova d’ascolto”.",
   training_error_invalid_request: "Il programma di addestramento non è riuscito a leggere l’attività.",
   training_error_base_missing: "Mancano i pesi di addestramento del modello.",
   training_error_base_mismatch: "I pesi di addestramento sono danneggiati o di un’altra versione.",
@@ -77,5 +79,8 @@ export const it: JobTexts = {
   training_checkpoints: "Punti di salvataggio",
   training_loss_point: (step, loss) => `Passo ${step} · perdita ${loss}`,
   training_loss_chart: (firstLoss, firstStep, lastLoss, lastStep) => `Perdita da ${firstLoss} al passo ${firstStep} a ${lastLoss} al passo ${lastStep}`,
+  training_held_out_point: (step, change) => `Passo ${step} · registrazioni di prova ${change}`,
+  training_held_out_chart: (best, bestStep, last, lastStep) => `Perdita sulle registrazioni di prova: minima ${best} al passo ${bestStep}, ultima ${last} al passo ${lastStep}`,
+  training_better_step: (step) => `Sulle registrazioni di prova il passo ${step} è andato meglio del risultato. Confrontali.`,
   training_delete_dataset_jobs_sure: (name, count) => `Eliminare il set di dati “${name}” con tutte le sue copie? Verranno eliminati anche i suoi addestramenti (${count}) con i relativi adattatori. I tuoi file e le canzoni della libreria restano.`,
 };

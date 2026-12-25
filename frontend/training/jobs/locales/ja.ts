@@ -52,6 +52,8 @@ export const ja: JobTexts = {
   training_delete_job_sure: "この学習を、すべてのチェックポイントと聴き比べとともに削除しますか？LoRAに追加したアダプターは残ります。",
   training_course: "経過とチェックポイント",
   training_loss_hint: "損失が下がっても、音の良さはほとんどわかりません。実際に聴いて判断してください。",
+  training_held_out_hint: "テスト録音の損失を、アダプターなしのモデルと比べた値です。テスト録音は学習に使いません。曲線が下がる間はスタイルを学んでいます。上がり始めたら、録音を丸暗記しているだけです。",
+  training_nothing_held_out: "テスト録音がないと、学習が丸暗記に変わる時点を表示できません。確認するには、少なくとも 1 件の録音を「試聴テスト」に設定してください。",
   training_error_invalid_request: "トレーナーがジョブを読み取れませんでした。",
   training_error_base_missing: "モデルの学習用の重みがありません。",
   training_error_base_mismatch: "学習用の重みが破損しているか、バージョンが異なります。",
@@ -77,5 +79,8 @@ export const ja: JobTexts = {
   training_checkpoints: "チェックポイント",
   training_loss_point: (step, loss) => `ステップ${step} · 損失${loss}`,
   training_loss_chart: (firstLoss, firstStep, lastLoss, lastStep) => `損失：ステップ${firstStep}で${firstLoss}、ステップ${lastStep}で${lastLoss}`,
+  training_held_out_point: (step, change) => `ステップ${step} · テスト録音 ${change}`,
+  training_held_out_chart: (best, bestStep, last, lastStep) => `テスト録音の損失：最小はステップ${bestStep}で${best}、最新はステップ${lastStep}で${last}`,
+  training_better_step: (step) => `テスト録音では、ステップ${step}のほうが結果より良い値でした。聴き比べてください。`,
   training_delete_dataset_jobs_sure: (name, count) => `データセット「${name}」をすべてのコピーとともに削除しますか？このデータセットの学習（${count}件）とアダプターも削除されます。元のファイルとライブラリの曲は残ります。`,
 };

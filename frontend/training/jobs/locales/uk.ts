@@ -52,6 +52,8 @@ export const uk: JobTexts = {
   training_delete_job_sure: "Видалити навчання з усіма контрольними точками та порівнянням на слух? Адаптери, додані до LoRA, збережуться.",
   training_course: "Перебіг і контрольні точки",
   training_loss_hint: "Зменшення втрат мало говорить про звучання. Судити можна лише на слух.",
+  training_held_out_hint: "Втрати на тестових записах порівняно з моделлю без адаптера. На них навчання не йде. Поки крива падає, модель вчить стиль. Коли зростає, вона лише запам’ятовує ваші записи.",
+  training_nothing_held_out: "Без тестового запису застосунок не покаже, відколи навчання лише запам’ятовує. Щоб це побачити, виберіть хоча б для одного запису «Тест на слух».",
   training_error_invalid_request: "Програма навчання не змогла прочитати завдання.",
   training_error_base_missing: "Відсутні ваги моделі для навчання.",
   training_error_base_mismatch: "Ваги для навчання пошкоджені або іншої версії.",
@@ -77,5 +79,8 @@ export const uk: JobTexts = {
   training_checkpoints: "Контрольні точки",
   training_loss_point: (step, loss) => `Крок ${step} · втрати ${loss}`,
   training_loss_chart: (firstLoss, firstStep, lastLoss, lastStep) => `Втрати від ${firstLoss} на кроці ${firstStep} до ${lastLoss} на кроці ${lastStep}`,
+  training_held_out_point: (step, change) => `Крок ${step} · тестові записи ${change}`,
+  training_held_out_chart: (best, bestStep, last, lastStep) => `Втрати на тестових записах: мінімум ${best} на кроці ${bestStep}, останнє значення ${last} на кроці ${lastStep}`,
+  training_better_step: (step) => `На тестових записах крок ${step} виявився кращим за результат. Порівняйте обидва варіанти.`,
   training_delete_dataset_jobs_sure: (name, count) => `Видалити набір даних «${name}» з усіма копіями? Його навчання (${count}) та їхні адаптери теж буде видалено. Ваші файли та пісні бібліотеки збережуться.`,
 };

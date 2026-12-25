@@ -32,6 +32,8 @@ export interface Job {
   seconds: number; peak_memory_bytes: number | null;
   created_at: string; finished_at: string | null;
   checkpoints: number[]; losses: LossPoint[];
+  /** The loss of the test recordings at saved steps. Step 0 is the model without the adapter. Empty if nothing was measured. */
+  held_out: LossPoint[];
   /** The pieces of the listening comparison, in the order they are made. */
   samples: Sample[];
   /** The key of a text about the license of the adapters. */
