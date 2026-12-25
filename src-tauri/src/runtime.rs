@@ -274,6 +274,12 @@ impl Runtime {
             .and_then(|a| a.progress.clone())
     }
 
+    /// The progress that phones and agents may see. They have no access to trainings.
+    pub(crate) fn shared_progress(&self) -> Option<JobProgress> {
+        self.progress()
+            .filter(|update| !update.progress.is_training())
+    }
+
     /// Snapshot the live progress and the in-memory stem job, whose result is added to its mix.
     pub(crate) fn work_progress(&self) -> (Option<JobProgress>, Option<(String, String)>) {
         let status = self.status.lock().unwrap();
@@ -475,7 +481,33 @@ impl Operation {
         });
         active.progress = None;
     }
+    /// Report progress and extrapolate the remaining time from the share of the whole job.
     pub(crate) fn report(&self, progress: Progress, estimate: u8) -> Option<JobProgress> {
+        let counted = !progress.is_uncounted();
+        self.publish(progress, estimate, |song, overall_percent| {
+            let remaining = smooth_remaining_seconds(
+                &mut song.remaining_time_sample,
+                song.started_at.elapsed(),
+                overall_percent,
+            );
+            remaining.filter(|_| counted)
+        })
+    }
+    /// Report the progress of a job that measures its remaining time itself.
+    pub(crate) fn report_measured(
+        &self,
+        progress: Progress,
+        estimate: u8,
+        remaining: Option<u64>,
+    ) -> Option<JobProgress> {
+        self.publish(progress, estimate, |_, _| remaining)
+    }
+    fn publish(
+        &self,
+        progress: Progress,
+        estimate: u8,
+        remaining: impl FnOnce(&mut RunningSong, u8) -> Option<u64>,
+    ) -> Option<JobProgress> {
         let mut status = self.runtime.status.lock().unwrap();
         let sequence = status.sequence;
         let active = status.active.as_mut()?;
@@ -485,16 +517,11 @@ impl Operation {
             .as_ref()
             .map_or(0, |value| value.overall_percent);
         let overall_percent = estimate.max(previous);
-        let remaining = smooth_remaining_seconds(
-            &mut song.remaining_time_sample,
-            song.started_at.elapsed(),
-            overall_percent,
-        );
         let update = JobProgress {
             job_id: song.id.clone(),
             sequence,
             overall_percent,
-            estimated_remaining_seconds: remaining.filter(|_| !progress.is_uncounted()),
+            estimated_remaining_seconds: remaining(song, overall_percent),
             progress,
         };
         active.progress = Some(update.clone());

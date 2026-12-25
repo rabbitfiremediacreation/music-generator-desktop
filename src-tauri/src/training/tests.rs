@@ -1,6 +1,9 @@
 mod export;
 mod import;
+#[cfg(unix)]
+mod jobs;
 mod library;
+mod options;
 mod origin;
 mod store;
 

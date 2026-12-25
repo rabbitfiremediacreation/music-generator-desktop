@@ -13,7 +13,7 @@ const RELEASE_SCHEMA: &str = include_str!("fixtures/schema-v0.2.0.sql");
 const STEMS_SCHEMA: &str = include_str!("fixtures/schema-unversioned-stems.sql");
 
 /// The schema version of this build.
-const LATEST: i32 = 7;
+const LATEST: i32 = 8;
 
 fn version(db: &Connection) -> i32 {
     db.pragma_query_value(None, "user_version", |row| row.get(0))
@@ -259,6 +259,9 @@ fn a_library_with_masters_gains_the_curves_and_keeps_its_masters() {
     let old = Connection::open(root.path().join("music.db")).unwrap();
     old.execute_batch(
         r#"DROP TABLE master_curves;
+           DROP TABLE training_checkpoints;
+           DROP TABLE training_losses;
+           DROP TABLE training_jobs;
            DROP TABLE training_clips;
            DROP TABLE training_recordings;
            DROP TABLE training_datasets;
@@ -300,7 +303,10 @@ fn a_library_gains_empty_training_datasets_and_keeps_its_songs() {
     Database::open(root.path()).unwrap();
     let old = Connection::open(root.path().join("music.db")).unwrap();
     old.execute_batch(
-        "DROP TABLE training_clips;
+        "DROP TABLE training_checkpoints;
+         DROP TABLE training_losses;
+         DROP TABLE training_jobs;
+         DROP TABLE training_clips;
          DROP TABLE training_recordings;
          DROP TABLE training_datasets;
          PRAGMA user_version=6;
@@ -324,4 +330,34 @@ fn a_library_gains_empty_training_datasets_and_keeps_its_songs() {
     let copies = backups(root.path());
     assert_eq!(copies.len(), 1);
     assert_eq!(version(&Connection::open(&copies[0]).unwrap()), 6);
+}
+
+#[test]
+fn a_library_with_datasets_gains_the_trainings_and_keeps_its_datasets() {
+    let root = tempfile::tempdir().unwrap();
+    Database::open(root.path()).unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    old.execute_batch(
+        "DROP TABLE training_checkpoints;
+         DROP TABLE training_losses;
+         DROP TABLE training_jobs;
+         PRAGMA user_version=7;
+         INSERT INTO training_datasets (id,name,created_at) VALUES ('set','Night songs','2026-01-01');",
+    )
+    .unwrap();
+
+    let library = Database::open(root.path()).unwrap();
+    assert_eq!(version(&old), LATEST);
+    assert_eq!(library.training_dataset("set").unwrap().name, "Night songs");
+    for table in ["training_jobs", "training_checkpoints", "training_losses"] {
+        let rows: i64 = old
+            .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(rows, 0, "{table}");
+    }
+    let copies = backups(root.path());
+    assert_eq!(copies.len(), 1);
+    assert_eq!(version(&Connection::open(&copies[0]).unwrap()), 7);
 }

@@ -2,7 +2,7 @@
 use super::{
     dataset::{ClipChange, Dataset, DatasetChange, RecordingChange, Summary},
     files::{recordings_in, Chosen},
-    import, recordings,
+    import, jobs, recordings,
 };
 use crate::{
     audio_decode::blocking,
@@ -44,8 +44,9 @@ pub fn training_update_dataset(
 
 #[tauri::command]
 pub async fn training_delete_dataset(state: Desktop<'_>, id: String) -> Result<()> {
-    let recordings = state.db.delete_training_dataset(&id)?;
-    remove_copies(&state, recordings).await
+    let unused = state.db.delete_training_dataset(&id)?;
+    jobs::delete_folders(&state, unused.jobs).await?;
+    remove_copies(&state, unused.recordings).await
 }
 
 /// Let the user choose audio files, or a folder whose recordings are all taken. Gives `None` if

@@ -1,0 +1,76 @@
+//! The job's own copy of everything it trains with. Later changes to the dataset leave it alone.
+use super::{Folder, Job};
+use crate::{
+    db::Database,
+    error::Result,
+    training::{
+        dataset::Split,
+        export::{write_items, Item, Request as Export},
+        options::Options,
+        trainer::{Installation, Trainer},
+    },
+};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use tokio_util::sync::CancellationToken;
+
+/// What a trainer reads. A continued training gets exactly the same file again.
+#[derive(Serialize)]
+struct Request<'a> {
+    base: &'a Path,
+    items: Vec<Item>,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    trigger: &'a str,
+    work: PathBuf,
+    output: PathBuf,
+    options: &'a Options,
+}
+
+/// Write the clips and then the request, which therefore marks a complete copy. This blocks for
+/// as long as the audio takes.
+pub(super) fn write(
+    db: &Database,
+    job: &Job,
+    trainer: &Trainer,
+    installation: &Installation,
+    cancel: &CancellationToken,
+) -> Result<()> {
+    let folder = Folder::of(&db.root, &job.id);
+    super::remove(&folder.audio());
+    std::fs::create_dir_all(folder.audio())?;
+    let export = Export {
+        dataset: &job.dataset_id,
+        target: trainer.provider,
+        split: Split::Train,
+        rate: trainer.rate,
+    };
+    let request = Request {
+        base: &installation.base,
+        items: write_items(db, export, &folder.audio(), cancel)?,
+        trigger: &db.training_dataset(&job.dataset_id)?.trigger_word,
+        work: folder.work(),
+        output: folder.output(),
+        options: &job.options,
+    };
+    let mut file = tempfile::NamedTempFile::new_in(&folder.0)?;
+    serde_json::to_writer(&mut file, &request)?;
+    file.as_file().sync_all()?;
+    file.persist(folder.request())
+        .map_err(|error| error.error)?;
+    Ok(())
+}
+
+/// The id of the clip at a position in the request. Its audio file is named after it.
+pub(super) fn clip(request: &Path, position: usize) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Clips {
+        items: Vec<Clip>,
+    }
+    #[derive(Deserialize)]
+    struct Clip {
+        audio: PathBuf,
+    }
+    let clips: Clips = serde_json::from_slice(&std::fs::read(request).ok()?).ok()?;
+    let name = clips.items.get(position)?.audio.file_stem()?.to_str()?;
+    Some(name.into())
+}

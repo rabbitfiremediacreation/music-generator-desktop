@@ -1,0 +1,48 @@
+use super::*;
+use crate::training::trainer;
+use std::collections::BTreeSet;
+
+/// Trains a small adapter from generated tones with the program and the weights of the
+/// environment, and stops and continues it in between.
+#[tokio::test]
+#[ignore = "requires a trainer and its weights, see docs/lora-training/auftraege.md"]
+async fn stable_audio_trains_stops_and_goes_on() {
+    let trainer = trainer::find("stable-audio-3").unwrap();
+    let installation = trainer::locate(trainer).expect("the trainer is not installed");
+    let lab = Lab::with(Studio::ready(3, 8).await, installation);
+    let options = Options {
+        steps: 60,
+        checkpoint_every: 20,
+        ..Length::Short.options(trainer, 3)
+    };
+    let id = jobs::start(lab.state(), &lab.studio.dataset, trainer.id, &options).unwrap();
+    let stop = async {
+        while lab.job(&id).completed < 25 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(jobs::stop(lab.state(), &id).unwrap());
+    };
+    tokio::join!(lab.work(), stop);
+    let stopped = lab.job(&id);
+    println!("{stopped:#?}");
+    assert_eq!((stopped.status, stopped.error), (Status::Stopped, None));
+    let last = *stopped.checkpoints.last().unwrap();
+    assert!((25..60).contains(&last));
+
+    jobs::resume(lab.state(), &id).unwrap();
+    lab.work().await;
+    let done = lab.job(&id);
+    println!("{done:#?}");
+    assert_eq!((done.status, done.error), (Status::Done, None));
+    let expected = BTreeSet::from([20, last, 40, 60]);
+    assert!(done.checkpoints.iter().eq(&expected));
+    assert!(done.peak_memory_bytes.unwrap() > 0);
+    for step in [None, Some(20), Some(last), Some(60)] {
+        let adapter = jobs::adapter(lab.db(), &id, step).unwrap();
+        for file in ["adapter_model.safetensors", "adapter_config.json"] {
+            assert!(adapter.join(file).metadata().unwrap().len() > 0);
+        }
+    }
+    let left = std::fs::read_dir(lab.folder(&id).join("work")).unwrap();
+    assert_eq!(left.count(), 1);
+}
