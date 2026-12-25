@@ -97,7 +97,11 @@ pub fn render(
 /// Open the window of an effect and play the excerpt through it, until the user closes the window
 /// or `close` becomes true. `on_state` receives the settings after changes and at the end. If the
 /// effect crashes, those it received last are still good.
-pub fn edit(job: &Edit, close: &AtomicBool, mut on_state: impl FnMut(State)) -> Result<(), Failure> {
+pub fn edit(
+    job: &Edit,
+    close: &AtomicBool,
+    mut on_state: impl FnMut(State),
+) -> Result<(), Failure> {
     let excerpt = File::open(job.excerpt)?;
     let request = Request::Edit {
         plugin: job.plugin,

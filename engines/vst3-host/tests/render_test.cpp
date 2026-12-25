@@ -4,6 +4,7 @@
 
 #include "hosting/problem.h"
 #include "hosting/render.h"
+#include "hosting/wave_file.h"
 
 using namespace vst3host;
 
@@ -27,6 +28,20 @@ TEST("a delayed effect returns the song with the same start and length") {
         CHECK(plugin->latency() == testLatency);
         CHECK(read(folder.file("out.wav")) == noise(frames));
     }
+}
+
+TEST("plug-ins are told that the song is processed offline") {
+    const TemporaryFolder folder;
+    renderNoise(*openEffect("test-effects", "Offline Only"), folder, "out.wav");
+    CHECK(read(folder.file("out.wav")) == read(folder.file("in.wav")));
+}
+
+TEST("the result keeps the sample rate") {
+    const TemporaryFolder folder;
+    const auto plugin = openEffect("test-effects", "Delayed Gain");
+    write(folder.file("in.wav"), noise(5000), 44100);
+    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), [](double) {});
+    CHECK(WaveReader(folder.file("out.wav")).rate() == 44100);
 }
 
 TEST("progress grows up to 1") {

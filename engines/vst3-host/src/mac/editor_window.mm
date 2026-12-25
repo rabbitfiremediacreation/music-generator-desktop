@@ -115,6 +115,7 @@ EditorWindow::~EditorWindow() {
 void EditorWindow::show() {
     // Without an entry in the Dock, but still able to come to the front and take text.
     [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+    [NSApp finishLaunching]; // The event loop only starts later.
     [parts_->window makeKeyAndOrderFront:nil];
     [NSApp activate];
 }

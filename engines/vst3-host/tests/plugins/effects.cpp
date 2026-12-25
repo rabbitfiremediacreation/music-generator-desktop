@@ -137,6 +137,17 @@ void returnNoNumbers(ProcessData& data) {
     data.outputs[0].channelBuffers32[0][0] = std::numeric_limits<float>::quiet_NaN();
 }
 
+/// Refuses to work for a host that does not announce offline processing everywhere.
+class OfflineOnly : public DelayedGain {
+public:
+    static FUnknown* create(void*) { return static_cast<IAudioProcessor*>(new OfflineOnly); }
+
+    tresult PLUGIN_API process(ProcessData& data) override {
+        const auto offline = processSetup.processMode == kOffline && data.processMode == kOffline;
+        return offline ? DelayedGain::process(data) : kResultFalse;
+    }
+};
+
 /// Refuses stereo, so the host must not offer it.
 class MonoOnly : public DelayedGain {
 public:
@@ -167,6 +178,7 @@ EFFECT(2, "Crash", Misbehaving<crash>)
 EFFECT(3, "Hang", Misbehaving<hang>)
 EFFECT(4, "No Numbers", Misbehaving<returnNoNumbers>)
 EFFECT(5, "Mono Only", MonoOnly)
+EFFECT(6, "Offline Only", OfflineOnly)
 DEF_CLASS2(INLINE_UID_FROM_FUID(controllerId), PClassInfo::kManyInstances, kVstComponentControllerClass,
            "Controller", 0, "", "1.2.3", kVstVersionString, Controller::create)
 END_FACTORY
