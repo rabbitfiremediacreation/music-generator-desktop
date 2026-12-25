@@ -2,7 +2,7 @@
 
 Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026, erste Ausbaustufe ohne Oberfläche, Warteschlange und Datenbank.
 
-Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 SFT**. Der Weg läuft vollständig lokal auf Apple Silicon. Der Code liegt in `scripts/desktop/training-runtime/ace-step/`.
+Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 SFT**. Der Weg läuft vollständig lokal auf Apple Silicon. Der Code liegt in `scripts/desktop/training-runtime/ace-step/`. Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](README.md).
 
 ## Ergebnis in Kürze
 
@@ -54,39 +54,14 @@ Der Runner ist deshalb keine Neuentwicklung des Verfahrens. Er verwendet Trainin
 - **Optimierer:** AdamW mit Gewichtsabnahme 0,01, Aufwärmen über höchstens 100 Schritte, danach Kosinus, Gradienten auf Norm 1,0 begrenzt
 - **Batchgröße:** Gradienten mehrerer einzelner Songs werden gemittelt. Der Speicherbedarf bleibt dadurch gleich, die Zeit je Schritt wächst entsprechend.
 
-## Aufruf und Protokoll
+## Eigenheiten im Protokoll
 
-```
-python -I runner.py probe
-python -I runner.py train anfrage.json
-```
-
-```json
-{
-  "base": "<Ordner mit den Dateien aus base.json>",
-  "items": [
-    {"audio": "<Datei>", "caption": "a calm piano piece", "lyrics": "[Verse]\n…", "language": "en", "bpm": 92, "key": "A minor"}
-  ],
-  "trigger": "zqblip",
-  "work": "<Arbeitsordner>",
-  "output": "<Zielordner>",
-  "options": {"rank": 32, "alpha": 64, "steps": 1500, "learning_rate": 0.0003, "batch_size": 1, "seed": 42, "checkpoint_every": 250}
-}
-```
-
-Pflicht sind je Aufnahme nur `audio` und `caption`. Ohne `lyrics` gilt die Aufnahme als instrumental. Aufnahmen dürfen 1 bis 600 Sekunden lang sein und bleiben unverändert.
-
-Die Ausgabe besteht aus einer JSON-Zeile je Ereignis (`progress`, `checkpoint`, `result`, `error`), Protokolle gehen nach stderr. Fehlercodes: `invalid_request`, `base_missing`, `base_mismatch`, `audio_unreadable`, `audio_too_long`, `checkpoint_mismatch`, `accelerator_missing`, `out_of_memory`, `training_diverged`, `preparation_failed`, `training_failed`. Betrifft ein Fehler eine einzelne Aufnahme, steht ihr Index in `item`.
-
-**Abbrechen:** Bei SIGTERM endet der laufende Schritt, der Runner speichert und beendet sich mit Code 143. Es folgt weder `result` noch `error`. Mit `MUSIC_TRAINING_LIFELINE=1` wirkt das Schließen von stdin genauso. Das ist für Windows gedacht und dort noch nicht geprüft.
-
-**Fortsetzen:** Derselbe Aufruf setzt beim Checkpoint fort. Haben sich Basis, Aufnahmen oder Optionen geändert, meldet der Runner `checkpoint_mismatch` und lässt den alten Stand liegen. Für einen neuen Lauf löscht die App `work/checkpoint.pt` und behält `work/cache`.
-
-**Zwischenspeicher:** Jede vorbereitete Aufnahme liegt unter einem Schlüssel aus Audioinhalt, Beschreibung, Songtext, Sprache, Tempo, Tonart und Triggerwort. Eine korrigierte Beschreibung kodiert nur diese eine Aufnahme neu.
+- **Zwischenspeicher:** Zum Schlüssel gehören hier auch Songtext und Sprache.
+- **Checkpoint:** Die Gewichte stehen nur im Ordner des Schritts, in fp32 und damit verlustfrei. `checkpoint.pt` ergänzt Optimierer und Lernratenplan. Fortsetzen ist deshalb bitgenau.
 
 ## Export
 
-`adapter_model.safetensors` enthält 384 Tensoren in fp32 im PEFT-Format (`base_model.model.…lora_A.weight` und `lora_B.weight`). `adapter_config.json` nennt `ACE-Music/acestep-v15-sft` samt Revision als Basis. Bei Rang 32 ist die LoRA 88 MB groß, ein Checkpoint 265 MB.
+`adapter_model.safetensors` enthält 384 Tensoren in fp32 im PEFT-Format (`base_model.model.…lora_A.weight` und `lora_B.weight`). `adapter_config.json` nennt `ACE-Music/acestep-v15-sft` samt Revision als Basis. Bei Rang 32 ist die LoRA und damit jeder Zwischenstand 88 MB groß. Dazu kommen einmalig 176 MB für `checkpoint.pt`.
 
 Am vorhandenen Rust-Code war keine Änderung nötig. Der Test `lora::trained_tests` prüft das mit einer echten LoRA: Zuordnung zur SFT-Familie, Prüfsummen, Auflösung für die Engine und Ablehnung für das Base-Modell. Für den Nutzer fehlt noch ein Weg in die App, denn der lokale Import nimmt bisher nur LoRAs für Flash an.
 
@@ -144,7 +119,7 @@ Die Zeiten stammen von einem Rechner, auf dem nebenher andere Arbeit lief, und s
 
 ### Abbrechen und Fortsetzen
 
-30 Schritte am Stück und 30 Schritte mit SIGTERM nach Schritt 12 ergaben dieselben Verluste und dieselbe SHA-256-Prüfsumme der LoRA. Der abgebrochene Lauf sicherte Schritt 13 und endete nach 0,9 Sekunden.
+30 Schritte am Stück und 30 Schritte mit SIGTERM nach Schritt 14 ergaben dieselbe SHA-256-Prüfsumme der LoRA. Der abgebrochene Lauf sicherte Schritt 15 und endete nach 1,1 Sekunden mit Code 143.
 
 ### Größe der Laufzeit
 
@@ -173,7 +148,7 @@ Der Testdatensatz ist vollständig synthetisch (`demo_dataset.py`) und enthält 
 1. Python 3.11 anlegen und `pip install --require-hashes --no-deps -r requirements-macos-arm64.txt` ausführen.
 2. Das Archiv aus `trainer.json` laden, die Prüfsumme vergleichen und nur den Ordner `acestep` nach `site-packages` kopieren.
 3. Die Dateien aus `base.json` in einen gemeinsamen Ordner laden, zusammen 5,9 GiB (6,3 GB).
-4. Testdaten mit `python -I demo_dataset.py <Ordner>` erzeugen und daraus eine Anfrage mit den Optionen oben schreiben.
+4. Testdaten mit `python -I demo_dataset.py <Ordner>` erzeugen und daraus eine [Anfrage](README.md#aufruf) schreiben.
 5. `python -I runner.py train anfrage.json` starten. Das Training braucht kein Netz.
 6. Den Rust-Test ausführen:
 
@@ -181,5 +156,3 @@ Der Testdatensatz ist vollständig synthetisch (`demo_dataset.py`) und enthält 
 MUSIC_LORA_QA_TRAINED=<Zielordner> MUSIC_LORA_QA_BASE=<acestep-v15-sft-Q8_0.gguf> \
   cargo test --manifest-path src-tauri/Cargo.toml --lib a_trained_adapter -- --ignored
 ```
-
-Die Tests des Runners laufen mit `python -m unittest discover -s scripts/desktop/training-runtime/ace-step`. Ohne die Laufzeit überspringen sie die vier Fälle, die PyTorch brauchen.

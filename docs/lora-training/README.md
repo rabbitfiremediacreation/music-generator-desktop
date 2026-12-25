@@ -1,0 +1,116 @@
+# LoRA-Training
+
+Aus eigenen Aufnahmen und Beschreibungen entsteht lokal eine LoRA, die die Engines der App laden. Je Modell gibt es einen Runner auf Basis des offiziellen Trainers. Alle Runner folgen demselben Protokoll, damit die App sie gleich steuern kann. Datensätze, Warteschlange und Oberfläche gehören nicht zu diesem Teil.
+
+| Modell | Ordner | Trainer | Gerät | Gewichte | Besonderheit |
+| --- | --- | --- | --- | --- | --- |
+| [ACE-Step 1.5 SFT](ace-step.md) | `ace-step` | Side-Step, PyTorch, Python 3.11 | `mps`, `cuda` ungeprüft | 5,9 GiB | Fortsetzen ist bitgenau |
+| [Stable Audio 3 Small Music](stable-audio-3.md) | `stable-audio-3` | offizieller MLX-Trainer, Python 3.12 | `metal` | 1,7 GB | instrumental, ohne Zustand des Optimierers |
+
+Andere Modelle bewertet [weitere-modelle.md](weitere-modelle.md).
+
+## Aufbau
+
+Der Code liegt in `scripts/desktop/training-runtime/`. `common/` enthält alles Gemeinsame: Ereignisse, Anfrage, Stopp, Checkpoints, Prüfung der Basis und den Ablauf der Vorbereitung. Ein Trainerordner enthält nur das Modellspezifische.
+
+**Installation:** Die App kopiert `common/` und den Ordner eines Trainers mit unveränderten Namen nebeneinander in denselben Ordner, genau wie im Repository.
+
+Jeder Trainerordner beschreibt seine Downloads im selben Format. `trainer.json` nennt das Quellarchiv und darin den benötigten Ordner `package`, `base.json` alle Gewichte mit ihrem Pfad unterhalb von `base`. Beide enthalten Adresse, Größe und SHA-256. Wohin `package` gehört, unterscheidet sich:
+
+- ACE-Step: `acestep` nach `site-packages`
+- Stable Audio: `optimized/mlx` nach `stable-audio-3/upstream/optimized/mlx`
+
+## Aufruf
+
+```
+python -I <Trainerordner>/runner.py probe
+python -I <Trainerordner>/runner.py train anfrage.json
+```
+
+`probe` prüft, ob die Laufzeit vollständig ist und eine Grafikeinheit findet. Gewichte braucht es dafür nicht.
+
+```json
+{
+  "base": "<Ordner mit den Dateien aus base.json>",
+  "items": [
+    {"audio": "<Datei>", "caption": "a calm piano piece", "lyrics": "[Verse]\n…", "language": "en", "bpm": 92, "key": "A minor"}
+  ],
+  "trigger": "zqblip",
+  "work": "<Arbeitsordner>",
+  "output": "<Zielordner>",
+  "options": {"rank": 32, "alpha": 64, "steps": 1500, "learning_rate": 0.0003, "batch_size": 1, "seed": 42, "checkpoint_every": 250}
+}
+```
+
+- Pflicht sind je Aufnahme `audio` und `caption`. `trigger` ist optional, alle `options` sind Pflicht. Unbekannte Felder in `items` und `options` lehnt der Runner ab.
+- `bpm` (1 bis 999), `rank` (1 bis 512) und `alpha` (1 bis 4096) sind ganze Zahlen. Die Obergrenzen passen zu allen LoRA-Ladern der App.
+- Ohne `lyrics` gilt eine Aufnahme als instrumental. **Stable Audio ignoriert `lyrics` und `language`.**
+- Aufnahmen dürfen 1 bis 600 Sekunden lang sein und bleiben unverändert.
+
+## Ereignisse
+
+Auf stdout steht eine JSON-Zeile je Ereignis, alles andere geht nach stderr.
+
+| `type` | Felder |
+| --- | --- |
+| `probe` | `base` (Revision der Gewichte), `device`, `versions` (Paketname → Version) |
+| `progress` | `phase`, `completed`, `total`, während des Trainings auch `loss` |
+| `checkpoint` | `step`, `folder` |
+| `result` | `weights`, `config`, `peak_memory_bytes`, `seconds` je Phase |
+| `error` | `code`, bei einer einzelnen Aufnahme auch `item`, ihr Index ab 0 |
+
+Die Phasen heißen `prepare`, `cache` und `train`. `prepare` und `cache` zählen Aufnahmen, `train` zählt Schritte. Jede Phase beginnt mit einem Ereignis für den erreichten Stand: `completed` ist 0, bei `cache` die Zahl der schon vorbereiteten Aufnahmen und bei `train` der Schritt, an dem ein Lauf fortsetzt. Dieses erste Ereignis hat kein `loss`.
+
+`peak_memory_bytes` ist auf dem Mac die Spitze des ganzen Prozesses, wie sie auch die Aktivitätsanzeige zählt. `seconds` gilt für den aktuellen Aufruf.
+
+## Ende und Fehler
+
+| Exit-Code | Bedeutung | Letztes Ereignis |
+| --- | --- | --- |
+| 0 | fertig | `result` oder `probe` |
+| 1 | Fehler | `error` |
+| 143 | gestoppt | weder `result` noch `error` |
+
+| Fehlercode | Ursache |
+| --- | --- |
+| `invalid_request` | Aufruf oder Anfrage ist unvollständig oder ungültig |
+| `base_missing` | Gewichte fehlen |
+| `base_mismatch` | Gewichte passen nicht zur Prüfsumme |
+| `audio_unreadable` | Aufnahme fehlt, ist nicht lesbar oder kürzer als eine Sekunde |
+| `audio_too_long` | Aufnahme ist länger als 600 Sekunden |
+| `checkpoint_mismatch` | Der gespeicherte Stand gehört zu anderen Eingaben |
+| `accelerator_missing` | keine unterstützte Grafikeinheit |
+| `out_of_memory` | Speicher reicht nicht |
+| `training_diverged` | Verlust ist keine endliche Zahl mehr |
+| `training_failed` | alles andere, Ursache steht im Protokoll |
+
+**Stoppen:** Die App sendet SIGTERM. Mit `MUSIC_TRAINING_LIFELINE=1` wirkt das Schließen von stdin genauso, das ist der Weg für Windows. Während `prepare` und `cache` endet der Runner sofort und behält fertig vorbereitete Aufnahmen. Während `train` beendet er den laufenden Schritt, speichert ihn als Checkpoint und meldet ihn. Vor dem ersten Schritt gibt es nichts zu speichern. Trifft der Stopp erst nach dem letzten Schritt ein, kann der Lauf noch mit `result` enden.
+
+## Arbeitsordner
+
+| Pfad in `work` | Inhalt |
+| --- | --- |
+| `cache/` | vorbereitete Aufnahmen |
+| `checkpoints/step-<n>/` | `adapter_model.safetensors` und `adapter_config.json`, fertig zum Anhören |
+| `checkpoints/fingerprint.json` | Basis, Aufnahmen und Optionen des Laufs |
+| `checkpoints/checkpoint.pt` | nur ACE-Step: Optimierer und Lernratenplan des letzten Checkpoints |
+
+- **Zwischenstände:** Jeder Checkpoint ist eine vollständige LoRA im selben Format wie das Ergebnis. Sie sind zum Vergleichen nach Gehör gedacht, denn der letzte Schritt ist oft nicht der beste.
+- **Ergebnis:** `output` verweist per Hardlink auf die Dateien des letzten Checkpoints und belegt keinen zusätzlichen Platz. Auf einem anderen Datenträger entsteht eine Kopie. `work` darf danach gelöscht werden.
+- **Fortsetzen:** Derselbe Aufruf setzt am letzten Checkpoint fort. Haben sich Basis, Aufnahmen, ihre Reihenfolge, Texte oder Optionen geändert, meldet der Runner `checkpoint_mismatch` und lässt den alten Stand liegen.
+- **Neu beginnen:** `work/checkpoints` löschen. Der Cache bleibt.
+- **Aufräumen:** Ältere `step-<n>` darf die App einzeln löschen. Den höchsten braucht das Fortsetzen.
+- **Cache:** Der Schlüssel entsteht aus Basis, Audioinhalt und allen verwendeten Texten. Eine korrigierte Beschreibung bereitet nur diese eine Aufnahme neu vor, ein anderes Triggerwort alle.
+
+## Tests
+
+Sie brauchen weder Gewichte noch zusätzliche Pakete und laufen im Workflow `desktop.yml`:
+
+```
+cd scripts/desktop/training-runtime
+python3.11 -m unittest discover -s common -t .
+python3.11 -m unittest discover -s ace-step
+python3.11 -m unittest discover -s stable-audio-3
+```
+
+Fälle, die PyTorch oder NumPy brauchen, werden ohne diese Pakete übersprungen. In der Laufzeit von ACE-Step laufen auch sie.
