@@ -1,21 +1,22 @@
 # LoRA-Training: weitere Modelle
 
-Recherche zu den Issues #331 bis #337 aus Epic #325, Stand 24. Dezember 2026. ACE-Step (#329) und Stable Audio 3 (#330) werden getrennt behandelt.
+Recherche zu den Issues #331 bis #337 aus Epic #325, Stand 24. Dezember 2026. YuE2 wurde am 25. Dezember auf einem M5 Pro nachgemessen. ACE-Step (#329) und Stable Audio 3 (#330) werden getrennt behandelt.
 
-Die Frage je Modell: Gibt es einen reproduzierbaren lokalen Trainingsweg, den die App anbieten kann? Unterstützt ist ein Modell laut Epic erst, wenn der Export funktioniert, die mitgelieferte Engine ihn offline lädt und ein Hörvergleich mit zurückgehaltenem Material vorliegt. **Diese drei Nachweise fehlen hier für jedes Modell.** Es wurde nichts trainiert, kein Trainer ausgeführt und kein Modell geladen.
+Die Frage je Modell: Gibt es einen reproduzierbaren lokalen Trainingsweg, den die App anbieten kann? Unterstützt ist ein Modell laut Epic erst, wenn der Export funktioniert, die mitgelieferte Engine ihn offline lädt und ein Hörvergleich mit zurückgehaltenem Material vorliegt. **Keines der Modelle hier hat bisher alle drei Nachweise.** Nur für YuE2 wurde ein Trainer ausgeführt ([Messung auf dem M5 Pro](#messung-auf-dem-m5-pro)). Alles andere beruht auf Lesen.
 
 So sind die Angaben gekennzeichnet:
 
 - **[Code]** im Quelltext am genannten Commit gelesen
 - **[Autor]** Angabe aus README, Modellkarte oder Issue, nicht nachgeprüft
 - **[Schluss]** aus dem Code abgeleitet, nicht ausprobiert
+- **[Messung]** auf einem M5 Pro mit 64 GB selbst gemessen
 
 ## Übersicht
 
 | Modell | Trainer und Commit | Trainingsbasis | Hardware | Passt der Export zum Loader? | Urteil |
 | --- | --- | --- | --- | --- | --- |
-| YuE2 (#331) | [HOT-Step-CPP][hot] `8eae140d`, Alternative [ai-toolkit][aitk] `68b84365` | `m-a-p/YuE2-3B`, dieselbe Basis wie in der App | Metal-Läufe auf M1 Max bis M4 Pro [Autor], M5 offen | Ja, nach Namen und Aufbau, nur als normale LoRA | `umsetzbar auf dem Mac` |
-| HeartMuLa 3B (#332) | [HOT-Step-CPP][hot] `8eae140d` | `HeartMuLa/HeartMuLa-oss-3B`, gleiche Gewichte wie in der App | CUDA, 10,4 bis 15,4 GiB [Autor] | Nein, GGUF muss nach PEFT umgeschrieben werden | `offen: Trainingslauf auf Metal und Konverter GGUF → PEFT` |
+| YuE2 (#331) | [HOT-Step-CPP][hot] `8eae140d`, Alternative [ai-toolkit][aitk] `68b84365` | `m-a-p/YuE2-3B`, dieselbe Basis wie in der App | M5 Pro: Gradienten korrekt, rund 15 s je Song und Schritt, etwa 11 GB [Messung] | Ja, nach Namen und Aufbau, nur als normale LoRA | `umsetzbar auf dem Mac` |
+| HeartMuLa 3B (#332) | [HOT-Step-CPP][hot] `8eae140d` | `HeartMuLa/HeartMuLa-oss-3B`, gleiche Gewichte wie in der App | CUDA, 10,4 bis 15,4 GiB [Autor] | Nein, GGUF muss nach PEFT umgeschrieben werden | `offen: Trainingslauf auf Metal ohne Tensor-API und Konverter GGUF → PEFT` |
 | MusicGen Small (#333) | [musicgen-dreamboothing][mgdb] `a94bcf90` | `facebook/musicgen-small`, dieselbe Basis | 10 GB auf A100 für ein größeres Modell [Autor], kein CUDA-Zwang im Trainingsweg | Ja, gleiches Format wie der geprüfte Afrobeats-Adapter | `umsetzbar auf dem Mac` |
 | MiniMax Music 3, DiT (#334) | [Music-3-Lora][thugie] `a362ea00` | `Comfy-Org/MiniMax-Music-3`, FP16-Umpackung | Windows und NVIDIA | Tensoren ja, `adapter_config.json` fehlt | `umsetzbar nur mit CUDA (hier nicht prüfbar)` |
 | MiniMax Music 3, Global LM (#335) | [HOT-Step-CPP][hot] `8eae140d` | MiniMax-LM als GGUF | CUDA ab etwa 11 GB, ein Mac-Lauf auf M4 Pro 64 GB [Autor] | Präfix und Konfiguration müssen angepasst werden | `offen: Trainingslauf auf M5, Exportkonverter und Freigabe aus #129` |
@@ -44,15 +45,58 @@ Kein Issue nennt dieses Projekt. Es enthält mit `ace-train` ein C++/ggml-Progra
 
 ### Risiko auf dem M5
 
-Das betrifft unseren Prüfrechner direkt.
+Ab dem M5 schaltet ggml die Tensor-API von Metal ein (`ggml-metal-device.m:1172`). Der Verdacht war, dass kleine Gradienten dabei in halber Genauigkeit unbemerkt verloren gehen. Vor einer Korrektur wich die Gradientennorm auf einem M2 Max um bis zu 43 % von CUDA ab ([#396](https://github.com/scragnog/HOT-Step-CPP/issues/396)). [Autor]
 
-- Ab dem M5 schaltet ggml die Tensor-API von Metal ein (`ggml-metal-device.m:1172`). Matrixmultiplikationen laufen dann in halber Genauigkeit, auch in Trainingsgraphen (`ggml-metal-ops.cpp:3445`). [Code]
-- Kleine Gradienten gehen dabei verloren. Vor einer Korrektur wich die Gradientennorm auf einem M2 Max um bis zu 43 % von CUDA ab ([#396](https://github.com/scragnog/HOT-Step-CPP/issues/396)). [Autor]
-- HOT-Step weicht ab dem M5 auf einen langsameren, genauen Weg aus, aber nur bei ACE-Step (`ace-train.cpp:2073`). YuE2, HeartMuLa und der MiniMax-DiT setzen `GGML_BACKWARD_MM=1` ohne diese Prüfung. [Code]
-- Das Flash-Training bricht auf dem M5 absichtlich ab, weil die Recheneinheiten dort noch nicht geprüft sind (`docs/user/training/flash.md`). Für YuE2 fehlt ein solcher Hinweis.
-- Mit aktiver Tensor-API fehlen außerdem Operationen für den Rückwärtslauf von Softmax und Cross-Entropy. [Code]
+**Für YuE2 bestätigt sich das nicht.** [Messung] Der Grund steht im Shader `mul_mm.metal`: Die Tensor-API rundet nur den ersten Faktor, also die Gewichte. Der zweite Faktor, im Rückwärtslauf der Gradient, bleibt F32. Bei BF16-Gewichten bleibt auch der erste Faktor BF16 und behält damit seinen Wertebereich. [Code]
 
-`GGML_METAL_TENSOR_DISABLE=1` sollte das umgehen, bei YuE2 zusätzlich `YUE2_AITK_PRECISION=strict-f32`. [Schluss] **Belege für einen M5 habe ich nicht gefunden.** Auch der Kommentar in `ace-train.cpp:2066` sagt, dass diese Geräte nicht gemessen sind. Ein Lauf ohne Absturz genügt nicht als Nachweis. Die Gradienten müssen gegen CPU oder strenges F32 verglichen werden.
+Für die anderen Trainer bleibt zu beachten:
+
+- Mit aktiver Tensor-API sperrt ggml den Rückwärtslauf von Softmax und Cross-Entropy (`ggml-metal-device.m`, `ggml_metal_hs_pipeline_ok`). YuE2 braucht diese Operationen nicht, HeartMuLa schon. [Code]
+- Ohne Tensor-API rundet der Kern für F16-Gewichte auch den zweiten Faktor auf halbe Genauigkeit. Dort könnten kleine Gradienten verloren gehen. BF16-Gewichte sind nicht betroffen. [Schluss]
+- Bei ACE-Step sind die Gewichte F32, und dort verfälscht die Tensor-API die Gradienten um rund 9 %. Ohne sie stimmen sie ([Messung](ace-step.md#ace-train-als-ersatz-für-den-python-trainer)). Das Flash-Training bricht ab dem M5 absichtlich ab, das habe ich nicht geprüft.
+
+### Messung auf dem M5 Pro
+
+**Aufbau.** M5 Pro, 64 GB, macOS 26, `ace-train` am Commit `8eae140d`. Basis ist das BF16-GGUF aus unserem Katalog, LoRA mit Rang und Alpha 16 auf allen 224 Zielmodulen. Alle Varianten rechnen denselben Batch mit denselben Startgewichten. Ein kleiner lokaler Patch für `--fixture-replay` gibt alle 448 Gradiententensoren aus. Die Audiodaten sind selbst erzeugte Synthesizer-Clips.
+
+**Referenz** ist die CPU in vollem F32, ohne die BF16-Rundungen, die zum Rezept des Trainers gehören. Die numerische Ableitung des Verlusts, auf Metal ohne Tensor-API im selben F32-Modus gerechnet, weicht nur 0,3 % von der analytischen ab.
+
+| Variante (16 s Audio) | Fehler gesamt | Median je Tensor | Größter je Tensor | 1 − Kosinus |
+| --- | --- | --- | --- | --- |
+| CPU, `strict-f32` | 0,75 % | 2,1 % | 9,2 % | 2,8e-5 |
+| CPU, Standard (BF16) | 0,88 % | 2,1 % | 11,4 % | 3,4e-5 |
+| **Metal, Standard** | **0,83 %** | **2,2 %** | **13,7 %** | **3,2e-5** |
+| Metal, `strict-f32` | 0,72 % | 2,1 % | 7,0 % | 2,6e-5 |
+| Metal ohne Tensor-API | 0,75 % | 2,1 % | 9,8 % | 2,8e-5 |
+| Metal ohne Tensor-API, `strict-f32` | 0,84 % | 2,1 % | 9,4 % | 3,2e-5 |
+
+„Fehler“ ist der relative L2-Abstand. Alle Varianten liegen gleich weit von der Referenz entfernt, die CPU eingeschlossen. Der Abstand kommt also aus der gewollten BF16-Rundung und nicht von der GPU. Schaltet man die Rundung per Patch ab, bleibt der reine Rechenfehler übrig:
+
+| Ohne BF16-Rundung, `strict-f32` | Fehler gesamt | Median je Tensor | Größter je Tensor |
+| --- | --- | --- | --- |
+| CPU | 0,21 % | 0,54 % | 2,5 % |
+| **Metal mit Tensor-API** | **0,18 %** | **0,15 %** | **0,6 %** |
+| Metal ohne Tensor-API | 0,22 % | 0,55 % | 2,9 % |
+
+**Längere Songs.** Bei 60 s Audio weichen Metal im Standard, Metal mit `strict-f32` und Metal ohne Tensor-API je 1,1 % von der F32-Referenz ab (1 − Kosinus 5,8e-5). Bei einem ganzen Song mit 3 Minuten unterscheiden sich die Metal-Varianten untereinander um höchstens 1,0 %. Dafür fehlt die CPU-Referenz, der Lauf war nach 18 Minuten nicht fertig und wurde abgebrochen.
+
+Kein Gradient war NaN, unendlich oder genau null. Der Test des Projekts (`yue2-train-gemm-precision-test`) besteht mit und ohne Tensor-API, braucht auf Metal aber `GGML_BACKWARD_MM=1`, sonst bricht er mit `unsupported op 'OUT_PROD'` ab. `ace-train` setzt die Variable selbst.
+
+**Trainingslauf.** 30 Schritte auf vier Clips zu 40 s, Standardeinstellungen, AdamW mit 1e-4:
+
+| | Wert |
+| --- | --- |
+| Zeit je Schritt, 40-s-Clip | 3,4 s |
+| Zeit je Schritt, Song mit 3 Minuten, NAR-Ausschnitt 60 s (Standard) | 13 bis 16 s |
+| Speicherspitze | 11 GB Footprint, 16 GB einschließlich eingeblendeter Modelldatei |
+| Verlust, Mittel Schritt 1–5 gegen 26–30 | AR 4,15 → 3,69, NAR 1,01 → 0,58 |
+
+- **Export:** `adapter.safetensors` mit 448 BF16-Tensoren, je 112 Paaren für AR und NAR. Namen, Formen und Rang erfüllen die Regeln aus `yue2.rs` und `tensors.rs`, geprüft am Dateikopf mit einem nachgebauten Skript, nicht mit der App. Alpha steht in den Metadaten, `yue2.cpp` liest es dort (`src/adapter.h`).
+- **Abbruch:** Nach `SIGINT` schreibt das Programm den Checkpoint des laufenden Schritts und endet nach rund 4 s mit Code 130.
+- **Fortsetzen:** Abbruch bei Schritt 12 und `--resume` bis 30 ergeben bitgenau denselben Adapter wie der durchgehende Lauf.
+- **Vorbereitung:** `yue2-preprocess`, `yue2-tokenize` und `yue2-prepare-aitk` liefen vollständig nativ, ohne Python und ohne `trust_remote_code`. Verwendet wurden die umgewandelten Dateien aus `scragnog/YuE2-GGUF`@`a4a9c91e`. Das Lead-Sheet aus SheetSage2 fehlt in diesem Test, die Clips sind instrumental.
+
+**Fazit: `ace-train` rechnet auf dem M5 Pro korrekte Gradienten für YuE2, und zwar in der Standardeinstellung.** `GGML_METAL_TENSOR_DISABLE=1` und `YUE2_AITK_PRECISION=strict-f32` sind nicht nötig. Ohne Tensor-API dauert ein Schritt etwa ein Drittel länger.
 
 ## YuE2 (#331)
 
@@ -75,17 +119,26 @@ Alpha steht nur in den Metadaten (`yue2-aitk-adapter-io.h:85-160`). Unser Loader
 - Den kombinierten Export verwenden. Die getrennten nativen Dateien heißen `blk.N.attn_q` und werden abgelehnt.
 - Ohne Companion-Adapter trainieren, sonst braucht ihn auch die Wiedergabe.
 
-**Hardware.** Die Anleitung nennt nur CUDA und Vulkan. Für Metal gibt es Berichte aus Issues, alle [Autor]:
+**Hardware.** Die Anleitung nennt nur CUDA und Vulkan. Für Metal gibt es unsere Messung und Berichte aus Issues [Autor]:
 
 | Gerät | Zeit je Schritt | Quelle |
 | --- | --- | --- |
+| M5 Pro, 64 GB | 13 bis 16 s je Song mit 3 Minuten, 60-s-Ausschnitt | [Messung](#messung-auf-dem-m5-pro) |
 | M4 Pro, 64 GB | 74 bis 125 s, vollständige Läufe bis 370 Schritte | [#218](https://github.com/scragnog/HOT-Step-CPP/issues/218), [#240](https://github.com/scragnog/HOT-Step-CPP/issues/240) |
 | M1 Max, 64 GB | 232 bis 275 s je ganzem Song, etwa 142 s mit Ausschnitt, Spitze etwa 13,5 GB | [#293](https://github.com/scragnog/HOT-Step-CPP/issues/293) |
 | M2 Max | etwa 56 s, Loss stimmt auf rund vier Stellen mit CUDA überein | [#431](https://github.com/scragnog/HOT-Step-CPP/issues/431), [#240](https://github.com/scragnog/HOT-Step-CPP/issues/240) |
 
-370 Schritte dauern damit auf dem M4 Pro rund 8 bis 13 Stunden. Für 16 GB gibt es keinen Beleg.
+Ein Schritt ist dabei nicht überall gleich groß, die Berichte sind älter und nutzen andere Einstellungen. Die Voreinstellungen von HOT-Step mitteln mehrere Songs je Schritt. Hochgerechnet auf dem M5 Pro mit 15 s je Song, ohne Vorbereitung und Hörproben:
 
-**Alternative in Python.** ai-toolkit (MIT) enthält seit Kurzem eine YuE2-Erweiterung mit AR- und NAR-Verlust. Sie exportiert dieselben Schlüssel, setzt Alpha gleich Rang und schreibt keine Alpha-Tensoren. Auch das passt zum Loader. [Code] Die CUDA-Beschleunigung ist an das Gerät gekoppelt, und für macOS gibt es ein als experimentell bezeichnetes Startskript. Vom ggml-Risiko auf dem M5 ist dieser Weg nicht betroffen. Dagegen sprechen:
+| Voreinstellung | Schritte × Songs | Dauer |
+| --- | --- | --- |
+| Fast | 100 × 4 | etwa 1,7 Stunden |
+| Balanced | 200 × 4 | etwa 3,3 Stunden |
+| Thorough | 300 × 8 | etwa 10 Stunden |
+
+Für 16 GB gibt es keinen Beleg. Bei 11 GB Footprint wird es dort neben System und App eng.
+
+**Alternative in Python.** ai-toolkit (MIT) enthält seit Kurzem eine YuE2-Erweiterung mit AR- und NAR-Verlust. Sie exportiert dieselben Schlüssel, setzt Alpha gleich Rang und schreibt keine Alpha-Tensoren. Auch das passt zum Loader. [Code] Die CUDA-Beschleunigung ist an das Gerät gekoppelt, und für macOS gibt es ein als experimentell bezeichnetes Startskript. Dagegen sprechen:
 
 - Einen YuE2-Lauf auf MPS habe ich nirgends gefunden.
 - Der Tokenizer lädt MERT mit `trust_remote_code=True` (`tokenizer.py:122`). Für den Offline-Betrieb müsste dieser Code gepinnt und mitgeliefert werden.
@@ -97,9 +150,9 @@ Alpha steht nur in den Metadaten (`yue2-aitk-adapter-io.h:85-160`). Unser Loader
 - [ComfyUI-FL-YuE2](https://github.com/filliptm/ComfyUI-FL-YuE2/tree/aa66e121798698f04e82f7dab7e50707968ec37c) (Apache-2.0) hat eine vollständige Schleife (`trainer.py:439`), ist aber fest auf CUDA und ComfyUI ausgelegt. Der Knoten für Beschreibungen lädt Audio zu Google Gemini hoch und darf bei uns nicht verwendet werden.
 - YuE2-Studio liefert selbst `ace-train` aus, bisher nur für Windows mit CUDA.
 
-**Urteil: `umsetzbar auf dem Mac`**, vorbehaltlich der Prüfung auf dem M5.
+**Urteil: `umsetzbar auf dem Mac`**, auf dem M5 Pro nachgemessen.
 
-**Nächster Schritt:** `ace-train` auf dem M5 Pro bauen und einen festen Batch dreimal rechnen: Standard, ohne Tensor-API, auf der CPU. Stimmen die Gradienten, folgt ein kurzer Lauf mit Export und Import in die App. Weichen sie ab, denselben Test mit ai-toolkit machen.
+**Nächster Schritt:** Adapter für `ace-train` an den Runner-Vertrag, danach Import eines trainierten Adapters in die App und Hörvergleich mit Gesang und zurückgehaltenem Material.
 
 ## HeartMuLa 3B (#332)
 
@@ -107,7 +160,10 @@ Alpha steht nur in den Metadaten (`yue2-aitk-adapter-io.h:85-160`). Unser Loader
 
 **Trainer.** `ace-train heartmula-train` trainiert q, k, v und output in 28 Schichten. Der Verlust ist die mittlere Cross-Entropy über acht Codebücher, der eingefrorene lokale Decoder ist beteiligt. Voreinstellung: Rang und Alpha 64, AdamW mit 1e-4. Der Ablauf ist in `engine/docs/HEARTMULA_TRAINING_CONTRACT.md` genau beschrieben.
 
-**Hardware.** Die Anleitung sagt ausdrücklich, dass Metal, Vulkan und CPU HeartMuLa noch nicht trainieren. Im Code habe ich keine Sperre für Metal gefunden, und die nötigen Operationen sind ohne Tensor-API vorhanden. [Schluss] Ein Mac-Lauf ist nicht bekannt.
+**Hardware.** Die Anleitung sagt ausdrücklich, dass Metal, Vulkan und CPU HeartMuLa noch nicht trainieren. Im Code habe ich keine Sperre für Metal gefunden. Ein Mac-Lauf ist nicht bekannt. Die [Messung für YuE2](#messung-auf-dem-m5-pro) zeigt, dass die gemeinsamen Matrixkerne mit BF16-Gewichten auf dem M5 richtig rechnen. Für den ganzen HeartMuLa-Graphen gilt sie nicht. Auf dem M5 sind voraussichtlich zwei Einstellungen nötig: [Schluss]
+
+- `GGML_METAL_TENSOR_DISABLE=1`, weil sonst der Rückwärtslauf von Softmax und Cross-Entropy fehlt.
+- `--weights bf16` statt des voreingestellten `f16`, weil der F16-Kern ohne Tensor-API kleine Gradienten verlieren kann.
 
 **Export.** Eine GGUF-Datei mit Namen wie `backbone.layers.N.attn.q_proj.weight.lora_a` (`heartmula-train-state.h:161-202`). Für unseren Loader ist nötig:
 
@@ -121,9 +177,9 @@ Alpha steht nur in den Metadaten (`yue2-aitk-adapter-io.h:85-160`). Unser Loader
 - [ryangroth5/heart-mula-lora](https://github.com/ryangroth5/heart-mula-lora/tree/5fb214b000b5a75295ef15ae03646372a871d519) hat keine Lizenz und zwei schwere Fehler. [Code] `encode_dataset.py:76-89` gibt umsortierte Mel-Werte in den Quantisierer, statt den HeartCodec-Encoder zu verwenden. `train_lora.py:95-112` und `:262-267` bewerten jeden Frame an der Position, an der er selbst als Eingabe anliegt. Das Modell lernt so, seine Eingabe zu kopieren. Ein sinkender Loss sagt hier nichts aus.
 - [valdj/Heartmula-LORA-Script](https://huggingface.co/valdj/Heartmula-LORA-Script/tree/24a7b1169c82885f02c8095f192c34f792db7d37) (18. Dezember, Apache-2.0 laut Karte) verschiebt die Ziele richtig. Es trainiert aber zusätzlich Decoder, Projektion und Ausgabeköpfe, was unser Loader nicht annimmt. CUDA und Windows-Pfade sind fest eingetragen, die Audio-Tokens muss man selbst erzeugen.
 
-**Urteil: `offen: Trainingslauf auf Metal und Konverter GGUF → PEFT`**
+**Urteil: `offen: Trainingslauf auf Metal ohne Tensor-API und Konverter GGUF → PEFT`**
 
-**Nächster Schritt:** Nach dem M5-Test für YuE2 dieselbe Binärdatei mit `heartmula-train --selftest` auf Metal gegen die Referenzwerte prüfen.
+**Nächster Schritt:** Dieselbe Binärdatei mit `heartmula-train --selftest` und den beiden Einstellungen auf Metal prüfen. Die Referenzwerte muss vorher `heartmula-train-reference.py` erzeugen, sie liegen dem Projekt nicht bei.
 
 ## MusicGen Small (#333)
 
@@ -251,8 +307,8 @@ Die README (`2adbefaa`) kündigt an: „Future updates will support supervised f
 
 ## Empfohlene Reihenfolge
 
-1. **YuE2.** Größter Nutzen, weil ganze Songs mit Gesang möglich sind. Es gibt Mac-Läufe Dritter, und der Loader passt ohne Konverter. Der M5-Test kommt zuerst und entscheidet auch über HeartMuLa und das MiniMax-LM.
-2. **MusicGen Small.** Kleinster Aufwand, Python wie im geplanten Vertrag und ein bereits geprüftes Exportformat. Kann unabhängig vom M5-Test beginnen.
+1. **YuE2.** Größter Nutzen, weil ganze Songs mit Gesang möglich sind. Der Trainer rechnet auf dem M5 Pro korrekt, und der Loader passt ohne Konverter.
+2. **MusicGen Small.** Kleinster Aufwand, Python wie im geplanten Vertrag und ein bereits geprüftes Exportformat. Kann unabhängig von YuE2 beginnen.
 3. **Mimetic A0.** Gute Lizenz und vorhandene Laufzeit. Sinnvoll nach #330, wenn dessen Runner wiederverwendbar ist.
 4. **HeartMuLa.** Gute Lizenz und ganze Songs, aber noch kein bekannter Mac-Lauf. Baut auf dem Adapter für `ace-train` aus Schritt 1 auf.
 5. **MiniMax, Global LM.** Erst nach der Freigabe in #129.
@@ -262,7 +318,8 @@ DiffRhythm 2, MAGNeT, Text2midi, MuLaCover und Magenta RealTime 2 würde ich vor
 
 ## Was offen bleibt
 
-- Ob das Training mit ggml auf dem M5 korrekt rechnet, mit und ohne Tensor-API.
+- Ob HeartMuLa und die MiniMax-Trainer auf dem M5 korrekt rechnen. Gemessen ist nur YuE2 mit normaler LoRA auf dem BF16-GGUF, nicht mit quantisierter Basis, LoKr oder DoRA.
+- Ob sich ein langer YuE2-Lauf über Stunden stabil verhält. Der Test hatte 30 Schritte.
 - Speicherbedarf und Dauer auf Macs mit 16 bis 36 GB. Alle gefundenen Berichte mit Speicherangabe stammen von 64-GB-Geräten.
 - Ob YuE2 mit ai-toolkit und MusicGen auf MPS stabil trainieren.
 - Wie gut die LoRAs klingen. Dazu gibt es nur Aussagen der Autoren.
