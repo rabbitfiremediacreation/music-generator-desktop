@@ -11,7 +11,10 @@ use crate::{
 };
 use tokio_util::sync::CancellationToken;
 
-const STEPS: u32 = 30;
+/// Between two checkpoints lie more steps than a fast trainer takes while the app does not look:
+/// it writes the progress down once a second.
+const EVERY: u32 = 100;
+const STEPS: u32 = 2 * EVERY;
 const PATIENCE: Duration = Duration::from_secs(900);
 
 /// An app with its worker, a dataset of tones and the programs and weights of the environment.
@@ -68,7 +71,7 @@ impl App {
     fn start(&self, trainer: &Trainer) -> String {
         let options = Options {
             steps: STEPS,
-            checkpoint_every: 10,
+            checkpoint_every: EVERY,
             ..Length::Short.options(trainer, 3)
         };
         let dataset = self.state.db.training_dataset(&self.dataset).unwrap();
@@ -146,18 +149,22 @@ async fn ace_step_trains_stops_goes_on_and_is_heard() {
     let app = App::new(trainer, selection).await;
     let whole = app.start(trainer);
     let job = app.trained(&whole).await;
-    assert_eq!(job.checkpoints, [10, 20, 30]);
+    assert_eq!(job.checkpoints, [EVERY, STEPS]);
     assert!(job.peak_memory_bytes.unwrap() > 0);
 
     let parts = app.start(trainer);
-    app.until(&parts, |job| job.completed >= 13).await;
+    app.until(&parts, |job| job.completed > EVERY).await;
     assert!(jobs::stop(&app.state, &parts).unwrap());
     let stopped = app.until(&parts, |job| job.status == Status::Stopped).await;
     let last = *stopped.checkpoints.last().unwrap();
-    assert!((13..20).contains(&last), "{:?}", stopped.checkpoints);
+    assert!(
+        (EVERY + 1..STEPS).contains(&last),
+        "{:?}",
+        stopped.checkpoints
+    );
     jobs::resume(&app.state, &parts).unwrap();
     app.trained(&parts).await;
-    for step in [10, 20, STEPS] {
+    for step in [EVERY, STEPS] {
         assert!(app.weights(&whole, step) == app.weights(&parts, step));
     }
 

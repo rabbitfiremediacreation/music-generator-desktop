@@ -106,7 +106,7 @@ Ereignisse, Fehlercodes, Abbruch (SIGTERM oder `MUSIC_TRAINING_LIFELINE=1`) und 
 - **Aufnahmen müssen WAV-Dateien mit 48 kHz sein**, ein oder zwei Kanäle, 16, 24 oder 32 Bit oder Gleitkomma. Umwandeln muss die App.
 - Es gibt kein `probe`. `--self-test` zeigt wie bisher, ob die Engine startet.
 
-Jeder Zwischenstand unter `work/checkpoints/step-<n>` ist eine fertige LoRA. Nur der neueste enthält auch den Zustand des Optimierers. Die Tokens liegen unter `work/cache` und hängen von Aufnahme, Beschreibung, Songtext, Modell und Tokenizer ab.
+Jeder Zwischenstand unter `work/checkpoints/step-<n>` ist eine fertige LoRA. Den Zustand des Optimierers gibt es nur zum neuesten, unter `work/state`. Die Tokens liegen unter `work/cache` und hängen von Aufnahme, Beschreibung, Songtext, Modell und Tokenizer ab.
 
 Der Einzelaufruf der Engine kennt zusätzlich `--lora <Datei>`. Ohne diese Option verhält er sich wie vorher.
 

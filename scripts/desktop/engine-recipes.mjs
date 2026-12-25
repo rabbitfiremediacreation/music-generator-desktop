@@ -11,10 +11,10 @@ const text2midi = ["text2midi.py", "decoder.py", "vocab_remi.json", "LICENSE.ups
   .map(name => `src-tauri/resources/text2midi/${name}`);
 const magentaRevision = catalog.profiles.find(profile => profile.selection.provider === "magenta-realtime-2").runtime.revision;
 
-const flashMlxSources = ["Cargo.toml", "Cargo.lock", "build.rs", ".cargo/config.toml", "LICENSE", "NOTICE", "mlx/toolchain.cmake", "mlx/mlx-c-0.7.0.patch"]
-  .map(name => `engines/flash-mlx/${name}`);
-
-const trainingSources = ["Cargo.toml", "Cargo.lock", "build.rs"].map(name => `engines/ace-trainer/${name}`);
+/** Both plug-ins with MLX use the same MLX and the same kit for training. */
+const mlxPlugin = [sandbox, ...plugin, ...scripts("mlx-plugin.mjs", "flash-mlx-notices.mjs", "flash-mlx-source.mjs"),
+  "engines/training-kit/Cargo.toml", ...["toolchain.cmake", "mlx-c-0.7.0.patch"].map(name => `engines/flash-mlx/mlx/${name}`)];
+const mlxCrate = name => ["Cargo.toml", "Cargo.lock", "build.rs", ".cargo/config.toml", "LICENSE"].map(file => `engines/${name}/${file}`);
 
 /** Both runtimes for ACE Music v1 Flash, the publisher's and the native one, are only built on request. */
 export const shipsFlash = (build = target) => isAppleSilicon(build) && process.env.MUSIC_GENERATOR_FLASH === "1";
@@ -70,16 +70,15 @@ export async function componentRecipes(build = target) {
     ...scripts("prepare-pytorch.mjs", "prepare-stems.mjs", "prepare-text2midi.mjs", "embedded-python-plugin.cpp"),
     ...await tree("scripts/desktop/mimetic-runtime"), ...await tree("scripts/desktop/stems-runtime"),
     ...text2midi]);
-  if (isAppleSilicon(build)) recipes.training = await fingerprint(host, ["models/ace-train-runtime.json", sandbox, ...plugin,
-    ...scripts("prepare-training.mjs", "ace-train-source.mjs", "ace-train-plugin.cmake", "macos-plugin-main.cpp", "flash-mlx-notices.mjs"),
-    ...trainingSources, ...await tree("engines/ace-trainer/src")]);
+  if (isAppleSilicon(build)) recipes.training = await fingerprint(host, [...mlxPlugin, ...scripts("prepare-training.mjs"),
+    ...mlxCrate("ace-step-mlx"), ...await tree("engines/ace-step-mlx/src"), ...await tree("engines/training-kit/src")]);
   if (isAppleSilicon(build) && process.env.MUSIC_GENERATOR_MAGENTA === "1") {
     recipes.magenta = await fingerprint({ ...host, revision: magentaRevision },
       [sandbox, ...scripts("prepare-magenta.mjs"), ...await tree("scripts/desktop/magenta-runtime")]);
   }
   if (shipsFlash(build)) {
-    recipes["flash-mlx"] = await fingerprint(host, [sandbox, ...plugin, ...scripts("prepare-flash-mlx.mjs", "flash-mlx-notices.mjs", "flash-mlx-source.mjs"),
-      ...flashMlxSources, ...await tree("engines/flash-mlx/src")]);
+    recipes["flash-mlx"] = await fingerprint(host, [...mlxPlugin, ...scripts("prepare-flash-mlx.mjs"),
+      ...mlxCrate("flash-mlx"), "engines/flash-mlx/NOTICE", ...await tree("engines/flash-mlx/src"), ...await tree("engines/training-kit/src")]);
     recipes["flash-runtime"] = await fingerprint(host, [sandbox, ...plugin, ...scripts("prepare-flash-runtime.mjs", "flash-mlx-notices.mjs"),
       ...await tree("scripts/desktop/flash-runtime")]);
   }

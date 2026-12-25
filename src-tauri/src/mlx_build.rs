@@ -1,4 +1,4 @@
-//! Which build of the app's own engine fits the running system.
+//! Which build of the app's own MLX engines fits the running system.
 use std::path::{Path, PathBuf};
 
 const VERSION_FILE: &str = "/System/Library/CoreServices/SystemVersion.plist";
@@ -26,9 +26,10 @@ fn newer_build(program: &Path, system: Option<(u32, u32)>) -> Option<PathBuf> {
     (system? >= minimum && build.is_file()).then_some(build)
 }
 
-/// MLX has kernels for M5-class GPUs only in a build for macOS 26.2 and later, which the
-/// publisher's runtime uses there too. That build is preferred where the system runs it.
-pub(super) fn native_program(program: &Path) -> PathBuf {
+/// MLX has kernels for M5-class GPUs only in a build for macOS 26.2 and later. The publisher's
+/// runtime for ACE Music v1 Flash uses them there too. That build of `program` is preferred where
+/// the system runs it.
+pub(crate) fn native_program(program: &Path) -> PathBuf {
     let system = std::fs::read_to_string(VERSION_FILE).ok();
     newer_build(program, system.as_deref().and_then(version_in)).unwrap_or_else(|| program.into())
 }

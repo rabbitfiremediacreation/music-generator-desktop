@@ -1,6 +1,6 @@
 # LoRA-Training für ACE-Step 1.5
 
-Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026, Referenz in Python. In der App trainiert der [eingebaute Trainer](ace-step-nativ.md).
+Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026, Referenz in Python. In der App trainiert der [eingebaute Trainer](ace-step-mlx.md).
 
 Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 SFT**. Der Weg läuft vollständig lokal auf Apple Silicon. Der Code liegt in `scripts/desktop/training-runtime/ace-step/`. Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](README.md).
 
@@ -11,7 +11,7 @@ Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 
 - Derselbe Prompt mit demselben Seed klingt mit LoRA anders. Ohne LoRA ist das Ergebnis vorher und nachher bitgleich.
 - Bei 12 kurzen Aufnahmen übertrugen 400 Schritte den Klang kaum. 1.500 Schritte mit höherer Lernrate übertrugen ihn deutlich, waren aber überangepasst. Ein fallender Verlust allein sagt wenig über das hörbare Ergebnis.
 - Ein unterbrochenes Training liefert nach dem Fortsetzen dieselbe LoRA, Bit für Bit.
-- `ace-train` erreicht Ähnliches ohne Python und steckt als [eingebauter Trainer](ace-step-nativ.md) in der App ([Vergleich](#ace-train-als-ersatz-für-den-python-trainer)). Der Python-Trainer bleibt als Referenz.
+- In der App trainiert [`ace-step-mlx`](ace-step-mlx.md), schneller und ohne Python. Der Python-Trainer bleibt als Referenz.
 
 ## Festgelegte Versionen
 

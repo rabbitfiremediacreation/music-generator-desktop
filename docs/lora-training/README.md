@@ -4,15 +4,15 @@ Aus eigenen Aufnahmen und Beschreibungen entsteht lokal eine LoRA, die die Engin
 
 | Modell | Ordner | Trainer | Gerät | Gewichte | Besonderheit |
 | --- | --- | --- | --- | --- | --- |
-| [ACE-Step 1.5 SFT, eingebaut](ace-step-nativ.md) | `engines/ace-trainer` | `ace-train` aus HOT-Step-CPP, C++ | `metal` | 5,9 GB aus dem Modellkatalog | Fortsetzen ist bitgenau |
+| [ACE-Step 1.5 SFT, eingebaut](ace-step-mlx.md) | `engines/ace-step-mlx` | eigenes Programm, Rust und MLX | `metal` | 5,9 GB aus dem Modellkatalog | Fortsetzen ist bitgenau |
 | [ACE-Step 1.5 SFT, Referenz](ace-step.md) | `ace-step` | Side-Step, PyTorch, Python 3.11 | `mps`, `cuda` ungeprüft | 5,9 GiB | Fortsetzen ist bitgenau |
 | [Stable Audio 3 Small Music](stable-audio-3.md) | `stable-audio-3` | offizieller MLX-Trainer, Python 3.12 | `metal` | 1,7 GB | instrumental, ohne Zustand des Optimierers |
 
-Andere Modelle bewertet [weitere-modelle.md](weitere-modelle.md). Ein schnellerer Trainer für ACE-Step ohne Python ist fertig, aber noch nicht angebunden: [ace-step-mlx.md](ace-step-mlx.md).
+Andere Modelle bewertet [weitere-modelle.md](weitere-modelle.md).
 
 ## Aufbau
 
-Der eingebaute Trainer ist ein eigenes Rust-Programm in `engines/ace-trainer/`. Der Rest dieses Abschnitts gilt für die Python-Runner.
+Der eingebaute Trainer ist ein eigenes Rust-Programm in `engines/ace-step-mlx/`. Ereignisse, Anfrage, Stopp, Checkpoints, Speichermessung und WAV-Leser teilt er sich über `engines/training-kit/` mit dem [Flash-Trainer](flash.md). Der Rest dieses Abschnitts gilt für die Python-Runner.
 
 Der Code liegt in `scripts/desktop/training-runtime/`. `common/` enthält alles Gemeinsame: Ereignisse, Anfrage, Stopp, Checkpoints, Prüfung der Basis und den Ablauf der Vorbereitung. Ein Trainerordner enthält nur das Modellspezifische.
 
@@ -102,8 +102,7 @@ Die Phasen heißen `prepare`, `cache` und `train`. `prepare` und `cache` zählen
 | `checkpoints/step-<n>/` | `adapter_model.safetensors` und `adapter_config.json`, fertig zum Anhören |
 | `checkpoints/fingerprint.json` | Basis, Aufnahmen und Optionen des Laufs |
 | `checkpoints/checkpoint.pt` | nur ACE-Step mit Python: Optimierer und Lernratenplan des letzten Checkpoints |
-| `checkpoints/state-<n>.bin` | nur ACE-Step eingebaut: alles zum Fortsetzen nach Schritt n, verschwindet mit dem letzten Schritt |
-| `run/` | nur ACE-Step eingebaut: Dateien des laufenden Trainings |
+| `state/step-<n>.safetensors` | nur ACE-Step eingebaut und Flash: Optimierer des letzten Checkpoints. Nach einem fertigen Training löscht ihn die App |
 
 - **Zwischenstände:** Jeder Checkpoint ist eine vollständige LoRA im selben Format wie das Ergebnis. Sie sind zum Vergleichen nach Gehör gedacht, denn der letzte Schritt ist oft nicht der beste.
 - **Ergebnis:** `output` verweist per Hardlink auf die Dateien des letzten Checkpoints und belegt keinen zusätzlichen Platz. Auf einem anderen Datenträger entsteht eine Kopie. `work` darf danach gelöscht werden.
@@ -114,7 +113,7 @@ Die Phasen heißen `prepare`, `cache` und `train`. `prepare` und `cache` zählen
 
 ## Tests
 
-Die Tests des eingebauten Trainers nutzen einen Ersatz für `ace-train`: `cargo test --manifest-path engines/ace-trainer/Cargo.toml`.
+Den gemeinsamen Teil der Rust-Trainer prüft die CI: `cargo test --manifest-path engines/training-kit/Cargo.toml`. Die Tests von `ace-step-mlx` brauchen eine Grafikeinheit und laufen wie bei der Flash-Engine von Hand, siehe [Bauen und prüfen](ace-step-mlx.md#bauen-und-prüfen).
 
 Die Tests der Python-Runner brauchen weder Gewichte noch zusätzliche Pakete und laufen im Workflow `desktop.yml`:
 

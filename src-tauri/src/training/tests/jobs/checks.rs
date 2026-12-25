@@ -114,5 +114,5 @@ async fn a_continued_training_needs_space_for_its_remaining_checkpoints_only() {
             .unwrap()
             .required_bytes
     };
-    assert_eq!(required(0) - required(90), 9 * 32 * 1_400_000);
+    assert_eq!(required(0) - required(90), 9 * 32 * 2_760_000);
 }

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import yue2 from "../../models/yue2-runtime.json" with { type: "json" };
 import { componentRecipes } from "./engine-recipes.mjs";
-import { trainingFolder, trainingPlugins } from "./prepare-training.mjs";
+import { trainingFiles, trainingFolder } from "./prepare-training.mjs";
 import { desktopTarget } from "./targets.mjs";
 import { audioCppInventory } from "./audio-cpp-inventory.mjs";
 import { audioCppDirectory, engineRecipeHash, executableName, hash, manifest, recordHashes, root, verifyEngine } from "./common.mjs";
@@ -141,8 +141,8 @@ it("requires Mimetic and the pinned audio.cpp runtime resources in Apple Silicon
     await writeFile(path.join(work, "pytorch/stem_runner.py"), "test adapter");
     await recordHashes(work, metadata);
     await assert.rejects(verifyEngine(work, macos), /ACE-Step trainer is missing/);
-    await mkdir(path.join(work, trainingFolder), { recursive: true });
-    for (const file of [...trainingPlugins, "THIRD_PARTY_LICENSES.txt"]) {
+    await mkdir(path.join(work, trainingFolder, "macos26"), { recursive: true });
+    for (const file of trainingFiles) {
       await writeFile(path.join(work, trainingFolder, file), "test plug-in");
     }
 

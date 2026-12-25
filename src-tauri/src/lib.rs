@@ -38,6 +38,7 @@ pub mod manifest;
 pub mod mastering;
 pub mod mcp;
 mod menu;
+mod mlx_build;
 mod model_commands;
 mod model_conditioning;
 pub mod models_folder;
