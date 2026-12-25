@@ -10,14 +10,14 @@ import { useSizes } from "./format";
 /** Gets the weights a trainer still needs. Without `bytes` the files are there and only need their check. */
 export function WeightsDownload({ trainer, bytes }: { trainer: string; bytes: number }) {
   const { t } = useI18n(), { disk } = useSizes(), client = useQueryClient();
-  const download = useMutation({
+  const download = useMutation<void, string>({
     mutationKey: ["models", "training-weights"], networkMode: "always", retry: false,
     mutationFn: () => jobsApi.downloadWeights(trainer),
     onSettled: () => Promise.all([invalidateModels(client), client.invalidateQueries({ queryKey: ["training", "check"] })]),
   });
   const cancel = useMutation({ mutationFn: () => backend.cancelTransfer("models", trainer), networkMode: "always" });
   const label = bytes ? t("training_weights_download", disk(bytes)) : t("model_verify");
-  const error = download.error?.message === "Operation cancelled" ? null : download.error;
+  const error = download.error === "Operation cancelled" ? null : download.error;
   return <div className="training-weights">
     {download.isPending
       ? <><ModelDownloadProgress busy label={label} />

@@ -87,6 +87,21 @@ it("offers the missing weights and starts once they are there", async () => {
   expect(screen.queryByRole("button", { name: /Gewichte/ })).toBeNull();
 });
 
+it("shows no error after the download of the weights was cancelled", async () => {
+  check = { ...check, problems: ["training_weights_missing"], download_bytes: 3.2e9 };
+  const answer = mocks.invoke.getMockImplementation();
+  let abort = (_error: string) => {};
+  // Tauri rejects with the plain text of an error.
+  mocks.invoke.mockImplementation((command: string) => command === "training_download_weights"
+    ? new Promise((_, reject) => { abort = reject; }) : answer?.(command));
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "Gewichte laden (3,2 GB)" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Download abbrechen" }));
+  abort("Operation cancelled");
+  expect(await screen.findByRole("button", { name: "Gewichte laden (3,2 GB)" })).toBeTruthy();
+  expect(screen.queryByText(/Operation cancelled/)).toBeNull();
+});
+
 it("only checks weights that are already there", async () => {
   check = { ...check, problems: ["training_weights_missing"] };
   show();
