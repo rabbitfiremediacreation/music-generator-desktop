@@ -13,7 +13,7 @@ export const tr: JobTexts = {
   training_waits: "Başka işler çalışıyor veya bekliyor. Eğitim onlardan sonra başlar.",
   training_memory: "Bu cihazda bu model için yeterli bellek yok.",
   training_memory_warning: "24 GB’tan az bellekle 30 saniyeden uzun kesitler fazla büyük olabilir. Eğitim kesilirse onları daha kısa bölümlere ayır.",
-  training_memory_tight: "24 GB’tan az bellekle eğitim yarıda kesilebilir. Önce diğer programları kapat.",
+  training_memory_tight: "Bu cihazın belleği bu model için sınırda, eğitim yarıda kesilebilir. Önce diğer programları kapat.",
   training_disk_space: "Diskte ara kayıtlar için yeterli alan yok.",
   training_not_installed: "Bu modelin eğitim programı yüklü değil.",
   training_weights_missing: "Eğitim için modelin ağırlıkları henüz eksik.",

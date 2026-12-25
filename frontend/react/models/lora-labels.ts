@@ -29,6 +29,7 @@ export function loraName(adapter: LoraAdapter): string {
 export function loraBase({ base }: LoraAdapter): string {
   if (base === FLASH_PROVIDER) return "ACE Music v1 Flash";
   if (base === "acestep-v15-sft") return "ACE-Step 1.5 SFT";
+  if (base === "acestep-v15-xl-sft") return "ACE-Step 1.5 XL SFT";
   return familyName(base ?? "");
 }
 

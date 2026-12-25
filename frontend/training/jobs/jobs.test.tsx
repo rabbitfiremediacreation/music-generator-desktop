@@ -59,6 +59,18 @@ it("starts with one of three lengths and hides the raw options", async () => {
   await waitFor(() => expect(calls("training_start")).toEqual([{ dataset: "set", trainer: "ace-step", options: options(500) }]));
 });
 
+it("asks for the memory and starts with the id of the chosen model", async () => {
+  trainers = [ace, { ...ace, id: "ace-step-xl", name: "ACE-Step 1.5 XL SFT", minimum_memory: 32 * 1024 ** 3 }];
+  check = { ...check, warnings: ["training_memory_tight"] };
+  show();
+  fireEvent.change(await screen.findByRole("combobox", { name: "Modell" }), { target: { value: "ace-step-xl" } });
+  expect(screen.getByText("Braucht mindestens 32 GB Arbeitsspeicher.")).toBeTruthy();
+  expect(await screen.findByText(/Arbeitsspeicher dieses Geräts ist für dieses Modell knapp/)).toBeTruthy();
+  await waitFor(() => expect(button("Training starten").disabled).toBe(false));
+  fireEvent.click(button("Training starten"));
+  await waitFor(() => expect(calls("training_start")).toEqual([{ dataset: "set", trainer: "ace-step-xl", options: options(250) }]));
+});
+
 it("explains why a test recording helps only if there is none", async () => {
   show(true, false);
   expect(await screen.findByText(/mindestens eine Aufnahme auf „Hörtest“/)).toBeTruthy();
