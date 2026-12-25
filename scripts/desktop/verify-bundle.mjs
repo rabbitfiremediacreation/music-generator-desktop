@@ -11,7 +11,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
-import { architecture, audioCppDirectory, executableName, exists, files, hash, platform, root, run, shipsNativeEngines, target } from "./common.mjs";
+import { architecture, audioCppDirectory, executableName, exists, files, hash, isAppleSilicon, platform, root, run, shipsNativeEngines, target } from "./common.mjs";
 import { releaseTarget } from "./engine-packages.mjs";
 import { engineManifestName } from "./release-assets.mjs";
 import { verifyMacSandbox } from "./verify-macos-sandbox.mjs";
@@ -24,6 +24,7 @@ import { appcastUrl, macUpdateRelease } from "./macos-updater.mjs";
 import { appcastName } from "./release-assets.mjs";
 import { verifyFlashMlx } from "./prepare-flash-mlx.mjs";
 import { packagedLabsEngines, verifyLabsFolder } from "./labs-packages.mjs";
+import { verifyTraining } from "./prepare-training.mjs";
 import { verifyFlashRuntime } from "./prepare-flash-runtime.mjs";
 import { shipsFlash } from "./engine-recipes.mjs";
 import { flashModels, verifyFlashBoundary } from "./flash-boundary.mjs";
@@ -192,6 +193,7 @@ try {
     verifyPortableText2midi(path.join(engines.text2midi, "text2midi"));
   }
   await verifyTitle(path.join(utilities,"title"),false);
+  if (isAppleSilicon()) await verifyTraining(utilities);
   if (platform !== "macos") {
     for (const name of ["music-title", "music-vision"]) {
       const executable = path.join(utilities, "title", platform === "windows" ? name + ".exe" : name);

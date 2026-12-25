@@ -1,10 +1,14 @@
 //! Runs the program of a trainer and listens to its events. The protocol is described in
 //! `docs/lora-training/README.md`.
 use super::Phase;
+use crate::{
+    engine::process::{model_access, probe_command},
+    error::Result,
+    training::trainer::Installation,
+};
 use serde::Deserialize;
 use std::{
     fs::File,
-    io,
     path::{Path, PathBuf},
     process::Stdio,
     time::Duration,
@@ -69,14 +73,17 @@ pub(super) enum Outcome {
 /// Train until the program ends. A stop closes its stdin, and it saves a checkpoint before it
 /// leaves. The same happens on its own if the app dies.
 pub(super) async fn train(
-    program: &Path,
+    installation: &Installation,
     request: &Path,
     log: File,
     stop: &CancellationToken,
     listener: &mut impl Listener,
-) -> io::Result<Outcome> {
-    let mut command = tokio::process::Command::new(program);
+) -> Result<Outcome> {
+    // Not below the supervisor, which would kill the trainer once its input is closed. It has to
+    // save its last step first, and it ends its own engine.
+    let mut command = probe_command(&installation.program)?;
     command
+        .envs(model_access(Some(&installation.base))?)
         .arg("train")
         .arg(request)
         .env("MUSIC_TRAINING_LIFELINE", "1")

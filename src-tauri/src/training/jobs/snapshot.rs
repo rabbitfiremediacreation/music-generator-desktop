@@ -11,10 +11,11 @@ use crate::{
     },
 };
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
 
-/// What a trainer reads. A continued training gets exactly the same file again.
+/// What a trainer reads. A continued training gets the same file again.
 #[derive(Serialize)]
 struct Request<'a> {
     base: &'a Path,
@@ -52,16 +53,32 @@ pub(super) fn write(
         output: folder.output(),
         options: &job.options,
     };
+    store(&folder, &request)
+}
+
+/// Replace the request as a whole.
+fn store(folder: &Folder, request: &impl Serialize) -> Result<()> {
     let mut file = tempfile::NamedTempFile::new_in(&folder.0)?;
-    serde_json::to_writer(&mut file, &request)?;
+    serde_json::to_writer(&mut file, request)?;
     file.as_file().sync_all()?;
     file.persist(folder.request())
         .map_err(|error| error.error)?;
     Ok(())
 }
 
+/// Point a request to the weights again after the models folder was moved.
+pub(super) fn rebase(folder: &Folder, base: &Path) -> Result<()> {
+    let mut request: Value = serde_json::from_slice(&std::fs::read(folder.request())?)?;
+    let base = json!(base);
+    if request["base"] == base {
+        return Ok(());
+    }
+    request["base"] = base;
+    store(folder, &request)
+}
+
 pub(super) fn trigger(request: &Path) -> Option<String> {
-    let request: serde_json::Value = serde_json::from_slice(&std::fs::read(request).ok()?).ok()?;
+    let request: Value = serde_json::from_slice(&std::fs::read(request).ok()?).ok()?;
     request["trigger"].as_str().map(str::to_owned)
 }
 

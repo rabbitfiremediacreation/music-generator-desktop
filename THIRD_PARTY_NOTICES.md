@@ -46,6 +46,7 @@ The separate NVIDIA build bundles CUDA Runtime and cuBLAS/cuBLASLt from CUDA Too
 
 ## Optional HeartMuLa profile
 
+- The trainer for ACE-Step on Apple Silicon is `ace-train` from [HOT-Step-CPP](https://github.com/scragnog/HOT-Step-CPP/tree/8eae140d9d88afbcef94a4bc02d4988bbaa3b438) (MIT), built from the commit in `models/ace-train-runtime.json`. It includes ggml (MIT) and the bundled libraries of that project. The app adds its sandbox bridge and the program in `engines/ace-trainer` (MIT). `engine/training/ace-step/THIRD_PARTY_LICENSES.txt` carries all license texts. The package contains no weights.
 - audio.cpp v0.9.7 by 0xShug0 and contributors (Apache-2.0). The Apple Silicon, Windows x64 and Linux x64 packages include the upstream C ABI library and its license under `engine/providers/audio.cpp/`. The Windows package keeps the Microsoft Visual C++ runtime files of the upstream archive, the Linux library is built from the pinned source. The app supplies the launcher and uses the sandbox bookmark bridge described above. [Pinned runtime source and license](https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad) · [SDK archive and spec pins](models/audio-cpp-runtime.json)
 - HeartMuLa HNY, HeartCodec 20260123 and HeartMuLaGen (Apache-2.0). These files are acquired separately through the ModelPicker. [Model revisions and licenses](docs/model-picker.md#heartmula-3b-happy-new-year)
 

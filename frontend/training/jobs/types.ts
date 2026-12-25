@@ -18,7 +18,11 @@ export interface Trainer {
 }
 
 /** Problems and warnings are keys of texts. Only problems prevent the training. */
-export interface Check { problems: string[]; warnings: string[]; required_bytes: number; free_bytes: number }
+export interface Check {
+  problems: string[]; warnings: string[]; required_bytes: number; free_bytes: number;
+  /** The size of the weights that are missing in the models folder. */
+  download_bytes: number;
+}
 
 export interface Job {
   id: string; dataset_id: string; trainer: string; trainer_name: string; options: Options; status: Status;

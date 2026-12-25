@@ -7,9 +7,16 @@ use crate::{
 type Change = fn(&mut Bench);
 
 /// What can go missing between the start by the user and the actual start.
-const SHORTAGES: [(Change, &str); 3] = [
+const SHORTAGES: [(Change, &str); 4] = [
     (|bench| bench.installation = None, "training_not_installed"),
-    (|bench| bench.memory = 16 << 30, "training_memory"),
+    (
+        |bench| {
+            let installation = bench.installation.as_mut().unwrap();
+            installation.missing = crate::catalog::catalog().models;
+        },
+        "training_weights_missing",
+    ),
+    (|bench| bench.memory = 15 << 30, "training_memory"),
     (|bench| bench.free = 1 << 30, "training_disk_space"),
 ];
 
@@ -76,9 +83,23 @@ async fn long_clips_only_warn_on_a_small_computer() {
         assert!(check.problems.is_empty());
         check.warnings
     };
-    assert_eq!(warnings(31.0, 16), ["training_memory_warning"]);
-    assert!(warnings(30.0, 16).is_empty());
+    assert_eq!(warnings(31.0, 15), ["training_memory_warning"]);
+    assert!(warnings(30.0, 15).is_empty());
     assert!(warnings(31.0, 24).is_empty());
+}
+
+#[tokio::test]
+async fn ace_step_warns_whatever_the_length_and_needs_16_gb() {
+    let lab = Lab::new(COMPLETE).await;
+    let check = |memory: u64| {
+        lab.bench.lock().unwrap().memory = memory << 30;
+        let dataset = lab.studio.dataset();
+        checks::new_training(lab.state(), &TRAINERS[0], &options(), &dataset).unwrap()
+    };
+    assert_eq!(check(15).problems, ["training_memory"]);
+    assert!(check(16).problems.is_empty());
+    assert_eq!(check(16).warnings, ["training_memory_tight"]);
+    assert!(check(24).warnings.is_empty());
 }
 
 #[tokio::test]
@@ -93,5 +114,5 @@ async fn a_continued_training_needs_space_for_its_remaining_checkpoints_only() {
             .unwrap()
             .required_bytes
     };
-    assert_eq!(required(0) - required(90), 9 * 32 * 3_000_000);
+    assert_eq!(required(0) - required(90), 9 * 32 * 1_400_000);
 }

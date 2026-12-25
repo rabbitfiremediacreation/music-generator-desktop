@@ -16,8 +16,8 @@ import { zh } from "./locales/zh";
 type Key =
   | "training_jobs_title" | "training_earlier" | "training_no_trainer" | "training_model" | "training_length"
   | "training_length_short" | "training_length_normal" | "training_length_long" | "training_begin"
-  | "training_waits" | "training_memory" | "training_memory_warning" | "training_disk_space"
-  | "training_not_installed" | "training_options" | "training_running" | "training_not_stopped"
+  | "training_waits" | "training_memory" | "training_memory_warning" | "training_memory_tight" | "training_disk_space"
+  | "training_not_installed" | "training_weights_missing" | "training_options" | "training_running" | "training_not_stopped"
   | "training_job_missing" | "training_adapter_missing" | "training_license_ace_step"
   | "training_license_stable_audio_3" | "training_advanced" | "training_option_steps" | "training_option_rank"
   | "training_option_alpha" | "training_option_learning_rate" | "training_option_batch_size"
@@ -36,6 +36,7 @@ type Key =
 /** Texts for trainings: the form, their states, and everything that can go wrong. */
 export type JobTexts = Record<Key, string> & {
   training_minimum_memory: (size: string) => string;
+  training_weights_download: (size: string) => string;
   training_steps: (steps: string) => string;
   training_passes: (passes: string) => string;
   training_space: (needed: string, free: string) => string;

@@ -1,15 +1,18 @@
 # LoRA-Training
 
-Aus eigenen Aufnahmen und Beschreibungen entsteht lokal eine LoRA, die die Engines der App laden. Je Modell gibt es einen Runner auf Basis des offiziellen Trainers. Alle Runner folgen demselben Protokoll, damit die App sie gleich steuern kann. [Datensätze](datensaetze.md) sowie Warteschlange und Oberfläche der [Trainings](auftraege.md) sind eigene Teile, ebenso [Übernahme und Hörvergleich](uebernehmen.md).
+Aus eigenen Aufnahmen und Beschreibungen entsteht lokal eine LoRA, die die Engines der App laden. Je Modell gibt es einen Runner. Den für ACE-Step bringt die App auf Macs mit Apple Silicon fertig mit, ganz ohne Python. Alle Runner folgen demselben Protokoll, damit die App sie gleich steuern kann. [Datensätze](datensaetze.md) sowie Warteschlange und Oberfläche der [Trainings](auftraege.md) sind eigene Teile, ebenso [Übernahme und Hörvergleich](uebernehmen.md).
 
 | Modell | Ordner | Trainer | Gerät | Gewichte | Besonderheit |
 | --- | --- | --- | --- | --- | --- |
-| [ACE-Step 1.5 SFT](ace-step.md) | `ace-step` | Side-Step, PyTorch, Python 3.11 | `mps`, `cuda` ungeprüft | 5,9 GiB | Fortsetzen ist bitgenau |
+| [ACE-Step 1.5 SFT, eingebaut](ace-step-nativ.md) | `engines/ace-trainer` | `ace-train` aus HOT-Step-CPP, C++ | `metal` | 5,9 GB aus dem Modellkatalog | Fortsetzen ist bitgenau |
+| [ACE-Step 1.5 SFT, Referenz](ace-step.md) | `ace-step` | Side-Step, PyTorch, Python 3.11 | `mps`, `cuda` ungeprüft | 5,9 GiB | Fortsetzen ist bitgenau |
 | [Stable Audio 3 Small Music](stable-audio-3.md) | `stable-audio-3` | offizieller MLX-Trainer, Python 3.12 | `metal` | 1,7 GB | instrumental, ohne Zustand des Optimierers |
 
 Andere Modelle bewertet [weitere-modelle.md](weitere-modelle.md).
 
 ## Aufbau
+
+Der eingebaute Trainer ist ein eigenes Rust-Programm in `engines/ace-trainer/`. Der Rest dieses Abschnitts gilt für die Python-Runner.
 
 Der Code liegt in `scripts/desktop/training-runtime/`. `common/` enthält alles Gemeinsame: Ereignisse, Anfrage, Stopp, Checkpoints, Prüfung der Basis und den Ablauf der Vorbereitung. Ein Trainerordner enthält nur das Modellspezifische.
 
@@ -27,6 +30,8 @@ python -I <Trainerordner>/runner.py probe
 python -I <Trainerordner>/runner.py train anfrage.json
 ```
 
+Ein Runner ohne Python nimmt dieselben beiden Befehle: `trainer probe` und `trainer train anfrage.json`.
+
 `probe` prüft, ob die Laufzeit vollständig ist und eine Grafikeinheit findet. Gewichte braucht es dafür nicht.
 
 ```json
@@ -43,7 +48,8 @@ python -I <Trainerordner>/runner.py train anfrage.json
 ```
 
 - Pflicht sind je Aufnahme `audio` und `caption`. `trigger` ist optional, alle `options` sind Pflicht. Unbekannte Felder in `items` und `options` lehnt der Runner ab.
-- `bpm` (1 bis 999), `rank` (1 bis 512) und `alpha` (1 bis 4096) sind ganze Zahlen. Die Obergrenzen passen zu allen LoRA-Ladern der App.
+- `bpm` (1 bis 999), `rank` (1 bis 256) und `alpha` (1 bis 1024) sind ganze Zahlen. Die Obergrenzen nehmen alle Runner und LoRA-Lader an. Die Python-Runner erlauben auch 512 und 4096.
+- `audio` ist WAV. Nur dieses Format muss jeder Runner lesen, und nur dieses schreibt die App.
 - Ohne `lyrics` gilt eine Aufnahme als instrumental. **Stable Audio ignoriert `lyrics` und `language`.**
 - Aufnahmen dürfen 1 bis 600 Sekunden lang sein und bleiben unverändert.
 
@@ -75,7 +81,7 @@ Die Phasen heißen `prepare`, `cache` und `train`. `prepare` und `cache` zählen
 | --- | --- |
 | `invalid_request` | Aufruf oder Anfrage ist unvollständig oder ungültig |
 | `base_missing` | Gewichte fehlen |
-| `base_mismatch` | Gewichte passen nicht zur Prüfsumme |
+| `base_mismatch` | Gewichte sind nicht die erwarteten |
 | `audio_unreadable` | Aufnahme fehlt, ist nicht lesbar oder kürzer als eine Sekunde |
 | `audio_too_long` | Aufnahme ist länger als 600 Sekunden |
 | `checkpoint_mismatch` | Der gespeicherte Stand gehört zu anderen Eingaben |
@@ -83,6 +89,8 @@ Die Phasen heißen `prepare`, `cache` und `train`. `prepare` und `cache` zählen
 | `out_of_memory` | Speicher reicht nicht |
 | `training_diverged` | Verlust ist keine endliche Zahl mehr |
 | `training_failed` | alles andere, Ursache steht im Protokoll |
+
+**Gewichte prüfen:** Ein Runner mit eigenen Downloads vergleicht die Prüfsummen. Liegen die Gewichte im Modellordner der App, hat sie das schon beim Laden getan. Dann genügen Name und genaue Größe.
 
 **Stoppen:** Die App sendet SIGTERM. Mit `MUSIC_TRAINING_LIFELINE=1` wirkt das Schließen von stdin genauso, das ist der Weg für Windows. Während `prepare` und `cache` endet der Runner sofort und behält fertig vorbereitete Aufnahmen. Während `train` beendet er den laufenden Schritt, speichert ihn als Checkpoint und meldet ihn. Vor dem ersten Schritt gibt es nichts zu speichern. Trifft der Stopp erst nach dem letzten Schritt ein, kann der Lauf noch mit `result` enden.
 
@@ -93,7 +101,9 @@ Die Phasen heißen `prepare`, `cache` und `train`. `prepare` und `cache` zählen
 | `cache/` | vorbereitete Aufnahmen |
 | `checkpoints/step-<n>/` | `adapter_model.safetensors` und `adapter_config.json`, fertig zum Anhören |
 | `checkpoints/fingerprint.json` | Basis, Aufnahmen und Optionen des Laufs |
-| `checkpoints/checkpoint.pt` | nur ACE-Step: Optimierer und Lernratenplan des letzten Checkpoints |
+| `checkpoints/checkpoint.pt` | nur ACE-Step mit Python: Optimierer und Lernratenplan des letzten Checkpoints |
+| `checkpoints/state-<n>.bin` | nur ACE-Step eingebaut: alles zum Fortsetzen nach Schritt n, verschwindet mit dem letzten Schritt |
+| `run/` | nur ACE-Step eingebaut: Dateien des laufenden Trainings |
 
 - **Zwischenstände:** Jeder Checkpoint ist eine vollständige LoRA im selben Format wie das Ergebnis. Sie sind zum Vergleichen nach Gehör gedacht, denn der letzte Schritt ist oft nicht der beste.
 - **Ergebnis:** `output` verweist per Hardlink auf die Dateien des letzten Checkpoints und belegt keinen zusätzlichen Platz. Auf einem anderen Datenträger entsteht eine Kopie. `work` darf danach gelöscht werden.
@@ -104,7 +114,9 @@ Die Phasen heißen `prepare`, `cache` und `train`. `prepare` und `cache` zählen
 
 ## Tests
 
-Sie brauchen weder Gewichte noch zusätzliche Pakete und laufen im Workflow `desktop.yml`:
+Die Tests des eingebauten Trainers nutzen einen Ersatz für `ace-train`: `cargo test --manifest-path engines/ace-trainer/Cargo.toml`.
+
+Die Tests der Python-Runner brauchen weder Gewichte noch zusätzliche Pakete und laufen im Workflow `desktop.yml`:
 
 ```
 cd scripts/desktop/training-runtime

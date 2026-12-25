@@ -207,6 +207,7 @@ pub fn run() {
             training::jobs::desktop::training_stop,
             training::jobs::desktop::training_resume,
             training::jobs::desktop::training_restart,
+            training::jobs::desktop::training_download_weights,
             training::jobs::desktop::training_delete_job,
             training::take_over::training_take_over,
             training::comparison::desktop::training_comparison_offer,
