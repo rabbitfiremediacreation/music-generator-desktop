@@ -41,6 +41,7 @@ Preview the production output at the same paths. Check both languages, the langu
 | `src/scripts/studioDemo/` | Stem player, meter movement and the `<studio-demo>` element of the hero |
 | `src/assets/studio/` | Mixer pictures, the positions of their controls and five stems of the demo song |
 | `src/components/Downloads.astro` | Platform downloads and optional alternative packages |
+| `src/data/videos.ts`, `src/components/VideoOverview.astro` | Video page: YouTube videos sorted into topics and tutorials, newest first |
 | `src/components/ReleaseOverview.astro`, `ReleasePage.astro` | Release list and page for a single version |
 | `src/scripts/auroraSky.ts` | Animated sky behind the page headers, drawn with slop3.js |
 | `src/styles/landing.css`, `src/styles/landing/` | Shared product and release page styles, and one stylesheet per landing section |
@@ -102,6 +103,10 @@ Add `releases/<major>-<minor>-<patch>.md` in both languages with `template: spla
 Keep `draft: true` until the version is published; drafts only appear in `astro dev`. For the release, add `date`, `downloadUrl` and `compareUrl`, remove `draft`, and update `version` and `notesVersion` in `src/data/releases.ts`. A patch gets a section at the top of its feature release page instead of a page of its own: update that page's `downloadUrl` and only `version` in `src/data/releases.ts`. Notes for 0.2.0 and 0.3.0 used to live under `guides/`; `astro.config.mjs` redirects those URLs.
 
 The sky uses [slop3.js](https://github.com/frankhildebrandt/slop3.js), installed from GitHub and pinned to a commit in `package.json`. It stops when off-screen, shows a still frame with reduced motion and leaves the CSS background when WebGL 2 is missing.
+
+## Add a video
+
+Add it to `topicVideos` or `tutorialVideos` in `src/data/videos.ts` and name the version it shows. Topics also need the video's thumbnail as WebP, 960 pixels wide, in `src/assets/videos/`. The page links to YouTube and loads nothing from there. If a video covers a release, set `videoUrl` in both release pages.
 
 ## Add real installation screenshots
 

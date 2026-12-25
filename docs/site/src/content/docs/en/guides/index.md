@@ -33,5 +33,6 @@ Switch between the work areas on the left edge:
 - **Stems & mixer:** [separate a song](./stems/separate/), [up to 53 stems](./stems/mega-53/), [mix](./stems/mixer/), [repair noise](./stems/repair/), [export stems](./stems/export/)
 - **Settings:** [engines and models](./settings/models/), [set up ACE Music v1 Flash](./settings/flash/), [LoRAs](./settings/loras/), [appearance](./settings/appearance/), [customize CyberTek](./settings/cybertek/), [phone access](./settings/phone/), [MCP](./settings/mcp/)
 - **Help:** [troubleshooting](./help/troubleshooting/), [keyboard shortcuts](./help/shortcuts/)
+- **Videos:** [topics and tutorials on YouTube, in German](../videos/)
 
 The pictures show the 0.3.0 interface with sample data. Some details look slightly different in 0.5.0.
