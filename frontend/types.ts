@@ -154,7 +154,7 @@ export interface EnginePackage {
   installed_version: EngineVersion | null; available_version: EngineVersion | null;
 }
 export interface CudaStatus {
-  state: "not_applicable" | "unsupported_build" | "unsupported_gpu" | "check_failed" | "driver_error" | "runtime_missing" | "cuda_failed" | "ready";
+  state: "not_applicable" | "unsupported_build" | "unsupported_gpu" | "check_failed" | "driver_missing" | "driver_error" | "runtime_missing" | "cuda_failed" | "ready";
   download_bytes: number; details: string | null;
 }
 export interface InstalledBuild { version: string; stream: UpdateStream }

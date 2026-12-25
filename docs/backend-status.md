@@ -63,11 +63,11 @@ Der Hinweis unterscheidet, was die Prüfung belegt (Issue #385):
 
 | Befund | Hinweis |
 | --- | --- |
-| `nvcuda.dll` lädt nicht und `nvidia-smi` antwortet nicht | Kein Treiber gefunden, mit Knopf zum Treiberdownload |
-| `nvidia-smi` antwortet oder `cuInit` liefert einen Fehlercode, CUDA startet aber nicht (`driver_error`, `cuda_failed`) | Treiber ist installiert, mit Version, falls bekannt. Zuerst den Rechner neu starten; die NVIDIA-Treiberseite steht nur als nachrangiger Link darunter |
+| `nvcuda.dll` lädt nicht (`driver_missing`) und `nvidia-smi` antwortet nicht | Kein Treiber gefunden, mit Knopf zum Treiberdownload |
+| `nvcuda.dll` lädt, aber `cuInit` fehlt oder scheitert (`driver_error`), das CUDA-Backend startet nicht (`cuda_failed`) oder `nvidia-smi` antwortet trotz `driver_missing` | Treiber ist installiert, mit Version, falls bekannt. Zuerst den Rechner neu starten; die NVIDIA-Treiberseite steht nur als nachrangiger Link darunter |
 | Laufzeit lädt, aber ACE-Step ist noch nicht installiert (`cuda_failed`) | CUDA lässt sich erst nach der Installation prüfen. Das CUDA-Backend von GGML gehört zum ACE-Step-Paket, der Fehler sagt hier nichts über den Treiber. Nach erfolgreicher Einrichtung prüft der nächste Besuch des Assistenten erneut |
 
-Startet CUDA nicht, nennt der Hinweis Vulkan nur dann als voraussichtliches Rechengerät, wenn die modellfreie Erkennung es gefunden hat. Sonst steht dort nur, dass die Songerzeugung ohne CUDA mit Vulkan oder auf der CPU laufen kann. Die aufklappbare Diagnose enthält Fehlergrund, Treiberversion und Grafikkarte. Hat die Erkennung nur die CPU gefunden, beschreibt der Assistent das als Erkennung und nicht als laufende CPU-Synthese. Ein unbekanntes Rechengerät steht erst mit der ersten Synthese fest.
+Startet CUDA nicht, nennt der Hinweis Vulkan nur dann als voraussichtliches Rechengerät, wenn die modellfreie Erkennung es gefunden hat. Sonst steht dort nur, dass die Songerzeugung ohne CUDA mit Vulkan oder auf der CPU laufen kann. Die aufklappbare Diagnose enthält Fehlergrund, Treiberversion und Grafikkarte. Die CPU-Hinweise in Assistent und Studio erscheinen nach einer Erkennung ebenso wie nach einer bestätigten CPU-Synthese. Sie sagen deshalb nur, dass die App von der CPU ausgeht; den Beleg nennt die Backend-Anzeige. Ein unbekanntes Rechengerät steht erst mit der nächsten Synthese fest.
 
 Sind Laufzeitbibliotheken nicht ladbar, bietet **CUDA-Unterstützung herunterladen** den optionalen Download an. `models/cuda-windows.json` bindet die NVIDIA-Archive und ihre SHA-256-Prüfsummen an die Windows-Engine-Revision und Archivprüfsumme. Für eine neue Engine müssen diese Angaben erneut geprüft werden. Die Downloadgröße beträgt 402.682.743 Bytes (rund 384 MiB). Quelle ist das [offizielle NVIDIA-Komponentenmanifest für CUDA 13.0.0](https://developer.download.nvidia.com/compute/cuda/redist/redistrib_13.0.0.json).
 

@@ -2,14 +2,13 @@ import type { Bootstrap, CudaStatus, GenerationPolicy } from "../../types";
 
 type Hardware = Bootstrap["hardware"];
 
-/** nvidia-smi answers only with a driver, and the check reports a cuInit code only after loading the driver library. */
-function driverInstalled(status: CudaStatus, hardware: Hardware) {
-  return Boolean(hardware.nvidia) || Boolean(status.details?.startsWith("cuInit: "));
-}
-
-/** Message for a finished check. Without ACE-Step, the CUDA backend itself is missing and says nothing about the driver. */
+/**
+ * Message for a finished check. An answer from nvidia-smi proves an installed driver even if its CUDA library does not load.
+ * Without ACE-Step, the CUDA backend itself is missing and says nothing about the driver.
+ */
 export function cudaMessage(status: CudaStatus, hardware: Hardware, policy?: GenerationPolicy) {
-  if (status.state === "driver_error") return driverInstalled(status, hardware) ? "start_failed" : "driver_missing";
+  if (status.state === "driver_missing") return hardware.nvidia ? "start_failed" : "driver_missing";
+  if (status.state === "driver_error") return "start_failed";
   if (status.state === "cuda_failed") return policy?.available === false ? "engine_missing" : "start_failed";
   return status.state;
 }
