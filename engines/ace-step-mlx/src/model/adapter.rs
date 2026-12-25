@@ -17,13 +17,13 @@ pub const DROPOUT: f32 = 0.1;
 /// All pairs in the order layer, attention, projection.
 #[derive(Clone, Copy)]
 pub struct Adapter<'a> {
-    tensors: &'a [Array],
+    pub(super) tensors: &'a [Array],
     /// Alpha divided by the rank.
-    factor: f32,
+    pub(super) factor: f32,
     /// Random keys of all pairs, `[pairs, 2]`. Without them nothing is left out.
-    keys: Option<&'a Array>,
+    pub(super) keys: Option<&'a Array>,
     /// Number of the first pair.
-    first: usize,
+    pub(super) first: usize,
 }
 
 impl<'a> Adapter<'a> {
@@ -36,15 +36,24 @@ impl<'a> Adapter<'a> {
         }
     }
 
-    /// The pairs of one attention.
-    pub fn group(&self, layer: usize, attention: usize) -> Self {
-        let first = GROUP * (ATTENTIONS.len() * layer + attention);
+    /// Part `index` of these pairs, cut into parts of `size` pairs.
+    fn part(&self, index: usize, size: usize) -> Self {
+        let start = index * size;
         Self {
-            tensors: &self.tensors[2 * first..2 * (first + GROUP)],
-            factor: self.factor,
-            keys: self.keys,
-            first,
+            tensors: &self.tensors[2 * start..2 * (start + size)],
+            first: self.first + start,
+            ..*self
         }
+    }
+
+    /// Of all pairs, those of one layer.
+    pub fn layer(&self, index: usize) -> Self {
+        self.part(index, ATTENTIONS.len() * GROUP)
+    }
+
+    /// Of the pairs of a layer, those of one attention.
+    pub fn attention(&self, index: usize) -> Self {
+        self.part(index, GROUP)
     }
 
     /// What pair `index` adds to the output of its projection.
@@ -105,7 +114,7 @@ mod tests {
         assert_eq!(names[GROUP * (2 * 3 + 1) + 2], "layers.3.cross_attn.v_proj");
         let tensors: Vec<Array> = (0..TENSORS as i32).map(Array::from_int).collect();
         let all = Adapter::new(&tensors, 1.0, None);
-        let first = all.group(3, 1).tensors[4].item_exact::<i32>();
+        let first = all.layer(3).attention(1).tensors[4].item_exact::<i32>();
         assert_eq!(first, 2 * (GROUP as i32 * 7 + 2));
     }
 }

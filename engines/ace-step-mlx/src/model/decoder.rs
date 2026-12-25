@@ -8,13 +8,16 @@ use super::{
 };
 use anyhow::Result;
 use mlx_rs::{error, ops, ops::indexing::IndexOp, transforms::eval, Array, Dtype};
-use std::path::Path;
+use std::{path::Path, rc::Rc};
 
 pub const LATENT_WIDTH: i32 = 64;
 /// Frames the decoder reads as one.
 const PATCH: i32 = 2;
 /// Every other layer only reads tokens up to this distance.
 const WINDOW: i32 = 128;
+/// Up to a minute of music the memory holds everything the gradients need. Longer songs are
+/// computed twice instead, which takes more time.
+const LONGEST_KEPT: i32 = 750;
 
 /// What stays the same whenever the decoder reads a song.
 #[derive(Clone)]
@@ -31,7 +34,7 @@ pub struct Decoder {
     /// Stands for every token of texts the decoder does not get to see.
     no_text: Array,
     clock: Clock,
-    layers: Vec<Layer>,
+    layers: Vec<Rc<Layer>>,
     norm: Norm,
     /// Added to the time before the output, `[1, 2, width]`.
     table: Array,
@@ -80,20 +83,20 @@ impl Decoder {
             no_text: weights.take("null_condition_emb")?,
             clock: Clock::load(weights)?,
             layers: (0..LAYERS)
-                .map(|index| Layer::load(weights, &format!("decoder.layers.{index}")))
+                .map(|index| Layer::load(weights, &format!("decoder.layers.{index}")).map(Rc::new))
                 .collect::<Result<_>>()?,
             norm: Norm::load(weights, "decoder.norm_out")?,
             table: weights.take("decoder.scale_shift_table")?,
             output: load_output(weights)?,
         };
-        let layers = decoder.layers.iter().flat_map(Layer::arrays);
+        let layers = decoder.layers.iter().flat_map(|layer| layer.arrays());
         eval(layers.chain(decoder.clock.arrays()))?;
         Ok(decoder)
     }
 
     /// Outputs and inputs of every projection with a pair, in the order of the pairs.
     pub fn shapes(&self) -> Vec<[i32; 2]> {
-        self.layers.iter().flat_map(Layer::shapes).collect()
+        self.layers.iter().flat_map(|layer| layer.shapes()).collect()
     }
 
     /// Project encoded texts once for all steps.
@@ -131,14 +134,11 @@ impl Decoder {
         let time = self.clock.read(time)?;
         let window = window(x.dim(1))?;
         for (index, layer) in self.layers.iter().enumerate() {
-            let adapters = [adapter.group(index, 0), adapter.group(index, 1)];
-            x = layer.forward(
-                &x,
-                &time.layers,
-                &song.texts,
-                mask(index, &window),
-                adapters,
-            )?;
+            let (mask, adapter) = (mask(index, &window), adapter.layer(index));
+            x = match x.dim(1) > LONGEST_KEPT {
+                true => layer.forward_sparingly(&x, &time.layers, &song.texts, mask, &adapter)?,
+                false => layer.forward(&x, &time.layers, &song.texts, mask, &adapter)?,
+            };
         }
         let parts = ops::split_equal(&self.table + &time.output, 2, 1)?;
         let x = self.norm.forward(&x)?;

@@ -7,7 +7,8 @@ use super::{
     weights::{Norm, Weights},
 };
 use anyhow::Result;
-use mlx_rs::{error, ops, Array};
+use mlx_rs::{error, ops, transforms::checkpoint, Array};
+use std::{rc::Rc, slice};
 
 /// How the time shifts, scales and gates one part of a layer.
 struct Modulation {
@@ -59,25 +60,56 @@ impl Layer {
         })
     }
 
-    /// `adapters` holds the pairs of the two attentions.
     pub fn forward(
         &self,
         x: &Array,
         time: &Array,
         texts: &Array,
         mask: Option<&Array>,
-        adapters: [Adapter; 2],
+        adapter: &Adapter,
     ) -> error::Result<Array> {
         let parts = ops::split_equal(&self.table + time, 6, 1)?;
         let own = Modulation::new(&parts[..3]);
         let mixer = Modulation::new(&parts[3..]);
 
         let read = own.enter(self.own_norm.forward(x)?);
-        let x = own.leave(x, self.own.within(&read, mask, Some(&adapters[0]))?);
+        let x = own.leave(
+            x,
+            self.own.within(&read, mask, Some(&adapter.attention(0)))?,
+        );
         let read = self.cross_norm.forward(&x)?;
-        let x = x + self.cross.across(&read, texts, Some(&adapters[1]))?;
+        let x = x + self
+            .cross
+            .across(&read, texts, Some(&adapter.attention(1)))?;
         let read = mixer.enter(self.mixer_norm.forward(&x)?);
         Ok(mixer.leave(&x, self.mixer.forward(&read)?))
+    }
+
+    /// The same as `forward`, but computed a second time for the gradients instead of keeping
+    /// everything they need until then.
+    pub fn forward_sparingly(
+        self: &Rc<Self>,
+        x: &Array,
+        time: &Array,
+        texts: &Array,
+        mask: Option<&Array>,
+        adapter: &Adapter,
+    ) -> error::Result<Array> {
+        let layer = self.clone();
+        let (time, texts, mask) = (time.clone(), texts.clone(), mask.cloned());
+        let (factor, keys, first) = (adapter.factor, adapter.keys.cloned(), adapter.first);
+        let twice = checkpoint(move |inputs| {
+            let adapter = Adapter {
+                tensors: &inputs[1..],
+                factor,
+                keys: keys.as_ref(),
+                first,
+            };
+            let x = layer.forward(&inputs[0], &time, &texts, mask.as_ref(), &adapter)?;
+            Ok(vec![x])
+        })?;
+        let inputs = [slice::from_ref(x), adapter.tensors].concat();
+        Ok(twice.apply(&inputs)?.remove(0))
     }
 
     pub fn shapes(&self) -> impl Iterator<Item = [i32; 2]> {
