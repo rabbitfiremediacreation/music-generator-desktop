@@ -14,7 +14,7 @@ use std::{
 struct Bookmarks {
     file: PathBuf,
     data: BTreeMap<String, Vec<u8>>,
-    active: Vec<Retained<NSURL>>,
+    active: BTreeMap<String, Retained<NSURL>>,
 }
 static BOOKMARKS: OnceLock<Mutex<Bookmarks>> = OnceLock::new();
 
@@ -23,7 +23,9 @@ pub fn data_root() -> PathBuf {
         .join("Library/Application Support/de.alphatester.music-generator")
 }
 
-// Restore user-selected directory grants before touching models or the library.
+/// Restore user-selected directory grants before touching models or the library.
+///
+/// A grant that cannot be restored is kept: its drive may be connected again at the next start.
 pub fn initialize(root: &Path) -> Result<()> {
     let file = root.join("folder-bookmarks.json");
     let mut data: BTreeMap<String, Vec<u8>> = if file.exists() {
@@ -31,8 +33,7 @@ pub fn initialize(root: &Path) -> Result<()> {
     } else {
         BTreeMap::new()
     };
-    let mut active = Vec::new();
-    let mut invalid = Vec::new();
+    let mut active = BTreeMap::new();
     for (path, bytes) in &mut data {
         let mut stale = Bool::NO;
         let result = unsafe {
@@ -48,16 +49,12 @@ pub fn initialize(root: &Path) -> Result<()> {
                 if stale.as_bool() {
                     *bytes = bookmark(&url, Creation::WithSecurityScope)?;
                 }
-                active.push(url);
+                active.insert(path.clone(), url);
             }
             _ => {
-                tracing::warn!(folder=%path, "Folder access could not be restored; select it again in the native dialog");
-                invalid.push(path.clone());
+                tracing::warn!(folder=%path, "Folder access could not be restored; connect its drive and restart, or select it again");
             }
         }
-    }
-    for path in invalid {
-        data.remove(&path);
     }
     std::fs::write(&file, serde_json::to_vec(&data)?)?;
     let _ = BOOKMARKS.set(Mutex::new(Bookmarks { file, data, active }));
@@ -76,7 +73,7 @@ fn bookmark(url: &NSURL, options: Creation) -> Result<Vec<u8>> {
     })
 }
 
-// A successful native folder selection grants session access; persist it for subsequent launches.
+/// A successful native folder selection grants session access; persist it for subsequent launches.
 pub fn remember(path: &Path) -> Result<()> {
     let Some(store) = BOOKMARKS.get() else {
         return Ok(());
@@ -86,13 +83,13 @@ pub fn remember(path: &Path) -> Result<()> {
     }
     let mut store = store.lock().unwrap();
     let key = path.to_string_lossy().into_owned();
-    if store.data.contains_key(&key) {
+    if store.active.contains_key(&key) {
         return Ok(());
     }
     let url = NSURL::fileURLWithPath(&NSString::from_str(&key));
     let bytes = bookmark(&url, Creation::WithSecurityScope)?;
     if unsafe { url.startAccessingSecurityScopedResource() } {
-        store.active.push(url);
+        store.active.insert(key.clone(), url);
     }
     store.data.insert(key, bytes);
     let temp = store.file.with_extension("json.tmp");
@@ -101,7 +98,7 @@ pub fn remember(path: &Path) -> Result<()> {
     Ok(())
 }
 
-// Implicit security-scoped bookmarks transfer the parent's live Powerbox grant to the engine.
+/// Implicit security-scoped bookmarks transfer the parent's live Powerbox grant to the engine.
 pub fn transfer(path: &Path) -> Result<String> {
     let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
     Ok(STANDARD.encode(bookmark(&url, Creation::empty())?))
@@ -109,7 +106,7 @@ pub fn transfer(path: &Path) -> Result<String> {
 
 pub fn shutdown() {
     if let Some(store) = BOOKMARKS.get() {
-        for url in store.lock().unwrap().active.drain(..) {
+        for url in std::mem::take(&mut store.lock().unwrap().active).into_values() {
             unsafe {
                 url.stopAccessingSecurityScopedResource();
             }
