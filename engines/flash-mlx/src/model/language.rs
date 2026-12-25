@@ -94,7 +94,7 @@ fn adapt(layers: &mut [Layer], name: &str, pair: &Pair) -> Result<()> {
     layers
         .get_mut(index.parse::<usize>()?)
         .context("The language model has no such layer")?
-        .adapt(projection, pair)
+        .attach(projection, pair)
 }
 
 pub struct LanguageModel {
@@ -146,37 +146,55 @@ impl LanguageModel {
         };
         let table = Linear::load(&mut weights, &format!("{PREFIX}embed_tokens"), None)?;
         eval(table.arrays())?;
-        let mut layers = (0..LAYERS)
+        let layers = (0..LAYERS)
             .map(|index| Layer::load(&mut weights, PREFIX, index, format))
             .collect::<Result<Vec<_>>>()?;
-        for (name, pair) in adapter.unwrap_or_default() {
-            adapt(&mut layers, &name, &pair)
-                .with_context(|| format!("The LoRA does not fit layer {name}"))?;
-        }
-        Ok(Self {
+        let mut model = Self {
             layers,
             table,
             norm: format.norm(&mut weights, &format!("{PREFIX}norm.weight"))?,
             boundary: Boundary::open(&directory.join("loop"))
                 .context("Could not read the loop configuration")?,
             kernel: gated_delta_kernel()?,
-        })
+        };
+        model.adapt(&adapter.unwrap_or_default())?;
+        Ok(model)
+    }
+
+    /// Compute with `pairs` from now on. A pair takes the place of an earlier one.
+    pub fn adapt(&mut self, pairs: &Pairs) -> Result<()> {
+        for (name, pair) in pairs {
+            adapt(&mut self.layers, name, pair)
+                .with_context(|| format!("The LoRA does not fit layer {name}"))?;
+        }
+        Ok(eval(self.layers.iter().flat_map(Layer::arrays))?)
     }
 
     pub fn vocabulary_size(&self) -> u32 {
         self.table.row_count()
     }
 
-    /// The layer behind each of the 32 visits, in the order a token passes them.
-    fn visits(&self) -> impl Iterator<Item = &Layer> {
-        let (before, rest) = self.layers.split_at(CORE.start);
-        let (core, after) = rest.split_at(CORE.len());
-        before.iter().chain(core).chain(core).chain(after)
+    /// Every projection a LoRA can change, named like `3.self_attn.q_proj`, with the shape
+    /// `[output, input]` of its weight.
+    pub fn projections(&mut self) -> Vec<(String, [i32; 2])> {
+        let layers = self.layers.iter_mut().enumerate();
+        layers
+            .flat_map(|(index, layer)| {
+                let projections = layer.projections().into_iter();
+                projections.map(move |(name, linear)| (format!("{index}.{name}"), linear.shape()))
+            })
+            .collect()
+    }
+
+    /// The number and layer behind each of the 32 visits, in the order a token passes them.
+    pub fn visits(&self) -> impl Iterator<Item = (usize, &Layer)> {
+        let order = (0..CORE.end).chain(CORE).chain(CORE.end..LAYERS);
+        order.map(|index| (index, &self.layers[index]))
     }
 
     pub fn sequence(&self) -> Sequence {
         Sequence {
-            memories: self.visits().map(Layer::memory).collect(),
+            memories: self.visits().map(|(_, layer)| layer.memory()).collect(),
             position: 0,
             drafted: 0,
         }
@@ -225,6 +243,41 @@ impl LanguageModel {
         }
     }
 
+    /// What the layers read for `tokens`.
+    pub fn embed(&self, tokens: &Array) -> Result<Array> {
+        self.table.lookup(tokens)
+    }
+
+    /// Final hidden states of what left the last layer.
+    pub fn normalize(&self, x: &Array) -> Result<Array> {
+        self.norm.forward(x)
+    }
+
+    /// Lead rows that begin at position `start` through every visit in turn, with the loop's
+    /// boundary before each visit of the core. `run` computes the numbered visit of a layer.
+    pub fn pass(
+        &self,
+        start: i32,
+        mut x: Array,
+        mut run: impl FnMut(usize, &Layer, &Array) -> Result<Array>,
+    ) -> Result<Array> {
+        let mut write = None;
+        for (visit, (_, layer)) in self.visits().enumerate() {
+            if visit == CORE.start {
+                let first = self.boundary.write(&x)?;
+                let rows = (start..start + x.dim(1), ..);
+                let initial = self.boundary.initial.index(rows).expand_dims(0)?;
+                x = self.boundary.enter(&initial, &first)?;
+                write = Some(first);
+            } else if visit == CORE.end {
+                let first = write.as_ref().expect("the first visit wrote");
+                x = self.boundary.enter(&x, first)?;
+            }
+            x = run(visit, layer, &x)?;
+        }
+        Ok(x)
+    }
+
     /// Run `tokens` (`[1, rows]`) after the sequence. With `keep` they become part of it; a
     /// draft stays open until `Sequence::keep` says how many of its rows remain.
     pub fn forward(
@@ -234,39 +287,39 @@ impl LanguageModel {
         taps: &[usize],
         keep: bool,
     ) -> Result<Piece> {
-        let length = tokens.dim(1);
+        self.forward_rows(sequence, self.embed(tokens)?, taps, keep)
+    }
+
+    /// The same for `rows` (`[1, rows, width]`) that need not stand for tokens.
+    pub fn forward_rows(
+        &self,
+        sequence: &mut Sequence,
+        rows: Array,
+        taps: &[usize],
+        keep: bool,
+    ) -> Result<Piece> {
+        let length = rows.dim(1);
         let start = sequence.position;
         ensure!(
             (start + length) as usize <= CONTEXT,
             "The song is too long for the language model"
         );
-        let mut x = self.table.lookup(tokens)?;
-        let mut write = None;
         let mut tapped = Vec::with_capacity(taps.len());
-        let visits = self.visits().zip(sequence.memories.iter_mut()).enumerate();
-        for (visit, (layer, memory)) in visits {
-            if visit == CORE.start {
-                let first = self.boundary.write(&x)?;
-                let rows = (start..start + length, ..);
-                let initial = self.boundary.initial.index(rows).expand_dims(0)?;
-                x = self.boundary.enter(&initial, &first)?;
-                write = Some(first);
-            } else if visit == CORE.end {
-                let first = write.as_ref().expect("the first visit wrote");
-                x = self.boundary.enter(&x, first)?;
-            }
-            x = layer.stream(&x, &self.kernel, memory, keep)?;
+        let memories = &mut sequence.memories;
+        let x = self.pass(start, rows, |visit, layer, x| {
+            let x = layer.stream(x, &self.kernel, &mut memories[visit], keep)?;
             if taps.contains(&visit) {
                 tapped.push(x.clone());
             }
-        }
+            Ok(x)
+        })?;
         if keep {
             sequence.position += length;
         } else {
             sequence.drafted = length;
         }
         Ok(Piece {
-            hidden: self.norm.forward(&x)?,
+            hidden: self.normalize(&x)?,
             taps: match tapped.len() {
                 0 => x.index((Ellipsis, ..0)),
                 _ => ops::concatenate(&tapped, -1)?,
@@ -288,6 +341,11 @@ impl LanguageModel {
 impl Sequence {
     pub fn position(&self) -> i32 {
         self.position
+    }
+
+    /// The memory of each visit.
+    pub fn memories(&self) -> &[Memory] {
+        &self.memories
     }
 
     /// Memory that must be computed between the pieces of a long prompt.

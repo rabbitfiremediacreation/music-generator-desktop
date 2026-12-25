@@ -169,6 +169,16 @@ pub fn usable_caption(caption: &str) -> Result<Option<String>> {
     Ok(Some(caption))
 }
 
+/// The plan the model would have written for a finished song.
+pub fn written(caption: &str, given: &Given) -> String {
+    let caption = caption.split_whitespace().collect::<Vec<_>>().join(" ");
+    let entries = FIELDS.iter().filter_map(|field| match *field {
+        "caption" => Some(yaml::entry(field, &caption) + "\n"),
+        field => Some(format!("{field}: {}\n", given.get(field)?)),
+    });
+    format!("{THINK}\n{}{THINK_END}", entries.collect::<String>())
+}
+
 /// Put `caption` in the plan in place of the model's own, or at its end when it has none.
 pub fn with_caption(text: &str, caption: &str) -> String {
     let entry = yaml::entry("caption", caption) + "\n";
@@ -262,9 +272,14 @@ pub fn fits_prompt(caption: &str, lyrics: &str) -> bool {
 pub fn chat_prompt(caption: &str, lyrics: &str, score: bool) -> String {
     let user = user_prompt(caption, lyrics);
     let user: String = user.chars().take(PROMPT_LIMIT).collect();
+    chat(&format!("{user}\n\n# Reference\nnone\nuse_abc: {score}"))
+}
+
+/// The conversation up to where the model answers `user`.
+pub fn chat(user: &str) -> String {
     format!(
         "<|im_start|>system\n# Instruction\nGenerate audio semantic tokens based on the given conditions:<|im_end|>\n\
-         <|im_start|>user\n{user}\n\n# Reference\nnone\nuse_abc: {score}<|im_end|>\n\
+         <|im_start|>user\n{user}<|im_end|>\n\
          <|im_start|>assistant\n"
     )
 }
