@@ -2,12 +2,14 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { backend } from "../backend";
 import { useI18n } from "../react/i18n";
+import { LibrarySongs } from "../react/library/LibrarySongs";
 import { ErrorState } from "../react/ui";
 import { songLabel } from "../song-result";
 import type { Song } from "../types";
-import { MasterCurveSongs } from "./MasterCurveSongs";
 import { MAX_CURVE_SONGS } from "./types";
 import type { CurveMeasurement } from "./useCurveMeasurement";
+
+const SHOWN_SONGS = 8;
 
 /** A song the new curve will come from. The interface knows the name of a file, never its path. */
 interface Source { id: string; label: string; kind: "song" | "file" }
@@ -47,7 +49,7 @@ export function MasterCurveForm({ song, disabled, measurement: { start, measurin
   return <fieldset className="master-curve-form" disabled={disabled || measuring}>
     <legend className="lbl">{t("master_curve_new")}</legend>
     <input aria-label={t("master_curve_label")} placeholder={t("master_curve_label")} value={name} maxLength={60} onChange={event => setName(event.currentTarget.value)} />
-    <MasterCurveSongs first={song} chosen={ids("song")} onAdd={item => add([{ id: item.id, label: songLabel(item), kind: "song" }])} onDrop={drop} />
+    <LibrarySongs first={song} shown={SHOWN_SONGS} chosen={ids("song")} onAdd={item => add([{ id: item.id, label: songLabel(item), kind: "song" }])} onDrop={drop} />
     <div><button type="button" className="sek" disabled={pick.isPending} onClick={() => pick.mutate()}>{t("master_curve_files")}</button></div>
     {sources.length > 0 && <ul className="master-curve-list">
       {sources.map(source => <li key={source.id}>

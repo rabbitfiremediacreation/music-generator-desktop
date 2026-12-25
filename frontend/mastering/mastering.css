@@ -37,14 +37,12 @@
 .master-tiktok { display: grid; gap: 6px; }
 .master-tiktok > .ui-switch-row { font-size: 13px; }
 .master-tiktok > .master-choice { margin-top: 6px; }
-.master-curve-list, .master-curve-form, .master-curve-songs { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.master-curve-list, .master-curve-form { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .master-curve-list > li, .master-curve-list form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .master-curve-list span, .master-curve-list input { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .master-curve-form { margin-top: 14px; border: 0; }
-.master-curve-songs { gap: 4px; }
 .master-curve-progress { display: grid; gap: 8px; }
 .master-curve-progress > button { justify-self: start; }
-.master-curve-songs label { display: flex; align-items: center; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .master-tracks { display: grid; gap: 10px; margin: 8px 0; }
 .master-track { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; display: grid; gap: 6px; }
 .master-track > legend { padding: 0 4px; font-size: 13px; }
