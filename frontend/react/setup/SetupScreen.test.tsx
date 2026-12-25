@@ -40,7 +40,7 @@ function mount(bootstrap: Bootstrap = setupFixture, onReady = vi.fn(), props: Pa
 }
 
 async function next() {
-  const button = screen.getByRole("button", { name: "Weiter" }) as HTMLButtonElement;
+  const button = screen.getByRole("button", { name: /^(Weiter|Erweiterte Einrichtung)$/ }) as HTMLButtonElement;
   await waitFor(() => expect(button.disabled).toBe(false));
   fireEvent.click(button);
 }
@@ -63,6 +63,7 @@ it("shows ACE-Step weight licenses and output guidance before the first-run down
 
 it("sets up library paths without downloading the ACE-Step starter when setup is skipped", async () => {
   mount({ ...setupFixture, optional_engines: true });
+  await next();
   fireEvent.click(screen.getByRole("button", { name: "Ohne Engines fortfahren" }));
   await waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith("setup_library", {
     request: expect.objectContaining({ models_dir: setupFixture.settings.models_dir, songs_dir: setupFixture.settings.songs_dir }),
@@ -91,9 +92,9 @@ it("keeps phone access switchable while model setup is running", async () => {
     : original(name, args));
   const ready = vi.fn(); mount(setupFixture, ready);
   await waitFor(() => expect(ready).toHaveBeenCalledOnce());
+  await reviewSetup();
   const access = screen.getByRole("switch", { name: "Handy-Zugriff" }) as HTMLInputElement;
   await waitFor(() => expect(access.disabled).toBe(false));
-  await reviewSetup();
   fireEvent.click(screen.getByRole("button", { name: "Modelle laden und testen" }));
   await screen.findByRole("button", { name: "Abbrechen" });
 
@@ -127,7 +128,7 @@ it("shows measured setup results until the user explicitly enters the studio", a
 });
 
 it("never displays an estimate for a path that the user has already replaced", async () => {
-  const ready = vi.fn(); mount(setupFixture, ready);
+  const ready = vi.fn(); mount({ ...setupFixture, needs_setup: false }, ready);
   await waitFor(() => expect(ready).toHaveBeenCalledOnce());
   let finish!: (value: { missing_bytes: number; free_bytes: number }) => void;
   ipc.invoke.mockImplementation(async (name: string, args?: { request: { models_dir: string } }) => {
@@ -141,7 +142,7 @@ it("never displays an estimate for a path that the user has already replaced", a
   finish({ missing_bytes: 999 * 1024 ** 3, free_bytes: 999 * 1024 ** 3 });
   await new Promise(resolve => setTimeout(resolve, 20));
   expect(screen.queryByText(/999/)).toBeNull();
-  expect((screen.getByRole("button", { name: "Weiter" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: /^(Weiter|Erweiterte Einrichtung)$/ }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("restores the saved language model when the wizard opens again in Expert Mode", async () => {
@@ -163,7 +164,7 @@ it("keeps invalid paths editable and blocks navigation and setup until they are 
   ipc.invoke.mockRejectedValue(new Error("path_absolute"));
   fireEvent.change(screen.getByRole("textbox", { name: /Song-Ordner/ }), { target: { value: "~/songs" } });
   await waitFor(() => expect(screen.getByText(/absolut/i)).toBeTruthy());
-  const button = screen.getByRole("button", { name: "Weiter" }) as HTMLButtonElement;
+  const button = screen.getByRole("button", { name: /^(Weiter|Erweiterte Einrichtung)$/ }) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
   fireEvent.submit(document.querySelector("#setupForm")!);
   expect(screen.getByRole("textbox", { name: /Song-Ordner/ })).toBeTruthy();
@@ -182,11 +183,11 @@ it("asks for a native selection when a typed folder has not been chosen and bloc
   const songs = screen.getByRole("textbox", { name: /Song-Ordner/ });
   fireEvent.change(songs, { target: { value: "/typed/songs" } });
   await waitFor(() => expect(screen.getByText(/noch nicht ausgewählt/)).toBeTruthy());
-  expect((screen.getByRole("button", { name: "Weiter" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: /^(Weiter|Erweiterte Einrichtung)$/ }) as HTMLButtonElement).disabled).toBe(true);
   ipc.pick.mockResolvedValueOnce("/picked/songs");
   fireEvent.click(screen.getByRole("button", { name: "Auswählen… Song-Ordner" }));
   await waitFor(() => expect((songs as HTMLInputElement).value).toBe("/picked/songs"));
-  await waitFor(() => expect((screen.getByRole("button", { name: "Weiter" }) as HTMLButtonElement).disabled).toBe(false));
+  await waitFor(() => expect((screen.getByRole("button", { name: /^(Weiter|Erweiterte Einrichtung)$/ }) as HTMLButtonElement).disabled).toBe(false));
   expect(screen.queryByText(/noch nicht ausgewählt/)).toBeNull();
 });
 
@@ -344,13 +345,12 @@ it("keeps choices across all three steps and starts only after the explicit fina
   const ready = vi.fn();
   mount({ ...setupFixture, settings: { ...setupFixture.settings, expert_mode: true } }, ready);
   await waitFor(() => expect(ready).toHaveBeenCalledOnce());
-  const steps = document.querySelectorAll(".setup-steps li");
-  expect(steps).toHaveLength(3);
-  expect(document.querySelector('[aria-current="step"]')?.textContent).toMatch(/1.*Bibliothek/);
+  expect(document.querySelectorAll(".setup-steps li")).toHaveLength(0);
   expect(screen.queryByRole("combobox", { name: /Sprachmodell/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Modelle laden und testen" })).toBeNull();
   fireEvent.change(screen.getByRole("textbox", { name: /Song-Ordner/ }), { target: { value: "/my-songs" } });
   await next();
+  expect(document.querySelectorAll(".setup-steps li")).toHaveLength(3);
   expect(document.querySelector('[aria-current="step"]')?.textContent).toMatch(/2.*Modelle/);
   expect(document.activeElement?.id).toBe("setupStepHeading");
   expect(screen.queryByRole("textbox", { name: /Song-Ordner/ })).toBeNull();
@@ -394,4 +394,35 @@ it("keeps the final step usable after a failed setup and retries the same select
   const requests = ipc.invoke.mock.calls.filter(([name]) => name === "setup_models");
   expect(requests).toHaveLength(2);
   expect(requests[1][1]).toEqual(requests[0][1]);
+});
+
+it("leads a new user from the first page straight to Easy without a download", async () => {
+  const complete = vi.fn();
+  mount(setupFixture, vi.fn(), { onComplete: complete });
+  const start = screen.getByRole<HTMLButtonElement>("button", { name: "Los geht’s" });
+  await waitFor(() => expect(start.disabled).toBe(false));
+  fireEvent.click(start);
+  await waitFor(() => expect(complete).toHaveBeenCalledWith("easy"));
+  expect(ipc.invoke.mock.calls.some(([name]) => name === "setup_library")).toBe(true);
+  expect(ipc.invoke.mock.calls.some(([name]) => name === "setup_models")).toBe(false);
+});
+
+it("ends the advanced setup of a new user in Advanced", async () => {
+  const complete = vi.fn();
+  mount(setupFixture, vi.fn(), { onComplete: complete });
+  await reviewSetup();
+  fireEvent.click(screen.getByRole("button", { name: "Modelle laden und testen" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Zum Studio" }));
+  expect(complete).toHaveBeenCalledWith("advanced");
+});
+
+it("keeps the view and the three steps when a configured studio opens the wizard again", async () => {
+  const complete = vi.fn();
+  mount({ ...setupFixture, needs_setup: false }, vi.fn(), { onComplete: complete });
+  expect(screen.queryByRole("button", { name: "Los geht’s" })).toBeNull();
+  expect(document.querySelector('[aria-current="step"]')?.textContent).toMatch(/1.*Bibliothek/);
+  await reviewSetup();
+  fireEvent.click(screen.getByRole("button", { name: "Modelle laden und testen" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Zum Studio" }));
+  expect(complete).toHaveBeenCalledWith(undefined);
 });

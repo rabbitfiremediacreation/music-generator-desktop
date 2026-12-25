@@ -49,6 +49,7 @@ import "../song-result-i18n";
 import "../phone-access-i18n";
 import "./menu-i18n";
 import "./workspace-i18n";
+import "../easy/messages";
 import { getLanguage, setLang, subscribeLanguage, t } from "../i18n.js";
 import type { Language } from "../locales";
 

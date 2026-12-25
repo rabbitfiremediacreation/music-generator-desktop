@@ -18,7 +18,7 @@ function variantLabel(catalog: ModelCatalog, selection: ModelSelection, recommen
 }
 
 /** Label a selection with its model family so every option shows where it comes from. */
-function selectionLabel(catalog: ModelCatalog, selection: ModelSelection, recommended: boolean): string {
+export function selectionLabel(catalog: ModelCatalog, selection: ModelSelection, recommended: boolean): string {
   return withModelFamily(modelFamilyName(catalog.providers, selection.provider), variantLabel(catalog, selection, recommended));
 }
 

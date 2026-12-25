@@ -89,6 +89,8 @@ On **Models → Music generation**, installed music models show their status and
 
 ## First-run assistant
 
+The first page asks only for the language, the folders and an optional import. **Get started** saves them and opens the studio in Easy, where one button downloads the recommended model with its engine after showing the license. **Advanced setup** continues with the hardware review, model choice, download and hardware test below and opens the studio in Advanced. Phone access is part of the advanced setup and of the settings.
+
 1. Choose the interface language. The app keeps all twelve existing languages.
 2. Optionally select an old Music Generator project directory to copy its library and songs. Import requires an empty library. The source database is opened read-only and backed up through SQLite, including committed WAL data; original songs are preserved. There is no library merge.
 3. Review RAM/GPU information, language model recommendation and folders. A different model directory can be chosen, including an old installation's model folder. Existing model files must pass SHA-256 verification. A damaged existing final model is preserved: remove that damaged file manually or select a fresh folder, then retry.
@@ -101,7 +103,7 @@ To change the models folder after setup, open **Settings → Library & export**.
 
 The first setup needs several GB and internet access. Model URLs, immutable revisions and SHA-256 checksums are in `models/manifest.json`. Generation, recording, analysis and playback are local after setup. Stable macOS builds check GitHub for application updates in the background.
 
-The assistant saves its completion status in SQLite only after downloads, integrity checks, the hardware test and folder access have succeeded. Later launches use that saved result and open the studio directly, without a model scan or waiting for the engine. Existing completed installations use this behavior without repeating setup. The engine starts when generation or analysis needs it; pending jobs also resume in the background. Models are checked at that point, using their saved checksum results where possible. Missing or invalid models report an error directing you to model management; the library remains accessible. Repeat setup and hardware testing explicitly through Settings → Models → Music generation → Hardware test in setup wizard….
+The assistant saves its completion status in SQLite only after folder access and, in the advanced setup, downloads, integrity checks and the hardware test have succeeded. Later launches use that saved result and open the studio directly, without a model scan or waiting for the engine. Existing completed installations use this behavior without repeating setup. The engine starts when generation or analysis needs it; pending jobs also resume in the background. Models are checked at that point, using their saved checksum results where possible. Missing or invalid models report an error directing you to model management; the library remains accessible. Repeat setup and hardware testing explicitly through Settings → Models → Music generation → Hardware test in setup wizard….
 
 When choosing a different song folder, the assistant explains that existing songs will be moved to the new location. When repeating setup with a different song folder, the app keeps the existing folder and settings until the hardware test succeeds and the new folder is authorized for playback. Cancelling or failing that validation leaves the existing library playable.
 

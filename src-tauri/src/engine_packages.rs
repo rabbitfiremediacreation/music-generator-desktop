@@ -185,6 +185,11 @@ fn providing(executable: &Path) -> Option<&'static Package> {
         .find(|package| package.has_executable(executable))
 }
 
+/// Id of the package that provides this executable.
+pub(crate) fn package_for(executable: &Path) -> Option<&'static str> {
+    providing(executable).map(|package| package.id.as_str())
+}
+
 pub(crate) fn contains(id: &str) -> bool {
     find(id).is_some()
 }

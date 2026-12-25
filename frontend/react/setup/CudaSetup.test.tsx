@@ -34,7 +34,7 @@ function mount(hw=hardware){
   return {client,...view};
 }
 async function showModels() {
-  const next = await screen.findByRole("button", { name: "Weiter" }) as HTMLButtonElement;
+  const next = await screen.findByRole("button", { name: /^(Weiter|Erweiterte Einrichtung)$/ }) as HTMLButtonElement;
   await waitFor(() => expect(next.disabled).toBe(false));
   fireEvent.click(next);
 }

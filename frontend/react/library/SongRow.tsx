@@ -7,7 +7,6 @@ import { DownloadFormatMenu } from "../../DownloadFormatMenu";
 import { GenerationProgress } from "../../GenerationActivity";
 import { exportScoreMidi, exportSong } from "../../exports";
 import { progressText } from "../../progress";
-import { songErrorKey } from "../../song-errors";
 import { songModel } from "../../song-model";
 import { audioTime, songDuration, songDurationWarning, songLabel, songMachineGeneratedBy } from "../../song-result";
 import { songOrigin } from "../../song-origin";
@@ -16,7 +15,6 @@ import { FlashModelName } from "../../flash/AceMusicLink";
 import { FlashLive } from "../../flash/FlashLive";
 import { FlashRendering } from "../../flash/FlashRendering";
 import { FlashRerenderMenu } from "../../flash/FlashRerenderMenu";
-import { flashText } from "../../flash/messages";
 import { reusedFlashOptions } from "../../flash/options";
 import { flashResult, isFlashSong } from "../../flash/profile";
 import { isRendering } from "../../flash/quality";
@@ -36,7 +34,8 @@ import { useSongCoverAction, type CoverModel } from "./useSongCoverAction";
 import { SongActionMenu } from "./SongActionMenu";
 import { SongDetails, type SongPane } from "./SongDetails";
 import { SongIcon } from "./SongIcon";
-import { type SongExportFormat, SongOriginBadges, SongUsageBadges, SongUsageDialog } from "./SongUsage";
+import { SongNotices } from "./SongNotices";
+import { type SongExportFormat, SongUsageDialog } from "./SongUsage";
 import "./song-row.css";
 
 interface Props {
@@ -139,14 +138,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
         <h3><button type="button" className="t song-title" title={label} aria-controls={panelId} aria-expanded={expanded}
           onClick={toggleDetails}><span className="song-title-label">{label}</span></button></h3>}
       {summary.length > 0 && <div className="song-summary">{summary.map((part, i) => <span key={i} title={part}>{flash && part === model ? <FlashModelName name={part} /> : part}</span>)}</div>}
-      <SongUsageBadges usage={usage} hasOutput={song.status === "done"} />
-      {origin && <SongOriginBadges origin={origin} hasOutput={song.status === "done"} />}
-      {generatedBy && <div className="generated-disclosure" id={publicDisclosureId} role="note"><strong>{t("result_machine_generated", generatedBy)}</strong>{canExport && ` · ${t("result_public_disclosure")}`}</div>}
-      {flash && flashResult(song)?.draft && <div className="s">{flashText(language).draft}</div>}
-      {song.status === "queued" && <div className="s">{t("waiting")}</div>}
-      {song.status === "cancelled" && <div className="s">{t("cancelled")}</div>}
-      {song.status === "error" && <div className="s err" title={song.message ?? undefined}>{t("error")} · {t(songErrorKey(song.message || ""))}</div>}
-      {song.audio_missing && <div className="s err">{t(midi ? "midi_missing" : "import_audio_missing")}</div>}
+      <SongNotices song={song} usage={usage} origin={origin} disclosureId={publicDisclosureId} />
       {cover.pending && <span className="small" role="status">{t("desktop_progress_cover_art")}</span>}
       {(expanded || cover.failed) && cover.error && <p className="song-cover-error" role="alert">{t("cover_art_failed")} · {t(cover.error)}</p>}
       {!midi && warning && !song.audio_missing && <div className="s duration-warning" role="note">{t(`duration_${warning.code}`, audioTime(warning.actual_seconds), audioTime(warning.requested_seconds))}</div>}
