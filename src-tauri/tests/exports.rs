@@ -179,7 +179,7 @@ async fn wav_audio_and_zip_preserve_original_audio_bytes() {
     .unwrap();
     let mut archive = zip::ZipArchive::new(std::fs::File::open(zip).unwrap()).unwrap();
     let mut entry = archive.by_index(0).unwrap();
-    assert!(entry.name().ends_with(".wav"));
+    assert!(entry.name().unwrap().ends_with(".wav"));
     let mut bytes = Vec::new();
     std::io::Read::read_to_end(&mut entry, &mut bytes).unwrap();
     assert_eq!(bytes, b"lossless original");
