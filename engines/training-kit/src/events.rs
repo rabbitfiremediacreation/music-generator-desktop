@@ -28,6 +28,9 @@ pub enum Event<'a> {
     },
     /// `folder` holds a usable adapter.
     Checkpoint { step: u32, folder: &'a Path },
+    /// The loss of the recordings that are not trained, after `step` steps. Step 0 is the model
+    /// without the adapter.
+    HeldOut { step: u32, loss: f32 },
     Probe {
         base: &'a str,
         device: &'a str,
@@ -152,6 +155,8 @@ mod tests {
             r#"{"type":"progress","phase":"train","completed":1,"total":9}"#
         );
         assert!(line(progress(Some(0.5))).ends_with(r#""loss":0.5}"#));
+        let held_out = Event::HeldOut { step: 0, loss: 0.5 };
+        assert_eq!(line(held_out), r#"{"type":"held_out","step":0,"loss":0.5}"#);
         let Failure { code, item } = Failure::in_recording(Code::AudioTooLong, 2);
         let failure = Event::Error { code, item };
         assert_eq!(
