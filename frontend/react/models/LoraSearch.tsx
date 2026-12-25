@@ -72,10 +72,10 @@ export function LoraSearch({ selection, installed, disabled, installDisabled, on
       <LoraDetails adapter={adapter} />
       <p className="small">{t(adapter.verified ? "lora_local_verified" : "lora_local_damaged")}</p>
       <div className="model-download-actions">
-        <button type="button" className="sek" disabled={disabled} onClick={() => {
+        {!adapter.source.local && <button type="button" className="sek" disabled={disabled} onClick={() => {
           setQuery(adapter.source.repository);
           search.mutate(adapter.source.repository);
-        }}>{t("lora_search_updates")}</button>
+        }}>{t("lora_search_updates")}</button>}
         <button type="button" className="sek" disabled={installDisabled} onClick={() => onRemove(adapter)}>{t("model_remove")}</button>
       </div>
     </article>)}

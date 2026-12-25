@@ -30,6 +30,8 @@ const HELD_OUT_SHARE: usize = 5;
 pub(super) struct Unused {
     pub recordings: Vec<String>,
     pub jobs: Vec<String>,
+    /// Parts of listening comparisons, which may still be waiting.
+    pub samples: Vec<String>,
 }
 
 impl Database {
@@ -112,6 +114,8 @@ impl Database {
         let unused = Unused {
             recordings: ids("SELECT id FROM training_recordings WHERE dataset_id=?1")?,
             jobs: ids("SELECT id FROM training_jobs WHERE dataset_id=?1")?,
+            samples: ids("SELECT s.id FROM training_samples s
+                 JOIN training_jobs j ON j.id=s.job_id WHERE j.dataset_id=?1")?,
         };
         let deleted = tx.execute("DELETE FROM training_datasets WHERE id=?1", [id])?;
         found(deleted, "training_dataset_missing")?;

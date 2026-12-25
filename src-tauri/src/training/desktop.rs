@@ -1,5 +1,6 @@
 //! Commands of the desktop interface. Phones and agents have no access to datasets.
 use super::{
+    comparison,
     dataset::{ClipChange, Dataset, DatasetChange, RecordingChange, Summary},
     files::{recordings_in, Chosen},
     import, jobs, recordings,
@@ -45,6 +46,7 @@ pub fn training_update_dataset(
 #[tauri::command]
 pub async fn training_delete_dataset(state: Desktop<'_>, id: String) -> Result<()> {
     let unused = state.db.delete_training_dataset(&id)?;
+    comparison::abandon(&state, &unused.samples);
     jobs::delete_folders(&state, unused.jobs).await?;
     remove_copies(&state, unused.recordings).await
 }

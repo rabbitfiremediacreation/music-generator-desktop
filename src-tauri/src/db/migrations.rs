@@ -8,7 +8,7 @@ use std::{fs, path::Path};
 type Migration = fn(&Connection) -> rusqlite::Result<()>;
 
 // Append new migrations. The array position plus one is the on-disk schema version.
-const MIGRATIONS: [Migration; 8] = [
+const MIGRATIONS: [Migration; 9] = [
     library,
     midi,
     stems,
@@ -17,6 +17,7 @@ const MIGRATIONS: [Migration; 8] = [
     master_curves,
     training,
     training_jobs,
+    training_samples,
 ];
 
 /// Back up the old library and commit all pending migrations and version changes together.
@@ -119,6 +120,10 @@ fn training(con: &Connection) -> rusqlite::Result<()> {
 
 fn training_jobs(con: &Connection) -> rusqlite::Result<()> {
     con.execute_batch(include_str!("migrations/008-training-jobs.sql"))
+}
+
+fn training_samples(con: &Connection) -> rusqlite::Result<()> {
+    con.execute_batch(include_str!("migrations/009-training-samples.sql"))
 }
 
 /// Unversioned builds may already have applied any of these additive changes.

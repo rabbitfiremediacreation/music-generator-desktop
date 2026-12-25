@@ -4,6 +4,7 @@ use crate::{
     db::{parse_json, Database},
     error::{message, Result},
     training::{
+        comparison::samples,
         options::Options,
         store::{found, loaded, stored},
         trainer,
@@ -129,13 +130,21 @@ impl Database {
         Ok(())
     }
 
-    pub(super) fn delete_training_job(&self, id: &str) -> Result<()> {
+    /// Forget a training, unless it is running. Gives the samples of its comparison.
+    pub(super) fn delete_training_job(&self, id: &str) -> Result<Vec<String>> {
         let con = self.lock();
+        let samples = rows(
+            &con,
+            "SELECT id FROM training_samples WHERE job_id=?1",
+            id,
+            |row| row.get(0),
+        )?;
         let deleted = con.execute(
             "DELETE FROM training_jobs WHERE id=?1 AND status NOT IN ('running','stopping')",
             [id],
         )?;
-        found(deleted, "training_running")
+        found(deleted, "training_running")?;
+        Ok(samples)
     }
 
     pub(super) fn note_training_progress(
@@ -220,6 +229,7 @@ impl Database {
 fn job(con: &Connection, row: &Row<'_>) -> rusqlite::Result<Job> {
     let id: String = row.get(0)?;
     let trainer: String = row.get(2)?;
+    let known = trainer::find(&trainer).ok();
     let phase: Option<String> = row.get(5)?;
     Ok(Job {
         checkpoints: rows(
@@ -234,11 +244,11 @@ fn job(con: &Connection, row: &Row<'_>) -> rusqlite::Result<Job> {
             &id,
             |row| Ok((row.get(0)?, row.get(1)?)),
         )?,
+        samples: samples(con, &id)?,
         id,
         dataset_id: row.get(1)?,
-        trainer_name: trainer::find(&trainer)
-            .map_or(&*trainer, |known| known.name)
-            .into(),
+        trainer_name: known.map_or(&*trainer, |known| known.name).into(),
+        license: known.map(|known| known.license),
         trainer,
         options: parse_json(row.get(3)?)?,
         status: loaded(row.get(4)?)?,

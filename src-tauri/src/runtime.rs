@@ -71,6 +71,8 @@ struct RunningSong {
     title: Option<String>,
     started_at: Instant,
     remaining_time_sample: Option<RemainingTimeSample>,
+    /// Phones and agents do not learn about it.
+    private: bool,
 }
 
 struct RemainingTimeSample {
@@ -265,19 +267,21 @@ impl Runtime {
         status.active.is_some() || !status.transfers.is_empty()
     }
     pub fn progress(&self) -> Option<JobProgress> {
-        self.status
-            .lock()
-            .unwrap()
-            .active
-            .as_ref()
-            .filter(|active| active.kind == OperationKind::Generation)
-            .and_then(|a| a.progress.clone())
+        self.progress_of(|_| true)
     }
 
-    /// The progress that phones and agents may see. They have no access to trainings.
+    /// The progress that phones and agents may see.
     pub(crate) fn shared_progress(&self) -> Option<JobProgress> {
-        self.progress()
-            .filter(|update| !update.progress.is_training())
+        self.progress_of(|song| !song.private)
+    }
+
+    fn progress_of(&self, shown: impl FnOnce(&RunningSong) -> bool) -> Option<JobProgress> {
+        let status = self.status.lock().unwrap();
+        let active = status.active.as_ref()?;
+        let song = active.song.as_ref()?;
+        (active.kind == OperationKind::Generation && shown(song))
+            .then(|| active.progress.clone())
+            .flatten()
     }
 
     /// Snapshot the live progress and the in-memory stem job, whose result is added to its mix.
@@ -460,17 +464,22 @@ impl Operation {
     }
     pub(crate) fn start_song(&self, id: &str) {
         assert_eq!(self.kind, OperationKind::Generation);
-        self.start_work(id.to_owned(), None);
+        self.start_work(id.to_owned(), None, false);
+    }
+    /// Start a training or a part of its listening comparison, which stay on this computer.
+    pub(crate) fn start_private(&self, id: &str) {
+        assert_eq!(self.kind, OperationKind::Generation);
+        self.start_work(id.to_owned(), None, true);
     }
     pub(crate) fn start_stem_generation(&self, title: &str) {
         assert_eq!(self.kind, OperationKind::StemGeneration);
-        self.start_work(crate::types::id(), Some(title.to_owned()));
+        self.start_work(crate::types::id(), Some(title.to_owned()), false);
     }
     pub(crate) fn start_cover_art(&self, id: &str) {
         assert_eq!(self.kind, OperationKind::CoverArt);
-        self.start_work(id.to_owned(), None);
+        self.start_work(id.to_owned(), None, false);
     }
-    fn start_work(&self, id: String, title: Option<String>) {
+    fn start_work(&self, id: String, title: Option<String>, private: bool) {
         let mut status = self.runtime.status.lock().unwrap();
         let active = status.active.as_mut().unwrap();
         active.song = Some(RunningSong {
@@ -478,6 +487,7 @@ impl Operation {
             title,
             started_at: Instant::now(),
             remaining_time_sample: None,
+            private,
         });
         active.progress = None;
     }

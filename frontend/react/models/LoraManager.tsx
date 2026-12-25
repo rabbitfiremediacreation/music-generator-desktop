@@ -7,19 +7,22 @@ import { FLASH_PROVIDER } from "../../flash/profile";
 import type { LoraAdapter, LoraSource, ModelCatalog, ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { loraError, loraFamily, loraName } from "./lora-labels";
+import { LoraImport } from "./LoraImport";
 import { LoraSearch } from "./LoraSearch";
 import { LoraSuggestions } from "./LoraSuggestions";
 import { ModelDownloadProgress } from "./ModelDownloadProgress";
 import { invalidateModels } from "./model-state";
 import "./lora-i18n";
 
+/** The app can tell from their files which of these models own LoRAs belong to. */
+const importProviders = ["ace-step", "stable-audio-3"];
 const installKey = ["models", "lora-install"] as const;
 type LoraDownload = { id: string; name: string; selection: ModelSelection } &
   ({ source: LoraSource } | { catalogId: string; entryId: string });
 
 interface Props { catalog: ModelCatalog; selection: ModelSelection; disabled: boolean }
 
-/** Flash only takes the user's own files. Every other model offers a catalog and a search. */
+/** Flash only takes the user's own files. Every other model offers a catalog and a search, and some also take own files. */
 export function LoraManager(props: Props) {
   return props.selection.provider === FLASH_PROVIDER
     ? <details className="model-picker-disclosure">
@@ -36,8 +39,8 @@ function HubLoraManager({ catalog, selection, disabled }: Props) {
   const family = loraFamily(catalog, selection);
   const supported = selection.provider === "ace-step" || !!family;
   const selectionKey = JSON.stringify([selection.provider, family, selection.synthesis, selection.language, catalog.expert_mode]);
-  const installed = (catalog.loras ?? []).filter(adapter => selection.provider === "ace-step"
-    ? adapter.base?.startsWith("acestep-v15-") : family && adapter.base === family);
+  const belongs = ({ base }: LoraAdapter) => selection.provider === "ace-step" ? Boolean(base?.startsWith("acestep-v15-")) : Boolean(family) && base === family;
+  const installed = (catalog.loras ?? []).filter(belongs);
   const pending = useMutationState({
     filters: { mutationKey: installKey, exact: true, status: "pending" },
     select: mutation => mutation.state.variables as LoraDownload | undefined,
@@ -80,6 +83,11 @@ function HubLoraManager({ catalog, selection, disabled }: Props) {
           onInstall={(catalogId, item) => install.mutate({ id: item.app_adapter_id, name: item.name, selection, catalogId, entryId: item.entry_id })} />
         <LoraSearch selection={selection} installed={installed} disabled={disabled} installDisabled={busy} onRemove={adapter => remove.mutate(adapter)}
           onInstall={adapter => install.mutate({ id: adapter.id, name: loraName(adapter), selection, source: adapter.source })} />
+        {importProviders.includes(selection.provider) && <section className="lora-section" aria-label={t("lora_own_title")}>
+          <h5>{t("lora_own_title")}</h5>
+          <p className="small">{t("lora_own_hint")}</p>
+          <LoraImport belongs={belongs} disabled={busy} />
+        </section>}
       </div>}
     </details>}
     {transfer && <section className="model-download-card lora-transfer" aria-label={t("lora_downloading", transfer.name)}>

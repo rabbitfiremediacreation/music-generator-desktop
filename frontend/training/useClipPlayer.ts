@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { usePlayer } from "../react/player";
 import type { Clip } from "./types";
+import { useOnlySound } from "./useOnlySound";
 
 /** Plays a recording or one of its clips. Only one thing sounds at a time, and nothing in a hidden area. */
 export function useClipPlayer(active: boolean) {
-  const { engine, setPlaying } = usePlayer();
+  const silenceOthers = useOnlySound();
   const audio = useRef<HTMLAudioElement>(null), end = useRef<number | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => { if (!active) audio.current?.pause(); }, [active]);
@@ -12,11 +12,7 @@ export function useClipPlayer(active: boolean) {
   const bind = {
     ref: audio,
     onError: () => setFailed(true),
-    onPlay: () => {
-      engine.current?.pause();
-      setPlaying(false);
-      for (const other of document.querySelectorAll<HTMLAudioElement>(".training-details audio")) if (other !== audio.current) other.pause();
-    },
+    onPlay: () => { if (audio.current) silenceOthers(audio.current); },
     onPause: () => { end.current = null; },
     onTimeUpdate: () => { if (end.current !== null && position() >= end.current) audio.current?.pause(); },
   };

@@ -13,7 +13,7 @@ const RELEASE_SCHEMA: &str = include_str!("fixtures/schema-v0.2.0.sql");
 const STEMS_SCHEMA: &str = include_str!("fixtures/schema-unversioned-stems.sql");
 
 /// The schema version of this build.
-const LATEST: i32 = 8;
+const LATEST: i32 = 9;
 
 fn version(db: &Connection) -> i32 {
     db.pragma_query_value(None, "user_version", |row| row.get(0))
@@ -259,6 +259,7 @@ fn a_library_with_masters_gains_the_curves_and_keeps_its_masters() {
     let old = Connection::open(root.path().join("music.db")).unwrap();
     old.execute_batch(
         r#"DROP TABLE master_curves;
+           DROP TABLE training_samples;
            DROP TABLE training_checkpoints;
            DROP TABLE training_losses;
            DROP TABLE training_jobs;
@@ -303,7 +304,8 @@ fn a_library_gains_empty_training_datasets_and_keeps_its_songs() {
     Database::open(root.path()).unwrap();
     let old = Connection::open(root.path().join("music.db")).unwrap();
     old.execute_batch(
-        "DROP TABLE training_checkpoints;
+        "DROP TABLE training_samples;
+         DROP TABLE training_checkpoints;
          DROP TABLE training_losses;
          DROP TABLE training_jobs;
          DROP TABLE training_clips;
@@ -338,7 +340,8 @@ fn a_library_with_datasets_gains_the_trainings_and_keeps_its_datasets() {
     Database::open(root.path()).unwrap();
     let old = Connection::open(root.path().join("music.db")).unwrap();
     old.execute_batch(
-        "DROP TABLE training_checkpoints;
+        "DROP TABLE training_samples;
+         DROP TABLE training_checkpoints;
          DROP TABLE training_losses;
          DROP TABLE training_jobs;
          PRAGMA user_version=7;
@@ -360,4 +363,31 @@ fn a_library_with_datasets_gains_the_trainings_and_keeps_its_datasets() {
     let copies = backups(root.path());
     assert_eq!(copies.len(), 1);
     assert_eq!(version(&Connection::open(&copies[0]).unwrap()), 7);
+}
+
+#[test]
+fn a_library_with_trainings_gains_empty_comparisons_and_keeps_its_trainings() {
+    let root = tempfile::tempdir().unwrap();
+    Database::open(root.path()).unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    old.execute_batch(
+        "DROP TABLE training_samples;
+         PRAGMA user_version=8;
+         INSERT INTO training_datasets (id,name,created_at) VALUES ('set','Night songs','2026-01-01');
+         INSERT INTO training_jobs (id,dataset_id,trainer,options,status,created_at,queued_at)
+         VALUES ('job','set','ace-step','{}','done','2026-01-01','2026-01-01');",
+    )
+    .unwrap();
+
+    Database::open(root.path()).unwrap();
+    assert_eq!(version(&old), LATEST);
+    let count = |table: &str| -> i64 {
+        let query = format!("SELECT COUNT(*) FROM {table}");
+        old.query_row(&query, [], |row| row.get(0)).unwrap()
+    };
+    assert_eq!((count("training_jobs"), count("training_samples")), (1, 0));
+    assert_eq!(
+        version(&Connection::open(&backups(root.path())[0]).unwrap()),
+        8
+    );
 }

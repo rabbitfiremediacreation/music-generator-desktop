@@ -1,4 +1,4 @@
-use super::{catalog, directory, hub, install, read, Adapter, Source, MODEL_FOLDER};
+use super::{catalog, hub, install, local, read, Adapter, Source};
 use crate::{
     catalog::Selection,
     db::Database,
@@ -143,12 +143,14 @@ async fn download(
     result.map_err(hub_failure)
 }
 
-/// Whether a song or a rendition that still has to be computed uses the adapter.
+/// Whether a song, a rendition or a listening comparison still has to be computed with the adapter.
 fn is_needed(db: &Database, id: &str) -> Result<bool> {
     Ok(db.lock().query_row(
         "SELECT EXISTS(SELECT 1 FROM songs WHERE (status IN ('queued','running')
              OR id IN (SELECT song_id FROM song_renditions WHERE status IN ('queued','running'))) AND
-             (json_extract(params,'$.lora.id')=?1 OR json_extract(params,'$.yue2_nar_lora.id')=?1))",
+             (json_extract(params,'$.lora.id')=?1 OR json_extract(params,'$.yue2_nar_lora.id')=?1))
+         OR EXISTS(SELECT 1 FROM training_samples
+             WHERE status IN ('queued','running') AND adapter=?1)",
         [id],
         |row| row.get(0),
     )?)
@@ -167,11 +169,7 @@ pub(crate) fn remove_lora(
     if is_needed(&state.db, &id)? {
         return Err(message("lora_in_use"));
     }
-    let target = directory(models, MODEL_FOLDER, &id)?;
-    let trash = tempfile::Builder::new()
-        .prefix(".remove-")
-        .tempdir_in(models.join(MODEL_FOLDER))?;
-    std::fs::rename(target, trash.path().join("adapter"))?;
+    local::discard(models, &id)?;
     state.refresh_engine_models();
     let _ = app.emit("models-changed", ());
     Ok(())
@@ -207,6 +205,7 @@ mod tests {
             base_revision: None,
             yue_stage: None,
             minimax_stage: None,
+            trained: None,
             bytes: 0,
             weights_sha256: String::new(),
             config_sha256: String::new(),

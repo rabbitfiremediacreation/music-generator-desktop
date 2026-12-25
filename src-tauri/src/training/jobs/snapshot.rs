@@ -60,6 +60,11 @@ pub(super) fn write(
     Ok(())
 }
 
+pub(super) fn trigger(request: &Path) -> Option<String> {
+    let request: serde_json::Value = serde_json::from_slice(&std::fs::read(request).ok()?).ok()?;
+    request["trigger"].as_str().map(str::to_owned)
+}
+
 /// The id of the clip at a position in the request. Its audio file is named after it.
 pub(super) fn clip(request: &Path, position: usize) -> Option<String> {
     #[derive(Deserialize)]

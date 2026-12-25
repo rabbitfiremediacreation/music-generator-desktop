@@ -1,3 +1,5 @@
+import type { Sample } from "../adapters/types";
+
 /** Trainings of a dataset, as `src-tauri/src/training/jobs` sends them. */
 export type Length = "short" | "normal" | "long";
 export type Status = "queued" | "running" | "stopping" | "stopped" | "done" | "failed";
@@ -26,6 +28,10 @@ export interface Job {
   seconds: number; peak_memory_bytes: number | null;
   created_at: string; finished_at: string | null;
   checkpoints: number[]; losses: LossPoint[];
+  /** The pieces of the listening comparison, in the order they are made. */
+  samples: Sample[];
+  /** The key of a text about the license of the adapters. */
+  license: string | null;
 }
 export type LossPoint = [step: number, loss: number];
 

@@ -16,12 +16,12 @@ const lengths = ([["short", 100], ["normal", 250], ["long", 500]] as [Length, nu
 const ace: Trainer = { id: "ace-step", name: "ACE-Step 1.5 SFT", license: "training_license_ace_step", minimum_memory: 24 * 1024 ** 3, lengths };
 const job = (patch: Partial<Job> = {}): Job => ({
   id: "job", dataset_id: "set", trainer: "ace-step", trainer_name: ace.name, options: options(250), status: "running", phase: "train", completed: 120, total: 250,
-  error: null, error_clip: null, seconds: 0, peak_memory_bytes: null, created_at: "2026-12-25T10:00:00Z", finished_at: null, checkpoints: [], losses: [], ...patch,
+  error: null, error_clip: null, seconds: 0, peak_memory_bytes: null, created_at: "2026-12-25T10:00:00Z", finished_at: null, checkpoints: [], losses: [], samples: [], license: "training_license_ace_step", ...patch,
 });
 let trainers: Trainer[], jobs: Job[], check: Check, expert: boolean, queue: Pick<Queue, "running" | "queued">;
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
-const show = (ready = true) => renderFlash(<Trainings dataset="set" ready={ready} clips={5} />);
+const show = (ready = true) => renderFlash(<Trainings dataset="set" name="Küstennacht" ready={ready} clips={5} visible />);
 
 beforeEach(() => {
   setLang("de");
@@ -96,7 +96,7 @@ it("shows the three phases, the remaining time and the course of a running train
   expect(card.getByText(/120 \/ 250 · .* ≈ 1:02:05/)).toBeTruthy();
   expect(card.getByRole("img", { name: "Verlust von 0,8 bei Schritt 50 bis 0,4 bei Schritt 100" })).toBeTruthy();
   expect(card.getByText(/sagt wenig über den Klang/)).toBeTruthy();
-  expect(card.getByText("Zwischenstände bei Schritt 50, 100")).toBeTruthy();
+  expect(card.getByRole("button", { name: "Zwischenstand von Schritt 100 übernehmen" })).toBeTruthy();
   fireEvent.click(card.getByRole("button", { name: "Anhalten" }));
   await waitFor(() => expect(calls("training_stop")).toEqual([{ id: "job" }]));
 });

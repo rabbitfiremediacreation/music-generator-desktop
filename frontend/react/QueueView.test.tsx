@@ -12,9 +12,11 @@ let progress: WorkQueue["progress"];
 const song: WorkJob = { id: "a", title: "", caption: "Warm jazz", status: "running", kind: "song" };
 let job = song;
 const stop = vi.hoisted(() => vi.fn(async () => true));
+const stopSamples = vi.hoisted(() => vi.fn(async () => undefined));
 const show = () => render(<QueryClientProvider client={createAppQueryClient()}><I18nProvider>
   <QueueView onModels={() => {}} onEngines={() => {}} />
 </I18nProvider></QueryClientProvider>);
+vi.mock("../training/adapters/api", () => ({ adaptersApi: { stopSamples } }));
 vi.mock("../training/jobs/api", () => ({ jobsApi: { stop } }));
 vi.mock("../backend", () => ({ backend: {
   workQueue: async () => ({ jobs: [job], progress, downloads: [], download_limit: 2 }),
@@ -39,4 +41,14 @@ it("stops a training instead of cancelling it", async () => {
   expect(await screen.findByText(/LoRA-Training/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Anhalten · Nachtlieder" }));
   await waitFor(() => expect(stop).toHaveBeenCalledWith("t"));
+});
+
+it("cancels only the chosen piece of a listening comparison", async () => {
+  setLang("de");
+  job = { id: "s", title: "", caption: "Nachtlieder", status: "running", kind: "comparison" };
+  progress = null;
+  show();
+  expect(await screen.findByText(/Hörvergleich/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Abbrechen · Nachtlieder" }));
+  await waitFor(() => expect(stopSamples).toHaveBeenCalledWith(["s"]));
 });

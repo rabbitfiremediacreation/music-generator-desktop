@@ -26,11 +26,6 @@ impl Progress {
         self.phase == "dit" && self.step.is_none()
     }
 
-    /// Whether an adapter is trained rather than anything generated.
-    pub(crate) fn is_training(&self) -> bool {
-        self.phase.starts_with("training_")
-    }
-
     pub fn message(&self) -> String {
         let label = match self.phase {
             "starting" => "Starting engine",

@@ -14,7 +14,7 @@ import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
 import { canMaster } from "./mastering/song";
 import type { MasterCurve, MasterOptions } from "./mastering/types";
-import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
+import type { Filter, GenerationFormPreferences, GenerationPolicy, LoraAdapter, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
   const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
@@ -75,7 +75,12 @@ export function installBrowserPreview() {
   mockWindows("main");
   mockConvertFileSrc("macos");
   playBlobs();
-  const training = previewTraining(id => getSong(id));
+  const keepLora = (adapter: LoraAdapter) => {
+    const existing = loras.find(item => item.id === adapter.id);
+    if (!existing) loras = [...loras, adapter];
+    return existing ?? adapter;
+  };
+  const training = previewTraining(id => getSong(id), keepLora);
   mockIPC((command, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
     if (command in training) return training[command](args);
@@ -120,7 +125,7 @@ export function installBrowserPreview() {
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };
       case "queue": {
         const rendering = songs.find(song => song.renditions?.some(item => item.status === "running"));
-        const trained = previewTrainingQueue(training.training_jobs({ dataset: "demo-ready" }) as Job[], songs.length);
+        const trained = previewTrainingQueue(training.training_jobs({ dataset: "demo-ready" }) as Job[], songs.length, "Harbour tapes");
         if (trained) return trained;
         const running = rendering ? [{ id: "demo-ultra", caption: rendering.title, message: null, kind: "quality" }] : [];
         const progress = rendering ? { job_id: "demo-ultra", phase: "generation", sequence: 1, elapsed_seconds: 45,
@@ -203,11 +208,9 @@ export function installBrowserPreview() {
           }),
         };
       }
-      case "import_flash_lora": {
+      case "import_lora": {
         const adapter = previewFlashImport(args.folder === true);
-        if (!adapter) return null;
-        if (!loras.some(item => item.id === adapter.id)) loras = [...loras, adapter];
-        return adapter.id;
+        return adapter && keepLora(adapter);
       }
       case "remove_lora":
         loras = loras.filter(adapter => adapter.id !== args.id);
