@@ -44,5 +44,6 @@ async fn stable_audio_trains_stops_and_goes_on() {
         }
     }
     let left = std::fs::read_dir(lab.folder(&id).join("work")).unwrap();
-    assert_eq!(left.count(), 1);
+    let left: Vec<_> = left.map(|entry| entry.unwrap().file_name()).collect();
+    assert_eq!(left, ["checkpoints"]);
 }

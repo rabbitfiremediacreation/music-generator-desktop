@@ -109,9 +109,19 @@ impl Folder {
     /// Delete what only the training itself needed. The adapter and its checkpoints stay.
     fn prune(&self) {
         remove(&self.audio());
-        for path in leftovers::subdirectories(&self.work()) {
-            if !path.ends_with(CHECKPOINTS) {
+        for entry in std::fs::read_dir(self.work())
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let path = entry.path();
+            if path.ends_with(CHECKPOINTS) {
+                continue;
+            }
+            if leftovers::is_directory(&path) {
                 remove(&path);
+            } else {
+                leftovers::best_effort(&path, std::fs::remove_file(&path));
             }
         }
     }

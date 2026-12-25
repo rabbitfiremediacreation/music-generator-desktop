@@ -26,7 +26,9 @@ async fn a_training_leaves_its_adapter_checkpoints_and_measurements() {
     assert!(jobs::adapter(lab.db(), &id, Some(7)).is_err());
     let folder = lab.folder(&id);
     assert!(!folder.join("audio").exists());
-    assert!(!folder.join("work/cache").exists());
+    let left = std::fs::read_dir(folder.join("work")).unwrap();
+    let left: Vec<_> = left.map(|entry| entry.unwrap().file_name()).collect();
+    assert_eq!(left, ["checkpoints"]);
 }
 
 #[tokio::test]

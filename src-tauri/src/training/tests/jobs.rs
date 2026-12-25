@@ -45,7 +45,7 @@ wait_for_stop() { cat > /dev/null; }
 /// A complete training from the first to the last event.
 const COMPLETE: &str = r#"
 progress prepare 1 1
-mkdir -p "$work/cache"; echo latents > "$work/cache/clip"
+mkdir -p "$work/cache"; echo latents > "$work/cache/clip"; echo captions > "$work/prompts.json"
 progress cache 1 1
 progress train 0 100
 loss 1 0.8
