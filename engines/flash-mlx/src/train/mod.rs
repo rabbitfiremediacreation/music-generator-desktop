@@ -80,8 +80,10 @@ struct Trainer {
 impl Trainer {
     fn new(base: &Path, text: &Text, options: Options) -> Result<Self> {
         let mut model = LanguageModel::open(base, None)?;
+        let projections = model.exchangeable();
+        ensure!(!projections.is_empty(), "The base model is not quantized");
         let (layout, tensors) = Layout::start(
-            model.projections(),
+            projections,
             options.rank as i32,
             options.alpha as i32,
             options.seed.into(),

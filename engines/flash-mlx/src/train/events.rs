@@ -4,6 +4,7 @@ use anyhow::Error;
 use serde::Serialize;
 use std::{
     collections::BTreeMap,
+    io::Write,
     path::{Path, PathBuf},
 };
 
@@ -41,9 +42,11 @@ pub enum Event<'a> {
 }
 
 impl Event<'_> {
+    /// Without a reader the event is lost, so that a training whose app has gone still saves its
+    /// last step.
     pub fn print(&self) {
         let line = serde_json::to_string(self).expect("events are plain data");
-        println!("{line}");
+        let _ = writeln!(std::io::stdout(), "{line}");
     }
 }
 

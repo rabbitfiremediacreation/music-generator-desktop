@@ -161,7 +161,8 @@ impl LanguageModel {
         Ok(model)
     }
 
-    /// Compute with `pairs` from now on. A pair takes the place of an earlier one.
+    /// Compute with `pairs` from now on. A pair takes the place of an earlier one if the
+    /// projection is quantized.
     pub fn adapt(&mut self, pairs: &Pairs) -> Result<()> {
         for (name, pair) in pairs {
             adapt(&mut self.layers, name, pair)
@@ -174,13 +175,14 @@ impl LanguageModel {
         self.table.row_count()
     }
 
-    /// Every projection a LoRA can change, named like `3.self_attn.q_proj`, with the shape
-    /// `[output, input]` of its weight.
-    pub fn projections(&mut self) -> Vec<(String, [i32; 2])> {
+    /// Every projection whose LoRA pair can be exchanged, named like `3.self_attn.q_proj`, with
+    /// the shape `[output, input]` of its weight. A full-precision model has none.
+    pub fn exchangeable(&mut self) -> Vec<(String, [i32; 2])> {
         let layers = self.layers.iter_mut().enumerate();
         layers
             .flat_map(|(index, layer)| {
                 let projections = layer.projections().into_iter();
+                let projections = projections.filter(|(_, linear)| linear.exchanges_pairs());
                 projections.map(move |(name, linear)| (format!("{index}.{name}"), linear.shape()))
             })
             .collect()

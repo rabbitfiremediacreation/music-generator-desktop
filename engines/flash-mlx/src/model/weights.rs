@@ -155,6 +155,11 @@ impl Linear {
         }
     }
 
+    /// Whether a LoRA pair takes the place of an earlier one instead of adding to it.
+    pub fn exchanges_pairs(&self) -> bool {
+        matches!(self, Self::Quantized(_))
+    }
+
     /// Change what the layer computes by a LoRA pair: worked into a full-precision weight, next
     /// to a quantized one.
     pub fn attach(&mut self, pair: &Pair) -> Result<()> {

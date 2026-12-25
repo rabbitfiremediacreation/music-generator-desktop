@@ -90,7 +90,7 @@ fn the_gradient_of_the_recurrence_equals_finite_differences_of_the_kernel() {
             Ok(vec![difference.recur(rows, &x[5]).unwrap().0])
         },
         &inputs,
-        &[weights.clone()],
+        std::slice::from_ref(&weights),
     )
     .unwrap();
     for (index, gradient) in gradients.iter().enumerate() {
@@ -120,7 +120,7 @@ fn the_gradient_of_the_loss_equals_finite_differences_of_the_engine() {
     let folder = PathBuf::from(std::env::var("FLASH_LANGUAGE_MODEL").expect("the model folder"));
     let mut model = LanguageModel::open(&folder, None).unwrap();
     let text = Text::open(&folder).unwrap();
-    let (layout, mut tensors) = Layout::start(model.projections(), 8, 8, 1).unwrap();
+    let (layout, mut tensors) = Layout::start(model.exchangeable(), 8, 8, 1).unwrap();
     for (index, up) in tensors.iter_mut().enumerate().skip(1).step_by(2) {
         *up = noise(up.shape(), index as u64) * Array::from_f32(2e-3);
     }
