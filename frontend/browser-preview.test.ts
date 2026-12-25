@@ -8,6 +8,7 @@ import { flashResult } from "./flash/profile";
 import { creativityOf } from "./flash/sampling";
 import { flashVersion } from "./flash/versions";
 import { defaultMasterOptions } from "./mastering/types";
+import { trainingApi } from "./training/api";
 
 beforeEach(installBrowserPreview);
 afterEach(() => { clearMocks(); vi.unstubAllGlobals(); });
@@ -76,4 +77,16 @@ it("lets the master preview play a passage pair and stop it", async () => {
   expect(new DataView(bytes).getUint32(0, true)).toBe(48000);
   expect((bytes.byteLength - 4) % 16).toBe(0);
   await expect(backend.cancelMasterPreview(1)).resolves.toBeNull();
+});
+
+it("keeps a training dataset with recordings from files and the library", async () => {
+  const [demo] = await trainingApi.datasets();
+  expect(demo).toMatchObject({ recordings: 5, ready: false });
+  const id = await trainingApi.create("Second");
+  await trainingApi.importSong(id, "demo-vocals");
+  const [recording] = (await trainingApi.dataset(id)).recordings;
+  expect(recording).toMatchObject({ trains_only: "ace-music-flash", issues: ["usage_right"] });
+  await trainingApi.splitClip(recording.clips[0].id, 10);
+  expect((await trainingApi.dataset(id)).recordings[0].clips.length).toBeGreaterThan(1);
+  expect((await trainingApi.recordingAudio(recording.id)).url).toMatch(/^blob:/);
 });

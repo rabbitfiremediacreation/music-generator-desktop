@@ -7,6 +7,7 @@ import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
 import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
 import { previewAudio, previewPassage } from "./browser-preview-audio";
+import { previewTraining } from "./browser-preview-training";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
 import { canMaster } from "./mastering/song";
@@ -71,8 +72,11 @@ export function installBrowserPreview() {
 
   mockWindows("main");
   mockConvertFileSrc("macos");
+  playBlobs();
+  const training = previewTraining(id => getSong(id));
   mockIPC((command, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
+    if (command in training) return training[command](args);
     switch (command) {
       case "startup_status": return { attempt: 1 };
       case "startup_allowed": return true;
@@ -247,4 +251,11 @@ export function installBrowserPreview() {
       default: throw new Error(`Command unavailable in browser preview: ${command}`);
     }
   }, { shouldMockEvents: true });
+}
+
+/** Files the preview makes up are blobs, which the browser plays without the app. */
+function playBlobs() {
+  const internals = (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (path: string, protocol?: string) => string } }).__TAURI_INTERNALS__;
+  const { convertFileSrc } = internals;
+  internals.convertFileSrc = (path, protocol) => path.startsWith("blob:") ? path : convertFileSrc(path, protocol);
 }
