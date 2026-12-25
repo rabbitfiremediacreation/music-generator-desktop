@@ -13,7 +13,7 @@ namespace {
 std::string renderNoise(Plugin& plugin, const TemporaryFolder& folder, const char* output,
                         size_t frames = 100'000) {
     write(folder.file("in.wav"), noise(frames));
-    render(plugin, folder.file("in.wav"), folder.file(output), [](double) {});
+    render(plugin, folder.file("in.wav"), folder.file(output), {}, [](double) {});
     return bytes(folder.file(output));
 }
 
@@ -36,11 +36,20 @@ TEST("plug-ins are told that the song is processed offline") {
     CHECK(read(folder.file("out.wav")) == read(folder.file("in.wav")));
 }
 
+TEST("plug-ins learn the tempo and their place in the song") {
+    const TemporaryFolder folder;
+    const auto plugin = openEffect("test-effects", "Beat Reader");
+    write(folder.file("in.wav"), noise(100), 48000);
+    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), {90, 96'000}, [](double) {});
+    const auto result = read(folder.file("out.wav"));
+    CHECK(result.left[0] == 90 && result.right[0] == 3); // Two seconds at 90 beats per minute.
+}
+
 TEST("the result keeps the sample rate") {
     const TemporaryFolder folder;
     const auto plugin = openEffect("test-effects", "Delayed Gain");
     write(folder.file("in.wav"), noise(5000), 44100);
-    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), [](double) {});
+    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), {}, [](double) {});
     CHECK(WaveReader(folder.file("out.wav")).rate() == 44100);
 }
 
@@ -49,7 +58,7 @@ TEST("progress grows up to 1") {
     write(folder.file("in.wav"), noise(100'000));
     double last = 0;
     const auto plugin = openEffect("test-effects", "Delayed Gain");
-    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), [&](double done) {
+    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), {}, [&](double done) {
         CHECK(done > last);
         last = done;
     });

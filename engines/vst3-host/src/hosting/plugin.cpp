@@ -8,6 +8,7 @@
 #include <public.sdk/source/vst/vstpresetfile.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <vector>
 
 using namespace Steinberg;
@@ -31,7 +32,7 @@ VST3::Hosting::ClassInfo findClass(const VST3::Hosting::Module& module, const st
     for (const auto& info : module.getFactory().classInfos())
         if (info.category() == kVstAudioEffectClass && info.ID().toString() == id)
             return info;
-    throw Problem("The bundle does not contain this effect.");
+    throw Problem(problem::missing, "The bundle does not contain this effect.");
 }
 
 std::vector<Vst::SpeakerArrangement> arrangements(Vst::IComponent& component,
@@ -53,10 +54,12 @@ void activateMainBus(Vst::IComponent& component, Vst::BusDirection direction) {
 } // namespace
 
 VST3::Hosting::Module::Ptr loadModule(const std::string& bundle) {
+    if (!std::filesystem::exists(bundle))
+        throw Problem(problem::missing, "The bundle does not exist.");
     std::string reason;
     auto module = VST3::Hosting::Module::create(bundle, reason);
     if (!module)
-        throw Problem(reason.empty() ? "The plug-in could not be loaded." : reason);
+        throw Problem(problem::notLoaded, reason);
     module->getFactory().setHostContext(hostContext());
     return module;
 }
@@ -71,11 +74,11 @@ Plugin::Plugin(VST3::Hosting::Module::Ptr module, const VST3::Hosting::ClassInfo
     : module_(std::move(module)), classId_(info.ID()), handler_(owned(new ComponentHandler)) {
     component_ = module_->getFactory().createInstance<Vst::IComponent>(classId_);
     if (!component_ || component_->initialize(hostContext()) != kResultOk)
-        throw Problem("The plug-in could not be started.");
+        throw Problem(problem::notLoaded, "The plug-in could not be started.");
     try {
         processor_ = U::cast<Vst::IAudioProcessor>(component_);
         if (!processor_)
-            throw Problem("The plug-in does not process audio.");
+            throw Problem(problem::notStereo, "The plug-in does not process audio.");
         createController();
         useStereo();
     } catch (...) {
@@ -97,7 +100,7 @@ void Plugin::createController() {
         controller_ = module_->getFactory().createInstance<Vst::IEditController>(VST3::UID(id));
         if (controller_ && controller_->initialize(hostContext()) != kResultOk) {
             controller_ = nullptr;
-            throw Problem("The controls of the plug-in could not be started.");
+            throw Problem(problem::notLoaded, "The controls of the plug-in could not be started.");
         }
         separateController_ = controller_ != nullptr;
     }
@@ -130,13 +133,13 @@ void Plugin::useStereo() {
     auto inputs = arrangements(*component_, *processor_, Vst::kInput);
     auto outputs = arrangements(*component_, *processor_, Vst::kOutput);
     if (inputs.empty() || outputs.empty())
-        throw Problem("The plug-in is not an effect with a stereo input and output.");
+        throw Problem(problem::notStereo, "The plug-in is not an effect with a stereo input and output.");
     inputs[0] = outputs[0] = Vst::SpeakerArr::kStereo;
     processor_->setBusArrangements(inputs.data(), static_cast<int32>(inputs.size()),
                                    outputs.data(), static_cast<int32>(outputs.size()));
     if (arrangements(*component_, *processor_, Vst::kInput)[0] != Vst::SpeakerArr::kStereo ||
         arrangements(*component_, *processor_, Vst::kOutput)[0] != Vst::SpeakerArr::kStereo)
-        throw Problem("The plug-in is not an effect with a stereo input and output.");
+        throw Problem(problem::notStereo, "The plug-in is not an effect with a stereo input and output.");
     activateMainBus(*component_, Vst::kInput);
     activateMainBus(*component_, Vst::kOutput);
 }
@@ -145,7 +148,7 @@ void Plugin::activate(Vst::ProcessModes mode, double rate) {
     Vst::ProcessSetup setup{mode, Vst::kSample32, maxBlock, rate};
     if (processor_->canProcessSampleSize(Vst::kSample32) != kResultOk ||
         processor_->setupProcessing(setup) != kResultOk || component_->setActive(true) != kResultOk)
-        throw Problem("The plug-in does not support the sample rate of this audio.");
+        throw Problem(problem::sampleRate, "The plug-in does not support the sample rate of this audio.");
     active_ = true;
 }
 
@@ -159,7 +162,7 @@ std::string Plugin::saveState() const {
     MemoryStream stream;
     if (!Vst::PresetFile::savePreset(&stream, FUID::fromTUID(classId_.data()), component_,
                                      controller_))
-        throw Problem("The plug-in could not save its settings.");
+        throw Problem(problem::settings, "The plug-in could not save its settings.");
     return {stream.getData(), static_cast<size_t>(stream.getSize())};
 }
 
@@ -167,7 +170,7 @@ void Plugin::loadState(const std::string& state) {
     MemoryStream stream(const_cast<char*>(state.data()), static_cast<TSize>(state.size()));
     if (!Vst::PresetFile::loadPreset(&stream, FUID::fromTUID(classId_.data()), component_,
                                      controller_))
-        throw Problem("The plug-in could not load the saved settings.");
+        throw Problem(problem::settings, "The plug-in could not load the saved settings.");
 }
 
 IPtr<IPlugView> Plugin::createView() const {

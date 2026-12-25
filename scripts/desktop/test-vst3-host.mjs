@@ -83,7 +83,7 @@ async function checkLibraryValidation(plugins, work) {
   assert.match(await ask(host, request), /"effect"/);
   await signAdHoc(host);
   const refused = await ask(host, request);
-  assert.match(refused, /^\{"error"/);
+  assert.match(refused, /^\{"error".*"not_loaded"/);
   console.log(`ok  without its entitlement, the host cannot load the plug-in: ${refused.trim()}`);
 }
 

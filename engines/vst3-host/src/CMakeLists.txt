@@ -5,6 +5,7 @@ add_library(vst3_hosting STATIC
     hosting/block_processor.cpp
     hosting/component_handler.cpp
     hosting/inspection.cpp
+    hosting/loading_signal.cpp
     hosting/messages.cpp
     hosting/plugin.cpp
     hosting/preview.cpp
@@ -12,6 +13,7 @@ add_library(vst3_hosting STATIC
     hosting/scan.cpp
     hosting/stop_watcher.cpp
     hosting/wave_file.cpp
+    mac/application.mm
     mac/audio_output.cpp
     mac/child_process.cpp
     mac/edit_session.mm

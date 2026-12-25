@@ -16,7 +16,7 @@ namespace {
 std::string stateWithGain(double gain, const TemporaryFolder& folder) {
     const auto plugin = openEffect("test-effects", "Delayed Gain");
     write(folder.file("loop.wav"), noise(4800));
-    Preview preview(*plugin, folder.file("loop.wav"));
+    Preview preview(*plugin, folder.file("loop.wav"), {});
     turn(*plugin, gainParameter, gain);
     preview.flush();
     return plugin->saveState();
@@ -33,7 +33,7 @@ TEST("saved settings return in both parts of the plug-in and in the audio") {
     CHECK(plugin->controller()->getParamNormalized(gainParameter) == 0.25);
     CHECK(plugin->saveState() == state);
     write(folder.file("in.wav"), noise(10'000));
-    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), [](double) {});
+    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), {}, [](double) {});
     const auto expected = noise(10'000), result = read(folder.file("out.wav"));
     for (size_t frame = 0; frame < expected.left.size(); ++frame)
         CHECK(result.left[frame] == expected.left[frame] * 0.25f);

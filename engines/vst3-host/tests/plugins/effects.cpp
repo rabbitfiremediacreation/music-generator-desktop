@@ -3,9 +3,11 @@
 
 #include <base/source/fstreamer.h>
 #include <pluginterfaces/vst/ivstparameterchanges.h>
+#include <pluginterfaces/vst/ivstprocesscontext.h>
 #include <public.sdk/source/main/pluginfactory.h>
 #include <public.sdk/source/vst/vstaudioeffect.h>
 
+#include <algorithm>
 #include <csignal>
 #include <limits>
 #include <unistd.h>
@@ -148,6 +150,27 @@ public:
     }
 };
 
+/// Returns the tempo on the left and the current quarter note on the right.
+class BeatReader : public AudioEffect {
+public:
+    BeatReader() { setControllerClass(controllerId); }
+    static FUnknown* create(void*) { return static_cast<IAudioProcessor*>(new BeatReader); }
+
+    tresult PLUGIN_API initialize(FUnknown* context) override {
+        const auto result = AudioEffect::initialize(context);
+        addAudioInput(STR16("Input"), SpeakerArr::kStereo);
+        addAudioOutput(STR16("Output"), SpeakerArr::kStereo);
+        return result;
+    }
+
+    tresult PLUGIN_API process(ProcessData& data) override {
+        auto** const output = data.outputs[0].channelBuffers32;
+        std::fill_n(output[0], data.numSamples, static_cast<float>(data.processContext->tempo));
+        std::fill_n(output[1], data.numSamples, static_cast<float>(data.processContext->projectTimeMusic));
+        return kResultOk;
+    }
+};
+
 /// Refuses stereo, so the host must not offer it.
 class MonoOnly : public DelayedGain {
 public:
@@ -179,6 +202,7 @@ EFFECT(3, "Hang", Misbehaving<hang>)
 EFFECT(4, "No Numbers", Misbehaving<returnNoNumbers>)
 EFFECT(5, "Mono Only", MonoOnly)
 EFFECT(6, "Offline Only", OfflineOnly)
+EFFECT(7, "Beat Reader", BeatReader)
 DEF_CLASS2(INLINE_UID_FROM_FUID(controllerId), PClassInfo::kManyInstances, kVstComponentControllerClass,
            "Controller", 0, "", "1.2.3", kVstVersionString, Controller::create)
 END_FACTORY

@@ -29,13 +29,19 @@ void Messages::effect(const Effect& effect) {
             {"version", effect.version}}}});
 }
 
-void Messages::failed(const std::string& bundle, const char* problem, const std::string& detail) {
+void Messages::failed(const std::string& bundle, const std::string& problem,
+                      const std::string& detail) {
     send({{"failed", {{"bundle", bundle}, {"problem", problem}, {"detail", detail}}}});
 }
 
 void Messages::progress(double done) { send({{"progress", done}}); }
 void Messages::state(const std::string& state) { send({{"state", encodeBase64(state)}}); }
-void Messages::error(const std::string& message) { send({{"error", message}}); }
+void Messages::error(const char* problem, const std::string& detail) {
+    send({{"error", {{"problem", problem}, {"detail", detail}}}});
+}
+void Messages::loading() { send("loading"); }
+void Messages::open() { send("open"); }
+void Messages::silent() { send("silent"); }
 void Messages::alive() { send("alive"); }
 void Messages::finished() { send("finished"); }
 
@@ -53,6 +59,8 @@ void Messages::send(const nlohmann::json& message) {
 }
 
 PluginId readPluginId(const nlohmann::json& value) { return {value.at("bundle"), value.at("class_id")}; }
+
+Timing readTiming(const nlohmann::json& request) { return {request.at("tempo"), request.at("start")}; }
 
 std::string readState(const nlohmann::json& request) {
     const auto state = request.find("state");
@@ -82,7 +90,7 @@ std::string decodeBase64(const std::string& text) {
     for (const char character : text.substr(0, text.find('='))) {
         const auto digit = digits.find(character);
         if (digit == std::string_view::npos)
-            throw Problem("The saved settings are damaged.");
+            throw Problem(problem::settings, "The saved settings are damaged.");
         buffer = buffer << 6 | static_cast<uint32_t>(digit);
         bits += 6;
         if (bits >= 8) {

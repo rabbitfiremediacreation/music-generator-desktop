@@ -1,5 +1,6 @@
 #include "mac/edit_session.h"
 
+#include "hosting/loading_signal.h"
 #include "hosting/main_loop.h"
 #include "hosting/preview.h"
 #include "mac/audio_output.h"
@@ -20,14 +21,14 @@ constexpr int ticksBetweenSigns = 1000ms / interval;
 class Session {
 public:
     Session(Plugin& plugin, const EditRequest& request, Messages& messages)
-        : plugin_(plugin), messages_(messages), preview_(plugin, request.excerpt),
+        : plugin_(plugin), messages_(messages), preview_(plugin, request.excerpt, request.timing),
           window_(plugin, request.title) {
         if (request.hidden)
             return;
         output_.emplace(preview_);
         playing_ = output_->start();
         if (!playing_)
-            messages_.send({{"silent", "The preview could not be played."}});
+            messages_.silent();
         window_.show();
     }
 
@@ -89,7 +90,8 @@ private:
 
 void edit(Plugin& plugin, const EditRequest& request, const std::atomic<bool>& close,
           Messages& messages) {
-    Session session(plugin, request, messages);
+    auto session = whileLoading(messages, [&] { return Session(plugin, request, messages); });
+    messages.open();
     runEvery(interval, [&] {
         session.tick();
         return !close && !session.closed();

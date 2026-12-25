@@ -7,7 +7,8 @@ use std::{
     time::{Duration, Instant},
 };
 use vst3_host_client::{
-    edit, render, scan, Edit, Effect, Failure, Found, PluginId, Problem, Render, Scan, State,
+    check, edit, render, scan, Change, Check, Edit, Effect, Failure, Found, PluginId, Problem,
+    Render, Scan, State, Timing,
 };
 
 extern "C" {
@@ -20,6 +21,10 @@ extern "C" {
 }
 
 const PATIENCE: Duration = Duration::from_secs(20);
+const TIMING: Timing = Timing {
+    tempo: 120.0,
+    start: 0,
+};
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
 struct Checks {
@@ -52,6 +57,9 @@ pub fn run(plugins: PathBuf) {
     checks.the_same_job_gives_the_same_file(&effect("mda Dynamics"));
     checks.a_window_session_keeps_the_settings(&delayed);
     checks.an_open_window_is_not_taken_for_a_hang(&delayed);
+    let slow = checks.a_single_bundle_can_be_checked_again();
+    checks.a_dialog_while_loading_is_not_taken_for_a_hang(&slow);
+    checks.a_window_can_be_cancelled_while_loading(&slow);
     checks.a_crash_is_reported(&effect("Crash"));
     checks.a_hang_is_reported(&effect("Hang"));
     checks.a_job_can_be_cancelled(&effect("Hang"));
@@ -76,6 +84,7 @@ impl Checks {
             state,
             input: &self.input,
             output: &self.output,
+            timing: TIMING,
             patience,
         };
         render(&job, stop, |_| {})
@@ -106,6 +115,7 @@ impl Checks {
         };
         assert_eq!(problem("crash-on-load.vst3"), Problem::Crashed);
         assert_eq!(problem("hang-on-load.vst3"), Problem::Hung);
+        assert_eq!(problem("slow-on-load.vst3"), Problem::Hung);
         for Effect {
             id,
             name,
@@ -120,7 +130,7 @@ impl Checks {
             println!("    {:?}: {name} {}", broken.problem, broken.detail);
         }
         println!(
-            "ok  the search found {} effects and went on after two bad bundles",
+            "ok  the search found {} effects and went on after three bad bundles",
             found.effects.len()
         );
         found
@@ -152,11 +162,17 @@ impl Checks {
                 state,
                 excerpt: &self.input,
                 title: "Test",
+                timing: TIMING,
                 hidden: true,
                 patience: PATIENCE,
             };
             let mut last = None;
-            edit(&job, &AtomicBool::new(true), |state| last = Some(state)).unwrap();
+            let close = AtomicBool::new(false);
+            edit(&job, &close, |change| match change {
+                Change::Settings(state) => last = Some(state),
+                _ => close.store(true, Ordering::Relaxed),
+            })
+            .unwrap();
             last.unwrap()
         };
         let state = session(None);
@@ -179,6 +195,7 @@ impl Checks {
                 state: None,
                 excerpt: &self.input,
                 title: "Test",
+                timing: TIMING,
                 hidden: true,
                 patience: Duration::from_secs(2),
             };
@@ -187,9 +204,70 @@ impl Checks {
         println!("ok  an idle window is not taken for a hang");
     }
 
+    fn check(&self, name: &str, stop: &AtomicBool) -> Result<Found, Failure> {
+        let job = Check {
+            bundle: &self.plugins.join(name),
+            hidden: true,
+        };
+        check(&job, stop)
+    }
+
+    /// Returns an effect that loads for four seconds, which the search has given up.
+    fn a_single_bundle_can_be_checked_again(&self) -> PluginId {
+        let found = self.check("slow-on-load.vst3", &RUNNING).unwrap();
+        assert!(found.broken.is_empty());
+        let slow = found
+            .effects
+            .into_iter()
+            .find(|one| one.name == "Delayed Gain");
+        let crashed = self.check("crash-on-load.vst3", &RUNNING).unwrap();
+        assert_eq!(crashed.broken[0].problem, Problem::Crashed);
+        let missing = self.check("missing.vst3", &RUNNING).unwrap();
+        assert_eq!(missing.broken[0].problem, Problem::Missing);
+        cancel_soon(|stop| self.check("hang-on-load.vst3", stop).map(drop));
+        println!("ok  a single bundle can be checked again, for as long as the user wants");
+        slow.unwrap().id
+    }
+
+    fn edit_slow(
+        &self,
+        slow: &PluginId,
+        close: &AtomicBool,
+        changes: &mut Vec<Change>,
+    ) -> Result<(), Failure> {
+        let job = Edit {
+            plugin: slow,
+            state: None,
+            excerpt: &self.input,
+            title: "Test",
+            timing: TIMING,
+            hidden: true,
+            patience: Duration::from_secs(2),
+        };
+        edit(&job, close, |change| {
+            close.store(true, Ordering::Relaxed);
+            changes.push(change);
+        })
+    }
+
+    /// The effect loads for twice as long as the patience.
+    fn a_dialog_while_loading_is_not_taken_for_a_hang(&self, slow: &PluginId) {
+        let (start, mut changes) = (Instant::now(), Vec::new());
+        self.edit_slow(slow, &AtomicBool::new(false), &mut changes)
+            .unwrap();
+        assert!(start.elapsed() > Duration::from_secs(4));
+        assert!(matches!(changes[..], [Change::Opened, Change::Settings(_)]));
+        println!("ok  an effect that waits longer than the patience while loading still opens");
+    }
+
+    fn a_window_can_be_cancelled_while_loading(&self, slow: &PluginId) {
+        cancel_soon(|stop| self.edit_slow(slow, stop, &mut Vec::new()));
+        println!("ok  a window can be cancelled at once while the effect is still loading");
+    }
+
     fn a_crash_is_reported(&self, crashing: &PluginId) {
         let failure = self.render(crashing, None, PATIENCE, &RUNNING).unwrap_err();
-        assert!(matches!(failure, Failure::Crashed) && !self.output.exists());
+        assert!(blames(&failure, Problem::Crashed) && !self.output.exists());
         println!("ok  a crash is reported: {failure}");
     }
 
@@ -197,7 +275,7 @@ impl Checks {
         let failure = self
             .render(hanging, None, Duration::from_secs(2), &RUNNING)
             .unwrap_err();
-        assert!(matches!(failure, Failure::Hung) && !self.output.exists());
+        assert!(blames(&failure, Problem::Hung) && !self.output.exists());
         println!("ok  a hang is reported: {failure}");
     }
 
@@ -221,6 +299,11 @@ impl Checks {
         });
         println!("ok  a search can be cancelled while a bundle hangs");
     }
+}
+
+/// Whether the effect failed for this reason.
+fn blames(failure: &Failure, expected: Problem) -> bool {
+    matches!(failure, Failure::Effect { problem, .. } if *problem == expected)
 }
 
 /// Run a job that never ends by itself and cancel it after a moment.

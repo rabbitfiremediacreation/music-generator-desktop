@@ -1,6 +1,6 @@
 use crate::{audio, home};
 use std::{path::PathBuf, sync::atomic::AtomicBool, time::Duration};
-use vst3_host_client::{render, scan, Failure, Render, Scan};
+use vst3_host_client::{render, scan, Failure, Render, Scan, Timing};
 
 /// Start a job that never ends and wait until the script has ended the service. Then try again.
 pub fn run(plugins: PathBuf) {
@@ -28,6 +28,10 @@ pub fn run(plugins: PathBuf) {
         state: None,
         input: &input,
         output: &output,
+        timing: Timing {
+            tempo: 120.0,
+            start: 0,
+        },
         patience: Duration::from_secs(20),
     };
     let failure = render(&job, &running, |_| {}).unwrap_err();

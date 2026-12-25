@@ -31,11 +31,11 @@ WaveReader::WaveReader(const std::string& path) : file_(path, std::ios::binary) 
     char riff[12]{};
     file_.read(riff, sizeof(riff));
     if (!file_ || std::memcmp(riff, "RIFF", 4) != 0 || std::memcmp(riff + 8, "WAVE", 4) != 0)
-        throw Problem("The audio file cannot be read.");
+        throw Problem(problem::internal, "The audio file cannot be read.");
     const auto format = readFormat();
     if (format.encoding != floatFormat || format.bits != 32 || format.rate == 0 ||
         (format.channels != 1 && format.channels != 2))
-        throw Problem("The audio file is not a mono or stereo Float32 WAV file.");
+        throw Problem(problem::internal, "The audio file is not a mono or stereo Float32 WAV file.");
     rate_ = format.rate;
     channels_ = format.channels;
     frames_ = remaining_ = findChunk("data") / (channels_ * sizeof(float));
@@ -45,7 +45,7 @@ WaveReader::Format WaveReader::readFormat() {
     std::array<char, 40> header{};
     const auto size = findChunk("fmt ");
     if (size < sizeof(Format) || size > header.size())
-        throw Problem("The audio file cannot be read.");
+        throw Problem(problem::internal, "The audio file cannot be read.");
     file_.read(header.data(), size);
     Format format;
     std::memcpy(&format, header.data(), sizeof(format));
@@ -63,7 +63,7 @@ uint32_t WaveReader::findChunk(const char* name) {
             return size;
         file_.seekg(size + size % 2, std::ios::cur);
     }
-    throw Problem("The audio file cannot be read.");
+    throw Problem(problem::internal, "The audio file cannot be read.");
 }
 
 void WaveReader::read(float* left, float* right, int frames) {
@@ -72,7 +72,7 @@ void WaveReader::read(float* left, float* right, int frames) {
     file_.read(reinterpret_cast<char*>(samples_.data()),
                static_cast<std::streamsize>(wanted * channels_ * sizeof(float)));
     if (!file_)
-        throw Problem("The audio file ends too early.");
+        throw Problem(problem::internal, "The audio file ends too early.");
     remaining_ -= wanted;
     for (size_t frame = 0; frame < static_cast<size_t>(frames); ++frame) {
         left[frame] = samples_[frame * channels_];
@@ -84,7 +84,7 @@ WaveWriter::WaveWriter(const std::string& path, uint32_t rate, uint64_t frames)
     : file_(path, std::ios::binary) {
     constexpr uint32_t headerSize = 48;
     if (frames > (std::numeric_limits<uint32_t>::max() - headerSize) / frameSize)
-        throw Problem("The audio is too long for a WAV file.");
+        throw Problem(problem::internal, "The audio is too long for a WAV file.");
     const auto size = static_cast<uint32_t>(frames * frameSize);
     file_.write("RIFF", 4);
     put(file_, size + headerSize);
@@ -110,7 +110,7 @@ void WaveWriter::write(const float* left, const float* right, int frames) {
 void WaveWriter::finish() {
     file_.close();
     if (!file_)
-        throw Problem("The processed audio could not be written.");
+        throw Problem(problem::internal, "The processed audio could not be written.");
 }
 
 } // namespace vst3host

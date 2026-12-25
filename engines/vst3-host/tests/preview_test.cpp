@@ -29,7 +29,7 @@ TEST("the excerpt plays in a loop") {
     const auto loop = noise(loopLength);
     write(folder.file("loop.wav"), loop);
     const auto plugin = openEffect("test-effects", "Delayed Gain");
-    Preview preview(*plugin, folder.file("loop.wav"));
+    Preview preview(*plugin, folder.file("loop.wav"), {});
     const auto played = play(preview, 10'000);
     for (size_t frame = testLatency; frame < 10'000; ++frame)
         CHECK(played.right[frame] == loop.right[(frame - testLatency) % loopLength]);
@@ -39,7 +39,7 @@ TEST("a change in the window is audible with the next block") {
     const TemporaryFolder folder;
     write(folder.file("loop.wav"), noise(loopLength));
     const auto plugin = openEffect("test-effects", "Delayed Gain");
-    Preview preview(*plugin, folder.file("loop.wav"));
+    Preview preview(*plugin, folder.file("loop.wav"), {});
     play(preview, 5000);
     turn(*plugin, gainParameter, 0);
     const auto played = play(preview, 64);
@@ -62,7 +62,7 @@ void playWhileTurning(const std::string& bundle, const std::string& name) {
     const TemporaryFolder folder;
     write(folder.file("loop.wav"), noise(loopLength));
     const auto plugin = openEffect(bundle, name);
-    Preview preview(*plugin, folder.file("loop.wav"));
+    Preview preview(*plugin, folder.file("loop.wav"), {});
     std::atomic<bool> done{false};
     int violations = -1;
     std::thread audio([&] {

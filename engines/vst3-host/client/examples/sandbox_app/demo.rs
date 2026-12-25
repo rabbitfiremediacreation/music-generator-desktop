@@ -1,7 +1,12 @@
 use crate::{audio, home};
 use std::{fs, path::PathBuf, sync::atomic::AtomicBool, time::Duration};
-use vst3_host_client::{edit, render, scan, Edit, Failure, Render, Scan, State};
+use vst3_host_client::{edit, render, scan, Change, Edit, Failure, Render, Scan, State, Timing};
 
+/// The tempo of the groove.
+const TIMING: Timing = Timing {
+    tempo: 120.0,
+    start: 0,
+};
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// Open the window of the first effect in a bundle, play a groove through it, and render the
@@ -49,10 +54,15 @@ fn show(bundle: PathBuf) -> Result<(), Failure> {
         state: saved.as_ref(),
         excerpt: &groove,
         title: &effect.name,
+        timing: TIMING,
         hidden: false,
         patience: PATIENCE,
     };
-    let session = edit(&job, &running, |changed| state = Some(changed));
+    let session = edit(&job, &running, |change| {
+        if let Change::Settings(changed) = change {
+            state = Some(changed);
+        }
+    });
     if let Some(State(text)) = &state {
         fs::write(&settings, text)?;
         println!("Settings saved.");
@@ -63,6 +73,7 @@ fn show(bundle: PathBuf) -> Result<(), Failure> {
         state: state.as_ref(),
         input: &groove,
         output: &result,
+        timing: TIMING,
         patience: PATIENCE,
     };
     render(&job, &running, |_| {})?;

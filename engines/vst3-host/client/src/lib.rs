@@ -6,8 +6,10 @@ mod jobs;
 mod messages;
 #[cfg(target_os = "macos")]
 mod service;
+mod window;
 mod worker;
 
 pub use failure::Failure;
-pub use jobs::{edit, render, scan, Edit, Found, Render, Scan};
-pub use messages::{Broken, Effect, PluginId, Problem, State};
+pub use jobs::{check, render, scan, Check, Found, Render, Scan};
+pub use messages::{Broken, Effect, PluginId, Problem, State, Timing};
+pub use window::{edit, Change, Edit};

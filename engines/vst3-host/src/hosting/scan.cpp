@@ -1,6 +1,7 @@
 #include "hosting/scan.h"
 
 #include "hosting/child_process.h"
+#include "hosting/problem.h"
 
 #include <filesystem>
 #include <set>
@@ -33,16 +34,16 @@ void findIn(const fs::path& folder, std::set<std::string>& found) {
 void report(const std::string& bundle, const ChildResult& result, Messages& messages) {
     switch (result.end) {
     case ChildResult::End::crashed:
-        return messages.failed(bundle, "crashed", "");
+        return messages.failed(bundle, problem::crashed, "");
     case ChildResult::End::timedOut:
-        return messages.failed(bundle, "hung", "");
+        return messages.failed(bundle, problem::hung, "");
     case ChildResult::End::finished:
         break;
     }
     for (const auto& line : result.lines) {
         const auto message = json::parse(line);
         if (message.contains("error"))
-            messages.failed(bundle, "unusable", message["error"]);
+            messages.failed(bundle, message["error"]["problem"], message["error"]["detail"]);
         else if (message.contains("effect"))
             messages.send(message);
     }

@@ -92,13 +92,13 @@ EditorWindow::EditorWindow(const Plugin& plugin, const std::string& title) {
     [NSApplication sharedApplication];
     auto view = plugin.createView();
     if (!view || view->isPlatformTypeSupported(kPlatformTypeNSView) != kResultTrue)
-        throw Problem("The plug-in has no window of its own.");
+        throw Problem(problem::noWindow, "The plug-in has no window of its own.");
     NSWindow* const window = createWindow(*view, title);
     auto frame = owned(new Frame(window));
     view->setFrame(frame);
     if (view->attached((__bridge void*)window.contentView, kPlatformTypeNSView) != kResultOk) {
         view->setFrame(nullptr);
-        throw Problem("The window of the plug-in could not be opened.");
+        throw Problem(problem::noWindow, "The window of the plug-in could not be opened.");
     }
     PluginWindowDelegate* const delegate = [[PluginWindowDelegate alloc] initWithView:view];
     window.delegate = delegate;
@@ -113,9 +113,6 @@ EditorWindow::~EditorWindow() {
 }
 
 void EditorWindow::show() {
-    // Without an entry in the Dock, but still able to come to the front and take text.
-    [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
-    [NSApp finishLaunching]; // The event loop only starts later.
     [parts_->window makeKeyAndOrderFront:nil];
     [NSApp activate];
 }

@@ -22,7 +22,7 @@ struct Pipe {
     Pipe() {
         int ends[2];
         if (pipe(ends) != 0)
-            throw Problem("The search for plug-ins could not start another process.");
+            throw Problem(problem::internal, "The search for plug-ins could not start another process.");
         reader = ends[0];
         writer = ends[1];
         fcntl(reader, F_SETFD, FD_CLOEXEC);
@@ -44,7 +44,7 @@ std::string ownPath() {
     std::string path(PATH_MAX, '\0');
     auto size = static_cast<uint32_t>(path.size());
     if (_NSGetExecutablePath(path.data(), &size) != 0)
-        throw Problem("The search for plug-ins could not start another process.");
+        throw Problem(problem::internal, "The search for plug-ins could not start another process.");
     return path.c_str();
 }
 
@@ -59,7 +59,7 @@ pid_t spawn(const Pipe& input, const Pipe& output) {
     const auto error = posix_spawn(&child, path.c_str(), &actions, nullptr, arguments, environ);
     posix_spawn_file_actions_destroy(&actions);
     if (error != 0)
-        throw Problem("The search for plug-ins could not start another process.");
+        throw Problem(problem::internal, "The search for plug-ins could not start another process.");
     return child;
 }
 

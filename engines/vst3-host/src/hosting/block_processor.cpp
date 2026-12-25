@@ -8,7 +8,6 @@ using namespace Steinberg;
 namespace vst3host {
 namespace {
 
-constexpr double tempo = 120;
 constexpr size_t queuedReports = 4096;
 
 int32 parameterCount(const Plugin& plugin) {
@@ -24,8 +23,9 @@ void silence(Vst::AudioBusBuffers* buses, int32 count) {
 
 } // namespace
 
-BlockProcessor::BlockProcessor(Plugin& plugin, Vst::ProcessModes mode, double rate)
+BlockProcessor::BlockProcessor(Plugin& plugin, Vst::ProcessModes mode, double rate, const Timing& timing)
     : plugin_(plugin),
+      timing_(timing),
       changes_(parameterCount(plugin)),
       results_(parameterCount(plugin)),
       reported_(queuedReports) {
@@ -40,7 +40,7 @@ BlockProcessor::BlockProcessor(Plugin& plugin, Vst::ProcessModes mode, double ra
                      Vst::ProcessContext::kTimeSigValid | Vst::ProcessContext::kProjectTimeMusicValid |
                      Vst::ProcessContext::kContTimeValid;
     context_.sampleRate = rate;
-    context_.tempo = tempo;
+    context_.tempo = timing.tempo;
     context_.timeSigNumerator = context_.timeSigDenominator = 4;
 }
 
@@ -56,8 +56,9 @@ bool BlockProcessor::process(const float* const input[2], float* const output[2]
         std::memcpy(data_.inputs[0].channelBuffers32[channel], input[channel], bytes);
         std::memset(data_.outputs[0].channelBuffers32[channel], 0, bytes);
     }
-    context_.projectTimeSamples = position;
-    context_.projectTimeMusic = static_cast<double>(position) / context_.sampleRate * tempo / 60;
+    context_.projectTimeSamples = timing_.start + position;
+    context_.projectTimeMusic =
+        static_cast<double>(context_.projectTimeSamples) / context_.sampleRate * timing_.tempo / 60;
     takeEdits();
     const auto done = plugin_.processor().process(data_) == kResultOk;
     for (int channel = 0; channel < 2; ++channel)

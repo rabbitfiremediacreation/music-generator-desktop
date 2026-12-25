@@ -3,6 +3,7 @@
 #include "support.h"
 
 #include "hosting/preview.h"
+#include "mac/application.h"
 #include "mac/audio_output.h"
 #include "mac/edit_session.h"
 #include "mac/editor_window.h"
@@ -11,6 +12,7 @@
 
 #include <fcntl.h>
 #include <sstream>
+#include <thread>
 #include <unistd.h>
 
 using namespace vst3host;
@@ -84,7 +86,7 @@ TEST("a drag in the window of an SDK example changes its settings") {
     const TemporaryFolder folder;
     write(folder.file("loop.wav"), noise(4800));
     const auto plugin = openEffect("again", "AGain VST3");
-    Preview preview(*plugin, folder.file("loop.wav"));
+    Preview preview(*plugin, folder.file("loop.wav"), {});
     const EditorWindow window(*plugin, "Test");
     const auto before = plugin->saveState();
     drag(contentOf(window).subviews.firstObject, NSMakePoint(120, 99), NSMakePoint(180, 99));
@@ -115,11 +117,46 @@ TEST("a session reports changes soon and once more when the user closes the wind
     CHECK(gainIn(states[0]) == 0.5 && gainIn(states[1]) == 0.25);
 }
 
+TEST("a session can be closed while a dialog of the plug-in is open") {
+    const TemporaryFolder folder;
+    write(folder.file("loop.wav"), noise(4800));
+    const auto plugin = openEffect("test-effects", "Delayed Gain");
+    const auto output = open(folder.file("messages").c_str(), O_CREAT | O_WRONLY, 0600);
+    Messages messages(output);
+    std::atomic<bool> close{false};
+    __block bool dialogClosed = false;
+    after(0.2, ^{
+      [NSApp run]; // A loop inside the loop, like the one of a dialog.
+      dialogClosed = true;
+    });
+    std::thread user([&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        close = true;
+    });
+    edit(*plugin, {folder.file("loop.wav"), "Session", true}, close, messages);
+    user.join();
+    ::close(output);
+    CHECK(dialogClosed && statesIn(folder.file("messages")).size() == 1);
+}
+
+TEST("the menu knows the usual shortcuts") {
+    installMenu();
+    NSMenu* const edit = NSApp.mainMenu.itemArray.firstObject.submenu;
+    const auto actionFor = [&](NSString* key) {
+        for (NSMenuItem* item in edit.itemArray)
+            if ([item.keyEquivalent isEqualToString:key])
+                return item.action;
+        return static_cast<SEL>(nullptr);
+    };
+    CHECK(actionFor(@"c") == @selector(copy:) && actionFor(@"v") == @selector(paste:));
+    CHECK(actionFor(@"w") == @selector(performClose:));
+}
+
 TEST("the sound output accepts the format of the preview") {
     const TemporaryFolder folder;
     write(folder.file("loop.wav"), noise(4800), 44100);
     const auto plugin = openEffect("test-effects", "Delayed Gain");
-    Preview preview(*plugin, folder.file("loop.wav"));
+    Preview preview(*plugin, folder.file("loop.wav"), {});
     const AudioOutput output(preview); // Never started, so it stays silent.
     CHECK(output.ready());
 }

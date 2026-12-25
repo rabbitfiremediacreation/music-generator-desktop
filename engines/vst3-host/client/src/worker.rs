@@ -1,6 +1,6 @@
 use crate::{
     failure::Failure,
-    messages::{Event, Request},
+    messages::{Event, Problem, Request},
     service::{End, Process},
 };
 use std::{
@@ -74,15 +74,19 @@ impl Worker {
     /// Wait a moment for the next message.
     pub(crate) fn next(&mut self) -> Result<Option<Event>, Failure> {
         match self.messages.recv_timeout(TICK) {
-            Ok(Message::Event(Event::Error(text))) => Err(Failure::Reported(text)),
+            Ok(Message::Event(Event::Error { problem, detail })) => {
+                Err(Failure::Effect { problem, detail })
+            }
             Ok(Message::Event(event)) => {
                 self.last_heard = Instant::now();
                 Ok(Some(event))
             }
             Ok(Message::Ended(End::ServiceLost)) => Err(Failure::ServiceLost),
-            Ok(Message::Ended(_)) | Err(RecvTimeoutError::Disconnected) => Err(Failure::Crashed),
+            Ok(Message::Ended(_)) | Err(RecvTimeoutError::Disconnected) => {
+                Err(Failure::silent(Problem::Crashed))
+            }
             Err(RecvTimeoutError::Timeout) if self.last_heard.elapsed() > self.patience => {
-                Err(Failure::Hung)
+                Err(Failure::silent(Problem::Hung))
             }
             Err(RecvTimeoutError::Timeout) => Ok(None),
         }
@@ -98,8 +102,10 @@ impl Drop for Worker {
 fn follow_messages(output: PipeReader, sender: Sender<Message>) -> JoinHandle<()> {
     thread::spawn(move || {
         for line in BufReader::new(output).lines().map_while(Result::ok) {
-            let event = serde_json::from_str(&line)
-                .unwrap_or_else(|_| Event::Error(format!("Unknown message: {line}")));
+            let event = serde_json::from_str(&line).unwrap_or_else(|_| Event::Error {
+                problem: Problem::Internal,
+                detail: format!("unknown message: {line}"),
+            });
             if sender.send(Message::Event(event)).is_err() {
                 return;
             }

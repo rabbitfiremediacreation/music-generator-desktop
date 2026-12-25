@@ -11,7 +11,7 @@ namespace vst3host {
 /// Plays a short WAV file through an active plug-in, over and over.
 class Preview {
 public:
-    Preview(Plugin& plugin, const std::string& excerpt);
+    Preview(Plugin& plugin, const std::string& excerpt, const Timing& timing);
     ~Preview();
     Preview(const Preview&) = delete;
     Preview& operator=(const Preview&) = delete;
@@ -32,6 +32,7 @@ private:
     void activate();
 
     Plugin& plugin_;
+    Timing timing_;
     uint32_t rate_ = 0;
     std::vector<float> left_, right_;
     size_t position_ = 0;

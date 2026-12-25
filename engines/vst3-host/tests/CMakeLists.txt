@@ -10,7 +10,16 @@ foreach(name crash hang)
     target_link_libraries(${name}-on-load PRIVATE sdk)
 endforeach()
 
-set(own_plugins test-effects crash-on-load hang-on-load)
+# The effects of test-effects behind a wait, as if a dialog asked for a licence.
+smtg_add_vst3plugin(slow-on-load SOURCES_LIST
+    plugins/effects.cpp
+    plugins/slider_view.mm
+    plugins/slow_on_load.cpp
+)
+target_link_libraries(slow-on-load PRIVATE sdk "-framework AppKit")
+target_compile_options(slow-on-load PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+
+set(own_plugins test-effects crash-on-load hang-on-load slow-on-load)
 set(sdk_plugins adelay again mda-vst3)
 foreach(name ${own_plugins})
     smtg_target_set_bundle(${name}

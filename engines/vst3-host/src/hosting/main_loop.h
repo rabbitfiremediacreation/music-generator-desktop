@@ -9,7 +9,8 @@ namespace vst3host {
 /// returned on a thread of its own. Passes on what work throws.
 void runBeside(const std::function<void()>& work);
 
-/// Run the event loop of the main thread and call tick regularly until it returns false.
+/// Run the event loop of the main thread and call tick regularly until it
+/// returns false. Dialogs that are still open then are closed first.
 void runEvery(std::chrono::milliseconds interval, const std::function<bool()>& tick);
 
 } // namespace vst3host

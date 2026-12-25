@@ -1,6 +1,6 @@
 use crate::{
     failure::Failure,
-    messages::{Broken, Effect, Event, PluginId, Request, State},
+    messages::{Broken, Effect, Event, PluginId, Request, State, Timing},
     service::file_path,
     worker::Worker,
 };
@@ -32,21 +32,20 @@ pub struct Render<'a> {
     pub input: &'a Path,
     /// Becomes a stereo Float32 WAV file of the same length.
     pub output: &'a Path,
+    pub timing: Timing,
     /// The effect counts as hung after this time without progress, loading included.
     pub patience: Duration,
 }
 
-pub struct Edit<'a> {
-    pub plugin: &'a PluginId,
-    pub state: Option<&'a State>,
-    /// A Float32 WAV file that plays in a loop.
-    pub excerpt: &'a Path,
-    pub title: &'a str,
-    /// Without window and sound, for tests.
+pub struct Check<'a> {
+    pub bundle: &'a Path,
+    /// Without dialogs of the plug-in, for tests.
     pub hidden: bool,
-    /// The effect counts as hung after this time without a sign of life.
-    pub patience: Duration,
 }
+
+/// The host reports signs of life while a plug-in loads, even if the plug-in itself hangs. Only a
+/// host that fails altogether stays silent for so long.
+const SILENCE: Duration = Duration::from_secs(20);
 
 /// Find all usable effects. Bundles that crash or hang end up in `Found::broken`.
 pub fn scan(job: &Scan, stop: &AtomicBool) -> Result<Found, Failure> {
@@ -66,6 +65,30 @@ pub fn scan(job: &Scan, stop: &AtomicBool) -> Result<Found, Failure> {
     Ok(found)
 }
 
+/// Look at a single bundle, for example one a search has given up. A plug-in may ask for a login or
+/// a licence, so there is no time limit. The user ends the wait with `stop`.
+pub fn check(job: &Check, stop: &AtomicBool) -> Result<Found, Failure> {
+    let request = Request::Check {
+        bundle: job.bundle,
+        hidden: job.hidden,
+    };
+    let mut found = Found::default();
+    let checked = follow(Worker::start(&request, &[], SILENCE)?, stop, |event| {
+        if let Event::Effect(effect) = event {
+            found.effects.push(effect);
+        }
+    });
+    match checked {
+        Err(Failure::Effect { problem, detail }) => found.broken.push(Broken {
+            bundle: job.bundle.to_owned(),
+            problem,
+            detail,
+        }),
+        checked => checked?,
+    }
+    Ok(found)
+}
+
 /// Send a whole file through an effect. The result has the same length and start. Without
 /// success there is no output file.
 pub fn render(
@@ -80,6 +103,7 @@ pub fn render(
         state: job.state,
         input: &file_path(0),
         output: &file_path(1),
+        timing: job.timing,
     };
     let result = Worker::start(&request, &[&input, &output], job.patience).and_then(|worker| {
         follow(worker, stop, |event| {
@@ -92,37 +116,6 @@ pub fn render(
         let _ = remove_file(job.output);
     }
     result
-}
-
-/// Open the window of an effect and play the excerpt through it, until the user closes the window
-/// or `close` becomes true. `on_state` receives the settings after changes and at the end. If the
-/// effect crashes, those it received last are still good.
-pub fn edit(
-    job: &Edit,
-    close: &AtomicBool,
-    mut on_state: impl FnMut(State),
-) -> Result<(), Failure> {
-    let excerpt = File::open(job.excerpt)?;
-    let request = Request::Edit {
-        plugin: job.plugin,
-        state: job.state,
-        input: &file_path(0),
-        title: job.title,
-        hidden: job.hidden,
-    };
-    let mut worker = Worker::start(&request, &[&excerpt], job.patience)?;
-    let mut closing = false;
-    loop {
-        if !closing && close.load(Ordering::Relaxed) {
-            closing = true;
-            worker.close();
-        }
-        match worker.next()? {
-            Some(Event::State(state)) => on_state(state),
-            Some(Event::Finished) => return Ok(()),
-            _ => {}
-        }
-    }
 }
 
 /// Pass on what the host reports until it has finished or the job is cancelled.
