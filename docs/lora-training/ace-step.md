@@ -11,6 +11,7 @@ Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 
 - Derselbe Prompt mit demselben Seed klingt mit LoRA anders. Ohne LoRA ist das Ergebnis vorher und nachher bitgleich.
 - Bei 12 kurzen Aufnahmen übertrugen 400 Schritte den Klang kaum. 1.500 Schritte mit höherer Lernrate übertrugen ihn deutlich, waren aber überangepasst. Ein fallender Verlust allein sagt wenig über das hörbare Ergebnis.
 - Ein unterbrochenes Training liefert nach dem Fortsetzen dieselbe LoRA, Bit für Bit.
+- `ace-train` erreicht Ähnliches ohne Python und soll den Python-Trainer nach einem Hörvergleich ablösen ([Messung](#ace-train-als-ersatz-für-den-python-trainer)).
 
 ## Festgelegte Versionen
 
@@ -153,6 +154,103 @@ Python-Umgebung mit allen Paketen und Trainer: 839 MB. Dazu kommen 5,9 GB Gewich
 ### Bekannte Eigenheit
 
 Einer der Testläufe stürzte nach dem fertigen Ergebnis beim Beenden von Python ab (SIGSEGV in der Speicherbereinigung). Alle Dateien waren da schon geschrieben. Die Ursache in den nativen Bibliotheken ist nicht gefunden. Der Runner beendet sich deshalb, ohne Python abzubauen.
+
+## ace-train als Ersatz für den Python-Trainer
+
+`ace-train` aus [HOT-Step-CPP](https://github.com/scragnog/HOT-Step-CPP) (MIT, Commit `8eae140d`) trainiert ACE-Step ohne Python. Verglichen wurde es am 25. Dezember 2026 auf dem M5 Pro mit denselben zwölf Aufnahmen wie oben.
+
+**Empfehlung: ja, ersetzen.** Auf dem M5 ist `GGML_METAL_TENSOR_DISABLE=1` dafür Pflicht. Der Python-Trainer sollte erst wegfallen, wenn eine LoRA aus `ace-train` den Hörvergleich in der App-Engine bestanden hat. Der steht noch aus.
+
+### Umfang und Basisdatei
+
+- `train-dit` trainiert eine LoRA für den Decoder, also dasselbe wie unser Runner. `train-lm` trainiert getrennt davon das Sprachmodell, das den Songplan schreibt. Geprüft ist nur `train-dit`.
+- Unser Standardmodell `acestep-v15-sft-Q8_0.gguf` reicht nicht, denn quantisierte Basen lehnt der Trainer ab. Nötig ist `acestep-v15-sft-BF16.gguf` (4,8 GB) aus unserem Katalog. VAE und Textencoder nutzt er in den Dateien, die die App ohnehin installiert.
+- Die fertige LoRA passt wie bisher zu allen SFT-Quantisierungen.
+
+### Gradienten auf dem M5
+
+Verglichen wurden alle 384 Gradiententensoren eines Fensters aus vier Aufnahmen (16-Sekunden-Ausschnitte) mit derselben Rechnung in F32 auf der CPU:
+
+| Metal-Variante | Abweichung gesamt | größte je Tensor | Zeit für vier Aufnahmen |
+| --- | --- | --- | --- |
+| Standard (`outprod`, Tensor-API an) | 8,8 % | 11,5 % | 1,73 s |
+| `--bwd mm`, Tensor-API an | 7,8 % | 11,1 % | 1,24 s |
+| **`outprod`, `GGML_METAL_TENSOR_DISABLE=1`** | **0,007 %** | 0,011 % | 1,88 s |
+| `mm`, `GGML_METAL_TENSOR_DISABLE=1` | 0,007 % | 0,011 % | 1,42 s |
+
+- Der genauere Rückwärtsweg, den HOT-Step ab dem M5 erzwingt, reicht allein nicht. Die Tensor-API rundet F32-Gewichte bei Matrixmultiplikationen auf halbe Genauigkeit.
+- CPU und Metal nutzen denselben Rechengraphen. Unabhängig davon bestätigt eine finite Differenz entlang des Gradienten das Ergebnis: 1,7764 gegen 1,7755, also 0,05 % Abweichung.
+- `mm` ohne Tensor-API ist genauso genau und schneller. Ab dem M5 erzwingt das Programm aber `outprod`. Für `mm` war ein lokaler Patch nötig, deshalb gelten alle Trainingswerte für `outprod`.
+
+### Trainingslauf
+
+Rang 32, Alpha 64, Lernrate 3e-4, 1.500 Schritte, Seed 42, ganze Aufnahmen:
+
+| | Python-Trainer | `ace-train`, Tensor-API aus | `ace-train`, Tensor-API an |
+| --- | --- | --- | --- |
+| Zeit je Schritt (Median) | 0,44 s | 0,53 s | 0,49 s |
+| Lauf insgesamt | 11 min | 13,5 min | 13 min |
+| Spitzenspeicher im Training | 6,9 GB | 9,7 GB | 9,7 GB |
+| Spitzenspeicher der Vorbereitung | 12,5 GB | 2,7 GB | dieselbe Vorbereitung |
+| Größe der LoRA | 88 MB (fp32) | 44 MB (bf16) | 44 MB (bf16) |
+| Verlust, trainierte Aufnahmen (ohne LoRA 0,265) | 0,080 (−70 %) | 0,097 (−63 %) | 0,095 (−64 %) |
+| Verlust, zurückgehaltene Aufnahmen (ohne LoRA 0,297) | 0,339 (+14 %) | 0,368 (+24 %) | 0,379 (+28 %) |
+
+Beide `ace-train`-Läufe nutzen dieselben vorbereiteten Aufnahmen. Die zwölf Aufnahmen waren in 21 Sekunden fertig, hier noch mit Tensor-API.
+
+Die Verluste stammen für alle drei LoRAs aus derselben Messung mit festem Rauschen im Python-Referenzpfad. `ace-train` lernt den Trainingsklang also ähnlich stark und überanpasst ebenso, hier sogar etwas mehr. Ein Grund könnte das fehlende LoRA-Dropout sein, geprüft ist das nicht. Die falschen Gradienten mit Tensor-API fallen in diesem einen Lauf am Verlust nicht auf. Man bemerkt den Fehler also nicht von selbst.
+
+Der Trainer nimmt normalerweise Ausschnitte von 15 bis 32 Sekunden statt ganzer Songs. Mit einer Aufnahme je Schritt dauern 1.500 Schritte dann hochgerechnet 15 bis 25 Minuten, unabhängig von der Songlänge. Ganze Songs über mehrere Minuten sind mit `ace-train` nicht gemessen.
+
+### Befehle
+
+```
+ace-train preprocess --dataset <dataset.json> --out <vorbereitet> --models <Modellordner> \
+  --dit <acestep-v15-sft-BF16.gguf> --vae <vae-BF16.gguf> --text-enc <Qwen3-Embedding-0.6B-Q8_0.gguf> --jsonl
+
+GGML_METAL_TENSOR_DISABLE=1 ace-train train-dit \
+  --tensors <vorbereitet> --out <Zielordner> --models <Modellordner> --dit <acestep-v15-sft-BF16.gguf> \
+  --adapter-type lora --rank 32 --alpha 64 --no-target-mlp --layers 24 --ckpt 0 \
+  --lr 3e-4 --batch 1 --grad-accum 1 --epochs 125 --crop 500 --seed 42 --target-loss 0 \
+  --loss-weighting none --no-channel-balance --attn exact --bwd outprod --no-milestones --jsonl
+```
+
+125 Epochen mit zwölf Aufnahmen ergeben 1.500 Schritte, 500 Frames sind 20 Sekunden. Die Voreinstellungen weichen deutlich ab: Rang 128, Alpha 256, MLP-Schichten als weiteres Ziel, vier Aufnahmen je Schritt und Abbruch bei Verlust 0,4. Der Runner muss die Optionen deshalb immer ausschreiben.
+
+### Export
+
+Schlüssel, Maße, Rang und Alpha passen zu unserem Loader. Nur die Basisangabe passt nicht: `ace-train` schreibt den lokalen Pfad der GGUF-Datei und keine Revision, und die App lehnt das als `lora_incompatible` ab. Der Konverter muss in `adapter_config.json` zwei Felder ersetzen, die Gewichte bleiben unverändert:
+
+- `base_model_name_or_path`: `ACE-Music/acestep-v15-sft`
+- `revision`: `c410d249e71ea9385a7b586865e65b1473e1098d`
+
+Danach besteht die LoRA den Test `a_trained_adapter_fits_its_own_family_only`. In `ace-server` wurde sie nicht geladen.
+
+Exportiert wird die Epoche mit dem besten Mittel aus fünf Epochen, nicht der letzte Schritt.
+
+### Abbrechen und Fortsetzen
+
+- `train-dit` behandelt weder SIGINT noch SIGTERM. Ein beendeter Prozess verliert alles seit dem letzten Zwischenstand.
+- Sauber anhalten lässt es sich über `--params-file <json>` mit `{"rev": 1, "pause_at": 1, "checkpoint_every": 0}`. Die Datei wird bei jedem Schritt gelesen. Der Prozess speichert dann `pause-state.bin` und endet mit Code 3, im Test 0,8 Sekunden nach der Anforderung.
+- `--resume-state <pause-state.bin>` setzt fort. 36 Schritte am Stück und 36 Schritte mit Pause nach Schritt 14 ergaben dieselbe SHA-256-Prüfsumme.
+
+Unser Runner müsste SIGTERM und das Schließen von stdin in diese Datei übersetzen.
+
+### Windows und Linux
+
+Nur gelesen, nichts davon gebaut oder gestartet:
+
+- Upstream liefert `ace-train` in Version 1.7.0 fertig für Windows x64 und Linux x64, jeweils mit CUDA 12, CUDA 13, Vulkan oder nur CPU, für Linux auch mit ROCm. Die Archive sind 153 bis 311 MB groß und enthalten weitere Programme.
+- Selbst bauen geht mit `-DGGML_CUDA=ON` (CUDA-Toolkit) oder `-DGGML_VULKAN=ON` (Vulkan-SDK mit `glslc`). Die nötigen Rückwärtsoperationen sind in beiden Backends vorhanden.
+- **Vulkan braucht dieselbe Gradientenprüfung wie der M5.** Auf Karten mit fp16 rechnen die F32-Matrixmultiplikationen dort ebenfalls mit halber Genauigkeit. `GGML_VK_DISABLE_F16=1` schaltet das laut Code ab. Ob die Gradienten sonst abweichen, ist offen.
+
+### Was für und gegen den Wechsel spricht
+
+**Dafür:** Die Python-Laufzeit (839 MB) und die getrennten Gewichte (5,9 GB) entfallen. An ihre Stelle treten ein Programm von 8 MB und eine Modelldatei aus unserem Katalog. Dasselbe Programm trainiert auch [YuE2](weitere-modelle.md) und hat fertige Builds für Windows und Linux.
+
+**Dagegen:** Ein Schritt dauert rund 20 % länger, das Training braucht 2,8 GB mehr Speicher, und das Projekt ändert sich schnell. Deshalb Commit festlegen, selbst bauen und die Gradientenprüfung bei jedem Wechsel des Commits oder Backends wiederholen.
+
+**Noch offen:** Hörvergleich über `ace-server`, ganze Songs, `train-lm`, XL, Macs vor dem M5 und mit weniger Speicher sowie jeder Lauf unter Windows und Linux.
 
 ## Lizenzen und Daten
 
