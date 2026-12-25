@@ -84,7 +84,7 @@ it("downloads only on request, blocks competing setup and refreshes policy after
   await screen.findByText(/CUDA ist verfügbar/);
   await waitFor(()=>expect(client.isMutating({mutationKey:["setup"]})).toBe(0));
   expect(mocks.invoke).toHaveBeenCalledWith("generation_policy",{selection:standard,refresh:true});
-  expect(screen.queryByText(/für die Klangerzeugung nur die CPU erkannt/)).toBeNull();
+  expect(screen.queryByText(/geht für die Klangerzeugung von der CPU aus/)).toBeNull();
   expect(client.getQueryState(["generation-policy", {synthesis:"other.gguf"}])?.isInvalidated).toBe(true);
 });
 it("cancels through the shared backend command, retains retry and translates the cancellation",async()=>{

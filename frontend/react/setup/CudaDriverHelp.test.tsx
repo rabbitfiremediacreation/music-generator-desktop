@@ -57,7 +57,7 @@ async function next() {
 const diagnostics = () => screen.getByText("Technische Diagnose").parentElement!;
 
 it("asks for a driver download only when no driver was found", async () => {
-  await showHint("driver_error", "LoadLibraryExW failed", withoutDriver);
+  await showHint("driver_missing", "LoadLibraryExW failed", withoutDriver);
   expect(await screen.findByText(/keinen NVIDIA-Treiber gefunden/)).toBeVisible();
   expect(screen.queryByText(RESTART)).toBeNull();
   expect(screen.queryByRole("button", { name: DRIVER_PAGE })).toBeNull();
@@ -68,7 +68,7 @@ it("asks for a driver download only when no driver was found", async () => {
 
 it.each([
   ["driver_error", "cuInit: 999"],
-  ["driver_error", "LoadLibraryExW failed"],
+  ["driver_missing", "LoadLibraryExW failed"],
   ["cuda_failed", "CUDA device could not be initialized"],
 ] as const)("names the installed driver and suggests a restart for %s (%s)", async (state, reason) => {
   await showHint(state, reason);
@@ -99,7 +99,7 @@ it("keeps the reason when the driver page cannot be opened", async () => {
 it.each([
   ["vulkan", VULKAN, FALLBACK],
   ["unknown", FALLBACK, VULKAN],
-  ["cpu", /für die Klangerzeugung nur die CPU erkannt/, FALLBACK],
+  ["cpu", /geht für die Klangerzeugung von der CPU aus/, FALLBACK],
 ] as const)("states only what the %s detection supports", async (detected, shown, hidden) => {
   policy = { backend: detected === "vulkan" ? "gpu" : detected, detected_backend: detected, available: true };
   await showHint("driver_error", "cuInit: 999");
