@@ -1,7 +1,4 @@
 pub mod ace;
-pub mod ace_sft;
-pub mod ace_turbo;
-pub mod ace_xl_base;
 pub(crate) mod audiocraft;
 pub mod backend_status;
 pub mod client;
@@ -24,7 +21,6 @@ pub mod process;
 pub mod progress;
 mod response;
 pub(crate) mod stable_audio;
-pub mod stable_audio_medium;
 pub mod text2midi;
 pub(crate) mod yue2;
 use crate::{

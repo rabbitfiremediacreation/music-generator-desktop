@@ -2,7 +2,7 @@
 
 Pinned AudioCraft: **1.3.0** at `72cb16f9fb239e9cf03f7bd997198c7d7a67a01c+desktop.1`. Weights/codec: `facebook/musicgen-small` revision `4c8334b02c6ec4e8664a91979669a501ec497792`. Shared T5-base: `a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1`. Desktop runner: [`scripts/desktop/audiocraft-runtime/audiocraft_synth.py`](../../scripts/desktop/audiocraft-runtime/audiocraft_synth.py). Adapter: [`src-tauri/src/engine/audiocraft.rs`](../../src-tauri/src/engine/audiocraft.rs).
 
-This profile is text-to-music only. The catalog precision is PyTorch CPU FP32 (`state_dict.bin`). There is no melody, stereo, MultiBand Diffusion, continuation, or quantized variant in the desktop pin. MAGNeT sampling is [#286](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/286). Shared request/editor/catalog/DB wiring for nested sampling is staged under [`.cache/issue-258/285`](../../.cache/issue-258/285/WIRING.md).
+This profile is text-to-music only. The catalog precision is PyTorch CPU FP32 (`state_dict.bin`). There is no melody, stereo, MultiBand Diffusion, continuation, or quantized variant in the desktop pin. MAGNeT sampling is [#286](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/286). Shared request/editor/catalog/DB wiring for nested sampling is staged under `.cache/issue-258/285`.
 
 ## Shared CFG interface
 

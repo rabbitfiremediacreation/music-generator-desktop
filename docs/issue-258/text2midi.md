@@ -75,4 +75,4 @@ Python `RunnerArgumentsTest.test_accepts_a_non_default_max_token_count` parses t
 
 Frontend `text2midi.test.ts` reads nested `768` from frozen job params.
 
-Editor, `GenerateRequest`, catalog `text2midi_options`, and DB persistence are owned by #287. Staging: [.cache/issue-258/288](../../.cache/issue-258/288/README.md).
+Editor, `GenerateRequest`, catalog `text2midi_options`, and DB persistence are owned by #287. Staging: .cache/issue-258/288.

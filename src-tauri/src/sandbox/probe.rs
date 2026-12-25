@@ -419,6 +419,7 @@ async fn verify_exports(resources: &Path, root: &Path) -> Result<()> {
             .by_index(0)
             .map_err(|e| message(e.to_string()))?
             .name()
+            .map_err(|e| message(e.to_string()))?
             .ends_with(".mp3")
     {
         return Err(message(

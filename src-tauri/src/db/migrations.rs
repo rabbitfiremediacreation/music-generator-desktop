@@ -2,7 +2,7 @@ use crate::{
     error::{message, Result},
     types::id,
 };
-use rusqlite::{params, Connection, DatabaseName, OpenFlags, TransactionBehavior};
+use rusqlite::{backup::Progress, params, Connection, OpenFlags, TransactionBehavior, MAIN_DB};
 use std::{fs, path::Path};
 
 type Migration = fn(&Connection) -> rusqlite::Result<()>;
@@ -72,7 +72,7 @@ fn snapshot(path: &Path, root: &Path, version: usize) -> Result<()> {
     fs::create_dir_all(&dir)?;
     let temporary = tempfile::NamedTempFile::new_in(&dir)?;
     let source = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    source.backup(DatabaseName::Main, temporary.path(), None)?;
+    source.backup(MAIN_DB, temporary.path(), None::<fn(Progress)>)?;
     temporary.as_file().sync_all()?;
     temporary
         .persist_noclobber(dir.join(format!("music.db-v{version}-{}.sqlite3", id())))

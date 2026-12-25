@@ -1,6 +1,6 @@
 # Magenta RealTime 2 Small · Issue #284 for #258
 
-Inventory of every generation value the pinned Magenta RealTime 2 C++/MLX recorder actually uses. Shared editor, `GenerateRequest`, catalog and database wiring is owned by the common #258 layer ([#287 in the parent split](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287)); proposed patches live in [`.cache/issue-258/284`](../../.cache/issue-258/284/WIRING.md).
+Inventory of every generation value the pinned Magenta RealTime 2 C++/MLX recorder actually uses. Shared editor, `GenerateRequest`, catalog and database wiring is owned by the common #258 layer ([#287 in the parent split](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287)); proposed patches live in `.cache/issue-258/284`.
 
 ## Pinned revisions
 

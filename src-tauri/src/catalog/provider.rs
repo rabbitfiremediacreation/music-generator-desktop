@@ -288,7 +288,7 @@ pub enum Acquisition {
 pub struct EngineSettings {
     pub dit_precision: Vec<crate::flash::DitPrecision>,
     pub low_vram: bool,
-    /// Computers with less memory always run the engine with Low VRAM.
+    /// Computers with less memory always run the engine with Low VRAM and start with a smaller DiT.
     pub low_vram_below_ram_bytes: u64,
 }
 
@@ -296,7 +296,11 @@ impl EngineSettings {
     /// Whether the engine keeps only the models in memory that are computing: because the user
     /// `chose` it, or because this computer has no room for all of them.
     pub(crate) fn low_vram_on(&self, chose: bool, hardware: &Hardware) -> bool {
-        self.low_vram && (chose || hardware.ram_bytes < self.low_vram_below_ram_bytes)
+        self.low_vram && (chose || self.short_of_memory(hardware.ram_bytes))
+    }
+
+    pub(crate) fn short_of_memory(&self, ram_bytes: u64) -> bool {
+        ram_bytes < self.low_vram_below_ram_bytes
     }
 }
 

@@ -92,7 +92,7 @@ Unter **Einstellungen → Modelle → Engines** steht unter der Tabelle der eing
 
 | Einstellung | Werte | Wirkung |
 | --- | --- | --- |
-| `DiT precision` | `BF16` (Voreinstellung), `8-bit`, `4-bit` | Genauigkeit des Diffusion Transformers (DiT), der aus der geschriebenen Musik den Klang macht. Bei gleichem Seed kann ein anderer Song entstehen. |
+| `DiT precision` | `BF16` (Voreinstellung ab 24 GiB), `8-bit` (Voreinstellung [darunter](#macs-mit-16-gb)), `4-bit` | Genauigkeit des Diffusion Transformers (DiT), der aus der geschriebenen Musik den Klang macht. Bei gleichem Seed kann ein anderer Song entstehen. |
 | `Low VRAM` | aus (Voreinstellung), an | Hält nur die Modellteile im Speicher, die gerade rechnen. |
 
 Sprachmodell, Drafter und Text-Encoder rechnen weiterhin mit 4-bit oder 8-bit, je nach Modellauswahl.
@@ -135,7 +135,7 @@ Welche Einstellungen eine Engine anbietet, steht in `engine_settings` ihres Eint
 
 #### Macs mit 16 GB
 
-Die experimentelle Engine bietet MLX 4-bit ab 16 GiB an. Unter 24 GiB ist `Low VRAM` immer an, und der Schalter lässt sich nicht ausschalten. Die Grenze steht als `low_vram_below_ram_bytes` in `engine_settings`. Die `DiT precision` bleibt frei wählbar. Die offizielle Runtime verlangt weiter 24 GiB, MLX 8-bit weiter 32 GiB.
+Die experimentelle Engine bietet MLX 4-bit ab 16 GiB an. Unter 24 GiB ist `Low VRAM` immer an, und der Schalter lässt sich nicht ausschalten. Die Grenze steht als `low_vram_below_ram_bytes` in `engine_settings`. Die `DiT precision` steht dort anfangs auf `8-bit` und bleibt frei wählbar. Ein schon gespeicherter Wert ändert sich nicht. Die offizielle Runtime verlangt weiter 24 GiB, MLX 8-bit weiter 32 GiB.
 
 **Auf einem Mac mit 16 GB hat das noch niemand geprüft.** Die Grenze folgt aus Messungen auf einem M1 Pro mit 16 GPU-Kernen und 32 GB, macOS 27.2.1, am 2026-12-24: Engine auf Stand `17c87260`, gebaut für macOS 26.2, Sprachmodell in 4 Bit, `Low VRAM` an, je ein Lauf. Es wurde nichts zusätzlich ausgelagert. Der Speicherdruck war bei den kurzen Songs durchgehend normal und stand beim langen in einer von 125 Proben auf Warnung.
 
