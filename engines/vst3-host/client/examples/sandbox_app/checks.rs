@@ -1,5 +1,6 @@
 use crate::{audio, home};
 use std::{
+    cell::Cell,
     fs,
     path::PathBuf,
     sync::atomic::{AtomicBool, Ordering},
@@ -25,7 +26,11 @@ const TIMING: Timing = Timing {
     tempo: 120.0,
     start: 0,
 };
-static RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Nobody cancels the job.
+fn never() -> bool {
+    false
+}
 
 struct Checks {
     plugins: PathBuf,
@@ -77,7 +82,7 @@ impl Checks {
         plugin: &PluginId,
         state: Option<&State>,
         patience: Duration,
-        stop: &AtomicBool,
+        stop: impl Fn() -> bool,
     ) -> Result<(), Failure> {
         let job = Render {
             plugin,
@@ -102,7 +107,7 @@ impl Checks {
             folders: std::slice::from_ref(&self.plugins),
             limit: Duration::from_secs(3),
         };
-        let found = scan(&job, &RUNNING).unwrap();
+        let found = scan(&job, never).unwrap();
         let has = |name: &str| found.effects.iter().any(|effect| effect.name == name);
         assert!(has("Delayed Gain") && has("mda Dynamics") && has("AGain VST3"));
         assert!(!has("Mono Only") && !has("mda JX10") && !has("mda Piano"));
@@ -137,7 +142,7 @@ impl Checks {
     }
 
     fn a_file_of_the_container_is_rendered(&self, delayed: &PluginId) {
-        self.render(delayed, None, PATIENCE, &RUNNING).unwrap();
+        self.render(delayed, None, PATIENCE, never).unwrap();
         assert_eq!(
             audio::samples(&self.output).unwrap(),
             audio::samples(&self.input).unwrap()
@@ -147,7 +152,7 @@ impl Checks {
 
     fn the_same_job_gives_the_same_file(&self, effect: &PluginId) {
         let mut files = (0..2).map(|_| {
-            self.render(effect, None, PATIENCE, &RUNNING).unwrap();
+            self.render(effect, None, PATIENCE, never).unwrap();
             fs::read(&self.output).unwrap()
         });
         assert_eq!(files.next(), files.next());
@@ -168,17 +173,20 @@ impl Checks {
             };
             let mut last = None;
             let close = AtomicBool::new(false);
-            edit(&job, &close, |change| match change {
-                Change::Settings(state) => last = Some(state),
-                _ => close.store(true, Ordering::Relaxed),
-            })
+            edit(
+                &job,
+                || close.load(Ordering::Relaxed),
+                |change| match change {
+                    Change::Settings(state) => last = Some(state),
+                    _ => close.store(true, Ordering::Relaxed),
+                },
+            )
             .unwrap();
             last.unwrap()
         };
         let state = session(None);
         assert_eq!(session(Some(&state)), state);
-        self.render(effect, Some(&state), PATIENCE, &RUNNING)
-            .unwrap();
+        self.render(effect, Some(&state), PATIENCE, never).unwrap();
         println!("ok  a window can be opened and closed, and its settings come back");
     }
 
@@ -199,12 +207,12 @@ impl Checks {
                 hidden: true,
                 patience: Duration::from_secs(2),
             };
-            edit(&job, &close, |_| {}).unwrap();
+            edit(&job, || close.load(Ordering::Relaxed), |_| {}).unwrap();
         });
         println!("ok  an idle window is not taken for a hang");
     }
 
-    fn check(&self, name: &str, stop: &AtomicBool) -> Result<Found, Failure> {
+    fn check(&self, name: &str, stop: impl Fn() -> bool) -> Result<Found, Failure> {
         let job = Check {
             bundle: &self.plugins.join(name),
             hidden: true,
@@ -214,27 +222,29 @@ impl Checks {
 
     /// Returns an effect that loads for four seconds, which the search has given up.
     fn a_single_bundle_can_be_checked_again(&self) -> PluginId {
-        let found = self.check("slow-on-load.vst3", &RUNNING).unwrap();
+        let found = self.check("slow-on-load.vst3", never).unwrap();
         assert!(found.broken.is_empty());
         let slow = found
             .effects
             .into_iter()
             .find(|one| one.name == "Delayed Gain");
-        let crashed = self.check("crash-on-load.vst3", &RUNNING).unwrap();
+        let crashed = self.check("crash-on-load.vst3", never).unwrap();
         assert_eq!(crashed.broken[0].problem, Problem::Crashed);
-        let missing = self.check("missing.vst3", &RUNNING).unwrap();
+        let missing = self.check("missing.vst3", never).unwrap();
         assert_eq!(missing.broken[0].problem, Problem::Missing);
         cancel_soon(|stop| self.check("hang-on-load.vst3", stop).map(drop));
         println!("ok  a single bundle can be checked again, for as long as the user wants");
         slow.unwrap().id
     }
 
+    /// Open the window and close it once it is there, or when the user cancels.
     fn edit_slow(
         &self,
         slow: &PluginId,
-        close: &AtomicBool,
+        cancelled: impl Fn() -> bool,
         changes: &mut Vec<Change>,
     ) -> Result<(), Failure> {
+        let opened = Cell::new(false);
         let job = Edit {
             plugin: slow,
             state: None,
@@ -244,17 +254,20 @@ impl Checks {
             hidden: true,
             patience: Duration::from_secs(2),
         };
-        edit(&job, close, |change| {
-            close.store(true, Ordering::Relaxed);
-            changes.push(change);
-        })
+        edit(
+            &job,
+            || opened.get() || cancelled(),
+            |change| {
+                opened.set(true);
+                changes.push(change);
+            },
+        )
     }
 
     /// The effect loads for twice as long as the patience.
     fn a_dialog_while_loading_is_not_taken_for_a_hang(&self, slow: &PluginId) {
         let (start, mut changes) = (Instant::now(), Vec::new());
-        self.edit_slow(slow, &AtomicBool::new(false), &mut changes)
-            .unwrap();
+        self.edit_slow(slow, never, &mut changes).unwrap();
         assert!(start.elapsed() > Duration::from_secs(4));
         assert!(matches!(changes[..], [Change::Opened, Change::Settings(_)]));
         println!("ok  an effect that waits longer than the patience while loading still opens");
@@ -266,14 +279,14 @@ impl Checks {
     }
 
     fn a_crash_is_reported(&self, crashing: &PluginId) {
-        let failure = self.render(crashing, None, PATIENCE, &RUNNING).unwrap_err();
+        let failure = self.render(crashing, None, PATIENCE, never).unwrap_err();
         assert!(blames(&failure, Problem::Crashed) && !self.output.exists());
         println!("ok  a crash is reported: {failure}");
     }
 
     fn a_hang_is_reported(&self, hanging: &PluginId) {
         let failure = self
-            .render(hanging, None, Duration::from_secs(2), &RUNNING)
+            .render(hanging, None, Duration::from_secs(2), never)
             .unwrap_err();
         assert!(blames(&failure, Problem::Hung) && !self.output.exists());
         println!("ok  a hang is reported: {failure}");
@@ -307,7 +320,7 @@ fn blames(failure: &Failure, expected: Problem) -> bool {
 }
 
 /// Run a job that never ends by itself and cancel it after a moment.
-fn cancel_soon(job: impl FnOnce(&AtomicBool) -> Result<(), Failure>) {
+fn cancel_soon(job: impl FnOnce(&dyn Fn() -> bool) -> Result<(), Failure>) {
     let stop = AtomicBool::new(false);
     let start = Instant::now();
     let failure = thread::scope(|scope| {
@@ -315,7 +328,7 @@ fn cancel_soon(job: impl FnOnce(&AtomicBool) -> Result<(), Failure>) {
             thread::sleep(Duration::from_millis(500));
             stop.store(true, Ordering::Relaxed);
         });
-        job(&stop).unwrap_err()
+        job(&|| stop.load(Ordering::Relaxed)).unwrap_err()
     });
     assert!(matches!(failure, Failure::Cancelled) && start.elapsed() < Duration::from_secs(1));
 }

@@ -1,34 +1,14 @@
-//! Starts the host outside the sandbox of the app, through the XPC service in its bundle.
+//! One host process with its standard input and output, started in the way of each system.
 
-use std::{
-    ffi::{c_char, c_int, CStr},
-    fs::File,
-    io,
-    os::fd::AsRawFd,
-    os::unix::process::ExitStatusExt,
-    path::PathBuf,
-    process::ExitStatus,
-};
+#[cfg_attr(target_os = "macos", path = "service/mac.rs")]
+#[cfg_attr(not(target_os = "macos"), path = "service/unsupported.rs")]
+mod system;
 
-const SERVICE: &CStr = c"de.alphatester.music-generator.vst3-host";
-
-#[repr(C)]
-struct ServiceConnection {
-    private: [u8; 0],
-}
-
-extern "C" {
-    fn vst3_service_start(
-        name: *const c_char,
-        files: *const c_int,
-        count: usize,
-    ) -> *mut ServiceConnection;
-    fn vst3_service_wait(connection: *mut ServiceConnection) -> c_int;
-    fn vst3_service_stop(connection: *mut ServiceConnection);
-    fn vst3_service_free(connection: *mut ServiceConnection);
-}
+use std::io::{PipeReader, PipeWriter};
+pub(crate) use system::{file_path, Process};
 
 /// How the host process ended.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum End {
     Exited,
@@ -36,49 +16,9 @@ pub(crate) enum End {
     ServiceLost,
 }
 
-/// One running host process.
-pub(crate) struct Process(*mut ServiceConnection);
-
-// XPC connections and semaphores may be used from every thread.
-unsafe impl Send for Process {}
-unsafe impl Sync for Process {}
-
-impl Process {
-    /// The files become the standard input and output, then the paths of `file_path`.
-    pub(crate) fn start(files: &[&File]) -> io::Result<Self> {
-        let files: Vec<c_int> = files.iter().map(|file| file.as_raw_fd()).collect();
-        // The service receives duplicates, so the files only have to live during this call.
-        let connection =
-            unsafe { vst3_service_start(SERVICE.as_ptr(), files.as_ptr(), files.len()) };
-        if connection.is_null() {
-            return Err(io::ErrorKind::OutOfMemory.into());
-        }
-        Ok(Self(connection))
-    }
-
-    /// Block until the process has ended.
-    pub(crate) fn wait(&self) -> End {
-        match unsafe { vst3_service_wait(self.0) } {
-            -1 => End::ServiceLost,
-            status if ExitStatus::from_raw(status).code().is_some() => End::Exited,
-            _ => End::Crashed,
-        }
-    }
-
-    /// End the process now. Whoever waits for it is told that the service is lost.
-    pub(crate) fn stop(&self) {
-        unsafe { vst3_service_stop(self.0) }
-    }
-}
-
-impl Drop for Process {
-    fn drop(&mut self) {
-        unsafe { vst3_service_free(self.0) }
-    }
-}
-
-/// Where the host process finds one of its files after the standard input and output. macOS opens
-/// this path as a copy of the descriptor, without asking for access to the file behind it.
-pub(crate) fn file_path(index: usize) -> PathBuf {
-    format!("/dev/fd/{}", index + 3).into()
+/// A started process with the ends of its standard input and output that belong to the app.
+pub(crate) struct Started {
+    pub process: Process,
+    pub input: PipeWriter,
+    pub output: PipeReader,
 }

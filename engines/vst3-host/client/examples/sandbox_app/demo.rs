@@ -1,5 +1,5 @@
 use crate::{audio, home};
-use std::{fs, path::PathBuf, sync::atomic::AtomicBool, time::Duration};
+use std::{fs, path::PathBuf, time::Duration};
 use vst3_host_client::{edit, render, scan, Change, Edit, Failure, Render, Scan, State, Timing};
 
 /// The tempo of the groove.
@@ -18,13 +18,12 @@ pub fn run(bundle: PathBuf) {
 }
 
 fn show(bundle: PathBuf) -> Result<(), Failure> {
-    let running = AtomicBool::new(false);
     let found = scan(
         &Scan {
             folders: std::slice::from_ref(&bundle),
             limit: PATIENCE,
         },
-        &running,
+        || false,
     )?;
     let Some(effect) = found
         .effects
@@ -58,11 +57,15 @@ fn show(bundle: PathBuf) -> Result<(), Failure> {
         hidden: false,
         patience: PATIENCE,
     };
-    let session = edit(&job, &running, |change| {
-        if let Change::Settings(changed) = change {
-            state = Some(changed);
-        }
-    });
+    let session = edit(
+        &job,
+        || false,
+        |change| {
+            if let Change::Settings(changed) = change {
+                state = Some(changed);
+            }
+        },
+    );
     if let Some(State(text)) = &state {
         fs::write(&settings, text)?;
         println!("Settings saved.");
@@ -76,7 +79,7 @@ fn show(bundle: PathBuf) -> Result<(), Failure> {
         timing: TIMING,
         patience: PATIENCE,
     };
-    render(&job, &running, |_| {})?;
+    render(&job, || false, |_| {})?;
     println!("Rendered with these settings: {}", result.display());
     Ok(())
 }

@@ -1,10 +1,9 @@
 use crate::{audio, home};
-use std::{path::PathBuf, sync::atomic::AtomicBool, time::Duration};
+use std::{path::PathBuf, time::Duration};
 use vst3_host_client::{render, scan, Failure, Render, Scan, Timing};
 
 /// Start a job that never ends and wait until the script has ended the service. Then try again.
 pub fn run(plugins: PathBuf) {
-    let running = AtomicBool::new(false);
     let search = || {
         let folders = [plugins.join("test-effects.vst3")];
         let limit = Duration::from_secs(10);
@@ -13,7 +12,7 @@ pub fn run(plugins: PathBuf) {
                 folders: &folders,
                 limit,
             },
-            &running,
+            || false,
         )
         .unwrap()
         .effects
@@ -34,7 +33,7 @@ pub fn run(plugins: PathBuf) {
         },
         patience: Duration::from_secs(20),
     };
-    let failure = render(&job, &running, |_| {}).unwrap_err();
+    let failure = render(&job, || false, |_| {}).unwrap_err();
     assert!(matches!(failure, Failure::ServiceLost));
     println!("ok  a lost service is reported: {failure}");
     assert_eq!(search().len(), effects.len());

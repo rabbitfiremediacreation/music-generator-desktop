@@ -7,7 +7,6 @@ use crate::{
 use std::{
     fs::{remove_file, File},
     path::{Path, PathBuf},
-    sync::atomic::{AtomicBool, Ordering},
     time::Duration,
 };
 
@@ -48,7 +47,7 @@ pub struct Check<'a> {
 const SILENCE: Duration = Duration::from_secs(20);
 
 /// Find all usable effects. Bundles that crash or hang end up in `Found::broken`.
-pub fn scan(job: &Scan, stop: &AtomicBool) -> Result<Found, Failure> {
+pub fn scan(job: &Scan, stop: impl Fn() -> bool) -> Result<Found, Failure> {
     // The host itself waits for each bundle. This only covers a host that no longer does.
     const MARGIN: Duration = Duration::from_secs(10);
     let request = Request::Scan {
@@ -66,8 +65,8 @@ pub fn scan(job: &Scan, stop: &AtomicBool) -> Result<Found, Failure> {
 }
 
 /// Look at a single bundle, for example one a search has given up. A plug-in may ask for a login or
-/// a licence, so there is no time limit. The user ends the wait with `stop`.
-pub fn check(job: &Check, stop: &AtomicBool) -> Result<Found, Failure> {
+/// a licence, so there is no time limit. The user ends the wait with `stop`, which every job asks regularly.
+pub fn check(job: &Check, stop: impl Fn() -> bool) -> Result<Found, Failure> {
     let request = Request::Check {
         bundle: job.bundle,
         hidden: job.hidden,
@@ -93,7 +92,7 @@ pub fn check(job: &Check, stop: &AtomicBool) -> Result<Found, Failure> {
 /// success there is no output file.
 pub fn render(
     job: &Render,
-    stop: &AtomicBool,
+    stop: impl Fn() -> bool,
     mut on_progress: impl FnMut(f64),
 ) -> Result<(), Failure> {
     let input = File::open(job.input)?;
@@ -121,10 +120,10 @@ pub fn render(
 /// Pass on what the host reports until it has finished or the job is cancelled.
 fn follow(
     mut worker: Worker,
-    stop: &AtomicBool,
+    stop: impl Fn() -> bool,
     mut on_event: impl FnMut(Event),
 ) -> Result<(), Failure> {
-    while !stop.load(Ordering::Relaxed) {
+    while !stop() {
         match worker.next()? {
             Some(Event::Finished) => return Ok(()),
             Some(event) => on_event(event),

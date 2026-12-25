@@ -1,12 +1,11 @@
 use crate::{
     failure::Failure,
     messages::{Event, Problem, Request},
-    service::{End, Process},
+    service::{End, Process, Started},
 };
 use std::{
     fs::File,
-    io::{pipe, BufRead, BufReader, PipeReader, PipeWriter, Write},
-    os::fd::OwnedFd,
+    io::{BufRead, BufReader, PipeReader, PipeWriter, Write},
     sync::{
         mpsc::{channel, Receiver, RecvTimeoutError, Sender},
         Arc,
@@ -39,12 +38,12 @@ impl Worker {
         files: &[&File],
         patience: Duration,
     ) -> Result<Self, Failure> {
-        let (host_input, input) = pipe()?;
-        let (output, host_output) = pipe()?;
-        let standard = [host_input.into(), host_output.into()].map(|end: OwnedFd| File::from(end));
-        let all: Vec<&File> = standard.iter().chain(files.iter().copied()).collect();
-        let process = Arc::new(Process::start(&all)?);
-        drop(standard);
+        let Started {
+            process,
+            input,
+            output,
+        } = Process::start(files)?;
+        let process = Arc::new(process);
         let (sender, messages) = channel();
         let reader = follow_messages(output, sender.clone());
         follow_end(process.clone(), reader, sender);

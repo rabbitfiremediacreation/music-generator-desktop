@@ -7,7 +7,6 @@ use crate::{
 use std::{
     fs::File,
     path::Path,
-    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 
@@ -44,7 +43,7 @@ const CLOSING: Duration = Duration::from_secs(5);
 /// effect crashes, the settings reported last are still good.
 pub fn edit(
     job: &Edit,
-    close: &AtomicBool,
+    close: impl Fn() -> bool,
     mut on_change: impl FnMut(Change),
 ) -> Result<(), Failure> {
     let excerpt = File::open(job.excerpt)?;
@@ -59,7 +58,7 @@ pub fn edit(
     let mut worker = Worker::start(&request, &[&excerpt], job.patience)?;
     let (mut open, mut closing) = (false, None);
     loop {
-        if closing.is_none() && close.load(Ordering::Relaxed) {
+        if closing.is_none() && close() {
             if !open {
                 return Err(Failure::Cancelled);
             }
