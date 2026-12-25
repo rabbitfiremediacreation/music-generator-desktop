@@ -121,7 +121,7 @@ export interface CoverBatchProgress {
 export interface Queue { progress: JobProgress | null; running: { id: string; caption: string; message: string | null; kind: WorkJob["kind"] }[]; queued: number; active: boolean; library: { count: number; bytes: number }; audio_export?: { default_format: AudioFormat; formats: AudioFormat[] } }
 
 export interface WorkJob {
-  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality" | "master";
+  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality" | "master" | "training";
   progress?: number | null;
 }
 export interface QueuedDownload {
@@ -176,8 +176,10 @@ export interface Bootstrap {
 export interface SetupRequest { lm: string; xl: boolean; models_dir: string; songs_dir: string }
 export interface DownloadProgress { file: string; phase: "downloading" | "verifying" | "installing"; downloaded: number; total: number; bytes_per_second: number }
 
+export type SongPhase = "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
+export type TrainingPhase = "training_prepare" | "training_cache" | "training_train";
 export interface JobProgress {
-  job_id: string; sequence: number; phase: "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
+  job_id: string; sequence: number; phase: SongPhase | TrainingPhase;
   step: number | null; total_steps: number | null; elapsed_seconds: number;
   overall_percent?: number;
   estimated_remaining_seconds?: number;

@@ -65,6 +65,8 @@ impl Database {
             JOIN songs s ON s.id=r.song_id WHERE r.status IN ('queued','running')
             UNION ALL SELECT m.id,iif(m.status='queued','queued','running'),NULL,s.caption,'master',s.title,NULL,m.created_at,m.rowid FROM song_masters m
             JOIN songs s ON s.id=m.song_id WHERE m.status IN ('queued','separating','rendering')
+            UNION ALL SELECT t.id,iif(t.status='queued','queued','running'),t.phase,d.name,'training',NULL,NULL,t.queued_at,t.rowid FROM training_jobs t
+            JOIN training_datasets d ON d.id=t.dataset_id WHERE t.status IN ('queued','running','stopping')
         ) ORDER BY created_at,position")?;
         let rows = stmt
             .query_map([], |row| {
@@ -106,6 +108,8 @@ impl Database {
                     WHERE r.id<>r.song_id AND r.status IN ('done','error','cancelled')
                 UNION ALL SELECT m.id,'master',COALESCE(NULLIF(s.title,''),s.caption),MAX(COALESCE(m.finished_at,''),m.created_at),m.status
                     FROM song_masters m JOIN songs s ON s.id=m.song_id WHERE m.status IN ('done','error','cancelled')
+                UNION ALL SELECT t.id,'training',d.name,t.finished_at,iif(t.status='done','done','error')
+                    FROM training_jobs t JOIN training_datasets d ON d.id=t.dataset_id WHERE t.status IN ('done','failed')
             ) ORDER BY finished DESC, kind, id LIMIT ?1 OFFSET ?2",
         )?;
         let mut jobs = stmt
@@ -125,7 +129,18 @@ impl Database {
     }
 
     pub fn queue(&self) -> Result<Value> {
-        let rows = self.active_work()?;
+        self.summary(&self.active_work()?)
+    }
+
+    /// The queue as phones and agents may see it. They have no access to trainings.
+    pub(crate) fn shared_queue(&self) -> Result<Value> {
+        let mut rows = self.active_work()?;
+        rows.retain(|row| row["kind"] != "training");
+        self.summary(&rows)
+    }
+
+    /// Describe the given work and the library beside it.
+    fn summary(&self, rows: &[Value]) -> Result<Value> {
         let dir = self.settings()?.songs_dir;
         let bytes: u64 = std::fs::read_dir(dir)
             .into_iter()

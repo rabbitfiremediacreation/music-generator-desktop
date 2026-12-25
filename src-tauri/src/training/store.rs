@@ -26,6 +26,12 @@ const FASTEST_BPM: u32 = 300;
 /// One of this many recordings stays out of the training for the listening test.
 const HELD_OUT_SHARE: usize = 5;
 
+/// What a deleted dataset leaves behind on the disk.
+pub(super) struct Unused {
+    pub recordings: Vec<String>,
+    pub jobs: Vec<String>,
+}
+
 impl Database {
     pub(super) fn training_datasets(&self) -> Result<Vec<Summary>> {
         let ids = {
@@ -85,19 +91,32 @@ impl Database {
         found(changed, "training_dataset_missing")
     }
 
-    /// Forget a dataset and return the recordings whose copies are now unused.
-    pub(super) fn delete_training_dataset(&self, id: &str) -> Result<Vec<String>> {
+    /// Forget a dataset with its trainings, unless one of them is running.
+    pub(super) fn delete_training_dataset(&self, id: &str) -> Result<Unused> {
         let mut con = self.lock();
         let tx = con.transaction()?;
-        let recordings = {
-            let mut query = tx.prepare("SELECT id FROM training_recordings WHERE dataset_id=?1")?;
-            let ids = query.query_map([id], |row| row.get(0))?;
-            ids.collect::<rusqlite::Result<_>>()?
+        let running: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM training_jobs
+             WHERE dataset_id=?1 AND status IN ('running','stopping'))",
+            [id],
+            |row| row.get(0),
+        )?;
+        if running {
+            return Err(message("training_running"));
+        }
+        let ids = |query: &str| -> rusqlite::Result<_> {
+            tx.prepare(query)?
+                .query_map([id], |row| row.get(0))?
+                .collect()
+        };
+        let unused = Unused {
+            recordings: ids("SELECT id FROM training_recordings WHERE dataset_id=?1")?,
+            jobs: ids("SELECT id FROM training_jobs WHERE dataset_id=?1")?,
         };
         let deleted = tx.execute("DELETE FROM training_datasets WHERE id=?1", [id])?;
         found(deleted, "training_dataset_missing")?;
         tx.commit()?;
-        Ok(recordings)
+        Ok(unused)
     }
 
     pub(super) fn training_recording_ids(&self) -> Result<HashSet<String>> {
@@ -350,16 +369,16 @@ fn clips(con: &Connection, recording: &str) -> rusqlite::Result<Vec<Clip>> {
 }
 
 /// The name an enum value has in the database, which is the one the interface uses.
-fn stored(value: impl Serialize) -> Result<String> {
+pub(super) fn stored(value: impl Serialize) -> Result<String> {
     Ok(serde_json::from_value(serde_json::to_value(value)?)?)
 }
 
-fn loaded<T: DeserializeOwned>(name: String) -> rusqlite::Result<T> {
+pub(super) fn loaded<T: DeserializeOwned>(name: String) -> rusqlite::Result<T> {
     parse_json(Value::String(name).to_string())
 }
 
 /// Report `error` if a statement concerned no row.
-fn found(rows: usize, error: &str) -> Result<()> {
+pub(super) fn found(rows: usize, error: &str) -> Result<()> {
     if rows == 0 {
         return Err(message(error));
     }

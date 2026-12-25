@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { flashSong, renderFlash } from "../flash/test-support";
 import { I18N, setLang } from "../i18n.js";
 import { TrainingView } from "./TrainingView";
+import type { Job } from "./jobs/types";
 import type { Clip, Dataset, Recording } from "./types";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), confirm: vi.fn(), fetch: vi.fn() }));
@@ -17,6 +18,13 @@ const recording = (patch: Partial<Recording> = {}): Recording => ({
 });
 let dataset: Dataset;
 let fail: Record<string, string>;
+let trainings: Job[];
+const finishedTraining: Job = {
+  id: "job", dataset_id: "set", trainer: "ace-step", trainer_name: "ACE-Step 1.5 SFT", status: "done", phase: "train", completed: 250, total: 250,
+  options: { rank: 32, alpha: 64, steps: 250, learning_rate: 0.0001, batch_size: 1, seed: 42, checkpoint_every: 50 },
+  error: null, error_clip: null, seconds: 512, peak_memory_bytes: null, created_at: "2026-12-25T10:00:00Z", finished_at: "2026-12-25T10:09:00Z",
+  checkpoints: [], losses: [],
+};
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 const leave = (field: HTMLElement, value: string) => { fireEvent.change(field, { target: { value } }); fireEvent.blur(field); };
@@ -24,6 +32,7 @@ const leave = (field: HTMLElement, value: string) => { fireEvent.change(field, {
 beforeEach(() => {
   setLang("de");
   fail = {};
+  trainings = [];
   dataset = { id: "set", name: "Nachtlieder", trigger_word: "", recordings: [recording()], issues: [], ready: true };
   mocks.confirm.mockReset().mockResolvedValue(true);
   vi.stubGlobal("fetch", mocks.fetch.mockReset().mockResolvedValue(new Response("null")));
@@ -32,6 +41,8 @@ beforeEach(() => {
     switch (command) {
       case "training_datasets": return [{ id: "set", name: dataset.name, recordings: dataset.recordings.length, seconds: 90, ready: dataset.ready }];
       case "training_dataset": return structuredClone(dataset);
+      case "training_jobs": return trainings;
+      case "training_trainers": return [];
       case "training_create_dataset": return "set";
       case "training_update_recording": Object.assign(dataset.recordings[0], args.change); return null;
       case "training_update_clip": Object.assign(dataset.recordings[0].clips[0], args.change); return null;
@@ -213,6 +224,14 @@ it("deletes a dataset only after a confirmation", async () => {
   fireEvent.click(button("Datensatz löschen"));
   await screen.findByRole("button", { name: "Datensatz anlegen" });
   expect(calls("training_delete_dataset")).toEqual([{ id: "set" }]);
+});
+
+it("mentions the trainings that disappear with a dataset", async () => {
+  trainings = [finishedTraining];
+  await openDataset();
+  await screen.findByRole("article");
+  fireEvent.click(button("Datensatz löschen"));
+  await waitFor(() => expect(mocks.confirm.mock.calls[0][0]).toContain("Auch seine Trainings (1)"));
 });
 
 it("shows a failed list with a way to try again", async () => {

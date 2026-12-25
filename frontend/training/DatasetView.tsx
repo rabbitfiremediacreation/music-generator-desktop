@@ -6,20 +6,27 @@ import { trainingApi } from "./api";
 import { CommitField } from "./CommitField";
 import { datasetQuery, useTrainingChange, useTrainingRefresh } from "./data";
 import { ImportStatus } from "./ImportStatus";
+import { jobsQuery } from "./jobs/data";
+import { Trainings } from "./jobs/Trainings";
 import { Readiness } from "./Readiness";
 import { RecordingCard } from "./RecordingCard";
 import { RecordingSources } from "./RecordingSources";
-import type { DatasetChange } from "./types";
+import type { Dataset, DatasetChange } from "./types";
 import type { Imports } from "./useImports";
+
+const trainingClips = ({ recordings }: Dataset) =>
+  recordings.filter(({ split }) => split === "train").reduce((sum, { clips }) => sum + clips.length, 0);
 
 /** One dataset with its recordings and everything that is still missing. */
 export function DatasetView({ id, active, imports, onBack }: { id: string; active: boolean; imports: Imports; onBack: () => void }) {
   const { t } = useI18n(), refresh = useTrainingRefresh();
   const { data: dataset, error, isPending, refetch } = useQuery(datasetQuery(id));
+  const trainings = useQuery(jobsQuery(id)).data?.length ?? 0;
   const importing = imports.busy && imports.progress?.dataset === id;
   const update = (change: DatasetChange) => trainingApi.update(id, change).then(refresh);
   const remove = useTrainingChange(async (name: string) => {
-    const sure = await confirm(t("training_delete_dataset_sure", name), { title: t("training_delete_dataset"), kind: "warning" });
+    const question = trainings ? t("training_delete_dataset_jobs_sure", name, trainings) : t("training_delete_dataset_sure", name);
+    const sure = await confirm(question, { title: t("training_delete_dataset"), kind: "warning" });
     if (!sure) return;
     await trainingApi.delete(id);
     onBack();
@@ -44,6 +51,7 @@ export function DatasetView({ id, active, imports, onBack }: { id: string; activ
       <RecordingSources dataset={id} imports={imports} />
       {imports.progress?.dataset === id && <ImportStatus progress={imports.progress} onCancel={imports.cancel} />}
       <Readiness dataset={dataset} />
+      {(dataset.ready || trainings > 0) && <Trainings dataset={id} ready={dataset.ready} clips={trainingClips(dataset)} />}
       <ul className="training-recordings" aria-label={t("training_recordings")}>
         {dataset.recordings.map(recording => <RecordingCard key={recording.id} recording={recording} active={active} />)}
       </ul>

@@ -200,7 +200,7 @@ async fn deleting_a_dataset_forgets_everything_in_it() {
         .db()
         .delete_training_dataset(&studio.dataset)
         .unwrap();
-    assert_eq!(removed.len(), 2);
+    assert_eq!(removed.recordings.len(), 2);
     assert!(studio.db().training_recording_ids().unwrap().is_empty());
     let clips: i64 = studio
         .db()

@@ -3,6 +3,7 @@ import { backend } from "../backend";
 import { flashApi } from "../flash/api";
 import { knownPercent } from "../GenerationActivity";
 import { stemApi } from "../stems";
+import { jobsApi } from "../training/jobs/api";
 import type { WorkJob, QueuedDownload } from "../types";
 import { workQueueQuery } from "./data";
 import { useI18n } from "./i18n";
@@ -24,6 +25,7 @@ export function QueueView({ onModels, onEngines }: { onModels: () => void; onEng
       else if (item.job.kind === "master") await backend.cancelMaster(item.job.id);
       else if (item.job.kind === "separation") await stemApi.cancel(item.job.id);
       else if (item.job.kind === "stem_generation") await stemApi.cancelTrackGeneration(item.job.id);
+      else if (item.job.kind === "training") await jobsApi.stop(item.job.id);
       else await stemApi.cancelExport(item.job.id);
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["queue"] }),
@@ -40,8 +42,9 @@ export function QueueView({ onModels, onEngines }: { onModels: () => void; onEng
   ] : [];
 
   function cancelButton(item: Item, label: string) {
-    return <button type="button" className="sek mini" aria-label={`${t("cancel")} · ${label}`}
-      disabled={cancel.isPending} onClick={() => cancel.mutate(item)}>{t("cancel")}</button>;
+    const action = t("job" in item && item.job.kind === "training" ? "training_stop" : "cancel");
+    return <button type="button" className="sek mini" aria-label={`${action} · ${label}`}
+      disabled={cancel.isPending} onClick={() => cancel.mutate(item)}>{action}</button>;
   }
 
   return <main className="queue-view" aria-labelledby="queue-title">

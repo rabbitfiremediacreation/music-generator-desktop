@@ -8,6 +8,8 @@ import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlash
 import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
 import { previewAudio, previewPassage } from "./browser-preview-audio";
 import { previewTraining } from "./browser-preview-training";
+import { previewTrainingQueue } from "./browser-preview-training-jobs";
+import type { Job } from "./training/jobs/types";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
 import { canMaster } from "./mastering/song";
@@ -118,6 +120,8 @@ export function installBrowserPreview() {
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };
       case "queue": {
         const rendering = songs.find(song => song.renditions?.some(item => item.status === "running"));
+        const trained = previewTrainingQueue(training.training_jobs({ dataset: "demo-ready" }) as Job[], songs.length);
+        if (trained) return trained;
         const running = rendering ? [{ id: "demo-ultra", caption: rendering.title, message: null, kind: "quality" }] : [];
         const progress = rendering ? { job_id: "demo-ultra", phase: "generation", sequence: 1, elapsed_seconds: 45,
           step: 42, total_steps: 100, overall_percent: 42, estimated_remaining_seconds: 62 } : null;

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { JobProgress, Queue } from "../types";
 import { flashProgressKey } from "../flash/api";
+import { jobsKey } from "../training/jobs/data";
 import { queryKeys } from "./data";
 
 type RefreshScope = "library" | "work";
@@ -92,6 +93,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
       const handlers: [string, (payload: unknown) => void][] = [
         ["library-changed", () => scheduleRefresh("library")],
         ["work-queue-changed", () => scheduleRefresh("work")],
+        ["training-changed", () => invalidate([jobsKey])],
         ["generation-progress", payload => {
           recordProgress(payload as JobProgress);
           scheduleRefresh("work");
@@ -126,7 +128,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
       }
       if (!stopped) { setReady(true); if (initialized && connected) void refresh(); initialized = true; }
     }
-    const onFocus = () => { void refresh(); invalidate(["health"]); };
+    const onFocus = () => { void refresh(); invalidate(["health", jobsKey]); };
     window.addEventListener("focus", onFocus);
     void connect();
     return () => {

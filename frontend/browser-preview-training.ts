@@ -1,4 +1,5 @@
 import { previewAudio } from "./browser-preview-audio";
+import { previewJobs } from "./browser-preview-training-jobs";
 import { FLASH_PROVIDER } from "./flash/profile";
 import { songDuration, songLabel } from "./song-result";
 import type { Clip, Dataset, DatasetSummary, Issue, Recording, UsageRight } from "./training/types";
@@ -41,10 +42,15 @@ function checked(dataset: Dataset): Dataset {
 
 /** Datasets that only live in this preview. Their recordings are invented. */
 export function previewTraining(getSong: (id: unknown) => Song): Record<string, Handler> {
-  const recordings = fixtures.map(([name, seconds, usage_right, caption, bpm, key], index): Recording => ({
+  const invented = () => fixtures.map(([name, seconds, usage_right, caption, bpm, key], index): Recording => ({
     ...newRecording(name, seconds), usage_right, bpm, key, split: index === 4 ? "held_out" : "train", clips: [newClip(0, seconds, caption)],
   }));
-  let datasets: Dataset[] = [{ id: "demo-dataset", name: "Night songs", trigger_word: "nightsong", recordings, issues: [], ready: false }];
+  const example = (id: string, name: string, trigger_word: string, recordings: Recording[]): Dataset =>
+    ({ id, name, trigger_word, recordings, issues: [], ready: false });
+  let datasets = [
+    example("demo-dataset", "Night songs", "nightsong", invented()),
+    example("demo-ready", "Harbour tapes", "harbourtape", invented().filter(({ usage_right }) => usage_right)),
+  ];
   const dataset = (wanted: unknown) => {
     const found = datasets.find(item => item.id === wanted);
     if (!found) throw new Error("training_dataset_missing");
@@ -59,6 +65,7 @@ export function previewTraining(getSong: (id: unknown) => Song): Record<string, 
     found.clips = found.clips.flatMap(item => item.id === wanted ? clips : [item]);
   };
   return {
+    ...previewJobs(wanted => checked(dataset(wanted))),
     training_datasets: () => datasets.map((item): DatasetSummary => ({
       id: item.id, name: item.name, recordings: item.recordings.length, ready: checked(item).ready,
       seconds: item.recordings.reduce((sum, { seconds }) => sum + seconds, 0),

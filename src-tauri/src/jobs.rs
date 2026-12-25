@@ -2,7 +2,7 @@ use crate::{
     engine::progress::Progress,
     error::{message, Error, Result},
     labs::LabsEngine,
-    runtime::{Operation, OperationKind},
+    runtime::{JobProgress, Operation, OperationKind},
     state::AppState,
     types::OutputKind,
 };
@@ -126,6 +126,21 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
                 drop(operation);
                 state.changed(&app);
                 state.master_tracks_changed(&app);
+                continue;
+            }
+            Some(Work::Train(id)) => {
+                operation.start_song(&id);
+                let _awake = crate::power::KeepAwake::new();
+                let notify = |progress: Option<JobProgress>| {
+                    if let Some(progress) = progress {
+                        let _ = app.emit("generation-progress", progress);
+                    }
+                    state.training_changed(&app);
+                };
+                state.changed(&app);
+                crate::training::jobs::run(&state, &id, &operation, notify).await;
+                drop(operation);
+                state.changed(&app);
                 continue;
             }
             None => {

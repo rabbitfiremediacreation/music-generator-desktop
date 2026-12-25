@@ -9,6 +9,7 @@ import { creativityOf } from "./flash/sampling";
 import { flashVersion } from "./flash/versions";
 import { defaultMasterOptions } from "./mastering/types";
 import { trainingApi } from "./training/api";
+import { jobsApi } from "./training/jobs/api";
 
 beforeEach(installBrowserPreview);
 afterEach(() => { clearMocks(); vi.unstubAllGlobals(); });
@@ -89,4 +90,15 @@ it("keeps a training dataset with recordings from files and the library", async 
   await trainingApi.splitClip(recording.clips[0].id, 10);
   expect((await trainingApi.dataset(id)).recordings[0].clips.length).toBeGreaterThan(1);
   expect((await trainingApi.recordingAudio(recording.id)).url).toMatch(/^blob:/);
+});
+
+it("runs a training of the finished dataset and lets the next one wait", async () => {
+  const [trainer] = await jobsApi.trainers("demo-ready"), { options } = trainer.lengths[1];
+  expect(await jobsApi.check("demo-ready", trainer.id, options)).toMatchObject({ problems: [] });
+  const id = await jobsApi.start("demo-ready", trainer.id, options);
+  await jobsApi.start("demo-ready", trainer.id, options);
+  expect((await jobsApi.list("demo-ready")).map(({ status }) => status)).toEqual(["queued", "running", "done"]);
+  expect(await backend.queue()).toMatchObject({ queued: 1, running: [{ id, kind: "training" }] });
+  await jobsApi.stop(id);
+  expect((await jobsApi.list("demo-ready"))[1].status).toBe("stopped");
 });

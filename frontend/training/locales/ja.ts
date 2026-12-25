@@ -2,7 +2,7 @@ import type { TrainingTexts } from "../i18n";
 
 export const ja: TrainingTexts = {
   workspace_training: "学習",
-  training_intro: "録音を集めて説明を付けましょう。完成したデータセットを使って、後からモデルに自分のサウンドを学習させることができます。すべてこのデバイス内に保存されます。",
+  training_intro: "録音を集めて説明を付けましょう。完成したデータセットを使って、モデルに自分のサウンドを学習させることができます。すべてこのデバイス内に保存されます。",
   training_dataset: "データセット",
   training_dataset_name: "データセット名",
   training_create: "データセットを作成",

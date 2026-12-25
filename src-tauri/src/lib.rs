@@ -200,6 +200,14 @@ pub fn run() {
             training::desktop::training_update_clip,
             training::desktop::training_remove_clip,
             training::desktop::training_split_clip,
+            training::jobs::desktop::training_trainers,
+            training::jobs::desktop::training_check,
+            training::jobs::desktop::training_jobs,
+            training::jobs::desktop::training_start,
+            training::jobs::desktop::training_stop,
+            training::jobs::desktop::training_resume,
+            training::jobs::desktop::training_restart,
+            training::jobs::desktop::training_delete_job,
             startup::startup_status,
             startup::startup_splash_progress,
             startup::startup_allowed,
@@ -346,6 +354,7 @@ pub fn run() {
             mcp::transport::stop(app);
             if let Some(state) = app.try_state::<Arc<state::AppState>>() {
                 state.begin_shutdown();
+                training::jobs::wait_for_last_checkpoint(&state);
                 state.stop_engine();
             }
             #[cfg(target_os = "macos")]

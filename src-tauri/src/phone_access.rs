@@ -817,7 +817,7 @@ async fn queue(State(remote): State<Remote>) -> Response {
     let db = remote.state.db.clone();
     let resources = remote.state.resources.clone();
     match blocking(move || {
-        let mut queue = db.queue()?;
+        let mut queue = db.shared_queue()?;
         queue["audio_export"] = json!({
             "default_format": db.settings()?.export_format,
             "formats": crate::audio_export::available(&resources),
@@ -828,7 +828,7 @@ async fn queue(State(remote): State<Remote>) -> Response {
     {
         Ok(mut queue) => {
             queue["active"] = json!(remote.state.runtime.is_busy());
-            queue["progress"] = json!(remote.state.runtime.progress());
+            queue["progress"] = json!(remote.state.runtime.shared_progress());
             Json(queue).into_response()
         }
         Err(error) => failure(error),
