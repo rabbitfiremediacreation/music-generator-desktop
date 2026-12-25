@@ -56,6 +56,7 @@ Die Portierung stimmt also, der Rest ist Rundung. Die Grenze von 1 % je Tensor h
 - **Anhalten und Fortsetzen:** Nach SIGTERM im Training und nach dem Fortsetzen entsteht dieselbe LoRA wie am Stück, Bit für Bit.
 - **In der App-Engine:** Der [Test der ganzen Kette](auftraege.md#ace-step-die-ganze-kette) besteht mit XL-SFT in Q8_0. `ace-server` rechnet alle 256 Matrizenpaare ein und überspringt keines. Nach dem Lauf mit LoRA klingt das Stück ohne LoRA wieder bitgleich.
 - **Wirkung:** Mit der LoRA nach 600 Schritten sinkt der Abstand des mittleren Mel-Spektrums zum Trainingsklang bei einem Beispiel nah am Training von 14,9 auf 8,7 dB, bei einer Jazzballade mit Triggerwort von 14,1 auf 11,8 dB. Das ist ein Seed je Beispiel.
+- **Hörurteil:** Frank hat beide Beispiele ohne und mit LoRA verglichen, das Ergebnis passt.
 
 ## Fehler in der Engine: Q4 bis Q6
 
@@ -64,6 +65,6 @@ Die Portierung stimmt also, der Rest ist Rundung. Die Grenze von 1 % je Tensor h
 ## Nicht geprüft
 
 - **Macs vor dem M5** und Macs mit weniger als 64 GB
-- **Klang:** Angehört hat noch niemand etwas. Trainiert wurde nur mit künstlichen Aufnahmen.
+- **Echte Aufnahmen:** Trainiert wurde nur mit künstlichen Klängen.
 - Gesang
 - XL-Base und XL-Turbo. Der Trainer lehnt sie ab.
