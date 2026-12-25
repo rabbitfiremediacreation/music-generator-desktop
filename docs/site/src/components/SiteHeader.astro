@@ -2,6 +2,7 @@
 import { landingCopy } from "../data/landing";
 import { releasesHref } from "../data/releaseNotes";
 import type { Locale } from "../data/releases";
+import { videoCopy, videosHref } from "../data/videos";
 import Brand from "./Brand.astro";
 
 interface Props { locale: Locale; }
@@ -9,6 +10,7 @@ const { locale } = Astro.props;
 const copy = landingCopy[locale];
 const home = `${import.meta.env.BASE_URL}${locale}/`;
 const releases = releasesHref(locale);
+const videos = videosHref(locale);
 const { pathname } = Astro.url;
 const translatedPath = (target: Locale) => pathname.replace(`/${locale}/`, `/${target}/`);
 ---
@@ -17,6 +19,7 @@ const translatedPath = (target: Locale) => pathname.replace(`/${locale}/`, `/${t
   <nav class="primary-nav" aria-label={locale === "de" ? "Hauptnavigation" : "Main navigation"}>
     <a href={`${home}#features`}>{copy.features}</a>
     <a href={releases} aria-current={pathname.startsWith(releases) ? "true" : undefined}>{copy.releases}</a>
+    <a href={videos} aria-current={pathname === videos ? "page" : undefined}>{videoCopy[locale].title}</a>
     <a href={`${home}guides/`}>{copy.guide}</a>
     <a href={`${home}#download`}>{copy.download}</a>
   </nav>

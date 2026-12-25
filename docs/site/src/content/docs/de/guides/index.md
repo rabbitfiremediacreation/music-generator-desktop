@@ -33,5 +33,6 @@ Am linken Rand wechselst du zwischen den Arbeitsbereichen:
 - **Spuren & Mixer:** [Song trennen](./stems/separate/), [bis zu 53 Spuren](./stems/mega-53/), [mischen](./stems/mixer/), [Störgeräusche reparieren](./stems/repair/), [Spuren exportieren](./stems/export/)
 - **Einstellungen:** [Engines und Modelle](./settings/models/), [ACE Music v1 Flash einrichten](./settings/flash/), [LoRAs](./settings/loras/), [Darstellung](./settings/appearance/), [CyberTek anpassen](./settings/cybertek/), [Handy](./settings/phone/), [MCP](./settings/mcp/)
 - **Hilfe:** [Probleme lösen](./help/troubleshooting/), [Tastenkürzel](./help/shortcuts/)
+- **Videos:** [Themen und Tutorials auf YouTube](../videos/)
 
 Die Bilder zeigen die Oberfläche von 0.3.0 mit Beispieldaten. Einzelne Stellen sehen in 0.5.0 etwas anders aus.

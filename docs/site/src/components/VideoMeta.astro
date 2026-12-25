@@ -1,0 +1,13 @@
+---
+import { formatReleaseDate } from "../data/releaseNotes";
+import type { Locale } from "../data/releases";
+import { formatLength, type TopicVideo, type TutorialVideo } from "../data/videos";
+
+interface Props { video: TopicVideo | TutorialVideo; locale: Locale; }
+const { video, locale } = Astro.props;
+---
+<p class="video-meta">
+  <span>{video.shows[locale]}</span>
+  <time datetime={video.published}>{formatReleaseDate(new Date(video.published), locale)}</time>
+  <span>{formatLength(video.seconds)} min</span>
+</p>

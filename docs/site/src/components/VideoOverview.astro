@@ -1,0 +1,60 @@
+---
+import { Image } from "astro:assets";
+import type { Locale } from "../data/releases";
+import { playlistUrl, topicVideos, tutorialVideos, videoCopy, watchUrl } from "../data/videos";
+import AuroraSky from "./AuroraSky.astro";
+import PlatformIcon from "./PlatformIcon.astro";
+import SiteFooter from "./SiteFooter.astro";
+import SiteHeader from "./SiteHeader.astro";
+import VideoMeta from "./VideoMeta.astro";
+import "../styles/landing.css";
+import "../styles/releases.css";
+import "../styles/videos.css";
+
+const locale: Locale = Astro.locals.starlightRoute.lang === "en" ? "en" : "de";
+const copy = videoCopy[locale];
+const installation = `${import.meta.env.BASE_URL}${locale}/guides/installation/`;
+---
+<div class="product-page">
+  <SiteHeader locale={locale} />
+  <main id="_top" data-pagefind-body>
+    <section class="release-hero release-hero-overview">
+      <AuroraSky violet={0.75} />
+      <div class="shell">
+        <h1>{copy.title}</h1>
+        <p class="hero-intro">{copy.intro}</p>
+        <nav class="hero-actions" aria-label={copy.title}>
+          <a href="#topics">{copy.topics}</a>
+          <a href="#tutorials">{copy.tutorials}</a>
+          <a class="notes-link" href={playlistUrl}>{copy.playlist} ↗</a>
+        </nav>
+      </div>
+    </section>
+    <section class="video-section shell" id="topics" aria-labelledby="topics-title">
+      <h2 id="topics-title">{copy.topics}</h2>
+      <ul class="video-topics">
+        {topicVideos.map(video => <li><a href={watchUrl(video)}>
+          <Image src={video.cover} alt="" widths={[480, 960]} sizes="(max-width: 52rem) 90vw, 42vw" />
+          <h3>{video.title[locale]} ↗</h3>
+          <p>{video.text[locale]}</p>
+          <VideoMeta video={video} locale={locale} />
+        </a></li>)}
+      </ul>
+    </section>
+    <section class="video-section shell" id="tutorials" aria-labelledby="tutorials-title">
+      <h2 id="tutorials-title">{copy.tutorials}</h2>
+      <p class="video-note">{copy.outdated} <a href={installation}>{copy.installation}</a>.</p>
+      <ul class="video-tutorials">
+        {tutorialVideos.map(video => <li><a href={watchUrl(video)}>
+          <PlatformIcon platform={video.platform} />
+          <div>
+            <h3>{video.title[locale]} ↗</h3>
+            <p>{video.text[locale]}</p>
+            <VideoMeta video={video} locale={locale} />
+          </div>
+        </a></li>)}
+      </ul>
+    </section>
+  </main>
+  <SiteFooter locale={locale} />
+</div>
