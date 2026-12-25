@@ -5,7 +5,7 @@ use std::path::PathBuf;
 const GIB: u64 = 1 << 30;
 
 /// A separate program that trains adapters for one family of models. How it works inside is
-/// unknown to the app, which only speaks the protocol in `docs/lora-training/auftraege.md`.
+/// unknown to the app, which only speaks the protocol in `docs/lora-training/README.md`.
 pub struct Trainer {
     pub id: &'static str,
     pub name: &'static str,

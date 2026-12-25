@@ -1,6 +1,6 @@
 # LoRA-Training
 
-Aus eigenen Aufnahmen und Beschreibungen entsteht lokal eine LoRA, die die Engines der App laden. Je Modell gibt es einen Runner auf Basis des offiziellen Trainers. Alle Runner folgen demselben Protokoll, damit die App sie gleich steuern kann. Datensätze, Warteschlange und Oberfläche gehören nicht zu diesem Teil.
+Aus eigenen Aufnahmen und Beschreibungen entsteht lokal eine LoRA, die die Engines der App laden. Je Modell gibt es einen Runner auf Basis des offiziellen Trainers. Alle Runner folgen demselben Protokoll, damit die App sie gleich steuern kann. [Datensätze](datensaetze.md) sowie Warteschlange und Oberfläche der [Trainings](auftraege.md) sind eigene Teile.
 
 | Modell | Ordner | Trainer | Gerät | Gewichte | Besonderheit |
 | --- | --- | --- | --- | --- | --- |

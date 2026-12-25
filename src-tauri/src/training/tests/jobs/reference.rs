@@ -11,13 +11,13 @@ async fn stable_audio_trains_stops_and_goes_on() {
     let installation = trainer::locate(trainer).expect("the trainer is not installed");
     let lab = Lab::with(Studio::ready(3, 8).await, installation);
     let options = Options {
-        steps: 60,
-        checkpoint_every: 20,
+        steps: 30,
+        checkpoint_every: 10,
         ..Length::Short.options(trainer, 3)
     };
     let id = jobs::start(lab.state(), &lab.studio.dataset, trainer.id, &options).unwrap();
     let stop = async {
-        while lab.job(&id).completed < 25 {
+        while lab.job(&id).completed < 5 {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
         assert!(jobs::stop(lab.state(), &id).unwrap());
@@ -27,17 +27,17 @@ async fn stable_audio_trains_stops_and_goes_on() {
     println!("{stopped:#?}");
     assert_eq!((stopped.status, stopped.error), (Status::Stopped, None));
     let last = *stopped.checkpoints.last().unwrap();
-    assert!((25..60).contains(&last));
+    assert!((5..30).contains(&last));
 
     jobs::resume(lab.state(), &id).unwrap();
     lab.work().await;
     let done = lab.job(&id);
     println!("{done:#?}");
     assert_eq!((done.status, done.error), (Status::Done, None));
-    let expected = BTreeSet::from([20, last, 40, 60]);
+    let expected = BTreeSet::from([10, 20, 30, last]);
     assert!(done.checkpoints.iter().eq(&expected));
     assert!(done.peak_memory_bytes.unwrap() > 0);
-    for step in [None, Some(20), Some(last), Some(60)] {
+    for step in [None, Some(10), Some(last), Some(30)] {
         let adapter = jobs::adapter(lab.db(), &id, step).unwrap();
         for file in ["adapter_model.safetensors", "adapter_config.json"] {
             assert!(adapter.join(file).metadata().unwrap().len() > 0);

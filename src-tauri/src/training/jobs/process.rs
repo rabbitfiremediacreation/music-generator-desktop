@@ -1,5 +1,5 @@
 //! Runs the program of a trainer and listens to its events. The protocol is described in
-//! `docs/lora-training/auftraege.md`.
+//! `docs/lora-training/README.md`.
 use super::Phase;
 use serde::Deserialize;
 use std::{

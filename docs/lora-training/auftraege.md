@@ -34,14 +34,14 @@ Beide Pfade müssen existieren. Das Programm muss sich direkt ausführen lassen.
 exec /pfad/zur/venv/bin/python -I /pfad/zu/stable-audio-3/runner.py "$@"
 ```
 
-## Protokoll
+## Umgang mit dem Trainer
 
-Die App ruft `<Programm> train <request.json>` auf und liest von stdout eine JSON-Zeile je Ereignis: `progress`, `checkpoint`, `result` oder `error`. Andere Zeilen ignoriert sie.
+Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](README.md). Auf der Seite der App gilt:
 
-- **Anhalten:** Die App setzt `MUSIC_TRAINING_LIFELINE=1` und schließt stdin. Der Trainer speichert und endet mit Code 143. Nach 120 Sekunden bricht sie ihn ab.
-- **Fortsetzen:** Dieselbe `request.json` mit demselben `work`. Sie entsteht beim ersten Lauf und ändert sich danach nicht mehr, auch wenn du den Datensatz bearbeitest.
-- **Fehler:** Jeder der zehn Codes hat einen eigenen Text. Unbekannte Codes und ein Ende ohne Ereignis gelten als `training_failed`. Bei `item` nennt die App Aufnahme und Stelle.
-- **Pfade:** Ergebnis und Zwischenstände außerhalb des Auftragsordners lehnt die App ab.
+- **Anhalten:** Sie schließt stdin (`MUSIC_TRAINING_LIFELINE=1`) und bricht den Trainer erst nach 120 Sekunden ab.
+- **Fortsetzen:** Die `request.json` entsteht beim ersten Lauf und ändert sich danach nicht mehr, auch wenn du den Datensatz bearbeitest. Liegen die Gewichte inzwischen woanders, meldet der Trainer `base_missing`.
+- **Fehler:** Jeder Code hat einen eigenen Text. Unbekannte Codes und ein Ende ohne Ereignis gelten als `training_failed`. Bei `item` nennt die App Aufnahme und Stelle.
+- **Pfade:** Ergebnis und Zwischenstände außerhalb des Auftragsordners lehnt sie ab.
 
 ## Speicherung
 
@@ -55,14 +55,14 @@ Die App ruft `<Programm> train <request.json>` auf und liest von stdout eine JSO
 | `training/jobs/<ID>/output/` | die fertige LoRA |
 | `logs/training.log` | Ausgabe der Trainer auf stderr |
 
-- Nach einem fertigen Training löscht die App Ausschnitte und Cache. LoRA und Zwischenstände bleiben im Auftragsordner.
+- Nach einem fertigen Training löscht die App die Ausschnitte und in `work/` alles außer den Zwischenständen. LoRA und Zwischenstände bleiben im Auftragsordner.
 - Mit einem Training oder seinem Datensatz verschwindet der ganze Ordner. Solange es läuft, lässt sich beides nicht löschen.
 - `training::jobs::adapter(db, job, step)` liefert den Ordner eines Zwischenstands und ohne `step` den der fertigen LoRA. Darauf baut der Hörtest auf.
 - Trainings erscheinen weder im Handyzugriff noch über MCP.
 
 ## Test mit echtem Trainer
 
-Er erzeugt kurze Töne, trainiert 60 Schritte, hält dazwischen an und setzt fort. Beide Variablen für Stable Audio müssen gesetzt sein:
+Er erzeugt kurze Töne, trainiert 30 Schritte, hält dazwischen an und setzt fort. Beide Variablen für Stable Audio müssen gesetzt sein:
 
 ```
 cargo test --manifest-path src-tauri/Cargo.toml --lib stable_audio_trains -- --ignored --nocapture
