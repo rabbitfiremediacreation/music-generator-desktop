@@ -2,16 +2,15 @@
 
 import os
 import sys
-import time
-import traceback
 from pathlib import Path
 
-# Isolated Python excludes the script directory, which holds the modules of this runner.
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Isolated Python excludes the script directory. The folder `common` lies next to it.
+sys.path[:0] = map(str, Path(__file__).resolve().parents[:2])
 
-import events
-import stop
-from events import TrainingError, progress, report
+from common import cli, songs  # noqa: E402
+from common.checkpoints import Checkpoints  # noqa: E402
+from common.events import report  # noqa: E402
+from common.stopwatch import Stopwatch  # noqa: E402
 
 OFFLINE = {
     "HF_HUB_OFFLINE": "1",
@@ -21,95 +20,35 @@ OFFLINE = {
 }
 
 
-class Stopwatch:
-    """Seconds spent in each phase of this process."""
-
-    def __init__(self):
-        self.seconds = {}
-        self.last = time.monotonic()
-
-    def lap(self, phase):
-        now = time.monotonic()
-        self.seconds[phase] = round(now - self.last, 3)
-        self.last = now
-
-
-def identify(request):
-    """Return the cache key of every song."""
-    import base
-    import cache
-
-    total = len(request.items)
-    progress("prepare", 0, total)
-    base.verify(request.base)
-    keys = []
-    for item in request.items:
-        stop.check()
-        try:
-            keys.append(cache.key(item, request.trigger))
-        except OSError as error:
-            raise TrainingError("audio_unreadable", item=len(keys)) from error
-        progress("prepare", len(keys), total)
-    return keys
-
-
-def fill(cache, request, keys, model):
-    """Encode the songs that are not cached yet."""
-    from conditioning import Conditioner
-    from device import release_memory
-
-    total = len(keys)
-    missing = [index for index, key in enumerate(keys) if key not in cache]
-    progress("cache", total - len(missing), total)
-    if not missing:
-        return
-    conditioner = Conditioner(request.base, model)
-    for done, index in enumerate(missing, total - len(missing) + 1):
-        stop.check()
-        try:
-            cache.store(keys[index], conditioner.encode(request.items[index], request.trigger))
-        except TrainingError as error:
-            raise TrainingError(error.code, item=index) from error
-        release_memory(model.device)
-        progress("cache", done, total)
-
-
-def train(path):
-    from request import load_request
-
-    request = load_request(path)
-
-    import adapter
-    import base
-    from cache import Cache
-    from checkpoint import Checkpoint, fingerprint
+def train(request):
+    from cache import Cache, describe
     from device import accelerator, peak_memory
+    from model import RELEASE, load_model
 
     watch = Stopwatch()
-    keys = identify(request)
-    checkpoint = Checkpoint(request.work, fingerprint(keys, request.options))
-    saved = checkpoint.load()
+    keys = songs.identify(request, RELEASE, lambda item: describe(item, request.trigger))
+    checkpoints = Checkpoints(request.work)
+    checkpoints.bind(RELEASE, keys, request.options)
     device = accelerator()
     watch.lap("prepare")
 
     import torch
 
     import training
+    from conditioning import Conditioner
 
-    stop.check()
-    model = base.load_model(request.base, device, torch.bfloat16)
+    model = load_model(request.base, device, torch.bfloat16)
     cache = Cache(request.work / "cache")
-    fill(cache, request, keys, model)
+    songs.fill(cache, request.items, keys, lambda: Conditioner(request.base, model, request.trigger))
     watch.lap("cache")
 
     trainer = training.Trainer(model, request.options, device)
-    if saved:
-        trainer.restore(saved)
-        del saved
-    training.run(trainer, checkpoint, lambda index: cache.load(keys[index]), len(keys))
-    weights, config = adapter.export(trainer.decoder, request.output)
+    trainer.restore(checkpoints)
+    training.run(trainer, checkpoints, lambda index: cache.load(keys[index]), len(keys))
     watch.lap("train")
-    report("result", weights=str(weights), config=str(config), peak_memory_bytes=peak_memory(), seconds=watch.seconds)
+
+    adapter = checkpoints.publish(trainer.completed, request.output)
+    report("result", **adapter, peak_memory_bytes=peak_memory(), seconds=watch.seconds)
 
 
 def probe():
@@ -119,40 +58,14 @@ def probe():
     from acestep.models.sft.modeling_acestep_v15_base import AceStepConditionGenerationModel
     from acestep.training_v2.fixed_lora_module import FixedLoRAModule
 
-    import base
     from device import accelerator
+    from model import RELEASE
 
     assert callable(FixedLoRAModule) and callable(AceStepConditionGenerationModel)
-    report("probe", base=base.RELEASE["revision"], device=accelerator().type, torch=torch.__version__, peft=peft.__version__)
-
-
-COMMANDS = {"train": train, "probe": probe}
-
-
-def main(command, *arguments):
-    """Run a command. Known failures become an error code, their cause goes to the log."""
-    os.environ.update(OFFLINE)
-    events.claim_stdout()
-    stop.listen()
-    try:
-        COMMANDS[command](*arguments)
-        return 0
-    except stop.Stopped:
-        return stop.EXIT_CODE
-    except TrainingError as error:
-        traceback.print_exc()
-        report("error", code=error.code, **error.details)
-    except Exception as error:
-        traceback.print_exc()
-        report("error", code="out_of_memory" if "out of memory" in str(error).lower() else "training_failed")
-    return 1
-
-
-def leave(code):
-    """Exit without dismantling Python: the native libraries can crash there after a finished run."""
-    sys.stderr.flush()
-    os._exit(code)
+    versions = {"torch": torch.__version__, "peft": peft.__version__}
+    report("probe", base=RELEASE["revision"], device=accelerator().type, versions=versions)
 
 
 if __name__ == "__main__":
-    leave(main(*sys.argv[1:]))
+    os.environ.update(OFFLINE)
+    cli.main(train, probe)
