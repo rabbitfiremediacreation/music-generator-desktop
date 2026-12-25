@@ -2,7 +2,7 @@ use super::jobs;
 #[cfg(unix)]
 use super::{engine, export, layer, mix, model, source};
 #[cfg(unix)]
-use crate::{audio_export::AudioFormat, runtime::OperationKind};
+use crate::{audio_export::AudioFormat, media_folder::MediaFolder, runtime::OperationKind};
 use crate::{db::Database, state::AppState};
 use std::path::{Path, PathBuf};
 #[cfg(unix)]
@@ -60,7 +60,7 @@ fn model_save_dir(root: &Path, artifact: &model::Artifact) -> PathBuf {
 fn verify_reconstruction(root: &Path, job: &jobs::Job, profile: &model::Profile) {
     let project = job.complete().unwrap();
     let samples = |role| {
-        let bytes = std::fs::read(job.audio_path(root, role).unwrap()).unwrap();
+        let bytes = std::fs::read(job.audio_path(&MediaFolder::new(root), role).unwrap()).unwrap();
         let (_, offset) =
             crate::audio_facts::float_data(&mut std::io::Cursor::new(&bytes)).unwrap();
         bytes[offset as usize..][..project.frames as usize * 8]
@@ -216,11 +216,11 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
     );
     assert_eq!(job.request.pin, pin);
     verify_reconstruction(root, &job, profile);
-    let original_stem = job.audio_path(root, "vocals").unwrap();
+    let original_stem = job.audio_path(&MediaFolder::new(root), "vocals").unwrap();
     let raw = std::fs::read(&original_stem).unwrap();
     for role in &project.roles {
         mix::verify_wave(
-            &job.audio_path(root, role).unwrap(),
+            &job.audio_path(&MediaFolder::new(root), role).unwrap(),
             project.frames,
             &cancel,
         )
@@ -228,7 +228,7 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
     }
     assert!(
         mix::verify_wave(
-            &job.audio_path(root, "original").unwrap(),
+            &job.audio_path(&MediaFolder::new(root), "original").unwrap(),
             project.frames,
             &cancel,
         )
@@ -265,16 +265,16 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
     assert!(stopped.project.is_none());
     drop(operation);
 
-    let original = job.audio_path(root, "original").unwrap();
+    let original = job.audio_path(&MediaFolder::new(root), "original").unwrap();
     let imported = layer::import(&second, &job_id, &original, "Additional layer")
         .await
         .unwrap();
     assert!(layer::path(&second, &job_id, &imported.role)
         .unwrap()
         .is_file());
-    let original_path = source.original(root).unwrap();
+    let original_path = source.original(&MediaFolder::new(root)).unwrap();
     std::fs::remove_file(&original_path).unwrap();
-    assert!(source.original(root).is_err());
+    assert!(source.original(&MediaFolder::new(root)).is_err());
     assert!(source::relink(&second, &source.id, &original)
         .await
         .is_err());
@@ -423,7 +423,9 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
     let audible: Vec<_> = region
         .audible()
         .map(|track| {
-            let path = job.audio_path(root, &track.role).unwrap();
+            let path = job
+                .audio_path(&MediaFolder::new(root), &track.role)
+                .unwrap();
             let bytes = std::fs::read(&path).unwrap();
             let (_, offset) =
                 crate::audio_facts::float_data(&mut std::io::Cursor::new(&bytes)).unwrap();
@@ -490,6 +492,7 @@ fn reopens_interrupted_work_and_only_cleans_managed_staging() {
     ).unwrap();
     drop(first);
     let second = state(root, PathBuf::new());
+    super::discard_leftovers(&second.db).unwrap();
     let result: (String, String) = second
         .db
         .lock()

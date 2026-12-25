@@ -268,12 +268,8 @@ struct Running {
 
 impl Running {
     fn spawn(layout: &Layout, launch: &Launch) -> Result<Self> {
-        for folder in [
-            launch.engine.sessions(layout),
-            layout.config(),
-            layout.cache(),
-            layout.work(),
-        ] {
+        layout.create_sessions(launch.engine)?;
+        for folder in [layout.config(), layout.cache(), layout.work()] {
             std::fs::create_dir_all(folder)?;
         }
         let port = free_port()?;

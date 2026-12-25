@@ -112,7 +112,8 @@ export function EventBridge({ children }: { children: ReactNode }) {
         ["engine-download-progress", payload => { client.setQueryData(["engines", "progress"], payload); }],
         ["flash-install-progress", payload => { client.setQueryData(flashProgressKey, payload); }],
         ["import-progress", payload => { client.setQueryData(["import", "progress"], payload); }],
-        ["models-folder-progress", payload => { client.setQueryData(["models-folder", "progress"], payload); }],
+        ["models-folder-progress", payload => { client.setQueryData(["models_folder", "progress"], payload); }],
+        ["media-folder-progress", payload => { client.setQueryData(["media_folder", "progress"], payload); }],
         ["master-curves-changed", () => askAgain("master-curves")],
       ];
       try {

@@ -2,7 +2,7 @@ import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
 import type { CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
-import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
+import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -140,8 +140,11 @@ export const backend = {
   settings: () => command<Settings>("get_settings"),
   configureAppMenu: (labels: Record<string, string>, enabled: string[]) => command<void>("configure_app_menu", { labels, enabled }),
   saveSettings: (values: SettingsPatch) => command<Settings>("save_settings", { values }),
-  previewModelsFolder: (modelsDir: string) => command<ModelsFolderPreview>("preview_models_folder", { modelsDir }),
+  previewModelsFolder: (modelsDir: string) => command<FolderMovePreview>("preview_models_folder", { modelsDir }),
   moveModels: (modelsDir: string) => command<Settings>("change_models_folder", { request: { models_dir: modelsDir } }),
+  /** An empty folder stands for the data folder of the app. */
+  previewMediaFolder: (mediaDir: string) => command<FolderMovePreview>("preview_media_folder", { mediaDir }),
+  moveMedia: (mediaDir: string) => command<Settings>("change_media_folder", { request: { media_dir: mediaDir } }),
   openSongsFolder: () => command<void>("open_songs_folder"),
   phoneAccess: () => command<import("./types").PhoneAccess>("phone_access_status"),
   setPhoneAccess: (change: { enabled?: boolean; newToken?: boolean }) => command<import("./types").PhoneAccess>("set_phone_access", { enabled: change.enabled ?? null, newToken: change.newToken ?? false }),

@@ -1,5 +1,5 @@
 use super::{engine, export, jobs, mix, model, model_save_dir, source, state, OperationKind};
-use crate::audio_export::AudioFormat;
+use crate::{audio_export::AudioFormat, media_folder::MediaFolder};
 use std::{io::Cursor, path::PathBuf};
 use tokio_util::sync::CancellationToken;
 
@@ -174,12 +174,16 @@ async fn separates_and_exports_mega53_with_overlapping_outputs() {
     let rendered = std::fs::read(export::path(&app, &id, 0).unwrap()).unwrap();
     assert_eq!(
         rendered,
-        std::fs::read(job.audio_path(root, "saxophone").unwrap()).unwrap()
+        std::fs::read(
+            job.audio_path(&MediaFolder::new(root), "saxophone")
+                .unwrap()
+        )
+        .unwrap()
     );
 }
 
 fn samples(job: &jobs::Job, root: &std::path::Path, role: &str) -> Vec<f32> {
-    let data = std::fs::read(job.audio_path(root, role).unwrap()).unwrap();
+    let data = std::fs::read(job.audio_path(&MediaFolder::new(root), role).unwrap()).unwrap();
     let (_, offset) = crate::audio_facts::float_data(&mut Cursor::new(&data)).unwrap();
     let bytes = job.complete().unwrap().frames as usize * 8;
     data[offset as usize..][..bytes]

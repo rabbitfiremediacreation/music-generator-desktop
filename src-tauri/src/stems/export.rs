@@ -189,7 +189,10 @@ pub fn path(state: &AppState, id: &str, index: usize) -> Result<PathBuf> {
         .get(index)
         .filter(|_| export.status == "done")
         .ok_or_else(|| message("stem_export_missing"))?;
-    file(&managed_dir(&state.db.root, "exports", id)?, &output.file)
+    file(
+        &managed_dir(&state.db.media()?, "exports", id)?,
+        &output.file,
+    )
 }
 
 pub async fn run(state: &AppState, id: &str, cancel: &CancellationToken, notify: impl Fn()) {
@@ -232,9 +235,10 @@ async fn execute(
     request.mix.validate(&project)?;
     let (sample_rate, channels, sample_format) = export_audio_options(&request, &project)?;
     let convert_settings = sample_rate != project.rate || channels != 2;
-    let target = managed_dir(&state.db.root, "exports", id)?;
+    let media = state.db.media()?;
+    let target = managed_dir(&media, "exports", id)?;
     let parent = target.parent().expect("export parent");
-    std::fs::create_dir_all(parent)?;
+    media.create(parent)?;
     let staging = tempfile::Builder::new()
         .prefix(".export-")
         .tempdir_in(parent)?;
@@ -420,9 +424,10 @@ fn stem_filename(index: usize, track: &mix::Track) -> String {
 }
 
 fn package_source(state: &AppState, job: &jobs::Job, request: &Request) -> Result<Option<PathBuf>> {
-    (request.kind == Kind::Package && request.include_original)
-        .then(|| job.source.original(&state.db.root))
-        .transpose()
+    if request.kind != Kind::Package || !request.include_original {
+        return Ok(None);
+    }
+    job.source.original(&state.db.media()?).map(Some)
 }
 
 fn build_files(state: &AppState, job: &jobs::Job, request: &Request) -> Result<Vec<RenderFile>> {

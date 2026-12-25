@@ -287,8 +287,28 @@ fn converter(
     Some((codec.into(), args))
 }
 
-/// Decode a managed, container-local source for the stem adapter. Input protocols stay local.
+/// Decode a managed source for the stem adapter. System converters have no access to a media
+/// folder on another drive, so they work on a copy in the data folder.
 pub(crate) async fn decode_float(
+    root: &Path,
+    input: &Path,
+    output: &Path,
+    cancel: &CancellationToken,
+) -> Result<()> {
+    let folder = crate::work_folder::create(root)?;
+    let source = folder
+        .path()
+        .join("source")
+        .with_extension(input.extension().unwrap_or_default());
+    let decoded = folder.path().join("decoded.wav");
+    tokio::fs::copy(input, &source).await?;
+    decode_local(root, &source, &decoded, cancel).await?;
+    tokio::fs::copy(&decoded, output).await?;
+    Ok(())
+}
+
+/// Input protocols stay local.
+async fn decode_local(
     root: &Path,
     input: &Path,
     output: &Path,

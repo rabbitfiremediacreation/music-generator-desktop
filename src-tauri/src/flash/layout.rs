@@ -1,14 +1,18 @@
-use super::{release, short_folder};
+use super::{release, service::Engine, short_folder};
+use crate::{db::Database, error::Result, media_folder::MediaFolder};
 use std::{
     fs, io,
     path::{Path, PathBuf},
 };
 
 /// Every file the optional engine writes. All of it is below one folder in the app's data
-/// directory, except for the runtime on Windows, which needs a shorter path.
+/// directory, except for the runtime on Windows, which needs a shorter path, and the sessions,
+/// which the user can move to another drive.
 #[derive(Clone)]
 pub(crate) struct Layout {
     data: PathBuf,
+    /// Where the sessions are.
+    media: MediaFolder,
     /// The short folder, where this installation of the app has one.
     short: Option<PathBuf>,
     /// The one of `locations` that holds the runtime.
@@ -21,10 +25,19 @@ impl Layout {
         Self::with_short(data, short_folder::locate(cfg!(windows), local, data))
     }
 
+    /// The layout with the sessions where the user of this library keeps them.
+    pub fn for_library(db: &Database) -> Result<Self> {
+        Ok(Self {
+            media: db.media()?,
+            ..Self::new(&db.root)
+        })
+    }
+
     /// Python environments cannot be moved, so a finished runtime is used where it is.
     pub(super) fn with_short(data: &Path, short: Option<PathBuf>) -> Self {
         let mut layout = Self {
             data: data.into(),
+            media: MediaFolder::new(data),
             short: short.filter(|folder| short_folder::is_usable(folder)),
             runtimes: PathBuf::new(),
         }
@@ -85,7 +98,12 @@ impl Layout {
     /// The folders to look into, for display.
     pub fn folders(&self) -> Vec<PathBuf> {
         let short = self.is_short().then(|| self.runtimes.clone());
-        [self.root()].into_iter().chain(short).collect()
+        let moved = (self.media != MediaFolder::new(&self.data)).then(|| self.media.flash());
+        [self.root()]
+            .into_iter()
+            .chain(moved)
+            .chain(short)
+            .collect()
     }
     pub fn service(&self) -> PathBuf {
         self.runtime()
@@ -104,11 +122,15 @@ impl Layout {
     }
     /// Audio, plans and intermediate results the service keeps for retakes.
     pub fn sessions(&self) -> PathBuf {
-        self.root().join("sessions")
+        self.media.flash_sessions()
     }
     /// The same for the app's own engine, whose files have another format.
     pub fn native_sessions(&self) -> PathBuf {
-        self.root().join("native-sessions")
+        self.media.flash_native_sessions()
+    }
+    /// Create the folder in which `engine` keeps its songs.
+    pub(super) fn create_sessions(&self, engine: Engine) -> Result<()> {
+        self.media.create(&engine.sessions(self))
     }
     /// Which service session belongs to which unfinished song.
     pub fn jobs(&self) -> PathBuf {

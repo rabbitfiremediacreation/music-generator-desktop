@@ -1,0 +1,178 @@
+import { I18N } from "./i18n.js";
+import type { Language } from "./locales";
+
+interface MediaFolderMessages {
+  dialog_media: string;
+  media_folder_label: string;
+  media_folder_hint: string;
+  media_folder_open: string;
+  media_folder_reset: string;
+  media_folder_title: string;
+  media_folder_files: (files: number, size: string) => string;
+  media_folder_none: string;
+  media_folder_space: string;
+  media_folder_moving: string;
+  media_folder_unchanged: string;
+  media_folder_used: string;
+  media_folder_missing: string;
+}
+
+export const mediaFolderTranslations: Record<Language, MediaFolderMessages> = {
+  de: {
+    dialog_media: "Ordner für Spuren und Flash-Zwischenergebnisse auswählen",
+    media_folder_label: "Spuren und Flash-Zwischenergebnisse",
+    media_folder_hint: "Getrennte Spuren und was Flash zum Fortsetzen von Songs aufhebt. Das kann viel Platz brauchen und darf auf einem anderen Laufwerk liegen. Ist es nicht angeschlossen, fehlen diese Dateien so lange.",
+    media_folder_open: "Verschieben …", media_folder_reset: "Zurück in den Datenordner",
+    media_folder_title: "Spuren und Flash-Zwischenergebnisse verschieben",
+    media_folder_files: (files, size) => `Im aktuellen Ordner liegen ${files} Dateien (${size}).`,
+    media_folder_none: "Im aktuellen Ordner liegen noch keine Dateien. Neue kommen künftig in den gewählten Ordner.",
+    media_folder_space: "Dort ist nicht genug Platz frei, um die Dateien zu verschieben.",
+    media_folder_moving: "Dateien werden verschoben …", media_folder_unchanged: "Die Dateien liegen bereits in diesem Ordner.",
+    media_folder_used: "In diesem Ordner liegt schon ein Ordner „flash“ oder „stems“. Wähle einen anderen, am besten einen leeren.",
+    media_folder_missing: "Der Ordner für Spuren und Flash-Zwischenergebnisse ist nicht erreichbar. Schließ das Laufwerk an und starte die App neu.",
+  },
+  en: {
+    dialog_media: "Choose folder for tracks and Flash intermediate results",
+    media_folder_label: "Tracks and Flash intermediate results",
+    media_folder_hint: "Separated tracks and what Flash keeps to continue songs. This can take a lot of space and may be on another drive. While that drive is disconnected, these files are missing.",
+    media_folder_open: "Move…", media_folder_reset: "Back to the data folder",
+    media_folder_title: "Move tracks and Flash intermediate results",
+    media_folder_files: (files, size) => `The current folder holds ${files} files (${size}).`,
+    media_folder_none: "The current folder holds no files yet. New ones will go to the chosen folder.",
+    media_folder_space: "There is not enough free space there to move the files.",
+    media_folder_moving: "Moving files…", media_folder_unchanged: "The files are already in this folder.",
+    media_folder_used: "This folder already contains a “flash” or “stems” folder. Choose another one, ideally an empty one.",
+    media_folder_missing: "The folder for tracks and Flash intermediate results is not available. Connect its drive and restart the app.",
+  },
+  es: {
+    dialog_media: "Elegir carpeta para pistas y resultados intermedios de Flash",
+    media_folder_label: "Pistas y resultados intermedios de Flash",
+    media_folder_hint: "Las pistas separadas y lo que Flash guarda para continuar canciones. Puede ocupar mucho espacio y estar en otra unidad. Mientras esa unidad no esté conectada, faltarán estos archivos.",
+    media_folder_open: "Mover…", media_folder_reset: "Volver a la carpeta de datos",
+    media_folder_title: "Mover pistas y resultados intermedios de Flash",
+    media_folder_files: (files, size) => `La carpeta actual contiene ${files} archivos (${size}).`,
+    media_folder_none: "La carpeta actual aún no contiene archivos. Los nuevos irán a la carpeta elegida.",
+    media_folder_space: "No hay espacio libre suficiente allí para mover los archivos.",
+    media_folder_moving: "Moviendo archivos…", media_folder_unchanged: "Los archivos ya están en esta carpeta.",
+    media_folder_used: "Esta carpeta ya contiene una carpeta «flash» o «stems». Elige otra, preferiblemente vacía.",
+    media_folder_missing: "La carpeta de pistas y resultados intermedios de Flash no está disponible. Conecta su unidad y reinicia la aplicación.",
+  },
+  fr: {
+    dialog_media: "Choisir le dossier des pistes et des résultats intermédiaires de Flash",
+    media_folder_label: "Pistes et résultats intermédiaires de Flash",
+    media_folder_hint: "Les pistes séparées et ce que Flash conserve pour continuer les morceaux. Cela peut prendre beaucoup de place et se trouver sur un autre disque. Tant que ce disque n’est pas connecté, ces fichiers manquent.",
+    media_folder_open: "Déplacer…", media_folder_reset: "Revenir au dossier de données",
+    media_folder_title: "Déplacer les pistes et les résultats intermédiaires de Flash",
+    media_folder_files: (files, size) => `Le dossier actuel contient ${files} fichiers (${size}).`,
+    media_folder_none: "Le dossier actuel ne contient encore aucun fichier. Les nouveaux iront dans le dossier choisi.",
+    media_folder_space: "L’espace libre y est insuffisant pour déplacer les fichiers.",
+    media_folder_moving: "Déplacement des fichiers…", media_folder_unchanged: "Les fichiers sont déjà dans ce dossier.",
+    media_folder_used: "Ce dossier contient déjà un dossier « flash » ou « stems ». Choisissez-en un autre, de préférence vide.",
+    media_folder_missing: "Le dossier des pistes et des résultats intermédiaires de Flash n’est pas accessible. Connectez son disque et redémarrez l’application.",
+  },
+  it: {
+    dialog_media: "Scegli la cartella per tracce e risultati intermedi di Flash",
+    media_folder_label: "Tracce e risultati intermedi di Flash",
+    media_folder_hint: "Le tracce separate e ciò che Flash conserva per continuare i brani. Può occupare molto spazio e trovarsi su un’altra unità. Finché l’unità non è collegata, questi file mancano.",
+    media_folder_open: "Sposta…", media_folder_reset: "Torna alla cartella dei dati",
+    media_folder_title: "Sposta tracce e risultati intermedi di Flash",
+    media_folder_files: (files, size) => `La cartella attuale contiene ${files} file (${size}).`,
+    media_folder_none: "La cartella attuale non contiene ancora file. Quelli nuovi andranno nella cartella scelta.",
+    media_folder_space: "Lì non c’è abbastanza spazio libero per spostare i file.",
+    media_folder_moving: "Spostamento dei file…", media_folder_unchanged: "I file sono già in questa cartella.",
+    media_folder_used: "Questa cartella contiene già una cartella “flash” o “stems”. Scegline un’altra, preferibilmente vuota.",
+    media_folder_missing: "La cartella per tracce e risultati intermedi di Flash non è disponibile. Collega l’unità e riavvia l’app.",
+  },
+  pt: {
+    dialog_media: "Escolher pasta para faixas e resultados intermédios do Flash",
+    media_folder_label: "Faixas e resultados intermédios do Flash",
+    media_folder_hint: "As faixas separadas e o que o Flash guarda para continuar músicas. Pode ocupar muito espaço e estar noutra unidade. Enquanto essa unidade não estiver ligada, estes ficheiros ficam em falta.",
+    media_folder_open: "Mover…", media_folder_reset: "Voltar à pasta de dados",
+    media_folder_title: "Mover faixas e resultados intermédios do Flash",
+    media_folder_files: (files, size) => `A pasta atual contém ${files} ficheiros (${size}).`,
+    media_folder_none: "A pasta atual ainda não contém ficheiros. Os novos irão para a pasta escolhida.",
+    media_folder_space: "Não há espaço livre suficiente lá para mover os ficheiros.",
+    media_folder_moving: "A mover ficheiros…", media_folder_unchanged: "Os ficheiros já estão nesta pasta.",
+    media_folder_used: "Esta pasta já contém uma pasta “flash” ou “stems”. Escolha outra, de preferência vazia.",
+    media_folder_missing: "A pasta de faixas e resultados intermédios do Flash não está disponível. Ligue a unidade e reinicie a aplicação.",
+  },
+  tr: {
+    dialog_media: "Ses kayıtları ve Flash ara sonuçları için klasör seç",
+    media_folder_label: "Ses kayıtları ve Flash ara sonuçları",
+    media_folder_hint: "Ayrılmış ses kayıtları ve Flash’ın şarkıları sürdürmek için sakladıkları. Çok yer kaplayabilir ve başka bir sürücüde olabilir. Sürücü bağlı değilken bu dosyalar eksik olur.",
+    media_folder_open: "Taşı…", media_folder_reset: "Veri klasörüne geri dön",
+    media_folder_title: "Ses kayıtlarını ve Flash ara sonuçlarını taşı",
+    media_folder_files: (files, size) => `Geçerli klasörde ${files} dosya var (${size}).`,
+    media_folder_none: "Geçerli klasörde henüz dosya yok. Yeni dosyalar seçilen klasöre kaydedilecek.",
+    media_folder_space: "Dosyaları taşımak için orada yeterli boş alan yok.",
+    media_folder_moving: "Dosyalar taşınıyor…", media_folder_unchanged: "Dosyalar zaten bu klasörde.",
+    media_folder_used: "Bu klasörde zaten bir “flash” veya “stems” klasörü var. Tercihen boş olan başka bir klasör seçin.",
+    media_folder_missing: "Ses kayıtları ve Flash ara sonuçları klasörüne erişilemiyor. Sürücüyü bağlayın ve uygulamayı yeniden başlatın.",
+  },
+  pl: {
+    dialog_media: "Wybierz folder na ścieżki i wyniki pośrednie Flash",
+    media_folder_label: "Ścieżki i wyniki pośrednie Flash",
+    media_folder_hint: "Rozdzielone ścieżki i to, co Flash zachowuje, aby kontynuować utwory. Może to zajmować dużo miejsca i znajdować się na innym dysku. Gdy dysk nie jest podłączony, tych plików brakuje.",
+    media_folder_open: "Przenieś…", media_folder_reset: "Wróć do folderu danych",
+    media_folder_title: "Przenieś ścieżki i wyniki pośrednie Flash",
+    media_folder_files: (files, size) => `Pliki w bieżącym folderze: ${files} (${size}).`,
+    media_folder_none: "Bieżący folder nie zawiera jeszcze plików. Nowe trafią do wybranego folderu.",
+    media_folder_space: "Brakuje tam wolnego miejsca, aby przenieść pliki.",
+    media_folder_moving: "Przenoszenie plików…", media_folder_unchanged: "Pliki są już w tym folderze.",
+    media_folder_used: "Ten folder zawiera już folder „flash” lub „stems”. Wybierz inny, najlepiej pusty.",
+    media_folder_missing: "Folder na ścieżki i wyniki pośrednie Flash jest niedostępny. Podłącz dysk i uruchom aplikację ponownie.",
+  },
+  ru: {
+    dialog_media: "Выберите папку для дорожек и промежуточных результатов Flash",
+    media_folder_label: "Дорожки и промежуточные результаты Flash",
+    media_folder_hint: "Разделённые дорожки и то, что Flash хранит для продолжения песен. Это может занимать много места и находиться на другом диске. Пока диск не подключён, эти файлы недоступны.",
+    media_folder_open: "Перенести…", media_folder_reset: "Вернуть в папку данных",
+    media_folder_title: "Перенести дорожки и промежуточные результаты Flash",
+    media_folder_files: (files, size) => `Файлов в текущей папке: ${files} (${size}).`,
+    media_folder_none: "В текущей папке пока нет файлов. Новые будут сохраняться в выбранной папке.",
+    media_folder_space: "Там недостаточно свободного места для переноса файлов.",
+    media_folder_moving: "Перенос файлов…", media_folder_unchanged: "Файлы уже находятся в этой папке.",
+    media_folder_used: "В этой папке уже есть папка «flash» или «stems». Выберите другую, лучше пустую.",
+    media_folder_missing: "Папка для дорожек и промежуточных результатов Flash недоступна. Подключите диск и перезапустите приложение.",
+  },
+  uk: {
+    dialog_media: "Виберіть папку для доріжок і проміжних результатів Flash",
+    media_folder_label: "Доріжки та проміжні результати Flash",
+    media_folder_hint: "Розділені доріжки й те, що Flash зберігає для продовження пісень. Це може займати багато місця й міститися на іншому диску. Поки диск не під’єднано, ці файли недоступні.",
+    media_folder_open: "Перенести…", media_folder_reset: "Повернути до папки даних",
+    media_folder_title: "Перенести доріжки та проміжні результати Flash",
+    media_folder_files: (files, size) => `Файлів у поточній папці: ${files} (${size}).`,
+    media_folder_none: "У поточній папці ще немає файлів. Нові зберігатимуться у вибраній папці.",
+    media_folder_space: "Там недостатньо вільного місця для перенесення файлів.",
+    media_folder_moving: "Перенесення файлів…", media_folder_unchanged: "Файли вже містяться в цій папці.",
+    media_folder_used: "У цій папці вже є папка «flash» або «stems». Виберіть іншу, найкраще порожню.",
+    media_folder_missing: "Папка для доріжок і проміжних результатів Flash недоступна. Під’єднайте диск і перезапустіть застосунок.",
+  },
+  ja: {
+    dialog_media: "トラックと Flash の中間結果を保存するフォルダーを選択",
+    media_folder_label: "トラックと Flash の中間結果",
+    media_folder_hint: "分離したトラックと、曲の続きを作るために Flash が保存するデータです。容量が大きくなることがあり、別のドライブにも置けます。ドライブを接続していない間、これらのファイルは使えません。",
+    media_folder_open: "移動…", media_folder_reset: "データフォルダーに戻す",
+    media_folder_title: "トラックと Flash の中間結果を移動",
+    media_folder_files: (files, size) => `現在のフォルダーには ${files} 個のファイルがあります（${size}）。`,
+    media_folder_none: "現在のフォルダーにはまだファイルがありません。今後は選択したフォルダーに保存されます。",
+    media_folder_space: "ファイルを移動するための空き容量が足りません。",
+    media_folder_moving: "ファイルを移動しています…", media_folder_unchanged: "ファイルは既にこのフォルダーにあります。",
+    media_folder_used: "このフォルダーには既に「flash」または「stems」フォルダーがあります。別のフォルダー（できれば空のもの）を選んでください。",
+    media_folder_missing: "トラックと Flash の中間結果のフォルダーを利用できません。ドライブを接続してアプリを再起動してください。",
+  },
+  zh: {
+    dialog_media: "选择音轨和 Flash 中间结果的文件夹",
+    media_folder_label: "音轨和 Flash 中间结果",
+    media_folder_hint: "分离出的音轨，以及 Flash 为续写歌曲保留的数据。可能占用大量空间，可以放在其他驱动器上。驱动器未连接时，这些文件不可用。",
+    media_folder_open: "移动…", media_folder_reset: "移回数据文件夹",
+    media_folder_title: "移动音轨和 Flash 中间结果",
+    media_folder_files: (files, size) => `当前文件夹中有 ${files} 个文件（${size}）。`,
+    media_folder_none: "当前文件夹中还没有文件。新文件将保存到所选文件夹。",
+    media_folder_space: "那里的可用空间不足以移动文件。",
+    media_folder_moving: "正在移动文件…", media_folder_unchanged: "文件已在此文件夹中。",
+    media_folder_used: "此文件夹中已有“flash”或“stems”文件夹。请选择其他文件夹，最好是空文件夹。",
+    media_folder_missing: "音轨和 Flash 中间结果的文件夹不可用。请连接驱动器并重新启动应用。",
+  },
+};
+for (const [language, messages] of Object.entries(mediaFolderTranslations)) Object.assign(I18N[language as Language], messages);

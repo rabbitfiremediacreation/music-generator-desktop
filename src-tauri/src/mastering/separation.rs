@@ -5,6 +5,7 @@ use super::{audio::Source, store::Job};
 use crate::{
     db::Database,
     error::Result,
+    media_folder::MediaFolder,
     state::AppState,
     stems::{jobs::tracks, managed_dir},
 };
@@ -13,16 +14,16 @@ use tempfile::TempDir;
 use tokio_util::sync::CancellationToken;
 
 /// A folder for the files of one run. Leftovers of a crash are removed at the next start.
-pub(crate) fn workspace(root: &Path) -> Result<TempDir> {
-    let masters = folder(root);
-    std::fs::create_dir_all(&masters)?;
+pub(crate) fn workspace(media: &MediaFolder) -> Result<TempDir> {
+    let masters = folder(media);
+    media.create(&masters)?;
     Ok(tempfile::Builder::new()
         .prefix(".master-")
         .tempdir_in(masters)?)
 }
 
-fn folder(root: &Path) -> PathBuf {
-    root.join("stems").join("masters")
+fn folder(media: &MediaFolder) -> PathBuf {
+    media.stems().join("masters")
 }
 
 /// Find the tracks of an earlier attempt or of a stem project, or separate `audio` in `work`.
@@ -35,7 +36,8 @@ pub(crate) async fn tracks(
     work: &Path,
     cancel: &CancellationToken,
 ) -> Result<PathBuf> {
-    let kept = managed_dir(&state.db.root, "masters", id)?;
+    let media = state.db.media()?;
+    let kept = managed_dir(&media, "masters", id)?;
     let found = existing(
         state,
         Some(id),
@@ -49,7 +51,7 @@ pub(crate) async fn tracks(
     if found.as_ref() == Some(&kept) {
         return Ok(kept);
     }
-    discard(&state.db.root, |_| false)?;
+    discard(&media, |_| false)?;
     let fresh = match found {
         Some(tracks) => tracks,
         None => {
@@ -76,7 +78,7 @@ pub(crate) async fn existing(
 ) -> Result<Option<PathBuf>> {
     let shape = shape(audio)?;
     if let Some(id) = id {
-        let kept = managed_dir(&state.db.root, "masters", id)?;
+        let kept = managed_dir(&state.db.media()?, "masters", id)?;
         if kept.is_dir() && tracks::usable(&kept, shape, cancel).await? {
             return Ok(Some(kept));
         }
@@ -93,11 +95,11 @@ fn shape(audio: &Path) -> Result<(u32, u64)> {
 /// Remove the tracks of masters that no longer exist.
 pub(crate) fn discard_unused(db: &Database) -> Result<()> {
     let masters = db.master_ids()?;
-    discard(&db.root, |id| masters.contains(id))
+    discard(&db.media()?, |id| masters.contains(id))
 }
 
-fn discard(root: &Path, keep: impl Fn(&str) -> bool) -> Result<()> {
-    let entries = match std::fs::read_dir(folder(root)) {
+fn discard(media: &MediaFolder, keep: impl Fn(&str) -> bool) -> Result<()> {
+    let entries = match std::fs::read_dir(folder(media)) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(error.into()),

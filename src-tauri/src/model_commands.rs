@@ -349,7 +349,7 @@ pub async fn download_title_model(state: State<'_, Arc<AppState>>, app: AppHandl
 pub async fn preview_models_folder(
     state: State<'_, Arc<AppState>>,
     models_dir: String,
-) -> Result<crate::models_folder::Preview> {
+) -> Result<crate::folder_move::Preview> {
     let current = std::path::PathBuf::from(state.db.settings()?.models_dir);
     tauri::async_runtime::spawn_blocking(move || {
         crate::models_folder::preview(&current, Path::new(models_dir.trim()))

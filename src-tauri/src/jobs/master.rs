@@ -54,7 +54,7 @@ async fn master(
     report: &impl Fn(Progress, u8),
 ) -> Result<()> {
     let job = state.db.master_job(id)?;
-    let desk = separation::workspace(&state.db.root)?;
+    let desk = separation::workspace(&state.db.media()?)?;
     let audio = local_wav(state, &job, desk.path(), cancel).await?;
     let (tracks, way) = if job.options.tracks {
         report(Progress::new("separating"), STARTED);

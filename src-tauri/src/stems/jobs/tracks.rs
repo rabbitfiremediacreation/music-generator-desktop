@@ -2,6 +2,7 @@
 use super::{check, inference::Inference, model, render, Project, Quality, Recording, Request};
 use crate::{
     error::{message, Error, Result},
+    media_folder::MediaFolder,
     state::AppState,
     stems::{engine, file, managed_dir, mix::verify_wave, source::Source},
     verification::hash_file_with_progress,
@@ -37,13 +38,14 @@ pub(crate) async fn from_project(
     if projects.is_empty() {
         return Ok(None);
     }
+    let media = state.db.media()?;
     let hash = hash_file_with_progress(source, cancel, |_, _| {}).await?;
     for (id, _) in projects
         .into_iter()
         .filter(|(_, source)| source.hash == hash)
     {
         let folder = work.join(&id);
-        if link(&state.db.root, &id, &folder).is_ok() && usable(&folder, shape, cancel).await? {
+        if link(&media, &id, &folder).is_ok() && usable(&folder, shape, cancel).await? {
             return Ok(Some(folder));
         }
     }
@@ -51,8 +53,8 @@ pub(crate) async fn from_project(
 }
 
 /// Share the files with the project instead of storing them twice, if the disk allows it.
-fn link(root: &Path, project: &str, folder: &Path) -> Result<()> {
-    let project = managed_dir(root, "projects", project)?;
+fn link(media: &MediaFolder, project: &str, folder: &Path) -> Result<()> {
+    let project = managed_dir(media, "projects", project)?;
     std::fs::create_dir(folder)?;
     for role in model::get(MODEL)?.roles {
         let name = format!("{role}.wav");

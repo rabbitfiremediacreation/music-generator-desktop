@@ -34,9 +34,10 @@ pub(super) struct LayerStaging {
 impl LayerStaging {
     pub(super) fn new(state: &AppState, frames: u64) -> Result<Self> {
         let id = id();
-        let target = managed_dir(&state.db.root, "layers", &id)?;
+        let media = state.db.media()?;
+        let target = managed_dir(&media, "layers", &id)?;
         let root = target.parent().expect("layer folder");
-        std::fs::create_dir_all(root)?;
+        media.create(root)?;
         crate::download::ensure_space(root, frames * 8 + 1024)?;
         let directory = tempfile::Builder::new()
             .prefix(".layer-")
@@ -105,14 +106,17 @@ pub(super) fn registered<'a>(state: &AppState, project_id: &str, role: &'a str) 
 
 pub fn path(state: &AppState, project_id: &str, role: &str) -> Result<PathBuf> {
     let id = registered(state, project_id, role)?;
-    file(&managed_dir(&state.db.root, "layers", id)?, "aligned.wav")
+    file(
+        &managed_dir(&state.db.media()?, "layers", id)?,
+        "aligned.wav",
+    )
 }
 
 pub fn audio_path(state: &AppState, job: &jobs::Job, role: &str) -> Result<PathBuf> {
     if is_role(role) {
         path(state, &job.id, role)
     } else {
-        job.audio_path(&state.db.root, role)
+        job.audio_path(&state.db.media()?, role)
     }
 }
 
@@ -134,7 +138,7 @@ pub async fn import(state: &AppState, project_id: &str, input: &Path, name: &str
     std::fs::write(
         &config,
         serde_json::to_vec(&serde_json::json!({
-            "input": source.audio_path(&state.db.root)?, "first": 0, "frames": source.audio.frames,
+            "input": source.audio_path(&state.db.media()?)?, "first": 0, "frames": source.audio.frames,
             "source_rate": source.audio.rate, "target_frames": frames, "output": output,
         }))?,
     )?;

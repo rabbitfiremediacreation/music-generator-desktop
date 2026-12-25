@@ -2,6 +2,7 @@ use crate::{
     configuration::SettingsPatch,
     error::{message, Result},
     mastering::store::Master,
+    media_folder::MediaFolder,
     types::{
         id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage, UpdateStream,
     },
@@ -88,7 +89,15 @@ impl Database {
         if settings.songs_dir.is_empty() {
             settings.songs_dir = self.root.join("songs").to_string_lossy().into();
         }
+        if settings.media_dir.is_empty() {
+            settings.media_dir = self.root.to_string_lossy().into();
+        }
         Ok(settings)
+    }
+
+    /// Reads the settings, so callers must not hold the database lock.
+    pub(crate) fn media(&self) -> Result<MediaFolder> {
+        Ok(MediaFolder::new(self.settings()?.media_dir))
     }
 
     /// Update only this preference; callers serialize admission with configuration writers.

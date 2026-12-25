@@ -40,6 +40,7 @@ export function modelErrorText(error: unknown, translate: (key: string, ...args:
     "model_remove_unsafe", "model_remove_use_profile", "hf_download_auth", "hf_token_read_failed", "engine_install_required",
     "extend_source_format", "extend_source_duration", "extend_transition_invalid", "extend_result_invalid", "extend_result_silent", "extend_result_silent_older_gpu",
     "stem_engine_missing", "stem_model_missing", "master_running", "master_format", "master_tracks_missing", "master_preview_failed",
+    "media_folder_missing",
   ].includes(message) ? translate(message) : message;
 }
 

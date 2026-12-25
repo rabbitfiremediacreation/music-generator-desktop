@@ -37,6 +37,8 @@ pub enum StemEngine {
 pub struct Settings {
     pub models_dir: String,
     pub songs_dir: String,
+    /// Holds separated tracks and what Flash keeps for retakes; see `media_folder`.
+    pub media_dir: String,
     pub lm_model: String,
     pub model_provider: String,
     pub synthesis_model: String,
@@ -73,6 +75,7 @@ impl Default for Settings {
         Self {
             models_dir: String::new(),
             songs_dir: String::new(),
+            media_dir: String::new(),
             lm_model: String::new(),
             model_provider: "ace-step".into(),
             synthesis_model: String::new(),
