@@ -8,31 +8,31 @@ const song = { id: "one", title: "Rain", caption: "piano", file: "one.wav" } as 
 const audio = { kind: "audio", id: "one", folder: null, title: "translated:dialog_export_audio" };
 beforeEach(() => { vi.resetAllMocks(); mocks.settings.mockResolvedValue({ export_format: "mp3" }); mocks.export.mockResolvedValue(true); });
 
-it("lets the backend choose the destination and only suggests the MP3 filename", async () => {
+it("lets the backend choose the destination and only suggests the MP3 extension", async () => {
   await exportSong(song);
-  expect(mocks.export).toHaveBeenCalledExactlyOnceWith({ ...audio, filename: "Rain.mp3" });
+  expect(mocks.export).toHaveBeenCalledExactlyOnceWith({ ...audio, extension: "mp3" });
 });
 it.each([["wav", "wav"], ["mp3_320", "mp3"], ["aac", "aac"], ["ogg", "ogg"]] as const)(
   "exports %s with its matching extension independently of the preference", async (format, extension) => {
     await exportSong({ ...song, file: "source.mp3" }, false, format);
     expect(mocks.settings).not.toHaveBeenCalled();
-    expect(mocks.export).toHaveBeenCalledWith({ ...audio, filename: `Rain.${extension}`, format });
+    expect(mocks.export).toHaveBeenCalledWith({ ...audio, extension, format });
   },
 );
 
 it("forwards the ZIP audio format for the selected folder", async () => {
   await exportFolder("collection", "ogg");
-  expect(mocks.export).toHaveBeenCalledWith({ kind: "zip", id: null, folder: "collection", filename: "Music Generator.zip", title: "translated:dialog_export_zip", format: "ogg" });
+  expect(mocks.export).toHaveBeenCalledWith({ kind: "zip", id: null, folder: "collection", extension: "zip", title: "translated:dialog_export_zip", format: "ogg" });
 });
 it("keeps lyrics as text regardless of the audio setting", async () => {
   await exportSong(song, true);
   expect(mocks.settings).not.toHaveBeenCalled();
-  expect(mocks.export).toHaveBeenCalledWith({ ...audio, kind: "lyrics", filename: "Rain.txt", title: "translated:dialog_export_lyrics" });
+  expect(mocks.export).toHaveBeenCalledWith({ ...audio, kind: "lyrics", extension: "txt", title: "translated:dialog_export_lyrics" });
 });
 it("exports MIDI with its own dialog title and ignores the MP3 preference", async () => {
   await exportSong({ ...song, output_kind: "midi", file: "one.mid" });
   expect(mocks.settings).not.toHaveBeenCalled();
-  expect(mocks.export).toHaveBeenCalledWith({ ...audio, kind: "midi", filename: "Rain.mid", title: "translated:dialog_export_midi" });
+  expect(mocks.export).toHaveBeenCalledWith({ ...audio, kind: "midi", extension: "mid", title: "translated:dialog_export_midi" });
 });
 
 it("shows the publication disclosure during native export of generated audio", async () => {
@@ -55,7 +55,7 @@ it("never sends a destination to the backend", async () => {
 it("preserves folder selection and translates conversion errors", async () => {
   mocks.export.mockRejectedValue(new Error("mp3_failed"));
   await expect(exportFolder("favorites")).rejects.toThrow("translated:mp3_failed");
-  expect(mocks.export).toHaveBeenCalledWith({ kind: "zip", id: null, folder: "favorites", filename: "Music Generator.zip", title: "translated:dialog_export_zip" });
+  expect(mocks.export).toHaveBeenCalledWith({ kind: "zip", id: null, folder: "favorites", extension: "zip", title: "translated:dialog_export_zip" });
 });
 
 it.each(["path_unavailable", "dialog_failed"])("translates %s reported by the native dialog", async key => {
@@ -67,6 +67,6 @@ it("names an unconverted export after the version that is heard", async () => {
   const mastered = { ...song, file: "one.mp3", master_active: true, master: { result: {} } } as unknown as Song;
   for (const [heard, extension] of [[mastered, "wav"], [{ ...mastered, master_active: false }, "mp3"]] as const) {
     await exportSong(heard, false, "original");
-    expect(mocks.export).toHaveBeenLastCalledWith(expect.objectContaining({ filename: `Rain.${extension}` }));
+    expect(mocks.export).toHaveBeenLastCalledWith(expect.objectContaining({ extension }));
   }
 });

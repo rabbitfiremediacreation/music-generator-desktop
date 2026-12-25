@@ -12,6 +12,7 @@ use std::{
 };
 
 mod dialog;
+pub(crate) mod names;
 mod staging;
 pub use dialog::{export_with_dialog, ExportRequest, SaveDialog};
 
@@ -57,16 +58,7 @@ impl Database {
                         Err(error) => error.kind() == std::io::ErrorKind::PermissionDenied,
                     }
             });
-        let filename: String = filename
-            .chars()
-            .map(|ch| {
-                if ch.is_control() || "\\/:*?\"<>|".contains(ch) {
-                    '_'
-                } else {
-                    ch
-                }
-            })
-            .collect();
+        let filename = names::replace_forbidden(filename);
         let filename = if matches!(filename.trim(), "" | "." | "..") {
             "Song"
         } else {
@@ -194,16 +186,7 @@ impl Database {
                 .cloned()
                 .unwrap_or_else(|| PathBuf::from(heard));
             let mut file = std::fs::File::open(&path)?;
-            let title = clean_name(song.title.as_deref().unwrap_or(&song.caption));
-            let base = format!(
-                "{}{}",
-                title,
-                if song.letter.is_empty() {
-                    String::new()
-                } else {
-                    format!(" {}", song.letter)
-                }
-            );
+            let base = names::song(&song);
             let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("wav");
             let mut name = format!("{base}.{ext}");
             if !names.insert(name.to_lowercase()) {
@@ -374,17 +357,4 @@ pub(crate) async fn export_contents(
     })
     .await
     .map_err(|e| message(e.to_string()))?
-}
-
-pub fn clean_name(name: &str) -> String {
-    let clean: String = name
-        .chars()
-        .filter(|c| c.is_alphanumeric() || [' ', '-', '_'].contains(c))
-        .take(80)
-        .collect();
-    if clean.trim().is_empty() {
-        "Song".into()
-    } else {
-        clean.trim().into()
-    }
 }

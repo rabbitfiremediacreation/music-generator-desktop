@@ -5,6 +5,7 @@ use super::{
 use crate::{
     audio_export::{self, AudioFormat},
     error::{message, Error, Result},
+    exports::names,
     state::AppState,
     types::{id, now},
 };
@@ -473,14 +474,8 @@ fn build_files(state: &AppState, job: &jobs::Job, request: &Request) -> Result<V
     Ok(files)
 }
 
-pub(crate) fn portable_name(name: &str) -> String {
-    let cleaned = crate::exports::clean_name(&name.chars().take(48).collect::<String>());
-    let cleaned = cleaned.trim().trim_matches('.');
-    if cleaned.is_empty() {
-        "track".into()
-    } else {
-        cleaned.into()
-    }
+fn portable_name(name: &str) -> String {
+    names::file_name(name, names::PART).unwrap_or_else(|| "track".into())
 }
 
 fn transfer(from: &Path, to: &mut impl Write, cancel: &CancellationToken) -> Result<()> {
