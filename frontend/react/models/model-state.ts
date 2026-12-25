@@ -2,9 +2,9 @@ import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-q
 import { backend } from "../../backend";
 import type { ModelTarget } from "../../types";
 
-/** Model configuration changes refresh both choices and their observed execution policy. */
+/** Model configuration changes refresh both choices, their observed execution policy and what a training can use. */
 export async function invalidateModels(client: QueryClient) {
-  await Promise.all(["settings", "models", "generation-policy", "health", "queue"].map(key => client.invalidateQueries({ queryKey: [key] })));
+  await Promise.all(["settings", "models", "generation-policy", "health", "queue", "training"].map(key => client.invalidateQueries({ queryKey: [key] })));
 }
 
 export function useTitleModelDownload(setMessage?: (message: string) => void) {

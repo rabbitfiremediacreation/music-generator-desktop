@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderFlash } from "../../flash/test-support";
 import { setLang } from "../../i18n.js";
+import { invalidateModels } from "../../react/models/model-state";
 import { JobCard } from "../jobs/JobCard";
 import type { Job } from "../jobs/types";
 import type { ComparisonOffer, Sample } from "./types";
@@ -97,13 +98,17 @@ it("compares the recommended step with the result first", async () => {
   expect(box("Schritt 150").checked).toBe(false);
 });
 
-it("says what is missing instead of starting", async () => {
+it("says what is missing until it is installed", async () => {
   offer = { problem: "training_comparison_model", held_out: null };
-  renderFlash(card(job()));
+  const { client } = renderFlash(card(job()));
   openComparison();
   expect(await screen.findByText(/fehlt das passende Modell/)).toBeTruthy();
   expect(screen.getByText(/keine Testaufnahme/)).toBeTruthy();
   expect(button("Vergleich erzeugen").disabled).toBe(true);
+  offer = { problem: null, held_out: null };
+  await act(() => invalidateModels(client));
+  await waitFor(() => expect(button("Vergleich erzeugen").disabled).toBe(false));
+  expect(screen.queryByText(/fehlt das passende Modell/)).toBeNull();
 });
 
 it("changes between the versions at the same position", async () => {
