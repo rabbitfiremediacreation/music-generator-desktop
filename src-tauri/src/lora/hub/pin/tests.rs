@@ -104,6 +104,7 @@ fn rejects_a_verified_source_reporting_another_training_family() {
         base_revision: None,
         yue_stage: None,
         minimax_stage: None,
+        trained: None,
         bytes: 0,
         weights_sha256: String::new(),
         config_sha256: String::new(),

@@ -10,6 +10,7 @@ mod store;
 
 use super::{
     checks::{self, Check},
+    comparison::{self, Sample},
     options::Options,
     trainer,
 };
@@ -59,6 +60,8 @@ pub struct Job {
     pub dataset_id: String,
     pub trainer: String,
     pub trainer_name: String,
+    /// The text of the interface about the license of the model and the adapter.
+    pub license: Option<&'static str>,
     pub options: Options,
     pub status: Status,
     /// `completed` of `total` belong to this phase. A total of 0 is not known yet.
@@ -76,6 +79,8 @@ pub struct Job {
     /// The steps with a usable adapter, in ascending order.
     pub checkpoints: Vec<u32>,
     pub losses: Vec<(u32, f64)>,
+    /// The listening comparison, empty without one.
+    pub samples: Vec<Sample>,
 }
 
 /// The files of one training. Everything a trainer writes stays in here.
@@ -128,6 +133,15 @@ impl Folder {
 }
 
 const CHECKPOINTS: &str = "checkpoints";
+
+pub(super) fn folder(root: &Path, job: &str) -> PathBuf {
+    Folder::of(root, job).0
+}
+
+/// The trigger word a training began with. Later changes to the dataset do not count.
+pub(super) fn trigger(db: &Database, job: &str) -> String {
+    snapshot::trigger(&Folder::of(&db.root, job).request()).unwrap_or_default()
+}
 
 fn jobs(root: &Path) -> PathBuf {
     super::recordings(root).join("jobs")
@@ -192,7 +206,8 @@ pub fn resume(state: &AppState, id: &str) -> Result<()> {
     })
 }
 
-/// Train again from the first step with the same clips and options. The cache is kept.
+/// Train again from the first step with the same clips and options. The cache is kept, but the
+/// comparison goes with the checkpoints it was made with.
 pub fn restart(state: &AppState, id: &str) -> Result<()> {
     state.runtime.enqueue(|| {
         let mut job = state.db.idle_training_job(id)?;
@@ -203,12 +218,15 @@ pub fn restart(state: &AppState, id: &str) -> Result<()> {
         remove(&folder.output());
         state.db.reset_training_job(id)?;
         state.db.queue_training_job(id)
-    })
+    })?;
+    comparison::delete(state, id)
 }
 
-/// Delete a training with its adapter and checkpoints, unless it is running.
+/// Delete a training with its adapter, checkpoints and comparison, unless it is running.
+/// Adapters that were taken over stay.
 pub async fn delete(state: &AppState, id: &str) -> Result<()> {
-    state.db.delete_training_job(id)?;
+    let samples = state.db.delete_training_job(id)?;
+    comparison::abandon(state, &samples);
     delete_folders(state, vec![id.into()]).await
 }
 

@@ -1,7 +1,6 @@
 use crate::{
     configuration::SettingsPatch,
     error::{message, Result},
-    flash::{DitPrecision, DIT_PRECISION},
     mastering::store::Master,
     types::{
         id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage, UpdateStream,
@@ -17,6 +16,8 @@ use std::{
 };
 
 mod migrations;
+mod prepared;
+pub(crate) use prepared::Prepared;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -416,94 +417,8 @@ impl Database {
         req: &GenerateRequest,
         profile: Option<&crate::catalog::GenerationProfile>,
     ) -> Result<Vec<String>> {
-        let selection = self.request_selection(req)?;
-        if req.remix.is_some() && selection.provider != "ace-step" {
-            return Err(message("remix_ace_required"));
-        }
-        let capabilities = crate::catalog::capabilities(&selection)?;
-        let caption = crate::model_conditioning::caption(req, &selection.provider);
-        let model_input = crate::model_conditioning::runner_input(req, &selection, &caption);
-        let duration =
-            crate::generation_limits::validate_effective_request(req, &capabilities, &model_input)?;
-        if let Some(reference) = &req.reference_audio {
-            crate::reference_audio::resolve(&self.root, reference)?;
-        }
-        if req.inference_steps > crate::generation_limits::MAX_INFERENCE_STEPS
-            || req.bpm > 300
-            || req.seed.checked_add(req.variants as i64).is_none()
-            || req
-                .lm_temperature
-                .is_some_and(|n| !n.is_finite() || !(0.0..=3.0).contains(&n))
-        {
-            return Err(message("Invalid generation parameters"));
-        }
-        if model_input.is_empty() {
-            return Err(message("Please enter a prompt or style"));
-        }
+        let mut prepared = self.prepare(req, profile)?;
         let group = req.group_id.clone().unwrap_or_else(id);
-        let lyrics = if !capabilities.output_kind.is_audio() {
-            None
-        } else if req.instrumental && capabilities.lyrics {
-            Some("[Instrumental]")
-        } else {
-            Some(req.lyrics.trim())
-        };
-        let mut params = serde_json::to_value(req)?;
-        if let Some(requested) = &req.lora {
-            let settings = self.settings()?;
-            let adapter = crate::lora::resolve(
-                &self.root,
-                std::path::Path::new(&settings.models_dir),
-                &selection,
-                requested,
-            )?;
-            params["lora_adapter"] = serde_json::to_value(adapter)?;
-        } else if params["ace"]["adapter"]
-            .as_str()
-            .is_some_and(|adapter| !adapter.trim().is_empty())
-        {
-            return Err(message("lora_missing"));
-        }
-        if let Some(requested) = &req.yue2_nar_lora {
-            let settings = self.settings()?;
-            crate::lora::store_nar(
-                &self.root,
-                std::path::Path::new(&settings.models_dir),
-                &selection,
-                &mut params,
-                requested,
-            )?;
-        }
-        params["duration"] = json!(duration);
-        if let Some(profile) = profile {
-            params["generation_profile"] = serde_json::to_value(profile)?;
-        }
-        if capabilities.advanced {
-            params["inference_steps"] = json!(crate::generation_limits::effective_steps(
-                Some(u64::from(req.inference_steps)),
-                &selection.synthesis,
-            ));
-            params["use_cot_caption"] = json!(!req.keep_caption);
-        }
-        if let Some(range) = capabilities.step_range() {
-            params["inference_steps"] = json!(
-                crate::generation_limits::effective_configured_steps(req.inference_steps, range,)
-            );
-        }
-        if let Some(range) = capabilities.cfg_range() {
-            params["cfg_scale"] = json!(crate::generation_limits::effective_cfg_scale(
-                req.cfg_scale,
-                range,
-            ));
-        }
-        let precision = DitPrecision::for_new_song(self, &selection, req.flash.as_ref())?;
-        if let Some(precision) = precision {
-            params[DIT_PRECISION] = json!(precision);
-        }
-        params["caption"] = json!(caption);
-        params["model_input"] = json!(model_input);
-        params["lyrics"] = json!(lyrics.unwrap_or_default());
-        req.inference_options.validate(&selection, &params)?;
         let mut con = self.lock();
         let tx = con.transaction()?;
         let folder = req.folder_id.as_ref().filter(|f| {
@@ -514,22 +429,18 @@ impl Database {
                 > 0
         });
         let mut ids = Vec::new();
-        let random_seed_range = capabilities
-            .max_seed
-            .map_or(i32::MAX as u128, |maximum| u128::from(maximum) + 1);
         for i in 0..req.variants {
             let sid = id();
             let seed = if req.seed < 0 {
-                (uuid::Uuid::new_v4().as_u128() % random_seed_range) as i64
+                prepared.random_seed()
             } else {
                 req.seed + i as i64
             };
-            params["seed"] = json!(seed);
-            crate::inference_options::store_effective(&selection, &mut params)?;
+            prepared.set_seed(seed)?;
             if req.yue2.as_ref().and_then(|options| options.lm_seed) == Some(-1) {
-                params["yue2"]["lm_seed"] = json!(uuid::Uuid::new_v4().as_u128() as u32);
+                prepared.params["yue2"]["lm_seed"] = json!(uuid::Uuid::new_v4().as_u128() as u32);
             }
-            tx.execute("INSERT INTO songs(id,group_id,created_at,status,title,caption,lyrics,seed,params,folder_id,output_kind) VALUES(?1,?2,?3,'queued',?4,?5,?6,?7,?8,?9,?10)", params![sid,group,now(),nonempty(&req.title),caption,lyrics,seed,params.to_string(),folder,capabilities.output_kind.as_str()])?;
+            tx.execute("INSERT INTO songs(id,group_id,created_at,status,title,caption,lyrics,seed,params,folder_id,output_kind) VALUES(?1,?2,?3,'queued',?4,?5,?6,?7,?8,?9,?10)", params![sid,group,now(),nonempty(&req.title),prepared.caption,prepared.lyrics,seed,prepared.params.to_string(),folder,prepared.capabilities.output_kind.as_str()])?;
             ids.push(sid);
         }
         tx.commit()?;
@@ -559,17 +470,20 @@ impl Database {
     pub fn busy(&self) -> Result<bool> {
         Ok(self.lock().query_row(
             "SELECT (SELECT COUNT(*) FROM songs WHERE status IN ('running','queued'))
-                + (SELECT COUNT(*) FROM song_renditions WHERE status IN ('running','queued'))",
+                + (SELECT COUNT(*) FROM song_renditions WHERE status IN ('running','queued'))
+                + (SELECT COUNT(*) FROM training_samples WHERE status IN ('running','queued'))",
             [],
             |r| r.get::<_, u32>(0),
         )? > 0)
     }
 
+    /// The parameters of everything that a music model still has to generate.
     pub(crate) fn pending_song_params(&self) -> Result<Vec<Value>> {
         let con = self.lock();
         let mut stmt = con.prepare(
             "SELECT params FROM songs WHERE status IN ('running','queued')
-                 OR id IN (SELECT song_id FROM song_renditions WHERE status IN ('running','queued'))",
+                 OR id IN (SELECT song_id FROM song_renditions WHERE status IN ('running','queued'))
+             UNION ALL SELECT params FROM training_samples WHERE status IN ('running','queued')",
         )?;
         let rows = stmt.query_map([], |row| parse_json(row.get(0)?))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)

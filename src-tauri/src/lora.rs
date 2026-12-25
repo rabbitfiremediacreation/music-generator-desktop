@@ -12,6 +12,8 @@ use std::{
 
 mod catalog;
 pub(crate) mod commands;
+#[cfg(test)]
+pub(crate) mod fixtures;
 mod flash;
 mod gguf_weights;
 mod heartmula;
@@ -60,6 +62,10 @@ impl PartialEq for LoraUse {
 }
 
 impl LoraUse {
+    pub(crate) fn new(id: String, scale: f64) -> Self {
+        Self { id, scale }
+    }
+
     pub(crate) fn scale(&self) -> f64 {
         self.scale
     }
@@ -107,6 +113,8 @@ pub(crate) struct Adapter {
     yue_stage: Option<yue2::Stage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     minimax_stage: Option<minimax::Stage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    trained: Option<local::Trained>,
     bytes: u64,
     weights_sha256: String,
     config_sha256: String,
@@ -208,6 +216,7 @@ pub(crate) struct Installed {
     verified: bool,
 }
 
+/// The adapters that are offered for songs.
 pub(crate) fn installed(models: &Path, verifier: &ModelVerifier) -> Vec<Installed> {
     let root = models.join(MODEL_FOLDER);
     if checked(&root, true).is_err() {
@@ -220,7 +229,9 @@ pub(crate) fn installed(models: &Path, verifier: &ModelVerifier) -> Vec<Installe
         .flatten()
         .filter_map(|entry| {
             let id = entry.file_name().into_string().ok()?;
-            let adapter = read(models, &id).ok()?;
+            let adapter = read(models, &id)
+                .ok()
+                .filter(|adapter| !adapter.is_candidate())?;
             Some(Installed {
                 verified: adapter.verified(&entry.path(), verifier),
                 adapter,
@@ -382,6 +393,20 @@ pub(crate) fn saved(
         return Err(message("lora_missing"));
     }
     Ok(Some((adapter, requested)))
+}
+
+/// Put the adapter a request asks for into its parameters, as it is installed now.
+pub(crate) fn store(
+    data: &Path,
+    models: &Path,
+    selection: &Selection,
+    params: &mut serde_json::Value,
+    requested: &LoraUse,
+) -> Result<Adapter> {
+    let adapter = resolve(data, models, selection, requested)?;
+    params["lora"] = serde_json::to_value(requested)?;
+    params["lora_adapter"] = serde_json::to_value(&adapter)?;
+    Ok(adapter)
 }
 
 pub(crate) fn store_nar(

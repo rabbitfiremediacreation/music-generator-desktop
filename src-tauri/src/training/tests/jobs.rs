@@ -1,4 +1,5 @@
 mod checks;
+mod comparison;
 mod lifecycle;
 mod outcomes;
 mod reference;
@@ -142,7 +143,7 @@ impl Lab {
         let Some(Work::Train(id)) = self.db().claim_work().unwrap() else {
             panic!("no training was waiting");
         };
-        operation.start_song(&id);
+        operation.start_private(&id);
         let notify = |progress| shown.lock().unwrap().extend(progress);
         jobs::run(self.state(), &id, &operation, notify).await;
         shown.into_inner().unwrap()

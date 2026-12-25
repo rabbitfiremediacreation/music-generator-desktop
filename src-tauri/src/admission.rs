@@ -316,7 +316,11 @@ pub(crate) fn generation_policy(
 }
 
 /// Check that the license, engine and files of a profile allow new songs.
-fn ensure_usable(state: &AppState, settings: &Settings, selection: &Selection) -> Result<()> {
+pub(crate) fn ensure_usable(
+    state: &AppState,
+    settings: &Settings,
+    selection: &Selection,
+) -> Result<()> {
     let hardware = crate::hardware::inspect();
     catalog::catalog().ensure_allowed(selection, settings.expert_mode, Some(hardware))?;
     catalog::ensure_runtime(selection, &state.resources, &state.db.root)?;

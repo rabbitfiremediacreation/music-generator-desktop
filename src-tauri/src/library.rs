@@ -67,6 +67,8 @@ impl Database {
             JOIN songs s ON s.id=m.song_id WHERE m.status IN ('queued','separating','rendering')
             UNION ALL SELECT t.id,iif(t.status='queued','queued','running'),t.phase,d.name,'training',NULL,NULL,t.queued_at,t.rowid FROM training_jobs t
             JOIN training_datasets d ON d.id=t.dataset_id WHERE t.status IN ('queued','running','stopping')
+            UNION ALL SELECT p.id,p.status,NULL,d.name,'comparison',NULL,NULL,p.created_at,p.rowid FROM training_samples p
+            JOIN training_jobs t ON t.id=p.job_id JOIN training_datasets d ON d.id=t.dataset_id WHERE p.status IN ('queued','running')
         ) ORDER BY created_at,position")?;
         let rows = stmt
             .query_map([], |row| {
@@ -84,7 +86,8 @@ impl Database {
         Ok(rows)
     }
 
-    /// Read terminal jobs separately from the active queue snapshot.
+    /// Read terminal jobs separately from the active queue snapshot. Listening comparisons are left
+    /// out: their results only exist beside the training.
     pub(crate) fn completed_work(&self, offset: u32) -> Result<Value> {
         const PAGE: usize = 25;
         let con = self.lock();
@@ -132,10 +135,11 @@ impl Database {
         self.summary(&self.active_work()?)
     }
 
-    /// The queue as phones and agents may see it. They have no access to trainings.
+    /// The queue as phones and agents may see it. They have no access to trainings and
+    /// their listening comparisons.
     pub(crate) fn shared_queue(&self) -> Result<Value> {
         let mut rows = self.active_work()?;
-        rows.retain(|row| row["kind"] != "training");
+        rows.retain(|row| row["kind"] != "training" && row["kind"] != "comparison");
         self.summary(&rows)
     }
 

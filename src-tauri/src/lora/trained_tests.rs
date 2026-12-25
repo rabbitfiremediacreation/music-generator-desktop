@@ -36,6 +36,7 @@ fn describe(folder: &Path) -> Adapter {
         base_revision: declared["revision"].as_str().map(str::to_owned),
         yue_stage: None,
         minimax_stage: None,
+        trained: None,
         bytes: (weights.len() + config.len()) as u64,
         weights_sha256: id.clone(),
         config_sha256: digest(&config),

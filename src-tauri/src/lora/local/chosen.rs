@@ -1,6 +1,6 @@
 //! The adapter files the user chose. They may be links, as in the Hugging Face cache, and
 //! another program may still be writing to them.
-use super::{flash, CONFIG, WEIGHTS};
+use super::{base::Base, CONFIG, WEIGHTS};
 use crate::{
     error::{message, Error, Result},
     lora::{hub::MAX_CONFIG, tensors::invalid},
@@ -53,6 +53,7 @@ pub(super) struct Chosen {
     configured: Option<Original>,
     pub config: Vec<u8>,
     pub name: String,
+    pub base: Base,
 }
 
 impl Chosen {
@@ -71,18 +72,22 @@ impl Chosen {
             Some((file, config)) => (Some(file), config),
             None => (None, NO_CONFIG.into()),
         };
+        let name = name_of(&path);
+        let weights = Original::find(path)
+            .map_err(|_| message("path_access"))?
+            .ok_or_else(invalid)?;
+        let base = Base::of(&weights.path, &parsed(&config)?).map_err(readable_source)?;
         let chosen = Self {
-            name: name_of(&path),
-            weights: Original::find(path)
-                .map_err(|_| message("path_access"))?
-                .ok_or_else(invalid)?,
+            name,
+            weights,
             configured,
             config,
+            base,
         };
-        match chosen.verify(chosen.weights()) {
-            Err(Error::Io(_)) => Err(message("path_access")),
-            checked => checked.map(|()| chosen),
-        }
+        chosen
+            .verify(chosen.weights())
+            .map_err(readable_source)
+            .map(|()| chosen)
     }
 
     pub fn weights(&self) -> &Path {
@@ -91,8 +96,13 @@ impl Chosen {
 
     /// Check `weights`, the original or a copy, together with the configuration.
     pub fn verify(&self, weights: &Path) -> Result<()> {
-        let config: Value = serde_json::from_slice(&self.config).map_err(|_| no_configuration())?;
-        flash::verify(weights, &config)
+        self.base.verify(weights, &parsed(&self.config)?)
+    }
+
+    /// Check a copy against the installed model it belongs to.
+    pub fn ensure_fits(&self, models: &Path, weights: &Path) -> Result<()> {
+        let config = parsed(&self.config)?;
+        self.base.ensure_fits(models, weights, &config)
     }
 
     /// Refuse a copy whose originals were written to since they were opened: it may mix two
@@ -104,6 +114,18 @@ impl Chosen {
             .then_some(())
             .ok_or_else(|| message("flash_lora_changing"))
     }
+}
+
+/// The chosen file itself could not be read.
+fn readable_source(error: Error) -> Error {
+    match error {
+        Error::Io(_) => message("path_access"),
+        error => error,
+    }
+}
+
+fn parsed(config: &[u8]) -> Result<Value> {
+    serde_json::from_slice(config).map_err(|_| no_configuration())
 }
 
 fn no_configuration() -> Error {
@@ -150,7 +172,7 @@ fn name_of(weights: &Path) -> String {
     readable(&name.unwrap_or_default().to_string_lossy())
 }
 
-fn readable(name: &str) -> String {
+pub(super) fn readable(name: &str) -> String {
     let name: String = name
         .chars()
         .filter(|character| !character.is_control())

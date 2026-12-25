@@ -135,6 +135,7 @@ async fn register_fixture(
         config_sha256: hashes[0].clone(),
         yue_stage: None,
         minimax_stage: None,
+        trained: None,
     };
     std::fs::write(
         folder.join(lora::MANIFEST),

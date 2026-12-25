@@ -15,6 +15,7 @@ mod master;
 mod output;
 mod progress;
 mod rendition;
+mod sample;
 use progress::{render_percent, Milestones, RENDERED_PERCENT};
 
 #[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
@@ -128,8 +129,20 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
                 state.master_tracks_changed(&app);
                 continue;
             }
+            Some(Work::Sample(id)) => {
+                operation.start_private(&id);
+                state.training_changed(&app);
+                let _awake = crate::power::KeepAwake::new();
+                let report = |progress, percent| {
+                    report_progress(&state, &app, &operation, progress, percent)
+                };
+                sample::run(&state, &id, &operation, report).await;
+                drop(operation);
+                state.training_changed(&app);
+                continue;
+            }
             Some(Work::Train(id)) => {
-                operation.start_song(&id);
+                operation.start_private(&id);
                 let _awake = crate::power::KeepAwake::new();
                 let notify = |progress: Option<JobProgress>| {
                     if let Some(progress) = progress {
