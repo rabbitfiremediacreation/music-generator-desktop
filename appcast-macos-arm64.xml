@@ -5,20 +5,20 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.0</title>
-      <sparkle:version>802</sparkle:version>
+      <sparkle:version>806</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-792</h2>
+      <description><![CDATA[<h2>Changes since develop-802</h2>
 <ul>
-<li>Leere Bibliothek bei aktivem Filter erklären (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/574">#574</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/379">#379 Windows 11: Abgeschlossene Remixe erst nach App-Neustart in der Bibliothek sichtbar</a></li>
-<li>Flash Native MLX 4-bit ab 16 GB Arbeitsspeicher anbieten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/578">#578</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/505">#505 ACE Music v1 Flash auf dem Mac ohne die Python-Runtime im Alltag prüfen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/179">#179 Testbefunde Develop Build 251 auf M4 / 16 GB</a></li>
-<li>Arbeitsordner nach einem Absturz beim nächsten Start aufräumen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/575">#575</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/543">#543 Arbeitsordner eines Songs bleiben nach hartem Beenden der App liegen</a></li>
+<li>Start Flash with DiT 8-bit on Macs with less than 24 GB (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/579">#579</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/505">#505 ACE Music v1 Flash auf dem Mac ohne die Python-Runtime im Alltag prüfen</a></li>
+<li>Ungenutzte Modellmodule entfernen, die nur ihre eigenen Tests nutzten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/577">#577</a>)</li>
+<li>Abhängigkeiten mit bekannten Sicherheitslücken aktualisieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/576">#576</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/17c872601db4b39e604c8e195e67f8217595c30d...f16e296cfd395dd3aeb07936e0906ca51f692e96">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-802/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="kOOZ6blHG7FwDDAmxuBanvjZHd5VGKoTil6m3jQYZg0oPqUl1324j1DaD9QbZ7HBX0HONrGa9b9cnImMS5LHBQ==" length="43792630" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/f16e296cfd395dd3aeb07936e0906ca51f692e96...2063b79f465b0606a81a0f6a5a80d2deaab16e8e">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-806/Music-Generator-0.5.0-macos-arm64.zip" sparkle:edSignature="rHvMrPbv7lddb3+MxrGNjQ89Me3121TvQjygSxdahAjkYh4cZfLXtwNEGEEofEfOoWXDlCDDRItxQYGCTTh8CQ==" length="43798806" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: aDXQxFrWsF9RrjQK6KoSSdO8BWKWpANBSSyc/+6/jGTHa6Nn9HFHlkRWVFQlaIesJ5yqWexzrphYpttvHL9mCA==
-length: 2475
+edSignature: FseeYK/qLizvM3T2UXcGouyz+H1hnRR3qLVJE+HMwVwOZdexs80mM9UPNJFLttgA0yn3tq93IftHkbNVpEgSAg==
+length: 2000
 -->
