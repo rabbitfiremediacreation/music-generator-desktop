@@ -20,7 +20,7 @@ mod low_end;
 mod makeup;
 pub(crate) mod maximizer;
 mod memo;
-mod oversample;
+pub(crate) mod oversample;
 pub(crate) mod own_curves;
 mod plan;
 mod preset;

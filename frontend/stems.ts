@@ -171,6 +171,8 @@ export interface Track {
   fx?: Partial<ChannelFx>; gain_off?: boolean; export?: boolean;
   dynamic_eq?: DynamicEqSettings;
   sends?: FxSlots<number>;
+  /** Pitch shift of a vocal track. Left out when neutral. */
+  detune_cents?: number;
 }
 export type MaximizerMode = "off" | "adaptive" | "clip" | "bands";
 export interface MaximizerSettings { mode: MaximizerMode; gain_db: number }
