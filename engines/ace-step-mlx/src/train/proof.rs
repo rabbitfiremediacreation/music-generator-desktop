@@ -1,14 +1,18 @@
 //! Checks against the Python reference. They need its files and a GPU.
 //!
-//! `ACE_BASE` is the models folder of the app, `ACE_ADAPTER` a trained adapter and
-//! `ACE_REFERENCE` the folder `reference.py` wrote.
+//! `ACE_BASE` is the models folder of the app, `ACE_MODEL` the family of the model if it is not SFT,
+//! `ACE_ADAPTER` an adapter trained on it and `ACE_REFERENCE` the folder `reference.py` wrote.
 
 use super::{draw::Draw, lesson::Teacher};
 use crate::{
-    base::Base,
+    base::{Base, Model},
     gguf::Gguf,
-    model::{adapter, weights::PRECISION, Decoder, Song},
-    prepare::{Conditioner, Prepared, Words},
+    model::{
+        adapter,
+        weights::{Weights, PRECISION},
+        Decoder, Song,
+    },
+    prepare::{timbre, Conditioner, Prepared, Words},
 };
 use mlx_rs::{transforms::eval, Array, Dtype};
 use std::{collections::HashMap, path::PathBuf, rc::Rc, time::Instant};
@@ -18,6 +22,12 @@ fn place(name: &str) -> PathBuf {
     std::env::var_os(name)
         .unwrap_or_else(|| panic!("{name} is not set"))
         .into()
+}
+
+fn base() -> Base {
+    let family = std::env::var("ACE_MODEL").ok();
+    let model = Model::find(family.as_deref()).unwrap();
+    Base::find(&place("ACE_BASE"), model).unwrap()
 }
 
 fn precision() -> Dtype {
@@ -44,9 +54,10 @@ fn distance(value: &Array, right: &Array) -> f64 {
     (square(&(value - right)) / square(right)).sqrt()
 }
 
-fn tensors(file: &HashMap<String, Array>, prefix: &str) -> Vec<Array> {
+/// The tensors of the first `pairs` pairs.
+fn tensors(file: &HashMap<String, Array>, prefix: &str, pairs: usize) -> Vec<Array> {
     let sides = |name: String| ["A", "B"].map(|side| format!("{prefix}{name}.lora_{side}.weight"));
-    let names = adapter::names().flat_map(sides);
+    let names = adapter::names().take(pairs).flat_map(sides);
     names
         .map(|name| file.get(&name).unwrap_or_else(|| panic!("{name}")).clone())
         .collect()
@@ -54,20 +65,37 @@ fn tensors(file: &HashMap<String, Array>, prefix: &str) -> Vec<Array> {
 
 const PREFIX: &str = "base_model.model.";
 
+/// The files `reference.py` wrote, one per draw.
+fn references() -> Vec<PathBuf> {
+    let files = std::fs::read_dir(place("ACE_REFERENCE")).unwrap();
+    let mut files: Vec<PathBuf> = files.map(|entry| entry.unwrap().path()).collect();
+    files.sort();
+    files
+}
+
+/// Only the larger models read the timbre with a learned token. A mistake there changes what the
+/// adapter learns without any error.
+#[test]
+#[ignore = "needs the model and the reference"]
+fn the_timbre_of_silence_matches_the_reference() {
+    let weights = Weights::open(&base().decoder, precision()).unwrap();
+    let reference = Array::load_safetensors(&references()[0]).unwrap();
+    let apart = distance(&timbre(&weights).unwrap(), &reference["timbre"]);
+    println!("timbre {:.4} %", 100.0 * apart);
+    assert!(apart < 0.01);
+}
+
 #[test]
 #[ignore = "needs the model, an adapter and the reference"]
 fn gradients_match_the_reference() {
-    let base = Base::find(&place("ACE_BASE")).unwrap();
+    let base = base();
     let decoder = Rc::new(Decoder::open(&base.decoder, precision()).unwrap());
     let weights = place("ACE_ADAPTER").join("adapter_model.safetensors");
-    let tensors_now = tensors(&Array::load_safetensors(weights).unwrap(), PREFIX);
+    let adapter = Array::load_safetensors(weights).unwrap();
+    assert_eq!(adapter.len(), 2 * decoder.pairs());
+    let tensors_now = tensors(&adapter, PREFIX, decoder.pairs());
     let mut teacher = Teacher::new(decoder.clone(), 2.0);
-    let mut files: Vec<PathBuf> = std::fs::read_dir(place("ACE_REFERENCE"))
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .collect();
-    files.sort();
-    for file in files {
+    for file in references() {
         let reference = Array::load_safetensors(&file).unwrap();
         let song = Song {
             context: reference["context"].clone(),
@@ -84,7 +112,7 @@ fn gradients_match_the_reference() {
         let (loss, gradients) = teacher.gradients(&tensors_now, &draw).unwrap();
         eval(gradients.iter().chain([&loss])).unwrap();
         let seconds = start.elapsed().as_secs_f64();
-        let right = tensors(&reference, &format!("grad.{PREFIX}"));
+        let right = tensors(&reference, &format!("grad.{PREFIX}"), decoder.pairs());
         let pairs = gradients.iter().zip(&right);
         let (mut error, mut whole) = (0.0, 0.0);
         let mut each = Vec::new();
@@ -95,7 +123,7 @@ fn gradients_match_the_reference() {
             each.push(((difference / size).sqrt(), index));
         }
         each.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let names: Vec<String> = adapter::names().collect();
+        let names: Vec<String> = adapter::names().take(decoder.pairs()).collect();
         println!(
             "{} loss {:.6} right {:.6} gradients {:.4} % median {:.4} % seconds {seconds:.3}",
             file.file_name().unwrap().to_string_lossy(),
@@ -132,7 +160,7 @@ fn gradients_match_the_reference() {
 fn prepared_recordings_match_the_reference() {
     let request = std::fs::read(place("ACE_REQUEST")).unwrap();
     let request = Request::parse(&request).unwrap();
-    let base = Base::find(&place("ACE_BASE")).unwrap();
+    let base = base();
     let conditioner = Conditioner::open(&base).unwrap();
     let files = std::fs::read_dir(place("ACE_CACHE")).unwrap();
     let files = files.map(|entry| Prepared::load(&entry.unwrap().path()).unwrap());
@@ -166,7 +194,7 @@ fn prepared_recordings_match_the_reference() {
 #[test]
 #[ignore = "needs the model and the published tokenizer.json"]
 fn texts_are_cut_like_by_the_published_tokenizer() {
-    let base = Base::find(&place("ACE_BASE")).unwrap();
+    let base = base();
     let words = Words::open(&mut Gguf::open(&base.text_encoder).unwrap()).unwrap();
     let published = tokenizers::Tokenizer::from_file(place("ACE_TOKENIZER")).unwrap();
     let texts = [

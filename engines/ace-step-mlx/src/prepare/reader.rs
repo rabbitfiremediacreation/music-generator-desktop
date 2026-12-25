@@ -33,7 +33,7 @@ pub struct Reader {
 const TIMBRE_TOKEN_MARK: &str = "acestep.encoder_hidden_size";
 
 /// The timbre of silence, which is the first thing its encoder returns.
-fn timbre(weights: &Weights) -> Result<Array> {
+pub fn timbre(weights: &Weights) -> Result<Array> {
     let input = Projection::load(weights, "encoder.timbre_encoder.embed_tokens")?;
     let encoder = Transformer::load(weights, "encoder.timbre_encoder.", TIMBRE_DEPTH)?;
     let silence = model::silence(weights)?.index((.., ..1));

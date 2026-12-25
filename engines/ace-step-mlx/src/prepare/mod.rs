@@ -17,7 +17,7 @@ use training_kit::{
     wav::{Stereo, RATE},
 };
 #[cfg(test)]
-pub use words::Words;
+pub use {reader::timbre, words::Words};
 
 /// Names of the Python trainer's cache.
 const LATENTS: &str = "target_latents";
