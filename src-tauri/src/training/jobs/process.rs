@@ -80,7 +80,7 @@ pub(super) async fn train(
     listener: &mut impl Listener,
 ) -> Result<Outcome> {
     // Not below the supervisor, which would kill the trainer once its input is closed. It has to
-    // save its last step first, and it ends its own engine.
+    // save its last step first.
     let mut command = probe_command(&installation.program)?;
     command
         .envs(model_access(Some(&installation.base))?)

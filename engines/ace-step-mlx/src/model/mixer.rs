@@ -11,8 +11,8 @@ pub struct Mixer {
 }
 
 impl Mixer {
-    pub fn load(weights: &mut Weights, name: &str) -> Result<Self> {
-        let mut take = |part: &str| Matrix::load(weights, &format!("{name}.{part}_proj"));
+    pub fn load(weights: &Weights, name: &str) -> Result<Self> {
+        let take = |part: &str| Matrix::load(weights, &format!("{name}.{part}_proj"));
         Ok(Self {
             gate: take("gate")?,
             up: take("up")?,
@@ -23,9 +23,5 @@ impl Mixer {
     pub fn forward(&self, x: &Array) -> error::Result<Array> {
         let gate = nn::silu(self.gate.forward(x)?)?;
         self.down.forward(&(gate * self.up.forward(x)?))
-    }
-
-    pub fn arrays(&self) -> [&Array; 3] {
-        [&self.gate, &self.up, &self.down].map(Matrix::array)
     }
 }

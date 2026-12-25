@@ -28,7 +28,6 @@ pub(super) fn is_plugin(path: &Path) -> bool {
                 | "text2midi-runner"
                 | "stem-runner"
                 | "trainer"
-                | "ace-train"
         )
     )
 }

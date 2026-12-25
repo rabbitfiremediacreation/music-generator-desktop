@@ -1,9 +1,9 @@
 //! The two spectrograms the encoder reads, as `[1, time, frequency, planes]`.
 
-use super::wav::Stereo;
 use anyhow::Result;
 use mlx_rs::{fft::rfft, ops, ops::indexing::IndexOp, Array, Dtype};
 use std::f32::consts::{FRAC_1_SQRT_2, TAU};
+use training_kit::wav::Stereo;
 
 /// Samples between two columns.
 const HOP: i32 = 480;

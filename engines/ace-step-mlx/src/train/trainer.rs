@@ -1,18 +1,21 @@
 //! The training loop.
 
 use super::{
-    checkpoints::Checkpoints,
+    adapter as saved,
     draw::{self, Draw, Recording},
-    events::{Code, Event, Failure, Phase},
     lesson::Teacher,
     optimizer::Optimizer,
-    request::Options,
-    stop,
 };
 use crate::model::{adapter, Decoder};
 use anyhow::{ensure, Result};
 use mlx_rs::{transforms::async_eval, Array};
 use std::rc::Rc;
+use training_kit::{
+    checkpoints::Checkpoints,
+    events::{Code, Event, Failure, Phase},
+    request::Options,
+    stop,
+};
 
 /// Everything a step changes and what it needs for that.
 pub struct Trainer {
@@ -61,7 +64,20 @@ impl Trainer {
 
     /// Go on from the newest saved step, if there is one.
     pub fn restore(&mut self, checkpoints: &Checkpoints) -> Result<()> {
-        checkpoints.restore(&mut self.tensors, &mut self.optimizer)
+        if let Some(newest) = checkpoints.latest() {
+            self.tensors = saved::load(&newest.weights)?;
+            self.optimizer.restore(&newest.optimizer, newest.step)?;
+        }
+        Ok(())
+    }
+
+    fn save(&self, checkpoints: &Checkpoints) -> Result<()> {
+        checkpoints.save(
+            self.optimizer.taken,
+            &saved::config(self.options.rank, self.options.alpha),
+            |file| saved::save(&self.tensors, file),
+            |file| self.optimizer.save(file),
+        )
     }
 
     /// The loss of one draw and its gradients, as this draw's share of a batch.
@@ -128,7 +144,7 @@ impl Trainer {
             completed += 1;
             progress(completed, Some(loss));
             if save {
-                checkpoints.save(&self.tensors, &self.optimizer)?;
+                self.save(checkpoints)?;
             }
         }
         Ok(true)

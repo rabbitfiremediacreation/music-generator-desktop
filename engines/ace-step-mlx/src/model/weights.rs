@@ -1,41 +1,43 @@
 //! Frozen tensors of the published checkpoint.
 
-use anyhow::{Context, Result};
+use crate::gguf::Gguf;
+use anyhow::Result;
 use mlx_rs::{
     error, fast, ops,
     transforms::{custom_vjp, Function},
     Array, Dtype,
 };
-use std::{collections::HashMap, path::Path, slice};
+use std::{path::Path, slice};
 
 const EPSILON: f32 = 1e-6;
 /// What the products of large matrices compute with. Its steps are eight times finer than those of
 /// BF16, and the M5 has units for both. Its small range does not matter, see `product`.
 pub const PRECISION: Dtype = Dtype::Float16;
 
-/// Tensors of one safetensors file. MLX reads a tensor only when it is used, so the parts of the
-/// file nobody takes cost nothing.
+/// Tensors of one model file.
 pub struct Weights {
-    tensors: HashMap<String, Array>,
+    file: Gguf,
     /// What the large matrices compute with. Everything between them is FP32.
     precision: Dtype,
 }
 
 impl Weights {
     pub fn open(path: &Path, precision: Dtype) -> Result<Self> {
-        let tensors = Array::load_safetensors(path)
-            .with_context(|| format!("Could not read {}", path.display()))?;
-        Ok(Self { tensors, precision })
+        Ok(Self {
+            file: Gguf::open(path)?,
+            precision,
+        })
     }
 
-    fn take_as(&mut self, name: &str, precision: Dtype) -> Result<Array> {
-        let tensor = self.tensors.remove(name);
-        let tensor = tensor.with_context(|| format!("The model file lacks {name}"))?;
-        Ok(tensor.as_dtype(precision)?)
+    /// Convert at once, so that only one tensor at a time needs memory twice.
+    fn take_as(&self, name: &str, precision: Dtype) -> Result<Array> {
+        let tensor = self.file.tensor(name)?.as_dtype(precision)?;
+        tensor.eval()?;
+        Ok(tensor)
     }
 
     /// A tensor in FP32.
-    pub fn take(&mut self, name: &str) -> Result<Array> {
+    pub fn take(&self, name: &str) -> Result<Array> {
         self.take_as(name, Dtype::Float32)
     }
 }
@@ -60,8 +62,11 @@ pub struct Matrix {
 }
 
 impl Matrix {
-    pub fn load(weights: &mut Weights, name: &str) -> Result<Self> {
-        let weight = weights.take_as(&format!("{name}.weight"), weights.precision)?;
+    pub fn load(weights: &Weights, name: &str) -> Result<Self> {
+        Self::new(weights.take_as(&format!("{name}.weight"), weights.precision)?)
+    }
+
+    fn new(weight: Array) -> Result<Self> {
         let (forward, backward) = (weight.t(), weight.clone());
         let product = custom_vjp(
             move |x| Ok(vec![product(&x[0], &forward)?]),
@@ -87,7 +92,7 @@ pub struct Projection {
 }
 
 impl Projection {
-    pub fn load(weights: &mut Weights, name: &str) -> Result<Self> {
+    pub fn load(weights: &Weights, name: &str) -> Result<Self> {
         Ok(Self {
             weight: weights.take(&format!("{name}.weight"))?,
             bias: weights.take(&format!("{name}.bias"))?,
@@ -103,16 +108,12 @@ impl Projection {
 pub struct Norm(Array);
 
 impl Norm {
-    pub fn load(weights: &mut Weights, name: &str) -> Result<Self> {
+    pub fn load(weights: &Weights, name: &str) -> Result<Self> {
         Ok(Self(weights.take(&format!("{name}.weight"))?))
     }
 
     pub fn forward(&self, x: &Array) -> error::Result<Array> {
         fast::rms_norm(x, Some(&self.0), EPSILON)
-    }
-
-    pub fn array(&self) -> &Array {
-        &self.0
     }
 }
 
@@ -137,12 +138,7 @@ mod tests {
         let exact = weight.as_dtype(Dtype::Float32).unwrap();
         let x = values([8, 32], 2) * Array::from_f32(1e6);
         let gradient = values([8, 48], 3) * Array::from_f32(1e-12);
-        let tensors = HashMap::from([("test.weight".to_owned(), weight)]);
-        let mut weights = Weights {
-            tensors,
-            precision: PRECISION,
-        };
-        let matrix = Matrix::load(&mut weights, "test").unwrap();
+        let matrix = Matrix::new(weight).unwrap();
         let forward = |x: &[Array]| Ok(vec![matrix.forward(&x[0])?]);
         let (outputs, gradients) =
             fallible_vjp(forward, slice::from_ref(&x), slice::from_ref(&gradient)).unwrap();

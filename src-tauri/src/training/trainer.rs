@@ -4,6 +4,7 @@ mod weights;
 use crate::{
     catalog::Asset,
     error::{message, Result},
+    mlx_build::native_program,
     state::AppState,
 };
 use std::path::PathBuf;
@@ -33,7 +34,8 @@ pub struct Trainer {
     pub learning_rate: f64,
     /// The size of a checkpoint grows with the rank.
     pub checkpoint_bytes_per_rank: u64,
-    /// So does what is only needed to go on, and disappears with the last step.
+    /// So does what is only needed to go on. For a moment there are two of them, and none after the
+    /// training.
     pub state_bytes_per_rank: u64,
     /// The text of the interface about the license of the weights and the adapter.
     pub license: &'static str,
@@ -69,8 +71,8 @@ pub static TRAINERS: [Trainer; 2] = [
         rank: 32,
         alpha: 64,
         learning_rate: 1e-4,
-        checkpoint_bytes_per_rank: 1_400_000,
-        state_bytes_per_rank: 17_000_000,
+        checkpoint_bytes_per_rank: 2_760_000,
+        state_bytes_per_rank: 11_020_000,
         license: "training_license_ace_step",
     },
     Trainer {
@@ -119,7 +121,7 @@ pub(super) fn locate(state: &AppState, trainer: &Trainer) -> Option<Installation
     if let Some(installation) = development(trainer) {
         return Some(installation);
     }
-    let program = state.resources.join(trainer.program?);
+    let program = native_program(&state.resources.join(trainer.program?));
     let base = PathBuf::from(state.db.settings().ok()?.models_dir);
     program.is_file().then(|| Installation {
         program,

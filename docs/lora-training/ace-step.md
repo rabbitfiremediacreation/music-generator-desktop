@@ -1,6 +1,6 @@
 # LoRA-Training für ACE-Step 1.5
 
-Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026, Referenz in Python. In der App trainiert der [eingebaute Trainer](ace-step-nativ.md).
+Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026, Referenz in Python. In der App trainiert der [eingebaute Trainer](ace-step-mlx.md).
 
 Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 SFT**. Der Weg läuft vollständig lokal auf Apple Silicon. Der Code liegt in `scripts/desktop/training-runtime/ace-step/`. Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](README.md).
 
@@ -11,7 +11,7 @@ Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 
 - Derselbe Prompt mit demselben Seed klingt mit LoRA anders. Ohne LoRA ist das Ergebnis vorher und nachher bitgleich.
 - Bei 12 kurzen Aufnahmen übertrugen 400 Schritte den Klang kaum. 1.500 Schritte mit höherer Lernrate übertrugen ihn deutlich, waren aber überangepasst. Ein fallender Verlust allein sagt wenig über das hörbare Ergebnis.
 - Ein unterbrochenes Training liefert nach dem Fortsetzen dieselbe LoRA, Bit für Bit.
-- `ace-train` erreicht Ähnliches ohne Python und steckt als [eingebauter Trainer](ace-step-nativ.md) in der App ([Vergleich](#ace-train-als-ersatz-für-den-python-trainer)). Der Python-Trainer bleibt als Referenz.
+- In der App trainiert [`ace-step-mlx`](ace-step-mlx.md), schneller und ohne Python. Der Python-Trainer bleibt als Referenz.
 
 ## Festgelegte Versionen
 
@@ -132,11 +132,9 @@ Einer der Testläufe stürzte nach dem fertigen Ergebnis beim Beenden von Python
 
 ## ace-train als Ersatz für den Python-Trainer
 
-> Umgesetzt: Die App bringt `ace-train` auf Macs mit Apple Silicon mit. Wie es eingebunden ist und was der fertige Trainer misst, steht in [ace-step-nativ.md](ace-step-nativ.md). Dieser Abschnitt ist der Vergleich davor, der Python-Trainer bleibt als Referenz.
+> Abgelöst: `ace-train` steckte kurz in der App, bevor [`ace-step-mlx`](ace-step-mlx.md) schneller und mit weniger Speicher dasselbe konnte. Dieser Abschnitt bleibt wegen der Messwerte und **weil Windows und Linux es wieder brauchen könnten:** MLX rechnet nur auf Macs mit Apple Silicon. Vorher muss die [Gradientenprüfung](#gradienten-auf-dem-m5) dort bestehen, siehe [Windows und Linux](#windows-und-linux). Der entfernte Trainer liegt in der Git-Historie unter `engines/ace-trainer`.
 
 `ace-train` aus [HOT-Step-CPP](https://github.com/scragnog/HOT-Step-CPP) (MIT, Commit `8eae140d`) trainiert ACE-Step ohne Python. Verglichen wurde es am 25. Dezember 2026 auf dem M5 Pro mit denselben zwölf Aufnahmen wie oben.
-
-**Empfehlung: ja, ersetzen.** Auf dem M5 ist `GGML_METAL_TENSOR_DISABLE=1` dafür Pflicht. Der Python-Trainer sollte erst wegfallen, wenn eine LoRA aus `ace-train` den Hörvergleich in der App-Engine bestanden hat. Der steht noch aus.
 
 ### Umfang und Basisdatei
 
@@ -221,13 +219,24 @@ Nur gelesen, nichts davon gebaut oder gestartet:
 - Selbst bauen geht mit `-DGGML_CUDA=ON` (CUDA-Toolkit) oder `-DGGML_VULKAN=ON` (Vulkan-SDK mit `glslc`). Die nötigen Rückwärtsoperationen sind in beiden Backends vorhanden.
 - **Vulkan braucht dieselbe Gradientenprüfung wie der M5.** Auf Karten mit fp16 rechnen die F32-Matrixmultiplikationen dort ebenfalls mit halber Genauigkeit. `GGML_VK_DISABLE_F16=1` schaltet das laut Code ab. Ob die Gradienten sonst abweichen, ist offen.
 
-### Was für und gegen den Wechsel spricht
+### Messwerte des eingebauten Trainers
 
-**Dafür:** Die Python-Laufzeit (839 MB) und die getrennten Gewichte (5,9 GB) entfallen. An ihre Stelle treten ein Programm von 8 MB und eine Modelldatei aus unserem Katalog. Dasselbe Programm trainiert auch [YuE2](weitere-modelle.md) und hat fertige Builds für Windows und Linux.
+`ace-train` lief in der App mit Abschnitten bis 32 Sekunden, ohne Tensor-API und mit eigenem Vertrag davor. M5 Pro, 64 GB, Rang 32:
 
-**Dagegen:** Ein Schritt dauert rund 20 % länger, das Training braucht 2,8 GB mehr Speicher, und das Projekt ändert sich schnell. Deshalb Commit festlegen, selbst bauen und die Gradientenprüfung bei jedem Wechsel des Commits oder Backends wiederholen.
+| Messung | Ergebnis |
+| --- | --- |
+| Schritt mit 20, 60 und 240 Sekunden langer Aufnahme | 0,5 s, 0,8 s, 0,75 s |
+| Höchster Speicherbedarf | 9,7 GB, entsteht beim Laden |
+| 1.500 Schritte mit zwölf Aufnahmen | 12,5 min |
+| Verlust, trainierte und zurückgehaltene Aufnahmen | 0,102 (−62 %) und 0,379 (+28 %) |
+| Rang 32 mit künstlicher Obergrenze wie auf einem Mac mit 16 GB | läuft in zwei Segmenten, 7,2 GB auf der Grafikeinheit, 0,9 s je Schritt |
+| Rang 256 mit derselben Obergrenze | `out_of_memory`, es fehlen 472 MB |
 
-**Noch offen:** Hörvergleich über `ace-server`, ganze Songs, `train-lm`, XL, Macs vor dem M5 und mit weniger Speicher sowie jeder Lauf unter Windows und Linux.
+Bei einem neuen Einbau zählt außerdem:
+
+- `ace-train` exportiert von sich aus die Epoche mit dem kleinsten Verlust. Der Trainer ließ es deshalb bis zu jedem Zwischenstand laufen und dort pausieren. Jeder Neustart kostete rund 2,5 Sekunden.
+- Es steigert die Lernrate über mindestens 50 Schritte, höchstens über die Hälfte des Trainings. Bei kurzen Trainings ist das viel.
+- Das Projekt ändert sich schnell. Der Commit gehört festgelegt, und die Gradientenprüfung zu jedem Wechsel von Commit oder Backend.
 
 ## Lizenzen und Daten
 

@@ -7,8 +7,7 @@ use super::{
     weights::{Norm, Weights},
 };
 use anyhow::Result;
-use mlx_rs::{error, ops, transforms::checkpoint, Array};
-use std::{rc::Rc, slice};
+use mlx_rs::{error, ops, Array};
 
 /// How the time shifts, scales and gates one part of a layer.
 struct Modulation {
@@ -48,7 +47,7 @@ pub struct Layer {
 }
 
 impl Layer {
-    pub fn load(weights: &mut Weights, name: &str) -> Result<Self> {
+    pub fn load(weights: &Weights, name: &str) -> Result<Self> {
         Ok(Self {
             own_norm: Norm::load(weights, &format!("{name}.self_attn_norm"))?,
             own: Attention::load(weights, &format!("{name}.self_attn"))?,
@@ -85,44 +84,7 @@ impl Layer {
         Ok(mixer.leave(&x, self.mixer.forward(&read)?))
     }
 
-    /// The same as `forward`, but computed a second time for the gradients instead of keeping
-    /// everything they need until then.
-    pub fn forward_sparingly(
-        self: &Rc<Self>,
-        x: &Array,
-        time: &Array,
-        texts: &Array,
-        mask: Option<&Array>,
-        adapter: &Adapter,
-    ) -> error::Result<Array> {
-        let layer = self.clone();
-        let (time, texts, mask) = (time.clone(), texts.clone(), mask.cloned());
-        let (factor, keys, first) = (adapter.factor, adapter.keys.cloned(), adapter.first);
-        let twice = checkpoint(move |inputs| {
-            let adapter = Adapter {
-                tensors: &inputs[1..],
-                factor,
-                keys: keys.as_ref(),
-                first,
-            };
-            let x = layer.forward(&inputs[0], &time, &texts, mask.as_ref(), &adapter)?;
-            Ok(vec![x])
-        })?;
-        let inputs = [slice::from_ref(x), adapter.tensors].concat();
-        Ok(twice.apply(&inputs)?.remove(0))
-    }
-
     pub fn shapes(&self) -> impl Iterator<Item = [i32; 2]> {
         self.own.shapes().into_iter().chain(self.cross.shapes())
-    }
-
-    pub fn arrays(&self) -> impl Iterator<Item = &Array> {
-        let norms = [&self.own_norm, &self.cross_norm, &self.mixer_norm].map(Norm::array);
-        let others = norms
-            .into_iter()
-            .chain(self.mixer.arrays())
-            .chain([&self.table]);
-        let attentions = self.own.arrays().chain(self.cross.arrays());
-        attentions.chain(others)
     }
 }

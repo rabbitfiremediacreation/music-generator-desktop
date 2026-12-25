@@ -4,60 +4,46 @@
 //! `docs/lora-training`.
 
 mod adapter;
-mod checkpoints;
 mod draw;
-mod events;
-mod files;
 mod graph;
-mod memory;
 mod optimizer;
 #[cfg(test)]
 mod proof;
 mod recordings;
 mod recurrence;
-mod request;
 mod song;
-mod stop;
 
 use crate::{listen, model::language::LanguageModel, tokens::Text, CACHE_LIMIT};
 use adapter::Layout;
 use anyhow::{ensure, Context, Result};
-use checkpoints::Checkpoints;
-use events::{Code, Event, Failure, Phase};
 use graph::Teacher;
 use mlx_rs::{transforms::eval, Array};
 use optimizer::Optimizer;
-use request::{Options, Request};
+use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use song::Song;
-use std::{collections::BTreeMap, path::Path, time::Instant};
+use std::path::{Path, PathBuf};
+use training_kit::{
+    checkpoints::Checkpoints,
+    conclude,
+    events::{Code, Event, Failure, Phase},
+    files, memory,
+    request::{Options, Request},
+    stop,
+    stopwatch::Stopwatch,
+};
 
 /// Files of the language model that shape a training.
 const BASE: [&str; 2] = ["model.safetensors", "loop/weights.safetensors"];
 /// Music tokens of one draw: 30 seconds.
 const STRETCH: usize = 750;
 
-/// Seconds spent in each phase of this process.
-struct Stopwatch {
-    last: Instant,
-    seconds: BTreeMap<Phase, f64>,
-}
-
-impl Stopwatch {
-    fn start() -> Self {
-        Self {
-            last: Instant::now(),
-            seconds: BTreeMap::new(),
-        }
-    }
-
-    fn lap(&mut self, phase: Phase) {
-        let seconds = self.last.elapsed().as_secs_f64();
-        self.last = Instant::now();
-        self.seconds
-            .insert(phase, (seconds * 1000.0).round() / 1000.0);
-    }
+/// What this trainer needs besides the common request.
+#[derive(Deserialize)]
+struct Extra {
+    /// Folder with the files that turn recordings into music tokens.
+    tokenizer: PathBuf,
 }
 
 /// Checksums of `names` in `folder` as one text. All of them have to be there.
@@ -124,18 +110,32 @@ impl Trainer {
         Ok(total)
     }
 
+    /// Go on from the newest saved step, if there is one.
+    fn restore(&mut self, checkpoints: &Checkpoints) -> Result<()> {
+        if let Some(newest) = checkpoints.latest() {
+            self.tensors = self.teacher.layout().load(&newest.weights)?;
+            self.optimizer.restore(&newest.optimizer, newest.step)?;
+        }
+        Ok(())
+    }
+
+    fn save(&self, checkpoints: &Checkpoints) -> Result<()> {
+        let layout = self.teacher.layout();
+        let weights = |file: &Path| {
+            let named = layout.named(&self.tensors);
+            Ok(Array::save_safetensors(named, None, file)?)
+        };
+        checkpoints.save(self.optimizer.taken, &layout.config(), weights, |file| {
+            self.optimizer.save(file)
+        })
+    }
+
     /// Train up to the last step, saving regularly and before a stop. Returns whether it got
     /// there.
     fn run(&mut self, songs: &[Song], checkpoints: &Checkpoints) -> Result<bool> {
         let steps = self.options.steps;
         let progress = |completed: u32, loss| {
-            Event::Progress {
-                phase: Phase::Train,
-                completed: completed as usize,
-                total: steps as usize,
-                loss,
-            }
-            .print();
+            Event::progress(Phase::Train, completed as usize, steps as usize, loss);
         };
         progress(self.optimizer.taken, None);
         while self.optimizer.taken < steps {
@@ -147,7 +147,7 @@ impl Trainer {
             progress(taken, Some(loss));
             let regular = taken.is_multiple_of(self.options.checkpoint_every) || taken == steps;
             if regular || stop::requested() {
-                checkpoints.save(self.teacher.layout(), &self.tensors, &self.optimizer)?;
+                self.save(checkpoints)?;
             }
         }
         Ok(true)
@@ -155,9 +155,9 @@ impl Trainer {
 }
 
 /// Songs as token sequences.
-fn songs(request: &Request, text: &Text, tools: &str) -> Result<Vec<Song>> {
+fn songs(request: &Request, tokenizer: &Path, text: &Text, tools: &str) -> Result<Vec<Song>> {
     let places = recordings::places(request, tools)?;
-    recordings::fill(request, &places)?;
+    recordings::fill(request, tokenizer, &places)?;
     let items = request.items.iter().zip(&places);
     items
         .map(|(item, place)| Song::new(text, item, request.trigger(), &recordings::load(place)?))
@@ -167,16 +167,16 @@ fn songs(request: &Request, text: &Text, tools: &str) -> Result<Vec<Song>> {
 /// Returns whether the training was finished and not stopped.
 fn train(path: &Path) -> Result<bool> {
     let request = std::fs::read(path).map_err(anyhow::Error::from);
-    let request = request
-        .and_then(|bytes| Request::parse(&bytes))
+    let (request, Extra { tokenizer }) = request
+        .and_then(|bytes| Ok((Request::parse(&bytes)?, serde_json::from_slice(&bytes)?)))
         .context(Failure::from(Code::InvalidRequest))?;
     mlx_rs::memory::set_cache_limit(CACHE_LIMIT)?;
-    let mut watch = Stopwatch::start();
+    let mut watch = Stopwatch::default();
     let base = identity(&request.base, &BASE)?;
-    let tokenizer = identity(&request.tokenizer, &listen::FILES)?;
+    let tools = identity(&tokenizer, &listen::FILES)?;
     watch.lap(Phase::Prepare);
     let text = Text::open(&request.base)?;
-    let songs = songs(&request, &text, &format!("{base} {tokenizer}"))?;
+    let songs = songs(&request, &tokenizer, &text, &format!("{base} {tools}"))?;
     let mut identity = Sha256::new();
     songs.iter().for_each(|song| song.identify(&mut identity));
     let songs_identity = format!("{:x}", identity.finalize());
@@ -187,8 +187,7 @@ fn train(path: &Path) -> Result<bool> {
 
     stop::defer();
     let mut trainer = Trainer::new(&request.base, &text, request.options)?;
-    let layout = trainer.teacher.layout();
-    checkpoints.restore(layout, &mut trainer.tensors, &mut trainer.optimizer)?;
+    trainer.restore(&checkpoints)?;
     if !trainer.run(&songs, &checkpoints)? {
         return Ok(false);
     }
@@ -210,17 +209,9 @@ pub fn main(mut arguments: impl Iterator<Item = String>) -> i32 {
     // before its first one.
     std::env::set_var("MLX_ENABLE_TF32", "0");
     stop::listen();
-    let request = match (arguments.next(), arguments.next()) {
-        (Some(request), None) => Ok(request),
+    let ending = match (arguments.next(), arguments.next()) {
+        (Some(request), None) => train(Path::new(&request)),
         _ => Err(Failure::from(Code::InvalidRequest).into()),
     };
-    match request.and_then(|request| train(Path::new(&request))) {
-        Ok(true) => 0,
-        Ok(false) => stop::EXIT_CODE,
-        Err(error) => {
-            eprintln!("flash-mlx: {error:#}");
-            events::report(&error);
-            1
-        }
-    }
+    conclude("flash-mlx", ending)
 }

@@ -1,7 +1,7 @@
 //! How much of a recording survives its latents and its music tokens, rendered by the engine's
 //! own models. Run by hand with real files; the results are for ears, too.
 
-use super::{read, Listener, Stereo};
+use super::Listener;
 use crate::{
     audio,
     condition::Texts,
@@ -20,6 +20,7 @@ use crate::{
 use anyhow::Result;
 use mlx_rs::Array;
 use std::path::{Path, PathBuf};
+use training_kit::wav::{self, Stereo};
 
 #[derive(Default)]
 struct Recorder(Vec<f32>);
@@ -159,7 +160,7 @@ fn recordings_from_their_latents_and_their_tokens() {
     let heard: Vec<_> = files
         .iter()
         .map(|file| {
-            let latents = listener.encoder.encode(read(file).unwrap()).unwrap();
+            let latents = listener.encoder.encode(wav::read(file).unwrap()).unwrap();
             let codes = listener.name(&latents, &caption, INSTRUMENTAL).unwrap();
             (latents, codes)
         })

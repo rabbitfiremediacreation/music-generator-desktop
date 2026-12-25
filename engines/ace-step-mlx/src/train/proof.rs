@@ -1,15 +1,18 @@
 //! Checks against the Python reference. They need its files and a GPU.
 //!
-//! `ACE_BASE` is the folder of the published model, `ACE_ADAPTER` a trained adapter and
+//! `ACE_BASE` is the models folder of the app, `ACE_ADAPTER` a trained adapter and
 //! `ACE_REFERENCE` the folder `reference.py` wrote.
 
 use super::{draw::Draw, lesson::Teacher};
 use crate::{
+    base::Base,
+    gguf::Gguf,
     model::{adapter, weights::PRECISION, Decoder, Song},
-    prepare::{self, Prepared},
+    prepare::{Conditioner, Prepared, Words},
 };
 use mlx_rs::{transforms::eval, Array, Dtype};
 use std::{collections::HashMap, path::PathBuf, rc::Rc, time::Instant};
+use training_kit::{recordings, request::Request};
 
 fn place(name: &str) -> PathBuf {
     std::env::var_os(name)
@@ -54,8 +57,8 @@ const PREFIX: &str = "base_model.model.";
 #[test]
 #[ignore = "needs the model, an adapter and the reference"]
 fn gradients_match_the_reference() {
-    let base = place("ACE_BASE").join("acestep-v15-sft/model.safetensors");
-    let decoder = Rc::new(Decoder::open(&base, precision()).unwrap());
+    let base = Base::find(&place("ACE_BASE")).unwrap();
+    let decoder = Rc::new(Decoder::open(&base.decoder, precision()).unwrap());
     let weights = place("ACE_ADAPTER").join("adapter_model.safetensors");
     let tensors_now = tensors(&Array::load_safetensors(weights).unwrap(), PREFIX);
     let mut teacher = Teacher::new(decoder.clone(), 2.0);
@@ -122,20 +125,21 @@ fn gradients_match_the_reference() {
     );
 }
 
-/// Compares the preparation with the cache of the Python trainer in `ACE_CACHE`, whose recordings
-/// come from the request in `ACE_REQUEST`. The latents differ by the random sample.
+/// Compares the preparation with the cache of an earlier or the Python trainer in `ACE_CACHE`, whose
+/// recordings come from the request in `ACE_REQUEST`.
 #[test]
-#[ignore = "needs the model and a cache of the Python trainer"]
+#[ignore = "needs the model and a cache of another trainer"]
 fn prepared_recordings_match_the_reference() {
     let request = std::fs::read(place("ACE_REQUEST")).unwrap();
-    let request = super::request::Request::parse(&request).unwrap();
-    let conditioner = super::recordings::open(&request.base).unwrap();
+    let request = Request::parse(&request).unwrap();
+    let base = Base::find(&place("ACE_BASE")).unwrap();
+    let conditioner = Conditioner::open(&base).unwrap();
     let files = std::fs::read_dir(place("ACE_CACHE")).unwrap();
     let files = files.map(|entry| Prepared::load(&entry.unwrap().path()).unwrap());
     let files: Vec<Prepared> = files.collect();
-    for item in &request.items {
+    for (index, item) in request.items.iter().enumerate() {
         let start = Instant::now();
-        let recording = prepare::read(&item.audio).unwrap();
+        let recording = recordings::read(item, index).unwrap();
         let prepared = conditioner
             .prepare(&recording, item, request.trigger())
             .unwrap();
@@ -150,9 +154,30 @@ fn prepared_recordings_match_the_reference() {
             .unwrap();
         assert_eq!(nearest.texts.shape(), prepared.texts.shape());
         println!(
-            "latents {:.3} % texts {:.3} % seconds {seconds:.2}",
+            "latents {:.4} % texts {:.4} % seconds {seconds:.2}",
             100.0 * apart(nearest),
             100.0 * distance(&prepared.texts, &nearest.texts),
         );
+    }
+}
+
+/// The tokenizer put together from the model file gives the tokens of the published one in
+/// `ACE_TOKENIZER`.
+#[test]
+#[ignore = "needs the model and the published tokenizer.json"]
+fn texts_are_cut_like_by_the_published_tokenizer() {
+    let base = Base::find(&place("ACE_BASE")).unwrap();
+    let words = Words::open(&mut Gguf::open(&base.text_encoder).unwrap()).unwrap();
+    let published = tokenizers::Tokenizer::from_file(place("ACE_TOKENIZER")).unwrap();
+    let texts = [
+        "# Caption\nzqblip, a calm melody\n\n# Metas\n- bpm: 92\n<|endoftext|>\n",
+        "[Verse]\r\nWir tragen das Licht durch die Straßen der Nacht,\n\n  haben's 1999 geträumt!  ",
+        "Tiến lên 夜空の星 \u{1F3B5}\u{1F469}\u{200D}\u{1F3A4} مرحبا Привіт żółć",
+        "e\u{301}te\u{301} I'LL we've don't\t\tx  \n \n end",
+        "",
+    ];
+    for text in texts {
+        let right = published.encode(text, true).unwrap();
+        assert_eq!(words.encode(text).unwrap(), right.get_ids(), "{text}");
     }
 }

@@ -58,8 +58,10 @@ test("title and PyTorch source edits invalidate exactly their own components", a
   for (const input of ["models", "scripts/desktop", "src-tauri/resources/text2midi"]) {
     await cp(path.join(root, input), path.join(checkout, input), { recursive: true });
   }
-  await cp(path.join(root, "engines/ace-trainer"), path.join(checkout, "engines/ace-trainer"),
-    { recursive: true, filter: file => path.basename(file) !== "target" });
+  for (const crate of ["ace-step-mlx", "flash-mlx/mlx", "training-kit"]) {
+    await cp(path.join(root, "engines", crate), path.join(checkout, "engines", crate),
+      { recursive: true, filter: file => path.basename(file) !== "target" });
+  }
   const { componentRecipes: recipes } = await import(pathToFileURL(path.join(checkout, "scripts/desktop/engine-recipes.mjs")));
   const mac = desktopTarget("macos", "arm64");
   const before = await recipes(mac);

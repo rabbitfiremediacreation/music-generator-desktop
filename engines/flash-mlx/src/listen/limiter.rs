@@ -1,7 +1,7 @@
 //! Turns down peaks near full scale, as the encoder was trained to hear loud masters.
 
-use super::wav::Stereo;
 use std::collections::VecDeque;
+use training_kit::wav::Stereo;
 
 const CEILING: f32 = 0.98;
 /// Samples on each side over which the gain falls and rises again.

@@ -1,10 +1,10 @@
 //! The encoder of the autoencoder: 48 kHz stereo to 25 latents per second.
 
-use super::wav::{Stereo, RATE};
 use crate::model::weights::Weights;
 use anyhow::Result;
 use mlx_rs::{error, nn, ops, ops::indexing::IndexOp, random, transforms::eval, Array, Dtype};
 use std::path::Path;
+use training_kit::wav::{Stereo, RATE};
 
 /// Samples of one latent.
 const FRAME: usize = 1920;
@@ -26,7 +26,7 @@ struct Convolution {
 
 impl Convolution {
     /// The file stores the direction and the length of every output's weights apart.
-    fn load(weights: &mut Weights, name: &str, stride: i32, dilation: i32) -> Result<Self> {
+    fn load(weights: &Weights, name: &str, stride: i32, dilation: i32) -> Result<Self> {
         let length = weights.take(&format!("{name}.weight_g"))?;
         let direction = weights.take(&format!("{name}.weight_v"))?;
         let norm = direction.square()?.sum_axes(&[1, 2], true)?.sqrt()?;
@@ -58,8 +58,8 @@ struct Snake {
 }
 
 impl Snake {
-    fn load(weights: &mut Weights, name: &str) -> Result<Self> {
-        let mut take = |part: &str| -> Result<Array> {
+    fn load(weights: &Weights, name: &str) -> Result<Self> {
+        let take = |part: &str| -> Result<Array> {
             let values = weights.take(&format!("{name}.{part}"))?;
             Ok(values.reshape(&[1, 1, -1])?.exp()?)
         };
@@ -89,10 +89,10 @@ struct Block {
 }
 
 impl Block {
-    fn load(weights: &mut Weights, name: &str, stride: i32) -> Result<Self> {
+    fn load(weights: &Weights, name: &str, stride: i32) -> Result<Self> {
         let units = (1..).zip(DILATIONS).map(|(number, dilation)| {
             let unit = format!("{name}.res_unit{number}");
-            let mut step = |part, dilation| -> Result<Step> {
+            let step = |part, dilation| -> Result<Step> {
                 let snake = Snake::load(weights, &format!("{unit}.snake{part}"))?;
                 let convolution = format!("{unit}.conv{part}");
                 Ok(Step(
@@ -136,7 +136,7 @@ fn piece(recording: &Stereo, start: usize, end: usize) -> Array {
 
 impl Encoder {
     pub fn open(file: &Path) -> Result<Self> {
-        let weights = &mut Weights::open(file, Dtype::Float32)?;
+        let weights = &Weights::open(file, Dtype::Float32)?;
         let blocks = STRIDES.iter().enumerate();
         let blocks = blocks.map(|(index, stride)| {
             Block::load(weights, &format!("encoder.block.{index}"), *stride)

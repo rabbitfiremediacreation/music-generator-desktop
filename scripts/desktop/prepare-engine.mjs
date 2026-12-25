@@ -61,7 +61,7 @@ export async function prepareEngine() {
       if (platform === "macos") await preparePyTorch(engineFolder);
       else await preparePortableText2midi(engineFolder, cache);
     }
-    if (recipes.training && !reusable.has("training")) await prepareTraining(engineFolder, work);
+    if (recipes.training && !reusable.has("training")) await prepareTraining(engineFolder);
     if (recipes["flash-mlx"] && !reusable.has("flash-mlx")) await prepareFlashMlx(engineFolder);
     if (recipes["flash-runtime"] && !reusable.has("flash-runtime")) await prepareFlashRuntime(engineFolder);
     if (magenta && !validMagenta) {

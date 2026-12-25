@@ -35,7 +35,7 @@ fn rotate(x: &Array) -> error::Result<Array> {
 }
 
 impl Attention {
-    pub fn load(weights: &mut Weights, name: &str) -> Result<Self> {
+    pub fn load(weights: &Weights, name: &str) -> Result<Self> {
         let projections = PROJECTIONS.map(|part| Matrix::load(weights, &format!("{name}.{part}")));
         let [query, key, value, output] = projections;
         Ok(Self {
@@ -109,10 +109,5 @@ impl Attention {
             let weight = self.projections[index].array();
             [weight.dim(0), weight.dim(1)]
         })
-    }
-
-    pub fn arrays(&self) -> impl Iterator<Item = &Array> {
-        let norms = [self.query_norm.array(), self.key_norm.array()];
-        self.projections.iter().map(Matrix::array).chain(norms)
     }
 }

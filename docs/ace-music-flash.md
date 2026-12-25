@@ -224,7 +224,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
 | `score.rs`, `score/` | liest die ABC-Partitur, schreibt sie als MIDI, berechnet die Positionen der Songparts und stellt sie um |
-| `system.rs`, `precision.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python, Wahl ihres Builds und ihrer DiT precision |
+| `../mlx_build.rs`, `precision.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python, Wahl ihres Builds und ihrer DiT precision |
 | `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
 
 ## Installation und Offline-Betrieb
@@ -627,7 +627,7 @@ MUSIC_GENERATOR_FLASH=1 node scripts/desktop/verify-bundle.mjs
 | `flash-runtime` | offizielle Runtime (empfohlen). Download 229 MB, installiert 742 MB. |
 | `flash-mlx` | [experimentelle Engine](#experimentelle-engine-ohne-python). Download 14 MB, installiert 50 MB. |
 
-Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_FLASH_XCODE` nennt dafür ein zweites Xcode, die übrigen Engines behalten den Standard.
+Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_MLX_XCODE` nennt dafür ein zweites Xcode. Es gilt auch für den [Trainer für ACE-Step](lora-training/ace-step-mlx.md), die übrigen Engines behalten den Standard.
 
 ### Offizielle Runtime als Paket
 

@@ -1,6 +1,6 @@
 # ACE-Step-LoRAs mit MLX trainieren
 
-Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026. Das Programm liegt in `engines/ace-step-mlx` und ist **noch nicht mit der App verbunden**.
+Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026. Das Programm liegt in `engines/ace-step-mlx` und ist der Trainer für ACE-Step 1.5 SFT in der App, auf Macs mit Apple Silicon.
 
 `ace-step-mlx` trainiert dieselbe LoRA wie der [Python-Trainer](ace-step.md), aber ohne Python. Es ist in Rust geschrieben und rechnet mit MLX. Aufruf, Ereignisse, Fehlercodes und Arbeitsordner folgen der [Übersicht](README.md).
 
@@ -10,16 +10,43 @@ Gemessen auf einem M5 Pro mit 64 GB: zwölf Aufnahmen zu je 20 Sekunden, ganze A
 
 | | Zeit je Schritt (Median) | 1.500 Schritte mit Vorbereitung | Spitzenspeicher |
 | --- | --- | --- | --- |
-| **`ace-step-mlx`** | **0,174 s** | **4 min 48 s** | **6,3 GB** |
+| **`ace-step-mlx`** | **0,152 s** | **4 min 6 s** | **5,9 GB** |
+| `ace-step-mlx` ohne Matrixeinheiten (Fassung für macOS 14) | 0,286 s | rund 7,5 min (aus 60 Schritten hochgerechnet) | 5,9 GB |
 | Python wie ausgeliefert | 0,384 s | rund 10 min (aus 100 Schritten hochgerechnet) | 13,0 GB |
 | Python ohne Gradient Checkpointing | 0,270 s | rund 7 min (aus 70 Schritten hochgerechnet) | 8,1 GB, Aufnahmen schon vorbereitet |
 | `ace-train` ohne Tensor-API | 0,47 s | 12 min 32 s | 9,8 GB |
 | `ace-train` ohne Tensor-API, mit `mm` | 0,346 s | rund 9 min (aus 72 Schritten hochgerechnet) | nicht gemessen |
 
-- **Gegenüber Python wie ausgeliefert dauert ein Schritt 55 % kürzer,** gegenüber Python ohne Checkpointing 36 %. In kurzen Läufen von 100 Schritten waren es 0,165 s.
-- **Der Python-Trainer verschenkt Zeit:** Er berechnet jede Schicht doppelt, um Speicher zu sparen. Bei kurzen Aufnahmen ist das unnötig. Der faire Vergleich ist deshalb die dritte Zeile.
+- **Gegenüber Python wie ausgeliefert dauert ein Schritt 60 % kürzer,** gegenüber Python ohne Checkpointing 44 %.
+- **Der Python-Trainer verschenkt Zeit:** Er berechnet jede Schicht doppelt, um Speicher zu sparen. Bei kurzen Aufnahmen ist das unnötig. Der faire Vergleich ist deshalb die Zeile ohne Gradient Checkpointing.
 - **`ace-train` hat eine billige Reserve:** Mit dem Rückwärtsweg `mm` statt `outprod` dauert ein Schritt 26 % kürzer, bei denselben Verlusten in allen sechs Epochen. Dafür muss man in `bwd_apply` (`tools/ace-train.cpp`) die Regel überspringen, die ab dem M5 `outprod` erzwingt. Das Ziel von 0,35 s ist damit knapp erreicht, MLX braucht aber nur die Hälfte.
-- **Ganze Songs:** Bei vier Minuten Länge braucht ein Schritt 3,8 bis 4,1 s und 9 GB, in Python 6,0 s und 13 GB. Ab einer Minute rechnet auch `ace-step-mlx` jede Schicht doppelt, sonst wären es 30 GB.
+
+### Lange Aufnahmen und große Ränge
+
+Aus einem Song von vier Minuten lernt jeder Schritt einen Abschnitt von 32 Sekunden:
+
+| Einstellung | Zeit je Schritt | Spitzenspeicher |
+| --- | --- | --- |
+| Rang 32 | 0,25 s | 7,1 GB |
+| Rang 32, Batch 4 | 0,95 s | 7,4 GB |
+| Rang 256 | 0,32 s | 10,0 GB |
+| Rang 256, Fassung für macOS 14 | 0,58 s | 10,0 GB |
+
+Ganze vier Minuten am Stück bräuchten 3,8 bis 4,1 s je Schritt.
+
+**Grenzen in der App:** gesperrt unter 16 GB, Warnung unter 24 GB. Mit den Voreinstellungen passen 7,1 GB auf einen Mac mit 16 GB, mit Rang 256 wird es eng. Auf einem solchen Mac wurde nicht gemessen, deshalb bleibt die Warnung.
+
+**Platz auf der Platte:** Je Rang braucht ein Zwischenstand 2,76 MB, der Zustand des Optimierers 5,51 MB. Beim Speichern gibt es ihn kurz doppelt.
+
+## Entscheidungen
+
+- **Gewichte aus dem Modellordner:** Der Trainer liest `acestep-v15-sft-BF16.gguf`, `vae-BF16.gguf` und `Qwen3-Embedding-0.6B-Q8_0.gguf` und prüft Name und genaue Größe. Decoder und VAE sind Bit für Bit die Originale, die Stille steckt im Decoder.
+- **Tokenizer aus der GGUF:** Wortschatz und Verbindungen stehen dort vollständig. Die Regeln drumherum sind in `src/prepare/words.rs` nachgebaut. Es muss also nichts zusätzlich geladen oder mitgeliefert werden.
+- **Textencoder in Q8 statt BF16:** Seine Ausgaben weichen um 4,3 % ab. Auf den Verlust hat das keinen messbaren Einfluss, siehe [Qualität](#qualität). Dieselbe Datei liest `ace-server` beim Erzeugen, die LoRA lernt also mit den Texten, die sie später bekommt.
+- **Abschnitte statt ganzer Songs:** Aufnahmen bis 32 Sekunden lernt der Trainer ganz. Aus längeren nimmt jeder Schritt einen anderen Abschnitt, je ein Fünftel davon Anfang und Ende. So hängen Speicher und Zeit nicht von der Songlänge ab. Ausschnitte in Datensätzen dürfen 5 bis 300 Sekunden lang sein, der Vertrag erlaubt 600.
+- **Was dabei offen ist:** Der Text beschreibt weiter den ganzen Song, samt Songtext und Gesamtlänge. Ob der Trainer Gesang und Songaufbau aus Abschnitten so gut lernt wie aus ganzen Songs, ist **nicht geprüft**. Alle Vergleiche hier nutzen 20 Sekunden lange, instrumentale Aufnahmen.
+- **Zwei Fassungen,** wie bei der Flash-Engine: `trainer` für macOS 14 und `macos26/trainer` für macOS 26.2 mit Matrixeinheiten. `src-tauri/src/mlx_build.rs` wählt.
+- **Gemeinsame Kiste:** Was nichts mit MLX zu tun hat, teilt sich der Trainer über `engines/training-kit` mit dem [Flash-Trainer](flash.md).
 
 ## Gradienten
 
@@ -28,11 +55,12 @@ Referenz ist PyTorch in F32 auf der CPU, verglichen wurden alle 384 Tensoren an 
 | Rechnung | Abweichung gesamt | größte je Tensor |
 | --- | --- | --- |
 | `ace-step-mlx` in F32, ohne Matrixeinheiten | 0,001 % | 0,006 % |
-| **`ace-step-mlx`, wie es trainiert** | **0,20 bis 0,24 %** | **0,88 %** |
+| **`ace-step-mlx`, Fassung für macOS 26.2** | **0,14 bis 0,30 %** | **0,96 %** |
+| **`ace-step-mlx`, Fassung für macOS 14** | **0,15 bis 0,28 %** | **0,74 %** |
 | zum Vergleich: alles in BF16 | 4,6 bis 7,6 % | 48 % |
 | zum Vergleich: Python-Trainer (BF16 auf MPS) | 21 bis 25 % | 194 % |
 
-Die Portierung stimmt also, und der Rest ist Rundung. Die größten Abweichungen liegen bei `q_proj` und `k_proj` der Kreuzaufmerksamkeit. Dort sind die Gradienten klein, und dieselbe Rundung wiegt mehr.
+Beide Fassungen rechnen mit den Gewichten aus dem Modellordner. Die Portierung stimmt also, und der Rest ist Rundung. Die größten Abweichungen liegen bei `q_proj` und `k_proj` der Kreuzaufmerksamkeit. Dort sind die Gradienten klein, und dieselbe Rundung wiegt mehr.
 
 ## Was den Schritt schnell macht
 
@@ -47,10 +75,10 @@ Jede Zeile ändert eine Sache. Die Abweichung gilt für das Training in dieser F
 | Rechenschritt übersetzen (`compile`) | 0,190 s | 0,160 s | Verlust gleich | gleich | behalten |
 | Nächsten Schritt einreihen, während einer läuft | 0,167 s | 0,160 s | Verlust gleich | gleich | behalten |
 | Attention mit fertigem Gradienten von MLX | 0,176 s | 0,160 s | gleich, mit BF16 geprüft | gleich | behalten |
-| Schichten doppelt berechnen | 0,155 s | 0,195 s | keine | 5,4 → 4,2 GB, nur Gradienten | nur ab einer Minute Länge |
+| Schichten doppelt berechnen | 0,155 s | 0,195 s | keine | 5,4 → 4,2 GB, nur Gradienten | entfallen, Abschnitte halten den Speicher klein |
 | Zwischenspeicher von MLX 4 statt 1 GB | 0,155 s | 0,148 s | Verlust gleich | 6,1 → 6,2 GB | verworfen, bei vielen Songlängen bis 3 GB mehr |
 | kein Zwischenspeicher | 0,160 s | 0,252 s | Verlust gleich | 5,7 GB | verworfen |
-| Prüfsummen mit SHA-Befehlen der CPU | 17,4 s | 3,1 s je Lauf | keine | gleich | behalten |
+| Gewichte nach Name und Größe statt Prüfsumme prüfen | 3,1 s | 0,2 s je Lauf | keine | gleich | behalten, die App kennt die Prüfsumme vom Download |
 
 - **Der gleiche Stand schwankt zwischen 0,154 und 0,174 s,** vermutlich weil auf dem Mac nebenher gebaut wurde. Vergleiche gelten nur innerhalb einer Zeile.
 - **Dropout kostet 0,011 s je Schritt** und bleibt, weil Python es auch nutzt.
@@ -65,12 +93,16 @@ Jede Zeile ändert eine Sache. Die Abweichung gilt für das Training in dieser F
 | --- | --- | --- |
 | ohne LoRA | 0,265 | 0,297 |
 | Python-Trainer | 0,080 (−70 %) | 0,339 (+14 %) |
-| **`ace-step-mlx`** | **0,072 (−73 %)** | **0,345 (+16 %)** |
+| **`ace-step-mlx`, Schritt 1.500** | **0,072 (−73 %)** | **0,344 (+16 %)** |
+| `ace-step-mlx`, Schritt 1.000 | 0,082 (−69 %) | 0,325 (+9 %) |
 | `ace-train` | 0,097 (−63 %) | 0,368 (+24 %) |
 
 `ace-step-mlx` lernt also mindestens so stark wie Python und überanpasst ähnlich. Unterschiede dieser Größe können vom Zufall eines einzelnen Laufs kommen.
 
-**In der App-Engine:** `ace-server` rechnet alle 192 Matrizenpaare ein und überspringt keines. Der Abstand des mittleren Mel-Spektrums zum Trainingsklang, kleiner heißt ähnlicher:
+- **Der Q8-Textencoder schadet nicht:** Mit Originalgewichten trainiert waren es 0,072 und 0,345. Auch mit Q8-Texten gemessen bleibt es bei 0,072 und 0,345.
+- **Die Umrechnung der Abtastrate zählt bei diesen Testklängen:** Aus denselben Aufnahmen, mit einem steileren Filter auf 48 kHz gebracht, entstand eine LoRA mit 0,111 statt 0,072. Die Klänge sind harte Rechteckwellen mit viel Höhen, die Latents wichen 10 bis 14 % ab. Vergleiche gelten nur mit denselben WAV-Dateien.
+
+**In der App-Engine,** gemessen vor der Umstellung auf GGUF: `ace-server` rechnet alle 192 Matrizenpaare ein und überspringt keines. Der Abstand des mittleren Mel-Spektrums zum Trainingsklang, kleiner heißt ähnlicher:
 
 | Beispiel | ohne LoRA | Python | `ace-step-mlx` |
 | --- | --- | --- | --- |
@@ -83,10 +115,12 @@ Das ist ein Seed je Beispiel und ersetzt das Hören nicht. **Angehört hat die P
 
 ## Geprüft am Programm
 
-- Zwölf Schritte am Stück und zwölf Schritte mit Abbruch ergeben dieselbe LoRA, Bit für Bit. Das gilt für SIGTERM und für das Schließen von stdin. Nach einem Abbruch bei Schritt 7 war Schritt 9 gesichert, weil die GPU den nächsten Schritt schon rechnet. Der Exit-Code ist 143.
+- Zwölf Schritte am Stück und zwölf Schritte mit Abbruch ergeben dieselbe LoRA, Bit für Bit. Das gilt für SIGTERM und für das Schließen von stdin. Nach einem Abbruch bei Schritt 7 war Schritt 9 gesichert, weil die GPU den nächsten Schritt schon rechnet. Der Exit-Code ist 143. Geprüft mit kurzen Aufnahmen und einem Song von vier Minuten.
+- Endet die App hart, ist der Trainer nach spätestens 1,2 Sekunden weg und hat seinen Schritt gesichert.
+- Der [Test der ganzen Kette](auftraege.md#ace-step-die-ganze-kette) besteht mit dem echten `ace-server`.
 - Geänderte Optionen ergeben `checkpoint_mismatch`. Fehlende, beschädigte, zu kurze und zu lange Aufnahmen, unbekannte Optionen und fehlende Gewichte ergeben die vorgesehenen Fehlercodes.
 - Die Zufallszahlen sind andere als in Python. Derselbe Seed ergibt also eine gleichwertige, aber nicht dieselbe LoRA.
-- Die Vorbereitung weicht vom Zwischenspeicher des Python-Trainers um 0,04 % (Audio) und 1,7 % (Texte) ab. Python kodiert Texte in BF16.
+- Die Vorbereitung weicht vom Zwischenspeicher des Python-Trainers um 0,04 % (Audio) und 4,4 bis 4,5 % (Texte) ab.
 
 ## Bauen und prüfen
 
@@ -97,18 +131,19 @@ cargo build --release
 cargo test --release
 ```
 
+Das Plug-in der App bauen und prüfen, beide Fassungen: `node scripts/desktop/prepare-training.mjs`. Dafür braucht es ein SDK ab macOS 26.2.
+
 **Zu jedem Wechsel von MLX gehört die Prüfung der Gradienten.** Sie braucht Gewichte, eine trainierte LoRA und eine Referenz. Die Referenz schreibt `reference.py` mit der Umgebung des Python-Trainers in rund zehn Sekunden, den Vergleich macht `src/train/proof.rs`:
 
 ```
 python reference.py <base> <work/cache des Python-Trainers> <LoRA> <Referenz>
-ACE_BASE=<base> ACE_ADAPTER=<LoRA> ACE_REFERENCE=<Referenz> MLX_ENABLE_TF32=0 \
+ACE_BASE=<Modellordner> ACE_ADAPTER=<LoRA> ACE_REFERENCE=<Referenz> MLX_ENABLE_TF32=0 \
   cargo test --release gradients_match -- --ignored --nocapture
 ```
 
-## Was bis zur Auslieferung fehlt
+## Nicht geprüft
 
-- **Zwei Fassungen bauen,** wie bei der Flash-Engine: eine für macOS 26.2 mit Matrixeinheiten und eine für macOS 14. Die jetzige startet nur ab 26.2.
-- **Anbindung:** Die App muss das Programm finden, einbinden und signieren, samt Lizenztexten.
-- **Aufnahmen:** Das Programm liest nur WAV mit 48 kHz. Die App exportiert Trainingsaufnahmen schon in der verlangten Rate.
-- **Gemeinsame Kiste mit dem Flash-Trainer:** Ereignisse, Anfrage, Stopp, Checkpoints, Speichermessung, WAV-Leser und die MLX-Quelle sind doppelt oder fast gleich.
-- **Nicht geprüft:** Macs vor dem M5 und mit weniger Speicher, macOS vor 26.2, XL-Modelle, Aufnahmen über vier Minuten, Songtexte mit Gesang.
+- **Macs vor dem M5** und Macs mit weniger als 64 GB. Die Fassung für macOS 14 lief nur auf dem M5 Pro mit macOS 26, dort ohne Matrixeinheiten.
+- macOS vor 26
+- Musikalische Qualität mit echten Aufnahmen, Gesang und Songs, aus denen Abschnitte gelernt werden
+- XL-Modelle

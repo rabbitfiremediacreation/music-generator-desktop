@@ -1,6 +1,6 @@
 # Trainings
 
-Im Bereich **Training** startest du aus einem fertigen [Datensatz](datensaetze.md) das Training einer LoRA. Gerechnet wird nur auf deinem Gerät. Auf Macs mit Apple Silicon bringt die App den [Trainer für ACE-Step](ace-step-nativ.md) mit. Auf anderen Systemen gibt es noch keinen, und die App sagt das an dieser Stelle.
+Im Bereich **Training** startest du aus einem fertigen [Datensatz](datensaetze.md) das Training einer LoRA. Gerechnet wird nur auf deinem Gerät. Auf Macs mit Apple Silicon bringt die App den [Trainer für ACE-Step](ace-step-mlx.md) mit. Auf anderen Systemen gibt es noch keinen, und die App sagt das an dieser Stelle.
 
 ## So geht es
 
@@ -73,7 +73,7 @@ Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](RE
 
 ### ACE-Step, die ganze Kette
 
-Der Test benutzt den Worker der App. Er trainiert 30 Schritte am Stück, dann noch einmal mit Anhalten und Fortsetzen, vergleicht die Gewichte Bit für Bit, übernimmt die LoRA und erzeugt den Hörvergleich. Zuletzt entsteht das Stück ohne LoRA noch einmal und muss gleich klingen. Er fragt nur nach dem Vertrag und läuft deshalb mit jedem Trainer für ACE-Step.
+Der Test benutzt den Worker der App. Er trainiert 200 Schritte am Stück, dann noch einmal mit Anhalten und Fortsetzen, vergleicht die Gewichte Bit für Bit, übernimmt die LoRA und erzeugt den Hörvergleich. Zuletzt entsteht das Stück ohne LoRA noch einmal und muss gleich klingen. Er fragt nur nach dem Vertrag und läuft deshalb mit jedem Trainer für ACE-Step.
 
 ```
 node scripts/desktop/prepare-training.mjs

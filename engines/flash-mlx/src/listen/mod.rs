@@ -13,7 +13,6 @@ mod projector;
 mod proof;
 mod pyramid;
 mod spectrum;
-mod wav;
 
 use crate::{
     model::{
@@ -28,7 +27,7 @@ use encoder::Encoder;
 use mlx_rs::{ops, ops::indexing::IndexOp, transforms::eval, Array, Dtype};
 use projector::Projector;
 use std::{ops::Range, path::Path};
-pub use wav::{read, Stereo};
+use training_kit::wav::Stereo;
 
 const ENCODER: &str = "ace_spec_encoder_v2.safetensors";
 const PROJECTOR: &str = "flash-audiotok-lm-projector.safetensors";

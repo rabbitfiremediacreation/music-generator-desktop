@@ -1,20 +1,23 @@
 //! Reads description and lyrics: a language model first, then the encoders of ACE-Step.
 
-use super::{transformer::Transformer, Files};
-use crate::model::{
-    self,
-    weights::{Matrix, Projection, Weights, PRECISION},
+use super::{transformer::Transformer, words::Words};
+use crate::{
+    base::Base,
+    gguf::Gguf,
+    model::{
+        self,
+        weights::{Matrix, Projection, Weights, PRECISION},
+    },
 };
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use mlx_rs::{error, ops, ops::indexing::IndexOp, Array};
-use tokenizers::Tokenizer;
 
 const READER_DEPTH: usize = 28;
 const LYRICS_DEPTH: usize = 8;
 const TIMBRE_DEPTH: usize = 4;
 
 pub struct Reader {
-    tokenizer: Tokenizer,
+    words: Words,
     /// Embeddings of all tokens.
     table: Array,
     language: Transformer,
@@ -26,10 +29,11 @@ pub struct Reader {
 }
 
 /// The timbre of silence.
-fn timbre(weights: &mut Weights, silence: &Array) -> Result<Array> {
+fn timbre(weights: &Weights) -> Result<Array> {
     let input = Projection::load(weights, "encoder.timbre_encoder.embed_tokens")?;
     let encoder = Transformer::load(weights, "encoder.timbre_encoder.", TIMBRE_DEPTH)?;
-    let timbre = encoder.forward(input.forward(silence)?, |_| None)?;
+    let silence = model::silence(weights)?.index((.., ..1));
+    let timbre = encoder.forward(input.forward(&silence)?, |_| None)?;
     timbre.eval()?;
     Ok(timbre)
 }
@@ -40,26 +44,24 @@ fn causal(length: i32) -> error::Result<Array> {
 }
 
 impl Reader {
-    pub fn open(files: &Files) -> Result<Self> {
-        let tokenizer = Tokenizer::from_file(files.tokenizer);
-        let mut reader = Weights::open(files.reader, PRECISION)?;
-        let mut encoders = Weights::open(files.model, PRECISION)?;
+    pub fn open(base: &Base) -> Result<Self> {
+        let reader = &Weights::open(&base.text_encoder, PRECISION)?;
+        let encoders = &Weights::open(&base.decoder, PRECISION)?;
         Ok(Self {
-            tokenizer: tokenizer.map_err(|error| anyhow!("{error}"))?,
+            words: Words::open(&mut Gguf::open(&base.text_encoder)?)?,
             table: reader.take("embed_tokens.weight")?,
-            language: Transformer::load(&mut reader, "", READER_DEPTH)?,
-            description: Matrix::load(&mut encoders, "encoder.text_projector")?,
-            lyrics_input: Projection::load(&mut encoders, "encoder.lyric_encoder.embed_tokens")?,
-            lyrics: Transformer::load(&mut encoders, "encoder.lyric_encoder.", LYRICS_DEPTH)?,
-            timbre: timbre(&mut encoders, &files.silence.frames(1)?)?,
+            language: Transformer::load(reader, "", READER_DEPTH)?,
+            description: Matrix::load(encoders, "encoder.text_projector")?,
+            lyrics_input: Projection::load(encoders, "encoder.lyric_encoder.embed_tokens")?,
+            lyrics: Transformer::load(encoders, "encoder.lyric_encoder.", LYRICS_DEPTH)?,
+            timbre: timbre(encoders)?,
         })
     }
 
     /// Embeddings of the tokens of `text`, `[1, tokens, width]`.
     fn embed(&self, text: &str) -> Result<Array> {
-        let tokens = self.tokenizer.encode(text, true);
-        let tokens = tokens.map_err(|error| anyhow!("{error}"))?;
-        let ids = Array::from_slice(tokens.get_ids(), &[1, tokens.len() as i32]);
+        let tokens = self.words.encode(text)?;
+        let ids = Array::from_slice(&tokens, &[1, tokens.len() as i32]);
         Ok(self.table.index(&ids))
     }
 

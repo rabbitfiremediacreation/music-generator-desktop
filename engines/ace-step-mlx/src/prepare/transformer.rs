@@ -15,7 +15,7 @@ struct Block {
 }
 
 impl Block {
-    fn load(weights: &mut Weights, name: &str) -> Result<Self> {
+    fn load(weights: &Weights, name: &str) -> Result<Self> {
         Ok(Self {
             attention_norm: Norm::load(weights, &format!("{name}.input_layernorm"))?,
             attention: Attention::load(weights, &format!("{name}.self_attn"))?,
@@ -38,7 +38,7 @@ pub struct Transformer {
 
 impl Transformer {
     /// `prefix` stands before the names of all tensors.
-    pub fn load(weights: &mut Weights, prefix: &str, depth: usize) -> Result<Self> {
+    pub fn load(weights: &Weights, prefix: &str, depth: usize) -> Result<Self> {
         let blocks =
             (0..depth).map(|index| Block::load(weights, &format!("{prefix}layers.{index}")));
         Ok(Self {

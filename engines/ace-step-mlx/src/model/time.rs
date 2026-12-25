@@ -24,8 +24,8 @@ fn waves(time: &Array) -> error::Result<Array> {
 }
 
 impl Embedding {
-    fn load(weights: &mut Weights, name: &str) -> Result<Self> {
-        let mut load = |part: &str| Projection::load(weights, &format!("{name}.{part}"));
+    fn load(weights: &Weights, name: &str) -> Result<Self> {
+        let load = |part: &str| Projection::load(weights, &format!("{name}.{part}"));
         Ok(Self {
             first: load("linear_1")?,
             second: load("linear_2")?,
@@ -55,7 +55,7 @@ pub struct Moment {
 }
 
 impl Clock {
-    pub fn load(weights: &mut Weights) -> Result<Self> {
+    pub fn load(weights: &Weights) -> Result<Self> {
         let distance = Embedding::load(weights, "decoder.time_embed_r")?;
         Ok(Self {
             time: Embedding::load(weights, "decoder.time_embed")?,
