@@ -1,4 +1,4 @@
-# Appended to the pinned CMakeLists.txt of HOT-Step-CPP by prepare-ace-train.mjs. It builds
+# Appended to the pinned CMakeLists.txt of HOT-Step-CPP by ace-train-source.mjs. It builds
 # ace-train as a library that the app's sandboxed helper loads, with all backends linked in.
 set(DESKTOP_SCRIPTS ${CMAKE_CURRENT_LIST_DIR})
 

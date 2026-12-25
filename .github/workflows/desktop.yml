@@ -175,6 +175,9 @@ jobs:
       - run: npm run test:desktop
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Test the ACE-Step trainer
+        if: matrix.name == 'macos-arm64'
+        run: cargo test --manifest-path engines/ace-trainer/Cargo.toml --locked
       - name: Enable Magenta, AudioCraft and Flash for Apple Silicon preview builds
         if: env.SIGN_MACOS != 'true' && matrix.name == 'macos-arm64'
         run: |
