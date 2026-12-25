@@ -22,12 +22,12 @@ mod trainer;
 
 pub use request::Item;
 
-use crate::model::Decoder;
+use crate::model::{weights::PRECISION, Decoder};
 use anyhow::{ensure, Context, Result};
 use base::Release;
 use checkpoints::Checkpoints;
 use events::{Code, Event, Failure, Phase};
-use mlx_rs::{memory as buffers, Dtype};
+use mlx_rs::memory as buffers;
 use request::Request;
 use serde_json::json;
 use std::{collections::BTreeMap, path::Path};
@@ -83,7 +83,7 @@ pub fn train(path: &Path) -> Result<bool> {
     watch.lap(Phase::Cache);
 
     stop::defer();
-    let decoder = Decoder::open(&request.base.join(base::MODEL), Dtype::Bfloat16)?;
+    let decoder = Decoder::open(&request.base.join(base::MODEL), PRECISION)?;
     let recordings = recordings::load(&request, &keys, &decoder)?;
     let mut trainer = Trainer::new(decoder, recordings, options)?;
     trainer.restore(&checkpoints)?;

@@ -49,22 +49,21 @@ impl<'a> Adapter<'a> {
 
     /// What pair `index` adds to the output of its projection.
     pub fn branch(&self, index: usize, x: &Array) -> Result<Array> {
-        let precision = x.dtype();
-        let [down, up] = [0, 1].map(|side| self.tensors[2 * index + side].as_dtype(precision));
+        let [down, up] = [0, 1].map(|side| &self.tensors[2 * index + side]);
         let x = match self.keys {
             Some(keys) => &drop_out(x, &keys.index((self.first + index) as i32))?,
             None => x,
         };
-        let factor = Array::from_f32(self.factor).as_dtype(precision)?;
-        x.matmul(down?.t())?.matmul(up?.t())?.multiply(factor)
+        let change = x.matmul(down.t())?.matmul(up.t())?;
+        change.multiply(Array::from_f32(self.factor))
     }
 }
 
 /// Leave numbers out at random and enlarge the others, so that the sum stays the same on average.
 fn drop_out(x: &Array, key: &Array) -> Result<Array> {
     let kept = random::bernoulli(&Array::from_f32(1.0 - DROPOUT), x.shape(), key)?;
-    let enlarged = x * Array::from_f32(1.0 / (1.0 - DROPOUT)).as_dtype(x.dtype())?;
-    ops::select(&kept, &enlarged, &Array::from_f32(0.0).as_dtype(x.dtype())?)
+    let enlarged = x * Array::from_f32(1.0 / (1.0 - DROPOUT));
+    ops::select(&kept, &enlarged, Array::from_f32(0.0))
 }
 
 /// Names of all projections with a pair, like `layers.0.self_attn.q_proj`.

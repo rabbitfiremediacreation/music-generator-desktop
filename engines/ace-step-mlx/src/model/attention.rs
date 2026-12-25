@@ -2,7 +2,7 @@
 
 use super::{
     adapter::{Adapter, PROJECTIONS},
-    weights::{Norm, Weights},
+    weights::{Matrix, Norm, Weights},
 };
 use anyhow::Result;
 use mlx_rs::{
@@ -15,8 +15,8 @@ const HEAD_WIDTH: i32 = 128;
 const ROTATION_BASE: f32 = 1_000_000.0;
 
 pub struct Attention {
-    /// Weights of the projections in the order of their names.
-    projections: [Array; 4],
+    /// In the order of their names.
+    projections: [Matrix; 4],
     query_norm: Norm,
     key_norm: Norm,
 }
@@ -36,7 +36,7 @@ fn rotate(x: &Array) -> error::Result<Array> {
 
 impl Attention {
     pub fn load(weights: &mut Weights, name: &str) -> Result<Self> {
-        let projections = PROJECTIONS.map(|part| weights.take(&format!("{name}.{part}.weight")));
+        let projections = PROJECTIONS.map(|part| Matrix::load(weights, &format!("{name}.{part}")));
         let [query, key, value, output] = projections;
         Ok(Self {
             projections: [query?, key?, value?, output?],
@@ -46,7 +46,7 @@ impl Attention {
     }
 
     fn project(&self, index: usize, x: &Array, adapter: Option<&Adapter>) -> error::Result<Array> {
-        let output = x.matmul(self.projections[index].t())?;
+        let output = self.projections[index].forward(x)?;
         match adapter {
             Some(adapter) => output.add(adapter.branch(index, x)?),
             None => Ok(output),
@@ -106,13 +106,13 @@ impl Attention {
     /// Outputs and inputs of the projections.
     pub fn shapes(&self) -> [[i32; 2]; 4] {
         [0, 1, 2, 3].map(|index| {
-            let weight = &self.projections[index];
+            let weight = self.projections[index].array();
             [weight.dim(0), weight.dim(1)]
         })
     }
 
     pub fn arrays(&self) -> impl Iterator<Item = &Array> {
         let norms = [self.query_norm.array(), self.key_norm.array()];
-        self.projections.iter().chain(norms)
+        self.projections.iter().map(Matrix::array).chain(norms)
     }
 }

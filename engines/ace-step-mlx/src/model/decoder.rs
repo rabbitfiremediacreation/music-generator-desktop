@@ -33,10 +33,9 @@ pub struct Decoder {
     clock: Clock,
     layers: Vec<Layer>,
     norm: Norm,
-    /// Added to the time before the output, `[1, 2, width]` in FP32.
+    /// Added to the time before the output, `[1, 2, width]`.
     table: Array,
     output: Projection,
-    precision: Dtype,
 }
 
 /// The input convolution as a matrix over whole patches.
@@ -71,21 +70,21 @@ pub fn mask(index: usize, window: &Array) -> Option<&Array> {
 }
 
 impl Decoder {
-    /// Load the decoder and leave the rest of the file alone.
+    /// Load the decoder and leave the rest of the file alone. Its large matrices compute in
+    /// `precision`, everything else in FP32.
     pub fn open(path: &Path, precision: Dtype) -> Result<Self> {
         let weights = &mut Weights::open(path, precision)?;
         let decoder = Self {
             input: load_input(weights)?,
             texts: Projection::load(weights, "decoder.condition_embedder")?,
-            no_text: weights.take_as("null_condition_emb", Dtype::Float32)?,
+            no_text: weights.take("null_condition_emb")?,
             clock: Clock::load(weights)?,
             layers: (0..LAYERS)
                 .map(|index| Layer::load(weights, &format!("decoder.layers.{index}")))
                 .collect::<Result<_>>()?,
             norm: Norm::load(weights, "decoder.norm_out")?,
-            table: weights.take_as("decoder.scale_shift_table", Dtype::Float32)?,
+            table: weights.take("decoder.scale_shift_table")?,
             output: load_output(weights)?,
-            precision: weights.precision(),
         };
         let layers = decoder.layers.iter().flat_map(Layer::arrays);
         eval(layers.chain(decoder.clock.arrays()))?;
@@ -100,7 +99,7 @@ impl Decoder {
     /// Project encoded texts once for all steps.
     pub fn read_texts(&self, encoded: &Array) -> error::Result<Array> {
         let encoded = encoded.as_dtype(Dtype::Float32)?;
-        self.texts.forward(&encoded)?.as_dtype(self.precision)
+        self.texts.forward(&encoded)
     }
 
     /// What the decoder reads instead of texts of `length` tokens.
@@ -117,7 +116,7 @@ impl Decoder {
             joined = ops::pad(&joined, &[(0, 0), (0, missing), (0, 0)][..], None, None)?;
         }
         let patches = joined.reshape(&[1, joined.dim(1) / PATCH, -1])?;
-        self.input.forward(&patches)?.as_dtype(self.precision)
+        self.input.forward(&patches)
     }
 
     /// The direction at `latents`, `[1, frames, 64]` in FP32, at `time` between 0 and 1.
@@ -142,7 +141,7 @@ impl Decoder {
             )?;
         }
         let parts = ops::split_equal(&self.table + &time.output, 2, 1)?;
-        let x = self.norm.forward(&x)?.as_dtype(Dtype::Float32)?;
+        let x = self.norm.forward(&x)?;
         let x = x * (&parts[1] + Array::from_f32(1.0)) + &parts[0];
         let frames = self.output.forward(&x)?.reshape(&[1, -1, LATENT_WIDTH])?;
         Ok(frames.index((.., ..latents.dim(1))))

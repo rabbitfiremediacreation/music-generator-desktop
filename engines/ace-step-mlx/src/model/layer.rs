@@ -7,7 +7,7 @@ use super::{
     weights::{Norm, Weights},
 };
 use anyhow::Result;
-use mlx_rs::{error, ops, Array, Dtype};
+use mlx_rs::{error, ops, Array};
 
 /// How the time shifts, scales and gates one part of a layer.
 struct Modulation {
@@ -17,13 +17,13 @@ struct Modulation {
 }
 
 impl Modulation {
-    /// `parts` holds shift, scale and gate in FP32, the result has the given precision.
-    fn new(parts: &[Array], precision: Dtype) -> error::Result<Self> {
-        Ok(Self {
-            shift: parts[0].as_dtype(precision)?,
-            scale: (&parts[1] + Array::from_f32(1.0)).as_dtype(precision)?,
-            gate: parts[2].as_dtype(precision)?,
-        })
+    /// `parts` holds shift, scale and gate.
+    fn new(parts: &[Array]) -> Self {
+        Self {
+            shift: parts[0].clone(),
+            scale: &parts[1] + Array::from_f32(1.0),
+            gate: parts[2].clone(),
+        }
     }
 
     fn enter(&self, x: Array) -> Array {
@@ -42,7 +42,7 @@ pub struct Layer {
     cross: Attention,
     mixer_norm: Norm,
     mixer: Mixer,
-    /// Added to the time, `[1, 6, width]` in FP32.
+    /// Added to the time, `[1, 6, width]`.
     table: Array,
 }
 
@@ -55,7 +55,7 @@ impl Layer {
             cross: Attention::load(weights, &format!("{name}.cross_attn"))?,
             mixer_norm: Norm::load(weights, &format!("{name}.mlp_norm"))?,
             mixer: Mixer::load(weights, &format!("{name}.mlp"))?,
-            table: weights.take_as(&format!("{name}.scale_shift_table"), Dtype::Float32)?,
+            table: weights.take(&format!("{name}.scale_shift_table"))?,
         })
     }
 
@@ -69,8 +69,8 @@ impl Layer {
         adapters: [Adapter; 2],
     ) -> error::Result<Array> {
         let parts = ops::split_equal(&self.table + time, 6, 1)?;
-        let own = Modulation::new(&parts[..3], x.dtype())?;
-        let mixer = Modulation::new(&parts[3..], x.dtype())?;
+        let own = Modulation::new(&parts[..3]);
+        let mixer = Modulation::new(&parts[3..]);
 
         let read = own.enter(self.own_norm.forward(x)?);
         let x = own.leave(x, self.own.within(&read, mask, Some(&adapters[0]))?);

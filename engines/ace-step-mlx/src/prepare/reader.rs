@@ -3,13 +3,12 @@
 use super::{transformer::Transformer, Files};
 use crate::model::{
     self,
-    weights::{Projection, Weights},
+    weights::{Matrix, Projection, Weights, PRECISION},
 };
 use anyhow::{anyhow, Result};
-use mlx_rs::{error, ops, ops::indexing::IndexOp, Array, Dtype};
+use mlx_rs::{error, ops, ops::indexing::IndexOp, Array};
 use tokenizers::Tokenizer;
 
-const PRECISION: Dtype = Dtype::Bfloat16;
 const READER_DEPTH: usize = 28;
 const LYRICS_DEPTH: usize = 8;
 const TIMBRE_DEPTH: usize = 4;
@@ -19,7 +18,7 @@ pub struct Reader {
     /// Embeddings of all tokens.
     table: Array,
     language: Transformer,
-    description: Array,
+    description: Matrix,
     lyrics_input: Projection,
     lyrics: Transformer,
     /// What the model reads instead of a voice to imitate, the same for every recording.
@@ -30,7 +29,7 @@ pub struct Reader {
 fn timbre(weights: &mut Weights, silence: &Array) -> Result<Array> {
     let input = Projection::load(weights, "encoder.timbre_encoder.embed_tokens")?;
     let encoder = Transformer::load(weights, "encoder.timbre_encoder.", TIMBRE_DEPTH)?;
-    let timbre = encoder.forward(input.forward(silence)?.as_dtype(PRECISION)?, |_| None)?;
+    let timbre = encoder.forward(input.forward(silence)?, |_| None)?;
     timbre.eval()?;
     Ok(timbre)
 }
@@ -49,7 +48,7 @@ impl Reader {
             tokenizer: tokenizer.map_err(|error| anyhow!("{error}"))?,
             table: reader.take("embed_tokens.weight")?,
             language: Transformer::load(&mut reader, "", READER_DEPTH)?,
-            description: encoders.take("encoder.text_projector.weight")?,
+            description: Matrix::load(&mut encoders, "encoder.text_projector")?,
             lyrics_input: Projection::load(&mut encoders, "encoder.lyric_encoder.embed_tokens")?,
             lyrics: Transformer::load(&mut encoders, "encoder.lyric_encoder.", LYRICS_DEPTH)?,
             timbre: timbre(&mut encoders, &files.silence.frames(1)?)?,
@@ -68,10 +67,9 @@ impl Reader {
         let description = self.embed(description)?;
         let mask = causal(description.dim(1))?;
         let description = self.language.forward(description, |_| Some(&mask))?;
-        let description = description.matmul(self.description.t())?;
+        let description = self.description.forward(&description)?;
 
-        let lyrics = self.embed(lyrics)?.as_dtype(Dtype::Float32)?;
-        let lyrics = self.lyrics_input.forward(&lyrics)?.as_dtype(PRECISION)?;
+        let lyrics = self.lyrics_input.forward(&self.embed(lyrics)?)?;
         let mask = model::window(lyrics.dim(1))?;
         let lyrics = self
             .lyrics

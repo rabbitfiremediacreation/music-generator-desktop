@@ -5,7 +5,7 @@
 
 use super::{draw::Draw, lesson::Teacher};
 use crate::{
-    model::{adapter, Decoder, Song},
+    model::{adapter, weights::PRECISION, Decoder, Song},
     prepare::{self, Prepared},
 };
 use mlx_rs::{transforms::eval, Array, Dtype};
@@ -20,8 +20,8 @@ fn place(name: &str) -> PathBuf {
 fn precision() -> Dtype {
     match std::env::var("ACE_PRECISION").as_deref() {
         Ok("f32") => Dtype::Float32,
-        Ok("f16") => Dtype::Float16,
-        _ => Dtype::Bfloat16,
+        Ok("bf16") => Dtype::Bfloat16,
+        _ => PRECISION,
     }
 }
 
