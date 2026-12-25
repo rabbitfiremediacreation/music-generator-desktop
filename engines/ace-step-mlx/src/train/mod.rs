@@ -1,4 +1,4 @@
-//! LoRA training for ACE-Step 1.5 SFT.
+//! LoRA training for the models of ACE-Step 1.5.
 
 mod adapter;
 mod draw;
@@ -11,7 +11,7 @@ mod recordings;
 mod trainer;
 
 use crate::{
-    base::{self, Base},
+    base::{Base, Model, MODELS},
     model::{weights::PRECISION, Decoder},
 };
 use anyhow::{ensure, Context, Result};
@@ -48,7 +48,7 @@ pub fn probe() -> Result<()> {
     ensure_accelerator()?;
     let versions = BTreeMap::from([(env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION").into())]);
     Event::Probe {
-        base: base::REVISION,
+        base: MODELS[0].revision,
         device: "metal",
         versions,
     }
@@ -65,11 +65,12 @@ pub fn train(path: &Path) -> Result<bool> {
     ensure_accelerator()?;
     buffers::set_cache_limit(CACHE_LIMIT)?;
     let mut watch = Stopwatch::default();
-    let base = Base::find(&request.base)?;
-    let keys = recordings::identify(&request)?;
+    let model = Model::find(request.model.as_deref())?;
+    let base = Base::find(&request.base, model)?;
+    let keys = recordings::identify(&request, model)?;
     // Held out recordings do not shape the adapter, so they are not part of this.
     let trained = &keys[..request.items.len()];
-    let identity = json!({"base": base::REVISION, "items": trained, "options": request.options});
+    let identity = json!({"base": model.revision, "items": trained, "options": request.options});
     let checkpoints = Checkpoints::open(&request.work, &identity.to_string())?;
     watch.lap(Phase::Prepare);
     recordings::fill(&request, &base, &keys)?;
@@ -80,7 +81,7 @@ pub fn train(path: &Path) -> Result<bool> {
     let decoder = Decoder::open(&base.decoder, PRECISION)?;
     let mut recordings = recordings::load(&request, &keys, &decoder)?;
     let held_out = recordings.split_off(request.items.len());
-    let mut trainer = Trainer::new(decoder, recordings, &held_out, request.options)?;
+    let mut trainer = Trainer::new(model, decoder, recordings, &held_out, request.options)?;
     trainer.restore(&checkpoints)?;
     if !trainer.run(&checkpoints)? {
         return Ok(false);

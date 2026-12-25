@@ -13,7 +13,7 @@ export const pt: JobTexts = {
   training_waits: "Há outras tarefas em andamento ou em espera. O treinamento começará depois delas.",
   training_memory: "Este dispositivo não tem memória suficiente para este modelo.",
   training_memory_warning: "Com menos de 24 GB de memória, trechos com mais de 30 segundos podem ser grandes demais. Divida-os em seções mais curtas se o treinamento for interrompido.",
-  training_memory_tight: "Com menos de 24 GB de memória, o treinamento pode ser interrompido. Feche outros programas antes.",
+  training_memory_tight: "Este dispositivo tem pouca memória para este modelo, e o treinamento pode ser interrompido. Feche outros programas antes.",
   training_disk_space: "Não há espaço em disco suficiente para os pontos de controle.",
   training_not_installed: "O treinador deste modelo não está instalado.",
   training_weights_missing: "Ainda faltam pesos do modelo para o treinamento.",

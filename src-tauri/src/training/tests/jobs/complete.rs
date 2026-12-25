@@ -138,13 +138,11 @@ impl App {
 /// A stopped and continued training ends with the same bits as an uninterrupted one and measures
 /// the same values for held out clips. Its adapter is accepted, changes the music, and leaves no
 /// trace in the music without it.
-#[tokio::test]
-#[ignore = "requires the engines of the app and the weights, see docs/lora-training/auftraege.md"]
-async fn ace_step_trains_stops_goes_on_and_is_heard() {
-    let trainer = trainer::find("ace-step").unwrap();
+async fn go_the_whole_way(trainer: &str, synthesis: &str) {
+    let trainer = trainer::find(trainer).unwrap();
     let selection = Selection {
         provider: trainer.provider.into(),
-        synthesis: "acestep-v15-sft-Q8_0.gguf".into(),
+        synthesis: synthesis.into(),
         language: "acestep-5Hz-lm-0.6B-Q8_0.gguf".into(),
     };
     let app = App::new(trainer, selection).await;
@@ -175,6 +173,8 @@ async fn ace_step_trains_stops_goes_on_and_is_heard() {
 
     let adapter = take_over(&app.state, &whole, STEPS, "Tones").await.unwrap();
     println!("taken over as {}", adapter.id());
+    let shown = serde_json::to_value(&adapter).unwrap();
+    assert_eq!(shown["base"], trainer.family);
     let request = Request {
         steps: vec![STEPS],
         strength: 1.0,
@@ -190,4 +190,16 @@ async fn ace_step_trains_stops_goes_on_and_is_heard() {
     assert!(first[0].1 == again[0].1, "the adapter left a trace");
     assert!(first[0].1 != first[1].1, "the adapter was not heard");
     assert!(first[2].1 != first[3].1, "the adapter was not heard");
+}
+
+#[tokio::test]
+#[ignore = "requires the engines of the app and the weights, see docs/lora-training/auftraege.md"]
+async fn ace_step_trains_stops_goes_on_and_is_heard() {
+    go_the_whole_way("ace-step", "acestep-v15-sft-Q8_0.gguf").await;
+}
+
+#[tokio::test]
+#[ignore = "requires the engines of the app and the weights, see docs/lora-training/auftraege.md"]
+async fn ace_step_xl_trains_stops_goes_on_and_is_heard() {
+    go_the_whole_way("ace-step-xl", "acestep-v15-xl-sft-Q8_0.gguf").await;
 }

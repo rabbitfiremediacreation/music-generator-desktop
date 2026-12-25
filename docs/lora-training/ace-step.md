@@ -25,7 +25,7 @@ Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 
 
 ## Warum SFT
 
-Die App liefert ACE-Step 1.5 SFT als Standardmodell aus, und der vorhandene LoRA-Lader ordnet jede LoRA streng einer Modellfamilie zu. Eine SFT-LoRA passt deshalb zu allen SFT-Quantisierungen der App. Auf Base, Turbo oder XL lässt sie sich nicht auswählen.
+Die App liefert ACE-Step 1.5 SFT als Standardmodell aus, und der vorhandene LoRA-Lader ordnet jede LoRA streng einer Modellfamilie zu. Eine SFT-LoRA gehört deshalb zu allen SFT-Quantisierungen der App. Auf Base, Turbo oder XL lässt sie sich nicht auswählen. Auf Macs [bricht die Engine mit den Fassungen Q4_K_M, Q5_K_M und Q6_K ab](ace-step-xl.md#fehler-in-der-engine-q4-bis-q6).
 
 Upstream bewertet Base und SFT als „Easy“ und Turbo als „Medium“ beim Nachtrainieren. Turbo ist zudem auf acht Schritte destilliert. Beides wurde hier nicht nachgemessen.
 
@@ -248,7 +248,7 @@ Der Testdatensatz ist vollständig synthetisch (`demo_dataset.py`) und enthält 
 
 - **CUDA, Windows und Linux:** Der Code wählt CUDA, wenn es vorhanden ist, lief dort aber nie. Gehashte Abhängigkeiten gibt es nur für macOS arm64.
 - **Macs mit weniger als 64 GB** und andere Chips als der M5 Pro
-- **XL:** Nichts trainiert. Bekannt ist: Side-Step kennt `xl_base`, `xl_sft` und `xl_turbo`. Der XL-Decoder hat 32 statt 24 Schichten bei einer Breite von 2.560, das SFT-Modell 4,99 statt 2,39 Milliarden Parameter ([Revision](https://huggingface.co/ACE-Music/acestep-v15-xl-sft/tree/d06de46b4622f781cf07f4a013a67d591ca52819), MIT). Die von ACE-Step genannten 12 bis 20 GB Grafikspeicher gelten für das Erzeugen von Musik und sagen nichts über den Bedarf beim Training.
+- **XL:** Mit diesem Python-Trainer nichts trainiert. Der eingebaute Trainer kann [XL-SFT](ace-step-xl.md).
 - **Gesang als Stil:** Songtexte durchlaufen Vorbereitung und Training, gelernt wurde aber nur ein synthetischer Instrumentalklang.
 - **Musikalische Qualität** mit echten Aufnahmen
 

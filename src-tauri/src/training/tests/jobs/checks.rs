@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     catalog::Selection,
-    training::{checks, origin::Origin},
+    training::{checks, origin::Origin, trainer::find},
 };
 
 type Change = fn(&mut Bench);
@@ -75,11 +75,12 @@ async fn recordings_of_flash_train_no_other_model() {
 #[tokio::test]
 async fn long_clips_only_warn_on_a_small_computer() {
     let lab = Lab::new(COMPLETE).await;
+    let stable_audio = find("stable-audio-3").unwrap();
     let warnings = |seconds: f64, memory: u64| {
         lab.bench.lock().unwrap().memory = memory << 30;
         let mut dataset = lab.studio.dataset();
         dataset.recordings[0].clips[0].end = seconds;
-        let check = checks::new_training(lab.state(), &TRAINERS[1], &options(), &dataset).unwrap();
+        let check = checks::new_training(lab.state(), stable_audio, &options(), &dataset).unwrap();
         assert!(check.problems.is_empty());
         check.warnings
     };
@@ -89,17 +90,19 @@ async fn long_clips_only_warn_on_a_small_computer() {
 }
 
 #[tokio::test]
-async fn ace_step_warns_whatever_the_length_and_needs_16_gb() {
+async fn ace_step_warns_whatever_the_length_and_xl_needs_more_memory() {
     let lab = Lab::new(COMPLETE).await;
-    let check = |memory: u64| {
-        lab.bench.lock().unwrap().memory = memory << 30;
-        let dataset = lab.studio.dataset();
-        checks::new_training(lab.state(), &TRAINERS[0], &options(), &dataset).unwrap()
-    };
-    assert_eq!(check(15).problems, ["training_memory"]);
-    assert!(check(16).problems.is_empty());
-    assert_eq!(check(16).warnings, ["training_memory_tight"]);
-    assert!(check(24).warnings.is_empty());
+    for (trainer, minimum, comfortable) in [("ace-step", 16, 24), ("ace-step-xl", 32, 48)] {
+        let check = |memory: u64| {
+            lab.bench.lock().unwrap().memory = memory << 30;
+            let (trainer, dataset) = (find(trainer).unwrap(), lab.studio.dataset());
+            checks::new_training(lab.state(), trainer, &options(), &dataset).unwrap()
+        };
+        assert_eq!(check(minimum - 1).problems, ["training_memory"]);
+        assert!(check(minimum).problems.is_empty());
+        assert_eq!(check(minimum).warnings, ["training_memory_tight"]);
+        assert!(check(comfortable).warnings.is_empty());
+    }
 }
 
 #[tokio::test]

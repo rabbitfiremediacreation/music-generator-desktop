@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
-description = "Native MLX trainer of LoRAs for ACE-Step 1.5 SFT on Apple silicon"
+description = "Native MLX trainer of LoRAs for ACE-Step 1.5 SFT and XL-SFT on Apple silicon"
 
 [workspace]
 
