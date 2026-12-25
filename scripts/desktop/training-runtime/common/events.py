@@ -8,12 +8,12 @@ _stream = sys.stdout
 
 
 class TrainingError(Exception):
-    """A failure the app can explain. The code is part of the runner contract."""
+    """A failure the app can explain. The code and the index of the song are part of the contract."""
 
-    def __init__(self, code, **details):
+    def __init__(self, code, item=None):
         super().__init__(code)
         self.code = code
-        self.details = details
+        self.item = item
 
 
 def claim_stdout():
@@ -29,3 +29,8 @@ def report(kind, **fields):
 
 def progress(phase, completed, total, **fields):
     report("progress", phase=phase, completed=completed, total=total, **fields)
+
+
+def failure(error):
+    """Report a known failure."""
+    report("error", code=error.code, **({} if error.item is None else {"item": error.item}))

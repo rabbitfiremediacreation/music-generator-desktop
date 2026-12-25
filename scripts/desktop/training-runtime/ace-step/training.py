@@ -9,8 +9,10 @@ import math
 
 import torch
 
-import stop
-from events import TrainingError, progress, report
+import adapter
+import optimizer_state
+from common import stop
+from common.events import TrainingError, progress
 from playlist import song
 
 
@@ -46,20 +48,21 @@ class Trainer:
             lr=options.learning_rate,
         )
 
-    def state(self):
-        return {
-            "step": self.completed,
-            "weights": {name: weight.detach() for name, weight in self.weights.items()},
-            "optimizer": self.optimizer.state_dict(),
-            "schedule": self.schedule.state_dict(),
-        }
+    def save(self, checkpoints):
+        with checkpoints.saving(self.completed) as folder:
+            adapter.save(self.decoder, folder)
+            optimizer_state.save(checkpoints.folder, {
+                "step": self.completed,
+                "optimizer": self.optimizer.state_dict(),
+                "schedule": self.schedule.state_dict(),
+            })
 
-    @torch.no_grad()
-    def restore(self, state):
-        if state["weights"].keys() != self.weights.keys():
-            raise TrainingError("checkpoint_mismatch")
-        for name, weight in self.weights.items():
-            weight.copy_(state["weights"][name])
+    def restore(self, checkpoints):
+        """Continue at the last complete checkpoint, if there is one."""
+        state = optimizer_state.load(checkpoints.folder)
+        if not state:
+            return
+        adapter.restore(self.decoder, checkpoints.step(state["step"]))
         self.optimizer.load_state_dict(state["optimizer"])
         self.schedule.load_state_dict(state["schedule"])
         self.completed = state["step"]
@@ -86,19 +89,15 @@ class Trainer:
         return total
 
 
-def _save(trainer, checkpoint):
-    checkpoint.save(trainer.state())
-    report("checkpoint", step=trainer.completed)
-
-
-def run(trainer, checkpoint, load, count):
+def run(trainer, checkpoints, load, count):
     """Train until the last step, saving regularly and before honoring a stop request."""
     options = trainer.options
+    stop.defer()
     trainer.decoder.train()
     progress("train", trainer.completed, options.steps)
     while trainer.completed < options.steps:
         loss = trainer.step(load, count)
         progress("train", trainer.completed, options.steps, loss=loss)
         if stop.requested() or trainer.completed % options.checkpoint_every == 0 or trainer.completed == options.steps:
-            _save(trainer, checkpoint)
+            trainer.save(checkpoints)
         stop.check()

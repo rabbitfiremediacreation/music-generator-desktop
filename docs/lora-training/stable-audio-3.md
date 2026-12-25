@@ -1,6 +1,6 @@
 # LoRA-Training für Stable Audio 3 Small Music
 
-Der Runner unter `scripts/desktop/training-runtime/stable-audio-3/` trainiert auf Apple Silicon mit MLX einen Adapter aus eigenen Clips und Beschreibungen. Der vorhandene Loader in `src-tauri/src/lora` wendet ihn unverändert auf das installierte GGUF an. Die App startet den Runner noch nicht selbst: Datensätze, Aufträge, Oberfläche und Installation fehlen.
+Der Runner unter `scripts/desktop/training-runtime/stable-audio-3/` trainiert auf Apple Silicon mit MLX einen Adapter aus eigenen Clips und Beschreibungen. Der vorhandene Loader in `src-tauri/src/lora` wendet ihn unverändert auf das installierte GGUF an. Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](README.md).
 
 ## Festgelegte Versionen
 
@@ -12,38 +12,14 @@ Der Runner unter `scripts/desktop/training-runtime/stable-audio-3/` trainiert au
 | Inferenz | ARC-Variante [stable-audio-3-small-music, `8bdfb53`](https://huggingface.co/stabilityai/stable-audio-3-small-music/tree/8bdfb53c6b0fbc62113cd571fd37373efe15fa14) als F16-GGUF aus dem Modellkatalog |
 | Laufzeit | CPython 3.12, MLX 0.32.5, weitere Pakete mit Prüfsummen in `requirements-macos-arm64.txt` |
 
-`source.json` enthält Revisionen und Prüfsummen. MLX 0.33 liefert keine Pakete mehr für macOS 14, die älteste unterstützte Version der App. Deshalb bleibt es bei 0.32.5.
+`trainer.json` und `base.json` enthalten Adressen, Größen und SHA-256-Prüfsummen. Der Runner prüft die Gewichte vor jedem Lauf. MLX 0.33 liefert keine Pakete mehr für macOS 14, die älteste unterstützte Version der App. Deshalb bleibt es bei 0.32.5.
 
 Der Runner ruft den offiziellen Trainer unverändert auf und ersetzt zur Laufzeit zwei Funktionen: Die Gewichtssuche liest nur noch aus dem Ordner `base`, statt fehlende Dateien herunterzuladen. Das Speichern schreibt Checkpoints zuerst in eine temporäre Datei und benennt sie dann um. Den Fortschritt liest er aus der Fortschrittsanzeige des Trainers, deren Format Upstream für das Dashboard Underfit stabil hält.
 
-## Aufruf
-
-```text
-python -I runner.py train request.json
-```
-
-```json
-{
-  "base": "…/MLX",
-  "items": [{ "audio": "clip.wav", "caption": "a calm melody", "bpm": 92, "key": "A minor" }],
-  "trigger": "zorblax",
-  "work": "…/work",
-  "output": "…/adapter",
-  "options": {
-    "rank": 16, "alpha": 16, "steps": 500, "learning_rate": 0.0001,
-    "batch_size": 1, "seed": 42, "checkpoint_every": 100
-  }
-}
-```
+## Eigenheiten im Protokoll
 
 - **Text:** Aus Trigger, Beschreibung, Tempo und Tonart entsteht derselbe Aufbau wie bei der Generierung in der App: `TrackType: Music, VocalType: Instrumental, zorblax, a calm melody, 92 BPM, A minor`. `lyrics` und `language` bleiben ungenutzt, weil das Modell instrumental ist.
-- **Ereignisse:** Eine JSON-Zeile je Ereignis auf stdout (`progress`, `checkpoint`, `result`, `error`), Protokoll auf stderr.
-- **Fehlercodes:** `invalid_request`, `base_missing`, `audio_missing`, `audio_unreadable`, `checkpoint_mismatch`, `training_diverged`, `training_failed`, `cancelled`, `unknown_command`.
-- **Abbruch:** SIGTERM speichert während des Trainings einen letzten Checkpoint und endet mit `cancelled` und Status 1. Mit `MUSIC_TRAINING_LIFELINE=1` stoppt der Runner ebenso, sobald die App die Pipe an stdin schließt.
-- **Fortsetzen:** Derselbe Auftrag setzt am höchsten Checkpoint fort. Weichen Basis, Clips, Texte oder Optionen ab, meldet er `checkpoint_mismatch`. Nach dem Löschen von `work/checkpoints` beginnt das Training neu und nutzt den Cache weiter.
-- **Cache:** Schlüssel ist der SHA-256 aus Audioinhalt und Text. Eine korrigierte Beschreibung berechnet nur ihren Eintrag neu. Ein geänderter Trigger ändert alle Texte und damit alle Einträge.
-
-Der offizielle Trainer speichert den Zustand des Optimierers nicht, und Checkpoints liegen in F16 vor. Ein fortgesetzter Lauf entspricht daher nicht bitgenau einem ununterbrochenen. Der Runner addiert den erreichten Schritt zum Seed, damit sich das Rauschen nicht wiederholt.
+- **Fortsetzen:** Der offizielle Trainer speichert den Zustand des Optimierers nicht, und Adapter liegen in F16 vor. Der Runner setzt deshalb am Adapter des letzten Checkpoints fort. Das Ergebnis entspricht nicht bitgenau einem ununterbrochenen Lauf. Der erreichte Schritt wird zum Seed addiert, damit sich das Rauschen nicht wiederholt.
 
 ## Adapter
 
@@ -66,13 +42,13 @@ MacBook mit Apple M5 Pro und 64 GB, macOS 26.6.2, am 24. und 25. Dezember 2026. 
 | Trainingsgewichte | 1,70 GB |
 | Python-Laufzeit | 289 MB installiert |
 
-Teile des Trainings liefen gleichzeitig mit einem Rust-Build. Die Zeiten sind Einzelmessungen und keine Vergleichswerte.
+Die Werte stammen vom Stand vor dem gemeinsamen Kern. Der Trainer liest die Clips in der Reihenfolge ihrer Cache-Schlüssel, und die haben sich seitdem geändert. Bei gleicher Reihenfolge ergaben beide Stände über 30 Schritte bitgleich denselben Adapter. Teile des Trainings liefen gleichzeitig mit einem Rust-Build. Die Zeiten sind Einzelmessungen und keine Vergleichswerte.
 
 Der mittlere Trainingsloss fiel von 1,72 (Schritte 51 bis 100) auf 0,55 (451 bis 500), der niedrigste Abschnitt lag bei 0,42 (401 bis 450). Auf den vier zurückgehaltenen Clips fiel der Loss bei gleichem Rauschen und gleichen Zeitpunkten von 6,29 ohne Adapter auf 0,39 mit Adapter, auf vier Trainingsclips von 6,56 auf 0,37.
 
 ## Nachweise
 
-- **Unterbrechung:** Ein Lauf über 500 Schritte erhielt SIGTERM und speicherte Schritt 157. Der zweite Aufruf begann bei Schritt 158 und endete bei 500. Eine geänderte Lernrate führte zu `checkpoint_mismatch`.
+- **Unterbrechung:** Ein Lauf über 500 Schritte erhielt SIGTERM und speicherte Schritt 157. Der zweite Aufruf begann bei Schritt 158 und endete bei 500. Eine geänderte Lernrate führte zu `checkpoint_mismatch`. Mit dem gemeinsamen Protokoll sicherte ein Lauf über 30 Schritte nach SIGTERM Schritt 15, endete nach 0,2 s mit Code 143 und lief danach bis Schritt 30.
 - **Offline:** Alle Trainingsläufe liefen mit `sandbox-exec` und gesperrtem Netzwerk.
 - **Rust-Loader:** `reads_adapters_of_the_training_runner` prüft das Exportformat ohne Modell. `a_trained_adapter_changes_native_audio_without_touching_the_base` wendet einen echten Adapter mit dem Code der App auf das GGUF an und rendert ohne, mit und wieder ohne Adapter.
 - **Engine:** Das Audio stammt aus dem audio.cpp-Paket der Version 0.5.0 über Metal, aufgerufen mit den Argumenten aus `engine/stable_audio.rs`, 8 Schritten und Guidance 1. Start und Sandbox der App sowie ihre Warteschlange waren nicht beteiligt.
@@ -102,7 +78,7 @@ Der Import eigener Dateien in `lora/local.rs` ordnet derzeit jeden Adapter ACE M
 
 - libsndfile liest WAV, FLAC, OGG und MP3. M4A meldet der Runner als `audio_unreadable`.
 - Upstream rechnet andere Abtastraten linear und ohne Filter auf 44,1 kHz um. Die App sollte Clips vorher selbst umrechnen.
-- Bei längeren Clips trainiert jeder Schritt einen zufälligen Ausschnitt von höchstens 120 Sekunden. Vom Clip werden höchstens zehn Minuten gelesen. Die Beschreibung gilt für jeden Ausschnitt.
+- Bei längeren Clips trainiert jeder Schritt einen zufälligen Ausschnitt von höchstens 120 Sekunden. Die Beschreibung gilt für jeden Ausschnitt.
 - Die Länge des längsten Clips bestimmt den Speicherbedarf aller Schritte, kürzere Clips werden aufgefüllt.
 
 ## Lizenzen
@@ -124,21 +100,20 @@ python3.12 -m venv "$WORK/venv"
 "$WORK/venv/bin/pip" install --require-hashes --only-binary :all: -r $RUNTIME/requirements-macos-arm64.txt
 
 mkdir -p "$WORK/runtime" "$WORK/base"
-cp $RUNTIME/*.py "$WORK/runtime"
-git clone --filter=blob:none --no-checkout https://github.com/Stability-AI/stable-audio-3 "$WORK/runtime/upstream"
-git -C "$WORK/runtime/upstream" sparse-checkout set optimized/mlx
-git -C "$WORK/runtime/upstream" checkout 4007b6f2987bcb760626c2b4ae3e3541753984e9
+cp -R scripts/desktop/training-runtime/common $RUNTIME "$WORK/runtime"
+UPSTREAM="$WORK/runtime/stable-audio-3/upstream"
+git clone --filter=blob:none --no-checkout https://github.com/Stability-AI/stable-audio-3 "$UPSTREAM"
+git -C "$UPSTREAM" sparse-checkout set optimized/mlx
+git -C "$UPSTREAM" checkout 4007b6f2987bcb760626c2b4ae3e3541753984e9
 
 for file in dit_sm-music-base_f16 same_s_encoder_f32 t5gemma_f16; do
   curl -fL -o "$WORK/base/$file.npz" "https://huggingface.co/stabilityai/stable-audio-3-optimized/resolve/30cb2644da54bfa63275d1bc7f1fa67fc718680f/MLX/$file.npz"
 done
-shasum -a 256 "$WORK"/base/*.npz   # mit source.json vergleichen
+shasum -a 256 "$WORK"/base/*.npz   # mit base.json vergleichen
 
 "$WORK/venv/bin/python" $RUNTIME/example_dataset.py "$WORK/example" "$WORK/base"
-"$WORK/venv/bin/python" -I "$WORK/runtime/runner.py" train "$WORK/example/request.json"
+"$WORK/venv/bin/python" -I "$WORK/runtime/stable-audio-3/runner.py" train "$WORK/example/request.json"
 ```
-
-Tests ohne Modell und ohne zusätzliche Pakete, im Ordner des Runners: `python3.12 -m unittest`.
 
 Der Vergleich mit der Engine braucht das F16-GGUF aus dem Katalog, das entpackte audio.cpp-Paket eines Releases und das kompilierte `scripts/desktop/macos-plugin-probe.cpp`:
 

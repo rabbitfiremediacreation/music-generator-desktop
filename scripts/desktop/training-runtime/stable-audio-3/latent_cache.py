@@ -1,76 +1,59 @@
-"""Latents and prompts of the clips, one entry per audio content and text."""
+"""Latents and prompts of the clips in the layout the trainer reads."""
 
-import hashlib
 import json
 
-import files
 import upstream
-from events import TrainingError, report
+from common import audio, files
+from prompts import prompt
 
 CODEC = "same-s"
-MAX_SECONDS = 600
 
 
-def entry_key(audio_digest, text):
-    return hashlib.sha256(f"{audio_digest}\n{text}".encode()).hexdigest()
+class Cache:
+    """Holds exactly the given entries, because the trainer uses every file of the folder."""
 
+    def __init__(self, folder, keys):
+        self.folder = folder
+        folder.mkdir(parents=True, exist_ok=True)
+        for file in folder.iterdir():
+            if file.stem not in keys:
+                file.unlink()
 
-def keys(items):
-    """Identify every clip by its content, so a corrected caption only replaces its own entry."""
-    result = {}
-    for number, item in enumerate(items, 1):
-        try:
-            result[entry_key(files.digest(item.audio), item.text)] = item
-        except OSError as error:
-            raise TrainingError("audio_missing") from error
-        report("progress", phase="prepare", completed=number, total=len(items))
-    return result
+    def _metadata(self, key):
+        return self.folder / f"{key}.json"
 
+    def __contains__(self, key):
+        return self._metadata(key).is_file()
 
-def fill(folder, entries, encode):
-    """Keep exactly the given entries. encode(item) returns latents and trainer metadata."""
-    folder.mkdir(parents=True, exist_ok=True)
-    for file in folder.iterdir():
-        if file.stem not in entries:
-            file.unlink()
-    for number, (key, item) in enumerate(entries.items(), 1):
-        if not (folder / f"{key}.json").is_file():
-            write_entry(folder, key, *encode(item))
-        report("progress", phase="cache", completed=number, total=len(entries))
+    def store(self, key, entry):
+        """The trainer only reads latents with metadata, so the metadata completes the entry."""
+        import numpy as np
 
+        latents, metadata = entry
+        np.save(self.folder / f"{key}.npy", latents)
+        with files.replacing(self._metadata(key)) as temporary:
+            temporary.write_text(json.dumps(metadata), encoding="utf-8")
 
-def write_entry(folder, key, latents, metadata):
-    """The trainer only reads latents with metadata, so the metadata completes the entry."""
-    import numpy as np
-
-    np.save(folder / f"{key}.npy", latents)
-    files.replace(folder / f"{key}.json", lambda path: path.write_text(json.dumps(metadata), encoding="utf-8"))
-
-
-def longest(folder):
-    """Return the length of the longest cached clip in latent frames."""
-    return max(json.loads(path.read_text(encoding="utf-8"))["latent_shape"][1] for path in folder.glob("*.json"))
+    def longest(self):
+        """Return the length of the longest clip in latent frames."""
+        return max(
+            json.loads(path.read_text(encoding="utf-8"))["latent_shape"][1] for path in self.folder.glob("*.json")
+        )
 
 
 class Encoder:
-    """The official pre-encoder, loaded with the first clip that is not cached yet."""
+    """The official pre-encoder."""
 
-    def __init__(self):
-        self._model = None
+    def __init__(self, trigger):
+        self._trigger = trigger
+        self._upstream = upstream.module("pre_encode_mlx")
+        self._model, self._pad_modulo = self._upstream.load_codec_encoder(CODEC)
 
     def __call__(self, item):
-        pre_encode = upstream.module("pre_encode_mlx")
-        if self._model is None:
-            self._model = pre_encode.load_codec_encoder(CODEC)
-        model, pad_modulo = self._model
-        try:
-            audio = pre_encode.load_audio(item.audio)[:, : pre_encode.max_samples_for_duration(MAX_SECONDS)]
-            if not audio.size:
-                raise ValueError("The clip is empty")
-        except (RuntimeError, ValueError) as error:
-            raise TrainingError("audio_unreadable") from error
-        latents, mask, seconds = pre_encode.encode_file(model, audio, pad_modulo=pad_modulo)
+        samples = audio.decode(self._upstream.load_audio, item.audio)
+        audio.check(samples, samples.shape[1] / self._upstream.SAMPLE_RATE)
+        latents, mask, seconds = self._upstream.encode_file(self._model, samples, pad_modulo=self._pad_modulo)
         return latents, {
-            "prompt": item.text, "seconds_total": seconds, "seconds_start": 0,
-            "audio_samples": audio.shape[1], "latent_shape": list(latents.shape), "padding_mask": mask,
+            "prompt": prompt(item, self._trigger), "seconds_total": seconds, "seconds_start": 0,
+            "audio_samples": samples.shape[1], "latent_shape": list(latents.shape), "padding_mask": mask,
         }

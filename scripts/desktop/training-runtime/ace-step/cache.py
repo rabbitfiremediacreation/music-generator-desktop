@@ -1,19 +1,13 @@
 """Prepared songs, stored under a key of everything that shapes them."""
 
-import hashlib
-import json
-
-import base
-import files
+from common import files
 
 VERSION = 1
 
 
-def key(item, trigger):
-    """A corrected caption or changed audio changes only the key of its own entry."""
-    described = [item.caption, item.lyrics, item.language, item.bpm, item.key, trigger]
-    identity = [VERSION, base.RELEASE["revision"], files.sha256(item.audio), described]
-    return hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+def describe(item, trigger):
+    """Everything but the audio and the base that shapes a prepared song."""
+    return [VERSION, item.caption, item.lyrics, item.language, item.bpm, item.key, trigger]
 
 
 class Cache:

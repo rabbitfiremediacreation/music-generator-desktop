@@ -4,25 +4,20 @@ import soundfile
 import torch
 from torchaudio.functional import resample
 
-import base
-from events import TrainingError
+from common import audio
+from common.events import TrainingError
+from device import release_memory
+from model import FAMILY
 from prompts import caption_prompt, lyric_prompt
 
 RATE = 48000
-MAX_SECONDS = 600
 WINDOW_SECONDS = 10
 
 
 def read_audio(path):
     """Read a song as 48 kHz stereo without touching the file."""
-    try:
-        samples, rate = soundfile.read(path, dtype="float32", always_2d=True)
-    except (OSError, soundfile.SoundFileError) as error:
-        raise TrainingError("audio_unreadable") from error
-    if len(samples) < rate or not torch.isfinite(torch.from_numpy(samples)).all():
-        raise TrainingError("audio_unreadable")
-    if len(samples) > rate * MAX_SECONDS:
-        raise TrainingError("audio_too_long")
+    samples, rate = audio.decode(lambda file: soundfile.read(file, dtype="float32", always_2d=True), path)
+    audio.check(samples, len(samples) / rate)
     waveform = torch.from_numpy(samples.T.copy())
     if len(waveform) == 1:
         waveform = waveform.expand(2, -1)
@@ -37,14 +32,15 @@ class Conditioner:
     language header of the lyrics.
     """
 
-    def __init__(self, folder, model):
+    def __init__(self, folder, model, trigger):
         from acestep.training_v2.model_loader import load_silence_latent, load_text_encoder, load_vae
 
         self.model = model
+        self.trigger = trigger
         self.device, self.dtype = model.device, model.dtype
         self.vae = load_vae(folder, self.device, "fp32")
         self.tokenizer, self.text_encoder = load_text_encoder(folder, self.device, "bf16")
-        self.silence = load_silence_latent(folder / base.FAMILY, self.device, "bf16")
+        self.silence = load_silence_latent(folder / FAMILY, self.device, "bf16")
 
     def _tokens(self, text):
         return self.tokenizer(text, return_tensors="pt").input_ids.to(self.device)
@@ -61,8 +57,14 @@ class Conditioner:
         )
         return states
 
+    def __call__(self, item):
+        try:
+            return self._encode(item)
+        finally:
+            release_memory(self.device)
+
     @torch.no_grad()
-    def encode(self, item, trigger):
+    def _encode(self, item):
         from acestep.training.dataset_builder_modules.preprocess_context import build_context_latents
         from acestep.training_v2.preprocess_vae import tiled_vae_encode
 
@@ -72,7 +74,7 @@ class Conditioner:
             self.vae, waveform[None].to(self.device), torch.float32, chunk_size=RATE * WINDOW_SECONDS,
         )
         frames = latents.shape[1]
-        states = self._condition(caption_prompt(item, trigger, waveform.shape[1] / RATE), lyric_prompt(item))
+        states = self._condition(caption_prompt(item, self.trigger, waveform.shape[1] / RATE), lyric_prompt(item))
         context = build_context_latents(self.silence, frames, self.device, self.dtype)
         tensors = {
             "target_latents": latents,
@@ -82,5 +84,5 @@ class Conditioner:
             "context_latents": context,
         }
         if not all(torch.isfinite(tensor).all() for tensor in tensors.values()):
-            raise TrainingError("preparation_failed")
+            raise TrainingError("training_failed")
         return {name: tensor.contiguous().cpu() for name, tensor in tensors.items()}

@@ -4,18 +4,26 @@ import importlib
 import sys
 from pathlib import Path
 
-from events import TrainingError
+from common.base import load_release
+from common.events import TrainingError
 
-ROOT = Path(__file__).resolve().parent / "upstream" / "optimized" / "mlx"
-WEIGHTS = ("dit_sm-music-base_f16.npz", "same_s_encoder_f32.npz", "t5gemma_f16.npz")
+FOLDER = Path(__file__).resolve().parent
+RELEASE = load_release(FOLDER)
+ROOT = FOLDER / "upstream" / "optimized" / "mlx"
 
 
-def connect(base):
-    """Make the trainer read its weights from base. Its own lookup would download missing files."""
-    if not all((base / name).is_file() for name in WEIGHTS):
-        raise TrainingError("base_missing")
+def connect():
+    """Make the trainer importable. It computes on Metal only."""
+    import mlx.core as mx
+
+    if not mx.metal.is_available():
+        raise TrainingError("accelerator_missing")
     for folder in (ROOT, ROOT / "scripts"):
         sys.path.insert(0, str(folder))
+
+
+def read_weights_from(base):
+    """Replace the trainer's own lookup, which would download missing files."""
     module("weights").ensure_local = lambda file, **_: base / Path(file).name
 
 
