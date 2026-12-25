@@ -1,0 +1,77 @@
+#include "hosting/main_loop.h"
+#include "hosting/messages.h"
+#include "hosting/problem.h"
+#include "hosting/render.h"
+#include "hosting/scan.h"
+#include "hosting/stop_watcher.h"
+#include "mac/edit_session.h"
+
+#include <cstdlib>
+#include <iostream>
+#include <string>
+
+// Runs one job, described by one JSON line on the standard input. See README.md for the messages.
+
+using nlohmann::json;
+using namespace vst3host;
+
+namespace {
+
+std::atomic<bool> closeRequested{false};
+
+void runScan(const json& job, Messages& messages) {
+    const std::chrono::duration<double> limit(job.at("seconds_per_bundle").get<double>());
+    scan(job.at("folders"), std::chrono::duration_cast<std::chrono::milliseconds>(limit), messages);
+}
+
+void runInspect(const json& job, Messages& messages) {
+    for (const auto& effect : inspect(job.at("bundle")))
+        messages.effect(effect);
+}
+
+std::unique_ptr<Plugin> open(const json& job) {
+    auto plugin = openPlugin(readPluginId(job.at("plugin")));
+    if (const auto state = readState(job); !state.empty())
+        plugin->loadState(state);
+    return plugin;
+}
+
+void runRender(const json& job, Messages& messages) {
+    // Never taken apart: a crash while cleaning up would only spoil a finished file.
+    auto& plugin = *open(job).release();
+    render(plugin, job.at("input"), job.at("output"), [&](double done) { messages.progress(done); });
+}
+
+void runEdit(const json& job, Messages& messages) {
+    const auto plugin = open(job);
+    edit(*plugin, {job.at("input"), job.at("title"), job.at("hidden")}, closeRequested, messages);
+}
+
+void run(const json& request, Messages& messages) {
+    if (request.contains("scan"))
+        runScan(request["scan"], messages);
+    else if (request.contains("inspect"))
+        runInspect(request["inspect"], messages);
+    else if (request.contains("render"))
+        runRender(request["render"], messages);
+    else
+        runEdit(request.at("edit"), messages);
+}
+
+} // namespace
+
+/// Ends without the cleanup of a normal exit, where the code of loaded plug-ins tends to crash.
+int main() {
+    Messages messages(takeStandardOutput());
+    std::string line;
+    std::getline(std::cin, line);
+    watchInput([] { closeRequested = true; });
+    try {
+        run(json::parse(line), messages);
+        messages.finished();
+    } catch (const std::exception& problem) {
+        messages.error(problem.what());
+        std::_Exit(EXIT_FAILURE);
+    }
+    std::_Exit(EXIT_SUCCESS);
+}

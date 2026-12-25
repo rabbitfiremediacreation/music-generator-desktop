@@ -1,0 +1,15 @@
+{
+  "version": "3.8.1 build 84",
+  "sdk": [
+    { "folder": ".", "repository": "vst3sdk", "revision": "3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96", "sha256": "fbc6e6f713cd3644ab9440496a75ce714e2ad435dbdd38825fe8834f31456fb6" },
+    { "folder": "base", "repository": "vst3_base", "revision": "fcf9da0bd27a16f7f03773a3a39822f28f5c8477", "sha256": "3753d45a79b5e324c2843d74a18c8f1117fe0b1118fa9312658aecf6360ec603" },
+    { "folder": "cmake", "repository": "vst3_cmake", "revision": "054c9143cbb8d47fc4694e473f2ee3b4d951a8f5", "sha256": "d8bddb3d87d66b5078e803d271ef82ba51bc74f941e0ca8256e7145950db409e" },
+    { "folder": "pluginterfaces", "repository": "vst3_pluginterfaces", "revision": "4f547e8e102b47de4a8b8aaf343c73b700786372", "sha256": "ee70777eebb8450fc04fae2a6dd452f723d12bfb8222af443b8c1f8a9259089a" },
+    { "folder": "public.sdk", "repository": "vst3_public_sdk", "revision": "586dc5e6c8012c3e4b01c79389375cbe96bdb1da", "sha256": "71319491b771068b8e2c5374c22830a339677e9d54c4cd33af4a0aa210e4c838" },
+    { "folder": "vstgui4", "repository": "vstgui", "revision": "5db272256172557818b6158cf0bb2c4410bddb25", "sha256": "4749a2264c22fe92e104557bc375e6844a87d2d420226eab75897b637310f005" }
+  ],
+  "json": {
+    "url": "https://github.com/nlohmann/json/releases/download/v3.12.0/json.hpp",
+    "sha256": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63"
+  }
+}
