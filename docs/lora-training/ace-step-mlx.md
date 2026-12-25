@@ -1,6 +1,6 @@
 # ACE-Step-LoRAs mit MLX trainieren
 
-Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026. Das Programm liegt in `engines/ace-step-mlx` und ist der Trainer für ACE-Step 1.5 SFT in der App, auf Macs mit Apple Silicon.
+Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026. Das Programm liegt in `engines/ace-step-mlx` und ist der Trainer für ACE-Step 1.5 SFT in der App, auf Macs mit Apple Silicon. Dasselbe Programm trainiert auch [XL-SFT](ace-step-xl.md). Alle Zahlen hier gelten für SFT.
 
 `ace-step-mlx` trainiert dieselbe LoRA wie der [Python-Trainer](ace-step.md), aber ohne Python. Es ist in Rust geschrieben und rechnet mit MLX. Aufruf, Ereignisse, Fehlercodes und Arbeitsordner folgen der [Übersicht](README.md).
 
@@ -148,13 +148,15 @@ cargo test --release
 
 Das Plug-in der App bauen und prüfen, beide Fassungen: `node scripts/desktop/prepare-training.mjs`. Dafür braucht es ein SDK ab macOS 26.2.
 
-**Zu jedem Wechsel von MLX gehört die Prüfung der Gradienten.** Sie braucht Gewichte, eine trainierte LoRA und eine Referenz. Die Referenz schreibt `reference.py` mit der Umgebung des Python-Trainers in rund zehn Sekunden, den Vergleich macht `src/train/proof.rs`:
+**Zu jedem Wechsel von MLX gehört die Prüfung der Gradienten,** für SFT und XL-SFT. Sie braucht Gewichte, eine trainierte LoRA und eine Referenz. Die Referenz schreibt `reference.py` mit der Umgebung des Python-Trainers und dem Paket `gguf`. Den Vergleich macht `src/train/proof.rs`. Ein zweiter Test vergleicht das Klangbeispiel, das für Songs ohne Vorlage steht:
 
 ```
-python reference.py <base> <work/cache des Python-Trainers> <LoRA> <Referenz>
-ACE_BASE=<Modellordner> ACE_ADAPTER=<LoRA> ACE_REFERENCE=<Referenz> MLX_ENABLE_TF32=0 \
-  cargo test --release gradients_match -- --ignored --nocapture
+python reference.py <Modelldatei.gguf> <work/cache eines Trainings> <LoRA> <Referenz>
+ACE_BASE=<Modellordner> ACE_MODEL=<Familie, ohne Angabe SFT> ACE_ADAPTER=<LoRA> ACE_REFERENCE=<Referenz> \
+  MLX_ENABLE_TF32=0 cargo test --release -- --ignored --nocapture gradients_match the_timbre
 ```
+
+Die Referenz rechnet in F32 auf der CPU und braucht für SFT rund 11 GB Arbeitsspeicher, für XL-SFT rund 25 GB.
 
 ## Nicht geprüft
 
@@ -163,4 +165,4 @@ ACE_BASE=<Modellordner> ACE_ADAPTER=<LoRA> ACE_REFERENCE=<Referenz> MLX_ENABLE_T
 - Musikalische Qualität mit echten Aufnahmen: Beurteilt ist nur [der Kick bei Hardtekk](hardtekk.md#hörurteil), an drei Beispielen.
 - Gesang
 - Messen mit Batch über 1 und auf anderen Macs
-- XL-Modelle
+- XL-Base und XL-Turbo, siehe [XL-SFT](ace-step-xl.md)

@@ -5,6 +5,7 @@ Aus eigenen Aufnahmen und Beschreibungen entsteht lokal eine LoRA, die die Engin
 | Modell | Ordner | Trainer | Gerät | Gewichte | Besonderheit |
 | --- | --- | --- | --- | --- | --- |
 | [ACE-Step 1.5 SFT, eingebaut](ace-step-mlx.md) | `engines/ace-step-mlx` | eigenes Programm, Rust und MLX | `metal` | 5,9 GB aus dem Modellkatalog | Fortsetzen ist bitgenau |
+| [ACE-Step 1.5 XL-SFT, eingebaut](ace-step-xl.md) | `engines/ace-step-mlx` | dasselbe Programm | `metal` | 11,1 GB aus dem Modellkatalog | Fortsetzen ist bitgenau |
 | [ACE-Step 1.5 SFT, Referenz](ace-step.md) | `ace-step` | Side-Step, PyTorch, Python 3.11 | `mps`, `cuda` ungeprüft | 5,9 GiB | Fortsetzen ist bitgenau |
 | [Stable Audio 3 Small Music](stable-audio-3.md) | `stable-audio-3` | offizieller MLX-Trainer, Python 3.12 | `metal` | 1,7 GB | instrumental, ohne Zustand des Optimierers |
 
@@ -32,11 +33,12 @@ python -I <Trainerordner>/runner.py train anfrage.json
 
 Ein Runner ohne Python nimmt dieselben beiden Befehle: `trainer probe` und `trainer train anfrage.json`.
 
-`probe` prüft, ob die Laufzeit vollständig ist und eine Grafikeinheit findet. Gewichte braucht es dafür nicht.
+`probe` prüft, ob die Laufzeit vollständig ist und eine Grafikeinheit findet. Gewichte braucht es dafür nicht. Kennt ein Trainer mehrere Modelle, meldet er die Revision des ersten.
 
 ```json
 {
   "base": "<Ordner mit den Dateien aus base.json>",
+  "model": "acestep-v15-xl-sft",
   "items": [
     {"audio": "<Datei>", "caption": "a calm piano piece", "lyrics": "[Verse]\n…", "language": "en", "bpm": 92, "key": "A minor"}
   ],
@@ -51,6 +53,7 @@ Ein Runner ohne Python nimmt dieselben beiden Befehle: `trainer probe` und `trai
 ```
 
 - Pflicht sind je Aufnahme `audio` und `caption`. `trigger` ist optional, alle `options` sind Pflicht. Unbekannte Felder in `items` und `options` lehnt der Runner ab.
+- `model` ist optional und nennt die Modellfamilie wie im Katalog der App. Nur der eingebaute Trainer für ACE-Step wertet es aus: Ohne Angabe trainiert er SFT, eine unbekannte Familie ergibt `invalid_request`. Die Python-Runner übergehen es. Die App schreibt es immer.
 - `held_out` ist optional: Aufnahmen, die der Runner nicht trainiert, sondern nur misst. Sie haben dieselben Felder wie `items`. Wer nicht messen kann, übergeht die Liste, siehe [Zurückgehaltene Aufnahmen](#zurückgehaltene-aufnahmen).
 - `bpm` (1 bis 999), `rank` (1 bis 256) und `alpha` (1 bis 1024) sind ganze Zahlen. Die Obergrenzen nehmen alle Runner und LoRA-Lader an. Die Python-Runner erlauben auch 512 und 4096.
 - `audio` ist WAV. Nur dieses Format muss jeder Runner lesen, und nur dieses schreibt die App.
