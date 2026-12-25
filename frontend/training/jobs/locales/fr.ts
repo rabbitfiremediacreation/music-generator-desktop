@@ -52,7 +52,7 @@ export const fr: JobTexts = {
   training_delete_job_sure: "Supprimer l’entraînement avec tous ses points de contrôle et sa comparaison d’écoute ? Les adaptateurs ajoutés à vos LoRA sont conservés.",
   training_course: "Évolution et points de contrôle",
   training_loss_hint: "Une perte qui baisse en dit peu sur le son. Seule l’écoute permet d’en juger.",
-  training_held_out_hint: "Perte sur les enregistrements de test, par rapport au modèle sans adaptateur. Ils ne servent pas à l’entraînement. Si la courbe baisse, le modèle apprend le style. Si elle monte, il ne fait plus que mémoriser vos enregistrements.",
+  training_held_out_hint: "Perte sur les enregistrements de test, par rapport au modèle sans adaptateur. Ils ne servent pas à l’entraînement. Si la courbe baisse, le modèle apprend le style. Si elle reste plate, prolonger l’entraînement n’apporte presque rien. Si elle monte, il ne fait plus que mémoriser vos enregistrements.",
   training_nothing_held_out: "Sans enregistrement de test, l’application ne peut pas montrer quand l’entraînement ne fait plus que mémoriser. Pour le voir, réservez au moins un enregistrement au « Test d’écoute ».",
   training_error_invalid_request: "L’entraîneur n’a pas pu lire la tâche.",
   training_error_base_missing: "Les poids d’entraînement du modèle sont introuvables.",

@@ -52,7 +52,7 @@ export const zh: JobTexts = {
   training_delete_job_sure: "要删除此训练及其所有检查点和试听对比吗？已添加到 LoRA 的适配器会保留。",
   training_course: "过程和检查点",
   training_loss_hint: "损失下降并不能说明声音好坏。只有试听才能判断。",
-  training_held_out_hint: "测试录音的损失，与不使用适配器的模型相比。这些录音不参与训练。曲线下降时，模型在学习风格；曲线上升时，它只是在死记你的录音。",
+  training_held_out_hint: "测试录音的损失，与不使用适配器的模型相比。这些录音不参与训练。曲线下降时，模型在学习风格；曲线持平时，继续训练几乎没有帮助；曲线上升时，它只是在死记你的录音。",
   training_nothing_held_out: "没有测试录音，应用就无法显示训练从何时起只是在死记。想要看到这一点，请至少将一个录音设为“试听测试”。",
   training_error_invalid_request: "训练程序无法读取任务。",
   training_error_base_missing: "缺少该模型的训练权重。",

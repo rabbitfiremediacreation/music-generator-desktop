@@ -52,7 +52,7 @@ export const tr: JobTexts = {
   training_delete_job_sure: "Eğitim, tüm ara kayıtları ve dinleme karşılaştırmasıyla birlikte silinsin mi? LoRA’larına eklediğin adaptörler kalır.",
   training_course: "Gidişat ve ara kayıtlar",
   training_loss_hint: "Düşen bir kayıp değeri ses hakkında az şey söyler. Bunu ancak dinlemek gösterir.",
-  training_held_out_hint: "Test kayıtlarındaki kayıp, adaptörsüz modele göre. Bu kayıtlar eğitilmez. Eğri düşüyorsa model stili öğreniyor. Yükseliyorsa yalnızca kayıtlarını ezberliyor.",
+  training_held_out_hint: "Test kayıtlarındaki kayıp, adaptörsüz modele göre. Bu kayıtlar eğitilmez. Eğri düşüyorsa model stili öğreniyor. Yatay kalıyorsa daha fazla eğitim pek işe yaramaz. Yükseliyorsa yalnızca kayıtlarını ezberliyor.",
   training_nothing_held_out: "Test kaydı olmadan uygulama, eğitimin ne zaman yalnızca ezberlediğini gösteremez. Bunu görmek için en az bir kaydı “Dinleme testi” olarak ayarla.",
   training_error_invalid_request: "Eğitim programı işi okuyamadı.",
   training_error_base_missing: "Modelin eğitim ağırlıkları eksik.",

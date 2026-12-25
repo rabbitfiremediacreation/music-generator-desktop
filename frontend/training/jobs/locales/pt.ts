@@ -52,7 +52,7 @@ export const pt: JobTexts = {
   training_delete_job_sure: "Excluir o treinamento com todos os pontos de controle e a comparação auditiva? Os adaptadores adicionados às suas LoRAs são mantidos.",
   training_course: "Evolução e pontos de controle",
   training_loss_hint: "Uma perda em queda diz pouco sobre o som. Só ouvindo dá para saber.",
-  training_held_out_hint: "Perda nas gravações de teste, em comparação com o modelo sem adaptador. Elas não são treinadas. Se a curva cai, o modelo aprende o estilo. Se sobe, ele só decora as suas gravações.",
+  training_held_out_hint: "Perda nas gravações de teste, em comparação com o modelo sem adaptador. Elas não são treinadas. Se a curva cai, o modelo aprende o estilo. Se fica estável, treinar mais quase não ajuda. Se sobe, ele só decora as suas gravações.",
   training_nothing_held_out: "Sem uma gravação de teste, o app não consegue mostrar quando o treinamento só decora. Para ver isso, defina pelo menos uma gravação como “Teste de audição”.",
   training_error_invalid_request: "O treinador não conseguiu ler a tarefa.",
   training_error_base_missing: "Faltam os pesos de treinamento do modelo.",

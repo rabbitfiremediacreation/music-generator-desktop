@@ -52,7 +52,7 @@ export const en: JobTexts = {
   training_delete_job_sure: "Delete the training with all checkpoints and its listening comparison? Adapters you added to your LoRAs are kept.",
   training_course: "Progress and checkpoints",
   training_loss_hint: "A falling loss says little about the sound. Only listening can tell.",
-  training_held_out_hint: "Loss for the test recordings, compared with the model without an adapter. They are not trained. While the curve falls, the model learns the style. Once it rises, it only memorizes your recordings.",
+  training_held_out_hint: "Loss for the test recordings, compared with the model without an adapter. They are not trained. While the curve falls, the model learns the style. Once it stays flat, more training hardly helps. Once it rises, it only memorizes your recordings.",
   training_nothing_held_out: "Without a test recording, the app cannot show when the training only memorizes. To see that, set at least one recording to “Listening test”.",
   training_error_invalid_request: "The trainer could not read the job.",
   training_error_base_missing: "The training weights of the model are missing.",

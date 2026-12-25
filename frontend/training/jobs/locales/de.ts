@@ -52,7 +52,7 @@ export const de: JobTexts = {
   training_delete_job_sure: "Das Training mit allen Zwischenständen und seinem Hörvergleich löschen? Übernommene Adapter bleiben erhalten.",
   training_course: "Verlauf und Zwischenstände",
   training_loss_hint: "Ein fallender Verlust sagt wenig über den Klang. Darüber entscheidet erst das Anhören.",
-  training_held_out_hint: "Verlust bei den Testaufnahmen, verglichen mit dem Modell ohne Adapter. Sie werden nicht trainiert. Fällt die Kurve, lernt das Modell den Stil. Steigt sie, lernt es nur noch deine Aufnahmen auswendig.",
+  training_held_out_hint: "Verlust bei den Testaufnahmen, verglichen mit dem Modell ohne Adapter. Sie werden nicht trainiert. Fällt die Kurve, lernt das Modell den Stil. Bleibt sie flach, bringt mehr Training kaum etwas. Steigt sie, lernt es nur noch deine Aufnahmen auswendig.",
   training_nothing_held_out: "Ohne Testaufnahme kann die App nicht zeigen, ab wann das Training nur noch auswendig lernt. Stelle dafür mindestens eine Aufnahme auf „Hörtest“.",
   training_error_invalid_request: "Der Trainer konnte den Auftrag nicht lesen.",
   training_error_base_missing: "Die Trainingsgewichte des Modells fehlen.",

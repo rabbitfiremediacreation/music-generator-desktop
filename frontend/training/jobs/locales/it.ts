@@ -52,7 +52,7 @@ export const it: JobTexts = {
   training_delete_job_sure: "Eliminare l’addestramento con tutti i punti di salvataggio e il confronto d’ascolto? Gli adattatori aggiunti alle tue LoRA restano.",
   training_course: "Andamento e punti di salvataggio",
   training_loss_hint: "Una perdita che scende dice poco sul suono. Solo l’ascolto può dirlo.",
-  training_held_out_hint: "Perdita sulle registrazioni di prova, rispetto al modello senza adattatore. Non vengono addestrate. Se la curva scende, il modello impara lo stile. Se sale, memorizza soltanto le tue registrazioni.",
+  training_held_out_hint: "Perdita sulle registrazioni di prova, rispetto al modello senza adattatore. Non vengono addestrate. Se la curva scende, il modello impara lo stile. Se resta piatta, continuare l’addestramento serve a poco. Se sale, memorizza soltanto le tue registrazioni.",
   training_nothing_held_out: "Senza una registrazione di prova l’app non può mostrare quando l’addestramento memorizza soltanto. Per vederlo, imposta almeno una registrazione su “Prova d’ascolto”.",
   training_error_invalid_request: "Il programma di addestramento non è riuscito a leggere l’attività.",
   training_error_base_missing: "Mancano i pesi di addestramento del modello.",

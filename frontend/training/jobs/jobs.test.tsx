@@ -139,15 +139,16 @@ it("shows how the test recordings fare and recommends the best step", async () =
   expect(card.getByText(/Steigt sie, lernt es nur noch deine Aufnahmen auswendig/)).toBeTruthy();
 });
 
-it("recommends nothing else if the last step is the best one or nothing was measured", async () => {
+it("recommends nothing else if the last step is about as good as any or nothing was measured", async () => {
   jobs = [
     job({ id: "a", status: "done", checkpoints: [50, 100], held_out: [[0, 0.8], [50, 0.7], [100, 0.6]] }),
+    job({ id: "c", status: "done", checkpoints: [50, 100], held_out: [[0, 0.8], [50, 0.7], [100, 0.701]] }),
     job({ id: "b", status: "done", checkpoints: [50, 100] }),
   ];
   show();
   const cards = (await screen.findAllByRole("article")).map(card => within(card));
   for (const card of cards) expect(card.queryByText(/Empfohlen|besser ab/)).toBeNull();
-  expect(cards[1].queryByText(/Testaufnahmen/)).toBeNull();
+  expect(cards[2].queryByText(/Testaufnahmen/)).toBeNull();
 });
 
 it("continues a stopped training with one button and asks before it starts over", async () => {
