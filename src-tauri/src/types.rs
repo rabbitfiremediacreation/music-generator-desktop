@@ -88,7 +88,7 @@ impl Default for Settings {
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
             stem_engine: StemEngine::Pytorch,
-            flash_dit_precision: Default::default(),
+            flash_dit_precision: crate::flash::DitPrecision::preset(),
             flash_low_vram: false,
             poll_interval: 1.5,
             timeout_minutes: 30.0,
