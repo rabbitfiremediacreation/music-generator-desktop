@@ -3,9 +3,10 @@ use super::{
     dataset::{Clip, Dataset, Split},
     options::Options,
     origin::ensure_allowed,
-    trainer::Trainer,
+    trainer::{Installation, Trainer},
 };
 use crate::{
+    catalog::missing_bytes,
     error::{message, Result},
     state::AppState,
 };
@@ -23,6 +24,8 @@ pub struct Check {
     pub warnings: Vec<&'static str>,
     pub required_bytes: u64,
     pub free_bytes: u64,
+    /// The size of the weights that are missing in the models folder.
+    pub download_bytes: u64,
 }
 
 impl Check {
@@ -52,13 +55,13 @@ pub(super) fn new_training(
     if ensure_allowed(dataset, trainer.provider).is_err() {
         check.problems.insert(0, "training_origin");
     }
-    let scarce = trainer.recommended.as_ref().is_some_and(|recommended| {
-        state.training_computer.memory() < recommended.memory
-            && seconds().any(|length| length > recommended.seconds)
+    let memory = state.training_computer.memory();
+    let scarce = trainer.recommended.as_ref().filter(|recommended| {
+        memory < recommended.memory && seconds().any(|length| length > recommended.seconds)
     });
-    if scarce {
-        check.warnings.push("training_memory_warning");
-    }
+    check
+        .warnings
+        .extend(scarce.map(|recommended| recommended.warning));
     Ok(check)
 }
 
@@ -70,15 +73,23 @@ pub(super) fn started_training(
     completed: u32,
 ) -> Result<Check> {
     let computer = &state.training_computer;
-    let checkpoint = trainer.checkpoint_bytes_per_rank * u64::from(options.rank);
+    let rank = u64::from(options.rank);
+    let checkpoints = u64::from(options.checkpoints_after(completed));
+    let space = trainer.checkpoint_bytes_per_rank * checkpoints + trainer.state_bytes_per_rank;
     let mut check = Check {
         problems: Vec::new(),
         warnings: Vec::new(),
-        required_bytes: checkpoint * u64::from(options.checkpoints_after(completed)) + RESERVE,
+        required_bytes: space * rank + RESERVE,
         free_bytes: computer.free_space(&state.db.root)?,
+        download_bytes: 0,
     };
-    if computer.installation(trainer).is_none() {
-        check.problems.push("training_not_installed");
+    match computer.installation(state, trainer) {
+        None => check.problems.push("training_not_installed"),
+        Some(Installation { missing, base, .. }) if !missing.is_empty() => {
+            check.problems.push("training_weights_missing");
+            check.download_bytes = missing_bytes(&base, &missing);
+        }
+        Some(_) => {}
     }
     if !options.valid() {
         check.problems.push("training_options");

@@ -98,6 +98,8 @@ pub fn run(forbidden: &Path) -> Result<()> {
         verify_mimetic(&runtime("engine/mimetic-synth")).await?;
         #[cfg(target_arch = "aarch64")]
         verify_yue2(&runtime("engine/yue2/yue-synth")).await?;
+        #[cfg(target_arch = "aarch64")]
+        verify_training(&resources).await?;
         let midi = "engine/text2midi/text2midi-runner";
         verify_plugin(&runtime(midi).join(midi), "--self-test", "text2midi-runner/1", Some(&root.join("models"))).await?;
         if let Some(models) = std::env::var_os("MUSIC_PYTORCH_SMOKE_MODELS") {
@@ -191,6 +193,24 @@ async fn verify_yue2(resources: &Path) -> Result<()> {
     println!(
         "App Sandbox: YuE2 planner and synthesizer plug-ins start; unselected file access denied."
     );
+    Ok(())
+}
+
+/// The bundled trainer, and `ace-train`, which it has to start by itself.
+#[cfg(target_arch = "aarch64")]
+async fn verify_training(resources: &Path) -> Result<()> {
+    let trainer = resources.join("engine/training/ace-step/trainer");
+    let mut command = crate::engine::process::probe_command(&trainer)?;
+    command.arg("probe").env("PATH", "");
+    let output = probe_output(command).await?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let event: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap_or_default();
+    // A build host without a graphics processor still shows that both programs start.
+    let started = event["type"] == "probe" || event["code"] == "accelerator_missing";
+    if !started || !stderr.contains("[Desktop Sandbox] Unselected file access denied") {
+        return Err(message(format!("Trainer sandbox probe failed: {stderr}")));
+    }
+    println!("App Sandbox: the trainer and its engine start; unselected file access denied.");
     Ok(())
 }
 

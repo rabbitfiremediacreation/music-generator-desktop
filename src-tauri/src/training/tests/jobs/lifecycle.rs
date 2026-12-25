@@ -40,6 +40,24 @@ async fn a_stopped_training_goes_on_with_the_clips_it_began_with() {
 }
 
 #[tokio::test]
+async fn a_stopped_training_finds_its_weights_in_a_moved_models_folder() {
+    let lab = Lab::new(IN_TWO_RUNS).await;
+    let id = lab.start().unwrap();
+    lab.work_and_stop(&id).await;
+    let request = || serde_json::from_slice::<serde_json::Value>(&lab.request(&id)).unwrap();
+    let before = request();
+    let moved = lab.studio.root.path().join("moved");
+    std::fs::create_dir(&moved).unwrap();
+    lab.move_weights(moved.clone());
+    jobs::resume(lab.state(), &id).unwrap();
+    lab.work().await;
+    let mut expected = before;
+    expected["base"] = serde_json::json!(moved);
+    assert_eq!(request(), expected);
+    assert_eq!(lab.job(&id).status, Status::Done);
+}
+
+#[tokio::test]
 async fn the_end_of_the_app_lets_the_trainer_save() {
     let lab = Lab::new(IN_TWO_RUNS).await;
     let id = lab.start().unwrap();

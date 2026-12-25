@@ -468,6 +468,18 @@ pub(crate) async fn prepare_profile(
     if manual {
         return verify_imported_files(db, root, &models, cancel, &progress).await;
     }
+    download_assets(catalog, &db.root, root, models, cancel, progress).await
+}
+
+/// Download and verify files of the catalog, or only verify those that are already there.
+pub(crate) async fn download_assets(
+    catalog: &Catalog,
+    data: &Path,
+    root: &Path,
+    models: Vec<Asset>,
+    cancel: &CancellationToken,
+    progress: impl Fn(crate::download::DownloadProgress) + Sync,
+) -> Result<()> {
     tokio::fs::create_dir_all(root).await?;
     let missing = missing_bytes(root, &models);
     if missing > 0 {
@@ -477,14 +489,14 @@ pub(crate) async fn prepare_profile(
     let progress = &progress;
     let results = stream::iter(models)
         .map(|model| async move {
-            let mut verifier = ModelVerifier::open(&db.root);
+            let mut verifier = ModelVerifier::open(data);
             let pinned = model.download();
             let (url, bytes) = model.source.as_ref().map_or_else(
                 || (format!("{}/{}", catalog.base_url, model.file), None),
                 |source| (source.url(), Some(pinned.estimated_bytes)),
             );
             crate::download::fetch(
-                || crate::hugging_face_token::get(client, &url, &db.root),
+                || crate::hugging_face_token::get(client, &url, data),
                 bytes,
                 root,
                 &pinned,

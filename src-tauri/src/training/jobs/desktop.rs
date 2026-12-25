@@ -1,6 +1,7 @@
 //! Commands of the desktop interface. Phones and agents have no access to trainings.
 use super::Job;
 use crate::{
+    download::ProgressEvents,
     error::Result,
     state::AppState,
     training::{
@@ -11,7 +12,7 @@ use crate::{
 };
 use serde::Serialize;
 use std::sync::Arc;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 type Desktop<'a> = State<'a, Arc<AppState>>;
 
@@ -35,9 +36,12 @@ pub struct Choice {
 pub fn training_trainers(state: Desktop<'_>, dataset: String) -> Result<Vec<Offer>> {
     let dataset = state.db.training_dataset(&dataset)?;
     let clips = checks::training_clips(&dataset).count() as u32;
-    let installed = TRAINERS
-        .iter()
-        .filter(|trainer| state.training_computer.installation(trainer).is_some());
+    let installed = TRAINERS.iter().filter(|trainer| {
+        state
+            .training_computer
+            .installation(&state, trainer)
+            .is_some()
+    });
     let offers = installed.map(|trainer| Offer {
         id: trainer.id,
         name: trainer.name,
@@ -62,6 +66,26 @@ pub fn training_check(
 ) -> Result<Check> {
     let dataset = state.db.training_dataset(&dataset)?;
     checks::new_training(&state, trainer::find(&trainer)?, &options, &dataset)
+}
+
+/// Download the weights a trainer still needs.
+#[tauri::command]
+pub async fn training_download_weights(
+    state: Desktop<'_>,
+    app: AppHandle,
+    trainer: String,
+) -> Result<()> {
+    let trainer = trainer::find(&trainer)?;
+    let transfer = state.runtime.transfer("models", trainer.id)?;
+    let progress = ProgressEvents::new(&app, "model-download-progress");
+    let outcome = trainer::download(&state, trainer, &transfer.cancellation(), |update| {
+        progress.report(update);
+    })
+    .await;
+    drop(progress);
+    drop(transfer);
+    let _ = app.emit("models-changed", ());
+    outcome
 }
 
 #[tauri::command]

@@ -26,7 +26,7 @@ const show = (ready = true) => renderFlash(<Trainings dataset="set" name="Küste
 beforeEach(() => {
   setLang("de");
   trainers = [ace]; jobs = []; expert = false; queue = { running: [], queued: 0 };
-  check = { problems: [], warnings: [], required_bytes: 1.6e9, free_bytes: 300e9 };
+  check = { problems: [], warnings: [], required_bytes: 1.6e9, free_bytes: 300e9, download_bytes: 0 };
   mocks.confirm.mockReset().mockResolvedValue(true);
   mocks.invoke.mockReset().mockImplementation(async (command: string) => {
     switch (command) {
@@ -66,6 +66,23 @@ it("lets experts change the raw options until they choose another length", async
   await waitFor(() => expect(calls("training_check").at(-1)).toEqual({ dataset: "set", trainer: "ace-step", options: { ...options(250), rank: 8 } }));
   fireEvent.click(screen.getByRole("radio", { name: /Kurz/ }));
   expect(screen.getByLabelText<HTMLInputElement>("Rang").value).toBe("32");
+});
+
+it("offers the missing weights and starts once they are there", async () => {
+  check = { ...check, problems: ["training_weights_missing"], download_bytes: 3.2e9 };
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "Gewichte laden (3,2 GB)" }));
+  check = { ...check, problems: [], download_bytes: 0 };
+  await waitFor(() => expect(button("Training starten").disabled).toBe(false));
+  expect(calls("training_download_weights")).toEqual([{ trainer: "ace-step" }]);
+  expect(screen.queryByRole("button", { name: /Gewichte/ })).toBeNull();
+});
+
+it("only checks weights that are already there", async () => {
+  check = { ...check, problems: ["training_weights_missing"] };
+  show();
+  expect(await screen.findByRole("button", { name: "Prüfen" })).toBeTruthy();
+  expect(button("Training starten").disabled).toBe(true);
 });
 
 it("explains problems and does not start with them", async () => {

@@ -24,8 +24,8 @@ pub struct Options {
 impl Options {
     /// Whether every trainer accepts these values.
     pub(super) fn valid(&self) -> bool {
-        (1..=512).contains(&self.rank)
-            && (1..=4096).contains(&self.alpha)
+        (1..=256).contains(&self.rank)
+            && (1..=1024).contains(&self.alpha)
             && (1..=1_000_000).contains(&self.steps)
             && self.learning_rate > 0.0
             && self.learning_rate < 1.0

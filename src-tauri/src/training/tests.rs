@@ -6,6 +6,7 @@ mod library;
 mod options;
 mod origin;
 mod store;
+mod weights;
 
 use super::{
     dataset::{ClipChange, Dataset, RecordingChange, Split, UsageRight},

@@ -74,18 +74,12 @@ async fn train(
     state.stop_engine();
     let folder = Folder::of(&db.root, &job.id);
     let log = open_log(&db.root, &stop).await?;
-    let outcome = process::train(
-        &installation.program,
-        &folder.request(),
-        log,
-        &stop,
-        &mut recorder,
-    )
-    .await
-    .map_err(|error| {
-        tracing::warn!(%error, "Could not run a trainer");
-        message(text("training_failed"))
-    })?;
+    let outcome = process::train(&installation, &folder.request(), log, &stop, &mut recorder)
+        .await
+        .map_err(|error| {
+            tracing::warn!(%error, "Could not run a trainer");
+            message(text("training_failed"))
+        })?;
     match &outcome {
         Outcome::Trained(adapter) if !is_complete(adapter, &folder) => {
             Err(message(text("training_failed")))
@@ -101,12 +95,14 @@ async fn prepare(state: &AppState, job: &Job, stop: &CancellationToken) -> Resul
     let trainer = trainer::find(&job.trainer)?;
     let installation = state
         .training_computer
-        .installation(trainer)
+        .installation(state, trainer)
         .ok_or_else(|| message("training_not_installed"))?;
     if !Folder::of(&state.db.root, &job.id).request().is_file() {
         let (db, job) = (state.db.clone(), job.clone());
         let (installation, stop) = (installation.clone(), stop.clone());
         blocking(move || snapshot::write(&db, &job, trainer, &installation, &stop)).await?;
+    } else {
+        snapshot::rebase(&Folder::of(&state.db.root, &job.id), &installation.base)?;
     }
     Ok(installation)
 }

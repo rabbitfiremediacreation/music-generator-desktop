@@ -13,7 +13,7 @@ const lengths = (clips: number, rank: number, alpha: number): Trainer["lengths"]
   return { length, options: { rank, alpha, steps, learning_rate: 0.0001, batch_size: 1, seed: 42, checkpoint_every: Math.max(50, steps / 5) } };
 });
 const trainers = (clips: number): Trainer[] => [
-  { id: "ace-step", name: "ACE-Step 1.5 SFT", license: "training_license_ace_step", minimum_memory: 24 * GIB, lengths: lengths(clips, 32, 64) },
+  { id: "ace-step", name: "ACE-Step 1.5 SFT", license: "training_license_ace_step", minimum_memory: 16 * GIB, lengths: lengths(clips, 32, 64) },
   { id: "stable-audio-3", name: "Stable Audio 3 Small Music", license: "training_license_stable_audio_3", minimum_memory: null, lengths: lengths(clips, 16, 16) },
 ];
 
@@ -82,7 +82,7 @@ export function previewJobs(dataset: (id: unknown) => Dataset, keepLora: (adapte
     training_trainers: args => none ? [] : trainers(clips(args.dataset)),
     training_check: (args): Check => ({
       problems: [...(dataset(args.dataset).ready ? [] : ["training_not_ready"])], warnings: [],
-      required_bytes: 1.6 * GIB, free_bytes: 312 * GIB,
+      required_bytes: 1.6 * GIB, free_bytes: 312 * GIB, download_bytes: 0,
     }),
     training_jobs: args => jobs.filter(item => item.dataset_id === args.dataset),
     training_start: args => {

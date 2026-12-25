@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 #[ignore = "requires a trainer and its weights, see docs/lora-training/auftraege.md"]
 async fn stable_audio_trains_stops_and_goes_on() {
     let trainer = trainer::find("stable-audio-3").unwrap();
-    let installation = trainer::locate(trainer).expect("the trainer is not installed");
+    let installation = trainer::development(trainer).expect("the trainer is not installed");
     let lab = Lab::with(Studio::ready(3, 8).await, installation);
     let options = Options {
         steps: 30,

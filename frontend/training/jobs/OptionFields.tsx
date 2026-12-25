@@ -4,7 +4,7 @@ import type { Options } from "./types";
 type Field = [name: keyof Options, min: number, max: number];
 /** The limits all trainers share. The backend checks them again. */
 const fields: Field[] = [
-  ["steps", 1, 1_000_000], ["rank", 1, 512], ["alpha", 1, 4096], ["learning_rate", 0.000001, 0.1],
+  ["steps", 1, 1_000_000], ["rank", 1, 256], ["alpha", 1, 1024], ["learning_rate", 0.000001, 0.1],
   ["batch_size", 1, 64], ["seed", 0, 2 ** 32 - 1], ["checkpoint_every", 1, 1_000_000],
 ];
 

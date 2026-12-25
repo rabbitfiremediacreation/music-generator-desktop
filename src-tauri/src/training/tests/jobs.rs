@@ -1,5 +1,6 @@
 mod checks;
 mod comparison;
+mod complete;
 mod lifecycle;
 mod outcomes;
 mod reference;
@@ -68,7 +69,7 @@ struct Bench {
 struct TestComputer(Arc<Mutex<Bench>>);
 
 impl Computer for TestComputer {
-    fn installation(&self, _: &Trainer) -> Option<Installation> {
+    fn installation(&self, _: &AppState, _: &Trainer) -> Option<Installation> {
         self.0.lock().unwrap().installation.clone()
     }
 
@@ -90,10 +91,17 @@ struct Lab {
 impl Lab {
     async fn new(script: &str) -> Self {
         let studio = Studio::ready(2, 1).await;
-        let program = studio.root.path().join("trainer");
+        let program = studio.root.path().join("stand-in");
         let base = studio.root.path().join("base");
         std::fs::create_dir(&base).unwrap();
-        let lab = Self::with(studio, Installation { program, base });
+        let lab = Self::with(
+            studio,
+            Installation {
+                program,
+                base,
+                missing: Vec::new(),
+            },
+        );
         lab.trainer(script);
         lab
     }
@@ -117,6 +125,11 @@ impl Lab {
         std::fs::write(&draft, format!("{PRELUDE}{script}")).unwrap();
         std::fs::set_permissions(&draft, PermissionsExt::from_mode(0o755)).unwrap();
         std::fs::rename(draft, program).unwrap();
+    }
+
+    fn move_weights(&self, base: PathBuf) {
+        let mut bench = self.bench.lock().unwrap();
+        bench.installation.as_mut().unwrap().base = base;
     }
 
     fn bench(&self) -> Bench {

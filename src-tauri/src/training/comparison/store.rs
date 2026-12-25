@@ -119,7 +119,7 @@ impl Database {
     }
 
     /// The training and the file name of a finished sample.
-    pub(super) fn sample_file(&self, id: &str) -> Result<(String, String)> {
+    pub(in crate::training) fn sample_file(&self, id: &str) -> Result<(String, String)> {
         self.lock()
             .query_row(
                 "SELECT job_id,file FROM training_samples WHERE id=?1 AND status='done'",

@@ -27,6 +27,8 @@ pub(super) fn is_plugin(path: &Path) -> bool {
                 | "flash-python"
                 | "text2midi-runner"
                 | "stem-runner"
+                | "trainer"
+                | "ace-train"
         )
     )
 }

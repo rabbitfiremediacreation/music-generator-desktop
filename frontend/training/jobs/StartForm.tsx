@@ -8,6 +8,7 @@ import { checkQuery, useJobChange } from "./data";
 import { useSizes } from "./format";
 import { OptionFields } from "./OptionFields";
 import type { Length, Options, Trainer } from "./types";
+import { WeightsDownload } from "./WeightsDownload";
 
 /** Choose a model and a length. The raw options only appear in expert mode. */
 export function StartForm({ dataset, trainers, clips }: { dataset: string; trainers: Trainer[]; clips: number }) {
@@ -45,6 +46,7 @@ export function StartForm({ dataset, trainers, clips }: { dataset: string; train
       {check.data.problems.length > 0 && <ul className="setup-error" role="alert">
         {check.data.problems.map(problem => <li key={problem}>{t(problem)}</li>)}
       </ul>}
+      {check.data.problems.includes("training_weights_missing") && <WeightsDownload key={trainer.id} trainer={trainer.id} bytes={check.data.download_bytes} />}
       {check.data.warnings.map(warning => <p key={warning} className="training-license">{t(warning)}</p>)}
       <p className="small">{t("training_space", disk(check.data.required_bytes), disk(check.data.free_bytes))}</p>
     </>}
