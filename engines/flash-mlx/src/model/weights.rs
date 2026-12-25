@@ -3,7 +3,6 @@ use anyhow::{ensure, Context, Result};
 use mlx_rs::{
     fast, ops,
     ops::{indexing::IndexOp, QuantizedMatmulOptions},
-    transforms::eval,
     Array, Dtype,
 };
 use std::{collections::HashMap, path::Path};
@@ -35,11 +34,13 @@ impl Weights {
 }
 
 /// A linear layer without bias, full precision or affine-quantized.
+#[derive(Clone)]
 pub enum Linear {
     Full(Array),
     Quantized(Quantized),
 }
 
+#[derive(Clone)]
 pub struct Quantized {
     weight: Array,
     scales: Array,
@@ -146,13 +147,18 @@ impl Linear {
         }
     }
 
-    /// Change what the layer computes by a LoRA pair: worked into a full-precision weight, next
-    /// to a quantized one.
-    pub fn adapt(&mut self, pair: &Pair) -> Result<()> {
-        let shape = match self {
+    /// `[output, input]` of the weight.
+    pub fn shape(&self) -> [i32; 2] {
+        match self {
             Self::Full(weight) => [weight.dim(0), weight.dim(1)],
             Self::Quantized(quantized) => quantized.shape(),
-        };
+        }
+    }
+
+    /// Change what the layer computes by a LoRA pair: worked into a full-precision weight, next
+    /// to a quantized one.
+    pub fn attach(&mut self, pair: &Pair) -> Result<()> {
+        let shape = self.shape();
         ensure!(
             pair.shape() == shape,
             "The matrices give {:?}, the model has {shape:?}",
@@ -164,7 +170,7 @@ impl Linear {
                 quantized.adapter = Some(pair.beside(quantized.scales.dtype())?);
             }
         }
-        Ok(eval(self.arrays())?)
+        Ok(())
     }
 
     /// Keep only these output rows. Quantization is per row, so the kept rows stay exact.
@@ -199,6 +205,7 @@ impl Linear {
 }
 
 /// RMS normalization that computes at the precision of its weight and returns the input's.
+#[derive(Clone)]
 pub struct Norm {
     weight: Array,
     eps: f32,

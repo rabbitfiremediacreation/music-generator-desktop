@@ -20,6 +20,7 @@ use mlx_rs::{
 };
 
 /// Rows of a draft, as the recurrence read them.
+#[derive(Clone)]
 struct Draft {
     query: Array,
     key: Array,
@@ -31,7 +32,7 @@ struct Draft {
 }
 
 /// What a gated delta layer remembers: the convolution's last inputs and the recurrence state.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Recurrence {
     history: Option<Array>,
     state: Option<Array>,
@@ -46,8 +47,7 @@ impl Recurrence {
         };
         let first = |array: &Array| array.index((.., ..rows));
         let state = self.state.take().map_or_else(empty_state, Ok)?;
-        let (_, state) = recur(
-            kernel,
+        let (_, state) = kernel.recur(
             [
                 &first(&draft.query),
                 &first(&draft.key),
@@ -77,37 +77,44 @@ fn empty_state() -> Result<Array> {
     ])?)
 }
 
-/// Run query, key, value, decay and beta rows through the recurrence. Returns output and state.
-fn recur(kernel: &Kernel, rows: [&Array; 5], state: &Array) -> Result<(Array, Array)> {
-    let [query, key, value, decay, beta] = rows;
-    let time = query.dim(1);
-    let mut results = kernel.run(Call {
-        inputs: &[
-            query,
-            key,
-            value,
-            decay,
-            beta,
-            state,
-            &Array::from_int(time),
-        ],
-        template: &[
-            ("InT", TemplateArg::Dtype(query.dtype())),
-            ("StT", TemplateArg::Dtype(Dtype::Float32)),
-            ("Dk", TemplateArg::Int(LINEAR_HEAD_DIM)),
-            ("Dv", TemplateArg::Int(LINEAR_HEAD_DIM)),
-            ("Hk", TemplateArg::Int(LINEAR_HEADS)),
-            ("Hv", TemplateArg::Int(LINEAR_HEADS)),
-        ],
-        grid: (32, LINEAR_HEAD_DIM / 8, LINEAR_HEADS),
-        threadgroup: (32, 2, 1),
-        outputs: &[
-            (&[1, time, LINEAR_HEADS, LINEAR_HEAD_DIM], query.dtype()),
-            (state.shape(), Dtype::Float32),
-        ],
-    })?;
-    let state = results.pop().expect("the kernel has two outputs");
-    Ok((results.pop().expect("the kernel has two outputs"), state))
+/// A way to compute the gated delta recurrence.
+pub trait Recur {
+    /// Run query, key, value, decay and beta rows on from `state`. Returns output and state.
+    fn recur(&self, rows: [&Array; 5], state: &Array) -> Result<(Array, Array)>;
+}
+
+impl Recur for Kernel {
+    fn recur(&self, rows: [&Array; 5], state: &Array) -> Result<(Array, Array)> {
+        let [query, key, value, decay, beta] = rows;
+        let time = query.dim(1);
+        let mut results = self.run(Call {
+            inputs: &[
+                query,
+                key,
+                value,
+                decay,
+                beta,
+                state,
+                &Array::from_int(time),
+            ],
+            template: &[
+                ("InT", TemplateArg::Dtype(query.dtype())),
+                ("StT", TemplateArg::Dtype(Dtype::Float32)),
+                ("Dk", TemplateArg::Int(LINEAR_HEAD_DIM)),
+                ("Dv", TemplateArg::Int(LINEAR_HEAD_DIM)),
+                ("Hk", TemplateArg::Int(LINEAR_HEADS)),
+                ("Hv", TemplateArg::Int(LINEAR_HEADS)),
+            ],
+            grid: (32, LINEAR_HEAD_DIM / 8, LINEAR_HEADS),
+            threadgroup: (32, 2, 1),
+            outputs: &[
+                (&[1, time, LINEAR_HEADS, LINEAR_HEAD_DIM], query.dtype()),
+                (state.shape(), Dtype::Float32),
+            ],
+        })?;
+        let state = results.pop().expect("the kernel has two outputs");
+        Ok((results.pop().expect("the kernel has two outputs"), state))
+    }
 }
 
 /// A scalar the way Python multiplies it into an array: in the array's own precision.
@@ -120,7 +127,7 @@ impl GatedDelta {
     fn stream(
         &self,
         x: &Array,
-        kernel: &Kernel,
+        recurrence: &dyn Recur,
         memory: &mut Recurrence,
         keep: bool,
     ) -> Result<Array> {
@@ -147,7 +154,7 @@ impl GatedDelta {
         let decay = ((-&self.decay_rate) * step).exp()?;
         let beta = nn::sigmoid(self.b.forward(x)?)?;
         let state = memory.state.clone().map_or_else(empty_state, Ok)?;
-        let (output, state) = recur(kernel, [&query, &key, &value, &decay, &beta], &state)?;
+        let (output, state) = recurrence.recur([&query, &key, &value, &decay, &beta], &state)?;
         if keep {
             let history = input.index((.., -CONV_HISTORY.., ..));
             memory.history = Some(history.contiguous()?);
@@ -176,6 +183,7 @@ impl GatedDelta {
 }
 
 /// What one visit of a layer remembers of the sequence so far.
+#[derive(Clone)]
 pub enum Memory {
     Attention(Cache),
     Recurrence(Recurrence),
@@ -214,7 +222,7 @@ impl Layer {
     pub fn stream(
         &self,
         x: &Array,
-        kernel: &Kernel,
+        recurrence: &dyn Recur,
         memory: &mut Memory,
         keep: bool,
     ) -> Result<Array> {
@@ -224,8 +232,8 @@ impl Layer {
                 let mask = (x.dim(1) > 1).then_some(Mask::Causal);
                 attention.forward(&normalized, mask, Some(cache))?.output
             }
-            (Mixer::GatedDelta(delta), Memory::Recurrence(recurrence)) => {
-                delta.stream(&normalized, kernel, recurrence, keep)?
+            (Mixer::GatedDelta(delta), Memory::Recurrence(memory)) => {
+                delta.stream(&normalized, recurrence, memory, keep)?
             }
             _ => anyhow::bail!("The memory belongs to another kind of layer"),
         };
