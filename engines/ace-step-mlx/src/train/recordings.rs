@@ -2,7 +2,7 @@
 
 use super::draw::Recording;
 use crate::{
-    base::{Base, REVISION},
+    base::{Base, Model},
     model::Decoder,
     prepare::{Conditioner, Prepared},
 };
@@ -15,10 +15,10 @@ use training_kit::{recordings, request::Request};
 const VERSION: u32 = 2;
 
 /// A key of everything that shapes each prepared recording, the held out ones last.
-pub fn identify(request: &Request) -> Result<Vec<String>> {
+pub fn identify(request: &Request, model: &Model) -> Result<Vec<String>> {
     recordings::identify(&request.recordings(), |item, audio| {
         let texts = json!([item.caption, item.lyrics, item.language, item.bpm, item.key]);
-        json!([VERSION, REVISION, audio, texts, request.trigger()])
+        json!([VERSION, model.revision, audio, texts, request.trigger()])
     })
 }
 

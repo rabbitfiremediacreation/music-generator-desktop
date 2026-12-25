@@ -1,10 +1,7 @@
 //! The loss of one draw and its gradient by every matrix of the adapter.
 
 use super::draw::Draw;
-use crate::model::{
-    adapter::{Adapter, TENSORS},
-    Decoder, Song,
-};
+use crate::model::{adapter::Adapter, Decoder, Song};
 use mlx_rs::{
     error::Result, transforms::compile::compile, transforms::value_and_grad_with_argnums, Array,
 };
@@ -65,16 +62,17 @@ fn inputs(tensors: &[Array], draw: &Draw) -> Vec<Array> {
 
 impl Teacher {
     pub fn new(decoder: Rc<Decoder>, factor: f32) -> Self {
-        let every: Vec<i32> = (0..TENSORS as i32).collect();
+        let count = 2 * decoder.pairs();
+        let every: Vec<i32> = (0..count as i32).collect();
         let model = decoder.clone();
         let only_loss = move |arrays: &[Array]| -> Result<Vec<Array>> {
-            let (tensors, draw) = arrays.split_at(TENSORS);
+            let (tensors, draw) = arrays.split_at(count);
             let draw = Draw::from_arrays(draw);
             let adapter = Adapter::new(tensors, factor, draw.keys.as_ref());
             Ok(vec![loss(&model, &draw, &adapter)?])
         };
         let gradients = move |arrays: &[Array]| -> Result<Vec<Array>> {
-            let (tensors, draw) = arrays.split_at(TENSORS);
+            let (tensors, draw) = arrays.split_at(count);
             let draw = Draw::from_arrays(draw);
             let loss = |tensors: &[Array]| -> Result<Vec<Array>> {
                 let adapter = Adapter::new(tensors, factor, draw.keys.as_ref());

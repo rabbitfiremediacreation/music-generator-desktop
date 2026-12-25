@@ -1,4 +1,4 @@
-//! Trains LoRAs for ACE-Step 1.5 SFT on Apple silicon. The app speaks the protocol of
+//! Trains LoRAs for ACE-Step 1.5 SFT and XL-SFT on Apple silicon. The app speaks the protocol of
 //! `docs/lora-training/README.md` with it.
 
 mod base;

@@ -54,6 +54,9 @@ pub struct Options {
 pub struct Request {
     /// Folder with the weights.
     pub base: PathBuf,
+    /// The family of the model to train, for trainers that know several.
+    #[serde(default)]
+    pub model: Option<String>,
     pub items: Vec<Item>,
     /// Recordings that are only measured. A trainer that cannot do that leaves them alone.
     #[serde(default)]
@@ -133,7 +136,7 @@ mod tests {
     #[test]
     fn a_recording_without_lyrics_is_instrumental() {
         let request = parse(&example()).unwrap();
-        assert_eq!(request.trigger(), "zqblip");
+        assert_eq!((request.trigger(), &request.model), ("zqblip", &None));
         let item = &request.items[0];
         assert_eq!(
             (item.lyrics.as_str(), item.known_language()),

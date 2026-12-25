@@ -7,7 +7,10 @@ use super::{
     lesson::Teacher,
     optimizer::Optimizer,
 };
-use crate::model::{adapter, Decoder};
+use crate::{
+    base::Model,
+    model::{adapter, Decoder},
+};
 use anyhow::{ensure, Result};
 use mlx_rs::{transforms::async_eval, Array};
 use std::rc::Rc;
@@ -20,6 +23,7 @@ use training_kit::{
 
 /// Everything a step changes and what it needs for that.
 pub struct Trainer {
+    model: &'static Model,
     teacher: Teacher,
     recordings: Vec<Recording>,
     held_out: HeldOut,
@@ -53,6 +57,7 @@ impl Running {
 
 impl Trainer {
     pub fn new(
+        model: &'static Model,
         decoder: Decoder,
         recordings: Vec<Recording>,
         held_out: &[Recording],
@@ -61,6 +66,7 @@ impl Trainer {
         let tensors = adapter::start(&decoder.shapes(), options.rank as i32, options.seed.into())?;
         let factor = options.alpha as f32 / options.rank as f32;
         Ok(Self {
+            model,
             teacher: Teacher::new(Rc::new(decoder), factor),
             recordings,
             held_out: HeldOut::new(held_out, options.checkpoint_every)?,
@@ -73,7 +79,7 @@ impl Trainer {
     /// Go on from the newest saved step, if there is one.
     pub fn restore(&mut self, checkpoints: &Checkpoints) -> Result<()> {
         if let Some(newest) = checkpoints.latest() {
-            self.tensors = saved::load(&newest.weights)?;
+            self.tensors = saved::load(&newest.weights, self.tensors.len())?;
             self.optimizer.restore(&newest.optimizer, newest.step)?;
         }
         Ok(())
@@ -82,7 +88,7 @@ impl Trainer {
     fn save(&self, checkpoints: &Checkpoints) -> Result<()> {
         checkpoints.save(
             self.optimizer.taken,
-            &saved::config(self.options.rank, self.options.alpha),
+            &saved::config(self.model, self.options.rank, self.options.alpha),
             |file| saved::save(&self.tensors, file),
             |file| self.optimizer.save(file),
         )
@@ -97,10 +103,19 @@ impl Trainer {
         Ok(())
     }
 
+    fn pairs(&self) -> usize {
+        self.tensors.len() / 2
+    }
+
     /// The loss of one draw and its gradients, as this draw's share of a batch.
     fn learn(&mut self, number: u64) -> Result<(Array, Vec<Array>)> {
         let song = draw::song(number, self.recordings.len(), self.options.seed);
-        let draw = Draw::new(&self.recordings[song], number, self.options.seed)?;
+        let draw = Draw::new(
+            &self.recordings[song],
+            number,
+            self.options.seed,
+            self.pairs(),
+        )?;
         let (loss, gradients) = self.teacher.gradients(&self.tensors, &draw)?;
         if self.options.batch_size == 1 {
             return Ok((loss, gradients));

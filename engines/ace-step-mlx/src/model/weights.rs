@@ -29,6 +29,11 @@ impl Weights {
         })
     }
 
+    /// A whole number the file describes the model with.
+    pub fn number(&self, name: &str) -> Option<u32> {
+        self.file.number(name)
+    }
+
     /// Convert at once, so that only one tensor at a time needs memory twice.
     fn take_as(&self, name: &str, precision: Dtype) -> Result<Array> {
         let tensor = self.file.tensor(name)?.as_dtype(precision)?;

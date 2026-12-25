@@ -15,7 +15,8 @@ const MAGIC: [u8; 4] = *b"GGUF";
 const VERSION: u32 = 3;
 /// Every tensor starts at a multiple of this many bytes, as no file of the app says otherwise.
 const ALIGNMENT: u64 = 32;
-/// Kinds of values besides numbers.
+/// Kinds of values the trainer reads or has to tell apart.
+const NUMBER: u32 = 4;
 const TEXT: u32 = 8;
 const LIST: u32 = 9;
 /// Numbers of a Q8_0 block, which share a scale in front of them.
@@ -41,8 +42,15 @@ pub struct Gguf {
     file: File,
     tensors: HashMap<String, Place>,
     lists: HashMap<String, Vec<String>>,
+    numbers: HashMap<String, u32>,
     /// Where the tensors start.
     data: u64,
+}
+
+/// A value of the header that somebody may need.
+enum Value {
+    Number(u32),
+    Texts(Vec<String>),
 }
 
 /// The numbers and texts of the header, in the order of the file.
@@ -84,18 +92,19 @@ impl Header {
         Ok(self.0.seek_relative(bytes as i64)?)
     }
 
-    /// Read a value and return it if it is a list of texts.
-    fn value(&mut self) -> Result<Option<Vec<String>>> {
+    /// Read a value and return it if it is a whole number or a list of texts.
+    fn value(&mut self) -> Result<Option<Value>> {
         let kind = self.number()?;
+        if kind == NUMBER {
+            return self.number().map(Value::Number).map(Some);
+        }
         if kind != LIST {
             return self.skip(kind).map(|()| None);
         }
         let (kind, length) = (self.number()?, self.size()?);
         if kind == TEXT {
-            return (0..length)
-                .map(|_| self.text())
-                .collect::<Result<_>>()
-                .map(Some);
+            let texts = (0..length).map(|_| self.text());
+            return Ok(Some(Value::Texts(texts.collect::<Result<_>>()?)));
         }
         (0..length).try_for_each(|_| self.skip(kind))?;
         Ok(None)
@@ -170,11 +179,17 @@ impl Gguf {
             "The model is not a GGUF file of version {VERSION}"
         );
         let (tensor_count, value_count) = (header.size()?, header.size()?);
-        let mut lists = HashMap::new();
+        let (mut lists, mut numbers) = (HashMap::new(), HashMap::new());
         for _ in 0..value_count {
             let name = header.text()?;
-            if let Some(list) = header.value()? {
-                lists.insert(name, list);
+            match header.value()? {
+                Some(Value::Number(number)) => {
+                    numbers.insert(name, number);
+                }
+                Some(Value::Texts(list)) => {
+                    lists.insert(name, list);
+                }
+                None => {}
             }
         }
         let tensors = (0..tensor_count).map(|_| Ok((header.text()?, header.place()?)));
@@ -182,6 +197,7 @@ impl Gguf {
             tensors: tensors.collect::<Result<_>>()?,
             data: header.0.stream_position()?.next_multiple_of(ALIGNMENT),
             lists,
+            numbers,
             file,
         })
     }
@@ -190,6 +206,11 @@ impl Gguf {
     pub fn take_list(&mut self, name: &str) -> Result<Vec<String>> {
         let list = self.lists.remove(name);
         list.with_context(|| format!("The model file lacks {name}"))
+    }
+
+    /// A whole number of the description of the model, if it has one of this name.
+    pub fn number(&self, name: &str) -> Option<u32> {
+        self.numbers.get(name).copied()
     }
 
     /// Read one tensor. The others cost nothing.
@@ -288,6 +309,10 @@ mod tests {
         let mut model = Gguf::open(&path).unwrap();
         assert_eq!(model.take_list("words").unwrap(), ["a", "é"]);
         assert!(model.take_list("levels").is_err());
+        assert_eq!(
+            (model.number("depth"), model.number("name")),
+            (Some(7), None)
+        );
         let plain = model.tensor("plain").unwrap();
         assert_eq!(
             (plain.shape(), plain.as_slice::<f32>()),

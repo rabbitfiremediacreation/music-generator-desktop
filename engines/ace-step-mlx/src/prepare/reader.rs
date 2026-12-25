@@ -28,12 +28,21 @@ pub struct Reader {
     timbre: Array,
 }
 
-/// The timbre of silence.
+/// Only given for the larger models. They read the timbre with a learned token in front, and so
+/// does the engine of the app. The files of the others hold an unused one.
+const TIMBRE_TOKEN_MARK: &str = "acestep.encoder_hidden_size";
+
+/// The timbre of silence, which is the first thing its encoder returns.
 fn timbre(weights: &Weights) -> Result<Array> {
     let input = Projection::load(weights, "encoder.timbre_encoder.embed_tokens")?;
     let encoder = Transformer::load(weights, "encoder.timbre_encoder.", TIMBRE_DEPTH)?;
     let silence = model::silence(weights)?.index((.., ..1));
-    let timbre = encoder.forward(input.forward(&silence)?, |_| None)?;
+    let mut read = input.forward(&silence)?;
+    if weights.number(TIMBRE_TOKEN_MARK).is_some() {
+        let token = weights.take("encoder.timbre_encoder.special_token")?;
+        read = ops::concatenate(&[&token, &read], 1)?;
+    }
+    let timbre = encoder.forward(read, |_| None)?.index((.., ..1));
     timbre.eval()?;
     Ok(timbre)
 }

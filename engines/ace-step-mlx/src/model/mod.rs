@@ -1,4 +1,4 @@
-//! The decoder of ACE-Step 1.5 SFT with a LoRA that takes part in differentiation, and the
+//! The decoder of an ACE-Step 1.5 model with a LoRA that takes part in differentiation, and the
 //! parts its text encoders are built from as well.
 
 pub mod adapter;
