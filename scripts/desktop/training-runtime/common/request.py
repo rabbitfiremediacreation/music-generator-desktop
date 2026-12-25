@@ -4,7 +4,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from events import TrainingError
+from common.events import TrainingError
 
 INSTRUMENTAL = "[Instrumental]"
 
@@ -43,7 +43,7 @@ class Item:
 
 @dataclass(frozen=True)
 class Options:
-    """Rank and alpha stay within the limits of the app's adapter loader."""
+    """Rank and alpha stay within the limits of all adapter loaders of the app."""
 
     rank: int
     alpha: int
@@ -54,7 +54,7 @@ class Options:
     checkpoint_every: int
 
     def __post_init__(self):
-        require(_integer(self.rank, 1, 1024))
+        require(_integer(self.rank, 1, 512))
         require(_integer(self.alpha, 1, 4096))
         require(_integer(self.steps, 1, 1_000_000))
         require(isinstance(self.learning_rate, (int, float)) and 0 < self.learning_rate < 1)
@@ -74,7 +74,7 @@ class Request:
 
     @classmethod
     def parse(cls, fields):
-        folders = {name: Path(fields[name]) for name in ("base", "work", "output")}
+        folders = {name: Path(fields[name]).absolute() for name in ("base", "work", "output")}
         items = tuple(map(Item.parse, fields["items"]))
         trigger = fields.get("trigger") or ""
         require(items and isinstance(trigger, str))
