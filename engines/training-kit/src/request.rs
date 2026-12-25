@@ -1,10 +1,11 @@
 //! The training request of the app, in the form every trainer of the app reads.
 
-use crate::plan::INSTRUMENTAL;
 use anyhow::{ensure, Result};
 use serde::{Deserialize, Serialize};
 use std::{ops::RangeInclusive, path::PathBuf};
 
+/// The lyrics of a recording without a voice.
+const INSTRUMENTAL: &str = "[Instrumental]";
 const UNKNOWN: &str = "unknown";
 
 fn instrumental() -> String {
@@ -24,13 +25,13 @@ pub struct Item {
     #[serde(default = "instrumental")]
     pub lyrics: String,
     #[serde(default = "unknown")]
-    language: String,
+    pub language: String,
     pub bpm: Option<u32>,
     pub key: Option<String>,
 }
 
 impl Item {
-    pub fn language(&self) -> Option<&str> {
+    pub fn known_language(&self) -> Option<&str> {
         Some(self.language.as_str()).filter(|language| *language != UNKNOWN)
     }
 }
@@ -48,12 +49,11 @@ pub struct Options {
     pub checkpoint_every: u32,
 }
 
+/// What every trainer needs. One that needs more reads it from the same file.
 #[derive(Debug, Deserialize)]
 pub struct Request {
-    /// Folder of the installed language model, 4-bit or 8-bit.
+    /// Folder with the weights.
     pub base: PathBuf,
-    /// Folder with the files that turn recordings into music tokens.
-    pub tokenizer: PathBuf,
     pub items: Vec<Item>,
     #[serde(default)]
     pub trigger: Option<String>,
@@ -66,8 +66,8 @@ impl Options {
     fn check(&self) -> Result<()> {
         const MANY: RangeInclusive<u32> = 1..=1_000_000;
         ensure!(
-            (1..=512).contains(&self.rank)
-                && (1..=4096).contains(&self.alpha)
+            (1..=256).contains(&self.rank)
+                && (1..=1024).contains(&self.alpha)
                 && (1..=64).contains(&self.batch_size)
                 && MANY.contains(&self.steps)
                 && MANY.contains(&self.checkpoint_every)
@@ -102,13 +102,13 @@ impl Request {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+mod tests {
     use super::*;
     use serde_json::{json, Value};
 
-    pub fn example() -> Value {
+    fn example() -> Value {
         json!({
-            "base": "/lm", "tokenizer": "/tokenizer", "work": "/work", "output": "/output",
+            "base": "/models", "work": "/work", "output": "/output",
             "trigger": " zqblip ",
             "items": [{"audio": "/a.wav", "caption": "a calm melody", "bpm": 92, "key": "A minor"}],
             "options": {
@@ -128,7 +128,7 @@ pub(super) mod tests {
         assert_eq!(request.trigger(), "zqblip");
         let item = &request.items[0];
         assert_eq!(
-            (item.lyrics.as_str(), item.language()),
+            (item.lyrics.as_str(), item.known_language()),
             (INSTRUMENTAL, None)
         );
     }
@@ -137,7 +137,8 @@ pub(super) mod tests {
     fn unusable_values_and_unknown_fields_are_refused() {
         for (place, value) in [
             ("/options/rank", json!(0)),
-            ("/options/rank", json!(513)),
+            ("/options/rank", json!(257)),
+            ("/options/alpha", json!(1025)),
             ("/options/learning_rate", json!(1.0)),
             ("/options/steps", json!(1.5)),
             ("/items/0/caption", json!(" ")),

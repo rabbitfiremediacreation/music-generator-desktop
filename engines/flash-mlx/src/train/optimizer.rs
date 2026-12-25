@@ -1,9 +1,9 @@
 //! AdamW with a warm-up, a falling learning rate and a limit for the gradient.
 
-use super::events::{Code, Failure};
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
 use mlx_rs::{ops, transforms::eval, Array};
-use std::f32::consts::PI;
+use std::{f32::consts::PI, path::Path};
+use training_kit::events::{Code, Failure};
 
 const MEAN_DECAY: f32 = 0.9;
 const POWER_DECAY: f32 = 0.999;
@@ -69,6 +69,32 @@ impl Optimizer {
         })
     }
 
+    /// Write what is needed to go on after the last step.
+    pub fn save(&self, file: &Path) -> Result<()> {
+        let named = [("mean", &self.means), ("power", &self.powers)];
+        let named = named.into_iter().flat_map(|(kind, tensors)| {
+            let tensors = tensors.iter().enumerate();
+            tensors.map(move |(index, tensor)| (format!("{kind}.{index}"), tensor))
+        });
+        Ok(Array::save_safetensors(named, None, file)?)
+    }
+
+    /// Go on after step `taken` with what was saved then.
+    pub fn restore(&mut self, file: &Path, taken: u32) -> Result<()> {
+        let mut saved = Array::load_safetensors(file)?;
+        let mut take = |kind: &str, tensors: &mut Vec<Array>| -> Result<()> {
+            let names = (0..tensors.len()).map(|index| format!("{kind}.{index}"));
+            let tensor = names.map(|name| saved.remove(&name));
+            let restored = tensor.collect::<Option<_>>();
+            *tensors = restored.context("The saved optimizer is incomplete")?;
+            Ok(())
+        };
+        take("mean", &mut self.means)?;
+        take("power", &mut self.powers)?;
+        self.taken = taken;
+        Ok(())
+    }
+
     /// Change `tensors` against their gradients.
     pub fn step(&mut self, tensors: &mut [Array], gradients: &[Array]) -> Result<()> {
         let limit = limit(gradients)?;
@@ -122,6 +148,29 @@ mod tests {
         let values = tensors[0].as_slice::<f32>();
         assert!((values[0] - 0.899).abs() < 1e-4, "{values:?}");
         assert!((values[1] + 1.898).abs() < 1e-3, "{values:?}");
+    }
+
+    #[test]
+    fn a_saved_state_goes_on_as_if_nothing_had_happened() {
+        let start = || [Array::from_slice(&[1.0_f32, -2.0], &[2])];
+        let mut tensors = start();
+        let mut optimizer = Optimizer::new(&tensors, 0.1, 10).unwrap();
+        let gradients = tensors.clone();
+        optimizer.step(&mut tensors, &gradients).unwrap();
+        let name = format!("flash-optimizer-{}.safetensors", std::process::id());
+        let file = std::env::temp_dir().join(name);
+        optimizer.save(&file).unwrap();
+        let mut restored = Optimizer::new(&start(), 0.1, 10).unwrap();
+        restored.restore(&file, 1).unwrap();
+        assert_eq!(restored.taken, optimizer.taken);
+        for kind in [
+            |x: &Optimizer| x.means[0].clone(),
+            |x: &Optimizer| x.powers[0].clone(),
+        ] {
+            let (left, right) = (kind(&restored), kind(&optimizer));
+            assert_eq!(left.as_slice::<f32>(), right.as_slice::<f32>());
+        }
+        std::fs::remove_file(file).unwrap();
     }
 
     /// Minimizing the distance to a target ends near it.

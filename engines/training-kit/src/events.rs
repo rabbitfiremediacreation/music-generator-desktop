@@ -28,6 +28,11 @@ pub enum Event<'a> {
     },
     /// `folder` holds a usable adapter.
     Checkpoint { step: u32, folder: &'a Path },
+    Probe {
+        base: &'a str,
+        device: &'a str,
+        versions: BTreeMap<&'a str, String>,
+    },
     Result {
         weights: PathBuf,
         config: PathBuf,
@@ -42,10 +47,20 @@ pub enum Event<'a> {
 }
 
 impl Event<'_> {
-    /// Without a reader the event is lost, so that a training whose app has gone still saves its
-    /// last step.
+    /// Tell that a phase got to `completed`.
+    pub fn progress(phase: Phase, completed: usize, total: usize, loss: Option<f32>) {
+        let event = Event::Progress {
+            phase,
+            completed,
+            total,
+            loss,
+        };
+        event.print();
+    }
+
     pub fn print(&self) {
         let line = serde_json::to_string(self).expect("events are plain data");
+        // If the app is gone, nobody hears it, but the last step still has to be saved.
         let _ = writeln!(std::io::stdout(), "{line}");
     }
 }
@@ -56,9 +71,11 @@ impl Event<'_> {
 pub enum Code {
     InvalidRequest,
     BaseMissing,
+    BaseMismatch,
     AudioUnreadable,
     AudioTooLong,
     CheckpointMismatch,
+    AcceleratorMissing,
     OutOfMemory,
     TrainingDiverged,
     TrainingFailed,
@@ -69,6 +86,15 @@ pub enum Code {
 pub struct Failure {
     pub code: Code,
     pub item: Option<usize>,
+}
+
+impl Failure {
+    pub fn in_recording(code: Code, item: usize) -> Self {
+        Self {
+            code,
+            item: Some(item),
+        }
+    }
 }
 
 impl From<Code> for Failure {
@@ -88,10 +114,11 @@ impl std::fmt::Display for Failure {
 impl std::error::Error for Failure {}
 
 /// The words MLX uses when memory runs out.
-const MEMORY_FAILURES: [&str; 3] = [
+const MEMORY_FAILURES: [&str; 4] = [
     "out of memory",
     "insufficient memory",
     "attempting to allocate",
+    "unable to allocate",
 ];
 
 /// Only the code goes to the app. The text can contain private paths and belongs to the log.
@@ -125,10 +152,8 @@ mod tests {
             r#"{"type":"progress","phase":"train","completed":1,"total":9}"#
         );
         assert!(line(progress(Some(0.5))).ends_with(r#""loss":0.5}"#));
-        let failure = Event::Error {
-            code: Code::AudioTooLong,
-            item: Some(2),
-        };
+        let Failure { code, item } = Failure::in_recording(Code::AudioTooLong, 2);
+        let failure = Event::Error { code, item };
         assert_eq!(
             line(failure),
             r#"{"type":"error","code":"audio_too_long","item":2}"#

@@ -1,12 +1,12 @@
 //! A recording as the token sequence the engine would have written for it.
 
-use super::request::Item;
 use crate::{
     plan::{self, Given, TOKENS_PER_SECOND},
     tokens::Text,
 };
 use anyhow::Result;
 use sha2::{Digest, Sha256};
+use training_kit::request::Item;
 
 /// The texts in front of the music: description, lyrics and plan, without a score.
 fn prompt(item: &Item, trigger: &str, codes: usize) -> String {
@@ -18,7 +18,7 @@ fn prompt(item: &Item, trigger: &str, codes: usize) -> String {
     let given = Given {
         bpm: item.bpm.map(f64::from),
         keyscale: item.key.clone(),
-        language: item.language().map(str::to_owned),
+        language: item.known_language().map(str::to_owned),
         duration: Some((codes as f64 / TOKENS_PER_SECOND).round()),
         ..Default::default()
     };
@@ -79,12 +79,14 @@ impl Song {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::train::request::{tests::example, Request};
+    use serde_json::json;
 
     #[test]
     fn the_prompt_is_the_one_the_engine_writes_without_a_score() {
-        let request = Request::parse(example().to_string().as_bytes()).unwrap();
-        let prompt = prompt(&request.items[0], request.trigger(), 510);
+        let item = json!({
+            "audio": "/a.wav", "caption": "a calm melody", "bpm": 92, "key": "A minor"
+        });
+        let prompt = prompt(&serde_json::from_value(item).unwrap(), "zqblip", 510);
         let chat = plan::chat_prompt("zqblip, a calm melody", "", false);
         let plan = prompt.strip_prefix(&chat).unwrap();
         assert_eq!(

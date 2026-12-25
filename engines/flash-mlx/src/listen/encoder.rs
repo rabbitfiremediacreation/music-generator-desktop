@@ -8,7 +8,6 @@ use super::{
     phrase::{Phrase, EPS},
     pyramid::{Dense, Pyramid},
     spectrum::planes,
-    wav::Stereo,
 };
 use crate::model::{
     dit::LATENT_WIDTH,
@@ -17,6 +16,7 @@ use crate::model::{
 use anyhow::Result;
 use mlx_rs::{ops, transforms::eval, Array, Dtype};
 use std::path::Path;
+use training_kit::wav::Stereo;
 
 const SAMPLES_PER_ROW: usize = 1920;
 /// Rows the encoder hears at once, and how many of them it hears again in the next window.

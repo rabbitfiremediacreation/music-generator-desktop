@@ -1,9 +1,10 @@
 //! Recordings as the app hands them over: WAV files with 48 kHz.
 
-use crate::audio::RATE;
 use anyhow::{bail, ensure, Context, Result};
 use std::path::Path;
 
+/// Samples per second of the model.
+pub const RATE: usize = 48_000;
 const PCM: u16 = 1;
 const FLOAT: u16 = 3;
 /// The real format then stands further back in the header.
@@ -12,6 +13,13 @@ const EXTENSIBLE: u16 = 0xfffe;
 /// Left and right channel of equal length.
 #[derive(Debug)]
 pub struct Stereo(pub [Vec<f32>; 2]);
+
+impl Stereo {
+    /// Samples per channel.
+    pub fn frames(&self) -> usize {
+        self.0[0].len()
+    }
+}
 
 struct Format {
     kind: u16,

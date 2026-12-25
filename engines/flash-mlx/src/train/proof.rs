@@ -1,8 +1,7 @@
 //! Whether the gradients are right: against finite differences of the engine's own kernels.
 
 use super::{
-    adapter::Layout, graph::Teacher, recurrence::Differentiable, request::Request, song::Stretch,
-    Trainer,
+    adapter::Layout, graph::Teacher, recurrence::Differentiable, song::Stretch, Extra, Trainer,
 };
 use crate::{
     model::{language::LanguageModel, qwen::gated_delta_kernel, stream::Recur},
@@ -14,6 +13,7 @@ use mlx_rs::{
     Array, Dtype,
 };
 use std::{path::PathBuf, process::Command};
+use training_kit::request::Request;
 
 fn noise(shape: &[i32], seed: u64) -> Array {
     let key = random::key(seed).unwrap();
@@ -195,9 +195,11 @@ fn parts(layout: &Layout) -> Vec<(&'static str, Vec<usize>)> {
 #[ignore = "needs the model files, recordings and adapters"]
 fn how_well_adapters_predict_songs() {
     let path = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("Set {name}"));
-    let request = Request::parse(&std::fs::read(path("FLASH_REQUEST")).unwrap()).unwrap();
+    let request = std::fs::read(path("FLASH_REQUEST")).unwrap();
+    let Extra { tokenizer } = serde_json::from_slice(&request).unwrap();
+    let request = Request::parse(&request).unwrap();
     let text = Text::open(&request.base).unwrap();
-    let songs = super::songs(&request, &text, "proof").unwrap();
+    let songs = super::songs(&request, &tokenizer, &text, "proof").unwrap();
     let mut trainer = Trainer::new(&request.base, &text, request.options).unwrap();
     let adapters = path("FLASH_ADAPTERS");
     let loaded = adapters.split(':').filter(|file| !file.is_empty());
