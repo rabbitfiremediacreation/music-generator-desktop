@@ -2,6 +2,7 @@
 
 mod adapter;
 mod draw;
+mod held_out;
 mod lesson;
 mod optimizer;
 #[cfg(test)]
@@ -66,7 +67,9 @@ pub fn train(path: &Path) -> Result<bool> {
     let mut watch = Stopwatch::default();
     let base = Base::find(&request.base)?;
     let keys = recordings::identify(&request)?;
-    let identity = json!({"base": base::REVISION, "items": keys, "options": request.options});
+    // Held out recordings do not shape the adapter, so they are not part of this.
+    let trained = &keys[..request.items.len()];
+    let identity = json!({"base": base::REVISION, "items": trained, "options": request.options});
     let checkpoints = Checkpoints::open(&request.work, &identity.to_string())?;
     watch.lap(Phase::Prepare);
     recordings::fill(&request, &base, &keys)?;
@@ -75,8 +78,9 @@ pub fn train(path: &Path) -> Result<bool> {
 
     stop::defer();
     let decoder = Decoder::open(&base.decoder, PRECISION)?;
-    let recordings = recordings::load(&request, &keys, &decoder)?;
-    let mut trainer = Trainer::new(decoder, recordings, request.options)?;
+    let mut recordings = recordings::load(&request, &keys, &decoder)?;
+    let held_out = recordings.split_off(request.items.len());
+    let mut trainer = Trainer::new(decoder, recordings, &held_out, request.options)?;
     trainer.restore(&checkpoints)?;
     if !trainer.run(&checkpoints)? {
         return Ok(false);

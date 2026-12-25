@@ -3,6 +3,7 @@
 use super::{
     adapter as saved,
     draw::{self, Draw, Recording},
+    held_out::HeldOut,
     lesson::Teacher,
     optimizer::Optimizer,
 };
@@ -21,6 +22,7 @@ use training_kit::{
 pub struct Trainer {
     teacher: Teacher,
     recordings: Vec<Recording>,
+    held_out: HeldOut,
     tensors: Vec<Array>,
     optimizer: Optimizer,
     options: Options,
@@ -50,12 +52,18 @@ impl Running {
 }
 
 impl Trainer {
-    pub fn new(decoder: Decoder, recordings: Vec<Recording>, options: Options) -> Result<Self> {
+    pub fn new(
+        decoder: Decoder,
+        recordings: Vec<Recording>,
+        held_out: &[Recording],
+        options: Options,
+    ) -> Result<Self> {
         let tensors = adapter::start(&decoder.shapes(), options.rank as i32, options.seed.into())?;
         let factor = options.alpha as f32 / options.rank as f32;
         Ok(Self {
             teacher: Teacher::new(Rc::new(decoder), factor),
             recordings,
+            held_out: HeldOut::new(held_out, options.checkpoint_every)?,
             optimizer: Optimizer::new(&tensors, options.learning_rate, options.steps)?,
             tensors,
             options,
@@ -78,6 +86,15 @@ impl Trainer {
             |file| saved::save(&self.tensors, file),
             |file| self.optimizer.save(file),
         )
+    }
+
+    /// Report how well the current state fits the recordings that are not trained.
+    fn measure(&mut self) -> Result<()> {
+        if let Some(loss) = self.held_out.loss(&mut self.teacher, &self.tensors)? {
+            let step = self.optimizer.taken;
+            Event::HeldOut { step, loss }.print();
+        }
+        Ok(())
     }
 
     /// The loss of one draw and its gradients, as this draw's share of a batch.
@@ -120,8 +137,9 @@ impl Trainer {
     }
 
     /// Train up to the last step, saving regularly and before a stop. The GPU already gets the
-    /// next step while the current one is still running, unless that one is to be saved. Returns
-    /// whether the training got to the end.
+    /// next step while the current one is still running, unless that one is to be saved. The first
+    /// and every saved state is measured. After a stop, the continued training does that at its
+    /// beginning. Returns whether the training got to the end.
     pub fn run(&mut self, checkpoints: &Checkpoints) -> Result<bool> {
         let steps = self.options.steps;
         let progress = |completed: u32, loss| {
@@ -129,6 +147,7 @@ impl Trainer {
         };
         let mut completed = self.optimizer.taken;
         progress(completed, None);
+        self.measure()?;
         let mut following = None;
         while completed < steps {
             let running = match following.take() {
@@ -145,6 +164,9 @@ impl Trainer {
             progress(completed, Some(loss));
             if save {
                 self.save(checkpoints)?;
+                if !stop::requested() {
+                    self.measure()?;
+                }
             }
         }
         Ok(true)
