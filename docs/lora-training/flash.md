@@ -104,6 +104,7 @@ Ereignisse, Fehlercodes, Abbruch (SIGTERM oder `MUSIC_TRAINING_LIFELINE=1`) und 
 
 - `tokenizer` ist ein zusätzliches Pflichtfeld.
 - **Aufnahmen müssen WAV-Dateien mit 48 kHz sein**, ein oder zwei Kanäle, 16, 24 oder 32 Bit oder Gleitkomma. Umwandeln muss die App.
+- Er misst keine [zurückgehaltenen Aufnahmen](README.md#zurückgehaltene-aufnahmen) und übergeht `held_out`.
 - Es gibt kein `probe`. `--self-test` zeigt wie bisher, ob die Engine startet.
 
 Jeder Zwischenstand unter `work/checkpoints/step-<n>` ist eine fertige LoRA. Den Zustand des Optimierers gibt es nur zum neuesten, unter `work/state`. Die Tokens liegen unter `work/cache` und hängen von Aufnahme, Beschreibung, Songtext, Modell und Tokenizer ab.

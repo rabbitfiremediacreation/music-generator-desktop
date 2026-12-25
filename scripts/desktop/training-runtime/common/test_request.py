@@ -20,6 +20,11 @@ class RequestTest(FolderTest):
             with self.subTest(item=item, options=options):
                 self.assert_code("invalid_request", load_request, self.write_request(item, options))
 
+    def test_leaves_recordings_alone_that_are_only_to_be_measured(self):
+        held_out = [{"audio": "/other.wav", "caption": "a waltz"}]
+        measured = load_request(self.write_request(held_out=held_out))
+        self.assertEqual(measured, load_request(self.write_request()))
+
     def test_rejects_an_empty_dataset_and_broken_files(self):
         self.assert_code("invalid_request", load_request, self.write_request(items=[]))
         self.assert_code("invalid_request", load_request, self.write_request(items=[{"audio": "song.wav"}]))

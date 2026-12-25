@@ -11,6 +11,7 @@ if [ -d "$work/checkpoints/step-40" ]; then
 fi
 mkdir -p "$work/cache"
 progress train 0 100
+held_out 0 0.9
 wait_for_stop
 checkpoint 40
 exit 143
@@ -109,10 +110,11 @@ if [ -d "$work/checkpoints" ]; then say '{{"type":"error","code":"checkpoint_mis
     lab.work().await;
     let job = lab.job(&id);
     assert_eq!(job.error.unwrap(), "training_error_checkpoint_mismatch");
-    assert_eq!(job.checkpoints, [40]);
+    assert_eq!((job.checkpoints, job.held_out), (vec![40], vec![(0, 0.9)]));
 
     jobs::restart(lab.state(), &id).unwrap();
-    assert!(lab.job(&id).checkpoints.is_empty());
+    let job = lab.job(&id);
+    assert!(job.checkpoints.is_empty() && job.held_out.is_empty());
     lab.work().await;
     let job = lab.job(&id);
     assert_eq!((job.status, job.checkpoints), (Status::Done, vec![50, 100]));

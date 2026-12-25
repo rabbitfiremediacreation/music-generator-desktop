@@ -14,7 +14,7 @@ import { ja } from "./locales/ja";
 import { zh } from "./locales/zh";
 
 type Key =
-  | "training_result" | "training_take" | "training_take_result" | "training_take_title" | "training_take_name"
+  | "training_result" | "training_recommended" | "training_take" | "training_take_result" | "training_take_title" | "training_take_name"
   | "training_compare" | "training_compare_hint" | "training_compare_steps" | "training_strength"
   | "training_strength_hint" | "training_no_held_out" | "training_compare_held_out" | "training_neutral" | "training_compare_start"
   | "training_compare_private" | "training_compare_new" | "training_compare_replaces" | "training_compare_delete"

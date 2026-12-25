@@ -4,7 +4,7 @@ Ein [Training](auftraege.md) hinterlässt ein Ergebnis und mehrere Zwischenstän
 
 ## Übernehmen
 
-1. **Auswählen.** „Ergebnis übernehmen“ steht an jedem fertigen Training. Unter „Verlauf und Zwischenstände“ hat jeder Schritt seinen eigenen Knopf.
+1. **Auswählen.** „Ergebnis übernehmen“ steht an jedem fertigen Training. Unter „Verlauf und Zwischenstände“ hat jeder Schritt seinen eigenen Knopf. Schnitt ein früherer Schritt bei den [Testaufnahmen](auftraege.md#testaufnahmen) besser ab, steht er als „Empfohlen“ gleich neben dem Ergebnis.
 2. **Benennen.** Die App schlägt Datensatz, Modell und Schritt vor. Der Dialog zeigt auch den Lizenzhinweis des Trainers.
 3. **Verwenden.** Der Adapter steht danach im Songformular seines Modells unter „LoRA“.
 
@@ -32,6 +32,8 @@ Er steht an jedem beendeten Training, das mindestens einen Zwischenstand hat, au
 
 - **Testaufnahme:** Beschreibung des ersten passenden Ausschnitts, der für den Hörtest zurückgehalten wurde. Bei ACE-Step kommen dessen Liedtext und Sprache dazu. Die Länge folgt dem Ausschnitt, mindestens 10 und höchstens 60 Sekunden.
 - **Eigene Beschreibung:** ein instrumentales Stück von 30 Sekunden.
+
+Vorausgewählt sind das Ergebnis und der empfohlene Schritt. Ist das derselbe oder wurde nicht gemessen, kommt der mittlere Schritt dazu.
 
 Alle Stücke haben denselben Seed. Innerhalb einer Beschreibung unterscheidet sie nur der Adapter. Beim Wechsel zwischen den Fassungen läuft die Wiedergabe an derselben Stelle weiter.
 

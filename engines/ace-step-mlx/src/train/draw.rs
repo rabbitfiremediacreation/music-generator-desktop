@@ -20,6 +20,12 @@ const LONGEST_SECTION: i32 = 800;
 /// have. The nearest place then counts, so one section in five is the beginning and one the end.
 const OVERHANG: f64 = 1.0 / 3.0;
 
+/// The seed of every measurement, whatever the one of the training is, so that trainings can be
+/// compared.
+const MEASURING: u32 = 0;
+/// How many random times `spread_times` sorts for each one it returns.
+const TIMES_PER_SHARE: usize = 101;
+
 /// A recording as the training reads it.
 pub struct Recording {
     /// `[1, frames, 64]` in FP32.
@@ -62,16 +68,28 @@ pub struct Draw {
 impl Draw {
     /// Draw `number` of a training.
     pub fn new(recording: &Recording, number: u64, seed: u32) -> Result<Self> {
-        let chance = |purpose| chance(seed, purpose, number);
-        let time = Array::from_slice(&[time([chance(TIME), chance(OTHER_TIME)])], &[1]);
-        let song = match chance(HIDDEN) < WITHOUT_TEXTS {
+        let song = match chance(seed, HIDDEN, number) < WITHOUT_TEXTS {
             true => &recording.untold,
             false => &recording.song,
         };
-        let length = recording.latents.dim(1);
-        let start = section(length, chance(SECTION));
+        Ok(Self {
+            keys: Some(keys(mixed(seed, DROPOUT, number))),
+            ..Self::mix(&recording.latents, song, time(seed, number), number, seed)?
+        })
+    }
+
+    /// Draw `number` of a measurement at a given time: always with texts, and nothing is left out.
+    pub fn measuring(recording: &Recording, number: u64, time: f32) -> Result<Self> {
+        Self::mix(&recording.latents, &recording.song, time, number, MEASURING)
+    }
+
+    /// Mix a section of a song with noise.
+    fn mix(latents: &Array, song: &Song, time: f32, number: u64, seed: u32) -> Result<Self> {
+        let time = Array::from_slice(&[time], &[1]);
+        let length = latents.dim(1);
+        let start = section(length, chance(seed, SECTION, number));
         let cut = |x: &Array| x.index((.., start..length.min(start + LONGEST_SECTION)));
-        let latents = cut(&recording.latents);
+        let latents = cut(latents);
         let shape = [1, latents.dim(1), LATENT_WIDTH];
         let key = random::key(mixed(seed, NOISE, number))?;
         let noise = random::normal::<f32>(&shape, None, None, &key)?;
@@ -83,7 +101,7 @@ impl Draw {
             latents: &noise * &time + &latents * (Array::from_f32(1.0) - &time),
             flow: noise - latents,
             time,
-            keys: Some(keys(mixed(seed, DROPOUT, number))),
+            keys: None,
         })
     }
 }
@@ -98,11 +116,21 @@ fn section(length: i32, chance: f64) -> i32 {
 
 /// The larger one of two random times, as the Python trainer draws them. Two even chances give
 /// two independent normal values (Box and Muller).
-fn time([first, second]: [f64; 2]) -> f32 {
+fn time(seed: u32, number: u64) -> f32 {
+    let [first, second] = [TIME, OTHER_TIME].map(|purpose| chance(seed, purpose, number));
     let (radius, angle) = ((-2.0 * (1.0 - first).ln()).sqrt(), TAU * second);
     let larger = (radius * angle.cos()).max(radius * angle.sin());
     let value = TIME_CENTER + TIME_SPREAD * larger;
     (1.0 / (1.0 + (-value).exp())) as f32
+}
+
+/// `count` times in ascending order that stand for all a training draws, each for an equal share.
+pub fn spread_times(count: usize) -> Vec<f32> {
+    let drawn = 0..(count * TIMES_PER_SHARE) as u64;
+    let mut times: Vec<f32> = drawn.map(|number| time(MEASURING, number)).collect();
+    times.sort_by(f32::total_cmp);
+    let middles = times.into_iter().skip(TIMES_PER_SHARE / 2);
+    middles.step_by(TIMES_PER_SHARE).collect()
 }
 
 /// One random key per pair, `[pairs, 2]`.
@@ -189,11 +217,16 @@ mod tests {
     /// The mean of the larger of two normal values is one over the square root of pi.
     #[test]
     fn times_lean_towards_the_noise_like_those_of_the_python_trainer() {
-        let time = |number| time([chance(7, TIME, number), chance(7, OTHER_TIME, number)]);
-        let logits = (0..20_000)
-            .map(|number| f64::from(time(number)))
-            .map(|t| (t / (1.0 - t)).ln());
-        let mean = logits.sum::<f64>() / 20_000.0;
+        let mean_logit = |times: Vec<f32>| {
+            let logits = times
+                .iter()
+                .map(|t| f64::from(*t))
+                .map(|t| (t / (1.0 - t)).ln());
+            logits.sum::<f64>() / times.len() as f64
+        };
+        let mean = mean_logit((0..20_000).map(|number| time(7, number)).collect());
         assert!((mean - (TIME_CENTER + 0.5642)).abs() < 0.02, "{mean}");
+        let few = mean_logit(spread_times(12));
+        assert!((few - mean).abs() < 0.05, "{few}");
     }
 }

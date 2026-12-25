@@ -16,7 +16,7 @@ const LONGEST_SECONDS: usize = 600;
 
 /// A name for the prepared form of every recording. It covers all that shapes it, which
 /// `identity` puts together from the item and the checksum of its audio.
-pub fn identify(items: &[Item], identity: impl Fn(&Item, &str) -> Value) -> Result<Vec<String>> {
+pub fn identify(items: &[&Item], identity: impl Fn(&Item, &str) -> Value) -> Result<Vec<String>> {
     let progress = |completed| Event::progress(Phase::Prepare, completed, items.len(), None);
     progress(0);
     let names = items.iter().enumerate().map(|(index, item)| {
@@ -93,8 +93,8 @@ mod tests {
 
     #[test]
     fn a_missing_recording_is_named() {
-        let items = [item("/missing.wav".into())];
-        let error = identify(&items, |_, audio| json!(audio)).unwrap_err();
+        let missing = item("/missing.wav".into());
+        let error = identify(&[&missing], |_, audio| json!(audio)).unwrap_err();
         let failure = error.downcast_ref::<Failure>().unwrap();
         assert_eq!(
             (failure.code, failure.item),

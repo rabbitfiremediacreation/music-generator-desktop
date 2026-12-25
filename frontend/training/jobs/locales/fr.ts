@@ -52,6 +52,8 @@ export const fr: JobTexts = {
   training_delete_job_sure: "Supprimer l’entraînement avec tous ses points de contrôle et sa comparaison d’écoute ? Les adaptateurs ajoutés à vos LoRA sont conservés.",
   training_course: "Évolution et points de contrôle",
   training_loss_hint: "Une perte qui baisse en dit peu sur le son. Seule l’écoute permet d’en juger.",
+  training_held_out_hint: "Perte sur les enregistrements de test, par rapport au modèle sans adaptateur. Ils ne servent pas à l’entraînement. Si la courbe baisse, le modèle apprend le style. Si elle reste plate, prolonger l’entraînement n’apporte presque rien. Si elle monte, il ne fait plus que mémoriser vos enregistrements.",
+  training_nothing_held_out: "Sans enregistrement de test, l’application ne peut pas montrer quand l’entraînement ne fait plus que mémoriser. Pour le voir, réservez au moins un enregistrement au « Test d’écoute ».",
   training_error_invalid_request: "L’entraîneur n’a pas pu lire la tâche.",
   training_error_base_missing: "Les poids d’entraînement du modèle sont introuvables.",
   training_error_base_mismatch: "Les poids d’entraînement sont endommagés ou d’une autre version.",
@@ -77,5 +79,8 @@ export const fr: JobTexts = {
   training_checkpoints: "Points de contrôle",
   training_loss_point: (step, loss) => `Étape ${step} · perte ${loss}`,
   training_loss_chart: (firstLoss, firstStep, lastLoss, lastStep) => `Perte de ${firstLoss} à l’étape ${firstStep} à ${lastLoss} à l’étape ${lastStep}`,
+  training_held_out_point: (step, change) => `Étape ${step} · enregistrements de test ${change}`,
+  training_held_out_chart: (best, bestStep, last, lastStep) => `Perte sur les enregistrements de test : minimum ${best} à l’étape ${bestStep}, dernière valeur ${last} à l’étape ${lastStep}`,
+  training_better_step: (step) => `Sur les enregistrements de test, l’étape ${step} fait mieux que le résultat. Comparez les deux.`,
   training_delete_dataset_jobs_sure: (name, count) => `Supprimer le jeu de données « ${name} » et toutes ses copies ? Ses entraînements (${count}) et leurs adaptateurs seront aussi supprimés. Vos fichiers et les morceaux de la bibliothèque sont conservés.`,
 };

@@ -4,6 +4,7 @@ import { InferenceSlider } from "../../react/generation/InferenceSlider";
 import { useI18n } from "../../react/i18n";
 import { ErrorState } from "../../react/ui";
 import { useJobChange } from "../jobs/data";
+import { bestStep } from "../jobs/held-out";
 import type { Job } from "../jobs/types";
 import { adaptersApi, offerQuery } from "./api";
 import { useAdapterNames } from "./names";
@@ -11,13 +12,16 @@ import { useAdapterNames } from "./names";
 const MOST_ADAPTERS = 3;
 const NEUTRAL = "A calm instrumental with piano, warm bass and light drums";
 
-/** The middle and the last adapter are the first ones worth hearing. */
-const firstChoice = (steps: number[]) => [...new Set([steps[Math.floor((steps.length - 1) / 2)], steps[steps.length - 1]])];
+/** The last adapter and the recommended one are worth hearing first. The middle one stands in for the latter. */
+function firstChoice(job: Job) {
+  const steps = job.checkpoints, last = steps[steps.length - 1], best = bestStep(job);
+  return [...new Set([best === undefined || best === last ? steps[Math.floor((steps.length - 1) / 2)] : best, last])];
+}
 
 /** Choose what is compared. Everything else is the same for all pieces. */
 export function ComparisonForm({ job, onQueued }: { job: Job; onQueued: () => void }) {
   const { t } = useI18n(), nameOf = useAdapterNames(job);
-  const [steps, setSteps] = useState(() => firstChoice(job.checkpoints)), [strength, setStrength] = useState(1), [neutral, setNeutral] = useState(NEUTRAL);
+  const [steps, setSteps] = useState(() => firstChoice(job)), [strength, setStrength] = useState(1), [neutral, setNeutral] = useState(NEUTRAL);
   const offer = useQuery(offerQuery(job.id));
   const start = useJobChange(async () => {
     await adaptersApi.compare(job.id, { steps, strength, neutral: neutral.trim() });

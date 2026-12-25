@@ -47,10 +47,49 @@ async fn the_request_describes_the_training_clips_and_the_options() {
     assert_eq!(request["trigger"], "nightsong");
     assert_eq!(request["items"].as_array().unwrap().len(), 2);
     assert_eq!(request["items"][0]["caption"], "Take 0");
+    assert_eq!(request.get("held_out"), None);
     assert_eq!(request["options"], serde_json::to_value(options()).unwrap());
     let inside = |name: &str| lab.folder(&job.id).join(name);
     assert_eq!(request["work"], inside("work").to_str().unwrap());
     assert_eq!(request["output"], inside("output").to_str().unwrap());
+}
+
+/// Take 1 is only for the listening test and the measurement.
+fn hold_out(lab: &Lab) {
+    let change = RecordingChange {
+        split: Some(Split::HeldOut),
+        ..Default::default()
+    };
+    let recording = &lab.studio.dataset().recordings[1].id;
+    lab.db()
+        .update_training_recording(recording, &change)
+        .unwrap();
+}
+
+#[tokio::test]
+async fn held_out_clips_are_measured_and_not_trained() {
+    let lab = Lab::new("").await;
+    hold_out(&lab);
+    lab.trainer(&COMPLETE.replace("loss 1 0.8", "held_out 0 0.9\nloss 1 0.8\nheld_out 50 0.7"));
+    let job = lab.trained().await;
+    assert_eq!(job.held_out, [(0, 0.9), (50, 0.7)]);
+    let request: serde_json::Value = serde_json::from_slice(&lab.request(&job.id)).unwrap();
+    let captions = |list: &str| -> Vec<String> {
+        let items = request[list].as_array().unwrap().iter();
+        items
+            .map(|item| item["caption"].as_str().unwrap().into())
+            .collect()
+    };
+    assert_eq!(captions("items"), ["Take 0"]);
+    assert_eq!(captions("held_out"), ["Take 1"]);
+}
+
+#[tokio::test]
+async fn an_error_in_a_held_out_clip_names_it() {
+    let lab =
+        Lab::new(r#"say '{"type":"error","code":"audio_unreadable","item":1}'; exit 1"#).await;
+    hold_out(&lab);
+    assert_eq!(lab.trained().await.error_clip.as_deref(), Some("Take 1"));
 }
 
 #[tokio::test]

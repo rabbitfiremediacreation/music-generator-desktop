@@ -8,8 +8,8 @@ import { isActive } from "./types";
 import "./jobs.css";
 
 /** Everything about training a dataset: what runs, a form for a new training, and the earlier ones. */
-export function Trainings({ dataset, name, ready, clips, visible }: {
-  dataset: string; name: string; ready: boolean; clips: number; visible: boolean;
+export function Trainings({ dataset, name, ready, clips, heldOut, visible }: {
+  dataset: string; name: string; ready: boolean; clips: number; heldOut: boolean; visible: boolean;
 }) {
   const { t } = useI18n();
   const jobs = useQuery(jobsQuery(dataset)), trainers = useQuery({ ...trainersQuery(dataset), enabled: ready });
@@ -22,7 +22,7 @@ export function Trainings({ dataset, name, ready, clips, visible }: {
     {ready && trainers.isPending && <LoadingState />}
     {!ready && <p className="small">{t("training_not_ready")}</p>}
     {ready && trainers.data?.length === 0 && <p role="status">{t("training_no_trainer")}</p>}
-    {ready && trainers.data && trainers.data.length > 0 && <StartForm dataset={dataset} trainers={trainers.data} clips={clips} />}
+    {ready && trainers.data && trainers.data.length > 0 && <StartForm dataset={dataset} trainers={trainers.data} clips={clips} heldOut={heldOut} />}
     {earlier.length > 0 && <>
       <h3>{t("training_earlier")}</h3>
       {earlier.map(job => <JobCard key={job.id} job={job} dataset={name} visible={visible} />)}

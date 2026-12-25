@@ -11,7 +11,7 @@ Im Arbeitsbereich **Training** sammelst du Aufnahmen und beschreibst sie. Ein fe
 
 ## Training und Hörtest
 
-Aufnahmen für den Hörtest werden nicht trainiert. Ab 5 Aufnahmen schlägt die App etwa jede fünfte dafür vor, und du kannst jede umstellen. Die Wahl gilt für die Aufnahme und damit für alle ihre Ausschnitte.
+Aufnahmen für den Hörtest werden nicht trainiert. Die App braucht sie für den Hörvergleich und um zu zeigen, [ab wann ein Training nur noch auswendig lernt](auftraege.md#testaufnahmen). Ab 5 Aufnahmen schlägt die App etwa jede fünfte dafür vor, und du kannst jede umstellen. Die Wahl gilt für die Aufnahme und damit für alle ihre Ausschnitte.
 
 ## Wann ein Datensatz fertig ist
 

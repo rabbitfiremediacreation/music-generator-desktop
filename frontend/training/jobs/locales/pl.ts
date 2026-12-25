@@ -52,6 +52,8 @@ export const pl: JobTexts = {
   training_delete_job_sure: "Usunąć trening ze wszystkimi punktami kontrolnymi i porównaniem odsłuchowym? Adaptery dodane do LoRA pozostaną.",
   training_course: "Przebieg i punkty kontrolne",
   training_loss_hint: "Malejąca strata mówi niewiele o brzmieniu. Rozstrzyga dopiero odsłuch.",
+  training_held_out_hint: "Strata dla nagrań testowych w porównaniu z modelem bez adaptera. Nie są one trenowane. Gdy krzywa opada, model uczy się stylu. Gdy jest płaska, dalszy trening niewiele daje. Gdy rośnie, już tylko zapamiętuje Twoje nagrania.",
+  training_nothing_held_out: "Bez nagrania testowego aplikacja nie pokaże, od kiedy trening już tylko zapamiętuje. Aby to zobaczyć, ustaw co najmniej jedno nagranie na „Test odsłuchowy”.",
   training_error_invalid_request: "Program trenujący nie mógł odczytać zadania.",
   training_error_base_missing: "Brakuje wag treningowych modelu.",
   training_error_base_mismatch: "Wagi treningowe są uszkodzone lub mają inną wersję.",
@@ -77,5 +79,8 @@ export const pl: JobTexts = {
   training_checkpoints: "Punkty kontrolne",
   training_loss_point: (step, loss) => `Krok ${step} · strata ${loss}`,
   training_loss_chart: (firstLoss, firstStep, lastLoss, lastStep) => `Strata od ${firstLoss} w kroku ${firstStep} do ${lastLoss} w kroku ${lastStep}`,
+  training_held_out_point: (step, change) => `Krok ${step} · nagrania testowe ${change}`,
+  training_held_out_chart: (best, bestStep, last, lastStep) => `Strata dla nagrań testowych: najniższa ${best} w kroku ${bestStep}, ostatnia ${last} w kroku ${lastStep}`,
+  training_better_step: (step) => `Na nagraniach testowych krok ${step} wypadł lepiej niż wynik. Porównaj oba.`,
   training_delete_dataset_jobs_sure: (name, count) => `Usunąć zbiór danych „${name}” ze wszystkimi kopiami? Jego treningi (${count}) i ich adaptery też zostaną usunięte. Twoje pliki i utwory w bibliotece pozostaną.`,
 };

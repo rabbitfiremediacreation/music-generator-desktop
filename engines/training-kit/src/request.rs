@@ -55,6 +55,9 @@ pub struct Request {
     /// Folder with the weights.
     pub base: PathBuf,
     pub items: Vec<Item>,
+    /// Recordings that are only measured. A trainer that cannot do that leaves them alone.
+    #[serde(default)]
+    pub held_out: Vec<Item>,
     #[serde(default)]
     pub trigger: Option<String>,
     pub work: PathBuf,
@@ -84,7 +87,7 @@ impl Request {
         let request: Self = serde_json::from_slice(bytes)?;
         request.options.check()?;
         ensure!(!request.items.is_empty(), "There is nothing to train on");
-        for item in &request.items {
+        for item in request.recordings() {
             let texts = [&item.caption, &item.lyrics, &item.language];
             let texts = texts.into_iter().chain(&item.key);
             ensure!(
@@ -94,6 +97,11 @@ impl Request {
             );
         }
         Ok(request)
+    }
+
+    /// What is trained and then what is only measured. Failures count recordings in this order.
+    pub fn recordings(&self) -> Vec<&Item> {
+        self.items.iter().chain(&self.held_out).collect()
     }
 
     pub fn trigger(&self) -> &str {
@@ -131,6 +139,21 @@ mod tests {
             (item.lyrics.as_str(), item.known_language()),
             (INSTRUMENTAL, None)
         );
+    }
+
+    #[test]
+    fn held_out_recordings_are_optional_and_follow_the_trained_ones() {
+        assert_eq!(parse(&example()).unwrap().recordings().len(), 1);
+        let mut request = example();
+        request["held_out"] = json!([{"audio": "/b.wav", "caption": "a fast melody"}]);
+        let audio = |request: &Value| -> Vec<PathBuf> {
+            let request = parse(request).unwrap();
+            let recordings = request.recordings().into_iter();
+            recordings.map(|item| item.audio.clone()).collect()
+        };
+        assert_eq!(audio(&request), ["/a.wav", "/b.wav"].map(PathBuf::from));
+        request["held_out"][0]["caption"] = json!(" ");
+        assert!(parse(&request).is_err());
     }
 
     #[test]

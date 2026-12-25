@@ -16,12 +16,12 @@ const lengths = ([["short", 100], ["normal", 250], ["long", 500]] as [Length, nu
 const ace: Trainer = { id: "ace-step", name: "ACE-Step 1.5 SFT", license: "training_license_ace_step", minimum_memory: 24 * 1024 ** 3, lengths };
 const job = (patch: Partial<Job> = {}): Job => ({
   id: "job", dataset_id: "set", trainer: "ace-step", trainer_name: ace.name, options: options(250), status: "running", phase: "train", completed: 120, total: 250,
-  error: null, error_clip: null, seconds: 0, peak_memory_bytes: null, created_at: "2026-12-25T10:00:00Z", finished_at: null, checkpoints: [], losses: [], samples: [], license: "training_license_ace_step", ...patch,
+  error: null, error_clip: null, seconds: 0, peak_memory_bytes: null, created_at: "2026-12-25T10:00:00Z", finished_at: null, checkpoints: [], losses: [], held_out: [], samples: [], license: "training_license_ace_step", ...patch,
 });
 let trainers: Trainer[], jobs: Job[], check: Check, expert: boolean, queue: Pick<Queue, "running" | "queued">;
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
-const show = (ready = true) => renderFlash(<Trainings dataset="set" name="Küstennacht" ready={ready} clips={5} visible />);
+const show = (ready = true, heldOut = true) => renderFlash(<Trainings dataset="set" name="Küstennacht" ready={ready} clips={5} heldOut={heldOut} visible />);
 
 beforeEach(() => {
   setLang("de");
@@ -57,6 +57,15 @@ it("starts with one of three lengths and hides the raw options", async () => {
   await waitFor(() => expect(button("Training starten").disabled).toBe(false));
   fireEvent.click(button("Training starten"));
   await waitFor(() => expect(calls("training_start")).toEqual([{ dataset: "set", trainer: "ace-step", options: options(500) }]));
+});
+
+it("explains why a test recording helps only if there is none", async () => {
+  show(true, false);
+  expect(await screen.findByText(/mindestens eine Aufnahme auf „Hörtest“/)).toBeTruthy();
+  cleanup();
+  show();
+  await screen.findByRole("radio", { name: /Lang/ });
+  expect(screen.queryByText(/mindestens eine Aufnahme auf „Hörtest“/)).toBeNull();
 });
 
 it("lets experts change the raw options until they choose another length", async () => {
@@ -116,6 +125,30 @@ it("shows the three phases, the remaining time and the course of a running train
   expect(card.getByRole("button", { name: "Zwischenstand von Schritt 100 übernehmen" })).toBeTruthy();
   fireEvent.click(card.getByRole("button", { name: "Anhalten" }));
   await waitFor(() => expect(calls("training_stop")).toEqual([{ id: "job" }]));
+});
+
+it("shows how the test recordings fare and recommends the best step", async () => {
+  jobs = [job({ status: "done", checkpoints: [50, 100, 150], held_out: [[0, 0.8], [50, 0.7], [100, 0.68], [150, 0.72]] })];
+  show();
+  const card = within(await screen.findByRole("article"));
+  expect(card.getByText(/schnitt Schritt 100 besser ab als das Ergebnis/)).toBeTruthy();
+  expect(card.getByRole("button", { name: "Ergebnis übernehmen" })).toBeTruthy();
+  expect(card.getByRole("button", { name: "Empfohlen · Schritt 100 übernehmen" })).toBeTruthy();
+  expect(card.getByRole("img", { name: /am niedrigsten -15,0\s%.* bei Schritt 100, zuletzt -10,0\s%.* bei Schritt 150/, hidden: true })).toBeTruthy();
+  expect(card.getByText(/Schritt 150 · Testaufnahmen -10,0/)).toBeTruthy();
+  expect(card.getByText(/Steigt sie, lernt es nur noch deine Aufnahmen auswendig/)).toBeTruthy();
+});
+
+it("recommends nothing else if the last step is about as good as any or nothing was measured", async () => {
+  jobs = [
+    job({ id: "a", status: "done", checkpoints: [50, 100], held_out: [[0, 0.8], [50, 0.7], [100, 0.6]] }),
+    job({ id: "c", status: "done", checkpoints: [50, 100], held_out: [[0, 0.8], [50, 0.7], [100, 0.701]] }),
+    job({ id: "b", status: "done", checkpoints: [50, 100] }),
+  ];
+  show();
+  const cards = (await screen.findAllByRole("article")).map(card => within(card));
+  for (const card of cards) expect(card.queryByText(/Empfohlen|besser ab/)).toBeNull();
+  expect(cards[2].queryByText(/Testaufnahmen/)).toBeNull();
 });
 
 it("continues a stopped training with one button and asks before it starts over", async () => {

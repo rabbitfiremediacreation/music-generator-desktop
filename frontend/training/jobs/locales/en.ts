@@ -52,6 +52,8 @@ export const en: JobTexts = {
   training_delete_job_sure: "Delete the training with all checkpoints and its listening comparison? Adapters you added to your LoRAs are kept.",
   training_course: "Progress and checkpoints",
   training_loss_hint: "A falling loss says little about the sound. Only listening can tell.",
+  training_held_out_hint: "Loss for the test recordings, compared with the model without an adapter. They are not trained. While the curve falls, the model learns the style. Once it stays flat, more training hardly helps. Once it rises, it only memorizes your recordings.",
+  training_nothing_held_out: "Without a test recording, the app cannot show when the training only memorizes. To see that, set at least one recording to “Listening test”.",
   training_error_invalid_request: "The trainer could not read the job.",
   training_error_base_missing: "The training weights of the model are missing.",
   training_error_base_mismatch: "The training weights are damaged or have a different version.",
@@ -77,5 +79,8 @@ export const en: JobTexts = {
   training_checkpoints: "Checkpoints",
   training_loss_point: (step, loss) => `Step ${step} · loss ${loss}`,
   training_loss_chart: (firstLoss, firstStep, lastLoss, lastStep) => `Loss from ${firstLoss} at step ${firstStep} to ${lastLoss} at step ${lastStep}`,
+  training_held_out_point: (step, change) => `Step ${step} · test recordings ${change}`,
+  training_held_out_chart: (best, bestStep, last, lastStep) => `Loss for the test recordings: lowest ${best} at step ${bestStep}, latest ${last} at step ${lastStep}`,
+  training_better_step: (step) => `Step ${step} did better on the test recordings than the result. Compare the two.`,
   training_delete_dataset_jobs_sure: (name, count) => `Delete the dataset “${name}” with all its copies? Its trainings (${count}) and their adapters are deleted too. Your files and the songs in the library are kept.`,
 };

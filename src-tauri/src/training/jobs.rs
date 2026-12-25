@@ -79,6 +79,9 @@ pub struct Job {
     /// The steps with a usable adapter, in ascending order.
     pub checkpoints: Vec<u32>,
     pub losses: Vec<(u32, f64)>,
+    /// The loss of the recordings that are not trained, at saved steps. Step 0 is the model without
+    /// the adapter. Empty if there are none or the trainer does not measure them.
+    pub held_out: Vec<(u32, f64)>,
     /// The listening comparison, empty without one.
     pub samples: Vec<Sample>,
 }

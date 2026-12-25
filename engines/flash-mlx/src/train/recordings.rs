@@ -12,7 +12,8 @@ use training_kit::{recordings, request::Request};
 /// Where the tokens of every recording are or will be. The name covers all that shapes them:
 /// `tools`, the recording and the texts that help to hear it.
 pub fn places(request: &Request, tools: &str) -> Result<Vec<PathBuf>> {
-    let names = recordings::identify(&request.items, |item, audio| {
+    let items: Vec<_> = request.items.iter().collect();
+    let names = recordings::identify(&items, |item, audio| {
         json!([tools, audio, item.caption, item.lyrics])
     })?;
     let cache = request.work.join("cache");

@@ -37,6 +37,7 @@ checkpoint() {
   adapter "$work/checkpoints/step-$1"
   say "{\"type\":\"checkpoint\",\"step\":$1,\"folder\":\"$work/checkpoints/step-$1\"}"
 }
+held_out() { say "{\"type\":\"held_out\",\"step\":$1,\"loss\":$2}"; }
 result() {
   adapter "$output"
   say "{\"type\":\"result\",\"weights\":\"$output/adapter_model.safetensors\",\"config\":\"$output/adapter_config.json\",\"peak_memory_bytes\":4500000000,\"seconds\":1}"

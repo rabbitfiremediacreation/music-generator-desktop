@@ -9,7 +9,8 @@ Im Bereich **Training** startest du aus einem fertigen [Datensatz](datensaetze.m
 3. **Starten.** Die App prüft Trainer, Datensatz, Herkunft, Arbeitsspeicher und freien Platz. Kurz vor dem echten Beginn prüft sie alles noch einmal.
 4. **Warten.** Trainings stehen in derselben Warteschlange wie Songs, Spurtrennungen und Exporte. Es läuft immer nur eines davon.
 5. **Anhalten und fortsetzen.** Beim Anhalten beendet der Trainer seinen Schritt und speichert. „Von vorn beginnen“ löscht die Zwischenstände, die umgerechneten Aufnahmen bleiben.
-6. **Anhören und übernehmen.** Ergebnis und Zwischenstände lassen sich [vergleichen und zu den LoRAs hinzufügen](uebernehmen.md).
+6. **Verlauf ansehen.** Mit mindestens einer Testaufnahme zeigt die App, ob das Training noch den Stil lernt, siehe [Testaufnahmen](#testaufnahmen).
+7. **Anhören und übernehmen.** Ergebnis und Zwischenstände lassen sich [vergleichen und zu den LoRAs hinzufügen](uebernehmen.md).
 
 Nach dem Beenden der App oder einem Absturz steht ein Training auf „angehalten“. Es läuft nie von allein weiter. Beim Beenden wartet die App bis zu 20 Sekunden auf den letzten Zwischenstand.
 
@@ -17,6 +18,19 @@ Nach dem Beenden der App oder einem Absturz steht ein Training auf „angehalten
 | --- | --- | --- |
 | ACE-Step 1.5 SFT | mindestens 16 GB, Warnung unter 24 GB | 32 / 64 / 0,0001 |
 | Stable Audio 3 Small Music | Warnung unter 24 GB bei Ausschnitten über 30 Sekunden | 16 / 16 / 0,0001 |
+
+## Testaufnahmen
+
+Aufnahmen mit der Verwendung „Hörtest“ trainiert das Modell nicht. Die App gibt sie dem Trainer als `held_out` mit, und er misst an jedem Zwischenstand den Verlust darauf. „Verlauf und Zwischenstände“ zeigt ihn als Abweichung vom Modell ohne Adapter:
+
+- **Die Kurve fällt:** Das Modell lernt den Stil.
+- **Die Kurve bleibt flach:** Mehr Training bringt kaum etwas.
+- **Die Kurve steigt:** Es lernt nur noch deine Aufnahmen auswendig.
+- **Punkt und „Empfohlen“:** Der Zwischenstand mit dem kleinsten Verlust, oder der letzte, wenn der Unterschied unter 0,3 Prozentpunkten liegt. Im Hörvergleich ist er zusammen mit dem Ergebnis vorausgewählt. War ein früherer Schritt besser als der letzte, steht am fertigen Training ein eigener Knopf zum Übernehmen.
+
+Das Ergebnis bleibt der letzte Schritt. Der Messwert ist ein Hinweis und kein Urteil: Beim [Test mit Hardtekk](hardtekk.md) traf ein nach dieser Messung überangepasster Stand den Kick besser.
+
+Ohne Testaufnahme ändert sich nichts. Das Startformular nennt dann den Grund, eine zurückzuhalten. Trainer, die nicht messen, zeigen keine Kurve.
 
 ## Einen Trainer anschließen
 
@@ -58,6 +72,7 @@ Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](RE
 | `training_jobs` | Datensatz, Modell, Optionen, Stand, Fehler, Dauer, Arbeitsspeicher |
 | `training_checkpoints` | Schritt und Ordner jedes Zwischenstands |
 | `training_losses` | gemittelter Verlauf des Verlusts, höchstens 200 Punkte |
+| `training_held_out` | Verlust der Testaufnahmen je Zwischenstand, Schritt 0 ist das Modell ohne Adapter |
 | `training/jobs/<ID>/request.json` | der Auftrag an den Trainer |
 | `training/jobs/<ID>/audio/` und `work/` | Ausschnitte, Cache und Zwischenstände |
 | `training/jobs/<ID>/output/` | die fertige LoRA |
@@ -73,7 +88,7 @@ Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](RE
 
 ### ACE-Step, die ganze Kette
 
-Der Test benutzt den Worker der App. Er trainiert 200 Schritte am Stück, dann noch einmal mit Anhalten und Fortsetzen, vergleicht die Gewichte Bit für Bit, übernimmt die LoRA und erzeugt den Hörvergleich. Zuletzt entsteht das Stück ohne LoRA noch einmal und muss gleich klingen. Er fragt nur nach dem Vertrag und läuft deshalb mit jedem Trainer für ACE-Step.
+Der Test benutzt den Worker der App. Er trainiert 200 Schritte am Stück, dann noch einmal mit Anhalten und Fortsetzen, vergleicht die Gewichte Bit für Bit und die Werte der Testaufnahme, übernimmt die LoRA und erzeugt den Hörvergleich. Zuletzt entsteht das Stück ohne LoRA noch einmal und muss gleich klingen. Er fragt nur nach dem Vertrag und läuft deshalb mit jedem Trainer für ACE-Step.
 
 ```
 node scripts/desktop/prepare-training.mjs

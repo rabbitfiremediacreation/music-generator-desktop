@@ -15,7 +15,7 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
 
-/// One entry of `items` in the request of the trainers. Unknown facts are left out.
+/// One entry of `items` or `held_out` in the request of the trainers. Unknown facts are left out.
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Item {
     pub audio: PathBuf,

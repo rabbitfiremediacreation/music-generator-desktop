@@ -2,6 +2,7 @@ import type { AdapterTexts } from "../i18n";
 
 export const tr: AdapterTexts = {
   training_result: "Sonuç",
+  training_recommended: "Önerilen",
   training_take: "LoRA’lara ekle",
   training_take_result: "Sonucu LoRA’lara ekle",
   training_take_title: "Adaptörü LoRA’lara ekle",
