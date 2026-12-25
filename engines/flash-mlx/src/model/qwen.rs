@@ -56,7 +56,7 @@ impl Format {
 }
 
 /// What one layer remembers between calls while tokens arrive one by one.
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct Cache {
     first: Option<Array>,
     second: Option<Array>,
@@ -113,7 +113,6 @@ pub struct Mixed {
     pub query: Array,
 }
 
-#[derive(Clone)]
 pub(super) struct Attention {
     q: Linear,
     k: Linear,
@@ -202,7 +201,6 @@ impl Attention {
     }
 }
 
-#[derive(Clone)]
 pub(super) struct GatedDelta {
     pub(super) qkv: Linear,
     pub(super) z: Linear,
@@ -318,13 +316,11 @@ impl GatedDelta {
     }
 }
 
-#[derive(Clone)]
 pub(super) enum Mixer {
     Attention(Attention),
     GatedDelta(GatedDelta),
 }
 
-#[derive(Clone)]
 pub struct Layer {
     pub(super) mixer: Mixer,
     input_norm: Norm,
@@ -370,38 +366,31 @@ impl Layer {
         Ok(layer)
     }
 
-    /// The projections of this layer by their names, such as `mlp.up_proj`.
-    pub fn projections(&mut self) -> Vec<(&'static str, &mut Linear)> {
-        let mut projections = vec![
-            ("mlp.gate_proj", &mut self.gate),
-            ("mlp.up_proj", &mut self.up),
-            ("mlp.down_proj", &mut self.down),
-        ];
-        match &mut self.mixer {
-            Mixer::Attention(attention) => projections.extend([
-                ("self_attn.q_proj", &mut attention.q),
-                ("self_attn.k_proj", &mut attention.k),
-                ("self_attn.v_proj", &mut attention.v),
-                ("self_attn.o_proj", &mut attention.o),
-            ]),
-            Mixer::GatedDelta(delta) => projections.extend([
-                ("linear_attn.in_proj_qkv", &mut delta.qkv),
-                ("linear_attn.in_proj_z", &mut delta.z),
-                ("linear_attn.in_proj_a", &mut delta.a),
-                ("linear_attn.in_proj_b", &mut delta.b),
-                ("linear_attn.out_proj", &mut delta.out),
-            ]),
-        }
-        projections
+    /// The projection `name` of this layer, such as `mlp.up_proj`.
+    fn projection(&mut self, name: &str) -> Option<&mut Linear> {
+        let projection = match (name, &mut self.mixer) {
+            ("mlp.gate_proj", _) => &mut self.gate,
+            ("mlp.up_proj", _) => &mut self.up,
+            ("mlp.down_proj", _) => &mut self.down,
+            ("self_attn.q_proj", Mixer::Attention(attention)) => &mut attention.q,
+            ("self_attn.k_proj", Mixer::Attention(attention)) => &mut attention.k,
+            ("self_attn.v_proj", Mixer::Attention(attention)) => &mut attention.v,
+            ("self_attn.o_proj", Mixer::Attention(attention)) => &mut attention.o,
+            ("linear_attn.in_proj_qkv", Mixer::GatedDelta(delta)) => &mut delta.qkv,
+            ("linear_attn.in_proj_z", Mixer::GatedDelta(delta)) => &mut delta.z,
+            ("linear_attn.in_proj_a", Mixer::GatedDelta(delta)) => &mut delta.a,
+            ("linear_attn.in_proj_b", Mixer::GatedDelta(delta)) => &mut delta.b,
+            ("linear_attn.out_proj", Mixer::GatedDelta(delta)) => &mut delta.out,
+            _ => return None,
+        };
+        Some(projection)
     }
 
     /// Change the projection `name` by a LoRA pair.
-    pub fn attach(&mut self, name: &str, pair: &Pair) -> Result<()> {
-        let mut projections = self.projections().into_iter();
-        let (_, projection) = projections
-            .find(|(known, _)| *known == name)
-            .context("The language model has no such projection")?;
-        projection.attach(pair)
+    pub fn adapt(&mut self, name: &str, pair: &Pair) -> Result<()> {
+        self.projection(name)
+            .context("The language model has no such projection")?
+            .adapt(pair)
     }
 
     pub fn is_attention(&self) -> bool {
@@ -443,7 +432,7 @@ impl Layer {
         Ok(x + self.down.forward(&gated)?)
     }
 
-    pub fn arrays(&self) -> Vec<&Array> {
+    fn arrays(&self) -> Vec<&Array> {
         let mut arrays = match &self.mixer {
             Mixer::Attention(attention) => attention.arrays(),
             Mixer::GatedDelta(delta) => delta.arrays(),

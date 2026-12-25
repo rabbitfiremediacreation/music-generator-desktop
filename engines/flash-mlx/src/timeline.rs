@@ -68,11 +68,6 @@ impl Timeline {
         self.latent.len() / WIDTH
     }
 
-    #[cfg(test)]
-    pub fn latents(&self) -> &[f32] {
-        &self.latent
-    }
-
     pub fn is_empty(&self) -> bool {
         self.latent.is_empty()
     }

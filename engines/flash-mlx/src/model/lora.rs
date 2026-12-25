@@ -47,7 +47,6 @@ pub struct Pair {
 }
 
 /// A pair that is computed next to a weight, with the factor already in `up`.
-#[derive(Clone)]
 pub struct Branch {
     down: Array,
     up: Array,
@@ -200,10 +199,6 @@ fn pairs(
 }
 
 impl Pair {
-    pub fn new(down: Array, up: Array, factor: f32) -> Self {
-        Self { down, up, factor }
-    }
-
     /// `[output, input]`, the shape of the weight this pair changes.
     pub fn shape(&self) -> [i32; 2] {
         [self.up.dim(0), self.down.dim(1)]

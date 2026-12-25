@@ -6,7 +6,6 @@ mod audio;
 mod condition;
 mod events;
 mod guard;
-mod listen;
 mod model;
 mod plan;
 mod plugin;
@@ -21,7 +20,6 @@ mod solver;
 mod stages;
 mod timeline;
 mod tokens;
-mod train;
 mod transpose;
 mod yaml;
 
@@ -30,7 +28,6 @@ use condition::Texts;
 use events::{Progress, Step};
 use model::{
     dit::{Condition, Sampler},
-    lora::{Pairs, Source},
     precision::DitPrecision,
 };
 use plan::Plan;
@@ -152,8 +149,6 @@ struct Arguments {
     /// Precision of the language model and the text encoders: 4 or 8.
     bits: i32,
     dit_precision: DitPrecision,
-    /// LoRA file for the language model, used at full strength.
-    lora: Option<PathBuf>,
     request: PathBuf,
     out: PathBuf,
     report: PathBuf,
@@ -161,8 +156,8 @@ struct Arguments {
 
 impl Arguments {
     fn parse(mut values: impl Iterator<Item = String>) -> Result<Self> {
-        let (mut models, mut bits, mut lora, mut request, mut out, mut report) =
-            (None, None, None, None, None, None);
+        let (mut models, mut bits, mut request, mut out, mut report) =
+            (None, None, None, None, None);
         let mut dit_precision = DitPrecision::default();
         while let Some(name) = values.next() {
             let value = values
@@ -172,7 +167,6 @@ impl Arguments {
                 "--models" => models = Some(value),
                 "--bits" => bits = Some(value.parse().context("--bits needs a number")?),
                 "--dit-precision" => dit_precision = value.parse()?,
-                "--lora" => lora = Some(PathBuf::from(value)),
                 "--request" => request = Some(value),
                 "--out" => out = Some(value),
                 "--report" => report = Some(value),
@@ -183,7 +177,6 @@ impl Arguments {
             models: models.context("--models is missing")?.into(),
             bits: bits.context("--bits is missing")?,
             dit_precision,
-            lora,
             request: request.context("--request is missing")?.into(),
             out: out.context("--out is missing")?.into(),
             report: report.context("--report is missing")?.into(),
@@ -192,11 +185,6 @@ impl Arguments {
 
     fn language_model(&self) -> PathBuf {
         self.models.join(format!("lm-mlx-{}bit", self.bits))
-    }
-
-    fn adapter(&self) -> Result<Option<Pairs>> {
-        let source = self.lora.clone().map(|file| Source::open(file, 1.0));
-        source.map(|source| source?.load()).transpose()
     }
 }
 
@@ -249,7 +237,7 @@ fn run(arguments: &Arguments) -> Result<()> {
         &arguments.language_model(),
         &arguments.models.join("drafter"),
         arguments.bits,
-        arguments.adapter()?,
+        None,
     )?;
     let (mut state, mut console) = (State::default(), Console::default());
     console.watch.lap("load_language_model");
@@ -329,9 +317,6 @@ pub fn cli(values: impl Iterator<Item = String>) -> i32 {
         println!("{PROTOCOL}");
         return 0;
     }
-    if values.next_if(|value| value == "train").is_some() {
-        return train::main(values);
-    }
     match command(values) {
         Ok(()) => 0,
         Err(error) => {
@@ -410,7 +395,6 @@ mod tests {
             "--models",
             &line.replace("8", "x"),
             &line.replace("out", "output"),
-            &format!("{line} --lora"),
         ] {
             assert!(parse(invalid).is_err(), "{invalid}");
         }

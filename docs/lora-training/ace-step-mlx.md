@@ -47,7 +47,7 @@ Ganze vier Minuten am Stück bräuchten 3,8 bis 4,1 s je Schritt.
 - **Abschnitte schaden dem Stil nicht:** In [einem Lauf mit Hardtekk](hardtekk.md#ganze-titel-statt-ausschnitte) schnitten ganze Titel bei den zurückgehaltenen Aufnahmen so gut ab wie Ausschnitte zu 30 Sekunden.
 - **Was dabei offen ist:** Der Text beschreibt weiter den ganzen Song, samt Songtext und Gesamtlänge. Ob der Trainer Gesang und Songaufbau aus Abschnitten so gut lernt wie aus ganzen Songs, ist **nicht geprüft**.
 - **Zwei Fassungen,** wie bei der Flash-Engine: `trainer` für macOS 14 und `macos26/trainer` für macOS 26.2 mit Matrixeinheiten. `src-tauri/src/mlx_build.rs` wählt.
-- **Gemeinsame Kiste:** Was nichts mit MLX zu tun hat, teilt sich der Trainer über `engines/training-kit` mit dem [Flash-Trainer](flash.md).
+- **Eigene Kiste:** Was nichts mit MLX zu tun hat, liegt in `engines/training-kit`.
 
 ## Gradienten
 
