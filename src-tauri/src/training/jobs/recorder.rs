@@ -126,6 +126,13 @@ impl<Notify: Fn(Option<JobProgress>)> process::Listener for Recorder<'_, Notify>
             tracing::warn!(%error, "Could not record a checkpoint of a training");
         }
     }
+
+    fn held_out(&mut self, process::HeldOut { step, loss }: process::HeldOut) {
+        match self.db.add_training_held_out(self.job, step, loss) {
+            Ok(()) => (self.notify)(None),
+            Err(error) => tracing::warn!(%error, "Could not record a measurement of a training"),
+        }
+    }
 }
 
 /// The name of a phase among the phases of all jobs.

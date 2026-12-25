@@ -103,6 +103,19 @@ async fn ace_step_warns_whatever_the_length_and_needs_16_gb() {
 }
 
 #[tokio::test]
+async fn held_out_clips_need_as_much_space_as_trained_ones() {
+    let lab = Lab::new(COMPLETE).await;
+    let mut dataset = lab.studio.dataset();
+    let required = |dataset: &Dataset| {
+        let check = checks::new_training(lab.state(), &TRAINERS[0], &options(), dataset);
+        check.unwrap().required_bytes
+    };
+    let before = required(&dataset);
+    dataset.recordings[1].split = Split::HeldOut;
+    assert_eq!(required(&dataset), before);
+}
+
+#[tokio::test]
 async fn a_continued_training_needs_space_for_its_remaining_checkpoints_only() {
     let lab = Lab::new(COMPLETE).await;
     let options = Options {

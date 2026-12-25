@@ -45,9 +45,10 @@ pub(super) fn new_training(
     dataset: &Dataset,
 ) -> Result<Check> {
     let mut check = started_training(state, trainer, options, 0)?;
-    let seconds = || training_clips(dataset).map(|clip| (clip.end - clip.start).max(0.0));
-    check.required_bytes +=
-        (seconds().sum::<f64>() * f64::from(trainer.rate) * BYTES_PER_FRAME) as u64;
+    // Held out clips are copied as well.
+    let copied = dataset.recordings.iter().flat_map(|item| &item.clips);
+    let copied: f64 = copied.map(length).sum();
+    check.required_bytes += (copied * f64::from(trainer.rate) * BYTES_PER_FRAME) as u64;
     check.note_space();
     if !dataset.ready {
         check.problems.insert(0, "training_not_ready");
@@ -57,12 +58,18 @@ pub(super) fn new_training(
     }
     let memory = state.training_computer.memory();
     let scarce = trainer.recommended.as_ref().filter(|recommended| {
-        memory < recommended.memory && seconds().any(|length| length > recommended.seconds)
+        memory < recommended.memory
+            && training_clips(dataset).any(|clip| length(clip) > recommended.seconds)
     });
     check
         .warnings
         .extend(scarce.map(|recommended| recommended.warning));
     Ok(check)
+}
+
+/// In seconds. An unfinished clip can end before it starts.
+fn length(clip: &Clip) -> f64 {
+    (clip.end - clip.start).max(0.0)
 }
 
 /// Check a training that has its own copy of the clips and `completed` steps behind it.

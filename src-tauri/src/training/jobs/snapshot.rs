@@ -20,6 +20,9 @@ use tokio_util::sync::CancellationToken;
 struct Request<'a> {
     base: &'a Path,
     items: Vec<Item>,
+    /// Recordings a trainer may measure but not learn from. Not every trainer knows them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    held_out: Vec<Item>,
     #[serde(skip_serializing_if = "str::is_empty")]
     trigger: &'a str,
     work: PathBuf,
@@ -39,15 +42,19 @@ pub(super) fn write(
     let folder = Folder::of(&db.root, &job.id);
     super::remove(&folder.audio());
     std::fs::create_dir_all(folder.audio())?;
-    let export = Export {
-        dataset: &job.dataset_id,
-        target: trainer.provider,
-        split: Split::Train,
-        rate: trainer.rate,
+    let items = |split| {
+        let export = Export {
+            dataset: &job.dataset_id,
+            target: trainer.provider,
+            split,
+            rate: trainer.rate,
+        };
+        write_items(db, export, &folder.audio(), cancel)
     };
     let request = Request {
         base: &installation.base,
-        items: write_items(db, export, &folder.audio(), cancel)?,
+        items: items(Split::Train)?,
+        held_out: items(Split::HeldOut)?,
         trigger: &db.training_dataset(&job.dataset_id)?.trigger_word,
         work: folder.work(),
         output: folder.output(),
@@ -82,17 +89,21 @@ pub(super) fn trigger(request: &Path) -> Option<String> {
     request["trigger"].as_str().map(str::to_owned)
 }
 
-/// The id of the clip at a position in the request. Its audio file is named after it.
+/// The id of the clip at a position in the request, where held out clips follow the trained ones.
+/// Its audio file is named after it.
 pub(super) fn clip(request: &Path, position: usize) -> Option<String> {
     #[derive(Deserialize)]
     struct Clips {
         items: Vec<Clip>,
+        #[serde(default)]
+        held_out: Vec<Clip>,
     }
     #[derive(Deserialize)]
     struct Clip {
         audio: PathBuf,
     }
     let clips: Clips = serde_json::from_slice(&std::fs::read(request).ok()?).ok()?;
-    let name = clips.items.get(position)?.audio.file_stem()?.to_str()?;
+    let mut clips = clips.items.iter().chain(&clips.held_out);
+    let name = clips.nth(position)?.audio.file_stem()?.to_str()?;
     Some(name.into())
 }

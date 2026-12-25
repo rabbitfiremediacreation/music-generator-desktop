@@ -135,7 +135,8 @@ impl App {
     }
 }
 
-/// A stopped and continued training ends with the same bits as an uninterrupted one. Its adapter
+/// A stopped and continued training ends with the same bits as an uninterrupted one and measures
+/// the same values for held out clips. Its adapter
 /// is accepted, changes the music, and leaves no trace in the music without it.
 #[tokio::test]
 #[ignore = "requires the engines of the app and the weights, see docs/lora-training/auftraege.md"]
@@ -150,6 +151,8 @@ async fn ace_step_trains_stops_goes_on_and_is_heard() {
     let whole = app.start(trainer);
     let job = app.trained(&whole).await;
     assert_eq!(job.checkpoints, [EVERY, STEPS]);
+    let measured: Vec<u32> = job.held_out.iter().map(|(step, _)| *step).collect();
+    assert_eq!(measured, [0, EVERY, STEPS]);
     assert!(job.peak_memory_bytes.unwrap() > 0);
 
     let parts = app.start(trainer);
@@ -163,7 +166,9 @@ async fn ace_step_trains_stops_goes_on_and_is_heard() {
         stopped.checkpoints
     );
     jobs::resume(&app.state, &parts).unwrap();
-    app.trained(&parts).await;
+    let mut held_out = app.trained(&parts).await.held_out;
+    held_out.retain(|(step, _)| *step != last);
+    assert_eq!(held_out, job.held_out);
     for step in [EVERY, STEPS] {
         assert!(app.weights(&whole, step) == app.weights(&parts, step));
     }

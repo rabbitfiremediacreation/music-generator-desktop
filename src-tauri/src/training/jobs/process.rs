@@ -40,6 +40,7 @@ pub(super) struct Adapter {
 enum Event {
     Progress(Progress),
     Checkpoint(Checkpoint),
+    HeldOut(HeldOut),
     Result(Adapter),
     Error(Failure),
 }
@@ -58,10 +59,18 @@ pub(super) struct Checkpoint {
     pub folder: PathBuf,
 }
 
+/// The loss of the recordings that are not trained. Step 0 is the model without the adapter.
+#[derive(Debug, Deserialize)]
+pub(super) struct HeldOut {
+    pub step: u32,
+    pub loss: f64,
+}
+
 /// Hears what happens before the end.
 pub(super) trait Listener {
     fn progress(&mut self, progress: Progress);
     fn checkpoint(&mut self, checkpoint: Checkpoint);
+    fn held_out(&mut self, held_out: HeldOut);
 }
 
 pub(super) enum Outcome {
@@ -103,6 +112,7 @@ pub(super) async fn train(
             match serde_json::from_slice(&line) {
                 Ok(Event::Progress(progress)) => listener.progress(progress),
                 Ok(Event::Checkpoint(checkpoint)) => listener.checkpoint(checkpoint),
+                Ok(Event::HeldOut(held_out)) => listener.held_out(held_out),
                 Ok(Event::Result(result)) => adapter = Some(result),
                 Ok(Event::Error(error)) => failure = Some(error),
                 Err(_) => {}

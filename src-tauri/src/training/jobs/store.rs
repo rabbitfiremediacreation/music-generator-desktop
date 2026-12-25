@@ -104,6 +104,7 @@ impl Database {
         let tx = con.transaction()?;
         tx.execute("DELETE FROM training_checkpoints WHERE job_id=?1", [id])?;
         tx.execute("DELETE FROM training_losses WHERE job_id=?1", [id])?;
+        tx.execute("DELETE FROM training_held_out WHERE job_id=?1", [id])?;
         tx.execute(
             "UPDATE training_jobs SET seconds=0,peak_memory_bytes=NULL WHERE id=?1",
             [id],
@@ -165,6 +166,15 @@ impl Database {
     pub(super) fn add_training_loss(&self, id: &str, step: u32, loss: f64) -> Result<()> {
         self.lock().execute(
             "INSERT OR REPLACE INTO training_losses(job_id,step,loss) VALUES(?1,?2,?3)",
+            params![id, step, loss],
+        )?;
+        Ok(())
+    }
+
+    /// A continued training measures the same again.
+    pub(super) fn add_training_held_out(&self, id: &str, step: u32, loss: f64) -> Result<()> {
+        self.lock().execute(
+            "INSERT OR REPLACE INTO training_held_out(job_id,step,loss) VALUES(?1,?2,?3)",
             params![id, step, loss],
         )?;
         Ok(())
@@ -242,7 +252,13 @@ fn job(con: &Connection, row: &Row<'_>) -> rusqlite::Result<Job> {
             con,
             "SELECT step,loss FROM training_losses WHERE job_id=?1 ORDER BY step",
             &id,
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            point,
+        )?,
+        held_out: rows(
+            con,
+            "SELECT step,loss FROM training_held_out WHERE job_id=?1 ORDER BY step",
+            &id,
+            point,
         )?,
         samples: samples(con, &id)?,
         id,
@@ -262,6 +278,10 @@ fn job(con: &Connection, row: &Row<'_>) -> rusqlite::Result<Job> {
         created_at: row.get(12)?,
         finished_at: row.get(13)?,
     })
+}
+
+fn point(row: &Row<'_>) -> rusqlite::Result<(u32, f64)> {
+    Ok((row.get(0)?, row.get(1)?))
 }
 
 fn rows<T>(
