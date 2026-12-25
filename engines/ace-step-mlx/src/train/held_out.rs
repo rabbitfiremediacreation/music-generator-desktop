@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn a_measurement_stays_small_and_treats_recordings_alike() {
-        assert_eq!(plan(0, 250), []);
+        assert!(plan(0, 250).is_empty());
         assert_eq!(plan(1, 250), [0; MOST_PER_RECORDING]);
         assert_eq!(plan(3, 120), [0, 1, 2].repeat(5));
         assert_eq!(plan(12, 40), [0, 2, 4, 7, 9]);

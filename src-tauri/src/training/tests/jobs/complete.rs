@@ -136,8 +136,8 @@ impl App {
 }
 
 /// A stopped and continued training ends with the same bits as an uninterrupted one and measures
-/// the same values for held out clips. Its adapter
-/// is accepted, changes the music, and leaves no trace in the music without it.
+/// the same values for held out clips. Its adapter is accepted, changes the music, and leaves no
+/// trace in the music without it.
 #[tokio::test]
 #[ignore = "requires the engines of the app and the weights, see docs/lora-training/auftraege.md"]
 async fn ace_step_trains_stops_goes_on_and_is_heard() {
