@@ -115,3 +115,38 @@ impl Norm {
         &self.0
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mlx_rs::{random, transforms::fallible_vjp};
+
+    /// Relative distance of `value` from `right`.
+    fn distance(value: &Array, right: &Array) -> f32 {
+        let size = |x: Array| x.square().unwrap().sum(None).unwrap().sqrt().unwrap();
+        (size(value - right) / size(right.clone())).item_exact::<f32>()
+    }
+
+    /// Half precision ends at 65,504 and knows no steps below 6e-8.
+    #[test]
+    fn products_keep_huge_activations_and_tiny_gradients() {
+        let values = |shape: [i32; 2], seed| {
+            random::normal::<f32>(&shape, None, None, &random::key(seed).unwrap()).unwrap()
+        };
+        let weight = values([48, 32], 1).as_dtype(PRECISION).unwrap();
+        let exact = weight.as_dtype(Dtype::Float32).unwrap();
+        let x = values([8, 32], 2) * Array::from_f32(1e6);
+        let gradient = values([8, 48], 3) * Array::from_f32(1e-12);
+        let tensors = HashMap::from([("test.weight".to_owned(), weight)]);
+        let mut weights = Weights {
+            tensors,
+            precision: PRECISION,
+        };
+        let matrix = Matrix::load(&mut weights, "test").unwrap();
+        let forward = |x: &[Array]| Ok(vec![matrix.forward(&x[0])?]);
+        let (outputs, gradients) =
+            fallible_vjp(forward, slice::from_ref(&x), slice::from_ref(&gradient)).unwrap();
+        assert!(distance(&outputs[0], &x.matmul(exact.t()).unwrap()) < 1e-3);
+        assert!(distance(&gradients[0], &gradient.matmul(&exact).unwrap()) < 1e-3);
+    }
+}

@@ -96,7 +96,10 @@ impl Decoder {
 
     /// Outputs and inputs of every projection with a pair, in the order of the pairs.
     pub fn shapes(&self) -> Vec<[i32; 2]> {
-        self.layers.iter().flat_map(|layer| layer.shapes()).collect()
+        self.layers
+            .iter()
+            .flat_map(|layer| layer.shapes())
+            .collect()
     }
 
     /// Project encoded texts once for all steps.
