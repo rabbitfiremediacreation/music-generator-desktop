@@ -170,7 +170,11 @@ pub fn validate_settings(settings: &Settings) -> Result<()> {
     if !["standard", "xl"].contains(&settings.dit.as_str()) {
         return Err(message("Unknown synthesis model"));
     }
-    for path in [&settings.models_dir, &settings.songs_dir] {
+    for path in [
+        &settings.models_dir,
+        &settings.songs_dir,
+        &settings.media_dir,
+    ] {
         if !std::path::Path::new(path).is_absolute() {
             return Err(message("Select an absolute data folder"));
         }

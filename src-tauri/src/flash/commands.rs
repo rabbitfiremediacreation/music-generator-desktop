@@ -66,7 +66,7 @@ pub(crate) async fn flash_status(state: Desktop<'_>) -> Result<Value> {
     let state = state.inner().clone();
     blocking(move || {
         let data = &state.db.root;
-        let layout = Layout::new(data);
+        let layout = Layout::for_library(&state.db)?;
         let unsupported = runtime::ensure_supported().err();
         Ok(json!({
             "installed": runtime::installed(data),
@@ -127,7 +127,10 @@ pub(crate) async fn flash_remove_runtime(state: Desktop<'_>, app: AppHandle) -> 
 
 #[tauri::command]
 pub(crate) async fn flash_clear_sessions(state: Desktop<'_>) -> Result<()> {
-    while_unused(&state, |state| runtime::clear_sessions(&state.db.root)).await
+    while_unused(&state, |state| {
+        runtime::clear_sessions(&Layout::for_library(&state.db)?)
+    })
+    .await
 }
 
 /// Render a finished song again with another number of steps.

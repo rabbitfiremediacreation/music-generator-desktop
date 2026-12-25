@@ -443,8 +443,7 @@ fn remove_runtimes(layout: &Layout) -> Result<()> {
 }
 
 /// Remove the audio and intermediate results behind retakes. Library songs are separate files.
-pub(crate) fn clear_sessions(data: &Path) -> Result<()> {
-    let layout = Layout::new(data);
+pub(crate) fn clear_sessions(layout: &Layout) -> Result<()> {
     remove_folder(&layout.sessions())?;
     remove_folder(&layout.native_sessions())?;
     remove_folder(&layout.jobs())

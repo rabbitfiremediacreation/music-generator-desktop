@@ -12,7 +12,7 @@ export interface McpSettingsStatus extends McpSettings {
   managed_by_environment: boolean; error: string | null; certificate_fingerprint?: string | null;
 }
 export interface Settings {
-  models_dir: string; songs_dir: string; lm_model: string; dit: "standard" | "xl";
+  models_dir: string; songs_dir: string; media_dir: string; lm_model: string; dit: "standard" | "xl";
   model_provider: string; synthesis_model: string;
   model_profiles?: Record<string, ModelSelection>;
   lm_device: "auto" | "cpu"; export_format: AudioFormat; mp3_available?: boolean;
@@ -36,7 +36,7 @@ export interface Settings {
   cpu_only?: boolean;
   poll_interval: number; timeout_minutes: number; mode: "single" | "split";
   vae_chunk: number | null; tested_fingerprint: string; setup_complete: boolean;
-  songs_dir_default?: string; models_dir_default?: string; dit_xl_available?: boolean;
+  songs_dir_default?: string; models_dir_default?: string; media_dir_default?: string; dit_xl_available?: boolean;
 }
 export interface GenerationFormPreferences {
   duration: number; bpm: number; inference_steps: number; lm_temperature: number; variants: number;
@@ -380,7 +380,7 @@ export interface ImportPreview {
 }
 export interface ImportResult { songs: number; files: number; songs_dir: string; missing: MissingAudio[]; skipped_curves: number }
 /** What moving the managed model files into another folder involves. */
-export interface ModelsFolderPreview { files: number; bytes: number; existing: number; copy_required: boolean; free_bytes: number | null; can_move: boolean }
+export interface FolderMovePreview { files: number; bytes: number; existing: number; copy_required: boolean; free_bytes: number | null; can_move: boolean }
 export interface ImportProgress { phase: "checking" | "copying" | "committing"; copied_bytes: number; total_bytes: number; files: number; total_files: number }
 
 export interface GenerationPolicy {

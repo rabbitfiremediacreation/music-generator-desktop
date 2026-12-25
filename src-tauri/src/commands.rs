@@ -471,6 +471,7 @@ pub fn get_settings(state: Desktop<'_>) -> Result<Value> {
     let settings = state.db.settings()?;
     let mut result = serde_json::to_value(&settings)?;
     result["songs_dir_default"] = json!(state.db.root.join("songs"));
+    result["media_dir_default"] = json!(state.db.root);
     result["models_dir_default"] = json!(state.db.root.join("models"));
     let formats = crate::audio_export::available(&state.resources);
     result["mp3_available"] = json!(formats.contains(&crate::audio_export::AudioFormat::Mp3));

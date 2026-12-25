@@ -98,7 +98,7 @@ fn removal_keeps_consent_sessions_and_foreign_files() {
     assert!(!installed(data.path()));
     assert!(consent::ensure(PROVIDER, data.path()).is_ok());
     assert!(layout.sessions().is_dir());
-    clear_sessions(data.path()).unwrap();
+    clear_sessions(&layout).unwrap();
     assert!(!layout.sessions().exists());
     assert!(data.path().join("song.wav").is_file());
 }
@@ -134,7 +134,7 @@ async fn windows_installs_and_starts_nothing_but_still_removes_an_earlier_runtim
     assert_eq!(verified.unwrap_err().to_string(), "flash_windows_on_hold");
     fs::create_dir_all(layout.sessions()).unwrap();
     remove(data.path()).unwrap();
-    clear_sessions(data.path()).unwrap();
+    clear_sessions(&layout).unwrap();
     assert!(!installed(data.path()));
     assert!(!layout.sessions().exists());
 }

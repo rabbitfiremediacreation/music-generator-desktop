@@ -113,7 +113,7 @@ async fn verify_in(root: &Path) -> Result<Value> {
             return Err(message("Mega 53 probe returned unexpected output metadata"));
         }
         for role in OUTPUTS {
-            let path = job.audio_path(root, role)?;
+            let path = job.audio_path(&state.db.media()?, role)?;
             if mix::verify_wave(&path, frames, &cancel)? <= 0.0 {
                 return Err(message(format!(
                     "Mega 53 probe produced a silent {role} stem"

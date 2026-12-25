@@ -10,6 +10,7 @@ pub(crate) const ACE_PLUGIN: &str = "libace-server-plugin.dylib";
 const ENTRY: &[u8] = b"music_generator_engine_main_v1\0";
 const RUN: &str = "--engine-plugin";
 const SUPERVISE: &str = "--supervise-engine-plugin";
+const MEDIA_BOOKMARK: &str = "MUSIC_MEDIA_BOOKMARK";
 
 pub(super) fn is_plugin(path: &Path) -> bool {
     matches!(
@@ -36,8 +37,19 @@ pub(super) fn command(host: PathBuf, path: &Path, supervised: bool) -> Command {
     let mut command = Command::new(host);
     command
         .arg(if supervised { SUPERVISE } else { RUN })
-        .arg(path);
+        .arg(path)
+        .envs(crate::sandbox::shared_access().map(|grant| (MEDIA_BOOKMARK, grant)));
     command
+}
+
+/// Open the media folder of the app, before the plug-in reads or writes songs there.
+fn open_media_folder() {
+    let Ok(grant) = std::env::var(MEDIA_BOOKMARK) else {
+        return;
+    };
+    if let Err(error) = crate::sandbox::accept(&grant) {
+        eprintln!("[Desktop Sandbox] Media folder access: {error}");
+    }
 }
 
 /// The packaged Python for every command line that does not name a mode of this helper.
@@ -74,6 +86,7 @@ fn run(path: &Path, args: impl Iterator<Item = OsString>) -> i32 {
         eprintln!("Invalid engine plug-in path");
         return 2;
     }
+    open_media_folder();
     if let Err(error) = load(path, args) {
         eprintln!("Engine plug-in {}: {error}", path.display());
     }

@@ -11,7 +11,7 @@ Songs, models and settings are stored outside the app. They survive an update.
 
 1. Close Music Generator.
 2. Copy the data folder to a safe place.
-3. If you chose your own song folder, copy that too.
+3. Also copy the folders for songs and tracks if you chose them yourself.
 
 | System | Data folder |
 | --- | --- |
@@ -48,9 +48,12 @@ Preview versions can contain bugs. Back up your data first: an older app may not
 
 ## Change storage folders
 
-You will find both under **Settings → Library & export**:
+You will find everything under **Settings → Library & export**:
 
 - **Change song storage** moves your songs to a new folder.
 - **Move models…** takes your downloaded models along.
+- **Tracks and Flash intermediate results → Move…** takes along separated tracks and what Flash keeps to continue songs. New files then go there too. **Back to the data folder** undoes this.
+
+If a folder is on an external drive, connect the drive before you start the app. `music.db` and the engines always stay in the data folder.
 
 ![Settings for song folder, model folder and the default download format.](../../../../../assets/screenshots/manual/en/settings-library.webp)

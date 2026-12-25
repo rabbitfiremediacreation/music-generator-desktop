@@ -11,7 +11,7 @@ Songs, Modelle und Einstellungen liegen außerhalb der App. Sie bleiben bei eine
 
 1. Schließe Music Generator.
 2. Kopiere den Datenordner an einen sicheren Ort.
-3. Kopiere auch deinen Song-Ordner, wenn du ihn selbst gewählt hast.
+3. Kopiere auch die Ordner für Songs und Spuren, wenn du sie selbst gewählt hast.
 
 | System | Datenordner |
 | --- | --- |
@@ -48,9 +48,12 @@ Vorschauversionen können Fehler enthalten. Sichere vorher deine Daten: Eine äl
 
 ## Speicherorte ändern
 
-Beides findest du unter **Einstellungen → Bibliothek & Export**:
+Alles findest du unter **Einstellungen → Bibliothek & Export**:
 
 - **Song-Speicherort ändern** verschiebt deine Songs in einen neuen Ordner.
 - **Modelle verschieben …** nimmt die geladenen Modelle mit.
+- **Spuren und Flash-Zwischenergebnisse → Verschieben …** nimmt getrennte Spuren und das mit, was Flash zum Fortsetzen von Songs aufhebt. Neue Dateien landen danach auch dort. **Zurück in den Datenordner** macht das rückgängig.
+
+Liegt ein Ordner auf einem externen Laufwerk, schließ es an, bevor du die App startest. `music.db` und die Engines bleiben immer im Datenordner.
 
 ![Einstellungen für Song-Ordner, Modellordner und das Standardformat für Downloads.](../../../../../assets/screenshots/manual/de/settings-library.webp)

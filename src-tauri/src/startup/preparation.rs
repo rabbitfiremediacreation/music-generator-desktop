@@ -58,6 +58,8 @@ impl Startup {
         let (state, claim) = tauri::async_runtime::spawn_blocking(move || -> Result<_> {
             let db = db::Database::open(&root)?;
             sandbox::initialize(&root)?;
+            sandbox::share_with_engines(db.media()?.path());
+            crate::stems::discard_leftovers(&db)?;
             crate::catalog::hugging_face::initialize(&root);
             crate::audio_export::cleanup_stale(&root);
             crate::install_staging::cleanup_stale(&root);

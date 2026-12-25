@@ -6,6 +6,7 @@ pub(crate) mod tracks;
 use super::{engine, export, managed_dir, model, native, source};
 use crate::{
     error::{message, Error, Result},
+    media_folder::MediaFolder,
     runtime::Operation,
     state::AppState,
     types::{id, now, StemEngine},
@@ -89,12 +90,12 @@ impl Job {
             .ok_or_else(|| message("stem_project_not_ready"))
     }
 
-    pub fn audio_path(&self, root: &Path, role: &str) -> Result<PathBuf> {
+    pub fn audio_path(&self, media: &MediaFolder, role: &str) -> Result<PathBuf> {
         if role != "original" && !self.complete()?.roles.iter().any(|item| item == role) {
             return Err(message("stem_asset_missing"));
         }
         self.complete()?;
-        let dir = managed_dir(root, "projects", &self.id)?;
+        let dir = managed_dir(media, "projects", &self.id)?;
         super::file(&dir, &format!("{role}.wav"))
     }
 }
@@ -200,7 +201,7 @@ fn use_native(state: &AppState, request: &Request, profile: &model::Profile) -> 
 
 pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
     let source = source::get(state, &request.source_id)?;
-    source.audio_path(&state.db.root)?;
+    source.audio_path(&state.db.media()?)?;
     check(state, request, source.audio.rate, source.audio.frames)
 }
 
@@ -260,8 +261,9 @@ fn check(state: &AppState, request: &Request, source_rate: u32, length: u64) -> 
         return Err(message("stem_range"));
     }
     let bytes = (frames * 8 + 1024) * (request.outputs.len() as u64 + 1);
-    let parent = state.db.root.join("stems").join("projects");
-    std::fs::create_dir_all(&parent)?;
+    let media = state.db.media()?;
+    let parent = media.stems().join("projects");
+    media.create(&parent)?;
     let native_bytes = if use_native(state, request, profile) {
         (frames * 8 + 1024) * (profile.roles.len() as u64 + 1)
     } else {
@@ -337,14 +339,15 @@ async fn separate(
     }
     let request = &job.request;
     let range = preflight(state, request)?;
-    let source = job.source.audio_path(&state.db.root)?;
-    let original = job.source.original(&state.db.root)?;
+    let media = state.db.media()?;
+    let source = job.source.audio_path(&media)?;
+    let original = job.source.original(&media)?;
     if crate::verification::hash_file_with_progress(&original, &cancel, |_, _| {}).await?
         != job.source.hash
     {
         return Err(message("stem_source_changed"));
     }
-    let target = managed_dir(&state.db.root, "projects", id)?;
+    let target = managed_dir(&media, "projects", id)?;
     let staging = tempfile::Builder::new()
         .prefix(".project-")
         .tempdir_in(target.parent().expect("projects"))?;
@@ -402,8 +405,8 @@ async fn render(
     } else {
         Vec::new()
     };
-    // The Python subprocess reads its weights inside the app container, even when the
-    // configured model folder is protected by a macOS security-scoped bookmark.
+    // The Python subprocess reads its weights next to the project, even when the configured
+    // model folder is protected by a macOS security-scoped bookmark.
     let local_weight = folder.join(&artifact.file);
     let try_native = use_native(state, request, profile);
     if profile.is_mega53() || try_native {
