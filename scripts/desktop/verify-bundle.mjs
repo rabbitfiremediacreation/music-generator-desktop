@@ -24,7 +24,7 @@ import { appcastUrl, macUpdateRelease } from "./macos-updater.mjs";
 import { appcastName } from "./release-assets.mjs";
 import { verifyFlashMlx } from "./prepare-flash-mlx.mjs";
 import { packagedLabsEngines, verifyLabsFolder } from "./labs-packages.mjs";
-import { verifyTraining } from "./prepare-training.mjs";
+import { trainingFolder, verifyTraining } from "./prepare-training.mjs";
 import { verifyFlashRuntime } from "./prepare-flash-runtime.mjs";
 import { shipsFlash } from "./engine-recipes.mjs";
 import { flashModels, verifyFlashBoundary } from "./flash-boundary.mjs";
@@ -220,6 +220,9 @@ try {
     if (shipsNativeEngines()) await run("codesign", ["--verify", "--strict", path.join(engines["audio-cpp"], audioCppDirectory, "libsoxr.dylib")]);
     const bundledPython = audioCraft ? path.join(engines.audiocraft, "audiocraft", "python") + path.sep : null;
     const packagedFiles = [...extracted, ...(await Promise.all(Object.values(engines).map(files))).flat()];
+    const newerMlxFolders = [path.join(utilities, trainingFolder, "macos26"),
+      engines["flash-mlx"] && path.join(engines["flash-mlx"], "flash-mlx/macos26"),
+      engines["flash-runtime"] && path.join(engines["flash-runtime"], "flash-runtime/python/macos26")].filter(Boolean);
     for (const file of packagedFiles) {
       const bytes = await readFile(file);
       if (bytes.length < 4 || ![0xfeedfacf,0xcffaedfe,0xcafebabe].includes(bytes.readUInt32BE(0))) continue;
@@ -232,8 +235,7 @@ try {
       for (const version of versions) {
         const actual = (version[1] || version[2]).split(".").map(Number); while (actual.length < 3) actual.push(0);
         const coverHelper = ["sd-cli", "libstable-diffusion.dylib"].some(name => file === path.resolve(utilities, "../cover-art", name));
-        const newerMlx = engines["flash-mlx"] && file.startsWith(path.join(engines["flash-mlx"], "flash-mlx/macos26") + path.sep)
-          || engines["flash-runtime"] && file.startsWith(path.join(engines["flash-runtime"], "flash-runtime/python/macos26") + path.sep);
+        const newerMlx = newerMlxFolders.some(folder => file.startsWith(folder + path.sep));
         const limit = (newerMlx ? "26.2" : coverHelper ? "26.0" : target.minimumSystemVersion).split(".").map(Number); limit.push(0);
         assert(actual[0] < limit[0] || (actual[0] === limit[0] && (actual[1] < limit[1] || (actual[1] === limit[1] && actual[2] <= limit[2]))), `Higher deployment target in ${file}: ${version[1] || version[2]}`);
       }
