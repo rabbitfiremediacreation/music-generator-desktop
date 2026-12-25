@@ -26,7 +26,7 @@ type Key =
   | "training_status_failed" | "training_phase_prepare" | "training_phase_cache" | "training_phase_train"
   | "training_queued_hint" | "training_running_hint" | "training_done_hint" | "training_stop"
   | "training_resume" | "training_restart" | "training_restart_sure" | "training_delete_job"
-  | "training_delete_job_sure" | "training_course" | "training_loss_hint" | "training_error_invalid_request"
+  | "training_delete_job_sure" | "training_checkpoints" | "training_course" | "training_loss_hint" | "training_error_invalid_request"
   | "training_error_base_missing" | "training_error_base_mismatch" | "training_error_audio_unreadable"
   | "training_error_audio_too_long" | "training_error_checkpoint_mismatch"
   | "training_error_accelerator_missing" | "training_error_out_of_memory" | "training_error_training_diverged"
@@ -42,7 +42,6 @@ export type JobTexts = Record<Key, string> & {
   training_duration: (time: string) => string;
   training_peak_memory: (size: string) => string;
   training_error_clip: (clip: string) => string;
-  training_checkpoints: (steps: string) => string;
   training_loss_point: (step: string, loss: string) => string;
   training_loss_chart: (firstLoss: string, firstStep: string, lastLoss: string, lastStep: string) => string;
   training_delete_dataset_jobs_sure: (name: string, count: number) => string;

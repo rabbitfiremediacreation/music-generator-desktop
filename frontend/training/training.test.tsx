@@ -23,7 +23,7 @@ const finishedTraining: Job = {
   id: "job", dataset_id: "set", trainer: "ace-step", trainer_name: "ACE-Step 1.5 SFT", status: "done", phase: "train", completed: 250, total: 250,
   options: { rank: 32, alpha: 64, steps: 250, learning_rate: 0.0001, batch_size: 1, seed: 42, checkpoint_every: 50 },
   error: null, error_clip: null, seconds: 512, peak_memory_bytes: null, created_at: "2026-12-25T10:00:00Z", finished_at: "2026-12-25T10:09:00Z",
-  checkpoints: [], losses: [],
+  checkpoints: [], losses: [], samples: [], license: null,
 };
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });

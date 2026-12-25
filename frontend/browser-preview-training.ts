@@ -3,7 +3,7 @@ import { previewJobs } from "./browser-preview-training-jobs";
 import { FLASH_PROVIDER } from "./flash/profile";
 import { songDuration, songLabel } from "./song-result";
 import type { Clip, Dataset, DatasetSummary, Issue, Recording, UsageRight } from "./training/types";
-import type { Song } from "./types";
+import type { LoraAdapter, Song } from "./types";
 
 type Handler = (args: Record<string, unknown>) => unknown;
 type Fixture = [name: string, seconds: number, right: UsageRight | null, caption: string, bpm: number, key: string];
@@ -41,7 +41,7 @@ function checked(dataset: Dataset): Dataset {
 }
 
 /** Datasets that only live in this preview. Their recordings are invented. */
-export function previewTraining(getSong: (id: unknown) => Song): Record<string, Handler> {
+export function previewTraining(getSong: (id: unknown) => Song, keepLora: (adapter: LoraAdapter) => LoraAdapter): Record<string, Handler> {
   const invented = () => fixtures.map(([name, seconds, usage_right, caption, bpm, key], index): Recording => ({
     ...newRecording(name, seconds), usage_right, bpm, key, split: index === 4 ? "held_out" : "train", clips: [newClip(0, seconds, caption)],
   }));
@@ -65,7 +65,7 @@ export function previewTraining(getSong: (id: unknown) => Song): Record<string, 
     found.clips = found.clips.flatMap(item => item.id === wanted ? clips : [item]);
   };
   return {
-    ...previewJobs(wanted => checked(dataset(wanted))),
+    ...previewJobs(wanted => checked(dataset(wanted)), keepLora),
     training_datasets: () => datasets.map((item): DatasetSummary => ({
       id: item.id, name: item.name, recordings: item.recordings.length, ready: checked(item).ready,
       seconds: item.recordings.reduce((sum, { seconds }) => sum + seconds, 0),

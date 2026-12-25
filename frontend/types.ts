@@ -121,7 +121,7 @@ export interface CoverBatchProgress {
 export interface Queue { progress: JobProgress | null; running: { id: string; caption: string; message: string | null; kind: WorkJob["kind"] }[]; queued: number; active: boolean; library: { count: number; bytes: number }; audio_export?: { default_format: AudioFormat; formats: AudioFormat[] } }
 
 export interface WorkJob {
-  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality" | "master" | "training";
+  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality" | "master" | "training" | "comparison";
   progress?: number | null;
 }
 export interface QueuedDownload {
@@ -286,11 +286,14 @@ export interface MusicSuggestion {
 }
 export interface LoraUse { id: string; scale: number }
 export interface LoraSource { repository: string; revision: string; directory: string; weights?: string; local?: boolean }
+/** Where an adapter of the user's own training comes from. */
+export interface TrainedLora { trainer: string; step: number; rank: number; alpha: number; trigger?: string | null }
 export interface LoraAdapter {
   id: string; source: LoraSource; license: string | null; base: string | null;
   base_revision: string | null; bytes: number; verified?: boolean;
   yue_stage?: "ar" | "nar" | "ar_nar";
   minimax_stage?: "lm" | "dit";
+  trained?: TrainedLora | null;
 }
 export interface LoraSearchResult {
   adapter: LoraAdapter;

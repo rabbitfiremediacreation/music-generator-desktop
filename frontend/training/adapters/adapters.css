@@ -1,0 +1,22 @@
+.training-checkpoints { display: grid; justify-content: start; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.training-checkpoints > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; font-variant-numeric: tabular-nums; }
+.training-jobs h4 { margin: 0; font-size: .9rem; }
+
+.training-comparison-content, .training-comparison form, .training-samples { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.training-comparison-content { margin-top: 10px; }
+.training-comparison textarea { resize: vertical; }
+.training-comparison .training-caption { padding-inline-start: 10px; border-inline-start: 2px solid var(--border); overflow-wrap: anywhere; }
+.training-comparison-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.training-comparison-progress > progress { flex: 1 1 140px; accent-color: var(--accent); }
+.training-samples { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--theme-surface-low, var(--bg)); }
+.training-samples audio { display: block; width: 100%; }
+.training-versions { display: flex; flex-wrap: wrap; gap: 8px; }
+.training-versions > button { display: grid; justify-items: start; gap: 2px; text-align: start; }
+.training-versions > button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.training-versions > button[aria-pressed="true"] > span:first-child::before { content: "✓ " / ""; }
+
+.training-take-over { width: min(520px, calc(100vw - 32px)); }
+.training-take-over > form { display: grid; gap: 12px; }
+.training-take-over p { margin: 0; }
+.training-take-over > p { margin-bottom: 14px; }
+.training-take-over .training-actions { display: flex; flex-wrap: wrap; gap: 8px; }

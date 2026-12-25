@@ -1,4 +1,6 @@
 import { I18N } from "../../i18n.js";
+import { FLASH_PROVIDER } from "../../flash/profile";
+import { familyName } from "../../model-browser";
 import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
 
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
@@ -21,6 +23,13 @@ export function loraName(adapter: LoraAdapter): string {
   const { repository, directory, weights } = adapter.source;
   const suffix = directory.split("/").at(-1) || weights;
   return suffix ? `${repository} · ${suffix}` : repository;
+}
+
+/** The model an adapter belongs to, as the rest of the app calls it. */
+export function loraBase({ base }: LoraAdapter): string {
+  if (base === FLASH_PROVIDER) return "ACE Music v1 Flash";
+  if (base === "acestep-v15-sft") return "ACE-Step 1.5 SFT";
+  return familyName(base ?? "");
 }
 
 export function loraTarget(adapter: LoraAdapter): string {
