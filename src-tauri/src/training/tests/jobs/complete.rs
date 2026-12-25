@@ -201,5 +201,5 @@ async fn ace_step_trains_stops_goes_on_and_is_heard() {
 #[tokio::test]
 #[ignore = "requires the engines of the app and the weights, see docs/lora-training/auftraege.md"]
 async fn ace_step_xl_trains_stops_goes_on_and_is_heard() {
-    go_the_whole_way("ace-step-xl", "acestep-v15-xl-sft-Q4_K_M.gguf").await;
+    go_the_whole_way("ace-step-xl", "acestep-v15-xl-sft-Q8_0.gguf").await;
 }

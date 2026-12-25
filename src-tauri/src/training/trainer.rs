@@ -26,7 +26,8 @@ pub struct Trainer {
     pub weights: &'static [&'static str],
     /// The sample rate of its clips in hertz.
     pub rate: u32,
-    /// Less memory than this rules the training out.
+    /// Less memory than this rules the training out. An estimate from the peak on a Mac with 64 GB, see
+    /// `docs/lora-training`.
     pub minimum_memory: Option<u64>,
     pub recommended: Option<Recommendation>,
     pub rank: u32,
