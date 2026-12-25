@@ -15,7 +15,7 @@ const job = (patch: Partial<Job> = {}): Job => ({
   id: "job", dataset_id: "set", trainer: "stable-audio-3", trainer_name: "Stable Audio 3 Small Music", status: "done", phase: "train", completed: 250, total: 250,
   options: { rank: 16, alpha: 16, steps: 250, learning_rate: 0.0001, batch_size: 1, seed: 42, checkpoint_every: 50 },
   error: null, error_clip: null, seconds: 0, peak_memory_bytes: null, created_at: "2026-12-25T10:00:00Z", finished_at: null,
-  checkpoints: [50, 100, 150, 200, 250], losses: [], samples: [], license: "training_license_stable_audio_3", ...patch,
+  checkpoints: [50, 100, 150, 200, 250], losses: [], held_out: [], samples: [], license: "training_license_stable_audio_3", ...patch,
 });
 const sample = (id: string, step: number | null, patch: Partial<Sample> = {}): Sample =>
   ({ id, step, prompt: "neutral", strength: step && 1, caption: "Quiet piano", status: "done", error: null, ...patch });
@@ -88,6 +88,13 @@ it("compares at most three adapters with the test recording and an own descripti
   expect(button("Vergleich erzeugen").disabled).toBe(false);
   fireEvent.submit(button("Vergleich erzeugen").form!);
   await waitFor(() => expect(calls("training_compare")).toEqual([{ job: "job", request: { steps: [250, 50], strength: 1, neutral: "Quiet piano" } }]));
+});
+
+it("compares the recommended step with the result first", async () => {
+  renderFlash(card(job({ held_out: [[0, 0.9], [50, 0.8], [100, 0.7], [150, 0.75], [200, 0.8], [250, 0.85]] })));
+  openComparison();
+  await waitFor(() => expect(box("Empfohlen · Schritt 100").checked && box("Ergebnis · Schritt 250").checked).toBe(true));
+  expect(box("Schritt 150").checked).toBe(false);
 });
 
 it("says what is missing instead of starting", async () => {

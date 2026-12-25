@@ -2,6 +2,7 @@ import type { AdapterTexts } from "../i18n";
 
 export const ja: AdapterTexts = {
   training_result: "結果",
+  training_recommended: "おすすめ",
   training_take: "LoRAに追加",
   training_take_result: "結果をLoRAに追加",
   training_take_title: "アダプターをLoRAに追加",

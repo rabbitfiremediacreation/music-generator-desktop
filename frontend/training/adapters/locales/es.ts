@@ -2,6 +2,7 @@ import type { AdapterTexts } from "../i18n";
 
 export const es: AdapterTexts = {
   training_result: "Resultado",
+  training_recommended: "Recomendado",
   training_take: "Añadir a las LoRA",
   training_take_result: "Añadir el resultado a las LoRA",
   training_take_title: "Añadir el adaptador a las LoRA",

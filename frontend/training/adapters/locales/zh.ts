@@ -2,6 +2,7 @@ import type { AdapterTexts } from "../i18n";
 
 export const zh: AdapterTexts = {
   training_result: "结果",
+  training_recommended: "推荐",
   training_take: "添加到 LoRA",
   training_take_result: "将结果添加到 LoRA",
   training_take_title: "将适配器添加到 LoRA",
