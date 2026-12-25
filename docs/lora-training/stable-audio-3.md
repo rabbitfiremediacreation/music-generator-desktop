@@ -72,7 +72,7 @@ Der Abstand vergleicht das mittlere Spektrum in 40 Bändern mit den zurückgehal
 - echte Musikaufnahmen, Datensätze mit unterschiedlich langen Clips, größere Batches
 - der vollständige Weg durch Import, Warteschlange und Sandbox der App
 
-Der Import eigener Dateien in `lora/local.rs` ordnet derzeit jeden Adapter ACE Music v1 Flash zu. Für trainierte Stable-Audio-Adapter braucht er eine eigene Zuordnung.
+Der Import in `lora/local.rs` erkennt trainierte Adapter an ihrer Angabe zum Modell und ordnet sie [Stable Audio 3 zu](uebernehmen.md#eigene-dateien).
 
 ## Grenzen der Eingabe
 

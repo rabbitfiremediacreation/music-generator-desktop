@@ -8,6 +8,7 @@ Im Bereich **Training** startest du aus einem fertigen [Datensatz](datensaetze.m
 2. **Starten.** Die App prüft Trainer, Datensatz, Herkunft, Arbeitsspeicher und freien Platz. Kurz vor dem echten Beginn prüft sie alles noch einmal.
 3. **Warten.** Trainings stehen in derselben Warteschlange wie Songs, Spurtrennungen und Exporte. Es läuft immer nur eines davon.
 4. **Anhalten und fortsetzen.** Beim Anhalten beendet der Trainer seinen Schritt und speichert. „Von vorn beginnen“ löscht die Zwischenstände, die umgerechneten Aufnahmen bleiben.
+5. **Anhören und übernehmen.** Ergebnis und Zwischenstände lassen sich [vergleichen und zu den LoRAs hinzufügen](uebernehmen.md).
 
 Nach dem Beenden der App oder einem Absturz steht ein Training auf „angehalten“. Es läuft nie von allein weiter. Beim Beenden wartet die App bis zu 20 Sekunden auf den letzten Zwischenstand.
 
@@ -53,11 +54,12 @@ Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](RE
 | `training/jobs/<ID>/request.json` | der Auftrag an den Trainer |
 | `training/jobs/<ID>/audio/` und `work/` | Ausschnitte, Cache und Zwischenstände |
 | `training/jobs/<ID>/output/` | die fertige LoRA |
+| `training/jobs/<ID>/samples/` | die Stücke des Hörvergleichs |
 | `logs/training.log` | Ausgabe der Trainer auf stderr |
 
 - Nach einem fertigen Training löscht die App die Ausschnitte und in `work/` alles außer den Zwischenständen. LoRA und Zwischenstände bleiben im Auftragsordner.
 - Mit einem Training oder seinem Datensatz verschwindet der ganze Ordner. Solange es läuft, lässt sich beides nicht löschen.
-- `training::jobs::adapter(db, job, step)` liefert den Ordner eines Zwischenstands und ohne `step` den der fertigen LoRA. Darauf baut der Hörtest auf.
+- `training::jobs::adapter(db, job, step)` liefert den Ordner eines Zwischenstands und ohne `step` den der fertigen LoRA. Darauf bauen [Übernahme und Hörvergleich](uebernehmen.md) auf.
 - Trainings erscheinen weder im Handyzugriff noch über MCP.
 
 ## Test mit echtem Trainer

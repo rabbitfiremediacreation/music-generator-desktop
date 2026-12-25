@@ -63,7 +63,7 @@ Der Runner ist deshalb keine Neuentwicklung des Verfahrens. Er verwendet Trainin
 
 `adapter_model.safetensors` enthält 384 Tensoren in fp32 im PEFT-Format (`base_model.model.…lora_A.weight` und `lora_B.weight`). `adapter_config.json` nennt `ACE-Music/acestep-v15-sft` samt Revision als Basis. Bei Rang 32 ist die LoRA und damit jeder Zwischenstand 88 MB groß. Dazu kommen einmalig 176 MB für `checkpoint.pt`.
 
-Am vorhandenen Rust-Code war keine Änderung nötig. Der Test `lora::trained_tests` prüft das mit einer echten LoRA: Zuordnung zur SFT-Familie, Prüfsummen, Auflösung für die Engine und Ablehnung für das Base-Modell. Für den Nutzer fehlt noch ein Weg in die App, denn der lokale Import nimmt bisher nur LoRAs für Flash an.
+Am vorhandenen Rust-Code war keine Änderung nötig. Der Test `lora::trained_tests` prüft das mit einer echten LoRA: Zuordnung zur SFT-Familie, Prüfsummen, Auflösung für die Engine und Ablehnung für das Base-Modell. In die App kommt die LoRA über [Übernehmen oder den Import](uebernehmen.md) eigener Dateien.
 
 ## Messungen
 

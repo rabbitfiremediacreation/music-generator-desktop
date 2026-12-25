@@ -41,6 +41,6 @@ function ComparisonProgress({ samples }: { samples: Sample[] }) {
   const done = samples.filter(sample => !isPending(sample)).length, label = t("training_compare_progress", done, samples.length);
   return <div className="training-comparison-progress">
     <span role="status">{label}</span>
-    <progress max={samples.length} value={done + percent / 100} aria-label={label} />
+    <progress className="song-activity-meter" max={samples.length} value={done + percent / 100} aria-label={label} />
   </div>;
 }
