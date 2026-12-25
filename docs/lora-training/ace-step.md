@@ -128,7 +128,7 @@ Python-Umgebung mit allen Paketen und Trainer: 839 MB. Dazu kommen 5,9 GB Gewich
 
 ### Bekannte Eigenheit
 
-Einer der Testläufe stürzte nach dem fertigen Ergebnis beim Beenden von Python ab (SIGSEGV in der Speicherbereinigung). Alle Dateien waren da schon geschrieben. Die Ursache in den nativen Bibliotheken ist nicht gefunden. Der Runner beendet sich deshalb, ohne Python abzubauen.
+Einer der Testläufe stürzte nach dem fertigen Ergebnis beim Beenden von Python ab (SIGSEGV in der Speicherbereinigung). Alle Dateien waren da schon geschrieben. Die wahrscheinliche Ursache ist behoben: Die Messung des Spitzenspeichers reservierte ein Feld zu wenig, und macOS schrieb 8 Byte in fremden Speicher. Der Runner beendet sich weiterhin, ohne Python abzubauen.
 
 ## ace-train als Ersatz für den Python-Trainer
 
