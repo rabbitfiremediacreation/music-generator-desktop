@@ -17,13 +17,13 @@ pub const DROPOUT: f64 = 0.1;
 /// All pairs in the order layer, attention, projection.
 #[derive(Clone, Copy)]
 pub struct Adapter<'a> {
-    pub(super) tensors: &'a [Array],
+    tensors: &'a [Array],
     /// Alpha divided by the rank.
-    pub(super) factor: f32,
+    factor: f32,
     /// Random keys of all pairs, `[pairs, 2]`. Without them nothing is left out.
-    pub(super) keys: Option<&'a Array>,
+    keys: Option<&'a Array>,
     /// Number of the first pair.
-    pub(super) first: usize,
+    first: usize,
 }
 
 impl<'a> Adapter<'a> {

@@ -3,32 +3,25 @@
 mod encoder;
 mod prompt;
 mod reader;
-mod silence;
 mod transformer;
-mod wav;
+mod words;
 
-pub use silence::Silence;
-pub use wav::{read, Stereo, RATE};
-
-use crate::train::Item;
+use crate::base::Base;
 use anyhow::{Context, Result};
 use encoder::Encoder;
 use mlx_rs::{transforms::eval, Array};
 use reader::Reader;
 use std::{collections::HashMap, path::Path};
+use training_kit::{
+    request::Item,
+    wav::{Stereo, RATE},
+};
+#[cfg(test)]
+pub use words::Words;
 
 /// Names of the Python trainer's cache.
 const LATENTS: &str = "target_latents";
 const TEXTS: &str = "encoder_hidden_states";
-
-/// Where the parts of the published model lie.
-pub struct Files<'a> {
-    pub encoder: &'a Path,
-    pub reader: &'a Path,
-    pub tokenizer: &'a Path,
-    pub model: &'a Path,
-    pub silence: &'a Silence,
-}
 
 /// One prepared recording.
 pub struct Prepared {
@@ -63,10 +56,10 @@ pub struct Conditioner {
 }
 
 impl Conditioner {
-    pub fn open(files: &Files) -> Result<Self> {
+    pub fn open(base: &Base) -> Result<Self> {
         Ok(Self {
-            encoder: Encoder::open(files.encoder)?,
-            reader: Reader::open(files)?,
+            encoder: Encoder::open(&base.audio_encoder)?,
+            reader: Reader::open(base)?,
         })
     }
 

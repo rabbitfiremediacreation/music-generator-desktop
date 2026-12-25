@@ -1,6 +1,6 @@
 //! The texts of a recording in the form the engine gives to the model.
 
-use crate::train::Item;
+use training_kit::request::Item;
 
 const UNKNOWN: &str = "N/A";
 

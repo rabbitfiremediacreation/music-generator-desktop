@@ -1,7 +1,6 @@
 //! The adapter as PEFT stores it, which is what the app installs and its engine merges.
 
-use super::base::Release;
-use crate::model::adapter;
+use crate::{base, model::adapter};
 use anyhow::{Context, Result};
 use mlx_rs::Array;
 use serde_json::{json, Value};
@@ -30,12 +29,12 @@ pub fn load(file: &Path) -> Result<Vec<Array>> {
 
 /// The configuration PEFT writes next to the weights. It names the exact base, on which the app
 /// matches the model family.
-pub fn config(release: &Release, rank: u32, alpha: u32) -> Value {
+pub fn config(rank: u32, alpha: u32) -> Value {
     json!({
         "peft_type": "LORA",
         "task_type": "FEATURE_EXTRACTION",
-        "base_model_name_or_path": release.repository,
-        "revision": release.revision,
+        "base_model_name_or_path": base::REPOSITORY,
+        "revision": base::REVISION,
         "r": rank,
         "lora_alpha": alpha,
         "target_modules": adapter::PROJECTIONS,

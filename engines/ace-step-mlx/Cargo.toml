@@ -8,15 +8,20 @@ description = "Native MLX trainer of LoRAs for ACE-Step 1.5 SFT on Apple silicon
 
 [workspace]
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 anyhow = "1"
-libc = "0.2.191"
+half = "2"
 mlx-rs = { version = "=0.34.0", default-features = false, features = ["accelerate", "metal-jit"] }
 mlx-sys = { version = "=0.7.0", default-features = false }
-serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = { version = "0.10", features = ["asm"] }
 tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+training-kit = { path = "../training-kit" }
+
+[build-dependencies]
+cc = "1"
 
 [profile.dev]
 opt-level = 2

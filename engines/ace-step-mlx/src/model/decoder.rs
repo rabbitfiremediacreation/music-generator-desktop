@@ -8,16 +8,13 @@ use super::{
 };
 use anyhow::Result;
 use mlx_rs::{error, ops, ops::indexing::IndexOp, transforms::eval, Array, Dtype};
-use std::{path::Path, rc::Rc};
+use std::path::Path;
 
 pub const LATENT_WIDTH: i32 = 64;
 /// Frames the decoder reads as one.
 const PATCH: i32 = 2;
 /// Every other layer only reads tokens up to this distance.
 const WINDOW: i32 = 128;
-/// Up to a minute of music the memory holds everything the gradients need. Longer songs are
-/// computed twice instead, which takes more time.
-const LONGEST_KEPT: i32 = 750;
 
 /// What stays the same whenever the decoder reads a song.
 #[derive(Clone)]
@@ -34,15 +31,17 @@ pub struct Decoder {
     /// Stands for every token of texts the decoder does not get to see.
     no_text: Array,
     clock: Clock,
-    layers: Vec<Rc<Layer>>,
+    layers: Vec<Layer>,
     norm: Norm,
     /// Added to the time before the output, `[1, 2, width]`.
     table: Array,
     output: Projection,
+    /// `[1, 15000, 64]`: ten minutes of silence, which the decoder reads where no music is given.
+    silence: Array,
 }
 
 /// The input convolution as a matrix over whole patches.
-fn load_input(weights: &mut Weights) -> Result<Projection> {
+fn load_input(weights: &Weights) -> Result<Projection> {
     let mut input = Projection::load(weights, "decoder.proj_in.1")?;
     let width = input.weight.dim(0);
     let weight = input.weight.transpose_axes(&[0, 2, 1])?;
@@ -51,13 +50,18 @@ fn load_input(weights: &mut Weights) -> Result<Projection> {
 }
 
 /// The transposed output convolution as a matrix that writes whole patches.
-fn load_output(weights: &mut Weights) -> Result<Projection> {
+fn load_output(weights: &Weights) -> Result<Projection> {
     let mut output = Projection::load(weights, "decoder.proj_out.1")?;
     let width = output.weight.dim(0);
     let weight = output.weight.transpose_axes(&[0, 2, 1])?;
     output.weight = weight.reshape(&[width, -1])?.t();
     output.bias = ops::concatenate(&[&output.bias; PATCH as usize], 0)?;
     Ok(output)
+}
+
+/// The latents of silence, `[1, 15000, 64]` in FP32.
+pub fn silence(weights: &Weights) -> Result<Array> {
+    Ok(weights.take("silence_latent")?.expand_dims(0)?)
 }
 
 /// Which of `length` tokens lie close enough to read each other.
@@ -76,21 +80,21 @@ impl Decoder {
     /// Load the decoder and leave the rest of the file alone. Its large matrices compute in
     /// `precision`, everything else in FP32.
     pub fn open(path: &Path, precision: Dtype) -> Result<Self> {
-        let weights = &mut Weights::open(path, precision)?;
+        let weights = &Weights::open(path, precision)?;
         let decoder = Self {
             input: load_input(weights)?,
             texts: Projection::load(weights, "decoder.condition_embedder")?,
             no_text: weights.take("null_condition_emb")?,
             clock: Clock::load(weights)?,
             layers: (0..LAYERS)
-                .map(|index| Layer::load(weights, &format!("decoder.layers.{index}")).map(Rc::new))
+                .map(|index| Layer::load(weights, &format!("decoder.layers.{index}")))
                 .collect::<Result<_>>()?,
             norm: Norm::load(weights, "decoder.norm_out")?,
             table: weights.take("decoder.scale_shift_table")?,
             output: load_output(weights)?,
+            silence: silence(weights)?,
         };
-        let layers = decoder.layers.iter().flat_map(|layer| layer.arrays());
-        eval(layers.chain(decoder.clock.arrays()))?;
+        eval(decoder.clock.arrays())?;
         Ok(decoder)
     }
 
@@ -100,6 +104,11 @@ impl Decoder {
             .iter()
             .flat_map(|layer| layer.shapes())
             .collect()
+    }
+
+    /// The first `length` frames of silence.
+    pub fn silence(&self, length: i32) -> Array {
+        self.silence.index((.., ..length))
     }
 
     /// Project encoded texts once for all steps.
@@ -138,10 +147,7 @@ impl Decoder {
         let window = window(x.dim(1))?;
         for (index, layer) in self.layers.iter().enumerate() {
             let (mask, adapter) = (mask(index, &window), adapter.layer(index));
-            x = match x.dim(1) > LONGEST_KEPT {
-                true => layer.forward_sparingly(&x, &time.layers, &song.texts, mask, &adapter)?,
-                false => layer.forward(&x, &time.layers, &song.texts, mask, &adapter)?,
-            };
+            x = layer.forward(&x, &time.layers, &song.texts, mask, &adapter)?;
         }
         let parts = ops::split_equal(&self.table + &time.output, 2, 1)?;
         let x = self.norm.forward(&x)?;

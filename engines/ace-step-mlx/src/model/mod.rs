@@ -10,5 +10,5 @@ mod time;
 pub mod weights;
 
 pub use attention::Attention;
-pub use decoder::{mask, window, Decoder, Song, LATENT_WIDTH};
+pub use decoder::{mask, silence, window, Decoder, Song, LATENT_WIDTH};
 pub use mixer::Mixer;
