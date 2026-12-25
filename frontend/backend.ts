@@ -2,7 +2,7 @@ import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
 import type { CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
-import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
+import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -75,6 +75,8 @@ export const backend = {
   installLora: (selection: ModelSelection, source: LoraSource) => command<void>("install_lora", { selection, source }),
   installCuratedLora: (selection: ModelSelection, catalogId: string, entryId: string) =>
     command<void>("install_curated_lora", { selection, catalogId, entryId }),
+  /** Gives the copy the app has made, or null if the dialog was closed. */
+  importLora: (title: string, folder: boolean) => command<LoraAdapter | null>("import_lora", { title, folder }),
   removeLora: (id: string) => command<void>("remove_lora", { id }),
   useModels: (selection: ModelSelection) => command<ModelSelection>("use_models", { selection }),
   verifyImportedModels: (selection: ModelSelection) => command<void>("verify_imported_models", { selection }),

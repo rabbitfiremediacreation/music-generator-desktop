@@ -5,7 +5,8 @@ import { homedir } from "node:os";
 import path from "node:path";
 import yue2 from "../../models/yue2-runtime.json" with { type: "json" };
 import { aceMacPlugin, audioCppDirectory, run, shipsNativeEngines, target } from "./common.mjs";
-import { flashMlxBuilds } from "./prepare-flash-mlx.mjs";
+import { trainingFolder, trainingPlugins } from "./prepare-training.mjs";
+import { mlxBuilds } from "./mlx-plugin.mjs";
 
 export async function verifyMacSandbox(app, engines, utilities, probeWithArchives) {
   const entitlements = file => execFileSync("codesign",["-d","--entitlements",":-","--xml",file],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
@@ -20,12 +21,13 @@ export async function verifyMacSandbox(app, engines, utilities, probeWithArchive
   const plugins = [path.join(engines["ace-step"], aceMacPlugin)];
   if (shipsNativeEngines()) plugins.push(path.join(engines["audio-cpp"], audioCppDirectory, "audiocpp_cli"));
   if (engines.magenta) plugins.push(path.join(engines.magenta, "magenta/mrt2-record"));
-  if (engines["flash-mlx"]) plugins.push(...flashMlxBuilds.map(build => path.join(engines["flash-mlx"], "flash-mlx", build.folder, "flash-mlx")));
+  if (engines["flash-mlx"]) plugins.push(...mlxBuilds.map(build => path.join(engines["flash-mlx"], "flash-mlx", build.folder, "flash-mlx")));
   if (engines["flash-runtime"]) plugins.push(...["flash-service", "flash-python"].map(name => path.join(engines["flash-runtime"], "flash-runtime", name)));
   if (engines.audiocraft) plugins.push(path.join(engines.audiocraft, "audiocraft/audiocraft-synth"));
   if (target.arch === "arm64") {
     plugins.push(path.join(engines.pytorch, "mimetic-synth"), path.join(engines.pytorch, "text2midi/text2midi-runner"), path.join(engines.pytorch, "pytorch/stem-runner"));
   }
+  if (target.arch === "arm64") plugins.push(...trainingPlugins.map(name => path.join(utilities, trainingFolder, name)));
   if (shipsNativeEngines()) plugins.push(path.join(engines.yue2, yue2.executable), path.join(engines.yue2, yue2.planner));
   for (const file of plugins) {
     await run("codesign", ["--verify", "--strict", file]);

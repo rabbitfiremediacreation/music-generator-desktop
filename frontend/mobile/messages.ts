@@ -1,4 +1,4 @@
-import type { JobProgress } from "../types";
+import type { SongPhase } from "../types";
 
 const en = {
   audioPermission: "Do you own this recording or have permission to use it for audio analysis?",
@@ -52,7 +52,7 @@ export type Message = keyof typeof en;
 export type Language = "de" | "en";
 export const messages = { de, en };
 
-export const generationPhases: Record<Language, Record<JobProgress["phase"], string>> = {
+export const generationPhases: Record<Language, Record<SongPhase, string>> = {
   en: {
     starting: "Starting", loading: "Loading model", generation: "Generating music", planning: "Score planning",
     lm: "Preparing music", synth: "Synthesizing", dit: "Generating audio", vae: "Decoding audio",

@@ -52,9 +52,52 @@ impl Kernel {
     }
 }
 
+/// Convert a whole passage to another rate. Beyond its ends the first and last frame count on.
+pub(crate) fn resample(samples: Vec<[f32; 2]>, source_rate: u32, rate: u32) -> Vec<[f32; 2]> {
+    if source_rate == rate || samples.is_empty() {
+        return samples;
+    }
+    let (from, to) = (u64::from(source_rate), u64::from(rate));
+    let kernel = Kernel::new(source_rate, rate);
+    (0..(samples.len() as u64 * to + from / 2) / from)
+        .map(|frame| {
+            let time = frame * from;
+            kernel.frame(&samples, time / to, (time % to) as u32)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn tone(frequency: f64, rate: u32) -> Vec<[f32; 2]> {
+        (0..rate)
+            .map(|frame| {
+                let turn = f64::from(frame) * frequency / f64::from(rate);
+                [(turn * std::f64::consts::TAU).sin() as f32; 2]
+            })
+            .collect()
+    }
+
+    fn loudest(samples: &[[f32; 2]]) -> f32 {
+        let inner = &samples[samples.len() / 4..samples.len() * 3 / 4];
+        inner.iter().fold(0.0, |peak, pair| peak.max(pair[0].abs()))
+    }
+
+    #[test]
+    fn a_lower_rate_keeps_music_and_removes_what_it_cannot_hold() {
+        let kept = resample(tone(1_000.0, 96_000), 96_000, 44_100);
+        assert_eq!(kept.len(), 44_100);
+        assert!((loudest(&kept) - 1.0).abs() < 0.01);
+        assert!(loudest(&resample(tone(30_000.0, 96_000), 96_000, 44_100)) < 0.01);
+    }
+
+    #[test]
+    fn the_same_rate_changes_nothing() {
+        let samples = tone(440.0, 8_000);
+        assert_eq!(resample(samples.clone(), 8_000, 8_000), samples);
+    }
 
     #[test]
     fn every_phase_preserves_dc() {

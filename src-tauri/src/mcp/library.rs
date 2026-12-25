@@ -150,11 +150,11 @@ pub async fn call<R: tauri::Runtime>(
                 Ok(json!({"deleted": true, "id": id, "songs_preserved": true}))
             }
             "get_queue" => {
-                let mut queue = state.db.queue()?;
+                let mut queue = state.db.shared_queue()?;
                 queue["jobs"] = json!(state.db.mcp_queue_jobs()?);
                 queue["active"] = json!(state.runtime.is_busy());
                 queue["ready"] = json!(state.runtime.is_ready());
-                queue["progress"] = json!(state.runtime.progress());
+                queue["progress"] = json!(state.runtime.shared_progress());
                 Ok(queue)
             }
             "wait_song" => {

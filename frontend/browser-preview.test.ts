@@ -8,6 +8,9 @@ import { flashResult } from "./flash/profile";
 import { creativityOf } from "./flash/sampling";
 import { flashVersion } from "./flash/versions";
 import { defaultMasterOptions } from "./mastering/types";
+import { trainingApi } from "./training/api";
+import { adaptersApi } from "./training/adapters/api";
+import { jobsApi } from "./training/jobs/api";
 
 beforeEach(installBrowserPreview);
 afterEach(() => { clearMocks(); vi.unstubAllGlobals(); });
@@ -43,10 +46,10 @@ it("keeps the song's LoRA metadata when removing a demo adapter", async () => {
 
 it("simulates a local file or folder in memory without granting consent or adding duplicates", async () => {
   vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValue(true));
-  expect(await flashApi.importLora("Demo", false)).toBeNull();
-  const file = await flashApi.importLora("Demo", false);
-  const folder = await flashApi.importLora("Demo", true);
-  expect(await flashApi.importLora("Demo", true)).toBe(folder);
+  expect(await backend.importLora("Demo", false)).toBeNull();
+  const file = (await backend.importLora("Demo", false))!.id;
+  const folder = (await backend.importLora("Demo", true))!.id;
+  expect((await backend.importLora("Demo", true))!.id).toBe(folder);
   expect(file).not.toBe(folder);
   const adapters = (await backend.modelCatalog()).loras!;
   expect(adapters.map(adapter => adapter.id)).toEqual(expect.arrayContaining([file, folder]));
@@ -76,4 +79,42 @@ it("lets the master preview play a passage pair and stop it", async () => {
   expect(new DataView(bytes).getUint32(0, true)).toBe(48000);
   expect((bytes.byteLength - 4) % 16).toBe(0);
   await expect(backend.cancelMasterPreview(1)).resolves.toBeNull();
+});
+
+it("keeps a training dataset with recordings from files and the library", async () => {
+  const [demo] = await trainingApi.datasets();
+  expect(demo).toMatchObject({ recordings: 5, ready: false });
+  const id = await trainingApi.create("Second");
+  await trainingApi.importSong(id, "demo-vocals");
+  const [recording] = (await trainingApi.dataset(id)).recordings;
+  expect(recording).toMatchObject({ trains_only: "ace-music-flash", issues: ["usage_right"] });
+  await trainingApi.splitClip(recording.clips[0].id, 10);
+  expect((await trainingApi.dataset(id)).recordings[0].clips.length).toBeGreaterThan(1);
+  expect((await trainingApi.recordingAudio(recording.id)).url).toMatch(/^blob:/);
+});
+
+it("runs a training of the finished dataset and lets the next one wait", async () => {
+  const [trainer] = await jobsApi.trainers("demo-ready"), { options } = trainer.lengths[1];
+  expect(await jobsApi.check("demo-ready", trainer.id, options)).toMatchObject({ problems: [] });
+  const id = await jobsApi.start("demo-ready", trainer.id, options);
+  await jobsApi.start("demo-ready", trainer.id, options);
+  expect((await jobsApi.list("demo-ready")).map(({ status }) => status)).toEqual(["queued", "running", "done"]);
+  expect(await backend.queue()).toMatchObject({ queued: 1, running: [{ id, kind: "training" }] });
+  await jobsApi.stop(id);
+  expect((await jobsApi.list("demo-ready"))[1].status).toBe("stopped");
+});
+
+it("takes over an adapter once and compares the finished training", async () => {
+  const [{ id, samples }] = await jobsApi.list("demo-ready");
+  expect(samples).toHaveLength(6);
+  const adapter = await adaptersApi.takeOver(id, 250, "Harbour");
+  expect((await adaptersApi.takeOver(id, 250, "Another name")).source.repository).toBe("Harbour");
+  expect((await backend.modelCatalog()).loras).toContainEqual(adapter);
+  expect((await adaptersApi.offer(id)).held_out).not.toBeNull();
+  await adaptersApi.compare(id, { steps: [250], strength: 1, neutral: "Quiet piano" });
+  const queued = (await jobsApi.list("demo-ready"))[0].samples;
+  expect(queued.map(({ status }) => status)).toEqual(["done", "done", "running", "queued"]);
+  expect(await backend.queue()).toMatchObject({ queued: 1, running: [{ kind: "comparison" }] });
+  await adaptersApi.stopSamples(queued.slice(2).map(sample => sample.id));
+  expect((await backend.queue()).running).not.toContainEqual(expect.objectContaining({ kind: "comparison" }));
 });

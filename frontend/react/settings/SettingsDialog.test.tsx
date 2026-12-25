@@ -60,10 +60,23 @@ it("turns on new lyrics in Labs only after showing that the results are experime
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_new_lyrics: true }));
 });
 
+it("turns on LoRA training in Labs on macOS and says what is untested", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_training") });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(/Vocals and whole songs are untested/)).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_training: true }));
+});
+
 it.each(["windows", "linux"])("turns on support for older graphics cards in Labs on %s", async platform => {
   render(view(true, undefined, undefined, platform));
   await screen.findByRole("spinbutton");
   goTo("labs");
+  expect(screen.queryByRole("switch", { name: t("labs_training") })).toBeNull();
   const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_older_gpus") });
   expect(toggle.checked).toBe(false);
   fireEvent.click(toggle);

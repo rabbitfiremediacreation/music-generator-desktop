@@ -1,5 +1,6 @@
 pub mod admission;
 mod analysis_format;
+mod audio_decode;
 pub mod audio_export;
 pub mod audio_facts;
 pub mod audio_import;
@@ -37,6 +38,7 @@ pub mod manifest;
 pub mod mastering;
 pub mod mcp;
 mod menu;
+mod mlx_build;
 mod model_commands;
 mod model_conditioning;
 pub mod models_folder;
@@ -60,6 +62,7 @@ pub mod stems;
 pub mod synthesis_policy;
 mod text_budget;
 pub mod titles;
+pub mod training;
 pub mod types;
 mod updates;
 pub mod verification;
@@ -183,6 +186,36 @@ pub fn run() {
             stems::desktop::stem_cancel_export,
             stems::desktop::stem_save_export,
             stems::desktop::stem_open_export,
+            training::desktop::training_datasets,
+            training::desktop::training_dataset,
+            training::desktop::training_create_dataset,
+            training::desktop::training_update_dataset,
+            training::desktop::training_delete_dataset,
+            training::desktop::training_pick,
+            training::desktop::training_import_file,
+            training::desktop::training_import_song,
+            training::desktop::training_update_recording,
+            training::desktop::training_remove_recording,
+            training::desktop::training_recording_audio,
+            training::desktop::training_add_clip,
+            training::desktop::training_update_clip,
+            training::desktop::training_remove_clip,
+            training::desktop::training_split_clip,
+            training::jobs::desktop::training_trainers,
+            training::jobs::desktop::training_check,
+            training::jobs::desktop::training_jobs,
+            training::jobs::desktop::training_start,
+            training::jobs::desktop::training_stop,
+            training::jobs::desktop::training_resume,
+            training::jobs::desktop::training_restart,
+            training::jobs::desktop::training_download_weights,
+            training::jobs::desktop::training_delete_job,
+            training::take_over::training_take_over,
+            training::comparison::desktop::training_comparison_offer,
+            training::comparison::desktop::training_compare,
+            training::comparison::desktop::training_stop_samples,
+            training::comparison::desktop::training_delete_comparison,
+            training::comparison::desktop::training_sample_audio,
             startup::startup_status,
             startup::startup_splash_progress,
             startup::startup_allowed,
@@ -253,7 +286,7 @@ pub fn run() {
             lora::commands::install_lora,
             lora::commands::install_curated_lora,
             lora::commands::remove_lora,
-            lora::local::import_flash_lora,
+            lora::local::import_lora,
             model_commands::preview_models_folder,
             model_commands::change_models_folder,
             model_commands::hugging_face_token_status,
@@ -329,6 +362,7 @@ pub fn run() {
             mcp::transport::stop(app);
             if let Some(state) = app.try_state::<Arc<state::AppState>>() {
                 state.begin_shutdown();
+                training::jobs::wait_for_last_checkpoint(&state);
                 state.stop_engine();
             }
             #[cfg(target_os = "macos")]

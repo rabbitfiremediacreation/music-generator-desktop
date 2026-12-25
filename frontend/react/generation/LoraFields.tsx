@@ -7,16 +7,17 @@ import type { LoraAdapter, LoraUse, ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { loraFamily, loraName, loraTarget } from "../models/lora-labels";
 import { InferenceSlider } from "./InferenceSlider";
+import { TrainedLoraNote } from "./TrainedLoraNote";
 
 /** Strengths the engine of this family accepts. */
 function strengthRange(family?: string) {
   return family === FLASH_PROVIDER ? { min: 0.05, max: 2 } : { min: 0, max: 4 };
 }
 
-/** Only disambiguate local files if the user imported two with the same name. */
+/** Local adapters are known by their name. Only two with the same name also need their checksum. */
 function adapterLabel(adapter: LoraAdapter, choices: LoraAdapter[]) {
   const name = loraName(adapter);
-  if (adapter.base !== FLASH_PROVIDER) return `${name} · ${loraTarget(adapter)} · ${adapter.source.revision.slice(0, 7)}`;
+  if (!adapter.source.local) return `${name} · ${loraTarget(adapter)} · ${adapter.source.revision.slice(0, 7)}`;
   const duplicate = choices.some(other => other.id !== adapter.id && loraName(other) === name);
   return duplicate ? `${name} · ${adapter.id.slice(0, 12)}` : name;
 }
@@ -52,7 +53,7 @@ function AdapterSelection({ label, range, adapters, value, onChange, manage }: {
 }) {
   const { language } = useI18n();
   const de = language === "de";
-  const missing = value && !adapters.some(adapter => adapter.id === value.id);
+  const selected = adapters.find(adapter => adapter.id === value?.id), missing = value && !selected;
   const field = <label className="field"><span className="lbl">{label}</span>
     <select value={value?.id ?? ""} disabled={!value && !adapters.length} onChange={event => {
       const id = event.currentTarget.value;
@@ -67,5 +68,6 @@ function AdapterSelection({ label, range, adapters, value, onChange, manage }: {
     {manage ? <div className="flash-lora-choice">{field}{manage}</div> : field}
     {value && !missing && <InferenceSlider name={label === "LoRA" ? "lora_scale" : "nar_lora_scale"} label={de ? `${label}-Stärke` : `${label} strength`}
       {...range} step={0.05} value={value.scale} defaultValue={1} onChange={scale => onChange({ ...value, scale })} />}
+    {selected?.trained && <TrainedLoraNote trained={selected.trained} />}
   </>;
 }

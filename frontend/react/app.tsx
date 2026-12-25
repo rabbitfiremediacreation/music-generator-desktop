@@ -26,6 +26,7 @@ import { WorkspaceNavigation, type WorkspaceMode } from "./WorkspaceNavigation";
 import { ForestSparkles } from "./ForestSparkles";
 import { CyberScene } from "./cybertek/CyberScene";
 import { QueueView } from "./QueueView";
+import { TrainingView } from "../training/TrainingView";
 import { ModelControls } from "./models/ModelControls";
 import { ModelPickerBar } from "./models/ModelPickerBar";
 import { SetupScreen } from "./setup/SetupScreen";
@@ -79,6 +80,7 @@ function DesktopShell(){
   const [settingsPage,setSettingsPage]=useState<{page:SettingsPage}>({page:"generation"}),[requestedModel,setRequestedModel]=useState<ModelSelection|null>(null);
   const [reuse,setReuse]=useState<{song:Song;revision:number;focus?:ReuseFocus}>(),[analysis,setAnalysis]=useState<{values:Record<string,unknown>;microphone:boolean;revision:number}>(),[recommendedSteps,setRecommendedSteps]=useState<{steps:number;revision:number}>();
   const [mode, setMode] = useState<WorkspaceMode>("create");
+  const [trainingOpened, setTrainingOpened] = useState(false);
   const [remixSource, setRemixSource] = useState<{ song: Song; revision: number; action?: "extend" | "reuse" }>();
   const [remixChoice, setRemixChoice] = useState<ModelSelection>();
   const [stemStudio,setStemStudio] = useState<StemStudioRequest | null>(null);
@@ -93,12 +95,14 @@ function DesktopShell(){
   const intentRevision=useRef(0);
   const pendingArea = useRef<"creator" | "library" | undefined>(undefined);
   const studio=path==="/studio";
-  const activeMode = stemStudio && mixerJob ? "mix" : mode;
+  const training = settings.data?.labs_training === true;
+  const activeMode = stemStudio && mixerJob ? "mix" : mode === "training" && !training ? "create" : mode;
   const mixVisible = studio && activeMode === "mix";
   const queueVisible = studio && activeMode === "queue";
+  const trainingVisible = studio && activeMode === "training";
   const originalMixVisible = mixVisible && !mixerJob && !mixerPreview;
   const blockingOperations=useIsMutating({predicate:mutation=>["setup","import"].includes(String(mutation.options.mutationKey?.[0]))});
-  const studioVisible = studio && !mixVisible && !queueVisible;
+  const studioVisible = studio && !mixVisible && !queueVisible && !trainingVisible;
   const settingsModal = settingsOpen && !settingsFailed;
   const blocked = settingsModal || settingsBusy || !studioVisible || importState !== null || blockingOperations > 0;
   const closeSettings = useCallback(() => { setSettingsOpen(false); setSettingsFailed(false); }, []);
@@ -106,6 +110,7 @@ function DesktopShell(){
   const openModelSettings=useCallback((next?:ModelSelection|null)=>openSettings("models",next??null),[openSettings]);
   const changeMode = useCallback((next: WorkspaceMode, discarded = false) => {
     setMode(next);
+    if (next === "training") setTrainingOpened(true);
     if (discarded) setMixerJob(null);
     setStemStudio(null);
     setMixerSeparation(null);
@@ -141,7 +146,7 @@ function DesktopShell(){
     });
   }
   const focusArea = useCallback((area: "creator" | "library") => {
-    if (activeMode === "mix" || activeMode === "queue" || (activeMode === "remix" && area === "creator")) {
+    if (activeMode === "mix" || activeMode === "queue" || activeMode === "training" || (activeMode === "remix" && area === "creator")) {
       leaveMixer(discarded => {
         pendingArea.current = area;
         changeMode("create", discarded);
@@ -246,7 +251,7 @@ function DesktopShell(){
       <SettingsDialog open={settingsOpen} pageRequest={settingsPage} onClose={closeSettings} onBusyChange={setSettingsBusy} build={bootstrap.installed_build} platform={bootstrap.hardware.platform} modelManager={{selection:requestedModel??currentSelection,currentSelection,selectionRevision:intentRevision.current,onUse:acceptSettingsModel,onManage:manage,onRecommendedSteps:steps=>setRecommendedSteps({steps,revision:++intentRevision.current})}} onMoveLibrary={()=>setImportState({mode:"move",target:settings.data?.songs_dir??bootstrap.settings.songs_dir})} layout={layout} onLayoutChange={setLayoutChoice}/>
     </RegionBoundary>
     {!bootstrap.needs_setup && <div className="workspace" hidden={!studio} inert={closingAccepted || !studio}>
-    <WorkspaceNavigation mode={activeMode} active={studio} onChange={navigateWorkspace} onSettings={()=>openSettings()}/>
+    <WorkspaceNavigation mode={activeMode} active={studio} training={training} onChange={navigateWorkspace} onSettings={()=>openSettings()}/>
     <div className="workspace-content">
     <ForestSparkles/>
     <CyberScene/>
@@ -288,6 +293,9 @@ function DesktopShell(){
       </div><Player mixerOpen={mixVisible}><FlashSections/></Player>
     </main>
     {queueVisible && <QueueView onModels={()=>openSettings("models")} onEngines={()=>openSettings("engines")}/>}
+    {trainingOpened && <main className="queue-view training-view" aria-labelledby="training-title" hidden={!trainingVisible} inert={closingAccepted || !trainingVisible}>
+      <RegionBoundary area="training"><TrainingView active={trainingVisible}/></RegionBoundary>
+    </main>}
     {mixSong && <main className="mixer-view" hidden={!originalMixVisible} inert={closingAccepted || !originalMixVisible}>
       <RegionBoundary area="mixer" key={mixSong.id}>
         <SongMixer song={mixSong} active={originalMixVisible} onProject={openMixerProject}

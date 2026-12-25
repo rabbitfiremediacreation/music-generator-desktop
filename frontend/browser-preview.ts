@@ -7,11 +7,14 @@ import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
 import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
 import { previewAudio, previewPassage } from "./browser-preview-audio";
+import { previewTraining } from "./browser-preview-training";
+import { previewTrainingQueue } from "./browser-preview-training-jobs";
+import type { Job } from "./training/jobs/types";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
 import { canMaster } from "./mastering/song";
 import type { MasterCurve, MasterOptions } from "./mastering/types";
-import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
+import type { Filter, GenerationFormPreferences, GenerationPolicy, LoraAdapter, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
   const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
@@ -71,8 +74,16 @@ export function installBrowserPreview() {
 
   mockWindows("main");
   mockConvertFileSrc("macos");
+  playBlobs();
+  const keepLora = (adapter: LoraAdapter) => {
+    const existing = loras.find(item => item.id === adapter.id);
+    if (!existing) loras = [...loras, adapter];
+    return existing ?? adapter;
+  };
+  const training = previewTraining(id => getSong(id), keepLora);
   mockIPC((command, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
+    if (command in training) return training[command](args);
     switch (command) {
       case "startup_status": return { attempt: 1 };
       case "startup_allowed": return true;
@@ -114,6 +125,8 @@ export function installBrowserPreview() {
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };
       case "queue": {
         const rendering = songs.find(song => song.renditions?.some(item => item.status === "running"));
+        const trained = previewTrainingQueue(training.training_jobs({ dataset: "demo-ready" }) as Job[], songs.length, "Harbour tapes");
+        if (trained) return trained;
         const running = rendering ? [{ id: "demo-ultra", caption: rendering.title, message: null, kind: "quality" }] : [];
         const progress = rendering ? { job_id: "demo-ultra", phase: "generation", sequence: 1, elapsed_seconds: 45,
           step: 42, total_steps: 100, overall_percent: 42, estimated_remaining_seconds: 62 } : null;
@@ -195,11 +208,9 @@ export function installBrowserPreview() {
           }),
         };
       }
-      case "import_flash_lora": {
+      case "import_lora": {
         const adapter = previewFlashImport(args.folder === true);
-        if (!adapter) return null;
-        if (!loras.some(item => item.id === adapter.id)) loras = [...loras, adapter];
-        return adapter.id;
+        return adapter && keepLora(adapter);
       }
       case "remove_lora":
         loras = loras.filter(adapter => adapter.id !== args.id);
@@ -247,4 +258,11 @@ export function installBrowserPreview() {
       default: throw new Error(`Command unavailable in browser preview: ${command}`);
     }
   }, { shouldMockEvents: true });
+}
+
+/** Files the preview makes up are blobs, which the browser plays without the app. */
+function playBlobs() {
+  const internals = (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (path: string, protocol?: string) => string } }).__TAURI_INTERNALS__;
+  const { convertFileSrc } = internals;
+  internals.convertFileSrc = (path, protocol) => path.startsWith("blob:") ? path : convertFileSrc(path, protocol);
 }

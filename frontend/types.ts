@@ -23,6 +23,7 @@ export interface Settings {
   labs_older_gpus?: boolean;
   labs_flash_vulkan?: boolean;
   labs_acemusic_cpp?: boolean;
+  labs_training?: boolean;
   cover_art_supported?: boolean;
   cover_art_installed?: boolean;
   update_stream: UpdateStream;
@@ -121,7 +122,7 @@ export interface CoverBatchProgress {
 export interface Queue { progress: JobProgress | null; running: { id: string; caption: string; message: string | null; kind: WorkJob["kind"] }[]; queued: number; active: boolean; library: { count: number; bytes: number }; audio_export?: { default_format: AudioFormat; formats: AudioFormat[] } }
 
 export interface WorkJob {
-  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality" | "master";
+  id: string; caption: string; title?: string | null; status: "queued" | "running"; kind: "song" | "separation" | "export" | "stem_generation" | "quality" | "master" | "training" | "comparison";
   progress?: number | null;
 }
 export interface QueuedDownload {
@@ -176,8 +177,10 @@ export interface Bootstrap {
 export interface SetupRequest { lm: string; xl: boolean; models_dir: string; songs_dir: string }
 export interface DownloadProgress { file: string; phase: "downloading" | "verifying" | "installing"; downloaded: number; total: number; bytes_per_second: number }
 
+export type SongPhase = "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
+export type TrainingPhase = "training_prepare" | "training_cache" | "training_train";
 export interface JobProgress {
-  job_id: string; sequence: number; phase: "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
+  job_id: string; sequence: number; phase: SongPhase | TrainingPhase;
   step: number | null; total_steps: number | null; elapsed_seconds: number;
   overall_percent?: number;
   estimated_remaining_seconds?: number;
@@ -284,11 +287,14 @@ export interface MusicSuggestion {
 }
 export interface LoraUse { id: string; scale: number }
 export interface LoraSource { repository: string; revision: string; directory: string; weights?: string; local?: boolean }
+/** Where an adapter of the user's own training comes from. */
+export interface TrainedLora { trainer: string; step: number; rank: number; alpha: number; trigger?: string | null }
 export interface LoraAdapter {
   id: string; source: LoraSource; license: string | null; base: string | null;
   base_revision: string | null; bytes: number; verified?: boolean;
   yue_stage?: "ar" | "nar" | "ar_nar";
   minimax_stage?: "lm" | "dit";
+  trained?: TrainedLora | null;
 }
 export interface LoraSearchResult {
   adapter: LoraAdapter;
@@ -361,7 +367,7 @@ export interface ModelCatalog {
   models_dir: string; busy: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
+export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
 
 /** Export content and dialog labels; the destination is chosen in the backend's native dialog. */
 export interface ExportRequest { kind: "audio" | "midi" | "score_midi" | "lyrics" | "zip"; id: string | null; folder: string | null; filename: string; title: string; format?: AudioFormat }

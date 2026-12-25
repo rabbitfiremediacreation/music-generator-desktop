@@ -224,7 +224,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
 | `score.rs`, `score/` | liest die ABC-Partitur, schreibt sie als MIDI, berechnet die Positionen der Songparts und stellt sie um |
-| `system.rs`, `precision.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python, Wahl ihres Builds und ihrer DiT precision |
+| `../mlx_build.rs`, `precision.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python, Wahl ihres Builds und ihrer DiT precision |
 | `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
 
 ## Installation und Offline-Betrieb
@@ -598,7 +598,7 @@ Die Erlaubnis gilt für dieses Projekt. Sie gilt nicht automatisch für Forks, a
 - Lokale kommerzielle Nutzung ist unter den Lizenzbedingungen erlaubt. ACE Music beansprucht keine Rechte an den Ergebnissen. Exklusivität, Urheberrechtsschutz oder Rechtefreiheit sind nicht zugesichert.
 - **Umsatzgrenze nach Abschnitt 4.2:** Maßgeblich ist der Bruttogesamtumsatz aller Quellen der letzten zwölf Monate, einschließlich verbundener Unternehmen. Übersteigt er erstmals 500.000 USD, ist binnen 30 Tagen eine schriftliche Meldung an support@acemusic.ai nötig. Laufende Nutzungen dürfen 90 Tage weitergehen, danach ist eine separate Lizenz nötig.
 - Auch der Umsatz von Geschäftskunden kann zählen, wenn du das Modell für sie betreibst oder ihnen eine Kopie gibst. Wer nur fertige Ergebnisse liefert, löst diese Zurechnung nicht aus. Maßgeblich ist der Originaltext.
-- Ergebnisse dürfen nach Abschnitt 5.3 keine anderen KI-Modelle trainieren oder verbessern. Die Ausnahmen stehen im Originaltext. Die App übergibt Songs an keine Trainingsdatensätze.
+- Ergebnisse dürfen nach Abschnitt 5.3 keine anderen KI-Modelle trainieren oder verbessern. Die Ausnahmen stehen im Originaltext. Songs aus der Bibliothek kannst du in einen [Trainingsdatensatz](lora-training/datensaetze.md) aufnehmen. Die App merkt sich dabei ihre Herkunft und gibt einen Datensatz mit Flash-Aufnahmen oder darauf beruhenden Songs nur für das Training von Flash frei.
 - Was die Lizenz für eigene LoRAs und Songs damit sagt, steht unter [Eigene LoRAs](ace-music-flash-lora.md#was-die-lizenz-dazu-sagt).
 - Die App fragt keinen Umsatz ab und sendet keine Zustimmung.
 
@@ -627,7 +627,7 @@ MUSIC_GENERATOR_FLASH=1 node scripts/desktop/verify-bundle.mjs
 | `flash-runtime` | offizielle Runtime (empfohlen). Download 229 MB, installiert 742 MB. |
 | `flash-mlx` | [experimentelle Engine](#experimentelle-engine-ohne-python). Download 14 MB, installiert 50 MB. |
 
-Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_FLASH_XCODE` nennt dafür ein zweites Xcode, die übrigen Engines behalten den Standard.
+Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_MLX_XCODE` nennt dafür ein zweites Xcode. Es gilt auch für den [Trainer für ACE-Step](lora-training/ace-step-mlx.md), die übrigen Engines behalten den Standard.
 
 ### Offizielle Runtime als Paket
 

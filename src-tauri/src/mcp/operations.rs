@@ -121,8 +121,8 @@ async fn status(state: Arc<AppState>) -> Result<Value> {
     Ok(
         json!({"version":env!("CARGO_PKG_VERSION"),"ready":state.runtime.is_ready(),
         "busy":state.runtime.is_busy(),"health":health,"backend":state.backend_status(),
-        "hardware":crate::hardware::inspect(),"queue":state.db.queue()?,
-        "progress":state.runtime.progress(),"data_dir":state.db.root}),
+        "hardware":crate::hardware::inspect(),"queue":state.db.shared_queue()?,
+        "progress":state.runtime.shared_progress(),"data_dir":state.db.root}),
     )
 }
 

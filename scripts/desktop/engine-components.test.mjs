@@ -58,6 +58,10 @@ test("title and PyTorch source edits invalidate exactly their own components", a
   for (const input of ["models", "scripts/desktop", "src-tauri/resources/text2midi"]) {
     await cp(path.join(root, input), path.join(checkout, input), { recursive: true });
   }
+  for (const crate of ["ace-step-mlx", "flash-mlx/mlx", "training-kit"]) {
+    await cp(path.join(root, "engines", crate), path.join(checkout, "engines", crate),
+      { recursive: true, filter: file => path.basename(file) !== "target" });
+  }
   const { componentRecipes: recipes } = await import(pathToFileURL(path.join(checkout, "scripts/desktop/engine-recipes.mjs")));
   const mac = desktopTarget("macos", "arm64");
   const before = await recipes(mac);
@@ -98,12 +102,21 @@ test("a partial restore keeps the CUDA binary and removes the stale title helper
   assert.deepEqual(await keep(components), new Set());
 });
 
+test("the trainer is built for Apple Silicon only and ships inside the app", async () => {
+  const { training, ...others } = await componentRecipes(desktopTarget("macos", "arm64"));
+  assert.match(training, /^[0-9a-f]{64}$/);
+  assert(others["ace-step"]);
+  for (const build of [cuda, desktopTarget("windows", "x64")]) {
+    assert.equal((await componentRecipes(build)).training, undefined);
+  }
+});
+
 test("a PyTorch recipe change preserves the other Apple Silicon engines", async t => {
   const build = desktopTarget("macos", "arm64");
   const folder = await mkdtemp(path.join(tmpdir(), "partial-engines-"));
   t.after(() => rm(folder, { recursive: true, force: true }));
   for (const name of ["ace-server", "mimetic-synth", "pytorch/library", "text2midi/runner",
-    "LICENSE-yue2.cpp", "yue2/yue-plan", "providers/audio.cpp/audiocpp_cli", "title/music-title"]) {
+    "LICENSE-yue2.cpp", "yue2/yue-plan", "providers/audio.cpp/audiocpp_cli", "title/music-title", "training/ace-step/trainer"]) {
     const file = path.join(folder, name);
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, "built");
@@ -112,7 +125,7 @@ test("a PyTorch recipe change preserves the other Apple Silicon engines", async 
   await recordHashes(folder, { ...build, max_inference_steps: manifest.engines.macos.max_inference_steps, components: recipes });
   const previous = JSON.parse(await readFile(path.join(folder, "VERSION.desktop.json"), "utf8"));
   const keep = await reusableComponents(folder, { ...recipes, pytorch: "updated" }, previous, build);
-  assert.deepEqual(keep, new Set(["ace-step", "audio-cpp", "title", "yue2"]));
+  assert.deepEqual(keep, new Set(["ace-step", "audio-cpp", "title", "training", "yue2"]));
   await removeChangedComponents(folder, keep);
   for (const file of ["mimetic-synth", "pytorch/library", "text2midi/runner"]) {
     await assert.rejects(readFile(path.join(folder, file)), { code: "ENOENT" });

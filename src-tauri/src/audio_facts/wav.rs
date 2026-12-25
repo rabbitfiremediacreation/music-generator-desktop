@@ -9,6 +9,13 @@ pub(crate) struct WavFacts {
     pub frames: u64,
 }
 
+/// The format tag of files that name their encoding in a longer header, as many studio programs
+/// write them for 24 bits.
+const EXTENSIBLE: u16 = 0xFFFE;
+/// Where the longer header repeats the encoding, and how long it is.
+const EXTENSIBLE_TAG: u64 = 24;
+const EXTENSIBLE_BYTES: u64 = 40;
+
 fn invalid() -> crate::error::Error {
     message("Engine returned invalid WAV audio")
 }
@@ -56,6 +63,8 @@ fn single_chunk(
     }
 }
 
+/// Callers that name an `encoding` read the samples themselves, so they also get files with the
+/// longer header. All others hand the file on to programs that may not know it.
 fn parse(
     input: &mut (impl Read + Seek),
     encoding: Option<u16>,
@@ -97,7 +106,10 @@ fn parse(
             }
             let mut fmt = [0u8; 16];
             input.read_exact(&mut fmt).map_err(|_| invalid())?;
-            let tag = u16::from_le_bytes(fmt[..2].try_into().unwrap());
+            let mut tag = u16::from_le_bytes(fmt[..2].try_into().unwrap());
+            if tag == EXTENSIBLE && encoding.is_some() && size >= EXTENSIBLE_BYTES {
+                tag = tag_at(input, body + EXTENSIBLE_TAG)?;
+            }
             let channels = u32::from(u16::from_le_bytes(fmt[2..4].try_into().unwrap()));
             let rate = u32::from_le_bytes(fmt[4..8].try_into().unwrap());
             let byte_rate = u32::from_le_bytes(fmt[8..12].try_into().unwrap());
@@ -133,6 +145,13 @@ fn parse(
         bits_per_sample: bits,
         frames,
     })
+}
+
+fn tag_at(input: &mut (impl Read + Seek), position: u64) -> Result<u16> {
+    let mut tag = [0u8; 2];
+    input.seek(SeekFrom::Start(position))?;
+    input.read_exact(&mut tag).map_err(|_| invalid())?;
+    Ok(u16::from_le_bytes(tag))
 }
 
 /// Blend equally long, interleaved PCM regions with one linear gain per frame.
@@ -237,5 +256,22 @@ mod tests {
         assert_eq!(wav.bits_per_sample, 24);
         assert_eq!(wav.frames, 2);
         assert_eq!(wav.duration_seconds, 2.0 / 48_000.0);
+    }
+
+    #[test]
+    fn samples_are_found_behind_the_longer_header_of_studio_programs() {
+        let data = [
+            b"RIFF\x48\0\0\0WAVE".as_slice(),
+            b"fmt \x28\0\0\0\xFE\xFF\x02\0\x80\xBB\0\0\x00\x65\x04\0\x06\0\x18\0",
+            b"\x16\0\x18\0\x03\0\0\0\x01\0\0\0\0\0\x10\0\x80\0\0\xAA\0\x38\x9B\x71",
+            b"data\x0C\0\0\0",
+            &[0; 12],
+        ]
+        .concat();
+        let (wav, float, start) = audio_data(&mut Cursor::new(&data)).unwrap();
+        assert_eq!((wav.bits_per_sample, wav.frames), (24, 2));
+        assert!(!float);
+        assert_eq!(start, data.len() as u64 - 12);
+        assert!(facts(&mut Cursor::new(&data)).is_err());
     }
 }

@@ -24,7 +24,6 @@ export const flashApi = {
   continuation: (id: string) => command<FlashContinuation>("flash_continuation", { id }),
   scoreParts: (id: string) => command<FlashScorePart[]>("flash_score_parts", { id }),
   arrangeScore: (id: string, order: number[]) => command<string>("flash_arrange_score", { id, order }),
-  importLora: (title: string, folder: boolean) => command<string | null>("import_flash_lora", { title, folder }),
   clearSessions: () => command<void>("flash_clear_sessions"),
   live: () => command<FlashLiveStatus | null>("flash_live"),
   control: (songId: string, action: FlashControl) => command<void>("flash_control", { songId, action }),

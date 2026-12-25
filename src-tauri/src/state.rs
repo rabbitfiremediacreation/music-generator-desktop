@@ -22,6 +22,8 @@ pub struct AppState {
     pub(crate) master_preview: std::sync::Mutex<crate::mastering::latest_request::LatestRequest>,
     pub(crate) own_curves: crate::mastering::own_curves::Workbench,
     pub(crate) tokenizers: crate::text_budget::Tokenizers,
+    pub(crate) training_files: crate::training::files::ChosenFiles,
+    pub(crate) training_computer: Box<dyn crate::training::computer::Computer>,
     pub phone_access: crate::phone_access::PhoneAccess,
     pub folder_grants: crate::folder_grants::FolderGrants,
 }
@@ -37,6 +39,8 @@ impl AppState {
             flash: Default::default(),
             synthesis_probe,
             tokenizers: Default::default(),
+            training_files: Default::default(),
+            training_computer: Box::new(crate::training::computer::ThisComputer),
             phone_access: Default::default(),
             folder_grants: Default::default(),
             stem_search: Default::default(),
@@ -57,6 +61,12 @@ impl AppState {
     /// An agent changed the own curves, so an open dialog has to ask for them again.
     pub(crate) fn master_curves_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
         let _ = app.emit("master-curves-changed", ());
+    }
+
+    /// A training made progress, or its state changed.
+    pub(crate) fn training_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {
+        let _ = app.emit("training-changed", ());
+        self.work_changed(app);
     }
 
     pub(crate) fn work_changed<R: tauri::Runtime>(&self, app: &AppHandle<R>) {

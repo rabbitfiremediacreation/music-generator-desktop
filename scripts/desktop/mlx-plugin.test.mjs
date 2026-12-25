@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { assertStringTableAligned } from "./prepare-flash-mlx.mjs";
+import { assertStringTableAligned } from "./mlx-plugin.mjs";
 
 /** The part of `otool -l` around the symbol table, with the given lines in its load command. */
 const loadCommands = (...symtab) => [

@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/Stability-AI/stable-audio-3",
+  "revision": "4007b6f2987bcb760626c2b4ae3e3541753984e9",
+  "license": "MIT",
+  "package": "optimized/mlx",
+  "url": "https://codeload.github.com/Stability-AI/stable-audio-3/tar.gz/4007b6f2987bcb760626c2b4ae3e3541753984e9",
+  "bytes": 52028119,
+  "sha256": "db5770798bf673f9421e22df5627b951b9c7cdb15815c38e27b433633b6f5723"
+}

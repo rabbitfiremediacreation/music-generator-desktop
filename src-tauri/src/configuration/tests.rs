@@ -315,20 +315,27 @@ async fn flash_engine_settings_keep_the_defaults_until_a_known_value_is_saved() 
 #[tokio::test]
 async fn labs_features_stay_off_until_their_preference_is_saved() {
     let library = Library::new();
-    let switches = |settings: &Settings| [settings.labs_new_lyrics, settings.labs_older_gpus];
-    assert_eq!(switches(&library.db.settings().unwrap()), [false; 2]);
+    let switches = |settings: &Settings| {
+        [
+            settings.labs_new_lyrics,
+            settings.labs_older_gpus,
+            settings.labs_training,
+        ]
+    };
+    assert_eq!(switches(&library.db.settings().unwrap()), [false; 3]);
     for enabled in [true, false] {
         let patch = SettingsPatch {
             labs_new_lyrics: Some(enabled),
             labs_older_gpus: Some(enabled),
+            labs_training: Some(enabled),
             ..Default::default()
         };
         assert!(patch.preferences_only());
         let saved = save(library.state.clone(), patch, |_| Ok(()))
             .await
             .unwrap();
-        assert_eq!(switches(&saved), [enabled; 2]);
-        assert_eq!(switches(&library.db.settings().unwrap()), [enabled; 2]);
+        assert_eq!(switches(&saved), [enabled; 3]);
+        assert_eq!(switches(&library.db.settings().unwrap()), [enabled; 3]);
     }
 }
 

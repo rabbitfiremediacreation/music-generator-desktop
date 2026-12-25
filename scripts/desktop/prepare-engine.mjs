@@ -11,6 +11,7 @@ import { preparePortableText2midi } from "./prepare-portable-text2midi.mjs";
 import { prepareMagenta, verifyMagenta } from "./prepare-magenta.mjs";
 import { prepareFlashMlx } from "./prepare-flash-mlx.mjs";
 import { prepareFlashRuntime } from "./prepare-flash-runtime.mjs";
+import { prepareTraining } from "./prepare-training.mjs";
 import { prepareAce } from "./prepare-ace.mjs";
 import { componentRecipes } from "./engine-recipes.mjs";
 import { reusableComponents, removeChangedComponents } from "./engine-components.mjs";
@@ -60,6 +61,7 @@ export async function prepareEngine() {
       if (platform === "macos") await preparePyTorch(engineFolder);
       else await preparePortableText2midi(engineFolder, cache);
     }
+    if (recipes.training && !reusable.has("training")) await prepareTraining(engineFolder);
     if (recipes["flash-mlx"] && !reusable.has("flash-mlx")) await prepareFlashMlx(engineFolder);
     if (recipes["flash-runtime"] && !reusable.has("flash-runtime")) await prepareFlashRuntime(engineFolder);
     if (magenta && !validMagenta) {

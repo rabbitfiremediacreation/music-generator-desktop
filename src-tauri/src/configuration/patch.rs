@@ -13,6 +13,7 @@ pub struct SettingsPatch {
     pub labs_older_gpus: Option<bool>,
     pub labs_flash_vulkan: Option<bool>,
     pub labs_acemusic_cpp: Option<bool>,
+    pub labs_training: Option<bool>,
     pub update_stream: Option<UpdateStream>,
     pub cpu_iteration_behavior: Option<crate::types::CpuIterationBehavior>,
     pub stem_engine: Option<StemEngine>,
@@ -34,6 +35,7 @@ impl SettingsPatch {
             || self.labs_older_gpus.is_some()
             || self.labs_flash_vulkan.is_some()
             || self.labs_acemusic_cpp.is_some()
+            || self.labs_training.is_some()
             || self.cpu_iteration_behavior.is_some()
             || self.stem_engine.is_some()
             || self.flash_dit_precision.is_some()
@@ -80,6 +82,9 @@ impl SettingsPatch {
         }
         if let Some(enabled) = self.labs_acemusic_cpp {
             settings.labs_acemusic_cpp = enabled;
+        }
+        if let Some(enabled) = self.labs_training {
+            settings.labs_training = enabled;
         }
         if let Some(behavior) = self.cpu_iteration_behavior {
             settings.cpu_iteration_behavior = behavior;

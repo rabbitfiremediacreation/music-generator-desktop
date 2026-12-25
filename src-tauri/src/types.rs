@@ -51,6 +51,8 @@ pub struct Settings {
     pub labs_older_gpus: bool,
     pub labs_flash_vulkan: bool,
     pub labs_acemusic_cpp: bool,
+    /// Whether the app shows the area for training LoRAs.
+    pub labs_training: bool,
     pub vision_enabled: bool,
     pub cpu_iteration_behavior: CpuIterationBehavior,
     pub stem_engine: StemEngine,
@@ -85,6 +87,7 @@ impl Default for Settings {
             labs_older_gpus: false,
             labs_flash_vulkan: false,
             labs_acemusic_cpp: false,
+            labs_training: false,
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
             stem_engine: StemEngine::Pytorch,
