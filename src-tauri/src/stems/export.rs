@@ -369,10 +369,16 @@ async fn execute(
             "wav_format": sample_format, "stems": selected_tracks,
             "raw_stems": true, "include_original_source": request.include_original,
         });
-        let original_extension = job.source.extension;
         let clipping = outputs.iter().any(|output| output.clipped);
+        let archive = song_title(state, &job).map_or_else(
+            || "stems.zip".into(),
+            |title| format!("{title} - Stems.zip"),
+        );
+        let original_extension = job.source.extension;
+        let destination = dir.join(&archive);
         tokio::task::spawn_blocking(move || {
             package(
+                &destination,
                 &dir,
                 &outputs,
                 original.as_deref(),
@@ -384,7 +390,7 @@ async fn execute(
         .await
         .map_err(|_| message("stem_export_failed"))??;
         outputs = vec![Output {
-            file: "stems.zip".into(),
+            file: archive,
             peak: None,
             clipped: clipping,
         }];
@@ -411,6 +417,13 @@ struct RenderFile {
     master: bool,
 }
 
+/// The title of the separated song with its version letter; `None` for imported recordings.
+fn song_title(state: &AppState, job: &jobs::Job) -> Option<String> {
+    let song = state.db.song(job.source.song_id.as_deref()?).ok()?;
+    let title = names::file_name(song.title.as_deref()?, names::PART)?;
+    Some(names::versioned(title, &song.letter))
+}
+
 fn stem_filename(index: usize, track: &mix::Track) -> String {
     format!(
         "{:02}-{}-{}",
@@ -426,14 +439,20 @@ fn package_source(state: &AppState, job: &jobs::Job, request: &Request) -> Resul
         .transpose()
 }
 
+/// List the audio to render. Files in a package keep plain names, because the package has the title.
 fn build_files(state: &AppState, job: &jobs::Job, request: &Request) -> Result<Vec<RenderFile>> {
     let mut files = Vec::new();
+    let title = song_title(state, job).filter(|_| request.kind != Kind::Package);
     if request.kind != Kind::Mix {
         for (index, track) in request.mix.tracks.iter().enumerate() {
             if (request.kind == Kind::Package && request.mix.version == 1)
                 || request.selected.contains(&track.role)
             {
-                let name = stem_filename(index, track);
+                let stem = stem_filename(index, track);
+                let name = match &title {
+                    Some(title) => format!("{title} - {stem}"),
+                    None => stem,
+                };
                 let asset = if request.kind == Kind::Processed {
                     track.replacement.as_ref().unwrap_or(&track.role)
                 } else {
@@ -466,7 +485,7 @@ fn build_files(state: &AppState, job: &jobs::Job, request: &Request) -> Result<V
             })
             .collect::<Result<_>>()?;
         files.push(RenderFile {
-            name: "mix".into(),
+            name: title.map_or_else(|| "mix".into(), |title| format!("{title} - Mix")),
             inputs,
             master: true,
         });
@@ -504,6 +523,7 @@ fn copy(from: &Path, to: &Path, cancel: &CancellationToken) -> Result<()> {
 }
 
 fn package(
+    destination: &Path,
     dir: &Path,
     outputs: &[Output],
     original: Option<&Path>,
@@ -511,7 +531,7 @@ fn package(
     manifest: &serde_json::Value,
     cancel: &CancellationToken,
 ) -> Result<()> {
-    let file = std::fs::File::create(dir.join("stems.zip"))?;
+    let file = std::fs::File::create(destination)?;
     let mut archive = zip::ZipWriter::new(file);
     let options = zip::write::SimpleFileOptions::default().large_file(true);
     for output in outputs {
