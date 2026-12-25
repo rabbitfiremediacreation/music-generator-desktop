@@ -116,8 +116,7 @@ async fn open_log(root: &Path, stop: &CancellationToken) -> Result<File> {
         .append(true)
         .create(true)
         .open(logs.join("training.log"))?;
-    #[cfg(unix)]
-    while fs2::FileExt::try_lock_exclusive(&log).is_err() {
+    while cfg!(unix) && fs2::FileExt::try_lock_exclusive(&log).is_err() {
         tokio::select! {
             () = stop.cancelled() => break,
             () = tokio::time::sleep(Duration::from_millis(500)) => {}
