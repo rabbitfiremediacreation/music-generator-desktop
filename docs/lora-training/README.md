@@ -8,7 +8,7 @@ Aus eigenen Aufnahmen und Beschreibungen entsteht lokal eine LoRA, die die Engin
 | [ACE-Step 1.5 SFT, Referenz](ace-step.md) | `ace-step` | Side-Step, PyTorch, Python 3.11 | `mps`, `cuda` ungeprüft | 5,9 GiB | Fortsetzen ist bitgenau |
 | [Stable Audio 3 Small Music](stable-audio-3.md) | `stable-audio-3` | offizieller MLX-Trainer, Python 3.12 | `metal` | 1,7 GB | instrumental, ohne Zustand des Optimierers |
 
-Andere Modelle bewertet [weitere-modelle.md](weitere-modelle.md).
+Andere Modelle bewertet [weitere-modelle.md](weitere-modelle.md). Ein schnellerer Trainer für ACE-Step ohne Python ist fertig, aber noch nicht angebunden: [ace-step-mlx.md](ace-step-mlx.md).
 
 ## Aufbau
 
