@@ -1,0 +1,58 @@
+#include "check.h"
+#include "plugins/effect_ids.h"
+#include "support.h"
+
+#include "hosting/problem.h"
+#include "hosting/render.h"
+
+using namespace vst3host;
+
+namespace {
+
+std::string renderNoise(Plugin& plugin, const TemporaryFolder& folder, const char* output,
+                        size_t frames = 100'000) {
+    write(folder.file("in.wav"), noise(frames));
+    render(plugin, folder.file("in.wav"), folder.file(output), [](double) {});
+    return bytes(folder.file(output));
+}
+
+} // namespace
+
+TEST("a delayed effect returns the song with the same start and length") {
+    const TemporaryFolder folder;
+    // Shorter than the latency, whole blocks, and a rest.
+    for (const size_t frames : {1, 1000, 1234, 5120, 48'001}) {
+        const auto plugin = openEffect("test-effects", "Delayed Gain");
+        renderNoise(*plugin, folder, "out.wav", frames);
+        CHECK(plugin->latency() == testLatency);
+        CHECK(read(folder.file("out.wav")) == noise(frames));
+    }
+}
+
+TEST("progress grows up to 1") {
+    const TemporaryFolder folder;
+    write(folder.file("in.wav"), noise(100'000));
+    double last = 0;
+    const auto plugin = openEffect("test-effects", "Delayed Gain");
+    render(*plugin, folder.file("in.wav"), folder.file("out.wav"), [&](double done) {
+        CHECK(done > last);
+        last = done;
+    });
+    CHECK(last == 1);
+}
+
+TEST("the same settings give the same file") {
+    const TemporaryFolder folder;
+    for (const auto* const name : {"mda Dynamics", "mda Overdrive", "mda Combo", "mda DubDelay"}) {
+        const auto first = renderNoise(*openEffect("mda-vst3", name), folder, "first.wav");
+        const auto second = renderNoise(*openEffect("mda-vst3", name), folder, "second.wav");
+        CHECK(first == second);
+        CHECK(first != bytes(folder.file("in.wav")));
+    }
+}
+
+TEST("invalid audio of a plug-in is refused") {
+    const TemporaryFolder folder;
+    const auto plugin = openEffect("test-effects", "No Numbers");
+    CHECK(check::throws<Problem>([&] { renderNoise(*plugin, folder, "out.wav"); }));
+}
