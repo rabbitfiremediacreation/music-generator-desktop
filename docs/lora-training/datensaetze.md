@@ -1,6 +1,6 @@
 # Trainingsdatensätze
 
-Im Arbeitsbereich **Training** sammelst du Aufnahmen und beschreibst sie. Ein fertiger Datensatz enthält alles, was ein Trainer für einen Adapter (LoRA) braucht. Das Training selbst startet dort noch nicht. Alles bleibt auf deinem Gerät.
+Im Arbeitsbereich **Training** sammelst du Aufnahmen und beschreibst sie. Ein fertiger Datensatz enthält alles, was ein Trainer für einen Adapter (LoRA) braucht. Wie du ihn trainierst, steht unter [Trainings](auftraege.md). Alles bleibt auf deinem Gerät.
 
 ## So geht es
 
