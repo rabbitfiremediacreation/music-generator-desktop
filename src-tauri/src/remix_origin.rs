@@ -61,6 +61,12 @@ impl RemixOrigin {
         Self::find(con, USERS, id)
     }
 
+    /// The model itself, without the terms recorded with it.
+    pub(crate) fn model(self) -> Option<Selection> {
+        self.model_selection
+            .or_else(|| self.engine.map(Selection::of_provider))
+    }
+
     /// Complete a remix saved before origins were stored, as long as its source still exists.
     pub(crate) fn restore(con: &Connection, params: &mut Value) -> Result<()> {
         let remix = &params["remix"];

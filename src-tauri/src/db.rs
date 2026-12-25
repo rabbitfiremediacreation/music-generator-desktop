@@ -52,6 +52,7 @@ impl Database {
             root: root.into(),
         };
         crate::stems::recover(&db)?;
+        crate::training::recover(&db)?;
         Ok(db)
     }
 

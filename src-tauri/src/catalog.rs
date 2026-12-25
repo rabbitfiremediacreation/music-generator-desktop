@@ -109,6 +109,15 @@ pub struct Selection {
 }
 
 impl Selection {
+    /// A song of an old library that only names its provider.
+    pub(crate) fn of_provider(provider: String) -> Self {
+        Self {
+            provider,
+            synthesis: String::new(),
+            language: String::new(),
+        }
+    }
+
     pub fn from_settings(settings: &Settings) -> Self {
         Self {
             provider: settings.model_provider.clone(),
