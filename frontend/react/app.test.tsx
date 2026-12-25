@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { DesktopApp, createAppRouter } from "./app";
-import { createAppQueryClient } from "./data";
+import { createAppQueryClient, settingsQuery } from "./data";
 import { catalogWithFlash, turbo } from "./models/model-fixtures";
 import { flashSong } from "../flash/test-support";
 import { measuredBackend, setupFixture, standard } from "./setup/fixtures";
@@ -321,6 +321,28 @@ it("uses persisted progress for a running stem export", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Job queue" }));
   const progress = await screen.findByRole("progressbar", { name: "Mix export" });
   expect(progress.getAttribute("value")).toBe("37");
+});
+
+it("shows the training area only while Labs enables it", async () => {
+  firstRun = false;
+  let labs_training = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name === "get_settings") return { ...setupFixture.settings, recommended_profiles: [standard], labs_training };
+    return name === "training_datasets" ? [] : invoke(name, args);
+  });
+  const client = createAppQueryClient(), router = createAppRouter(client, createMemoryHistory({ initialEntries: ["/"] }));
+  await act(async () => { render(<DesktopApp client={client} router={router} />); await router.load(); });
+  const navigation = within(await screen.findByRole("navigation", { name: "Workspace" }));
+  const training = () => navigation.queryByRole("button", { name: t("workspace_training") });
+  const change = async (enabled: boolean) => { labs_training = enabled; await act(() => client.invalidateQueries({ queryKey: settingsQuery().queryKey })); };
+  expect(training()).toBeNull();
+  await change(true);
+  fireEvent.click(await navigation.findByRole("button", { name: t("workspace_training") }));
+  expect(training()!.getAttribute("aria-current")).toBe("page");
+  await change(false);
+  await waitFor(() => expect(training()).toBeNull());
+  expect(navigation.getByRole("button", { name: t("workspace_create") }).getAttribute("aria-current")).toBe("page");
 });
 
 it("opens settings from the bottom of the workspace sidebar", async () => {

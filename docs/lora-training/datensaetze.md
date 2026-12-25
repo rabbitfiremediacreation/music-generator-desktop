@@ -1,5 +1,7 @@
 # Trainingsdatensätze
 
+Das Training ist eine [Labs-Funktion](auftraege.md) und muss erst eingeschaltet werden.
+
 Im Arbeitsbereich **Training** sammelst du Aufnahmen und beschreibst sie. Ein fertiger Datensatz enthält alles, was ein Trainer für einen Adapter (LoRA) braucht. Wie du ihn trainierst, steht unter [Trainings](auftraege.md). Alles bleibt auf deinem Gerät.
 
 ## So geht es

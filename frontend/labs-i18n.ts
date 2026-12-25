@@ -9,6 +9,7 @@ export const labsKeys = [
   "labs_flash_vulkan", "labs_flash_vulkan_warning", "labs_flash_vulkan_hint", "labs_engine_save", "labs_engine_open",
   "labs_acemusic_cpp", "labs_acemusic_cpp_warning", "labs_acemusic_cpp_hint",
   "labs_older_gpus", "labs_older_gpus_hint", "extend_result_silent_older_gpu",
+  "labs_training", "labs_training_warning", "labs_training_hint",
 ] as const;
 
 export const labsTranslations: Record<Language, readonly string[]> = {
@@ -30,6 +31,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Unterstützung für ältere oder kleinere Grafikkarten",
     "Schalte das ein, wenn du eine ältere Grafikkarte hast und Songs stumm bleiben, vor allem beim Verlängern. Sonst lass es aus. Die Änderung gilt ab dem nächsten Song und startet ACE-Step auf der Grafikkarte mit --clamp-fp16.",
     "ACE-Step hat für den neuen Teil nur Stille geliefert. Schalte unter Einstellungen → Labs die Unterstützung für ältere oder kleinere Grafikkarten ein und versuche es noch einmal. Bleibt der Teil stumm, melde den Fehler mit Grafikkarte und App-Version.",
+    "LoRA-Training mit eigenen Aufnahmen",
+    "Experimentell: Bisher nur mit kurzen, meist instrumentalen Aufnahmen auf einem Mac mit M5 Pro erprobt. Gesang und ganze Songs sind ungetestet.",
+    "Nach dem Speichern erscheint links der Bereich „Training“. Dort entsteht aus deinen Aufnahmen eine LoRA für ACE-Step 1.5 SFT, lokal auf der Grafikeinheit deines Macs. Dafür brauchst du Apple Silicon und mindestens 16 GB Arbeitsspeicher. Fertige LoRAs und Datensätze bleiben erhalten, wenn du den Schalter wieder ausschaltest.",
   ],
   en: [
     "Labs", "Try features that are still unfinished.",
@@ -49,6 +53,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Support for older or smaller graphics cards",
     "Turn this on if you have an older graphics card and songs stay silent, especially when you extend them. Otherwise leave it off. The change applies from the next song and starts ACE-Step on the graphics card with --clamp-fp16.",
     "ACE-Step returned only silence for the new part. Turn on support for older or smaller graphics cards under Settings → Labs and try again. If the part stays silent, report this error with your graphics card and app version.",
+    "LoRA training with your own recordings",
+    "Experimental: so far only tried with short, mostly instrumental recordings on a Mac with M5 Pro. Vocals and whole songs are untested.",
+    "After saving, the “Training” area appears on the left. It turns your recordings into a LoRA for ACE-Step 1.5 SFT, locally on the graphics unit of your Mac. This needs Apple Silicon and at least 16 GB of memory. Finished LoRAs and datasets stay when you turn this off again.",
   ],
   es: [
     "Labs", "Prueba funciones que aún no están terminadas.",
@@ -68,6 +75,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Compatibilidad con tarjetas gráficas antiguas o más pequeñas",
     "Actívala si tienes una tarjeta gráfica antigua y las canciones quedan en silencio, sobre todo al alargarlas. Si no, déjala desactivada. El cambio se aplica desde la siguiente canción e inicia ACE-Step en la tarjeta gráfica con --clamp-fp16.",
     "ACE-Step solo devolvió silencio en la parte nueva. Activa en los ajustes, en Labs, la compatibilidad con tarjetas gráficas antiguas o más pequeñas e inténtalo de nuevo. Si la parte sigue en silencio, informa de este error indicando la tarjeta gráfica y la versión de la aplicación.",
+    "Entrenamiento de LoRA con tus propias grabaciones",
+    "Experimental: hasta ahora solo se ha probado con grabaciones cortas, casi todas instrumentales, en un Mac con M5 Pro. Las voces y las canciones completas no se han probado.",
+    "Después de guardar aparece a la izquierda la sección «Entrenamiento». Convierte tus grabaciones en una LoRA para ACE-Step 1.5 SFT, de forma local en la unidad gráfica de tu Mac. Necesitas Apple Silicon y al menos 16 GB de memoria. Las LoRA terminadas y los conjuntos de datos se conservan si vuelves a desactivar la opción.",
   ],
   fr: [
     "Labs", "Essayez des fonctions encore inachevées.",
@@ -87,6 +97,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Prise en charge des cartes graphiques anciennes ou plus modestes",
     "Activez cette option si votre carte graphique est ancienne et que des morceaux restent silencieux, surtout quand vous les prolongez. Sinon, laissez-la désactivée. Le changement s’applique dès le prochain morceau et démarre ACE-Step sur la carte graphique avec --clamp-fp16.",
     "ACE-Step n’a renvoyé que du silence pour la nouvelle partie. Activez dans les paramètres, sous Labs, la prise en charge des cartes graphiques anciennes ou plus modestes, puis réessayez. Si la partie reste silencieuse, signalez cette erreur en indiquant la carte graphique et la version de l’application.",
+    "Entraînement de LoRA avec vos propres enregistrements",
+    "Expérimental : essayé jusqu’ici uniquement avec des enregistrements courts, surtout instrumentaux, sur un Mac avec M5 Pro. Le chant et les morceaux entiers n’ont pas été testés.",
+    "Après l’enregistrement, la section « Entraînement » apparaît à gauche. Elle transforme vos enregistrements en une LoRA pour ACE-Step 1.5 SFT, localement sur l’unité graphique de votre Mac. Il faut Apple Silicon et au moins 16 Go de mémoire. Les LoRA terminées et les jeux de données sont conservés si vous désactivez l’option.",
   ],
   it: [
     "Labs", "Prova funzioni non ancora complete.",
@@ -106,6 +119,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Supporto per schede grafiche meno recenti o più piccole",
     "Attivalo se hai una scheda grafica meno recente e i brani restano muti, soprattutto quando li prolunghi. Altrimenti lascialo disattivato. La modifica vale dal prossimo brano e avvia ACE-Step sulla scheda grafica con --clamp-fp16.",
     "ACE-Step ha restituito solo silenzio nella nuova parte. Attiva nelle impostazioni, in Labs, il supporto per schede grafiche meno recenti o più piccole e riprova. Se la parte resta muta, segnala questo errore indicando la scheda grafica e la versione dell’app.",
+    "Addestramento di LoRA con le tue registrazioni",
+    "Sperimentale: finora provato solo con registrazioni brevi, per lo più strumentali, su un Mac con M5 Pro. Voce e brani interi non sono stati provati.",
+    "Dopo il salvataggio compare a sinistra la sezione «Addestramento». Trasforma le tue registrazioni in una LoRA per ACE-Step 1.5 SFT, in locale sull’unità grafica del tuo Mac. Servono Apple Silicon e almeno 16 GB di memoria. Le LoRA finite e i set di dati restano se disattivi di nuovo l’opzione.",
   ],
   pt: [
     "Labs", "Experimente funções ainda inacabadas.",
@@ -125,6 +141,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Suporte para placas gráficas mais antigas ou mais pequenas",
     "Ative esta opção se tiver uma placa gráfica mais antiga e as músicas ficarem em silêncio, sobretudo ao prolongá-las. Caso contrário, deixe-a desativada. A alteração aplica-se a partir da próxima música e inicia o ACE-Step na placa gráfica com --clamp-fp16.",
     "O ACE-Step devolveu apenas silêncio na parte nova. Ative nas definições, em Labs, o suporte para placas gráficas mais antigas ou mais pequenas e tente novamente. Se a parte continuar em silêncio, comunique este erro, indicando a placa gráfica e a versão da aplicação.",
+    "Treinamento de LoRA com as suas próprias gravações",
+    "Experimental: até agora só foi experimentado com gravações curtas, na maioria instrumentais, num Mac com M5 Pro. Vozes e músicas completas não foram testadas.",
+    "Depois de guardar, a área «Treinamento» aparece à esquerda. Transforma as suas gravações numa LoRA para o ACE-Step 1.5 SFT, localmente na unidade gráfica do seu Mac. Precisa de Apple Silicon e de pelo menos 16 GB de memória. As LoRA concluídas e os conjuntos de dados mantêm-se se voltar a desativar a opção.",
   ],
   tr: [
     "Labs", "Henüz tamamlanmamış özellikleri deneyin.",
@@ -144,6 +163,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Eski veya daha küçük ekran kartları için destek",
     "Eski bir ekran kartınız varsa ve şarkılar, özellikle uzatırken, sessiz kalıyorsa bunu açın. Aksi hâlde kapalı bırakın. Değişiklik bir sonraki şarkıdan itibaren geçerli olur ve ACE-Step’i ekran kartında --clamp-fp16 ile başlatır.",
     "ACE-Step yeni bölüm için yalnızca sessizlik döndürdü. Ayarlarda Labs altından eski veya daha küçük ekran kartları için desteği açıp yeniden deneyin. Bölüm yine sessiz kalırsa ekran kartınızı ve uygulama sürümünü belirterek bu hatayı bildirin.",
+    "Kendi kayıtlarınızla LoRA eğitimi",
+    "Deneysel: Şimdiye kadar yalnızca M5 Pro’lu bir Mac’te, kısa ve çoğu enstrümantal kayıtlarla denendi. Vokaller ve tam şarkılar test edilmedi.",
+    "Kaydettikten sonra solda “Eğitim” alanı görünür. Kayıtlarınızdan, Mac’inizin grafik biriminde yerel olarak ACE-Step 1.5 SFT için bir LoRA oluşturur. Apple Silicon ve en az 16 GB bellek gerekir. Seçeneği yeniden kapatırsanız tamamlanan LoRA’lar ve veri kümeleri korunur.",
   ],
   pl: [
     "Labs", "Wypróbuj funkcje, które nie są jeszcze gotowe.",
@@ -163,6 +185,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Obsługa starszych lub mniejszych kart graficznych",
     "Włącz tę opcję, jeśli masz starszą kartę graficzną, a utwory pozostają nieme, zwłaszcza przy przedłużaniu. W innym przypadku pozostaw ją wyłączoną. Zmiana działa od następnego utworu i uruchamia ACE-Step na karcie graficznej z --clamp-fp16.",
     "ACE-Step zwrócił w nowej części tylko ciszę. Włącz w ustawieniach w sekcji Labs obsługę starszych lub mniejszych kart graficznych i spróbuj ponownie. Jeśli ta część nadal jest niema, zgłoś ten błąd, podając kartę graficzną i wersję aplikacji.",
+    "Trening LoRA na własnych nagraniach",
+    "Eksperymentalne: dotąd wypróbowano tylko krótkie, głównie instrumentalne nagrania na Macu z M5 Pro. Wokalu i całych utworów nie testowano.",
+    "Po zapisaniu po lewej stronie pojawi się obszar „Trening”. Tworzy z twoich nagrań LoRA dla ACE-Step 1.5 SFT, lokalnie na układzie graficznym Maca. Wymaga to Apple Silicon i co najmniej 16 GB pamięci. Gotowe LoRA i zbiory danych pozostaną, gdy ponownie wyłączysz tę opcję.",
   ],
   ru: [
     "Labs", "Попробуйте ещё не завершённые функции.",
@@ -182,6 +207,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Поддержка старых или менее мощных видеокарт",
     "Включите, если у вас старая видеокарта и песни получаются без звука, особенно при продлении. В остальных случаях оставьте выключенным. Изменение действует со следующей песни и запускает ACE-Step на видеокарте с --clamp-fp16.",
     "ACE-Step вернул в новой части только тишину. Включите в настройках в разделе Labs поддержку старых или менее мощных видеокарт и попробуйте ещё раз. Если звука по-прежнему нет, сообщите об этой ошибке, указав видеокарту и версию приложения.",
+    "Обучение LoRA на собственных записях",
+    "Экспериментально: пока проверено только на коротких, в основном инструментальных записях на Mac с M5 Pro. Вокал и целые песни не проверялись.",
+    "После сохранения слева появится раздел «Обучение». Он создаёт из ваших записей LoRA для ACE-Step 1.5 SFT локально, на графическом процессоре вашего Mac. Нужны Apple Silicon и не менее 16 ГБ памяти. Готовые LoRA и наборы данных сохранятся, если снова выключить эту функцию.",
   ],
   uk: [
     "Labs", "Спробуйте ще не завершені функції.",
@@ -201,6 +229,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "Підтримка старіших або менш потужних відеокарт",
     "Увімкніть, якщо у вас старіша відеокарта і пісні виходять без звуку, особливо під час подовження. В інших випадках залиште вимкненим. Зміна діє з наступної пісні й запускає ACE-Step на відеокарті з --clamp-fp16.",
     "ACE-Step повернув у новій частині лише тишу. Увімкніть у налаштуваннях у розділі Labs підтримку старіших або менш потужних відеокарт і спробуйте ще раз. Якщо звуку й далі немає, повідомте про цю помилку, вказавши відеокарту та версію застосунку.",
+    "Навчання LoRA на власних записах",
+    "Експериментально: поки що перевірено лише на коротких, переважно інструментальних записах на Mac із M5 Pro. Вокал і цілі пісні не перевірялися.",
+    "Після збереження ліворуч з’явиться розділ «Навчання». Він створює з ваших записів LoRA для ACE-Step 1.5 SFT локально, на графічному процесорі вашого Mac. Потрібні Apple Silicon і щонайменше 16 ГБ пам’яті. Готові LoRA та набори даних збережуться, якщо знову вимкнути цю функцію.",
   ],
   ja: [
     "Labs", "開発途中の機能を試せます。",
@@ -220,6 +251,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "古い、または小型のグラフィックカードのサポート",
     "古いグラフィックカードを使っていて、特に延長時に曲が無音になる場合に有効にしてください。それ以外はオフのままにしてください。変更は次の曲から適用され、グラフィックカード上のACE-Stepが--clamp-fp16付きで起動します。",
     "ACE-Step が生成した追加部分は無音でした。設定のLabsで古い、または小型のグラフィックカードのサポートを有効にして、もう一度お試しください。それでも無音の場合は、グラフィックカードとアプリのバージョンを添えて、この不具合を報告してください。",
+    "自分の録音でLoRAを学習",
+    "実験的機能：これまでにM5 Pro搭載Macで、短い主にインストゥルメンタルの録音だけを試しました。ボーカルや曲全体は未検証です。",
+    "保存すると左側に「学習」が表示されます。録音からACE-Step 1.5 SFT用のLoRAを、MacのGPU上でローカルに作成します。Appleシリコンと16 GB以上のメモリが必要です。もう一度オフにしても、完成したLoRAとデータセットは残ります。",
   ],
   zh: [
     "Labs", "试用尚未完成的功能。",
@@ -239,6 +273,9 @@ export const labsTranslations: Record<Language, readonly string[]> = {
     "支持较旧或较小的显卡",
     "如果您的显卡较旧，并且歌曲没有声音（尤其是在延长歌曲时），请开启此选项。否则请保持关闭。更改从下一首歌曲开始生效，并使 ACE-Step 在显卡上以 --clamp-fp16 启动。",
     "ACE-Step 在新增部分只返回了静音。请在设置的 Labs 中开启对较旧或较小显卡的支持，然后重试。如果仍然没有声音，请报告此错误，并注明显卡型号和应用版本。",
+    "用自己的录音训练 LoRA",
+    "实验性功能：目前仅在搭载 M5 Pro 的 Mac 上用较短、以器乐为主的录音试过。人声和完整歌曲尚未测试。",
+    "保存后，左侧会出现“训练”区域。它会在 Mac 的图形处理器上，用你的录音在本地生成适用于 ACE-Step 1.5 SFT 的 LoRA。需要 Apple 芯片和至少 16 GB 内存。再次关闭后，已完成的 LoRA 和数据集仍会保留。",
   ],
 };
 

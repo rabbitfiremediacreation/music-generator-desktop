@@ -1,5 +1,7 @@
 # Trainings
 
+**Labs-Funktion:** Der Bereich **Training** ist standardmäßig aus. Schalte ihn auf dem Mac unter **Einstellungen → Labs → LoRA-Training mit eigenen Aufnahmen** ein und speichere. Beim Ausschalten verschwindet nur der Bereich. Laufende Trainings, Datensätze und fertige LoRAs bleiben.
+
 Im Bereich **Training** startest du aus einem fertigen [Datensatz](datensaetze.md) das Training einer LoRA. Gerechnet wird nur auf deinem Gerät. Auf Macs mit Apple Silicon bringt die App den [Trainer für ACE-Step](ace-step-mlx.md) mit. Auf anderen Systemen gibt es noch keinen, und die App sagt das an dieser Stelle.
 
 ## So geht es

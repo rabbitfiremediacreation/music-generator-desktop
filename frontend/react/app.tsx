@@ -95,7 +95,8 @@ function DesktopShell(){
   const intentRevision=useRef(0);
   const pendingArea = useRef<"creator" | "library" | undefined>(undefined);
   const studio=path==="/studio";
-  const activeMode = stemStudio && mixerJob ? "mix" : mode;
+  const training = settings.data?.labs_training === true;
+  const activeMode = stemStudio && mixerJob ? "mix" : mode === "training" && !training ? "create" : mode;
   const mixVisible = studio && activeMode === "mix";
   const queueVisible = studio && activeMode === "queue";
   const trainingVisible = studio && activeMode === "training";
@@ -250,7 +251,7 @@ function DesktopShell(){
       <SettingsDialog open={settingsOpen} pageRequest={settingsPage} onClose={closeSettings} onBusyChange={setSettingsBusy} build={bootstrap.installed_build} platform={bootstrap.hardware.platform} modelManager={{selection:requestedModel??currentSelection,currentSelection,selectionRevision:intentRevision.current,onUse:acceptSettingsModel,onManage:manage,onRecommendedSteps:steps=>setRecommendedSteps({steps,revision:++intentRevision.current})}} onMoveLibrary={()=>setImportState({mode:"move",target:settings.data?.songs_dir??bootstrap.settings.songs_dir})} layout={layout} onLayoutChange={setLayoutChoice}/>
     </RegionBoundary>
     {!bootstrap.needs_setup && <div className="workspace" hidden={!studio} inert={closingAccepted || !studio}>
-    <WorkspaceNavigation mode={activeMode} active={studio} onChange={navigateWorkspace} onSettings={()=>openSettings()}/>
+    <WorkspaceNavigation mode={activeMode} active={studio} training={training} onChange={navigateWorkspace} onSettings={()=>openSettings()}/>
     <div className="workspace-content">
     <ForestSparkles/>
     <CyberScene/>

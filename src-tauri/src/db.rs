@@ -139,6 +139,10 @@ impl Database {
                 "labs_acemusic_cpp",
                 values.labs_acemusic_cpp.map(serde_json::to_value),
             ),
+            (
+                "labs_training",
+                values.labs_training.map(serde_json::to_value),
+            ),
             ("stem_engine", values.stem_engine.map(serde_json::to_value)),
             (
                 "flash_dit_precision",

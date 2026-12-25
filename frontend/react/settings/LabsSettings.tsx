@@ -5,7 +5,7 @@ import { Switch } from "../../Switch";
 import { useI18n } from "../i18n";
 import type { useSettingsDraft } from "./useSettingsDraft";
 
-/** Support for older graphics cards has no effect on macOS, so the switch is left out there. */
+/** macOS has no use for the support of older graphics cards, and only macOS has a trainer for LoRAs. */
 export function LabsSettings({ state, platform }: { state: ReturnType<typeof useSettingsDraft>; platform: string }) {
   const { t } = useI18n();
   const { draft, change } = state;
@@ -16,7 +16,13 @@ export function LabsSettings({ state, platform }: { state: ReturnType<typeof use
       onChange={event => change({ labs_new_lyrics: event.target.checked })} />
     <p id="labsNewLyricsWarning" className="small"><strong>{t("labs_new_lyrics_warning")}</strong></p>
     <p id="labsNewLyricsHint" className="small">{t("labs_new_lyrics_hint")}</p>
-    {platform !== "macos" && <>
+    {platform === "macos" ? <>
+      <Switch className="settings-toggle" name="labs_training" label={t("labs_training")}
+        checked={!!draft.labs_training} aria-describedby="labsTrainingWarning labsTrainingHint"
+        onChange={event => change({ labs_training: event.target.checked })} />
+      <p id="labsTrainingWarning" className="small"><strong>{t("labs_training_warning")}</strong></p>
+      <p id="labsTrainingHint" className="small">{t("labs_training_hint")}</p>
+    </> : <>
       <Switch className="settings-toggle" name="labs_older_gpus" label={t("labs_older_gpus")}
         checked={!!draft.labs_older_gpus} aria-describedby="labsOlderGpusHint"
         onChange={event => change({ labs_older_gpus: event.target.checked })} />
