@@ -44,6 +44,7 @@ export async function componentRecipes(build = target) {
   const ace = scripts("prepare-ace.mjs", "engine-source.mjs", "engine-contract.mjs",
     "engine-generation-limits.h", "engine-registry-test.cpp", "registry-contract.mjs",
     "patches/acestep-title-registry.patch", `patches/${source.iterations_patch || "acestep-iterations.patch"}`);
+  if (platform !== "windows") ace.push(...scripts("patches/acestep-adapter-dequantize.patch", "engine-adapter-test.cpp"));
   if (platform === "macos") ace.push(sandbox, ...scripts("ace-server-macos-main.cpp",
     "patches/acestep-macos-compat.patch", "patches/acestep-macos-plugin.patch"));
   if (platform === "windows") ace.push(...scripts("windows-crt.mjs", "prepare-windows-engine.mjs", "windows-ggml-imports.cmake",

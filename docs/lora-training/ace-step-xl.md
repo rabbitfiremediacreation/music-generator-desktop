@@ -58,12 +58,31 @@ Die Portierung stimmt also, der Rest ist Rundung. Die Grenze von 1 % je Tensor h
 - **Wirkung:** Mit der LoRA nach 600 Schritten sinkt der Abstand des mittleren Mel-Spektrums zum Trainingsklang bei einem Beispiel nah am Training von 14,9 auf 8,7 dB, bei einer Jazzballade mit Triggerwort von 14,1 auf 11,8 dB. Das ist ein Seed je Beispiel.
 - **Hörurteil:** Frank hat beide Beispiele ohne und mit LoRA verglichen, das Ergebnis passt.
 
-## Fehler in der Engine: Q4 bis Q6
+## LoRAs mit Q4 bis Q6
 
-**Auf Macs stürzt `ace-server` ab, wenn eine LoRA auf ein Modell in `Q4_K_M`, `Q5_K_M` oder `Q6_K` trifft.** Das liegt nicht am Training und betrifft SFT genauso: Zum Einrechnen wandelt die Engine die Gewichte auf der Grafikeinheit in F32 um, und für diese drei Formate kann Metal das nicht (`unsupported op 'CPY'`). `Q8_0` und `BF16` funktionieren. Die App verhindert die Kombination noch nicht.
+**LoRAs laufen auf Macs jetzt auch mit `Q4_K_M`, `Q5_K_M` und `Q6_K`, wirken dort aber schwächer. Für LoRAs sind `Q8_0` und `BF16` die bessere Wahl.**
+
+Früher stürzte `ace-server` dabei ab (`unsupported op 'CPY'`, [#598](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598)): Zum Einrechnen wandelt die Engine die Gewichte in F32 um, und Metal kann das für diese drei Formate nicht. Mit [acestep-adapter-dequantize.patch](../../scripts/desktop/patches/acestep-adapter-dequantize.patch) übernimmt in diesem Fall der Prozessor die Umwandlung.
+
+Gemessen mit SFT, einer LoRA mit Rang 32 und 192 Matrizenpaaren auf einem M5 Pro:
+
+| Fassung | Anteil der LoRA, der im Gewicht ankommt (Mittel, kleinster Wert) | Dauer des Einrechnens |
+| --- | --- | --- |
+| `Q8_0` | 99,98 % (99,5 %) | 1,7 s |
+| `Q6_K` | 97 % (77 %) | 15 s |
+| `Q5_K_M` | 84 % (38 %) | 16 s |
+| `Q4_K_M` | 50 % (7 %) | 26 s |
+
+- **Warum schwächer:** Nach dem Einrechnen bringt die Engine die Gewichte zurück in ihr grobes Format. Kleine Änderungen fallen dabei auf den alten Wert zurück. Gerechnet wird richtig: In einer Stichprobe stimmen die Gewichte Byte für Byte mit einer unabhängigen Rechnung in NumPy überein, die nur für diesen letzten Schritt die Funktion von ggml benutzt.
+- **Warum langsamer:** Fast die ganze Zeit braucht dieser Rückweg auf dem Prozessor. Sie fällt an, wenn das Modell mit einer LoRA geladen wird. Der Mac wurde nebenher benutzt, einzelne Läufe dauerten doppelt so lange.
+- **Speicher:** Das Einrechnen allein braucht in der Spitze 0,53 GB mit `Q4_K_M` und 0,76 GB mit `Q8_0`.
+- **Unverändert:** `Q8_0` und `BF16` klingen mit und ohne LoRA bitgleich wie vorher, `Q4_K_M` bis `Q6_K` ohne LoRA ebenso.
+- **Linux:** Vulkan und CUDA haben laut Quelltext dieselbe Lücke und bekommen denselben Patch. Mit einer echten Grafikkarte ist das nicht geprüft.
+- **Windows:** Der Quelltext der Engine ist dort an dieser Stelle gleich. Der Patch fehlt dort noch.
 
 ## Nicht geprüft
 
+- **XL mit Q4 bis Q6 und LoRA:** Der Weg in der Engine ist derselbe, gemessen wurde nur SFT.
 - **Macs vor dem M5** und Macs mit weniger als 64 GB
 - **Echte Aufnahmen:** Trainiert wurde nur mit künstlichen Klängen.
 - Gesang
