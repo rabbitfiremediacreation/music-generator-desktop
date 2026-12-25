@@ -13,7 +13,7 @@ export function WeightsDownload({ trainer, bytes }: { trainer: string; bytes: nu
   const download = useMutation<void, string>({
     mutationKey: ["models", "training-weights"], networkMode: "always", retry: false,
     mutationFn: () => jobsApi.downloadWeights(trainer),
-    onSettled: () => Promise.all([invalidateModels(client), client.invalidateQueries({ queryKey: ["training", "check"] })]),
+    onSettled: () => invalidateModels(client),
   });
   const cancel = useMutation({ mutationFn: () => backend.cancelTransfer("models", trainer), networkMode: "always" });
   const label = bytes ? t("training_weights_download", disk(bytes)) : t("model_verify");
