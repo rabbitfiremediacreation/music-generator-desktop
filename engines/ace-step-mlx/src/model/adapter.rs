@@ -12,7 +12,7 @@ pub const PAIRS: usize = LAYERS * ATTENTIONS.len() * GROUP;
 pub const TENSORS: usize = 2 * PAIRS;
 
 /// Chance of an input number to be left out by a pair while it learns.
-pub const DROPOUT: f32 = 0.1;
+pub const DROPOUT: f64 = 0.1;
 
 /// All pairs in the order layer, attention, projection.
 #[derive(Clone, Copy)]
@@ -70,8 +70,9 @@ impl<'a> Adapter<'a> {
 
 /// Leave numbers out at random and enlarge the others, so that the sum stays the same on average.
 fn drop_out(x: &Array, key: &Array) -> Result<Array> {
-    let kept = random::bernoulli(&Array::from_f32(1.0 - DROPOUT), x.shape(), key)?;
-    let enlarged = x * Array::from_f32(1.0 / (1.0 - DROPOUT));
+    let share = 1.0 - DROPOUT as f32;
+    let kept = random::bernoulli(&Array::from_f32(share), x.shape(), key)?;
+    let enlarged = x * Array::from_f32(1.0 / share);
     ops::select(&kept, &enlarged, Array::from_f32(0.0))
 }
 

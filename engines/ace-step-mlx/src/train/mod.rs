@@ -34,7 +34,8 @@ use std::{collections::BTreeMap, path::Path};
 use stopwatch::Stopwatch;
 use trainer::Trainer;
 
-/// Memory MLX may keep for reuse. More makes no step faster.
+/// Memory MLX may keep for reuse. Four times as much makes a step 5 % faster, but songs of many
+/// lengths would fill it.
 const CACHE_LIMIT: usize = 1 << 30;
 
 fn ensure_accelerator() -> Result<()> {

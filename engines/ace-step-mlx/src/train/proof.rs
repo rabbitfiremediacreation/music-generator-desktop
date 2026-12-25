@@ -1,7 +1,7 @@
 //! Checks against the Python reference. They need its files and a GPU.
 //!
 //! `ACE_BASE` is the folder of the published model, `ACE_ADAPTER` a trained adapter and
-//! `ACE_REFERENCE` a folder of files with inputs, output, loss and gradients of fixed draws.
+//! `ACE_REFERENCE` the folder `reference.py` wrote.
 
 use super::{draw::Draw, lesson::Teacher};
 use crate::{
