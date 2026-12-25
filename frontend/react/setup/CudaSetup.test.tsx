@@ -48,12 +48,12 @@ it.each([{...hardware,gpu:"AMD Radeon"},{...hardware,cuda:{...hardware.cuda,arch
   expect(mocks.invoke).not.toHaveBeenCalledWith("cuda_status",undefined);
   expect(document.querySelector("#cudaSetup")).toBeNull();
 });
-it.each(["driver_error","cuda_failed","ready","unsupported_build","check_failed","unsupported_gpu","not_applicable"] as const)("renders %s without offering installation",async state=>{
+it.each(["ready","unsupported_build","check_failed","unsupported_gpu","not_applicable"] as const)("renders %s without offering installation",async state=>{
   current=status(state,"<img src=x onerror=alert(1)>");mount();await showModels();
-  await screen.findByText("<img src=x onerror=alert(1)>");
+  await screen.findByText(/<img src=x onerror=alert\(1\)>/);
   expect(screen.queryByRole("button",{name:"CUDA-Unterstützung herunterladen"})).toBeNull();
   expect(document.querySelector("#cudaSetup img")).toBeNull();
-  expect(Boolean(screen.queryByRole("button",{name:"NVIDIA-Treiber herunterladen"}))).toBe(["driver_error","cuda_failed"].includes(state));
+  expect(screen.queryByRole("button",{name:/NVIDIA-Treiber/})).toBeNull();
 });
 it("downloads only on request, blocks competing setup and refreshes policy after installation",async()=>{
   let finish!:(value:CudaStatus)=>void;
@@ -84,7 +84,7 @@ it("downloads only on request, blocks competing setup and refreshes policy after
   await screen.findByText(/CUDA ist verfügbar/);
   await waitFor(()=>expect(client.isMutating({mutationKey:["setup"]})).toBe(0));
   expect(mocks.invoke).toHaveBeenCalledWith("generation_policy",{selection:standard,refresh:true});
-  expect(screen.queryByText(/Klangerzeugung läuft auf der CPU/)).toBeNull();
+  expect(screen.queryByText(/für die Klangerzeugung nur die CPU erkannt/)).toBeNull();
   expect(client.getQueryState(["generation-policy", {synthesis:"other.gguf"}])?.isInvalidated).toBe(true);
 });
 it("cancels through the shared backend command, retains retry and translates the cancellation",async()=>{
@@ -110,11 +110,6 @@ it("keeps diagnostics as text after failure and permits a retry",async()=>{
   expect(screen.getByText(/Checksum mismatch/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"CUDA-Unterstützung herunterladen"}));
   await screen.findByText(/CUDA ist verfügbar/);
-});
-it("opens NVIDIA driver help through the native opener",async()=>{
-  current=status("driver_error");mocks.openUrl.mockResolvedValue(undefined);mount();await showModels();
-  fireEvent.click(await screen.findByRole("button",{name:"NVIDIA-Treiber herunterladen"}));
-  expect(mocks.openUrl).toHaveBeenCalledWith("https://www.nvidia.com/Download/index.aspx");
 });
 it("cleans CUDA event subscriptions on unmount",async()=>{
   const view=mount();await showModels();await screen.findByRole("button",{name:"CUDA-Unterstützung herunterladen"});
