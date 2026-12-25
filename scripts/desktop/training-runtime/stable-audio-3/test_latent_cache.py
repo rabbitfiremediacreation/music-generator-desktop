@@ -1,75 +1,46 @@
 import json
-import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-import latent_cache
-from events import TrainingError
-from request import Item
+from common.testing import FolderTest
+from latent_cache import Cache
 
 
-class LatentCacheTest(unittest.TestCase):
+class CacheTest(FolderTest):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
-        self.cache = self.root / "cache"
-        self.encoded = []
+        super().setUp()
         numpy = SimpleNamespace(save=lambda path, latents: Path(path).write_bytes(latents))
-        for patch in (
-            mock.patch.dict("sys.modules", {"numpy": numpy}),
-            mock.patch.object(latent_cache, "report"),
-        ):
-            patch.start()
-            self.addCleanup(patch.stop)
+        patch = mock.patch.dict("sys.modules", {"numpy": numpy})
+        patch.start()
+        self.addCleanup(patch.stop)
 
-    def clip(self, name, content, text):
-        path = self.root / name
-        path.write_bytes(content)
-        return Item(path, text)
+    def cache(self, *keys):
+        return Cache(self.folder / "cache", keys)
 
-    def encode(self, item):
-        self.encoded.append(item.text)
-        return b"latents", {"prompt": item.text, "latent_shape": [256, len(item.text)]}
+    def store(self, cache, key, frames=4):
+        cache.store(key, (b"latents", {"latent_shape": [256, frames]}))
 
-    def fill(self, *items):
-        self.encoded.clear()
-        latent_cache.fill(self.cache, latent_cache.keys(items), self.encode)
+    def test_drops_entries_the_trainer_must_not_read(self):
+        cache = self.cache("a", "b")
+        self.store(cache, "a")
+        self.store(cache, "b")
+        cache = self.cache("b", "c")
+        self.assertEqual([key in cache for key in ("a", "b", "c")], [False, True, False])
+        self.assertEqual(sorted(path.name for path in cache.folder.iterdir()), ["b.json", "b.npy"])
 
-    def test_encodes_only_the_entry_with_a_corrected_caption(self):
-        first, second = self.clip("a.wav", b"a", "one"), self.clip("b.wav", b"b", "two")
-        self.fill(first, second)
-        self.assertEqual(self.encoded, ["one", "two"])
-        self.fill(first, Item(second.audio, "three"))
-        self.assertEqual(self.encoded, ["three"])
-        prompts = {json.loads(path.read_text())["prompt"] for path in self.cache.glob("*.json")}
-        self.assertEqual(prompts, {"one", "three"})
-        self.assertEqual(len(list(self.cache.glob("*.npy"))), 2)
+    def test_an_interrupted_entry_is_missing(self):
+        cache = self.cache("a")
+        with mock.patch.object(json, "dumps", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.store(cache, "a")
+        self.assertNotIn("a", cache)
 
-    def test_follows_the_content_of_a_clip_and_not_its_name(self):
-        self.fill(self.clip("a.wav", b"a", "one"))
-        self.fill(self.clip("renamed.wav", b"a", "one"))
-        self.assertEqual(self.encoded, [])
-        self.fill(self.clip("renamed.wav", b"changed", "one"))
-        self.assertEqual(self.encoded, ["one"])
-
-    def test_encodes_an_interrupted_entry_again(self):
-        item = self.clip("a.wav", b"a", "one")
-        self.fill(item)
-        next(self.cache.glob("*.json")).unlink()
-        self.fill(item)
-        self.assertEqual(self.encoded, ["one"])
-
-    def test_reports_the_longest_clip(self):
-        self.fill(self.clip("a.wav", b"a", "one"), self.clip("b.wav", b"b", "longer"))
-        self.assertEqual(latent_cache.longest(self.cache), 6)
-
-    def test_names_a_missing_clip(self):
-        with self.assertRaises(TrainingError) as raised:
-            latent_cache.keys([Item(self.root / "gone.wav", "one")])
-        self.assertEqual(raised.exception.code, "audio_missing")
+    def test_knows_the_longest_clip(self):
+        cache = self.cache("a", "b")
+        self.store(cache, "a", 6)
+        self.store(cache, "b", 4)
+        self.assertEqual(cache.longest(), 6)
 
 
 if __name__ == "__main__":
