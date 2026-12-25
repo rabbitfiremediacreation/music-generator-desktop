@@ -74,8 +74,7 @@ impl App {
         let dataset = self.state.db.training_dataset(&self.dataset).unwrap();
         let check = checks::new_training(&self.state, trainer, &options, &dataset).unwrap();
         assert!(check.problems.is_empty(), "{check:?}");
-        let id = jobs::start(&self.state, &self.dataset, trainer.id, &options).unwrap();
-        id
+        jobs::start(&self.state, &self.dataset, trainer.id, &options).unwrap()
     }
 
     async fn until(&self, id: &str, ready: impl Fn(&Job) -> bool) -> Job {
@@ -106,7 +105,12 @@ impl App {
     /// Wait for all samples and return them with their audio.
     async fn heard(&self, id: &str) -> Vec<(Sample, Vec<u8>)> {
         let finished = |job: &Job| {
-            assert!(job.samples.iter().all(|sample| sample.error.is_none()));
+            let errors: Vec<_> = job
+                .samples
+                .iter()
+                .flat_map(|sample| &sample.error)
+                .collect();
+            assert!(errors.is_empty(), "{errors:?}");
             job.samples.iter().all(|sample| sample.status == "done")
         };
         let samples = self.until(id, finished).await.samples;

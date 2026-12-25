@@ -1,6 +1,6 @@
 # LoRA-Training für ACE-Step 1.5
 
-Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026, erste Ausbaustufe ohne Oberfläche, Warteschlange und Datenbank.
+Bezug: Issue #329, Teil von Epic #325. Stand: 25. Dezember 2026, Referenz in Python. In der App trainiert der [eingebaute Trainer](ace-step-nativ.md).
 
 Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 SFT**. Der Weg läuft vollständig lokal auf Apple Silicon. Der Code liegt in `scripts/desktop/training-runtime/ace-step/`. Aufruf, Ereignisse, Fehlercodes und Arbeitsordner beschreibt die [Übersicht](README.md).
 
@@ -11,7 +11,7 @@ Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 
 - Derselbe Prompt mit demselben Seed klingt mit LoRA anders. Ohne LoRA ist das Ergebnis vorher und nachher bitgleich.
 - Bei 12 kurzen Aufnahmen übertrugen 400 Schritte den Klang kaum. 1.500 Schritte mit höherer Lernrate übertrugen ihn deutlich, waren aber überangepasst. Ein fallender Verlust allein sagt wenig über das hörbare Ergebnis.
 - Ein unterbrochenes Training liefert nach dem Fortsetzen dieselbe LoRA, Bit für Bit.
-- `ace-train` erreicht Ähnliches ohne Python und soll den Python-Trainer nach einem Hörvergleich ablösen ([Messung](#ace-train-als-ersatz-für-den-python-trainer)).
+- `ace-train` erreicht Ähnliches ohne Python und steckt als [eingebauter Trainer](ace-step-nativ.md) in der App ([Vergleich](#ace-train-als-ersatz-für-den-python-trainer)). Der Python-Trainer bleibt als Referenz.
 
 ## Festgelegte Versionen
 
@@ -131,6 +131,8 @@ Python-Umgebung mit allen Paketen und Trainer: 839 MB. Dazu kommen 5,9 GB Gewich
 Einer der Testläufe stürzte nach dem fertigen Ergebnis beim Beenden von Python ab (SIGSEGV in der Speicherbereinigung). Alle Dateien waren da schon geschrieben. Die wahrscheinliche Ursache ist behoben: Die Messung des Spitzenspeichers reservierte ein Feld zu wenig, und macOS schrieb 8 Byte in fremden Speicher. Der Runner beendet sich weiterhin, ohne Python abzubauen.
 
 ## ace-train als Ersatz für den Python-Trainer
+
+> Umgesetzt: Die App bringt `ace-train` auf Macs mit Apple Silicon mit. Wie es eingebunden ist und was der fertige Trainer misst, steht in [ace-step-nativ.md](ace-step-nativ.md). Dieser Abschnitt ist der Vergleich davor, der Python-Trainer bleibt als Referenz.
 
 `ace-train` aus [HOT-Step-CPP](https://github.com/scragnog/HOT-Step-CPP) (MIT, Commit `8eae140d`) trainiert ACE-Step ohne Python. Verglichen wurde es am 25. Dezember 2026 auf dem M5 Pro mit denselben zwölf Aufnahmen wie oben.
 
