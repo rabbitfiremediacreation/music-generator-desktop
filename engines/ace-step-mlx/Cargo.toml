@@ -1,0 +1,27 @@
+[package]
+name = "ace-step-mlx"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Native MLX trainer of LoRAs for ACE-Step 1.5 SFT on Apple silicon"
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+libc = "0.2.191"
+mlx-rs = { version = "=0.34.0", default-features = false, features = ["accelerate", "metal-jit"] }
+mlx-sys = { version = "=0.7.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+
+[profile.dev]
+opt-level = 2
+debug-assertions = false
+
+[profile.release]
+lto = "thin"
+strip = true

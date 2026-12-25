@@ -1,0 +1,159 @@
+//! Which song a step learns from and how it is mixed with noise. Depends only on the seed and the
+//! number of the draw, so a continued training repeats what an unbroken one would have drawn.
+
+use crate::model::{adapter::PAIRS, Decoder, Song, LATENT_WIDTH};
+use anyhow::Result;
+use mlx_rs::{ops, random, Array};
+use std::f64::consts::TAU;
+
+/// Center and spread of the times before they are pressed between 0 and 1.
+const TIME_CENTER: f64 = -0.4;
+const TIME_SPREAD: f64 = 1.0;
+/// Chance of a draw to hide the texts from the decoder.
+const WITHOUT_TEXTS: f64 = 0.15;
+
+/// A recording as the training reads it.
+pub struct Recording {
+    /// `[1, frames, 64]` in FP32.
+    pub latents: Array,
+    pub song: Song,
+    /// The same without its texts.
+    pub untold: Song,
+}
+
+impl Recording {
+    /// `latents` and `texts` come from the preparation, `silence` is what the decoder reads
+    /// where nothing is given.
+    pub fn new(decoder: &Decoder, latents: Array, texts: &Array, silence: &Array) -> Result<Self> {
+        let given = ops::ones_like(&latents)?;
+        let context = ops::concatenate(&[silence, &given], -1)?;
+        let song = |texts| Song {
+            context: context.clone(),
+            texts,
+        };
+        Ok(Self {
+            song: song(decoder.read_texts(texts)?),
+            untold: song(decoder.no_texts(texts.dim(1))?),
+            latents,
+        })
+    }
+}
+
+/// What the adapter learns from in one go.
+pub struct Draw {
+    pub song: Song,
+    /// `[1, frames, 64]`: the song mixed with noise.
+    pub latents: Array,
+    /// The share of the noise, `[1]`.
+    pub time: Array,
+    /// The direction from the song to the noise.
+    pub flow: Array,
+    /// Random keys, one per pair, for the numbers to leave out.
+    pub keys: Option<Array>,
+}
+
+impl Draw {
+    /// Draw `number` of a training.
+    pub fn new(recording: &Recording, number: u64, seed: u32) -> Result<Self> {
+        let chance = |purpose| chance(seed, purpose, number);
+        let time = Array::from_slice(&[time([chance(TIME), chance(OTHER_TIME)])], &[1]);
+        let song = match chance(HIDDEN) < WITHOUT_TEXTS {
+            true => &recording.untold,
+            false => &recording.song,
+        };
+        let shape = [1, recording.latents.dim(1), LATENT_WIDTH];
+        let key = random::key(mixed(seed, NOISE, number))?;
+        let noise = random::normal::<f32>(&shape, None, None, &key)?;
+        Ok(Self {
+            song: song.clone(),
+            latents: &noise * &time + &recording.latents * (Array::from_f32(1.0) - &time),
+            flow: noise - &recording.latents,
+            time,
+            keys: Some(keys(mixed(seed, DROPOUT, number))),
+        })
+    }
+}
+
+/// The larger one of two random times, as the Python trainer draws them. Two even chances give
+/// two independent normal values (Box and Muller).
+fn time([first, second]: [f64; 2]) -> f32 {
+    let (radius, angle) = ((-2.0 * (1.0 - first).ln()).sqrt(), TAU * second);
+    let larger = (radius * angle.cos()).max(radius * angle.sin());
+    let value = TIME_CENTER + TIME_SPREAD * larger;
+    (1.0 / (1.0 + (-value).exp())) as f32
+}
+
+/// One random key per pair, `[pairs, 2]`.
+fn keys(seed: u64) -> Array {
+    let halves = |index| {
+        let key = mix(seed ^ index);
+        [(key >> 32) as u32, key as u32]
+    };
+    let keys: Vec<u32> = (0..PAIRS as u64).flat_map(halves).collect();
+    Array::from_slice(&keys, &[PAIRS as i32, 2])
+}
+
+/// SplitMix64, a small mixer with well spread results.
+fn mix(value: u64) -> u64 {
+    let value = value.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    let value = (value ^ (value >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    let value = (value ^ (value >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    value ^ (value >> 31)
+}
+
+/// Random bits for one purpose of one draw.
+fn mixed(seed: u32, purpose: u64, number: u64) -> u64 {
+    mix(mix(mix(seed.into()) ^ purpose) ^ number)
+}
+
+/// An even chance from 0 up to but not including 1.
+fn chance(seed: u32, purpose: u64, number: u64) -> f64 {
+    (mixed(seed, purpose, number) >> 11) as f64 / (1u64 << 53) as f64
+}
+
+const ORDER: u64 = 1;
+const TIME: u64 = 2;
+const OTHER_TIME: u64 = 3;
+const HIDDEN: u64 = 4;
+const NOISE: u64 = 5;
+const DROPOUT: u64 = 6;
+
+/// The song of draw `number`. Every song comes once before one repeats.
+pub fn song(number: u64, count: usize, seed: u32) -> usize {
+    let (round, position) = (number / count as u64, (number % count as u64) as usize);
+    let mut order: Vec<usize> = (0..count).collect();
+    for index in (1..count).rev() {
+        let other = mixed(seed, ORDER, round << 32 | index as u64) % (index as u64 + 1);
+        order.swap(index, other as usize);
+    }
+    order[position]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_song_comes_once_per_round_in_changing_order() {
+        let round = |round: u64| -> Vec<usize> {
+            (0..12)
+                .map(|index| song(12 * round + index, 12, 7))
+                .collect()
+        };
+        let mut sorted = round(0);
+        assert_ne!(round(0), round(1));
+        sorted.sort_unstable();
+        assert_eq!(sorted, (0..12).collect::<Vec<_>>());
+    }
+
+    /// The mean of the larger of two normal values is one over the square root of pi.
+    #[test]
+    fn times_lean_towards_the_noise_like_those_of_the_python_trainer() {
+        let time = |number| time([chance(7, TIME, number), chance(7, OTHER_TIME, number)]);
+        let logits = (0..20_000)
+            .map(|number| f64::from(time(number)))
+            .map(|t| (t / (1.0 - t)).ln());
+        let mean = logits.sum::<f64>() / 20_000.0;
+        assert!((mean - (TIME_CENTER + 0.5642)).abs() < 0.02, "{mean}");
+    }
+}

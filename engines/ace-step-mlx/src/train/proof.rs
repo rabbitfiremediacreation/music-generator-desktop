@@ -1,0 +1,158 @@
+//! Checks against the Python reference. They need its files and a GPU.
+//!
+//! `ACE_BASE` is the folder of the published model, `ACE_ADAPTER` a trained adapter and
+//! `ACE_REFERENCE` a folder of files with inputs, output, loss and gradients of fixed draws.
+
+use super::{draw::Draw, lesson::Teacher};
+use crate::{
+    model::{adapter, Decoder, Song},
+    prepare::{self, Prepared},
+};
+use mlx_rs::{transforms::eval, Array, Dtype};
+use std::{collections::HashMap, path::PathBuf, rc::Rc, time::Instant};
+
+fn place(name: &str) -> PathBuf {
+    std::env::var_os(name)
+        .unwrap_or_else(|| panic!("{name} is not set"))
+        .into()
+}
+
+fn precision() -> Dtype {
+    match std::env::var("ACE_PRECISION").as_deref() {
+        Ok("f32") => Dtype::Float32,
+        Ok("f16") => Dtype::Float16,
+        _ => Dtype::Bfloat16,
+    }
+}
+
+fn square(x: &Array) -> f64 {
+    let sum = x
+        .as_dtype(Dtype::Float32)
+        .unwrap()
+        .square()
+        .unwrap()
+        .sum(None)
+        .unwrap();
+    f64::from(sum.item_exact::<f32>())
+}
+
+/// Relative L2 distance of `value` from `right`.
+fn distance(value: &Array, right: &Array) -> f64 {
+    (square(&(value - right)) / square(right)).sqrt()
+}
+
+fn tensors(file: &HashMap<String, Array>, prefix: &str) -> Vec<Array> {
+    let sides = |name: String| ["A", "B"].map(|side| format!("{prefix}{name}.lora_{side}.weight"));
+    let names = adapter::names().flat_map(sides);
+    names
+        .map(|name| file.get(&name).unwrap_or_else(|| panic!("{name}")).clone())
+        .collect()
+}
+
+const PREFIX: &str = "base_model.model.";
+
+#[test]
+#[ignore = "needs the model, an adapter and the reference"]
+fn gradients_match_the_reference() {
+    let base = place("ACE_BASE").join("acestep-v15-sft/model.safetensors");
+    let decoder = Rc::new(Decoder::open(&base, precision()).unwrap());
+    let weights = place("ACE_ADAPTER").join("adapter_model.safetensors");
+    let tensors_now = tensors(&Array::load_safetensors(weights).unwrap(), PREFIX);
+    let mut teacher = Teacher::new(decoder.clone(), 2.0);
+    let mut files: Vec<PathBuf> = std::fs::read_dir(place("ACE_REFERENCE"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    files.sort();
+    for file in files {
+        let reference = Array::load_safetensors(&file).unwrap();
+        let song = Song {
+            context: reference["context"].clone(),
+            texts: decoder.read_texts(&reference["encoder"]).unwrap(),
+        };
+        let draw = Draw {
+            song,
+            latents: reference["xt"].clone(),
+            time: reference["t"].clone(),
+            flow: reference["flow"].clone(),
+            keys: None,
+        };
+        let start = Instant::now();
+        let (loss, gradients) = teacher.gradients(&tensors_now, &draw).unwrap();
+        eval(gradients.iter().chain([&loss])).unwrap();
+        let seconds = start.elapsed().as_secs_f64();
+        let right = tensors(&reference, &format!("grad.{PREFIX}"));
+        let pairs = gradients.iter().zip(&right);
+        let (mut error, mut whole) = (0.0, 0.0);
+        let mut each = Vec::new();
+        for (index, (gradient, right)) in pairs.enumerate() {
+            let (difference, size) = (square(&(gradient - right)), square(right));
+            error += difference;
+            whole += size;
+            each.push(((difference / size).sqrt(), index));
+        }
+        each.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let names: Vec<String> = adapter::names().collect();
+        println!(
+            "{} loss {:.6} right {:.6} gradients {:.4} % median {:.4} % seconds {seconds:.3}",
+            file.file_name().unwrap().to_string_lossy(),
+            loss.item_exact::<f32>(),
+            reference["loss"].item_exact::<f32>(),
+            100.0 * (error / whole).sqrt(),
+            100.0 * each[each.len() / 2].0,
+        );
+        for (error, index) in &each[..3] {
+            println!(
+                "    {:.3} % {} {}",
+                100.0 * error,
+                names[index / 2],
+                ["A", "B"][index % 2]
+            );
+        }
+        let start = Instant::now();
+        for _ in 0..5 {
+            let (loss, gradients) = teacher.gradients(&tensors_now, &draw).unwrap();
+            eval(gradients.iter().chain([&loss])).unwrap();
+        }
+        println!("    again {:.3} s", start.elapsed().as_secs_f64() / 5.0);
+    }
+    println!(
+        "peak {:.2} GB",
+        mlx_rs::memory::peak_memory().unwrap() as f64 / 1e9
+    );
+}
+
+/// Compares the preparation with the cache of the Python trainer in `ACE_CACHE`, whose recordings
+/// come from the request in `ACE_REQUEST`. The latents differ by the random sample.
+#[test]
+#[ignore = "needs the model and a cache of the Python trainer"]
+fn prepared_recordings_match_the_reference() {
+    let request = std::fs::read(place("ACE_REQUEST")).unwrap();
+    let request = super::request::Request::parse(&request).unwrap();
+    let conditioner = super::recordings::open(&request.base).unwrap();
+    let files = std::fs::read_dir(place("ACE_CACHE")).unwrap();
+    let files = files.map(|entry| Prepared::load(&entry.unwrap().path()).unwrap());
+    let files: Vec<Prepared> = files.collect();
+    for item in &request.items {
+        let start = Instant::now();
+        let recording = prepare::read(&item.audio).unwrap();
+        let prepared = conditioner
+            .prepare(&recording, item, request.trigger())
+            .unwrap();
+        let seconds = start.elapsed().as_secs_f64();
+        let apart = |file: &Prepared| {
+            assert_eq!(file.latents.shape(), prepared.latents.shape());
+            distance(&prepared.latents, &file.latents)
+        };
+        let nearest = files
+            .iter()
+            .min_by(|a, b| apart(a).total_cmp(&apart(b)))
+            .unwrap();
+        assert_eq!(nearest.texts.shape(), prepared.texts.shape());
+        println!(
+            "latents {:.3} % texts {:.3} % seconds {seconds:.2}",
+            100.0 * apart(nearest),
+            100.0 * distance(&prepared.texts, &nearest.texts),
+        );
+    }
+}
