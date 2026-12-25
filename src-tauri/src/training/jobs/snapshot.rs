@@ -19,6 +19,8 @@ use tokio_util::sync::CancellationToken;
 #[derive(Serialize)]
 struct Request<'a> {
     base: &'a Path,
+    /// The family of the model, for trainers that know several.
+    model: &'a str,
     items: Vec<Item>,
     /// Recordings a trainer may measure but not learn from. Not every trainer knows them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -53,6 +55,7 @@ pub(super) fn write(
     };
     let request = Request {
         base: &installation.base,
+        model: trainer.family,
         items: items(Split::Train)?,
         held_out: items(Split::HeldOut)?,
         trigger: &db.training_dataset(&job.dataset_id)?.trigger_word,

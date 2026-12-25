@@ -2,7 +2,7 @@
 use super::dataset::{Recording, Split, UsageRight};
 use serde::Serialize;
 
-/// The length both trainers accept, in seconds.
+/// The length all trainers accept, in seconds.
 const SHORTEST: f64 = 1.0;
 const LONGEST: f64 = 600.0;
 /// Seconds lost when a length is written as a decimal number.
