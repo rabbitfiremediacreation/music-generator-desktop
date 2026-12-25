@@ -1,5 +1,6 @@
 pub mod admission;
 mod analysis_format;
+mod audio_decode;
 pub mod audio_export;
 pub mod audio_facts;
 pub mod audio_import;
@@ -60,6 +61,7 @@ pub mod stems;
 pub mod synthesis_policy;
 mod text_budget;
 pub mod titles;
+pub mod training;
 pub mod types;
 mod updates;
 pub mod verification;
@@ -183,6 +185,21 @@ pub fn run() {
             stems::desktop::stem_cancel_export,
             stems::desktop::stem_save_export,
             stems::desktop::stem_open_export,
+            training::desktop::training_datasets,
+            training::desktop::training_dataset,
+            training::desktop::training_create_dataset,
+            training::desktop::training_update_dataset,
+            training::desktop::training_delete_dataset,
+            training::desktop::training_pick,
+            training::desktop::training_import_file,
+            training::desktop::training_import_song,
+            training::desktop::training_update_recording,
+            training::desktop::training_remove_recording,
+            training::desktop::training_recording_audio,
+            training::desktop::training_add_clip,
+            training::desktop::training_update_clip,
+            training::desktop::training_remove_clip,
+            training::desktop::training_split_clip,
             startup::startup_status,
             startup::startup_splash_progress,
             startup::startup_allowed,

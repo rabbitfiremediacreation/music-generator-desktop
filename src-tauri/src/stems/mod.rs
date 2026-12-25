@@ -24,7 +24,7 @@ mod tests;
 use crate::error::{message, Error, Result};
 use std::path::{Path, PathBuf};
 
-fn valid_id(id: &str) -> bool {
+pub(crate) fn valid_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
