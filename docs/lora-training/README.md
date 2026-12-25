@@ -40,6 +40,9 @@ Ein Runner ohne Python nimmt dieselben beiden Befehle: `trainer probe` und `trai
   "items": [
     {"audio": "<Datei>", "caption": "a calm piano piece", "lyrics": "[Verse]\n…", "language": "en", "bpm": 92, "key": "A minor"}
   ],
+  "held_out": [
+    {"audio": "<Datei>", "caption": "a slow piano waltz"}
+  ],
   "trigger": "zqblip",
   "work": "<Arbeitsordner>",
   "output": "<Zielordner>",
@@ -48,6 +51,7 @@ Ein Runner ohne Python nimmt dieselben beiden Befehle: `trainer probe` und `trai
 ```
 
 - Pflicht sind je Aufnahme `audio` und `caption`. `trigger` ist optional, alle `options` sind Pflicht. Unbekannte Felder in `items` und `options` lehnt der Runner ab.
+- `held_out` ist optional: Aufnahmen, die der Runner nicht trainiert, sondern nur misst. Sie haben dieselben Felder wie `items`. Wer nicht messen kann, übergeht die Liste, siehe [Zurückgehaltene Aufnahmen](#zurückgehaltene-aufnahmen).
 - `bpm` (1 bis 999), `rank` (1 bis 256) und `alpha` (1 bis 1024) sind ganze Zahlen. Die Obergrenzen nehmen alle Runner und LoRA-Lader an. Die Python-Runner erlauben auch 512 und 4096.
 - `audio` ist WAV. Nur dieses Format muss jeder Runner lesen, und nur dieses schreibt die App.
 - Ohne `lyrics` gilt eine Aufnahme als instrumental. **Stable Audio ignoriert `lyrics` und `language`.**
@@ -62,12 +66,31 @@ Auf stdout steht eine JSON-Zeile je Ereignis, alles andere geht nach stderr.
 | `probe` | `base` (Revision der Gewichte), `device`, `versions` (Paketname → Version) |
 | `progress` | `phase`, `completed`, `total`, während des Trainings auch `loss` |
 | `checkpoint` | `step`, `folder` |
+| `held_out` | `step`, `loss`: mittlerer Verlust der zurückgehaltenen Aufnahmen |
 | `result` | `weights`, `config`, `peak_memory_bytes`, `seconds` je Phase |
-| `error` | `code`, bei einer einzelnen Aufnahme auch `item`, ihr Index ab 0 |
+| `error` | `code`, bei einer einzelnen Aufnahme auch `item`, ihr Index ab 0. Die zurückgehaltenen zählen nach den trainierten weiter |
 
 Die Phasen heißen `prepare`, `cache` und `train`. `prepare` und `cache` zählen Aufnahmen, `train` zählt Schritte. Jede Phase beginnt mit einem Ereignis für den erreichten Stand: `completed` ist 0, bei `cache` die Zahl der schon vorbereiteten Aufnahmen und bei `train` der Schritt, an dem ein Lauf fortsetzt. Dieses erste Ereignis hat kein `loss`.
 
 `peak_memory_bytes` ist auf dem Mac die Spitze des ganzen Prozesses, wie sie auch die Aktivitätsanzeige zählt. `seconds` gilt für den aktuellen Aufruf.
+
+## Zurückgehaltene Aufnahmen
+
+Der Verlust der trainierten Aufnahmen fällt immer weiter, auch wenn das Modell sie nur noch auswendig lernt. Ob es den Stil lernt, zeigen Aufnahmen, die es nicht trainiert.
+
+| Trainer | misst `held_out` |
+| --- | --- |
+| ACE-Step, eingebaut | ja, siehe [Messung](ace-step-mlx.md#zurückgehaltene-aufnahmen-messen) |
+| Python-Runner für ACE-Step und Stable Audio 3, Flash | nein, sie übergehen die Liste |
+
+Ein Runner, der misst, hält sich an diese Regeln:
+
+- **Zeitpunkt:** Er misst am Anfang jedes Laufs und nach jedem gespeicherten Schritt. Schritt 0 ist das Modell ohne LoRA. Nach einem Stopp misst er nicht mehr, das holt der fortgesetzte Lauf an seinem Anfang nach.
+- **Vergleichbar:** Alles Zufällige ist fest. Ein fortgesetztes Training meldet dieselben Werte wie eines am Stück.
+- **Ohne Einfluss:** Dieselbe Anfrage ergibt mit und ohne `held_out` dieselbe LoRA, Bit für Bit. Die Liste gehört deshalb nicht zum Fingerabdruck des Laufs.
+- **Sparsam:** Bei einem üblichen Datensatz kostet das Messen höchstens etwa 5 % der Zeit.
+
+`prepare` und `cache` zählen die zurückgehaltenen Aufnahmen mit.
 
 ## Ende und Fehler
 

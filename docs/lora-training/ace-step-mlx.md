@@ -44,7 +44,8 @@ Ganze vier Minuten am Stück bräuchten 3,8 bis 4,1 s je Schritt.
 - **Tokenizer aus der GGUF:** Wortschatz und Verbindungen stehen dort vollständig. Die Regeln drumherum sind in `src/prepare/words.rs` nachgebaut. Es muss also nichts zusätzlich geladen oder mitgeliefert werden.
 - **Textencoder in Q8 statt BF16:** Seine Ausgaben weichen um 4,3 % ab. Auf den Verlust hat das keinen messbaren Einfluss, siehe [Qualität](#qualität). Dieselbe Datei liest `ace-server` beim Erzeugen, die LoRA lernt also mit den Texten, die sie später bekommt.
 - **Abschnitte statt ganzer Songs:** Aufnahmen bis 32 Sekunden lernt der Trainer ganz. Aus längeren nimmt jeder Schritt einen anderen Abschnitt, je ein Fünftel davon Anfang und Ende. So hängen Speicher und Zeit nicht von der Songlänge ab. Ausschnitte in Datensätzen dürfen 5 bis 300 Sekunden lang sein, der Vertrag erlaubt 600.
-- **Was dabei offen ist:** Der Text beschreibt weiter den ganzen Song, samt Songtext und Gesamtlänge. Ob der Trainer Gesang und Songaufbau aus Abschnitten so gut lernt wie aus ganzen Songs, ist **nicht geprüft**. Alle Vergleiche hier nutzen 20 Sekunden lange, instrumentale Aufnahmen.
+- **Abschnitte schaden dem Stil nicht:** In [einem Lauf mit Hardtekk](hardtekk.md#ganze-titel-statt-ausschnitte) schnitten ganze Titel bei den zurückgehaltenen Aufnahmen so gut ab wie Ausschnitte zu 30 Sekunden.
+- **Was dabei offen ist:** Der Text beschreibt weiter den ganzen Song, samt Songtext und Gesamtlänge. Ob der Trainer Gesang und Songaufbau aus Abschnitten so gut lernt wie aus ganzen Songs, ist **nicht geprüft**.
 - **Zwei Fassungen,** wie bei der Flash-Engine: `trainer` für macOS 14 und `macos26/trainer` für macOS 26.2 mit Matrixeinheiten. `src-tauri/src/mlx_build.rs` wählt.
 - **Gemeinsame Kiste:** Was nichts mit MLX zu tun hat, teilt sich der Trainer über `engines/training-kit` mit dem [Flash-Trainer](flash.md).
 
@@ -97,7 +98,7 @@ Jede Zeile ändert eine Sache. Die Abweichung gilt für das Training in dieser F
 | `ace-step-mlx`, Schritt 1.000 | 0,082 (−69 %) | 0,325 (+9 %) |
 | `ace-train` | 0,097 (−63 %) | 0,368 (+24 %) |
 
-`ace-step-mlx` lernt also mindestens so stark wie Python und überanpasst ähnlich. Unterschiede dieser Größe können vom Zufall eines einzelnen Laufs kommen.
+`ace-step-mlx` lernt also mindestens so stark wie Python und überanpasst ähnlich. Mit [echter Musik](hardtekk.md#mit-dem-mlx-trainer) ist es genauso, wenn der Vergleich in F32 rechnet. Unterschiede dieser Größe können vom Zufall eines einzelnen Laufs kommen.
 
 - **Der Q8-Textencoder schadet nicht:** Mit Originalgewichten trainiert waren es 0,072 und 0,345. Auch mit Q8-Texten gemessen bleibt es bei 0,072 und 0,345.
 - **Die Umrechnung der Abtastrate zählt bei diesen Testklängen:** Aus denselben Aufnahmen, mit einem steileren Filter auf 48 kHz gebracht, entstand eine LoRA mit 0,111 statt 0,072. Die Klänge sind harte Rechteckwellen mit viel Höhen, die Latents wichen 10 bis 14 % ab. Vergleiche gelten nur mit denselben WAV-Dateien.
@@ -112,6 +113,20 @@ Jede Zeile ändert eine Sache. Die Abweichung gilt für das Training in dieser F
 | mit Songplan | 10,6 dB | 8,3 dB | 7,6 dB |
 
 Das ist ein Seed je Beispiel und ersetzt das Hören nicht. **Angehört hat die Proben noch niemand.** Auch ohne Triggerwort klingt die Ballade nach dem Training, das ist beim Python-Trainer genauso.
+
+## Zurückgehaltene Aufnahmen messen
+
+Der Trainer hält die [Regeln des Vertrags](README.md#zurückgehaltene-aufnahmen) ein und misst `held_out` am Anfang jedes Laufs und nach jedem Zwischenstand. Der Code steht in `src/train/held_out.rs`.
+
+- **Was er misst:** den mittleren Verlust mit Texten und ohne Dropout. Rauschen, Abschnitte und Zeitpunkte hängen nur von einem festen Seed ab, nicht vom Seed des Trainings. So sind auch zwei Trainings mit denselben Aufnahmen vergleichbar.
+- **Zeitpunkte:** Sie sind gleichmäßig über die Verteilung gelegt, aus der auch das Training zieht. Wenige Ziehungen reichen deshalb für einen ruhigen Wert.
+- **Aufwand:** Eine Ziehung dauert ein Drittel eines Schritts. Je acht Schritte zwischen zwei Zwischenständen gibt es höchstens eine, das hält das Messen bei etwa 5 % der Trainingszeit. Alle Aufnahmen bekommen gleich viele, höchstens sechs. Sind es zu viele Aufnahmen, misst er eine gleichmäßige Auswahl.
+- **Wann es mehr wird:** Die Messung am Anfang kommt immer dazu. Bei sehr kurzen Trainings fällt sie ins Gewicht.
+- **Umrechnen kommt hinzu:** Jede zurückgehaltene Aufnahme wird wie eine trainierte vorbereitet, 1,8 s je 30 Sekunden Musik.
+
+Gemessen auf dem M5 Pro mit [47 trainierten und 12 zurückgehaltenen Ausschnitten](hardtekk.md) zu 30 Sekunden, Zwischenstand alle 250 Schritte: 24 Ziehungen in 1,9 s, zusammen 3,9 % der Trainingszeit bei 1.500 Schritten.
+
+**Ohne Einfluss auf das Training:** Je 100 Schritte mit Messung, ohne Messung und mit SIGTERM nach Schritt 65 ergeben dieselbe LoRA, Bit für Bit, auch am Zwischenstand 50. Der fortgesetzte Lauf meldet an den gemeinsamen Schritten dieselben Werte.
 
 ## Geprüft am Programm
 
@@ -145,5 +160,7 @@ ACE_BASE=<Modellordner> ACE_ADAPTER=<LoRA> ACE_REFERENCE=<Referenz> MLX_ENABLE_T
 
 - **Macs vor dem M5** und Macs mit weniger als 64 GB. Die Fassung für macOS 14 lief nur auf dem M5 Pro mit macOS 26, dort ohne Matrixeinheiten.
 - macOS vor 26
-- Musikalische Qualität mit echten Aufnahmen, Gesang und Songs, aus denen Abschnitte gelernt werden
+- Musikalische Qualität mit echten Aufnahmen: Die [Hörbeispiele mit Hardtekk](hardtekk.md#mit-dem-mlx-trainer) hat noch niemand beurteilt.
+- Gesang
+- Messen mit Batch über 1 und auf anderen Macs
 - XL-Modelle

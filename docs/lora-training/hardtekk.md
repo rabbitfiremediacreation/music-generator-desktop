@@ -10,6 +10,7 @@ Hardtekk ist sehr schnell, mit verzerrtem Kick auf jedem Schlag und Bass dazwisc
 - **Die LoRA bewegt Kick und Dichte messbar zum Stil.** Der Kick wird doppelt so regelmäßig und stärker verdichtet. An echte Titel reicht er nicht heran, und das mittlere Klangspektrum rückt kaum näher.
 - **Keine Anzeichen für auswendig gelernte Stellen.**
 - **1e-4 ist die vorsichtige Lernrate.** Mit 3e-4 beginnt nach etwa 1.000 Schritten Überanpassung, der Stil wird laut Messung aber stärker. Was besser klingt, muss der Hörtest zeigen.
+- **Mit dem MLX-Trainer der App** ist der Verlust bei fremden Titeln mindestens so gut. Den Kick macht er laut Messung aber nicht regelmäßiger, siehe [Mit dem MLX-Trainer](#mit-dem-mlx-trainer).
 - **Der Songplan des Sprachmodells begrenzt die Wirkung.** Er legt Tempo und Aufbau fest, und die LoRA verändert ihn nicht.
 
 ## Datensatz
@@ -62,6 +63,8 @@ Verlust mit festem Rauschen und festen Zeitpunkten, 6 Ziehungen je Ausschnitt, g
 | 1.750 | **−16,3 %** | −21,4 % | −15,2 % | −29,1 % |
 | 2.000 | −16,3 % | −21,4 % | −15,1 % | −29,2 % |
 
+Diese Messung rechnete in BF16. Der Python-Trainer rechnet genauso, und seine LoRA gleicht einen Teil der Rundungsfehler aus. In F32 bleiben von seinen −16,3 % noch −12,8 %. Die Spalten sind untereinander vergleichbar, aber nicht mit genaueren Trainern, siehe [Mit dem MLX-Trainer](#mit-dem-mlx-trainer).
+
 Der meiste Gewinn kommt in den ersten 250 Schritten, ab etwa 1.250 ändert sich mit 1e-4 kaum noch etwas. Beim Künstler, der gar nicht im Training war, sinkt der Verlust genauso stark (−17,1 %). Die fertige LoRA ist der Stand nach 1.750 Schritten mit 1e-4.
 
 ## Vergleich
@@ -95,6 +98,76 @@ Jeder erzeugte Song wurde in Fenstern von 6 Sekunden mit allen Trainingsausschni
 
 Die höchsten Werte liegen auf Höhe der echten Titel oder knapp darüber. Der Wert 0,62 betrifft „zapelpfilip“ von Krint und beruht nur auf dem gleichen Schlag bei 170 BPM: Die Harmonien stimmen dort nur zu 0,18 überein, und über 20 Sekunden sinken beide Werte auf 0,51 und 0,11. Das Maß findet wiederkehrende Passagen, aber keine einzelnen übernommenen Sounds.
 
+## Mit dem MLX-Trainer
+
+Derselbe Datensatz mit dem [Trainer der App](ace-step-mlx.md), gemessen am 25. Dezember 2026 auf demselben M5 Pro. Die Originale wurden neu geladen, alle 20 Prüfsummen stimmen. Rang 32, Alpha 64, 1.500 Schritte, Zwischenstand alle 250 Schritte, die 12 Ausschnitte der vier fremden Titel als `held_out`. Jede Spalte ist **ein einzelner Lauf**.
+
+| | 47 Ausschnitte, 1e-4 | dasselbe, Seed 43 | dasselbe, 3e-4 | 16 ganze Titel, 1e-4 |
+| --- | --- | --- | --- | --- |
+| Dauer insgesamt | 7 min 50 s | – | – | 11 min 25 s |
+| davon Umrechnen | 1 min 45 s | übernommen | übernommen | 4 min 50 s |
+| Zeit je Schritt (Median) | 0,23 s | 0,23 s | 0,23 s | 0,25 s |
+| Spitzenspeicher | 7,5 GB | – | – | 8,5 GB |
+
+### Verlust der zurückgehaltenen Aufnahmen
+
+So meldet ihn der Trainer, gegenüber dem Modell ohne LoRA:
+
+| Schritte | 1e-4 | 1e-4, Seed 43 | 3e-4 | ganze Titel, 1e-4 |
+| --- | --- | --- | --- | --- |
+| 250 | −13,3 % | −13,3 % | **−12,9 %** | −13,1 % |
+| 500 | −13,6 % | **−13,5 %** | −9,7 % | −13,4 % |
+| 750 | −13,7 % | −13,5 % | −12,0 % | −13,6 % |
+| 1.000 | **−13,7 %** | −13,4 % | −11,6 % | −13,8 % |
+| 1.250 | −13,6 % | −13,5 % | −11,2 % | −13,8 % |
+| 1.500 | −13,7 % | −13,5 % | −11,2 % | **−13,8 %** |
+
+- **Mit 1e-4 bleibt die Kurve ab Schritt 250 flach.** Mehr Training bringt für fremde Titel kaum etwas, schadet aber auch nicht.
+- **Mit 3e-4 steigt sie.** Der beste Stand ist der erste, danach lernt das Modell auswendig. Genau das soll die App zeigen, und sie empfiehlt hier Schritt 250.
+- **Unterschiede unter 0,3 Prozentpunkten sind Zufall.** Die App empfiehlt einen früheren Schritt deshalb erst ab diesem Abstand.
+
+### Vergleich mit der Python-LoRA
+
+Diese Tabelle nutzt für alle LoRAs dieselben Ziehungen wie der erste Test. BF16 wiederholt dessen Messung und trifft die alten Werte genau, F32 rechnet genauer. Python steht bei Schritt 1.750 von 2.000, MLX bei Schritt 1.500 von 1.500.
+
+| | BF16, zurückgehalten | BF16, trainiert | F32, zurückgehalten | F32, trainiert |
+| --- | --- | --- | --- | --- |
+| Python-Trainer | −16,3 % | −21,4 % | −12,8 % | −18,7 % |
+| MLX-Trainer | −10,3 % | −12,4 % | −13,6 % | −19,3 % |
+| MLX-Trainer, ganze Titel | −10,6 % | −11,2 % | −13,9 % | −17,5 % |
+
+**Der Vorsprung von Python verschwindet, sobald genau gerechnet wird.** In F32 ist MLX bei 11 von 12 zurückgehaltenen Ausschnitten besser, in BF16 bei keinem. Die Python-LoRA hat also offenbar gelernt, Rundungsfehler ihres eigenen Trainers auszugleichen.
+
+### Kick
+
+Wie oben: 12 Songs je Zeile, Stärke 1,0, wenn nichts anderes dasteht. Die Songs ohne LoRA wurden neu erzeugt und ergaben dieselben Messwerte wie im ersten Test.
+
+| | Regelmäßigkeit | regelmäßiger als ohne LoRA | Sekunden mit Kick | Spitze zu Durchschnitt | Abstand zum Spektrum |
+| --- | --- | --- | --- | --- | --- |
+| ohne LoRA | 0,15 | – | 84 % | 6,2 | 5,0 dB |
+| Python, 1e-4 | **0,31** | 11 von 12 | 91 % | 4,6 | 4,9 dB |
+| MLX, 1e-4 | 0,14 | 3 von 12 | 92 % | 4,5 | 6,1 dB |
+| MLX, 1e-4, Schritt 500 | 0,18 | 6 von 12 | 86 % | 6,2 | 5,6 dB |
+| MLX, 1e-4, Stärke 1,5 | 0,09 | 2 von 12 | 98 % | 3,7 | 6,3 dB |
+| MLX, 1e-4, Seed 43 | 0,22 | 6 von 12 | 89 % | 5,0 | 5,9 dB |
+| MLX, 3e-4 | 0,17 | 5 von 12 | 94 % | 4,0 | 6,6 dB |
+| MLX, ganze Titel | 0,17 | 3 von 12 | 91 % | 5,6 | 5,1 dB |
+
+**Offen: Der Kick wird mit MLX dichter, aber kaum regelmäßiger.** Das gilt für alle sechs Varianten. Ausgeschlossen sind:
+
+- **die Daten:** Beide Trainer bereiten die Aufnahmen bis auf 0,1 % gleich auf.
+- **die Engine:** A und B aus dem ersten Test kommen bis auf die Lautstärke identisch heraus.
+- **der Verlust:** In F32 ist MLX bei fast jeder Rauschstärke mindestens so gut wie Python.
+- **eine zu schwache Wirkung:** Die Änderungen der Python-LoRA sind 1,7-mal so groß, am stärksten bei `q_proj` und `k_proj` der Selbstaufmerksamkeit. Höhere Stärke oder Lernrate helfen aber nicht.
+
+Eine Vermutung ist, dass gerade die ungenauen Gradienten des Python-Trainers den gleichmäßigen Schlag fördern. Geprüft ist das nicht. Ob der Unterschied hörbar ist und was besser klingt, muss der Hörtest zeigen.
+
+### Ganze Titel statt Ausschnitte
+
+Hier lernte der Trainer aus denselben 16 Titeln je bis zu fünf Minuten am Stück und nahm je Schritt einen Abschnitt von 32 Sekunden. Jeder Titel hatte nur eine Beschreibung, die seines ersten Ausschnitts.
+
+**Bei den zurückgehaltenen Aufnahmen schadet das nicht:** −13,8 statt −13,7 %, in der F32-Messung 9 von 12 Ausschnitten besser. Der Unterschied ist zu klein für einen Vorteil. Es ist ein Lauf, und das Modell bekam dabei mehr verschiedene Musik zu hören. Für Gesang und Songaufbau sagt er nichts aus.
+
 ## Was das für Vorgaben heißt
 
 | Einstellung | Vorschlag | Beleg |
@@ -106,7 +179,7 @@ Die höchsten Werte liegen auf Höhe der echten Titel oder knapp darüber. Der W
 | Stärke | 1,0 vorgeben, bis 0,6 als milde Stufe | Wirkung wächst mit der Stärke |
 | Datensatz | ab etwa 15 Titeln, je 2 bis 4 Ausschnitte, jeder fünfte Titel zurückgehalten | nur diese Größe geprüft |
 
-- **Der Trainingsverlust taugt nicht als Anzeige für Qualität.** Er fällt mit 3e-4 weiter, während die fremden Titel schlechter werden. Die App sollte Titel zurückhalten und deren Verlust zeigen.
+- **Der Trainingsverlust taugt nicht als Anzeige für Qualität.** Er fällt mit 3e-4 weiter, während die fremden Titel schlechter werden. Die App hält deshalb Titel zurück und [zeigt deren Verlust](auftraege.md#testaufnahmen).
 - **Auch dieser Verlust ist nicht alles.** Der überangepasste Stand trifft den Kick laut Messung besser. Ein Hörvergleich mehrerer Stände hilft mehr als eine einzelne Zahl.
 - **Halbe Tempi abfangen.** Automatisch erkannte Tempi sollten bei schneller Musik bestätigt werden.
 - **Songplan prüfen.** Bei Stilen mit festem Tempo lohnt sich ein Vergleich ohne Songplan.
@@ -114,7 +187,8 @@ Die höchsten Werte liegen auf Höhe der echten Titel oder knapp darüber. Der W
 ## Grenzen
 
 - Ob das nach Hardtekk klingt, ist nicht gehört, sondern nur gemessen.
-- Ein Datensatz, ein Modell und ein Trainings-Seed. Der Vergleich der Lernraten beruht auf je einem Lauf.
+- Ein Datensatz und ein Modell. Der Vergleich der Lernraten beruht auf je einem Lauf.
+- Die Vorgaben stammen vom Python-Trainer. Ob Lernrate und Schritte auch für den MLX-Trainer die besten sind, ist offen.
 - Drei der vier zurückgehaltenen Titel stammen von Künstlern, die auch im Training vorkommen.
 - Beschreibungen und Gesangserkennung sind automatisch entstanden und können im Einzelfall falsch sein.
 - CC BY und CC BY-SA verlangen Namensnennung. Ob die LoRA selbst als Bearbeitung gilt und damit unter CC BY-SA fällt, ist rechtlich offen. Vor einer Veröffentlichung wäre das zu klären.
