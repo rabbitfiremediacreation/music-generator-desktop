@@ -21,6 +21,7 @@ mod solver;
 mod stages;
 mod timeline;
 mod tokens;
+mod train;
 mod transpose;
 mod yaml;
 
@@ -327,6 +328,9 @@ pub fn cli(values: impl Iterator<Item = String>) -> i32 {
     if values.peek().is_some_and(|value| value == "--self-test") {
         println!("{PROTOCOL}");
         return 0;
+    }
+    if values.next_if(|value| value == "train").is_some() {
+        return train::main(values);
     }
     match command(values) {
         Ok(()) => 0,

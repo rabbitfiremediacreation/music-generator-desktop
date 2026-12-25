@@ -1,0 +1,145 @@
+//! What a training tells the app: one JSON object per line on standard output.
+
+use anyhow::Error;
+use serde::Serialize;
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Phase {
+    Prepare,
+    Cache,
+    Train,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Event<'a> {
+    Progress {
+        phase: Phase,
+        completed: usize,
+        total: usize,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        loss: Option<f32>,
+    },
+    /// `folder` holds a usable adapter.
+    Checkpoint { step: u32, folder: &'a Path },
+    Result {
+        weights: PathBuf,
+        config: PathBuf,
+        peak_memory_bytes: u64,
+        seconds: &'a BTreeMap<Phase, f64>,
+    },
+    Error {
+        code: Code,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        item: Option<usize>,
+    },
+}
+
+impl Event<'_> {
+    pub fn print(&self) {
+        let line = serde_json::to_string(self).expect("events are plain data");
+        println!("{line}");
+    }
+}
+
+/// Failures the app can explain.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Code {
+    InvalidRequest,
+    BaseMissing,
+    AudioUnreadable,
+    AudioTooLong,
+    CheckpointMismatch,
+    OutOfMemory,
+    TrainingDiverged,
+    TrainingFailed,
+}
+
+/// Marks an error with its code and, if it lies there, the index of a recording.
+#[derive(Clone, Copy, Debug)]
+pub struct Failure {
+    pub code: Code,
+    pub item: Option<usize>,
+}
+
+impl From<Code> for Failure {
+    fn from(code: Code) -> Self {
+        Self { code, item: None }
+    }
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(formatter, "{:?}", self.code)?;
+        self.item
+            .map_or(Ok(()), |item| write!(formatter, " in recording {item}"))
+    }
+}
+
+impl std::error::Error for Failure {}
+
+/// The words MLX uses when memory runs out.
+const MEMORY_FAILURES: [&str; 3] = [
+    "out of memory",
+    "insufficient memory",
+    "attempting to allocate",
+];
+
+/// Only the code goes to the app. The text can contain private paths and belongs to the log.
+pub fn report(error: &Error) {
+    let text = format!("{error:#}").to_lowercase();
+    let exhausted = MEMORY_FAILURES.iter().any(|phrase| text.contains(phrase));
+    let known = error.downcast_ref::<Failure>().copied();
+    let Failure { code, item } = known.unwrap_or_else(|| match exhausted {
+        true => Code::OutOfMemory.into(),
+        false => Code::TrainingFailed.into(),
+    });
+    Event::Error { code, item }.print();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyhow::Context;
+
+    #[test]
+    fn events_have_the_form_every_trainer_uses() {
+        let line = |event: Event| serde_json::to_string(&event).unwrap();
+        let progress = |loss| Event::Progress {
+            phase: Phase::Train,
+            completed: 1,
+            total: 9,
+            loss,
+        };
+        assert_eq!(
+            line(progress(None)),
+            r#"{"type":"progress","phase":"train","completed":1,"total":9}"#
+        );
+        assert!(line(progress(Some(0.5))).ends_with(r#""loss":0.5}"#));
+        let failure = Event::Error {
+            code: Code::AudioTooLong,
+            item: Some(2),
+        };
+        assert_eq!(
+            line(failure),
+            r#"{"type":"error","code":"audio_too_long","item":2}"#
+        );
+    }
+
+    #[test]
+    fn a_failure_is_found_behind_its_cause() {
+        let error = Err::<(), _>(anyhow::anyhow!("no such file"))
+            .context(Failure::from(Code::BaseMissing))
+            .unwrap_err();
+        assert_eq!(
+            error.downcast_ref::<Failure>().unwrap().code,
+            Code::BaseMissing
+        );
+    }
+}
