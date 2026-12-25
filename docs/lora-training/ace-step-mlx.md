@@ -160,7 +160,7 @@ ACE_BASE=<Modellordner> ACE_ADAPTER=<LoRA> ACE_REFERENCE=<Referenz> MLX_ENABLE_T
 
 - **Macs vor dem M5** und Macs mit weniger als 64 GB. Die Fassung für macOS 14 lief nur auf dem M5 Pro mit macOS 26, dort ohne Matrixeinheiten.
 - macOS vor 26
-- Musikalische Qualität mit echten Aufnahmen: Die [Hörbeispiele mit Hardtekk](hardtekk.md#mit-dem-mlx-trainer) hat noch niemand beurteilt.
+- Musikalische Qualität mit echten Aufnahmen: Beurteilt ist nur [der Kick bei Hardtekk](hardtekk.md#hörurteil), an drei Beispielen.
 - Gesang
 - Messen mit Batch über 1 und auf anderen Macs
 - XL-Modelle

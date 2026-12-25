@@ -2,7 +2,7 @@
 
 Stand: 25. Dezember 2026. Bezug: ACE-Step-Trainer aus [ace-step.md](ace-step.md) (#329), offene Fragen aus dem [Hörtest](hoertest.md).
 
-Hardtekk ist sehr schnell, mit verzerrtem Kick auf jedem Schlag und Bass dazwischen. Die Vermutung war, dass kein Modell das kann. Alle Aussagen hier beruhen auf Messungen. Der Hörtest steht noch aus.
+Hardtekk ist sehr schnell, mit verzerrtem Kick auf jedem Schlag und Bass dazwischen. Die Vermutung war, dass kein Modell das kann. Die Aussagen hier beruhen auf Messungen. Gehört und beurteilt ist bisher nur der [Kick des MLX-Trainers](#hörurteil).
 
 ## Ergebnis in Kürze
 
@@ -10,7 +10,7 @@ Hardtekk ist sehr schnell, mit verzerrtem Kick auf jedem Schlag und Bass dazwisc
 - **Die LoRA bewegt Kick und Dichte messbar zum Stil.** Der Kick wird doppelt so regelmäßig und stärker verdichtet. An echte Titel reicht er nicht heran, und das mittlere Klangspektrum rückt kaum näher.
 - **Keine Anzeichen für auswendig gelernte Stellen.**
 - **1e-4 ist die vorsichtige Lernrate.** Mit 3e-4 beginnt nach etwa 1.000 Schritten Überanpassung, der Stil wird laut Messung aber stärker. Was besser klingt, muss der Hörtest zeigen.
-- **Mit dem MLX-Trainer der App** ist der Verlust bei fremden Titeln mindestens so gut. Den Kick macht er laut Messung aber nicht regelmäßiger, siehe [Mit dem MLX-Trainer](#mit-dem-mlx-trainer).
+- **Mit dem MLX-Trainer der App** ist der Verlust bei fremden Titeln mindestens so gut. Den Kick macht er laut Messung nicht regelmäßiger, beim Hören sind beide LoRAs aber gleich gut, siehe [Mit dem MLX-Trainer](#mit-dem-mlx-trainer).
 - **Der Songplan des Sprachmodells begrenzt die Wirkung.** Er legt Tempo und Aufbau fest, und die LoRA verändert ihn nicht.
 
 ## Datensatz
@@ -153,14 +153,18 @@ Wie oben: 12 Songs je Zeile, Stärke 1,0, wenn nichts anderes dasteht. Die Songs
 | MLX, 3e-4 | 0,17 | 5 von 12 | 94 % | 4,0 | 6,6 dB |
 | MLX, ganze Titel | 0,17 | 3 von 12 | 91 % | 5,6 | 5,1 dB |
 
-**Offen: Der Kick wird mit MLX dichter, aber kaum regelmäßiger.** Das gilt für alle sechs Varianten. Ausgeschlossen sind:
+**Laut Messung wird der Kick mit MLX dichter, aber kaum regelmäßiger.** Das gilt für alle sechs Varianten. Ausgeschlossen sind:
 
 - **die Daten:** Beide Trainer bereiten die Aufnahmen bis auf 0,1 % gleich auf.
 - **die Engine:** A und B aus dem ersten Test kommen bis auf die Lautstärke identisch heraus.
 - **der Verlust:** In F32 ist MLX bei fast jeder Rauschstärke mindestens so gut wie Python.
 - **eine zu schwache Wirkung:** Die Änderungen der Python-LoRA sind 1,7-mal so groß, am stärksten bei `q_proj` und `k_proj` der Selbstaufmerksamkeit. Höhere Stärke oder Lernrate helfen aber nicht.
 
-Eine Vermutung ist, dass gerade die ungenauen Gradienten des Python-Trainers den gleichmäßigen Schlag fördern. Geprüft ist das nicht. Ob der Unterschied hörbar ist und was besser klingt, muss der Hörtest zeigen.
+Eine Vermutung ist, dass gerade die ungenauen Gradienten des Python-Trainers den gleichmäßigen Schlag fördern. Geprüft ist das nicht.
+
+### Hörurteil
+
+Frank hat am 25. Dezember 2026 die drei Beispiele ohne LoRA, mit Python- und mit MLX-LoRA verglichen. Gefragt war, ob der Kick mit MLX genauso treibt wie mit Python. Sein Urteil: **„Die Kick ist da und sauber“, Python und MLX sind „gleich gut“.** Der Trainer bleibt deshalb, wie er ist. Die gemessene Regelmäßigkeit allein taugt nicht als Urteil über den Kick.
 
 ### Ganze Titel statt Ausschnitte
 
@@ -186,7 +190,7 @@ Hier lernte der Trainer aus denselben 16 Titeln je bis zu fünf Minuten am Stüc
 
 ## Grenzen
 
-- Ob das nach Hardtekk klingt, ist nicht gehört, sondern nur gemessen.
+- Gehört hat das bisher eine Person an drei Beispielen mit je einem Seed.
 - Ein Datensatz und ein Modell. Der Vergleich der Lernraten beruht auf je einem Lauf.
 - Die Vorgaben stammen vom Python-Trainer. Ob Lernrate und Schritte auch für den MLX-Trainer die besten sind, ist offen.
 - Drei der vier zurückgehaltenen Titel stammen von Künstlern, die auch im Training vorkommen.
