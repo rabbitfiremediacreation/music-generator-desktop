@@ -1,0 +1,49 @@
+import { useI18n } from "../../react/i18n";
+import { useSizes, workTime } from "./format";
+import { JobActions } from "./JobActions";
+import { LossChart } from "./LossChart";
+import { Phases } from "./Phases";
+import { isActive, type Job } from "./types";
+
+/** One training: what it is doing or how it ended, and what can be done with it. */
+export function JobCard({ job }: { job: Job }) {
+  const { t, language } = useI18n(), { memory } = useSizes(), number = new Intl.NumberFormat(language);
+  const active = isActive(job), name = job.trainer_name;
+  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(job.created_at));
+  const facts = [
+    t("training_steps", number.format(job.options.steps)),
+    job.seconds >= 1 && t("training_duration", workTime(job.seconds)),
+    job.peak_memory_bytes && t("training_peak_memory", memory(job.peak_memory_bytes)),
+  ].filter(Boolean).join(" · ");
+  return <article className="queue-card training-job" data-state={job.status} aria-label={`${name}, ${date}`}>
+    <header>
+      <h3>{name}</h3>
+      <strong className="training-state" data-ready={job.status === "done"} role="status">{t(`training_status_${job.status}`)}</strong>
+      <time className="small" dateTime={job.created_at}>{date}</time>
+    </header>
+    <p className="small">{facts}</p>
+    {job.error && <div className="setup-error" role="alert">
+      <p>{t(job.error)}</p>
+      {job.error_clip && <p>{t("training_error_clip", job.error_clip)}</p>}
+    </div>}
+    {job.status === "queued" && <p className="small">{t("training_queued_hint")}</p>}
+    {(job.status === "running" || job.status === "stopping") && <Phases job={job} />}
+    {job.status === "running" && <p className="small">{t("training_running_hint")}</p>}
+    {job.status === "done" && <p>{t("training_done_hint")}</p>}
+    <Course job={job} open={active} />
+    <JobActions job={job} />
+  </article>;
+}
+
+/** The loss and the checkpoints. They matter while a training runs and are folded in afterwards. */
+function Course({ job: { losses, checkpoints }, open }: { job: Job; open: boolean }) {
+  const { t, language } = useI18n(), number = new Intl.NumberFormat(language);
+  if (losses.length < 2 && checkpoints.length === 0) return null;
+  return <details open={open}>
+    <summary>{t("training_course")}</summary>
+    <div className="training-course">
+      {losses.length > 1 && <LossChart points={losses} />}
+      {checkpoints.length > 0 && <p className="small">{t("training_checkpoints", checkpoints.map(step => number.format(step)).join(", "))}</p>}
+    </div>
+  </details>;
+}

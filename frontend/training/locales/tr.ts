@@ -2,7 +2,7 @@ import type { TrainingTexts } from "../i18n";
 
 export const tr: TrainingTexts = {
   workspace_training: "Eğitim",
-  training_intro: "Kayıtlar topla ve onları açıkla. Tamamlanan bir veri kümesiyle daha sonra bir modeli kendi sesinle eğitebilirsin. Her şey bu cihazda kalır.",
+  training_intro: "Kayıtlar topla ve onları açıkla. Tamamlanan bir veri kümesiyle bir modeli kendi sesinle eğitebilirsin. Her şey bu cihazda kalır.",
   training_dataset: "Veri kümesi",
   training_dataset_name: "Veri kümesinin adı",
   training_create: "Veri kümesi oluştur",

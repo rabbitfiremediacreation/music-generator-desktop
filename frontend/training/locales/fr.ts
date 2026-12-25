@@ -2,7 +2,7 @@ import type { TrainingTexts } from "../i18n";
 
 export const fr: TrainingTexts = {
   workspace_training: "Entraînement",
-  training_intro: "Rassemblez des enregistrements et décrivez-les. Un jeu de données terminé vous permettra plus tard d’entraîner un modèle sur votre son. Tout reste sur cet appareil.",
+  training_intro: "Rassemblez des enregistrements et décrivez-les. Un jeu de données terminé vous permet d’entraîner un modèle sur votre son. Tout reste sur cet appareil.",
   training_dataset: "Jeu de données",
   training_dataset_name: "Nom du jeu de données",
   training_create: "Créer le jeu de données",

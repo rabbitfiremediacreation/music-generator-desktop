@@ -2,7 +2,7 @@ import type { TrainingTexts } from "../i18n";
 
 export const uk: TrainingTexts = {
   workspace_training: "Навчання",
-  training_intro: "Збирайте записи й описуйте їх. На готовому наборі даних згодом можна навчити модель вашого звучання. Усе залишається на цьому пристрої.",
+  training_intro: "Збирайте записи й описуйте їх. На готовому наборі даних можна навчити модель вашого звучання. Усе залишається на цьому пристрої.",
   training_dataset: "Набір даних",
   training_dataset_name: "Назва набору даних",
   training_create: "Створити набір даних",

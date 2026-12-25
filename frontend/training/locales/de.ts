@@ -2,7 +2,7 @@ import type { TrainingTexts } from "../i18n";
 
 export const de: TrainingTexts = {
   workspace_training: "Training",
-  training_intro: "Sammle Aufnahmen und beschreibe sie. Mit einem fertigen Datensatz kannst du später ein Modell auf deinen Klang trainieren. Alles bleibt auf diesem Gerät.",
+  training_intro: "Sammle Aufnahmen und beschreibe sie. Mit einem fertigen Datensatz kannst du ein Modell auf deinen Klang trainieren. Alles bleibt auf diesem Gerät.",
   training_dataset: "Datensatz",
   training_dataset_name: "Name des Datensatzes",
   training_create: "Datensatz anlegen",

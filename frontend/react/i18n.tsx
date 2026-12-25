@@ -38,6 +38,7 @@ import "../mastering/low-end-i18n";
 import "../mastering/tiktok-i18n";
 import "../mastering/curve-i18n";
 import "../training/i18n";
+import "../training/jobs/i18n";
 import "../theme-image-i18n";
 import "../cybertek/i18n";
 import "../models-folder-i18n";

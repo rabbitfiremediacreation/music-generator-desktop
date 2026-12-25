@@ -2,7 +2,7 @@ import type { TrainingTexts } from "../i18n";
 
 export const it: TrainingTexts = {
   workspace_training: "Addestramento",
-  training_intro: "Raccogli registrazioni e descrivile. Con un set di dati completo potrai in seguito addestrare un modello sul tuo suono. Tutto resta su questo dispositivo.",
+  training_intro: "Raccogli registrazioni e descrivile. Con un set di dati completo puoi addestrare un modello sul tuo suono. Tutto resta su questo dispositivo.",
   training_dataset: "Set di dati",
   training_dataset_name: "Nome del set di dati",
   training_create: "Crea set di dati",
