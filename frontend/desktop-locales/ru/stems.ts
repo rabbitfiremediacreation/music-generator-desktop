@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "Удалить треск",
   stem_repair_dynamic_eq: "Динамическое эквалайзер",
   stem_de_ess_hint: "Подавление сибилянтов в реальном времени · 6,5 кГц · 0% — выкл.",
+  stem_detune_hint: "Высота тона · ±100 центов · 0 — без изменений · тайминг не меняется",
   stem_repair_time_hint: "Перетаскивайте для выбора временного промежутка или используйте видимое окно.",
   stem_repair_scope: "Применять к",
   stem_repair_scope_selection: "Выбор",

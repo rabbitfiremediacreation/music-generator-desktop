@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "Rimuovi i crepitii",
   stem_repair_dynamic_eq: "EQ dinamico",
   stem_de_ess_hint: "De-esser in tempo reale · 6,5 kHz · 0% disattivato",
+  stem_detune_hint: "Intonazione · ±100 cent · 0 invariato · il tempo non cambia",
   stem_repair_time_hint: "Trascina il selettore per scegliere un intervallo di tempo, oppure utilizza la finestra visibile.",
   stem_repair_scope: "Applicare a",
   stem_repair_scope_selection: "Selezione",

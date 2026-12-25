@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "Видалити потріскування",
   stem_repair_dynamic_eq: "Динамічний ЕQ",
   stem_de_ess_hint: "Придушення сибілянтів наживо · 6,5 кГц · 0% — вимкнено",
+  stem_detune_hint: "Висота тону · ±100 центів · 0 — без змін · таймінг не змінюється",
   stem_repair_time_hint: "Перетягніть курсор, щоб вибрати часовий проміжок, або скористайтеся видимим вікном.",
   stem_repair_scope: "Застосовуйте до",
   stem_repair_scope_selection: "Вибір",

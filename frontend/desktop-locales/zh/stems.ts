@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "去除噼啪声",
   stem_repair_dynamic_eq: "动态均衡器",
   stem_de_ess_hint: "实时齿音消除 · 6.5 kHz · 0% 为关闭",
+  stem_detune_hint: "音高 · ±100 音分 · 0 为不变 · 时间位置保持不变",
   stem_repair_time_hint: "拖动以选择时间范围，或直接使用可见的窗口。",
   stem_repair_scope: "適用於",
   stem_repair_scope_selection: "选择",

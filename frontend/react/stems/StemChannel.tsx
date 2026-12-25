@@ -1,6 +1,7 @@
 import { Switch } from "../../Switch";
 import { useId } from "react";
 import { compressorTuning, neutralFx, stemRole, type Track } from "../../stems";
+import { trackGroup } from "../../stem-groups";
 import { fxSlots, mapFxSlots, returnEnabled, type FxReturn, type FxSlots } from "../../stem-returns";
 import { useI18n } from "../i18n";
 import { MixerFader, MixerKnob, type Gesture } from "./MixerControls";
@@ -12,6 +13,7 @@ import type { TransportStore } from "./useStemTransport";
 
 const icons: Record<string, string> = { drums: "◉", bass: "♫", other: "≋", vocals: "♩", guitar: "♪", piano: "▥", instrumental: "≋" };
 const percent = (value: number) => `${Math.round(value)} %`;
+const cents = (value: number) => `${value > 0 ? "+" : ""}${Math.round(value)} ct`;
 
 export function StemChannel({ track, index, rate, duration, focused, audible, excluded, error, store, gesture, focus, change, reset, replace, repair, canRestore = false, remove, exportable = true, returns }: {
   track: Track; index: number; rate: number; duration: number; focused: boolean; audible: boolean; excluded: boolean; error?: string;
@@ -60,7 +62,11 @@ export function StemChannel({ track, index, rate, duration, focused, audible, ex
       <div className="mixer-channel-knobs">
         <MixerDynamics name={name} amount={fx.comp} legacyLimit={fx.limit} settings={fx.dynamics} gesture={gesture}
           changeSettings={dynamics => change({ fx: { ...fx, dynamics } })} />
-        <MixerTone name={name} fx={fx} rate={rate} gesture={gesture} change={fx => change({ fx })} extras />
+        <MixerTone name={name} fx={fx} rate={rate} gesture={gesture} change={fx => change({ fx })} extras>
+          {trackGroup(track.role) === "vocals" && <MixerKnob caption="DETUNE" label={`${name} · DETUNE`} title={t("stem_detune_hint")}
+            value={track.detune_cents ?? 0} min={-100} max={100} neutral={0} step={1} format={cents} gesture={gesture}
+            change={value => change({ detune_cents: value || undefined })} />}
+        </MixerTone>
         {activeSends.length > 0 && <div className="mixer-sends" role="group" aria-label={t("stem_fx_sends")}>
           {activeSends.map(slot => {
             const caption = `FX ${slot + 1}`;
