@@ -56,8 +56,8 @@ fn dispatch(engine: &Engine, arguments: &[OsString]) -> Result<()> {
 
 /// Check that `ace-train` starts and finds a graphics processor. This needs no weights.
 fn probe(engine: &Engine) -> Result<()> {
-    let device = accelerator::find()?;
     engine.check()?;
+    let device = accelerator::find()?;
     events::report(&Event::Probe {
         base: base::REVISION,
         device,

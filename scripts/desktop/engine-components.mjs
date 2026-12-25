@@ -5,7 +5,7 @@ import { files, hash, manifest, target } from "./native-build.mjs";
 function componentOf(relative) {
   const [entry] = relative.split("/");
   if (entry === ".gitkeep" || entry === "VERSION.desktop.json") return undefined;
-  if (["title", "magenta", "flash-mlx", "flash-runtime"].includes(entry)) return entry;
+  if (["title", "magenta", "flash-mlx", "flash-runtime", "training"].includes(entry)) return entry;
   if (entry === "yue2" || entry.startsWith("LICENSE-yue2")) return "yue2";
   if (entry === "providers") return "audio-cpp";
   if (["pytorch", "mimetic-synth", "text2midi"].includes(entry)) return "pytorch";
