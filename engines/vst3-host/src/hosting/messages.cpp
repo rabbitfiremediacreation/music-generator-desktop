@@ -1,11 +1,10 @@
 #include "hosting/messages.h"
 
 #include "hosting/problem.h"
+#include "hosting/process.h"
 
 #include <cstdint>
 #include <cstdlib>
-#include <fcntl.h>
-#include <unistd.h>
 
 namespace vst3host {
 namespace {
@@ -13,12 +12,6 @@ namespace {
 constexpr std::string_view digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 } // namespace
-
-int takeStandardOutput() {
-    const auto output = fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
-    dup2(STDERR_FILENO, STDOUT_FILENO);
-    return output;
-}
 
 void Messages::effect(const Effect& effect) {
     send({{"effect",
@@ -50,12 +43,9 @@ void Messages::send(const nlohmann::json& message) {
     // Names come from plug-ins and may contain broken UTF-8.
     const auto line = message.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
     const std::lock_guard lock(mutex_);
-    for (size_t sent = 0; sent < line.size();) {
-        const auto count = write(output_, line.data() + sent, line.size() - sent);
-        if (count < 0 && errno != EINTR)
-            std::_Exit(EXIT_FAILURE);
-        sent += count > 0 ? static_cast<size_t>(count) : 0;
-    }
+    std::fwrite(line.data(), 1, line.size(), output_);
+    if (std::fflush(output_) != 0)
+        endProcess(EXIT_FAILURE);
 }
 
 PluginId readPluginId(const nlohmann::json& value) { return {value.at("bundle"), value.at("class_id")}; }

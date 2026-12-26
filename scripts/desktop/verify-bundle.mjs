@@ -28,6 +28,7 @@ import { trainingFolder, verifyTraining } from "./prepare-training.mjs";
 import { verifyFlashRuntime } from "./prepare-flash-runtime.mjs";
 import { shipsFlash } from "./engine-recipes.mjs";
 import { flashModels, verifyFlashBoundary } from "./flash-boundary.mjs";
+import { verifyVst3Folder } from "./vst3-host.mjs";
 
 function startupLocation(app) {
   return JSON.parse(execFileSync(app, ["--startup-location-probe"], { encoding: "utf8", timeout: 15000 }));
@@ -211,6 +212,7 @@ try {
   if (platform === "windows") {
     assert(await exists(path.join(path.dirname(app), "music-generator-mcp.exe")), "MCP stdio bridge is missing");
     assert(await exists(path.join(path.dirname(app), "WebView2/msedgewebview2.exe")), "Fixed WebView2 is missing");
+    await verifyVst3Folder(path.join(path.dirname(app), "vst3-host"));
     for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"]) {
       assert(await exists(path.join(engine, dll)), `Engine runtime ${dll} is missing`);
     }
@@ -321,6 +323,7 @@ try {
       assert(!await exists(path.join(installDir, "music-generator.exe")), "MSI uninstall left the application behind");
       assert(!await exists(path.join(installDir, "engine/mp3-codec.exe")), "MSI uninstall left shared helpers behind");
       assert(!await exists(path.join(installDir, "WebView2/msedgewebview2.exe")), "MSI uninstall left WebView2 behind");
+      assert(!await exists(path.join(installDir, "vst3-host/vst3-host.exe")), "MSI uninstall left the VST 3 host behind");
     }
     if (mounted) await run("hdiutil", ["detach", mount]);
   } finally {

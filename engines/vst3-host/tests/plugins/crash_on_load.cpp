@@ -1,9 +1,9 @@
-#include <public.sdk/source/main/pluginfactory.h>
+#include "misbehave.h"
 
-#include <csignal>
+#include <public.sdk/source/main/pluginfactory.h>
 
 // Crashes as soon as a host asks for its content.
 SMTG_EXPORT_SYMBOL Steinberg::IPluginFactory* PLUGIN_API GetPluginFactory() {
-    std::raise(SIGSEGV);
+    crash();
     return nullptr;
 }

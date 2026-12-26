@@ -100,8 +100,8 @@ pub fn render(
     let request = Request::Render {
         plugin: job.plugin,
         state: job.state,
-        input: &file_path(0),
-        output: &file_path(1),
+        input: &file_path(0, job.input),
+        output: &file_path(1, job.output),
         timing: job.timing,
     };
     let result = Worker::start(&request, &[&input, &output], job.patience).and_then(|worker| {

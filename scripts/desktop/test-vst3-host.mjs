@@ -1,5 +1,6 @@
 // Builds the VST 3 host and checks it, up to its use from a sandboxed app. Opens no window on the
-// screen and plays no sound. macOS on Apple Silicon only.
+// screen and plays no sound. macOS on Apple Silicon only,
+// see test-vst3-host-windows.mjs for Windows.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { cp, mkdtemp, rm } from "node:fs/promises";
@@ -8,7 +9,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { root, run } from "./native-build.mjs";
 import { vst3Cache } from "./prepare-vst3-sdk.mjs";
-import { vst3Build } from "./vst3-host.mjs";
+import { askVst3Host as ask, vst3Build, vst3Output } from "./vst3-host.mjs";
 import { buildTestApp, runTestApp, signAdHoc, testApp, testPlugins, testProgram } from "./vst3-test-app.mjs";
 
 const contents = path.join(testApp, "Contents/XPCServices");
@@ -49,22 +50,13 @@ async function checkLostService(plugins) {
   assert.equal(last, "all checks passed");
 }
 
-/** Run one job directly, without app and service, and return the messages of the host. */
-async function ask(host, request, env = {}) {
-  const child = spawn(host, { stdio: ["pipe", "pipe", "ignore"], env: { ...process.env, ...env } });
-  child.stdin.write(JSON.stringify(request) + "\n");
-  let answer = "";
-  for await (const text of child.stdout) answer += text;
-  return answer;
-}
-
 /** Plug-ins in the folder of the user are found without naming it, and only once if it is named. */
 async function checkUsualFolders(plugins, work) {
   const home = path.join(work, "home"), folder = path.join(home, "Library/Audio/Plug-Ins/VST3");
   await cp(path.join(plugins, "adelay.vst3"), path.join(folder, "Vendor/adelay.vst3"), { recursive: true });
   for (const folders of [[], [folder]]) {
     const request = { scan: { folders, seconds_per_bundle: 10 } };
-    const answer = await ask(path.join(vst3Build, "src/vst3-host"), request, { CFFIXED_USER_HOME: home });
+    const answer = await ask(path.join(vst3Output, "vst3-host"), request, { CFFIXED_USER_HOME: home });
     assert.equal(answer.match(/"name":"ADelay"/g)?.length, 1);
   }
   console.log("ok  plug-ins in the usual folder of the user are found, each once");
@@ -74,7 +66,7 @@ async function checkUsualFolders(plugins, work) {
 async function checkLibraryValidation(plugins, work) {
   const host = path.join(work, "vst3-host");
   const request = { inspect: { bundle: path.join(plugins, "test-effects.vst3") } };
-  await cp(path.join(vst3Build, "src/vst3-host"), host);
+  await cp(path.join(vst3Output, "vst3-host"), host);
   const entitlements = path.join(root, "engines/vst3-host/src/service/Host.entitlements");
   await signAdHoc(host, ["--entitlements", entitlements]);
   assert.match(await ask(host, request), /"effect"/);

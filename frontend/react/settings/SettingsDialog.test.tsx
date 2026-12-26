@@ -72,8 +72,8 @@ it("turns on LoRA training in Labs on macOS and says what is untested", async ()
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_training: true }));
 });
 
-it("turns on VST 3 effects in Labs on macOS", async () => {
-  render(view());
+it.each(["macos", "windows"])("turns on VST 3 effects in Labs on %s", async platform => {
+  render(view(true, undefined, undefined, platform));
   await screen.findByRole("spinbutton");
   goTo("labs");
   const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_vst3") });
@@ -89,7 +89,7 @@ it.each(["windows", "linux"])("turns on support for older graphics cards in Labs
   await screen.findByRole("spinbutton");
   goTo("labs");
   expect(screen.queryByRole("switch", { name: t("labs_training") })).toBeNull();
-  expect(screen.queryByRole("switch", { name: t("labs_vst3") })).toBeNull();
+  expect(!!screen.queryByRole("switch", { name: t("labs_vst3") })).toBe(platform === "windows");
   const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_older_gpus") });
   expect(toggle.checked).toBe(false);
   fireEvent.click(toggle);

@@ -28,6 +28,7 @@ src-tauri/resources/WebView2/
 src-tauri/resources/desktop-utilities/
 src-tauri/resources/cover-art/
 src-tauri/resources/labs/
+src-tauri/resources/vst3-host/
 
 # Native / CMake build output
 build/

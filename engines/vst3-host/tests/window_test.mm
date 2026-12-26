@@ -2,18 +2,16 @@
 #include "plugins/effect_ids.h"
 #include "support.h"
 
+#include "hosting/audio_output.h"
+#include "hosting/edit_session.h"
+#include "hosting/editor_window.h"
 #include "hosting/preview.h"
 #include "mac/application.h"
-#include "mac/audio_output.h"
-#include "mac/edit_session.h"
-#include "mac/editor_window.h"
 
 #import <AppKit/AppKit.h>
 
-#include <fcntl.h>
 #include <sstream>
 #include <thread>
-#include <unistd.h>
 
 using namespace vst3host;
 using nlohmann::json;
@@ -99,7 +97,7 @@ TEST("a session reports changes soon and once more when the user closes the wind
     const TemporaryFolder folder;
     write(folder.file("loop.wav"), noise(4800));
     const auto plugin = openEffect("test-effects", "Delayed Gain");
-    const auto output = open(folder.file("messages").c_str(), O_CREAT | O_WRONLY, 0600);
+    auto* const output = std::fopen(folder.file("messages").c_str(), "wb");
     Messages messages(output);
     __block NSWindow* window = nil;
     after(0.2, ^{
@@ -111,7 +109,7 @@ TEST("a session reports changes soon and once more when the user closes the wind
     after(1.0, ^{ moveSlider(window.contentView, 0.25); });
     after(1.05, ^{ [window close]; });
     edit(*plugin, {folder.file("loop.wav"), "Session", true}, false, messages);
-    close(output);
+    std::fclose(output);
     const auto states = statesIn(folder.file("messages"));
     CHECK(window != nil && states.size() == 2);
     CHECK(gainIn(states[0]) == 0.5 && gainIn(states[1]) == 0.25);
@@ -121,7 +119,7 @@ TEST("a session can be closed while a dialog of the plug-in is open") {
     const TemporaryFolder folder;
     write(folder.file("loop.wav"), noise(4800));
     const auto plugin = openEffect("test-effects", "Delayed Gain");
-    const auto output = open(folder.file("messages").c_str(), O_CREAT | O_WRONLY, 0600);
+    auto* const output = std::fopen(folder.file("messages").c_str(), "wb");
     Messages messages(output);
     std::atomic<bool> close{false};
     __block bool dialogClosed = false;
@@ -135,7 +133,7 @@ TEST("a session can be closed while a dialog of the plug-in is open") {
     });
     edit(*plugin, {folder.file("loop.wav"), "Session", true}, close, messages);
     user.join();
-    ::close(output);
+    std::fclose(output);
     CHECK(dialogClosed && statesIn(folder.file("messages")).size() == 1);
 }
 

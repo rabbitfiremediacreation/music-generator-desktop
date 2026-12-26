@@ -15,7 +15,7 @@
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
 | TikTok-Optimierung | Aus, Volles Stereo, Höhen in Mono oder Ganz mono, Vorgabe Aus. Lässt weg, was eine zweite Kodierung metallisch macht, siehe [TikTok-Optimierung](#tiktok-optimierung) |
 | Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
-| VST3-Effekt | Ein eigenes Plug-in, nur auf Macs mit Apple Silicon und mit dem Schalter unter **Einstellungen → Labs**, siehe [VST3-Effekt](#vst3-effekt) |
+| VST3-Effekt | Ein eigenes Plug-in, nur auf Macs mit Apple Silicon und unter Windows x64, mit dem Schalter unter **Einstellungen → Labs**, siehe [VST3-Effekt](#vst3-effekt) |
 
 Während der Arbeit zeigt der Dialog den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent.
 
@@ -444,7 +444,7 @@ Alle Werte sind Richtwerte der App. TikTok nennt weder ein Lautheitsziel noch ei
 
 ### VST3-Effekt
 
-Labs: Bisher nur mit Beispiel-Plug-ins geprüft, noch mit keinem gekauften. Der Schalter **VST3-Effekte im Mastering** ist standardmäßig aus. Dann startet kein Dienst und keine Suche, und der Dialog zeigt den Bereich nur, wenn der letzte Master des Songs einen Effekt hatte.
+Labs: Bisher nur mit Beispiel-Plug-ins geprüft, noch mit keinem gekauften. Unter Windows sind Fenster und Ton noch an keinem echten Rechner geprüft. Der Schalter **VST3-Effekte im Mastering** ist standardmäßig aus. Dann startet kein Dienst und keine Suche, und der Dialog zeigt den Bereich nur, wenn der letzte Master des Songs einen Effekt hatte.
 
 1. **Nach Effekten suchen** lädt jedes VST3-Plug-in der üblichen Ordner kurz und merkt sich das Ergebnis in `effects.json` neben der Datenbank. Nutzbar sind Effekte mit Stereo-Eingang und Stereo-Ausgang, keine Instrumente. Was abstürzt oder nach 30 Sekunden noch lädt, steht mit Grund unter **Nicht nutzbare Plug-ins**. **Erneut prüfen** lädt nur dieses eine und wartet beliebig lange, zum Beispiel auf eine Lizenzabfrage.
 2. **Fenster öffnen** zeigt die Oberfläche des Plug-ins und spielt die lautesten 20 Sekunden in Schleife, so geformt, wie der Effekt sie beim Mastern bekommt. Lautheit und Limiter fehlen darin. Solange das Fenster offen ist, sind die übrigen Einstellungen gesperrt. Die Einstellungen des Plug-ins gehen laufend an den Dialog, auch wenn es danach abstürzt.
@@ -476,7 +476,7 @@ Die normalen Tests verwenden synthetische Signale und keine Modelle. `track_test
 
 Zu den [Zielkurven](#zielkurven) prüft `style/tests.rs` Form und Verschiebung der Kurven und die Erkennung, auch in Kyrillisch, Japanisch und Chinesisch, mit Teilwörtern wie „rapped“, mit Verneinungen wie „ohne Rock, nur Pop“ und Feld für Feld. Für jedes Paar von Genres verschiedener Stilrichtungen in lateinischer, chinesischer und japanischer Schrift prüft es, dass eine Verneinung an jedem Satzzeichen endet und ein zusammengesetztes Genre ganz aufhebt, davor wie dahinter. `balance_tests.rs` misst weißes Rauschen (3 dB mehr je Oktave, alle Bänder vorhanden) und prüft, dass ein Song genau auf der Kurve seiner Stilrichtung mit „Ausgewogen“ bei 0, 50 und 100 % unverändert bleibt. Durch die echte Messung bei 44,1 und 48 kHz bleibt eine gemessene Kurve als ihr eigenes Ziel unverändert, und ein synthetischer Song auf seiner Kurve bekommt nur einen Rest der Luft unter 0,1 dB. Außerdem prüft es, dass die Stilstärke einen Song auf seiner Kurve mit keinem Preset ändert, dass Neutral bei jeder Stärke wie bisher misst und korrigiert, dass jede Kombination aus Preset, Stilrichtung und Stärke in 1-%-Schritten in den Grenzen des Presets plus Spielraum bleibt, dass eine höhere Stärke kein Band und auch Präsenz und Luft zusammen nicht weniger bewegt, an zufälligen Spektren und an einem Raster dort, wo die Präsenz zu wirken beginnt, und dass Stilrichtungen nur die Bänder unterhalb der halben Abtastrate verschieben. `track_tests.rs` prüft dasselbe für die Grenzen der Spurvorschläge, auch nach dem Runden, und dass ausgeschaltete Bänder wie die der Bassspur bei jeder Stilrichtung und Stärke aus bleiben. `jobs/master/tests.rs` prüft, dass das Ergebnis den erkannten Stil nennt, während die gespeicherte Wahl „Automatisch“ bleibt.
 
-`npm run test:vst3-mastering` mastert auf Macs mit Apple Silicon durch den echten [VST-3-Host](../engines/vst3-host/README.md), aus einem Bündel mit den Rechten der App, ohne Fenster und Ton. Die normalen Tests in `effect/tests.rs` ersetzen den Host.
+`npm run test:vst3-mastering` mastert auf Macs mit Apple Silicon und unter Windows x64 durch den echten [VST-3-Host](../engines/vst3-host/README.md), ohne Fenster und Ton. Auf dem Mac laufen die Tests aus einem Bündel mit den Rechten der App. Die normalen Tests in `effect/tests.rs` ersetzen den Host.
 
 ```sh
 MUSIC_STEM_QA=/path/to/stem-fixtures MUSIC_STEM_QA_RESOURCES=/path/to/resources \

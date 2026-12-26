@@ -7,7 +7,6 @@
 #include <mach-o/dyld.h>
 #include <poll.h>
 #include <spawn.h>
-#include <sstream>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -79,14 +78,6 @@ bool readAll(int reader, Clock::time_point deadline, std::string& text) {
     }
 }
 
-std::vector<std::string> split(const std::string& text) {
-    std::vector<std::string> lines;
-    std::istringstream stream(text);
-    for (std::string line; std::getline(stream, line);)
-        lines.push_back(line);
-    return lines;
-}
-
 } // namespace
 
 ChildResult runChild(const std::string& request, std::chrono::milliseconds limit) {
@@ -104,10 +95,9 @@ ChildResult runChild(const std::string& request, std::chrono::milliseconds limit
     }
     if (!inTime)
         return {ChildResult::End::timedOut, {}};
-    auto lines = split(text);
     // The child always answers. One without an answer was ended by the plug-in.
-    const auto answered = WIFEXITED(status) && !lines.empty();
-    return {answered ? ChildResult::End::finished : ChildResult::End::crashed, std::move(lines)};
+    const auto answered = WIFEXITED(status) && !text.empty();
+    return {answered ? ChildResult::End::finished : ChildResult::End::crashed, std::move(text)};
 }
 
 } // namespace vst3host

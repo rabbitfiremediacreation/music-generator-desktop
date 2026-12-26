@@ -1,10 +1,10 @@
-#include "mac/edit_session.h"
+#include "hosting/edit_session.h"
 
+#include "hosting/audio_output.h"
+#include "hosting/editor_window.h"
 #include "hosting/loading_signal.h"
 #include "hosting/main_loop.h"
 #include "hosting/preview.h"
-#include "mac/audio_output.h"
-#include "mac/editor_window.h"
 
 #include <optional>
 

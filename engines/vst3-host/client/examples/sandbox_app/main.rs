@@ -1,5 +1,5 @@
-//! A small app with the sandbox of the real one. `scripts/desktop/test-vst3-host.mjs` builds its
-//! bundle and runs it.
+//! A small app with the sandbox of the real one, or without one on Windows.
+//! `scripts/desktop/test-vst3-host.mjs` and `test-vst3-host-windows.mjs` build and run it.
 
 mod audio;
 mod checks;
@@ -20,8 +20,16 @@ fn main() {
 }
 
 /// The folder of this app in its container.
+#[cfg(target_os = "macos")]
 fn home() -> PathBuf {
     std::env::var_os("HOME")
         .expect("macOS sets the home folder")
         .into()
+}
+
+/// The folder with this app.
+#[cfg(not(target_os = "macos"))]
+fn home() -> PathBuf {
+    let program = std::env::current_exe().expect("the app has a path");
+    program.parent().expect("the app lies in a folder").into()
 }

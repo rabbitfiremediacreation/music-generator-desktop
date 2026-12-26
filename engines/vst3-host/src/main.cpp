@@ -1,11 +1,11 @@
+#include "hosting/edit_session.h"
 #include "hosting/loading_signal.h"
 #include "hosting/messages.h"
 #include "hosting/problem.h"
+#include "hosting/process.h"
 #include "hosting/render.h"
 #include "hosting/scan.h"
 #include "hosting/stop_watcher.h"
-#include "mac/application.h"
-#include "mac/edit_session.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -76,9 +76,8 @@ void run(const json& request, Messages& messages) {
 
 } // namespace
 
-/// Ends without the cleanup of a normal exit, where the code of loaded plug-ins tends to crash.
 int main() {
-    Messages messages(takeStandardOutput());
+    Messages messages(prepareProcess());
     std::string line;
     std::getline(std::cin, line);
     watchInput([] { closeRequested = true; });
@@ -87,10 +86,10 @@ int main() {
         messages.finished();
     } catch (const Problem& problem) {
         messages.error(problem.kind, problem.what());
-        std::_Exit(EXIT_FAILURE);
+        endProcess(EXIT_FAILURE);
     } catch (const std::exception& problem) {
         messages.error(problem::internal, problem.what());
-        std::_Exit(EXIT_FAILURE);
+        endProcess(EXIT_FAILURE);
     }
-    std::_Exit(EXIT_SUCCESS);
+    endProcess(EXIT_SUCCESS);
 }
