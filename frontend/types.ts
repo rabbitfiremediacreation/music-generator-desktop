@@ -176,7 +176,8 @@ export interface Bootstrap {
   manifest: { version: number; base_url: string; models: Model[] };
 }
 export interface SetupRequest { lm: string; xl: boolean; models_dir: string; songs_dir: string }
-export interface DownloadProgress { file: string; phase: "downloading" | "verifying" | "installing"; downloaded: number; total: number; bytes_per_second: number }
+/** `file` names the current file. With several `files` it is only one of them. */
+export interface DownloadProgress { file: string; files: number; phase: "downloading" | "verifying" | "installing"; downloaded: number; total: number; bytes_per_second: number }
 
 export type SongPhase = "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
 export type TrainingPhase = "training_prepare" | "training_cache" | "training_train";

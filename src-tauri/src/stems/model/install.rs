@@ -95,24 +95,17 @@ async fn install_revision(
     let mut verifier = ModelVerifier::open(&state.db.root);
     let client = download::client()?;
     let files = profile.files(pin, &artifact)?;
-    let total = files.iter().map(|file| file.bytes).sum();
-    let mut downloaded = 0;
     for file in &files {
-        let report = |update: DownloadProgress| {
-            progress(DownloadProgress {
-                file: artifact.file.clone(),
-                phase: update.phase,
-                total,
-                downloaded: downloaded + update.downloaded,
-                bytes_per_second: update.bytes_per_second,
-            })
-        };
+        let specification = [file.specification()];
+        download::announce(&file.folder(models), &specification, &verifier, &progress);
+    }
+    for file in &files {
         let target = file.checked_path(models)?;
         let folder = file.folder(models);
         std::fs::create_dir_all(&folder)?;
         let specification = file.specification();
         if target.exists() {
-            match download::verify_model(&target, &specification, &mut verifier, cancel, &report)
+            match download::verify_model(&target, &specification, &mut verifier, cancel, &progress)
                 .await
             {
                 Ok(()) => {}
@@ -144,7 +137,7 @@ async fn install_revision(
             &specification,
             &mut verifier,
             cancel,
-            report,
+            &progress,
         )
         .await
         .map_err(|error| {
@@ -154,7 +147,6 @@ async fn install_revision(
                 hub::download_error(error)
             }
         })?;
-        downloaded += file.bytes;
     }
     let configuration = files[0].checked_path(models)?;
     if !profile.is_mega53() {

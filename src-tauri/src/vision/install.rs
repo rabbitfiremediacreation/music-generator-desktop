@@ -64,6 +64,7 @@ pub(super) async fn install(
         download::ensure_space(&root, status.download_bytes + 64 * 1024 * 1024)?;
     }
     let client = download::client()?;
+    download::announce(&root, pin.files(), &verifier, &progress);
     for model in pin.files() {
         let url = format!(
             "https://huggingface.co/{}/resolve/{}/{}",

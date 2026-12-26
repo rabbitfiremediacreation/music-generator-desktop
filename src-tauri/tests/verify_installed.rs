@@ -171,7 +171,8 @@ async fn cancellation_keeps_finished_files_for_the_next_attempt() {
     let cancel = CancellationToken::new();
     let error = library
         .verify(&target, &cancel, |update| {
-            if update.file == files[1] {
+            // Without any bytes the file is only announced, its check has not started yet.
+            if update.file == files[1] && update.downloaded > 0 {
                 cancel.cancel();
             }
         })

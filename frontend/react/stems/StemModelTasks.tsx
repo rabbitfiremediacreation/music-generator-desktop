@@ -1,3 +1,4 @@
+import { downloadName } from "../../download-progress";
 import { samePin, stemApi, type StemCatalog, type StemProfile } from "../../stems";
 import { useI18n } from "../i18n";
 import type { StemModelManager } from "./useStemModelManager";
@@ -32,7 +33,7 @@ export function StemTransferProgress({ manager }: { manager: StemModelManager })
   return <div className="installed-models-progress">
     <progress max={progress ? Math.max(1, progress.total) : undefined} value={progress?.downloaded} aria-label={t("picker_download")} />
     <p className="small" role="status">{name} · {t(progress ? `stem_${progress.phase}` : "stem_installing")}
-      {progress && ` · ${progress.file} · ${mib(progress.downloaded)} / ${mib(progress.total)}${speed}`}</p>
+      {progress && ` · ${downloadName(progress, t)} · ${mib(progress.downloaded)} / ${mib(progress.total)}${speed}`}</p>
     <button type="button" className="sek" onClick={() => void stemApi.pause(transfer)}>{t("stem_pause")}</button>
   </div>;
 }

@@ -4,6 +4,7 @@ import "../desktop-i18n";
 import "../stems-i18n";
 import "../stems-locales";
 import "../download-format-i18n";
+import "../download-i18n";
 import "../setup-i18n";
 import "../cuda-setup-i18n";
 import "../model-i18n";

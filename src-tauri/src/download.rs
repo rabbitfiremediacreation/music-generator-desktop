@@ -8,7 +8,6 @@ use reqwest::{
     header::{CONTENT_RANGE, RANGE},
     RequestBuilder, StatusCode,
 };
-use serde::Serialize;
 use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant},
@@ -16,17 +15,33 @@ use std::{
 use tokio::io::AsyncWriteExt;
 use tokio_util::sync::CancellationToken;
 
+mod announce;
 mod events;
+mod overall;
 pub(crate) mod queue;
+pub(crate) use announce::announce;
 pub(crate) use events::ProgressEvents;
 
-#[derive(Clone, Serialize)]
+/// State of a single file.
 pub struct DownloadProgress {
     pub file: String,
     pub phase: &'static str,
     pub downloaded: u64,
     pub total: u64,
     pub bytes_per_second: u64,
+}
+
+impl DownloadProgress {
+    /// The file is checked and needs no more work, also if another operation finished it.
+    pub(crate) fn complete(file: &str, bytes: u64) -> Self {
+        Self {
+            file: file.into(),
+            phase: "verifying",
+            downloaded: bytes,
+            total: bytes,
+            bytes_per_second: 0,
+        }
+    }
 }
 
 pub(crate) fn client() -> Result<reqwest::Client> {
@@ -204,6 +219,12 @@ pub(crate) async fn fetch(
         .await
     }
     .await;
+    if result.is_ok() {
+        progress(DownloadProgress::complete(
+            &model.file,
+            model.estimated_bytes,
+        ));
+    }
     task.finish(&result);
     result
 }

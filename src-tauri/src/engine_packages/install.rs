@@ -58,7 +58,9 @@ pub(super) async fn publish_archive(
 ) -> Result<()> {
     if let Some(file) = file {
         progress(installing(&package.file));
-        install_archive(package, data, file, cancel).await
+        install_archive(package, data, file, cancel).await?;
+        progress(DownloadProgress::complete(&package.file, package.bytes));
+        Ok(())
     } else {
         remove_legacy_pytorch(package, data);
         Ok(())

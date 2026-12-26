@@ -69,6 +69,10 @@ impl Layout {
     pub fn runtime(&self) -> PathBuf {
         self.runtimes.join(release::VERSION)
     }
+    /// Archives of the programs until they are unpacked.
+    pub fn downloads(&self) -> PathBuf {
+        self.runtime().join("downloads")
+    }
     pub fn create_runtime(&self) -> io::Result<()> {
         if self.is_short() {
             short_folder::claim(&self.runtimes)?;

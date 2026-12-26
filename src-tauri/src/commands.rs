@@ -202,17 +202,17 @@ pub async fn install_cuda_runtime(
         if status.state != "runtime_missing" {
             return Ok(status);
         }
+        let progress = crate::download::ProgressEvents::new(&app, "cuda-progress");
         crate::cuda_runtime::install(
             &state,
             transfer.cancellation(),
-            |progress| {
-                let _ = app.emit("cuda-progress", progress);
-            },
+            |update| progress.report(update),
             |stage| {
                 let _ = app.emit("cuda-stage", stage);
             },
         )
         .await?;
+        drop(progress);
         let _ = app.emit("cuda-stage", "checking");
         let result = tauri::async_runtime::spawn_blocking(move || {
             let resources = state.ace_resources();

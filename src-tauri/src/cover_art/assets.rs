@@ -85,6 +85,22 @@ impl<'a, F: Fn(DownloadProgress)> Work<'a, F> {
         })
     }
 
+    /// The engine for macOS ships with the app, all others are downloads.
+    pub(super) fn announce(&self, resources: &Path) {
+        let manifest = manifest();
+        let missing = engines()
+            .iter()
+            .map(|(platform, _)| *platform)
+            .filter(|platform| {
+                *platform != "macos" && !executable(self.root, resources, platform).is_file()
+            });
+        let files = missing
+            .map(|platform| &manifest.engines[platform])
+            .chain([&manifest.model.file]);
+        let verifier = ModelVerifier::open(self.root);
+        download::announce(self.root, files, &verifier, &self.progress);
+    }
+
     pub(super) async fn model(&self) -> Result<PathBuf> {
         let model = &manifest().model;
         let path = self.root.join(&model.file.file);
