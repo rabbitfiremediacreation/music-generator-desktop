@@ -314,6 +314,16 @@ it("announces cancellation, preserves selections and allows a translated retry",
   expect(requests[1][1]).toEqual(requests[0][1]);
 });
 
+it.each([
+  ["Apple Silicon", { platform: "macos", gpu: "Apple M2" }, "Empfohlen: 1.7B. Passt zu deinem Arbeitsspeicher (16 GiB)."],
+  ["an NVIDIA card", { platform: "windows", gpu: "NVIDIA GeForce RTX 4060", vram_bytes: 8 * 1024 ** 3 }, "Empfohlen: 1.7B. Passt zu deinem Grafikspeicher (8 GiB) und Arbeitsspeicher (16 GiB)."],
+  ["integrated graphics", { platform: "windows", gpu: "AMD Radeon 780M", integrated_gpu: true, recommended_lm: "0.6B" }, "Empfohlen: 0.6B. Kleinste Auswahl, weil kein eigener Grafikspeicher zum Rechnen gefunden wurde."],
+])("gives the reason for the recommended language model on %s", async (_, hardware, text) => {
+  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, cpu_only: false, ...hardware } });
+  await next();
+  expect(await screen.findByText(text)).toBeVisible();
+});
+
 it.each([true, false])("explains integrated graphics only when the GPU shares the RAM: %s", async integrated_gpu => {
   const ready = vi.fn();
   mount({ ...setupFixture, hardware: { ...setupFixture.hardware, platform: "windows", gpu: "AMD Radeon 780M", cpu_only: false, integrated_gpu } }, ready);

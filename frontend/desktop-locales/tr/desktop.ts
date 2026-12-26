@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "Kapak modeli yüklendi",
   cover_art_cancel: "Kapak oluşturmayı iptal et",
   settings_page_cover_art: "Kapak görselleri",
-  settings_description_cover_art: "Yerel kapak modelini yönetin ve kitaplığınızdaki eksik kapakları oluşturun.",
   cover_art_download_size: "512 × 512 PNG · yaklaşık 1 GB indirme",
   cover_art_failed: "Kapak resmi oluşturulamadı",
   cover_art_image: "Oluşturulan kapak görseli",

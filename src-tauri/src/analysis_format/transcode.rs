@@ -21,12 +21,19 @@ const MAX_CHANNELS: usize = 2;
 /// Symphonia reports an M4A cut off before its trailing index as unsupported.
 const MISSING_MP4_INDEX: &str = "isomp4: missing moov atom";
 
-/// Whether the content is a FLAC, MP4 or Ogg container, whatever the file is called.
+/// Whether the content is a FLAC, MP4, Ogg or AIFF container, whatever the file is called.
 pub(super) fn is_container(data: &[u8]) -> bool {
-    data.starts_with(b"fLaC") || data.starts_with(b"OggS") || data.get(4..8) == Some(b"ftyp")
+    data.starts_with(b"fLaC")
+        || data.starts_with(b"OggS")
+        || data.get(4..8) == Some(b"ftyp")
+        || is_aiff(data)
 }
 
-/// Decode FLAC, M4A (AAC-LC/ALAC) or Ogg Vorbis to 16-bit WAV in memory.
+fn is_aiff(data: &[u8]) -> bool {
+    data.starts_with(b"FORM") && matches!(data.get(8..12), Some(b"AIFF" | b"AIFC"))
+}
+
+/// Decode FLAC, M4A (AAC-LC/ALAC), Ogg Vorbis or AIFF (PCM) to 16-bit WAV in memory.
 /// The sample rate stays as recorded because ace-server resamples to 48 kHz itself.
 pub(super) fn to_wav(data: Vec<u8>) -> Result<Vec<u8>> {
     to_wav_within(data, MAX_PCM_BYTES)

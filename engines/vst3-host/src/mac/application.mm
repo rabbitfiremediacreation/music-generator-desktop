@@ -1,5 +1,7 @@
 #include "mac/application.h"
 
+#include "hosting/process.h"
+
 #import <AppKit/AppKit.h>
 
 namespace vst3host {

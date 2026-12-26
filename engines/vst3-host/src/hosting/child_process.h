@@ -2,7 +2,6 @@
 
 #include <chrono>
 #include <string>
-#include <vector>
 
 namespace vst3host {
 
@@ -10,8 +9,8 @@ namespace vst3host {
 struct ChildResult {
     enum class End { finished, crashed, timedOut };
     End end;
-    /// The lines the child wrote.
-    std::vector<std::string> lines;
+    /// What the child wrote.
+    std::string output;
 };
 
 /// Start this program again with one line of input and wait for it, but not longer than the limit.

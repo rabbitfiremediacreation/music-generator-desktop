@@ -6,6 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstdio>
 #include <mutex>
 #include <string>
 
@@ -14,7 +15,7 @@ namespace vst3host {
 /// Writes messages to the app, one JSON value per line. Safe to use from several threads.
 class Messages {
 public:
-    explicit Messages(int output) : output_(output) {}
+    explicit Messages(std::FILE* output) : output_(output) {}
 
     void effect(const Effect& effect);
     void failed(const std::string& bundle, const std::string& problem, const std::string& detail);
@@ -35,12 +36,9 @@ public:
     void send(const nlohmann::json& message);
 
 private:
-    int output_;
+    std::FILE* output_;
     std::mutex mutex_;
 };
-
-/// Keep the standard output for messages. What a plug-in prints goes to the error output instead.
-int takeStandardOutput();
 
 PluginId readPluginId(const nlohmann::json& value);
 /// Tempo and start of the audio in the song.

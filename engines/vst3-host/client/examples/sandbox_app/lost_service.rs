@@ -3,6 +3,7 @@ use std::{path::PathBuf, time::Duration};
 use vst3_host_client::{render, scan, Failure, Render, Scan, Timing};
 
 /// Start a job that never ends and wait until the script has ended the service. Then try again.
+/// On Windows the script ends this app instead, and looks what is left of the job.
 pub fn run(plugins: PathBuf) {
     let search = || {
         let folders = [plugins.join("test-effects.vst3")];

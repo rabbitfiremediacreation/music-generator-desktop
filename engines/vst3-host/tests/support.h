@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-/// A folder for the files of one test, deleted at the end.
+/// A folder for the files of one test, deleted at the end. Its name is not plain ASCII.
 class TemporaryFolder {
 public:
     TemporaryFolder();
