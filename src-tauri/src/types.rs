@@ -55,6 +55,8 @@ pub struct Settings {
     pub labs_training: bool,
     /// Whether masters may use VST 3 effects.
     pub labs_vst3: bool,
+    /// Whether Flash songs offer a sheet with lyrics and chords.
+    pub labs_chord_sheet: bool,
     pub vision_enabled: bool,
     pub cpu_iteration_behavior: CpuIterationBehavior,
     pub stem_engine: StemEngine,
@@ -91,6 +93,7 @@ impl Default for Settings {
             labs_acemusic_cpp: false,
             labs_training: false,
             labs_vst3: false,
+            labs_chord_sheet: false,
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
             stem_engine: StemEngine::Pytorch,

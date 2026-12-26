@@ -1,4 +1,4 @@
-use super::{arrange, Note, Problem, Score};
+use super::{arrange, key::Key, sheet::SheetSection, Note, Problem, Score};
 use midly::{MetaMessage, MidiMessage, Smf, TrackEventKind};
 
 const HEADER: &str = "X:1\nT:\nM:4/4\nL:1/8\nQ:1/4=120\nV: Vocal clef=treble name=\"Vocal Melody\"\nV: Ins clef=treble\nK:D\n";
@@ -340,4 +340,57 @@ fn a_hyphen_in_an_annotation_is_not_the_tie() {
     let repeated = arrange(&text, &[0, 0, 1]).unwrap();
     let sections = "% a\nC8\"^let-ring\"|\n% a\nC8-\"^let-ring\"|\n% b\nC8|";
     assert!(repeated.ends_with(sections));
+}
+
+fn chords(section: &SheetSection) -> Vec<(&str, f64)> {
+    let chords = section.chords.iter();
+    chords
+        .map(|chord| (chord.name.as_str(), chord.bar))
+        .collect()
+}
+
+#[test]
+fn a_sheet_places_chords_in_bars_of_their_section() {
+    let sheet = read(SCORE).unwrap().sheet();
+    assert_eq!((sheet.key.as_str(), sheet.tempo), ("D", 120.0));
+    assert_eq!(sheet.metre, "4/4");
+    let [intro, rise] = &sheet.sections[..] else {
+        panic!("{sheet:?}")
+    };
+    assert_eq!((intro.name.as_str(), intro.bars), ("intro", 2));
+    assert_eq!(chords(intro), [("D", 0.0), ("A7/C#", 1.0)]);
+    assert_eq!((rise.name.as_str(), rise.bars), ("pre-chorus", 3));
+    assert_eq!(chords(rise), [("Bm", 0.0), ("G", 1.0)]);
+}
+
+#[test]
+fn a_sheet_keeps_several_chords_in_a_bar_and_the_one_that_still_sounds() {
+    let sheet = read("% verse\n\"D\"C4\"Em\"D2\"A\"E2|\n% chorus\nC4\"G\"D4|").unwrap();
+    let sections = sheet.sheet().sections;
+    assert_eq!(chords(&sections[0]), [("D", 0.0), ("Em", 0.5), ("A", 0.75)]);
+    assert_eq!(chords(&sections[1]), [("A", 0.0), ("G", 0.5)]);
+}
+
+#[test]
+fn a_sheet_shows_music_without_a_section_name() {
+    let names = |body: &str| {
+        let sections = read(body).unwrap().sheet().sections;
+        let names = sections.into_iter();
+        names
+            .map(|section| (section.name, section.bars))
+            .collect::<Vec<_>>()
+    };
+    let named = |name: &str, bars| (name.to_owned(), bars);
+    assert_eq!(names("\"C\"C8|D8|"), [named("", 2)]);
+    assert_eq!(
+        names("\"C\"C8|\n% verse\nD8|D8|"),
+        [named("", 1), named("verse", 2)]
+    );
+}
+
+#[test]
+fn keys_keep_their_name() {
+    for name in ["C", "F#", "Bb", "Cb", "Am", "C#m", "Ebm", "A#m", "Abm"] {
+        assert_eq!(Key::parse(name).unwrap().name(), name);
+    }
 }

@@ -144,6 +144,10 @@ impl Database {
                 values.labs_training.map(serde_json::to_value),
             ),
             ("labs_vst3", values.labs_vst3.map(serde_json::to_value)),
+            (
+                "labs_chord_sheet",
+                values.labs_chord_sheet.map(serde_json::to_value),
+            ),
             ("stem_engine", values.stem_engine.map(serde_json::to_value)),
             (
                 "flash_dit_precision",

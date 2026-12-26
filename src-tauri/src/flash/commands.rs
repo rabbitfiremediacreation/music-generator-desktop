@@ -2,7 +2,7 @@ use super::{
     consent, live,
     retake::{continuation, Continuation},
     runtime,
-    score::{self, Part, Position, Score},
+    score::{self, Part, Position, Score, Sheet},
     Layout, PROVIDER,
 };
 use crate::{
@@ -186,6 +186,16 @@ pub(crate) fn flash_continuation(state: Desktop<'_>, id: String) -> Result<Conti
 pub(crate) fn flash_score_parts(state: Desktop<'_>, id: String) -> Result<Vec<Part>> {
     let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
     Ok(Score::read(stored_score(&meta)?)?.parts())
+}
+
+/// Chords and header of a song for a sheet to play from.
+#[tauri::command]
+pub(crate) fn flash_chord_sheet(state: Desktop<'_>, id: String) -> Result<Sheet> {
+    if !state.db.settings()?.labs_chord_sheet {
+        return Err(message("labs_disabled"));
+    }
+    let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
+    Ok(Score::read(stored_score(&meta)?)?.sheet())
 }
 
 /// The score of a song with its sections in another order. The song itself stays unchanged.
