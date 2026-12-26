@@ -531,18 +531,43 @@ fn a_cancelled_preview_stops_and_a_running_one_plays_both_versions() {
     };
     let bytes = preview::render(
         &studio.source(),
-        &tracks,
+        Some(&tracks),
         &folder("heard"),
         options,
         None,
         &studio.work,
     );
-    assert_eq!(bytes.unwrap().len(), 4 + track.len() * 16);
+    let bytes = bytes.unwrap();
+    let audio_end = 12 + track.len() * 16;
+    assert_eq!(&bytes[4..8], &u32::MAX.to_le_bytes());
+    assert_eq!(&bytes[8..12], &((track.len() * 16) as u32).to_le_bytes());
+    assert_eq!(bytes.len(), audio_end + 75 * 8 * 4);
+    let peak = |channel: usize| {
+        let offset = audio_end + channel * 4;
+        f32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap())
+    };
+    assert_eq!(peak(0), 0.0);
+    assert!((peak(2) - 0.2).abs() < 0.001);
+    assert!((peak(3) - 0.2).abs() < 0.001);
+    let stereo = preview::render(
+        &studio.source(),
+        None,
+        &folder("stereo"),
+        Options {
+            tracks: false,
+            ..options
+        },
+        None,
+        &studio.work,
+    )
+    .unwrap();
+    assert_eq!(&stereo[..12], &bytes[..12]);
+    assert_eq!(stereo.len(), audio_end);
     let cancel = CancellationToken::new();
     cancel.cancel();
     let stopped = preview::render(
         &studio.source(),
-        &tracks,
+        Some(&tracks),
         &folder("stopped"),
         options,
         None,

@@ -4,7 +4,7 @@ import { DEFAULT_PREFERENCES } from "../react/generation/form-state";
 import { standard } from "../react/setup/fixtures";
 import { easyRequest, type EasyDraft } from "./request";
 
-const draft: EasyDraft = { prompt: "A night drive", style: "synthwave", duration: 120, vocals: true, lyrics: "" };
+const draft: EasyDraft = { prompt: "A night drive", style: "synthwave", duration: 120, vocals: true, lyrics: "", variants: 1 };
 const defaults = { ...DEFAULT_PREFERENCES, inference_steps: 42, variants: 4 };
 const request = (patch: Partial<EasyDraft> = {}, abilities = ACE_STEP_ABILITIES, language = "de") =>
   easyRequest({ ...draft, ...patch }, { selection: standard, abilities, defaults, language });

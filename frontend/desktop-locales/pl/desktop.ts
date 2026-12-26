@@ -183,7 +183,7 @@ export default {
   cover_art_enable: "Wygeneruj okładkę",
   cover_art_hint: "Automatycznie tworzyć lokalną oprawę dla nowych nagrań dźwiękowych, korzystając z zainstalowanego modelu oprawy.",
   cover_art_unsupported: "Generowanie okładek wymaga macOS 26 lub nowszego, Windows x64 albo Linux x64 z glibc 2.43 lub nowszą.",
-  cover_art_install_required: "Zainstaluj model okładek w sekcji Ustawienia → Modele → Okładki.",
+  cover_art_install_required: "Zainstaluj model okładek w sekcji Ustawienia → Modele → Tekst i obrazy.",
   cover_art_audio_required: "Wybierz gotowy kawałek dźwięku, aby stworzyć okładkę.",
   cover_art_install: "Zainstaluj model okładek",
   cover_art_manage: "Zarządzaj modelem okładek",

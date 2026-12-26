@@ -11,7 +11,7 @@ export function EasyStudio({ state, blocked }: { state: ReturnType<typeof useEas
   const { model } = state;
   return <>
     <section className="card easy-create" aria-labelledby="easy-create-heading">
-      <h2 id="easy-create-heading" className="col-title">{t("easy_new_song")}</h2>
+      <h2 id="easy-create-heading" className="sr-only">{t("easy_new_song")}</h2>
       <EasyModelPicker state={state} disabled={blocked} />
       {model && <EasyForm selection={model.selection} ready={model.ready} blocked={blocked} />}
     </section>

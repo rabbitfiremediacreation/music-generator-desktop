@@ -22,6 +22,7 @@ add_executable(hosting_tests
     main.cpp
     support.cpp
     messages_test.cpp
+    live_test.cpp
     preview_test.cpp
     render_test.cpp
     state_test.cpp

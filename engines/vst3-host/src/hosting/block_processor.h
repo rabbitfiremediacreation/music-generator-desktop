@@ -29,8 +29,8 @@ public:
     bool process(const float* const input[2], float* const output[2], Steinberg::int32 frames,
                  Steinberg::int64 position) noexcept;
 
-    /// Values the plug-in reported while processing, for the meters in its window.
-    ParameterQueue& reported() { return reported_; }
+    /// Forward meter values and other reports to the controller on the UI thread.
+    void updateController();
 
 private:
     void takeEdits() noexcept;

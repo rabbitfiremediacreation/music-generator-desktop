@@ -6,14 +6,16 @@ type Key =
   | "master_compression" | "master_low" | "master_mid" | "master_high" | "master_details" | "master_threshold" | "master_attack"
   | "master_release" | "master_frequency" | "master_manual" | "master_proposed" | "master_reset" | "master_preview"
   | "master_preview_loading" | "master_preview_stop" | "master_preview_hint" | "master_tracks_missing" | "master_preview_failed"
-  | "master_hits_attack" | "master_hits_sustain";
+  | "master_hits_attack" | "master_hits_sustain" | "master_live_hint" | "master_live_insert" | "master_insert_late" | "master_last";
 
 /** Texts for compressor, equalizer, transients and preview of the separated tracks. */
 const texts: Record<Language, Record<Key, string>> = {
   de: {
     master_treatment: "Spuren bearbeiten",
     master_treatment_hint: "Jede Spur bekommt einen Kompressor und einen EQ, das Schlagzeug zusätzlich Anschlag und Ausklang. Die App schlägt die Werte aus Messung, Preset und Stilrichtung vor. Kräftige Eingriffe heben auch an, was aus anderen Spuren hineinklingt, deshalb sind die Regler begrenzt.",
-    master_treatment_waiting: "Vorschläge und Vorhören gibt es, sobald die Spuren getrennt sind. Der erste Master mit getrennten Spuren verwendet den Vorschlag.",
+    master_treatment_waiting: "Bis zur ersten Spurtrennung hörst du die Stereosumme. Der erste Master mit getrennten Spuren verwendet die vorgeschlagenen Werte.",
+    master_live_hint: "Regler und A/B wirken im Player und in der 20-Sekunden-Schleife. Die Live-Vorschau nähert Klang und Lautheit an. Schalte Live für den berechneten Vergleich aus.",
+    master_live_insert: "Live aktivieren", master_insert_late: "VST3 zu langsam · Bypass", master_last: "Letzter Master",
     master_treatment_measuring: "Spuren werden gemessen …",
     master_track_silent: "still, bleibt unverändert",
     master_hits_attack: "Anschlag", master_hits_sustain: "Ausklang",
@@ -28,7 +30,9 @@ const texts: Record<Language, Record<Key, string>> = {
   en: {
     master_treatment: "Treat tracks",
     master_treatment_hint: "Every track gets a compressor and an EQ, and the drums also get attack and sustain for their hits. The app proposes the values from its measurements, the preset and the style. Strong changes also raise what leaked in from other tracks, so the controls are limited.",
-    master_treatment_waiting: "Proposals and preview are available once the tracks are separated. The first master with separated tracks uses the proposal.",
+    master_treatment_waiting: "Until tracks are separated, you hear the stereo mix. The first master with separated tracks uses the proposed settings.",
+    master_live_hint: "Controls and A/B affect the player and the 20-second loop. Live sound and loudness are estimates. Turn Live off for the rendered comparison.",
+    master_live_insert: "Enable live", master_insert_late: "VST3 late · Bypassed", master_last: "Last master",
     master_treatment_measuring: "Measuring tracks…",
     master_track_silent: "silent, stays as it is",
     master_hits_attack: "Hit attack", master_hits_sustain: "Hit sustain",
@@ -43,7 +47,9 @@ const texts: Record<Language, Record<Key, string>> = {
   es: {
     master_treatment: "Tratar pistas",
     master_treatment_hint: "Cada pista recibe un compresor y un ecualizador, y la batería además ataque y sostenido de los golpes. La app los propone a partir de sus mediciones, el preset y el estilo. Los cambios fuertes también realzan lo que se filtró de otras pistas, por eso los controles están limitados.",
-    master_treatment_waiting: "Las propuestas y la escucha previa estarán disponibles cuando las pistas estén separadas. El primer máster con pistas separadas usa la propuesta.",
+    master_treatment_waiting: "Hasta que se separen las pistas, oirás la mezcla estéreo. El primer máster con pistas separadas usa la propuesta.",
+    master_live_hint: "Los controles y A/B afectan al reproductor y al bucle de 20 segundos. El sonido y la sonoridad en vivo son aproximados. Desactiva Live para comparar la versión procesada.",
+    master_live_insert: "Activar en vivo", master_insert_late: "VST3 con retraso · Omitido", master_last: "Último máster",
     master_treatment_measuring: "Midiendo pistas…",
     master_track_silent: "en silencio, se queda igual",
     master_hits_attack: "Ataque de los golpes", master_hits_sustain: "Sostenido de los golpes",
@@ -58,7 +64,9 @@ const texts: Record<Language, Record<Key, string>> = {
   fr: {
     master_treatment: "Traiter les pistes",
     master_treatment_hint: "Chaque piste reçoit un compresseur et un égaliseur, et la batterie aussi l’attaque et le maintien des frappes. L’app les propose à partir de ses mesures, du preset et du style. Des réglages forts renforcent aussi ce qui a débordé des autres pistes, c’est pourquoi les curseurs sont limités.",
-    master_treatment_waiting: "Propositions et pré-écoute sont disponibles dès que les pistes sont séparées. Le premier master avec pistes séparées utilise la proposition.",
+    master_treatment_waiting: "Vous entendez le mix stéréo en attendant la séparation. Le premier master avec pistes séparées utilise les réglages proposés.",
+    master_live_hint: "Les réglages et la comparaison A/B s’appliquent au lecteur et à la boucle de 20 secondes. Le son et le volume en direct sont approximatifs. Désactivez Live pour comparer le rendu.",
+    master_live_insert: "Activer en direct", master_insert_late: "VST3 en retard · Désactivé", master_last: "Dernier master",
     master_treatment_measuring: "Mesure des pistes…",
     master_track_silent: "silencieuse, reste inchangée",
     master_hits_attack: "Attaque des frappes", master_hits_sustain: "Maintien des frappes",
@@ -73,7 +81,9 @@ const texts: Record<Language, Record<Key, string>> = {
   it: {
     master_treatment: "Trattare le tracce",
     master_treatment_hint: "Ogni traccia riceve un compressore e un equalizzatore, e la batteria anche attacco e sustain dei colpi. L’app li propone in base alle misure, al preset e allo stile. Interventi forti alzano anche ciò che è filtrato dalle altre tracce, perciò i controlli sono limitati.",
-    master_treatment_waiting: "Proposte e preascolto sono disponibili appena le tracce sono separate. Il primo master con tracce separate usa la proposta.",
+    master_treatment_waiting: "Fino alla separazione delle tracce sentirai il mix stereo. Il primo master con tracce separate usa le impostazioni proposte.",
+    master_live_hint: "I controlli e il confronto A/B agiscono sul lettore e sul loop di 20 secondi. Il suono e il volume dal vivo sono approssimativi. Disattiva Live per confrontare il rendering.",
+    master_live_insert: "Attiva live", master_insert_late: "VST3 in ritardo · Bypass", master_last: "Ultimo master",
     master_treatment_measuring: "Misurazione delle tracce…",
     master_track_silent: "silenziosa, resta invariata",
     master_hits_attack: "Attacco dei colpi", master_hits_sustain: "Sustain dei colpi",
@@ -88,7 +98,9 @@ const texts: Record<Language, Record<Key, string>> = {
   pt: {
     master_treatment: "Tratar faixas",
     master_treatment_hint: "Cada faixa recebe um compressor e um equalizador, e a bateria também ataque e sustentação das batidas. O app os propõe a partir das medições, do preset e do estilo. Ajustes fortes também realçam o que vazou de outras faixas, por isso os controles são limitados.",
-    master_treatment_waiting: "Propostas e pré-escuta ficam disponíveis quando as faixas estiverem separadas. O primeiro master com faixas separadas usa a proposta.",
+    master_treatment_waiting: "Até que as faixas sejam separadas, você ouvirá a mixagem estéreo. O primeiro master com faixas separadas usa os ajustes sugeridos.",
+    master_live_hint: "Os controles e o A/B afetam o player e o loop de 20 segundos. O som e o volume ao vivo são aproximados. Desative Live para comparar a versão processada.",
+    master_live_insert: "Ativar ao vivo", master_insert_late: "VST3 em atraso · Ignorado", master_last: "Último master",
     master_treatment_measuring: "Medindo faixas…",
     master_track_silent: "em silêncio, fica como está",
     master_hits_attack: "Ataque das batidas", master_hits_sustain: "Sustentação das batidas",
@@ -103,7 +115,9 @@ const texts: Record<Language, Record<Key, string>> = {
   tr: {
     master_treatment: "Kanalları işle",
     master_treatment_hint: "Her kanalda kompresör ve EQ bulunur, davulda ayrıca vuruşların atağı ve sönümü de ayarlanır. Uygulama bunları ölçümlerden, ön ayardan ve tarzdan önerir. Güçlü ayarlar diğer kanallardan sızanı da yükseltir, bu yüzden kontroller sınırlıdır.",
-    master_treatment_waiting: "Öneriler ve ön dinleme, kanallar ayrıldığında kullanılabilir. Ayrılmış kanallarla yapılan ilk master öneriyi kullanır.",
+    master_treatment_waiting: "Kanallar ayrılana kadar stereo miks duyulur. Ayrı kanallarla yapılan ilk master önerilen ayarları kullanır.",
+    master_live_hint: "Denetimler ve A/B karşılaştırması oynatıcıda ve 20 saniyelik döngüde etkilidir. Canlı ses ve ses yüksekliği yaklaşık değerlerdir. İşlenmiş karşılaştırma için Live seçeneğini kapatın.",
+    master_live_insert: "Canlı etkinleştir", master_insert_late: "VST3 gecikiyor · Atlandı", master_last: "Son master",
     master_treatment_measuring: "Kanallar ölçülüyor…",
     master_track_silent: "sessiz, olduğu gibi kalır",
     master_hits_attack: "Vuruş atağı", master_hits_sustain: "Vuruş sönümü",
@@ -118,7 +132,9 @@ const texts: Record<Language, Record<Key, string>> = {
   pl: {
     master_treatment: "Obróbka ścieżek",
     master_treatment_hint: "Każda ścieżka dostaje kompresor i korektor, a perkusja także atak i wybrzmienie uderzeń. Aplikacja proponuje je na podstawie pomiarów, presetu i stylu. Mocne zmiany wzmacniają też to, co przeniknęło z innych ścieżek, dlatego suwaki są ograniczone.",
-    master_treatment_waiting: "Propozycje i odsłuch są dostępne, gdy ścieżki zostaną rozdzielone. Pierwszy master z rozdzielonymi ścieżkami używa propozycji.",
+    master_treatment_waiting: "Do czasu rozdzielenia ścieżek słyszysz miks stereo. Pierwszy master z osobnych ścieżek używa proponowanych ustawień.",
+    master_live_hint: "Regulatory i porównanie A/B działają w odtwarzaczu i w 20-sekundowej pętli. Brzmienie i głośność na żywo są przybliżone. Wyłącz Live, aby porównać render.",
+    master_live_insert: "Włącz na żywo", master_insert_late: "Opóźnienie VST3 · Pominięto", master_last: "Ostatni master",
     master_treatment_measuring: "Mierzenie ścieżek…",
     master_track_silent: "cicha, pozostaje bez zmian",
     master_hits_attack: "Atak uderzeń", master_hits_sustain: "Wybrzmienie uderzeń",
@@ -133,7 +149,9 @@ const texts: Record<Language, Record<Key, string>> = {
   ru: {
     master_treatment: "Обработка дорожек",
     master_treatment_hint: "Каждая дорожка получает компрессор и эквалайзер, а ударные — ещё и атаку и затухание ударов. Приложение предлагает их по измерениям, пресету и стилю. Сильные изменения усиливают и то, что просочилось из других дорожек, поэтому регуляторы ограничены.",
-    master_treatment_waiting: "Предложения и прослушивание доступны, когда дорожки разделены. Первый мастер с разделёнными дорожками использует предложение.",
+    master_treatment_waiting: "До разделения дорожек звучит стереомикс. Первый мастер с отдельными дорожками использует предложенные настройки.",
+    master_live_hint: "Регуляторы и сравнение A/B работают в плеере и в 20-секундном цикле. Звучание и громкость в режиме Live приблизительные. Для сравнения после обработки отключите Live.",
+    master_live_insert: "Включить Live", master_insert_late: "Задержка VST3 · Обход", master_last: "Последний мастер",
     master_treatment_measuring: "Измерение дорожек…",
     master_track_silent: "тишина, остаётся без изменений",
     master_hits_attack: "Атака ударов", master_hits_sustain: "Затухание ударов",
@@ -148,7 +166,9 @@ const texts: Record<Language, Record<Key, string>> = {
   uk: {
     master_treatment: "Обробка доріжок",
     master_treatment_hint: "Кожна доріжка отримує компресор і еквалайзер, а ударні — ще й атаку та згасання ударів. Застосунок пропонує їх за вимірюваннями, пресетом і стилем. Сильні зміни підсилюють і те, що просочилося з інших доріжок, тому регулятори обмежені.",
-    master_treatment_waiting: "Пропозиції та прослуховування доступні, щойно доріжки розділено. Перший мастер із розділеними доріжками використовує пропозицію.",
+    master_treatment_waiting: "До розділення доріжок звучить стереомікс. Перший мастер з окремими доріжками використовує запропоновані налаштування.",
+    master_live_hint: "Регулятори й порівняння A/B працюють у програвачі та в 20-секундному циклі. Звучання й гучність у режимі Live приблизні. Вимкніть Live для порівняння після обробки.",
+    master_live_insert: "Увімкнути Live", master_insert_late: "Затримка VST3 · Обхід", master_last: "Останній мастер",
     master_treatment_measuring: "Вимірювання доріжок…",
     master_track_silent: "тиша, залишається без змін",
     master_hits_attack: "Атака ударів", master_hits_sustain: "Згасання ударів",
@@ -163,7 +183,9 @@ const texts: Record<Language, Record<Key, string>> = {
   ja: {
     master_treatment: "トラックを処理",
     master_treatment_hint: "トラックごとにコンプレッサーとEQを調整でき、ドラムでは打音のアタックと余韻も調整できます。アプリが測定結果、プリセット、スタイルから提案します。強い処理は他のトラックからの漏れも持ち上げるため、調整範囲は制限されています。",
-    master_treatment_waiting: "トラックが分離されると、提案と試聴が使えます。分離トラックでの最初のマスターは提案を使います。",
+    master_treatment_waiting: "トラックの分離前にはステレオミックスが再生されます。分離トラックでの初回マスタリングには提案値が使われます。",
+    master_live_hint: "各調整とA/B比較はプレーヤーと20秒ループの両方に反映されます。Liveの音質とラウドネスは概算です。処理済みの音を比較するにはLiveをオフにします。",
+    master_live_insert: "Live を有効化", master_insert_late: "VST3 遅延 · バイパス", master_last: "前回のマスター",
     master_treatment_measuring: "トラックを測定中…",
     master_track_silent: "無音のため変更なし",
     master_hits_attack: "打音のアタック", master_hits_sustain: "打音の余韻",
@@ -178,7 +200,9 @@ const texts: Record<Language, Record<Key, string>> = {
   zh: {
     master_treatment: "处理音轨",
     master_treatment_hint: "每条音轨都有压缩器和均衡器，鼓轨还可调整打击的起音和余音。应用会根据测量结果、预设和风格给出建议。强烈的处理也会放大从其他音轨渗入的声音，因此调节范围有限。",
-    master_treatment_waiting: "音轨分离后即可查看建议并试听。第一次使用分离音轨的母带处理会采用建议。",
+    master_treatment_waiting: "分轨前会播放立体声混音。首次分轨母带处理采用建议的设置。",
+    master_live_hint: "参数调整和 A/B 对比同时作用于播放器和 20 秒循环片段。实时音色和响度为近似值。关闭 Live 可对比渲染后的声音。",
+    master_live_insert: "启用实时处理", master_insert_late: "VST3 延迟 · 已旁通", master_last: "上次母带",
     master_treatment_measuring: "正在测量音轨…",
     master_track_silent: "静音，保持不变",
     master_hits_attack: "打击起音", master_hits_sustain: "打击余音",

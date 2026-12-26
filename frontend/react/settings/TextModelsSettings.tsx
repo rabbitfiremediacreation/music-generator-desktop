@@ -1,4 +1,6 @@
-import { useIsMutating } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
+import { settingsQuery } from "../data";
+import { CoverArtSettings } from "./CoverArtSettings";
 import type { Settings } from "../../types";
 import { useI18n } from "../i18n";
 import { InstalledModels } from "../models/InstalledModels";
@@ -11,10 +13,12 @@ export function TextModelsSettings({ state, manager }: {
   const { t } = useI18n();
   const { draft, pending } = state;
   const modelBusy = useIsMutating({ mutationKey: ["models"] }) > 0;
+  const { data: settings } = useQuery(settingsQuery());
   if (!draft) return null;
   return <>
     <div className="settings-section">
       <InstalledModels section="text" active expertMode={state.confirmedExpertMode ?? false} manager={{ ...manager, disabled: pending }} />
+      <CoverArtSettings supported={draft.cover_art_supported} installed={settings?.cover_art_installed} />
     </div>
     <div className="settings-section">
       <label className="field"><span className="lbl" title={t("lm_dev_tip")}>{t("lm_dev")}</span>

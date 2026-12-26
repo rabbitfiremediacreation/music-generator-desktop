@@ -183,7 +183,7 @@ export default {
   cover_art_enable: "カバー画像を生成",
   cover_art_hint: "インストールされているカバーモデルを使用して、新しい音楽トラックのローカルカバーを自動的に作成します。",
   cover_art_unsupported: "カバー画像の生成には macOS 26 以降、Windows x64、または glibc 2.43 以降の Linux x64 が必要です。",
-  cover_art_install_required: "「設定」→「モデル」→「カバー画像」でカバー画像モデルをインストールしてください。",
+  cover_art_install_required: "「設定」→「モデル」→「テキストと画像」でカバー画像モデルをインストールしてください。",
   cover_art_audio_required: "カバーアートを生成するために、完成した音声トラックを選んでください。",
   cover_art_install: "カバー画像モデルをインストール",
   cover_art_manage: "カバー画像モデルを管理",

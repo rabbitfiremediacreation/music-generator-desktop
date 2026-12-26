@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useIsMutating, useQuery } from "@tanstack/react-query";
+import { useIsMutating } from "@tanstack/react-query";
 import { pathErrorText } from "../../path-dialogs";
 import { modelErrorText } from "../../expert-mode";
 import type { InstalledBuild } from "../../types";
 import { FlashEngineSettings } from "../../flash/FlashEngineSettings";
 import { settingsPageNeeds } from "../../model-guidance";
 import { useI18n } from "../i18n";
-import { settingsQuery } from "../data";
 import { NeedBadge } from "../models/NeedBadge";
 import { useSettingsDraft } from "./useSettingsDraft";
 import { PhoneAccessField } from "./PhoneAccessField";
@@ -15,7 +14,6 @@ import { McpSettings } from "./McpSettings";
 import { SettingsNavigation, settingsGroups, type SettingsPage } from "./SettingsNavigation";
 import { GeneralSettings } from "./GeneralSettings";
 import { GenerationSettings } from "./GenerationSettings";
-import { CoverArtSettings } from "./CoverArtSettings";
 import { ModelsSettings, type SettingsModelManager } from "./ModelsSettings";
 import { TextModelsSettings } from "./TextModelsSettings";
 import { EnginesSettings } from "./EnginesSettings";
@@ -44,7 +42,6 @@ export function SettingsDialog(props: SettingsDialogProps) {
   const content = useRef<HTMLDivElement>(null);
   const backdropPress = useRef(false);
   const [page, setPage] = useState<SettingsPage>("generation");
-  const coverArtInstalled = useQuery({ ...settingsQuery(), enabled: props.open && page === "cover_art" }).data?.cover_art_installed;
   const [mcpSaving, setMcpSaving] = useState(false);
   const [pathError, setPathError] = useState<unknown>();
   const { draft, loading, saving, pending, status, failure } = state;
@@ -104,7 +101,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
           {settingsGroups.flatMap(group => group.pages).map(value => <section key={value} id={`settings-${value}`} data-settings-page={value} hidden={page !== value} aria-labelledby="settingsPageHeading">
             {value === "phone" ? <PhoneAccessField provider={draft?.model_provider} /> : value === "report" ? <ReportSettings active={page === "report"} onError={setPathError} /> : <fieldset className="settings-fields" disabled={busy || (value !== "appearance" && (loading || !draft))}>
               {value === "general" && page === "general" && <GeneralSettings state={state} modelBusy={modelBusy} />}
-              {value === "generation" && <GenerationSettings state={state} onCoverModels={() => selectPage("cover_art")} />}
+              {value === "generation" && <GenerationSettings state={state} onCoverModels={() => selectPage("llm")} />}
               {value === "models" && <ModelsSettings state={state} active={page === "models"} manager={props.modelManager}
                 onOpenEngines={() => selectPage("engines")} onOpenExpertSettings={() => selectPage("general")} />}
               {value === "engines" && page === "engines" && <>
@@ -112,7 +109,6 @@ export function SettingsDialog(props: SettingsDialogProps) {
                 {draft && <FlashEngineSettings settings={draft} onChange={state.change} />}
               </>}
               {value === "llm" && page === "llm" && <TextModelsSettings state={state} manager={props.modelManager} />}
-              {value === "cover_art" && page === "cover_art" && <CoverArtSettings supported={draft?.cover_art_supported} installed={coverArtInstalled} />}
               {value === "stems" && <StemModelsSettings active={page === "stems"} engine={draft?.stem_engine}
                 onEngineChange={stem_engine => state.change({ stem_engine })} onOpenEngines={() => selectPage("engines")} />}
               {value === "library" && <LibrarySettings state={state} onMoveLibrary={() => navigate(props.onMoveLibrary)} />}

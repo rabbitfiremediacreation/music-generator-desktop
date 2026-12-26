@@ -183,7 +183,7 @@ export default {
   cover_art_enable: "生成封面",
   cover_art_hint: "使用已安装的封面模型，自动为新音频轨道创建本地封面。",
   cover_art_unsupported: "生成封面需要 macOS 26 或更高版本、Windows x64，或使用 glibc 2.43 或更高版本的 Linux x64。",
-  cover_art_install_required: "请在“设置”→“模型”→“封面”中安装封面模型。",
+  cover_art_install_required: "请在“设置”→“模型”→“文本和图片”中安装封面模型。",
   cover_art_audio_required: "請選擇一個已完成的音頻曲目來生成封面音樂。",
   cover_art_install: "安装封面模型",
   cover_art_manage: "管理封面模型",

@@ -1,12 +1,42 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type RefObject } from "react";
 import { backend } from "../backend";
-import { decodePairs, startLoop, type Loop, type Mode } from "../react/audio/ab-loop";
+import { startLoop, type Loop, type Mode } from "../react/audio/ab-loop";
 import { useI18n } from "../react/i18n";
 import { playerVolume, usePlayer } from "../react/player";
 import { ErrorState } from "../react/ui";
+import type { Song } from "../types";
+import type { Deck } from "./deck";
 import { MasterChoice } from "./MasterChoice";
+import { MasterInfo } from "./MasterInfo";
+import { LivePreview } from "./live/LivePreview";
 import type { MasterEffect } from "./effect/types";
-import type { MasterOptions } from "./types";
+import type { LiveInsert } from "./effect/useLiveInsert";
+import { decodeMasterPreview } from "./preview-packet";
+import type { PreviewOutput } from "./output-level";
+import type { MasterOptions, MasterTreatment } from "./types";
+
+interface Props {
+  song: Song; options: MasterOptions; effect?: MasterEffect; disabled: boolean; onPeaks: (peaks: number[]) => void;
+  output: RefObject<PreviewOutput>; deck: Deck | null; proposal?: MasterTreatment; separable: boolean; measuring: boolean;
+  insert: LiveInsert;
+}
+
+/** Keep the rendered comparison available for precise level matching. */
+export function MasterPreview(props: Props) {
+  const { t } = useI18n(), hint = useId();
+  const { deck, disabled, measuring, proposal, options, insert } = props;
+  const { live } = insert;
+  const enabled = deck && live && !disabled;
+  return <div className="master-preview">
+    {deck && <span className="master-live-switch">
+      <button type="button" className="sek" aria-pressed={live} disabled={disabled}
+        aria-describedby={hint} onClick={() => void insert.toggle()}>Live</button>
+      <MasterInfo id={hint} label="Live" text={t(live ? "master_live_hint" : "master_preview_hint")} />
+    </span>}
+    {enabled ? <LivePreview {...props} deck={deck} route={insert.route} />
+      : <RenderedPreview {...props} disabled={disabled || measuring || (options.tracks && !proposal)} />}
+  </div>;
+}
 
 /**
  * Every preview gets its own, ever growing number, so stopping one never cancels a newer one. The backend refuses
@@ -19,9 +49,10 @@ let requests = Date.now();
  * It pauses the player, at the listener's volume, and gives way when the player starts, the settings change
  * or a master begins.
  */
-export function MasterPreview({ song, options, effect, disabled }: { song: string; options: MasterOptions; effect?: MasterEffect; disabled: boolean }) {
+function RenderedPreview({ song, options, effect, disabled, onPeaks, output }: Props) {
   const { t } = useI18n(), player = usePlayer();
   const context = useRef<AudioContext>(null), loop = useRef<Loop>(null), pending = useRef(0), side = useRef<Mode>("after");
+  const meter = useRef<ReturnType<typeof setInterval>>(undefined);
   const [mode, setMode] = useState<Mode>("after");
   const [phase, setPhase] = useState<"idle" | "loading" | "playing">("idle");
   const [error, setError] = useState<unknown>(null);
@@ -33,6 +64,12 @@ export function MasterPreview({ song, options, effect, disabled }: { song: strin
   useEffect(() => () => void context.current?.close().catch(() => {}), []);
 
   function stop() {
+    output.current = null;
+    if (meter.current !== undefined) {
+      clearInterval(meter.current);
+      meter.current = undefined;
+      onPeaks([]);
+    }
     if (pending.current) void backend.cancelMasterPreview(pending.current).catch(() => {});
     pending.current = 0;
     loop.current?.stop();
@@ -48,9 +85,16 @@ export function MasterPreview({ song, options, effect, disabled }: { song: strin
     if (player.playing && player.song) player.play(player.song);
     try {
       context.current ??= new AudioContext();
-      const [, bytes] = await Promise.all([context.current.resume(), backend.previewMaster(song, options, request, effect)]);
+      const [, bytes] = await Promise.all([context.current.resume(), backend.previewMaster(song.id, options, request, effect)]);
       if (pending.current !== request) return;
-      loop.current = startLoop(context.current, decoded(context.current, bytes), side.current, playerVolume());
+      const { buffers, peaks } = decodeMasterPreview(context.current, bytes);
+      const playing = startLoop(context.current, buffers, side.current, playerVolume());
+      loop.current = playing;
+      output.current = () => {
+        const buffer = buffers[side.current === "before" ? 0 : 1];
+        return { buffer, time: playing.elapsed(), gain: 1, loop: true };
+      };
+      if (peaks) meter.current = setInterval(() => onPeaks(peaks(playing.elapsed())), 40);
       pending.current = 0;
       setPhase("playing");
     } catch (cause) {
@@ -68,22 +112,14 @@ export function MasterPreview({ song, options, effect, disabled }: { song: strin
   }
 
   const playing = phase === "playing";
-  return <div className="master-preview">
+  return <>
     <div className="master-result-listen">
       <button type="button" className="sek" disabled={playing ? false : disabled || phase === "loading"} onClick={playing ? stop : () => void play()}>
         {t(playing ? "master_preview_stop" : phase === "loading" ? "master_preview_loading" : "master_preview")}
       </button>
-      <MasterChoice layout="compact" legend={t("master_version")} value={mode}
+      <MasterChoice layout="compact" legend={t("master_version")} value={mode} disabled={disabled}
         options={[{ value: "before", label: t("master_original") }, { value: "after", label: t("master_master") }]} onChange={select} />
     </div>
-    <p className="small">{t("master_preview_hint")}</p>
     {error != null && <ErrorState error={error} />}
-  </div>;
-}
-
-/** The sample rate as u32, then both versions as paired float32 stereo frames. */
-function decoded(context: AudioContext, bytes: ArrayBuffer) {
-  const buffers = decodePairs(context, bytes.slice(4), new DataView(bytes).getUint32(0, true));
-  if (!buffers) throw new Error("master_preview_failed");
-  return buffers;
+  </>;
 }

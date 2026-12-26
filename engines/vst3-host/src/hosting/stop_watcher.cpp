@@ -9,11 +9,14 @@
 
 namespace vst3host {
 
-void watchInput(std::function<void()> onClose) {
-    std::thread([onClose = std::move(onClose)] {
-        for (std::string line; std::getline(std::cin, line);)
+void watchInput(std::function<void()> onClose, std::function<void(std::string)> onLine) {
+    std::thread([onClose = std::move(onClose), onLine = std::move(onLine)] {
+        for (std::string line; std::getline(std::cin, line);) {
             if (line == "\"close\"")
                 onClose();
+            else if (onLine)
+                onLine(std::move(line));
+        }
         endProcess(EXIT_FAILURE);
     }).detach();
 }

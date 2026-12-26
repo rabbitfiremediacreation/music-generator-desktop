@@ -15,7 +15,7 @@ export const easyMessages: Record<Language, readonly string[]> = {
     "Songtext", "Dieses Modell braucht für Gesang einen eigenen Text.", "Dieses Modell erzeugt nur Instrumentalmusik.",
     "Einmal herunterladen, danach kann es losgehen. Alles Nötige wird automatisch eingerichtet.", "Die Dateien liegen schon auf diesem Computer und werden nur noch geprüft.", "Engine wird eingerichtet", "Modell wird eingerichtet",
     "CUDA für deine NVIDIA-Karte wird eingerichtet", "Darin enthalten ist die CUDA-Laufzeit für deine NVIDIA-Karte, direkt von NVIDIA:", "Überspringen", "Mit der CUDA-Laufzeit kann die App deine NVIDIA-Karte über CUDA nutzen. Ein laufender Song wird vor der Installation fertig.", "Nicht mehr anzeigen"],
-  en: ["View", "New song", "Your songs", "No songs yet. Describe your first one in the form.", "Model",
+  en: ["View", "New Song", "Your songs", "No songs yet. Describe your first one in the form.", "Model",
     "What is it about, and how should it sound?", "Genre, instruments, mood. Separate with commas.", "Vocals", "Lyrics (optional)", "Leave empty and the model writes the lyrics.",
     "Lyrics", "This model needs your own lyrics for vocals.", "This model only makes instrumental music.",
     "Download once, then you can start. Everything needed is set up automatically.", "The files are already on this computer and only need to be verified.", "Setting up the engine", "Setting up the model",

@@ -21,7 +21,8 @@ let library: (args: Args) => Promise<SongPage>;
 const other = flashSong({ id: "other", title: "Quay" });
 const midi = flashSong({ id: "midi", title: "Score", output_kind: "midi" });
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args as Args);
-const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
+const style = (name: string) => screen.getByRole<HTMLOptionElement>("option", { name });
+const chooseStyle = (name: string) => fireEvent.change(screen.getByRole("listbox", { name: "Stilrichtung" }), { target: { value: style(name).value } });
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
 
@@ -29,7 +30,8 @@ async function open(options: MasterOptions = defaultMasterOptions) {
   const song: Song = flashSong({ master: { id: "master", options, status: "done", error: null, finished_at: null, result: null } });
   const view = renderFlash(<MasterDialog song={song} onClose={vi.fn()} />);
   await screen.findByRole("radio", { name: "Getrennte Spuren" });
-  fireEvent.click(screen.getByText("Eigene Kurven"));
+  fireEvent.click(button("Eigene Kurven"));
+  expect(screen.getByRole("dialog", { name: "Eigene Kurven" })).toBeTruthy();
   await screen.findByLabelText("Quay A");
   return view;
 }
@@ -65,7 +67,7 @@ afterEach(cleanup);
 
 it("keeps the strength and the low end adjustable with an own curve", async () => {
   await open();
-  fireEvent.click(radio("Trip-Hop (eigene Kurve)"));
+  chooseStyle("Trip-Hop (eigene Kurve)");
   for (const [name, value] of [["Stilstärke", 80], ["Tiefbass-Kontrolle", 30]] as const) {
     const slider = screen.getByRole<HTMLInputElement>("slider", { name });
     expect(slider.disabled).toBe(false);
@@ -79,12 +81,12 @@ it("offers an own curve like a style, with its strength", async () => {
   await open();
   const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Stilstärke" });
   await waitFor(() => expect(strength.disabled).toBe(true));
-  fireEvent.click(radio("Trip-Hop (eigene Kurve)"));
-  expect(radio("Trip-Hop (eigene Kurve)").checked).toBe(true);
+  chooseStyle("Trip-Hop (eigene Kurve)");
+  expect(style("Trip-Hop (eigene Kurve)").selected).toBe(true);
   expect(strength.disabled).toBe(false);
   fireEvent.click(button("Mastern"));
   await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style: null, curve: { id: "mine" }, style_amount: 50 } }));
-  fireEvent.click(radio("Pop"));
+  chooseStyle("Pop");
   fireEvent.click(button("Mastern"));
   await waitFor(() => expect(calls("master_song")[1]).toMatchObject({ options: { style: "pop", curve: null } }));
 });
@@ -101,7 +103,7 @@ it("computes a curve from library songs and files and chooses it", async () => {
   expect(screen.getByText("2 von höchstens 20 Songs gewählt")).toBeTruthy();
   type("Name der Kurve", "Nacht");
   fireEvent.click(button("Kurve berechnen"));
-  await waitFor(() => expect(radio("Nacht (eigene Kurve)").checked).toBe(true));
+  await waitFor(() => expect(style("Nacht (eigene Kurve)").selected).toBe(true));
   expect(calls("create_master_curve")[0]).toMatchObject({ name: "Nacht", songs: ["other"], files: ["key"] });
   expect(screen.queryByText("reference.flac")).toBeNull();
 });
@@ -169,8 +171,8 @@ it("knows of a measurement from the click on, before the dialog is drawn again",
 it("tells an own curve from the style of the same name", async () => {
   curves = [{ id: "mine", name: "Pop" }];
   await open();
-  fireEvent.click(radio("Pop (eigene Kurve)"));
-  expect(radio("Pop").checked).toBe(false);
+  chooseStyle("Pop (eigene Kurve)");
+  expect(style("Pop").selected).toBe(false);
   expect(screen.getByText("Pop (eigene Kurve)")).toBeTruthy();
 });
 
@@ -224,7 +226,7 @@ it("renames a curve in place", async () => {
   fireEvent.click(button("Umbenennen: Trip-Hop"));
   fireEvent.change(screen.getByDisplayValue("Trip-Hop"), { target: { value: "Nacht" } });
   fireEvent.click(button("Speichern"));
-  await waitFor(() => expect(radio("Nacht (eigene Kurve)").checked).toBe(true));
+  await waitFor(() => expect(style("Nacht (eigene Kurve)").selected).toBe(true));
   expect(calls("rename_master_curve")).toEqual([{ id: "mine", name: "Nacht" }]);
 });
 
@@ -235,7 +237,7 @@ it("deletes a curve only after a question and never swaps it for a style", async
   await waitFor(() => expect(button("Löschen: Trip-Hop").disabled).toBe(false));
   expect(calls("delete_master_curve")).toHaveLength(0);
   fireEvent.click(button("Löschen: Trip-Hop"));
-  await waitFor(() => expect(radio("Gelöschte Kurve").checked).toBe(true));
+  await waitFor(() => expect(style("Gelöschte Kurve").selected).toBe(true));
   mocks.invoke.mockRejectedValueOnce("master_curve_unknown");
   fireEvent.click(button("Mastern"));
   expect((await screen.findByRole("alert")).textContent).toMatch(/gibt es nicht mehr/);

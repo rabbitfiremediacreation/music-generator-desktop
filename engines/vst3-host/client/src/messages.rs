@@ -89,6 +89,15 @@ pub(crate) enum Request<'a> {
         #[serde(flatten)]
         timing: Timing,
     },
+    Live {
+        plugin: &'a PluginId,
+        state: Option<&'a State>,
+        title: &'a str,
+        hidden: bool,
+        rate: u32,
+        #[serde(flatten)]
+        timing: Timing,
+    },
 }
 
 #[derive(Debug, PartialEq, Deserialize)]
@@ -101,6 +110,11 @@ pub(crate) enum Event {
     /// The plug-in is not ready yet and may be waiting for the user.
     Loading,
     Open,
+    Closed,
+    NoWindow,
+    Ready(u32),
+    Samples(String),
+    Snapshot(State),
     /// The excerpt cannot be played.
     Silent,
     Alive,

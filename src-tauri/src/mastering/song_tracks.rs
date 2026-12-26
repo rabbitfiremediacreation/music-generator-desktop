@@ -17,7 +17,7 @@ pub(crate) async fn with_tracks<T: Send + 'static>(
     cancel: CancellationToken,
     task: impl FnOnce(&Path, &Path, &Path, &Work) -> Result<T> + Send + 'static,
 ) -> Result<Option<T>> {
-    with_song(state, id, cancel, |audio, tracks, folder, work| {
+    with_song(state, id, true, cancel, |audio, tracks, folder, work| {
         tracks
             .map(|tracks| task(audio, tracks, folder, work))
             .transpose()
@@ -25,12 +25,13 @@ pub(crate) async fn with_tracks<T: Send + 'static>(
     .await
 }
 
-/// Run `task` with the original as WAV file, its separated tracks if they are complete, a folder
+/// Run `task` with the original as WAV file, its separated tracks if requested and complete, a folder
 /// for files in between and the work it may report to. `cancel` stops the conversion, the lookup
 /// and the task.
 pub(crate) async fn with_song<T: Send + 'static>(
     state: &AppState,
     id: &str,
+    include_tracks: bool,
     cancel: CancellationToken,
     task: impl FnOnce(&Path, Option<&Path>, &Path, &Work) -> Result<T> + Send + 'static,
 ) -> Result<T> {
@@ -50,9 +51,12 @@ pub(crate) async fn with_song<T: Send + 'static>(
     )
     .await?;
     let desk = separation::workspace(&state.db.root)?;
-    let master = song.master.as_ref().map(|master| master.id.as_str());
-    let tracks =
-        separation::existing(state, master, id, &source, &audio, desk.path(), &cancel).await?;
+    let tracks = if include_tracks {
+        let master = song.master.as_ref().map(|master| master.id.as_str());
+        separation::existing(state, master, id, &source, &audio, desk.path(), &cancel).await?
+    } else {
+        None
+    };
     tokio::task::spawn_blocking(move || {
         let work = Work::new(cancel);
         task(&audio, tracks.as_deref(), desk.path(), &work)
