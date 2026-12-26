@@ -4,6 +4,7 @@ import { backend } from "../../backend";
 import type { Bootstrap, CudaStatus, DownloadProgress, ModelSelection } from "../../types";
 import { queryKeys } from "../data";
 
+/** Checks CUDA and installs its runtime on request. Only an installation changes the disk and therefore the space estimate. */
 export function useCudaSetup(hardware: Bootstrap["hardware"], starter: ModelSelection, resetFeedback: () => void) {
   const client = useQueryClient();
   const enabled = hardware.platform === "windows" && hardware.gpu.toLowerCase().includes("nvidia") && hardware.cuda?.architecture_supported !== false;
@@ -23,7 +24,7 @@ export function useCudaSetup(hardware: Bootstrap["hardware"], starter: ModelSele
     onSettled: async (_data, error, install) => {
       if (error && install) await client.refetchQueries({ queryKey: key });
       await client.fetchQuery({ queryKey: queryKeys.policy(starter), queryFn: () => backend.generationPolicy(starter, true), staleTime: 0 }).catch(() => {});
-      await Promise.all(["setup-estimate", "generation-policy", "health", "models"].map(domain => client.invalidateQueries({ queryKey: [domain] })));
+      await Promise.all(["generation-policy", "health", "models", ...(install ? ["setup-estimate"] : [])].map(domain => client.invalidateQueries({ queryKey: [domain] })));
       locked.current = false;
     },
   });
