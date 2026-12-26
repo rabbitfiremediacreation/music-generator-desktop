@@ -4,7 +4,7 @@ description: See how much description, style and lyrics a model accepts.
 draft: true
 sidebar:
   order: 2
-  badge: "0.6.0"
+  badge: "0.5.1"
 ---
 
 Every model reads only a limited amount of text. The form shows how much room is left. What you see depends on the selected model:
