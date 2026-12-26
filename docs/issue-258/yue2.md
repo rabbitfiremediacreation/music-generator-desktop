@@ -67,7 +67,7 @@ Sampling objects, both stages (engine `request_init` bounds):
 
 Not exposed (engine still applies its defaults): `lm_batch_size` 1, `synth_batch_size` 1, `semantic_tokens`, `source_tokens`/`source_start`/`source_end`, `adapters`, `mp3_bitrate`. Session `timeout_minutes` bounds the planner+synth wall clock.
 
-Dependencies: `cot=off` forbids `abc` and instrumental. Non-empty `abc` skips `yue-plan`. Instrumental + empty `abc` requires `yue-plan`. Instrumental + `abc` rewrites Vocal melody onto Ins and is idempotent on reuse. `cfg_scale=-1` uses protocol 1.0 in `full`/`melody` and 1.01 in `off`. Sampling omitted uses the checkpoint table above. Quantization does not change any field.
+Dependencies: `cot=off` forbids `abc` and instrumental. Non-empty `abc` skips `yue-plan`. Instrumental + empty `abc` requires `yue-plan`. Instrumental + `abc` rewrites Vocal melody onto Ins and is idempotent on reuse. It accepts groups with only an Ins voice and keeps chords written there. `cfg_scale=-1` uses protocol 1.0 in `full`/`melody` and 1.01 in `off`. Sampling omitted uses the checkpoint table above. Quantization does not change any field.
 
 ## Actual runner values
 
@@ -81,6 +81,7 @@ Rust transport lives in `src-tauri/src/engine/yue2.rs`. `Yue2Options` flatten on
 | `cot` / `cfg_scale` / sampling | Omitted on the wire; CLI fills `full` / −1 / checkpoint sampling. |
 | `abc` | Trimmed; instrumental scores pass through `instrumental_score` before the JSON is written. |
 | `output_format` | Always `wav16`. |
+| `source_song_id` | Never sent. It links the song whose score `abc` holds, see [ACE Music v1 Flash](../ace-music-flash.md#mit-dem-anderen-modell-neu-aufnehmen-labs). |
 
 Legacy songs without a `yue2` object keep previous behaviour: 32 steps, true-peak normalization, planning seed = audio seed, engine `cot`/`cfg_scale`/sampling. Jobs saved before `yue2_options` / with `max_variants` 1 / with `max_duration` 60 still reopen.
 

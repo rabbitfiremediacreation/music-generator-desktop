@@ -101,6 +101,15 @@ fn parse_bars<'a>(music: &'a str, bar_length: u32, vocal: bool) -> Option<Vec<Ba
     Some(bars)
 }
 
+/// The vocal bars of a group without a vocal voice.
+fn silent_bars<'a>(ins: &[Bar<'a>]) -> Vec<Bar<'a>> {
+    let silent = |bar: &Bar<'a>| Bar {
+        end: bar.end,
+        ..Bar::default()
+    };
+    ins.iter().map(silent).collect()
+}
+
 fn fraction(field: &str) -> Option<(u32, u32)> {
     let (num, den) = field.split_once('/')?;
     Some((num.trim().parse().ok()?, den.trim().parse().ok()?))
@@ -150,6 +159,15 @@ fn merge_bar<'a>(vocal: &Bar<'a>, ins: &Bar<'a>) -> Vec<Note<'a>> {
     merged
 }
 
+/// YuE2 writes the chords into Vocal. Scores of other models may keep them in Ins.
+fn chords_of<'a, 'b>(vocal: &'b Bar<'a>, ins: &'b Bar<'a>) -> &'b [(u32, &'a str)] {
+    if vocal.chords.is_empty() {
+        &ins.chords
+    } else {
+        &vocal.chords
+    }
+}
+
 fn render_pair(
     vocal: &[Bar<'_>],
     ins: &[Bar<'_>],
@@ -165,7 +183,7 @@ fn render_pair(
     for (vocal, ins) in vocal.iter().zip(ins) {
         let end = vocal.end.max(ins.end);
         let mut cursor = 0;
-        for &(start, chord) in &vocal.chords {
+        for &(start, chord) in chords_of(vocal, ins) {
             append_rest(&mut chords, start - cursor);
             chords.push_str(chord);
             cursor = start;
@@ -246,14 +264,20 @@ pub(super) fn instrumental_score(score: &str) -> Option<String> {
             writeln!(comments, "{line}").ok()?;
             continue;
         }
-        if line != "V: Vocal" {
-            return None;
-        }
-        let vocal = parse_bars(lines.next()?, bar_length, true)?;
-        if lines.next()? != "V: Ins" {
-            return None;
-        }
-        let ins = parse_bars(lines.next()?, bar_length, false)?;
+        let (vocal, ins) = match line {
+            "V: Vocal" => {
+                let vocal = parse_bars(lines.next()?, bar_length, true)?;
+                if lines.next()? != "V: Ins" {
+                    return None;
+                }
+                (vocal, parse_bars(lines.next()?, bar_length, false)?)
+            }
+            "V: Ins" => {
+                let ins = parse_bars(lines.next()?, bar_length, false)?;
+                (silent_bars(&ins), ins)
+            }
+            _ => return None,
+        };
         groups.push((std::mem::take(&mut comments), vocal, ins));
     }
     for (index, (comments, vocal, ins)) in groups.iter().enumerate() {
@@ -284,6 +308,16 @@ mod tests {
         let score = "X:1\nM:3/4\nL:1/16\nK:C\nV: Vocal\nZ2|\nV: Ins\nC12|E12|";
         assert!(instrumental_score(score).unwrap().contains("z12|z12|"));
         assert!(instrumental_score(&score.replace("E12|", "")).is_none());
+    }
+
+    #[test]
+    fn keeps_the_chords_of_ins_and_accepts_groups_without_a_vocal_voice() {
+        let header = "X:1\nM:4/4\nL:1/8\nK:Dm\n";
+        let paired = format!("{header}V: Vocal\nZ|\nV: Ins\n\"Dm\"D4\"C\"E4|");
+        let expected = "V: Vocal\n\"Dm\"z4\"C\"z4|\nV: Ins\nD4E4|\n";
+        assert!(instrumental_score(&paired).unwrap().ends_with(expected));
+        let alone = paired.replace("V: Vocal\nZ|\n", "");
+        assert!(instrumental_score(&alone).unwrap().ends_with(expected));
     }
 
     #[test]

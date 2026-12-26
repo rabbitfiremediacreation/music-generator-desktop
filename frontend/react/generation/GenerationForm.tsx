@@ -11,6 +11,7 @@ import { yue2ErrorText, yue2Text } from "../../yue2/messages";
 import { FlashCreativity } from "../../flash/FlashCreativity";
 import { FlashDurationSwitch, FlashFields } from "../../flash/FlashFields";
 import { FlashVersionNote } from "../../flash/FlashVersion";
+import { RerecordNote } from "../../rerecord/Rerecord";
 import { FlashQuality } from "../../flash/FlashQuality";
 import { convertSteps } from "../../flash/quality";
 import { flashOptionsProblem, flashRequest, reusedFlashOptions } from "../../flash/options";
@@ -180,7 +181,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     const savedProfile = reuse.song.params.model_selection;
     if (savedProfile?.provider === "yue2") {
       setYue2Options(reusedYue2Options(reuse.song.params.yue2, reuse.song.result_meta));
-    }
+    } else setYue2Options(current => current.source_song_id ? {} : current);
     if (isFlashSong(reuse.song)) setFlashOptions(reusedFlashOptions(reuse.song));
     else setFlashOptions(current => current.source_song_id ? {} : current);
     const savedReference = reuse.song.params.reference_audio;
@@ -386,6 +387,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
       {!abilities.advanced && <label className="field"><span className="lbl">{yue2 ? yue2Text(language).acousticSeed : "Seed"}</span><input name="seed" type="number" min={-1} max={abilities.max_seed ?? Number.MAX_SAFE_INTEGER} placeholder={t("seed_ph")} value={values.seed} onChange={event => update({ seed: event.target.value })} /></label>}
       <div className="genbar">
         {flash && <FlashVersionNote options={flashOptions} />}
+        {yue2 && <RerecordNote source={yue2Options.source_song_id} score={yue2Options.abc} />}
         {risk && <p id="cpuGenerationWarning" className="cpu-warning" role="status" aria-live="polite">{t(device === "cpu" ? "cpu_warning" : "cpu_unknown_warning")}</p>}
         {ready && !available && <p className="setup-error" role="status">{policyUnavailableText(policy?.unavailable_reason, t)}</p>}
         {yue2Problem && <p className="setup-error" role="status">{yue2ErrorText(yue2Problem, language)}</p>}

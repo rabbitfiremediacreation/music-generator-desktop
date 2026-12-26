@@ -12,6 +12,7 @@ import { GenerationAdmissionProvider } from "./admission";
 import { GenerationForm, type GenerationFormProps } from "./GenerationForm";
 import * as sceneImages from "./scene-images";
 import { flashSong } from "../../flash/test-support";
+import { rerecording, scoreTransfer } from "../../rerecord/transfer";
 import { flashVersion } from "../../flash/versions";
 import type { Generation, GenerationPolicy, Song } from "../../types";
 import { catalogWithNativeProfiles, catalogWithAudioCraft, catalogWithDiffRhythm2, catalogWithFlash, catalogWithHeartMuLa, catalogWithMagenta, catalogWithMiniMax, catalogWithMuLaCover, catalogWithStableAudio } from "../models/model-fixtures";
@@ -1305,6 +1306,28 @@ it("prepares a linked Flash version, focuses the field to change and waits for t
   await waitFor(() => expect(document.activeElement?.getAttribute("name")).toBe("style"));
   fireEvent.click(screen.getByRole("button", { name: "Partitur entfernen", hidden: true }));
   expect(screen.queryByText(/Es entsteht eine neue Aufnahme/)).toBeNull();
+});
+
+it("prepares a linked YuE2 recording of a Flash score and drops the link with the score or another song", async () => {
+  const profile = catalogWithNativeProfiles().profiles!.find(item => item.selection.provider === "yue2")!;
+  currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };
+  const source = flashSong({ lyrics: "[Verse]\nWords", params: { style: "folk", lyrics: "[Verse]\nWords", instrumental: false } });
+  const song = rerecording(scoreTransfer(source)!, profile.selection);
+  const view = mount({ selection: profile.selection });
+  view.changeProps({ selection: profile.selection, reuse: { song, revision: 1 } });
+  expect(await screen.findByText(/keine Umwandlung/)).toBeTruthy();
+  expect(requests).toEqual([]);
+  fireEvent.submit(document.getElementById("genForm")!);
+  await waitFor(() => expect(requests[0]).toMatchObject({ title: "Harbour (YuE2 3B)", style: "folk", lyrics: "[Verse]\nWords", duration: 60, seed: -1,
+    yue2: { abc: "X:1\nK:C\nCDEF|", cot: "full", source_song_id: "song" } }));
+
+  fireEvent.change(screen.getByLabelText("Eigene ABC-Partitur"), { target: { value: "" } });
+  expect(screen.queryByText(/keine Umwandlung/)).toBeNull();
+  view.changeProps({ selection: profile.selection, reuse: { song, revision: 2 } });
+  expect(await screen.findByText(/keine Umwandlung/)).toBeTruthy();
+  const other = { ...source, id: "other", engine: "ace-step", params: { prompt: "Warm jazz", duration: 60 }, result_meta: null };
+  view.changeProps({ selection: profile.selection, reuse: { song: other, revision: 3 } });
+  await waitFor(() => expect(screen.queryByText(/keine Umwandlung/)).toBeNull());
 });
 
 it("retries the focus until a closed section opened and drops the score link with another song", async () => {
