@@ -1,7 +1,11 @@
 //! One host process with its standard input and output, started in the way of each system.
 
 #[cfg_attr(target_os = "macos", path = "service/mac.rs")]
-#[cfg_attr(not(target_os = "macos"), path = "service/unsupported.rs")]
+#[cfg_attr(windows, path = "service/windows.rs")]
+#[cfg_attr(
+    not(any(target_os = "macos", windows)),
+    path = "service/unsupported.rs"
+)]
 mod system;
 
 use std::io::{PipeReader, PipeWriter};

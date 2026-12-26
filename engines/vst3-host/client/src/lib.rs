@@ -1,5 +1,5 @@
 //! Finds VST 3 effects, sends audio files through them and opens their windows. The effects never
-//! run in the process of the app. Other systems than macOS have no host yet, every job fails there.
+//! run in the process of the app. Linux has no host, every job fails there.
 
 mod failure;
 mod jobs;

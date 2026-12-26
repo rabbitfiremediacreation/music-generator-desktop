@@ -7,7 +7,7 @@ use std::{
     io::{self, pipe},
     os::fd::{AsRawFd, OwnedFd},
     os::unix::process::ExitStatusExt,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::ExitStatus,
 };
 
@@ -82,6 +82,6 @@ impl Drop for Process {
 
 /// Where the host process finds one of its files after the standard input and output. macOS opens
 /// this path as a copy of the descriptor, without asking for access to the file behind it.
-pub(crate) fn file_path(index: usize) -> PathBuf {
+pub(crate) fn file_path(index: usize, _file: &Path) -> PathBuf {
     format!("/dev/fd/{}", index + 3).into()
 }

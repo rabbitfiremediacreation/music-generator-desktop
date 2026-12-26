@@ -1,5 +1,7 @@
 #include "hosting/stop_watcher.h"
 
+#include "hosting/process.h"
+
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -12,7 +14,7 @@ void watchInput(std::function<void()> onClose) {
         for (std::string line; std::getline(std::cin, line);)
             if (line == "\"close\"")
                 onClose();
-        std::_Exit(EXIT_FAILURE);
+        endProcess(EXIT_FAILURE);
     }).detach();
 }
 

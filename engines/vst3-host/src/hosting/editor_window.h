@@ -2,8 +2,6 @@
 
 #include "hosting/plugin.h"
 
-#include <pluginterfaces/base/funknownimpl.h>
-
 #include <memory>
 #include <string>
 
@@ -20,7 +18,7 @@ public:
     void show();
     /// Whether the user has closed the window.
     bool closed() const;
-    /// The NSView that contains the view of the plug-in.
+    /// The NSView or HWND that contains the view of the plug-in.
     void* content() const;
 
 private:
