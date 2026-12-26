@@ -5,20 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.1</title>
-      <sparkle:version>845</sparkle:version>
+      <sparkle:version>850</sparkle:version>
       <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-840</h2>
+      <description><![CDATA[<h2>Changes since develop-845</h2>
 <ul>
-<li>Windows: LoRAs mit ACE-Step in Q4, Q5 und Q6 sollen die Engine nicht mehr abstürzen lassen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/605">#605</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598">#598 ACE-Step auf dem Mac: Absturz mit LoRA bei Q4_K_M, Q5_K_M und Q6_K</a></li>
-<li>Hinweis: LoRAs wirken mit ACE-Step in Q4, Q5 und Q6 schwächer (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/604">#604</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598">#598 ACE-Step auf dem Mac: Absturz mit LoRA bei Q4_K_M, Q5_K_M und Q6_K</a></li>
-<li>Mastering: ein schneller Klick nach dem Plug-in-Fenster nimmt die letzten Einstellungen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/606">#606</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/376">#376 VST3-Effekte im internen Mixer und Masterbus hosten</a></li>
+<li>Startassistent: NVIDIA-Treiberproblem schon auf der ersten Seite zeigen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/611">#611</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/385">#385 Windows: Unbekanntes Synthese-Backend und missverständlichen NVIDIA-Treiberhinweis untersuchen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/612">#612 Windows: NVIDIA-Karte auch ohne installierten Treiber erkennen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/613">#613 Easy: fehlende CUDA-Laufzeit unter Windows anbieten</a></li>
+<li>Doku: Warnung vor LoRA-Abstürzen auf dem Mac in 0.5.0 (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/610">#610</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598">#598 ACE-Step auf dem Mac: Absturz mit LoRA bei Q4_K_M, Q5_K_M und Q6_K</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/bfeafee1b0551bfb03152cf4252ed5eb6061d10c...656522071617157ab6c25caec1af1f800900ccb1">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-845/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="bYfosUCu9KlRq2VczMFz38KKi0ghHmBZ4/c+euUbNw1TTmtK/x3l6ctl4VVH1YIi4vrPj0cOM/3FHEoOLqXSCw==" length="55843941" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/656522071617157ab6c25caec1af1f800900ccb1...b26e5444b1b70ca3dcf36726467affedca69f248">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-850/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="2jSwT0V5jZxN+0qp/j9AHIayjuEQOrp/1QHOy4x8pC2sXZ6ry83TcBSsB0xgw6TYeqiSMaThipJ2Tf03Y/x8Bw==" length="55818806" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: JmudDv6r6h0AAyc/SagP7Ifh1rOVz2g8HXw0Oo6HVjVi2dfW/QMJxcw4VTpJhhABYnvd1y2ivAIgkc2vNkgwBQ==
-length: 2367
+edSignature: a7A9WkQ58/4HlJ2QABKKMzHjlcs3P+a5vobJqx/lTOTSNWP8Fr+WK2yx1giCLQwkXa7qa3b17wbpzVRCF1WoAg==
+length: 2333
 -->
