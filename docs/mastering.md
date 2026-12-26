@@ -15,6 +15,7 @@
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
 | TikTok-Optimierung | Aus, Volles Stereo, Höhen in Mono oder Ganz mono, Vorgabe Aus. Lässt weg, was eine zweite Kodierung metallisch macht, siehe [TikTok-Optimierung](#tiktok-optimierung) |
 | Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
+| VST3-Effekt | Ein eigenes Plug-in, nur auf Macs mit Apple Silicon und mit dem Schalter unter **Einstellungen → Labs**, siehe [VST3-Effekt](#vst3-effekt) |
 
 Während der Arbeit zeigt der Dialog den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent.
 
@@ -136,9 +137,10 @@ Ein Import der Bibliothek übernimmt die Kurven, soweit ihr Name noch frei ist. 
 1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz), das geglättete Langzeitspektrum in Terzbändern und Anteil des Seitensignals.
 2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Die Bassspur durchläuft zuerst die Kontrolle des [Tiefbasses](#tiefbass). Jede Spur bekommt einen EQ und einen Kompressor, das Schlagzeug dahinter die Formung seiner Anschläge, danach Mono-Bass, Raum für die Begleitung und den Spektralfilter, bei „Stark“ auf dem Gesang zusätzlich einen De-Esser. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
 3. **Gesamtklang** (`plan.rs`): Kontrolle des [Tiefbasses](#tiefbass), sofern nicht schon auf der Bassspur, Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz, Spektralfilter, langsame Verdichtung, bei Druckvoll und Warm die Formung der Anschläge. Mit der [TikTok-Optimierung](#tiktok-optimierung) entfällt die Breite, zuletzt folgen ihre Filter.
-4. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
+4. **VST3-Effekt** (`effect.rs`, nur wenn gewählt): Das Plug-in bekommt den ganzen Song, danach misst die App das Ergebnis neu.
+5. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
-Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
+Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals, mit VST3-Effekt immer stereo. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
 
 ### Getrennte Spuren
 
@@ -440,6 +442,18 @@ Alle Werte sind Richtwerte der App. TikTok nennt weder ein Lautheitsziel noch ei
 [^tiktok-ads]: [TikTok Ads: Video ads specifications](https://ads.tiktok.com/help/article/video-ads-specifications), abgerufen am 22.12.2026
 [^soundon]: [SoundOn: TikTok music published louder](https://www.soundon.global/forum/tiktok-music-published-louder), abgerufen am 22.12.2026
 
+### VST3-Effekt
+
+Labs: Bisher nur mit Beispiel-Plug-ins geprüft, noch mit keinem gekauften. Der Schalter **VST3-Effekte im Mastering** ist standardmäßig aus. Dann startet kein Dienst und keine Suche, und der Dialog zeigt den Bereich nur, wenn der letzte Master des Songs einen Effekt hatte.
+
+1. **Nach Effekten suchen** lädt jedes VST3-Plug-in der üblichen Ordner kurz und merkt sich das Ergebnis in `effects.json` neben der Datenbank. Nutzbar sind Effekte mit Stereo-Eingang und Stereo-Ausgang, keine Instrumente. Was abstürzt oder nach 30 Sekunden noch lädt, steht mit Grund unter **Nicht nutzbare Plug-ins**. **Erneut prüfen** lädt nur dieses eine und wartet beliebig lange, zum Beispiel auf eine Lizenzabfrage.
+2. **Fenster öffnen** zeigt die Oberfläche des Plug-ins und spielt die lautesten 20 Sekunden in Schleife, so geformt, wie der Effekt sie beim Mastern bekommt. Lautheit und Limiter fehlen darin. Solange das Fenster offen ist, sind die übrigen Einstellungen gesperrt. Die Einstellungen des Plug-ins gehen laufend an den Dialog, auch wenn es danach abstürzt.
+3. **Mastern** und das Vorhören der getrennten Spuren rechnen den Effekt mit.
+
+Der Effekt arbeitet mit dem Tempo des Songs, ohne bekanntes Tempo mit 120 BPM. Nachklang über das Songende hinaus fällt weg. Fehlt das Plug-in, ist Labs aus oder scheitert der Effekt, bricht der Auftrag mit einer Meldung ab und der alte Master bleibt. Die App lässt den Effekt nie still weg, der Nutzer kann ihn im Dialog entfernen.
+
+**Fremder Code** läuft nie im Prozess der App, sondern in einem eigenen Prozess ohne Sandbox, siehe [VST-3-Host](../engines/vst3-host/README.md). Geladen wird nur, was eine Suche auf diesem Computer gefunden hat, auch wenn eine importierte Bibliothek ein anderes Plug-in nennt. Agenten und Telefone können keinen Effekt suchen, wählen oder laden. `get_song` nennt nur seinen Namen.
+
 ## Hörvergleich
 
 Für Songs mit Master hält `frontend/mastering/deck.ts` beide Fassungen dekodiert im Speicher, je Songminute und Fassung etwa 20 MB. Ein Wechsel startet die andere Fassung auf derselben Zeitachse genau an dem Sample, das die bisherige erreicht, und blendet 12 ms über. Songs ohne Master spielt weiterhin das Audioelement des Systems. Erhält ein laufender Song seinen ersten Master, lädt der Player ihn deshalb einmal neu und setzt an derselben Stelle fort. Eine Abschnittsschleife und das Ende eines vorgehörten Ausschnitts bleiben dabei erhalten.
@@ -456,11 +470,13 @@ Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remast
 
 ## Prüfen
 
-Jeder Mastering-Befehl der Oberfläche braucht ein Werkzeug für Agenten oder einen Grund, warum es keins gibt. Das prüft `mcp/surface/tests/mastering.rs` anhand der Liste in `lib.rs`, ebenso die Namen der Regler in den Beschreibungen. Neue Felder in `Options` erscheinen von selbst in `master_song`.
+Jeder Mastering-Befehl der Oberfläche braucht ein Werkzeug für Agenten oder einen Grund, warum es keins gibt. Das prüft `mcp/surface/tests/mastering.rs` anhand der Liste in `lib.rs`, ebenso die Namen der Regler in den Beschreibungen. Neue Felder in `Options` erscheinen von selbst in `master_song`. Der VST3-Effekt steht deshalb nicht dort, sondern in `Recipe` (`effect.rs`).
 
 Die normalen Tests verwenden synthetische Signale und keine Modelle. `track_tests.rs` prüft EQ, Kompressor, Ausrichtung auf das Sample, auch für Gesang mit De-Esser, Grenzen und Vorschläge je Spur. `deesser/tests.rs` prüft, dass Zischlaute sinken, helle Stimmen bei 220 und 660 Hz ohne Zischlaute unberührt bleiben, die Stufe zwischen 3 und 10 kHz bei 44,1 und 48 kHz nie anhebt und nur „Stark“ einen De-Esser hat. `track_tests.rs` prüft außerdem, dass Übersprechen in der Gesangsspur eines Instrumentals unberührt bleibt. `transients/tests.rs` prüft an synthetischen Schlägen, dass der Anschlag die Schläge hebt oder senkt und den Ausklang lässt und umgekehrt, dass der Pegel nichts an der Form ändert, dass ein 20 dB leiserer Schlag 125 ms nach einem lauten bei jeder Einstellung des Ausklangs denselben Anschlag bekommt (über Stille und über einem leisen Ton), dass ein Schlag nach Stille ohne Verstärkung beginnt, stehende Töne bei 220 Hz, 1 kHz, einem Achtel und einem Viertel der Abtastrate und ein Ton mit ±0,2 dB Tremolo nach einem Schlag bei 44,1 und 48 kHz ihren Ausklang ohne Sprung verlieren, stehende Töne bei 50 Hz und 1 kHz unberührt bleiben, Stille still bleibt und die Detektoren danach ohne subnormale Zahlen auf null ruhen, und dass die Presets nur Songs und Drums formen, die ihr Ziel verfehlen. `transients/tests/master.rs` prüft Ausrichtung auf das Sample, die Grenzen, dass nur die Drums formen dürfen, dass gespeicherte Werte ohne `transients` laden, und dass keine Spitze über die Grenze eines Lautheitsziels steigt. `preview_tests.rs` vergleicht einen Ausschnitt aus der Mitte eines Songs mit derselben Stelle des ganzen Masters, auch mit einem Kompressor mit 1000 ms Release nach einem lauten Vokal und einer Pause und mit geformten Drums und Druckvoll. Der Hardwaretest trennt mit echtem HTDemucs, mastert zweimal und prüft, dass der zweite Versuch dieselben Spuren nutzt. Die Variablen erklärt [Lokale Stem-Separation](stem-separation.md#prüfen).
 
 Zu den [Zielkurven](#zielkurven) prüft `style/tests.rs` Form und Verschiebung der Kurven und die Erkennung, auch in Kyrillisch, Japanisch und Chinesisch, mit Teilwörtern wie „rapped“, mit Verneinungen wie „ohne Rock, nur Pop“ und Feld für Feld. Für jedes Paar von Genres verschiedener Stilrichtungen in lateinischer, chinesischer und japanischer Schrift prüft es, dass eine Verneinung an jedem Satzzeichen endet und ein zusammengesetztes Genre ganz aufhebt, davor wie dahinter. `balance_tests.rs` misst weißes Rauschen (3 dB mehr je Oktave, alle Bänder vorhanden) und prüft, dass ein Song genau auf der Kurve seiner Stilrichtung mit „Ausgewogen“ bei 0, 50 und 100 % unverändert bleibt. Durch die echte Messung bei 44,1 und 48 kHz bleibt eine gemessene Kurve als ihr eigenes Ziel unverändert, und ein synthetischer Song auf seiner Kurve bekommt nur einen Rest der Luft unter 0,1 dB. Außerdem prüft es, dass die Stilstärke einen Song auf seiner Kurve mit keinem Preset ändert, dass Neutral bei jeder Stärke wie bisher misst und korrigiert, dass jede Kombination aus Preset, Stilrichtung und Stärke in 1-%-Schritten in den Grenzen des Presets plus Spielraum bleibt, dass eine höhere Stärke kein Band und auch Präsenz und Luft zusammen nicht weniger bewegt, an zufälligen Spektren und an einem Raster dort, wo die Präsenz zu wirken beginnt, und dass Stilrichtungen nur die Bänder unterhalb der halben Abtastrate verschieben. `track_tests.rs` prüft dasselbe für die Grenzen der Spurvorschläge, auch nach dem Runden, und dass ausgeschaltete Bänder wie die der Bassspur bei jeder Stilrichtung und Stärke aus bleiben. `jobs/master/tests.rs` prüft, dass das Ergebnis den erkannten Stil nennt, während die gespeicherte Wahl „Automatisch“ bleibt.
+
+`npm run test:vst3-mastering` mastert auf Macs mit Apple Silicon durch den echten [VST-3-Host](../engines/vst3-host/README.md), aus einem Bündel mit den Rechten der App, ohne Fenster und Ton. Die normalen Tests in `effect/tests.rs` ersetzen den Host.
 
 ```sh
 MUSIC_STEM_QA=/path/to/stem-fixtures MUSIC_STEM_QA_RESOURCES=/path/to/resources \
