@@ -24,12 +24,14 @@ const job: StemJob = {
     name: "Song", quality: "standard", overlap: .25, outputs: [], preview: false },
   source: { id: "source", song_id: null, name: "Song", hash: "hash", audio: { rate: 44100, channels: 2, frames: 44100, peaks: [] } },
 };
-const zoe = { id: "zoe", name: "Zoe" }, max = { id: "max", name: "Max" };
+const zoe = { id: "zoe", name: "Zoe", kind: "rvc" } as const, max = { id: "max", name: "Max", kind: "rvc" } as const;
+const rvc = { installed: true, installing: false, bytes: 370_469_240 };
+const recording = { installed: true, installing: false, bytes: 1_593_903_776 };
 
 /** Open the mixer with the given state of the voice library. Commands in `handlers` replace the defaults. */
 function mount(voices: Partial<StemVoices> = {}, handlers: Record<string, (args: never) => unknown> = {}, labs = true) {
   const library: StemVoices = {
-    supported: true, engine_ready: true, base_installed: true, base_installing: false, base_bytes: 370_469_240, voices: [zoe, max], ...voices,
+    supported: true, engine_ready: true, models: { recording, rvc }, voices: [zoe, max], ...voices,
   };
   invoke.mockReset();
   invoke.mockImplementation(async (name: string, args: never) => {
@@ -50,7 +52,7 @@ async function openDialog() {
   return within(await screen.findByRole("dialog", { name: title }));
 }
 
-it.each([["the switch is off", {}, false], ["the platform has no RVC", { supported: false }, true]] as const)(
+it.each([["the switch is off", {}, false], ["the platform cannot change voices", { supported: false }, true]] as const)(
   "offers no voice change while %s", async (_reason, voices, labs) => {
     mount(voices, {}, labs);
     await screen.findByRole("button", { name: t("stem_layer_generate") });
@@ -131,15 +133,42 @@ it("removes a voice from the app", async () => {
   expect(invoke).toHaveBeenCalledWith("stem_voice_remove", { id: "zoe" });
 });
 
-it("loads the base models before the first conversion", async () => {
-  const library = mount({ base_installed: false }, { stem_voice_install_base: () => { library.base_installed = true; } });
+it("loads the base models before the first conversion with a trained voice", async () => {
+  const library = mount({ models: { recording, rvc: { ...rvc, installed: false } } }, {
+    stem_voice_install_model: () => { library.models.rvc.installed = true; },
+  });
   const dialog = await openDialog();
   const start = dialog.getByRole<HTMLButtonElement>("button", { name: t("stem_voice_start") });
-  const load = await dialog.findByRole("button", { name: `${t("stem_voice_base_load")} (353 MiB)` });
+  const load = await dialog.findByRole("button", { name: `${t("picker_download")} (353 MiB)` });
   expect(start.disabled).toBe(true);
+  expect(dialog.queryByText(t("stem_voice_singer_origin"))).toBeNull();
   fireEvent.click(load);
   await waitFor(() => expect(start.disabled).toBe(false));
+  expect(invoke).toHaveBeenCalledWith("stem_voice_install_model", { kind: "rvc" });
   expect(dialog.queryByRole("button", { name: /353 MiB/ })).toBeNull();
+});
+
+it("states the unknown origin of the training data before the model for recordings is loaded", async () => {
+  const library = mount({ models: { recording: { ...recording, installed: false }, rvc }, voices: [{ ...zoe, kind: "recording" }, max] }, {
+    stem_voice_install_model: () => { library.models.recording.installed = true; },
+  });
+  const dialog = await openDialog();
+  const load = await dialog.findByRole("button", { name: `${t("picker_download")} (1,520 MiB)` });
+  const origin = dialog.getByText(t("stem_voice_singer_origin"));
+  expect(origin.compareDocumentPosition(load) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.change(dialog.getByLabelText(t("stem_voice_select")), { target: { value: "max" } });
+  expect(dialog.queryByRole("button", { name: /MiB/ })).toBeNull();
+  fireEvent.change(dialog.getByLabelText(t("stem_voice_select")), { target: { value: "zoe" } });
+  fireEvent.click(dialog.getByRole("button", { name: /1,520 MiB/ }));
+  await waitFor(() => expect(dialog.queryByRole("button", { name: /MiB/ })).toBeNull());
+  expect(invoke).toHaveBeenCalledWith("stem_voice_install_model", { kind: "recording" });
+});
+
+it("cancels the download that is running, whichever voice is chosen", async () => {
+  mount({ models: { recording: { ...recording, installed: false, installing: true }, rvc: { ...rvc, installed: false } } });
+  const dialog = await openDialog();
+  fireEvent.click(await dialog.findByRole("button", { name: t("cancel") }));
+  expect(invoke).toHaveBeenCalledWith("stem_pause_transfer", { id: "soulx-singer" });
 });
 
 it("asks for the current engine when the installed one cannot change voices", async () => {

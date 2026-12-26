@@ -22,8 +22,8 @@ export function VoiceConversion({ tracks, generation, onClose, onOpenEngines }: 
   const overview = library.overview.data;
   const voices = overview?.voices ?? [];
   const voice = voices.find(({ id }) => id === choice) ?? voices[0];
-  const ready = overview?.engine_ready && overview.base_installed && voice && source && !generation.occupied;
-  const failure = library.overview.error ?? library.installBase.error ?? library.add.error ?? library.remove.error;
+  const ready = overview?.engine_ready && voice && overview.models[voice.kind].installed && source && !generation.occupied;
+  const failure = library.overview.error ?? library.installModel.error ?? library.add.error ?? library.remove.error;
   const message = failure ? stemError(failure, t) : "";
 
   function convert(event: FormEvent) {
@@ -41,7 +41,7 @@ export function VoiceConversion({ tracks, generation, onClose, onOpenEngines }: 
     <div className="col-title">{t("stem_voice_change")}</div>
     <div className="stem-generate-form">
       <p className="small" role="note"><strong>{t("labs_voices_warning")}</strong></p>
-      {overview && <VoiceRequirements library={library} voices={overview}
+      {overview && <VoiceRequirements library={library} voices={overview} kind={voice?.kind}
         onOpenEngines={onOpenEngines && (() => { onClose(); onOpenEngines(); })} />}
       <form className="stem-generate-form" onSubmit={convert}>
         {voice ? <div className="stem-row stem-voice-choice">

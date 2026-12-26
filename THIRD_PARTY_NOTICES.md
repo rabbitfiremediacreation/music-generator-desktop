@@ -57,6 +57,7 @@ The separate NVIDIA build bundles CUDA Runtime and cuBLAS/cuBLASLt from CUDA Too
 ## Optional voice conversion (Labs)
 
 - The RVC family of audio.cpp v0.9.7, see [HeartMuLa](#optional-heartmula-profile) for the runtime. It implements [Retrieval-based Voice Conversion](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) by the RVC project (MIT).
+- The SoulX-Singer family of audio.cpp v0.9.7. The app downloads the [8-bit package of SoulX-Singer SVC](https://huggingface.co/audio-cpp/SoulX-Singer-GGUF/tree/ded36295f789661e590e4bf6ad49a25470cf830d/SoulX-Singer-SVC-GGUF), converted by audio-cpp, when the user asks for it. [SoulX-Singer](https://github.com/Soul-AILab/SoulX-Singer) by Soul AI Lab is licensed under Apache-2.0. The package also contains Whisper base by OpenAI (Apache-2.0) and RMVPE (Apache-2.0), and the model code builds on Amphion (MIT). The publisher does not state the origin of the training recordings, and the app says so before the download.
 - HuBERT base and RMVPE in the versions distributed by the RVC project (MIT), converted to 16 bit by audio-cpp. The app downloads only the byte range of these two models from the [pinned package](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/b0cc520b36ebcf0434a97184224a670677379895/RVC-GGUF) when the user asks for it. [Models of the RVC project](https://huggingface.co/lj1995/VoiceConversionWebUI)
 - The package also contains voices of undocumented origin. The app neither downloads nor offers them. Users import their own voices and confirm that they may use them.
 

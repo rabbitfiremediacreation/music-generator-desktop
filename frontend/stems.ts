@@ -16,11 +16,14 @@ export interface StemGenerationRequest {
   mix: StemMix;
   new_lyrics?: StemNewLyrics;
 }
-/** Labs: one of the user's own RVC voices. */
-export interface StemVoice { id: string; name: string }
+/** Labs: how a voice was given to the app, as a recording or as a trained RVC voice. */
+export type StemVoiceKind = "recording" | "rvc";
+/** Labs: one of the user's own voices. */
+export interface StemVoice { id: string; name: string; kind: StemVoiceKind }
+export interface StemVoiceModel { installed: boolean; installing: boolean; bytes: number }
 export interface StemVoices {
   supported: boolean; engine_ready: boolean;
-  base_installed: boolean; base_installing: boolean; base_bytes: number;
+  models: Record<StemVoiceKind, StemVoiceModel>;
   voices: StemVoice[];
 }
 export interface StemVoiceRequest { voice: string; source: string; semitones: number }
@@ -332,7 +335,7 @@ export const stemApi = {
   generateTrack: (id: string, request: StemGenerationRequest, onProgress: (progress: StemGenerationProgress) => void) =>
     invoke<StemLayer>("stem_generate_track", { id, request, progress: new Channel(onProgress) }),
   voices: () => invoke<StemVoices>("stem_voices"),
-  installVoiceBase: () => invoke<void>("stem_voice_install_base"),
+  installVoiceModel: (kind: StemVoiceKind) => invoke<void>("stem_voice_install_model", { kind }),
   importVoice: (title: string, name: string, confirmed: boolean) =>
     invoke<StemVoice | null>("stem_voice_import", { title, request: { name, confirmed } }),
   removeVoice: (id: string) => invoke<void>("stem_voice_remove", { id }),

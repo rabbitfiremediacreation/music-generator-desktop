@@ -1,5 +1,10 @@
-use super::{base, convert, engine_ready, ensure_available, library, supported, Overview, Request};
+use super::{
+    convert, engine_ready, ensure_available,
+    library::{self, Kind},
+    models, recording, supported, Overview, Request,
+};
 use crate::{
+    audio_import::AUDIO_EXTENSIONS,
     download::ProgressEvents,
     error::{message, Result},
     runtime::{JobProgress, OperationKind},
@@ -12,27 +17,29 @@ use tauri_plugin_dialog::DialogExt;
 
 type Desktop<'a> = State<'a, Arc<AppState>>;
 
-/// Key of the base model among the transfers that `stem_pause_transfer` can stop.
-const BASE_TRANSFER: &str = "rvc-base";
-
 #[tauri::command]
 pub fn stem_voices(state: Desktop<'_>) -> Result<Overview> {
     Ok(Overview {
         supported: supported(),
         engine_ready: engine_ready(&state),
-        base_installed: base::installed(&state)?,
-        base_installing: state.runtime.is_transferring("stems", BASE_TRANSFER),
-        base_bytes: base::bytes(),
+        models: Kind::ALL
+            .into_iter()
+            .map(|kind| Ok((kind, models::status(&state, kind)?)))
+            .collect::<Result<_>>()?,
         voices: library::list(&state.db.root)?,
     })
 }
 
 #[tauri::command]
-pub async fn stem_voice_install_base(state: Desktop<'_>, app: AppHandle) -> Result<()> {
+pub async fn stem_voice_install_model(
+    state: Desktop<'_>,
+    app: AppHandle,
+    kind: Kind,
+) -> Result<()> {
     ensure_available(&state)?;
-    let result = transfer(&state, &app, BASE_TRANSFER, async |cancel| {
-        let events = ProgressEvents::new(&app, "voice-base-download-progress");
-        base::install(&state, &cancel, |progress| events.report(progress)).await
+    let result = transfer(&state, &app, &models::transfer(kind), async |cancel| {
+        let events = ProgressEvents::new(&app, "voice-model-download-progress");
+        models::install(&state, kind, &cancel, |progress| events.report(progress)).await
     })
     .await;
     let _ = app.emit("stem-models-changed", ());
@@ -49,23 +56,24 @@ pub async fn stem_voice_import(
 ) -> Result<Option<library::Voice>> {
     ensure_available(&state)?;
     request.validate()?;
-    let state = Arc::clone(&state);
-    blocking(move || {
-        let Some(picked) = pick_files(&app, title)? else {
-            return Ok(None);
-        };
-        let _operation = state.runtime.try_begin(OperationKind::Import)?;
-        library::import(&state.db.root, &request, &picked).map(Some)
-    })
-    .await
+    let Some(picked) = blocking(move || pick_files(&app, title)).await? else {
+        return Ok(None);
+    };
+    let _operation = state.runtime.try_begin(OperationKind::Import)?;
+    let work = crate::work_folder::create(&state.db.root)?;
+    let picked = recording::decode(&state, picked, work.path()).await?;
+    let root = state.db.root.clone();
+    blocking(move || library::import(&root, &request, &picked).map(Some)).await
 }
 
+/// Recordings and trained voices share one dialog. The picked files tell them apart.
 fn pick_files(app: &AppHandle, title: String) -> Result<Option<Vec<PathBuf>>> {
+    let extensions = [AUDIO_EXTENSIONS, &["pth", "index"]].concat();
     let mut dialog = app
         .dialog()
         .file()
-        .set_title(title)
-        .add_filter("RVC", &["pth", "index"]);
+        .set_title(&title)
+        .add_filter(&title, &extensions);
     if let Some(window) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&window);
     }
