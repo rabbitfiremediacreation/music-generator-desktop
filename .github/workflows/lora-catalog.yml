@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Open or update the draft review PR from main
+        description: Open or update the draft review PR from develop
         type: boolean
         default: false
 
@@ -44,7 +44,7 @@ jobs:
   review:
     needs: audit
     if: >-
-      needs.audit.outputs.review-needed == 'true' && github.ref == 'refs/heads/main' &&
+      needs.audit.outputs.review-needed == 'true' && github.ref == 'refs/heads/develop' &&
       (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 5

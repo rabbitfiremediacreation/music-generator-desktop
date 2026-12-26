@@ -11,7 +11,8 @@ Use this skill when asked to create or update a pull request in this repository,
 
 - Check `command -v gh` and `gh auth status`. When installed and authenticated, use `gh` for PR creation, edits, CI inspection and artifact discovery, including API calls through `gh api`.
 - If the CLI is unavailable or cannot perform an operation with its current authentication, use an available GitHub connector or browser. Explain the limitation briefly; do not expose tokens or change authentication without authorization.
-- Resolve the repository and target branch from Git and the task. Keep unrelated changes out of the PR; use a `codex/` branch unless the user specifies another name.
+- The base is `develop`. Only `release/`, `hotfix/` and website corrections target `main`; see [Branches und Releases](../../../docs/branches-and-releases.md). Pass `--base` explicitly and check that the branch started from that base.
+- Keep unrelated changes out of the PR; use a `codex/` or `t3/` branch unless the user specifies another name.
 - Describe the problem, resulting behavior and actual validation. Link the originating issue; use `Closes #NUMBER` only when the PR fully resolves it.
 - Use a temporary UTF-8 file with actual newlines for `gh pr create --body-file FILE` and `gh pr edit NUMBER --body-file FILE`. Before editing an existing PR, read its current body and preserve unrelated text and reviewer additions.
 - Creating a PR does not by itself authorize merging it, tagging a release or publishing release assets.
@@ -37,6 +38,8 @@ Use this skill when asked to create or update a pull request in this repository,
 - If no workflow was triggered, state that explicitly. Do not describe missing checks as successful or trigger a release to obtain packages.
 
 ## Link downloadable packages after the build
+
+Pull requests against `main` build packages automatically. Those against `develop` do not: start `gh workflow run desktop.yml --ref BRANCH` when reviewers need packages to test, which builds macOS arm64 and Windows x64, and use that run below. Otherwise leave the section out.
 
 After the GitHub build jobs finish, update the PR description with a **Test builds** section containing the source commit, workflow-run link and one direct download link for each available platform package artifact.
 
