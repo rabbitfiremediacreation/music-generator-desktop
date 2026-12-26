@@ -5,21 +5,20 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.1</title>
-      <sparkle:version>834</sparkle:version>
+      <sparkle:version>840</sparkle:version>
       <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-824</h2>
+      <description><![CDATA[<h2>Changes since develop-834</h2>
 <ul>
-<li>Mixer: Gesangsspuren verstimmen (Detune) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/596">#596</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/371">#371 Mixer: Vocal-Spur leicht verstimmen (Detune)</a></li>
-<li>Songtitel und Version in allen Exportnamen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/597">#597</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/380">#380 Lesbare Dateinamen aus dem Songtitel anbieten</a></li>
-<li>LoRAs mit ACE-Step in Q4, Q5 und Q6 lassen die Engine nicht mehr abstürzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/600">#600</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598">#598 ACE-Step auf dem Mac: Absturz mit LoRA bei Q4_K_M, Q5_K_M und Q6_K</a></li>
-<li>Easy-Modus mit schlankem Erststart (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/599">#599</a>)</li>
+<li>Startassistent: NVIDIA-Treiber nur empfehlen, wenn keiner gefunden wurde (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/587">#587</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/385">#385 Windows: Unbekanntes Synthese-Backend und missverständlichen NVIDIA-Treiberhinweis untersuchen</a></li>
+<li>Mastering: ein eigener VST3-Effekt vor Lautheit und Limiter (Labs) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/602">#602</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/376">#376 VST3-Effekte im internen Mixer und Masterbus hosten</a></li>
+<li>VST3-Host für macOS: Effekte suchen, rechnen und ihr Fenster zeigen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/601">#601</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/376">#376 VST3-Effekte im internen Mixer und Masterbus hosten</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/d4a838f7e6d2cdfb58d4200fb1da29b41d77854d...dd169aabcf02ff8b22b6f7d430c234ea301efd32">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-834/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="u7EUENpXELTg//v/GzIo8DckZtSR3p+ZS//wjFJGo+zAdhFXfYvKV65vM0Y+KZ9pInxTZ23d+UfpCU36ifILBQ==" length="55479303" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/dd169aabcf02ff8b22b6f7d430c234ea301efd32...bfeafee1b0551bfb03152cf4252ed5eb6061d10c">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-840/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="Ab2Fe/sLbNUiFVqfHSThpfXAAZmHUmxVQeHllzFIz+mTGlBjctQVVwpqzURQ03QtCfzmay43/n/Q3CiGOF0lDw==" length="55804533" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: LfZIUK/YUC0a6mKx4oZRdA7Din8Lk3Pyx0nGwGIWFqK0VoVXPAFKeKCSCXWG5or0+4q5tdropdw4rKyPcr6ODw==
-length: 2397
+edSignature: 1XHkamw66jajbRWIVTiOf2OwoMwVMjTZJK9f1waMi75g5/jmRrglXsznKiuL9a9AI1vAu5iDrh/ZEfgW5vcmDA==
+length: 2347
 -->
