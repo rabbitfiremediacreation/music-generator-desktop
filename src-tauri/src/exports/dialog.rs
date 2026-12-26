@@ -1,5 +1,5 @@
 //! Library exports whose destination comes from a native save dialog, never from the webview.
-use super::{export_selected, names, ExportSelection};
+use super::{chord_sheet::ChordSheet, export_selected, names, ExportSelection};
 use crate::{
     audio_export::AudioFormat,
     db::Database,
@@ -22,15 +22,28 @@ pub struct ExportRequest {
     folder: Option<String>,
     #[serde(default)]
     format: Option<AudioFormat>,
+    /// The content of a `chord_sheet`, as the user corrected it.
+    #[serde(default)]
+    sheet: Option<ChordSheet>,
     extension: String,
     title: String,
 }
 
 impl ExportRequest {
+    fn selection(&self) -> Result<ExportSelection> {
+        match (self.kind.as_str(), &self.sheet) {
+            ("chord_sheet", Some(sheet)) => Ok(ExportSelection::ChordSheet(sheet.clone())),
+            _ => ExportSelection::parse(&self.kind, self.format),
+        }
+    }
+
     /// Suggest a filename from the library, so versions and folders stay distinguishable.
     fn filename(&self, db: &Database, selection: &ExportSelection) -> Result<String> {
         let name = match (selection, self.id.as_deref()) {
             (ExportSelection::Zip(_), _) => names::folder(db, self.folder.as_deref())?,
+            (ExportSelection::ChordSheet(_), Some(id)) => {
+                format!("{} - Chords", names::song(&db.song(id)?))
+            }
             (_, Some(id)) => names::song(&db.song(id)?),
             _ => return Err(message("Missing song")),
         };
@@ -91,7 +104,7 @@ pub async fn export_with_dialog(
     cancel: CancellationToken,
     choose: impl FnOnce(SaveDialog) -> Option<PathBuf> + Send + 'static,
 ) -> Result<bool> {
-    let selection = ExportSelection::parse(&request.kind, request.format)?;
+    let selection = request.selection()?;
     let filename = request.filename(&db, &selection)?;
     let dialog = SaveDialog::new(&db, request.title, &filename, fallback)?;
     let chosen = tauri::async_runtime::spawn_blocking(move || choose(dialog))
