@@ -25,7 +25,7 @@ impl Score {
     }
 
     /// First and last tick of a section.
-    fn span(&self, index: usize) -> (u32, u32) {
+    pub(super) fn span(&self, index: usize) -> (u32, u32) {
         let start = |index: usize| {
             let section = self.sections.get(index);
             section.map(|section| section.first_bar * self.metre.bar_ticks())
@@ -46,9 +46,8 @@ impl Score {
         }
     }
 
-    /// The chords that sound within a section, in ticks from its start.
-    fn heard_chords(&self, index: usize) -> Vec<(&str, u32)> {
-        let (start, end) = self.span(index);
+    /// The chords that sound between two ticks, in ticks from the first one.
+    pub(super) fn heard_chords(&self, (start, end): (u32, u32)) -> Vec<(&str, u32)> {
         let opening = self.chords.iter().rfind(|chord| chord.start <= start);
         let opening = opening.filter(|chord| !chord::is_silence(&chord.name));
         let inside = self.chords.iter();
@@ -120,7 +119,8 @@ pub(crate) fn arrange(text: &str, order: &[usize]) -> Result<String, Problem> {
         && order.iter().enumerate().all(|(position, &index)| {
             result.sections[position].name == source.sections[index].name
                 && result.heard(position) == source.heard(index)
-                && result.heard_chords(position) == source.heard_chords(index)
+                && result.heard_chords(result.span(position))
+                    == source.heard_chords(source.span(index))
         });
     same_music.then_some(arranged).ok_or(Problem::Arrangement)
 }

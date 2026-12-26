@@ -4,7 +4,7 @@ import { withCreativity } from "./flash/sampling";
 import { previewVocalLora } from "./browser-preview-flash";
 import type { MasterEffect } from "./mastering/effect/types";
 import { defaultMasterOptions, type MasterOptions, type MasterTrackSettings, type MasterTreatment, type SongMaster } from "./mastering/types";
-import type { FlashContinuation } from "./flash/types";
+import type { FlashChordSheet, FlashContinuation } from "./flash/types";
 import type { Song } from "./types";
 
 const original = "demo-vocals";
@@ -26,6 +26,15 @@ export function previewSections(id: string) {
     end += seconds;
     return { name, start, end };
   });
+}
+
+/** The chords of `previewScore` as the app would read them. */
+export function previewChordSheet(id: string): FlashChordSheet {
+  const sections = previewParts(id).map(({ name, seconds }) => {
+    const bars = seconds / 2, names = ["C", "Am", "F", "G"];
+    return { name, bars, chords: Array.from({ length: bars }, (_, bar) => ({ name: names[bar % 4], bar })) };
+  });
+  return { key: "C", tempo: 120, metre: "4/4", sections };
 }
 
 export function previewScore(id: string, order?: number[]) {

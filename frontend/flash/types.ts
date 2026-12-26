@@ -65,3 +65,6 @@ export type FlashInstallProgress = DownloadProgress | null;
 export interface FlashSection { name: string; start: number; end: number }
 /** A section as the score writes it. Its index names it when the score is rearranged. */
 export interface FlashScorePart { name: string; seconds: number }
+/** Chord positions count in bars from the start of their section. Music before the first named section has an empty name. */
+export interface FlashSheetSection { name: string; bars: number; chords: { name: string; bar: number }[] }
+export interface FlashChordSheet { key: string; tempo: number; metre: string; sections: FlashSheetSection[] }

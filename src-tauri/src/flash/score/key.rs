@@ -30,6 +30,15 @@ impl Key {
         (-7..=7).contains(&fifths).then_some(Self { fifths, minor })
     }
 
+    /// The name in the form `parse` reads.
+    pub fn name(self) -> String {
+        let place = self.fifths + 1 + if self.minor { 3 } else { 0 };
+        let letter = BY_FIFTHS[place.rem_euclid(7) as usize];
+        let accidental = ["b", "", "#"][(place.div_euclid(7) + 1) as usize];
+        let mode = if self.minor { "m" } else { "" };
+        format!("{letter}{accidental}{mode}")
+    }
+
     /// Semitones the signature adds to a letter from `A` to `G`.
     pub fn accidental(self, letter: char) -> i32 {
         let count = usize::from(self.fifths.unsigned_abs());
