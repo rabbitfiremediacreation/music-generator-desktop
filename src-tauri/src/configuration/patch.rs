@@ -10,10 +10,17 @@ pub struct SettingsPatch {
     pub expert_mode: Option<bool>,
     pub generate_cover_art: Option<bool>,
     pub labs_new_lyrics: Option<bool>,
+    pub labs_voices: Option<bool>,
     pub labs_older_gpus: Option<bool>,
     pub labs_flash_vulkan: Option<bool>,
     pub labs_acemusic_cpp: Option<bool>,
     pub labs_training: Option<bool>,
+    pub labs_vst3: Option<bool>,
+    pub labs_debug_tools: Option<bool>,
+    pub labs_sound_effects: Option<bool>,
+    pub labs_rerecord: Option<bool>,
+    pub labs_chord_sheet: Option<bool>,
+    pub labs_lead_sheet: Option<bool>,
     pub update_stream: Option<UpdateStream>,
     pub cpu_iteration_behavior: Option<crate::types::CpuIterationBehavior>,
     pub stem_engine: Option<StemEngine>,
@@ -32,10 +39,17 @@ impl SettingsPatch {
         (self.expert_mode.is_some()
             || self.generate_cover_art.is_some()
             || self.labs_new_lyrics.is_some()
+            || self.labs_voices.is_some()
             || self.labs_older_gpus.is_some()
             || self.labs_flash_vulkan.is_some()
             || self.labs_acemusic_cpp.is_some()
             || self.labs_training.is_some()
+            || self.labs_vst3.is_some()
+            || self.labs_debug_tools.is_some()
+            || self.labs_sound_effects.is_some()
+            || self.labs_rerecord.is_some()
+            || self.labs_chord_sheet.is_some()
+            || self.labs_lead_sheet.is_some()
             || self.cpu_iteration_behavior.is_some()
             || self.stem_engine.is_some()
             || self.flash_dit_precision.is_some()
@@ -74,6 +88,9 @@ impl SettingsPatch {
         if let Some(enabled) = self.labs_new_lyrics {
             settings.labs_new_lyrics = enabled;
         }
+        if let Some(enabled) = self.labs_voices {
+            settings.labs_voices = enabled;
+        }
         if let Some(enabled) = self.labs_older_gpus {
             settings.labs_older_gpus = enabled;
         }
@@ -85,6 +102,24 @@ impl SettingsPatch {
         }
         if let Some(enabled) = self.labs_training {
             settings.labs_training = enabled;
+        }
+        if let Some(enabled) = self.labs_vst3 {
+            settings.labs_vst3 = enabled;
+        }
+        if let Some(enabled) = self.labs_debug_tools {
+            settings.labs_debug_tools = enabled;
+        }
+        if let Some(enabled) = self.labs_sound_effects {
+            settings.labs_sound_effects = enabled;
+        }
+        if let Some(enabled) = self.labs_rerecord {
+            settings.labs_rerecord = enabled;
+        }
+        if let Some(enabled) = self.labs_chord_sheet {
+            settings.labs_chord_sheet = enabled;
+        }
+        if let Some(enabled) = self.labs_lead_sheet {
+            settings.labs_lead_sheet = enabled;
         }
         if let Some(behavior) = self.cpu_iteration_behavior {
             settings.cpu_iteration_behavior = behavior;

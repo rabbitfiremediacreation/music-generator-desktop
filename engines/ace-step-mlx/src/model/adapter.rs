@@ -2,14 +2,12 @@
 
 use mlx_rs::{error::Result, ops, ops::indexing::IndexOp, random, Array, Dtype};
 
-pub const LAYERS: usize = 24;
 pub const ATTENTIONS: [&str; 2] = ["self_attn", "cross_attn"];
 pub const PROJECTIONS: [&str; 4] = ["q_proj", "k_proj", "v_proj", "o_proj"];
 /// Pairs of one attention.
 const GROUP: usize = PROJECTIONS.len();
-pub const PAIRS: usize = LAYERS * ATTENTIONS.len() * GROUP;
-/// `down` and `up` of every pair.
-pub const TENSORS: usize = 2 * PAIRS;
+/// Pairs of one layer.
+pub const PAIRS_PER_LAYER: usize = ATTENTIONS.len() * GROUP;
 
 /// Chance of an input number to be left out by a pair while it learns.
 pub const DROPOUT: f64 = 0.1;
@@ -48,7 +46,7 @@ impl<'a> Adapter<'a> {
 
     /// Of all pairs, those of one layer.
     pub fn layer(&self, index: usize) -> Self {
-        self.part(index, ATTENTIONS.len() * GROUP)
+        self.part(index, PAIRS_PER_LAYER)
     }
 
     /// Of the pairs of a layer, those of one attention.
@@ -76,9 +74,10 @@ fn drop_out(x: &Array, key: &Array) -> Result<Array> {
     ops::select(&kept, &enlarged, Array::from_f32(0.0))
 }
 
-/// Names of all projections with a pair, like `layers.0.self_attn.q_proj`.
+/// Names of the projections with a pair, like `layers.0.self_attn.q_proj`, without an end. A model
+/// uses as many of them as it has pairs.
 pub fn names() -> impl Iterator<Item = String> {
-    (0..LAYERS).flat_map(|layer| {
+    (0..).flat_map(|layer: usize| {
         ATTENTIONS.into_iter().flat_map(move |attention| {
             PROJECTIONS.map(|projection| format!("layers.{layer}.{attention}.{projection}"))
         })
@@ -110,10 +109,10 @@ mod tests {
 
     #[test]
     fn names_and_tensors_have_the_same_order() {
-        let names: Vec<String> = names().collect();
-        assert_eq!(2 * names.len(), TENSORS);
-        assert_eq!(names[GROUP * (2 * 3 + 1) + 2], "layers.3.cross_attn.v_proj");
-        let tensors: Vec<Array> = (0..TENSORS as i32).map(Array::from_int).collect();
+        let name = names().nth(GROUP * (2 * 3 + 1) + 2);
+        assert_eq!(name.unwrap(), "layers.3.cross_attn.v_proj");
+        let count = 2 * 4 * PAIRS_PER_LAYER as i32;
+        let tensors: Vec<Array> = (0..count).map(Array::from_int).collect();
         let all = Adapter::new(&tensors, 1.0, None);
         let first = all.layer(3).attention(1).tensors[4].item_exact::<i32>();
         assert_eq!(first, 2 * (GROUP as i32 * 7 + 2));

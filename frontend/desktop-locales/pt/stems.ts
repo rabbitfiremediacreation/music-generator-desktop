@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "Remover estalos",
   stem_repair_dynamic_eq: "EQ Dinâmico",
   stem_de_ess_hint: "Redução de sibilância em tempo real · 6,5 kHz · 0% desativada",
+  stem_detune_hint: "Afinação · ±100 cents · 0 sem alteração · o tempo não muda",
   stem_repair_time_hint: "Arraste para selecionar um intervalo de tempo, ou use a janela visível.",
   stem_repair_scope: "Aplicar a",
   stem_repair_scope_selection: "Seleção",

@@ -13,7 +13,7 @@ export const de: JobTexts = {
   training_waits: "Gerade laufen oder warten andere Aufträge. Das Training beginnt danach.",
   training_memory: "Dieses Gerät hat zu wenig Arbeitsspeicher für dieses Modell.",
   training_memory_warning: "Mit weniger als 24 GB Arbeitsspeicher können Ausschnitte über 30 Sekunden zu groß sein. Teile sie in kürzere Abschnitte, falls das Training abbricht.",
-  training_memory_tight: "Mit weniger als 24 GB Arbeitsspeicher kann das Training abbrechen. Schließe vorher andere Programme.",
+  training_memory_tight: "Der Arbeitsspeicher dieses Geräts ist für dieses Modell knapp, das Training kann abbrechen. Schließe vorher andere Programme.",
   training_disk_space: "Auf dem Datenträger ist zu wenig Platz für die Zwischenstände.",
   training_not_installed: "Der Trainer für dieses Modell ist nicht installiert.",
   training_weights_missing: "Für das Training fehlen noch Gewichte des Modells.",

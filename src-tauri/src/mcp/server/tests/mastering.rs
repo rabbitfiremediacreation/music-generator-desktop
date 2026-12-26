@@ -104,7 +104,7 @@ async fn a_proposal_goes_back_into_a_master_unchanged_or_adjusted() {
 /// which wants the separation installed even when the song has its tracks already.
 async fn mastered(server: &MusicServer<MockRuntime>, args: Value) -> Value {
     let state = &server.state;
-    let options = serde_json::from_value(args).unwrap();
+    let options: crate::mastering::Options = serde_json::from_value(args).unwrap();
     state.db.enqueue_master(SONG, options).unwrap();
     let app = server.app.clone();
     let worker = tokio::spawn(crate::jobs::worker(state.clone(), app));

@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "Quitar crepitación",
   stem_repair_dynamic_eq: "Ecualización dinámica",
   stem_de_ess_hint: "Reducción de sibilancia en directo · 6,5 kHz · 0 % desactivada",
+  stem_detune_hint: "Tono · ±100 cents · 0 sin cambios · el tiempo no varía",
   stem_repair_time_hint: "Arrastre para seleccionar un rango de tiempo, o utilice la ventana visible.",
   stem_repair_scope: "Aplicar a:",
   stem_repair_scope_selection: "Selección",

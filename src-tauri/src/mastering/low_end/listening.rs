@@ -71,6 +71,7 @@ fn low_end_of_real_songs() {
                 folder.path(),
                 &target,
                 options(amount),
+                None,
                 &work,
             )
             .unwrap();

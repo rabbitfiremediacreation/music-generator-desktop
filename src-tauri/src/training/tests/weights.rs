@@ -11,6 +11,7 @@ use crate::{
 };
 
 const ACE_STEP: &Trainer = &TRAINERS[0];
+const ACE_STEP_XL: &Trainer = &TRAINERS[1];
 
 /// A studio whose app contains a program for ACE-Step.
 fn studio() -> Studio {
@@ -94,6 +95,18 @@ fn only_the_missing_weights_are_downloaded() {
 }
 
 #[test]
+fn the_larger_model_shares_the_program_and_all_weights_but_its_own() {
+    let studio = studio();
+    let sft = [selection("acestep-v15-sft-BF16.gguf")];
+    install_for_test(&studio.db().root, &models(&studio), &sft);
+    let xl = trainer::locate(&studio.state, ACE_STEP_XL).unwrap();
+    assert_eq!(xl.program, locate(&studio).program);
+    let missing: Vec<_> = xl.missing.iter().map(|model| model.file.as_str()).collect();
+    assert_eq!(missing, ["acestep-v15-xl-sft-BF16.gguf"]);
+    assert!(locate(&studio).missing.is_empty());
+}
+
+#[test]
 fn unchecked_weights_only_need_their_check() {
     let studio = studio();
     std::fs::create_dir(models(&studio)).unwrap();
@@ -113,9 +126,11 @@ fn every_trainer_that_is_part_of_the_app_names_weights_of_its_model() {
         for file in trainer.weights {
             assert_eq!(asset(file).provider, trainer.provider);
         }
-    }
-    let files = required(&selection("acestep-v15-sft-BF16.gguf")).unwrap();
-    for file in ACE_STEP.weights {
-        assert!(files.iter().any(|asset| asset.file == *file));
+        let decoder = asset(trainer.weights[0]);
+        assert_eq!(decoder.family, trainer.family);
+        let files = required(&selection(&decoder.file)).unwrap();
+        for file in trainer.weights {
+            assert!(files.iter().any(|asset| asset.file == *file));
+        }
     }
 }

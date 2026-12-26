@@ -20,6 +20,7 @@ pub struct AppState {
     pub synthesis_probe: crate::synthesis_policy::Probe,
     pub(crate) stem_search: std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>,
     pub(crate) master_preview: std::sync::Mutex<crate::mastering::latest_request::LatestRequest>,
+    pub(crate) master_effect: std::sync::Mutex<crate::mastering::latest_request::LatestRequest>,
     pub(crate) own_curves: crate::mastering::own_curves::Workbench,
     pub(crate) tokenizers: crate::text_budget::Tokenizers,
     pub(crate) training_files: crate::training::files::ChosenFiles,
@@ -45,6 +46,7 @@ impl AppState {
             folder_grants: Default::default(),
             stem_search: Default::default(),
             master_preview: Default::default(),
+            master_effect: Default::default(),
             own_curves: Default::default(),
         }
     }

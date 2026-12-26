@@ -37,3 +37,41 @@ it("adds nothing for other adapters or without a trigger word", async () => {
   await screen.findByRole("option", { name: "Küstennacht · 250" });
   expect(screen.queryByText(/Kleinere Werte/)).toBeNull();
 });
+
+const formatNote = /wirkt die LoRA schwächer/;
+/** Renders the fields for a sound model from the catalog and waits until they are ready. */
+const showFormat = async ({ provider, family, precision, chosen = true }: {
+  provider: string; family: string; precision: string; chosen?: boolean;
+}) => {
+  const file = `${family}-${precision}.gguf`;
+  const adapter = { ...trained, trained: undefined, base: provider === "yue2" ? "YuE2-3B" : family };
+  mocks.invoke.mockResolvedValue({
+    loras: [adapter], models: [{ file, provider, family, precision, role: "synthesis" }], expert_mode: false,
+  } as unknown as ModelCatalog);
+  renderFlash(<LoraFields selection={{ provider, synthesis: file, language: "" }}
+    value={chosen ? { id: adapter.id, scale: 1 } : undefined} onChange={vi.fn()} />);
+  await screen.findByRole("option", { name: "Küstennacht · 250" });
+};
+
+it.each(["acestep-v15-sft", "acestep-v15-xl-sft"].flatMap(family => ["Q4_K_M", "Q5_K_M", "Q6_K"].map(precision => [family, precision])))(
+  "says that a LoRA is weaker and slower with %s in %s", async (family, precision) => {
+    await showFormat({ provider: "ace-step", family, precision });
+    expect(screen.getByText(formatNote).textContent)
+      .toBe(`Im Format ${precision} wirkt die LoRA schwächer und jeder Song dauert länger. Besser geeignet sind Q8_0 und BF16.`);
+  });
+
+it("says the same in English", async () => {
+  setLang("en");
+  await showFormat({ provider: "ace-step", family: "acestep-v15-sft", precision: "Q4_K_M" });
+  expect(screen.getByText("In the Q4_K_M format, the LoRA has a weaker effect and each song takes longer. Q8_0 and BF16 work better.")).toBeTruthy();
+});
+
+it.each([
+  ["Q8_0", { provider: "ace-step", family: "acestep-v15-sft", precision: "Q8_0" }],
+  ["BF16", { provider: "ace-step", family: "acestep-v15-sft", precision: "BF16" }],
+  ["no selected LoRA", { provider: "ace-step", family: "acestep-v15-sft", precision: "Q4_K_M", chosen: false }],
+  ["another model family", { provider: "yue2", family: "YuE2-3B", precision: "Q4_K_M" }],
+])("stays silent about the format with %s", async (_, model) => {
+  await showFormat(model);
+  expect(screen.queryByText(formatNote)).toBeNull();
+});

@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -32,7 +33,7 @@ Registry make_registry() {
     return Registry(handle, audiocpp_registry_free);
 }
 
-void check_separation() {
+void check_families(std::initializer_list<std::string_view> required) {
     const auto registry = make_registry();
     std::unordered_set<std::string_view> families;
     for (size_t index = 0; index < audiocpp_registry_family_count(registry.get()); ++index) {
@@ -40,14 +41,17 @@ void check_separation() {
         check(audiocpp_registry_family(registry.get(), index, &family));
         families.insert(family);
     }
-    if (!families.contains("htdemucs") || !families.contains("htdemucs_6stems")) {
-        throw std::runtime_error("Missing native HTDemucs families");
+    std::string found;
+    for (const auto family : required) {
+        if (!families.contains(family)) throw std::runtime_error("Missing native family " + std::string(family));
+        if (!found.empty()) found += ' ';
+        found += family;
     }
-    std::puts("htdemucs htdemucs_6stems");
+    std::puts(found.c_str());
 }
 
-void stage(const char *name, bool separation) {
-    std::printf(separation ? "{\"phase\":\"%s\"}\n" : "stage=%s\n", name);
+void stage(const char *name, bool events) {
+    std::printf(events ? "{\"phase\":\"%s\"}\n" : "stage=%s\n", name);
     std::fflush(stdout);
 }
 
@@ -117,6 +121,13 @@ void write_wav(const std::filesystem::path &path, const float *samples, size_t f
     output.close();
 }
 
+/** Hand the voice that a conversion imitates to the request. */
+void set_voice(audiocpp_request *request, const char *path) {
+    const auto voice = audio_cpp::read_reference_wav(path, true);
+    check(audiocpp_request_set_voice_audio(request, voice.samples.data(),
+        voice.samples.size() / voice.channels, voice.sample_rate, voice.channels));
+}
+
 void write_stems(const std::filesystem::path &directory, const audiocpp_result *result) {
     const auto count = audiocpp_result_named_audio_count(result);
     if (count != 4 && count != 6) throw std::runtime_error("Invalid number of HTDemucs stems");
@@ -162,7 +173,11 @@ int main(int argc, char **argv) {
             return 0;
         }
         if (argc == 2 && std::string_view(argv[1]) == "--check-separation") {
-            check_separation();
+            check_families({"htdemucs", "htdemucs_6stems"});
+            return 0;
+        }
+        if (argc == 2 && std::string_view(argv[1]) == "--check-conversion") {
+            check_families({"rvc", "soulx_singer"});
             return 0;
         }
         std::unique_ptr<audiocpp_options, decltype(&audiocpp_options_free)> session_options(
@@ -178,6 +193,7 @@ int main(int argc, char **argv) {
         const char *output_path = nullptr;
         const char *output_directory = nullptr;
         const char *audio_path = nullptr;
+        const char *voice_path = nullptr;
         for (int index = 1; index < argc; ++index) {
             const std::string_view flag = argv[index];
             if (flag == "--log") {
@@ -201,23 +217,31 @@ int main(int argc, char **argv) {
             } else if (flag == "--out") output_path = value;
             else if (flag == "--out-dir") output_directory = value;
             else if (flag == "--audio") audio_path = value;
+            else if (flag == "--voice-ref") voice_path = value;
             else throw std::runtime_error("Unsupported option " + std::string(flag));
         }
         const std::string_view requested_task = task ? task : "";
         const bool separation = requested_task == "sep";
-        if (!model_config.family_hint || !model_path || !backend.backend ||
-            (separation ? (!audio_path || !output_directory || output_path)
-                        : (requested_task != "gen" || !output_path || output_directory))) {
-            throw std::runtime_error("Expected --task gen with --out or --task sep with --audio and --out-dir, plus --family, --model and --backend");
+        const bool imitation = requested_task == "svc";
+        const bool conversion = requested_task == "vc" || imitation;
+        const bool track_input = separation || conversion;
+        if (!model_config.family_hint || !model_path || !backend.backend || (track_input && !audio_path) ||
+            imitation != (voice_path != nullptr) ||
+            (separation ? (!output_directory || output_path)
+                        : ((requested_task != "gen" && !conversion) || !output_path || output_directory))) {
+            throw std::runtime_error("Expected --task gen with --out, --task vc with --audio and --out, --task svc with --audio, --voice-ref and --out, or --task sep with --audio and --out-dir, plus --family, --model and --backend");
         }
         if (audio_path) {
-            if (std::string_view(model_config.family_hint) == "mulacover") audio_cpp::load_reference_resampler();
-            const auto audio = audio_cpp::read_reference_wav(audio_path, separation);
+            if (imitation || std::string_view(model_config.family_hint) == "mulacover") {
+                audio_cpp::load_reference_resampler();
+            }
+            const auto audio = audio_cpp::read_reference_wav(audio_path, track_input);
             check(audiocpp_request_set_audio(request.get(), audio.samples.data(),
                 audio.samples.size() / audio.channels, audio.sample_rate, audio.channels));
         }
+        if (voice_path) set_voice(request.get(), voice_path);
 
-        stage("loading", separation);
+        stage("loading", track_input);
         const auto registry = make_registry();
         audiocpp_model *model_handle = nullptr;
         check(audiocpp_model_load(registry.get(), model_path, &model_config, nullptr, &model_handle));
@@ -227,12 +251,12 @@ int main(int argc, char **argv) {
         const std::unique_ptr<audiocpp_session, decltype(&audiocpp_session_free)> session(
             session_handle, audiocpp_session_free);
 
-        stage(separation ? "separating" : "generating", separation);
+        stage(separation ? "separating" : conversion ? "converting" : "generating", track_input);
         audiocpp_result *result_handle = nullptr;
         check(audiocpp_session_run(session.get(), request.get(), &result_handle));
         const std::unique_ptr<audiocpp_result, decltype(&audiocpp_result_free)> result(
             result_handle, audiocpp_result_free);
-        stage(separation ? "validating" : "writing", separation);
+        stage(track_input ? "validating" : "writing", track_input);
         if (separation) {
             write_stems(output_directory, result.get());
         } else {
@@ -243,7 +267,7 @@ int main(int argc, char **argv) {
             check(audiocpp_result_audio(result.get(), &samples, &frames, &sample_rate, &channels));
             write_wav(output_path, samples, frames, sample_rate, channels, false);
         }
-        stage("complete", separation);
+        stage("complete", track_input);
         return 0;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "audio.cpp: %s\n", error.what());

@@ -185,6 +185,11 @@ fn providing(executable: &Path) -> Option<&'static Package> {
         .find(|package| package.has_executable(executable))
 }
 
+/// Id of the package that provides this executable.
+pub(crate) fn package_for(executable: &Path) -> Option<&'static str> {
+    providing(executable).map(|package| package.id.as_str())
+}
+
 pub(crate) fn contains(id: &str) -> bool {
     find(id).is_some()
 }
@@ -240,6 +245,11 @@ pub(crate) fn ace_download_bytes(bundled: &Path, data: &Path) -> u64 {
 #[tauri::command]
 pub(crate) fn engine_package_status(state: State<'_, Arc<AppState>>) -> Vec<EnginePackageStatus> {
     status::inventory(&state.resources, &state.db.root)
+}
+
+/// The installed engines with their versions, for problem reports.
+pub(crate) fn installed_versions(resources: &Path, data: &Path) -> Result<serde_json::Value> {
+    status::installed_versions(resources, data)
 }
 
 #[tauri::command]

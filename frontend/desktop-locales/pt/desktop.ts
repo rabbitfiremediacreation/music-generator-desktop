@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "Modelo de capas instalado",
   cover_art_cancel: "Cancelar geração da capa",
   settings_page_cover_art: "Capas",
-  settings_description_cover_art: "Gerencie o modelo local de capas e gere as que faltam na sua biblioteca.",
   cover_art_download_size: "PNG de 512 × 512 · cerca de 1 GB para baixar",
   cover_art_failed: "A arte de capa não conseguiu ser gerada",
   cover_art_image: "Capa gerada",

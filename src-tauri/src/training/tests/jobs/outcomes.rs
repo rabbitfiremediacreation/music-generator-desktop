@@ -44,6 +44,7 @@ async fn the_request_describes_the_training_clips_and_the_options() {
     let request: serde_json::Value = serde_json::from_slice(&lab.request(&job.id)).unwrap();
     let base = lab.bench().installation.unwrap().base;
     assert_eq!(request["base"], base.to_str().unwrap());
+    assert_eq!(request["model"], "acestep-v15-sft");
     assert_eq!(request["trigger"], "nightsong");
     assert_eq!(request["items"].as_array().unwrap().len(), 2);
     assert_eq!(request["items"][0]["caption"], "Take 0");
@@ -52,6 +53,16 @@ async fn the_request_describes_the_training_clips_and_the_options() {
     let inside = |name: &str| lab.folder(&job.id).join(name);
     assert_eq!(request["work"], inside("work").to_str().unwrap());
     assert_eq!(request["output"], inside("output").to_str().unwrap());
+}
+
+#[tokio::test]
+async fn the_request_names_the_larger_model() {
+    let lab = Lab::new(COMPLETE).await;
+    let dataset = &lab.studio.dataset;
+    let id = jobs::start(lab.state(), dataset, "ace-step-xl", &options()).unwrap();
+    lab.work().await;
+    let request: serde_json::Value = serde_json::from_slice(&lab.request(&id)).unwrap();
+    assert_eq!(request["model"], "acestep-v15-xl-sft");
 }
 
 /// Take 1 is only for the listening test and the measurement.

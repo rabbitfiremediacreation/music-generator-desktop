@@ -16,6 +16,7 @@ mod removal;
 pub(crate) mod resample;
 pub mod source;
 pub(crate) mod spectral;
+pub mod voice;
 pub(crate) mod wave;
 
 #[cfg(test)]
@@ -90,6 +91,9 @@ pub(crate) fn discard_leftovers(db: &crate::db::Database) -> Result<()> {
     {
         return Ok(());
     }
+    crate::leftovers::remove(&assets.join(voice::library::FOLDER), |name| {
+        name.starts_with(voice::library::STAGING)
+    });
     let con = db.lock();
     for (directory, prefix, query) in [
         (

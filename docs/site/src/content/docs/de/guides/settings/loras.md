@@ -16,6 +16,10 @@ Eine LoRA ist ein kleines Zusatzpaket, das ein Modell in eine klangliche Richtun
 
 Beginne mit einer mittleren Stärke. Klingt der Song verzerrt oder verliert er deine Beschreibung, geh herunter.
 
+:::caution[ACE-Step auf dem Mac]
+In Version 0.5.0 kann die Engine auf Macs mit Apple-Chip abstürzen, wenn du eine LoRA mit ACE-Step in `Q4_K_M`, `Q5_K_M` oder `Q6_K` verwendest. Wähle im Modellmanager unter **Quantisierung** stattdessen `Q8_0` oder `BF16`. Eine Korrektur ist für die nächste Version vorgesehen.
+:::
+
 ## Welche Modelle passen?
 
 - **ACE-Step 1.5**, in Studio und Remix

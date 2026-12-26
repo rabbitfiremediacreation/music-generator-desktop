@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "Modello per le copertine installato",
   cover_art_cancel: "Annulla generazione della copertina",
   settings_page_cover_art: "Copertine",
-  settings_description_cover_art: "Gestisci il modello locale per le copertine e genera quelle mancanti nella libreria.",
   cover_art_download_size: "PNG 512 × 512 · circa 1 GB da scaricare",
   cover_art_failed: "La copertina non è stata in grado di essere generata",
   cover_art_image: "Copertina generata",

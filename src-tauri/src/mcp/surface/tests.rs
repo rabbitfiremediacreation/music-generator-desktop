@@ -14,7 +14,7 @@ fn definitions() -> BTreeMap<String, Value> {
 fn public_vocabulary_has_unique_tools_and_no_superseded_aliases() {
     let all = definitions();
     assert_eq!(tools().len(), all.len());
-    assert_eq!(all.len(), 30 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(all.len(), 33 + crate::mcp::operations::stems::NAMES.len());
     for name in crate::mcp::operations::stems::NAMES {
         assert!(all.contains_key(*name), "{name}");
     }

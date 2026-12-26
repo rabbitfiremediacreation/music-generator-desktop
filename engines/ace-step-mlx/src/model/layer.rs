@@ -1,4 +1,4 @@
-//! One of the 24 layers of the decoder.
+//! One of the layers of the decoder.
 
 use super::{
     adapter::Adapter,

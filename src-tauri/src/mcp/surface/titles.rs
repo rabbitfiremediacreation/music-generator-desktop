@@ -3,6 +3,9 @@
 /// The display title of a public tool, or `None` for names outside the public surface.
 pub(super) fn title(name: &str) -> Option<&'static str> {
     Some(match name {
+        "get_debug_report" => "Read problem report",
+        "read_debug_log" => "Read app log",
+        "draft_issue" => "Draft GitHub issue",
         "get_context" => "Read app context",
         "generate_music" => "Generate music",
         "get_song" => "Read song",

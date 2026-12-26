@@ -37,9 +37,17 @@ pub(crate) fn stable_audio(step: u32) -> Files {
 
 /// What the ACE-Step trainer writes. The step is only here to tell two of them apart.
 pub(crate) fn ace_step(step: u32) -> Files {
+    ace_step_of("ACE-Music/acestep-v15-sft", "c410d249", step)
+}
+
+pub(crate) fn ace_step_xl(step: u32) -> Files {
+    ace_step_of("ACE-Music/acestep-v15-xl-sft", "d06de46b", step)
+}
+
+fn ace_step_of(model: &str, revision: &str, step: u32) -> Files {
     let module = "base_model.model.layers.0.self_attn.q_proj";
     let config = json!({"peft_type": "LORA", "r": 2, "lora_alpha": 4, "bias": "none",
-        "base_model_name_or_path": "ACE-Music/acestep-v15-sft", "revision": "c410d249"});
+        "base_model_name_or_path": model, "revision": revision});
     Files {
         weights: file(
             &[

@@ -23,6 +23,11 @@ function gguf(architecture) {
   return result;
 }
 
+/** Lets a test program outside the runtime folder find the GGML libraries in it. */
+export function runtimeOptions(runtime) {
+  return { cwd: runtime, env: { ...process.env, PATH: `${runtime}${path.delimiter}${process.env.PATH || ""}` } };
+}
+
 // Runs on every native engine build, including Windows with the pinned GGML DLLs.
 export async function verifyRegistryContract(executable, runtime = path.dirname(executable)) {
   const work = await mkdtemp(path.join(tmpdir(), "desktop-registry-"));
@@ -34,8 +39,7 @@ export async function verifyRegistryContract(executable, runtime = path.dirname(
       await mkdir(folder);
       for (const [filename, bytes] of entries) await writeFile(path.join(folder, filename), bytes);
       const result = spawnSync(executable, [folder], {
-        cwd: runtime, encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, PATH: `${runtime}${path.delimiter}${process.env.PATH || ""}` },
+        ...runtimeOptions(runtime), encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"],
       });
       assert.equal(result.status, 0, result.stderr || result.error?.message);
       assert.equal(result.stdout.trim(), expected, `Music registry changed in ${name}`);

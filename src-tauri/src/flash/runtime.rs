@@ -161,6 +161,10 @@ pub(crate) async fn install(
     // Installed packages take about three times their compressed size.
     let environment = release.environment_bytes.unwrap_or_default();
     download::ensure_space(&layout.runtime(), environment * 3 + RESERVE_BYTES)?;
+    let programs = [release.service.download(), release.uv.download()];
+    let downloads = layout.downloads();
+    let verifier = ModelVerifier::open(&downloads);
+    download::announce(&downloads, &programs, &verifier, &progress);
     let service_sha256 = install_program(
         &layout,
         &release.service,
@@ -207,7 +211,7 @@ async fn install_program(
     cancel: &CancellationToken,
     progress: &impl Fn(DownloadProgress),
 ) -> Result<String> {
-    let downloads = layout.runtime().join("downloads");
+    let downloads = layout.downloads();
     fs::create_dir_all(&downloads)?;
     let file = download::download_pinned_model(
         &download::client()?,
@@ -375,10 +379,7 @@ fn activate(layout: &Layout, ready: &Ready) -> Result<()> {
     let temporary = layout.ready_file().with_extension("tmp");
     fs::write(&temporary, serde_json::to_vec_pretty(ready)?)?;
     fs::rename(temporary, layout.ready_file())?;
-    let leftovers = [
-        layout.runtime().join("downloads"),
-        layout.runtime().join("uv-cache"),
-    ];
+    let leftovers = [layout.downloads(), layout.runtime().join("uv-cache")];
     clean_up(leftovers.into_iter().chain(other_versions(layout)));
     Ok(())
 }

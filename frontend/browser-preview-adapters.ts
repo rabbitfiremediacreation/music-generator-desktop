@@ -5,7 +5,7 @@ import type { Job } from "./training/jobs/types";
 import type { LoraAdapter } from "./types";
 
 type Handler = (args: Record<string, unknown>) => unknown;
-const bases: Record<string, string> = { "ace-step": "acestep-v15-sft", "stable-audio-3": "stable-audio-3-small-music" };
+const bases: Record<string, string> = { "ace-step": "acestep-v15-sft", "ace-step-xl": "acestep-v15-xl-sft", "stable-audio-3": "stable-audio-3-small-music" };
 export const previewNeutral = "A calm instrumental with piano, warm bass and light drums";
 
 function heldOut({ recordings }: Dataset) {

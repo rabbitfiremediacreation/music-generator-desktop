@@ -174,8 +174,16 @@ fn masters_for_listening() {
         for (label, options, written) in variants() {
             let folder = tempfile::tempdir().unwrap();
             let master = folder.path().join("master.wav");
-            let measured =
-                render(&source, Some(&song), folder.path(), &master, options, &work).unwrap();
+            let measured = render(
+                &source,
+                Some(&song),
+                folder.path(),
+                &master,
+                options,
+                None,
+                &work,
+            )
+            .unwrap();
             let target = if written {
                 out().join(format!("{name}-{label}.wav"))
             } else {

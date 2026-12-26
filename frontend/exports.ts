@@ -2,10 +2,8 @@ import { audioFormats, type AudioFormat } from "./audio-formats";
 import { backend } from "./backend";
 import { heardExtension } from "./mastering/playback";
 import { songMachineGeneratedBy } from "./song-result";
-import type { ExportRequest, Song } from "./types";
+import type { ExportRequest, SheetPdf, Song } from "./types";
 import { t } from "./i18n.js";
-
-function safeName(name: string): string { return name.replace(/[\\/:*?"<>|]/g, "_").slice(0, 80) || "Song"; }
 
 export async function exportSong(song: Song, lyrics = false, format?: AudioFormat): Promise<void> {
   const kind = lyrics ? "lyrics" : song.output_kind === "midi" ? "midi" : "audio";
@@ -14,22 +12,27 @@ export async function exportSong(song: Song, lyrics = false, format?: AudioForma
   const audioExtension = selected && (format || selected !== "wav") ? audioFormats[selected]?.extension ?? sourceExtension : sourceExtension;
   const ext = kind === "lyrics" ? "txt" : kind === "midi" ? "mid" : audioExtension;
   const purpose = kind === "audio" && songMachineGeneratedBy(song) ? "export_generated_audio" : `export_${kind}`;
-  await performExport({ kind, id: song.id, folder: null, filename: `${safeName(song.title || song.caption)}.${ext}`, title: t(`dialog_${purpose}`), ...(kind === "audio" && format ? { format } : {}) });
+  await performExport({ kind, id: song.id, folder: null, extension: ext, title: t(`dialog_${purpose}`), ...(kind === "audio" && format ? { format } : {}) });
 }
 
 /** Export the score the model planned for a song as MIDI. */
 export async function exportScoreMidi(song: Song): Promise<void> {
-  await performExport({ kind: "score_midi", id: song.id, folder: null, filename: `${safeName(song.title || song.caption)}.mid`, title: t("dialog_export_midi") });
+  await performExport({ kind: "score_midi", id: song.id, folder: null, extension: "mid", title: t("dialog_export_midi") });
+}
+
+/** Save a sheet as PDF; `false` means that the user cancelled the dialog. */
+export async function exportSheet(kind: "chord_sheet" | "lead_sheet", song: Song, sheet: SheetPdf): Promise<boolean> {
+  return performExport({ kind, id: song.id, folder: null, extension: "pdf", title: t("chord_sheet_save"), sheet });
 }
 
 export async function exportFolder(folder: string, format?: AudioFormat): Promise<void> {
-  await performExport({ kind: "zip", id: null, folder, filename: "Music Generator.zip", title: t("dialog_export_zip"), ...(format ? { format } : {}) });
+  await performExport({ kind: "zip", id: null, folder, extension: "zip", title: t("dialog_export_zip"), ...(format ? { format } : {}) });
 }
 
-/** The backend shows the native save dialog; a cancelled dialog resolves without exporting. */
-async function performExport(request: ExportRequest): Promise<void> {
+/** The backend names the file after the song or folder and shows the native save dialog; a cancelled dialog resolves to `false`. */
+async function performExport(request: ExportRequest): Promise<boolean> {
   try {
-    await backend.export(request);
+    return await backend.export(request);
   } catch (error) {
     if (error instanceof Error) {
       if (error.message === "mp3_failed") throw new Error(t(request.format ? "audio_conversion_failed" : error.message));

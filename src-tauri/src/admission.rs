@@ -238,7 +238,7 @@ fn ensure_saved_request(state: &AppState, song: &Song) -> Result<()> {
         )?;
     }
     if selection.provider != "ace-step" || !song.params["remix"].is_null() {
-        let capabilities = catalog::capabilities(&selection)?;
+        let capabilities = crate::labs::sound_effects::capabilities(&settings, &selection)?;
         let mut request: GenerateRequest = serde_json::from_value(song.params.clone())?;
         request
             .inference_options
@@ -270,7 +270,7 @@ pub(crate) fn generation_policy(
     selection: &Selection,
     refresh: bool,
 ) -> Result<Policy> {
-    let capabilities = catalog::capabilities(selection)?;
+    let capabilities = crate::labs::sound_effects::capabilities(settings, selection)?;
     let runtime = catalog::ensure_runtime(selection, &state.resources, &state.db.root);
     let available = runtime.is_ok();
     let mut policy = if capabilities.advanced {
@@ -344,7 +344,7 @@ pub(crate) fn active_profile(state: &AppState) -> Result<Value> {
         .unwrap_or(&selection.provider);
     let usable = ensure_usable(state, &settings, &selection);
     let mut profile = serde_json::json!({"selection": selection, "name": name,
-        "capabilities": catalog::capabilities(&selection)?,
+        "capabilities": crate::labs::sound_effects::capabilities(&settings, &selection)?,
         "available": state.runtime.is_ready() && usable.is_ok(),
         "unavailable_reason": usable.err().map(|error| error.to_string())});
     if selection.provider == "yue2" {

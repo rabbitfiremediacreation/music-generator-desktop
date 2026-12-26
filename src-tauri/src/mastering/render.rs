@@ -2,6 +2,7 @@
 use super::{
     audio::{Block, Sink, Source},
     chain::{Pass, Stage},
+    effect::Insert,
     level::{self, Depth},
     plan,
     profile::{Meter, Profile},
@@ -15,6 +16,8 @@ use std::path::Path;
 
 /// How often a master reads the whole song before it limits it: to measure it and to correct it.
 const PASSES: u64 = 2;
+/// An effect reads the whole song once, and its result is measured again.
+const INSERT_PASSES: u64 = 2;
 /// Deeper limiting of the loudest hundredth of a song is likely heard as distortion or pumping.
 const AUDIBLE_LIMITING_DB: f64 = 8.0;
 /// A single peak lowered deeper than this is likely heard as a dulled or distorted hit.
@@ -28,6 +31,8 @@ pub(crate) struct Measured {
     pub(super) depth: Depth,
     /// What the separated tracks got, if there were any.
     pub(super) treatment: Option<Treatment>,
+    /// The name of the effect it went through.
+    pub(super) effect: Option<String>,
 }
 
 impl Measured {
@@ -44,6 +49,7 @@ impl Measured {
             audible: self.depth.usual > AUDIBLE_LIMITING_DB || self.depth.deepest > AUDIBLE_PEAK_DB,
             reach: self.reach(options),
             treatment: self.treatment,
+            effect: self.effect.clone(),
         }
     }
 
@@ -62,34 +68,47 @@ impl Measured {
 
 /// Correct the sound, then set loudness and peaks. With `tracks`, a folder with the separated
 /// tracks of the song, they are filtered and mixed first. The plan always follows the original,
-/// so it does not work against a mix the listener has chosen. `folder` receives the files in between.
+/// so it does not work against a mix the listener has chosen. An `insert` gets the corrected song,
+/// and loudness and peaks follow what it returns. `folder` receives the files in between.
 pub(crate) fn render(
     source: &Path,
     tracks: Option<&Path>,
     folder: &Path,
     target: &Path,
     options: Options,
+    insert: Option<&Insert>,
     work: &Work,
 ) -> Result<Measured> {
     let Source { frames, rate, .. } = Source::open(source)?;
     let treating = tracks.map(|tracks| tracks::frames(tracks, frames));
-    work.expect(frames * (PASSES + level::passes(options)) + treating.transpose()?.unwrap_or(0));
+    let passes = PASSES + insert.map_or(0, |_| INSERT_PASSES) + level::passes(options);
+    work.expect(frames * passes + treating.transpose()?.unwrap_or(0));
     let rate = f64::from(rate);
     let before = measure(source, work)?;
     let treated = tracks
         .map(|tracks| tracks::treat(source, &before, tracks, folder, options, work))
         .transpose()?;
     let (treated, treatment) = treated.unzip();
-    let stages = shaping(&before, options, treated.is_some(), rate);
+    let stages = shaping(&before, options, treated.is_some(), 0, rate);
     let shaped = folder.join("shaped.wav");
     let input = treated.as_deref().unwrap_or(source);
     let profile = run(input, stages, Some((&shaped, WaveFormat::Float32)), work)?;
+    let (shaped, profile) = match insert {
+        Some(insert) => {
+            let inserted = folder.join("inserted.wav");
+            insert.send(&shaped, &inserted, 0, work)?;
+            let profile = measure(&inserted, work)?;
+            (inserted, profile)
+        }
+        None => (shaped, profile),
+    };
     let (after, depth) = level::limit(&shaped, target, &profile, options, work)?;
     Ok(Measured {
         before,
         after,
         depth,
         treatment,
+        effect: insert.map(|insert| insert.name.clone()),
     })
 }
 
@@ -99,6 +118,7 @@ pub(super) fn shaping(
     before: &Profile,
     options: Options,
     treated: bool,
+    start: u64,
     rate: f64,
 ) -> Vec<Box<dyn Stage>> {
     let options = if treated {
@@ -110,7 +130,7 @@ pub(super) fn shaping(
     } else {
         options
     };
-    plan::stages(before, options, rate)
+    plan::stages(before, options, start, rate)
 }
 
 pub(super) fn measure(source: &Path, work: &Work) -> Result<Profile> {

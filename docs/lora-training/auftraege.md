@@ -7,7 +7,7 @@ Im Bereich **Training** startest du aus einem fertigen [Datensatz](datensaetze.m
 ## So geht es
 
 1. **Modell und Länge wählen.** Kurz, normal und lang trainieren jeden Ausschnitt etwa 25-, 50- oder 100-mal. Rang, Alpha, Schritte, Lernrate, Batch, Seed und Checkpoint-Abstand zeigt nur der Expertenmodus.
-2. **Gewichte laden.** Fehlen sie, zeigt die App Größe und Knopf. Sie nutzt denselben Download wie für Modelle und lädt nur, was im Modellordner fehlt. Wer ACE-Step schon nutzt, braucht meist nur `acestep-v15-sft-BF16.gguf` (4,8 GB). Das gewählte Modell bleibt dasselbe.
+2. **Gewichte laden.** Fehlen sie, zeigt die App Größe und Knopf. Sie nutzt denselben Download wie für Modelle und lädt nur, was im Modellordner fehlt. Wer ACE-Step schon nutzt, braucht meist nur `acestep-v15-sft-BF16.gguf` (4,8 GB), für XL-SFT `acestep-v15-xl-sft-BF16.gguf` (10 GB). Das gewählte Modell bleibt dasselbe.
 3. **Starten.** Die App prüft Trainer, Datensatz, Herkunft, Arbeitsspeicher und freien Platz. Kurz vor dem echten Beginn prüft sie alles noch einmal.
 4. **Warten.** Trainings stehen in derselben Warteschlange wie Songs, Spurtrennungen und Exporte. Es läuft immer nur eines davon.
 5. **Anhalten und fortsetzen.** Beim Anhalten beendet der Trainer seinen Schritt und speichert. „Von vorn beginnen“ löscht die Zwischenstände, die umgerechneten Aufnahmen bleiben.
@@ -19,6 +19,7 @@ Nach dem Beenden der App oder einem Absturz steht ein Training auf „angehalten
 | Modell | Arbeitsspeicher | Rang / Alpha / Lernrate |
 | --- | --- | --- |
 | ACE-Step 1.5 SFT | mindestens 16 GB, Warnung unter 24 GB | 32 / 64 / 0,0001 |
+| [ACE-Step 1.5 XL-SFT](ace-step-xl.md) | mindestens 32 GB, Warnung unter 48 GB (Schätzung) | 32 / 64 / 0,0001 |
 | Stable Audio 3 Small Music | Warnung unter 24 GB bei Ausschnitten über 30 Sekunden | 16 / 16 / 0,0001 |
 
 ## Testaufnahmen
@@ -36,9 +37,10 @@ Ohne Testaufnahme ändert sich nichts. Das Startformular nennt dann den Grund, e
 
 ## Einen Trainer anschließen
 
-Woher Programm und Gewichte kommen, weiß nur `src-tauri/src/training/trainer.rs`. Je Trainer nennt die Tabelle dort zwei Dinge:
+Woher Programm und Gewichte kommen, weiß nur `src-tauri/src/training/trainer.rs`. Je Trainer nennt die Tabelle dort drei Dinge:
 
 - `program`: das Programm in den Ressourcen der App, für ACE-Step `engine/training/ace-step/trainer`. Dort kann jedes Programm liegen, das den [Vertrag](README.md) einhält.
+- `family`: die Modellfamilie. Sie steht als `model` in der Anfrage, so trainiert ein Programm beide Modelle von ACE-Step.
 - `weights`: Dateien des Modellkatalogs. Als `base` bekommt der Trainer den Modellordner der Einstellungen. Ob eine Datei echt ist, weiß die App vom Download oder von „Prüfen“. Beim Start rechnet sie keine Prüfsummen.
 
 **Entwicklungs-Builds** nehmen stattdessen ein anderes Programm, etwa die Python-Runner, wenn beide Variablen gesetzt sind. Veröffentlichte Builds ignorieren sie:
@@ -47,6 +49,8 @@ Woher Programm und Gewichte kommen, weiß nur `src-tauri/src/training/trainer.rs
 | --- | --- |
 | `MUSIC_GENERATOR_DEV_TRAINER_ACE_STEP` | Programm für ACE-Step 1.5 SFT |
 | `MUSIC_GENERATOR_DEV_TRAINER_ACE_STEP_BASE` | Ordner mit dessen Gewichten |
+| `MUSIC_GENERATOR_DEV_TRAINER_ACE_STEP_XL` | Programm für ACE-Step 1.5 XL-SFT |
+| `MUSIC_GENERATOR_DEV_TRAINER_ACE_STEP_XL_BASE` | Ordner mit dessen Gewichten |
 | `MUSIC_GENERATOR_DEV_TRAINER_STABLE_AUDIO_3` | Programm für Stable Audio 3 Small Music |
 | `MUSIC_GENERATOR_DEV_TRAINER_STABLE_AUDIO_3_BASE` | Ordner mit dessen Gewichten |
 
@@ -101,6 +105,8 @@ MUSIC_TRAINING_QA_RESOURCES=<Ordner mit engine/> MUSIC_TRAINING_QA_MODELS=<Model
 ```
 
 In `engine/` müssen `training/` und die ACE-Step-Engine liegen. Im Modellordner braucht es die drei Gewichte des Trainers, `acestep-v15-sft-Q8_0.gguf` und `acestep-5Hz-lm-0.6B-Q8_0.gguf`. Fehlende Dateien lädt der Test aus dem Katalog. App-Daten fasst er nicht an.
+
+Für XL-SFT heißt der Test `ace_step_xl_trains`. Er braucht `acestep-v15-xl-sft-BF16.gguf` und `acestep-v15-xl-sft-Q8_0.gguf`, zusammen 15,3 GB.
 
 ### Stable Audio
 

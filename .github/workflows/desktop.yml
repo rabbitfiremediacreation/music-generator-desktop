@@ -175,6 +175,12 @@ jobs:
       - run: npm run test:desktop
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Test the VST 3 host without a screen and sound
+        if: runner.os == 'Windows'
+        run: npm run test:vst3-host:windows
+      - name: Master a song through the VST 3 host
+        if: runner.os == 'Windows'
+        run: npm run test:vst3-mastering
       - name: Test what the MLX trainers share
         if: matrix.name == 'macos-arm64'
         run: cargo test --manifest-path engines/training-kit/Cargo.toml --locked

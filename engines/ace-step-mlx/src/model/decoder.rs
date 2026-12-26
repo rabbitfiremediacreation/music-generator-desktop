@@ -1,12 +1,12 @@
 //! The diffusion transformer: noisy latents, time and texts to the direction of the flow.
 
 use super::{
-    adapter::{Adapter, LAYERS},
+    adapter::{Adapter, PAIRS_PER_LAYER},
     layer::Layer,
     time::Clock,
     weights::{Norm, Projection, Weights},
 };
-use anyhow::Result;
+use anyhow::{Context, Result};
 use mlx_rs::{error, ops, ops::indexing::IndexOp, transforms::eval, Array, Dtype};
 use std::path::Path;
 
@@ -15,13 +15,15 @@ pub const LATENT_WIDTH: i32 = 64;
 const PATCH: i32 = 2;
 /// Every other layer only reads tokens up to this distance.
 const WINDOW: i32 = 128;
+/// What the model file calls the number of its layers.
+const DEPTH: &str = "acestep-dit.block_count";
 
 /// What stays the same whenever the decoder reads a song.
 #[derive(Clone)]
 pub struct Song {
     /// `[1, frames, 128]`: where the song is to be made up, and from what.
     pub context: Array,
-    /// `[1, tokens, width]`: the texts as the layers read them.
+    /// `[1, tokens, width]`: the texts as the layers read them. Encoded texts can be narrower.
     pub texts: Array,
 }
 
@@ -81,12 +83,14 @@ impl Decoder {
     /// `precision`, everything else in FP32.
     pub fn open(path: &Path, precision: Dtype) -> Result<Self> {
         let weights = &Weights::open(path, precision)?;
+        let depth = weights.number(DEPTH);
+        let depth = depth.context("The model file does not tell its depth")?;
         let decoder = Self {
             input: load_input(weights)?,
             texts: Projection::load(weights, "decoder.condition_embedder")?,
             no_text: weights.take("null_condition_emb")?,
             clock: Clock::load(weights)?,
-            layers: (0..LAYERS)
+            layers: (0..depth)
                 .map(|index| Layer::load(weights, &format!("decoder.layers.{index}")))
                 .collect::<Result<_>>()?,
             norm: Norm::load(weights, "decoder.norm_out")?,
@@ -96,6 +100,11 @@ impl Decoder {
         };
         eval(decoder.clock.arrays())?;
         Ok(decoder)
+    }
+
+    /// How many pairs an adapter of this decoder has.
+    pub fn pairs(&self) -> usize {
+        self.layers.len() * PAIRS_PER_LAYER
     }
 
     /// Outputs and inputs of every projection with a pair, in the order of the pairs.

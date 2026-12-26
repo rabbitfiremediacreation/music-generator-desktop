@@ -602,7 +602,7 @@ fn failure(error: Error) -> Response {
     let text = match error.to_string().as_str() {
         "audio_size" => "The audio file is larger than 60 MB.".to_string(),
         "audio_analysis_type" => {
-            "Only WAV, MP3, FLAC, M4A (AAC-LC or ALAC) and Ogg Vorbis files can be analyzed."
+            "Only WAV, MP3, FLAC, M4A (AAC-LC or ALAC), Ogg Vorbis and AIFF (PCM) files can be analyzed."
                 .to_string()
         }
         "audio_read" => "The audio file is damaged or incomplete.".to_string(),
@@ -1155,7 +1155,7 @@ async fn midi(
 
 async fn stream_song(song: &Song, path: &Path, headers: &HeaderMap, download: bool) -> Response {
     let name = download.then(|| {
-        let base = crate::exports::clean_name(
+        let base = crate::exports::names::clean(
             song.title
                 .as_deref()
                 .filter(|t| !t.trim().is_empty())

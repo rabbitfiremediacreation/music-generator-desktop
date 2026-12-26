@@ -44,6 +44,10 @@ async fn chosen_files_are_assigned_to_the_model_they_were_trained_for() {
             family("Lanterns", "acestep-v15-sft"),
         ]
     );
+    let xl = place.trained("Towers", &fixtures::ace_step_xl(500));
+    let xl = place.import(xl).await.unwrap();
+    let xl = crate::lora::read(&place.models(), &xl).unwrap();
+    assert_eq!(xl.base.as_deref(), Some("acestep-v15-xl-sft"));
     let ace = crate::lora::read(&place.models(), &id).unwrap();
     assert_eq!((ace.license, ace.trained.is_none()), (None, true));
 }
@@ -77,6 +81,15 @@ async fn a_checkpoint_of_another_model_or_a_damaged_one_is_not_taken_over() {
         .label(&fixtures::ace_step(1), named("Other", false))
         .await;
     assert_eq!(other.err().as_deref(), Some("lora_incompatible"));
+    let (sft, xl) = (fixtures::ace_step(1), fixtures::ace_step_xl(1));
+    for (files, family) in [(&sft, "acestep-v15-xl-sft"), (&xl, "acestep-v15-sft")] {
+        let label = Label {
+            family: Some(family),
+            ..named("Mixed up", false)
+        };
+        let refused = place.label(files, label).await.err();
+        assert_eq!(refused.as_deref(), Some("lora_incompatible"));
+    }
     let mut damaged = fixtures::stable_audio(1);
     damaged.weights.pop();
     let damaged = place.label(&damaged, named("Damaged", false));

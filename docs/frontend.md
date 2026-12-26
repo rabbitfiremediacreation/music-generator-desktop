@@ -16,6 +16,18 @@ Der zusätzliche Downloader-Dialog zeigt links durchsuchbare Klangmodellfamilien
 
 Backend-Daten liegen in TanStack Query. Lokale Formulare, Dialogentwürfe und Darstellungsoptionen liegen in React. Die SQLite-Datenbank bleibt die dauerhafte Quelle; es gibt keine zusätzliche persistierte Query-Datenbank. Sämtliche lokalen IPC-Queries und Mutations verwenden `networkMode: "always"`. Schreibende Aktionen werden nicht automatisch wiederholt.
 
+## Easy und Advanced
+
+Der Schalter **Easy | Advanced** sitzt in der Titelzeile neben der Backend-Anzeige. Die Wahl liegt lokal unter `desktop_ui_mode`; bestehende Installationen ohne Wahl starten in Advanced. Bei einer neuen Installation entscheidet der Assistent: „Los geht’s“ auf der ersten Seite speichert nur die Ordner (`setup_library`) und öffnet Easy. „Erweiterte Einrichtung“ führt durch Modellwahl, Download und Hardwaretest und endet in Advanced. In der Browser-Vorschau öffnet `/?setup` den Assistenten einer neuen Installation. Der später erneut geöffnete Assistent zeigt alle drei Schritte und ändert die Ansicht nicht. Der Code für Easy liegt in `frontend/easy/`.
+
+Easy zeigt Modell, Prompt, Stil, Länge, Gesang mit optionalem Songtext und die Songliste. Die Tab-Leiste ist ausgeblendet. Alle übrigen Werte folgen der Empfehlung für Modell und Computer, pro Klick entsteht ein Song. Beide Ansichten bleiben beim Umschalten gemountet, Entwürfe gehen also nicht verloren.
+
+- **Modellwahl:** `easyModels` filtert die Hardware-Empfehlungen aus `bootstrap`. Diese enthalten auch Modelle, deren Engine noch fehlt. Gibt es für ein Modell eine Open Native Engine (ONE), erscheint die Engine des Herstellers nur, wenn sie schon eingerichtet ist. Vorausgewählt ist das größte empfohlene ACE-Step-Modell. Die eigene Wahl liegt unter `easy_model` und reist als `model_selection` mit jedem Auftrag; die Auswahl in Advanced bleibt davon unberührt.
+- **Einrichtung:** Ein Knopf installiert erst die fehlende Engine, dann bei Bedarf die CUDA-Laufzeit, und lädt, prüft und aktiviert danach das Modell. `use_models` macht es damit auch in Advanced zum aktiven Modell. Flash verlangt vorher die Lizenzzustimmung.
+- **CUDA (Windows, NVIDIA):** `useMissingCuda` meldet die fehlende Laufzeit, wenn `cuda_status` für ein ACE-Step-Modell `runtime_missing` liefert. Nur die ACE-Step-Engine enthält unter Windows ein CUDA-Backend. Ob CUDA für einen Computer überhaupt infrage kommt, entscheidet allein `supportsCuda` (`frontend/react/setup/cuda-status.ts`). Der Download steht mit Größe am Knopf und kommt zwischen Engine und Modell. Er hält das Modell nie auf: Nach einem Fehler oder „Überspringen“ geht es mit dem Modell weiter. Reicht der Platz nicht zusätzlich für CUDA oder liegt noch kein Prüfergebnis vor, bleibt CUDA weg. Ist das Modell schon bereit, bietet `EasyCudaOffer` die Laufzeit in Easy nachträglich an. Das dauerhafte Ausblenden liegt lokal unter `easy_cuda_offer`.
+- **Lizenzen:** Vor dem Download stehen die vollständigen Bedingungen da, danach bleiben die Lizenznamen sichtbar und die Bedingungen aufklappbar. Jeder Song zeigt Modelllizenz und Hinweise zur Ausgabe; vor jedem Export öffnet sich der Lizenzdialog.
+- **Songtext:** Ohne eigenen Text schreibt das Modell ihn in der Sprache der Oberfläche.
+
 ## Queries und Ereignisse
 
 `react/data.ts` definiert gemeinsame Query Keys und Optionen. Songs werden einschließlich Suche, Favoriten und Ordner gefiltert abgelegt; Details, Ordner, Queue, Settings, Katalog, Richtlinie, Formpräferenzen und Health haben getrennte Schlüssel. Mutations invalidieren die betroffenen Domänen. Partielle Schreibantworten ersetzen keine vollständig angereicherten Lesedaten.
@@ -30,6 +42,8 @@ Die Event-Bridge registriert Tauri-Listener vor dem ersten Bibliotheksabruf:
 | `settings-changed`, `models-changed` | Settings, Katalog, Richtlinie und Health gezielt invalidieren |
 | `setup-progress`, `setup-stage` | Assistentenfortschritt im Query Cache |
 | `model-download-progress`, `import-progress` | Download- und Importfortschritt im Query Cache |
+
+Download-Events tragen je Kanal einen gemeinsamen Stand aller laufenden Dateien. `ProgressEvents` im Backend addiert sie, `files` nennt ihre Anzahl.
 
 Wie viel Platz ein Modell für Beschreibung, Stil und Songtext lässt, zählt allein das Backend: `song_text_budget` (`src-tauri/src/text_budget.rs`) nutzt dieselbe Rechnung wie die Annahme eines Songs. Token-Grenzen einzelner Modelle stehen dort als Tabelle. Bei Mimetic A0 und DiffRhythm 2 zählt `text_budget/tokens.rs` die Token mit der `tokenizer.json` des installierten Modells, genau den Text, den der Python-Runner prüft. Zu lange Texte lehnt die App damit schon beim Einreihen ab. Fehlt die Datei oder ist sie nicht lesbar, nennt die Anzeige nur die Grenze und die App lehnt nichts ab. Die Vergleichszahlen in `src-tauri/tests/fixtures/token-counts.json` erzeugt `scripts/desktop/token-counts.py` mit der Prüfung der Runner. Der Test dazu braucht die Tokenizerdateien: `MUSIC_TOKENIZER_QA=<Modellordner> cargo test --manifest-path src-tauri/Cargo.toml counts_match_the_python_runners -- --ignored`.
 

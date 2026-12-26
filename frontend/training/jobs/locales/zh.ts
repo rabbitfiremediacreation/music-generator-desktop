@@ -13,7 +13,7 @@ export const zh: JobTexts = {
   training_waits: "其他任务正在运行或等待。训练将在它们之后开始。",
   training_memory: "此设备的内存不足以训练该模型。",
   training_memory_warning: "内存少于 24 GB 时，超过 30 秒的片段可能过大。如果训练中断，请将其分成更短的段落。",
-  training_memory_tight: "内存少于 24 GB 时，训练可能会中断。请先关闭其他程序。",
+  training_memory_tight: "此设备的内存对该模型来说比较紧张，训练可能会中断。请先关闭其他程序。",
   training_disk_space: "磁盘空间不足以保存检查点。",
   training_not_installed: "该模型的训练程序尚未安装。",
   training_weights_missing: "训练所需的模型权重尚未下载。",

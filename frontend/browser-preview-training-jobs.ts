@@ -14,6 +14,7 @@ const lengths = (clips: number, rank: number, alpha: number): Trainer["lengths"]
 });
 const trainers = (clips: number): Trainer[] => [
   { id: "ace-step", name: "ACE-Step 1.5 SFT", license: "training_license_ace_step", minimum_memory: 16 * GIB, lengths: lengths(clips, 32, 64) },
+  { id: "ace-step-xl", name: "ACE-Step 1.5 XL SFT", license: "training_license_ace_step", minimum_memory: 32 * GIB, lengths: lengths(clips, 32, 64) },
   { id: "stable-audio-3", name: "Stable Audio 3 Small Music", license: "training_license_stable_audio_3", minimum_memory: null, lengths: lengths(clips, 16, 16) },
 ];
 
@@ -59,7 +60,7 @@ export function previewTrainingQueue(jobs: Job[], count: number, dataset: string
   };
 }
 
-/** A computer with both trainers and one finished training that was compared. `?trainers=none` shows it without trainers. */
+/** A computer with all trainers and one finished training that was compared. `?trainers=none` shows it without trainers. */
 export function previewJobs(dataset: (id: unknown) => Dataset, keepLora: (adapter: LoraAdapter) => LoraAdapter): Record<string, Handler> {
   const none = new URLSearchParams(location.search).get("trainers") === "none";
   const example = trainers(3)[0];
@@ -72,7 +73,7 @@ export function previewJobs(dataset: (id: unknown) => Dataset, keepLora: (adapte
   const find = (id: unknown) => jobs.find(item => item.id === id)!;
   const clips = (id: unknown) => dataset(id).recordings.filter(({ split }) => split === "train").reduce((sum, item) => sum + item.clips.length, 0);
   const run = (item: Job) => {
-    const measured = item.trainer === "ace-step" && dataset(item.dataset_id).recordings.some(({ split }) => split === "held_out");
+    const measured = item.trainer.startsWith("ace-step") && dataset(item.dataset_id).recordings.some(({ split }) => split === "held_out");
     const { steps, checkpoint_every } = item.options, completed = Math.round(steps * 0.62);
     const checkpoints = Array.from({ length: Math.floor(completed / checkpoint_every) }, (_, index) => (index + 1) * checkpoint_every);
     Object.assign(item, { status: "running", phase: "train", completed, total: steps, error: null, checkpoints, losses: curve(steps, completed),

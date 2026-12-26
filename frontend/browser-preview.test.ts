@@ -7,6 +7,7 @@ import { flashApi } from "./flash/api";
 import { flashResult } from "./flash/profile";
 import { creativityOf } from "./flash/sampling";
 import { flashVersion } from "./flash/versions";
+import { effectApi } from "./mastering/effect/api";
 import { defaultMasterOptions } from "./mastering/types";
 import { trainingApi } from "./training/api";
 import { adaptersApi } from "./training/adapters/api";
@@ -81,6 +82,19 @@ it("lets the master preview play a passage pair and stop it", async () => {
   await expect(backend.cancelMasterPreview(1)).resolves.toBeNull();
 });
 
+it("shows effects after a search and keeps a window open until it is closed", async () => {
+  expect((await effectApi.search(1)).effects.length).toBeGreaterThan(1);
+  const { effects: [effect], broken } = await effectApi.check("/Library/Audio/Plug-Ins/VST3/Licensed EQ.vst3", 2);
+  expect(broken).toHaveLength(1);
+  const changes: unknown[] = [];
+  const window = effectApi.open("demo-vocals", defaultMasterOptions, effect, 3, change => {
+    changes.push(change);
+    void effectApi.stop(3);
+  });
+  expect(await window).toBeTruthy();
+  expect(changes).toEqual(["opened"]);
+});
+
 it("keeps a training dataset with recordings from files and the library", async () => {
   const [demo] = await trainingApi.datasets();
   expect(demo).toMatchObject({ recordings: 5, ready: false });
@@ -117,4 +131,12 @@ it("takes over an adapter once and compares the finished training", async () => 
   expect(await backend.queue()).toMatchObject({ queued: 1, running: [{ kind: "comparison" }] });
   await adaptersApi.stopSamples(queued.slice(2).map(sample => sample.id));
   expect((await backend.queue()).running).not.toContainEqual(expect.objectContaining({ kind: "comparison" }));
+});
+
+it("deletes demo songs in memory and refuses one that is still being rendered", async () => {
+  await backend.remove("preview-1");
+  await expect(backend.song("preview-1")).rejects.toThrow("Song not found");
+  const busy = (await backend.songs({})).find(song => song.renditions?.some(item => item.status === "running"))!;
+  await expect(backend.remove(busy.id)).rejects.toThrow("Cancel the song before deleting it");
+  expect((await backend.song(busy.id)).id).toBe(busy.id);
 });

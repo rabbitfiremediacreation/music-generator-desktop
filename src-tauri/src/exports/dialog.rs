@@ -1,5 +1,5 @@
 //! Library exports whose destination comes from a native save dialog, never from the webview.
-use super::{export_selected, ExportSelection};
+use super::{export_selected, names, sheet::Sheet, ExportSelection};
 use crate::{
     audio_export::AudioFormat,
     db::Database,
@@ -11,7 +11,7 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
-/// What the webview may say about an export: its content and dialog labels.
+/// What the webview may say about an export: its content, file type and dialog title.
 #[derive(Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExportRequest {
@@ -22,8 +22,37 @@ pub struct ExportRequest {
     folder: Option<String>,
     #[serde(default)]
     format: Option<AudioFormat>,
-    filename: String,
+    /// The content of a `chord_sheet` or `lead_sheet`.
+    #[serde(default)]
+    sheet: Option<Sheet>,
+    extension: String,
     title: String,
+}
+
+impl ExportRequest {
+    fn selection(&self) -> Result<ExportSelection> {
+        match (self.kind.as_str(), &self.sheet) {
+            ("chord_sheet", Some(sheet)) => Ok(ExportSelection::ChordSheet(sheet.clone())),
+            ("lead_sheet", Some(sheet)) => Ok(ExportSelection::LeadSheet(sheet.clone())),
+            _ => ExportSelection::parse(&self.kind, self.format),
+        }
+    }
+
+    /// Suggest a filename from the library, so versions and folders stay distinguishable.
+    fn filename(&self, db: &Database, selection: &ExportSelection) -> Result<String> {
+        let name = match (selection, self.id.as_deref()) {
+            (ExportSelection::Zip(_), _) => names::folder(db, self.folder.as_deref())?,
+            (ExportSelection::ChordSheet(_), Some(id)) => {
+                format!("{} - Chords", names::song(&db.song(id)?))
+            }
+            (ExportSelection::LeadSheet(_), Some(id)) => {
+                format!("{} - Lead sheet", names::song(&db.song(id)?))
+            }
+            (_, Some(id)) => names::song(&db.song(id)?),
+            _ => return Err(message("Missing song")),
+        };
+        Ok(format!("{name}.{}", self.extension))
+    }
 }
 
 /// The save dialog the backend is about to show.
@@ -79,8 +108,9 @@ pub async fn export_with_dialog(
     cancel: CancellationToken,
     choose: impl FnOnce(SaveDialog) -> Option<PathBuf> + Send + 'static,
 ) -> Result<bool> {
-    let selection = ExportSelection::parse(&request.kind, request.format)?;
-    let dialog = SaveDialog::new(&db, request.title, &request.filename, fallback)?;
+    let selection = request.selection()?;
+    let filename = request.filename(&db, &selection)?;
+    let dialog = SaveDialog::new(&db, request.title, &filename, fallback)?;
     let chosen = tauri::async_runtime::spawn_blocking(move || choose(dialog))
         .await
         .map_err(|_| message("dialog_failed"))?;

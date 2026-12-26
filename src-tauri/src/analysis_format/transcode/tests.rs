@@ -1,6 +1,8 @@
 use super::*;
 use crate::audio_facts::{pcm16_data, wav_facts};
 
+mod aiff;
+
 const FLAC: &[u8] = include_bytes!("../../../tests/fixtures/analysis/tone.flac");
 const AAC: &[u8] = include_bytes!("../../../tests/fixtures/analysis/tone-aac.m4a");
 const ALAC: &[u8] = include_bytes!("../../../tests/fixtures/analysis/tone-alac.m4a");

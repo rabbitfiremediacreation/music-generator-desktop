@@ -11,6 +11,20 @@ import type { ReferenceAudio } from "./audio/useReferenceAudio";
 import { useGenerationStatus } from "./generation/GenerationStatus";
 import { generationPolicyQuery } from "./data";
 
+function Brand() {
+  const { t } = useI18n();
+  return <>
+    <a className="brand-link" href="https://alphatester.rabbitfire.de/" title={t("brand_title")} onClick={event=>{event.preventDefault();void openUrl(event.currentTarget.href);}}><img className="brand" src="/alphatester.png" alt="Alphatester"/></a>
+    <div className="divider"/><h1 className="title"><span>MUSIC</span><span>GENERATOR</span></h1>
+  </>;
+}
+
+/** Logo and name without the audio tools of the studio. */
+export function BrandHeader() {
+  const { active } = useGenerationStatus();
+  return <header className="top"><WaveLogo className="logo" active={active} /><Brand /></header>;
+}
+
 export function Header({selection,onAnalysis,reference,blocked=false,brandOnly=false}:{
   selection:ModelSelection|null;onAnalysis:(values:Record<string,unknown>,microphone:boolean)=>void;
   reference?:ReferenceAudio;blocked?:boolean;brandOnly?:boolean;
@@ -36,8 +50,7 @@ export function Header({selection,onAnalysis,reference,blocked=false,brandOnly=f
         disabled: !selection || policy.data?.available === false || reference.picking,
         pick: () => { void reference.pick(referenceLabel); },
       } : undefined} />}
-    <a className="brand-link" href="https://alphatester.rabbitfire.de/" title={t("brand_title")} onClick={event=>{event.preventDefault();void openUrl(event.currentTarget.href);}}><img className="brand" src="/alphatester.png" alt="Alphatester"/></a>
-    <div className="divider"/><h1 className="title"><span>MUSIC</span><span>GENERATOR</span></h1>
+    <Brand/>
     {!brandOnly && supportsReference && reference && <div className="reference-audio-status">
       <span id="generation-reference-hint" className="small">{t("mulacover_reference_hint")}</span>
       {reference.picking && <GenerationProgress wave={false} className="reference-audio-progress" label={referenceLoading} details={referenceLoading} />}

@@ -63,6 +63,7 @@ fn finish_claimed_master(state: &AppState, id: &str) {
         deepest: None,
         reach: None,
         treatment: None,
+        effect: None,
     };
     state.db.finish_master(id, &file, &outcome).unwrap();
 }

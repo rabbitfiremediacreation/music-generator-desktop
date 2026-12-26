@@ -1,0 +1,10 @@
+.master-dialog > .master-effect { display: grid; gap: 8px; min-width: 0; margin: 0 0 14px; padding: 0; border: 0; }
+.master-effect > legend { padding: 0; margin-bottom: 6px; }
+.master-effect > p { margin: 0; }
+.master-effect-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.master-effect-actions > span { flex: 1 1 220px; }
+.master-effect summary { cursor: pointer; font-size: 12px; }
+.master-effect-broken { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.master-effect-broken > li { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.master-effect-broken span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.master-effect-broken small { color: var(--muted); }

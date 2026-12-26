@@ -1,10 +1,14 @@
 import { exportSong } from "../../exports";
+import { ChordSheetButton } from "../../flash/chord-sheet/ChordSheetButton";
+import { LeadSheetButton } from "../../flash/lead-sheet/LeadSheetButton";
 import { FlashRenditions } from "../../flash/FlashRenditions";
 import { FlashSongDetails } from "../../flash/FlashSongDetails";
 import { flashText } from "../../flash/messages";
 import { flashResult, isFlashSong } from "../../flash/profile";
 import { canMakeFlashVersion } from "../../flash/versions";
 import { MasterSwitch } from "../../mastering/MasterSwitch";
+import { Rerecord, ScoreSource, useTransfer, type SetupRoutes } from "../../rerecord/Rerecord";
+import { rerecordText } from "../../rerecord/messages";
 import type { ReuseSong, Song } from "../../types";
 import { useI18n } from "../i18n";
 import { CopyableSongText } from "./CopyableSongText";
@@ -12,15 +16,15 @@ import { SongFacts } from "./SongFacts";
 import { SongIcon } from "./SongIcon";
 import "./song-details.css";
 
-export type SongPane = "version" | "score" | "lyrics" | "info" | null;
+export type SongPane = "version" | "rerecord" | "score" | "lyrics" | "info" | null;
 
-interface Props {
+interface Props extends SetupRoutes {
   song: Song; onReuse: ReuseSong; onMaster: () => void;
   pane: SongPane; onPane: (pane: SongPane) => void;
   change: (action: () => Promise<unknown>) => void;
 }
 
-export function SongDetails({ song, pane, onPane, onReuse, onMaster, change }: Props) {
+export function SongDetails({ song, pane, onPane, onReuse, onMaster, change, ...routes }: Props) {
   const { t, language } = useI18n();
   const audio = song.status === "done" && song.output_kind !== "midi";
   const flash = isFlashSong(song);
@@ -28,6 +32,8 @@ export function SongDetails({ song, pane, onPane, onReuse, onMaster, change }: P
   const score = result?.score;
   const canVersion = canMakeFlashVersion(song);
   const labels = flashText(language);
+  const transfer = useTransfer(song);
+  const source = song.params.yue2?.source_song_id;
   const supplied = song.engine === "yue2" || flash;
   const text = supplied ? song.lyrics : song.result_meta?.lyrics;
   const lyrics = audio && song.lyrics !== "[Instrumental]" && typeof text === "string" && text.replace(/\[[^\]]*\]/g, "").trim() ? text.trim() : "";
@@ -43,13 +49,18 @@ export function SongDetails({ song, pane, onPane, onReuse, onMaster, change }: P
       <MasterSwitch song={song} />
       <div className="song-detail-buttons">
         {canVersion && toggle("version", labels.new_version)}
+        {transfer && toggle("rerecord", rerecordText(language).action(transfer.target.name))}
         {lyrics && toggle("lyrics", t(supplied ? "lyrics" : "show_lyrics"))}
         {score?.trim() && toggle("score", labels.score_group)}
+        {score?.trim() && <ChordSheetButton song={song} />}
+        {score?.trim() && <LeadSheetButton song={song} />}
         <button type="button" className="sek song-detail-toggle" onClick={onMaster}><SongIcon name="master" />{t("master_start")}</button>
         {result && toggle("info", labels.recording_details)}
       </div>
     </div>}
     {result && <FlashSongDetails song={song} onReuse={onReuse} showVersions={pane === "version"} />}
+    {source && <p className="small"><ScoreSource id={source} /></p>}
+    {pane === "rerecord" && transfer && <Rerecord transfer={transfer} onReuse={onReuse} {...routes} />}
     {pane === "lyrics" && lyrics && <div className="lyr-wrap">
       <CopyableSongText text={lyrics} label={t("lyrics_copy")} copied={t("lyrics_copied")} />
       <button type="button" className="download mini lyr-dl" title={t("lyrics_dl")} aria-label={t("lyrics_dl")} onClick={() => change(() => exportSong(song, true))}>TXT ↓</button>

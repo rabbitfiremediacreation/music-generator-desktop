@@ -26,7 +26,8 @@ pub struct Trainer {
     pub weights: &'static [&'static str],
     /// The sample rate of its clips in hertz.
     pub rate: u32,
-    /// Less memory than this rules the training out.
+    /// Less memory than this rules the training out. An estimate from the peak on a Mac with 64 GB, see
+    /// `docs/lora-training`.
     pub minimum_memory: Option<u64>,
     pub recommended: Option<Recommendation>,
     pub rank: u32,
@@ -49,13 +50,16 @@ pub struct Recommendation {
     pub warning: &'static str,
 }
 
-pub static TRAINERS: [Trainer; 2] = [
+/// One program trains both models of ACE-Step. The request tells it which.
+const ACE_STEP_PROGRAM: &str = "engine/training/ace-step/trainer";
+
+pub static TRAINERS: [Trainer; 3] = [
     Trainer {
         id: "ace-step",
         name: "ACE-Step 1.5 SFT",
         provider: "ace-step",
         family: "acestep-v15-sft",
-        program: Some("engine/training/ace-step/trainer"),
+        program: Some(ACE_STEP_PROGRAM),
         weights: &[
             "acestep-v15-sft-BF16.gguf",
             "vae-BF16.gguf",
@@ -73,6 +77,31 @@ pub static TRAINERS: [Trainer; 2] = [
         learning_rate: 1e-4,
         checkpoint_bytes_per_rank: 2_760_000,
         state_bytes_per_rank: 11_020_000,
+        license: "training_license_ace_step",
+    },
+    Trainer {
+        id: "ace-step-xl",
+        name: "ACE-Step 1.5 XL SFT",
+        provider: "ace-step",
+        family: "acestep-v15-xl-sft",
+        program: Some(ACE_STEP_PROGRAM),
+        weights: &[
+            "acestep-v15-xl-sft-BF16.gguf",
+            "vae-BF16.gguf",
+            "Qwen3-Embedding-0.6B-Q8_0.gguf",
+        ],
+        rate: 48_000,
+        minimum_memory: Some(32 * GIB),
+        recommended: Some(Recommendation {
+            memory: 48 * GIB,
+            seconds: 0.0,
+            warning: "training_memory_tight",
+        }),
+        rank: 32,
+        alpha: 64,
+        learning_rate: 1e-4,
+        checkpoint_bytes_per_rank: 5_250_000,
+        state_bytes_per_rank: 20_980_000,
         license: "training_license_ace_step",
     },
     Trainer {

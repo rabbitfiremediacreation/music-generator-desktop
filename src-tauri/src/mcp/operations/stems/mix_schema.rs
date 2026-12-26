@@ -49,6 +49,12 @@ fn channel_fx() -> Value {
     )
 }
 
+fn detune() -> Value {
+    let mut schema = number(-100, 100);
+    schema["description"] = json!("Shifts the pitch of a vocal track in cents without changing its timing. Only roles in the vocals group accept a value other than 0.");
+    schema
+}
+
 fn dynamic_eq() -> Value {
     let band = object(
         json!({
@@ -102,7 +108,7 @@ pub(super) fn mix() -> Value {
             "replacement":{"type":["string","null"],"description":"Managed layer role from this project."},
             "gain_db":number(-60,18),"gain_off":boolean,"pan":number(-1,1),
             "mute":boolean,"solo":boolean,"fade_in":seconds,"fade_out":seconds,"export":boolean,
-            "fx":channel_fx(),"dynamic_eq":dynamic_eq(),"sends":slots(number(0,100))
+            "fx":channel_fx(),"dynamic_eq":dynamic_eq(),"sends":slots(number(0,100)),"detune_cents":detune()
         }),
         &[
             "role", "name", "gain_db", "pan", "mute", "solo", "fade_in", "fade_out",

@@ -13,7 +13,7 @@ export const ja: JobTexts = {
   training_waits: "ほかのジョブが実行中または待機中です。学習はその後に始まります。",
   training_memory: "このデバイスのメモリはこのモデルには足りません。",
   training_memory_warning: "メモリが24 GB未満の場合、30秒を超えるクリップは大きすぎることがあります。学習が中断したら、短い区間に分割してください。",
-  training_memory_tight: "メモリが24 GB未満の場合、学習が中断することがあります。先にほかのアプリを終了してください。",
+  training_memory_tight: "このデバイスのメモリはこのモデルには余裕がなく、学習が中断することがあります。先にほかのアプリを終了してください。",
   training_disk_space: "チェックポイント用のディスク容量が足りません。",
   training_not_installed: "このモデルのトレーナーはインストールされていません。",
   training_weights_missing: "学習に必要なモデルの重みがまだありません。",

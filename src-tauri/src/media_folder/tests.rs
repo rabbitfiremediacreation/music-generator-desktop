@@ -4,6 +4,7 @@ use crate::db::Database;
 const SESSION: &str = "flash/native-sessions/versions/a/session.json";
 const TRACK: &str = "stems/projects/0123456789abcdef0123456789abcdef/vocals.wav";
 const UNFINISHED: &str = "stems/projects/.project-x/vocals.wav";
+const VOICE: &str = "stems/voices/0123456789abcdef0123456789abcdef/voice.json";
 const RUNTIME: &str = "flash/runtime/1/ready.json";
 
 struct Fixture {
@@ -16,7 +17,7 @@ impl Fixture {
         let directory = tempfile::tempdir().unwrap();
         let db = Database::open(&directory.path().join("data")).unwrap();
         let state = Arc::new(AppState::new(db, directory.path().join("resources")));
-        for file in [SESSION, TRACK, UNFINISHED, RUNTIME] {
+        for file in [SESSION, TRACK, VOICE, UNFINISHED, RUNTIME] {
             write(&state.db.root.join(file));
         }
         Self { directory, state }
@@ -59,11 +60,11 @@ async fn sessions_and_tracks_move_out_and_back_while_everything_else_stays() {
     let drive = fixture.drive();
     let folder = drive.to_str().unwrap();
     let preview = preview(&fixture.state, folder).unwrap();
-    assert_eq!((preview.files, preview.bytes), (2, 10));
+    assert_eq!((preview.files, preview.bytes), (3, 15));
 
     fixture.change(folder).await.unwrap();
     assert_eq!(fixture.media(), drive);
-    for file in [SESSION, TRACK] {
+    for file in [SESSION, TRACK, VOICE] {
         assert!(drive.join(file).is_file(), "{file}");
         assert!(!fixture.data().join(file).exists(), "{file}");
     }
@@ -76,7 +77,7 @@ async fn sessions_and_tracks_move_out_and_back_while_everything_else_stays() {
 
     fixture.change("").await.unwrap();
     assert_eq!(fixture.media(), fixture.data());
-    for file in [SESSION, TRACK, RUNTIME] {
+    for file in [SESSION, TRACK, VOICE, RUNTIME] {
         assert!(fixture.data().join(file).is_file(), "{file}");
     }
     fixture.change(folder).await.unwrap();
@@ -167,9 +168,14 @@ fn startup_cleans_up_in_the_chosen_folder() {
     fixture.state.db.save_settings(&settings).unwrap();
     write(&drive.join(TRACK));
     write(&drive.join(UNFINISHED));
+    write(&drive.join(VOICE));
+    let unfinished_voice = drive.join("stems/voices/.voice-x/voice.json");
+    write(&unfinished_voice);
     crate::stems::discard_leftovers(&fixture.state.db).unwrap();
     assert!(!drive.join(TRACK).exists());
     assert!(!drive.join(UNFINISHED).exists());
+    assert!(!unfinished_voice.exists());
+    assert!(drive.join(VOICE).is_file());
     assert!(fixture.data().join(TRACK).is_file());
 }
 
@@ -183,5 +189,5 @@ fn links_are_never_part_of_a_move() {
     std::os::unix::fs::symlink(&foreign, &link).unwrap();
     let files = fixture.state.db.media().unwrap().files().unwrap();
     assert!(!files.contains(&PathBuf::from("stems/projects/link.wav")));
-    assert_eq!(files.len(), 2);
+    assert_eq!(files.len(), 3);
 }

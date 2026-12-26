@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ChannelFx } from "../../stems";
 import { useI18n } from "../i18n";
 import { filterFrequency } from "./dsp-filters";
@@ -6,8 +7,8 @@ import { MixerKnob, type Gesture } from "./MixerControls";
 const percent = (value: number) => `${Math.round(value)} %`;
 const db = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(1)} dB`;
 
-export function MixerTone({ name, fx, rate, gesture, change, extras = false }: {
-  name: string; fx: ChannelFx; rate: number; gesture: Gesture; change: (fx: ChannelFx) => void; extras?: boolean;
+export function MixerTone({ name, fx, rate, gesture, change, extras = false, children }: {
+  name: string; fx: ChannelFx; rate: number; gesture: Gesture; change: (fx: ChannelFx) => void; extras?: boolean; children?: ReactNode;
 }) {
   const { t, language } = useI18n();
   const formatFrequency = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
@@ -31,6 +32,7 @@ export function MixerTone({ name, fx, rate, gesture, change, extras = false }: {
         {knob("STEREO", "width", 0, 200, 100, percent, t("stem_width_hint"))}
         {knob("DE-ESS", "de_ess", 0, 100, 0, percent, t("stem_de_ess_hint"))}
       </>}
+      {children}
     </div>
   </div>;
 }

@@ -2,7 +2,7 @@
 //! on the seed and the number of the draw, so a continued training repeats what an unbroken one
 //! would have drawn.
 
-use crate::model::{adapter::PAIRS, Decoder, Song, LATENT_WIDTH};
+use crate::model::{Decoder, Song, LATENT_WIDTH};
 use anyhow::Result;
 use mlx_rs::{ops, ops::indexing::IndexOp, random, Array};
 use std::f64::consts::TAU;
@@ -66,14 +66,14 @@ pub struct Draw {
 }
 
 impl Draw {
-    /// Draw `number` of a training.
-    pub fn new(recording: &Recording, number: u64, seed: u32) -> Result<Self> {
+    /// Draw `number` of a training of `pairs` pairs.
+    pub fn new(recording: &Recording, number: u64, seed: u32, pairs: usize) -> Result<Self> {
         let song = match chance(seed, HIDDEN, number) < WITHOUT_TEXTS {
             true => &recording.untold,
             false => &recording.song,
         };
         Ok(Self {
-            keys: Some(keys(mixed(seed, DROPOUT, number))),
+            keys: Some(keys(mixed(seed, DROPOUT, number), pairs)),
             ..Self::mix(&recording.latents, song, time(seed, number), number, seed)?
         })
     }
@@ -134,13 +134,13 @@ pub fn spread_times(count: usize) -> Vec<f32> {
 }
 
 /// One random key per pair, `[pairs, 2]`.
-fn keys(seed: u64) -> Array {
+fn keys(seed: u64, pairs: usize) -> Array {
     let halves = |index| {
         let key = mix(seed ^ index);
         [(key >> 32) as u32, key as u32]
     };
-    let keys: Vec<u32> = (0..PAIRS as u64).flat_map(halves).collect();
-    Array::from_slice(&keys, &[PAIRS as i32, 2])
+    let keys: Vec<u32> = (0..pairs as u64).flat_map(halves).collect();
+    Array::from_slice(&keys, &[pairs as i32, 2])
 }
 
 /// SplitMix64, a small mixer with well spread results.

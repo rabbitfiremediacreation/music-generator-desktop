@@ -13,7 +13,7 @@ export const en: JobTexts = {
   training_waits: "Other jobs are running or waiting. The training starts after them.",
   training_memory: "This device does not have enough memory for this model.",
   training_memory_warning: "With less than 24 GB of memory, clips over 30 seconds can be too large. Split them into shorter sections if the training stops.",
-  training_memory_tight: "With less than 24 GB of memory, the training can stop early. Close other programs first.",
+  training_memory_tight: "This device has little memory for this model, so the training can stop early. Close other programs first.",
   training_disk_space: "There is not enough disk space for the checkpoints.",
   training_not_installed: "The trainer for this model is not installed.",
   training_weights_missing: "The training still needs weights of the model.",

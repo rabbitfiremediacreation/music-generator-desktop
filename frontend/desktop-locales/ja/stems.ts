@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "クラックルノイズ除去",
   stem_repair_dynamic_eq: "ダイナミックEQ",
   stem_de_ess_hint: "リアルタイム・ディエッサー · 6.5 kHz · 0% でオフ",
+  stem_detune_hint: "ピッチ · ±100 セント · 0 で変更なし · タイミングはそのまま",
   stem_repair_time_hint: "時間範囲を選ぶためにドラッグしてください。または、表示されているウィンドウを使用することもできます。",
   stem_repair_scope: "適用する",
   stem_repair_scope_selection: "選択",

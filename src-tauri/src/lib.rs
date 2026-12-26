@@ -47,6 +47,7 @@ pub mod models_folder;
 pub mod paths;
 pub mod phone_access;
 pub mod power;
+mod problem_report;
 mod process_output;
 mod random_titles;
 pub mod redirection_guard;
@@ -168,6 +169,11 @@ pub fn run() {
             stems::desktop::stem_generate_track,
             stems::desktop::stem_prepare_track_model,
             stems::desktop::stem_cancel_track_generation,
+            stems::voice::commands::stem_voices,
+            stems::voice::commands::stem_voice_install_model,
+            stems::voice::commands::stem_voice_import,
+            stems::voice::commands::stem_voice_remove,
+            stems::voice::commands::stem_voice_convert,
             stems::desktop::stem_spectral_preview,
             stems::desktop::stem_spectral_scan,
             stems::desktop::stem_spectral_audition,
@@ -311,6 +317,12 @@ pub fn run() {
             mastering::commands::cancel_master_preview,
             mastering::commands::propose_master,
             mastering::commands::master_style,
+            mastering::effect::commands::master_effects,
+            mastering::effect::commands::search_master_effects,
+            mastering::effect::commands::check_master_effect,
+            mastering::effect::commands::open_master_effect,
+            mastering::effect::commands::stop_master_effect,
+            mastering::effect::commands::chosen_master_effect,
             mastering::own_curves::commands::master_curves,
             mastering::own_curves::commands::pick_master_curve_files,
             mastering::own_curves::commands::create_master_curve,
@@ -333,8 +345,11 @@ pub fn run() {
             flash::commands::flash_cancel_rerender,
             flash::commands::flash_select_quality,
             flash::commands::flash_sections,
+            flash::commands::flash_chord_sheet,
+            flash::commands::flash_lead_sheet,
             flash::commands::flash_continuation,
             flash::commands::flash_score_parts,
+            flash::commands::flash_score_seconds,
             flash::commands::flash_arrange_score,
             labs::flash_vulkan::commands::labs_flash_vulkan_status,
             labs::flash_vulkan::commands::labs_flash_vulkan_download,
@@ -346,7 +361,8 @@ pub fn run() {
             vision::install::disable_vision_model,
             vision::suggest_music_from_images,
             vision::cancel_image_analysis,
-            model_commands::cancel_model_download
+            model_commands::cancel_model_download,
+            problem_report::problem_report
         ])
         .build(tauri::generate_context!())
         .expect("Unable to start Music Generator");
