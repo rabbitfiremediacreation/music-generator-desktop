@@ -1,6 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
+import type { MasterEffect } from "./mastering/effect/types";
 import type { CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
 import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
@@ -98,7 +99,7 @@ export const backend = {
     const bytes = await command<ArrayBuffer | number[]>("read_song_audio", { id, master });
     return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
   },
-  startMaster: (id: string, options: MasterOptions) => command<void>("master_song", { id, options }),
+  startMaster: (id: string, options: MasterOptions, effect?: MasterEffect) => command<void>("master_song", { id, options, effect }),
   /** The proposal per separated track, null while the song has no separated tracks. */
   proposeMaster: (id: string, { preset, style, curve, style_amount }: MasterOptions) =>
     command<MasterTreatment | null>("propose_master", { id, preset, style: style ?? null, curve: curve ?? null, styleAmount: style_amount ?? null }),
@@ -115,8 +116,8 @@ export const backend = {
   renameMasterCurve: (id: string, name: string) => command<void>("rename_master_curve", { id, name }),
   deleteMasterCurve: (id: string) => command<void>("delete_master_curve", { id }),
   /** The sample rate as u32, then original and master as paired float32 stereo frames, all little-endian. */
-  previewMaster: async (id: string, options: MasterOptions, request: number): Promise<ArrayBuffer> => {
-    const bytes = await command<ArrayBuffer | number[]>("preview_master", { id, options, request });
+  previewMaster: async (id: string, options: MasterOptions, request: number, effect?: MasterEffect): Promise<ArrayBuffer> => {
+    const bytes = await command<ArrayBuffer | number[]>("preview_master", { id, options, effect, request });
     return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
   },
   /** Stop preparing preview `request`; a newer preview stays untouched. */

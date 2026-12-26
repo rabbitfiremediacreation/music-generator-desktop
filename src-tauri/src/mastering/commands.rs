@@ -1,4 +1,7 @@
-use super::{preview, requests, song_tracks, Amount, Options, OwnCurve, Preset, Style, Treatment};
+use super::{
+    effect::{Effect, Recipe},
+    preview, requests, song_tracks, Amount, Options, OwnCurve, Preset, Style, Treatment,
+};
 use crate::{error::Result, state::AppState, types::Song};
 use std::sync::Arc;
 use tauri::{AppHandle, State};
@@ -12,8 +15,9 @@ pub(crate) fn master_song(
     app: AppHandle,
     id: String,
     options: Options,
+    effect: Option<Effect>,
 ) -> Result<()> {
-    requests::start(&state, &id, options)?;
+    requests::start(&state, &id, Recipe { options, effect })?;
     state.changed(&app);
     Ok(())
 }
@@ -58,9 +62,10 @@ pub(crate) async fn preview_master(
     state: Desktop<'_>,
     id: String,
     options: Options,
+    effect: Option<Effect>,
     request: u64,
 ) -> Result<tauri::ipc::Response> {
-    let bytes = preview::preview(&state, &id, options, request).await?;
+    let bytes = preview::preview(&state, &id, Recipe { options, effect }, request).await?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 

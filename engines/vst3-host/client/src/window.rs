@@ -4,6 +4,7 @@ use crate::{
     service::file_path,
     worker::Worker,
 };
+use serde::Serialize;
 use std::{
     fs::File,
     path::Path,
@@ -25,7 +26,8 @@ pub struct Edit<'a> {
 }
 
 /// What happens while the window of an effect is open.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Change {
     /// The effect has loaded, and its window is open.
     Opened,

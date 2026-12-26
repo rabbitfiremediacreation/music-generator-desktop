@@ -106,7 +106,7 @@ fn response(profile: &Profile, options: Options, frequency: f64) -> f64 {
         .map(|frame| [1e-3 * (turn * f64::from(frame)).sin(); 2])
         .collect();
     let mut block = tone.clone();
-    for stage in &mut stages(profile, options, f64::from(RATE)) {
+    for stage in &mut stages(profile, options, 0, f64::from(RATE)) {
         stage.process(&mut block);
     }
     let settled = |block: &[[f64; 2]]| -> f64 {

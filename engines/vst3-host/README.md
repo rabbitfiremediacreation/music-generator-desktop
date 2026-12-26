@@ -1,6 +1,6 @@
 # VST-3-Host
 
-Lädt VST-3-Effekte für den Music Generator, rechnet Audiodateien durch sie hindurch und zeigt ihre Fenster ([#376](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/376)). Fremder Code läuft nie im Prozess der App. Bisher nur macOS auf Apple Silicon und noch nicht in der App eingebaut.
+Lädt VST-3-Effekte für den Music Generator, rechnet Audiodateien durch sie hindurch und zeigt ihre Fenster ([#376](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/376)). Fremder Code läuft nie im Prozess der App. Bisher nur macOS auf Apple Silicon. Die App nutzt ihn im [Mastering](../../docs/mastering.md#vst3-effekt).
 
 ## Aufbau
 
@@ -24,7 +24,7 @@ client/ (Rust)   ── XPC ──▶   src/service/ (C)   ─ startet ▶ src/ 
 
 **Dateien:** Die App öffnet sie selbst und übergibt die Deskriptoren. `vst3-host` liest `/dev/fd/3` und schreibt `/dev/fd/4`. So greift nie ein fremder Prozess auf den Container der App zu, und macOS fragt nicht nach.
 
-**Rechte:** Nur `vst3-host` trägt `com.apple.security.cs.disable-library-validation`.
+**Rechte:** Nur `vst3-host` trägt `com.apple.security.cs.disable-library-validation`. `scripts/desktop/build.mjs` baut den Dienst in die App ein, `verify-macos-sandbox.mjs` prüft seine Rechte.
 
 ## Nachrichten
 
@@ -73,8 +73,9 @@ Plug-ins mit Kopierschutz fragen beim Laden oft nach Anmeldung oder Lizenz und h
 
 ```sh
 npm run test:vst3-host                      # alles, ohne Fenster und Ton
+npm run test:vst3-mastering                 # Mastern der App mit dem echten Host
 npm run demo:vst3-host                      # Fenster und Ton mit einem Beispiel des SDK
 npm run demo:vst3-host -- /Pfad/Effekt.vst3 # mit einem eigenen Effekt
 ```
 
-Beides braucht Xcode, CMake, Ninja und Rust. Das VST 3 SDK lädt der Build in der Version aus `models/vst3-sdk.json`. Alles Gebaute liegt in `.cache/desktop/vst3-host`. Jeder Testlauf hinterlässt durch die absichtlichen Abstürze zwei Berichte `vst3-host-*.ips` in `~/Library/Logs/DiagnosticReports`.
+Alles braucht Xcode, CMake, Ninja und Rust. Das VST 3 SDK lädt der Build in der Version aus `models/vst3-sdk.json`. Alles Gebaute liegt in `.cache/desktop/vst3-host`. Jeder Testlauf hinterlässt durch die absichtlichen Abstürze zwei Berichte `vst3-host-*.ips` in `~/Library/Logs/DiagnosticReports`.

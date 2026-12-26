@@ -7,6 +7,7 @@ import { flashApi } from "./flash/api";
 import { flashResult } from "./flash/profile";
 import { creativityOf } from "./flash/sampling";
 import { flashVersion } from "./flash/versions";
+import { effectApi } from "./mastering/effect/api";
 import { defaultMasterOptions } from "./mastering/types";
 import { trainingApi } from "./training/api";
 import { adaptersApi } from "./training/adapters/api";
@@ -79,6 +80,19 @@ it("lets the master preview play a passage pair and stop it", async () => {
   expect(new DataView(bytes).getUint32(0, true)).toBe(48000);
   expect((bytes.byteLength - 4) % 16).toBe(0);
   await expect(backend.cancelMasterPreview(1)).resolves.toBeNull();
+});
+
+it("shows effects after a search and keeps a window open until it is closed", async () => {
+  expect((await effectApi.search(1)).effects.length).toBeGreaterThan(1);
+  const { effects: [effect], broken } = await effectApi.check("/Library/Audio/Plug-Ins/VST3/Licensed EQ.vst3", 2);
+  expect(broken).toHaveLength(1);
+  const changes: unknown[] = [];
+  const window = effectApi.open("demo-vocals", defaultMasterOptions, effect, 3, change => {
+    changes.push(change);
+    void effectApi.stop(3);
+  });
+  expect(await window).toBeTruthy();
+  expect(changes).toEqual(["opened"]);
 });
 
 it("keeps a training dataset with recordings from files and the library", async () => {

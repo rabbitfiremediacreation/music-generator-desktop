@@ -1,9 +1,6 @@
 //! What the app already knows about a song of its own library.
 use super::{import::Known, origin::Origin};
 use crate::types::Song;
-use serde_json::Value;
-
-const FASTEST_BPM: f64 = 300.0;
 
 /// Describe a recording with the request and the measured facts of its song.
 pub(super) fn known(song: &Song) -> Known {
@@ -19,21 +16,14 @@ pub(super) fn known(song: &Song) -> Known {
         caption: song.caption.clone(),
         lyrics: sung(lyrics(song)),
         language: sung(language(song)),
-        bpm: bpm(song),
+        bpm: song.bpm().unwrap_or_default().round() as u32,
         key: text(song, "keyscale").unwrap_or_default().into(),
         origin: Some(Origin::of(song)),
     }
 }
 
-/// Where facts about a song are kept: first the finished take, then what was asked for.
-fn places(song: &Song) -> impl Iterator<Item = &Value> {
-    song.result_meta
-        .iter()
-        .chain([&song.params, &song.params["flash"]])
-}
-
 fn text<'a>(song: &'a Song, field: &str) -> Option<&'a str> {
-    places(song)
+    song.facts()
         .filter_map(|place| place[field].as_str())
         .map(str::trim)
         .find(|text| !text.is_empty())
@@ -54,12 +44,4 @@ fn language(song: &Song) -> String {
     code.filter(|code| code.len() == 2)
         .unwrap_or_default()
         .into()
-}
-
-fn bpm(song: &Song) -> u32 {
-    places(song)
-        .filter_map(|place| place["bpm"].as_f64())
-        .find(|bpm| (1.0..=FASTEST_BPM).contains(bpm))
-        .unwrap_or_default()
-        .round() as u32
 }
