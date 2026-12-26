@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "Çıtırtıları gider",
   stem_repair_dynamic_eq: "Dinamik EQ",
   stem_de_ess_hint: "Anlık sibilans azaltma · 6,5 kHz · %0 kapalı",
+  stem_detune_hint: "Ses perdesi · ±100 sent · 0 değişmemiş · zamanlama aynı kalır",
   stem_repair_time_hint: "Bir zaman aralığını seçmek için çizgi çekin, veya görünür pencereyi kullanın.",
   stem_repair_scope: "Uygulama için:",
   stem_repair_scope_selection: "Seçim",
