@@ -97,7 +97,7 @@ it("asks before closing only while corrections are not in a PDF", async () => {
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: expect.objectContaining({
     kind: "chord_sheet", id: "song", extension: "pdf", sheet: {
       title: "Harbour A", notice: [{ column: 0, text: "Akkorde aus der KI-Partitur von ACE Music v1 Flash" }],
-      pages: [[[{ column: 0, text: "Dm" }], [{ column: 0, text: "Meine Zeile" }]]],
+      pages: [{ lines: [[{ column: 0, text: "Dm" }], [{ column: 0, text: "Meine Zeile" }]] }],
     },
   }) }));
   await new Promise(resolve => setTimeout(resolve));

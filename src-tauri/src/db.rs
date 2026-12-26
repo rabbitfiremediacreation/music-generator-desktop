@@ -127,6 +127,7 @@ impl Database {
                 "labs_new_lyrics",
                 values.labs_new_lyrics.map(serde_json::to_value),
             ),
+            ("labs_voices", values.labs_voices.map(serde_json::to_value)),
             (
                 "labs_older_gpus",
                 values.labs_older_gpus.map(serde_json::to_value),
@@ -145,8 +146,24 @@ impl Database {
             ),
             ("labs_vst3", values.labs_vst3.map(serde_json::to_value)),
             (
+                "labs_debug_tools",
+                values.labs_debug_tools.map(serde_json::to_value),
+            ),
+            (
+                "labs_sound_effects",
+                values.labs_sound_effects.map(serde_json::to_value),
+            ),
+            (
+                "labs_rerecord",
+                values.labs_rerecord.map(serde_json::to_value),
+            ),
+            (
                 "labs_chord_sheet",
                 values.labs_chord_sheet.map(serde_json::to_value),
+            ),
+            (
+                "labs_lead_sheet",
+                values.labs_lead_sheet.map(serde_json::to_value),
             ),
             ("stem_engine", values.stem_engine.map(serde_json::to_value)),
             (

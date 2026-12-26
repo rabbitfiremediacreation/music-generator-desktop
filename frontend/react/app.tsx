@@ -304,7 +304,7 @@ function DesktopShell(){
             if (song.params.remix) return remixSong(song, "reuse");
             setReuse({song,focus,revision:++intentRevision.current});
             changeMode("create");
-          }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onSeparationModels={() => openSettings("stems")} onOpenEngines={() => openSettings("engines")} onStems={request=>leaveMixer(()=>{
+          }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onSeparationModels={() => openSettings("stems")} onModels={openModelSettings} onOpenEngines={() => openSettings("engines")} onStems={request=>leaveMixer(()=>{
             setMixerJob(null);
             setStemStudio(request);
           })}/>

@@ -38,11 +38,16 @@ Den Download kannst du abbrechen und später fortsetzen. Danach brauchst du für
 
 | | ACE Music v1 Flash | ACE Music v1 Flash · Native MLX |
 | --- | --- | --- |
-| Von wem | ACE Music, von der App empfohlen | unsere eigene Umsetzung ohne Python, **experimentell** |
+| Von wem | ACE Music | unsere eigene Umsetzung ohne Python, Teil der **Open Native Engines (ONE)**, **experimentell** |
+| Arbeitsspeicher | ab 24 GiB | ab 16 GiB |
 | Download | rund 230 MB | rund 14 MB |
 | Songs verlängern | nein | ja |
 
-Die experimentelle Engine installierst du unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus. Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Ab einer Stelle neu erzeugt jede Engine nur ihre eigenen Songs. Verlängern kann nur die experimentelle Engine, ebenfalls nur ihre eigenen Songs. Songs der offiziellen Engine setzt du [mit ACE-Step fort](../../music/flash/#mit-ace-step-verlängern).
+Ab Version 0.5.1 empfiehlt die App auf dem Mac **Native MLX** und kennzeichnet sie mit **ONE**. Wähle sie unter **Modell hinzufügen** aus. Die App installiert dann auch die Engine. Hast du die Engine von ACE Music schon eingerichtet, bleibt sie erhalten und nutzbar.
+
+Bis Version 0.5.0 installierst du die experimentelle Engine unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus.
+
+Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Ab einer Stelle neu erzeugt jede Engine nur ihre eigenen Songs. Verlängern kann nur die experimentelle Engine, ebenfalls nur ihre eigenen Songs. Songs der offiziellen Engine setzt du [mit ACE-Step fort](../../music/flash/#mit-ace-step-verlängern).
 
 ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
 

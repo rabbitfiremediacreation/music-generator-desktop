@@ -3,10 +3,11 @@ import { modelPurposes, type ModelNeed, type ModelPurpose } from "../../model-gu
 import type { ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { NeedBadge } from "./NeedBadge";
+import { OneBadge } from "./OneBadge";
 
 export interface ModelFamilyEntry {
   id: string; name: string; purpose: ModelPurpose; icon: "wave" | "xl" | "note"; details: string;
-  selection: ModelSelection; selected: boolean; recommended?: boolean; experimental?: boolean;
+  selection: ModelSelection; selected: boolean; recommended?: boolean; experimental?: boolean; openNative?: boolean;
 }
 
 const groups = [{ need: "one", title: "models_music" }, { need: "optional", title: "models_special" }] as const satisfies { need: ModelNeed; title: string }[];
@@ -36,6 +37,7 @@ export function ModelFamilyList({ entries, controls, disabled, onSelect }: {
             <span className="model-family-copy">
               <span className="model-family-title">{entry.name}
                 {entry.recommended && <span className="model-recommended-dot" title={t("desktop_recommended")} aria-label={t("desktop_recommended")}>✦</span>}
+                {entry.openNative && <OneBadge />}
                 {entry.experimental && <span className="model-badge is-experimental">{t("browser_experimental")}</span>}
               </span>
               <span className="model-family-meta" id={detailsId}>{entry.details}{entry.recommended && <span className="sr-only"> · {t("desktop_recommended")}</span>}</span>

@@ -233,22 +233,32 @@ pub(crate) fn install_for_test(
     models: &Path,
     selections: &[crate::catalog::Selection],
 ) {
-    let assets = selections
+    let files: Vec<_> = selections
         .iter()
-        .flat_map(|selection| crate::catalog::required(selection).unwrap());
-    let mut entries = serde_json::Map::new();
-    for asset in assets {
-        let path = models.join(asset.file);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, b"verified model fixture").unwrap();
-        let metadata = path.metadata().unwrap();
-        let modified = metadata.modified().unwrap();
-        let modified = modified.duration_since(std::time::UNIX_EPOCH).unwrap();
-        entries.insert(
-            path.canonicalize().unwrap().to_string_lossy().into_owned(),
-            serde_json::json!([asset.sha256, metadata.len(), modified.as_nanos()]),
-        );
-    }
+        .flat_map(|selection| crate::catalog::required(selection).unwrap())
+        .map(|asset| {
+            let path = models.join(asset.file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, b"verified model fixture").unwrap();
+            (path, asset.sha256)
+        })
+        .collect();
+    mark_for_test(data, &files);
+}
+
+/// Let existing files count as verified with the given checksums, and no others.
+#[cfg(test)]
+pub(crate) fn mark_for_test(data: &Path, files: &[(PathBuf, String)]) {
+    let entries: serde_json::Map<_, _> = files
+        .iter()
+        .map(|(path, sha256)| {
+            let (length, modified) = stamp(path).unwrap();
+            (
+                path.canonicalize().unwrap().to_string_lossy().into_owned(),
+                serde_json::json!([sha256, length, modified]),
+            )
+        })
+        .collect();
     let verified = serde_json::json!({ "entries": entries });
     std::fs::write(data.join("verified-models.json"), verified.to_string()).unwrap();
 }

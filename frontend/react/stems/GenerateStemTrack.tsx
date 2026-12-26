@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { backend } from "../../backend";
-import { stemApi, stemError, type StemMix } from "../../stems";
+import { stemApi, stemError, type StemGenerationRequest, type StemMix } from "../../stems";
 import { useI18n } from "../i18n";
 import { ModelPickerBar } from "../models/ModelPickerBar";
 import { ModelDownloadProgress } from "../models/ModelDownloadProgress";
@@ -51,9 +51,13 @@ export function GenerateStemTrack({ mix, generation, onClose, onManage, onOpenEn
     event.preventDefault();
     if (running || generation.occupied || !model || !ready) return;
     setError(undefined);
-    void generation.start({
+    const request: StemGenerationRequest = {
       selection: model.selection, track, name: t(singing ? "stem_new_lyrics_track" : `stem_role_${track}`), prompt: prompt.trim(), mix,
       ...(singing ? { new_lyrics: lyrics } : {}),
+    };
+    void generation.start({
+      replaces: request.new_lyrics?.source,
+      run: (project, onProgress) => stemApi.generateTrack(project, request, onProgress),
     });
   }
 

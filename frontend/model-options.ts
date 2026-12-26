@@ -1,5 +1,5 @@
 import { allowedProfiles, modelAllowed, modelLabel } from "./expert-mode";
-import { isOfferedProfile } from "./flash/profile";
+import { isOfferedProfile, needsEnginePackage } from "./flash/profile";
 import type { CatalogModel, CatalogProfile, ModelCatalog, ModelSelection } from "./types";
 
 export function modelProfile(catalog: ModelCatalog, selection: ModelSelection): CatalogProfile | undefined {
@@ -7,10 +7,17 @@ export function modelProfile(catalog: ModelCatalog, selection: ModelSelection): 
     profile.synthesis === selection.synthesis && profile.language === selection.language);
 }
 
+/** Whether only an engine the app can install is missing for this model. */
+export function needsEngine(catalog: ModelCatalog, selection: ModelSelection): boolean {
+  if (selection.provider === "ace-step") return catalog.ace_step_available === false && !!catalog.ace_step_package;
+  const metadata = modelProfile(catalog, selection);
+  return !!metadata && needsEnginePackage(metadata);
+}
+
 export function hasModelEngine(catalog: ModelCatalog, selection: ModelSelection): boolean {
   if (selection.provider === "ace-step") return catalog.ace_step_available !== false;
   const metadata = modelProfile(catalog, selection);
-  return metadata ? isOfferedProfile(metadata, catalog.hardware.platform) : catalog.ace_step_available === undefined;
+  return metadata ? isOfferedProfile(metadata, catalog.hardware.platform) && !needsEnginePackage(metadata) : catalog.ace_step_available === undefined;
 }
 
 /** Whether the installed engine of this model is older than the one the app was built with. */
@@ -49,6 +56,7 @@ export function profile(catalog: ModelCatalog, selection: ModelSelection) {
     models.some(m => m.role === "synthesis" && m.file === selection.synthesis) &&
     models.some(m => m.role === "language" && m.file === selection.language);
   const valid = complete && hasModelEngine(catalog, selection) && (metadata?.available ?? true);
+  const installable = complete && needsEngine(catalog, selection);
   const filesVerified = complete && models.every(m => m.verified);
   const platforms = [...(metadata?.platforms ?? []), ...(metadata?.evaluation_platforms ?? [])]
     .filter(platform => platform.os === catalog.hardware.platform);
@@ -56,7 +64,7 @@ export function profile(catalog: ModelCatalog, selection: ModelSelection) {
   const minimumRam = metadata ? (platforms.length ? Math.min(...platforms.map(platform => platform.minimum_ram_bytes)) : 0) : memory;
   const synthesis = models.find(m => m.role === "synthesis");
   return {
-    models, metadata, complete, valid, filesVerified, allowed: modelAllowed(selection, catalog.expert_mode, allowedProfiles(catalog)), memory, compatible: valid && minimumRam <= catalog.hardware.ram_bytes,
+    models, metadata, complete, valid, filesVerified, allowed: modelAllowed(selection, catalog.expert_mode, allowedProfiles(catalog)), memory, compatible: (valid || installable) && minimumRam <= catalog.hardware.ram_bytes,
     verified: valid && filesVerified,
     download: models.filter(m => !m.present).reduce((n, m) => n + Math.max(0, m.estimated_bytes - m.partial_bytes), 0),
     steps: synthesis?.suggested_steps ?? synthesis?.recommended_steps,

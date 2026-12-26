@@ -25,25 +25,31 @@ pub(super) fn version() -> String {
     pin["version"].as_str().expect("audio.cpp version").into()
 }
 
-fn launcher(state: &AppState) -> PathBuf {
-    let entry = Path::new(LAUNCHER);
-    crate::engine_packages::resources_for(&state.resources, &state.db.root, entry).join(entry)
+pub(super) fn launcher(state: &AppState) -> PathBuf {
+    let entry = Path::new(LAUNCHER).with_extension(std::env::consts::EXE_EXTENSION);
+    crate::engine_packages::resources_for(&state.resources, &state.db.root, &entry).join(entry)
 }
 
 pub(super) fn available(state: &AppState) -> bool {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return false;
     }
-    let launcher = launcher(state);
-    let directory = launcher.parent().expect("native engine directory");
-    launcher.is_file()
-        && ["htdemucs", "htdemucs_6stems"]
-            .iter()
-            .all(|family| directory.join(spec(family)).is_file())
+    provides(state, &["htdemucs", "htdemucs_6stems"])
 }
 
-fn spec(family: &str) -> PathBuf {
-    Path::new("model_specs").join(format!("{family}.json"))
+/// Whether the installed audio.cpp package was built with these model families.
+pub(super) fn provides(state: &AppState, families: &[&str]) -> bool {
+    let launcher = launcher(state);
+    launcher.is_file()
+        && families
+            .iter()
+            .all(|family| spec(&launcher, family).is_file())
+}
+
+pub(super) fn spec(launcher: &Path, family: &str) -> PathBuf {
+    launcher
+        .with_file_name("model_specs")
+        .join(format!("{family}.json"))
 }
 
 pub(super) struct Model {
@@ -180,10 +186,7 @@ impl Separation<'_> {
         .await?;
 
         let launcher = launcher(state);
-        let model_spec = launcher
-            .parent()
-            .expect("engine directory")
-            .join(spec(model.family));
+        let model_spec = spec(&launcher, model.family);
         let input = work.join("input.wav");
         let args = [
             OsString::from("--task"),
@@ -202,12 +205,21 @@ impl Separation<'_> {
             work.as_os_str().into(),
             "--log".into(),
         ];
-        engine::execute_native(state, &launcher, &args, cancel, remaining(), |value| {
-            if let Some(stage @ ("loading" | "separating" | "validating")) = value["phase"].as_str()
-            {
-                phase(stage);
-            }
-        })
+        engine::execute_native(
+            state,
+            &launcher,
+            &args,
+            cancel,
+            remaining(),
+            |value| {
+                if let Some(stage @ ("loading" | "separating" | "validating")) =
+                    value["phase"].as_str()
+                {
+                    phase(stage);
+                }
+            },
+            "stem_engine_failed",
+        )
         .await?;
         phase("validating");
         engine::execute(

@@ -9,8 +9,8 @@ const SPACE_RESERVE = 512 * 1024 ** 2;
 export type EasyModel = ReturnType<typeof easyModel>;
 
 /** Whether a prompt, a style and a length are all this model needs to make a song. */
-function makesSongs({ output_kind, bars, reference_audio, max_duration }: ModelAbilities): boolean {
-  return output_kind !== "midi" && !bars?.length && !reference_audio && max_duration >= SHORTEST_SONG_LIMIT;
+function makesSongs({ output_kind, bars, reference_audio, sound_effects, max_duration }: ModelAbilities): boolean {
+  return output_kind !== "midi" && !bars?.length && !reference_audio && !sound_effects && max_duration >= SHORTEST_SONG_LIMIT;
 }
 
 /** The engine package to install for this model, or undefined while its engine is in place. */
@@ -19,12 +19,18 @@ function missingEngine(catalog: ModelCatalog, selection: ModelSelection) {
   return { id: selection.provider === "ace-step" ? "ace-step" : profile(catalog, selection).metadata?.engine_package };
 }
 
-function easyModel(catalog: ModelCatalog, selection: ModelSelection) {
+export function easyModel(catalog: ModelCatalog, selection: ModelSelection) {
   const { metadata, verified, download } = profile(catalog, selection);
   return {
     value: profileKey(selection), label: selectionLabel(catalog, selection, true), selection, metadata,
     ready: verified, modelBytes: download, engine: missingEngine(catalog, selection),
   };
+}
+
+/** The publisher's engine is only offered where no open native one runs the same model, or once it is set up. */
+function isPreferred(model: EasyModel, models: readonly EasyModel[]): boolean {
+  return model.ready || !!model.metadata?.runtime.open_native ||
+    !models.some(other => other.metadata?.runtime.open_native && other.selection.provider === model.selection.provider);
 }
 
 /**
@@ -37,10 +43,12 @@ export function easyModels(catalog: ModelCatalog, recommended: readonly ModelSel
     const model = easyModel(catalog, selection);
     if (model.metadata && !makesSongs(model.metadata.capabilities)) continue;
     if (model.metadata?.acquisition === "manual" && !model.ready) continue;
+    if (model.metadata?.runtime.open_native && model.engine && !model.engine.id) continue;
     const name = `${selection.provider}:${model.metadata?.name ?? selection.synthesis}`;
     if (!models.has(name) || (model.ready && !models.get(name)!.ready)) models.set(name, model);
   }
-  return [...models.values()];
+  const offered = [...models.values()];
+  return offered.filter(model => isPreferred(model, offered));
 }
 
 /** The largest ACE-Step starter the hardware rules recommend. They list the smaller one first. */

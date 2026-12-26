@@ -1,8 +1,10 @@
 use super::{native::WavJob, progress::Progress};
 use crate::{
+    audio_facts,
     catalog::{self, GenerationCapabilities, ProviderProfile},
     error::{message, Result},
     generation_limits::{effective_cfg_scale, effective_configured_steps, MAX_INFERENCE_STEPS},
+    labs::sound_effects,
     types::Settings,
 };
 use serde_json::{json, Value};
@@ -33,7 +35,7 @@ impl RuntimeRequest {
             .ok_or_else(|| message("Stable Audio 3 requires a valid prompt"))?;
         let duration_range =
             f64::from(capabilities.min_duration)..=f64::from(capabilities.max_duration);
-        let seconds = crate::audio_facts::requested_duration(params)
+        let seconds = audio_facts::requested_duration(params)
             .filter(|seconds| duration_range.contains(seconds))
             .ok_or_else(|| message("Invalid Stable Audio 3 duration"))?;
         let seed = params["seed"]
@@ -107,7 +109,12 @@ impl RuntimeRequest {
         if let Some(audio) = audio {
             args.extend(["--audio".into(), audio.into()]);
         }
-        push_option(&mut args, "duration_sec", seconds);
+        let rendered = if sfx {
+            sound_effects::rendered_seconds(seconds)
+        } else {
+            seconds
+        };
+        push_option(&mut args, "duration_sec", rendered);
         push_option(&mut args, "num_inference_steps", steps);
         push_option(&mut args, "guidance_scale", guidance);
         let options = params.get("stable_audio").unwrap_or(params);
@@ -339,6 +346,18 @@ fn verify_output(audio: &[u8], duration: Option<f64>, max_duration: u32) -> Resu
     Ok(())
 }
 
+/// Replace a sound that was rendered longer than requested by its beginning.
+fn cut_short_sound(audio: &mut Vec<u8>, params: &Value, meta: &mut Value) -> Result<()> {
+    let Some(seconds) = audio_facts::requested_duration(params)
+        .filter(|&seconds| sound_effects::rendered_seconds(seconds) > seconds)
+    else {
+        return Ok(());
+    };
+    *audio = sound_effects::cut(audio, seconds)?;
+    audio_facts::record_duration(audio_facts::duration(audio)?, params, meta);
+    Ok(())
+}
+
 pub(crate) async fn generate(
     resources: &Path,
     data_root: &Path,
@@ -377,24 +396,26 @@ pub(crate) async fn generate(
         backend: &platform.backend,
         timeout: Duration::from_secs_f64(settings.timeout_minutes * 60.0),
     };
+    let sfx = checkpoint.family == "stable-audio-3-small-sfx";
+    let capabilities =
+        sound_effects::engine_capabilities(&profile.selection, &profile.capabilities);
     let request = RuntimeRequest::from_params(
         adapted
             .as_ref()
             .map_or(model.as_path(), |(_, file)| file.as_path()),
         &spec,
         &platform.backend,
-        &profile.capabilities,
-        checkpoint.family == "stable-audio-3-small-sfx",
+        &capabilities,
+        sfx,
         params,
     )?;
-    let (audio, format, mut meta) = job
+    let (mut audio, format, mut meta) = job
         .run(params, cancel, progress, |output| request.arguments(output))
         .await?;
-    verify_output(
-        &audio,
-        meta["duration"].as_f64(),
-        profile.capabilities.max_duration,
-    )?;
+    verify_output(&audio, meta["duration"].as_f64(), capabilities.max_duration)?;
+    if sfx {
+        cut_short_sound(&mut audio, params, &mut meta)?;
+    }
     meta["generation_profile"] = params["generation_profile"].clone();
     meta["inference_steps"] = json!(request.steps);
     meta["effective_inference_steps"] = json!(request.steps);
@@ -455,6 +476,7 @@ mod tests {
             yue2_options: false,
             flash_options: false,
             flash_service: false,
+            sound_effects: false,
             max_seed: Some(2_147_483_647),
             output_kind: crate::types::OutputKind::Audio,
             bars: None,
@@ -515,6 +537,40 @@ mod tests {
             ]));
         assert_eq!(option(&args, "num_inference_steps"), Some("8"));
         assert_eq!(option(&args, "guidance_scale"), Some("1"));
+    }
+
+    #[test]
+    fn a_very_short_sound_is_rendered_longer_and_saved_as_requested() {
+        let sound = GenerationCapabilities {
+            min_duration: 1,
+            ..capabilities(60)
+        };
+        for (seconds, rendered) in [(1, "2"), (4, "5"), (5, "5"), (60, "60")] {
+            let params = json!({"caption": "footsteps", "duration": seconds, "seed": 2});
+            let render = |sfx| {
+                arguments(
+                    Path::new("model.gguf"),
+                    Path::new("spec.json"),
+                    "metal",
+                    &sound,
+                    sfx,
+                    &params,
+                )
+                .unwrap()
+            };
+            assert_eq!(option(&render(true), "duration_sec"), Some(rendered));
+            let unchanged = seconds.to_string();
+            assert_eq!(option(&render(false), "duration_sec"), Some(&*unchanged));
+
+            let frames = rendered.parse::<u32>().unwrap() * 1000;
+            let mut audio = sound_effects::tests::stereo(frames, 1000);
+            let mut meta = json!({});
+            audio_facts::record_duration(f64::from(frames) / 1000.0, &params, &mut meta);
+            cut_short_sound(&mut audio, &params, &mut meta).unwrap();
+            assert_eq!(audio_facts::duration(&audio).unwrap(), f64::from(seconds));
+            assert_eq!(meta["duration"], f64::from(seconds));
+            assert!(meta.get("duration_warning").is_none());
+        }
     }
 
     #[test]
