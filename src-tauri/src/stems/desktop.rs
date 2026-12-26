@@ -44,7 +44,7 @@ pub async fn stem_check_update(state: Desktop<'_>, id: String) -> Result<model::
     model::update(&state, &id, &state.runtime.cancellation()).await
 }
 
-async fn transfer<T>(
+pub(super) async fn transfer<T>(
     state: &Arc<AppState>,
     app: &AppHandle,
     key: &str,

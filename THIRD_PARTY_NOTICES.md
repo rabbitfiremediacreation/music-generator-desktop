@@ -51,6 +51,12 @@ The separate NVIDIA build bundles CUDA Runtime and cuBLAS/cuBLASLt from CUDA Too
 - audio.cpp v0.9.7 by 0xShug0 and contributors (Apache-2.0). The Apple Silicon, Windows x64 and Linux x64 packages include the upstream C ABI library and its license under `engine/providers/audio.cpp/`. The Windows package keeps the Microsoft Visual C++ runtime files of the upstream archive, the Linux library is built from the pinned source. The app supplies the launcher and uses the sandbox bookmark bridge described above. [Pinned runtime source and license](https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad) · [SDK archive and spec pins](models/audio-cpp-runtime.json)
 - HeartMuLa HNY, HeartCodec 20260123 and HeartMuLaGen (Apache-2.0). These files are acquired separately through the ModelPicker. [Model revisions and licenses](docs/model-picker.md#heartmula-3b-happy-new-year)
 
+## Optional voice conversion (Labs)
+
+- The RVC family of audio.cpp v0.9.7, see [HeartMuLa](#optional-heartmula-profile) for the runtime. It implements [Retrieval-based Voice Conversion](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) by the RVC project (MIT).
+- HuBERT base and RMVPE in the versions distributed by the RVC project (MIT), converted to 16 bit by audio-cpp. The app downloads only the byte range of these two models from the [pinned package](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/b0cc520b36ebcf0434a97184224a670677379895/RVC-GGUF) when the user asks for it. [Models of the RVC project](https://huggingface.co/lj1995/VoiceConversionWebUI)
+- The package also contains voices of undocumented origin. The app neither downloads nor offers them. Users import their own voices and confirm that they may use them.
+
 ## ACE Music v1 Flash
 
 - Model by [ACE Music](https://acemusic.ai). The app and its engine packages contain no weights or model configuration of the publisher. Users accept the license in the app and obtain the files from the [official repository](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/tree/24af681c6be59f85cca8213a898de2e0b854ea04).

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { stemApi, type StemGenerationProgress, type StemGenerationRequest, type StemLayer } from "../../stems";
+import { stemApi, type StemGenerationProgress, type StemLayer } from "../../stems";
 
 export interface RunningStemGeneration {
   status: "running";
@@ -9,7 +9,11 @@ export interface RunningStemGeneration {
   cancelError?: unknown;
 }
 
-/** A finished layer, with the audio role it replaces when it sings new lyrics. */
+/** Creates one layer. `replaces` is the audio role that the result takes over from. */
+export interface StemGenerationJob {
+  replaces?: string;
+  run: (project: string, onProgress: (progress: StemGenerationProgress) => void) => Promise<StemLayer>;
+}
 type GeneratedLayer = StemLayer & { replaces?: string };
 type Task = RunningStemGeneration | { status: "done"; layer: GeneratedLayer } | { status: "error"; cause: unknown };
 type Tasks = Partial<Record<string, Task>>;
@@ -41,17 +45,17 @@ export function useStemGeneration(id?: string) {
     return active?.status === "running" && active.attempt === attempt ? active : undefined;
   }
 
-  async function start(request: StemGenerationRequest) {
+  async function start({ replaces, run }: StemGenerationJob) {
     const tasks = read();
     if (!id || anyRunning(tasks) || tasks[id]?.status === "done") return;
     const attempt = Symbol();
     update(id, { status: "running", attempt });
     try {
-      const layer = await stemApi.generateTrack(id, request, progress => {
+      const layer = await run(id, progress => {
         const active = activeAttempt(id, attempt);
         if (active) update(id, { ...active, progress });
       });
-      if (activeAttempt(id, attempt)) update(id, { status: "done", layer: { ...layer, replaces: request.new_lyrics?.source } });
+      if (activeAttempt(id, attempt)) update(id, { status: "done", layer: { ...layer, replaces } });
     } catch (cause) {
       if (!activeAttempt(id, attempt)) return;
       const message = cause instanceof Error ? cause.message : String(cause);
