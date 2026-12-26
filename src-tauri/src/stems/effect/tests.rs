@@ -222,6 +222,29 @@ fn only_results_without_a_mix_or_a_waiting_export_disappear() {
     assert_eq!(studio.folders(), 1);
 }
 
+/// A mix from an agent can put the result of one track on another one, which then gets its own effect.
+#[test]
+fn a_result_stays_while_another_effect_was_made_from_it() {
+    let studio = Studio::new();
+    let inner = studio.halved().role;
+    let outer = studio.apply(&inner, halve).unwrap().role;
+    let version = studio.save(&outer);
+    clean(&studio.state, &studio.project).unwrap();
+    crate::stems::recover(&studio.state.db).unwrap();
+    assert_eq!(studio.roles(), [inner.clone(), outer]);
+    assert_eq!(studio.audio(&inner).len() as u64, FRAMES * 2);
+
+    let forget = "DELETE FROM stem_mixes WHERE id=?1";
+    let connection = studio.state.db.lock();
+    connection.execute(forget, [version.id]).unwrap();
+    drop(connection);
+    for _ in 0..2 {
+        clean(&studio.state, &studio.project).unwrap();
+    }
+    assert!(studio.roles().is_empty());
+    assert_eq!(studio.folders(), 0);
+}
+
 #[test]
 fn a_start_after_a_crash_removes_what_the_undo_history_needed() {
     let studio = Studio::new();

@@ -193,7 +193,7 @@ Der Mixer spielt und exportiert das fertige Ergebnis. Die Regler im Kanal lösen
 
 **Fehlt das Plug-in oder ist Labs aus**, spielt und exportiert der Mixer das fertige Ergebnis weiter. Der Kanal nennt den Grund, und die Werkzeuge, die den Effekt neu rechnen müssten, fehlen im Menü. Entfernen geht immer.
 
-Technisch ist das Ergebnis eine Ersatzspur wie bei einer Reparatur, die Mischfassung nennt nur ihre Rolle in `replacement`. Woraus sie entstand und die Einstellungen des Plug-ins stehen in der Spalte `stem_layers.effect`, die nur `stems/effect.rs` beim Rechnen schreibt. Eine Mischfassung von Agenten, vom Telefon oder aus einem anderen Projekt kann deshalb keinen Effekt mitbringen oder starten. Ergebnisse, die keine gespeicherte Mischfassung und kein wartender Export nennt, löscht die App beim Schließen des Mixers und beim Start. Solange der Mixer offen ist, bleiben sie für Rückgängig und Wiederholen erhalten.
+Technisch ist das Ergebnis eine Ersatzspur wie bei einer Reparatur, die Mischfassung nennt nur ihre Rolle in `replacement`. Woraus sie entstand und die Einstellungen des Plug-ins stehen in der Spalte `stem_layers.effect`, die nur `stems/effect.rs` beim Rechnen schreibt. Eine Mischfassung von Agenten, vom Telefon oder aus einem anderen Projekt kann deshalb keinen Effekt mitbringen oder starten. Ergebnisse, die keine gespeicherte Mischfassung und kein wartender Export nennt und aus denen kein anderes Ergebnis entstand, löscht die App beim Schließen des Mixers und beim Start. Solange der Mixer offen ist, bleiben sie für Rückgängig und Wiederholen erhalten.
 
 ## Daten und Schnittstellen
 

@@ -36,12 +36,15 @@ pub(crate) struct TrackEffect {
     origin: Origin,
 }
 
-/// Forget the results that neither a saved mix nor a waiting export names.
+/// Forget the results that no saved mix or waiting export names and no other result was made from.
+/// A chain of results therefore goes one by one.
 pub(super) const DELETE_UNUSED: &str = "DELETE FROM stem_layers WHERE effect IS NOT NULL
     AND NOT EXISTS(SELECT 1 FROM stem_mixes m WHERE m.project_id=stem_layers.project_id
         AND instr(m.data,'layer_'||stem_layers.id))
     AND NOT EXISTS(SELECT 1 FROM stem_exports e WHERE e.project_id=stem_layers.project_id
-        AND e.status IN ('queued','running') AND instr(e.request,'layer_'||stem_layers.id))";
+        AND e.status IN ('queued','running') AND instr(e.request,'layer_'||stem_layers.id))
+    AND NOT EXISTS(SELECT 1 FROM stem_layers o WHERE o.project_id=stem_layers.project_id
+        AND o.effect->>'$.source'='layer_'||stem_layers.id)";
 
 /// Every result in a project, also those only the undo history of the mixer still needs.
 fn list(state: &AppState, project_id: &str) -> Result<Vec<TrackEffect>> {
