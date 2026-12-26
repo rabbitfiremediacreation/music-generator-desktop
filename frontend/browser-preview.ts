@@ -16,7 +16,7 @@ import { isMastering } from "./mastering/song";
 import { canMaster } from "./mastering/song";
 import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterCurve, MasterOptions } from "./mastering/types";
-import type { Filter, GenerationFormPreferences, GenerationPolicy, LoraAdapter, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
+import type { Filter, GenerationFormPreferences, GenerationPolicy, LoraAdapter, HuggingFaceCandidate, HuggingFacePin, ModelAbilities, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
   const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
@@ -55,6 +55,12 @@ export function installBrowserPreview() {
     result_meta: null, file: null, audio_missing: true, folder_id: null, path: null,
   }));
   const songs = [...previewFlashSongs, ...missing];
+  /** Mirror the Labs switch that widens the sound effects model. */
+  function offered(selection: ModelSelection, capabilities: ModelAbilities): ModelAbilities {
+    return settings.labs_sound_effects && selection.synthesis.startsWith("stable-audio-3-small-sfx")
+      ? { ...capabilities, min_duration: 1, max_duration: 60, sound_effects: true } : capabilities;
+  }
+
   function getSong(id: unknown) {
     const song = songs.find(item => item.id === id);
     if (!song) throw new Error("Song not found");
@@ -122,7 +128,7 @@ export function installBrowserPreview() {
           backend: "gpu", detected_backend: "metal", cpu_iteration_behavior: settings.cpu_iteration_behavior,
           recommended_steps: 30, defaults: preferences, available: !profile?.capabilities.flash_options,
           unavailable_reason: profile?.capabilities.flash_options ? "flash_consent_required" : undefined,
-          capabilities: profile?.capabilities ?? ACE_STEP_ABILITIES,
+          capabilities: profile ? offered(profile.selection, profile.capabilities) : ACE_STEP_ABILITIES,
         } satisfies GenerationPolicy;
       }
       case "health": {
@@ -220,7 +226,9 @@ export function installBrowserPreview() {
       case "model_catalog": {
         const titlePresent = !removedModels.has(setupFixture.title_model.file);
         return {
-          ...catalog, profiles, loras, expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
+          ...catalog, loras,
+          profiles: profiles.map(profile => ({ ...profile, capabilities: offered(profile.selection, profile.capabilities as ModelAbilities) })),
+          expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
           hardware, free_bytes: null, models_dir: settings.models_dir, busy: false,
           title_model: { ...setupFixture.title_model, verified: titlePresent, present: titlePresent, partial_bytes: 0 },
           models: catalog.models.map(model => {

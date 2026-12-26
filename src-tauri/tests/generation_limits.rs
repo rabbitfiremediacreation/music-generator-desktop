@@ -217,6 +217,7 @@ fn native_vocal_limits_apply_to_lyrics_tags_seeds_and_supported_controls() {
         yue2_options: false,
         flash_options: false,
         flash_service: false,
+        sound_effects: false,
         max_seed: Some(u32::MAX),
         output_kind: Default::default(),
         bars: None,

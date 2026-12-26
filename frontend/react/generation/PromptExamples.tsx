@@ -1,5 +1,4 @@
 import { PopupMenu, PopupMenuItem } from "../../PopupMenu";
-import { PROMPT_EXAMPLES } from "../../prompt-examples";
 import { useI18n } from "../i18n";
 import type { usePromptExamples } from "./usePromptExamples";
 
@@ -17,7 +16,7 @@ export function PromptExamples({ promptId, examples }: { promptId: string; examp
       </svg>
     </button>}
     <PopupMenu label={t("prompt_examples")} className="sek prompt-action prompt-examples-trigger" triggerContent={t("prompt_examples")}>
-      {close => PROMPT_EXAMPLES.map(example =>
+      {close => examples.list.map(example =>
         <PopupMenuItem key={example.name} close={close} title={example.prompt} onChoose={() => examples.insert(example)}>{example.name}</PopupMenuItem>)}
     </PopupMenu>
   </>;
