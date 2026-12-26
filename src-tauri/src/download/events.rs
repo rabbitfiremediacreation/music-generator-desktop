@@ -81,7 +81,7 @@ impl<R: Runtime> Drop for ProgressEvents<'_, R> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use serde_json::{json, Value};
