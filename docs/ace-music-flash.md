@@ -332,12 +332,14 @@ Das Tempo der Songs stimmt also mit der Partitur überein, auch nach drei Minute
 
 Öffne in der Songzeile das Downloadmenü mit dem Audioformat, etwa **WAV** oder **MP3**, und wähle **MIDI · Partitur**. Der Eintrag erscheint bei Songs mit gespeicherter Partitur. Fehlt die Audiodatei, bleibt der MIDI-Export verfügbar. Die Datei enthält die geplanten Noten und Akkorde. Die Aufnahme kann davon abweichen.
 
-| Spur | Inhalt |
-| --- | --- |
-| Score | Tempo, Taktart, Tonart und die Songparts als Marker |
-| Vocal | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
-| Ins | die Instrumentalmelodie wie notiert |
-| Chords | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
+| Spur | Klang (General MIDI) | Inhalt |
+| --- | --- | --- |
+| Score | keiner | Tempo, Taktart, Tonart und die Songparts als Marker |
+| Vocal | 54, Voice Oohs | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
+| Ins | 1, Acoustic Grand Piano | die Instrumentalmelodie wie notiert |
+| Chords | 49, String Ensemble 1 | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
+
+Der Klang steht als Program Change am Anfang jeder Spur, hier ab 1 gezählt. Er macht die Spuren beim Abspielen unterscheidbar und sagt nichts über die Instrumente der Aufnahme: Die Partitur nennt für „Ins“ kein Instrument. Stimmen mit anderen Namen aus eigenen Partituren bekommen ebenfalls das Klavier. Kanal 10 bleibt für Schlagzeug frei.
 
 Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
 
@@ -746,7 +748,7 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 11. Unter **Neue Version** zuerst **Anderer Stil** und dann beim Original **Neuer Liedtext** ausprobieren. Beide Male die Partitur im Formular prüfen und die Aufnahme starten. Das Original bleibt gleich. Nach dem Löschen des Originals bleiben die neuen Fassungen abspielbar.
 12. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
 13. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen.
+14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen. Gesang, Instrumentalmelodie und Akkorde klingen verschieden, sofern die DAW General MIDI wiedergibt.
 15. Auf dem gekoppelten Handy einen Song mit Gesang und ein Instrumental erzeugen. Der Link „ACE Music“ muss beim Erstellen und Abspielen sichtbar sein. Einen weiteren Song mit einem MCP-Client erzeugen.
 16. Zustimmung unter **Einstellungen → Engines** zurücksetzen. Handy und MCP müssen neue Songs mit Verweis auf den Rechner ablehnen. Danach erneut selbst zustimmen.
 17. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
