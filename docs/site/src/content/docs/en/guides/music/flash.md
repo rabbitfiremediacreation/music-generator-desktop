@@ -90,7 +90,7 @@ Flash saves in 24-bit, the extended version is 16-bit. The original stays unchan
 
 **Score** in the song details opens the notes in ABC format. A click in the text copies them. With **Different style**, the score is in the form as well, and you can edit it there.
 
-For your DAW, open the download menu in the song row and choose **MIDI · Score**. Vocals, instrument melody and chords are on separate tracks. The file contains the planned notes and is not a transcription of the recording. The two can differ.
+For your DAW, open the download menu in the song row and choose **MIDI · Score**. Vocals, instrument melody and chords are on separate tracks. Each track comes with a General MIDI sound: voice, piano and strings. You can change it in your DAW. The file contains the planned notes and is not a transcription of the recording. The two can differ.
 
 Paste a score of your own under **Advanced → Score** or load it with **Import ABC file**. Once there are notes in it, two sliders appear side by side:
 
