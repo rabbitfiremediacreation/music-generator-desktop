@@ -6,7 +6,7 @@ use std::path::Path;
 const HIDDEN: &str = "[hidden]";
 
 pub(crate) struct Redactor {
-    /// Folders in every spelling logs use, longest first, so nested folders keep their own name.
+    /// Longest first, so nested folders keep their own name.
     folders: Vec<(String, &'static str)>,
 }
 
@@ -14,10 +14,10 @@ impl Redactor {
     pub fn new(root: &Path, settings: Option<&Settings>) -> Self {
         let mut folders = Vec::new();
         if let Some(settings) = settings {
-            folders.extend(spellings(&settings.models_dir, "[models]"));
-            folders.extend(spellings(&settings.songs_dir, "[songs]"));
+            folders.extend(named(&settings.models_dir, "[models]"));
+            folders.extend(named(&settings.songs_dir, "[songs]"));
         }
-        folders.extend(spellings(&root.to_string_lossy(), "[app data]"));
+        folders.extend(named(&root.to_string_lossy(), "[app data]"));
         folders.sort_by_key(|(path, _)| std::cmp::Reverse(path.len()));
         Self { folders }
     }
@@ -25,7 +25,7 @@ impl Redactor {
     pub fn apply(&self, text: &str) -> String {
         let mut text = text.to_owned();
         for (folder, name) in &self.folders {
-            text = text.replace(folder, name);
+            text = replace_folder(&text, folder, name);
         }
         for marker in ["/users/", "/home/", "\\users\\", "\\\\users\\\\"] {
             text = hide_after(&text, marker, 1, |c| {
@@ -47,20 +47,54 @@ impl Redactor {
     }
 }
 
-/// JSON doubles backslashes, and some engines write forward slashes on Windows. The root of a drive
-/// is part of too many other texts to be replaced.
-fn spellings(folder: &str, name: &'static str) -> Vec<(String, &'static str)> {
+/// The root of a drive is part of too many other texts to be replaced.
+fn named(folder: &str, name: &'static str) -> Option<(String, &'static str)> {
     let folder = folder.trim_end_matches(['/', '\\']);
-    if folder.len() < 4 {
-        return Vec::new();
+    (folder.len() >= 4).then(|| (folder.to_owned(), name))
+}
+
+fn replace_folder(text: &str, folder: &str, name: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(first) = rest.chars().next() {
+        if let Some(length) = folder_length(rest.as_bytes(), folder.as_bytes()) {
+            result.push_str(name);
+            rest = &rest[length..];
+        } else {
+            result.push(first);
+            rest = &rest[first.len_utf8()..];
+        }
     }
-    let mut spellings = vec![
-        folder.to_owned(),
-        folder.replace('\\', "\\\\"),
-        folder.replace('\\', "/"),
-    ];
-    spellings.dedup();
-    spellings.into_iter().map(|path| (path, name)).collect()
+    result
+}
+
+/// The length of `folder` at the start of `text`. JSON doubles backslashes, some engines mix them
+/// with forward slashes on Windows, and Windows ignores case, so all these spellings match.
+fn folder_length(text: &[u8], folder: &[u8]) -> Option<usize> {
+    let separators = |bytes: &[u8]| {
+        bytes
+            .iter()
+            .take_while(|byte| matches!(byte, b'/' | b'\\'))
+            .count()
+    };
+    let (mut read, mut matched) = (0, 0);
+    while matched < folder.len() {
+        let expected = separators(&folder[matched..]);
+        if expected > 0 {
+            let found = separators(&text[read..]);
+            if found == 0 {
+                return None;
+            }
+            read += found;
+            matched += expected;
+        } else if text.get(read)?.eq_ignore_ascii_case(&folder[matched]) {
+            read += 1;
+            matched += 1;
+        } else {
+            return None;
+        }
+    }
+    Some(read)
 }
 
 /// Replace what follows each `marker` as long as `belongs` holds, if it has at least `minimum`
@@ -113,6 +147,8 @@ mod tests {
             r"D:\ai\models\a.gguf",
             r"D:\\ai\\models\\a.gguf",
             "D:/ai/models/a.gguf",
+            r"D:\ai/models/a.gguf",
+            r"d:\AI\Models\a.gguf",
         ] {
             assert!(windows.apply(text).starts_with("[models]"), "{text}");
         }
