@@ -40,6 +40,7 @@ import "../mastering/style-i18n";
 import "../mastering/low-end-i18n";
 import "../mastering/tiktok-i18n";
 import "../flash/chord-sheet/messages";
+import "../flash/lead-sheet/messages";
 import "../mastering/effect/i18n";
 import "../mastering/curve-i18n";
 import "../training/i18n";

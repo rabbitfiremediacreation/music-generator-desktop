@@ -160,6 +160,10 @@ impl Database {
                 "labs_chord_sheet",
                 values.labs_chord_sheet.map(serde_json::to_value),
             ),
+            (
+                "labs_lead_sheet",
+                values.labs_lead_sheet.map(serde_json::to_value),
+            ),
             ("stem_engine", values.stem_engine.map(serde_json::to_value)),
             (
                 "flash_dit_precision",

@@ -2,7 +2,7 @@ use super::{
     consent, live,
     retake::{continuation, Continuation},
     runtime,
-    score::{self, Part, Position, Score, Sheet},
+    score::{self, LeadSheet, Part, Position, Score, Sheet},
     Layout, PROVIDER,
 };
 use crate::{
@@ -203,6 +203,17 @@ pub(crate) fn flash_chord_sheet(state: Desktop<'_>, id: String) -> Result<Sheet>
     }
     let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
     Ok(Score::read(stored_score(&meta)?)?.sheet())
+}
+
+/// The vocal line of a song with its chords, for a sheet of music.
+#[tauri::command]
+pub(crate) fn flash_lead_sheet(state: Desktop<'_>, id: String) -> Result<LeadSheet> {
+    if !state.db.settings()?.labs_lead_sheet {
+        return Err(message("labs_disabled"));
+    }
+    let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
+    let sheet = Score::read(stored_score(&meta)?)?.lead_sheet();
+    sheet.ok_or_else(|| message("flash_lead_sheet_unavailable"))
 }
 
 /// The score of a song with its sections in another order. The song itself stays unchanged.

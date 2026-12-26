@@ -63,6 +63,8 @@ pub struct Settings {
     pub labs_rerecord: bool,
     /// Whether Flash songs offer a sheet with lyrics and chords.
     pub labs_chord_sheet: bool,
+    /// Whether Flash songs offer the vocal line as sheet music.
+    pub labs_lead_sheet: bool,
     pub vision_enabled: bool,
     pub cpu_iteration_behavior: CpuIterationBehavior,
     pub stem_engine: StemEngine,
@@ -103,6 +105,7 @@ impl Default for Settings {
             labs_sound_effects: false,
             labs_rerecord: false,
             labs_chord_sheet: false,
+            labs_lead_sheet: false,
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
             stem_engine: StemEngine::Pytorch,

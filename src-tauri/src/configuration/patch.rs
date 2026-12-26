@@ -19,6 +19,7 @@ pub struct SettingsPatch {
     pub labs_sound_effects: Option<bool>,
     pub labs_rerecord: Option<bool>,
     pub labs_chord_sheet: Option<bool>,
+    pub labs_lead_sheet: Option<bool>,
     pub update_stream: Option<UpdateStream>,
     pub cpu_iteration_behavior: Option<crate::types::CpuIterationBehavior>,
     pub stem_engine: Option<StemEngine>,
@@ -46,6 +47,7 @@ impl SettingsPatch {
             || self.labs_sound_effects.is_some()
             || self.labs_rerecord.is_some()
             || self.labs_chord_sheet.is_some()
+            || self.labs_lead_sheet.is_some()
             || self.cpu_iteration_behavior.is_some()
             || self.stem_engine.is_some()
             || self.flash_dit_precision.is_some()
@@ -110,6 +112,9 @@ impl SettingsPatch {
         }
         if let Some(enabled) = self.labs_chord_sheet {
             settings.labs_chord_sheet = enabled;
+        }
+        if let Some(enabled) = self.labs_lead_sheet {
+            settings.labs_lead_sheet = enabled;
         }
         if let Some(behavior) = self.cpu_iteration_behavior {
             settings.cpu_iteration_behavior = behavior;

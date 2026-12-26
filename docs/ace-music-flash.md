@@ -293,6 +293,7 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
 | Songparts umstellen, wiederholen und entfernen | füllt das Formular vor, siehe [Songparts umstellen](#songparts-umstellen) |
 | Akkordblatt mit Liedtext | Labs, standardmäßig aus, siehe [Akkordblatt](#akkordblatt-labs) |
+| Notenblatt der Gesangsstimme | Labs, standardmäßig aus, siehe [Notenblatt](#notenblatt-labs) |
 | Anderer Stil, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
 | Ab einer Stelle neu | neues Ende als verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
@@ -542,6 +543,23 @@ Das PDF schreibt das Backend mit [krilla](https://github.com/LaurenzV/krilla) im
 `window.print()` öffnet den Druckdialog des Systems. Unter macOS leitet Tauri den Aufruf an WebKit weiter. Dafür braucht das Fenster die Freigabe `core:webview:allow-print` und die App in der Sandbox das Recht `com.apple.security.print`. Unter Windows druckt WebView2, unter Linux WebKitGTK.
 
 Der PDF-Export ist am 2026-12-26 unter macOS 26.6 geprüft, auch mit Japanisch, Chinesisch, Kyrillisch, Hebräisch und Hindi. Gedruckt wurde am selben Tag mit der Browser-Vorschau: ein zweiseitiges Blatt in einem WKWebView unter macOS 26.6 mit denselben Druckaufrufen wie in Tauri auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind der Druckdialog der gebauten App, Windows, Linux und ältere macOS-Versionen.
+
+### Notenblatt (Labs)
+
+Labs: Der Schalter **Notenblatt mit Gesangsstimme** unter **Einstellungen → Labs** ist standardmäßig aus und unabhängig vom Akkordblatt. Eingeschaltet zeigen die Songdetails **Notenblatt**, wenn in der gespeicherten Partitur jemand singt. Es zeigt die Gesangsstimme mit Tonhöhen und Tonlängen, darüber die Akkorde und die Namen der Abschnitte. Bei Instrumentals fehlt der Knopf.
+
+Die Noten sind geplant, nicht aus dem Audio erkannt. Der Gesang in der Aufnahme kann davon abweichen.
+
+- **Kein Liedtext unter den Noten:** Die Partitur sagt nicht, welche Silbe auf welchem Ton liegt. Eine geratene Verteilung sähe genau aus und wäre oft falsch. Den Text zeigt das [Akkordblatt](#akkordblatt-labs).
+- **Oktave:** Das Modell schreibt den Gesang eine Oktave höher, als er klingt. Tiefe Stimmen stehen deshalb im Violinschlüssel mit einer kleinen 8 darunter. Hohe Stimmen setzt die App eine Oktave tiefer in den normalen Violinschlüssel. Beides klingt so wie im [MIDI-Export](#partitur-als-midi).
+- **Schreibweise:** Vorzeichen folgen der Tonart. Ob ein Ton Dis oder Es heißt, übernimmt die App aus der Partitur.
+- **Takte:** Töne werden an Taktstrichen und Akkordwechseln geteilt und mit Haltebögen verbunden. In einer Zeile stehen vier Takte, bei vielen Noten zwei oder einer.
+- **Triolen** kann die App nicht setzen. Kommt in der Gesangsstimme eine Länge vor, die sich nicht aus Noten, Punkten und Haltebögen ergibt, fehlt der Knopf.
+- **Bearbeiten** geht nicht. Ändern lässt sich die Partitur selbst vor dem Rechnen eines Songs.
+
+Den Notensatz zeichnet [abcjs](https://github.com/paulrosen/abcjs) in der Webansicht. Die App lädt es erst beim Öffnen eines Notenblatts. Vorschau, Druck und PDF nutzen dieselben gezeichneten Formen, das Backend setzt sie als Vektoren ins PDF (`src-tauri/src/exports/staff.rs`). Fußzeile, Seitenformat und Schrift sind dieselben wie beim Akkordblatt.
+
+Geprüft ist eine dreiseitige Beispielpartitur am 2026-12-26 unter macOS 26.6: das PDF mit den Exportmodulen der App, der Druck mit der Browser-Vorschau in WebKit auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind echte Flash-Songs, die gebaute App, Windows, Linux und ältere macOS-Versionen.
 
 ### Songs neu rechnen
 

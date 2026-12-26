@@ -78,6 +78,7 @@ fn reads_lengths_octaves_and_accidentals() {
     assert_eq!(
         score.voices[0].notes[0],
         Note {
+            letter: 'F',
             pitch: 54,
             start: 0,
             end: 120
@@ -398,5 +399,80 @@ fn a_sheet_shows_music_without_a_section_name() {
 fn keys_keep_their_name() {
     for name in ["C", "F#", "Bb", "Cb", "Am", "C#m", "Ebm", "A#m", "Abm"] {
         assert_eq!(Key::parse(name).unwrap().name(), name);
+    }
+}
+
+fn lead_lines(body: &str) -> Vec<String> {
+    let sheet = read(body).unwrap().lead_sheet().unwrap();
+    let sections = sheet.sections.into_iter();
+    sections.flat_map(|section| section.lines).collect()
+}
+
+/// Four-bar melody that needs every kind of split, in the octave the model writes.
+const MELODY: &str = "% verse
+V: Vocal
+\"D\"z d2 ^d3 =c2|\"G\"a6-\"A\"a2-|a8|z8|
+% chorus
+f3/2g/ a2 z4|
+";
+
+#[test]
+fn a_lead_sheet_has_the_same_music_as_the_score() {
+    for body in [SCORE, MELODY] {
+        let score = read(body).unwrap();
+        let sheet = score.lead_sheet().unwrap();
+        let lines: Vec<_> = sheet.sections.iter().flat_map(|part| &part.lines).collect();
+        let lines: Vec<_> = lines.iter().map(|line| line.as_str()).collect();
+        let written = read(&format!("V: Vocal\n{}", lines.join("\n"))).unwrap();
+        let lowered = if sheet.clef == "treble" { 12 } else { 0 };
+        let vocal = |score: &Score, lowered: u8| -> Vec<_> {
+            let voice = score.voices.iter().find(|voice| voice.name == "Vocal");
+            let notes = voice.unwrap().notes.iter();
+            notes
+                .map(|note| (note.letter, note.pitch - lowered, note.start, note.end))
+                .collect()
+        };
+        assert_eq!(vocal(&written, 0), vocal(&score, lowered));
+        let chords = |score: &Score| -> Vec<_> {
+            let chords = score.chords.iter();
+            chords
+                .map(|chord| (chord.name.clone(), chord.start))
+                .collect()
+        };
+        assert_eq!(chords(&written), chords(&score));
+    }
+}
+
+#[test]
+fn a_lead_sheet_splits_notes_where_the_beat_must_stay_visible() {
+    let [verse, chorus] = &lead_lines(MELODY)[..] else {
+        panic!("a line for each section")
+    };
+    assert_eq!(verse, "\"D\"zD2^D- D2 =C2|\"G\"A6- \"A\"A2-|A8|z8|");
+    assert_eq!(chorus, "F3/2G1/2 A2 z4|");
+}
+
+#[test]
+fn a_lead_sheet_halves_crowded_lines() {
+    let crowded = "c/d/e/f/ c/d/e/f/ c/d/e/f/ c/d/e/f/|";
+    let body = format!("V: Vocal\n{crowded}{crowded}c8|c8|c8|c8|c8|c8|c8|");
+    let bars: Vec<_> = lead_lines(&body)
+        .iter()
+        .map(|line| line.matches('|').count())
+        .collect();
+    assert_eq!(bars, [1, 1, 2, 4, 1]);
+}
+
+#[test]
+fn a_low_voice_gets_the_clef_that_sounds_an_octave_lower() {
+    let clef = |body: &str| read(body).unwrap().lead_sheet().unwrap().clef;
+    assert_eq!(clef("V: Vocal\nD8|"), "treble-8");
+    assert_eq!(clef("V: Vocal\na8|"), "treble");
+}
+
+#[test]
+fn there_is_no_lead_sheet_without_a_singer_or_with_triplets() {
+    for body in ["V: Ins\nC8|", "V: Vocal\nZ|", "V: Vocal\nC2/3D2/3E2/3z6|"] {
+        assert_eq!(read(body).unwrap().lead_sheet(), None);
     }
 }
