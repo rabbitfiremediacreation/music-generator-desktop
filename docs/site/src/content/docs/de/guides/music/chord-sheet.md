@@ -40,4 +40,4 @@ Die Akkorde stammen aus der geplanten Partitur. Die Aufnahme kann davon abweiche
 
 Die App merkt sich deine Korrekturen nicht. Speichere das Blatt als PDF, bevor du es schließt. Sind Änderungen noch nicht gespeichert, fragt die App vor dem Schließen nach. Öffnest du das Blatt später wieder, entsteht es neu aus der Partitur.
 
-Das PDF lässt sich in der App nicht wieder öffnen. Korrigiere das Blatt deshalb zu Ende, bevor du es speicherst. Oben auf jeder Seite stehen die App und das Modell, von dem die Akkorde stammen.
+Das PDF lässt sich in der App nicht wieder öffnen. Korrigiere das Blatt deshalb zu Ende, bevor du es speicherst. Unten auf jeder Seite stehen die App und das Modell, von dem die Akkorde stammen.

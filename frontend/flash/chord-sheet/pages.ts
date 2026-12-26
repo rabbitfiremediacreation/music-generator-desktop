@@ -1,8 +1,8 @@
 import { columns, isChordLine, isHeading, isWords } from "./lines";
 
-/** What fits between the margins of A4 and US Letter below the page header. */
+/** What fits between the margins of A4 and US Letter above the footer. */
 export const PAGE_COLUMNS = 72;
-export const PAGE_LINES = 44;
+export const PAGE_LINES = 46;
 
 /** Break lines that belong together at the same column, never within a word or a chord name. */
 function wrap(lines: string[]): string[][] {

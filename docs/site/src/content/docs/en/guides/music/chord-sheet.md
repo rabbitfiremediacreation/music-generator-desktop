@@ -39,4 +39,4 @@ The chords come from the planned score. The recording can differ from it.
 
 The app does not remember your corrections. Save the sheet as a PDF before you close it. If there are unsaved changes, the app asks before it closes. When you open the sheet again later, it is made anew from the score.
 
-The app cannot open the PDF again, so finish your corrections before you save. The top of every page names the app and the model the chords come from.
+The app cannot open the PDF again, so finish your corrections before you save. The footer of every page names the app and the model the chords come from.

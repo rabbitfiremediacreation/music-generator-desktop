@@ -2,7 +2,7 @@ import { audioFormats, type AudioFormat } from "./audio-formats";
 import { backend } from "./backend";
 import { heardExtension } from "./mastering/playback";
 import { songMachineGeneratedBy } from "./song-result";
-import type { ChordSheetPdf, ExportRequest, Song } from "./types";
+import type { ExportRequest, SheetPdf, Song } from "./types";
 import { t } from "./i18n.js";
 
 export async function exportSong(song: Song, lyrics = false, format?: AudioFormat): Promise<void> {
@@ -21,7 +21,7 @@ export async function exportScoreMidi(song: Song): Promise<void> {
 }
 
 /** Save the sheet as PDF, as the user corrected it; `false` means that they cancelled the dialog. */
-export async function exportChordSheet(song: Song, sheet: ChordSheetPdf): Promise<boolean> {
+export async function exportChordSheet(song: Song, sheet: SheetPdf): Promise<boolean> {
   return performExport({ kind: "chord_sheet", id: song.id, folder: null, extension: "pdf", title: t("chord_sheet_save"), sheet });
 }
 

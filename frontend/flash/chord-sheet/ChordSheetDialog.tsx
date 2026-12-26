@@ -7,12 +7,12 @@ import { Dialog, ErrorState } from "../../react/ui";
 import type { DraftGuard } from "../../react/useDraftGuard";
 import { songLabel } from "../../song-result";
 import type { Song } from "../../types";
+import { PrintedPages } from "../PrintedPages";
 import { sectionName, sectionText } from "../section-messages";
 import type { FlashChordSheet } from "../types";
 import { chordSheet, type SheetLabels } from "./layout";
 import { textRuns } from "./lines";
 import { sheetPages } from "./pages";
-import { PrintedSheet } from "./PrintedSheet";
 import "./chord-sheet.css";
 
 export interface OpenChordSheet { song: Song; sheet: FlashChordSheet }
@@ -53,6 +53,6 @@ export function ChordSheetDialog({ song, sheet, draft, onClose }: OpenChordSheet
       <button type="button" className="sek" disabled={save.isPending} onClick={() => save.mutate()}>{t("chord_sheet_save")}</button>
       <button type="button" className="aktion" disabled={print.isPending} onClick={() => print.mutate()}>{t("chord_sheet_print")}</button>
     </div>
-    {createPortal(<PrintedSheet pages={pages} notice={notice} />, document.body)}
+    {createPortal(<PrintedPages notice={notice} pages={pages.map(page => <pre>{page}</pre>)} />, document.body)}
   </Dialog>;
 }

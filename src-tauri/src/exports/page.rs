@@ -1,28 +1,26 @@
-//! The chord sheet of a song as PDF, with the app and the model named on every page.
+//! What every page of a sheet looks like: its text, and a footer that names the app and the model.
 use super::fonts::Fonts;
-use crate::error::{message, Result};
 use krilla::{
     color::rgb,
     geom::{Path, PathBuilder, Point, Rect},
-    metadata::Metadata,
-    page::PageSettings,
     paint::Fill,
     surface::Surface,
     text::TextDirection,
-    Document,
 };
 
-const APP: &str = "Music Generator";
+pub(super) const APP: &str = "Music Generator";
 const MM: f32 = 72.0 / 25.4;
-const PAGE: (f32, f32) = (210.0 * MM, 297.0 * MM);
+pub(super) const WIDTH: f32 = 210.0 * MM;
+pub(super) const HEIGHT: f32 = 297.0 * MM;
 const LEFT: f32 = 15.0 * MM;
-const RIGHT: f32 = PAGE.0 - LEFT;
-const LOGO_TOP: f32 = 9.0 * MM;
-const LOGO_SIZE: f32 = 7.0 * MM;
-const BRAND_LEFT: f32 = LEFT + LOGO_SIZE + 2.5 * MM;
-const FIRST_LINE: f32 = 24.5 * MM;
+const RIGHT: f32 = WIDTH - LEFT;
+const FIRST_BASELINE: f32 = 15.6 * MM;
 const LINE: f32 = 5.0 * MM;
 const TEXT_SIZE: f32 = 10.5;
+const NOTICE_SIZE: f32 = 7.0;
+const LOGO_SIZE: f32 = 7.0 * MM;
+const LOGO_TOP: f32 = HEIGHT - 10.0 * MM - LOGO_SIZE;
+const BRAND_LEFT: f32 = LEFT + LOGO_SIZE + 2.5 * MM;
 
 type Color = (u8, u8, u8);
 const BLACK: Color = (0, 0, 0);
@@ -35,68 +33,43 @@ const WAVE: [f32; 6] = [12.0, 28.0, 44.0, 24.0, 36.0, 16.0];
 /// Text that starts at a column. The webview knows how many columns a character takes.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct TextRun {
+pub(crate) struct TextRun {
     column: u16,
-    text: String,
+    pub(super) text: String,
 }
 
-type Line = Vec<TextRun>;
+pub(crate) type Line = Vec<TextRun>;
 
-/// The sheet as the user corrected it, already broken into pages.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ChordSheet {
-    title: String,
-    /// Names the model the chords come from.
-    notice: Line,
-    pages: Vec<Vec<Line>>,
+/// What a footer can contain besides its notice.
+pub(super) fn footer_characters() -> impl Iterator<Item = char> {
+    APP.chars().chain('0'..='9').chain(['/'])
 }
 
-impl ChordSheet {
-    pub(super) fn pdf(&self) -> Result<Vec<u8>> {
-        let lines = self.pages.iter().flatten().chain([&self.notice]);
-        let text = lines.flatten().flat_map(|run| run.text.chars());
-        let fonts = Fonts::find(text.chain(APP.chars()).chain('0'..='9'))?;
-        let mut document = Document::new();
-        document.set_metadata(
-            Metadata::new()
-                .title(self.title.clone())
-                .creator(APP.to_owned()),
-        );
-        for (index, lines) in self.pages.iter().enumerate() {
-            let settings = PageSettings::from_wh(PAGE.0, PAGE.1)
-                .ok_or_else(|| message("Invalid page size"))?;
-            let mut page = document.start_page_with(settings);
-            let mut surface = page.surface();
-            self.draw_header(&mut surface, &fonts, index + 1);
-            surface.set_fill(Some(solid(BLACK)));
-            let mut baseline = FIRST_LINE;
-            for line in lines {
-                draw_line(&mut surface, &fonts, line, (LEFT, baseline), TEXT_SIZE);
-                baseline += LINE;
-            }
-            surface.finish();
-            page.finish();
-        }
-        document
-            .finish()
-            .map_err(|error| message(format!("Could not write the PDF: {error:?}")))
-    }
-
-    fn draw_header(&self, surface: &mut Surface, fonts: &Fonts, page: usize) {
-        draw_logo(surface);
-        surface.set_fill(Some(solid(BLACK)));
-        let brand = LOGO_TOP + 3.0 * MM;
-        draw_text(surface, fonts, APP, (BRAND_LEFT, brand), 9.0);
-        surface.set_fill(Some(solid(GREY)));
-        let notice = LOGO_TOP + 6.3 * MM;
-        draw_line(surface, fonts, &self.notice, (BRAND_LEFT, notice), 7.0);
-        let number = format!("{page}/{}", self.pages.len());
-        let width = number.len() as f32 * fonts.column * 7.0;
-        draw_text(surface, fonts, &number, (RIGHT - width, notice), 7.0);
+pub(super) fn draw_lines(surface: &mut Surface, fonts: &Fonts, lines: &[Line]) {
+    surface.set_fill(Some(solid(BLACK)));
+    let mut baseline = FIRST_BASELINE;
+    for line in lines {
+        draw_line(surface, fonts, line, (LEFT, baseline), TEXT_SIZE);
+        baseline += LINE;
     }
 }
 
+pub(super) fn draw_footer(surface: &mut Surface, fonts: &Fonts, notice: &Line, number: &str) {
+    draw_logo(surface);
+    surface.set_fill(Some(solid(BLACK)));
+    draw_text(surface, fonts, APP, (BRAND_LEFT, LOGO_TOP + 3.0 * MM), 9.0);
+    surface.set_fill(Some(solid(GREY)));
+    let baseline = LOGO_TOP + 6.3 * MM;
+    draw_line(surface, fonts, notice, (BRAND_LEFT, baseline), NOTICE_SIZE);
+    let width = number.len() as f32 * fonts.column * NOTICE_SIZE;
+    draw_text(
+        surface,
+        fonts,
+        number,
+        (RIGHT - width, baseline),
+        NOTICE_SIZE,
+    );
+}
 fn solid((red, green, blue): Color) -> Fill {
     Fill {
         paint: rgb::Color::new(red, green, blue).into(),

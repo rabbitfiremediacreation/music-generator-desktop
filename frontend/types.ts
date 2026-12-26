@@ -374,10 +374,10 @@ export interface ModelCatalog {
 
 export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_chord_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
 
-/** Export content and dialog labels; the destination is chosen in the backend's native dialog. */
 /** A sheet broken into pages, with every line as parts that start at a column. */
-export interface ChordSheetPdf { title: string; notice: TextRun[]; pages: TextRun[][][] }
-export interface ExportRequest { kind: "audio" | "midi" | "score_midi" | "chord_sheet" | "lyrics" | "zip"; id: string | null; folder: string | null; extension: string; title: string; format?: AudioFormat; sheet?: ChordSheetPdf }
+export interface SheetPdf { title: string; notice: TextRun[]; pages: TextRun[][][] }
+/** Export content and dialog labels; the destination is chosen in the backend's native dialog. */
+export interface ExportRequest { kind: "audio" | "midi" | "score_midi" | "chord_sheet" | "lyrics" | "zip"; id: string | null; folder: string | null; extension: string; title: string; format?: AudioFormat; sheet?: SheetPdf }
 export interface ImportRequest { root: string; songs_source: string | null; songs_dir: string; allow_partial: boolean }
 export interface MissingAudio { id: string; title: string; file: string | null }
 export interface ImportIssue { code: string; path: string }

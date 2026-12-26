@@ -1,5 +1,5 @@
 //! Library exports whose destination comes from a native save dialog, never from the webview.
-use super::{chord_sheet::ChordSheet, export_selected, names, ExportSelection};
+use super::{export_selected, names, sheet::Sheet, ExportSelection};
 use crate::{
     audio_export::AudioFormat,
     db::Database,
@@ -24,7 +24,7 @@ pub struct ExportRequest {
     format: Option<AudioFormat>,
     /// The content of a `chord_sheet`, as the user corrected it.
     #[serde(default)]
-    sheet: Option<ChordSheet>,
+    sheet: Option<Sheet>,
     extension: String,
     title: String,
 }

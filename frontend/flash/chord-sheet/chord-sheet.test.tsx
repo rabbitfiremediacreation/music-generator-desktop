@@ -75,16 +75,16 @@ it("opens an editable sheet with a header and says that the positions are approx
   expect(screen.getByText(/Positionen der Akkorde sind ungefähr/)).toBeTruthy();
 });
 
-it("prints the corrected text below the names of the app and the model", async () => {
+it("prints the corrected text above the names of the app and the model", async () => {
   const print = vi.fn();
   vi.stubGlobal("print", print);
   renderDetails();
   fireEvent.change(await open(), { target: { value: "Dm\nMeine Zeile" } });
   click("Drucken");
   await waitFor(() => expect(print).toHaveBeenCalledOnce());
-  const page = document.querySelector("body > .chord-sheet-print > section")!;
+  const page = document.querySelector("body > .printed-pages > section")!;
   expect(page.querySelector("pre")?.textContent).toBe("Dm\nMeine Zeile");
-  expect(page.querySelector("header")?.textContent).toBe("Music GeneratorAkkorde aus der KI-Partitur von ACE Music v1 Flash1/1");
+  expect(page.querySelector("footer")?.textContent).toBe("Music GeneratorAkkorde aus der KI-Partitur von ACE Music v1 Flash1/1");
 });
 
 it("asks before closing only while corrections are not in a PDF", async () => {
@@ -104,7 +104,7 @@ it("asks before closing only while corrections are not in a PDF", async () => {
   click("Schließen");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(mocks.confirm).toHaveBeenCalledOnce();
-  expect(document.querySelector(".chord-sheet-print")).toBeNull();
+  expect(document.querySelector(".printed-pages")).toBeNull();
 });
 
 it("keeps corrections unsaved when the save dialog is cancelled, and guards the window as well", async () => {
