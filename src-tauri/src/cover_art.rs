@@ -76,6 +76,7 @@ async fn install(
     };
     let root = data.join("cover-art");
     let work = assets::Work::new(&root, cancel, progress).await?;
+    work.announce(resources);
     for &(engine, _) in accelerated.iter().filter(|(engine, _)| engine != cpu) {
         match work.engine(resources, engine).await {
             Ok(_) => (),

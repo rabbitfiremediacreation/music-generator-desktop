@@ -1,15 +1,13 @@
-import { useEffect, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../backend";
 import { invalidateModels } from "../react/models/model-state";
 import type { DownloadProgress, ModelSelection } from "../types";
 import { cancelCuda, installCuda, useCudaProgress } from "./cuda-install";
-import { overallProgress, trackDownload, type Downloads } from "./download-progress";
 import type { EasyModel } from "./models";
 
 export const easyInstallKey = ["models", "easy-install"] as const;
-const engineProgressKey = ["engines", "progress"] as const;
+const progressKeys = { engine: ["engines", "progress"], model: ["models", "progress"] } as const;
 
 export type InstallStep = "engine" | "cuda" | "model";
 export type InstallPlan = EasyModel & { cuda?: boolean };
@@ -22,21 +20,14 @@ export type InstallPlan = EasyModel & { cuda?: boolean };
 export function useEasyInstall(onReady?: (selection: ModelSelection) => void) {
   const client = useQueryClient();
   const [step, setStep] = useState<InstallStep>("model");
-  const [files, setFiles] = useState<Downloads>({});
-  const engineProgress = useQuery<DownloadProgress | null>({ queryKey: engineProgressKey, queryFn: async () => null, enabled: false }).data;
+  const transferProgress = useQuery<DownloadProgress | null>({ queryKey: progressKeys[step === "engine" ? "engine" : "model"], queryFn: async () => null, enabled: false }).data;
   const cudaProgress = useCudaProgress();
-  useEffect(() => {
-    const subscription = listen<DownloadProgress | null>("model-download-progress", ({ payload }) => {
-      if (payload) setFiles(current => trackDownload(current, payload));
-    });
-    return () => { void subscription.then(stop => stop(), () => {}); };
-  }, []);
   const install = useMutation({
     mutationKey: easyInstallKey,
     mutationFn: async ({ engine, selection, metadata, cuda }: InstallPlan) => {
       if (engine) {
         if (!engine.id) throw new Error("engine_package_unavailable");
-        client.setQueryData(engineProgressKey, null);
+        client.setQueryData(progressKeys.engine, null);
         setStep("engine");
         await backend.installEngine({ id: engine.id });
         if (metadata?.acquisition === "manual") return;
@@ -45,7 +36,7 @@ export function useEasyInstall(onReady?: (selection: ModelSelection) => void) {
         setStep("cuda");
         await installCuda(client).catch(() => {});
       }
-      setFiles({});
+      client.setQueryData(progressKeys.model, null);
       setStep("model");
       const selected = await backend.useModels(selection);
       onReady?.(selected);
@@ -61,6 +52,6 @@ export function useEasyInstall(onReady?: (selection: ModelSelection) => void) {
       else await backend.cancelProfileTransfer("models", model.selection);
     },
   });
-  const progress = step === "engine" ? engineProgress : step === "cuda" ? cudaProgress : overallProgress(files, install.variables?.modelBytes ?? 0);
+  const progress = step === "cuda" ? cudaProgress : transferProgress;
   return { install, cancel, step, progress };
 }

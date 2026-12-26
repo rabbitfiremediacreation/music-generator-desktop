@@ -2,7 +2,7 @@
 use super::{Catalog, ModelTarget};
 use crate::{
     db::Database,
-    download::{verification_progress, DownloadProgress},
+    download::{announce, verification_progress, DownloadProgress},
     error::{message, Result},
     manifest::Model,
     verification::{ModelVerifier, Verification},
@@ -64,6 +64,7 @@ pub async fn verify_installed(
         return Err(message(format!("model_verify_missing:{}", missing.file)));
     }
     let mut verifier = ModelVerifier::open(&db.root);
+    announce(root, &models, &verifier, &progress);
     for model in &models {
         let outcome = verifier
             .verify(

@@ -461,6 +461,8 @@ pub(crate) async fn download_assets(
     }
     let client = &crate::download::client()?;
     let progress = &progress;
+    let files: Vec<_> = models.iter().map(Asset::download).collect();
+    crate::download::announce(root, &files, &ModelVerifier::open(data), progress);
     let results = stream::iter(models)
         .map(|model| async move {
             let mut verifier = ModelVerifier::open(data);
@@ -528,10 +530,12 @@ async fn verify_imported_files(
         ));
     }
     let mut verifier = ModelVerifier::open(&db.root);
-    for model in models {
+    let files: Vec<_> = models.iter().map(Asset::download).collect();
+    crate::download::announce(root, &files, &verifier, progress);
+    for file in &files {
         crate::download::verify_model(
-            &root.join(&model.file),
-            &model.download(),
+            &root.join(&file.file),
+            file,
             &mut verifier,
             cancel,
             progress,

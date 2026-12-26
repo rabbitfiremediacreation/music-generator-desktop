@@ -136,6 +136,9 @@ async fn prepare_configuration(
     let selected = plan(request)?;
     let (models, songs) = prepare_folders(request)?;
     state.stop_engine();
+    let mut verifier = ModelVerifier::open(&state.db.root);
+    let files = selected.iter().map(|(model, _)| model);
+    download::announce(&models, files, &verifier, progress);
     if !crate::engine::engine_path(&state.ace_resources()).is_file() {
         crate::engine_packages::install(&state.db.root, "ace-step", cancel, progress).await?;
         state.synthesis_probe.clear();
@@ -155,7 +158,6 @@ async fn prepare_configuration(
         .sum();
     ensure_space(&models, required + 1024 * 1024 * 1024)?;
     let client = download::client()?;
-    let mut verifier = ModelVerifier::open(&state.db.root);
     for (model, url) in selected {
         download::fetch(
             || crate::hugging_face_token::get(&client, &url, &state.db.root),

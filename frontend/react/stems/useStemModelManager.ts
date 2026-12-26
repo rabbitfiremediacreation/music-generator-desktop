@@ -1,10 +1,10 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { stemApi, stemError, type HubHit, type ModelRemoval, type Pin } from "../../stems";
+import type { DownloadProgress } from "../../types";
 import { useI18n } from "../i18n";
 import { useStemCatalog } from "./data";
 
-interface Progress { file: string; phase: string; downloaded: number; total: number; bytes_per_second: number }
 interface PendingRemoval { pin: Pin; impact: ModelRemoval }
 
 export type StemModelManager = ReturnType<typeof useStemModelManager>;
@@ -16,7 +16,7 @@ export function useStemModelManager(active = true) {
   const lock = useRef(false);
   const [working, setWorking] = useState(false);
   const transfer = catalog.data?.models.find(model => model.status === "installing")?.id;
-  const [progress, setProgress] = useState<Progress | null>(null);
+  const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [error, setError] = useState("");
   const [removal, setRemoval] = useState<PendingRemoval>();
   const [updates, setUpdates] = useState<Record<string, HubHit>>({});
@@ -24,7 +24,7 @@ export function useStemModelManager(active = true) {
   const listenForProgress = active || working;
   useEffect(() => {
     if (!listenForProgress) return;
-    const subscription = listen<Progress | null>("stem-download-progress", event => setProgress(event.payload));
+    const subscription = listen<DownloadProgress | null>("stem-download-progress", event => setProgress(event.payload));
     return () => { void subscription.then(stop => stop(), () => {}); };
   }, [listenForProgress]);
 
