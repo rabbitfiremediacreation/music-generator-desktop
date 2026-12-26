@@ -7,8 +7,9 @@
   --settings-muted: var(--theme-muted, #b5bac1);
   --settings-accent: var(--theme-accent, #5865f2);
   --settings-control-accent: var(--theme-control-accent, var(--settings-accent));
-  width: min(1000px, calc(100vw - 48px));
-  height: min(760px, calc(100dvh - 48px));
+  width: min(1200px, calc(100vw - 48px));
+  /* Tall windows keep the title bar free, small ones need every pixel. */
+  height: min(max(760px, 100dvh - 96px), 100dvh - 48px);
   max-width: none;
   max-height: none;
   padding: 0;
@@ -40,6 +41,9 @@
 .settings-close svg { width: 16px; height: 16px; }
 .settings-close:hover:not(:disabled) { background: var(--settings-selected); color: var(--theme-text, white); }
 .settings-content { flex: 1; min-height: 0; padding: 0 32px 28px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--theme-line-strong, #1a1b1e) transparent; }
+/* Text and fields keep a readable length, only pages with tables use the full width. */
+.settings-content > section:not(#settings-engines, #settings-models, #settings-llm, #settings-stems),
+.settings-section > :is(.small, .field), .settings-page-header p { max-width: 720px; }
 #settingsDlg .settings-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .settings-section { padding: 22px 0; border-top: 1px solid var(--theme-border, #ffffff12); }
 .settings-section:first-child { padding-top: 4px; border-top: 0; }
@@ -195,7 +199,7 @@ button.settings-theme-option { background: none; color: inherit; font-family: in
 .installed-models-heading h4 > span { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--theme-border, #ffffff12); color: var(--theme-muted, #b5bac1); font-size: 11px; font-weight: 500; }
 .installed-models-heading p { margin: 6px 0 0; }
 .installed-models-category h5 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
-.settings-inventory-table { max-height: 400px; overflow: auto; border: 1px solid var(--theme-border, #ffffff12); border-radius: 8px; scrollbar-width: thin; scrollbar-color: var(--theme-bg, #1e1f22) transparent; }
+.settings-inventory-table { max-height: max(400px, 100dvh - 590px); overflow: auto; border: 1px solid var(--theme-border, #ffffff12); border-radius: 8px; scrollbar-width: thin; scrollbar-color: var(--theme-bg, #1e1f22) transparent; }
 .settings-inventory-table table { width: 100%; border-collapse: collapse; }
 .settings-inventory-table thead th { position: sticky; top: 0; z-index: 1; padding: 10px 12px; background: var(--theme-surface-raised, #292b30); color: var(--theme-muted, #b5bac1); text-align: left; font-size: 10px; font-weight: 600; }
 .settings-inventory-table tbody :is(th, td) { padding: 12px; border-top: 1px solid var(--theme-border, #ffffff0d); background: var(--theme-surface-low, #2b2d31); color: var(--theme-text, #d4d7dc); font-size: 11px; font-weight: 400; text-align: left; vertical-align: middle; white-space: nowrap; }
@@ -206,6 +210,10 @@ button.settings-theme-option { background: none; color: inherit; font-family: in
 .stem-inventory-repository { overflow-wrap: anywhere; white-space: normal; }
 #settingsDlg .settings-inventory-table .sek { padding: 6px 9px; font-size: 11px; white-space: normal; }
 .settings-inventory-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+@media (min-width: 1200px) {
+  .settings-inventory-actions { flex-wrap: nowrap; }
+  #settingsDlg .settings-inventory-table .sek { white-space: nowrap; }
+}
 .engine-table-toolbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .settings-inventory-table.engine-table { max-height: none; }
 .engine-table tbody :is(th, td) { padding-block: 8px; }
