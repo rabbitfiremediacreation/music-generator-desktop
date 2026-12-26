@@ -1,4 +1,4 @@
-//! The way of a song through the real host. Needs the app bundle that
+//! The way of a song through the real host. Needs the app that
 //! `scripts/desktop/test-vst3-mastering.mjs` builds around these tests.
 use super::*;
 use std::path::PathBuf;
@@ -26,7 +26,7 @@ fn chosen(effects: &Effects, name: &str) -> Effect {
 }
 
 #[test]
-#[ignore = "needs the host inside an app bundle"]
+#[ignore = "needs the host next to the app"]
 fn a_song_is_mastered_with_a_real_effect() {
     let studio = Studio::new();
     let effects = search(studio.folder.path());

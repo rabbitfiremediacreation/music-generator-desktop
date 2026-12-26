@@ -12,6 +12,7 @@ use vst3_host_client::{
     Render, Scan, State, Timing,
 };
 
+#[cfg(target_os = "macos")]
 extern "C" {
     fn sandbox_check(
         process: libc::pid_t,
@@ -46,6 +47,7 @@ pub fn run(plugins: PathBuf) {
         output: home().join("output.wav"),
     };
     audio::write(&checks.input, &audio::noise(200_000)).unwrap();
+    #[cfg(target_os = "macos")]
     checks.this_app_is_sandboxed();
     let found = checks.the_search_survives_bad_plugins();
     let effect = |name: &str| {
@@ -95,6 +97,7 @@ impl Checks {
         render(&job, stop, |_| {})
     }
 
+    #[cfg(target_os = "macos")]
     fn this_app_is_sandboxed(&self) {
         let sandboxed = unsafe { sandbox_check(libc::getpid(), std::ptr::null(), 0) };
         assert_eq!(sandboxed, 1);
@@ -109,7 +112,7 @@ impl Checks {
         };
         let found = scan(&job, never).unwrap();
         let has = |name: &str| found.effects.iter().any(|effect| effect.name == name);
-        assert!(has("Delayed Gain") && has("mda Dynamics") && has("AGain VST3"));
+        assert!(has("Delayed Gain") && has("mda Dynamics") && has("ADelay"));
         assert!(!has("Mono Only") && !has("mda JX10") && !has("mda Piano"));
         let problem = |name: &str| {
             let broken = found

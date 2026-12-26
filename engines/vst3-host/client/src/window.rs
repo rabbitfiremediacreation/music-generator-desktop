@@ -52,7 +52,7 @@ pub fn edit(
     let request = Request::Edit {
         plugin: job.plugin,
         state: job.state,
-        input: &file_path(0),
+        input: &file_path(0, job.excerpt),
         title: job.title,
         hidden: job.hidden,
         timing: job.timing,

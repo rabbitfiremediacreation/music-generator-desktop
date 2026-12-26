@@ -105,13 +105,12 @@ fn only_effects_from_a_search_run_and_only_with_the_switch() {
     let root = tempfile::tempdir().unwrap();
     let db = Database::open(root.path()).unwrap();
     let refused = |effect: &Effect| ensure_usable(&db, effect).unwrap_err().to_string();
-    let offered = cfg!(all(target_os = "macos", target_arch = "aarch64"));
     let list = Found {
         effects: vec![found("/a.vst3")],
         broken: Vec::new(),
     };
     Effects::replace(root.path(), list).unwrap();
-    let off = if offered {
+    let off = if host::OFFERED {
         "effect_disabled"
     } else {
         "effect_unavailable"
@@ -122,7 +121,7 @@ fn only_effects_from_a_search_run_and_only_with_the_switch() {
         ..Settings::default()
     })
     .unwrap();
-    if offered {
+    if host::OFFERED {
         assert_eq!(refused(&effect("/b.vst3")), "effect_missing");
         ensure_usable(&db, &effect("/a.vst3")).unwrap();
     } else {

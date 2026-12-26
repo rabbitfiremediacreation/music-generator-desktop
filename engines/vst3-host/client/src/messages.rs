@@ -23,7 +23,7 @@ pub struct Effect {
 pub struct Broken {
     pub bundle: PathBuf,
     pub problem: Problem,
-    /// What macOS or the plug-in said about it, if anything.
+    /// What the system or the plug-in said about it, if anything.
     pub detail: String,
 }
 
