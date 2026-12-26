@@ -116,12 +116,12 @@ it("rejects audio ideas the app cannot convert before uploading them", async () 
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "Create" }));
   const picker = await screen.findByLabelText("Use an audio idea");
-  expect(picker.getAttribute("accept")).toContain(".m4a");
+  expect(picker.getAttribute("accept")).toContain(".aiff");
 
   fireEvent.change(picker, { target: { files: [new File(["music"], "memo.opus")] } });
   await screen.findByText("memo.opus");
   fireEvent.click(screen.getByRole("button", { name: "Analyze recording" }));
-  await screen.findByText("Choose a WAV, MP3, FLAC, M4A or Ogg Vorbis file.");
+  await screen.findByText("Choose a WAV, MP3, FLAC, M4A, Ogg Vorbis or AIFF file.");
   expect(request.mock.calls.some(([path]) => path === "/api/analyze")).toBe(false);
 });
 

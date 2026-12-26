@@ -17,7 +17,7 @@ Description, tempo and key then appear in the form. You choose style and length 
 
 ## Analyze a file
 
-Click **Analyze audio file** or drop a file on the waveform logo. **WAV**, **MP3**, **FLAC**, **M4A** and **Ogg Vorbis** up to 60 MiB are supported. FLAC, M4A and Ogg files can be just over eleven minutes long. Confirm that you are allowed to use the recording. The app then fills in suggestions for description, style and tempo.
+Click **Analyze audio file** or drop a file on the waveform logo. **WAV**, **MP3**, **FLAC**, **M4A** and **Ogg Vorbis** up to 60 MiB are supported, and from version 0.5.1 also uncompressed **AIFF**. FLAC, M4A and Ogg files can be just over eleven minutes long. Confirm that you are allowed to use the recording. The app then fills in suggestions for description, style and tempo.
 
 ## What the analysis does not do
 
