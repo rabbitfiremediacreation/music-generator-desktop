@@ -112,3 +112,7 @@ harness = false
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# The mastering tests process whole songs and take about 15 times as long without optimization.
+[profile.test]
+opt-level = 1
