@@ -23,6 +23,11 @@ export function LabsSettings({ state, platform }: { state: ReturnType<typeof use
       onChange={event => change({ labs_chord_sheet: event.target.checked })} />
     <p id="labsChordSheetWarning" className="small"><strong>{t("labs_chord_sheet_warning")}</strong></p>
     <p id="labsChordSheetHint" className="small">{t("labs_chord_sheet_hint")}</p>
+    <Switch className="settings-toggle" name="labs_lead_sheet" label={t("labs_lead_sheet")}
+      checked={!!draft.labs_lead_sheet} aria-describedby="labsLeadSheetWarning labsLeadSheetHint"
+      onChange={event => change({ labs_lead_sheet: event.target.checked })} />
+    <p id="labsLeadSheetWarning" className="small"><strong>{t("labs_lead_sheet_warning")}</strong></p>
+    <p id="labsLeadSheetHint" className="small">{t("labs_lead_sheet_hint")}</p>
     {platform === "macos" ? <>
       <Switch className="settings-toggle" name="labs_training" label={t("labs_training")}
         checked={!!draft.labs_training} aria-describedby="labsTrainingWarning labsTrainingHint"
