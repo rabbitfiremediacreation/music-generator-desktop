@@ -2,14 +2,14 @@
 // screen and plays no sound. macOS on Apple Silicon only.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { root, run } from "./native-build.mjs";
 import { vst3Cache } from "./prepare-vst3-sdk.mjs";
 import { vst3Build } from "./vst3-host.mjs";
-import { buildTestApp, signAdHoc, testApp, testPlugins, testProgram } from "./vst3-test-app.mjs";
+import { buildTestApp, runTestApp, signAdHoc, testApp, testPlugins, testProgram } from "./vst3-test-app.mjs";
 
 const contents = path.join(testApp, "Contents/XPCServices");
 
@@ -27,12 +27,9 @@ function isSandboxed(pid) {
   return execFileSync("python3", ["-I", "-c", check, pid], { encoding: "utf8" }).trim() === "1";
 }
 
-/** Start the app like the Finder does, so that macOS holds nobody else responsible for it. */
-async function checkSandboxedApp(plugins, work) {
-  const [output, errors] = ["output", "errors"].map(name => path.join(work, name));
-  await run("open", ["-g", "-n", "-W", "--stdout", output, "--stderr", errors, testApp, "--args", "check", plugins]);
-  const report = await readFile(output, "utf8");
-  console.log(report + await readFile(errors, "utf8"));
+async function checkSandboxedApp(plugins) {
+  const report = await runTestApp(["check", plugins]);
+  console.log(report);
   assert.match(report, /^all checks passed$/m);
 }
 
@@ -98,7 +95,7 @@ try {
     checkUsualFolders(plugins, work),
     checkLibraryValidation(plugins, work),
     // One after the other, as both look for the processes of the same app.
-    checkSandboxedApp(plugins, work).then(() => checkLostService(plugins)),
+    checkSandboxedApp(plugins).then(() => checkLostService(plugins)),
   ]);
   await new Promise(resolve => setTimeout(resolve, 500));
   assert.deepEqual(running("vst3-host"), []);

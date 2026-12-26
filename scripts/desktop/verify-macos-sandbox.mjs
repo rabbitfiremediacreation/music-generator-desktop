@@ -1,19 +1,31 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import yue2 from "../../models/yue2-runtime.json" with { type: "json" };
-import { aceMacPlugin, audioCppDirectory, run, shipsNativeEngines, target } from "./common.mjs";
+import { aceMacPlugin, audioCppDirectory, isAppleSilicon, run, shipsNativeEngines, target } from "./common.mjs";
 import { trainingFolder, trainingPlugins } from "./prepare-training.mjs";
+import { vst3Programs } from "./vst3-host.mjs";
 import { mlxBuilds } from "./mlx-plugin.mjs";
 
+const entitlements = file => execFileSync("codesign",["-d","--entitlements",":-","--xml",file],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
+
+/** Only the process that loads foreign effects may load code with other signatures, and nothing in the service has more rights. */
+export async function verifyVst3Service(app) {
+  const { service, host, launcher } = vst3Programs(app);
+  await run("codesign", ["--verify", "--deep", "--strict", service]);
+  assert.deepEqual(entitlements(host).match(/<key>[^<]+<\/key>/g), ["<key>com.apple.security.cs.disable-library-validation</key>"]);
+  assert.equal(entitlements(launcher), "", "The effect service needs no entitlements");
+  assert.equal((await readdir(path.join(service, "Contents/Resources/licenses"))).length, 2, "License texts of the effect host are missing");
+}
+
 export async function verifyMacSandbox(app, engines, utilities, probeWithArchives) {
-  const entitlements = file => execFileSync("codesign",["-d","--entitlements",":-","--xml",file],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
   const enabled = (xml,key) => xml.includes(`<key>${key}</key><true/>`) || new RegExp(`<key>${key.replaceAll(".","\\.")}</key>\\s*<true\\s*/>`).test(xml);
   const parent = entitlements(app);
   assert(enabled(parent,"com.apple.security.app-sandbox"), "Main app is not sandboxed");
   assert(!enabled(parent,"com.apple.security.inherit"), "Main app must not use child inheritance");
+  assert(!parent.includes("com.apple.security.cs."), "Foreign code must stay out of the main app");
   const cover = path.resolve(utilities, "../cover-art");
   await run("codesign", ["--verify", "--strict", path.join(cover, "libstable-diffusion.dylib")]);
   const helpers = [path.join(cover, "sd-cli"), path.join(path.dirname(app), "music-engine-supervisor"),
@@ -40,6 +52,7 @@ export async function verifyMacSandbox(app, engines, utilities, probeWithArchive
     assert(enabled(child,"com.apple.security.app-sandbox") && enabled(child,"com.apple.security.inherit"), "Engine helper must inherit the app sandbox");
     assert.equal((child.match(/<key>com\.apple\.security\./g) || []).length, 2, "Child must have only the two inheritance entitlements");
   }
+  if (isAppleSilicon()) await verifyVst3Service(path.resolve(path.dirname(app), "../.."));
   const denied = await mkdtemp(path.join(homedir(),"Library/Application Support/MusicGenerator-SandboxProbe-"));
   try {
     const sentinel = path.join(denied,"unselected.txt"); await writeFile(sentinel,"Sandbox boundary fixture");

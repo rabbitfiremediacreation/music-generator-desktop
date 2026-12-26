@@ -15,7 +15,8 @@ import { labsResources } from "./labs-engine.mjs";
 import { packagedLabsEngines, verifyLabsFolder } from "./labs-packages.mjs";
 import { recordMagenta, verifyMagenta } from "./prepare-magenta.mjs";
 import { buildBranding, buildIconConfig } from "./build-branding.mjs";
-import { architecture, exists, files, hash, platform, root, run, target as desktop } from "./common.mjs";
+import { buildVst3Host, installVst3Service } from "./vst3-host.mjs";
+import { architecture, exists, files, hash, isAppleSilicon, platform, root, run, target as desktop } from "./common.mjs";
 
 const diffRhythm2 = diffrhythm2Enabled(process.env.MUSIC_GENERATOR_DIFFRHYTHM2, desktop);
 const labsEngines = packagedLabsEngines(process.env.MUSIC_GENERATOR_UPDATE_BUILD);
@@ -108,6 +109,10 @@ try {
       await prepareMacCoverArt(cover);
       await sign(path.join(cover, "libstable-diffusion.dylib"));
       await sign(path.join(cover, "sd-cli"), inherit);
+      if (isAppleSilicon()) {
+        await buildVst3Host();
+        await installVst3Service(app, sign);
+      }
       const signer = updater ? await installSparkle(app, work, updater, sign) : null;
       // Seal the final application after every resource and nested executable is in place.
       await sign(app, ["--entitlements", path.join(root, "src-tauri/Entitlements.plist")]);
