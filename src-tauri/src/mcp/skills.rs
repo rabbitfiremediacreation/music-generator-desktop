@@ -14,6 +14,7 @@ const MARKDOWN: &str = "text/markdown";
 const DOCUMENTS: &[&str] = &[
     include_str!("skills/create-music.md"),
     include_str!("skills/stem-mix.md"),
+    include_str!("skills/report-problem.md"),
 ];
 
 struct Entry {

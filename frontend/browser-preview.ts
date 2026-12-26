@@ -106,6 +106,7 @@ export function installBrowserPreview() {
       case "save_settings":
         settings = { ...settings, ...(args.values as SettingsPatch) };
         return settings;
+      case "problem_report": return "- **App:** Browser preview\n- **System:** no desktop app";
       case "get_generation_form_preferences": return preferences;
       case "save_generation_form_preferences":
         preferences = args.values as GenerationFormPreferences;

@@ -33,6 +33,11 @@ export function LabsSettings({ state, platform }: { state: ReturnType<typeof use
         onChange={event => change({ labs_older_gpus: event.target.checked })} />
       <p id="labsOlderGpusHint" className="small">{t("labs_older_gpus_hint")}</p>
     </>}
+    <Switch className="settings-toggle" name="labs_debug_tools" label={t("labs_debug_tools")}
+      checked={!!draft.labs_debug_tools} aria-describedby="labsDebugToolsWarning labsDebugToolsHint"
+      onChange={event => change({ labs_debug_tools: event.target.checked })} />
+    <p id="labsDebugToolsWarning" className="small"><strong>{t("labs_debug_tools_warning")}</strong></p>
+    <p id="labsDebugToolsHint" className="small">{t("labs_debug_tools_hint")}</p>
     <LabsEngineSettings engine="labs_flash_vulkan" variant={{ language_model: "lm" }} Dialog={FlashVulkanDialog}
       enabled={!!draft.labs_flash_vulkan} onChange={labs_flash_vulkan => change({ labs_flash_vulkan })} />
     <LabsEngineSettings engine="labs_acemusic_cpp" variant={{ quantization: "Q8_0" }} Dialog={AcemusicCppDialog}

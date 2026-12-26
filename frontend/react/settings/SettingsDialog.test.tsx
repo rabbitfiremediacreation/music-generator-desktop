@@ -13,7 +13,7 @@ import source from "../../../models/catalog.json";
 import { catalogWithFlash } from "../models/model-fixtures";
 import { setupFixture, standard } from "../setup/fixtures";
 
-const mocks = vi.hoisted(() => ({ previewModelsFolder: vi.fn(), moveModels: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
+const mocks = vi.hoisted(() => ({ problemReport: vi.fn(), previewModelsFolder: vi.fn(), moveModels: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
 vi.mock("../../backend", () => ({ backend: mocks }));
 vi.mock("../../stems", async importOriginal => {
   const original = await importOriginal<typeof import("../../stems")>();
@@ -82,6 +82,27 @@ it("turns on VST 3 effects in Labs on macOS", async () => {
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button", { name: t("save") }));
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_vst3: true }));
+});
+
+it("turns on the debug tools for MCP in Labs after naming what agents can read", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_debug_tools") });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(/may contain lyrics, titles and file names/)).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_debug_tools: true }));
+});
+
+it("offers the problem report even if the settings cannot be loaded", async () => {
+  mocks.settings.mockRejectedValue(new Error("broken"));
+  render(view());
+  await screen.findByText(t("settings_load_failed"));
+  goTo("report");
+  expect(await screen.findByText(/Test report/)).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: t("report_copy") }).matches(":disabled")).toBe(false);
 });
 
 it.each(["windows", "linux"])("turns on support for older graphics cards in Labs on %s", async platform => {
@@ -247,6 +268,7 @@ it("distinguishes installed versions and available updates", async () => {
 beforeEach(() => {
   mocks.missingCoverCount.mockResolvedValue(0);
   mocks.queue.mockResolvedValue({ active: false });
+  mocks.problemReport.mockResolvedValue("Test report");
   vi.clearAllMocks(); setLang("en"); mocks.settings.mockResolvedValue(settings);
   mocks.phoneAccess.mockResolvedValue({ enabled: false, port: 8767, token: "", addresses: [] });
   mocks.mcpSettings.mockResolvedValue({ enabled: false, port: 0, scope: "local", urls: [], running: false, url: null, config_path: "/data/mcp.json", client_config: "{}", managed_by_environment: false, error: null });
@@ -566,7 +588,7 @@ it("shows one settings page at a time and marks the selected navigation entry", 
   render(view());
   await screen.findByRole("spinbutton");
   const navigation = screen.getByRole("navigation", { name: t("settings_title") });
-  expect(navigation.querySelectorAll("button")).toHaveLength(13);
+  expect(navigation.querySelectorAll("button")).toHaveLength(14);
   expect(screen.getByRole("button", { name: t("settings_page_generation") }).getAttribute("aria-current")).toBe("page");
   expect(screen.queryByRole("button", { name: t("settings_open_folder") })).toBeNull();
   expect(screen.queryByRole("switch", { name: t("remote") })).toBeNull();

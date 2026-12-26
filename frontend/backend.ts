@@ -28,6 +28,8 @@ export const backend = {
   mcpHttpConnection: (url: string) => command<import("./types").McpHttpConnection>("get_mcp_http_connection", { url }),
   mcpSettings: () => command<import("./types").McpSettingsStatus>("get_mcp_settings"),
   saveMcpSettings: (settings: import("./types").McpSettings) => command<import("./types").McpSettingsStatus>("save_mcp_settings", { settings }),
+  /** App version, computer, saved settings and recent errors as Markdown, without paths. */
+  problemReport: () => command<string>("problem_report"),
   cudaStatus: () => command<import("./types").CudaStatus>("cuda_status"),
   installCuda: () => command<import("./types").CudaStatus>("install_cuda_runtime"),
   dialogDirectory: (current: string | null, remembered: string | null) => command<string>("dialog_directory", { current, remembered }),

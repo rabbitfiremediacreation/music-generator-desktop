@@ -45,6 +45,7 @@ pub mod models_folder;
 pub mod paths;
 pub mod phone_access;
 pub mod power;
+mod problem_report;
 mod process_output;
 mod random_titles;
 pub mod redirection_guard;
@@ -348,7 +349,8 @@ pub fn run() {
             vision::install::disable_vision_model,
             vision::suggest_music_from_images,
             vision::cancel_image_analysis,
-            model_commands::cancel_model_download
+            model_commands::cancel_model_download,
+            problem_report::problem_report
         ])
         .build(tauri::generate_context!())
         .expect("Unable to start Music Generator");

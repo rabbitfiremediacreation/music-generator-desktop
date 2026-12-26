@@ -1,6 +1,6 @@
 //! MCP protocol surface: capabilities, cache hints, tools, resources, prompts, tasks and skills.
 use super::{definitions, Delivery, MusicServer};
-use crate::mcp::{elicitation::Interaction, native_tasks, resources, skills};
+use crate::mcp::{debug, elicitation::Interaction, native_tasks, resources, skills};
 use rmcp::{
     model::*,
     service::{RequestContext, SubscriptionContext},
@@ -72,18 +72,32 @@ impl<R: Runtime> ServerHandler for MusicServer<R> {
     }
 
     /// Announce the tool list once, because this client may still know that of an older app.
-    /// Afterwards it never changes, so the stream only waits for its end.
+    /// Afterwards it only changes with the switch for the debug tools.
     async fn listen(&self, subscription: SubscriptionContext) -> Result<(), ErrorData> {
-        if subscription.accepted().tools_list_changed == Some(true) {
-            let _ = subscription.sink().notify_tool_list_changed().await;
+        if subscription.accepted().tools_list_changed != Some(true) {
+            subscription.cancelled().await;
+            return Ok(());
         }
-        subscription.cancelled().await;
-        Ok(())
+        let mut settings = debug::SettingsChanges::follow(&self.app);
+        let mut offered = debug::enabled(&self.state);
+        let _ = subscription.sink().notify_tool_list_changed().await;
+        loop {
+            tokio::select! {
+                () = subscription.cancelled() => return Ok(()),
+                () = settings.next() => {}
+            }
+            let enabled = debug::enabled(&self.state);
+            if enabled != offered {
+                offered = enabled;
+                let _ = subscription.sink().notify_tool_list_changed().await;
+            }
+        }
     }
 
     fn get_tool(&self, name: &str) -> Option<Tool> {
         definitions()
             .get(name)
+            .filter(|_| self.offers(name))
             .map(|definition| definition.tool.clone())
     }
 
@@ -93,7 +107,11 @@ impl<R: Runtime> ServerHandler for MusicServer<R> {
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
         Ok(cached(ListToolsResult::with_all_items(
-            definitions().values().map(|d| d.tool.clone()).collect(),
+            definitions()
+                .values()
+                .filter(|definition| self.offers(&definition.tool.name))
+                .map(|definition| definition.tool.clone())
+                .collect(),
         )))
     }
 
