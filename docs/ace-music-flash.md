@@ -508,12 +508,15 @@ Das Blatt ist einfacher Text mit fester Zeichenbreite: Kopf mit Titel, Tonart, T
 - **Zuordnung:** Die Partitur enthält keinen Liedtext. Die App ordnet die Abschnitte wie beim [Umstellen der Songparts](#songparts-umstellen) der Reihe nach über ihre Namen zu. Innerhalb eines Abschnitts verteilt sie die Takte gleichmäßig und in ganzen Takten auf die Textzeilen und setzt jeden Akkord nach seinem Anteil an der Zeilenlänge. Die Positionen sind deshalb ungefähr. Welche Silbe auf welchem Akkord liegt, weiß die App nicht.
 - **Abschnitte ohne Text** wie Intro und Zwischenspiel und alle Teile eines Instrumentals stehen taktweise da, etwa `| C | Am F | G | G |`. Klingt ein Akkord weiter, steht er auch im nächsten Takt. `N.C.` heißt kein Akkord.
 - **Passen die Abschnitte nicht zusammen,** verteilt die App nichts. Dann stehen die Akkorde des ganzen Songs taktweise über dem Abschnitt mit demselben Namen oder für sich. Hat der Liedtext gar keine Abschnittsnamen, steht er unter allen Akkorden.
-- **Korrigieren und speichern:** Der Text lässt sich frei bearbeiten. Die App speichert Korrekturen nicht, dafür gibt es **Als Textdatei speichern**. Beim Schließen des Blatts oder der App fragt sie nach, wenn Änderungen noch in keiner Textdatei stehen. Drucken zählt nicht als Speichern.
-- **Drucken:** Die App bricht die Seiten selbst um, mit 46 Zeilen zu 72 Zeichen. Das passt auf A4 und US Letter. Akkordzeile und Textzeile bleiben zusammen, eine Überschrift bleibt bei ihrer ersten Zeile. Zu lange Zeilen bricht sie mitsamt ihren Akkorden um.
+- **Korrigieren und speichern:** Der Text lässt sich frei bearbeiten. Die App speichert Korrekturen nicht, dafür gibt es **Als PDF speichern**. Beim Schließen des Blatts oder der App fragt sie nach, wenn Änderungen noch in keinem PDF stehen. Drucken zählt nicht als Speichern.
+- **Seitenkopf:** Jede Seite nennt oben die App mit ihrem Logo, das Modell als Quelle der Akkorde und die Seitenzahl. Das gilt für PDF und Druck.
+- **Seiten:** Die App bricht sie für PDF und Druck selbst um, mit 44 Zeilen zu 72 Zeichen. Das passt auf A4 und US Letter. Akkordzeile und Textzeile bleiben zusammen, eine Überschrift bleibt bei ihrer ersten Zeile. Zu lange Zeilen bricht sie mitsamt ihren Akkorden um.
+
+Das PDF schreibt das Backend mit [krilla](https://github.com/LaurenzV/krilla) im Format A4, mit durchsuchbarem Text (`src-tauri/src/exports/chord_sheet.rs`). Die Schrift kommt vom System: Menlo, Consolas, DejaVu Sans Mono oder eine andere mit fester Breite. Fehlen darin Zeichen, etwa für Japanisch oder Chinesisch, nimmt die App dafür die Schrift, die am meisten davon enthält. Farbige Emojis fehlen im PDF.
 
 `window.print()` öffnet den Druckdialog des Systems. Unter macOS leitet Tauri den Aufruf an WebKit weiter. Dafür braucht das Fenster die Freigabe `core:webview:allow-print` und die App in der Sandbox das Recht `com.apple.security.print`. Unter Windows druckt WebView2, unter Linux WebKitGTK.
 
-Geprüft am 2026-12-26 mit der Browser-Vorschau: ein zweiseitiges Blatt als PDF, in einem WKWebView unter macOS 26.6 mit denselben Druckaufrufen wie in Tauri auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind der Druckdialog der gebauten App, Windows, Linux und ältere macOS-Versionen.
+Der PDF-Export ist am 2026-12-26 unter macOS 26.6 geprüft, auch mit Japanisch, Chinesisch, Kyrillisch, Hebräisch und Hindi. Gedruckt wurde am selben Tag mit der Browser-Vorschau: ein zweiseitiges Blatt in einem WKWebView unter macOS 26.6 mit denselben Druckaufrufen wie in Tauri auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind der Druckdialog der gebauten App, Windows, Linux und ältere macOS-Versionen.
 
 ### Songs neu rechnen
 

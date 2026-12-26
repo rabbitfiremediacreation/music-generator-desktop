@@ -75,25 +75,30 @@ it("opens an editable sheet with a header and says that the positions are approx
   expect(screen.getByText(/Positionen der Akkorde sind ungefähr/)).toBeTruthy();
 });
 
-it("prints the corrected text", async () => {
+it("prints the corrected text below the names of the app and the model", async () => {
   const print = vi.fn();
   vi.stubGlobal("print", print);
   renderDetails();
   fireEvent.change(await open(), { target: { value: "Dm\nMeine Zeile" } });
   click("Drucken");
   await waitFor(() => expect(print).toHaveBeenCalledOnce());
-  expect(document.querySelector("body > .chord-sheet-print")?.textContent).toBe("Dm\nMeine Zeile");
+  const page = document.querySelector("body > .chord-sheet-print > section")!;
+  expect(page.querySelector("pre")?.textContent).toBe("Dm\nMeine Zeile");
+  expect(page.querySelector("header")?.textContent).toBe("Music GeneratorAkkorde aus der KI-Partitur von ACE Music v1 Flash1/1");
 });
 
-it("asks before closing only while corrections are not in a text file", async () => {
+it("asks before closing only while corrections are not in a PDF", async () => {
   renderDetails();
   fireEvent.change(await open(), { target: { value: "Dm\nMeine Zeile" } });
   click("Schließen");
   await waitFor(() => expect(mocks.confirm).toHaveBeenCalledOnce());
   expect(text().value).toBe("Dm\nMeine Zeile");
-  click("Als Textdatei speichern");
+  click("Als PDF speichern");
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: expect.objectContaining({
-    kind: "chord_sheet", id: "song", extension: "txt", text: "Dm\nMeine Zeile",
+    kind: "chord_sheet", id: "song", extension: "pdf", sheet: {
+      title: "Harbour A", notice: [{ column: 0, text: "Akkorde aus der KI-Partitur von ACE Music v1 Flash" }],
+      pages: [[[{ column: 0, text: "Dm" }], [{ column: 0, text: "Meine Zeile" }]]],
+    },
   }) }));
   await new Promise(resolve => setTimeout(resolve));
   click("Schließen");
@@ -107,7 +112,7 @@ it("keeps corrections unsaved when the save dialog is cancelled, and guards the 
   mocks.invoke.mockImplementation(async (name: string) => name === "export_file" ? false : answer(name));
   renderDetails();
   fireEvent.change(await open(), { target: { value: "Dm" } });
-  click("Als Textdatei speichern");
+  click("Als PDF speichern");
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", expect.anything()));
   mocks.close.mock.calls[0][0]({ preventDefault: () => {} });
   await waitFor(() => expect(mocks.confirm).toHaveBeenCalledWith(expect.stringContaining("Akkordblatt"), expect.anything()));

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { textRuns } from "./lines";
 import { PAGE_COLUMNS, PAGE_LINES, sheetPages } from "./pages";
 
 it("never separates chords from their words at the end of a page", () => {
@@ -34,6 +35,11 @@ it("breaks a long line together with its chords", () => {
   expect(lines[3][lines[2].indexOf("Fmaj7")]).toBe(words[column]);
 });
 
+it("leaves no gap where the rest of a long line has no chords", () => {
+  const words = "Und über den Dächern der schlafenden Stadt zieht langsam der Morgen herauf und wir gehen";
+  expect(sheetPages(`C      G\n${words}`)[0].split("\n")).toEqual(["C      G", words.slice(0, 67), words.slice(68)]);
+});
+
 it("breaks a line without any gap and never inside a wide character", () => {
   const [page] = sheetPages(`${"a".repeat(PAGE_COLUMNS + 5)}\n\nx${"海".repeat(40)}`);
   expect(page.split("\n")).toEqual(["a".repeat(PAGE_COLUMNS), "aaaaa", "", `x${"海".repeat(35)}`, "海".repeat(5)]);
@@ -42,4 +48,11 @@ it("breaks a line without any gap and never inside a wide character", () => {
 it("keeps every line of a sheet that is empty or only has chords", () => {
   expect(sheetPages("")).toEqual([]);
   expect(sheetPages(Array(100).fill("C  G").join("\n")).join("\n").split("\n")).toHaveLength(100);
+});
+
+it("starts text at its column, with every wide character on its own", () => {
+  expect(textRuns("Am 海ー x")).toEqual([
+    { column: 0, text: "Am " }, { column: 3, text: "海" }, { column: 5, text: "ー" }, { column: 7, text: " x" },
+  ]);
+  expect(textRuns("")).toEqual([]);
 });

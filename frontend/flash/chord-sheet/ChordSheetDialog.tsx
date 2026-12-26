@@ -10,7 +10,9 @@ import type { Song } from "../../types";
 import { sectionName, sectionText } from "../section-messages";
 import type { FlashChordSheet } from "../types";
 import { chordSheet, type SheetLabels } from "./layout";
+import { textRuns } from "./lines";
 import { sheetPages } from "./pages";
+import { PrintedSheet } from "./PrintedSheet";
 import "./chord-sheet.css";
 
 export interface OpenChordSheet { song: Song; sheet: FlashChordSheet }
@@ -28,7 +30,11 @@ export function ChordSheetDialog({ song, sheet, draft, onClose }: OpenChordSheet
   const { t, language } = useI18n();
   const [text, setText] = useState(() => chordSheet(sheet, song.lyrics === "[Instrumental]" ? "" : song.lyrics ?? "", sheetLabels(song, sheet, language, t)));
   const [saved, setSaved] = useState(text);
-  const save = useMutation({ mutationFn: async () => { if (await exportChordSheet(song, text)) setSaved(text); } });
+  const pages = sheetPages(text), notice = t("chord_sheet_notice");
+  const save = useMutation({ mutationFn: async () => {
+    const lines = pages.map(page => page.split("\n").map(textRuns));
+    if (await exportChordSheet(song, { title: songLabel(song), notice: textRuns(notice), pages: lines })) setSaved(text);
+  } });
   const print = useMutation({ mutationFn: async () => { await window.print(); } });
   const error = save.error ?? print.error;
   useEffect(() => {
@@ -47,8 +53,6 @@ export function ChordSheetDialog({ song, sheet, draft, onClose }: OpenChordSheet
       <button type="button" className="sek" disabled={save.isPending} onClick={() => save.mutate()}>{t("chord_sheet_save")}</button>
       <button type="button" className="aktion" disabled={print.isPending} onClick={() => print.mutate()}>{t("chord_sheet_print")}</button>
     </div>
-    {createPortal(<div className="chord-sheet-print" aria-hidden="true">
-      {sheetPages(text).map((page, index) => <pre key={index}>{page}</pre>)}
-    </div>, document.body)}
+    {createPortal(<PrintedSheet pages={pages} notice={notice} />, document.body)}
   </Dialog>;
 }

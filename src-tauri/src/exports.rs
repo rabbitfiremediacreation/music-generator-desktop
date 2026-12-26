@@ -11,9 +11,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod chord_sheet;
 mod dialog;
+mod fonts;
 pub(crate) mod names;
 mod staging;
+use chord_sheet::ChordSheet;
 pub use dialog::{export_with_dialog, ExportRequest, SaveDialog};
 
 pub(crate) enum ExportSelection {
@@ -23,8 +26,8 @@ pub(crate) enum ExportSelection {
     Midi,
     /// The planned score of a Flash song as MIDI.
     ScoreMidi,
-    /// Text the user wrote or corrected in the app.
-    Text(String),
+    /// The chord sheet the user corrected in the app, as PDF.
+    ChordSheet(ChordSheet),
 }
 
 impl ExportSelection {
@@ -207,9 +210,10 @@ impl Database {
     }
 }
 
-fn write_text(destination: &Path, text: &str) -> Result<()> {
+fn write_chord_sheet(destination: &Path, sheet: &ChordSheet) -> Result<()> {
+    let pdf = sheet.pdf()?;
     let temp = staging::StagedExport::new(destination)?;
-    std::fs::write(temp.path(), text)?;
+    std::fs::write(temp.path(), pdf)?;
     temp.commit(destination)
 }
 
@@ -359,7 +363,7 @@ pub(crate) async fn export_contents(
             sid.as_deref().ok_or_else(|| message("Missing song"))?,
             &destination,
         ),
-        ExportSelection::Text(text) => write_text(&destination, &text),
+        ExportSelection::ChordSheet(sheet) => write_chord_sheet(&destination, &sheet),
         ExportSelection::Zip(_) => {
             db.export_zip_sources(folder.as_deref().unwrap_or(""), &destination, &sources)
         }

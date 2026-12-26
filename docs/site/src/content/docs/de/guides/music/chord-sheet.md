@@ -1,6 +1,6 @@
 ---
 title: Akkordblatt zum Nachspielen
-description: Aus einem Flash-Song ein Blatt mit Liedtext und Akkorden machen, korrigieren und drucken.
+description: Aus einem Flash-Song ein Blatt mit Liedtext und Akkorden machen, korrigieren, drucken und als PDF speichern.
 draft: true
 sidebar:
   order: 9
@@ -12,7 +12,7 @@ Aus einem fertigen Song mit **ACE Music v1 Flash** macht die App ein Blatt mit L
 1. Schalte unter **Einstellungen → Labs** den Schalter **Akkordblatt mit Liedtext** ein und klicke auf **Speichern**.
 2. Klicke auf den Titel des Songs und dann auf **Akkordblatt**.
 3. Lies das Blatt durch und korrigiere es direkt im Text.
-4. Wähle **Drucken** oder **Als Textdatei speichern**.
+4. Wähle **Drucken** oder **Als PDF speichern**.
 
 Fehlt der Knopf, hat der Song keine Partitur, die App kann sie nicht lesen oder es stehen keine Akkorde darin. Aus einer Audiodatei erkennt die App keine Akkorde.
 
@@ -38,6 +38,6 @@ Die Akkorde stammen aus der geplanten Partitur. Die Aufnahme kann davon abweiche
 
 ## Korrekturen behalten
 
-Die App merkt sich deine Korrekturen nicht. Speichere sie als Textdatei, bevor du das Blatt schließt. Sind Änderungen noch nicht gespeichert, fragt die App vor dem Schließen nach. Öffnest du das Blatt später wieder, entsteht es neu aus der Partitur.
+Die App merkt sich deine Korrekturen nicht. Speichere das Blatt als PDF, bevor du es schließt. Sind Änderungen noch nicht gespeichert, fragt die App vor dem Schließen nach. Öffnest du das Blatt später wieder, entsteht es neu aus der Partitur.
 
-Öffne die Textdatei in einem Programm mit fester Zeichenbreite. Sonst stehen die Akkorde nicht mehr über den richtigen Wörtern.
+Das PDF lässt sich in der App nicht wieder öffnen. Korrigiere das Blatt deshalb zu Ende, bevor du es speicherst. Oben auf jeder Seite stehen die App und das Modell, von dem die Akkorde stammen.
