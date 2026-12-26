@@ -1,20 +1,20 @@
 ---
 title: Chord sheet to play along
-description: Turn a Flash song into a sheet with lyrics and chords, correct it, print it and save it as a PDF.
+description: Turn a song into a sheet with lyrics and chords, correct it, print it and save it as a PDF.
 draft: true
 sidebar:
   order: 9
   badge: "0.6.0"
 ---
 
-The app turns a finished song made with **ACE Music v1 Flash** into a sheet with lyrics and chords. The feature is experimental and off by default.
+The app turns a finished song made with **ACE Music v1 Flash** or **YuE2 3B** into a sheet with lyrics and chords. The feature is experimental and off by default.
 
 1. Under **Settings → Labs**, turn on **Chord sheet with lyrics** and click **Save**.
 2. Click the title of the song, then **Chord sheet**.
 3. Read through the sheet and correct it right in the text.
 4. Choose **Print** or **Save as PDF**.
 
-If the button is missing, the song has no score, the app cannot read it, or it contains no chords. The app does not recognize chords from an audio file.
+If the button is missing, the song has no saved score, the app cannot read it, or it contains no chords. The app does not recognize chords from an audio file.
 
 ## How to read the sheet
 

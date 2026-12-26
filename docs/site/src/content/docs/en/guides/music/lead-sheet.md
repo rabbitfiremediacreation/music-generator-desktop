@@ -1,19 +1,19 @@
 ---
 title: Sheet music of the vocal line
-description: View the vocal line of a Flash song as notes with chords, print it and save it as a PDF.
+description: View the vocal line of a song as notes with chords, print it and save it as a PDF.
 draft: true
 sidebar:
   order: 10
   badge: "0.6.0"
 ---
 
-The app shows the vocal line of a song made with **ACE Music v1 Flash** as sheet music: pitches, note lengths and chords. The feature is experimental and off by default.
+The app shows the vocal line of a song made with **ACE Music v1 Flash** or **YuE2 3B** as sheet music: pitches, note lengths and chords. The feature is experimental and off by default.
 
 1. Under **Settings → Labs**, turn on **Sheet music of the vocal line** and click **Save**.
 2. Click the title of the song, then **Sheet music**.
 3. Choose **Print** or **Save as PDF**.
 
-If the button is missing, the song has no score or no vocal line, or the line contains triplets. The app does not recognize notes from an audio file.
+If the button is missing, the song has no saved score or no vocal line, or the app cannot write it as notes, for example because of triplets. YuE2 songs made before version 0.6.0 have no saved score. The app does not recognize notes from an audio file.
 
 ## How to read the sheet
 

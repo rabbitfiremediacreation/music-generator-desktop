@@ -33,6 +33,8 @@ it("reuses a generated score when the stored job omitted abc", () => {
   expect(reusedYue2Options({ steps: 19 }, { abc: "X:1\nCDEF|" })).toEqual({ steps: 19, abc: "X:1\nCDEF|" });
   expect(reusedYue2Options({ abc: "X:1\nuser|" }, { abc: "X:1\ngenerated|" })).toEqual({ abc: "X:1\nuser|" });
   expect(reusedYue2Options(undefined, null)).toEqual({});
+  const planned = { planned_score: "X:1\nCDEF|" };
+  expect(reusedYue2Options({ steps: 19 }, planned as object)).toEqual({ steps: 19 });
 });
 
 it("rejects score reuse when planning is off and accepts a non-default sampling pair", () => {

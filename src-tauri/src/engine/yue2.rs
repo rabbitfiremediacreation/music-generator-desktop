@@ -127,6 +127,15 @@ fn device(backend: &str) -> &'static str {
     }
 }
 
+/// A reused song sends `abc` again. A score the synthesizer planned itself is only kept to look at.
+fn record_score(meta: &mut Value, supplied: Option<&str>, planned: Option<String>) {
+    if let Some(abc) = supplied {
+        meta["abc"] = json!(abc);
+    } else if let Some(score) = planned {
+        meta["planned_score"] = json!(score);
+    }
+}
+
 /// Run one native synthesis job in the app's data folder and return its verified stereo WAV.
 pub(crate) async fn generate(
     executable: &Path,
@@ -154,6 +163,7 @@ pub(crate) async fn generate(
     let models = Path::new(&settings.models_dir);
     let selection = crate::catalog::Selection::from_settings(settings);
     let adapters = crate::lora::yue_adapters(data, models, &selection, params)?;
+    let planned_score = work.path().join("score.abc");
     let model = models.join(&settings.synthesis_model);
     let model = model.to_string_lossy().into_owned();
     let instrumental = params["instrumental"] == true;
@@ -251,6 +261,8 @@ pub(crate) async fn generate(
                     output.to_string_lossy().into(),
                     "--device".into(),
                     device(backend).into(),
+                    "--score".into(),
+                    planned_score.to_string_lossy().into(),
                 ];
                 if !request.adapters.is_empty() {
                     args.extend([
@@ -282,9 +294,8 @@ pub(crate) async fn generate(
         meta["planning_seed"] = json!(lm_seed);
     }
     meta["effective_inference_steps"] = json!(request.options.steps);
-    if let Some(abc) = &request.options.abc {
-        meta["abc"] = json!(abc);
-    }
+    let planned = tokio::fs::read_to_string(&planned_score).await.ok();
+    record_score(&mut meta, request.options.abc.as_deref(), planned);
     meta["duration_limit"] = json!(request.duration);
     meta["output_format"] = json!(request.output_format);
     meta["sample_rate"] = json!(SAMPLE_RATE);
@@ -487,5 +498,17 @@ mod tests {
         wav[22] = 2;
         wav[24] = 0;
         assert!(verify_stereo_wav(&wav).is_err());
+    }
+
+    #[test]
+    fn keeps_a_planned_score_apart_from_a_supplied_one() {
+        let recorded = |supplied: Option<&str>, planned: Option<&str>| {
+            let mut meta = json!({});
+            record_score(&mut meta, supplied, planned.map(str::to_owned));
+            meta
+        };
+        assert_eq!(recorded(None, Some("X:1")), json!({"planned_score": "X:1"}));
+        assert_eq!(recorded(Some("X:1"), Some("X:1")), json!({"abc": "X:1"}));
+        assert_eq!(recorded(None, None), json!({}));
     }
 }

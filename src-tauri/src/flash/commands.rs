@@ -202,7 +202,7 @@ pub(crate) fn flash_chord_sheet(state: Desktop<'_>, id: String) -> Result<Sheet>
         return Err(message("labs_disabled"));
     }
     let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
-    Ok(Score::read(stored_score(&meta)?)?.sheet())
+    Ok(Score::read(sheet_score(&meta)?)?.sheet())
 }
 
 /// The vocal line of a song with its chords, for a sheet of music.
@@ -212,7 +212,7 @@ pub(crate) fn flash_lead_sheet(state: Desktop<'_>, id: String) -> Result<LeadShe
         return Err(message("labs_disabled"));
     }
     let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
-    let sheet = Score::read(stored_score(&meta)?)?.lead_sheet();
+    let sheet = Score::read(sheet_score(&meta)?)?.lead_sheet();
     sheet.ok_or_else(|| message("flash_lead_sheet_unavailable"))
 }
 
@@ -230,6 +230,15 @@ pub(crate) fn flash_arrange_score(
 fn stored_score(meta: &Value) -> Result<&str> {
     let score = meta["flash"]["score"].as_str();
     score.ok_or_else(|| message("flash_score_missing"))
+}
+
+/// The score to make a sheet from. YuE2 writes the same notation as Flash.
+/// Songs joined from several parts only keep the score of the first one, which is no use here.
+fn sheet_score(meta: &Value) -> Result<&str> {
+    let joined = !meta["extended_duration_parts"].is_null();
+    let yue2 = ["planned_score", "abc"].map(|key| meta[key].as_str());
+    let yue2 = yue2.into_iter().flatten().next().filter(|_| !joined);
+    yue2.map_or_else(|| stored_score(meta), Ok)
 }
 
 /// Queued songs of this engine still need its files.
@@ -284,4 +293,21 @@ pub(crate) async fn flash_control(
     action: live::Control,
 ) -> Result<()> {
     state.flash.live.control(&song_id, action).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sheets_use_the_score_of_flash_or_yue2_but_not_of_joined_songs() {
+        let score = |meta: Value| sheet_score(&meta).map(str::to_owned).ok();
+        let some = |text: &str| Some(text.to_owned());
+        assert_eq!(score(json!({"flash": {"score": "flash"}})), some("flash"));
+        assert_eq!(score(json!({"planned_score": "planned"})), some("planned"));
+        assert_eq!(score(json!({"abc": "supplied"})), some("supplied"));
+        let joined = json!({"abc": "first part", "extended_duration_parts": 2});
+        assert_eq!(score(joined), None);
+        assert_eq!(score(json!({})), None);
+    }
 }

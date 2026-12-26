@@ -1,19 +1,19 @@
 ---
 title: Notenblatt der Gesangsstimme
-description: Die Gesangsstimme eines Flash-Songs als Noten mit Akkorden ansehen, drucken und als PDF speichern.
+description: Die Gesangsstimme eines Songs als Noten mit Akkorden ansehen, drucken und als PDF speichern.
 draft: true
 sidebar:
   order: 10
   badge: "0.6.0"
 ---
 
-Die App zeigt die Gesangsstimme eines Songs mit **ACE Music v1 Flash** als Noten: Tonhöhen, Tonlängen und Akkorde. Die Funktion ist experimentell und standardmäßig aus.
+Die App zeigt die Gesangsstimme eines Songs mit **ACE Music v1 Flash** oder **YuE2 3B** als Noten: Tonhöhen, Tonlängen und Akkorde. Die Funktion ist experimentell und standardmäßig aus.
 
 1. Schalte unter **Einstellungen → Labs** den Schalter **Notenblatt mit Gesangsstimme** ein und klicke auf **Speichern**.
 2. Klicke auf den Titel des Songs und dann auf **Notenblatt**.
 3. Wähle **Drucken** oder **Als PDF speichern**.
 
-Fehlt der Knopf, hat der Song keine Partitur oder keine Gesangsstimme, oder es kommen Triolen darin vor. Aus einer Audiodatei erkennt die App keine Noten.
+Fehlt der Knopf, hat der Song keine gespeicherte Partitur oder keine Gesangsstimme, oder die App kann sie nicht als Noten darstellen, etwa wegen Triolen. Bei YuE2 fehlt die Partitur in Songs, die vor Version 0.6.0 entstanden sind. Aus einer Audiodatei erkennt die App keine Noten.
 
 ## So liest du das Blatt
 

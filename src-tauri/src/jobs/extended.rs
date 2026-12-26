@@ -89,6 +89,7 @@ where
             "lm_duration",
             "lm_seed",
             "planning_seed",
+            "planned_score",
             "duration_limit",
             "lyrics",
             "stream_metrics",
