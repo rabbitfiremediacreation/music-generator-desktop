@@ -41,7 +41,7 @@ it("exports the planned score and says that it is no transcription", async () =>
   expect(mocks.invoke).not.toHaveBeenCalledWith("export_file", expect.anything());
   click(t("song_export_continue"));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: expect.objectContaining({
-    kind: "score_midi", id: "song", filename: "Harbour.mid",
+    kind: "score_midi", id: "song", extension: "mid",
   }) }));
   await waitFor(() => expect(onError).toHaveBeenCalledOnce());
   expect(onError.mock.calls[0][0].message).toMatch(/Zeile 12 .*\(3EFG/);

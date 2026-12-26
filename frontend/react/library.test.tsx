@@ -346,14 +346,14 @@ it("opens the song and ZIP format dropdowns and exports the chosen format", asyn
   expect(mocks.invoke).not.toHaveBeenCalledWith("export_file", expect.anything());
   fireEvent.click(within(exportDialog).getByRole("button", { name: "Continue to save" }));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: {
-    kind: "audio", filename: "A song.ogg", title: "Export audio", id: "one", folder: null, format: "ogg",
+    kind: "audio", extension: "ogg", title: "Export audio", id: "one", folder: null, format: "ogg",
   } }));
   fireEvent.click(screen.getByRole("button", { name: "Download all" }));
   const zipMenu = screen.getByRole("menu", { name: "Audio format in ZIP" });
   expect(within(zipMenu).getAllByRole("menuitem")[0]).toBe(within(zipMenu).getByRole("menuitem", { name: "MP3 · 320 kbit/s" }));
   fireEvent.click(within(zipMenu).getByRole("menuitem", { name: "WAV" }));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: {
-    kind: "zip", filename: "Music Generator.zip", title: "Export songs as ZIP", id: null, folder: "", format: "wav",
+    kind: "zip", extension: "zip", title: "Export songs as ZIP", id: null, folder: "", format: "wav",
   } }));
 });
 

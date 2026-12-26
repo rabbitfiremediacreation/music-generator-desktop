@@ -121,6 +121,8 @@ Jeder Export verwendet einen unveränderlichen Snapshot. Fehlende oder unlesbare
 
 WAV ist als 16 oder 24 Bit PCM sowie als 32 Bit Float möglich. Ausgaben unterstützen 44,1 oder 48 kHz und Stereo oder Mono. MP3, AAC und Opus werden bei vorhandenen Encodern über die bestehende Exportpipeline angeboten. Der Exportverlauf zeigt den Spitzenpegel und Übersteuerung vor der Quantisierung. Fertige Exporte sind über **Im Ordner speichern** als Gruppe in einem frei gewählten Zielordner ablegbar.
 
+Die Dateinamen beginnen mit dem Songtitel und dem Buchstaben der Version, etwa `Regenlied B - Mix.wav`, `Regenlied B - 01-vocals-Gesang.wav` und `Regenlied B - Stems.zip`. Im Paket heißen die Dateien weiter `01-vocals-Gesang.wav` und `mix.wav`, passend zum Manifest. Importierte Aufnahmen, Songs ohne Titel und gelöschte Songs behalten die Namen ohne Titel. Gibt es den Zielordner schon, bricht das Speichern ab und überschreibt nichts.
+
 ## Daten und Schnittstellen
 
 SQLite speichert Quell-Hash, Quellbereich, Engineversion, Modellrevision, Parameter, Ergebnisstatus, Spuren, Mischfassungen und Exportverlauf. Die zugehörigen Dateien liegen unter `stems/` im Anwendungsdatenverzeichnis. Projektordner in der Bibliothek dienen zur Ablage der Metadaten. Die Modelle liegen im konfigurierten Modellordner unter `stem-separation/`. Die gemeinsame Warteschlange verarbeitet Generierung, Trennung und Export nacheinander. Beim Neustart bleiben wartende Aufträge erhalten. Unterbrochene, fehlgeschlagene und abgebrochene Trennungen lassen sich in der Projektliste wiederholen oder entfernen. Beim nächsten App-Start werden nicht mehr referenzierte Importkopien freigegeben.

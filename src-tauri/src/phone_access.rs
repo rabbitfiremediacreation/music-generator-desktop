@@ -1155,7 +1155,7 @@ async fn midi(
 
 async fn stream_song(song: &Song, path: &Path, headers: &HeaderMap, download: bool) -> Response {
     let name = download.then(|| {
-        let base = crate::exports::clean_name(
+        let base = crate::exports::names::clean(
             song.title
                 .as_deref()
                 .filter(|t| !t.trim().is_empty())

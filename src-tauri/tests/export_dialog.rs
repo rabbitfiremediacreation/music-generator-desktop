@@ -42,16 +42,14 @@ async fn export_writes_only_to_the_destination_chosen_in_the_native_dialog() {
     let destination = chosen.path().join("Picked.txt");
     let expected = SaveDialog {
         title: "Export lyrics".into(),
-        default_path: downloads.path().join("Rain.txt"),
+        default_path: downloads.path().join("rain.txt"),
         extension: Some("txt".into()),
     };
     let picked = destination.clone();
     let exported = export_with_dialog(
         db.clone(),
         root.path().into(),
-        request(
-            json!({"kind": "lyrics", "id": id, "filename": "Rain.txt", "title": "Export lyrics"}),
-        ),
+        request(json!({"kind": "lyrics", "id": id, "extension": "txt", "title": "Export lyrics"})),
         downloads.path(),
         CancellationToken::new(),
         move |dialog| {
@@ -76,7 +74,7 @@ async fn export_writes_only_to_the_destination_chosen_in_the_native_dialog() {
 #[test]
 fn export_requests_cannot_carry_a_destination() {
     let error = serde_json::from_value::<ExportRequest>(json!({
-        "kind": "lyrics", "id": "one", "filename": "Rain.txt", "title": "Export",
+        "kind": "lyrics", "id": "one", "extension": "txt", "title": "Export",
         "destination": "/outside/Rain.txt",
     }))
     .expect_err("a webview-supplied destination must be rejected");
@@ -91,9 +89,7 @@ async fn cancelled_dialog_exports_nothing_and_keeps_the_remembered_directory() {
     let exported = export_with_dialog(
         db.clone(),
         root.path().into(),
-        request(
-            json!({"kind": "audio", "id": id, "filename": "Rain.wav", "title": "Export audio"}),
-        ),
+        request(json!({"kind": "audio", "id": id, "extension": "wav", "title": "Export audio"})),
         downloads.path(),
         CancellationToken::new(),
         |_| None,
@@ -116,7 +112,7 @@ async fn unknown_export_kinds_fail_before_a_dialog_opens() {
     let result = export_with_dialog(
         db,
         root.path().into(),
-        request(json!({"kind": "database", "id": id, "filename": "music.db", "title": "Export"})),
+        request(json!({"kind": "database", "id": id, "extension": "db", "title": "Export"})),
         root.path(),
         CancellationToken::new(),
         |_| panic!("an invalid request must not open a dialog"),
@@ -130,19 +126,85 @@ async fn dialog_suggestions_stay_inside_the_export_directory() {
     let root = tempfile::tempdir().unwrap();
     let downloads = tempfile::tempdir().unwrap();
     let (db, id) = library(root.path());
-    let expected = downloads.path().join(".._.._Rain.zip");
+    let expected = downloads.path().join("Music Generator._.._zip");
     export_with_dialog(
         db,
         root.path().into(),
-        request(json!({"kind": "zip", "folder": "", "id": id, "filename": "../../Rain.zip", "title": "Export"})),
+        request(json!({"kind": "zip", "folder": "", "id": id, "extension": "/../zip", "title": "Export"})),
         downloads.path(),
         CancellationToken::new(),
         move |dialog| {
             assert_eq!(dialog.default_path, expected);
-            assert_eq!(dialog.extension.as_deref(), Some("zip"));
             None
         },
     )
     .await
     .unwrap();
+}
+
+/// The filename the dialog suggests for a request, without exporting anything.
+async fn suggestion(db: &Arc<Database>, value: serde_json::Value) -> String {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    export_with_dialog(
+        db.clone(),
+        db.root.clone(),
+        request(value),
+        &db.root,
+        CancellationToken::new(),
+        move |dialog| {
+            sender.send(dialog.default_path).unwrap();
+            None
+        },
+    )
+    .await
+    .unwrap();
+    let path = receiver.recv().unwrap();
+    path.file_name().unwrap().to_str().unwrap().into()
+}
+
+#[tokio::test]
+async fn versions_of_a_song_get_different_names_for_every_kind_of_export() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open(root.path()).unwrap());
+    let versions = db
+        .enqueue(&GenerateRequest {
+            prompt: "rain".into(),
+            title: "Don't Go: ".to_string() + &"Regen".repeat(40),
+            variants: 2,
+            ..Default::default()
+        })
+        .unwrap();
+    let title = format!("Don't Go_ {}", "Regen".repeat(14));
+    for (id, letter) in versions.iter().zip(["A", "B"]) {
+        for (kind, extension) in [
+            ("audio", "wav"),
+            ("lyrics", "txt"),
+            ("midi", "mid"),
+            ("score_midi", "mid"),
+        ] {
+            let request =
+                json!({"kind": kind, "id": id, "extension": extension, "title": "Export"});
+            assert_eq!(
+                suggestion(&db, request).await,
+                format!("{title} {letter}.{extension}")
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn archives_are_named_after_their_folder() {
+    let root = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open(root.path()).unwrap());
+    let folder = db.folder_save(None, "Demos: Herbst?").unwrap()["id"].clone();
+    for (folder, expected) in [
+        (folder, "Demos_ Herbst.zip"),
+        (json!(""), "Music Generator.zip"),
+        (json!("none"), "Music Generator.zip"),
+        (json!(null), "Music Generator.zip"),
+    ] {
+        let request =
+            json!({"kind": "zip", "folder": folder, "extension": "zip", "title": "Export"});
+        assert_eq!(suggestion(&db, request).await, expected);
+    }
 }
