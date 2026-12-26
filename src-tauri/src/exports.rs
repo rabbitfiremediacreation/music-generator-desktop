@@ -23,6 +23,8 @@ pub(crate) enum ExportSelection {
     Midi,
     /// The planned score of a Flash song as MIDI.
     ScoreMidi,
+    /// Text the user wrote or corrected in the app.
+    Text(String),
 }
 
 impl ExportSelection {
@@ -205,6 +207,12 @@ impl Database {
     }
 }
 
+fn write_text(destination: &Path, text: &str) -> Result<()> {
+    let temp = staging::StagedExport::new(destination)?;
+    std::fs::write(temp.path(), text)?;
+    temp.commit(destination)
+}
+
 fn ensure_midi_destination(destination: &Path) -> Result<()> {
     if !destination
         .extension()
@@ -351,6 +359,7 @@ pub(crate) async fn export_contents(
             sid.as_deref().ok_or_else(|| message("Missing song"))?,
             &destination,
         ),
+        ExportSelection::Text(text) => write_text(&destination, &text),
         ExportSelection::Zip(_) => {
             db.export_zip_sources(folder.as_deref().unwrap_or(""), &destination, &sources)
         }

@@ -335,6 +335,7 @@ pub fn run() {
             flash::commands::flash_cancel_rerender,
             flash::commands::flash_select_quality,
             flash::commands::flash_sections,
+            flash::commands::flash_chord_sheet,
             flash::commands::flash_continuation,
             flash::commands::flash_score_parts,
             flash::commands::flash_arrange_score,

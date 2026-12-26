@@ -292,6 +292,7 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Partitur als MIDI | siehe [Partitur als MIDI](#partitur-als-midi) |
 | Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
 | Songparts umstellen, wiederholen und entfernen | füllt das Formular vor, siehe [Songparts umstellen](#songparts-umstellen) |
+| Akkordblatt mit Liedtext | Labs, standardmäßig aus, siehe [Akkordblatt](#akkordblatt-labs) |
 | Anderer Stil, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
 | Ab einer Stelle neu | neues Ende als verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
@@ -497,6 +498,22 @@ Das Modell nimmt den ganzen Song neu auf. Auch unveränderte Abschnitte klingen 
 - **Liedtext:** Er folgt der neuen Reihenfolge, wenn seine Abschnitte wie `[Verse 1]` und `[Final Chorus]` in Art und Reihenfolge zur Partitur passen. Nur Intro, Zwischenspiel und Outro dürfen ohne Text sein. Ein `[Outro]` ohne eigenen Abschnitt in der Partitur gehört zum letzten Abschnitt. Es bleibt am Ende, solange dieser Abschnitt am Ende steht. In allen anderen Fällen bleibt der Text unverändert, und die App sagt das.
 
 Geprüft am 2026-12-19 mit der experimentellen Engine (4-bit) an einem Song: Aus Strophe, Refrain, Outro wurde Refrain, Strophe, Refrain, Outro. Verglichen wurden die Tonklassen der Partitur mit denen im Audio. Alle vier Abschnitte lagen innerhalb von 0,1 s an der geplanten Stelle, die Aufnahme dauerte 110,6 s statt geplanter 111 s. Ein Hörvergleich und weitere Songs fehlen.
+
+### Akkordblatt (Labs)
+
+Labs: Der Schalter **Akkordblatt mit Liedtext** unter **Einstellungen → Labs** ist standardmäßig aus. Eingeschaltet zeigen die Songdetails **Akkordblatt**, wenn der Song eine gespeicherte Partitur hat, die App sie lesen kann und Akkorde darin stehen. Bei anderen Songs fehlt der Knopf. Eine Erkennung aus dem Audio gibt es nicht, der [Versuch](issue-422/README.md) war dafür zu ungenau.
+
+Das Blatt ist einfacher Text mit fester Zeichenbreite: Kopf mit Titel, Tonart, Tempo und Taktart, darunter Akkordzeilen über den Textzeilen. Es zeigt die geplanten Akkorde mit den Namen aus der Partitur. Die Aufnahme kann davon abweichen.
+
+- **Zuordnung:** Die Partitur enthält keinen Liedtext. Die App ordnet die Abschnitte wie beim [Umstellen der Songparts](#songparts-umstellen) der Reihe nach über ihre Namen zu. Innerhalb eines Abschnitts verteilt sie die Takte gleichmäßig und in ganzen Takten auf die Textzeilen und setzt jeden Akkord nach seinem Anteil an der Zeilenlänge. Die Positionen sind deshalb ungefähr. Welche Silbe auf welchem Akkord liegt, weiß die App nicht.
+- **Abschnitte ohne Text** wie Intro und Zwischenspiel und alle Teile eines Instrumentals stehen taktweise da, etwa `| C | Am F | G | G |`. Klingt ein Akkord weiter, steht er auch im nächsten Takt. `N.C.` heißt kein Akkord.
+- **Passen die Abschnitte nicht zusammen,** verteilt die App nichts. Dann stehen die Akkorde des ganzen Songs taktweise über dem Abschnitt mit demselben Namen oder für sich. Hat der Liedtext gar keine Abschnittsnamen, steht er unter allen Akkorden.
+- **Korrigieren und speichern:** Der Text lässt sich frei bearbeiten. Die App speichert Korrekturen nicht, dafür gibt es **Als Textdatei speichern**. Beim Schließen des Blatts oder der App fragt sie nach, wenn Änderungen noch in keiner Textdatei stehen. Drucken zählt nicht als Speichern.
+- **Drucken:** Die App bricht die Seiten selbst um, mit 46 Zeilen zu 72 Zeichen. Das passt auf A4 und US Letter. Akkordzeile und Textzeile bleiben zusammen, eine Überschrift bleibt bei ihrer ersten Zeile. Zu lange Zeilen bricht sie mitsamt ihren Akkorden um.
+
+`window.print()` öffnet den Druckdialog des Systems. Unter macOS leitet Tauri den Aufruf an WebKit weiter. Dafür braucht das Fenster die Freigabe `core:webview:allow-print` und die App in der Sandbox das Recht `com.apple.security.print`. Unter Windows druckt WebView2, unter Linux WebKitGTK.
+
+Geprüft am 2026-12-26 mit der Browser-Vorschau: ein zweiseitiges Blatt als PDF, in einem WKWebView unter macOS 26.6 mit denselben Druckaufrufen wie in Tauri auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind der Druckdialog der gebauten App, Windows, Linux und ältere macOS-Versionen.
 
 ### Songs neu rechnen
 

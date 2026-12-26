@@ -1,0 +1,42 @@
+---
+title: Chord sheet to play along
+description: Turn a Flash song into a sheet with lyrics and chords, correct it and print it.
+draft: true
+sidebar:
+  order: 9
+  badge: "0.6.0"
+---
+
+The app turns a finished song made with **ACE Music v1 Flash** into a sheet with lyrics and chords. The feature is experimental and off by default.
+
+1. Under **Settings → Labs**, turn on **Chord sheet with lyrics** and click **Save**.
+2. Click the title of the song, then **Chord sheet**.
+3. Read through the sheet and correct it right in the text.
+4. Choose **Print** or **Save as text file**.
+
+If the button is missing, the song has no score, the app cannot read it, or it contains no chords. The app does not recognize chords from an audio file.
+
+## How to read the sheet
+
+```text
+[Intro]
+| C | Am F | G | G |
+
+[Verse]
+C      Am      F       G
+Evening settles on the rooftops
+```
+
+- **Chords above the lyrics** are placed approximately. The score says in which bar a chord starts, but not on which syllable. Move them with spaces.
+- **Chords between bars** stand for whole bars. The app shows sections without lyrics this way, such as intros and instrumentals.
+- **N.C.** means that no chord sounds here.
+
+If the sections in the lyrics do not match the score, the chords appear bar by bar above the sections, not above the single lines. It works best when your lyrics name sections such as `[Verse]` and `[Chorus]`.
+
+The chords come from the planned score. The recording can differ from it.
+
+## Keep your corrections
+
+The app does not remember your corrections. Save them as a text file before you close the sheet. If there are unsaved changes, the app asks before it closes. When you open the sheet again later, it is made anew from the score.
+
+Open the text file in a program with a fixed character width. Otherwise the chords no longer sit above the right words.

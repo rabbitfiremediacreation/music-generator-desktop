@@ -71,6 +71,33 @@ async fn export_writes_only_to_the_destination_chosen_in_the_native_dialog() {
     );
 }
 
+#[tokio::test]
+async fn a_corrected_chord_sheet_is_written_as_the_webview_sent_it() {
+    let root = tempfile::tempdir().unwrap();
+    let chosen = tempfile::tempdir().unwrap();
+    let (db, id) = library(root.path());
+    let destination = chosen.path().join("Sheet.txt");
+    std::fs::write(&destination, "older and much longer than the new sheet").unwrap();
+    let picked = destination.clone();
+    let sheet = "Am    G\nGrüße vom Meer\n";
+    export_with_dialog(
+        db,
+        root.path().into(),
+        request(json!({
+            "kind": "chord_sheet", "id": id, "extension": "txt", "title": "Save", "text": sheet,
+        })),
+        chosen.path(),
+        CancellationToken::new(),
+        move |dialog| {
+            assert!(dialog.default_path.ends_with("rain - Chords.txt"));
+            Some(picked)
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read_to_string(&destination).unwrap(), sheet);
+}
+
 #[test]
 fn export_requests_cannot_carry_a_destination() {
     let error = serde_json::from_value::<ExportRequest>(json!({

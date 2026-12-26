@@ -8,12 +8,14 @@ mod midi;
 mod notation;
 mod problem;
 mod reader;
+mod sheet;
 #[cfg(test)]
 mod tests;
 mod timeline;
 
 pub(crate) use arrange::{arrange, Part};
 pub(crate) use problem::Problem;
+pub(crate) use sheet::Sheet;
 pub(crate) use timeline::Position;
 
 /// Ticks of a whole note. A MIDI quarter note has 480 of them.

@@ -1,8 +1,14 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { confirm } from "@tauri-apps/plugin-dialog";
-import { useI18n } from "../i18n";
+import { useI18n } from "./i18n";
 
-export function useMixerDraftGuard() {
+/** Keys of the texts that ask before unsaved changes are lost. */
+export interface DraftTexts { title: string; question: string; discard: string }
+
+export type DraftGuard = ReturnType<typeof useDraftGuard>;
+
+/** Ask before an action would drop unsaved changes. `texts` has to be a constant. */
+export function useDraftGuard(texts: DraftTexts) {
   const { t } = useI18n();
   const dirty = useRef(false);
   const pending = useRef(false);
@@ -13,8 +19,8 @@ export function useMixerDraftGuard() {
     if (!dirty.current) return true;
     pending.current = true;
     try {
-      return await confirm(t("stem_discard_mix_confirm"), {
-        title: t("stem_unsaved"), kind: "warning", okLabel: t("stem_discard_mix"), cancelLabel: t("cancel"),
+      return await confirm(t(texts.question), {
+        title: t(texts.title), kind: "warning", okLabel: t(texts.discard), cancelLabel: t("cancel"),
       });
     } catch (error) {
       console.error(error);
@@ -22,7 +28,7 @@ export function useMixerDraftGuard() {
     } finally {
       pending.current = false;
     }
-  }, [t]);
+  }, [t, texts]);
 
   const leave = useCallback((action: (discarded: boolean) => void) => {
     if (pending.current) return;
@@ -30,5 +36,5 @@ export function useMixerDraftGuard() {
     else void confirmDiscard().then(accepted => { if (accepted) action(true); });
   }, [confirmDiscard]);
 
-  return { setDirty, confirmDiscard, leave };
+  return useMemo(() => ({ setDirty, confirmDiscard, leave }), [setDirty, confirmDiscard, leave]);
 }

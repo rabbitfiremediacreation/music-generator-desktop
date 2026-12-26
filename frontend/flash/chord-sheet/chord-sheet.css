@@ -1,0 +1,21 @@
+.chord-sheet-dialog { width: min(860px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+.chord-sheet-dialog h2 { margin: 0 0 4px; font-weight: 650; }
+.chord-sheet-text { width: 100%; height: min(60vh, 640px); margin: 10px 0 14px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow: auto; }
+.chord-sheet-dialog .submit { flex-wrap: wrap; gap: 8px; }
+.chord-sheet-print { display: none; }
+
+/* The pages bring their own margins, because WebKit before 18.2 ignores those of @page. */
+@media print {
+  @page { margin: 0; }
+  html:has(> body > .chord-sheet-print), body:has(> .chord-sheet-print) {
+    display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: #fff;
+  }
+  body:has(> .chord-sheet-print)::before, body:has(> .chord-sheet-print)::after,
+  body:has(> .chord-sheet-print) > :not(.chord-sheet-print) { display: none !important; }
+  .chord-sheet-print { display: block; }
+  .chord-sheet-print pre {
+    margin: 0; padding: 12mm 15mm 0; border: 0; background: #fff; color: #000;
+    font: 10.5pt/5mm Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre; break-after: page;
+  }
+  .chord-sheet-print pre:last-child { break-after: auto; }
+}

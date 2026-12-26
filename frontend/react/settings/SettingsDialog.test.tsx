@@ -60,6 +60,18 @@ it("turns on new lyrics in Labs only after showing that the results are experime
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_new_lyrics: true }));
 });
 
+it("turns on the chord sheet in Labs and says that the recording can differ", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_chord_sheet") });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(/^Experimental: the chords come from the planned score/)).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_chord_sheet: true }));
+});
+
 it("turns on LoRA training in Labs on macOS and says what is untested", async () => {
   render(view());
   await screen.findByRole("spinbutton");

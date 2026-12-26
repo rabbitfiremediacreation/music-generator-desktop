@@ -6,13 +6,17 @@ import { confirm } from "@tauri-apps/plugin-dialog";
 import { backend } from "../backend";
 import { desktopBranding } from "../build-branding";
 import { currentTitlebarDesign, subscribeTitlebarDesign } from "../titlebar-design";
+import { ChordSheetDialog, type OpenChordSheet } from "../flash/chord-sheet/ChordSheetDialog";
 import type { ModelSelection } from "../types";
 import { UiModeSwitch } from "../easy/UiModeSwitch";
 import type { UiMode } from "../easy/ui-mode";
 import { ComputeStatus } from "./ComputeStatus";
 import { ActivityStatus } from "./ActivityStatus";
 import { useI18n } from "./i18n";
-import { useMixerDraftGuard } from "./stems/useMixerDraftGuard";
+import { useDraftGuard } from "./useDraftGuard";
+
+const mixerDraft = { title: "stem_unsaved", question: "stem_discard_mix_confirm", discard: "stem_discard_mix" };
+const sheetDraft = { title: "chord_sheet", question: "chord_sheet_discard_confirm", discard: "chord_sheet_discard" };
 
 type StudioControls = { selection: ModelSelection | null; inert: boolean; uiMode: UiMode; onUiMode: (mode: UiMode) => void };
 const DesktopContext = createContext<{
@@ -21,22 +25,27 @@ const DesktopContext = createContext<{
   setStudioControls: (controls?: StudioControls) => void;
   setMixerDirty: (dirty: boolean) => void;
   leaveMixer: (action: (discarded: boolean) => void) => void;
+  openChordSheet: (sheet: OpenChordSheet) => void;
 } | null>(null);
 
 /** Keep the window chrome and native close handlers mounted during route failures. */
 export function DesktopFrame({ children }: { children: ReactNode }) {
   const flush = useRef<() => Promise<void>>(async () => {});
   const busy = useIsMutating({ predicate: mutation => ["setup", "models", "import"].includes(String(mutation.options.mutationKey?.[0])) }) > 0;
-  const { setDirty: setMixerDirty, confirmDiscard, leave: leaveMixer } = useMixerDraftGuard();
-  const { requestClose, closingAccepted } = useDesktop(busy, flush, confirmDiscard);
+  const { setDirty: setMixerDirty, confirmDiscard, leave: leaveMixer } = useDraftGuard(mixerDraft);
+  /** The sheet belongs to the window, so a changing library cannot take unsaved corrections away. */
+  const [chordSheet, openChordSheet] = useState<OpenChordSheet>(), sheet = useDraftGuard(sheetDraft);
+  const mayClose = useCallback(async () => await sheet.confirmDiscard() && await confirmDiscard(), [sheet, confirmDiscard]);
+  const { requestClose, closingAccepted } = useDesktop(busy, flush, mayClose);
   const [studioControls, setStudioControls] = useState<StudioControls>();
   const registerFlush = useCallback((next: () => Promise<void>) => { flush.current = next; }, []);
-  const value = useMemo(() => ({ closingAccepted, setStudioControls, registerFlush, setMixerDirty, leaveMixer }),
+  const value = useMemo(() => ({ closingAccepted, setStudioControls, registerFlush, setMixerDirty, leaveMixer, openChordSheet }),
     [closingAccepted, registerFlush, setMixerDirty, leaveMixer]);
   return <DesktopContext.Provider value={value}>
     <WindowBar onClose={requestClose} studioControls={studioControls}/>
     <div className="glow" aria-hidden="true"/>
     {children}
+    {chordSheet && <ChordSheetDialog {...chordSheet} draft={sheet} onClose={() => openChordSheet(undefined)} />}
   </DesktopContext.Provider>;
 }
 

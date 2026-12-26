@@ -1,4 +1,5 @@
 import { exportSong } from "../../exports";
+import { ChordSheetButton } from "../../flash/chord-sheet/ChordSheetButton";
 import { FlashRenditions } from "../../flash/FlashRenditions";
 import { FlashSongDetails } from "../../flash/FlashSongDetails";
 import { flashText } from "../../flash/messages";
@@ -45,6 +46,7 @@ export function SongDetails({ song, pane, onPane, onReuse, onMaster, change }: P
         {canVersion && toggle("version", labels.new_version)}
         {lyrics && toggle("lyrics", t(supplied ? "lyrics" : "show_lyrics"))}
         {score?.trim() && toggle("score", labels.score_group)}
+        {score?.trim() && <ChordSheetButton song={song} />}
         <button type="button" className="sek song-detail-toggle" onClick={onMaster}><SongIcon name="master" />{t("master_start")}</button>
         {result && toggle("info", labels.recording_details)}
       </div>
