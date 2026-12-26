@@ -187,6 +187,10 @@
 .stem-generate-form :is(.field, p) { margin: 0; }
 .stem-generate-form .stem-row { justify-content: flex-end; }
 .stem-generate-form textarea { resize: vertical; }
+.stem-voice-choice { align-items: flex-end; }
+.stem-voice-choice .field { flex: 1; }
+.stem-voice-consent { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.stem-voice-consent input { flex: none; width: auto; margin: 3px 0 0; }
 .mixer-layer-generation { display: flex; gap: 7px; align-items: center; }
 .mixer-layer-generation .stem-progress { min-width: 150px; margin: 0; }
 .mixer-layer-generation :is(p, progress) { margin: 0; }

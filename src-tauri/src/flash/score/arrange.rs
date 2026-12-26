@@ -67,6 +67,7 @@ impl Score {
             notes
                 .filter(|note| note.start < end && note.end > start)
                 .map(|note| Note {
+                    letter: note.letter,
                     pitch: note.pitch,
                     start: note.start.max(start) - start,
                     end: note.end.min(end) - start,

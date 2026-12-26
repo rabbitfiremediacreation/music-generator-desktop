@@ -62,7 +62,7 @@ async fn recordings_of_flash_train_no_other_model() {
     let lab = Lab::new(COMPLETE).await;
     let origin = Origin {
         model: Some(Selection::of_provider(crate::flash::PROVIDER.into())),
-        template: None,
+        ..Default::default()
     };
     let origin = serde_json::to_string(&origin).unwrap();
     lab.db()

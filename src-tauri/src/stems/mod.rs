@@ -16,6 +16,7 @@ mod removal;
 pub(crate) mod resample;
 pub mod source;
 pub(crate) mod spectral;
+pub mod voice;
 pub(crate) mod wave;
 
 #[cfg(test)]

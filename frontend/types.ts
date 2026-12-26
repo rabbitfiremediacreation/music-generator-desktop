@@ -21,12 +21,17 @@ export interface Settings {
   expert_mode: boolean;
   generate_cover_art?: boolean;
   labs_new_lyrics?: boolean;
+  labs_voices?: boolean;
   labs_older_gpus?: boolean;
   labs_flash_vulkan?: boolean;
   labs_acemusic_cpp?: boolean;
   labs_training?: boolean;
   labs_vst3?: boolean;
+  labs_debug_tools?: boolean;
+  labs_sound_effects?: boolean;
+  labs_rerecord?: boolean;
   labs_chord_sheet?: boolean;
+  labs_lead_sheet?: boolean;
   cover_art_supported?: boolean;
   cover_art_installed?: boolean;
   update_stream: UpdateStream;
@@ -56,7 +61,7 @@ export interface SongExtension {
   crossfade_ms?: number;
 }
 /** Model and recorded terms of the source recording, if it was not made with ACE-Step. Only the backend sets it. */
-export interface RemixOrigin { engine?: string; model_selection?: ModelSelection; output_usage?: unknown }
+export interface RemixOrigin { engine?: string; model_selection?: ModelSelection; output_usage?: unknown; score?: RemixOrigin }
 export interface ModelInferenceOptions {
   ace?: import("./ace-parameters").AceOptions;
   heartmula?: import("./heartmula-3b").HeartMuLa3BRequested;
@@ -92,6 +97,8 @@ export interface Yue2Options {
   cfg_scale?: number;
   peak_clip?: number;
   abc?: string;
+  /** The song whose score this recording follows. */
+  source_song_id?: string;
   abc_sampling?: Yue2Sampling;
   semantic_sampling?: Yue2Sampling;
 }
@@ -109,7 +116,7 @@ export interface Song {
   started_at?: string | null;
   status: "queued" | "running" | "done" | "error" | "cancelled"; message: string | null;
   title: string | null; caption: string; lyrics: string | null; seed: number;
-  params: Generation & { model_input?: string; lora_adapter?: LoraAdapter; generation_profile?: { provider?: string; model_revision?: string; capabilities?: Partial<ModelAbilities> } };
+  params: Generation & { model_input?: string; lora_adapter?: LoraAdapter; score_origin?: RemixOrigin; generation_profile?: { provider?: string; model_revision?: string; capabilities?: Partial<ModelAbilities> } };
   result_meta: Record<string, unknown> | null; file: string | null;
   engine?: string | null;
   output_kind?: OutputKind; audio_missing: boolean;
@@ -178,9 +185,10 @@ export interface Bootstrap {
   manifest: { version: number; base_url: string; models: Model[] };
 }
 export interface SetupRequest { lm: string; xl: boolean; models_dir: string; songs_dir: string }
-export interface DownloadProgress { file: string; phase: "downloading" | "verifying" | "installing"; downloaded: number; total: number; bytes_per_second: number }
+/** `file` names the current file. With several `files` it is only one of them. */
+export interface DownloadProgress { file: string; files: number; phase: "downloading" | "verifying" | "installing"; downloaded: number; total: number; bytes_per_second: number }
 
-export type SongPhase = "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
+export type SongPhase = "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "converting" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
 export type TrainingPhase = "training_prepare" | "training_cache" | "training_train";
 export interface JobProgress {
   job_id: string; sequence: number; phase: SongPhase | TrainingPhase;
@@ -221,6 +229,8 @@ export interface ModelAbilities {
   flash_options?: boolean;
   /** Retakes, score transposition and the live preview need the publisher's own service. */
   flash_service?: boolean;
+  /** Set while the Labs switch widens the sound effects model. */
+  sound_effects?: boolean;
   max_seed?: number;
   bars?: number[];
   output_kind?: OutputKind;
@@ -253,7 +263,8 @@ export interface CatalogProfile {
     /** Computers with less memory always run the engine with Low VRAM. */
     low_vram_below_ram_bytes: number;
   };
-  runtime: ProfileRuntimeComponent & { components?: ProfileRuntimeComponent[] };
+  /** `open_native` marks Open Native Engines (ONE), which run without Python and are preferred. */
+  runtime: ProfileRuntimeComponent & { components?: ProfileRuntimeComponent[]; open_native?: boolean };
   usage: { model_use: string; redistribution: string; outputs: string; policy_url?: string; noncommercial_evaluation?: boolean };
   platforms: ProfilePlatform[];
   evaluation_platforms?: ProfilePlatform[];
@@ -366,18 +377,26 @@ export interface ModelCatalog {
   profiles?: CatalogProfile[];
   providers: { id: string; name: string; status: "available" | "planned" | "preview"; adapter: string | null; source: string }[];
   ace_step_available?: boolean;
+  /** The downloadable package with the ACE-Step engine. Missing if the app offers none. */
+  ace_step_package?: string | null;
   ace_step_update_available?: boolean;
   selection: ModelSelection; hardware: Bootstrap["hardware"]; free_bytes: number | null;
   model_profiles?: Record<string, ModelSelection>;
   models_dir: string; busy: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_chord_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
+export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_voices" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_debug_tools" | "labs_sound_effects" | "labs_rerecord" | "labs_chord_sheet" | "labs_lead_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
 
-/** A sheet broken into pages, with every line as parts that start at a column. */
-export interface SheetPdf { title: string; notice: TextRun[]; pages: TextRun[][][] }
+/** A line of sheet music. Its shapes are outlines as SVG path data with a matrix, and its lengths count in units of its width. */
+export interface Staff {
+  width: number; height: number;
+  shapes: { path: string; matrix: number[] }[];
+  texts: { line: TextRun[]; x: number; y: number; size: number; centred: boolean }[];
+}
+/** A sheet broken into pages, with every line of text as parts that start at a column. */
+export interface SheetPdf { title: string; notice: TextRun[]; pages: { lines: TextRun[][]; staves?: Staff[] }[] }
 /** Export content and dialog labels; the destination is chosen in the backend's native dialog. */
-export interface ExportRequest { kind: "audio" | "midi" | "score_midi" | "chord_sheet" | "lyrics" | "zip"; id: string | null; folder: string | null; extension: string; title: string; format?: AudioFormat; sheet?: SheetPdf }
+export interface ExportRequest { kind: "audio" | "midi" | "score_midi" | "chord_sheet" | "lead_sheet" | "lyrics" | "zip"; id: string | null; folder: string | null; extension: string; title: string; format?: AudioFormat; sheet?: SheetPdf }
 export interface ImportRequest { root: string; songs_source: string | null; songs_dir: string; allow_partial: boolean }
 export interface MissingAudio { id: string; title: string; file: string | null }
 export interface ImportIssue { code: string; path: string }

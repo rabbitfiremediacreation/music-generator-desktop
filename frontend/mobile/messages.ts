@@ -55,14 +55,14 @@ export const messages = { de, en };
 export const generationPhases: Record<Language, Record<SongPhase, string>> = {
   en: {
     starting: "Starting", loading: "Loading model", generation: "Generating music", planning: "Score planning",
-    lm: "Preparing music", synth: "Synthesizing", dit: "Generating audio", vae: "Decoding audio",
+    lm: "Preparing music", synth: "Synthesizing", dit: "Generating audio", vae: "Decoding audio", converting: "Converting voice",
     saving: "Saving audio", saving_midi: "Saving MIDI", title: "Creating title", title_download: "Downloading title model",
     cover_art: "Generating cover art",
     complete: "Song ready",
   },
   de: {
     starting: "Wird gestartet", loading: "Modell wird geladen", generation: "Musik wird generiert", planning: "Partiturplanung",
-    lm: "Musik wird vorbereitet", synth: "Synthese läuft", dit: "Audio wird erzeugt", vae: "Audio wird dekodiert",
+    lm: "Musik wird vorbereitet", synth: "Synthese läuft", dit: "Audio wird erzeugt", vae: "Audio wird dekodiert", converting: "Stimme wird umgewandelt",
     saving: "Audio wird gespeichert", saving_midi: "MIDI wird gespeichert", title: "Titel wird erstellt", title_download: "Titelmodell wird geladen",
     cover_art: "Cover-Art wird erzeugt",
     complete: "Song fertig",

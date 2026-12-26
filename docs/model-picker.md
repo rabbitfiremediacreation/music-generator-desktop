@@ -10,7 +10,7 @@ The additional downloader dialog uses a split catalog and detail view. Search an
 
 **Hardware test in setup wizard…** on the settings models page opens the full setup flow for storage locations, model downloads and a function test. Completing the wizard activates a recommended Standard or XL starter profile; use the settings models page for regular model changes.
 
-Install the engine you need under **Settings → Models → Engines**, then open **Settings → Models → Music generation → Add model**. The Creator and model picker only offer profiles whose engine is installed. If the engine of the selected model is outdated, a hint below the drop-down leads to its [update](desktop.md#settings-and-remote-access). Cached weights can still be managed from the installed-model inventory.
+Install the engine you need under **Settings → Models → Engines**, then open **Settings → Models → Music generation → Add model**. The Creator only offers profiles whose engine is installed. The picker also lists profiles whose engine the app can install (`engine_package`, `ace_step_package`). One click then installs the engine and downloads the model, using the same `EasyInstall` as Easy. For ACE-Step on Windows it also installs a missing CUDA runtime in between. Models with manual acquisition get only their engine this way. Engines marked `runtime.open_native` in the catalog belong to Open Native Engines (ONE) and run without Python. They carry a **ONE** badge and are recommended instead of other engines for the same model. An installed or selected engine is never replaced. If the engine of the selected model is outdated, a hint below the drop-down leads to its [update](desktop.md#settings-and-remote-access). Cached weights can still be managed from the installed-model inventory.
 
 ## Simple selection and Expert Mode
 
@@ -142,7 +142,7 @@ Expert Mode offers the MindMuse Q8_0 package alongside the original F32 files un
 
 ## Additional audio.cpp 0.9.5 packages
 
-Stable Audio 3 Small Music and Medium accept the original safetensors imports or their complete F16 and Q8_0 GGUF packages. Small SFX uses those GGUFs for sound-effect prompts, with a 5–10 second range in the app. All Stable Audio profiles retain the manual import flow and link to the original download terms. Use the exact file listed under **Required files**. The app passes that verified file to the runner, including when both formats exist in the same directory.
+Stable Audio 3 Small Music and Medium accept the original safetensors imports or their complete F16 and Q8_0 GGUF packages. Small SFX uses those GGUFs for sound-effect prompts, with a 5–10 second range in the app. The Labs switch **Sound effects from 1 to 60 seconds** widens this range on every platform and adds a **Create sound effect** button below the model choice. Below 5 seconds the app renders 1 second more and cuts the sound, because the model falls silent shortly before the end. [Length measurements](qa/stable-audio-3.md#small-sfx-lengths) All Stable Audio profiles retain the manual import flow and link to the original download terms. Use the exact file listed under **Required files**. The app passes that verified file to the runner, including when both formats exist in the same directory.
 
 MuLaCover offers its F16 and Q8_0 GGUF packages under the same noncommercial model terms. Both remain separate local files and keep separate provenance on generated songs.
 

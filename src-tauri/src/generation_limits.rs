@@ -19,6 +19,7 @@ pub(crate) fn supports_extended_duration(capabilities: &GenerationCapabilities) 
         && capabilities.bars.is_none()
         && !capabilities.reference_audio
         && !capabilities.flash_options
+        && !capabilities.sound_effects
         && capabilities.min_duration < capabilities.max_duration
         && capabilities.max_duration >= 30
 }

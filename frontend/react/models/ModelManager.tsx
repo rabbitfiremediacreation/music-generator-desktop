@@ -1,8 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useMutationState } from "@tanstack/react-query";
 import { backend } from "../../backend";
 import { profileKey } from "../../creator-models";
 import { modelErrorText } from "../../expert-mode";
-import { profile } from "../../model-options";
+import { EasyInstall } from "../../easy/EasyInstall";
+import { easyModel, type EasyModel } from "../../easy/models";
+import { easyInstallKey } from "../../easy/useEasyInstall";
+import { needsEngine, profile } from "../../model-options";
 import { profileUnavailableText } from "../../model-unavailable";
 import { FlashSetup } from "../../flash/FlashSetup";
 import { needsFlashRuntime, needsFlashSetup, recommendedFlashVariant } from "../../flash/profile";
@@ -52,7 +56,9 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
   const flashPending = needsFlashSetup(metadata);
   const withRuntime = flashPending && needsFlashRuntime(metadata);
   const flash = useFlashSetup({ enabled: flashPending, withRuntime, onReady: () => state.apply(false) });
-  const busy = state.busy || flash.setup.isPending;
+  const installs = useMutationState({ filters: { mutationKey: easyInstallKey, status: "pending" }, select: mutation => mutation.state.variables as EasyModel | undefined });
+  const withEngine = !!catalog && !!draft && (needsEngine(catalog, draft) || installs.some(model => model?.value === profileKey(draft)));
+  const busy = state.busy || flash.setup.isPending || installs.length > 0;
   const downloadBusy = state.busy && !state.adopt.isPending;
   const formerStarter = !!catalog && !!draft && !metadata && !catalog.expert_mode && !!selected?.allowed &&
     !catalog.recommended_profiles.some(item => profileKey(item) === profileKey(draft));
@@ -60,7 +66,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
   const manual = metadata?.acquisition === "manual";
   const yue2 = metadata?.selection.provider === "yue2";
   const evaluation = metadata?.usage.noncommercial_evaluation;
-  const canInstall = metadata?.available ?? (catalog?.providers.some(provider => provider.id === draft?.provider && provider.status === "available") || false);
+  const canInstall = withEngine || (metadata?.available ?? (catalog?.providers.some(provider => provider.id === draft?.provider && provider.status === "available") || false));
   const verifyOnly = manual && !canInstall;
   const canApply = canInstall || verifyOnly;
   const existing = catalog && draft && catalog.selection.provider === draft.provider && catalog.selection.synthesis === draft.synthesis && catalog.selection.language === draft.language;
@@ -92,23 +98,25 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
     <div className="model-download-footer">
       <dl className="model-requirements">
         {selected.complete && <div><dt>{t("picker_memory")}</dt><dd>{bytes(selected.memory)}</dd></div>}
-        {(canInstall || flashPending) && !manual && selected.download > 0 && <>
+        {(canInstall || flashPending) && !withEngine && !manual && selected.download > 0 && <>
           <div><dt>{t("picker_download")}</dt><dd>{bytes(selected.download)}</dd></div>
           <div><dt>{t("browser_free_space")}</dt><dd>{catalog.free_bytes === null ? "—" : bytes(catalog.free_bytes)}</dd></div>
         </>}
       </dl>
-      {canApply && !flashPending && <div className="model-download-actions">
+      {withEngine && <EasyInstall key={profileKey(draft)} model={easyModel(catalog, draft)} catalog={catalog} licenseId={showLicense ? licenseId : undefined}
+        disabled={disabled || state.busy || !selected.allowed || !selected.compatible} onReady={next => { onUse(next, selectionRevision); state.setMessage("picker_selected"); }} />}
+      {canApply && !flashPending && !withEngine && <div className="model-download-actions">
         {downloadBusy && <button type="button" className="sek" disabled={state.cancel.isPending} onClick={() => state.cancel.mutate()}>{t(manual ? "provider_cancel_verification" : "picker_cancel_download")}</button>}
         <button type="button" className="aktion" aria-describedby={showLicense ? licenseId : undefined} disabled={blocked} onClick={() => state.apply(verifyOnly)}>
           {!manual && selected.download > 0 && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>}
           {t(actionLabel)}
         </button>
       </div>}
-      {flashPending && <FlashSetup flash={flash} modelBytes={selected.download} modelSpaceLow={spaceLow} disabled={disabled || busy || !selected.allowed}
+      {flashPending && !withEngine && <FlashSetup flash={flash} modelBytes={selected.download} modelSpaceLow={spaceLow} disabled={disabled || busy || !selected.allowed}
         withRuntime={withRuntime} recommended={withRuntime ? recommendedFlashVariant(catalog) : undefined} />}
     </div>
-    {canApply && !flashPending && <>
-      {!verifyOnly && selected.allowed && !selected.compatible && <p className="setup-error">{t("picker_low_ram")}</p>}
+    {canApply && !flashPending && !verifyOnly && selected.allowed && !selected.compatible && <p className="setup-error">{t("picker_low_ram")}</p>}
+    {canApply && !flashPending && !withEngine && <>
       {spaceLow && <p className="setup-error">{t("browser_space_low")}</p>}
       <ModelDownloadProgress busy={downloadBusy} message={state.message === "picker_selected" || state.message === "provider_import_verified" ? t(state.message) : state.message} />
       {failure && <p className="setup-error" role="alert">{modelErrorText(failure, t)}</p>}
@@ -124,7 +132,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
           ? t("clip_duration_hint", metadata.capabilities.bars.join(" / "), metadata.capabilities.max_duration)
           : `${t(yue2 ? "provider_duration_limit" : metadata.capabilities.reference_audio ? "mulacover_maximum_duration" : "length")} · ${t("provider_duration_hint", metadata.capabilities.min_duration, metadata.capabilities.max_duration)}`}</p>
         {metadata.runtime_note && <p className="small" role="note">{t(metadata.runtime_note)}</p>}
-        {!metadata.available && !flashPending && <p className="setup-error" role="status">{profileUnavailableText(metadata, t, bytes)}</p>}
+        {!metadata.available && !flashPending && !withEngine && <p className="setup-error" role="status">{profileUnavailableText(metadata, t, bytes)}</p>}
       </>}
       <section className="model-download-card" aria-label={t("browser_download_options")}>
         <h5>{t("browser_download_options")}</h5>

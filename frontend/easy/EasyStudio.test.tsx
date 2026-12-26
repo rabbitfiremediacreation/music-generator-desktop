@@ -203,10 +203,8 @@ it("shows one progress for all files and keeps the model choice locked while it 
   await waitFor(() => expect(download.disabled).toBe(false));
   fireEvent.click(download);
   const bar = await form.findByRole<HTMLProgressElement>("progressbar", { name: t("picker_download") });
-  const report = (file: string, downloaded: number) => act(() => handlers.get("model-download-progress")!.forEach(handler =>
-    handler({ payload: { file, phase: "downloading", downloaded, total: 1024 ** 3, bytes_per_second: 0 } })));
-  report("one.gguf", 1024 ** 2);
-  report("two.gguf", 2 * 1024 ** 2);
-  expect(bar.value).toBe(3 * 1024 ** 2);
+  act(() => handlers.get("model-download-progress")!.forEach(handler =>
+    handler({ payload: { file: "one.gguf", files: 2, phase: "downloading", downloaded: 3 * 1024 ** 2, total: 1024 ** 3, bytes_per_second: 0 } })));
+  await waitFor(() => expect(bar.value).toBe(3 * 1024 ** 2));
   expect(form.getByRole<HTMLSelectElement>("combobox", { name: t("easy_model") }).disabled).toBe(true);
 });

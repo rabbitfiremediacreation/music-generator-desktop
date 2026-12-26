@@ -23,6 +23,9 @@ const en = {
   recommended_for_ram: (ram: string) => `Fits your RAM (${ram}).`,
   recommended_for_vram: (vram: string, ram: string) => `Fits your graphics memory (${vram}) and RAM (${ram}).`,
   recommended_smallest: "The smallest choice, because no dedicated graphics memory for computing was found.",
+  without_python: "without Python",
+  engine_missing_short: "engine missing",
+  engine_before_import: "Install the engine first. Then you can import the model files.",
 };
 
 export const modelGuidanceTranslations: Record<Language, typeof en> = {
@@ -49,6 +52,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `Passt zu deinem Arbeitsspeicher (${ram}).`,
     recommended_for_vram: (vram, ram) => `Passt zu deinem Grafikspeicher (${vram}) und Arbeitsspeicher (${ram}).`,
     recommended_smallest: "Kleinste Auswahl, weil kein eigener Grafikspeicher zum Rechnen gefunden wurde.",
+    without_python: "ohne Python",
+    engine_missing_short: "Engine fehlt",
+    engine_before_import: "Installiere zuerst die Engine. Danach kannst du die Modelldateien übernehmen.",
   },
   es: {
     settings_description_models: "Convierte tu idea en una canción. Basta con un modelo musical.",
@@ -72,6 +78,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `Se ajusta a tu RAM (${ram}).`,
     recommended_for_vram: (vram, ram) => `Se ajusta a tu memoria gráfica (${vram}) y a tu RAM (${ram}).`,
     recommended_smallest: "La opción más pequeña, porque no se encontró memoria gráfica dedicada para el cálculo.",
+    without_python: "sin Python",
+    engine_missing_short: "falta el motor",
+    engine_before_import: "Instala primero el motor. Después podrás importar los archivos del modelo.",
   },
   fr: {
     settings_description_models: "Transforme votre idée en morceau. Un seul modèle musical suffit.",
@@ -95,6 +104,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `Convient à votre RAM (${ram}).`,
     recommended_for_vram: (vram, ram) => `Convient à votre mémoire graphique (${vram}) et à votre RAM (${ram}).`,
     recommended_smallest: "Le plus petit choix, car aucune mémoire graphique dédiée au calcul n’a été trouvée.",
+    without_python: "sans Python",
+    engine_missing_short: "moteur manquant",
+    engine_before_import: "Installez d’abord le moteur. Vous pourrez ensuite importer les fichiers du modèle.",
   },
   it: {
     settings_description_models: "Trasforma la tua idea in un brano. Basta un solo modello musicale.",
@@ -118,6 +130,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `Adatto alla tua RAM (${ram}).`,
     recommended_for_vram: (vram, ram) => `Adatto alla tua memoria grafica (${vram}) e alla tua RAM (${ram}).`,
     recommended_smallest: "La scelta più piccola, perché non è stata trovata memoria grafica dedicata per il calcolo.",
+    without_python: "senza Python",
+    engine_missing_short: "motore mancante",
+    engine_before_import: "Installa prima il motore. Poi potrai importare i file del modello.",
   },
   pt: {
     settings_description_models: "Transforma a tua ideia numa música. Basta um modelo musical.",
@@ -141,6 +156,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `Adequado à tua RAM (${ram}).`,
     recommended_for_vram: (vram, ram) => `Adequado à tua memória gráfica (${vram}) e à tua RAM (${ram}).`,
     recommended_smallest: "A opção mais pequena, porque não foi encontrada memória gráfica dedicada para o cálculo.",
+    without_python: "sem Python",
+    engine_missing_short: "motor em falta",
+    engine_before_import: "Instale primeiro o motor. Depois pode importar os ficheiros do modelo.",
   },
   tr: {
     settings_description_models: "Fikrinizi şarkıya dönüştürür. Tek bir müzik modeli yeterlidir.",
@@ -164,6 +182,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `RAM’inize uygun (${ram}).`,
     recommended_for_vram: (vram, ram) => `Grafik belleğinize (${vram}) ve RAM’inize (${ram}) uygun.`,
     recommended_smallest: "Hesaplama için ayrılmış grafik belleği bulunamadığından en küçük seçenek.",
+    without_python: "Python gerekmez",
+    engine_missing_short: "motor eksik",
+    engine_before_import: "Önce motoru kurun. Ardından model dosyalarını içe aktarabilirsiniz.",
   },
   pl: {
     settings_description_models: "Zamienia twój pomysł w utwór. Wystarczy jeden model muzyczny.",
@@ -187,6 +208,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `Pasuje do twojej pamięci RAM (${ram}).`,
     recommended_for_vram: (vram, ram) => `Pasuje do twojej pamięci graficznej (${vram}) i pamięci RAM (${ram}).`,
     recommended_smallest: "Najmniejszy wybór, ponieważ nie znaleziono dedykowanej pamięci graficznej do obliczeń.",
+    without_python: "bez Pythona",
+    engine_missing_short: "brak silnika",
+    engine_before_import: "Najpierw zainstaluj silnik. Potem możesz zaimportować pliki modelu.",
   },
   ru: {
     settings_description_models: "Превращает вашу идею в песню. Достаточно одной музыкальной модели.",
@@ -210,6 +234,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `Подходит для вашего объёма ОЗУ (${ram}).`,
     recommended_for_vram: (vram, ram) => `Подходит для вашего объёма видеопамяти (${vram}) и ОЗУ (${ram}).`,
     recommended_smallest: "Самый маленький вариант, так как выделенная видеопамять для вычислений не найдена.",
+    without_python: "без Python",
+    engine_missing_short: "нет движка",
+    engine_before_import: "Сначала установите движок. Затем можно импортировать файлы модели.",
   },
   uk: {
     settings_description_models: "Перетворює вашу ідею на пісню. Достатньо однієї музичної моделі.",
@@ -233,6 +260,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `Підходить для вашого обсягу оперативної пам’яті (${ram}).`,
     recommended_for_vram: (vram, ram) => `Підходить для вашого обсягу відеопам’яті (${vram}) та оперативної пам’яті (${ram}).`,
     recommended_smallest: "Найменший варіант, оскільки виділену відеопам’ять для обчислень не знайдено.",
+    without_python: "без Python",
+    engine_missing_short: "немає рушія",
+    engine_before_import: "Спочатку встановіть рушій. Потім можна імпортувати файли моделі.",
   },
   ja: {
     settings_description_models: "アイデアを曲にします。音楽モデルは 1 つで十分です。",
@@ -256,6 +286,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `お使いの RAM（${ram}）に適しています。`,
     recommended_for_vram: (vram, ram) => `お使いのグラフィックスメモリ（${vram}）と RAM（${ram}）に適しています。`,
     recommended_smallest: "計算に使える専用グラフィックスメモリが見つからないため、最小の選択肢です。",
+    without_python: "Python不要",
+    engine_missing_short: "エンジン未導入",
+    engine_before_import: "先にエンジンをインストールしてください。その後、モデルファイルを取り込めます。",
   },
   zh: {
     settings_description_models: "把你的想法变成歌曲。一个音乐模型就够了。",
@@ -279,6 +312,9 @@ export const modelGuidanceTranslations: Record<Language, typeof en> = {
     recommended_for_ram: ram => `适合你的内存（${ram}）。`,
     recommended_for_vram: (vram, ram) => `适合你的显存（${vram}）和内存（${ram}）。`,
     recommended_smallest: "这是最小的选择，因为未找到可用于计算的独立显存。",
+    without_python: "无需 Python",
+    engine_missing_short: "缺少引擎",
+    engine_before_import: "请先安装引擎，然后即可导入模型文件。",
   },
 };
 for (const [language, messages] of Object.entries(modelGuidanceTranslations)) Object.assign(I18N[language as Language], messages);
