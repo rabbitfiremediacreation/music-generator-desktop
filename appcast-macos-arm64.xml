@@ -5,19 +5,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.1</title>
-      <sparkle:version>824</sparkle:version>
+      <sparkle:version>834</sparkle:version>
       <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-814</h2>
+      <description><![CDATA[<h2>Changes since develop-824</h2>
 <ul>
-<li>Labs: LoRA-Training auch für ACE-Step 1.5 XL-SFT (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/584">#584</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/329">#329 ACE-Step 1.5 Standard und XL lokal mit eigenen Songs trainieren</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/325">#325 Lokales LoRA-Training für Musikmodelle mit eigenen Daten anbieten</a></li>
-<li>Videoseite mit Themen und Tutorials (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/585">#585</a>)</li>
+<li>Mixer: Gesangsspuren verstimmen (Detune) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/596">#596</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/371">#371 Mixer: Vocal-Spur leicht verstimmen (Detune)</a></li>
+<li>Songtitel und Version in allen Exportnamen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/597">#597</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/380">#380 Lesbare Dateinamen aus dem Songtitel anbieten</a></li>
+<li>LoRAs mit ACE-Step in Q4, Q5 und Q6 lassen die Engine nicht mehr abstürzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/600">#600</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598">#598 ACE-Step auf dem Mac: Absturz mit LoRA bei Q4_K_M, Q5_K_M und Q6_K</a></li>
+<li>Easy-Modus mit schlankem Erststart (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/599">#599</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/b594067910cfc85cdeed9f305c5a3054b135ce3a...d4a838f7e6d2cdfb58d4200fb1da29b41d77854d">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-824/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="acVhYB1X4d/1mbH89Ho+1rEmyKXMgpg9NhL0qoAFx+gWJlwZr0ebq0Y8uEbZ2TPZ7xvlLRmzkSqK79H7v+66DA==" length="55442937" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/d4a838f7e6d2cdfb58d4200fb1da29b41d77854d...dd169aabcf02ff8b22b6f7d430c234ea301efd32">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-834/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="u7EUENpXELTg//v/GzIo8DckZtSR3p+ZS//wjFJGo+zAdhFXfYvKV65vM0Y+KZ9pInxTZ23d+UfpCU36ifILBQ==" length="55479303" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: doxiKVRdgYM4Vlr3ELkMu3s5ORynqQmJYfo3NLi/2OHSdBS1lt5L68U9+BhQm5ZGuO+nRKxThIi2dDJtlD7XAg==
-length: 1947
+edSignature: LfZIUK/YUC0a6mKx4oZRdA7Din8Lk3Pyx0nGwGIWFqK0VoVXPAFKeKCSCXWG5or0+4q5tdropdw4rKyPcr6ODw==
+length: 2397
 -->
