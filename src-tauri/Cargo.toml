@@ -60,7 +60,7 @@ schemars = "1"
 vst3-host-client = { path = "../engines/vst3-host/client" }
 jsonschema = { version = "0.46", default-features = false }
 lofty = "0.24.0"
-symphonia = { version = "0.6.1", default-features = false, features = ["flac", "isomp4", "aac", "alac", "ogg", "vorbis"] }
+symphonia = { version = "0.6.1", default-features = false, features = ["flac", "isomp4", "aac", "alac", "ogg", "vorbis", "aiff", "pcm"] }
 png = "0.18"
 half = "2.7.1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

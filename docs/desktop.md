@@ -318,9 +318,11 @@ Den Dateinamen schlägt das Backend vor (`exports/names.rs`). Einzelexporte hei�
 
 Auf macOS sind diese Pfade nur Vorschläge, keine Zugriffsberechtigungen. Ein externer Ordner muss bei Bedarf über **Auswählen…** freigegeben werden. Zielordner erhalten weiterhin persistente Sandbox-Bookmarks; Importquellen und zur Analyse ausgewählte Audiodateien benötigen nur die aktuelle Sitzungsfreigabe. Ein verlorener Bookmark erfordert erneute native Auswahl.
 
-Klick, Enter und Leertaste auf das Upload-Logo öffnen einen nativen Audio-Dateidialog für WAV, MP3, FLAC, M4A und OGG. Rust liest ausschließlich dessen bestätigte Datei und begrenzt sie auf 60 MiB, bevor sie denselben Analyseablauf wie Drag-and-drop und Mikrofonaufnahmen durchläuft.
+Klick, Enter und Leertaste auf das Upload-Logo öffnen einen nativen Audio-Dateidialog für WAV, MP3, FLAC, M4A, OGG und AIFF (`.aif`, `.aiff`). Rust liest ausschließlich dessen bestätigte Datei und begrenzt sie auf 60 MiB, bevor sie denselben Analyseablauf wie Drag-and-drop und Mikrofonaufnahmen durchläuft.
 
-ace-server liest nur WAV und MP3. Diese Dateien gehen unverändert an die Engine. FLAC, M4A (AAC-LC oder ALAC) und Ogg Vorbis wandelt Rust vorher im Speicher in ein WAV mit 16 Bit, ohne externe Programme und ohne temporäre Dateien. Abtastrate sowie Mono oder Stereo bleiben erhalten, bei mehr Kanälen zählen wie in der Engine nur die ersten beiden. Das dekodierte Audio darf höchstens 128 MiB belegen, das sind gut elf Minuten Stereo bei 48 kHz. Über die Ablehnung entscheidet der Codec und nicht die Dateiendung: Opus, AC-3 oder AAC-ELD lehnt die App ab, bevor die Engine startet.
+ace-server liest nur WAV und MP3. Diese Dateien gehen unverändert an die Engine. FLAC, M4A (AAC-LC oder ALAC), Ogg Vorbis und AIFF wandelt Rust vorher im Speicher in ein WAV mit 16 Bit, ohne externe Programme und ohne temporäre Dateien. Abtastrate sowie Mono oder Stereo bleiben erhalten, bei mehr Kanälen zählen wie in der Engine nur die ersten beiden. Das dekodierte Audio darf höchstens 128 MiB belegen, das sind gut elf Minuten Stereo bei 48 kHz. Über die Ablehnung entscheidet der Codec und nicht die Dateiendung: Opus, AC-3 oder AAC-ELD lehnt die App ab, bevor die Engine startet. Bei AIFF liest sie unkomprimiertes PCM, auch als AIFC mit `sowt`. Komprimiertes AIFC wie IMA 4:1 lehnt sie ab.
+
+AIFF gilt nur für die Analyse und steht deshalb in `ANALYSIS_EXTENSIONS` statt in `AUDIO_EXTENSIONS`. Spurtrennung, LoRA-Training und eigene Mastering-Kurven nehmen es nicht an.
 
 ## Windows window placement (#89)
 
