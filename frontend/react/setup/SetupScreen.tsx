@@ -34,7 +34,8 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
   const previousStep = useRef(step);
   const bytes = (value: number) => `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / 1024 ** 3)} GiB`;
   const errorText = (value: unknown) => pathErrorText(modelErrorText(value, t));
-  const result = setup.data, busy = setup.isPending || state.cuda.operation.isPending;
+  const cudaBusy = !simple && state.cuda.operation.isPending;
+  const result = setup.data, busy = setup.isPending || cudaBusy;
   const cancelled = setup.error !== null && (setup.error instanceof Error ? setup.error.message : String(setup.error)) === "Operation cancelled";
   useEffect(() => { if (result) enter.current?.focus(); }, [result]);
   useEffect(() => {
@@ -50,9 +51,9 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
     } catch (failure) { setError(failure); }
   }
   const models = [...bootstrap.manifest.models.filter(model => model.kind === "required" || model.kind === request.lm || (model.kind === "xl" && request.xl)), bootstrap.title_model];
-  const activeProgress = state.cuda.operation.isPending ? state.cuda.progress : progress;
-  const activeStage = state.cuda.operation.isPending ? state.cuda.stage : stage;
-  const progressText = state.cuda.operation.isPending ? activeStage ? t(activeStage === "installing" ? "cuda_installing" : "cuda_checking") : activeProgress ? `${t("cuda_downloading")} ${activeProgress.file} · ${bytes(activeProgress.downloaded)} / ${bytes(activeProgress.total)}` : t(state.cuda.operation.variables ? "cuda_downloading" : "cuda_checking") : stage ? t(stage === "starting" ? "desktop_starting" : stage === "testing" ? "desktop_testing" : "desktop_cpu_fallback") : progress
+  const activeProgress = cudaBusy ? state.cuda.progress : progress;
+  const activeStage = cudaBusy ? state.cuda.stage : stage;
+  const progressText = cudaBusy ? activeStage ? t(activeStage === "installing" ? "cuda_installing" : "cuda_checking") : activeProgress ? `${t("cuda_downloading")} ${activeProgress.file} · ${bytes(activeProgress.downloaded)} / ${bytes(activeProgress.total)}` : t(state.cuda.operation.variables ? "cuda_downloading" : "cuda_checking") : stage ? t(stage === "starting" ? "desktop_starting" : stage === "testing" ? "desktop_testing" : "desktop_cpu_fallback") : progress
     ? progress.phase === "installing" ? t("engine_installing") : `${t(`desktop_${progress.phase}`)} ${progress.file} · ${bytes(progress.downloaded)} / ${bytes(progress.total)}${progress.bytes_per_second ? ` · ${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(progress.bytes_per_second / 1024 ** 2)} MiB/s` : ""}` : t("desktop_checking");
   function startEasy() {
     setError(null);
@@ -91,6 +92,7 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
         {!simple && <PhoneAccessField provider={bootstrap.settings.model_provider} />}
         <fieldset id="setupFields" disabled={busy} aria-labelledby="setupStepHeading">
           {step === 1 && <div className="setup-library">
+            {simple && !state.policy.isPending && <CudaSetup state={state.cuda} hardware={bootstrap.hardware} policy={state.policy.data} disabled={busy} problemsOnly />}
             <div className="setup-paths">
               {(["songs_dir", "models_dir"] as const).map(field => <div className="field" key={field}>
                 <label className="lbl" htmlFor={`setup-${field}`}>{t(field === "models_dir" ? "desktop_models_folder" : "songs_dir")}</label>
