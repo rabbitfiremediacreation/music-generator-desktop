@@ -3,8 +3,8 @@ title: Notenblatt der Gesangsstimme
 description: Die Gesangsstimme eines Flash-Songs als Noten mit Akkorden ansehen, drucken und als PDF speichern.
 draft: true
 sidebar:
-  order: 10
-  badge: "0.6.0"
+  order: 11
+  badge: "0.5.1"
 ---
 
 Die App zeigt die Gesangsstimme eines Songs mit **ACE Music v1 Flash** als Noten: Tonhöhen, Tonlängen und Akkorde. Die Funktion ist experimentell und standardmäßig aus.

@@ -4,10 +4,10 @@ title: Record songs again with the other model
 description: Record the score of an ACE Music v1 Flash song again with YuE2, and the other way round.
 sidebar:
   order: 8
-  badge: "0.6.0"
+  badge: "0.5.1"
 ---
 
-<!-- For 0.6.0: belongs in flash.md as a section, after the one about working with the score. -->
+<!-- For 0.5.1: belongs in flash.md as a section, after the one about working with the score. -->
 
 **ACE Music v1 Flash** and **YuE2** can read the same score. This Labs feature records a finished song again with the other model. Turn it on under **Settings → Labs → Record songs again with the other model**. It is experimental.
 
@@ -19,6 +19,6 @@ sidebar:
 
 ## When it does not work
 
-- **No score:** The button is missing for songs without a stored score. This affects sung YuE2 songs from older versions of the app.
+- **No score:** The button is missing for songs without a stored score. Sung songs by YuE2 only have it if you pasted the score yourself.
 - **Too long or too large:** YuE2 accepts up to 6 minutes and 16 KiB of score, Flash up to 10 minutes and 32 KiB. The app tells you beforehand and shortens nothing.
 - **Missing model:** A button takes you to the setup. If the model does not run on your computer, the app says so.

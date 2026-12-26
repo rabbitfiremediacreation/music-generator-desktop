@@ -4,10 +4,10 @@ title: Songs mit dem anderen Modell neu aufnehmen
 description: Die Partitur eines Songs von ACE Music v1 Flash mit YuE2 neu aufnehmen und umgekehrt.
 sidebar:
   order: 8
-  badge: "0.6.0"
+  badge: "0.5.1"
 ---
 
-<!-- Für 0.6.0: gehört als Abschnitt in flash.md, hinter „Mit der Partitur arbeiten“. -->
+<!-- Für 0.5.1: gehört als Abschnitt in flash.md, hinter „Mit der Partitur arbeiten“. -->
 
 **ACE Music v1 Flash** und **YuE2** können dieselbe Partitur lesen. Mit dieser Labs-Funktion nimmst du einen fertigen Song mit dem jeweils anderen Modell neu auf. Schalte sie unter **Einstellungen → Labs → Songs mit dem anderen Modell neu aufnehmen** ein. Sie ist experimentell.
 
@@ -19,6 +19,6 @@ sidebar:
 
 ## Wann es nicht geht
 
-- **Keine Partitur:** Der Knopf fehlt bei Songs ohne gespeicherte Partitur. Das betrifft gesungene YuE2-Songs aus älteren Versionen der App.
+- **Keine Partitur:** Der Knopf fehlt bei Songs ohne gespeicherte Partitur. Gesungene Songs von YuE2 haben ihn nur, wenn du die Partitur selbst eingefügt hast.
 - **Zu lang oder zu groß:** YuE2 nimmt höchstens 6 Minuten und 16 KiB Partitur an, Flash 10 Minuten und 32 KiB. Die App sagt es vorher und kürzt nichts.
 - **Modell fehlt:** Ein Knopf führt dich zur Einrichtung. Läuft das Modell auf deinem Computer nicht, sagt die App das.
