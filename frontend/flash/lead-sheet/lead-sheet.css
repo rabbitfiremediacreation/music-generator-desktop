@@ -1,0 +1,7 @@
+.staff { display: block; width: 100%; height: auto; fill: currentColor; }
+.staff text { font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+.lead-sheet-dialog { width: min(860px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+.lead-sheet-dialog h2 { margin: 0 0 4px; font-weight: 650; }
+.lead-sheet-dialog .submit { flex-wrap: wrap; gap: 8px; }
+.lead-sheet-paper { height: min(60vh, 640px); margin: 10px 0 14px; padding: 20px 24px; overflow: auto; border-radius: 8px; background: #fff; color: #000; text-shadow: none; }
+.lead-sheet-paper pre { margin: 0 0 14px; padding: 0; border: 0; background: none; color: inherit; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }

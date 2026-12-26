@@ -43,6 +43,8 @@ import { AdvancedFields } from "./AdvancedFields";
 import { ModelInferenceFields } from "./ModelInferenceFields";
 import { LoraFields } from "./LoraFields";
 import { inferenceOptionKey, inferenceProblem, modelInferenceOptions, restoreModelInference, type ModelInferenceDraft } from "./model-inference";
+import { PROMPT_EXAMPLES } from "../../prompt-examples";
+import { SHORTEST_UNCUT_SECONDS, soundExamples } from "../../labs/sound-effects";
 import { analyzedYue2Style } from "../../style-tags";
 import "../../form-preferences-i18n";
 import "../../cpu-i18n";
@@ -95,6 +97,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const inferenceSteps = abilities.advanced ? values.inference_steps : boundedInferenceValue(draftSteps, stepsRange) ?? 0;
   const hasAdvancedFields = abilities.advanced || Boolean(inference) || Boolean(extraOptions) || yue2 || flash;
   const stableAudio = selection?.provider === "stable-audio-3";
+  const soundEffects = abilities.sound_effects === true;
   const sfx = selection?.synthesis.startsWith("stable-audio-3-small-sfx") ?? false;
   const modelDuration = sfx ? 8 : stableAudio ? 120 : undefined;
   const canExtend = supportsExtendedDuration(abilities);
@@ -103,7 +106,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const restoreReference = reference?.restore;
   const barOptions = abilities.bars?.length ? abilities.bars : undefined;
   const promptLabel = t(barOptions ? "clip_description" : minimax ? "minimax_music3_prompt" : "prompt");
-  const promptHint = t(midi ? "midi_prompt_hint" : abilities.reference_audio || abilities.style_description ? "prompt_tip" : "prompt_style_combined_hint");
+  const promptHint = t(soundEffects ? "sound_effect_prompt_hint" : midi ? "midi_prompt_hint" : abilities.reference_audio || abilities.style_description ? "prompt_tip" : "prompt_style_combined_hint");
   const meter = profileMeters[durationKey];
   const bars = barOptions?.find(count => count === meter?.bars) ?? barOptions?.[0];
   const tempo = meter?.tempo ?? DEFAULT_CLIP_BPM;
@@ -133,11 +136,12 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     : (variants > 1 ? t("generate_n", variants) : t("generate"));
   const yue2Problem = yue2 ? yue2OptionsError(yue2Options, instrumental) : undefined;
   const flashProblem = flash ? flashOptionsProblem(flashOptions) : undefined;
-  const hasDescription = hasGenerationText(values.prompt, values.style);
-  const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax;
+  const style = soundEffects ? "" : values.style;
+  const hasDescription = hasGenerationText(values.prompt, style);
+  const autoPrompt = abilities.prompt && !midi && !barOptions && !minimax && !soundEffects;
   const rolledPrompt = useAutoPrompt(autoPrompt && !hasDescription, instrumental);
   const texts: Generation = {
-    model_selection: selection ?? undefined, prompt: rolledPrompt ?? values.prompt, style: values.style, instrumental: abilities.instrumental && instrumental,
+    model_selection: selection ?? undefined, prompt: rolledPrompt ?? values.prompt, style, instrumental: abilities.instrumental && instrumental,
     ...(!midi && { lyrics: lyricsMode === "custom" ? values.lyrics : "" }),
     ...(flash && { flash: flashRequest(flashOptions, instrumental) }),
     ...(bars !== undefined && { bars, bpm: Number(tempo), cfg_scale: cfgScale, ...modelInferenceOptions(selection, inferenceDraft) }),
@@ -148,7 +152,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const countsRolledPrompt = Boolean(rolledPrompt && !budget?.text_from_plan && (descriptionBudget?.text || budget?.description));
   const budgetId = describedBy(descriptionBudget?.text && "text-budget", describedByTokens(budget), countsRolledPrompt && "text-budget-rolled");
   const available = policy?.available !== false && (!fixedProfile || Boolean(policy?.capabilities));
-  const offersExamples = autoPrompt && !sfx;
+  const offersExamples = soundEffects || (autoPrompt && !sfx);
   const scene = useSceneMusic(durationKey,
     abilities.prompt && abilities.instrumental && !midi && !barOptions && !sfx && !abilities.reference_audio);
   const incomplete = (!autoPrompt && !hasDescription) || (barOptions && (clipDuration === undefined || clipTooLong)) ||
@@ -161,7 +165,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const form = useRef<HTMLFormElement>(null), submitting = useRef(false), hasReady = useRef(false);
   const readyCallback = useRef(onReady); readyCallback.current = onReady;
   const update = useCallback((patch: Partial<FormValues>) => setValues(current => ({ ...current, ...patch })), [setValues]);
-  const examples = usePromptExamples(values, update);
+  const examples = usePromptExamples(values, update, soundEffects ? soundExamples(t) : PROMPT_EXAMPLES);
   function updateVariants(count: number) {
     if (fixedProfile) setProfileVariants(current => ({ ...current, [durationKey]: count }));
     else update({ variants: count });
@@ -312,7 +316,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
           {offersExamples && <PromptExamples promptId="generation-prompt" examples={examples} />}
         </>}
         onChange={prompt => update({ prompt, generated: values.generated && prompt === values.prompt })}
-        onRoll={() => update({ prompt: randomPrompt(instrumental), generated: true })}>
+        onRoll={soundEffects ? undefined : () => update({ prompt: randomPrompt(instrumental), generated: true })}>
         {scene.open && <SceneMusic id="scene-music" duration={duration} disabled={settingsBlocked || admission.busy}
           onApply={idea => update({
             prompt: idea.prompt, style: idea.style, generated: true,
@@ -321,10 +325,10 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
             ...(abilities.advanced && { timesignature: idea.timesignature }),
           })} />}
       </GenerationPromptField>
-      <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
+      {!soundEffects && <GenerationStyleField id="generation-style" diceId="styleDice" chipId="tagChips"
         label={t(styleLabel)} hint={t(styleHint)} descriptionId={autoPrompt ? "generation-prompt-hint" : undefined} budgetId={budgetId}
         value={values.style} onChange={style => update({ style })}
-        onRoll={abilities.reference_audio ? undefined : () => update({ style: randomStyle(instrumental) })} />
+        onRoll={abilities.reference_audio ? undefined : () => update({ style: randomStyle(instrumental) })} />}
       <div className="text-budget">
         <SongTextMeter id="text-budget" budget={descriptionBudget} />
         <SongTextAnnouncement budget={lyricsBudget} />
@@ -351,6 +355,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
           {abilities.min_duration === abilities.max_duration
             ? <><span className="lbl">{durationLabel}</span><span>{t("provider_duration_hint", duration, duration)}</span></>
             : <InferenceSlider name="duration" size="XL" defaultValue={90} label={durationLabel} title={extendedDuration ? t("provider_duration_hint", durationBounds.min_duration, durationBounds.max_duration) : minimax ? t("minimax_music3_duration_hint") : abilities.advanced ? t("length_tip") : t("provider_duration_hint", abilities.min_duration, abilities.max_duration)} value={duration} min={durationBounds.min_duration} max={durationBounds.max_duration} step={abilities.advanced ? 5 : 1} format="duration" onChange={changeDuration} />}
+          {soundEffects && duration < SHORTEST_UNCUT_SECONDS && <span className="small" aria-live="polite">{t("sound_effect_cut_hint")}</span>}
           {canExtend && <Switch className="duration-override" label={t("ignore_recommended_duration")} checked={extendedDuration}
             aria-describedby={extendedDuration ? "extended-duration-hint" : undefined}
             onChange={event => setExtendedProfile(event.target.checked ? durationKey : null)} />}

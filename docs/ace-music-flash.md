@@ -293,6 +293,7 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
 | Songparts umstellen, wiederholen und entfernen | füllt das Formular vor, siehe [Songparts umstellen](#songparts-umstellen) |
 | Akkordblatt mit Liedtext | Labs, standardmäßig aus, siehe [Akkordblatt](#akkordblatt-labs) |
+| Notenblatt der Gesangsstimme | Labs, standardmäßig aus, siehe [Notenblatt](#notenblatt-labs) |
 | Anderer Stil, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
 | Ab einer Stelle neu | neues Ende als verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
@@ -333,12 +334,14 @@ Das Tempo der Songs stimmt also mit der Partitur überein, auch nach drei Minute
 
 Öffne in der Songzeile das Downloadmenü mit dem Audioformat, etwa **WAV** oder **MP3**, und wähle **MIDI · Partitur**. Der Eintrag erscheint bei Songs mit gespeicherter Partitur. Fehlt die Audiodatei, bleibt der MIDI-Export verfügbar. Die Datei enthält die geplanten Noten und Akkorde. Die Aufnahme kann davon abweichen.
 
-| Spur | Inhalt |
-| --- | --- |
-| Score | Tempo, Taktart, Tonart und die Songparts als Marker |
-| Vocal | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
-| Ins | die Instrumentalmelodie wie notiert |
-| Chords | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
+| Spur | Klang (General MIDI) | Inhalt |
+| --- | --- | --- |
+| Score | keiner | Tempo, Taktart, Tonart und die Songparts als Marker |
+| Vocal | 54, Voice Oohs | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
+| Ins | 1, Acoustic Grand Piano | die Instrumentalmelodie wie notiert |
+| Chords | 49, String Ensemble 1 | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
+
+Der Klang steht als Program Change am Anfang jeder Spur, hier ab 1 gezählt. Er macht die Spuren beim Abspielen unterscheidbar und sagt nichts über die Instrumente der Aufnahme: Die Partitur nennt für „Ins“ kein Instrument. Stimmen mit anderen Namen aus eigenen Partituren bekommen ebenfalls das Klavier. Kanal 10 bleibt für Schlagzeug frei.
 
 Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
 
@@ -517,6 +520,23 @@ Das PDF schreibt das Backend mit [krilla](https://github.com/LaurenzV/krilla) im
 `window.print()` öffnet den Druckdialog des Systems. Unter macOS leitet Tauri den Aufruf an WebKit weiter. Dafür braucht das Fenster die Freigabe `core:webview:allow-print` und die App in der Sandbox das Recht `com.apple.security.print`. Unter Windows druckt WebView2, unter Linux WebKitGTK.
 
 Der PDF-Export ist am 2026-12-26 unter macOS 26.6 geprüft, auch mit Japanisch, Chinesisch, Kyrillisch, Hebräisch und Hindi. Gedruckt wurde am selben Tag mit der Browser-Vorschau: ein zweiseitiges Blatt in einem WKWebView unter macOS 26.6 mit denselben Druckaufrufen wie in Tauri auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind der Druckdialog der gebauten App, Windows, Linux und ältere macOS-Versionen.
+
+### Notenblatt (Labs)
+
+Labs: Der Schalter **Notenblatt mit Gesangsstimme** unter **Einstellungen → Labs** ist standardmäßig aus und unabhängig vom Akkordblatt. Eingeschaltet zeigen die Songdetails **Notenblatt**, wenn in der gespeicherten Partitur jemand singt. Es zeigt die Gesangsstimme mit Tonhöhen und Tonlängen, darüber die Akkorde und die Namen der Abschnitte. Bei Instrumentals fehlt der Knopf.
+
+Die Noten sind geplant, nicht aus dem Audio erkannt. Der Gesang in der Aufnahme kann davon abweichen.
+
+- **Kein Liedtext unter den Noten:** Die Partitur sagt nicht, welche Silbe auf welchem Ton liegt. Eine geratene Verteilung sähe genau aus und wäre oft falsch. Den Text zeigt das [Akkordblatt](#akkordblatt-labs).
+- **Oktave:** Das Modell schreibt den Gesang eine Oktave höher, als er klingt. Tiefe Stimmen stehen deshalb im Violinschlüssel mit einer kleinen 8 darunter. Hohe Stimmen setzt die App eine Oktave tiefer in den normalen Violinschlüssel. Beides klingt so wie im [MIDI-Export](#partitur-als-midi).
+- **Schreibweise:** Vorzeichen folgen der Tonart. Ob ein Ton Dis oder Es heißt, übernimmt die App aus der Partitur.
+- **Takte:** Töne werden an Taktstrichen und Akkordwechseln geteilt und mit Haltebögen verbunden. In einer Zeile stehen vier Takte, bei vielen Noten zwei oder einer.
+- **Triolen** kann die App nicht setzen. Kommt in der Gesangsstimme eine Länge vor, die sich nicht aus Noten, Punkten und Haltebögen ergibt, fehlt der Knopf.
+- **Bearbeiten** geht nicht. Ändern lässt sich die Partitur selbst vor dem Rechnen eines Songs.
+
+Den Notensatz zeichnet [abcjs](https://github.com/paulrosen/abcjs) in der Webansicht. Die App lädt es erst beim Öffnen eines Notenblatts. Vorschau, Druck und PDF nutzen dieselben gezeichneten Formen, das Backend setzt sie als Vektoren ins PDF (`src-tauri/src/exports/staff.rs`). Fußzeile, Seitenformat und Schrift sind dieselben wie beim Akkordblatt.
+
+Geprüft ist eine dreiseitige Beispielpartitur am 2026-12-26 unter macOS 26.6: das PDF mit den Exportmodulen der App, der Druck mit der Browser-Vorschau in WebKit auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind echte Flash-Songs, die gebaute App, Windows, Linux und ältere macOS-Versionen.
 
 ### Songs neu rechnen
 
@@ -766,7 +786,7 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 11. Unter **Neue Version** zuerst **Anderer Stil** und dann beim Original **Neuer Liedtext** ausprobieren. Beide Male die Partitur im Formular prüfen und die Aufnahme starten. Das Original bleibt gleich. Nach dem Löschen des Originals bleiben die neuen Fassungen abspielbar.
 12. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
 13. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen.
+14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen. Gesang, Instrumentalmelodie und Akkorde klingen verschieden, sofern die DAW General MIDI wiedergibt.
 15. Auf dem gekoppelten Handy einen Song mit Gesang und ein Instrumental erzeugen. Der Link „ACE Music“ muss beim Erstellen und Abspielen sichtbar sein. Einen weiteren Song mit einem MCP-Client erzeugen.
 16. Zustimmung unter **Einstellungen → Engines** zurücksetzen. Handy und MCP müssen neue Songs mit Verweis auf den Rechner ablehnen. Danach erneut selbst zustimmen.
 17. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.
