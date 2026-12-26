@@ -15,6 +15,7 @@ pub struct SettingsPatch {
     pub labs_acemusic_cpp: Option<bool>,
     pub labs_training: Option<bool>,
     pub labs_vst3: Option<bool>,
+    pub labs_debug_tools: Option<bool>,
     pub labs_chord_sheet: Option<bool>,
     pub update_stream: Option<UpdateStream>,
     pub cpu_iteration_behavior: Option<crate::types::CpuIterationBehavior>,
@@ -39,6 +40,7 @@ impl SettingsPatch {
             || self.labs_acemusic_cpp.is_some()
             || self.labs_training.is_some()
             || self.labs_vst3.is_some()
+            || self.labs_debug_tools.is_some()
             || self.labs_chord_sheet.is_some()
             || self.cpu_iteration_behavior.is_some()
             || self.stem_engine.is_some()
@@ -92,6 +94,9 @@ impl SettingsPatch {
         }
         if let Some(enabled) = self.labs_vst3 {
             settings.labs_vst3 = enabled;
+        }
+        if let Some(enabled) = self.labs_debug_tools {
+            settings.labs_debug_tools = enabled;
         }
         if let Some(enabled) = self.labs_chord_sheet {
             settings.labs_chord_sheet = enabled;

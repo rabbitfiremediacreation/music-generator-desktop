@@ -134,6 +134,7 @@ Es ist keine Node-/Python-Installation nötig. stdout enthält ausschließlich M
 | Stem-Reparatur | `scan_stem_artifacts`, `preview_stem_repair`, `repair_stem_track` | Spur durchsuchen, Vorher-Nachher-WAVs erzeugen und eine ausgerichtete Ersatzspur rendern |
 | Stem-Export | `export_stems`, `list_stem_exports`, `get_stem_export`, `cancel_stem_export` | Einzelspuren, Mix oder ZIP rendern und lokale Ergebnisdateien ermitteln |
 | Hintergrundaufträge | `get_operations` | Alle aktiven/letzten Aufträge oder einen Auftrag per `operation_id` lesen; Abbruch über `cancel_job` |
+| Fehlersuche | `get_debug_report`, `read_debug_log`, `draft_issue` | Fehlerbericht und Logs lesen und ein GitHub-Issue entwerfen. Nur mit dem Labs-Schalter sichtbar. [Ablauf](#fehler-untersuchen-und-melden) |
 
 `list_models` mit `{"view":"installed"}` liefert vollständig verifizierte Modellkombinationen mit `selection`, Ausgabetyp, Verfügbarkeit und gegebenenfalls dem Grund einer Sperre. Ohne Argumente liefert das Tool den vollständigen Katalog. Für einen Modellvergleich pro Profil dessen `selection` an `get_context` mit `sections: ["policy"]` übergeben und anschließend als `model_selection` in einem eigenen `generate_music`-Aufruf verwenden. Jeder Song speichert seine Modellwahl. `set_models` ändert die Studio-Voreinstellung.
 
@@ -293,20 +294,36 @@ Der Song muss fertig sein und bleibt währenddessen abspielbar. `export_file` ge
 
 Alle vier Aufrufe liefern eine `operation_id`. Status und Ergebnis stehen in `get_operations`, bei der KI-Spur zusätzlich der Generierungsfortschritt. Zum Abbrechen `cancel_job` mit `target: "operation"` und der ID aufrufen. Für eine neue KI-Spur zum Beispiel `{"role":"LAYER_ID","name":"Bass","gain_db":0,"pan":0,"mute":false,"solo":false,"fade_in":0,"fade_out":0}` an `mix.tracks` anhängen. Für eine reparierte Spur die zurückgegebene Rolle als `replacement` am vorhandenen Kanal setzen. Beide Änderungen werden mit `save_stem_mix` gespeichert. Dynamischer EQ und De-Esser stehen im Mix-Snapshot und werden beim Abspielen und Rendern berechnet.
 
+## Fehler untersuchen und melden
+
+Ein Coding-Agent kann nachsehen, was schiefgegangen ist, und ein passendes Issue für [das Projekt](https://github.com/rabbitfiremediacreation/music-generator-desktop) entwerfen. Fehler gehören auf die [Issues-Seite](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues).
+
+**Einschalten:** Unter **Einstellungen → Labs** die **Debug-Funktionen für MCP** einschalten und speichern. Das geht nur in der App, `update_settings` lehnt den Schalter ab. Ohne ihn fehlen die Werkzeuge in `tools/list`, und Aufrufe werden abgelehnt.
+
+1. `get_debug_report` liefert App-Version, Rechner, Einstellungen, installierte Engines und die letzten fünf Fehler als Markdown, dazu in `logs` die Logdateien.
+2. `read_debug_log` liest das Ende einer dieser Dateien, zum Beispiel `{"name":"desktop.log","lines":100,"search":"error"}`. Möglich sind höchstens 400 Zeilen aus dem letzten MiB. Andere Dateien sind nicht erreichbar.
+3. `draft_issue` nimmt `title` und `body` und gibt den fertigen Text mit einer Adresse zurück, die das ausgefüllte Formular auf GitHub öffnet. Der Bericht wird angehängt, außer mit `include_report: false`. Ist der Text für eine Adresse zu lang, ist `body_in_url` `false` und du fügst `body` selbst ein.
+
+**Du entscheidest:** Alle drei Werkzeuge lesen nur. Die App veröffentlicht nichts. Der Skill `report-problem` weist den Agenten an, zuerst nach vorhandenen Issues zu suchen, dir den vollständigen Text zu zeigen und ihn nur nach deiner Zustimmung mit eigenen GitHub-Werkzeugen zu veröffentlichen. Die App kann nicht prüfen, ob er sich daran hält. Gib ihm GitHub-Zugriff deshalb am besten nur mit Rückfrage.
+
+**Privates:** Ordnerpfade, Benutzernamen in Pfaden und übliche Zugangsschlüssel werden ausgeblendet. Logs und Fehlermeldungen können trotzdem Songtexte, Titel oder Dateinamen enthalten. Lies den Text vor dem Veröffentlichen.
+
+Ohne Agent gibt es unter **Einstellungen → Problem melden** eine Vorlage zum Kopieren.
+
 ## Protokoll 2026-07-28
 
 Der Server verwendet rmcp 3.12 und unterstützt den aktuellen Protokollstand `2026-07-28` ohne `initialize`-Handshake. Ältere Clients mit `initialize` (bis `2025-11-25`) funktionieren unverändert.
 
 - **Rückfragen an den Menschen (MRTR, SEP-2322):** Fehlt bei `delete_song`, `remove_master`, `delete_master_curve` oder `delete_folder` die Bestätigung, existiert das Exportziel bei `export_file` bereits oder verlangt die gespeicherte CPU-Regel eine Entscheidung, antwortet der Server Clients mit Formular-Elicitation mit `resultType: "input_required"`. Der Client fragt seinen Nutzer und wiederholt den Aufruf mit `inputResponses`. Eine Ablehnung ändert nichts. Clients ohne Elicitation erhalten wie bisher eine Fehlermeldung und müssen `confirm`, `overwrite` beziehungsweise `cpu_iteration_decision` ausdrücklich setzen. Agenten sollen diese Felder nur nach Zustimmung des Nutzers setzen.
 - **Native Tasks (SEP-2663):** Clients mit der Extension `io.modelcontextprotocol/tasks` erhalten für Hintergrundaufträge wie Export, Modelldownload, Analyse, Import oder Stem-Reparatur einen Task statt nur einer `operation_id`. Die Task-ID entspricht der Operations-ID. `tasks/get`, `tasks/cancel`, `get_operations` und `cancel_job` beobachten und steuern also denselben Auftrag. Fachliche Fehler stehen als `isError` im Task-Ergebnis.
-- **Skills (SEP-2640):** `skills/list` liefert die Arbeitsabläufe `create-music` (vom Briefing über Qualität und Mastering bis zum MP3-Export) und `stem-mix` (Trennung, Mix, KI-Spur, Reparatur, Export). Die Dateien liegen unter `skill://<name>/SKILL.md` und sind auch über `resources/list` und `resources/read` erreichbar.
+- **Skills (SEP-2640):** `skills/list` liefert die Arbeitsabläufe `create-music` (vom Briefing über Qualität und Mastering bis zum MP3-Export), `stem-mix` (Trennung, Mix, KI-Spur, Reparatur, Export) und `report-problem` (Fehler untersuchen, Issue entwerfen). Die Dateien liegen unter `skill://<name>/SKILL.md` und sind auch über `resources/list` und `resources/read` erreichbar.
 - **Cache-Hinweise (SEP-2549):** Werkzeug-, Prompt-, Ressourcen- und Skill-Kataloge sind fünf Minuten gültig und nur für den anfragenden Client cachebar (`cacheScope: "private"`). Live-Zustand wie Queue oder Songs ist nie frisch und wird jedes Mal neu gelesen.
-- **Neue Werkzeugliste nach einem App-Update:** Die Liste ändert sich nur mit der App-Version. Clients mit Protokoll `2026-07-28` können sie über `subscriptions/listen` mit `toolsListChanged` verfolgen, siehe [Werkzeugliste nach einem App-Update](#werkzeugliste-nach-einem-app-update).
+- **Neue Werkzeugliste nach einem App-Update:** Die Liste ändert sich nur mit der App-Version und mit dem Labs-Schalter für die [Debug-Funktionen](#fehler-untersuchen-und-melden). Clients mit Protokoll `2026-07-28` können sie über `subscriptions/listen` mit `toolsListChanged` verfolgen, siehe [Werkzeugliste nach einem App-Update](#werkzeugliste-nach-einem-app-update).
 - **Titel:** Jedes Werkzeug hat einen lesbaren `title` für Freigabedialoge und Werkzeuglisten.
 
 ## Werkzeugliste nach einem App-Update
 
-Ein Agent kennt die Werkzeugliste, die sein Client zuletzt geladen hat. Kennt er nach einem Update der App ein Werkzeug oder Argument nicht, ist meist diese Liste veraltet.
+Ein Agent kennt die Werkzeugliste, die sein Client zuletzt geladen hat. Kennt er nach einem Update der App ein Werkzeug oder Argument nicht, ist meist diese Liste veraltet. Dasselbe gilt, nachdem du die Debug-Funktionen ein- oder ausgeschaltet hast.
 
 - **HTTP mit Protokoll `2026-07-28`:** Der Client hält einen Stream über `subscriptions/listen` offen. Er endet mit der alten App. Beim erneuten Öffnen meldet der Server sofort `notifications/tools/list_changed`, weil er nicht wissen kann, welche Liste der Client kennt. Claude Code 2.1.355 lud die Liste im Versuch daraufhin ohne Zutun neu.
 - **Ältere Clients und die stdio-Brücke:** Sie erfahren nichts vom Neustart. Der Server führt keine Sitzungen und bietet keinen Stream per `GET`, und die Brücke leitet nur einzelne Antworten weiter. Sie kündigt `listChanged` deshalb nicht an. Die MCP-Verbindung im Client neu herstellen oder eine neue Sitzung beginnen.
@@ -314,7 +331,7 @@ Ein Agent kennt die Werkzeugliste, die sein Client zuletzt geladen hat. Kennt er
 
 ## Ressourcen und Prompt
 
-Es gibt JSON-Ressourcen unter `music://status`, `music://settings`, `music://models` und `music://queue`, sowie Templates `music://songs/{id}` und `music://operations/{id}`. Audiopfade gehören zum Computer, auf dem die Desktop-App läuft; Audiodateien werden nicht als große Base64-Blöcke in den Modellkontext kopiert. Der Prompt `create_music` mit Argument `brief` beschreibt den vollständigen Arbeitsablauf für Clients ohne Skills-Extension. Die Skill-Dateien `skill://create-music/SKILL.md` und `skill://stem-mix/SKILL.md` erscheinen ebenfalls in der Ressourcenliste.
+Es gibt JSON-Ressourcen unter `music://status`, `music://settings`, `music://models` und `music://queue`, sowie Templates `music://songs/{id}` und `music://operations/{id}`. Audiopfade gehören zum Computer, auf dem die Desktop-App läuft; Audiodateien werden nicht als große Base64-Blöcke in den Modellkontext kopiert. Der Prompt `create_music` mit Argument `brief` beschreibt den vollständigen Arbeitsablauf für Clients ohne Skills-Extension. Die Skill-Dateien `skill://create-music/SKILL.md`, `skill://stem-mix/SKILL.md` und `skill://report-problem/SKILL.md` erscheinen ebenfalls in der Ressourcenliste.
 
 ## Dateizugriff und Grenzen
 

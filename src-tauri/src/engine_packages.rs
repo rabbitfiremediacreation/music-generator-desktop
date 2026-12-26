@@ -247,6 +247,11 @@ pub(crate) fn engine_package_status(state: State<'_, Arc<AppState>>) -> Vec<Engi
     status::inventory(&state.resources, &state.db.root)
 }
 
+/// The installed engines with their versions, for problem reports.
+pub(crate) fn installed_versions(resources: &Path, data: &Path) -> Result<serde_json::Value> {
+    status::installed_versions(resources, data)
+}
+
 #[tauri::command]
 pub(crate) async fn remove_engine_package(
     state: State<'_, Arc<AppState>>,
