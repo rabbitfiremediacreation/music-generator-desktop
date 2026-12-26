@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appcastXml, macUpdateRelease } from "./macos-updater.mjs";
-import { collectChanges, mergeReleaseNotes, previousRelease, renderNotes } from "./release-notes.mjs";
+import { collectChanges, mergeReleaseNotes, parseCommits, previousRelease, renderNotes } from "./release-notes.mjs";
 
 const repository = "owner/desktop";
 const head = "c".repeat(40);
@@ -24,6 +24,18 @@ test("uses the previous published ancestor from the same stream, then Stable", a
   assert.equal(await previousRelease(releases, "develop-12", isAncestor), "develop-8");
   assert.equal(await previousRelease(releases, "daily-11", isAncestor), "v0.1.9");
   assert.equal(await previousRelease(releases, "v0.3.0", isAncestor), "v0.1.9");
+});
+
+test("lists pull requests of an integration branch after the commits on main and none of them twice", () => {
+  const record = (sha, title, body = "") => `${sha}\x1f${title}\x1f${body}\0`;
+  const main = record("a", "Merge pull request #30 from integration", "Bundle\n") + record("b", "Merge pull request #12 from feature");
+  const pulls = record("a", "Merge pull request #30 from integration", "Bundle\n") + record("c", "Merge pull request #21 from voices");
+  assert.deepEqual(parseCommits(main, pulls), [
+    { sha: "a", title: "Merge pull request #30 from integration", body: "Bundle\n" },
+    { sha: "b", title: "Merge pull request #12 from feature", body: "" },
+    { sha: "c", title: "Merge pull request #21 from voices", body: "" },
+  ]);
+  assert.deepEqual(parseCommits("", ""), []);
 });
 
 test("links PR titles, direct commit subjects and local issues safely in Markdown and Sparkle", async () => {
