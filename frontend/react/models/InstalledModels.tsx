@@ -3,6 +3,7 @@ import { confirm } from "@tauri-apps/plugin-dialog";
 import { backend } from "../../backend";
 import { nativeProfileFamily } from "../../model-browser";
 import { installedModels, installedSelection, needsVerification, type ModelInventorySection } from "../../installed-models";
+import { modelPurpose, modelPurposes } from "../../model-guidance";
 import { modelErrorText } from "../../expert-mode";
 import { modelName, modelProfile, modelRoleLabel, profileModels } from "../../model-options";
 import type { ModelSelection, ModelTarget } from "../../types";
@@ -74,6 +75,8 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
           const selected = model.profiles ? !!activeFixed && model.profiles.includes(activeFixed) : !!current && (model.file === current.synthesis || model.file === current.language || model.file === (activeFixed && activeFixed.files[0]));
           const next = current && (model.profiles ?? [undefined]).map(bundle => installedSelection(catalog, model.file, current, bundle)).find(Boolean);
           const vision = model.role === "vision";
+          const source = model.profile?.selection ?? (model.role === "synthesis" && model.provider ? { provider: model.provider, synthesis: model.file } : undefined);
+          const role = source ? modelPurposes[modelPurpose(source)].label : modelRoleLabel(model.role);
           const name = vision ? "Qwen3-VL 2B" : model.profile?.name ?? modelName(model.file);
           const family = model.profile && nativeProfileFamily(model.profile);
           const hasVariants = family && (catalog.profiles ?? []).filter(item => nativeProfileFamily(item) === family).length > 1;
@@ -82,7 +85,7 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
           const target: ModelTarget = vision ? { kind: "vision" } : model.profile ? { kind: "profile", selection: model.profile.selection } : { kind: "file", file: model.file };
           const status = model.complete === false ? "picker_missing" : model.verified ? "picker_installed" : "picker_verify";
           return <tr key={model.profile ? JSON.stringify(model.profile.selection) : model.file}><td><span className="settings-inventory-name" title={model.files?.join("\n") ?? model.file}>{name} {(selected || (vision && catalog.vision_model?.enabled)) && <span className="installed-active">{t("browser_active")}</span>}</span>
-            <span className="small">{t(modelRoleLabel(model.role))} · {t(status)}</span></td>
+            <span className="small">{t(role)} · {t(status)}</span></td>
             <td><code>{model.precision}</code></td><td>{bytes(model.estimated_bytes)}</td>
             <td><div className="settings-inventory-actions">
               {next && !selected && <button type="button" className="sek" disabled={activate.isPending || manager.disabled} onClick={() => start(() => activate.mutate({ next, before: manager.selectionRevision }))}>{t("picker_use")}</button>}
