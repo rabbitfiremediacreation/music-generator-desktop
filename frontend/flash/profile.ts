@@ -19,9 +19,14 @@ export function needsFlashSetup(profile: CatalogProfile | undefined): profile is
   return profile.unavailable_reason === "flash_consent_required" || (usesService(profile) && profile.unavailable_reason === "engine_install_required");
 }
 
-/** The service is installed from the picker, so its variants for this system are listed before that. */
+/** Only an engine the app can install keeps this profile from running here. The publisher's service has its own setup. */
+export const needsEnginePackage = (profile: CatalogProfile) => !usesService(profile) && profile.engine_installed === false && !!profile.engine_package &&
+  (profile.unavailable_reason === "engine_install_required" || profile.unavailable_reason === "flash_consent_required");
+
+/** Profiles are listed before their engine is installed if the picker can install it. */
 export function isOfferedProfile(profile: CatalogProfile, os: string): boolean {
-  return usesService(profile) ? profile.platforms.some(platform => platform.os === os) : profile.engine_installed !== false;
+  if (usesService(profile)) return profile.platforms.some(platform => platform.os === os);
+  return profile.engine_installed !== false || needsEnginePackage(profile);
 }
 
 /** Variants of the publisher's service. */

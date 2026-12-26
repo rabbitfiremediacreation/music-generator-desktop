@@ -9,7 +9,7 @@ function variantLabel(catalog: ModelCatalog, selection: ModelSelection, recommen
   if (metadata) {
     const variants = catalog.profiles?.some(profile => profile.selection.provider === selection.provider && profile.name === metadata.name && profile.selection.synthesis !== selection.synthesis);
     const precision = variants && catalog.models.find(model => model.file === metadata.files[0] && model.provider === selection.provider)?.precision;
-    const name = metadata.name;
+    const name = metadata.runtime.open_native ? `${metadata.name} · ONE` : metadata.name;
     if (precision) return `${name} · ${precision}`;
     return name;
   }

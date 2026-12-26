@@ -182,6 +182,9 @@ pub struct NativeRuntime {
     pub installer: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub required_files: Vec<String>,
+    /// Part of Open Native Engines (ONE), which run without Python and are preferred.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open_native: bool,
 }
 
 impl NativeRuntime {
