@@ -7,6 +7,7 @@ import type { LoraAdapter, LoraUse, ModelSelection } from "../../types";
 import { useI18n } from "../i18n";
 import { loraFamily, loraName, loraTarget } from "../models/lora-labels";
 import { InferenceSlider } from "./InferenceSlider";
+import { LoraFormatNote } from "./LoraFormatNote";
 import { TrainedLoraNote } from "./TrainedLoraNote";
 
 /** Strengths the engine of this family accepts. */
@@ -44,6 +45,7 @@ export function LoraFields({ selection, value, onChange, nar, onNarChange }: {
       }} />
     {selected?.yue_stage === "ar" && onNarChange && (nar || narAdapters.length > 0) &&
       <AdapterSelection label="NAR LoRA" range={strengthRange(family)} adapters={narAdapters} value={nar} onChange={onNarChange} />}
+    {selected && <LoraFormatNote catalog={catalog.data} selection={selection} />}
   </>;
 }
 

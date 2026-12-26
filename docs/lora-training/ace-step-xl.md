@@ -60,7 +60,7 @@ Die Portierung stimmt also, der Rest ist Rundung. Die Grenze von 1 % je Tensor h
 
 ## LoRAs mit Q4 bis Q6
 
-**LoRAs laufen auf Macs jetzt auch mit `Q4_K_M`, `Q5_K_M` und `Q6_K`, wirken dort aber schwächer. Für LoRAs sind `Q8_0` und `BF16` die bessere Wahl.**
+**LoRAs laufen auf Macs jetzt auch mit `Q4_K_M`, `Q5_K_M` und `Q6_K`, wirken dort aber schwächer. Für LoRAs sind `Q8_0` und `BF16` die bessere Wahl.** Die App weist im Formular unter der gewählten LoRA darauf hin.
 
 Früher stürzte `ace-server` dabei ab (`unsupported op 'CPY'`, [#598](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598)): Zum Einrechnen wandelt die Engine die Gewichte in F32 um, und Metal kann das für diese drei Formate nicht. Mit [acestep-adapter-dequantize.patch](../../scripts/desktop/patches/acestep-adapter-dequantize.patch) übernimmt in diesem Fall der Prozessor die Umwandlung.
 
