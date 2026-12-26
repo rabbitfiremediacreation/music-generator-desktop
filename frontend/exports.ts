@@ -20,9 +20,9 @@ export async function exportScoreMidi(song: Song): Promise<void> {
   await performExport({ kind: "score_midi", id: song.id, folder: null, extension: "mid", title: t("dialog_export_midi") });
 }
 
-/** Save the sheet as PDF, as the user corrected it; `false` means that they cancelled the dialog. */
-export async function exportChordSheet(song: Song, sheet: SheetPdf): Promise<boolean> {
-  return performExport({ kind: "chord_sheet", id: song.id, folder: null, extension: "pdf", title: t("chord_sheet_save"), sheet });
+/** Save a sheet as PDF; `false` means that the user cancelled the dialog. */
+export async function exportSheet(kind: "chord_sheet" | "lead_sheet", song: Song, sheet: SheetPdf): Promise<boolean> {
+  return performExport({ kind, id: song.id, folder: null, extension: "pdf", title: t("chord_sheet_save"), sheet });
 }
 
 export async function exportFolder(folder: string, format?: AudioFormat): Promise<void> {

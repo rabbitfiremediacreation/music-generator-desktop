@@ -101,16 +101,16 @@ it("offers own voices in Labs only where the engine package supports them", asyn
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_voices: true }));
 });
 
-it("turns on the chord sheet in Labs and says that the recording can differ", async () => {
+it.each(["labs_chord_sheet", "labs_lead_sheet"])("turns on %s in Labs and says that the recording can differ", async name => {
   render(view());
   await screen.findByRole("spinbutton");
   goTo("labs");
-  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_chord_sheet") });
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t(name) });
   expect(toggle.checked).toBe(false);
-  expect(screen.getByText(/^Experimental: the chords come from the planned score/)).toBeTruthy();
+  expect(screen.getByText(t(`${name}_warning`))).toBeTruthy();
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button", { name: t("save") }));
-  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_chord_sheet: true }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ [name]: true }));
 });
 
 it("turns on LoRA training in Labs on macOS and says what is untested", async () => {
@@ -135,6 +135,18 @@ it.each(["macos", "windows"])("turns on VST 3 effects in Labs on %s", async plat
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button", { name: t("save") }));
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_vst3: true }));
+});
+
+it.each(["macos", "windows", "linux"])("turns on longer and shorter sound effects in Labs on %s", async platform => {
+  render(view(true, undefined, undefined, platform));
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_sound_effects") });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(t("labs_sound_effects_warning"))).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_sound_effects: true }));
 });
 
 it.each(["windows", "linux"])("turns on support for older graphics cards in Labs on %s", async platform => {

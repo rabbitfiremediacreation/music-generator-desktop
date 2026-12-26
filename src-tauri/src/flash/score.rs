@@ -4,6 +4,7 @@
 mod arrange;
 mod chord;
 mod key;
+mod lead_sheet;
 mod midi;
 mod notation;
 mod problem;
@@ -14,6 +15,7 @@ mod tests;
 mod timeline;
 
 pub(crate) use arrange::{arrange, Part};
+pub(crate) use lead_sheet::LeadSheet;
 pub(crate) use problem::Problem;
 pub(crate) use sheet::Sheet;
 pub(crate) use timeline::Position;
@@ -49,6 +51,8 @@ pub(crate) struct Voice {
 /// Tied notes are one note.
 #[derive(Debug, PartialEq)]
 pub(crate) struct Note {
+    /// The letter it is written with, which tells D sharp from E flat.
+    pub letter: char,
     pub pitch: u8,
     pub start: u32,
     pub end: u32,

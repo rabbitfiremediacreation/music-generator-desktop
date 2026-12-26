@@ -7,6 +7,7 @@ import type { ModelInventorySection } from "../../installed-models";
 import { isWithheldFlash } from "../../flash/profile";
 import { hasModelEngine, modelProfile } from "../../model-options";
 import type { ModelSelection } from "../../types";
+import { SoundEffectsEntry } from "../../labs/SoundEffectsEntry";
 import { useI18n } from "../i18n";
 import { ModelDialog } from "./ModelDialog";
 import { ModelPickerBar } from "./ModelPickerBar";
@@ -77,6 +78,7 @@ export function ModelControls({ selection, selectionRevision, onSelectionChange,
     setError(null);
     activate.mutate({ next: option.selection, before: ++intent.current.revision });
   }
+  function manage(target: ModelSelection | null) { if (onOpenManager) onOpenManager(target); else setOpen(true); }
   function openSettings() { setOpen(false); if (onOpenSettings) onOpenSettings(pending || chosen || null); else onManage(); }
   function openExpertSettings() {
     if (onOpenExpertSettings) { setOpen(false); onOpenExpertSettings(); }
@@ -88,7 +90,9 @@ export function ModelControls({ selection, selectionRevision, onSelectionChange,
   return <>
     <ModelPickerBar scope="creator" selection={chosen} options={options} loading={loading}
       disabled={!!loadError || activate.isPending} allowed={allowed} hintId={showXlHint ? "creatorXlRamHint" : undefined}
-      onChange={choose} onManage={() => onOpenManager ? onOpenManager(pending || chosen || null) : setOpen(true)} onOpenEngines={onOpenEngines} />
+      onChange={choose} onManage={() => manage(pending || chosen || null)} onOpenEngines={onOpenEngines} />
+    {pickerCatalog && <SoundEffectsEntry catalog={pickerCatalog} ready={options} chosen={chosen}
+      disabled={!!loadError || activate.isPending} onChoose={choose} onInstall={manage} />}
     {showXlHint && <p id="creatorXlRamHint" className="small">{t("creator_xl_ram_hint")}</p>}
     {pickerCatalog && onOpenInstalled && <VerificationHint catalog={pickerCatalog} chosen={chosen} onOpen={onOpenInstalled} />}
     {(error || loadError) && <div><p className="setup-error" role="alert">{modelErrorText(error || loadError, t)}</p>{loadError && <button type="button" className="sek" onClick={() => { if (settings.isError) void settings.refetch(); if (catalog.isError) void catalog.refetch(); }}>{t("settings_retry")}</button>}<button type="button" className="sek" onClick={error instanceof Error && error.message === "expert_mode_required" ? openExpertSettings : openSettings}>{t("expert_settings")}</button></div>}

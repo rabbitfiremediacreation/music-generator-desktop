@@ -84,8 +84,8 @@ async fn a_corrected_chord_sheet_becomes_a_pdf_with_all_its_pages() {
         "title": "rain",
         "notice": [run(0, "Chords from the AI score")],
         "pages": [
-            [[run(0, "Am    G")], [run(0, "Grüße vom Meer")], [], [run(0, "海"), run(2, " blue")]],
-            [[run(0, "Second page")]],
+            { "lines": [[run(0, "Am    G")], [run(0, "Grüße vom Meer")], [], [run(0, "海"), run(2, " blue")]] },
+            { "lines": [[run(0, "Second page")]] },
         ],
     });
     export_with_dialog(
@@ -107,6 +107,46 @@ async fn a_corrected_chord_sheet_becomes_a_pdf_with_all_its_pages() {
     assert!(pdf.starts_with(b"%PDF-"));
     let pdf = String::from_utf8_lossy(&pdf);
     assert!(pdf.contains("/Count 2"), "the PDF has two pages");
+}
+
+#[tokio::test]
+async fn a_lead_sheet_is_drawn_from_the_shapes_of_its_staves() {
+    let root = tempfile::tempdir().unwrap();
+    let chosen = tempfile::tempdir().unwrap();
+    let (db, id) = library(root.path());
+    let destination = chosen.path().join("Notes.pdf");
+    let export = |path: &str| {
+        let staff = json!({
+            "width": 680, "height": 100,
+            "shapes": [{ "path": path, "matrix": [1, 0, 0, 1, 0, -20] }],
+            "texts": [{
+                "line": [{ "column": 0, "text": "Am7" }],
+                "x": 40, "y": 12, "size": 15, "centred": true,
+            }],
+        });
+        let sheet = json!({
+            "title": "rain", "notice": [], "pages": [{ "lines": [], "staves": [staff] }],
+        });
+        let picked = destination.clone();
+        export_with_dialog(
+            db.clone(),
+            root.path().into(),
+            request(json!({
+                "kind": "lead_sheet", "id": id, "extension": "pdf", "title": "Save", "sheet": sheet,
+            })),
+            chosen.path(),
+            CancellationToken::new(),
+            move |dialog| {
+                assert!(dialog.default_path.ends_with("rain - Lead sheet.pdf"));
+                Some(picked)
+            },
+        )
+    };
+    export("M 0 30 l 680 0 0 1 c -9 1 -20 1 -680 0 z")
+        .await
+        .unwrap();
+    assert!(std::fs::read(&destination).unwrap().starts_with(b"%PDF-"));
+    export("not a path").await.unwrap_err();
 }
 
 #[test]

@@ -322,10 +322,12 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
             settings.labs_older_gpus,
             settings.labs_training,
             settings.labs_vst3,
+            settings.labs_sound_effects,
             settings.labs_chord_sheet,
+            settings.labs_lead_sheet,
         ]
     };
-    assert_eq!(switches(&library.db.settings().unwrap()), [false; 6]);
+    assert_eq!(switches(&library.db.settings().unwrap()), [false; 8]);
     for enabled in [true, false] {
         let patch = SettingsPatch {
             labs_new_lyrics: Some(enabled),
@@ -333,15 +335,17 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
             labs_older_gpus: Some(enabled),
             labs_training: Some(enabled),
             labs_vst3: Some(enabled),
+            labs_sound_effects: Some(enabled),
             labs_chord_sheet: Some(enabled),
+            labs_lead_sheet: Some(enabled),
             ..Default::default()
         };
         assert!(patch.preferences_only());
         let saved = save(library.state.clone(), patch, |_| Ok(()))
             .await
             .unwrap();
-        assert_eq!(switches(&saved), [enabled; 6]);
-        assert_eq!(switches(&library.db.settings().unwrap()), [enabled; 6]);
+        assert_eq!(switches(&saved), [enabled; 8]);
+        assert_eq!(switches(&library.db.settings().unwrap()), [enabled; 8]);
     }
 }
 

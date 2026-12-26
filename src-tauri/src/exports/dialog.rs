@@ -22,7 +22,7 @@ pub struct ExportRequest {
     folder: Option<String>,
     #[serde(default)]
     format: Option<AudioFormat>,
-    /// The content of a `chord_sheet`, as the user corrected it.
+    /// The content of a `chord_sheet` or `lead_sheet`.
     #[serde(default)]
     sheet: Option<Sheet>,
     extension: String,
@@ -33,6 +33,7 @@ impl ExportRequest {
     fn selection(&self) -> Result<ExportSelection> {
         match (self.kind.as_str(), &self.sheet) {
             ("chord_sheet", Some(sheet)) => Ok(ExportSelection::ChordSheet(sheet.clone())),
+            ("lead_sheet", Some(sheet)) => Ok(ExportSelection::LeadSheet(sheet.clone())),
             _ => ExportSelection::parse(&self.kind, self.format),
         }
     }
@@ -43,6 +44,9 @@ impl ExportRequest {
             (ExportSelection::Zip(_), _) => names::folder(db, self.folder.as_deref())?,
             (ExportSelection::ChordSheet(_), Some(id)) => {
                 format!("{} - Chords", names::song(&db.song(id)?))
+            }
+            (ExportSelection::LeadSheet(_), Some(id)) => {
+                format!("{} - Lead sheet", names::song(&db.song(id)?))
             }
             (_, Some(id)) => names::song(&db.song(id)?),
             _ => return Err(message("Missing song")),

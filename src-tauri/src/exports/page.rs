@@ -12,9 +12,11 @@ pub(super) const APP: &str = "Music Generator";
 const MM: f32 = 72.0 / 25.4;
 pub(super) const WIDTH: f32 = 210.0 * MM;
 pub(super) const HEIGHT: f32 = 297.0 * MM;
-const LEFT: f32 = 15.0 * MM;
-const RIGHT: f32 = WIDTH - LEFT;
-const FIRST_BASELINE: f32 = 15.6 * MM;
+pub(super) const LEFT: f32 = 15.0 * MM;
+pub(super) const RIGHT: f32 = WIDTH - LEFT;
+const TOP: f32 = 12.0 * MM;
+/// From the top of a line to its baseline.
+const BASELINE: f32 = 3.6 * MM;
 const LINE: f32 = 5.0 * MM;
 const TEXT_SIZE: f32 = 10.5;
 const NOTICE_SIZE: f32 = 7.0;
@@ -23,7 +25,7 @@ const LOGO_TOP: f32 = HEIGHT - 10.0 * MM - LOGO_SIZE;
 const BRAND_LEFT: f32 = LEFT + LOGO_SIZE + 2.5 * MM;
 
 type Color = (u8, u8, u8);
-const BLACK: Color = (0, 0, 0);
+pub(super) const BLACK: Color = (0, 0, 0);
 const GREY: Color = (96, 96, 96);
 const LOGO_BACK: Color = (0x36, 0x37, 0x37);
 const LOGO_WAVE: Color = (0xdd, 0xc8, 0xaa);
@@ -34,7 +36,7 @@ const WAVE: [f32; 6] = [12.0, 28.0, 44.0, 24.0, 36.0, 16.0];
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct TextRun {
-    column: u16,
+    pub(super) column: u16,
     pub(super) text: String,
 }
 
@@ -45,13 +47,15 @@ pub(super) fn footer_characters() -> impl Iterator<Item = char> {
     APP.chars().chain('0'..='9').chain(['/'])
 }
 
-pub(super) fn draw_lines(surface: &mut Surface, fonts: &Fonts, lines: &[Line]) {
+/// Draw text from the top of the page and return where it ends.
+pub(super) fn draw_lines(surface: &mut Surface, fonts: &Fonts, lines: &[Line]) -> f32 {
     surface.set_fill(Some(solid(BLACK)));
-    let mut baseline = FIRST_BASELINE;
+    let mut top = TOP;
     for line in lines {
-        draw_line(surface, fonts, line, (LEFT, baseline), TEXT_SIZE);
-        baseline += LINE;
+        draw_line(surface, fonts, line, (LEFT, top + BASELINE), TEXT_SIZE);
+        top += LINE;
     }
+    top
 }
 
 pub(super) fn draw_footer(surface: &mut Surface, fonts: &Fonts, notice: &Line, number: &str) {
@@ -70,7 +74,7 @@ pub(super) fn draw_footer(surface: &mut Surface, fonts: &Fonts, notice: &Line, n
         NOTICE_SIZE,
     );
 }
-fn solid((red, green, blue): Color) -> Fill {
+pub(super) fn solid((red, green, blue): Color) -> Fill {
     Fill {
         paint: rgb::Color::new(red, green, blue).into(),
         ..Fill::default()
@@ -127,7 +131,13 @@ fn rounded(x: f32, y: f32, width: f32, height: f32, radius: f32) -> Option<Path>
     path.finish()
 }
 
-fn draw_line(surface: &mut Surface, fonts: &Fonts, line: &Line, at: (f32, f32), size: f32) {
+pub(super) fn draw_line(
+    surface: &mut Surface,
+    fonts: &Fonts,
+    line: &Line,
+    at: (f32, f32),
+    size: f32,
+) {
     for run in line {
         let left = at.0 + f32::from(run.column) * fonts.column * size;
         draw_text(surface, fonts, &run.text, (left, at.1), size);

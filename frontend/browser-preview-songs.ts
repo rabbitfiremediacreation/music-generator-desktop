@@ -4,7 +4,7 @@ import { withCreativity } from "./flash/sampling";
 import { previewVocalLora } from "./browser-preview-flash";
 import type { MasterEffect } from "./mastering/effect/types";
 import { defaultMasterOptions, type MasterOptions, type MasterTrackSettings, type MasterTreatment, type SongMaster } from "./mastering/types";
-import type { FlashChordSheet, FlashContinuation } from "./flash/types";
+import type { FlashChordSheet, FlashContinuation, FlashLeadSheet } from "./flash/types";
 import type { Song } from "./types";
 
 const original = "demo-vocals";
@@ -37,6 +37,19 @@ export function previewChordSheet(id: string): FlashChordSheet {
   return { key: "C", tempo: 120, metre: "4/4", sections };
 }
 
+const verseMelody = "E2G2A4|G4E4|F2A2G4|D4C4|", chorusMelody = "G2A2c4|B2G2E4|A2G2F4|E4D4|";
+
+/** The vocal line of `previewScore` as the app would write it down. */
+export function previewLeadSheet(id: string): FlashLeadSheet {
+  if (id === "demo-instrumental") throw new Error("flash_lead_sheet_unavailable");
+  const sections = previewParts(id).map(({ name, seconds }) => {
+    const melody = seconds === 8 ? "z8|z8|z8|z8|" : name === "verse" ? verseMelody : chorusMelody;
+    const line = melody.split("|").slice(0, 4).map((bar, index) => `"${["C", "Am", "F", "G"][index]}"${bar}|`).join("");
+    return { name, lines: Array(seconds / 8).fill(line) };
+  });
+  return { key: "C", tempo: 120, metre: "4/4", clef: "treble", sections };
+}
+
 export function previewScore(id: string, order?: number[]) {
   const parts = previewParts(id), instrumental = id === "demo-instrumental";
   const voices = instrumental ? "V: Ins" : "V: Vocal\nV: Ins";
@@ -45,7 +58,7 @@ export function previewScore(id: string, order?: number[]) {
     const { name, seconds } = parts[index];
     lines.push(`% ${name}`);
     if (!instrumental) {
-      const melody = name === "verse" ? "E2G2A4|G4E4|F2A2G4|D4C4|" : "G2A2c4|B2G2E4|A2G2F4|E4D4|";
+      const melody = name === "verse" ? verseMelody : chorusMelody;
       lines.push("V: Vocal", seconds === 8 ? "Z4|" : melody.repeat(2));
     }
     lines.push("V: Ins", '"C"C2E2G2E2|"Am"A,2C2E2C2|"F"F,2A,2C2A,2|"G"G,2B,2D2B,2|'.repeat(seconds / 8));

@@ -19,7 +19,7 @@ export const ACE_STEP_ABILITIES: ModelAbilities = {
 };
 
 export function supportsExtendedDuration(abilities: ModelAbilities): boolean {
-  return abilities.output_kind !== "midi" && !abilities.bars?.length && !abilities.reference_audio && !abilities.flash_options
+  return abilities.output_kind !== "midi" && !abilities.bars?.length && !abilities.reference_audio && !abilities.flash_options && !abilities.sound_effects
     && abilities.min_duration < abilities.max_duration && abilities.max_duration >= 30;
 }
 
