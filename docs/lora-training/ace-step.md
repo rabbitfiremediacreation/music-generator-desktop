@@ -25,7 +25,7 @@ Aus eigenen Aufnahmen mit Beschreibungen entsteht eine LoRA für **ACE-Step 1.5 
 
 ## Warum SFT
 
-Die App liefert ACE-Step 1.5 SFT als Standardmodell aus, und der vorhandene LoRA-Lader ordnet jede LoRA streng einer Modellfamilie zu. Eine SFT-LoRA gehört deshalb zu allen SFT-Quantisierungen der App. Auf Base, Turbo oder XL lässt sie sich nicht auswählen. Auf Macs [bricht die Engine mit den Fassungen Q4_K_M, Q5_K_M und Q6_K ab](ace-step-xl.md#fehler-in-der-engine-q4-bis-q6).
+Die App liefert ACE-Step 1.5 SFT als Standardmodell aus, und der vorhandene LoRA-Lader ordnet jede LoRA streng einer Modellfamilie zu. Eine SFT-LoRA gehört deshalb zu allen SFT-Quantisierungen der App. Auf Base, Turbo oder XL lässt sie sich nicht auswählen. Mit den Fassungen Q4_K_M, Q5_K_M und Q6_K [wirkt sie schwächer und lädt langsamer](ace-step-xl.md#loras-mit-q4-bis-q6).
 
 Upstream bewertet Base und SFT als „Easy“ und Turbo als „Medium“ beim Nachtrainieren. Turbo ist zudem auf acht Schritte destilliert. Beides wurde hier nicht nachgemessen.
 

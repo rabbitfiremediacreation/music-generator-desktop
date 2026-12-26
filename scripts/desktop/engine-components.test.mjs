@@ -52,7 +52,7 @@ test("the Flash runtimes are built only on request and only for Apple Silicon", 
   }
 });
 
-test("title and PyTorch source edits invalidate exactly their own components", async t => {
+test("source edits invalidate exactly their own components", async t => {
   const checkout = await mkdtemp(path.join(tmpdir(), "engine-recipes-"));
   t.after(() => rm(checkout, { recursive: true, force: true }));
   for (const input of ["models", "scripts/desktop", "src-tauri/resources/text2midi"]) {
@@ -75,6 +75,18 @@ test("title and PyTorch source edits invalidate exactly their own components", a
   const title = await recipes(cuda);
   assert.notEqual(title.title, cudaBefore.title);
   assert.equal(title["ace-step"], cudaBefore["ace-step"]);
+  const windows = desktopTarget("windows", "x64");
+  const windowsBefore = await recipes(windows);
+  for (const file of ["patches/acestep-adapter-dequantize.patch", "engine-adapter-test.cpp"]) {
+    const [macBefore, linuxBefore] = [await recipes(mac), await recipes(cuda)];
+    await appendFile(path.join(checkout, "scripts/desktop", file), "\n// changed\n");
+    const [macAfter, linuxAfter] = [await recipes(mac), await recipes(cuda)];
+    assert.notEqual(macAfter["ace-step"], macBefore["ace-step"], file);
+    assert.notEqual(linuxAfter["ace-step"], linuxBefore["ace-step"], file);
+    assert.deepEqual(macAfter, { ...macBefore, "ace-step": macAfter["ace-step"] });
+    assert.deepEqual(linuxAfter, { ...linuxBefore, "ace-step": linuxAfter["ace-step"] });
+  }
+  assert.deepEqual(await recipes(windows), windowsBefore);
 });
 
 test("a partial restore keeps the CUDA binary and removes the stale title helper", async t => {
