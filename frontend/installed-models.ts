@@ -5,6 +5,8 @@ import type { CatalogModel, CatalogProfile, ModelCatalog, ModelSelection } from 
 export interface InstalledModel {
   file: string; role: CatalogModel["role"] | "title" | "vision";
   category?: CatalogModel["category"];
+  /** Missing for title and image models and for rows that stand for a profile. */
+  provider?: string;
   precision: string; estimated_bytes: number; verified: boolean;
   profile?: CatalogProfile; complete?: boolean;
   /** Every profile that uses these files, such as two engines for the same weights. */

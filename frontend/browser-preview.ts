@@ -5,7 +5,7 @@ import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
-import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
+import { previewChordSheet, previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
 import { previewAudio, previewPassage } from "./browser-preview-audio";
 import { previewEffects } from "./browser-preview-effects";
 import { previewTraining } from "./browser-preview-training";
@@ -58,6 +58,12 @@ export function installBrowserPreview() {
   function getSong(id: unknown) {
     const song = songs.find(item => item.id === id);
     if (!song) throw new Error("Song not found");
+    return song;
+  }
+
+  function getDeletable(id: unknown) {
+    const song = getSong(id);
+    if (song.renditions?.some(item => item.status === "running") || isMastering(song)) throw new Error("Cancel the song before deleting it");
     return song;
   }
 
@@ -131,6 +137,9 @@ export function installBrowserPreview() {
         return { songs: matching.slice(offset, offset + Number(args.limit)), total: matching.length };
       }
       case "get_song": return getSong(args.id);
+      case "delete_song":
+        songs.splice(songs.indexOf(getDeletable(args.id)), 1);
+        return undefined;
       case "read_song_audio": return previewAudio(songDuration(getSong(args.id)) ?? 0);
       case "export_file": return false;
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };
@@ -147,6 +156,7 @@ export function installBrowserPreview() {
         return [{ id: "ace-step", bytes: 0, installed: true, update_available: false, install_command: null }];
       case "flash_live": return null;
       case "flash_sections": return previewSections(String(args.id));
+      case "flash_chord_sheet": return previewChordSheet(String(args.id));
       case "flash_score_parts": return previewParts(String(args.id));
       case "flash_arrange_score": return previewScore(String(args.id), args.order as number[]);
       case "flash_continuation": return previewContinuation(getSong(args.id));

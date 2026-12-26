@@ -13,7 +13,10 @@ import { Dialog, ErrorState, LoadingState } from "../ui";
 import type { StemStudioRequest } from "../stems/StemStudio";
 import { EmptyLibrary } from "./EmptyLibrary";
 import { LibraryPages } from "./LibraryPages";
+import { SongIcon } from "./SongIcon";
 import { SongRow } from "./SongRow";
+import { PickingBar } from "./picking/PickingBar";
+import { useSongPicker } from "./picking/useSongPicker";
 
 const PAGE_SIZE = 50;
 const DELETE_CONFIRMATION_MS = 5000;
@@ -39,6 +42,7 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
   const pastLastPage=Boolean(songs.data)&&!songs.isPlaceholderData&&page>=pageCount;
   const changePage=(next:number)=>setPaging({folder,page:next});
   if(paging.folder!==folder||pastLastPage)setPaging({folder,page:Math.min(page,pageCount-1)});
+  const picker=useSongPicker(songs.isPlaceholderData?[]:songs.data?.songs??[],JSON.stringify([folder,page,debounced,favorites]));
   const previous=useRef(new Map<string,Song["status"]>()),[announcement,setAnnouncement]=useState<{key:string;title?:string}|null>(null);
   const mutate=useMutation({mutationFn:async(action:()=>Promise<unknown>)=>action(),onSuccess:()=>invalidateLibrary(client),onError:error=>setError(error)});
   useEffect(()=>{
@@ -94,6 +98,7 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
     <div className="libhead"><div className="libtitle"><h2 id="libHeading" className="col-title" tabIndex={-1}>{t("library")}</h2><span id="libStats" className="sumhint">{libraryCount > 0 && `${libraryCount} Songs${queue.data ? ` · ${librarySize}` : ""}`}</span></div>
       <input id="search" ref={searchField} type="search" aria-label={t("search")} placeholder={t("search")} value={search} onChange={event=>setSearch(event.target.value)}/>
       <button type="button" id="onlyFav" className="sek icon" title={t("only_fav")} aria-label={t("only_fav")} aria-pressed={favorites} onClick={()=>{setFavorites(!favorites);changePage(0);}}>{favorites?"★":"☆"}</button>
+      {(libraryCount>0||picker.active)&&<button ref={picker.toggle} type="button" id="pickSongs" className="sek icon" title={t("library_pick")} aria-label={t("library_pick")} aria-pressed={picker.active} onClick={picker.active?picker.stop:picker.start}><SongIcon name="pick"/></button>}
     </div>
     <div id="folderBar" className="folderbar">
       {chip("",t("f_all"),libraryCount)}
@@ -108,11 +113,12 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
           onChoose={format=>mutate.mutate(()=>exportFolder(folder,format))}>{zipLabel}</DownloadFormatMenu></span>
     </div>
     <LibraryPages page={page} count={pageCount} loaded={Boolean(songs.data)} controls="library" onChange={changePage}/>
+    {picker.active&&<PickingBar picker={picker}/>}
     <div className="sr-only" role="status" aria-live="polite">{announcement&&t(announcement.key,announcement.title??"")}</div>
     <div className="sr-only" aria-live="polite">{armed&&t("an_armed")}</div>
     {(error||songs.error||folders.error||queue.error)&&<ErrorState error={error||songs.error||folders.error||queue.error} retry={()=>{setError(null);void invalidateLibrary(client);}}/>}
     {(!songs.data?.songs.some(song=>song.status==="running" || song.renditions?.some(item=>item.status==="running")) || songs.isPlaceholderData) && <GenerationStatus className="library-generation-status" />}
-    <div id="library" ref={list} aria-busy={songs.isPending||songs.isPlaceholderData}>{songs.isPending||songs.isPlaceholderData?<LoadingState/>:!songs.data?.songs.length?<EmptyLibrary filtered={hiddenByFilter} onClearFilter={clearFilter}/>:songs.data.songs.map((song,index)=><SongRow key={song.id} song={song} folders={folders.data?.folders??[]} selection={rememberedAce??selection} onReuse={restore} onRemix={onRemix} armed={armed===`song:${song.id}`} onArm={()=>arm(`song:${song.id}`)} onDisarm={()=>setArmed("")} onError={error=>setError(error)} newGroup={index>0&&songs.data.songs[index-1].group_id!==song.group_id} exportFormats={formats} queueProgress={queue.data?.progress} onStems={onStems} coverModel={coverModel} onSeparationModels={onSeparationModels} onOpenEngines={onOpenEngines}/>)}</div>
+    <div id="library" ref={list} aria-busy={songs.isPending||songs.isPlaceholderData}>{songs.isPending||songs.isPlaceholderData?<LoadingState/>:!songs.data?.songs.length?<EmptyLibrary filtered={hiddenByFilter} onClearFilter={clearFilter}/>:songs.data.songs.map((song,index)=><SongRow key={song.id} song={song} folders={folders.data?.folders??[]} selection={rememberedAce??selection} onReuse={restore} onRemix={onRemix} armed={armed===`song:${song.id}`} onArm={()=>arm(`song:${song.id}`)} onDisarm={()=>setArmed("")} onError={error=>setError(error)} newGroup={index>0&&songs.data.songs[index-1].group_id!==song.group_id} exportFormats={formats} queueProgress={queue.data?.progress} onStems={onStems} coverModel={coverModel} onSeparationModels={onSeparationModels} onOpenEngines={onOpenEngines} pick={picker.row(song)}/>)}</div>
     <Dialog open={nameDialog!==null} title={t("f_name_q")} busy={mutate.isPending} onClose={()=>setNameDialog(null)}><form onSubmit={event=>{event.preventDefault();if(!nameDialog?.name.trim()||mutate.isPending)return;const value=nameDialog;mutate.mutate(async()=>{const next=await backend.saveFolder(value.name,value.id);setNameDialog(null);if(!value.id)onFolderChange(next.id);});}}>
       <label className="field">{t("f_name_q")}<input autoFocus maxLength={60} value={nameDialog?.name??""} onChange={event=>setNameDialog(previous=>previous?{...previous,name:event.target.value}:null)}/></label>
       <div className="submit"><button type="button" className="sek" disabled={mutate.isPending} onClick={()=>setNameDialog(null)}>{t("cancel")}</button><button className="aktion" disabled={mutate.isPending}>{t("save")}</button></div>

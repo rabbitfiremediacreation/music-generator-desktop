@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "カバー画像モデルをインストールしました",
   cover_art_cancel: "カバー画像の生成をキャンセル",
   settings_page_cover_art: "カバー画像",
-  settings_description_cover_art: "ローカルのカバー画像モデルを管理し、ライブラリで未設定のカバー画像を生成します。",
   cover_art_download_size: "512 × 512 PNG · ダウンロードは約 1 GB",
   cover_art_failed: "カバーアートを生成できませんでした",
   cover_art_image: "生成したカバー画像",

@@ -127,6 +127,7 @@ fn public(settings: Settings, root: &Path) -> Value {
         labs_training,
         labs_vst3,
         labs_debug_tools,
+        labs_chord_sheet,
         vision_enabled,
         cpu_iteration_behavior,
         stem_engine,
@@ -159,6 +160,7 @@ fn public(settings: Settings, root: &Path) -> Value {
             "new_lyrics": labs_new_lyrics, "older_gpus": labs_older_gpus,
             "flash_vulkan": labs_flash_vulkan, "acemusic_cpp": labs_acemusic_cpp,
             "training": labs_training, "vst3": labs_vst3, "debug_tools": labs_debug_tools,
+            "chord_sheet": labs_chord_sheet,
         },
     })
 }

@@ -38,6 +38,24 @@ function goTo(page: SettingsPage) {
   fireEvent.click(screen.getByRole("button", { name: t(`settings_page_${page}`) }));
 }
 
+it.each([
+  ["models", "One required"], ["llm", "Optional"], ["cover_art", "Optional"], ["stems", "Optional"],
+] as const)("says what the models on the %s page are for and whether they are needed", async (page, need) => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo(page);
+  const heading = screen.getByRole("heading", { name: t(`settings_page_${page}`), level: 3 });
+  expect(heading.nextElementSibling?.textContent).toBe(`${need} ${t(`settings_description_${page}`)}`);
+});
+
+it("marks no other settings page as needed or optional", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("library");
+  expect(screen.queryByText("Optional")).toBeNull();
+  expect(screen.queryByText("One required")).toBeNull();
+});
+
 it("opts in to automatic cover art only when generation settings are saved", async () => {
   render(view());
   const toggle = await screen.findByRole<HTMLInputElement>("switch", { name: "Generate cover art" });
@@ -60,6 +78,18 @@ it("turns on new lyrics in Labs only after showing that the results are experime
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_new_lyrics: true }));
 });
 
+it("turns on the chord sheet in Labs and says that the recording can differ", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_chord_sheet") });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(/^Experimental: the chords come from the planned score/)).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_chord_sheet: true }));
+});
+
 it("turns on LoRA training in Labs on macOS and says what is untested", async () => {
   render(view());
   await screen.findByRole("spinbutton");
@@ -72,8 +102,8 @@ it("turns on LoRA training in Labs on macOS and says what is untested", async ()
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_training: true }));
 });
 
-it("turns on VST 3 effects in Labs on macOS", async () => {
-  render(view());
+it.each(["macos", "windows"])("turns on VST 3 effects in Labs on %s", async platform => {
+  render(view(true, undefined, undefined, platform));
   await screen.findByRole("spinbutton");
   goTo("labs");
   const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_vst3") });
@@ -110,7 +140,7 @@ it.each(["windows", "linux"])("turns on support for older graphics cards in Labs
   await screen.findByRole("spinbutton");
   goTo("labs");
   expect(screen.queryByRole("switch", { name: t("labs_training") })).toBeNull();
-  expect(screen.queryByRole("switch", { name: t("labs_vst3") })).toBeNull();
+  expect(!!screen.queryByRole("switch", { name: t("labs_vst3") })).toBe(platform === "windows");
   const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_older_gpus") });
   expect(toggle.checked).toBe(false);
   fireEvent.click(toggle);

@@ -42,7 +42,7 @@ impl Worker {
             process,
             input,
             output,
-        } = Process::start(files)?;
+        } = Process::start(files).map_err(|_| Failure::ServiceLost)?;
         let process = Arc::new(process);
         let (sender, messages) = channel();
         let reader = follow_messages(output, sender.clone());

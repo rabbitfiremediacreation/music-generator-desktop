@@ -1,4 +1,6 @@
-#include "mac/audio_output.h"
+#include "hosting/audio_output.h"
+
+#include <AudioToolbox/AudioToolbox.h>
 
 namespace vst3host {
 namespace {
@@ -27,41 +29,49 @@ AudioUnit createUnit() {
     return unit;
 }
 
-} // namespace
-
-AudioOutput::AudioOutput(Preview& preview) : unit_(createUnit()) {
-    if (!unit_)
-        return;
-    const auto format = stereo(preview.rate());
-    const AURenderCallbackStruct callback{render, &preview};
-    ready_ = AudioUnitSetProperty(unit_, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0,
-                                  &format, sizeof(format)) == noErr &&
-             AudioUnitSetProperty(unit_, kAudioUnitProperty_SetRenderCallback,
-                                  kAudioUnitScope_Input, 0, &callback, sizeof(callback)) == noErr &&
-             AudioUnitInitialize(unit_) == noErr;
-}
-
-AudioOutput::~AudioOutput() {
-    if (!unit_)
-        return;
-    stop();
-    AudioUnitUninitialize(unit_);
-    AudioComponentInstanceDispose(unit_);
-}
-
-bool AudioOutput::start() { return ready_ && AudioOutputUnitStart(unit_) == noErr; }
-
-void AudioOutput::stop() {
-    if (ready_)
-        AudioOutputUnitStop(unit_);
-}
-
-OSStatus AudioOutput::render(void* preview, AudioUnitRenderActionFlags*, const AudioTimeStamp*,
-                             UInt32, UInt32 frames, AudioBufferList* buffers) {
+OSStatus render(void* preview, AudioUnitRenderActionFlags*, const AudioTimeStamp*, UInt32,
+                UInt32 frames, AudioBufferList* buffers) {
     static_cast<Preview*>(preview)->render(static_cast<float*>(buffers->mBuffers[0].mData),
                                            static_cast<float*>(buffers->mBuffers[1].mData),
                                            static_cast<int>(frames));
     return noErr;
+}
+
+} // namespace
+
+struct AudioOutput::Device {
+    AudioUnit unit = createUnit();
+    bool ready = false;
+};
+
+AudioOutput::AudioOutput(Preview& preview) : device_(std::make_unique<Device>()) {
+    auto& [unit, ready] = *device_;
+    if (!unit)
+        return;
+    const auto format = stereo(preview.rate());
+    const AURenderCallbackStruct callback{render, &preview};
+    ready = AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0,
+                                 &format, sizeof(format)) == noErr &&
+            AudioUnitSetProperty(unit, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input,
+                                 0, &callback, sizeof(callback)) == noErr &&
+            AudioUnitInitialize(unit) == noErr;
+}
+
+AudioOutput::~AudioOutput() {
+    if (!device_->unit)
+        return;
+    stop();
+    AudioUnitUninitialize(device_->unit);
+    AudioComponentInstanceDispose(device_->unit);
+}
+
+bool AudioOutput::ready() const { return device_->ready; }
+
+bool AudioOutput::start() { return ready() && AudioOutputUnitStart(device_->unit) == noErr; }
+
+void AudioOutput::stop() {
+    if (ready())
+        AudioOutputUnitStop(device_->unit);
 }
 
 } // namespace vst3host
