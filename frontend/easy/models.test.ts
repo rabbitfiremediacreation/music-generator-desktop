@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { catalogFixture, catalogWithFlash, catalogWithMagenta, catalogWithText2midi, xl } from "../react/models/model-fixtures";
 import { standard } from "../react/setup/fixtures";
-import type { ModelCatalog } from "../types";
+import type { CatalogProfile, ModelCatalog } from "../types";
 import { bestModel, easyModels, spaceLow } from "./models";
 
 const GIB = 1024 ** 3;
@@ -25,6 +25,28 @@ it("lists several variants of one model once", () => {
   const models = easyModels(catalog, profileSelections(catalog));
   const names = models.map(model => model.metadata?.name);
   expect(new Set(names).size).toBe(names.length);
+});
+
+function flashNames(patch: (profile: CatalogProfile) => Partial<CatalogProfile>) {
+  const catalog = catalogWithFlash();
+  catalog.profiles = catalog.profiles!.map(profile => ({ ...profile, ...patch(profile) }));
+  const official = new Set(catalog.profiles.filter(profile => profile.available).flatMap(profile => profile.files));
+  catalog.models = catalog.models.map(model => official.has(model.file) ? { ...model, present: true, verified: true } : model);
+  return easyModels(catalog, profileSelections(catalog)).map(model => model.metadata!.name);
+}
+
+it("offers only the open native engine of a model when the app can install it", () => {
+  expect(flashNames(profile => profile.runtime.open_native ? { engine_package: "flash-mlx" } : {}))
+    .toEqual(["ACE Music v1 Flash · Native MLX"]);
+});
+
+it("keeps the publisher's engine for everyone who already uses it", () => {
+  expect(flashNames(profile => profile.runtime.open_native ? { engine_package: "flash-mlx" }
+    : { available: true, engine_installed: true, unavailable_reason: null })).toContain("ACE Music v1 Flash");
+});
+
+it("offers the publisher's engine in builds without the open native one", () => {
+  expect(flashNames(() => ({}))).toEqual(["ACE Music v1 Flash"]);
 });
 
 it("leaves out models that do not turn a prompt into a song", () => {

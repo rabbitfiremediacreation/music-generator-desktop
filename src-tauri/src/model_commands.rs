@@ -77,6 +77,9 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     result["loras"] = json!(crate::lora::installed(root, &verifier));
     result["ace_step_available"] =
         json!(crate::engine::engine_path(&state.ace_resources()).is_file());
+    result["ace_step_package"] = json!(crate::engine_packages::package_for(Path::new(
+        crate::engine_packages::ACE_ENTRY
+    )));
     result["ace_step_update_available"] = json!(crate::engine_packages::update_available(
         &state.db.root,
         Path::new(crate::engine_packages::ACE_ENTRY),
