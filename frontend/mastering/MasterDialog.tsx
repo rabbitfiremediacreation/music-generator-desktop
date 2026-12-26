@@ -45,10 +45,14 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
   const effect = useMasterEffect(song), host = useEffectHost(), locked = pending || host.inWindow;
   const measurement = useCurveMeasurement(curve => setOptions(options => ({ ...options, style: null, curve: { id: curve.id } })));
   const run = useMutation({
-    mutationFn: async () => { await (pending && master ? backend.cancelMaster(master.id) : backend.startMaster(song.id, options, effect.effect ?? undefined)); },
+    mutationFn: async (job: () => Promise<unknown>) => { await job(); },
     onSettled: () => invalidateLibrary(client),
   });
-  const start = () => { if (pending || !measurement.isRunning()) run.mutate(); };
+  /** Hands over the values of this click. The mutation itself learns new values only a moment after the button shows them. */
+  const start = () => {
+    if (pending && master) run.mutate(() => backend.cancelMaster(master.id));
+    else if (!measurement.isRunning()) run.mutate(() => backend.startMaster(song.id, options, effect.effect ?? undefined));
+  };
   return <Dialog open title={t("master_start")} onClose={onClose} className="master-dialog">
     <h2>{t("master_start")}</h2>
     <p className="small">{songLabel(song)} · {t("master_hint")}</p>

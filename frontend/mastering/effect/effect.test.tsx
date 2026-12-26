@@ -59,7 +59,7 @@ it("searches only on a click", async () => {
   expect(button("Neu suchen")).toBeTruthy();
 });
 
-it("masters with the settings from the window of the effect", async () => {
+it("masters with the last settings from the window of the effect, even on a click right after it closed", async () => {
   let close = (_: string) => {};
   backend({ open_master_effect: () => new Promise(resolve => { close = resolve; }), stop_master_effect: () => close("bGFzdA==") });
   await open();
@@ -76,9 +76,11 @@ it("masters with the settings from the window of the effect", async () => {
   expect(screen.getByText(/Das Fenster ist offen/)).toBeTruthy();
   expect(screen.getByText(/lässt sich gerade nicht abspielen/)).toBeTruthy();
   fireEvent.click(button("Fenster schließen"));
-  await waitFor(() => expect(button("Mastern").disabled).toBe(false));
+  await waitFor(() => {
+    expect(button("Mastern").disabled).toBe(false);
+    fireEvent.click(button("Mastern"));
+  });
   expect(calls("stop_master_effect")).toEqual([{ request: sent.request }]);
-  fireEvent.click(button("Mastern"));
   await waitFor(() => expect(calls("master_song")).toEqual([expect.objectContaining({ effect: { ...tape, state: "bGFzdA==" } })]));
 });
 
