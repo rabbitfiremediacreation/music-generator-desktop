@@ -16,9 +16,6 @@ export async function prepareAce(engineFolder, cache, work) {
   if (platform === "linux" || platform === "macos") {
     const sourceDir = await checkoutEngineSource(work, source);
     built = path.join(sourceDir, "build");
-    // GPU backends cannot dequantize Q4_K, Q5_K and Q6_K, so LoRAs aborted the engine.
-    await run("git", ["apply", path.join(root,"scripts/desktop/patches/acestep-adapter-dequantize.patch")], { cwd: sourceDir });
-    await cp(path.join(root,"scripts/desktop/engine-adapter-test.cpp"), path.join(sourceDir,"tools/desktop-adapter-test.cpp"));
     if (platform === "macos") {
       // New libc++ headers expose float from_chars even when the deployment OS lacks it.
       await run("git", ["apply", path.join(root,"scripts/desktop/patches/acestep-macos-compat.patch")], { cwd: sourceDir });

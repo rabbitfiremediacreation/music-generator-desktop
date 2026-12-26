@@ -75,18 +75,16 @@ test("source edits invalidate exactly their own components", async t => {
   const title = await recipes(cuda);
   assert.notEqual(title.title, cudaBefore.title);
   assert.equal(title["ace-step"], cudaBefore["ace-step"]);
-  const windows = desktopTarget("windows", "x64");
-  const windowsBefore = await recipes(windows);
   for (const file of ["patches/acestep-adapter-dequantize.patch", "engine-adapter-test.cpp"]) {
-    const [macBefore, linuxBefore] = [await recipes(mac), await recipes(cuda)];
+    const builds = [mac, cuda, desktopTarget("windows", "x64")];
+    const old = await Promise.all(builds.map(recipes));
     await appendFile(path.join(checkout, "scripts/desktop", file), "\n// changed\n");
-    const [macAfter, linuxAfter] = [await recipes(mac), await recipes(cuda)];
-    assert.notEqual(macAfter["ace-step"], macBefore["ace-step"], file);
-    assert.notEqual(linuxAfter["ace-step"], linuxBefore["ace-step"], file);
-    assert.deepEqual(macAfter, { ...macBefore, "ace-step": macAfter["ace-step"] });
-    assert.deepEqual(linuxAfter, { ...linuxBefore, "ace-step": linuxAfter["ace-step"] });
+    for (const [i, build] of builds.entries()) {
+      const changed = await recipes(build);
+      assert.notEqual(changed["ace-step"], old[i]["ace-step"], `${build.platform}: ${file}`);
+      assert.deepEqual(changed, { ...old[i], "ace-step": changed["ace-step"] });
+    }
   }
-  assert.deepEqual(await recipes(windows), windowsBefore);
 });
 
 test("a partial restore keeps the CUDA binary and removes the stale title helper", async t => {

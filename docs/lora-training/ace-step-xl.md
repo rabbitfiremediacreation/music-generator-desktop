@@ -78,7 +78,7 @@ Gemessen mit SFT, einer LoRA mit Rang 32 und 192 Matrizenpaaren auf einem M5 Pro
 - **Speicher:** Das Einrechnen allein braucht in der Spitze 0,53 GB mit `Q4_K_M` und 0,76 GB mit `Q8_0`.
 - **Unverändert:** `Q8_0` und `BF16` klingen mit und ohne LoRA bitgleich wie vorher, `Q4_K_M` bis `Q6_K` ohne LoRA ebenso.
 - **Linux:** Vulkan und CUDA haben laut Quelltext dieselbe Lücke und bekommen denselben Patch. Mit einer echten Grafikkarte ist das nicht geprüft.
-- **Windows:** Der Quelltext der Engine ist dort an dieser Stelle gleich. Der Patch fehlt dort noch.
+- **Windows:** Die Engine bekommt denselben Patch. Gebaut und getestet wird sie auf GitHub ohne Grafikkarte. Mit einer echten Grafikkarte ist das nicht geprüft.
 
 ## Nicht geprüft
 
