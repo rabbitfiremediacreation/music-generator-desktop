@@ -130,7 +130,7 @@ fn a_bracketed_target_gets_more_tries_than_an_open_one() {
 
 #[test]
 fn unmeasurable_tries_count_as_too_quiet_and_are_never_chosen() {
-    let gated = |gain: f64| (gain >= 35.0).then(|| -50.0 + gain);
+    let gated = |gain: f64| (gain >= 35.0).then_some(-50.0 + gain);
     let (reached, passes) = traced((-9.0, -40.0, 60.0), gated);
     assert!(passes[0] < 35.0, "{passes:?}");
     let loudness = reached.profile.loudness.unwrap();

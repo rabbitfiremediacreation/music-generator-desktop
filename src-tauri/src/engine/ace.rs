@@ -1,11 +1,11 @@
 //! ACE-Step family transport for the pinned ace-server.
 //!
-//! Sibling ACE variants reuse these helpers and add their own profile
-//! descriptors. They must not change the forwarding contract here.
+//! Every ACE variant uses this forwarding contract. The few differences between
+//! the families are decided by the synthesis file name.
 
 use crate::{
     error::{message, Result},
-    generation_limits::{self, MAX_INFERENCE_STEPS},
+    generation_limits::MAX_INFERENCE_STEPS,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -17,21 +17,7 @@ mod extension_tests;
 mod render_options;
 pub(crate) use render_options::edited_duration;
 
-pub const FAMILY_BASE: &str = "acestep-v15-base";
-pub const PINNED_SOURCE: &str = "https://github.com/ServeurpersoCom/acestep.cpp";
-pub const PINNED_REVISION: &str = "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253";
-pub const PINNED_ENGINE_LABEL: &str = "b7ba6d9-sandbox2-steps200";
-
-pub const ENGINE_AUTO_STEPS_BASE: u32 = 50;
-pub const CATALOG_RECOMMENDED_STEPS_BASE: u32 = 80;
-pub const CPU_SESSION_STEPS_CAP: u32 = 30;
-pub const ENGINE_AUTO_SHIFT_BASE: f64 = 1.0;
-pub const ENGINE_AUTO_GUIDANCE: f64 = 1.0;
-pub const ENGINE_DEFAULT_LM_TEMPERATURE: f64 = 0.85;
-pub const ENGINE_DEFAULT_LM_CFG: f64 = 2.0;
-pub const ENGINE_DEFAULT_LM_TOP_P: f64 = 0.9;
-pub const ENGINE_DEFAULT_USE_COT: bool = true;
-pub const APP_DEFAULT_USE_COT: bool = false;
+const ENGINE_DEFAULT_LM_CFG: f64 = 2.0;
 
 const TEXT_FIELDS: &[&str] = &[
     "caption",
@@ -99,59 +85,6 @@ const SYNTH_RESTORE_FIELDS: &[&str] = &[
 
 const SOLVERS: &[&str] = &["euler", "sde", "dpm3m", "stork4"];
 const DCW_MODES: &[&str] = &["low", "high", "double", "pix"];
-const BASE_PRECISIONS: &[&str] = &["BF16", "Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0"];
-const OPTIONAL_LM_FAMILIES: &[&str] = &[
-    "acestep-5Hz-lm-0.6B",
-    "acestep-5Hz-lm-1.7B",
-    "acestep-5Hz-lm-4B",
-];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ParameterType {
-    Integer,
-    Float,
-    Boolean,
-    Enum,
-    String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum UiPlacement {
-    Direct,
-    Advanced,
-    Session,
-    EngineFixed,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct AceParameter {
-    pub id: &'static str,
-    pub kind: ParameterType,
-    pub units: &'static str,
-    pub min: Option<f64>,
-    pub max: Option<f64>,
-    pub default: Value,
-    pub runner_auto: Option<Value>,
-    pub ui: UiPlacement,
-    pub runner_field: &'static str,
-    pub depends_on: &'static [&'static str],
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct AceProfile {
-    pub family: &'static str,
-    pub turbo: bool,
-    pub engine_auto_steps: u32,
-    pub catalog_recommended_steps: u32,
-    pub engine_auto_shift: f64,
-    pub engine_auto_guidance: f64,
-    pub precisions: &'static [&'static str],
-    pub optional_lm_families: &'static [&'static str],
-    pub lm_required_for_text2music: bool,
-    pub parameters: Vec<AceParameter>,
-}
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
@@ -229,182 +162,6 @@ pub(crate) const TRACKS: &[&str] = &[
 
 pub(crate) fn is_base_model(synthesis: &str) -> bool {
     synthesis.starts_with("acestep-v15-base-") || synthesis.starts_with("acestep-v15-xl-base-")
-}
-
-fn base_parameters() -> Vec<AceParameter> {
-    vec![
-        AceParameter {
-            id: "inference_steps",
-            kind: ParameterType::Integer,
-            units: "DiT steps",
-            min: Some(1.0),
-            max: Some(MAX_INFERENCE_STEPS as f64),
-            default: Value::from(CATALOG_RECOMMENDED_STEPS_BASE),
-            runner_auto: Some(Value::from(ENGINE_AUTO_STEPS_BASE)),
-            ui: UiPlacement::Advanced,
-            runner_field: "inference_steps",
-            depends_on: &["custom_timesteps"],
-        },
-        AceParameter {
-            id: "guidance_scale",
-            kind: ParameterType::Float,
-            units: "CFG",
-            min: Some(0.0),
-            max: Some(20.0),
-            default: Value::from(ENGINE_AUTO_GUIDANCE),
-            runner_auto: Some(Value::from(0.0)),
-            ui: UiPlacement::Advanced,
-            runner_field: "guidance_scale",
-            depends_on: &[],
-        },
-        AceParameter {
-            id: "shift",
-            kind: ParameterType::Float,
-            units: "flow-matching shift",
-            min: Some(0.0),
-            max: Some(10.0),
-            default: Value::from(ENGINE_AUTO_SHIFT_BASE),
-            runner_auto: Some(Value::from(0.0)),
-            ui: UiPlacement::Advanced,
-            runner_field: "shift",
-            depends_on: &["custom_timesteps"],
-        },
-        AceParameter {
-            id: "lm_temperature",
-            kind: ParameterType::Float,
-            units: "temperature",
-            min: Some(0.3),
-            max: Some(1.5),
-            default: Value::from(ENGINE_DEFAULT_LM_TEMPERATURE),
-            runner_auto: Some(Value::from(ENGINE_DEFAULT_LM_TEMPERATURE)),
-            ui: UiPlacement::Advanced,
-            runner_field: "lm_temperature",
-            depends_on: &[],
-        },
-        AceParameter {
-            id: "lm_cfg_scale",
-            kind: ParameterType::Float,
-            units: "LM CFG",
-            min: Some(0.0),
-            max: Some(20.0),
-            default: Value::from(ENGINE_DEFAULT_LM_CFG),
-            runner_auto: Some(Value::from(ENGINE_DEFAULT_LM_CFG)),
-            ui: UiPlacement::Advanced,
-            runner_field: "lm_cfg_scale",
-            depends_on: &[],
-        },
-        AceParameter {
-            id: "use_cot_caption",
-            kind: ParameterType::Boolean,
-            units: "",
-            min: None,
-            max: None,
-            default: Value::Bool(APP_DEFAULT_USE_COT),
-            runner_auto: Some(Value::Bool(ENGINE_DEFAULT_USE_COT)),
-            ui: UiPlacement::Direct,
-            runner_field: "use_cot_caption",
-            depends_on: &[],
-        },
-        AceParameter {
-            id: "lm_top_p",
-            kind: ParameterType::Float,
-            units: "nucleus",
-            min: Some(0.0),
-            max: Some(1.0),
-            default: Value::from(ENGINE_DEFAULT_LM_TOP_P),
-            runner_auto: Some(Value::from(ENGINE_DEFAULT_LM_TOP_P)),
-            ui: UiPlacement::Advanced,
-            runner_field: "lm_top_p",
-            depends_on: &[],
-        },
-        AceParameter {
-            id: "lm_top_k",
-            kind: ParameterType::Integer,
-            units: "tokens",
-            min: Some(0.0),
-            max: Some(1000.0),
-            default: Value::from(0),
-            runner_auto: Some(Value::from(0)),
-            ui: UiPlacement::Advanced,
-            runner_field: "lm_top_k",
-            depends_on: &[],
-        },
-        AceParameter {
-            id: "solver",
-            kind: ParameterType::Enum,
-            units: "",
-            min: None,
-            max: None,
-            default: Value::String("euler".into()),
-            runner_auto: Some(Value::String("euler".into())),
-            ui: UiPlacement::Advanced,
-            runner_field: "solver",
-            depends_on: &["stork_substeps"],
-        },
-        AceParameter {
-            id: "stork_substeps",
-            kind: ParameterType::Integer,
-            units: "substeps",
-            min: Some(1.0),
-            max: Some(64.0),
-            default: Value::from(10),
-            runner_auto: Some(Value::from(10)),
-            ui: UiPlacement::Advanced,
-            runner_field: "stork_substeps",
-            depends_on: &["solver"],
-        },
-        AceParameter {
-            id: "dcw_scaler",
-            kind: ParameterType::Float,
-            units: "DCW gain",
-            min: Some(0.0),
-            max: Some(2.0),
-            default: Value::from(0.0),
-            runner_auto: Some(Value::from(0.0)),
-            ui: UiPlacement::Advanced,
-            runner_field: "dcw_scaler",
-            depends_on: &["dcw_mode"],
-        },
-        AceParameter {
-            id: "custom_timesteps",
-            kind: ParameterType::String,
-            units: "CSV schedule",
-            min: None,
-            max: None,
-            default: Value::String(String::new()),
-            runner_auto: Some(Value::String(String::new())),
-            ui: UiPlacement::Advanced,
-            runner_field: "custom_timesteps",
-            depends_on: &["inference_steps", "shift"],
-        },
-    ]
-}
-
-/// ACE-Step 1.5 BASE (`acestep-v15-base`), including every supported GGUF precision.
-pub fn base_profile() -> AceProfile {
-    AceProfile {
-        family: FAMILY_BASE,
-        turbo: false,
-        engine_auto_steps: ENGINE_AUTO_STEPS_BASE,
-        catalog_recommended_steps: CATALOG_RECOMMENDED_STEPS_BASE,
-        engine_auto_shift: ENGINE_AUTO_SHIFT_BASE,
-        engine_auto_guidance: ENGINE_AUTO_GUIDANCE,
-        precisions: BASE_PRECISIONS,
-        optional_lm_families: OPTIONAL_LM_FAMILIES,
-        lm_required_for_text2music: true,
-        parameters: base_parameters(),
-    }
-}
-
-pub fn profile_for_family(family: &str) -> Option<AceProfile> {
-    (family == FAMILY_BASE).then(base_profile)
-}
-
-pub fn profile_for_synthesis(synthesis: &str) -> Option<AceProfile> {
-    synthesis
-        .contains(FAMILY_BASE)
-        .then(base_profile)
-        .or_else(|| profile_for_family(synthesis))
 }
 
 fn merged_source(params: &Value) -> Value {
@@ -638,28 +395,6 @@ fn integer_range(source: &Value, field: &str, min: i64, max: i64) -> Result<()> 
     Ok(())
 }
 
-/// Resolve the values the pinned runner will use for BASE when a field is omitted.
-pub fn effective_base_values(params: &Value, synthesis: &str) -> Value {
-    let source = merged_source(params);
-    let steps = generation_limits::effective_steps(source["inference_steps"].as_u64(), synthesis);
-    let guidance = source["guidance_scale"]
-        .as_f64()
-        .filter(|value| *value > 0.0)
-        .unwrap_or(ENGINE_AUTO_GUIDANCE);
-    let shift = source["shift"]
-        .as_f64()
-        .filter(|value| *value > 0.0)
-        .unwrap_or(ENGINE_AUTO_SHIFT_BASE);
-    json!({
-        "inference_steps": steps,
-        "guidance_scale": guidance,
-        "shift": shift,
-        "lm_temperature": source["lm_temperature"].as_f64().unwrap_or(ENGINE_DEFAULT_LM_TEMPERATURE),
-        "lm_cfg_scale": source["lm_cfg_scale"].as_f64().unwrap_or(ENGINE_DEFAULT_LM_CFG),
-        "use_cot_caption": source["use_cot_caption"].as_bool().unwrap_or(APP_DEFAULT_USE_COT),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -680,48 +415,6 @@ mod tests {
             overlay_runner_fields(&params, &mut request);
             assert_eq!(request["lm_negative_prompt"], expected, "{params}");
         }
-    }
-
-    #[test]
-    fn base_descriptor_pins_engine_autos_and_catalog_defaults() {
-        let profile = base_profile();
-        assert_eq!(profile.family, FAMILY_BASE);
-        assert!(!profile.turbo);
-        assert_eq!(profile.engine_auto_steps, 50);
-        assert_eq!(profile.catalog_recommended_steps, 80);
-        assert_eq!(profile.engine_auto_shift, 1.0);
-        assert_eq!(profile.engine_auto_guidance, 1.0);
-        assert_eq!(profile.precisions, BASE_PRECISIONS);
-        assert!(profile.lm_required_for_text2music);
-        assert_eq!(
-            generation_limits::effective_steps(None, "acestep-v15-base-Q8_0.gguf"),
-            50
-        );
-        assert_eq!(
-            generation_limits::effective_steps(Some(120), "acestep-v15-base-BF16.gguf"),
-            120
-        );
-        assert_eq!(
-            PINNED_SOURCE,
-            "https://github.com/ServeurpersoCom/acestep.cpp"
-        );
-        assert_eq!(PINNED_ENGINE_LABEL, "b7ba6d9-sandbox2-steps200");
-        assert_eq!(
-            profile_for_synthesis("acestep-v15-base-Q4_K_M.gguf")
-                .unwrap()
-                .family,
-            FAMILY_BASE
-        );
-        assert!(profile_for_synthesis("acestep-v15-sft-Q8_0.gguf").is_none());
-    }
-
-    #[test]
-    fn omitted_base_shift_resolves_to_the_engine_auto_not_the_turbo_shift() {
-        let effective = effective_base_values(&json!({}), "acestep-v15-base-Q8_0.gguf");
-        assert_eq!(effective["inference_steps"], 50);
-        assert_eq!(effective["shift"], 1.0);
-        assert_eq!(effective["guidance_scale"], 1.0);
-        assert_eq!(effective["use_cot_caption"], false);
     }
 
     #[test]

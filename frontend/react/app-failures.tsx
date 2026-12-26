@@ -7,8 +7,8 @@ import { startupAttempt } from "./data";
 import { useI18n } from "./i18n";
 import { ErrorState } from "./ui";
 
-type Area = "workspace" | "setup" | "mixer" | "library" | "settings" | "unhandled-rejection";
-const areaTitles = { mixer: "workspace_mix", library: "library", settings: "settings_title" } as const;
+type Area = "workspace" | "setup" | "mixer" | "library" | "training" | "settings" | "unhandled-rejection";
+const areaTitles = { mixer: "workspace_mix", library: "library", training: "workspace_training", settings: "settings_title" } as const;
 type Region = keyof typeof areaTitles;
 const FailureContext = createContext<{
   report: (area: Area, error: unknown) => void;

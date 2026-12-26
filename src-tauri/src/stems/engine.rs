@@ -289,11 +289,18 @@ pub(super) async fn execute_native(
     cancel: &CancellationToken,
     timeout: Duration,
     event: impl Fn(Value),
+    error: &'static str,
 ) -> Result<()> {
     #[cfg(target_os = "macos")]
     let mut child = crate::engine::process::plugin_command(launcher)?;
     #[cfg(not(target_os = "macos"))]
     let mut child = command(launcher, &[]);
+    #[cfg(not(target_os = "macos"))]
+    child.envs(
+        crate::hardware::vulkan_environment()
+            .iter()
+            .map(|(name, value)| (name, value)),
+    );
     child
         .args(args)
         .kill_on_drop(true)
@@ -301,7 +308,7 @@ pub(super) async fn execute_native(
         .stderr(open_log(&state.db.root)?);
     run(child, cancel, timeout, event)
         .await
-        .map_err(|failure| failure.localized("stem_engine_failed", "stem_engine_timeout"))
+        .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
 }
 
 pub(super) fn note_native_fallback(state: &AppState, error: &Error) {
@@ -345,7 +352,7 @@ pub async fn check_weights(
     let local = if external_python_required(state) && !profile.is_mega53() {
         None
     } else {
-        let folder = tempfile::tempdir_in(&state.db.root)?;
+        let folder = crate::work_folder::create(&state.db.root)?;
         let path = folder.path().join(
             weights
                 .file_name()

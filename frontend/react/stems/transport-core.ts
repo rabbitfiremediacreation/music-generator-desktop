@@ -1,6 +1,7 @@
 import { audibleTracks, defaultTrack, hasStemSolo, type StemMix } from "../../stems";
 import { defaultFxReturns, fxSlots, mapFxSlots, returnSoloActive, type FxSlots } from "../../stem-returns";
 import { trackGroup, type TrackGroup } from "../../stem-groups";
+import { Detune } from "./dsp-detune";
 import { EffectBus } from "./dsp-returns";
 import { DspMaximizer } from "./dsp-maximizer";
 import { Smoothed } from "./dsp-smoothed";
@@ -23,7 +24,7 @@ export type TransportMessage =
   | { type: "play"; playing: boolean; revision?: number };
 
 interface GroupBus { group: TrackGroup; dsp: DspStrip; left: number; right: number; peak: StereoPeak; reduction: number }
-interface Channel { role: string; asset: string; pcm?: Pcm; dsp: DspStrip; fadeIn: number; fadeOut: number; sends: FxSlots<Smoothed>; group?: GroupBus }
+interface Channel { role: string; asset: string; pcm?: Pcm; detune: Detune; dsp: DspStrip; fadeIn: number; fadeOut: number; sends: FxSlots<Smoothed>; group?: GroupBus }
 
 /** Both monitor paths share the same sample clock, even at a different device rate. */
 export class StemTransport {
@@ -101,7 +102,7 @@ export class StemTransport {
 
   /** Forget what came before. The maximizer still holds the end of a loop that has to be heard. */
   private restart() {
-    for (const channel of this.channels) channel.dsp.reset();
+    for (const channel of this.channels) { channel.detune.reset(); channel.dsp.reset(); }
     for (const bus of this.activeBuses) bus.reset();
     for (const group of this.groupBuses) group.dsp.reset();
     this.master.reset();
@@ -113,7 +114,7 @@ export class StemTransport {
       const asset = track.replacement ?? track.role;
       const channel = previous.get(track.role);
       return channel?.asset === asset ? channel : {
-        role: track.role, asset, pcm: this.assets.get(asset), dsp: new DspStrip(this.outputRate), fadeIn: 0, fadeOut: 0,
+        role: track.role, asset, pcm: this.assets.get(asset), detune: new Detune(this.rate), dsp: new DspStrip(this.outputRate), fadeIn: 0, fadeOut: 0,
         sends: mapFxSlots(() => new Smoothed(0)),
       };
     });
@@ -162,6 +163,7 @@ export class StemTransport {
     for (const [index, track] of mix.tracks.entries()) {
       const channel = this.channels[index];
       channel.group = groups.get(trackGroup(track.role));
+      channel.detune.configure(track.detune_cents ?? 0, !this.playing);
       channel.dsp.configure(track, audible.has(track.role), !this.playing);
       channel.fadeIn = track.fade_in * this.rate;
       channel.fadeOut = track.fade_out * this.rate;
@@ -203,7 +205,10 @@ export class StemTransport {
         if (!channel.pcm) continue;
         const rising = channel.fadeIn > 0 ? Math.min(1, (this.frame - this.first) / channel.fadeIn) : 1;
         const falling = channel.fadeOut > 0 ? Math.max(0, Math.min(1, (this.end - this.frame - 1) / channel.fadeOut)) : 1;
-        channel.dsp.process(at(channel.pcm.left, index, next, fraction), at(channel.pcm.right, index, next, fraction), rising * falling);
+        if (channel.detune.active && this.frame < this.end) {
+          channel.detune.process(channel.pcm, this.frame, this.increment);
+          channel.dsp.process(channel.detune.output[0], channel.detune.output[1], rising * falling);
+        } else channel.dsp.process(at(channel.pcm.left, index, next, fraction), at(channel.pcm.right, index, next, fraction), rising * falling);
         const pair = channel.dsp.output;
         stereo[ch][0] = Math.max(stereo[ch][0], Math.abs(pair[0]));
         stereo[ch][1] = Math.max(stereo[ch][1], Math.abs(pair[1]));

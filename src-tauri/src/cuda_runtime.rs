@@ -181,7 +181,7 @@ unsafe fn check(engine: &Path) -> Status {
     // Keep handles alive until enumeration ends. NVIDIA code never loads in the GUI.
     let driver = match libloading::Library::new("nvcuda.dll") {
         Ok(driver) => driver,
-        Err(e) => return Status::new("driver_error", Some(e.to_string())),
+        Err(e) => return Status::new("driver_missing", Some(e.to_string())),
     };
     let init = match driver.get::<unsafe extern "system" fn(u32) -> i32>(b"cuInit\0") {
         Ok(init) => init,
@@ -231,19 +231,24 @@ pub async fn install(
         .read_timeout(Duration::from_secs(60))
         .build()?;
     let mut verifier = crate::verification::ModelVerifier::open(&cache);
-    let mut archives = Vec::new();
-    for c in &p.components {
-        let model = crate::manifest::Model {
-            file: archive_name(&p, c),
-            estimated_bytes: c.bytes,
-            sha256: c.sha256.clone(),
+    let models: Vec<_> = p
+        .components
+        .iter()
+        .map(|component| crate::manifest::Model {
+            file: archive_name(&p, component),
+            estimated_bytes: component.bytes,
+            sha256: component.sha256.clone(),
             kind: "cuda".into(),
-        };
+        })
+        .collect();
+    crate::download::announce(&cache, &models, &verifier, &progress);
+    let mut archives = Vec::new();
+    for (c, model) in p.components.iter().zip(&models) {
         let archive = crate::download::download_model(
             &client,
             &format!("{}{}", p.base_url, c.path),
             &cache,
-            &model,
+            model,
             &mut verifier,
             &cancel,
             &progress,
@@ -582,6 +587,15 @@ mod tests {
         }
         assert_eq!(installed(dir.path()), Some(folder));
         assert!(supported_engine());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn unloadable_driver_library_is_reported_as_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let status = unsafe { check(dir.path()) };
+        assert_eq!(status.state, "driver_missing");
+        assert!(status.details.is_some());
     }
 
     #[cfg(windows)]

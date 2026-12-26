@@ -4,7 +4,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use music_generator::engine::ace::{self, FAMILY_BASE};
+use music_generator::engine::ace;
 use music_generator::engine::client::EngineClient;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -41,30 +41,10 @@ fn base_params() -> Value {
     })
 }
 
-#[test]
-fn base_profile_is_the_pinned_non_turbo_family() {
-    let profile = ace::base_profile();
-    assert_eq!(profile.family, FAMILY_BASE);
-    assert!(!profile.turbo);
-    assert_eq!(profile.engine_auto_steps, 50);
-    assert_eq!(profile.catalog_recommended_steps, 80);
-    assert_eq!(profile.engine_auto_shift, 1.0);
-    assert_eq!(
-        ace::PINNED_REVISION,
-        "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253"
-    );
-}
-
 #[tokio::test]
 async fn non_default_base_shift_reaches_lm_and_synth() {
     ace::validate_runner_values(&base_params()).unwrap();
     let params = base_params();
-    let expected = ace::effective_base_values(&params, "acestep-v15-base-Q8_0.gguf");
-    assert_eq!(expected["inference_steps"], 120);
-    assert_eq!(expected["shift"], 2.5);
-    assert_eq!(expected["guidance_scale"], 1.8);
-    assert_eq!(expected["lm_cfg_scale"], 3.0);
-    assert_eq!(expected["lm_temperature"], 0.65);
 
     let app = Router::new()
         .route(

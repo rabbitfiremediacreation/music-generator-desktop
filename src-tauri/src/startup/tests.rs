@@ -27,6 +27,42 @@ async fn startup_cleans_interrupted_installations_once() {
     state.begin_shutdown();
 }
 
+#[tokio::test]
+async fn startup_removes_interrupted_work_but_not_its_own() {
+    let (temporary, app) = fixture(true);
+    let data = temporary.path().join("data");
+    std::fs::create_dir(&data).unwrap();
+    let interrupted = crate::work_folder::create(&data).unwrap().keep();
+    splash_ready(app.get_webview_window("splash").unwrap(), app.state(), 1)
+        .await
+        .unwrap();
+
+    let startup = app.state::<Startup>();
+    let state = startup.prepare(app.handle(), 1).await.unwrap();
+    assert!(!interrupted.exists());
+
+    let running = crate::work_folder::create(&data).unwrap();
+    startup.prepare(app.handle(), 1).await.unwrap();
+    assert!(crate::work_folder::claim(&data).is_some());
+    assert!(running.path().is_dir());
+    state.begin_shutdown();
+}
+
+#[tokio::test]
+async fn startup_succeeds_when_work_folders_cannot_be_cleaned() {
+    let (temporary, app) = fixture(true);
+    let blocked = temporary.path().join("data/work-folders.lock");
+    std::fs::create_dir_all(&blocked).unwrap();
+    splash_ready(app.get_webview_window("splash").unwrap(), app.state(), 1)
+        .await
+        .unwrap();
+
+    let startup = app.state::<Startup>();
+    let state = startup.prepare(app.handle(), 1).await.unwrap();
+    assert!(blocked.is_dir());
+    state.begin_shutdown();
+}
+
 #[test]
 fn diagnostic_log_identifies_the_process_once_before_any_handshake() {
     let (temporary, app) = fixture(true);

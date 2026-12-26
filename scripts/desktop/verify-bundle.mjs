@@ -11,7 +11,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
-import { architecture, audioCppDirectory, executableName, exists, files, hash, platform, root, run, shipsNativeEngines, target } from "./common.mjs";
+import { architecture, audioCppDirectory, executableName, exists, files, hash, isAppleSilicon, platform, root, run, shipsNativeEngines, target } from "./common.mjs";
 import { releaseTarget } from "./engine-packages.mjs";
 import { engineManifestName } from "./release-assets.mjs";
 import { verifyMacSandbox } from "./verify-macos-sandbox.mjs";
@@ -24,9 +24,11 @@ import { appcastUrl, macUpdateRelease } from "./macos-updater.mjs";
 import { appcastName } from "./release-assets.mjs";
 import { verifyFlashMlx } from "./prepare-flash-mlx.mjs";
 import { packagedLabsEngines, verifyLabsFolder } from "./labs-packages.mjs";
+import { trainingFolder, verifyTraining } from "./prepare-training.mjs";
 import { verifyFlashRuntime } from "./prepare-flash-runtime.mjs";
 import { shipsFlash } from "./engine-recipes.mjs";
 import { flashModels, verifyFlashBoundary } from "./flash-boundary.mjs";
+import { verifyVst3Folder } from "./vst3-host.mjs";
 
 function startupLocation(app) {
   return JSON.parse(execFileSync(app, ["--startup-location-probe"], { encoding: "utf8", timeout: 15000 }));
@@ -192,6 +194,7 @@ try {
     verifyPortableText2midi(path.join(engines.text2midi, "text2midi"));
   }
   await verifyTitle(path.join(utilities,"title"),false);
+  if (isAppleSilicon()) await verifyTraining(utilities);
   if (platform !== "macos") {
     for (const name of ["music-title", "music-vision"]) {
       const executable = path.join(utilities, "title", platform === "windows" ? name + ".exe" : name);
@@ -209,6 +212,7 @@ try {
   if (platform === "windows") {
     assert(await exists(path.join(path.dirname(app), "music-generator-mcp.exe")), "MCP stdio bridge is missing");
     assert(await exists(path.join(path.dirname(app), "WebView2/msedgewebview2.exe")), "Fixed WebView2 is missing");
+    await verifyVst3Folder(path.join(path.dirname(app), "vst3-host"));
     for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"]) {
       assert(await exists(path.join(engine, dll)), `Engine runtime ${dll} is missing`);
     }
@@ -218,6 +222,9 @@ try {
     if (shipsNativeEngines()) await run("codesign", ["--verify", "--strict", path.join(engines["audio-cpp"], audioCppDirectory, "libsoxr.dylib")]);
     const bundledPython = audioCraft ? path.join(engines.audiocraft, "audiocraft", "python") + path.sep : null;
     const packagedFiles = [...extracted, ...(await Promise.all(Object.values(engines).map(files))).flat()];
+    const newerMlxFolders = [path.join(utilities, trainingFolder, "macos26"),
+      engines["flash-mlx"] && path.join(engines["flash-mlx"], "flash-mlx/macos26"),
+      engines["flash-runtime"] && path.join(engines["flash-runtime"], "flash-runtime/python/macos26")].filter(Boolean);
     for (const file of packagedFiles) {
       const bytes = await readFile(file);
       if (bytes.length < 4 || ![0xfeedfacf,0xcffaedfe,0xcafebabe].includes(bytes.readUInt32BE(0))) continue;
@@ -230,8 +237,7 @@ try {
       for (const version of versions) {
         const actual = (version[1] || version[2]).split(".").map(Number); while (actual.length < 3) actual.push(0);
         const coverHelper = ["sd-cli", "libstable-diffusion.dylib"].some(name => file === path.resolve(utilities, "../cover-art", name));
-        const newerMlx = engines["flash-mlx"] && file.startsWith(path.join(engines["flash-mlx"], "flash-mlx/macos26") + path.sep)
-          || engines["flash-runtime"] && file.startsWith(path.join(engines["flash-runtime"], "flash-runtime/python/macos26") + path.sep);
+        const newerMlx = newerMlxFolders.some(folder => file.startsWith(folder + path.sep));
         const limit = (newerMlx ? "26.2" : coverHelper ? "26.0" : target.minimumSystemVersion).split(".").map(Number); limit.push(0);
         assert(actual[0] < limit[0] || (actual[0] === limit[0] && (actual[1] < limit[1] || (actual[1] === limit[1] && actual[2] <= limit[2]))), `Higher deployment target in ${file}: ${version[1] || version[2]}`);
       }
@@ -317,6 +323,7 @@ try {
       assert(!await exists(path.join(installDir, "music-generator.exe")), "MSI uninstall left the application behind");
       assert(!await exists(path.join(installDir, "engine/mp3-codec.exe")), "MSI uninstall left shared helpers behind");
       assert(!await exists(path.join(installDir, "WebView2/msedgewebview2.exe")), "MSI uninstall left WebView2 behind");
+      assert(!await exists(path.join(installDir, "vst3-host/vst3-host.exe")), "MSI uninstall left the VST 3 host behind");
     }
     if (mounted) await run("hdiutil", ["detach", mount]);
   } finally {

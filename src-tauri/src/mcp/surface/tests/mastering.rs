@@ -11,6 +11,9 @@ enum Agents {
 }
 use Agents::{Never, Tool};
 
+/// An effect is foreign code, which only the user may start.
+const EFFECTS: Agents = Never("only the user may load foreign plug-ins");
+
 const COMMANDS: &[(&str, Agents)] = &[
     ("master_song", Tool("master_song")),
     ("cancel_master", Tool("cancel_job")),
@@ -29,6 +32,12 @@ const COMMANDS: &[(&str, Agents)] = &[
         "cancel_master_preview",
         Never("there is no preview to cancel"),
     ),
+    ("master_effects", EFFECTS),
+    ("search_master_effects", EFFECTS),
+    ("check_master_effect", EFFECTS),
+    ("open_master_effect", EFFECTS),
+    ("stop_master_effect", EFFECTS),
+    ("chosen_master_effect", EFFECTS),
     (
         "pick_master_curve_files",
         Never("only the dialog of the system grants access to files outside the library"),

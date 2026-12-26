@@ -72,7 +72,7 @@ Dependencies: `custom_timesteps` (common ACE, #268) replaces the DiT step count 
 
 ## Actual runner values
 
-Unique payload builders live in [`src-tauri/src/ace_xl_sft.rs`](../../src-tauri/src/ace_xl_sft.rs). Common ACE transport (`src-tauri/src/engine/ace.rs`, applied from `generation.rs`) already forwards nested `params.ace` and flat `guidance_scale` / `shift` / `lm_cfg_scale`. After `/lm`, synthesis controls are restored so language-model metadata cannot drop an explicit DiT value.
+Unique payload builders live in `src-tauri/src/ace_xl_sft.rs`. Common ACE transport (`src-tauri/src/engine/ace.rs`, applied from `generation.rs`) already forwards nested `params.ace` and flat `guidance_scale` / `shift` / `lm_cfg_scale`. After `/lm`, synthesis controls are restored so language-model metadata cannot drop an explicit DiT value.
 
 | Control | What the runner receives today |
 | --- | --- |
@@ -89,4 +89,4 @@ Legacy songs without these fields keep previous behaviour: 0 steps → 50, omitt
 - `src-tauri/tests/ace_xl_sft.rs`: every precision vs catalog, engine vs catalog step defaults, legacy restore, optional LM CoT + invented-lyrics cap, nested `ace`/`cfg_scale`, pinned `--desktop-iteration-probe`, non-default 80 / 1.8 / 2.5 / CoT through `EngineClient::generate`.
 - `frontend/ace-xl-sft.test.tsx`: family matcher, defaults, nested restore, model-change compatibility, Guidance slider and LM planning checkbox.
 
-Shared editor/request/catalog/DB edits for #287 and extra ACE profile wiring for #268 are in [`.cache/issue-258/276`](../../.cache/issue-258/276).
+Shared editor/request/catalog/DB edits for #287 and extra ACE profile wiring for #268 are in `.cache/issue-258/276`.

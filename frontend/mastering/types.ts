@@ -89,12 +89,16 @@ export interface MasterResult {
   reach?: "reached" | "capped" | "missed" | null;
   /** What each separated track got, proposed or chosen. */
   treatment?: MasterTreatment | null;
+  /** The name of the VST 3 effect it went through. */
+  effect?: string;
 }
 
 /** The latest mastering run of the active song version and its last finished result. */
 export interface SongMaster {
   id: string;
   options: MasterOptions;
+  /** The name of the chosen VST 3 effect. Its settings are only loaded for the dialog. */
+  effect?: string;
   status: "queued" | "separating" | "rendering" | "done" | "error" | "cancelled";
   error: string | null;
   finished_at: string | null;

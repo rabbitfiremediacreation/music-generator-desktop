@@ -5,11 +5,16 @@ import { useI18n } from "../i18n";
 import { ProfileLink } from "./ProfileLink";
 import "./model-license-summary.css";
 
+/** The upstream sources of a model, one per distinct license. ACE-Step has no catalog profile of its own. */
+export function modelLicenses(profile?: CatalogProfile) {
+  const sources = profile?.upstream_sources ?? aceStep.licenses;
+  return sources.filter((source, index) => sources.findIndex(other => other.license === source.license) === index);
+}
+
 export function ModelLicenseSummary({ id, profile }: { id: string; profile?: CatalogProfile }) {
   const { t } = useI18n();
   const usage = profile?.usage ?? aceStep;
-  const sources = profile?.upstream_sources ?? aceStep.licenses;
-  const licenses = sources.filter((source, index) => sources.findIndex(other => other.license === source.license) === index);
+  const licenses = modelLicenses(profile);
   const yue2 = profile?.selection.provider === "yue2";
   const publisherNotes = !profile || profile.usage.noncommercial_evaluation;
   const policyLabel = yue2 ? "yue2_usage_policy" : publisherNotes ? "provider_publisher_notes" : "provider_usage_policy";

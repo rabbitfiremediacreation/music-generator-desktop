@@ -21,7 +21,8 @@ function splitKey(value: string): { note: string; harmony: string; legacy?: stri
   return { note: "", harmony: "", legacy: value };
 }
 
-export function KeyFields({ keyscale, onChange }: { keyscale: KeySelection; onChange: (value: KeySelection) => void }) {
+/** `unset` names the choice without a key, which leaves it to the model unless stated otherwise. */
+export function KeyFields({ keyscale, unset, onChange }: { keyscale: KeySelection; unset?: string; onChange: (value: KeySelection) => void }) {
   const { language, t } = useI18n();
   const { note, harmony, legacy } = typeof keyscale === "string" ? splitKey(keyscale) : { ...keyscale, legacy: undefined };
   const harmonies = harmony && !HARMONIES.includes(harmony) ? [...HARMONIES, harmony] : HARMONIES;
@@ -33,7 +34,7 @@ export function KeyFields({ keyscale, onChange }: { keyscale: KeySelection; onCh
         const next = event.currentTarget.value;
         onChange(next ? { note: next, harmony } : "");
       }}>
-        <option value="">{t("vt_auto")}</option>
+        <option value="">{unset ?? t("vt_auto")}</option>
         {NOTES.map(([note, label]) => <option key={note} value={note}>{label}</option>)}
         {legacy && <option value={legacy}>{legacy}</option>}
       </select>
@@ -43,7 +44,7 @@ export function KeyFields({ keyscale, onChange }: { keyscale: KeySelection; onCh
         const next = event.currentTarget.value;
         onChange(next ? { note, harmony: next } : "");
       }}>
-        <option value="">{t("vt_auto")}</option>
+        <option value="">{unset ?? t("vt_auto")}</option>
         {harmonies.map(mode => <option key={mode} value={mode}>
           {de && mode === "major" ? "Dur" : de && mode === "minor" ? "Moll" : mode}
         </option>)}

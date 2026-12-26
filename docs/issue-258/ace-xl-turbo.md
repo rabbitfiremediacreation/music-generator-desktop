@@ -1,6 +1,6 @@
 # ACE-Step 1.5 XL-TURBO (`acestep-v15-xl-turbo`)
 
-GitHub [#278](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/278) for [#258](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/258). Unique settings live in [`frontend/ace-xl-turbo.ts`](../../frontend/ace-xl-turbo.ts) and [`src-tauri/src/ace_xl_turbo.rs`](../../src-tauri/src/ace_xl_turbo.rs). Shared ACE transport is [#268](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/268). Shared editor/request/catalog/DB is [#287](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287). Cross-cutting wiring is staged in `.cache/issue-258/278`.
+GitHub [#278](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/278) for [#258](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/258). Unique settings live in `frontend/ace-xl-turbo.ts` and `src-tauri/src/ace_xl_turbo.rs`. Shared ACE transport is [#268](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/268). Shared editor/request/catalog/DB is [#287](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287). Cross-cutting wiring is staged in `.cache/issue-258/278`.
 
 ## Revisions
 

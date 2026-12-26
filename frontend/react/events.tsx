@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { JobProgress, Queue } from "../types";
 import { flashProgressKey } from "../flash/api";
+import { jobsKey } from "../training/jobs/data";
 import { queryKeys } from "./data";
 
 type RefreshScope = "library" | "work";
@@ -44,6 +45,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
       clearTimeout(fallback);
       if (!stopped && (!connected || failed)) fallback = setTimeout(refresh, 1500);
     }
+    /** Reloads shown views and marks all others as outdated. Reads of closed views are cancelled first, or their late results would pass for current. */
     async function refresh(scope: RefreshScope = "library") {
       if (stopped) return;
       pending = prioritize(pending, scope);
@@ -56,6 +58,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
           const predicate = (query: { queryKey: readonly unknown[] }) => matches(query.queryKey);
           const fetching = client.getQueryCache().findAll({ predicate: query => predicate(query) && query.state.fetchStatus === "fetching" }).length > 0;
           if (fetching) await client.refetchQueries({ type: "active", predicate }, { cancelRefetch: false });
+          await client.cancelQueries({ type: "inactive", predicate });
           if (!stopped) await client.invalidateQueries({ predicate }, { cancelRefetch: false, throwOnError: true });
         }
       } catch { failed = true; }
@@ -90,6 +93,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
       const handlers: [string, (payload: unknown) => void][] = [
         ["library-changed", () => scheduleRefresh("library")],
         ["work-queue-changed", () => scheduleRefresh("work")],
+        ["training-changed", () => invalidate([jobsKey])],
         ["generation-progress", payload => {
           recordProgress(payload as JobProgress);
           scheduleRefresh("work");
@@ -105,6 +109,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
         ["vision-download-progress", payload => { client.setQueryData(["models", "vision-progress"], payload); }],
         ["lora-download-progress", payload => { client.setQueryData(["models", "lora-progress"], payload); }],
         ["cover-art-download-progress", payload => { client.setQueryData(["models", "cover-art-progress"], payload); }],
+        ["voice-model-download-progress", payload => { client.setQueryData(["models", "voice-model-progress"], payload); }],
         ["engine-download-progress", payload => { client.setQueryData(["engines", "progress"], payload); }],
         ["flash-install-progress", payload => { client.setQueryData(flashProgressKey, payload); }],
         ["import-progress", payload => { client.setQueryData(["import", "progress"], payload); }],
@@ -124,7 +129,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
       }
       if (!stopped) { setReady(true); if (initialized && connected) void refresh(); initialized = true; }
     }
-    const onFocus = () => { void refresh(); invalidate(["health"]); };
+    const onFocus = () => { void refresh(); invalidate(["health", jobsKey]); };
     window.addEventListener("focus", onFocus);
     void connect();
     return () => {

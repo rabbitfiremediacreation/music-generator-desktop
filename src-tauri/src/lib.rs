@@ -1,5 +1,6 @@
 pub mod admission;
 mod analysis_format;
+mod audio_decode;
 pub mod audio_export;
 pub mod audio_facts;
 pub mod audio_import;
@@ -29,6 +30,7 @@ mod jobs;
 pub mod labs;
 mod lan_tls;
 mod launch_location;
+mod leftovers;
 pub mod library;
 mod lora;
 pub mod magnet;
@@ -36,12 +38,14 @@ pub mod manifest;
 pub mod mastering;
 pub mod mcp;
 mod menu;
+mod mlx_build;
 mod model_commands;
 mod model_conditioning;
 pub mod models_folder;
 pub mod paths;
 pub mod phone_access;
 pub mod power;
+mod problem_report;
 mod process_output;
 mod random_titles;
 pub mod redirection_guard;
@@ -59,11 +63,13 @@ pub mod stems;
 pub mod synthesis_policy;
 mod text_budget;
 pub mod titles;
+pub mod training;
 pub mod types;
 mod updates;
 pub mod verification;
 mod vision;
 mod windows;
+mod work_folder;
 
 use std::sync::Arc;
 use tauri::{Emitter, Manager};
@@ -161,6 +167,11 @@ pub fn run() {
             stems::desktop::stem_generate_track,
             stems::desktop::stem_prepare_track_model,
             stems::desktop::stem_cancel_track_generation,
+            stems::voice::commands::stem_voices,
+            stems::voice::commands::stem_voice_install_model,
+            stems::voice::commands::stem_voice_import,
+            stems::voice::commands::stem_voice_remove,
+            stems::voice::commands::stem_voice_convert,
             stems::desktop::stem_spectral_preview,
             stems::desktop::stem_spectral_scan,
             stems::desktop::stem_spectral_audition,
@@ -181,6 +192,36 @@ pub fn run() {
             stems::desktop::stem_cancel_export,
             stems::desktop::stem_save_export,
             stems::desktop::stem_open_export,
+            training::desktop::training_datasets,
+            training::desktop::training_dataset,
+            training::desktop::training_create_dataset,
+            training::desktop::training_update_dataset,
+            training::desktop::training_delete_dataset,
+            training::desktop::training_pick,
+            training::desktop::training_import_file,
+            training::desktop::training_import_song,
+            training::desktop::training_update_recording,
+            training::desktop::training_remove_recording,
+            training::desktop::training_recording_audio,
+            training::desktop::training_add_clip,
+            training::desktop::training_update_clip,
+            training::desktop::training_remove_clip,
+            training::desktop::training_split_clip,
+            training::jobs::desktop::training_trainers,
+            training::jobs::desktop::training_check,
+            training::jobs::desktop::training_jobs,
+            training::jobs::desktop::training_start,
+            training::jobs::desktop::training_stop,
+            training::jobs::desktop::training_resume,
+            training::jobs::desktop::training_restart,
+            training::jobs::desktop::training_download_weights,
+            training::jobs::desktop::training_delete_job,
+            training::take_over::training_take_over,
+            training::comparison::desktop::training_comparison_offer,
+            training::comparison::desktop::training_compare,
+            training::comparison::desktop::training_stop_samples,
+            training::comparison::desktop::training_delete_comparison,
+            training::comparison::desktop::training_sample_audio,
             startup::startup_status,
             startup::startup_splash_progress,
             startup::startup_allowed,
@@ -251,7 +292,7 @@ pub fn run() {
             lora::commands::install_lora,
             lora::commands::install_curated_lora,
             lora::commands::remove_lora,
-            lora::local::import_flash_lora,
+            lora::local::import_lora,
             model_commands::preview_models_folder,
             model_commands::change_models_folder,
             model_commands::hugging_face_token_status,
@@ -272,6 +313,12 @@ pub fn run() {
             mastering::commands::cancel_master_preview,
             mastering::commands::propose_master,
             mastering::commands::master_style,
+            mastering::effect::commands::master_effects,
+            mastering::effect::commands::search_master_effects,
+            mastering::effect::commands::check_master_effect,
+            mastering::effect::commands::open_master_effect,
+            mastering::effect::commands::stop_master_effect,
+            mastering::effect::commands::chosen_master_effect,
             mastering::own_curves::commands::master_curves,
             mastering::own_curves::commands::pick_master_curve_files,
             mastering::own_curves::commands::create_master_curve,
@@ -294,8 +341,11 @@ pub fn run() {
             flash::commands::flash_cancel_rerender,
             flash::commands::flash_select_quality,
             flash::commands::flash_sections,
+            flash::commands::flash_chord_sheet,
+            flash::commands::flash_lead_sheet,
             flash::commands::flash_continuation,
             flash::commands::flash_score_parts,
+            flash::commands::flash_score_seconds,
             flash::commands::flash_arrange_score,
             labs::flash_vulkan::commands::labs_flash_vulkan_status,
             labs::flash_vulkan::commands::labs_flash_vulkan_download,
@@ -307,7 +357,8 @@ pub fn run() {
             vision::install::disable_vision_model,
             vision::suggest_music_from_images,
             vision::cancel_image_analysis,
-            model_commands::cancel_model_download
+            model_commands::cancel_model_download,
+            problem_report::problem_report
         ])
         .build(tauri::generate_context!())
         .expect("Unable to start Music Generator");
@@ -327,6 +378,7 @@ pub fn run() {
             mcp::transport::stop(app);
             if let Some(state) = app.try_state::<Arc<state::AppState>>() {
                 state.begin_shutdown();
+                training::jobs::wait_for_last_checkpoint(&state);
                 state.stop_engine();
             }
             #[cfg(target_os = "macos")]

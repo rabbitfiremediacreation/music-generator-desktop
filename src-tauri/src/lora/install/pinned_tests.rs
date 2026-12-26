@@ -41,6 +41,7 @@ fn stage(state: &AppState) -> (Adapter, Selection, Vec<u8>) {
         base_revision: None,
         yue_stage: None,
         minimax_stage: None,
+        trained: None,
         bytes: (weights.len() + config.len()) as u64,
         weights_sha256: digest(&weights),
         config_sha256: digest(&config),

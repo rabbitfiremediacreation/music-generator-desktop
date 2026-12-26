@@ -11,21 +11,26 @@ import { foldersQuery, invalidateLibrary, queueQuery, settingsQuery, songPageQue
 import { GenerationStatus } from "../generation/GenerationStatus";
 import { Dialog, ErrorState, LoadingState } from "../ui";
 import type { StemStudioRequest } from "../stems/StemStudio";
+import { EmptyLibrary } from "./EmptyLibrary";
+import { LibraryPages } from "./LibraryPages";
+import { SongIcon } from "./SongIcon";
 import { SongRow } from "./SongRow";
+import { PickingBar } from "./picking/PickingBar";
+import { useSongPicker } from "./picking/useSongPicker";
 
 const PAGE_SIZE = 50;
 const DELETE_CONFIRMATION_MS = 5000;
 
-export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady,onError,onStems,onCoverModels,onSeparationModels,onOpenEngines}: {
+export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady,onError,onStems,onCoverModels,onSeparationModels,onModels,onOpenEngines}: {
   folder:string;onFolderChange:(folder:string)=>void;onReuse:ReuseSong;onRemix?:OpenRemix;selection:ModelSelection|null;onReady?:()=>void;onError?:(error:unknown)=>void;onStems?:(request:StemStudioRequest)=>void;
-  onCoverModels?: () => void; onSeparationModels?: () => void; onOpenEngines?: () => void;
+  onCoverModels?: () => void; onSeparationModels?: () => void; onModels?: (selection: ModelSelection) => void; onOpenEngines?: () => void;
 }) {
   const {t,language}=useI18n(),client=useQueryClient();
   const [search,setSearch]=useState(""),[debounced,setDebounced]=useState(""),[favorites,setFavorites]=useState(false),[error,setError]=useState<unknown>(null);
   const [armed,setArmed]=useState(""),[nameDialog,setNameDialog]=useState<{id:string|null;name:string}|null>(null);
   const [paging,setPaging]=useState({folder,page:0});
   const page=paging.folder===folder?paging.page:0;
-  const list=useRef<HTMLDivElement>(null);
+  const list=useRef<HTMLDivElement>(null),searchField=useRef<HTMLInputElement>(null);
   const folders=useQuery(foldersQuery()),songs=useQuery(songPageQuery({q:debounced,favorites,folder},page*PAGE_SIZE,PAGE_SIZE)),queue=useQuery(queueQuery()),settings=useQuery(settingsQuery());
   const formats=orderedAudioFormats(settings.data?.export_format,settings.data?.export_formats,settings.data?.mp3_available);
   const coverModel = settings.data?.cover_art_supported ? {
@@ -37,6 +42,7 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
   const pastLastPage=Boolean(songs.data)&&!songs.isPlaceholderData&&page>=pageCount;
   const changePage=(next:number)=>setPaging({folder,page:next});
   if(paging.folder!==folder||pastLastPage)setPaging({folder,page:Math.min(page,pageCount-1)});
+  const picker=useSongPicker(songs.isPlaceholderData?[]:songs.data?.songs??[],JSON.stringify([folder,page,debounced,favorites]));
   const previous=useRef(new Map<string,Song["status"]>()),[announcement,setAnnouncement]=useState<{key:string;title?:string}|null>(null);
   const mutate=useMutation({mutationFn:async(action:()=>Promise<unknown>)=>action(),onSuccess:()=>invalidateLibrary(client),onError:error=>setError(error)});
   useEffect(()=>{
@@ -65,10 +71,19 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
   const arm=(key:string)=>{if(armed===key){setArmed("");return true;}setArmed(key);return false;};
   const current=folders.data?.folders.find(value=>value.id===folder);
   const libraryCount = folders.data?.all ?? 0;
+  const folderCount = folder === "none" ? folders.data?.none ?? 0 : current?.count ?? libraryCount;
+  const hiddenByFilter = (favorites || debounced !== "") && folderCount > 0 && songs.data?.total === 0;
   const libraryBytes = queue.data?.library.bytes ?? 0;
   const librarySize = libraryBytes >= 1024 ** 3
     ? `${(libraryBytes / 1024 ** 3).toLocaleString(language, { maximumFractionDigits: 1 })} GB`
     : `${(libraryBytes / 1024 ** 2).toLocaleString(language, { maximumFractionDigits: 0 })} MB`;
+  /** The button disappears with the empty list, so the focus moves to the search field. */
+  function clearFilter() {
+    setSearch("");
+    setDebounced("");
+    setFavorites(false);
+    searchField.current?.focus();
+  }
   const zipLabel=t(current?"f_zip":"f_zip_all");
   const rememberedAce = selection && (!selection.language || bundledProfile(selection)?.capabilities.output_kind === "midi")
     ? settings.data?.model_profiles?.["ace-step"] ?? settings.data?.recommended_profiles?.find(profile => profile.provider === "ace-step")
@@ -81,8 +96,9 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
     onDrop={event=>{if(!id)return;event.preventDefault();const songId=event.dataTransfer.getData("text/song");if(songId)mutate.mutate(()=>backend.patch(songId,{folder_id:id==="none"?null:id}));}}>{name} <b>{count}</b></button>;
   return <section className="card min-h-0" aria-labelledby="libHeading">
     <div className="libhead"><div className="libtitle"><h2 id="libHeading" className="col-title" tabIndex={-1}>{t("library")}</h2><span id="libStats" className="sumhint">{libraryCount > 0 && `${libraryCount} Songs${queue.data ? ` · ${librarySize}` : ""}`}</span></div>
-      <input id="search" type="search" aria-label={t("search")} placeholder={t("search")} value={search} onChange={event=>setSearch(event.target.value)}/>
+      <input id="search" ref={searchField} type="search" aria-label={t("search")} placeholder={t("search")} value={search} onChange={event=>setSearch(event.target.value)}/>
       <button type="button" id="onlyFav" className="sek icon" title={t("only_fav")} aria-label={t("only_fav")} aria-pressed={favorites} onClick={()=>{setFavorites(!favorites);changePage(0);}}>{favorites?"★":"☆"}</button>
+      {(libraryCount>0||picker.active)&&<button ref={picker.toggle} type="button" id="pickSongs" className="sek icon" title={t("library_pick")} aria-label={t("library_pick")} aria-pressed={picker.active} onClick={picker.active?picker.stop:picker.start}><SongIcon name="pick"/></button>}
     </div>
     <div id="folderBar" className="folderbar">
       {chip("",t("f_all"),libraryCount)}
@@ -96,16 +112,13 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
           className="download mini" title={t("f_zip_tip")} disabled={mutate.isPending}
           onChoose={format=>mutate.mutate(()=>exportFolder(folder,format))}>{zipLabel}</DownloadFormatMenu></span>
     </div>
-    {(pageCount>1||page>0)&&<nav className="library-pages" aria-label={t("lib_pages")}>
-      <button type="button" className="sek mini" aria-controls="library" disabled={page===0} onClick={()=>changePage(page-1)}>{t("lib_prev")}</button>
-      <span aria-live="polite" aria-atomic="true">{songs.data&&t("lib_page",(page+1).toLocaleString(language),pageCount.toLocaleString(language))}</span>
-      <button type="button" className="sek mini" aria-controls="library" disabled={page+1>=pageCount} onClick={()=>changePage(page+1)}>{t("lib_next")}</button>
-    </nav>}
+    <LibraryPages page={page} count={pageCount} loaded={Boolean(songs.data)} controls="library" onChange={changePage}/>
+    {picker.active&&<PickingBar picker={picker}/>}
     <div className="sr-only" role="status" aria-live="polite">{announcement&&t(announcement.key,announcement.title??"")}</div>
     <div className="sr-only" aria-live="polite">{armed&&t("an_armed")}</div>
     {(error||songs.error||folders.error||queue.error)&&<ErrorState error={error||songs.error||folders.error||queue.error} retry={()=>{setError(null);void invalidateLibrary(client);}}/>}
     {(!songs.data?.songs.some(song=>song.status==="running" || song.renditions?.some(item=>item.status==="running")) || songs.isPlaceholderData) && <GenerationStatus className="library-generation-status" />}
-    <div id="library" ref={list} aria-busy={songs.isPending||songs.isPlaceholderData}>{songs.isPending||songs.isPlaceholderData?<LoadingState/>:!songs.data?.songs.length?<div className="empty">{t("empty")}</div>:songs.data.songs.map((song,index)=><SongRow key={song.id} song={song} folders={folders.data?.folders??[]} selection={rememberedAce??selection} onReuse={restore} onRemix={onRemix} armed={armed===`song:${song.id}`} onArm={()=>arm(`song:${song.id}`)} onDisarm={()=>setArmed("")} onError={error=>setError(error)} newGroup={index>0&&songs.data.songs[index-1].group_id!==song.group_id} exportFormats={formats} queueProgress={queue.data?.progress} onStems={onStems} coverModel={coverModel} onSeparationModels={onSeparationModels} onOpenEngines={onOpenEngines}/>)}</div>
+    <div id="library" ref={list} aria-busy={songs.isPending||songs.isPlaceholderData}>{songs.isPending||songs.isPlaceholderData?<LoadingState/>:!songs.data?.songs.length?<EmptyLibrary filtered={hiddenByFilter} onClearFilter={clearFilter}/>:songs.data.songs.map((song,index)=><SongRow key={song.id} song={song} folders={folders.data?.folders??[]} selection={rememberedAce??selection} onReuse={restore} onRemix={onRemix} armed={armed===`song:${song.id}`} onArm={()=>arm(`song:${song.id}`)} onDisarm={()=>setArmed("")} onError={error=>setError(error)} newGroup={index>0&&songs.data.songs[index-1].group_id!==song.group_id} exportFormats={formats} queueProgress={queue.data?.progress} onStems={onStems} coverModel={coverModel} onSeparationModels={onSeparationModels} onModels={onModels} onOpenEngines={onOpenEngines} pick={picker.row(song)}/>)}</div>
     <Dialog open={nameDialog!==null} title={t("f_name_q")} busy={mutate.isPending} onClose={()=>setNameDialog(null)}><form onSubmit={event=>{event.preventDefault();if(!nameDialog?.name.trim()||mutate.isPending)return;const value=nameDialog;mutate.mutate(async()=>{const next=await backend.saveFolder(value.name,value.id);setNameDialog(null);if(!value.id)onFolderChange(next.id);});}}>
       <label className="field">{t("f_name_q")}<input autoFocus maxLength={60} value={nameDialog?.name??""} onChange={event=>setNameDialog(previous=>previous?{...previous,name:event.target.value}:null)}/></label>
       <div className="submit"><button type="button" className="sek" disabled={mutate.isPending} onClick={()=>setNameDialog(null)}>{t("cancel")}</button><button className="aktion" disabled={mutate.isPending}>{t("save")}</button></div>

@@ -1,0 +1,25 @@
+.printed-pages { display: none; }
+
+/* The pages bring their own margins, because WebKit before 18.2 ignores those of @page. Their height fits A4 and US Letter. */
+@media print {
+  @page { margin: 0; }
+  html:has(> body > .printed-pages), body:has(> .printed-pages) {
+    display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: #fff;
+  }
+  body:has(> .printed-pages)::before, body:has(> .printed-pages)::after,
+  body:has(> .printed-pages) > :not(.printed-pages) { display: none !important; }
+  .printed-pages { display: block; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+  .printed-pages section {
+    position: relative; box-sizing: border-box; height: 256mm; padding: 12mm 15mm 0; background: #fff; color: #000; break-after: page;
+  }
+  .printed-pages section:last-child { break-after: auto; }
+  .printed-pages pre { margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: 10.5pt; line-height: 5mm; white-space: pre; }
+  .printed-pages footer {
+    position: absolute; inset: auto 15mm 0; display: flex; align-items: flex-end; gap: 2.5mm; height: 7mm;
+    font-size: 7pt; line-height: 3.3mm; color: #606060;
+  }
+  .printed-pages footer img { width: 7mm; height: 7mm; }
+  .printed-pages footer p { flex: 1; margin: 0; }
+  .printed-pages footer p > * { display: block; }
+  .printed-pages footer strong { font-size: 9pt; font-weight: normal; color: #000; }
+}

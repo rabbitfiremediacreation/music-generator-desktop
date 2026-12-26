@@ -7,6 +7,8 @@ use midly::{
     Format, Header, MetaMessage, MidiMessage, Smf, Timing, Track, TrackEvent, TrackEventKind,
 };
 
+/// The vocals have a channel of their own, because a channel plays one instrument at a time.
+const VOCAL_CHANNEL: u8 = 14;
 const CHORD_CHANNEL: u8 = 15;
 const VOICE_VELOCITY: u8 = 96;
 const CHORD_VELOCITY: u8 = 64;
@@ -15,6 +17,12 @@ const CHORD_VELOCITY: u8 = 64;
 const VOCAL_VOICE: &str = "Vocal";
 const OCTAVE: u8 = 12;
 
+/// General MIDI programs, counted from zero. The score never says which instrument plays a voice,
+/// so every voice but the vocals is a piano.
+const PIANO: u8 = 0;
+const STRINGS: u8 = 48;
+const VOICE_OOHS: u8 = 53;
+
 /// What happens in a track, with the tick it happens at.
 type Event<'a> = (u32, TrackEventKind<'a>);
 
@@ -22,18 +30,17 @@ impl Score {
     pub fn midi(&self) -> Result<Vec<u8>> {
         let mut tracks = vec![self.conductor()];
         for (index, voice) in self.voices.iter().enumerate() {
-            // The first nine channels, since the tenth is reserved for drums.
-            let channel = (index % 9) as u8;
-            let lowered = if voice.name == VOCAL_VOICE { OCTAVE } else { 0 };
-            let notes = voice
-                .notes
-                .iter()
-                .flat_map(|note| {
-                    let pitch = note.pitch.saturating_sub(lowered);
-                    sounding(channel, pitch, VOICE_VELOCITY, note.start, note.end)
-                })
-                .collect();
-            tracks.push(track(&voice.name, notes, voice.end));
+            let (channel, program, lowered) = if voice.name == VOCAL_VOICE {
+                (VOCAL_CHANNEL, VOICE_OOHS, OCTAVE)
+            } else {
+                (instrument_channel(index), PIANO, 0)
+            };
+            let mut events = vec![instrument(channel, program)];
+            events.extend(voice.notes.iter().flat_map(|note| {
+                let pitch = note.pitch.saturating_sub(lowered);
+                sounding(channel, pitch, VOICE_VELOCITY, note.start, note.end)
+            }));
+            tracks.push(track(&voice.name, events, voice.end));
         }
         tracks.push(track("Chords", self.chord_events()?, self.end()));
         let timing = Timing::Metrical(u15::new((WHOLE / 4) as u16));
@@ -78,7 +85,7 @@ impl Score {
 
     /// Every chord sounds until the next one starts.
     fn chord_events(&self) -> Result<Vec<Event<'static>>> {
-        let mut events = Vec::new();
+        let mut events = vec![instrument(CHORD_CHANNEL, STRINGS)];
         for (index, chord) in self.chords.iter().enumerate() {
             let mut next = self.chords[index..].iter().map(|other| other.start);
             let end = next
@@ -96,21 +103,36 @@ impl Score {
     }
 }
 
-fn sounding(channel: u8, pitch: u8, velocity: u8, start: u32, end: u32) -> [Event<'static>; 2] {
-    let key = u7::new(pitch);
-    let event = |message| TrackEventKind::Midi {
+/// The first nine channels, since the tenth is reserved for drums. Further voices share them.
+fn instrument_channel(index: usize) -> u8 {
+    (index % 9) as u8
+}
+
+/// Selects the sound of a channel at the start of its track.
+fn instrument(channel: u8, program: u8) -> Event<'static> {
+    let program = u7::new(program);
+    (
+        0,
+        on_channel(channel, MidiMessage::ProgramChange { program }),
+    )
+}
+
+fn on_channel(channel: u8, message: MidiMessage) -> TrackEventKind<'static> {
+    TrackEventKind::Midi {
         channel: u4::new(channel),
         message,
-    };
+    }
+}
+
+fn sounding(channel: u8, pitch: u8, velocity: u8, start: u32, end: u32) -> [Event<'static>; 2] {
+    let key = u7::new(pitch);
     let vel = u7::new(velocity);
+    let silent = u7::new(0);
     [
-        (start, event(MidiMessage::NoteOn { key, vel })),
+        (start, on_channel(channel, MidiMessage::NoteOn { key, vel })),
         (
             end,
-            event(MidiMessage::NoteOff {
-                key,
-                vel: u7::new(0),
-            }),
+            on_channel(channel, MidiMessage::NoteOff { key, vel: silent }),
         ),
     ]
 }
@@ -146,3 +168,6 @@ fn track<'a>(name: &'a str, mut events: Vec<Event<'a>>, end: u32) -> Track<'a> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

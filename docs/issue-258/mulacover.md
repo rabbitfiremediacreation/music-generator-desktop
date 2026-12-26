@@ -61,7 +61,7 @@ These affect generation but are not per-song editor fields today.
 | `--model-spec-override` | string | — | `embedded` | embedded GGUF contract | always `embedded` | none | `--model-spec-override` |
 | `--log` / `--task gen` / `--family mulacover` | — | — | — | required | always sent | none | CLI flags |
 
-The current launcher does not parse `--threads`; it hardcodes 4. Patch: [`.cache/issue-258/289/audio-cpp-launcher.patch`](../../.cache/issue-258/289/audio-cpp-launcher.patch). MIDI already works through `--request-option`; no extra C++ path is required for that mode.
+The current launcher does not parse `--threads`; it hardcodes 4. Patch: `.cache/issue-258/289/audio-cpp-launcher.patch`. MIDI already works through `--request-option`; no extra C++ path is required for that mode.
 
 ## Legacy jobs
 
@@ -75,4 +75,4 @@ New jobs should persist `params.mulacover` via `engine::mulacover::persist_effec
 
 ## Shared files not edited here
 
-Catalog, `GenerateRequest`, editor, admission/DB, and the shared audio.cpp launcher stay with #287. Suggested wiring: [`.cache/issue-258/289/README.md`](../../.cache/issue-258/289/README.md) (gitignored cache). Do not apply patches onto `frontend/browser-preview.ts`.
+Catalog, `GenerateRequest`, editor, admission/DB, and the shared audio.cpp launcher stay with #287. Suggested wiring: `.cache/issue-258/289/README.md` (gitignored cache). Do not apply patches onto `frontend/browser-preview.ts`.

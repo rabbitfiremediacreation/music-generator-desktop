@@ -2,6 +2,8 @@ use super::{super::flash::tests::pair, *};
 use crate::{catalog::Selection, db::Database, types::GenerateRequest};
 use serde_json::{json, Value};
 
+mod families;
+
 struct Place {
     root: tempfile::TempDir,
 }
@@ -46,9 +48,19 @@ impl Place {
         path: PathBuf,
         cancel: &CancellationToken,
     ) -> std::result::Result<String, String> {
-        import(&self.data(), &self.models(), path, cancel)
+        self.keep(path, Label::default(), cancel)
             .await
+            .map(|adapter| adapter.id)
             .map_err(|error| error.to_string())
+    }
+
+    async fn keep(
+        &self,
+        path: PathBuf,
+        label: Label,
+        cancel: &CancellationToken,
+    ) -> Result<Adapter> {
+        import(&self.data(), &self.models(), path, label, cancel).await
     }
 
     fn adapters(&self) -> Vec<(String, bool)> {

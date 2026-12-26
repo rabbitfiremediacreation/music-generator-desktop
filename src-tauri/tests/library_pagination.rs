@@ -151,7 +151,9 @@ fn zip_contains_all_finished_songs_even_after_reading_one_studio_page() {
     db.export_zip("", &destination).unwrap();
     let archive = zip::ZipArchive::new(std::fs::File::open(destination).unwrap()).unwrap();
     assert_eq!(archive.len(), SONG_COUNT as usize);
-    assert!(archive.file_names().any(|name| name == "Night 0000 A.wav"));
+    assert!(archive
+        .file_names()
+        .any(|name| name.unwrap() == "Night 0000 A.wav"));
 }
 
 #[test]

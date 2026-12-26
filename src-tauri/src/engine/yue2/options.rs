@@ -30,6 +30,9 @@ pub struct Yue2Options {
     pub peak_clip: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub abc: Option<String>,
+    /// The song whose score this recording follows. Only a reference: the song may be deleted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_song_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub abc_sampling: Option<Sampling>,
     #[serde(skip_serializing_if = "Option::is_none")]

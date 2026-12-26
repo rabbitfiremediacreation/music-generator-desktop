@@ -5,13 +5,18 @@ import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
-import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
+import { previewChordSheet, previewContinuation, previewFlashSongs, previewLeadSheet, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
 import { previewAudio, previewPassage } from "./browser-preview-audio";
+import { previewEffects } from "./browser-preview-effects";
+import { previewTraining } from "./browser-preview-training";
+import { previewTrainingQueue } from "./browser-preview-training-jobs";
+import type { Job } from "./training/jobs/types";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
 import { canMaster } from "./mastering/song";
+import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterCurve, MasterOptions } from "./mastering/types";
-import type { Filter, GenerationFormPreferences, GenerationPolicy, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
+import type { Filter, GenerationFormPreferences, GenerationPolicy, LoraAdapter, HuggingFaceCandidate, HuggingFacePin, ModelAbilities, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
   const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
@@ -19,6 +24,7 @@ export function installBrowserPreview() {
     ? { available: false, engine_installed: !profile.capabilities.flash_service, unavailable_reason: "flash_consent_required" }
     : { available: true, engine_installed: true }) }));
   const recommendations = catalog.basic_models.synthesis.map(synthesis => ({ ...standard, synthesis }));
+  const easyExamples = profiles.filter(profile => ["ace-music-flash-native-4bit", "yue2/YuE2-3B-Q8_0.gguf", "mrt2_small"].includes(profile.selection.synthesis)).map(profile => profile.selection);
   const [, owner, repository, , revision] = new URL(catalog.base_url).pathname.split("/");
   const discovery = catalog.models.flatMap((model): HuggingFaceCandidate[] => {
     const legacy = model.provider === "ace-step" && (model.role === "synthesis" || model.role === "language");
@@ -31,6 +37,7 @@ export function installBrowserPreview() {
       selection: profile, provider: model.provider, role: model.role, family: model.family, precision: model.precision,
     }];
   });
+  let needsSetup = new URLSearchParams(location.search).has("setup");
   let settings: Settings = { ...setupFixture.settings, setup_complete: true, expert_mode: true, flash_dit_precision: "BF16", flash_low_vram: false, mp3_available: true, recommended_profiles: recommendations };
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
@@ -48,9 +55,21 @@ export function installBrowserPreview() {
     result_meta: null, file: null, audio_missing: true, folder_id: null, path: null,
   }));
   const songs = [...previewFlashSongs, ...missing];
+  /** Mirror the Labs switch that widens the sound effects model. */
+  function offered(selection: ModelSelection, capabilities: ModelAbilities): ModelAbilities {
+    return settings.labs_sound_effects && selection.synthesis.startsWith("stable-audio-3-small-sfx")
+      ? { ...capabilities, min_duration: 1, max_duration: 60, sound_effects: true } : capabilities;
+  }
+
   function getSong(id: unknown) {
     const song = songs.find(item => item.id === id);
     if (!song) throw new Error("Song not found");
+    return song;
+  }
+
+  function getDeletable(id: unknown) {
+    const song = getSong(id);
+    if (song.renditions?.some(item => item.status === "running") || isMastering(song)) throw new Error("Cancel the song before deleting it");
     return song;
   }
 
@@ -71,8 +90,18 @@ export function installBrowserPreview() {
 
   mockWindows("main");
   mockConvertFileSrc("macos");
+  playBlobs();
+  const keepLora = (adapter: LoraAdapter) => {
+    const existing = loras.find(item => item.id === adapter.id);
+    if (!existing) loras = [...loras, adapter];
+    return existing ?? adapter;
+  };
+  const training = previewTraining(id => getSong(id), keepLora), effects = previewEffects();
+  let masterEffect: MasterEffect | undefined;
   mockIPC((command, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
+    if (command in training) return training[command](args);
+    if (command in effects) return effects[command](args);
     switch (command) {
       case "startup_status": return { attempt: 1 };
       case "startup_allowed": return true;
@@ -80,11 +109,16 @@ export function installBrowserPreview() {
       case "startup_complete":
       case "configure_app_menu":
         return undefined;
-      case "bootstrap": return { ...setupFixture, needs_setup: false, hardware, settings, recommended_profiles: recommendations };
+      case "bootstrap": return { ...setupFixture, needs_setup: needsSetup, hardware, settings, recommended_profiles: [...recommendations, ...easyExamples] };
+      case "setup_estimate": return { missing_bytes: 0, free_bytes: 1024 ** 4 };
+      case "setup_library":
+        needsSetup = false;
+        return { ok: true, mode: "single", backend_status: null };
       case "get_settings": return settings;
       case "save_settings":
         settings = { ...settings, ...(args.values as SettingsPatch) };
         return settings;
+      case "problem_report": return "- **App:** Browser preview\n- **System:** no desktop app";
       case "get_generation_form_preferences": return preferences;
       case "save_generation_form_preferences":
         preferences = args.values as GenerationFormPreferences;
@@ -95,7 +129,7 @@ export function installBrowserPreview() {
           backend: "gpu", detected_backend: "metal", cpu_iteration_behavior: settings.cpu_iteration_behavior,
           recommended_steps: 30, defaults: preferences, available: !profile?.capabilities.flash_options,
           unavailable_reason: profile?.capabilities.flash_options ? "flash_consent_required" : undefined,
-          capabilities: profile?.capabilities ?? ACE_STEP_ABILITIES,
+          capabilities: profile ? offered(profile.selection, profile.capabilities) : ACE_STEP_ABILITIES,
         } satisfies GenerationPolicy;
       }
       case "health": {
@@ -109,11 +143,16 @@ export function installBrowserPreview() {
         return { songs: matching.slice(offset, offset + Number(args.limit)), total: matching.length };
       }
       case "get_song": return getSong(args.id);
+      case "delete_song":
+        songs.splice(songs.indexOf(getDeletable(args.id)), 1);
+        return undefined;
       case "read_song_audio": return previewAudio(songDuration(getSong(args.id)) ?? 0);
       case "export_file": return false;
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };
       case "queue": {
         const rendering = songs.find(song => song.renditions?.some(item => item.status === "running"));
+        const trained = previewTrainingQueue(training.training_jobs({ dataset: "demo-ready" }) as Job[], songs.length, "Harbour tapes");
+        if (trained) return trained;
         const running = rendering ? [{ id: "demo-ultra", caption: rendering.title, message: null, kind: "quality" }] : [];
         const progress = rendering ? { job_id: "demo-ultra", phase: "generation", sequence: 1, elapsed_seconds: 45,
           step: 42, total_steps: 100, overall_percent: 42, estimated_remaining_seconds: 62 } : null;
@@ -123,6 +162,8 @@ export function installBrowserPreview() {
         return [{ id: "ace-step", bytes: 0, installed: true, update_available: false, install_command: null }];
       case "flash_live": return null;
       case "flash_sections": return previewSections(String(args.id));
+      case "flash_chord_sheet": return previewChordSheet(String(args.id));
+      case "flash_lead_sheet": return previewLeadSheet(String(args.id));
       case "flash_score_parts": return previewParts(String(args.id));
       case "flash_arrange_score": return previewScore(String(args.id), args.order as number[]);
       case "flash_continuation": return previewContinuation(getSong(args.id));
@@ -135,7 +176,8 @@ export function installBrowserPreview() {
       case "select_master":
         return replaceSong({ ...getSong(args.id), master_active: Boolean(args.master) });
       case "master_song": {
-        const song = getSong(args.id), options = args.options as MasterOptions, finished = previewMaster(options);
+        masterEffect = args.effect as MasterEffect | undefined;
+        const song = getSong(args.id), options = args.options as MasterOptions, finished = previewMaster(options, masterEffect);
         replaceSong({ ...song, master: { ...finished, status: "separating", result: song.master?.result ?? null, finished_at: null } });
         setTimeout(() => {
           const latest = getSong(args.id);
@@ -143,6 +185,7 @@ export function installBrowserPreview() {
         }, 4000);
         return undefined;
       }
+      case "chosen_master_effect": return masterEffect ?? null;
       case "propose_master": return previewTreatment(getSong(args.id));
       case "master_style": return "electronic";
       case "master_curves": return curves;
@@ -186,7 +229,9 @@ export function installBrowserPreview() {
       case "model_catalog": {
         const titlePresent = !removedModels.has(setupFixture.title_model.file);
         return {
-          ...catalog, profiles, loras, expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
+          ...catalog, loras,
+          profiles: profiles.map(profile => ({ ...profile, capabilities: offered(profile.selection, profile.capabilities as ModelAbilities) })),
+          expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
           hardware, free_bytes: null, models_dir: settings.models_dir, busy: false,
           title_model: { ...setupFixture.title_model, verified: titlePresent, present: titlePresent, partial_bytes: 0 },
           models: catalog.models.map(model => {
@@ -195,11 +240,9 @@ export function installBrowserPreview() {
           }),
         };
       }
-      case "import_flash_lora": {
+      case "import_lora": {
         const adapter = previewFlashImport(args.folder === true);
-        if (!adapter) return null;
-        if (!loras.some(item => item.id === adapter.id)) loras = [...loras, adapter];
-        return adapter.id;
+        return adapter && keepLora(adapter);
       }
       case "remove_lora":
         loras = loras.filter(adapter => adapter.id !== args.id);
@@ -247,4 +290,11 @@ export function installBrowserPreview() {
       default: throw new Error(`Command unavailable in browser preview: ${command}`);
     }
   }, { shouldMockEvents: true });
+}
+
+/** Files the preview makes up are blobs, which the browser plays without the app. */
+function playBlobs() {
+  const internals = (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (path: string, protocol?: string) => string } }).__TAURI_INTERNALS__;
+  const { convertFileSrc } = internals;
+  internals.convertFileSrc = (path, protocol) => path.startsWith("blob:") ? path : convertFileSrc(path, protocol);
 }

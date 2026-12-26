@@ -5,6 +5,7 @@ import { useI18n } from "../react/i18n";
 import { playerVolume, usePlayer } from "../react/player";
 import { ErrorState } from "../react/ui";
 import { MasterChoice } from "./MasterChoice";
+import type { MasterEffect } from "./effect/types";
 import type { MasterOptions } from "./types";
 
 /**
@@ -18,13 +19,13 @@ let requests = Date.now();
  * It pauses the player, at the listener's volume, and gives way when the player starts, the settings change
  * or a master begins.
  */
-export function MasterPreview({ song, options, disabled }: { song: string; options: MasterOptions; disabled: boolean }) {
+export function MasterPreview({ song, options, effect, disabled }: { song: string; options: MasterOptions; effect?: MasterEffect; disabled: boolean }) {
   const { t } = useI18n(), player = usePlayer();
   const context = useRef<AudioContext>(null), loop = useRef<Loop>(null), pending = useRef(0), side = useRef<Mode>("after");
   const [mode, setMode] = useState<Mode>("after");
   const [phase, setPhase] = useState<"idle" | "loading" | "playing">("idle");
   const [error, setError] = useState<unknown>(null);
-  const wanted = JSON.stringify(options);
+  const wanted = JSON.stringify([options, effect]);
   const halt = useEffectEvent(stop);
   useEffect(() => () => halt(), [wanted]);
   useEffect(() => { if (disabled) halt(); }, [disabled]);
@@ -47,7 +48,7 @@ export function MasterPreview({ song, options, disabled }: { song: string; optio
     if (player.playing && player.song) player.play(player.song);
     try {
       context.current ??= new AudioContext();
-      const [, bytes] = await Promise.all([context.current.resume(), backend.previewMaster(song, options, request)]);
+      const [, bytes] = await Promise.all([context.current.resume(), backend.previewMaster(song, options, request, effect)]);
       if (pending.current !== request) return;
       loop.current = startLoop(context.current, decoded(context.current, bytes), side.current, playerVolume());
       pending.current = 0;

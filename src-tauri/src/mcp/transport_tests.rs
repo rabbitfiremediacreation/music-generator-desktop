@@ -86,6 +86,7 @@ async fn http_client_controls_the_shared_library_and_enforces_access() {
     use crate::{db::Database, types::GenerateRequest};
     use serde_json::{json, Value};
     use tauri::test::{mock_builder, mock_context, noop_assets};
+    use tauri::Emitter;
     let root = tempfile::tempdir().unwrap();
     let state = Arc::new(AppState::new(
         Database::open(root.path()).unwrap(),
@@ -332,17 +333,39 @@ async fn http_client_controls_the_shared_library_and_enforces_access() {
     )
     .header("Mcp-Method", "subscriptions/listen")
     .send();
+    let offers_debug_tools = || async {
+        let list: Value = post(json!({"jsonrpc":"2.0","id":10,"method":"tools/list"}))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        list["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|tool| tool["name"] == "draft_issue")
+    };
+    assert!(!offers_debug_tools().await);
     let _listening = tokio::time::timeout(std::time::Duration::from_secs(10), async {
         let mut listening = listen.await.unwrap().error_for_status().unwrap();
         let mut events = String::new();
-        while !events.contains("notifications/tools/list_changed") {
-            let chunk = listening.chunk().await.unwrap().expect("open stream");
-            events.push_str(std::str::from_utf8(&chunk).unwrap());
+        for announced in 1..=2 {
+            while events.matches("notifications/tools/list_changed").count() < announced {
+                let chunk = listening.chunk().await.unwrap().expect("open stream");
+                events.push_str(std::str::from_utf8(&chunk).unwrap());
+            }
+            // The user turns on the debug tools while the client listens.
+            let switch = serde_json::from_value(json!({"labs_debug_tools":true})).unwrap();
+            state.db.set_preferences(&switch).unwrap();
+            app.emit("settings-changed", ()).unwrap();
         }
         listening
     })
     .await
-    .expect("the stream announces the tool list");
+    .expect("the stream announces the tool list and its change");
+    assert!(offers_debug_tools().await);
     println!("MCP HTTP integration: legacy initialize + modern discovery, {} tools, authenticated folder creation, shared running song, Origin/Host/token guards and 1 MiB limit passed.", tools.len());
     state.begin_shutdown();
     tokio::time::timeout(std::time::Duration::from_secs(3), server)

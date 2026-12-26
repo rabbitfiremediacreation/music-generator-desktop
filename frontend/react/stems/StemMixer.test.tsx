@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { setLang, t } from "../../i18n.js";
-import { defaultMix, type MixVersion, type StemJob, type StemGenerationProgress, type StemLayer } from "../../stems";
+import { defaultMix, type MixVersion, type StemJob, type StemGenerationProgress, type StemLayer, type Track } from "../../stems";
 import "../i18n";
 import { catalogFixture } from "../models/model-fixtures";
 import { StemMixer } from "./StemMixer";
@@ -782,6 +782,33 @@ it("groups one drag into one undo, keeps legacy gain, and saves the processed tr
   expect(request.mix.tracks[0].solo).toBe(true);
   fireEvent.click(titlebar.getByRole("button", { name: t("stem_reset_mix") }));
   expect(fader.getAttribute("aria-valuetext")).toBe("0.0 dB");
+});
+
+it("detunes only vocal tracks, saves the value and drops it at neutral", async () => {
+  setLang("en");
+  mount([]);
+  const channel = await screen.findByRole("region", { name: /Vocals$/ });
+  expect(screen.getAllByRole("slider", { name: /· DETUNE$/ })).toHaveLength(1);
+  const knob = within(channel).getByRole("slider", { name: "Vocals · DETUNE" });
+  expect(knob.getAttribute("aria-valuetext")).toBe("0 ct");
+  fireEvent.keyDown(knob, { key: "PageUp" });
+  fireEvent.keyDown(knob, { key: "End" });
+  expect(knob.getAttribute("aria-valuetext")).toBe("+100 ct");
+  fireEvent.click(screen.getByRole("button", { name: t("stem_undo") }));
+  expect(knob.getAttribute("aria-valuetext")).toBe("+20 ct");
+  const saveMenu = screen.getByText("Save mix", { selector: "summary" }).closest("details")!;
+  async function savedVocals() {
+    invoke.mockClear();
+    saveMenu.open = true;
+    fireEvent.click(within(saveMenu).getByRole("button", { name: t("save") }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("stem_save_mix", expect.anything()));
+    const [, { mix }] = invoke.mock.calls.find(([operation]) => operation === "stem_save_mix")!;
+    return JSON.parse(JSON.stringify(mix)).tracks.find((track: Track) => track.role === "vocals");
+  }
+  expect(await savedVocals()).toHaveProperty("detune_cents", 20);
+  fireEvent.doubleClick(knob);
+  expect(knob.getAttribute("aria-valuetext")).toBe("0 ct");
+  expect(await savedVocals()).not.toHaveProperty("detune_cents");
 });
 
 it("links the VCA makeup readout to threshold and ratio and restores the manual setting", async () => {

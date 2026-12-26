@@ -1,6 +1,6 @@
 # Stable Audio 3 Medium — generation parameters (#282)
 
-Inventory for [GitHub #282](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/282) under [#258](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/258). Unique constraints live in [`src-tauri/src/engine/stable_audio_medium.rs`](../../src-tauri/src/engine/stable_audio_medium.rs) and [`frontend/stable-audio-medium.ts`](../../frontend/stable-audio-medium.ts). Family launcher, shared editor, catalog and DB wiring: [`.cache/issue-258/282/WIRING.md`](../../.cache/issue-258/282/WIRING.md).
+Inventory for [GitHub #282](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/282) under [#258](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/258). Unique constraints live in `src-tauri/src/engine/stable_audio_medium.rs` and `frontend/stable-audio-medium.ts`. Family launcher, shared editor, catalog and DB wiring: `.cache/issue-258/282/WIRING.md`.
 
 ## Pinned runtimes
 

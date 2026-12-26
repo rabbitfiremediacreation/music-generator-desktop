@@ -41,7 +41,7 @@ Downloadadressen, Größen und Prüfsummen der Programme stehen in `src-tauri/sr
 
 | Variante | System | Mindestspeicher | Modell |
 | --- | --- | --- | --- |
-| MLX 4-bit | Apple Silicon | 24 GiB gemeinsamer Speicher | 10,87 GB |
+| MLX 4-bit | Apple Silicon | 24 GiB gemeinsamer Speicher, mit der [experimentellen Engine](#macs-mit-16-gb) 16 GiB | 10,87 GB |
 | MLX 8-bit | Apple Silicon | 32 GiB gemeinsamer Speicher | 11,84 GB |
 | INT4 | Linux x64, NVIDIA | 15 GiB RAM, 7,5 GiB VRAM | 8,60 GB |
 | INT8 | Linux x64, NVIDIA | 15 GiB RAM, 9,5 GiB VRAM | 9,27 GB |
@@ -60,7 +60,7 @@ Nicht angeboten werden:
 
 ## Experimentelle Engine ohne Python
 
-`engines/flash-mlx` ist unsere eigene Umsetzung in Rust mit MLX und Metal. In der Modellauswahl heißt sie **ACE Music v1 Flash · Native MLX** und trägt das Kennzeichen **Experimentell**. Empfohlen wird weiterhin die offizielle Runtime. ACE Music hat unsere Engine weder entwickelt noch geprüft.
+`engines/flash-mlx` ist unsere eigene Umsetzung in Rust mit MLX und Metal. In der Modellauswahl heißt sie **ACE Music v1 Flash · Native MLX** und trägt die Kennzeichen **ONE** (Open Native Engines) und **Experimentell**. Im Katalog steht dafür `runtime.open_native`. Seit 0.5.1 empfiehlt die App auf dem Mac diese Engine statt der offiziellen Runtime, sobald sie installiert ist oder die App sie installieren kann. Wer die offizielle Runtime nutzt, behält sie; umgestellt wird nichts. ACE Music hat unsere Engine weder entwickelt noch geprüft.
 
 Sie rechnet mit denselben offiziellen Dateien wie die offizielle Runtime, einschließlich Drafter, ohne Umwandlung. Lizenzdialog und Zustimmung gelten genauso, auch für MCP und Handyzugriff. Die App lädt dafür weder Python noch den Dienst.
 
@@ -92,7 +92,7 @@ Unter **Einstellungen → Modelle → Engines** steht unter der Tabelle der eing
 
 | Einstellung | Werte | Wirkung |
 | --- | --- | --- |
-| `DiT precision` | `BF16` (Voreinstellung), `8-bit`, `4-bit` | Genauigkeit des Diffusion Transformers (DiT), der aus der geschriebenen Musik den Klang macht. Bei gleichem Seed kann ein anderer Song entstehen. |
+| `DiT precision` | `BF16` (Voreinstellung ab 24 GiB), `8-bit` (Voreinstellung [darunter](#macs-mit-16-gb)), `4-bit` | Genauigkeit des Diffusion Transformers (DiT), der aus der geschriebenen Musik den Klang macht. Bei gleichem Seed kann ein anderer Song entstehen. |
 | `Low VRAM` | aus (Voreinstellung), an | Hält nur die Modellteile im Speicher, die gerade rechnen. |
 
 Sprachmodell, Drafter und Text-Encoder rechnen weiterhin mit 4-bit oder 8-bit, je nach Modellauswahl.
@@ -129,9 +129,23 @@ Eine geänderte Einstellung gilt ab dem nächsten Song. Der Dienst startet dann 
 - `Low VRAM` ergibt mit jeder Precision (geprüft mit einem der beiden Songs) dieselben Latents und dieselbe WAV-Datei wie ohne, mit `BF16` auch nach einer Pause.
 - Die Token sind je Song in allen Läufen gleich. Die Precision ändert also nur die Klangerzeugung.
 
-**Nicht geprüft:** Speicherbedarf mit dem Sprachmodell in 4 Bit, längere Songs, Berechnung am Stück, Retake, Verlängern, LoRA und andere Macs. Die Angaben zum Mindestspeicher bleiben deshalb unverändert. Die Prüfung führt `engines/flash-mlx/tests/precision.py` aus. Sie rechnet Song für Song, lässt sich jederzeit abbrechen und macht danach dort weiter. Fertige Läufe zählen nur, solange Engine, Modelle und Eingaben dieselben sind.
+**Hier nicht geprüft:** Retake, Verlängern und LoRA. Das Sprachmodell in 4 Bit, einen langen Song am Stück und einen M1 Pro behandelt der [nächste Abschnitt](#macs-mit-16-gb). Die Prüfung führt `engines/flash-mlx/tests/precision.py` aus. Sie rechnet Song für Song, lässt sich jederzeit abbrechen und macht danach dort weiter. Fertige Läufe zählen nur, solange Engine, Modelle und Eingaben dieselben sind.
 
 Welche Einstellungen eine Engine anbietet, steht in `engine_settings` ihres Eintrags in `models/catalog.json`.
+
+#### Macs mit 16 GB
+
+Die experimentelle Engine bietet MLX 4-bit ab 16 GiB an. Unter 24 GiB ist `Low VRAM` immer an, und der Schalter lässt sich nicht ausschalten. Die Grenze steht als `low_vram_below_ram_bytes` in `engine_settings`. Die `DiT precision` steht dort anfangs auf `8-bit` und bleibt frei wählbar. Ein schon gespeicherter Wert ändert sich nicht. Die offizielle Runtime verlangt weiter 24 GiB, MLX 8-bit weiter 32 GiB.
+
+**Auf einem Mac mit 16 GB hat das noch niemand geprüft.** Die Grenze folgt aus Messungen auf einem M1 Pro mit 16 GPU-Kernen und 32 GB, macOS 27.2.1, am 2026-12-24: Engine auf Stand `17c87260`, gebaut für macOS 26.2, Sprachmodell in 4 Bit, `Low VRAM` an, je ein Lauf. Es wurde nichts zusätzlich ausgelagert. Der Speicherdruck war bei den kurzen Songs durchgehend normal und stand beim langen in einer von 125 Proben auf Warnung.
+
+| Song | DiT precision | Höchster Speicherbedarf | Dauer mit Laden |
+| --- | --- | --- | --- |
+| 60 s Gesang, 16 Schritte | `BF16` | 9,5 GB | 156 s |
+| 60 s Gesang, 16 Schritte | `8-bit` | 8,2 GB | 162 s |
+| 583 s Instrumental am Stück, 4 Schritte | `BF16` | 9,8 GB | 627 s |
+
+Zum Vergleich: Ohne `Low VRAM` brauchte derselbe Mac am 2026-12-20 für einen anderen Song 11,9 GB. Der M5 Pro kam mit `Low VRAM` und dem größeren Sprachmodell auf 7,1 GB, andere Chips können also deutlich mehr brauchen als er.
 
 ### Gleichheit mit der offiziellen Runtime
 
@@ -210,7 +224,7 @@ Song-Formular → Warteschlange → Zustimmung prüfen → Dienst auf 127.0.0.1 
 | `api.rs`, `options.rs` | typisierte Schnittstelle und Eingabeprüfung |
 | `generation.rs`, `jobs.rs`, `live.rs`, `retake.rs` | Songerzeugung, Wiederanlauf, Vorschau, Retake |
 | `score.rs`, `score/` | liest die ABC-Partitur, schreibt sie als MIDI, berechnet die Positionen der Songparts und stellt sie um |
-| `system.rs`, `precision.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python, Wahl ihres Builds und ihrer DiT precision |
+| `../mlx_build.rs`, `precision.rs`, `engines/flash-mlx/` | experimentelle Engine ohne Python, Wahl ihres Builds und ihrer DiT precision |
 | `frontend/flash/` | Dialog, Karte, Optionen, Vorschau, Songdetails |
 
 ## Installation und Offline-Betrieb
@@ -278,6 +292,8 @@ Songs bleiben in der Bibliothek. Solange Flash-Songs in der Warteschlange stehen
 | Partitur als MIDI | siehe [Partitur als MIDI](#partitur-als-midi) |
 | Songparts in der Zeitleiste | siehe [Songparts](#songparts) |
 | Songparts umstellen, wiederholen und entfernen | füllt das Formular vor, siehe [Songparts umstellen](#songparts-umstellen) |
+| Akkordblatt mit Liedtext | Labs, standardmäßig aus, siehe [Akkordblatt](#akkordblatt-labs) |
+| Notenblatt der Gesangsstimme | Labs, standardmäßig aus, siehe [Notenblatt](#notenblatt-labs) |
 | Anderer Stil, neuer Liedtext zur Melodie | füllt das Formular vor, siehe [Neue Fassungen über die Partitur](#neue-fassungen-über-die-partitur) |
 | Ab einer Stelle neu | neues Ende als verknüpfte Version. Braucht die Zwischenergebnisse derselben Modellrevision. |
 | Fertigen Song verlängern | neue verknüpfte Version, nur für Songs der experimentellen Engine, siehe [Songs verlängern](#songs-verlängern) |
@@ -318,12 +334,14 @@ Das Tempo der Songs stimmt also mit der Partitur überein, auch nach drei Minute
 
 Öffne in der Songzeile das Downloadmenü mit dem Audioformat, etwa **WAV** oder **MP3**, und wähle **MIDI · Partitur**. Der Eintrag erscheint bei Songs mit gespeicherter Partitur. Fehlt die Audiodatei, bleibt der MIDI-Export verfügbar. Die Datei enthält die geplanten Noten und Akkorde. Die Aufnahme kann davon abweichen.
 
-| Spur | Inhalt |
-| --- | --- |
-| Score | Tempo, Taktart, Tonart und die Songparts als Marker |
-| Vocal | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
-| Ins | die Instrumentalmelodie wie notiert |
-| Chords | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
+| Spur | Klang (General MIDI) | Inhalt |
+| --- | --- | --- |
+| Score | keiner | Tempo, Taktart, Tonart und die Songparts als Marker |
+| Vocal | 54, Voice Oohs | der Gesang, eine Oktave tiefer als in der Partitur. Das Modell notiert ihn eine Oktave höher, als er in der Aufnahme klingt. |
+| Ins | 1, Acoustic Grand Piano | die Instrumentalmelodie wie notiert |
+| Chords | 49, String Ensemble 1 | die Akkordnamen als Dreiklänge und Mehrklänge ab C3, jeder bis zum nächsten Akkord. Die Partitur nennt nur die Namen, die Lage der Töne legt die App fest. |
+
+Der Klang steht als Program Change am Anfang jeder Spur, hier ab 1 gezählt. Er macht die Spuren beim Abspielen unterscheidbar und sagt nichts über die Instrumente der Aufnahme: Die Partitur nennt für „Ins“ kein Instrument. Stimmen mit anderen Namen aus eigenen Partituren bekommen ebenfalls das Klavier. Kanal 10 bleibt für Schlagzeug frei.
 
 Die App liest die Notation, die das Modell schreibt: zwei oder mehr Stimmen, Notenlängen, Vorzeichen, Haltebögen, Pausen über ganze Takte, Akkordnamen und Abschnitte als Kommentarzeilen. Vorzeichen gelten bis zum Taktende für dieselbe Oktave, wie beim Transponieren der offiziellen Runtime. Eigene Partituren können mehr enthalten, zum Beispiel Triolen, Wiederholungen, Auftakte, gleichzeitige Töne in einer Stimme oder einen Tonartwechsel. Die App exportiert sie dann nicht und nennt die Zeile, die sie nicht lesen kann. Auch ein Takt mit falscher Länge und ein Haltebogen zu einer anderen Note führen zu einer Meldung.
 
@@ -433,7 +451,7 @@ Gemessen am 2026-12-20 mit der experimentellen Engine auf einem M5 Pro mit 64 GB
 | 3 Minuten | 8,7 GiB | 8,6 GiB | 10,4 GiB | 10,3 GiB |
 | 10 Minuten | 8,8 GiB | 11,3 GiB | 10,5 GiB | 13,0 GiB |
 
-Die App verlangt für 4-bit mindestens 24 GB und für 8-bit mindestens 32 GB Arbeitsspeicher. Für die offizielle Runtime und für NVIDIA-Karten ist der Bedarf am Stück **nicht gemessen**.
+Die App verlangt für 4-bit mindestens 24 GB und für 8-bit mindestens 32 GB Arbeitsspeicher, mit der experimentellen Engine reichen für 4-bit [16 GB](#macs-mit-16-gb). Für die offizielle Runtime und für NVIDIA-Karten ist der Bedarf am Stück **nicht gemessen**.
 
 #### Wiederverwenden und neue Fassungen
 
@@ -471,6 +489,29 @@ Unter **Neue Version** füllen beide Aktionen das Formular mit Partitur, Stil, L
 - **••• → Aufnahme mit ACE-Step verlängern** setzt die Aufnahme fort, auch bei Songs der offiziellen Runtime. Flash schreibt 24 Bit, die verlängerte Version hat 16 Bit. Die App wandelt dafür eine Kopie um, mit Dither und ohne ein Sample zu verschieben. Das Original bleibt unverändert.
 - **Bedingungen der Vorlage:** Remixe und Verlängerungen mit ACE-Step nennen zusätzlich Modell, Lizenz und Bedingungen des Originals, siehe [Songs aus einer Flash-Aufnahme](#songs-aus-einer-flash-aufnahme).
 
+### Mit dem anderen Modell neu aufnehmen (Labs)
+
+**Einstellungen → Labs → Songs mit dem anderen Modell neu aufnehmen** ist ab Werk aus ([#633](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/633)). Eingeschaltet bieten Songs mit gespeicherter Partitur in ihren Details **Mit YuE2 3B neu aufnehmen** oder **Mit ACE Music v1 Flash neu aufnehmen** an. Beide Modelle lesen denselben ABC-Aufbau mit den Stimmen `Vocal` und `Ins`.
+
+| Richtung | Quelle der Partitur | Grenzen des Ziels |
+| --- | --- | --- |
+| Flash → YuE2 | `result_meta.flash.score` | 16 KiB, 6 Minuten |
+| YuE2 → Flash | `result_meta.planned_score`, sonst `result_meta.abc` | 32 KiB, 10 Minuten |
+
+- **Übernommen** werden Partitur, Liedtext, Stil und Länge. Beschreibung und Stil landen zusammen im Stil. Einstellungen, LoRAs und Seed des ersten Modells bleiben weg. Der Start bleibt beim Nutzer.
+- **Länge für Flash:** YuE2 hört an der eingestellten Länge auf, speichert aber die ganze Partitur. Deshalb gilt die Länge der Partitur, nicht die der Aufnahme. Die neue Aufnahme kann also länger sein als das Original. Kann die App die Partitur nicht lesen, nimmt sie die Länge der Aufnahme.
+- **YuE2** bekommt `cot: "full"`, also Melodie und Akkorde. Bei Instrumentals wandert die Melodie nach `Ins`, auch wenn der Partitur die Stimme `Vocal` fehlt. Akkorde bleiben erhalten, auch wenn sie in `Ins` stehen.
+- **Zu groß oder zu lang:** Die App nennt Größe oder Länge und die Grenze. Sie kürzt nichts.
+- **Modell fehlt:** Die App führt zu den Modellen oder Engines. Gibt es das Modell für diesen Computer nicht, steht das da. Die Labs-Engines für Flash zählen hier nicht als eingerichtet.
+- **Gesungene Songs von YuE2** haben den Knopf nur, wenn die App ihre geplante Partitur gespeichert hat ([#382](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/382)). Bei älteren Songs fehlt sie. Instrumentals und Songs mit selbst eingefügter Partitur haben ihn immer. Songs aus mehreren Teilen bekommen ihn nicht, weil nur die Partitur des ersten Teils gespeichert ist.
+- **Hörprobe** am 26.12.2026 auf einem Mac mit Native MLX 4-bit und YuE2 Q8_0, je Richtung drei kurze Songs mit einem Seed:
+  - Die Stimme blieb in beiden Richtungen in der Oktave des Originals.
+  - Flash → YuE2 klang mit Akkorden besser als mit `cot: "melody"`. Mit Akkorden klangen alle drei Songs aus, nur mit der Melodie brach einer bei voller Lautstärke ab.
+  - YuE2 folgt der Partitur nicht immer bis zum Ende: Ein Jazz-Trio endete nach 39 statt 45 Sekunden.
+  - YuE2 → Flash brach mit der Länge der Aufnahme bei zwei von drei Songs mitten im Stück ab. Mit der Länge der Partitur klangen alle drei aus.
+- **Verknüpfung:** `params.yue2.source_song_id` nennt das Original, wie `params.flash.source_song_id`. Der Runner bekommt die Angabe nicht. Modell und Bedingungen hinter der Partitur stehen in `params.score_origin`, siehe [Songs nach einer fremden Partitur](#songs-nach-einer-fremden-partitur).
+- **Nicht geprüft:** Der Hörvergleich steht aus. Offen sind vor allem die Gesangsoktave, ein sauberes Ende und ob `full` oder `melody` besser klingt.
+
 ### Songparts umstellen
 
 **Neue Version → Songparts umstellen** öffnet die Abschnitte der Partitur als Liste. Jeder Abschnitt lässt sich mit Knöpfen nach oben oder unten schieben, wiederholen und entfernen. **Ins Formular übernehmen** füllt das Formular wie eine [neue Fassung über die Partitur](#neue-fassungen-über-die-partitur), mit Verweis auf das Original. Gestartet wird von Hand.
@@ -483,6 +524,42 @@ Das Modell nimmt den ganzen Song neu auf. Auch unveränderte Abschnitte klingen 
 - **Liedtext:** Er folgt der neuen Reihenfolge, wenn seine Abschnitte wie `[Verse 1]` und `[Final Chorus]` in Art und Reihenfolge zur Partitur passen. Nur Intro, Zwischenspiel und Outro dürfen ohne Text sein. Ein `[Outro]` ohne eigenen Abschnitt in der Partitur gehört zum letzten Abschnitt. Es bleibt am Ende, solange dieser Abschnitt am Ende steht. In allen anderen Fällen bleibt der Text unverändert, und die App sagt das.
 
 Geprüft am 2026-12-19 mit der experimentellen Engine (4-bit) an einem Song: Aus Strophe, Refrain, Outro wurde Refrain, Strophe, Refrain, Outro. Verglichen wurden die Tonklassen der Partitur mit denen im Audio. Alle vier Abschnitte lagen innerhalb von 0,1 s an der geplanten Stelle, die Aufnahme dauerte 110,6 s statt geplanter 111 s. Ein Hörvergleich und weitere Songs fehlen.
+
+### Akkordblatt (Labs)
+
+Labs: Der Schalter **Akkordblatt mit Liedtext** unter **Einstellungen → Labs** ist standardmäßig aus. Eingeschaltet zeigen die Songdetails **Akkordblatt**, wenn der Song eine gespeicherte Partitur hat, die App sie lesen kann und Akkorde darin stehen. Bei anderen Songs fehlt der Knopf. Eine Erkennung aus dem Audio gibt es nicht, der [Versuch](issue-422/README.md) war dafür zu ungenau.
+
+Das Blatt ist einfacher Text mit fester Zeichenbreite: Kopf mit Titel, Tonart, Tempo und Taktart, darunter Akkordzeilen über den Textzeilen. Es zeigt die geplanten Akkorde mit den Namen aus der Partitur. Die Aufnahme kann davon abweichen.
+
+- **Zuordnung:** Die Partitur enthält keinen Liedtext. Die App ordnet die Abschnitte wie beim [Umstellen der Songparts](#songparts-umstellen) der Reihe nach über ihre Namen zu. Innerhalb eines Abschnitts verteilt sie die Takte gleichmäßig und in ganzen Takten auf die Textzeilen und setzt jeden Akkord nach seinem Anteil an der Zeilenlänge. Die Positionen sind deshalb ungefähr. Welche Silbe auf welchem Akkord liegt, weiß die App nicht.
+- **Abschnitte ohne Text** wie Intro und Zwischenspiel und alle Teile eines Instrumentals stehen taktweise da, etwa `| C | Am F | G | G |`. Klingt ein Akkord weiter, steht er auch im nächsten Takt. `N.C.` heißt kein Akkord.
+- **Passen die Abschnitte nicht zusammen,** verteilt die App nichts. Dann stehen die Akkorde des ganzen Songs taktweise über dem Abschnitt mit demselben Namen oder für sich. Hat der Liedtext gar keine Abschnittsnamen, steht er unter allen Akkorden.
+- **Korrigieren und speichern:** Der Text lässt sich frei bearbeiten. Die App speichert Korrekturen nicht, dafür gibt es **Als PDF speichern**. Beim Schließen des Blatts oder der App fragt sie nach, wenn Änderungen noch in keinem PDF stehen. Drucken zählt nicht als Speichern.
+- **Fußzeile:** Jede Seite nennt unten die App mit ihrem Logo, das Modell als Quelle der Akkorde und die Seitenzahl. Das gilt für PDF und Druck.
+- **Seiten:** Die App bricht sie für PDF und Druck selbst um, mit 46 Zeilen zu 72 Zeichen. Das passt auf A4 und US Letter. Akkordzeile und Textzeile bleiben zusammen, eine Überschrift bleibt bei ihrer ersten Zeile. Zu lange Zeilen bricht sie mitsamt ihren Akkorden um.
+
+Das PDF schreibt das Backend mit [krilla](https://github.com/LaurenzV/krilla) im Format A4, mit durchsuchbarem Text (`src-tauri/src/exports/sheet.rs`). Die Schrift kommt vom System: Menlo, Consolas, DejaVu Sans Mono oder eine andere mit fester Breite. Fehlen darin Zeichen, etwa für Japanisch oder Chinesisch, nimmt die App dafür die Schrift, die am meisten davon enthält. Farbige Emojis fehlen im PDF.
+
+`window.print()` öffnet den Druckdialog des Systems. Unter macOS leitet Tauri den Aufruf an WebKit weiter. Dafür braucht das Fenster die Freigabe `core:webview:allow-print` und die App in der Sandbox das Recht `com.apple.security.print`. Unter Windows druckt WebView2, unter Linux WebKitGTK.
+
+Der PDF-Export ist am 2026-12-26 unter macOS 26.6 geprüft, auch mit Japanisch, Chinesisch, Kyrillisch, Hebräisch und Hindi. Gedruckt wurde am selben Tag mit der Browser-Vorschau: ein zweiseitiges Blatt in einem WKWebView unter macOS 26.6 mit denselben Druckaufrufen wie in Tauri auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind der Druckdialog der gebauten App, Windows, Linux und ältere macOS-Versionen.
+
+### Notenblatt (Labs)
+
+Labs: Der Schalter **Notenblatt mit Gesangsstimme** unter **Einstellungen → Labs** ist standardmäßig aus und unabhängig vom Akkordblatt. Eingeschaltet zeigen die Songdetails **Notenblatt**, wenn in der gespeicherten Partitur jemand singt. Es zeigt die Gesangsstimme mit Tonhöhen und Tonlängen, darüber die Akkorde und die Namen der Abschnitte. Bei Instrumentals fehlt der Knopf.
+
+Die Noten sind geplant, nicht aus dem Audio erkannt. Der Gesang in der Aufnahme kann davon abweichen.
+
+- **Kein Liedtext unter den Noten:** Die Partitur sagt nicht, welche Silbe auf welchem Ton liegt. Eine geratene Verteilung sähe genau aus und wäre oft falsch. Den Text zeigt das [Akkordblatt](#akkordblatt-labs).
+- **Oktave:** Das Modell schreibt den Gesang eine Oktave höher, als er klingt. Tiefe Stimmen stehen deshalb im Violinschlüssel mit einer kleinen 8 darunter. Hohe Stimmen setzt die App eine Oktave tiefer in den normalen Violinschlüssel. Beides klingt so wie im [MIDI-Export](#partitur-als-midi).
+- **Schreibweise:** Vorzeichen folgen der Tonart. Ob ein Ton Dis oder Es heißt, übernimmt die App aus der Partitur.
+- **Takte:** Töne werden an Taktstrichen und Akkordwechseln geteilt und mit Haltebögen verbunden. In einer Zeile stehen vier Takte, bei vielen Noten zwei oder einer.
+- **Triolen** kann die App nicht setzen. Kommt in der Gesangsstimme eine Länge vor, die sich nicht aus Noten, Punkten und Haltebögen ergibt, fehlt der Knopf.
+- **Bearbeiten** geht nicht. Ändern lässt sich die Partitur selbst vor dem Rechnen eines Songs.
+
+Den Notensatz zeichnet [abcjs](https://github.com/paulrosen/abcjs) in der Webansicht. Die App lädt es erst beim Öffnen eines Notenblatts. Vorschau, Druck und PDF nutzen dieselben gezeichneten Formen, das Backend setzt sie als Vektoren ins PDF (`src-tauri/src/exports/staff.rs`). Fußzeile, Seitenformat und Schrift sind dieselben wie beim Akkordblatt.
+
+Geprüft ist eine dreiseitige Beispielpartitur am 2026-12-26 unter macOS 26.6: das PDF mit den Exportmodulen der App, der Druck mit der Browser-Vorschau in WebKit auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind echte Flash-Songs, die gebaute App, Windows, Linux und ältere macOS-Versionen.
 
 ### Songs neu rechnen
 
@@ -584,7 +661,7 @@ Die Erlaubnis gilt für dieses Projekt. Sie gilt nicht automatisch für Forks, a
 - Lokale kommerzielle Nutzung ist unter den Lizenzbedingungen erlaubt. ACE Music beansprucht keine Rechte an den Ergebnissen. Exklusivität, Urheberrechtsschutz oder Rechtefreiheit sind nicht zugesichert.
 - **Umsatzgrenze nach Abschnitt 4.2:** Maßgeblich ist der Bruttogesamtumsatz aller Quellen der letzten zwölf Monate, einschließlich verbundener Unternehmen. Übersteigt er erstmals 500.000 USD, ist binnen 30 Tagen eine schriftliche Meldung an support@acemusic.ai nötig. Laufende Nutzungen dürfen 90 Tage weitergehen, danach ist eine separate Lizenz nötig.
 - Auch der Umsatz von Geschäftskunden kann zählen, wenn du das Modell für sie betreibst oder ihnen eine Kopie gibst. Wer nur fertige Ergebnisse liefert, löst diese Zurechnung nicht aus. Maßgeblich ist der Originaltext.
-- Ergebnisse dürfen nach Abschnitt 5.3 keine anderen KI-Modelle trainieren oder verbessern. Die Ausnahmen stehen im Originaltext. Die App übergibt Songs an keine Trainingsdatensätze.
+- Ergebnisse dürfen nach Abschnitt 5.3 keine anderen KI-Modelle trainieren oder verbessern. Die Ausnahmen stehen im Originaltext. Songs aus der Bibliothek kannst du in einen [Trainingsdatensatz](lora-training/datensaetze.md) aufnehmen. Die App merkt sich dabei ihre Herkunft und gibt einen Datensatz mit Flash-Aufnahmen oder darauf beruhenden Songs nur für das Training von Flash frei.
 - Was die Lizenz für eigene LoRAs und Songs damit sagt, steht unter [Eigene LoRAs](ace-music-flash-lora.md#was-die-lizenz-dazu-sagt).
 - Die App fragt keinen Umsatz ab und sendet keine Zustimmung.
 
@@ -598,6 +675,12 @@ Eine Verlängerung mit ACE-Step enthält die Flash-Aufnahme, ein Remix beruht au
 - **Zugeordnet** wird sie der Aufnahme, die der Auftrag verwendet. Das Backend ermittelt sie aus dem Quellsong oder aus einem vorhandenen Song mit derselben gespeicherten Aufnahme. Angaben von Clients, etwa über MCP, übernimmt es nicht.
 - **Ältere Songs** ohne diese Angabe ergänzt die App beim Lesen über `params.remix.source_song_id`, solange das Original noch in der Bibliothek ist. Danach bleibt der allgemeine Hinweis auf die verwendete Aufnahme.
 - **Importierte Aufnahmen** und ausgewählte WAV-Dateien bekommen keine Modellangabe. Das gilt auch für einen exportierten Flash-Song, den du wieder als Datei auswählst: Die App erkennt ihn nur, wenn ein vorhandener Song genau diese Datei schon verwendet.
+
+### Songs nach einer fremden Partitur
+
+Folgt ein Song der Partitur eines Songs von einem anderen Modell, zeigt er unter **Partitur** auch dessen Modell, Lizenz und Bedingungen. Das Backend speichert sie beim Einreihen in `params.score_origin`. Angaben von Clients übernimmt es nicht. Ein weiterer Song desselben Modells mit dieser Partitur erbt die Angabe, ein ACE-Step-Remix nennt sie zusätzlich zur Aufnahme. Ist das Original gelöscht, liefert ein anderer Song mit derselben Verknüpfung die Angabe.
+
+**Training:** Die Flash-Lizenz zählt Partituren zu den Ergebnissen (1.7) und lässt mit Ergebnissen nur Flash trainieren (5.3). Ein YuE2-Song nach einer Flash-Partitur darf deshalb in der App ebenfalls nur Flash trainieren.
 
 ## macOS-Release-Pakete
 
@@ -613,7 +696,7 @@ MUSIC_GENERATOR_FLASH=1 node scripts/desktop/verify-bundle.mjs
 | `flash-runtime` | offizielle Runtime (empfohlen). Download 229 MB, installiert 742 MB. |
 | `flash-mlx` | [experimentelle Engine](#experimentelle-engine-ohne-python). Download 14 MB, installiert 50 MB. |
 
-Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_FLASH_XCODE` nennt dafür ein zweites Xcode, die übrigen Engines behalten den Standard.
+Die CI setzt den Schalter für Apple Silicon in Pull Requests, Vorschauversionen und Releases. Die native Engine braucht ein SDK ab macOS 26.2. `MUSIC_GENERATOR_MLX_XCODE` nennt dafür ein zweites Xcode. Es gilt auch für den [Trainer für ACE-Step](lora-training/ace-step-mlx.md), die übrigen Engines behalten den Standard.
 
 ### Offizielle Runtime als Paket
 
@@ -732,7 +815,7 @@ Voraussetzung ist eine Person, die die Lizenz selbst liest und ihr selbst zustim
 11. Unter **Neue Version** zuerst **Anderer Stil** und dann beim Original **Neuer Liedtext** ausprobieren. Beide Male die Partitur im Formular prüfen und die Aufnahme starten. Das Original bleibt gleich. Nach dem Löschen des Originals bleiben die neuen Fassungen abspielbar.
 12. Songparts umstellen: einen Refrain wiederholen und einen anderen Abschnitt entfernen. Liedtext und Länge im Formular prüfen, den Song starten und den Aufbau nachhören.
 13. Ergebnis abspielen, exportieren, in Stems trennen und im Mixer öffnen.
-14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen.
+14. Im Downloadmenü **MIDI · Partitur** wählen, die Datei speichern und in einer DAW öffnen. Gesang, Instrumentalmelodie und Akkorde klingen verschieden, sofern die DAW General MIDI wiedergibt.
 15. Auf dem gekoppelten Handy einen Song mit Gesang und ein Instrumental erzeugen. Der Link „ACE Music“ muss beim Erstellen und Abspielen sichtbar sein. Einen weiteren Song mit einem MCP-Client erzeugen.
 16. Zustimmung unter **Einstellungen → Engines** zurücksetzen. Handy und MCP müssen neue Songs mit Verweis auf den Rechner ablehnen. Danach erneut selbst zustimmen.
 17. Runtime und Gewichte entfernen. Der Song muss weiter abspielbar sein, ACE-Step muss weiter funktionieren.

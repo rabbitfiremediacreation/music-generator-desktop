@@ -1,9 +1,9 @@
 //! Points between the samples, and the way back from such points to samples.
 use std::f64::consts::PI;
 
-const TAPS: usize = 64;
+pub(crate) const TAPS: usize = 64;
 /// Frames that each direction needs.
-pub(super) const DELAY: usize = TAPS / 2;
+pub(crate) const DELAY: usize = TAPS / 2;
 
 type Points<const PHASES: usize> = [[f32; PHASES]; 2];
 
@@ -20,7 +20,7 @@ impl<const PHASES: usize> Interpolator<PHASES> {
     pub fn new() -> Self {
         let phases: [[f64; TAPS]; PHASES] = std::array::from_fn(|phase| {
             let fraction = phase as f64 / PHASES as f64;
-            normalized(|index| index as f64 - (TAPS - 1 - DELAY) as f64 - fraction)
+            sinc_taps(|index| index as f64 - (TAPS - 1 - DELAY) as f64 - fraction)
         });
         Self {
             taps: std::array::from_fn(|tap| phases.map(|phase| phase[tap] as f32)),
@@ -59,7 +59,7 @@ impl<const PHASES: usize> Decimator<PHASES> {
     pub fn new() -> Self {
         let phases: [[f64; TAPS]; PHASES] = std::array::from_fn(|phase| {
             let fraction = phase as f64 / PHASES as f64;
-            normalized(|index| (TAPS - 1 - DELAY) as f64 - index as f64 - fraction)
+            sinc_taps(|index| (TAPS - 1 - DELAY) as f64 - index as f64 - fraction)
         });
         Self {
             taps: std::array::from_fn(|tap| {
@@ -93,7 +93,7 @@ impl<const PHASES: usize> Decimator<PHASES> {
 }
 
 /// Hann-windowed sinc at the given distances from its middle, with a sum of one.
-fn normalized(distance: impl Fn(usize) -> f64) -> [f64; TAPS] {
+pub(crate) fn sinc_taps(distance: impl Fn(usize) -> f64) -> [f64; TAPS] {
     let mut taps = std::array::from_fn(|index| {
         let distance = distance(index);
         if distance == 0.0 {

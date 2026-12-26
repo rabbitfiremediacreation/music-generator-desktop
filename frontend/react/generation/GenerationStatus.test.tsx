@@ -34,6 +34,12 @@ it("does not announce music generation while only a track separation runs", () =
   expect(screen.getByRole("status").textContent).toBe("true");
 });
 
+it("calls a training by its name", () => {
+  renderStatus(queue("training"));
+  expect(screen.getAllByText("LoRA-Training").length).toBeGreaterThan(0);
+  expect(screen.queryByText("Musik wird generiert")).toBeNull();
+});
+
 it("announces music generation for a running song", () => {
   renderStatus(queue("song"));
   expect(screen.getAllByText("Musik wird generiert").length).toBeGreaterThan(0);

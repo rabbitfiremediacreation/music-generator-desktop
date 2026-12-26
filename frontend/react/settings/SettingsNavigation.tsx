@@ -4,7 +4,7 @@ export const settingsGroups = [
   { title: "settings_app", pages: ["general", "generation", "library", "appearance", "labs"] },
   { title: "settings_models_group", pages: ["engines", "models", "llm", "cover_art", "stems"] },
   { title: "settings_connections", pages: ["phone", "mcp"] },
-  { title: "settings_information", pages: ["about"] },
+  { title: "settings_information", pages: ["report", "about"] },
 ] as const;
 
 export type SettingsPage = typeof settingsGroups[number]["pages"][number];
@@ -22,6 +22,7 @@ const icons: Record<SettingsPage, string> = {
   labs: "M9 3h6m-5 0v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9",
   phone: "M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Zm3 17h2",
   mcp: "m8 3 1 5m7-5-1 5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v5",
+  report: "M5 21V4h13l-2.5 4.5L18 13H5",
   about: "M12 11v6m0-10v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
 };
 

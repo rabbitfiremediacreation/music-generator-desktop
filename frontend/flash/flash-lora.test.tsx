@@ -52,7 +52,7 @@ it("takes own files and folders and neither suggests nor searches", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Datei wählen" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Ordner wählen" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "Ordner wählen" }));
-  await waitFor(() => expect(called("import_flash_lora")).toEqual([
+  await waitFor(() => expect(called("import_lora")).toEqual([
     { title: "Datei wählen", folder: false }, { title: "Ordner wählen", folder: true },
   ]));
   expect(screen.queryByRole("searchbox")).toBeNull();
@@ -161,7 +161,7 @@ it("lets users manage the first local adapter without selecting it or offering d
   let installed = false;
   mocks.invoke.mockImplementation(async (name: string) => {
     if (name === "model_catalog") return installed ? catalog(own) : catalog(other);
-    if (name === "import_flash_lora") { installed = true; return id; }
+    if (name === "import_lora") { installed = true; return own; }
   });
   const change = vi.fn();
   renderFlash(<LoraFields selection={selection} onChange={change} />);

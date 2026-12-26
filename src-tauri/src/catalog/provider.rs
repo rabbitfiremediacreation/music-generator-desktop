@@ -89,6 +89,10 @@ pub struct GenerationCapabilities {
     /// Flash through the publisher's service, which also offers retakes and transposition.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub flash_service: bool,
+    /// Set while the Labs switch widens the sound effects model. The catalog and the pins of a song
+    /// never contain it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sound_effects: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_seed: Option<u32>,
     #[serde(default, skip_serializing_if = "OutputKind::is_audio")]
@@ -119,6 +123,7 @@ impl GenerationCapabilities {
             yue2_options: false,
             flash_options: false,
             flash_service: false,
+            sound_effects: false,
             max_seed: None,
             output_kind: OutputKind::Audio,
             bars: None,
@@ -182,6 +187,9 @@ pub struct NativeRuntime {
     pub installer: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub required_files: Vec<String>,
+    /// Part of Open Native Engines (ONE), which run without Python and are preferred.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open_native: bool,
 }
 
 impl NativeRuntime {
@@ -288,6 +296,20 @@ pub enum Acquisition {
 pub struct EngineSettings {
     pub dit_precision: Vec<crate::flash::DitPrecision>,
     pub low_vram: bool,
+    /// Computers with less memory always run the engine with Low VRAM and start with a smaller DiT.
+    pub low_vram_below_ram_bytes: u64,
+}
+
+impl EngineSettings {
+    /// Whether the engine keeps only the models in memory that are computing: because the user
+    /// `chose` it, or because this computer has no room for all of them.
+    pub(crate) fn low_vram_on(&self, chose: bool, hardware: &Hardware) -> bool {
+        self.low_vram && (chose || self.short_of_memory(hardware.ram_bytes))
+    }
+
+    pub(crate) fn short_of_memory(&self, ram_bytes: u64) -> bool {
+        ram_bytes < self.low_vram_below_ram_bytes
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

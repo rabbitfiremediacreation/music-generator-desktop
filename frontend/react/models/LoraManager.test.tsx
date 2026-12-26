@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang } from "../../i18n.js";
-import type { LoraSearchResult, LoraSuggestion, LoraSuggestions, ModelCatalog, ModelSelection } from "../../types";
+import type { LoraAdapter, LoraSearchResult, LoraSuggestion, LoraSuggestions, ModelCatalog, ModelSelection } from "../../types";
 import { createAppQueryClient } from "../data";
 import { standard } from "../setup/fixtures";
 import { LoraManager } from "./LoraManager";
@@ -290,4 +290,32 @@ it("preserves manual results, installed markers, updates, removal and the local 
   inUse = false;
   fireEvent.click(remove);
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+});
+
+it("recognises the model of an own LoRA and says where it can be found", async () => {
+  const own = (base: string): LoraAdapter => ({
+    id: base, source: { repository: "Küstennacht", revision: base, directory: "", local: true }, license: null, base, base_revision: null, bytes: 1024 * 1024,
+    verified: true, trained: { trainer: "ace-step", step: 250, rank: 32, alpha: 64, trigger: null },
+  });
+  let imported: LoraAdapter | null = own("stable-audio-3-small-music");
+  ipc.invoke.mockImplementation(async name => name === "import_lora" ? imported : suggestions(sft));
+  mount(standard, { ...catalogFixture, loras: [own(sft)] });
+  const installed = within(await screen.findByRole("region", { name: "Installierte LoRAs" }));
+  expect(installed.getByText("Küstennacht")).toBeVisible();
+  expect(installed.getByText("Auf diesem Computer trainiert · Schritt 250 · Rang 32 · Alpha 64")).toBeVisible();
+  expect(installed.queryByRole("link")).toBeNull();
+  expect(installed.queryByRole("button", { name: "Nach Updates suchen" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Ordner wählen" }));
+  expect(await screen.findByText("„Küstennacht“ gehört zu Stable Audio 3 Small Music und steht jetzt dort zur Auswahl.")).toBeVisible();
+  expect(ipc.invoke).toHaveBeenCalledWith("import_lora", { title: "Ordner wählen", folder: true });
+  imported = own(sft);
+  fireEvent.click(screen.getByRole("button", { name: "Datei wählen" }));
+  await waitFor(() => expect(screen.queryByText(/gehört zu/)).toBeNull());
+});
+
+it("explains why the files of a LoRA were refused", async () => {
+  ipc.invoke.mockImplementation(async name => { if (name === "import_lora") throw new Error("lora_ambiguous_base"); return suggestions(sft); });
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: "Datei wählen" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("nennen zwei verschiedene Modelle");
 });

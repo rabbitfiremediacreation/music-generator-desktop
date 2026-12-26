@@ -1,8 +1,8 @@
 [package]
 name = "music-generator"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
-rust-version = "1.88"
+rust-version = "1.89"
 license = "MIT"
 description = "Local music generation desktop app"
 default-run = "music-generator"
@@ -33,7 +33,7 @@ rcgen = { version = "0.13", default-features = false, features = ["pem", "ring"]
 base64 = "0.22"
 time = "0.3"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "multipart", "stream"] }
-rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup", "fallible_uint"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = "0.4"
 sha1 = "0.10"
@@ -46,7 +46,7 @@ sysinfo = "0.33"
 fs2 = "0.4"
 libloading = "0.8"
 ash = { version = "0.38", default-features = false, features = ["loaded", "std"] }
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 thiserror = "2"
 unicode-normalization = "0.1"
 semver = "1"
@@ -57,12 +57,17 @@ tokenizers = { version = "0.22.2", default-features = false, features = ["fancy-
 midly = { version = "0.5.3", default-features = false, features = ["std", "strict"] }
 rmcp = { version = "3.12.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 schemars = "1"
+vst3-host-client = { path = "../engines/vst3-host/client" }
 jsonschema = { version = "0.46", default-features = false }
 lofty = "0.24.0"
-symphonia = { version = "0.6.1", default-features = false, features = ["flac", "isomp4", "aac", "alac", "ogg", "vorbis"] }
+symphonia = { version = "0.6.1", default-features = false, features = ["flac", "isomp4", "aac", "alac", "ogg", "vorbis", "aiff", "pcm"] }
 png = "0.18"
 half = "2.7.1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+kurbo = "0.13"
+krilla = { version = "0.8.2", default-features = false, features = ["simple-text"] }
+fontdb = "0.24"
+ttf-parser = "0.25"
 
 [target.'cfg(target_arch = "aarch64")'.dependencies]
 sha2 = { version = "0.10", features = ["asm"] }

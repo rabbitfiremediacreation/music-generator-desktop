@@ -1,4 +1,5 @@
 use super::mix::{ChannelFx, Mix, Track};
+pub(super) mod detune;
 pub(super) mod dynamic_eq;
 pub(crate) mod dynamics;
 pub(super) mod returns;

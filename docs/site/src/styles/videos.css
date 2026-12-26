@@ -1,0 +1,18 @@
+.video-section { padding-bottom: clamp(3rem, 7vw, 6rem); scroll-margin-top: 1.5rem; }
+.video-topics, .video-tutorials { display: grid; gap: 1.25rem; padding: 0; list-style: none; }
+.product-page .video-section > ul { margin-top: 1.75rem; }
+.video-topics { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+.video-tutorials { grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr)); }
+.video-section li > a { display: flex; height: 100%; border: 1px solid var(--border); border-radius: 1rem; background: var(--panel); }
+.video-section li > a:hover { border-color: var(--gold); color: var(--text); }
+.video-topics li > a { flex-direction: column; gap: .7rem; padding: 1.1rem; }
+.video-tutorials li > a { gap: 1.1rem; padding: 1.25rem; }
+.video-topics img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .6rem; }
+.video-tutorials svg { flex: none; color: var(--gold); }
+.video-tutorials li > a > div { display: grid; gap: .4rem; }
+.video-section h3 { font-size: 1.3rem; letter-spacing: -.03em; text-wrap: balance; }
+.video-section h3 + p { color: var(--muted); }
+.video-meta { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: auto !important; color: var(--muted); font-size: .8125rem; }
+.video-meta span:first-child { color: var(--gold); }
+.product-page .video-note { max-width: 44rem; margin-top: 1rem; color: var(--muted); }
+.product-page .video-note a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }

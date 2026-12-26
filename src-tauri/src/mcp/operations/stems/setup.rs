@@ -35,15 +35,15 @@ pub(crate) fn select<R: tauri::Runtime>(
                 crate::download::ProgressEvents::new(&app, "engine-download-progress");
             progress.progress(json!({"phase":"engine"}));
             engine::install(&state, &cancel, |update| {
-                progress.progress(&update);
                 engine_events.report(update);
+                progress.progress(engine_events.own());
             })
             .await?;
             drop(engine_events);
             let model_events = crate::download::ProgressEvents::new(&app, "stem-download-progress");
             model::install(&state, &pin, &cancel, |update| {
-                progress.progress(&update);
                 model_events.report(update);
+                progress.progress(model_events.own());
             })
             .await
         }

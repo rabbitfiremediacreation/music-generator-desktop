@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
 import type { HuggingFacePin, ModelSelection } from "../../types";
 import { invalidateModels, useTitleModelDownload } from "./model-state";
-import { hasModelEngine } from "../../model-options";
+import { hasModelEngine, needsEngine } from "../../model-options";
 
 export function useModelDialog(selection: ModelSelection | null, selectionRevision: number, onUse: (selection: ModelSelection, before: number) => void) {
   const client = useQueryClient();
@@ -16,8 +16,8 @@ export function useModelDialog(selection: ModelSelection | null, selectionRevisi
   const [draft, setDraft] = useState(selection), [message, setMessage] = useState("");
   const snapshot = catalog.data;
   const requested = draft ?? snapshot?.selection;
-  const visible = !snapshot || !requested || hasModelEngine(snapshot, requested) ? requested :
-    snapshot.recommended_profiles.find(item => hasModelEngine(snapshot, item)) ??
+  const visible = !snapshot || !requested || hasModelEngine(snapshot, requested) || needsEngine(snapshot, requested) ? requested :
+    snapshot.recommended_profiles.find(item => hasModelEngine(snapshot, item) || needsEngine(snapshot, item)) ??
     snapshot.profiles?.find(item => item.engine_installed !== false)?.selection ??
     (snapshot.ace_step_available ? snapshot.model_profiles?.["ace-step"] : undefined);
   const invalidate = () => invalidateModels(client);

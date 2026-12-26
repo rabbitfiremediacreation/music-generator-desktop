@@ -1,6 +1,6 @@
 # ACE-Step 1.5 TURBO-SHIFT3 (`acestep-v15-turbo-shift3`)
 
-GitHub [#274](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/274) for [#258](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/258). Unique settings live in [`src-tauri/src/ace_turbo_shift3.rs`](../../src-tauri/src/ace_turbo_shift3.rs) and [`frontend/ace-turbo-shift3.ts`](../../frontend/ace-turbo-shift3.ts). Shared ACE transport is [#268](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/268); shared editor/request/catalog/DB is [#287](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287). Integration notes: [`.cache/issue-258/274/INTEGRATION.md`](../../.cache/issue-258/274/INTEGRATION.md).
+GitHub [#274](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/274) for [#258](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/258). Unique settings live in `src-tauri/src/ace_turbo_shift3.rs` and `frontend/ace-turbo-shift3.ts`. Shared ACE transport is [#268](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/268); shared editor/request/catalog/DB is [#287](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287). Integration notes: `.cache/issue-258/274/INTEGRATION.md`.
 
 ## Revision
 
@@ -81,4 +81,4 @@ Jobs stored before this family exposed `shift` omit the field. Restoration must 
 
 ## Runner-boundary regression
 
-Unique test [`src-tauri/tests/ace_turbo_shift3.rs`](../../src-tauri/tests/ace_turbo_shift3.rs) sends **12** steps (not 8) and **shift 4.0** (not 3.0) through editor materialization, the stored job JSON, `EngineClient::generate`, and mocked `/lm` + `/synth`. Cover path asserts LM fields are omitted.
+Unique test `src-tauri/tests/ace_turbo_shift3.rs` sends **12** steps (not 8) and **shift 4.0** (not 3.0) through editor materialization, the stored job JSON, `EngineClient::generate`, and mocked `/lm` + `/synth`. Cover path asserts LM fields are omitted.

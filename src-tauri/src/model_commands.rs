@@ -66,7 +66,10 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     let settings = state.db.settings()?;
     let root = Path::new(&settings.models_dir);
     let verifier = ModelVerifier::open(&state.db.root);
-    let catalog = catalog::catalog();
+    let mut catalog = catalog::catalog();
+    for profile in &mut catalog.profiles {
+        crate::labs::sound_effects::apply(&settings, &profile.selection, &mut profile.capabilities);
+    }
     let backend = crate::synthesis_policy::session_policy(
         state.synthesis_probe.cached(),
         &Selection::from_settings(&settings),
@@ -77,6 +80,9 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     result["loras"] = json!(crate::lora::installed(root, &verifier));
     result["ace_step_available"] =
         json!(crate::engine::engine_path(&state.ace_resources()).is_file());
+    result["ace_step_package"] = json!(crate::engine_packages::package_for(Path::new(
+        crate::engine_packages::ACE_ENTRY
+    )));
     result["ace_step_update_available"] = json!(crate::engine_packages::update_available(
         &state.db.root,
         Path::new(crate::engine_packages::ACE_ENTRY),
@@ -125,6 +131,9 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
                     json!(profile.engine_installed(&state.resources, &state.db.root));
                 value["engine_update_available"] =
                     json!(profile.engine_update_available(&state.resources, &state.db.root));
+                value["engine_package"] = json!(crate::engine_packages::package_for(
+                    &profile.runtime.packaged_entry()
+                ));
                 value["available"] = json!(availability.is_ok());
                 if let Err(error) = &availability {
                     value["unavailable_reason"] = json!(error.to_string());

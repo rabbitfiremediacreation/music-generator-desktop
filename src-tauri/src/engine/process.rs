@@ -1,4 +1,7 @@
-use crate::error::{message, Result};
+use crate::{
+    error::{message, Result},
+    work_folder,
+};
 use std::{
     io::Read,
     path::Path,
@@ -117,7 +120,8 @@ impl OwnedProcess {
         #[cfg(not(target_os = "macos"))]
         let mut command = supervisor_command(supervisor()?, engine);
         // All owned engines log under the app data root's logs/ directory.
-        if let Some(root) = log.parent().and_then(Path::parent) {
+        let root = log.parent().and_then(Path::parent);
+        if let Some(root) = root {
             crate::cuda_runtime::configure_command(&mut command, root);
         }
         command
@@ -131,6 +135,7 @@ impl OwnedProcess {
             .stdout(stdout.try_clone()?)
             .stderr(stdout);
         configure(&mut command);
+        command.envs(root.map(work_folder::lock_variable));
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -177,6 +182,10 @@ impl Drop for OwnedProcess {
     }
 }
 
+/// Run an engine until it ends or the app closes the control pipe.
+///
+/// The engine gets the empty lock file of the work folders as its input. On Unix the lock thus
+/// lasts as long as the engine, even if this supervisor is killed first.
 pub fn supervise() -> Option<i32> {
     #[cfg(target_os = "macos")]
     if let Some(code) = plugin::cli() {
@@ -190,7 +199,9 @@ pub fn supervise() -> Option<i32> {
         return Some(2);
     };
     let mut command = Command::new(engine);
-    command.args(args).stdin(Stdio::null());
+    command
+        .args(args)
+        .stdin(work_folder::hold_for_engine().map_or_else(Stdio::null, Stdio::from));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

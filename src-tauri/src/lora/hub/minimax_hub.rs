@@ -53,6 +53,7 @@ pub(super) async fn inspect(
         base_revision: stage.map(|_| minimax::BASE_REVISION.into()),
         yue_stage: None,
         minimax_stage: stage,
+        trained: None,
         bytes: weights.size + config.len() as u64,
         weights_sha256: weights.sha256.clone(),
         config_sha256: digest(&config),

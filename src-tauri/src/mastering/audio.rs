@@ -7,20 +7,22 @@ use crate::{
 use std::{
     fs::File,
     io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write},
+    ops::Range,
     path::Path,
 };
 
 pub(crate) type Block = Vec<[f64; 2]>;
-pub(super) const BLOCK: usize = 4096;
+pub(crate) const BLOCK: usize = 4096;
 
 /// A mono or stereo WAV file of any supported encoding, read as stereo.
-pub(super) struct Source {
+pub(crate) struct Source {
     file: BufReader<File>,
     pub frames: u64,
     pub rate: u32,
     pub channels: u16,
     float: bool,
     sample_bytes: usize,
+    start: u64,
     remaining: u64,
     bytes: Vec<u8>,
 }
@@ -40,6 +42,7 @@ impl Source {
             channels: facts.channels as u16,
             float,
             sample_bytes: facts.bits_per_sample as usize / 8,
+            start,
             remaining: facts.frames,
             bytes: Vec::new(),
         })
@@ -56,6 +59,16 @@ impl Source {
             }
             all.extend(&block);
         }
+    }
+
+    /// Read only the frames in `range` from now on, fewer at the end of the file.
+    pub fn select(&mut self, range: Range<u64>) -> Result<()> {
+        let first = range.start.min(self.frames);
+        let frame_bytes = self.sample_bytes as u64 * u64::from(self.channels);
+        self.file
+            .seek(SeekFrom::Start(self.start + first * frame_bytes))?;
+        self.remaining = range.end.clamp(first, self.frames) - first;
+        Ok(())
     }
 
     /// Replace the block with the next frames. An empty block marks the end.
@@ -90,7 +103,7 @@ impl Source {
 }
 
 /// Write a WAV file whose length is known before its first frame.
-pub(super) struct Sink {
+pub(crate) struct Sink {
     file: BufWriter<File>,
     format: WaveFormat,
     channels: u16,

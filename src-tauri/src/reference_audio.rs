@@ -159,7 +159,7 @@ fn read_library_remix_source(
         } else {
             return Err(message("mulacover_reference_format"));
         };
-        let staging = tempfile::tempdir_in(root)?;
+        let staging = crate::work_folder::create(root)?;
         let input = staging.path().join(format!("input.{input_ext}"));
         let output = staging.path().join("reference.wav");
         std::fs::write(&input, &audio.data)?;

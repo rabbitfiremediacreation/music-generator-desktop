@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { DesktopApp, createAppRouter } from "./app";
-import { createAppQueryClient } from "./data";
+import { createAppQueryClient, settingsQuery } from "./data";
 import { catalogWithFlash, turbo } from "./models/model-fixtures";
 import { flashSong } from "../flash/test-support";
 import { measuredBackend, setupFixture, standard } from "./setup/fixtures";
@@ -321,6 +321,28 @@ it("uses persisted progress for a running stem export", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Job queue" }));
   const progress = await screen.findByRole("progressbar", { name: "Mix export" });
   expect(progress.getAttribute("value")).toBe("37");
+});
+
+it("shows the training area only while Labs enables it", async () => {
+  firstRun = false;
+  let labs_training = false;
+  const invoke = mocks.invoke.getMockImplementation()!;
+  mocks.invoke.mockImplementation(async (name, args) => {
+    if (name === "get_settings") return { ...setupFixture.settings, recommended_profiles: [standard], labs_training };
+    return name === "training_datasets" ? [] : invoke(name, args);
+  });
+  const client = createAppQueryClient(), router = createAppRouter(client, createMemoryHistory({ initialEntries: ["/"] }));
+  await act(async () => { render(<DesktopApp client={client} router={router} />); await router.load(); });
+  const navigation = within(await screen.findByRole("navigation", { name: "Workspace" }));
+  const training = () => navigation.queryByRole("button", { name: t("workspace_training") });
+  const change = async (enabled: boolean) => { labs_training = enabled; await act(() => client.invalidateQueries({ queryKey: settingsQuery().queryKey })); };
+  expect(training()).toBeNull();
+  await change(true);
+  fireEvent.click(await navigation.findByRole("button", { name: t("workspace_training") }));
+  expect(training()!.getAttribute("aria-current")).toBe("page");
+  await change(false);
+  await waitFor(() => expect(training()).toBeNull());
+  expect(navigation.getByRole("button", { name: t("workspace_create") }).getAttribute("aria-current")).toBe("page");
 });
 
 it("opens settings from the bottom of the workspace sidebar", async () => {
@@ -1015,6 +1037,20 @@ it.each([
   emit(null);
   await waitFor(() => expect(titlebar.queryByRole("progressbar")).toBeNull());
 });
+it("adds up all downloads in the app header and counts their files", async () => {
+  firstRun = false;
+  const handlers = new Map<string, (event: { payload: unknown }) => void>();
+  mocks.listen.mockImplementation(async (name, handler) => { handlers.set(name, handler); return () => {}; });
+  await mount();
+  const emit = (event: string, payload: unknown) => act(() => handlers.get(event)!({ payload }));
+  const titlebar = within(document.querySelector<HTMLElement>(".titlebar")!);
+  emit("engine-download-progress", { file: "engine.zip", files: 1, phase: "downloading", downloaded: 10, total: 100, bytes_per_second: 5 });
+  emit("model-download-progress", { file: "model.gguf", files: 3, phase: "downloading", downloaded: 90, total: 300, bytes_per_second: 45 });
+  const meter = await titlebar.findByRole<HTMLProgressElement>("progressbar");
+  await waitFor(() => expect(meter.getAttribute("aria-valuetext")).toBe("Downloading… · 4 files · 25% · Remaining ≈ 0:06"));
+  emit("engine-download-progress", null);
+  await waitFor(() => expect(meter.getAttribute("aria-valuetext")).toContain("3 files · 30%"));
+});
 it("keeps startup pending until the first library and saved form values are ready",async()=>{
   firstRun=false;const original=mocks.invoke.getMockImplementation()!;
   let finishPreferences!:(value:unknown)=>void,finishSongs!:(value:unknown)=>void;
@@ -1044,6 +1080,9 @@ it("guards direct studio navigation and reports readiness after the initial wiza
 });
 it("lets a first-run user switch phone access on and off before configuring models",async()=>{
   const router=await mount("/studio");
+  const advanced=await screen.findByRole<HTMLButtonElement>("button",{name:t("setup_advanced")});
+  await waitFor(()=>expect(advanced.disabled).toBe(false));
+  fireEvent.click(advanced);
   const access=await screen.findByRole("switch",{name:"Phone access"}) as HTMLInputElement;
   await waitFor(()=>expect(access.disabled).toBe(false));
   expect(router.state.location.pathname).toBe("/setup");

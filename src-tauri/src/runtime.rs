@@ -71,6 +71,8 @@ struct RunningSong {
     title: Option<String>,
     started_at: Instant,
     remaining_time_sample: Option<RemainingTimeSample>,
+    /// Phones and agents do not learn about it.
+    private: bool,
 }
 
 struct RemainingTimeSample {
@@ -265,13 +267,21 @@ impl Runtime {
         status.active.is_some() || !status.transfers.is_empty()
     }
     pub fn progress(&self) -> Option<JobProgress> {
-        self.status
-            .lock()
-            .unwrap()
-            .active
-            .as_ref()
-            .filter(|active| active.kind == OperationKind::Generation)
-            .and_then(|a| a.progress.clone())
+        self.progress_of(|_| true)
+    }
+
+    /// The progress that phones and agents may see.
+    pub(crate) fn shared_progress(&self) -> Option<JobProgress> {
+        self.progress_of(|song| !song.private)
+    }
+
+    fn progress_of(&self, shown: impl FnOnce(&RunningSong) -> bool) -> Option<JobProgress> {
+        let status = self.status.lock().unwrap();
+        let active = status.active.as_ref()?;
+        let song = active.song.as_ref()?;
+        (active.kind == OperationKind::Generation && shown(song))
+            .then(|| active.progress.clone())
+            .flatten()
     }
 
     /// Snapshot the live progress and the in-memory stem job, whose result is added to its mix.
@@ -454,17 +464,22 @@ impl Operation {
     }
     pub(crate) fn start_song(&self, id: &str) {
         assert_eq!(self.kind, OperationKind::Generation);
-        self.start_work(id.to_owned(), None);
+        self.start_work(id.to_owned(), None, false);
+    }
+    /// Start a training or a part of its listening comparison, which stay on this computer.
+    pub(crate) fn start_private(&self, id: &str) {
+        assert_eq!(self.kind, OperationKind::Generation);
+        self.start_work(id.to_owned(), None, true);
     }
     pub(crate) fn start_stem_generation(&self, title: &str) {
         assert_eq!(self.kind, OperationKind::StemGeneration);
-        self.start_work(crate::types::id(), Some(title.to_owned()));
+        self.start_work(crate::types::id(), Some(title.to_owned()), false);
     }
     pub(crate) fn start_cover_art(&self, id: &str) {
         assert_eq!(self.kind, OperationKind::CoverArt);
-        self.start_work(id.to_owned(), None);
+        self.start_work(id.to_owned(), None, false);
     }
-    fn start_work(&self, id: String, title: Option<String>) {
+    fn start_work(&self, id: String, title: Option<String>, private: bool) {
         let mut status = self.runtime.status.lock().unwrap();
         let active = status.active.as_mut().unwrap();
         active.song = Some(RunningSong {
@@ -472,10 +487,37 @@ impl Operation {
             title,
             started_at: Instant::now(),
             remaining_time_sample: None,
+            private,
         });
         active.progress = None;
     }
+    /// Report progress and extrapolate the remaining time from the share of the whole job.
     pub(crate) fn report(&self, progress: Progress, estimate: u8) -> Option<JobProgress> {
+        let counted = !progress.is_uncounted();
+        self.publish(progress, estimate, |song, overall_percent| {
+            let remaining = smooth_remaining_seconds(
+                &mut song.remaining_time_sample,
+                song.started_at.elapsed(),
+                overall_percent,
+            );
+            remaining.filter(|_| counted)
+        })
+    }
+    /// Report the progress of a job that measures its remaining time itself.
+    pub(crate) fn report_measured(
+        &self,
+        progress: Progress,
+        estimate: u8,
+        remaining: Option<u64>,
+    ) -> Option<JobProgress> {
+        self.publish(progress, estimate, |_, _| remaining)
+    }
+    fn publish(
+        &self,
+        progress: Progress,
+        estimate: u8,
+        remaining: impl FnOnce(&mut RunningSong, u8) -> Option<u64>,
+    ) -> Option<JobProgress> {
         let mut status = self.runtime.status.lock().unwrap();
         let sequence = status.sequence;
         let active = status.active.as_mut()?;
@@ -485,16 +527,11 @@ impl Operation {
             .as_ref()
             .map_or(0, |value| value.overall_percent);
         let overall_percent = estimate.max(previous);
-        let remaining = smooth_remaining_seconds(
-            &mut song.remaining_time_sample,
-            song.started_at.elapsed(),
-            overall_percent,
-        );
         let update = JobProgress {
             job_id: song.id.clone(),
             sequence,
             overall_percent,
-            estimated_remaining_seconds: remaining.filter(|_| !progress.is_uncounted()),
+            estimated_remaining_seconds: remaining(song, overall_percent),
             progress,
         };
         active.progress = Some(update.clone());

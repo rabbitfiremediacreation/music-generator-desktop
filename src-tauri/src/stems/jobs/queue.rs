@@ -8,11 +8,13 @@ pub(crate) enum Work {
     Export(String),
     Rendition(String),
     Master(String),
+    Train(String),
+    Sample(String),
 }
 
 impl Database {
-    /// Generation, renditions, mastering, separation and export all enter the same FIFO and
-    /// resource gate.
+    /// Generation, renditions, mastering, separation, export, training and listening comparisons
+    /// all enter the same FIFO and resource gate.
     pub(crate) fn claim_work(&self) -> Result<Option<Work>> {
         let mut con = self.lock();
         let tx = con.transaction()?;
@@ -23,6 +25,8 @@ impl Database {
                 UNION ALL SELECT id,created_at,'export',request,rowid FROM stem_exports WHERE status='queued'
                 UNION ALL SELECT id,created_at,'rendition','',rowid FROM song_renditions WHERE status='queued'
                 UNION ALL SELECT id,created_at,'master','',rowid FROM song_masters WHERE status='queued'
+                UNION ALL SELECT id,queued_at,'training','',rowid FROM training_jobs WHERE status='queued'
+                UNION ALL SELECT id,created_at,'sample','',rowid FROM training_samples WHERE status='queued'
             ) SELECT id,kind,request FROM jobs ORDER BY created_at,kind,position LIMIT 1",
             [], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)),
         ).optional()?;
@@ -56,6 +60,20 @@ impl Database {
                     [&id],
                 )?;
                 Some(Work::Master(id))
+            }
+            Some((id, kind, _)) if kind == "training" => {
+                tx.execute(
+                    "UPDATE training_jobs SET status='running' WHERE id=?1",
+                    [&id],
+                )?;
+                Some(Work::Train(id))
+            }
+            Some((id, kind, _)) if kind == "sample" => {
+                tx.execute(
+                    "UPDATE training_samples SET status='running' WHERE id=?1",
+                    [&id],
+                )?;
+                Some(Work::Sample(id))
             }
             Some((id, _, _)) => {
                 tx.execute(

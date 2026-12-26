@@ -436,6 +436,8 @@ html[data-platform=macos] .titlebar nav { display: none; }
 .setup-library { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(240px, 1fr); gap: 24px; align-items: start; }
 .setup-paths, .setup-hardware, .setup-model-options { display: grid; gap: 16px; min-width: 0; }
 .setup-screen .hardware-card, .setup-screen .import-card { margin: 0; padding: 16px; }
+.setup-library > .hardware-card { grid-column: 1 / -1; }
+.setup-screen button[aria-disabled=true] { cursor: progress; opacity: .55; }
 .setup-screen .hardware-card h2 { font-size: 14px; }
 .setup-screen .hardware-card p { margin: 8px 0; }
 .setup-screen .hardware-card > :last-child, .setup-screen .import-card > :last-child { margin-bottom: 0; }

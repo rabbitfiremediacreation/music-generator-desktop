@@ -73,4 +73,4 @@ Unique `runner_arguments` always sends duration, steps, guidance, sampler, seed,
 
 ## Shared wiring
 
-See [`.cache/issue-258/292/WIRING.md`](../../.cache/issue-258/292/WIRING.md). Do not edit `src-tauri/src/engine/stable_audio.rs` from this issue; #281 owns it.
+See `.cache/issue-258/292/WIRING.md`. Do not edit `src-tauri/src/engine/stable_audio.rs` from this issue; #281 owns it.

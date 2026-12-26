@@ -95,12 +95,66 @@ Die Funktion ist standardmäßig aus. Schalte sie unter **Einstellungen → Labs
 
 Die App nutzt ACE-Step 1.5 SFT oder XL SFT im Modus `cover` mit Referenzstärke 0,5 und 50 Schritten. Als Quelle dient die unbearbeitete Gesangsspur. Stammt sie aus einem Bibliothekssong, gehen dessen Tonart, Tempo und Taktart mit an das Modell. Das Backend lehnt die Generierung ab, solange der Schalter aus ist. [Anfrage](../src-tauri/src/stems/new_lyrics.rs) · [Eingabefelder](../frontend/react/stems/NewLyricsFields.tsx)
 
+## Labs: Gesang mit eigener Stimme
+
+**Experimentell. Bisher nur wenig und nur auf einem Mac mit Apple Silicon erprobt:** RVC-Stimmen mit Ausschnitten von rund 15 Sekunden, Stimmen aus einer Aufnahme zusätzlich mit einem ganzen Stück von 90 Sekunden. Unter Windows mit Vulkan ist die Funktion ungeprüft.
+
+Eine Stimme ist entweder eine kurze Aufnahme, die SoulX-Singer nachahmt, oder eine fertig trainierte RVC-Stimme. Die Aufnahme braucht kein Training, RVC rechnet dafür rund dreimal so schnell.
+
+Die Funktion ist standardmäßig aus. Schalte sie unter **Einstellungen → Labs** ein. Danach bietet der Mixer **Stimme ändern (Labs)** an. Importiere eine oder mehrere eigene Stimmen. Beim ersten Mal bietet der Dialog das Modell für diese Art von Stimme zum Laden an: 1,59 GB für eine Aufnahme, 353 MiB für RVC. Dann wählst du Stimme, Gesangsspur und Tonhöhe und startest. Das Ergebnis ist eine neue Spur mit dem Namen der Stimme. Das Original bleibt unverändert und wird im Mix stummgeschaltet, **Rückgängig** stellt es wieder her. Jede weitere Stimme ergibt eine weitere Spur zum Vergleichen. Projekte dürfen höchstens zehn Minuten lang sein, eine Vorschau lässt sich nicht umwandeln.
+
+### Stimmen
+
+Die App liefert keine Stimmen mit und lädt auch keine. Der Import nimmt eine Audiodatei mit gesungener oder gesprochener Stimme. Die App überspringt Stille am Anfang, speichert höchstens 15 Sekunden als `voice.wav` und lehnt weniger als 8 Sekunden ab. Die Aufnahme verlässt den Rechner nicht. Sie sollte nur eine Stimme und möglichst wenig Hall und Rauschen enthalten.
+
+Alternativ nimmt der Import eine fertige Stimme für RVC v1 oder v2 als `.pth` (höchstens 512 MiB) und optional ihren Index als `.index` (höchstens 1 GiB). Vor der Dateiauswahl musst du bestätigen, dass du die Stimme verwenden darfst. Das Backend lehnt den Import sonst ab. Die Kopien liegen in den App-Daten unter `stems/voices/`. **Stimme entfernen** löscht nur diese Kopien, bereits erzeugte Spuren bleiben. Mit Index mischt die Engine die gefundenen Merkmale fest zur Hälfte ein.
+
+Eine `.pth`-Datei ist ein ZIP-Archiv mit einem Python-Pickle. Python liest sie nie. Der native Leser der Engine führt keinen Code daraus aus und kennt nur fünf feste Namen, etwa `torch.FloatStorage`. Bei der Prüfung mit AddressSanitizer fielen aber drei Schwächen auf:
+
+- Er vergleicht keine Prüfsummen, beschädigte Gewichte fallen also nicht auf.
+- Eine präparierte `.pth` kann mehrere Hundert GB Speicher anfordern oder den Prozess durch tiefe Verschachtelung beenden.
+- Eine präparierte `.index` lässt ihn über das Ende seines Speichers hinaus schreiben.
+
+Deshalb prüft die App beide Dateien beim Import und vor jeder Umwandlung selbst in Rust. Bei der `.pth` prüft sie alle Prüfsummen, erlaubt nur die Befehle und Namen, die der Leser der Engine kennt, und begrenzt die Größen. Bei der `.index` rechnet sie den gesamten Aufbau mit Überlaufprüfung nach. Sehr tief verschachtelte Pickles erkennt sie nicht. Sie beenden schlimmstenfalls den Engineprozess, und die Umwandlung schlägt fehl. [Prüfung der Stimme](../src-tauri/src/stems/voice/checkpoint.rs) · [Prüfung des Index](../src-tauri/src/stems/voice/index.rs)
+
+### Modell für Aufnahmen
+
+[SoulX-Singer SVC](https://huggingface.co/audio-cpp/SoulX-Singer-GGUF/tree/ded36295f789661e590e4bf6ad49a25470cf830d/SoulX-Singer-SVC-GGUF) steht unter Apache-2.0. Die App lädt die 8-Bit-Fassung mit fester Revision und Prüfsumme nach `stem-separation/soulx-singer/`. Laut [Veröffentlichung](https://arxiv.org/abs/2602.07803) wurde das Modell mit über 42.000 Stunden Gesang trainiert. Woher die Aufnahmen stammen und ob sie dafür lizenziert waren, steht dort nicht. Der Dialog nennt das vor dem Download, die Entscheidung liegt beim Nutzer. [Modell](../src-tauri/src/stems/voice/singer.rs) · [Aufnahme](../src-tauri/src/stems/voice/recording.rs)
+
+Auf einem M5 Pro brauchen 15 Sekunden Gesang 11 bis 15 Sekunden, das Stück von 90 Sekunden 106 Sekunden. Der Prozess belegt dabei bis zu 2,3 GB. In diesem Stück, einer mit HTDemucs getrennten Gesangsspur, lagen 85 % der gesungenen Stellen höchstens 50 Cent neben der Vorlage, einzelne deutsche Wörter wurden undeutlich. Mit einer sauberen Aufnahme war das Ergebnis der Zielstimme deutlich ähnlicher (0,52) als mit einer verhallten und verrauschten (0,28, dabei zwei Halbtöne höher). Der Wert ist die Kosinus-Ähnlichkeit der Stimmprofile, die Vorlage selbst kam auf 0,11.
+
+Lange Projekte auf langsameren Macs können das Zeitlimit aus den Einstellungen erreichen.
+
+### Basismodelle für RVC
+
+Jede RVC-Stimme braucht HuBERT für die Sprachlaute und RMVPE für die Tonhöhe. audio.cpp veröffentlicht beide nur zusammen mit vier Stimmen, deren Herkunft und Lizenz nicht belegt sind, in einem GGUF von 1,26 GB. Darin liegen die Basismodelle als zusammenhängender Block. Die App lädt per HTTP-Range nur diesen Block aus einer festen Revision und stellt ihm einen eigenen Safetensors-Kopf voran. Die fremden Stimmen erreichen den Rechner nie. Prüfsumme und Größe der fertigen Datei sind fest hinterlegt, ein abgebrochener Download läuft weiter. Sie liegt im Modellordner unter `stem-separation/rvc-base/`.
+
+Der Lader der Engine verlangt trotzdem vier mitgelieferte Stimmen. Die App füllt diese Plätze mit Verweisen auf vorhandene Modelldaten, die nie verwendet werden. Das Ergebnis war bitgleich mit dem des vollständigen Pakets. [Zusammenbau](../src-tauri/src/stems/voice/base.rs) · [Kopf erzeugen](../scripts/desktop/rvc-base-header.py)
+
+### Verarbeitung und Plattformen
+
+Die Umwandlung nutzt `audio.cpp` über Metal oder Vulkan mit der Aufgabe `vc` für RVC und `svc` für Aufnahmen. Unter macOS läuft sie in der App Sandbox. Wie **KI-Spur erzeugen** belegt sie die gemeinsame Ausführungssperre, zeigt Fortschritt im Mixer und in der Aktivitätsliste und lässt sich abbrechen. Sie wartet nicht hinter anderen Aufträgen, sondern startet nur, wenn gerade nichts läuft. Die Engine liefert Mono mit der Abtastrate der RVC-Stimme oder mit 24 kHz, die App rechnet auf die Projektzeitbasis um.
+
+Angeboten wird die Funktion auf Macs mit Apple Silicon und unter Windows x64. Das Enginepaket muss beide Aufgaben, `model_specs/rvc.json` und `model_specs/soulx_singer.json` enthalten, sonst verweist der Dialog auf die Engine-Einstellungen. Das Linux-Paket wird ohne beide Modellfamilien gebaut, dort ist der Schalter ausgeblendet. Dafür müssten `rvc` und `soulx_singer` in `linux_x64_vulkan.models` in `models/audio-cpp-runtime.json` stehen, das Paket neu gebaut und Linux in `supported()` sowie in der Paketprüfung `--check-conversion` freigegeben werden.
+
+### Hardwaretest
+
+Je ein Test pro Art von Stimme wandelt eine echte Spur um, bricht einen laufenden Auftrag ab und vergleicht das Original. Der Ordner enthält `vocals.wav` (Float, 44,1 kHz, Stereo), für die Aufnahme `soulx-singer-svc-q8_0.gguf` und `voice.wav`, für RVC `rvc-base.safetensors`, `voice.pth` und `voice.index`. Die Ressourcen- und Supervisor-Variablen entsprechen dem Abschnitt **Prüfen**.
+
+```sh
+MUSIC_VOICE_QA=/path/to/voice-fixtures MUSIC_VOICE_QA_RESOURCES=/path/to/resources \
+  MUSIC_STEM_QA_SUPERVISOR=/path/to/music-engine-supervisor \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib \
+  converts_a_real_track -- --ignored --nocapture
+```
+
 ## Zeitbasis, Mix und Export
 
 Die Architektur verwendet einen Sample-Zähler für sämtliche Spuren. Die Quellgrenzen werden auf native Frames gerundet. Demucs resampelt den ausgewählten Bereich auf 44,1 kHz und dupliziert Mono auf zwei Kanäle. Alle Ausgaben besitzen denselben Zeitoffset, dieselbe Framezahl und Stereo. Die überlappenden Modellsegmente werden durch Demucs zusammengeführt. Der Adapter verwendet vor der Trennung gemeinsamen Mittelwert und Standardabweichung und stellt den gemeinsamen Pegelbezug anschließend wieder her. Die gespeicherten IEEE-Float-WAVs behalten Spitzen außerhalb ±1.0. Die App prüft Header, Framezahl und endliche Samples vor der Übernahme.
 
-Im Kanal durchläuft das Signal den bipolaren Filter, drei EQ-Bänder, den Kompressor, die Stereobreite, Balance und Fader einschließlich der Spurfades, den Limiter und das Mute/Solo-Gate. Das Kanal-Meter misst in dBFS hinter dem Gate. Die Mastersumme durchläuft Kompressor, Fader, Limiter und den optionalen Maximizer. Das Master-Meter misst diese bearbeitete Stereosumme vor dem Abhörzweig. Das Meter zeigt echte Sample-Peaks je Seite, hält Spitzen für eine Sekunde und kann die gespeicherte Clip-Markierung per Klick zurücksetzen.
+Im Kanal durchläuft das Signal bei Gesangsspuren zuerst DETUNE, dann den bipolaren Filter, drei EQ-Bänder, den Kompressor, die Stereobreite, Balance und Fader einschließlich der Spurfades, den Limiter und das Mute/Solo-Gate. Das Kanal-Meter misst in dBFS hinter dem Gate. Die Mastersumme durchläuft Kompressor, Fader, Limiter und den optionalen Maximizer. Das Master-Meter misst diese bearbeitete Stereosumme vor dem Abhörzweig. Das Meter zeigt echte Sample-Peaks je Seite, hält Spitzen für eine Sekunde und kann die gespeicherte Clip-Markierung per Klick zurücksetzen.
 
+- **DETUNE** verstimmt eine Gesangsspur um bis zu ±100 Cent, ohne Tempo oder Länge zu ändern. Den Regler haben nur die Rollen der Gruppe **Vocals**. Er ist keine Tonhöhenkorrektur und verschiebt die Formanten mit. Der Mixer liest die Spur dafür etwas schneller oder langsamer. Ist die Leseposition 12 ms vom Original entfernt, sucht er auf der anderen Seite die ähnlichste Stelle und blendet in 12 ms dorthin über. Der Einsatz weicht deshalb höchstens um rund 12 ms ab, und es gibt keine Latenz. Beide Stereoseiten springen gemeinsam. Bei 0 bleibt das Signal bitgenau unverändert, und die Mischfassung speichert keinen Wert. Für den Export rechnet `stems/dsp/detune.rs`, für die Wiedergabe `dsp-detune.ts`. Die Sprungstellen hängen davon ab, wo die Wiedergabe beginnt.
 - **EQ und Filter** verwenden Biquads. LOW ist ein 100-Hz-Shelf, MID ein 1-kHz-Bell mit Q 0,7 und HIGH ein 10-kHz-Shelf. Der Filter hat eine OFF-Zone von ±3 % und blendet aus ihr weich ein. Die logarithmischen Grenzfrequenzen reichen auf der LP-Seite von bis zu 20 kHz bis 80 Hz und auf der HP-Seite von 20 Hz bis 5 kHz. Aktive Frequenzen bleiben unter 45 % der Samplerate.
 - **COMP** verwendet bei Amount `a = Amount / 100` eine Schwelle von `−36 × a dBFS` und eine Ratio von `1 + 7 × a`. Attack beträgt 10 ms, Release 120 ms und das Soft Knee 6 dB. Die Pegelreduktion folgt dem höheren der beiden Kanalpegel und enthält kein Makeup-Gain.
 - **LIMIT** liegt jeweils hinter dem Fader und verwendet ab dem ersten aktiven Sample ein Ceiling von −1 dBFS. Der Amount erhöht den geglätteten Input-Drive um bis zu 12 dB. Die beiden Seiten teilen eine sofortige Pegelreduktion mit einer Release-Zeit von 80 ms. Das Verfahren arbeitet ohne Lookahead und ist ein Sample-Peak-Limiter.
@@ -120,6 +174,8 @@ Regler lassen sich vertikal ziehen, mit Shift feinfühliger bedienen und doppelk
 Jeder Export verwendet einen unveränderlichen Snapshot. Fehlende oder unlesbare Dateien erscheinen am betroffenen Kanal, und Exporte, die diese Dateien benötigen, melden einen Fehler. Die Mischfassung bleibt bearbeitbar.
 
 WAV ist als 16 oder 24 Bit PCM sowie als 32 Bit Float möglich. Ausgaben unterstützen 44,1 oder 48 kHz und Stereo oder Mono. MP3, AAC und Opus werden bei vorhandenen Encodern über die bestehende Exportpipeline angeboten. Der Exportverlauf zeigt den Spitzenpegel und Übersteuerung vor der Quantisierung. Fertige Exporte sind über **Im Ordner speichern** als Gruppe in einem frei gewählten Zielordner ablegbar.
+
+Die Dateinamen beginnen mit dem Songtitel und dem Buchstaben der Version, etwa `Regenlied B - Mix.wav`, `Regenlied B - 01-vocals-Gesang.wav` und `Regenlied B - Stems.zip`. Im Paket heißen die Dateien weiter `01-vocals-Gesang.wav` und `mix.wav`, passend zum Manifest. Importierte Aufnahmen, Songs ohne Titel und gelöschte Songs behalten die Namen ohne Titel. Gibt es den Zielordner schon, bricht das Speichern ab und überschreibt nichts.
 
 ## Daten und Schnittstellen
 

@@ -1,6 +1,6 @@
 # ACE-Step 1.5 SFT generation inventory (#269 / #258)
 
-Family `acestep-v15-sft`. Unique files: [`src-tauri/src/engine/ace_sft.rs`](../../src-tauri/src/engine/ace_sft.rs), [`src-tauri/tests/ace_sft.rs`](../../src-tauri/tests/ace_sft.rs), [`frontend/ace-sft.ts`](../../frontend/ace-sft.ts), [`frontend/react/generation/AceSftFields.tsx`](../../frontend/react/generation/AceSftFields.tsx), [`frontend/ace-sft.test.tsx`](../../frontend/ace-sft.test.tsx). Common ACE-Step HTTP transport is #268. Shared editor/request/catalog/DB is #287. Wiring patch: [`.cache/issue-258/269`](../../.cache/issue-258/269/WIRING.md).
+Family `acestep-v15-sft`. Unique files: `src-tauri/src/engine/ace_sft.rs`, `src-tauri/tests/ace_sft.rs`, `frontend/ace-sft.ts`, `frontend/react/generation/AceSftFields.tsx`, `frontend/ace-sft.test.tsx`. Common ACE-Step HTTP transport is #268. Shared editor/request/catalog/DB is #287. Wiring patch: `.cache/issue-258/269`.
 
 ## Pinned runtime
 

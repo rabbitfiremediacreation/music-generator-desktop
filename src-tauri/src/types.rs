@@ -48,9 +48,24 @@ pub struct Settings {
     pub expert_mode: bool,
     pub generate_cover_art: bool,
     pub labs_new_lyrics: bool,
+    pub labs_voices: bool,
     pub labs_older_gpus: bool,
     pub labs_flash_vulkan: bool,
     pub labs_acemusic_cpp: bool,
+    /// Whether the app shows the area for training LoRAs.
+    pub labs_training: bool,
+    /// Whether masters may use VST 3 effects.
+    pub labs_vst3: bool,
+    /// Whether MCP clients may read logs and prepare problem reports.
+    pub labs_debug_tools: bool,
+    /// Whether the sound effects model may create 1 to 60 seconds instead of the catalog's range.
+    pub labs_sound_effects: bool,
+    /// Whether a song's score may be handed to the other model that reads scores.
+    pub labs_rerecord: bool,
+    /// Whether Flash songs offer a sheet with lyrics and chords.
+    pub labs_chord_sheet: bool,
+    /// Whether Flash songs offer the vocal line as sheet music.
+    pub labs_lead_sheet: bool,
     pub vision_enabled: bool,
     pub cpu_iteration_behavior: CpuIterationBehavior,
     pub stem_engine: StemEngine,
@@ -82,13 +97,21 @@ impl Default for Settings {
             expert_mode: false,
             generate_cover_art: false,
             labs_new_lyrics: false,
+            labs_voices: false,
             labs_older_gpus: false,
             labs_flash_vulkan: false,
             labs_acemusic_cpp: false,
+            labs_training: false,
+            labs_vst3: false,
+            labs_debug_tools: false,
+            labs_sound_effects: false,
+            labs_rerecord: false,
+            labs_chord_sheet: false,
+            labs_lead_sheet: false,
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
             stem_engine: StemEngine::Pytorch,
-            flash_dit_precision: Default::default(),
+            flash_dit_precision: crate::flash::DitPrecision::preset(),
             flash_low_vram: false,
             poll_interval: 1.5,
             timeout_minutes: 30.0,
@@ -319,6 +342,26 @@ impl Song {
     /// Whether the song was requested without vocals, not merely whether they are hard to hear.
     pub fn is_instrumental(&self) -> bool {
         self.params["instrumental"] == true || self.lyrics.as_deref() == Some("[Instrumental]")
+    }
+
+    /// Where facts about the song are kept: first the finished take, then what was asked for.
+    pub fn facts(&self) -> impl Iterator<Item = &Value> {
+        self.result_meta
+            .iter()
+            .chain([&self.params, &self.params["flash"]])
+    }
+
+    /// Quarter notes per minute, if the app knows them.
+    pub fn bpm(&self) -> Option<f64> {
+        const FASTEST: f64 = 300.0;
+        self.facts()
+            .filter_map(|facts| facts["bpm"].as_f64())
+            .find(|bpm| (1.0..=FASTEST).contains(bpm))
+    }
+
+    /// The tempo for effects that follow the beat, 120 if the app does not know it.
+    pub fn tempo(&self) -> f64 {
+        self.bpm().unwrap_or(120.0)
     }
 
     /// The version people hear and export. Everything that builds on a song uses the original.

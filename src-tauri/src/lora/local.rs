@@ -1,10 +1,10 @@
 //! Adapters the user chooses on this computer. They are copied next to the installed ones, so
-//! moving or changing the original does not change a song.
-use super::{
-    directory, flash, Adapter, Source, CONFIG, MANIFEST, MODEL_FOLDER, STAGING_FOLDER, WEIGHTS,
-};
+//! moving or changing the original does not change a song. Adapters of the user's own trainings
+//! come the same way.
+use super::{directory, Adapter, Source, CONFIG, MANIFEST, MODEL_FOLDER, STAGING_FOLDER, WEIGHTS};
 use crate::{
     error::{message, Error, Result},
+    runtime::Transfer,
     state::AppState,
     verification::{ModelVerifier, Verification},
 };
@@ -19,8 +19,22 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tokio_util::sync::CancellationToken;
 
+mod base;
+mod candidates;
 mod chosen;
+mod label;
+pub(super) use candidates::discard;
+pub(crate) use candidates::{recover, remove_candidates};
 use chosen::Chosen;
+pub(crate) use label::{Label, Trained};
+
+/// Everything that adds or removes local adapters holds the transfer of this name.
+const TRANSFER: (&str, &str) = ("lora", "local");
+
+/// Reserve the local adapters, so nothing is cleaned up while it is being added.
+pub(crate) fn reserve(state: &AppState) -> Result<Transfer> {
+    state.runtime.transfer(TRANSFER.0, TRANSFER.1)
+}
 
 /// Copy `from` and return the running checksum over what was written.
 fn copy(from: &Path, to: &Path, cancel: &CancellationToken) -> Result<(u64, Sha256)> {
@@ -47,9 +61,16 @@ fn copy(from: &Path, to: &Path, cancel: &CancellationToken) -> Result<(u64, Sha2
 fn stage(
     models: &Path,
     path: &Path,
+    label: Label,
     cancel: &CancellationToken,
 ) -> Result<(Adapter, tempfile::TempDir)> {
     let chosen = Chosen::open(path)?;
+    if label
+        .family
+        .is_some_and(|family| family != chosen.base.family)
+    {
+        return Err(message("lora_incompatible"));
+    }
     let staging = models.join(STAGING_FOLDER);
     super::checked(&staging, true)?;
     std::fs::create_dir_all(&staging)?;
@@ -61,27 +82,36 @@ fn stage(
     hash.update(&chosen.config);
     let id = format!("{:x}", hash.finalize());
     chosen.verify(&weights)?;
+    chosen.ensure_fits(models, &weights)?;
     std::fs::write(staging.path().join(CONFIG), &chosen.config)?;
     let adapter = Adapter {
         source: Source {
-            repository: chosen.name,
+            repository: label.name.as_deref().map_or(chosen.name, chosen::readable),
             revision: id.clone(),
             directory: String::new(),
             weights: None,
             local: true,
         },
         id,
-        license: None,
-        base: Some(crate::flash::PROVIDER.into()),
-        base_revision: None,
+        license: chosen.base.license(),
+        base: Some(chosen.base.family),
+        base_revision: chosen.base.revision,
         yue_stage: None,
         minimax_stage: None,
+        trained: label.trained,
         bytes: bytes + chosen.config.len() as u64,
         weights_sha256,
         config_sha256: super::digest(&chosen.config),
     };
-    std::fs::write(staging.path().join(MANIFEST), serde_json::to_vec(&adapter)?)?;
+    describe(&adapter, staging.path())?;
     Ok((adapter, staging))
+}
+
+fn describe(adapter: &Adapter, folder: &Path) -> Result<()> {
+    Ok(std::fs::write(
+        folder.join(MANIFEST),
+        serde_json::to_vec(adapter)?,
+    )?)
 }
 
 async fn is_intact(
@@ -105,22 +135,35 @@ async fn is_intact(
     Ok(true)
 }
 
+/// Content that is already installed keeps its entry. Only a candidate gives way to an adapter
+/// that is offered for songs.
 async fn add(
     data: &Path,
     models: &Path,
     path: PathBuf,
+    label: Label,
     cancel: &CancellationToken,
-) -> Result<String> {
+) -> Result<Adapter> {
     let (folder, token) = (models.to_owned(), cancel.clone());
-    let (adapter, staging) = tokio::task::spawn_blocking(move || stage(&folder, &path, &token))
-        .await
-        .map_err(|_| import_failed())??;
+    let (mut adapter, staging) =
+        tokio::task::spawn_blocking(move || stage(&folder, &path, label, &token))
+            .await
+            .map_err(|_| import_failed())??;
     let target = directory(models, MODEL_FOLDER, &adapter.id)?;
     let mut verifier = ModelVerifier::open(data);
-    if super::read(models, &adapter.id).is_ok()
-        && is_intact(&adapter, &target, &mut verifier, cancel).await?
-    {
-        return Ok(adapter.id);
+    if let Ok(known) = super::read(models, &adapter.id) {
+        let replaces = known.is_candidate() && !adapter.is_candidate();
+        if is_intact(&adapter, &target, &mut verifier, cancel).await? {
+            if !replaces {
+                return Ok(known);
+            }
+            std::fs::rename(staging.path().join(MANIFEST), target.join(MANIFEST))?;
+            return Ok(adapter);
+        }
+        if adapter.is_candidate() {
+            adapter = known;
+            describe(&adapter, staging.path())?;
+        }
     }
     std::fs::create_dir_all(models.join(MODEL_FOLDER))?;
     if target.exists() {
@@ -130,7 +173,7 @@ async fn add(
     std::fs::rename(staging.path(), &target)?;
     let outcome = is_intact(&adapter, &target, &mut verifier, cancel).await;
     if let Ok(true) = outcome {
-        return Ok(adapter.id);
+        return Ok(adapter);
     }
     std::fs::remove_dir_all(&target)?;
     outcome.and(Err(message("lora_missing")))
@@ -152,14 +195,35 @@ fn without_paths(error: Error) -> Error {
     }
 }
 
-/// Offer the adapter behind `path`. The same content is kept once, a damaged copy is replaced.
+/// Keep the adapter behind `path`. The same content is kept once, a damaged copy is replaced.
 pub(crate) async fn import(
     data: &Path,
     models: &Path,
     path: PathBuf,
+    label: Label,
     cancel: &CancellationToken,
-) -> Result<String> {
-    add(data, models, path, cancel).await.map_err(without_paths)
+) -> Result<Adapter> {
+    add(data, models, path, label, cancel)
+        .await
+        .map_err(without_paths)
+}
+
+/// Keep an adapter in the models folder of the settings, where the engines find it.
+pub(crate) async fn keep(state: &AppState, path: PathBuf, label: Label) -> Result<Adapter> {
+    let transfer = reserve(state)?;
+    let models = PathBuf::from(state.db.settings()?.models_dir);
+    let adapter = import(
+        &state.db.root,
+        &models,
+        path,
+        label,
+        &transfer.cancellation(),
+    )
+    .await?;
+    if adapter.base.as_deref() != Some(crate::flash::PROVIDER) {
+        state.refresh_engine_models();
+    }
+    Ok(adapter)
 }
 
 /// Let the user choose a file or a PEFT folder. No path reaches the interface.
@@ -183,22 +247,20 @@ async fn choose(app: AppHandle, title: String, folder: bool) -> Result<Option<Pa
         .transpose()
 }
 
-/// Add an own LoRA for ACE Music v1 Flash. Returns its id, or nothing if none was chosen.
+/// Add an own LoRA for the model its files name. Gives nothing if none was chosen.
 #[tauri::command]
-pub(crate) async fn import_flash_lora(
+pub(crate) async fn import_lora(
     state: State<'_, Arc<AppState>>,
     app: AppHandle,
     title: String,
     folder: bool,
-) -> Result<Option<String>> {
+) -> Result<Option<Adapter>> {
     let Some(path) = choose(app.clone(), title, folder).await? else {
         return Ok(None);
     };
-    let transfer = state.runtime.transfer("lora", "local")?;
-    let models = PathBuf::from(state.db.settings()?.models_dir);
-    let id = import(&state.db.root, &models, path, &transfer.cancellation()).await?;
+    let adapter = keep(&state, path, Label::default()).await?;
     let _ = app.emit("models-changed", ());
-    Ok(Some(id))
+    Ok(Some(adapter))
 }
 
 #[cfg(test)]

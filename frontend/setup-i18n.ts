@@ -32,7 +32,8 @@ const foldersOnly: Record<Language, string> = {
 };
 
 type WizardKey = "setup_step_library" | "setup_step_models" | "setup_step_test" | "setup_next" | "setup_previous"
-  | "setup_library_hint" | "setup_models_hint" | "setup_test_hint" | "setup_model_files";
+  | "setup_library_hint" | "setup_models_hint" | "setup_test_hint" | "setup_model_files"
+  | "setup_easy_start" | "setup_easy_hint" | "setup_advanced";
 
 const wizard: Record<Language, Record<WizardKey, string>> = {
   de: {
@@ -45,6 +46,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Prüfe die Empfehlung für deinen Computer.",
     setup_test_hint: "Deine Auswahl ist bereit. Lade die Modelle und teste die Klangerzeugung.",
     setup_model_files: "Modelldateien",
+    setup_easy_start: "Los geht’s",
+    setup_easy_hint: "Ein Schritt genügt: Das passende Modell lädst du gleich im Studio mit einem Klick.",
+    setup_advanced: "Erweiterte Einrichtung",
   },
   en: {
     setup_step_library: "Library",
@@ -56,6 +60,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Check the recommendation for your computer.",
     setup_test_hint: "Your selection is ready. Download the models and test sound generation.",
     setup_model_files: "Model files",
+    setup_easy_start: "Get started",
+    setup_easy_hint: "One step is enough: you can download the right model in the studio with one click.",
+    setup_advanced: "Advanced setup",
   },
   es: {
     setup_step_library: "Biblioteca",
@@ -67,6 +74,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Revisa la recomendación para tu equipo.",
     setup_test_hint: "Tu selección está lista. Descarga los modelos y prueba la generación de sonido.",
     setup_model_files: "Archivos de modelos",
+    setup_easy_start: "Empezar",
+    setup_easy_hint: "Basta un paso: en el estudio podrás descargar el modelo adecuado con un clic.",
+    setup_advanced: "Configuración avanzada",
   },
   fr: {
     setup_step_library: "Bibliothèque",
@@ -78,6 +88,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Vérifiez la recommandation pour votre ordinateur.",
     setup_test_hint: "Votre sélection est prête. Téléchargez les modèles et testez la génération sonore.",
     setup_model_files: "Fichiers des modèles",
+    setup_easy_start: "C’est parti",
+    setup_easy_hint: "Une seule étape suffit : tu téléchargeras le modèle adapté dans le studio en un clic.",
+    setup_advanced: "Configuration avancée",
   },
   it: {
     setup_step_library: "Libreria",
@@ -89,6 +102,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Controlla il consiglio per il tuo computer.",
     setup_test_hint: "La tua selezione è pronta. Scarica i modelli e prova la generazione del suono.",
     setup_model_files: "File dei modelli",
+    setup_easy_start: "Inizia",
+    setup_easy_hint: "Basta un passaggio: nello studio potrai scaricare il modello adatto con un clic.",
+    setup_advanced: "Configurazione avanzata",
   },
   pt: {
     setup_step_library: "Biblioteca",
@@ -100,6 +116,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Verifica a recomendação para o teu computador.",
     setup_test_hint: "A tua seleção está pronta. Transfere os modelos e testa a geração de som.",
     setup_model_files: "Ficheiros dos modelos",
+    setup_easy_start: "Começar",
+    setup_easy_hint: "Basta um passo: no estúdio, você baixa o modelo adequado com um clique.",
+    setup_advanced: "Configuração avançada",
   },
   tr: {
     setup_step_library: "Kitaplık",
@@ -111,6 +130,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Bilgisayarın için önerilen ayarları kontrol et.",
     setup_test_hint: "Seçimin hazır. Modelleri indir ve ses üretimini test et.",
     setup_model_files: "Model dosyaları",
+    setup_easy_start: "Başla",
+    setup_easy_hint: "Tek adım yeterli: Uygun modeli stüdyoda tek tıkla indirebilirsin.",
+    setup_advanced: "Gelişmiş kurulum",
   },
   pl: {
     setup_step_library: "Biblioteka",
@@ -122,6 +144,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Sprawdź zalecenia dla swojego komputera.",
     setup_test_hint: "Twój wybór jest gotowy. Pobierz modele i przetestuj generowanie dźwięku.",
     setup_model_files: "Pliki modeli",
+    setup_easy_start: "Zaczynamy",
+    setup_easy_hint: "Wystarczy jeden krok: odpowiedni model pobierzesz w studiu jednym kliknięciem.",
+    setup_advanced: "Konfiguracja zaawansowana",
   },
   ru: {
     setup_step_library: "Библиотека",
@@ -133,6 +158,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Проверьте рекомендации для вашего компьютера.",
     setup_test_hint: "Всё готово. Загрузите выбранные модели и проверьте генерацию звука.",
     setup_model_files: "Файлы моделей",
+    setup_easy_start: "Начать",
+    setup_easy_hint: "Достаточно одного шага: подходящую модель можно загрузить в студии одним нажатием.",
+    setup_advanced: "Расширенная настройка",
   },
   uk: {
     setup_step_library: "Бібліотека",
@@ -144,6 +172,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "Перевірте рекомендації для вашого комп’ютера.",
     setup_test_hint: "Усе готово. Завантажте вибрані моделі та перевірте генерацію звуку.",
     setup_model_files: "Файли моделей",
+    setup_easy_start: "Почати",
+    setup_easy_hint: "Достатньо одного кроку: відповідну модель можна завантажити в студії одним натисканням.",
+    setup_advanced: "Розширене налаштування",
   },
   ja: {
     setup_step_library: "ライブラリ",
@@ -155,6 +186,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "お使いのコンピューターに推奨される設定を確認してください。",
     setup_test_hint: "選択が完了しました。モデルをダウンロードして音声生成をテストしてください。",
     setup_model_files: "モデルファイル",
+    setup_easy_start: "はじめる",
+    setup_easy_hint: "設定はこれだけです。最適なモデルはスタジオでワンクリックでダウンロードできます。",
+    setup_advanced: "詳細セットアップ",
   },
   zh: {
     setup_step_library: "曲库",
@@ -166,6 +200,9 @@ const wizard: Record<Language, Record<WizardKey, string>> = {
     setup_models_hint: "查看适合你的电脑的推荐设置。",
     setup_test_hint: "已完成选择。请下载模型并测试声音生成。",
     setup_model_files: "模型文件",
+    setup_easy_start: "开始使用",
+    setup_easy_hint: "只需一步：稍后可在工作室中一键下载合适的模型。",
+    setup_advanced: "高级设置",
   },
 };
 

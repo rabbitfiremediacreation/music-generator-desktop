@@ -4,15 +4,18 @@ import { isReleaseEntry } from "../data/releaseNotes";
 import ProductLanding from "./ProductLanding.astro";
 import ReleaseOverview from "./ReleaseOverview.astro";
 import ReleasePage from "./ReleasePage.astro";
+import VideoOverview from "./VideoOverview.astro";
 
 const { entry, locale } = Astro.locals.starlightRoute;
 const homePath = `${import.meta.env.BASE_URL}${locale}/`;
 const isLanding = Astro.url.pathname === homePath;
 const isOverview = Astro.url.pathname === `${homePath}releases/`;
+const isVideos = Astro.url.pathname === `${homePath}videos/`;
 ---
 
 {isLanding ? <ProductLanding />
   : isOverview ? <ReleaseOverview />
+  : isVideos ? <VideoOverview />
   : isReleaseEntry(entry) ? <ReleasePage entry={entry} />
   : <DefaultPageFrame>
     <slot name="header" slot="header" />

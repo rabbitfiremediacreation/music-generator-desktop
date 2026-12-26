@@ -6,7 +6,7 @@ Lokale Musikgenerierung als rahmenlose **Tauri-Desktop-App** für macOS, Windows
 
 ## Projektstatus
 
-**Quellstand 0.5.0** · Stable **CyberTek**, veröffentlicht am 21. Dezember 2026.
+**Quellstand 0.5.1** · Stable 0.5.0 **CyberTek**, veröffentlicht am 21. Dezember 2026.
 
 [Stable-Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.5.0) · [Versionshinweise](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/releases/0-5-0/) · [Interaktiver Studio-Rundgang](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/#features)
 
@@ -36,7 +36,7 @@ Lokal gebaute Pakete liegen in `release/`. [Veröffentlichte Downloads und Vorsc
 
 **Windows-Startfehler in 0.1.2:** Bei `state not managed for field startup` auf [v0.1.3](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.1.3) oder neuer aktualisieren. Dessen Windows-ZIP und MSI enthalten den Fix aus [PR #49](https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/49), der den Startup-State vor dem Erzeugen der Fenster registriert. [Download-Anleitung, weitere Testbuilds und Abgrenzung zum schwarzen Hauptfenster](docs/desktop.md#windows-startup-error-in-012).
 
-## Engines und Voraussetzungen in 0.5.0
+## Engines und Voraussetzungen in 0.5.1
 
 Unter **Einstellungen → Modelle → Engines** kannst du Engines herunterladen, aktualisieren oder aus einer passenden ZIP installieren. Die Modellauswahl berücksichtigt die installierte Engine, die Plattform und die Hardware.
 
@@ -64,7 +64,7 @@ Neu in 0.5.0. Das Modell stammt von [ACE Music](https://acemusic.ai) und rechnet
 
 | Plattform | Stand |
 | --- | --- |
-| macOS, Apple Silicon ab 24 GiB RAM | Als signiertes Enginepaket vorgesehen. Ein Song aus dem signierten Paket ist noch nicht geprüft. |
+| macOS, Apple Silicon ab 24 GiB RAM, mit der experimentellen Engine ab 16 GiB (auf einem solchen Mac noch nicht getestet) | Als signiertes Enginepaket vorgesehen. Ein Song aus dem signierten Paket ist noch nicht geprüft. |
 | Linux x64, NVIDIA ab 7,5 GB VRAM | Implementiert, noch nicht auf echter Hardware getestet ([#412](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/412)). |
 | Windows x64 | Vorerst nicht verfügbar, weil die Windows-Sicherheit den Dienst des Herstellers meldet. Das wird geklärt ([#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502)). |
 
@@ -87,11 +87,12 @@ Für Apple Silicon gibt es zusätzlich eine [experimentelle Engine ohne Python](
 - **Automatische Songtitel:** Titel leer lassen; ein kleines gemeinsames lokales Textmodell benennt den fertigen Song für ACE-Step. Lyrics und deren Sprache haben Vorrang vor dem Prompt. Scheitert die Benennung nach erfolgreicher Audiogenerierung, wird ein kurzer Zufallstitel gespeichert und ein Hinweis angezeigt. Rund 640 MB zusätzlicher Download im Assistenten oder ModelPicker; danach offline. Eigene Titel und vorhandene Songs bleiben erhalten.
 - **Modelle wählen:** Direkt in der Creator-Ansicht bietet ein Drop-down die Hardware-Empfehlungen für Standard und, bei ausreichendem Arbeits- und Grafikspeicher, XL. Bereits geprüfte lokale Modelle lassen sich dort ohne Download wechseln. Erweiterte Auswahl, Prüfung und Downloads stehen unter Zahnrad › **Modelle** › **Musikerzeugung** › **Modell hinzufügen** bereit. Installierte Modelle erscheinen mit Status und Speicherbedarf in derselben Ansicht. Das passende Sprachmodell wird automatisch zugeordnet. Unter Zahnrad › **Allgemeines** › **App-Einstellungen** › **Expert Mode** lässt sich der vollständige Katalog mit weiteren Familien, Turbo-Modellen, Sprachmodellgrößen und Quantisierungen freischalten. Die Einstellung ist standardmäßig aus, wird gespeichert und wirkt ohne Neustart. Fortsetzbare Downloads werden per SHA-256 geprüft. Details: [Modellauswahl](docs/model-picker.md).
 - **Handy-Zugriff:** Die native iPhone-App oder die mobile Web-App/PWA steuert Bibliothek, Wiedergabe, Generierung und Audioanalyse im lokalen Netzwerk. Unter Zahnrad › **Handy-Zugriff** einschalten, das lokale Zertifikat prüfen und vertrauen und per QR-Code über HTTPS verbinden. Rechner und Desktop-App müssen aktiv bleiben. [Einrichtung und Grenzen](docs/phone-access.md).
-- **Einstellungen nach Themen:** Die Kategorie **Modelle** bündelt Engines, Musikerzeugung, Text & Bild und Trennmodelle. Generierung, Bibliothek & Export, Darstellung, Handy-Zugriff, MCP & Integrationen und Über die App haben eigene Seiten. Modellwechsel und Verbindungen werden direkt angewendet; andere Änderungen über **Speichern** übernehmen.
+- **Einstellungen nach Themen:** Die Kategorie **Modelle** bündelt Engines, Musikerzeugung, Text & Bild und Trennmodelle. Generierung, Bibliothek & Export, Darstellung, Handy-Zugriff, MCP & Integrationen, Problem melden und Über die App haben eigene Seiten. Modellwechsel und Verbindungen werden direkt angewendet; andere Änderungen über **Speichern** übernehmen.
 - Übernahme einer alten Installation; Originaldaten bleiben erhalten.
 - Modelle und Songs außerhalb der App, mit wählbaren Speicherorten. Updates durch Austausch des Bundles.
 - macOS App Sandbox mit gespeicherten Ordnerfreigaben und vererbter Sandbox für die Engine.
 - **Agentische Steuerung per MCP:** In den Einstellungen ein- und ausschaltbarer TCP-Dienst für diesen Rechner oder das lokale Netzwerk für Modellwahl pro Song, Generierung, Varianten, Qualitätsstufen, Mastering, Warteschlange, Bibliothek, Einstellungen, Audioanalyse, Stem-Separation, Mixer, Import und Export. Streamable HTTP mit Zugriffsschlüssel und kopierbarer HTTP-Client-Konfiguration nutzt denselben Zustand wie die Desktop-App; eine lokale stdio-Brücke bleibt optional. Einrichtung und Werkzeuge: [MCP-Anleitung](docs/mcp.md).
+- **Problem melden:** Unter **Einstellungen → Problem melden** kopierst du eine Vorlage mit App-Version, Rechner, Einstellungen und den letzten Fehlern und fügst sie in ein [neues Issue auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/new) ein. Die App sendet nichts. Mit dem Schalter **Debug-Funktionen für MCP** unter **Labs** kann auch ein [Coding-Agent den Fehler untersuchen](docs/mcp.md#fehler-untersuchen-und-melden) und ein Issue entwerfen.
 
 ## Erster Song
 
@@ -147,6 +148,8 @@ Bibliothek und Einstellungen liegen in `music.db`; Modelle und Songs bleiben au�
 Hat eine Testversion unter Windows die optionale Runtime von ACE Music v1 Flash installiert, liegt sie zusätzlich in `%LOCALAPPDATA%\mg-flash\`, weil Windows die [Länge von Pfaden begrenzt](docs/ace-music-flash.md#kurzer-ordner-unter-windows). Unter **Einstellungen → Engines** lässt sie sich entfernen.
 
 Modell- und Song-Ordner lassen sich separat wählen. Beim Wechsel des Song-Ordners werden bestehende Songs an den neuen Ort verschoben; den Hinweis im Assistenten vor dem Fortfahren beachten. Auf macOS externe Ordner über den Auswahldialog freigeben. Protokolle stehen unter `logs/`, insbesondere `desktop.log`, `ace-server.log` und bei separatem Sprachmodell `ace-lm.log`.
+
+Während ein Song entsteht, liegt im Datenordner ein Ordner `music-job-…`. Bleibt er nach einem Absturz liegen, [entfernt ihn der nächste Start](docs/work-folders.md).
 
 macOS-Pakete mit Sparkle können Updates des jeweiligen Kanals im Hintergrund laden und beim Beenden installieren. Installiere die erste Version mit Sparkle einmalig aus dem DMG in „Programme“ und wähle in den Einstellungen den Kanal des installierten Pakets. Im App-Menü startet „Nach Updates suchen“ die Prüfung direkt. Daily (Nightly) und Develop erscheinen auch ohne Apple-Notarisierung mit Update-Notes auf GitHub. Pakete ohne Sparkle, Kanalwechsel und Updates unter Windows und Linux laufen über den angebotenen Download. Für eine Sicherung die App schließen und den Datenordner sowie separat gewählte Song-Ordner kopieren; Modelle können zusätzlich gesichert oder erneut geladen werden. Beim Wechsel von älteren Installationen die Importfunktion verwenden, damit die ursprünglichen Daten erhalten bleiben. Details zu Ordnerfreigaben und Profilwechseln: [Daten und Updates](docs/desktop.md#data-and-updates).
 

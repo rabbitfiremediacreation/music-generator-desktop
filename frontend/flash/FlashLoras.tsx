@@ -5,9 +5,9 @@ import { modelErrorText } from "../expert-mode";
 import { useI18n } from "../react/i18n";
 import { loraName } from "../react/models/lora-labels";
 import { loraSize } from "../react/models/LoraDetails";
+import { LoraImport } from "../react/models/LoraImport";
 import { invalidateModels } from "../react/models/model-state";
 import type { LoraAdapter } from "../types";
-import { flashApi } from "./api";
 import { loraText } from "./lora-messages";
 import { FLASH_PROVIDER } from "./profile";
 import "./loras.css";
@@ -18,7 +18,6 @@ export function FlashLoras({ adapters, disabled = false }: { adapters: LoraAdapt
   const change = useMutation({
     mutationFn: (work: () => Promise<unknown>) => work(), networkMode: "always", onSettled: () => invalidateModels(client),
   });
-  const add = (folder: boolean) => change.mutate(() => flashApi.importLora(folder ? text.choose_folder : text.choose_file, folder));
   const remove = (adapter: LoraAdapter) => change.mutate(async () => {
     const agreed = await confirm(`${text.remove(loraName(adapter))}\n\n${text.checksum} ${adapter.id.slice(0, 12)}`, {
       kind: "warning", title: t("model_remove"), okLabel: t("model_remove"), cancelLabel: t("cancel"),
@@ -29,10 +28,7 @@ export function FlashLoras({ adapters, disabled = false }: { adapters: LoraAdapt
   const own = adapters.filter(adapter => adapter.base === FLASH_PROVIDER);
   return <div className="flash-loras" aria-busy={change.isPending}>
     <p className="small">{text.hint}</p>
-    <div className="flash-lora-import">
-      <button type="button" className="sek" disabled={busy} onClick={() => add(false)}>{text.choose_file}</button>
-      <button type="button" className="sek" disabled={busy} onClick={() => add(true)}>{text.choose_folder}</button>
-    </div>
+    <LoraImport belongs={adapter => adapter.base === FLASH_PROVIDER} disabled={busy} />
     <p className="small flash-lora-rights">{text.rights}</p>
     {change.error && <p className="setup-error" role="alert">{modelErrorText(change.error, t)}</p>}
     <section aria-label={text.installed}>

@@ -27,6 +27,7 @@ pub(super) fn is_plugin(path: &Path) -> bool {
                 | "flash-python"
                 | "text2midi-runner"
                 | "stem-runner"
+                | "trainer"
         )
     )
 }
@@ -55,6 +56,7 @@ pub(super) fn cli() -> Option<i32> {
         return None;
     }
     let path = PathBuf::from(args.next().unwrap_or_default());
+    let _lock = (mode == SUPERVISE).then(crate::work_folder::hold_for_engine);
     if mode == SUPERVISE {
         // The model server lives in this process. Closing the control pipe must
         // stop it even when it is stuck in native code.

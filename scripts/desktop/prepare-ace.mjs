@@ -30,6 +30,7 @@ export async function prepareAce(engineFolder, cache, work) {
     await run("cmake", ["-S", sourceDir, "-B", built, "-DCMAKE_BUILD_TYPE=Release", ...options]);
     await run("cmake", ["--build", built, "--config", "Release", "-j", "2"]);
     await verifyRegistryContract(path.join(built,"desktop-registry-test"));
+    await run(path.join(built,"desktop-adapter-test"), []);
     for (const file of await files(sourceDir)) if (/^(LICENSE|COPYING)/i.test(path.basename(file))) await cp(file, path.join(built, `LICENSE-${path.relative(sourceDir,file).replaceAll(path.sep,"-")}`));
   } else {
     built = await prepareWindowsEngine(cache, work, source);
@@ -39,7 +40,7 @@ export async function prepareAce(engineFolder, cache, work) {
   // Preserve the complete runtime directory, including dynamically loaded GPU backends.
   for (const file of await files(built)) {
     const relative = path.relative(built, file);
-    if (relative.split(path.sep).some((p) => p === "CMakeFiles" || p === "_deps") || /\.(o|a|obj|pdb|lib)$/.test(file) || path.basename(file) === "desktop-registry-test") continue;
+    if (relative.split(path.sep).some((p) => p === "CMakeFiles" || p === "_deps") || /\.(o|a|obj|pdb|lib)$/.test(file) || ["desktop-registry-test", "desktop-adapter-test"].includes(path.basename(file))) continue;
     const dest = path.join(engineFolder, relative); await mkdir(path.dirname(dest), { recursive: true }); await cp(file, dest, { dereference: true });
     if (platform === "linux" && /\.so(?:\.\d+)*$/.test(file) && path.dirname(dest) !== engineFolder) await cp(file, path.join(engineFolder,path.basename(file)), { dereference: true });
   }

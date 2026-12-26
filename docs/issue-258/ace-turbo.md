@@ -1,6 +1,6 @@
 # ACE-Step 1.5 TURBO generation inventory (#271 / #258)
 
-Family `acestep-v15-turbo` (all published precisions). Unique files: [`src-tauri/src/engine/ace_turbo.rs`](../../src-tauri/src/engine/ace_turbo.rs), [`frontend/ace-turbo.ts`](../../frontend/ace-turbo.ts), [`frontend/ace-turbo/AceTurboFields.tsx`](../../frontend/ace-turbo/AceTurboFields.tsx). Common ACE-Step HTTP transport is #268. Shared editor/request/catalog/DB is #287. Wiring patch: `.cache/issue-258/271`.
+Family `acestep-v15-turbo` (all published precisions). Unique files: `src-tauri/src/engine/ace_turbo.rs`, `frontend/ace-turbo.ts`, `frontend/ace-turbo/AceTurboFields.tsx`. Common ACE-Step HTTP transport is #268. Shared editor/request/catalog/DB is #287. Wiring patch: `.cache/issue-258/271`.
 
 Not this issue: `acestep-v15-turbo-continuous-*`, `acestep-v15-turbo-shift1-*`, `acestep-v15-turbo-shift3-*`, `acestep-v15-xl-turbo-*`.
 

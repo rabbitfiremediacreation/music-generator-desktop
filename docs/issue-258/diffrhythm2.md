@@ -2,7 +2,7 @@
 
 Pinned runtime: DiffRhythm 2 source `7804f821b797b4f276090e1a9dcd37e97d9915d5`, weights `9aa15742e4889c0eb2e198db6fdab1facf1b6761`. Desktop runner: [`scripts/desktop/diffrhythm2-runtime/runner.py`](../../scripts/desktop/diffrhythm2-runtime/runner.py). Adapter: [`src-tauri/src/engine/diffrhythm2.rs`](../../src-tauri/src/engine/diffrhythm2.rs).
 
-This profile is lyrics + text-style → mono WAV on **Linux x86-64 CUDA** only. There is no CPU, Metal, fp32, flex-attention, WAV-reference or fake-stereo variant in the desktop pin. Shared request/editor/catalog/DB wiring for steps and CFG is owned by [#287](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287); the catalog `inference` block is staged under [`.cache/issue-258/290`](../../.cache/issue-258/290/WIRING.md).
+This profile is lyrics + text-style → mono WAV on **Linux x86-64 CUDA** only. There is no CPU, Metal, fp32, flex-attention, WAV-reference or fake-stereo variant in the desktop pin. Shared request/editor/catalog/DB wiring for steps and CFG is owned by [#287](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/287); the catalog `inference` block is staged under `.cache/issue-258/290`.
 
 ## Shared CFG / steps interface
 

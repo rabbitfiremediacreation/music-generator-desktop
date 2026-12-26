@@ -1,5 +1,5 @@
-use super::PROVIDER;
-use crate::lora::gguf_weights::checkpoint;
+use super::{weights, PROVIDER};
+use crate::lora::gguf_weights::{checkpoint, merge};
 use crate::{catalog, db::Database, lora, state::AppState, types::GenerateRequest};
 use serde_json::json;
 use std::{
@@ -124,6 +124,77 @@ async fn stable_audio_adapters_change_native_audio_without_touching_the_base() {
             );
         }
     }
+}
+
+/// Write a rank 1 adapter as `save_lora_checkpoint` of the official MLX trainer lays it out.
+fn trained_adapter(path: &Path) {
+    let config = json!({
+        "rank": 1, "alpha": 1, "adapter_type": "dora-rows", "include": null,
+        "exclude": ["to_timestep_embed"], "step": 500, "epoch": 24, "base_model": "sa3-sm-music",
+    });
+    let mut header = json!({"__metadata__": {"lora_config": config.to_string()}});
+    let mut end = 0;
+    for layer in [
+        "model.transformer.layers.0.self_attn.to_qkv",
+        "conditioners.seconds_total.embedder.embedding.1",
+    ] {
+        for (part, shape) in [
+            ("lora_A", vec![1, 4]),
+            ("lora_B", vec![3, 1]),
+            ("magnitude", vec![3]),
+        ] {
+            let start = end;
+            end += shape.iter().product::<u64>() * 2;
+            header[format!("{layer}.parametrizations.weight.0.{part}")] =
+                json!({"dtype": "F16", "shape": shape, "data_offsets": [start, end]});
+        }
+    }
+    let header = header.to_string();
+    let mut file = (header.len() as u64).to_le_bytes().to_vec();
+    file.extend(header.as_bytes());
+    file.resize(file.len() + end as usize, 0);
+    std::fs::write(path, file).unwrap();
+}
+
+#[test]
+fn reads_adapters_of_the_training_runner() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("adapter_model.safetensors");
+    trained_adapter(&path);
+    let adapter = weights(&path, &json!({}), "stable-audio-3-small-music").unwrap();
+    assert_eq!(adapter.scaling, 1.0);
+    assert!(adapter
+        .layers
+        .values()
+        .all(|layer| layer.magnitude.is_some()));
+    assert_eq!(
+        adapter.layers.keys().collect::<Vec<_>>(),
+        [
+            "model_weights/conditioner.conditioners.seconds_total.embedder.embedding.1.weight",
+            "model_weights/model.model.transformer.layers.0.self_attn.to_qkv.weight",
+        ]
+    );
+    assert!(weights(&path, &json!({}), "stable-audio-3-medium").is_err());
+}
+
+#[test]
+#[ignore = "requires an adapter of the training runner, the Small Music F16 GGUF, and the macOS audio.cpp plugin"]
+fn a_trained_adapter_changes_native_audio_without_touching_the_base() {
+    let input = |name| PathBuf::from(std::env::var_os(name).unwrap());
+    let adapter = input("MUSIC_LORA_STABLE_ADAPTER").join("adapter_model.safetensors");
+    let base = input("MUSIC_LORA_STABLE_WEIGHTS").join("stable-audio-3-small-music-f16.gguf");
+    let (executable, plugin) = (
+        input("MUSIC_LORA_STABLE_PROBE"),
+        input("MUSIC_LORA_STABLE_PLUGIN"),
+    );
+    let work = tempfile::tempdir().unwrap();
+    let audio = |model: &Path, name| render(&executable, &plugin, model, &work.path().join(name));
+    let adapter = weights(&adapter, &json!({}), "stable-audio-3-small-music").unwrap();
+    let (_scratch, adapted) =
+        merge::apply(&base, work.path(), adapter, 1.0, &CancellationToken::new()).unwrap();
+    let before = audio(&base, "before.wav");
+    assert_ne!(before, audio(&adapted, "adapted.wav"));
+    assert_eq!(before, audio(&base, "after.wav"));
 }
 
 fn render(probe: &Path, plugin: &Path, checkpoint: &Path, destination: &Path) -> Vec<u8> {

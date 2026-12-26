@@ -1,5 +1,13 @@
 import { I18N } from "../../i18n.js";
-import type { LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
+import { FLASH_PROVIDER } from "../../flash/profile";
+import { familyName } from "../../model-browser";
+import type { CatalogModel, LoraAdapter, ModelCatalog, ModelSelection } from "../../types";
+
+/** The catalog entry of the selected ACE-Step sound model. */
+export function aceModel(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): CatalogModel | undefined {
+  if (selection?.provider !== "ace-step") return undefined;
+  return catalog?.models.find(file => file.file === selection.synthesis && file.role === "synthesis");
+}
 
 export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSelection | null | undefined): string | undefined {
   if (selection?.provider === "ace-music-flash") return selection.provider;
@@ -13,14 +21,21 @@ export function loraFamily(catalog: ModelCatalog | undefined, selection: ModelSe
   if (selection?.provider === "heartmula" && /-(?:f16|q8_0)$/.test(selection.synthesis)) {
     return selection.synthesis.startsWith("heartmula-oss-3b-hny") ? "heartmula-hny" : "heartmula-oss-3b";
   }
-  if (selection?.provider !== "ace-step") return undefined;
-  return catalog?.models.find(file => file.file === selection.synthesis && file.role === "synthesis")?.family;
+  return aceModel(catalog, selection)?.family;
 }
 
 export function loraName(adapter: LoraAdapter): string {
   const { repository, directory, weights } = adapter.source;
   const suffix = directory.split("/").at(-1) || weights;
   return suffix ? `${repository} · ${suffix}` : repository;
+}
+
+/** The model an adapter belongs to, as the rest of the app calls it. */
+export function loraBase({ base }: LoraAdapter): string {
+  if (base === FLASH_PROVIDER) return "ACE Music v1 Flash";
+  if (base === "acestep-v15-sft") return "ACE-Step 1.5 SFT";
+  if (base === "acestep-v15-xl-sft") return "ACE-Step 1.5 XL SFT";
+  return familyName(base ?? "");
 }
 
 export function loraTarget(adapter: LoraAdapter): string {

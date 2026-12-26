@@ -1,4 +1,5 @@
 //! Highly experimental engines. Only Develop packages and local development builds offer them.
+//! Sound effects are the exception: every build has their switch.
 use crate::{
     catalog::{Asset, Catalog, ProviderProfile, Selection},
     db::Database,
@@ -22,6 +23,7 @@ mod privacy;
 mod report;
 mod request;
 mod song;
+pub(crate) mod sound_effects;
 
 use acemusic_cpp::Quantization;
 pub use call::Permission;

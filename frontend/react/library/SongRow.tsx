@@ -7,16 +7,14 @@ import { DownloadFormatMenu } from "../../DownloadFormatMenu";
 import { GenerationProgress } from "../../GenerationActivity";
 import { exportScoreMidi, exportSong } from "../../exports";
 import { progressText } from "../../progress";
-import { songErrorKey } from "../../song-errors";
 import { songModel } from "../../song-model";
 import { audioTime, songDuration, songDurationWarning, songLabel, songMachineGeneratedBy } from "../../song-result";
-import { songOrigin } from "../../song-origin";
+import { songOrigins } from "../../song-origin";
 import { songUsage } from "../../song-usage";
 import { FlashModelName } from "../../flash/AceMusicLink";
 import { FlashLive } from "../../flash/FlashLive";
 import { FlashRendering } from "../../flash/FlashRendering";
 import { FlashRerenderMenu } from "../../flash/FlashRerenderMenu";
-import { flashText } from "../../flash/messages";
 import { reusedFlashOptions } from "../../flash/options";
 import { flashResult, isFlashSong } from "../../flash/profile";
 import { isRendering } from "../../flash/quality";
@@ -36,17 +34,20 @@ import { useSongCoverAction, type CoverModel } from "./useSongCoverAction";
 import { SongActionMenu } from "./SongActionMenu";
 import { SongDetails, type SongPane } from "./SongDetails";
 import { SongIcon } from "./SongIcon";
-import { type SongExportFormat, SongOriginBadges, SongUsageBadges, SongUsageDialog } from "./SongUsage";
+import { SongNotices } from "./SongNotices";
+import { SongCheckbox } from "./picking/SongCheckbox";
+import type { SongPick } from "./picking/useSongPicker";
+import { type SongExportFormat, SongUsageDialog } from "./SongUsage";
 import "./song-row.css";
 
 interface Props {
   song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: ReuseSong; onRemix?: OpenRemix;
   armed: boolean; onArm: () => boolean; onDisarm: () => void; onError: (error: unknown) => void; newGroup: boolean; exportFormats: AudioFormat[];
   queueProgress?: JobProgress | null; onStems?: (request: StemStudioRequest) => void; coverModel?: CoverModel; onSeparationModels?: () => void;
-  onOpenEngines?: () => void;
+  onModels?: (selection: ModelSelection) => void; onOpenEngines?: () => void; pick?: SongPick;
 }
 
-export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels, onOpenEngines }: Props) {
+export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels, onModels, onOpenEngines, pick }: Props) {
   const { t, language } = useI18n(), client = useQueryClient(), player = usePlayer(), admission = useGenerationAdmission();
   const publicDisclosureId = useId(), panelId = useId();
   const expanded = player.selectedSongId === song.id;
@@ -119,7 +120,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
       catch (error) { throw new Error(scoreProblem(error, language)); }
     });
   };
-  const usage = songUsage(song, language, t), origin = songOrigin(song, language, t);
+  const usage = songUsage(song, language, t), origins = songOrigins(song, language, t);
   const label = songLabel(song);
   const current = player.song?.id === song.id;
 
@@ -127,11 +128,12 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
     data-flash={flash && song.status === "done" || undefined} aria-label={label}
     onClick={event => {
       const target = event.target;
-      if (target instanceof Element && event.currentTarget.contains(target) && !target.closest("button,input,a,select,dialog,.song-panel")) toggleDetails();
+      if (target instanceof Element && event.currentTarget.contains(target) && !target.closest("button,input,label,a,select,dialog,.song-panel")) (pick ? pick.onPick : toggleDetails)?.();
     }}
     draggable={folders.length > 0 && !editing && dragAllowed}
     onMouseDown={event => setDragAllowed(!(event.target as Element).closest("button,input,a,.song-panel,dialog"))}
     onDragStart={event => { if (!dragAllowed) { event.preventDefault(); return; } event.dataTransfer.setData("text/song", song.id); event.dataTransfer.effectAllowed = "move"; }}>
+    {pick && <SongCheckbox label={label} pick={pick} />}
     <SongArtwork song={song} playing={current && player.playing} onPlay={() => { player.selectSong(song.id); player.play(song); }} />
     <div className="song-heading">
       {editing ? <input ref={edit} className="t-edit" aria-label={t("title")} value={title} onChange={event => setTitle(event.target.value)} onBlur={commit}
@@ -139,14 +141,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
         <h3><button type="button" className="t song-title" title={label} aria-controls={panelId} aria-expanded={expanded}
           onClick={toggleDetails}><span className="song-title-label">{label}</span></button></h3>}
       {summary.length > 0 && <div className="song-summary">{summary.map((part, i) => <span key={i} title={part}>{flash && part === model ? <FlashModelName name={part} /> : part}</span>)}</div>}
-      <SongUsageBadges usage={usage} hasOutput={song.status === "done"} />
-      {origin && <SongOriginBadges origin={origin} hasOutput={song.status === "done"} />}
-      {generatedBy && <div className="generated-disclosure" id={publicDisclosureId} role="note"><strong>{t("result_machine_generated", generatedBy)}</strong>{canExport && ` · ${t("result_public_disclosure")}`}</div>}
-      {flash && flashResult(song)?.draft && <div className="s">{flashText(language).draft}</div>}
-      {song.status === "queued" && <div className="s">{t("waiting")}</div>}
-      {song.status === "cancelled" && <div className="s">{t("cancelled")}</div>}
-      {song.status === "error" && <div className="s err" title={song.message ?? undefined}>{t("error")} · {t(songErrorKey(song.message || ""))}</div>}
-      {song.audio_missing && <div className="s err">{t(midi ? "midi_missing" : "import_audio_missing")}</div>}
+      <SongNotices song={song} usage={usage} origins={origins} disclosureId={publicDisclosureId} />
       {cover.pending && <span className="small" role="status">{t("desktop_progress_cover_art")}</span>}
       {(expanded || cover.failed) && cover.error && <p className="song-cover-error" role="alert">{t("cover_art_failed")} · {t(cover.error)}</p>}
       {!midi && warning && !song.audio_missing && <div className="s duration-warning" role="note">{t(`duration_${warning.code}`, audioTime(warning.actual_seconds), audioTime(warning.requested_seconds))}</div>}
@@ -184,9 +179,10 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
       event.currentTarget.querySelector<HTMLButtonElement>(`[data-pane="${pane}"]`)?.focus();
       setPane(null);
     }}>
-      {expanded && <SongDetails song={song} pane={pane} onPane={setPane} onReuse={onReuse} onMaster={() => setMastering(true)} change={change.mutate} />}
+      {expanded && <SongDetails song={song} pane={pane} onPane={setPane} onReuse={onReuse} onMaster={() => setMastering(true)} change={change.mutate}
+        onModels={onModels} onOpenEngines={onOpenEngines} />}
     </div>
-    {song.status === "done" && <SongUsageDialog usage={usage} origin={origin} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
+    {song.status === "done" && <SongUsageDialog usage={usage} origins={origins} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
     {mastering && <MasterDialog song={song} onClose={() => setMastering(false)} onModels={onSeparationModels} />}
   </article>;
 }

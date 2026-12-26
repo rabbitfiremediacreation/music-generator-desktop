@@ -17,6 +17,7 @@ export function useJobProgress(id: string, snapshot?: JobProgress | null) {
 /**
  * Reports whether any queued audio job runs (`active`) and whether that job is a song (`generating`),
  * so track separations and exports keep the UI busy without being announced as music generation.
+ * A training shows its own progress (`training`).
  */
 export function useGenerationStatus() {
   const queue = useQuery(queueQuery()).data;
@@ -26,14 +27,15 @@ export function useGenerationStatus() {
   const latest = Object.values(live ?? {}).reduce<JobProgress | undefined>((current, value) =>
     !current || value.sequence > current.sequence ? value : current, undefined);
   const progress = latest ?? (song && queue?.progress?.job_id === song.id ? queue.progress : undefined);
-  return { active: Boolean(running || progress), generating: Boolean(song || progress), progress };
+  const training = running?.kind === "training";
+  return { active: Boolean(running || progress), generating: !training && Boolean(song || progress), training, progress };
 }
 
 export function GenerationStatus({ className, wave }: { className?: string; wave?: boolean }) {
   const { t } = useI18n();
-  const { generating, progress } = useGenerationStatus();
-  if (!generating) return null;
-  const label = t("desktop_progress_generation");
+  const { generating, training, progress } = useGenerationStatus();
+  if (!generating && !training) return null;
+  const label = t(training ? "queue_training" : "desktop_progress_generation");
   return <GenerationProgress className={className} wave={wave} label={label} progress={progress} remainingLabel={t("desktop_progress_remaining")}
     details={progress ? progressText(progress, t) : label} />;
 }

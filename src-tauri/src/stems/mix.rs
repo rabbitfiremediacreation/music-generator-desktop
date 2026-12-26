@@ -1,7 +1,10 @@
 pub use super::wave::WaveFormat;
 mod converted;
+#[cfg(test)]
+mod detune_tests;
 mod dynamics;
 mod groups;
+mod input;
 mod maximizer;
 #[cfg(test)]
 mod maximizer_tests;
@@ -37,6 +40,10 @@ fn legacy_version() -> u8 {
 
 fn enabled() -> bool {
     true
+}
+
+fn is_zero(value: &f64) -> bool {
+    *value == 0.0
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -106,6 +113,8 @@ pub struct Track {
     pub dynamic_eq: DynamicEqSettings,
     #[serde(default, skip_serializing_if = "empty_sends")]
     pub sends: [f64; FX_SLOTS],
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub detune_cents: f64,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -158,6 +167,7 @@ impl Track {
             fx: ChannelFx::default(),
             dynamic_eq: DynamicEqSettings::default(),
             sends: [0.0; FX_SLOTS],
+            detune_cents: 0.0,
         }
     }
 
@@ -171,6 +181,14 @@ impl Track {
             && self.fx.valid()
             && self.dynamic_eq.valid()
             && self.sends.into_iter().all(valid_send)
+            && self.detune_valid()
+    }
+
+    /// Only vocal tracks have a detune control.
+    fn detune_valid(&self) -> bool {
+        is_zero(&self.detune_cents)
+            || ((-100.0..=100.0).contains(&self.detune_cents)
+                && groups::Group::for_role(&self.role) == groups::Group::Vocals)
     }
 }
 
@@ -482,10 +500,8 @@ impl Render<'_> {
             .tracks
             .iter()
             .map(|track| {
-                let mut wave = StereoWave::open_project(track.path, self.frames)?;
-                wave.seek(self.first)?;
                 Ok((
-                    wave,
+                    input::Input::open(track, self.frames, self.first)?,
                     track.controls,
                     track
                         .controls
@@ -514,7 +530,7 @@ impl Render<'_> {
             let count = (self.prefix - offset).min(BLOCK_FRAMES as u64) as usize;
             output.write_all(&zeros[..count * frame_size])?;
         }
-        let mut bytes = [0u8; BLOCK_FRAMES * 8];
+        let mut samples = [[0.0_f64; 2]; BLOCK_FRAMES];
         let mut master = self
             .master
             .then(|| dsp::Master::new(self.mix, f64::from(RATE)));
@@ -552,23 +568,16 @@ impl Render<'_> {
                 sends[..count].fill([[0.0; 2]; FX_SLOTS]);
             }
             for (reader, controls, strip, group) in &mut readers {
-                reader.read(&mut bytes[..count * 8])?;
+                reader.read(offset, &mut samples[..count])?;
                 let channel_mix = groups.route(*group, &mut summed);
                 let mut send_inputs = sends
                     .as_mut()
                     .zip(controls.filter(|track| !empty_sends(&track.sends)));
-                for (index, (sample, target)) in bytes[..count * 8]
-                    .as_chunks::<8>()
-                    .0
-                    .iter()
-                    .zip(channel_mix)
-                    .enumerate()
+                for (index, (&sample, target)) in
+                    samples[..count].iter().zip(channel_mix).enumerate()
                 {
                     let frame = offset + index as u64;
-                    let mut pair = [
-                        f64::from(sample_value(&sample[..4])?),
-                        f64::from(sample_value(&sample[4..])?),
-                    ];
+                    let mut pair = sample;
                     if let (Some(track), Some(strip)) = (*controls, strip.as_mut()) {
                         strip.process(&mut pair, envelope(track, frame, self.first, self.end));
                     }

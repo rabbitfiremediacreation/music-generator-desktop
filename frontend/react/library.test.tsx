@@ -346,14 +346,14 @@ it("opens the song and ZIP format dropdowns and exports the chosen format", asyn
   expect(mocks.invoke).not.toHaveBeenCalledWith("export_file", expect.anything());
   fireEvent.click(within(exportDialog).getByRole("button", { name: "Continue to save" }));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: {
-    kind: "audio", filename: "A song.ogg", title: "Export audio", id: "one", folder: null, format: "ogg",
+    kind: "audio", extension: "ogg", title: "Export audio", id: "one", folder: null, format: "ogg",
   } }));
   fireEvent.click(screen.getByRole("button", { name: "Download all" }));
   const zipMenu = screen.getByRole("menu", { name: "Audio format in ZIP" });
   expect(within(zipMenu).getAllByRole("menuitem")[0]).toBe(within(zipMenu).getByRole("menuitem", { name: "MP3 · 320 kbit/s" }));
   fireEvent.click(within(zipMenu).getByRole("menuitem", { name: "WAV" }));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("export_file", { request: {
-    kind: "zip", filename: "Music Generator.zip", title: "Export songs as ZIP", id: null, folder: "", format: "wav",
+    kind: "zip", extension: "zip", title: "Export songs as ZIP", id: null, folder: "", format: "wav",
   } }));
 });
 
@@ -492,7 +492,7 @@ it("updates the favorite view after mutation and preserves inline edits during a
   await openDetails();
   expect(screen.getByText("Iterations 200")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));
-  await screen.findByText("Nothing yet");
+  await screen.findByText("Search or the favorites filter hides all songs");
   fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));
   await screen.findByText("A song A");
   fireEvent.click(screen.getByRole("button",{name:"Favorite"}));
@@ -762,7 +762,7 @@ it("keeps the loaded song after a rejected deletion or a filtered library refres
   fireEvent.click(screen.getByRole("menuitem",{name:"Delete"}));fireEvent.click(screen.getByRole("menuitem",{name:"Delete song?"}));
   await screen.findByRole("alert");
   expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(false);expect(waveform.destroy).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));await screen.findByText("Nothing yet");
+  fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));await screen.findByText("Search or the favorites filter hides all songs");
   expect(document.querySelector("#pTitle")!.textContent).toBe("A song");expect(waveform.destroy).not.toHaveBeenCalled();
 });
 

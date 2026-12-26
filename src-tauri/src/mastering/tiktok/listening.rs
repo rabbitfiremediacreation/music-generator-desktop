@@ -29,7 +29,7 @@ fn masters_for_tiktok() {
                 ..Options::default()
             };
             let target = out.join(format!("{name}-{label}.wav"));
-            render(&song, None, desk.path(), &target, options, &work()).unwrap();
+            render(&song, None, desk.path(), &target, options, None, &work()).unwrap();
         }
     }
 }

@@ -140,7 +140,7 @@ impl Launch {
         };
         Ok(Self {
             engine: Engine::Native,
-            program: super::system::native_program(program),
+            program: crate::mlx_build::native_program(program),
             models: models_dir.join(release::MODEL_FOLDER),
             version: version.into(),
             precision: vec!["--bits".into(), bits.into()],

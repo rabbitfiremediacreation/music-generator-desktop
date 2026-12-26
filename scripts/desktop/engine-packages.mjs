@@ -21,7 +21,7 @@ const pytorchFiles = /^(mimetic-synth|pytorch|text2midi)$/;
 export const releaseTarget = `${platform}-${architecture}${target.backend === "cuda" ? "-cuda" : ""}`;
 export const utilityResources = path.join(root, "src-tauri/resources/desktop-utilities");
 const crt = /^(vcruntime140(?:_1)?|msvcp140(?:_[12])?|concrt140)\.dll$/i;
-const utility = /^(mp3-codec(?:\.exe)?|title)$/;
+const utility = /^(mp3-codec(?:\.exe)?|title|training)$/;
 const metadata = /^(\.gitkeep|VERSION\.desktop\.json)$/;
 
 async function copyEntries(source, destination, entries) {

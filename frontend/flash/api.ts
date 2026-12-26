@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import type { Song } from "../types";
-import type { FlashContinuation, FlashControl, FlashInstallProgress, FlashLiveStatus, FlashScorePart, FlashSection, FlashStatus, FlashTerms } from "./types";
+import type { FlashChordSheet, FlashContinuation, FlashControl, FlashInstallProgress, FlashLeadSheet, FlashLiveStatus, FlashScorePart, FlashSection, FlashStatus, FlashTerms } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -22,9 +22,11 @@ export const flashApi = {
   selectQuality: (id: string, steps: number) => command<Song>("flash_select_quality", { id, steps }),
   sections: (id: string) => command<FlashSection[]>("flash_sections", { id }),
   continuation: (id: string) => command<FlashContinuation>("flash_continuation", { id }),
+  scoreSeconds: (score: string) => command<number>("flash_score_seconds", { score }),
+  chordSheet: (id: string) => command<FlashChordSheet>("flash_chord_sheet", { id }),
+  leadSheet: (id: string) => command<FlashLeadSheet>("flash_lead_sheet", { id }),
   scoreParts: (id: string) => command<FlashScorePart[]>("flash_score_parts", { id }),
   arrangeScore: (id: string, order: number[]) => command<string>("flash_arrange_score", { id, order }),
-  importLora: (title: string, folder: boolean) => command<string | null>("import_flash_lora", { title, folder }),
   clearSessions: () => command<void>("flash_clear_sessions"),
   live: () => command<FlashLiveStatus | null>("flash_live"),
   control: (songId: string, action: FlashControl) => command<void>("flash_control", { songId, action }),

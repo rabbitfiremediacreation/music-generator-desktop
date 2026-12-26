@@ -10,7 +10,7 @@ import { progressText } from "../progress";
 import { randomPrompt } from "../prompts";
 import { analyzedYue2Style } from "../style-tags";
 import { queueActivity } from "./activity";
-import type { ActiveGenerationProfile, Folder, Generation, Queue, Yue2Options } from "../types";
+import type { ActiveGenerationProfile, Folder, Generation, Queue, SongPhase, Yue2Options } from "../types";
 import { Yue2Fields, yue2OptionsError } from "../yue2/Yue2Fields";
 import { yue2Text } from "../yue2/messages";
 import { ACE_MUSIC_URL, flashText } from "../flash/messages";
@@ -227,7 +227,7 @@ export function App() {
   const { song: running, work } = token && secure ? queueActivity(queue) : {};
   const downloadFormats = orderedAudioFormats(queue?.audio_export?.default_format, queue?.audio_export?.formats);
   const progress = running && queue?.progress?.job_id === running.id ? queue.progress : undefined;
-  const runningDetails = progress ? progressText(progress, () => generationPhases[language][progress.phase]) : running?.message || t("running");
+  const runningDetails = progress ? progressText(progress, () => generationPhases[language][progress.phase as SongPhase]) : running?.message || t("running");
   const main = !secure ? <SecureSetup t={t} language={language} /> : !token ? <section className="panel connect-panel">
     <div className="panel-icon"><Icon name="key" /></div><p className="eyebrow">MUSIC GENERATOR</p><h1>{t("noConnection")}</h1><p className="muted">{t("pair")}</p>
     {authMessage && <Failure t={t}>{t("expired")}</Failure>}

@@ -3,6 +3,7 @@ use super::FlashOptions;
 use crate::{catalog::Selection, db::Database, error::Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::sync::OnceLock;
 
 /// Key of a stored song's parameters. Songs without it were made with the default.
 pub(crate) const KEY: &str = "dit_precision";
@@ -26,6 +27,27 @@ impl DitPrecision {
             Self::Bf16 => "BF16",
             Self::Bits8 => "8-bit",
             Self::Bits4 => "4-bit",
+        }
+    }
+
+    /// The setting on this computer before the user chooses one. Settings are read often, so it is
+    /// worked out once.
+    pub(crate) fn preset() -> Self {
+        static PRESET: OnceLock<DitPrecision> = OnceLock::new();
+        *PRESET.get_or_init(|| Self::preset_for(crate::hardware::ram_bytes()))
+    }
+
+    /// 8-bit where memory is short: it needs over a gigabyte less and hardly changes the sound.
+    fn preset_for(ram_bytes: u64) -> Self {
+        let short = crate::catalog::catalog()
+            .profiles
+            .iter()
+            .filter_map(|profile| profile.engine_settings.as_ref())
+            .any(|settings| settings.short_of_memory(ram_bytes));
+        if short {
+            Self::Bits8
+        } else {
+            Self::default()
         }
     }
 

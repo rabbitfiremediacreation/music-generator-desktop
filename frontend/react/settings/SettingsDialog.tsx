@@ -5,8 +5,10 @@ import { pathErrorText } from "../../path-dialogs";
 import { modelErrorText } from "../../expert-mode";
 import type { InstalledBuild } from "../../types";
 import { FlashEngineSettings } from "../../flash/FlashEngineSettings";
+import { settingsPageNeeds } from "../../model-guidance";
 import { useI18n } from "../i18n";
 import { settingsQuery } from "../data";
+import { NeedBadge } from "../models/NeedBadge";
 import { useSettingsDraft } from "./useSettingsDraft";
 import { PhoneAccessField } from "./PhoneAccessField";
 import { McpSettings } from "./McpSettings";
@@ -22,6 +24,7 @@ import { LibrarySettings } from "./LibrarySettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { LabsSettings } from "./LabsSettings";
 import { AboutSettings } from "./AboutSettings";
+import { ReportSettings } from "./ReportSettings";
 import "./settings.css";
 
 export interface SettingsDialogProps {
@@ -66,6 +69,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
     return x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom;
   };
   const busy = saving || mcpSaving;
+  const need = settingsPageNeeds[page];
   const dismiss = () => { if (!busy) props.onClose(); };
   const selectPage = (value: SettingsPage) => {
     setPage(value);
@@ -89,7 +93,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
       <SettingsNavigation page={page} onChange={selectPage} disabled={busy} />
       <div className="settings-main">
         <header className="settings-page-header">
-          <div><h3 id="settingsPageHeading">{t(`settings_page_${page}`)}</h3><p>{t(`settings_description_${page}`)}</p></div>
+          <div><h3 id="settingsPageHeading">{t(`settings_page_${page}`)}</h3><p>{need && <><NeedBadge need={need} />{" "}</>}{t(`settings_description_${page}`)}</p></div>
           <div className="settings-close-wrap"><button type="button" className="settings-close" aria-label={t("desktop_close")} disabled={busy} onClick={dismiss}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
           </button><span aria-hidden="true">ESC</span></div>
@@ -98,7 +102,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
           <p id="settingsStatus" className="small" role="status" aria-live="polite">{status && t(status)}</p>
           {status === "settings_load_failed" && <button type="button" className="sek" onClick={() => void state.load()}>{t("settings_retry")}</button>}
           {settingsGroups.flatMap(group => group.pages).map(value => <section key={value} id={`settings-${value}`} data-settings-page={value} hidden={page !== value} aria-labelledby="settingsPageHeading">
-            {value === "phone" ? <PhoneAccessField provider={draft?.model_provider} /> : <fieldset className="settings-fields" disabled={busy || (value !== "appearance" && (loading || !draft))}>
+            {value === "phone" ? <PhoneAccessField provider={draft?.model_provider} /> : value === "report" ? <ReportSettings active={page === "report"} onError={setPathError} /> : <fieldset className="settings-fields" disabled={busy || (value !== "appearance" && (loading || !draft))}>
               {value === "general" && page === "general" && <GeneralSettings state={state} modelBusy={modelBusy} />}
               {value === "generation" && <GenerationSettings state={state} onCoverModels={() => selectPage("cover_art")} />}
               {value === "models" && <ModelsSettings state={state} active={page === "models"} manager={props.modelManager}

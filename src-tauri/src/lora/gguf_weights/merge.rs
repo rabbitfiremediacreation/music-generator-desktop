@@ -43,9 +43,7 @@ pub(in crate::lora) fn apply(
     let base = base.canonicalize()?;
     let original = File::open(&base)?;
     let matrices = weights.bind(&original)?;
-    let directory = tempfile::Builder::new()
-        .prefix("music-job-")
-        .tempdir_in(root)?;
+    let directory = crate::work_folder::create(root)?;
     let target = directory.path().join(filename);
     copy_checkpoint(&base, &target, cancel)?;
     let mut output = OpenOptions::new().write(true).open(&target)?;

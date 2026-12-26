@@ -1,5 +1,5 @@
 use crate::error::{message, Error, Result};
-use std::{path::Path, time::Duration};
+use std::{io::Write, path::Path, time::Duration};
 use tokio_util::sync::CancellationToken;
 
 /// Choose the device arguments of one engine process. With support for older graphics cards, GPU
@@ -24,6 +24,22 @@ pub async fn arguments(
 
 fn supports_older_gpus(os: &str) -> bool {
     matches!(os, "windows" | "linux")
+}
+
+/// Record the requested device and switches in the engine's own log, which names its revision and
+/// graphics card but not them. Users share this log, so callers must not pass any paths.
+pub(super) fn log_start(log: &Path, cpu: bool, switches: &[String]) -> Result<()> {
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log)?;
+    let device = if cpu { "CPU" } else { "GPU" };
+    writeln!(
+        file,
+        "[App] Starting engine on {device}: {}",
+        switches.join(" ")
+    )?;
+    Ok(())
 }
 
 /// Point a silent extension to the support for older graphics cards where it is available but off.

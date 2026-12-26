@@ -2740,7 +2740,7 @@
         "language": ""
       },
       "name": "ACE Music v1 Flash · Native MLX",
-      "estimated_ram_bytes": 25769803776,
+      "estimated_ram_bytes": 17179869184,
       "files": [
         "ace-music-flash/24af681c6be5/lm-mlx-4bit/model.safetensors",
         "ace-music-flash/24af681c6be5/lm-mlx-4bit/loop/weights.safetensors",
@@ -2797,11 +2797,13 @@
         "source": "https://github.com/rabbitfiremediacreation/music-generator-desktop/tree/main/engines/flash-mlx",
         "license": "Apache-2.0",
         "license_url": "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/engines/flash-mlx/LICENSE",
-        "executable": "engine/flash-mlx/flash-mlx"
+        "executable": "engine/flash-mlx/flash-mlx",
+        "open_native": true
       },
       "engine_settings": {
         "dit_precision": ["BF16", "8-bit", "4-bit"],
-        "low_vram": true
+        "low_vram": true,
+        "low_vram_below_ram_bytes": 25769803776
       },
       "experimental": true,
       "runtime_note": "flash_native_note",
@@ -2834,7 +2836,7 @@
           "os": "macos",
           "arch": "aarch64",
           "backend": "metal",
-          "minimum_ram_bytes": 25769803776,
+          "minimum_ram_bytes": 17179869184,
           "minimum_vram_bytes": null
         }
       ],
@@ -2904,11 +2906,13 @@
         "source": "https://github.com/rabbitfiremediacreation/music-generator-desktop/tree/main/engines/flash-mlx",
         "license": "Apache-2.0",
         "license_url": "https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/engines/flash-mlx/LICENSE",
-        "executable": "engine/flash-mlx/flash-mlx"
+        "executable": "engine/flash-mlx/flash-mlx",
+        "open_native": true
       },
       "engine_settings": {
         "dit_precision": ["BF16", "8-bit", "4-bit"],
-        "low_vram": true
+        "low_vram": true,
+        "low_vram_below_ram_bytes": 25769803776
       },
       "experimental": true,
       "runtime_note": "flash_native_note",

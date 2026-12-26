@@ -82,6 +82,7 @@ fn shaped_hits_stay_below_the_peak_limit_of_every_target() {
                 studio.folder.path(),
                 &target,
                 options,
+                None,
                 &studio.work,
             )
             .unwrap();

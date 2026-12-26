@@ -35,9 +35,18 @@ it("offers what the catalog lists in a closed section and explains the consequen
   expect(onChange).toHaveBeenLastCalledWith({ flash_low_vram: true });
 });
 
+it("keeps Low VRAM on where memory is short", async () => {
+  const catalog = catalogWithFlash(null);
+  catalog.hardware.ram_bytes = 16 * 1024 ** 3;
+  show(catalog);
+  const lowVram = await screen.findByLabelText<HTMLInputElement>("Low VRAM");
+  expect([lowVram.checked, lowVram.disabled]).toEqual([true, true]);
+  expect(screen.getByText(/Auf diesem Computer immer an/)).toBeTruthy();
+});
+
 it("follows the abilities of the engine", async () => {
   const catalog = catalogWithFlash(null);
-  catalog.profiles = catalog.profiles!.map(profile => ({ ...profile, engine_settings: profile.engine_settings && { dit_precision: ["BF16"], low_vram: false } }));
+  catalog.profiles = catalog.profiles!.map(profile => ({ ...profile, engine_settings: profile.engine_settings && { dit_precision: ["BF16"], low_vram: false, low_vram_below_ram_bytes: 0 } }));
   show(catalog);
   const precision = await screen.findByLabelText<HTMLSelectElement>("DiT precision");
   expect(precision.options).toHaveLength(1);

@@ -2,8 +2,9 @@ import { extensionStart } from "./flash/extension";
 import { FLASH_PROVIDER, flashResult } from "./flash/profile";
 import { withCreativity } from "./flash/sampling";
 import { previewVocalLora } from "./browser-preview-flash";
+import type { MasterEffect } from "./mastering/effect/types";
 import { defaultMasterOptions, type MasterOptions, type MasterTrackSettings, type MasterTreatment, type SongMaster } from "./mastering/types";
-import type { FlashContinuation } from "./flash/types";
+import type { FlashChordSheet, FlashContinuation, FlashLeadSheet } from "./flash/types";
 import type { Song } from "./types";
 
 const original = "demo-vocals";
@@ -27,6 +28,28 @@ export function previewSections(id: string) {
   });
 }
 
+/** The chords of `previewScore` as the app would read them. */
+export function previewChordSheet(id: string): FlashChordSheet {
+  const sections = previewParts(id).map(({ name, seconds }) => {
+    const bars = seconds / 2, names = ["C", "Am", "F", "G"];
+    return { name, bars, chords: Array.from({ length: bars }, (_, bar) => ({ name: names[bar % 4], bar })) };
+  });
+  return { key: "C", tempo: 120, metre: "4/4", sections };
+}
+
+const verseMelody = "E2G2A4|G4E4|F2A2G4|D4C4|", chorusMelody = "G2A2c4|B2G2E4|A2G2F4|E4D4|";
+
+/** The vocal line of `previewScore` as the app would write it down. */
+export function previewLeadSheet(id: string): FlashLeadSheet {
+  if (id === "demo-instrumental") throw new Error("flash_lead_sheet_unavailable");
+  const sections = previewParts(id).map(({ name, seconds }) => {
+    const melody = seconds === 8 ? "z8|z8|z8|z8|" : name === "verse" ? verseMelody : chorusMelody;
+    const line = melody.split("|").slice(0, 4).map((bar, index) => `"${["C", "Am", "F", "G"][index]}"${bar}|`).join("");
+    return { name, lines: Array(seconds / 8).fill(line) };
+  });
+  return { key: "C", tempo: 120, metre: "4/4", clef: "treble", sections };
+}
+
 export function previewScore(id: string, order?: number[]) {
   const parts = previewParts(id), instrumental = id === "demo-instrumental";
   const voices = instrumental ? "V: Ins" : "V: Vocal\nV: Ins";
@@ -35,7 +58,7 @@ export function previewScore(id: string, order?: number[]) {
     const { name, seconds } = parts[index];
     lines.push(`% ${name}`);
     if (!instrumental) {
-      const melody = name === "verse" ? "E2G2A4|G4E4|F2A2G4|D4C4|" : "G2A2c4|B2G2E4|A2G2F4|E4D4|";
+      const melody = name === "verse" ? verseMelody : chorusMelody;
       lines.push("V: Vocal", seconds === 8 ? "Z4|" : melody.repeat(2));
     }
     lines.push("V: Ins", '"C"C2E2G2E2|"Am"A,2C2E2C2|"F"F,2A,2C2A,2|"G"G,2B,2D2B,2|'.repeat(seconds / 8));
@@ -44,10 +67,10 @@ export function previewScore(id: string, order?: number[]) {
 }
 
 /** A finished master as the app would store it. */
-export function previewMaster(options: MasterOptions): SongMaster {
+export function previewMaster(options: MasterOptions, effect?: MasterEffect): SongMaster {
   return {
-    id: "demo-master", options, status: "done", error: null, finished_at: new Date().toISOString(),
-    result: { options: { ...options, style: options.style ?? "electronic" }, way: options.tracks ? "tracks" : "stereo", loudness_before: -16, loudness_after: -14 },
+    id: "demo-master", options, effect: effect?.name, status: "done", error: null, finished_at: new Date().toISOString(),
+    result: { options: { ...options, style: options.style ?? "electronic" }, way: options.tracks ? "tracks" : "stereo", loudness_before: -16, loudness_after: -14, effect: effect?.name },
   };
 }
 

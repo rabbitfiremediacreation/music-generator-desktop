@@ -2,7 +2,7 @@ use crate::{
     engine::progress::Progress,
     error::{message, Error, Result},
     labs::LabsEngine,
-    runtime::{Operation, OperationKind},
+    runtime::{JobProgress, Operation, OperationKind},
     state::AppState,
     types::OutputKind,
 };
@@ -15,6 +15,7 @@ mod master;
 mod output;
 mod progress;
 mod rendition;
+mod sample;
 use progress::{render_percent, Milestones, RENDERED_PERCENT};
 
 #[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
@@ -126,6 +127,33 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
                 drop(operation);
                 state.changed(&app);
                 state.master_tracks_changed(&app);
+                continue;
+            }
+            Some(Work::Sample(id)) => {
+                operation.start_private(&id);
+                state.training_changed(&app);
+                let _awake = crate::power::KeepAwake::new();
+                let report = |progress, percent| {
+                    report_progress(&state, &app, &operation, progress, percent)
+                };
+                sample::run(&state, &id, &operation, report).await;
+                drop(operation);
+                state.training_changed(&app);
+                continue;
+            }
+            Some(Work::Train(id)) => {
+                operation.start_private(&id);
+                let _awake = crate::power::KeepAwake::new();
+                let notify = |progress: Option<JobProgress>| {
+                    if let Some(progress) = progress {
+                        let _ = app.emit("generation-progress", progress);
+                    }
+                    state.training_changed(&app);
+                };
+                state.changed(&app);
+                crate::training::jobs::run(&state, &id, &operation, notify).await;
+                drop(operation);
+                state.changed(&app);
                 continue;
             }
             None => {

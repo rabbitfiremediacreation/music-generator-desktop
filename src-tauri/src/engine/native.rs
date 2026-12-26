@@ -130,9 +130,7 @@ impl NativeJob<'_> {
         }
         let logs = self.data_root.join("logs");
         tokio::fs::create_dir_all(&logs).await?;
-        let work = tempfile::Builder::new()
-            .prefix("music-job-")
-            .tempdir_in(self.data_root)?;
+        let work = crate::work_folder::create(self.data_root)?;
         let output = work.path().join(format!("song.{extension}"));
         let report = work.path().join("report.json");
         let args = arguments(&output, &report);

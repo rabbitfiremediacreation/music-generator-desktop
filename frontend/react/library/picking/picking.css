@@ -1,0 +1,19 @@
+.song:has(> .song-pick) { position: relative; padding-left: 44px; }
+.song-pick { position: absolute; inset: 0 auto 0 0; display: grid; place-items: start center; width: 44px; padding-top: 33px; cursor: pointer; }
+.song-pick:has(:disabled) { cursor: not-allowed; }
+.song-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent2); }
+#pickSongs[aria-pressed="true"] { color: var(--accent2); border-color: var(--accent2); }
+.picking-bar {
+  position: sticky; top: 0; z-index: 3; flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin-bottom: 12px; padding: 8px 10px; border: 1px solid var(--accent2); border-radius: 8px; background: var(--panel); font-size: 12px;
+}
+.picking-bar > span { margin-right: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.picking-deleted, .picking-failures { flex-shrink: 0; margin: 0 10px 12px; font-size: 12px; }
+.picking-deleted:empty { margin: 0; }
+.picking-failures p { margin: 0; }
+.picking-bar .danger:not(:disabled), .delete-songs .aktion.danger { border-color: var(--error); color: var(--error); }
+.picking-failures { margin-inline: 0; padding: 8px 10px; border: 1px solid var(--error); border-radius: 8px; background: var(--panel); color: var(--error); overflow-wrap: anywhere; }
+.picking-failures ul { max-height: 120px; margin: 4px 0 0; padding-left: 18px; overflow: auto; list-style: disc; }
+.delete-songs p { margin: 0 0 10px; line-height: 1.5; }
+.delete-songs ul { max-height: 200px; margin: 0 0 12px; padding: 8px 10px 8px 26px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; list-style: disc; font-size: 13px; overflow-wrap: anywhere; }
+.delete-songs .submit { flex-wrap: wrap; gap: 8px; }

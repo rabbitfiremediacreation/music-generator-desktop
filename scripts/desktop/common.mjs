@@ -66,6 +66,9 @@ export async function verifyEngine(folder, buildTarget = target) {
     if (!provenance.files["pytorch/stem-runner"] || !provenance.files["pytorch/stem_runner.py"]) {
       throw new Error("The Demucs plug-in is missing from checksums");
     }
+    if (!["trainer", "mlx.metallib", "macos26/trainer", "macos26/mlx.metallib", "THIRD_PARTY_LICENSES.txt"].every(file => provenance.files[`training/ace-step/${file}`])) {
+      throw new Error("The ACE-Step trainer is missing from checksums");
+    }
   }
   if (Object.keys(provenance.files).some(file => file.startsWith("heartmula/"))) throw new Error("Retired provider resources must be removed");
   const prefix = `${audioCppDirectory}/`;

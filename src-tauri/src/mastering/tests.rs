@@ -91,6 +91,7 @@ impl Studio {
             self.folder.path(),
             &target,
             options,
+            None,
             &self.work,
         )
         .unwrap();
@@ -328,6 +329,7 @@ fn cancelling_stops_a_run() {
         studio.folder.path(),
         &studio.folder.path().join("master.wav"),
         Options::default(),
+        None,
         &studio.work,
     );
     assert!(matches!(stopped, Err(Error::Cancelled)));
@@ -366,6 +368,7 @@ fn a_run_reports_its_progress_up_to_the_end() {
                 studio.folder.path(),
                 &target,
                 options,
+                None,
                 &work,
             )
             .unwrap();

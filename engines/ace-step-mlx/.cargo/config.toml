@@ -1,0 +1,7 @@
+# mlx-sys writes its kernel library to ~/.mlx unless told otherwise.
+[env]
+MLX_RS_METAL_PATH = { value = "target/metal", relative = true }
+# The app also ships a build for 26.2, which alone uses the matrix units of the M5.
+MACOSX_DEPLOYMENT_TARGET = "14.0"
+# Both MLX engines build on the same pinned source: run scripts/desktop/flash-mlx-source.mjs first.
+CMAKE_TOOLCHAIN_FILE = { value = "../flash-mlx/mlx/toolchain.cmake", relative = true }

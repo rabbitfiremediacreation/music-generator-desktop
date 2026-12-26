@@ -218,6 +218,7 @@ export default {
   stem_repair_de_crackle: "Usuń trzeszczenie",
   stem_repair_dynamic_eq: "Dynamiczne ekranowanie",
   stem_de_ess_hint: "Redukcja sybilantów na żywo · 6,5 kHz · 0% = wył.",
+  stem_detune_hint: "Wysokość dźwięku · ±100 centów · 0 = bez zmian · timing pozostaje taki sam",
   stem_repair_time_hint: "Przyciągnij element, aby wybrać określony obszar czasu, lub użyj widocznego okna.",
   stem_repair_scope: "Zastosowanie:",
   stem_repair_scope_selection: "Wybór",

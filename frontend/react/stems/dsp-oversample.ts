@@ -4,7 +4,7 @@ const taps = 64;
 export const oversampleDelay = taps / 2;
 
 /** Hann-windowed sinc at the given distances from its middle, with a sum of one. */
-function normalized(distanceOf: (tap: number) => number) {
+export function sincTaps(distanceOf: (tap: number) => number) {
   const values = Array.from({ length: taps }, (_, tap) => {
     const distance = distanceOf(tap);
     if (distance === 0) return 1;
@@ -28,7 +28,7 @@ export class Interpolator {
   constructor(private readonly phases: number) {
     this.points = new Float64Array(2 * phases);
     this.filters = Array.from({ length: phases }, (_, phase) =>
-      Float32Array.from(normalized(tap => tap - (taps - 1 - oversampleDelay) - phase / phases)));
+      Float32Array.from(sincTaps(tap => tap - (taps - 1 - oversampleDelay) - phase / phases)));
   }
 
   /** Fill the points between the frame `oversampleDelay` frames ago and its successor. */
@@ -61,7 +61,7 @@ export class Decimator {
 
   constructor(private readonly phases: number) {
     const filters = Array.from({ length: phases }, (_, phase) =>
-      normalized(tap => taps - 1 - oversampleDelay - tap - phase / phases));
+      sincTaps(tap => taps - 1 - oversampleDelay - tap - phase / phases));
     this.filter = Float32Array.from({ length: taps * phases }, (_, index) =>
       filters[index % phases][Math.floor(index / phases)] / phases);
     this.left = new Float32Array(2 * taps * phases);

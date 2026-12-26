@@ -71,7 +71,7 @@ pub fn audio_and_zip_exports_preserve_destinations_originals_and_cache() {
         let mut archive = zip::ZipArchive::new(std::fs::File::open(zip).unwrap()).unwrap();
         assert_eq!(archive.len(), 1);
         let mut entry = archive.by_index(0).unwrap();
-        assert!(entry.name().ends_with(".mp3"));
+        assert!(entry.name().unwrap().ends_with(".mp3"));
         let mut bytes = Vec::new();
         entry.read_to_end(&mut bytes).unwrap();
         assert_eq!(bytes, vec![b'M'; 2048]);

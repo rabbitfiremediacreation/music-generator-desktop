@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import yue2 from "../../models/yue2-runtime.json" with { type: "json" };
 import { componentRecipes } from "./engine-recipes.mjs";
+import { trainingFiles, trainingFolder } from "./prepare-training.mjs";
 import { desktopTarget } from "./targets.mjs";
 import { audioCppInventory } from "./audio-cpp-inventory.mjs";
 import { audioCppDirectory, engineRecipeHash, executableName, hash, manifest, recordHashes, root, verifyEngine } from "./common.mjs";
@@ -138,6 +139,12 @@ it("requires Mimetic and the pinned audio.cpp runtime resources in Apple Silicon
     await assert.rejects(verifyEngine(work, macos), /Demucs plug-in is missing/);
     await writeFile(path.join(work, "pytorch/stem-runner"), "test plug-in");
     await writeFile(path.join(work, "pytorch/stem_runner.py"), "test adapter");
+    await recordHashes(work, metadata);
+    await assert.rejects(verifyEngine(work, macos), /ACE-Step trainer is missing/);
+    await mkdir(path.join(work, trainingFolder, "macos26"), { recursive: true });
+    for (const file of trainingFiles) {
+      await writeFile(path.join(work, trainingFolder, file), "test plug-in");
+    }
 
     const runtime = path.join(work, "providers/audio.cpp");
     await mkdir(path.join(runtime, "model_specs"), { recursive: true });
@@ -153,6 +160,8 @@ it("requires Mimetic and the pinned audio.cpp runtime resources in Apple Silicon
     await writeFile(path.join(runtime, "model_specs/stable_audio.json"), "test resource");
     await writeFile(path.join(runtime, "model_specs/htdemucs.json"), "test resource");
     await writeFile(path.join(runtime, "model_specs/htdemucs_6stems.json"), "test resource");
+    await writeFile(path.join(runtime, "model_specs/rvc.json"), "test resource");
+    await writeFile(path.join(runtime, "model_specs/soulx_singer.json"), "test resource");
     await recordHashes(work, metadata);
     await assert.rejects(verifyEngine(work, macos), /Unexpected audio.cpp runtime inventory/);
 

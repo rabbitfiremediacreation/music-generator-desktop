@@ -10,15 +10,30 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
 
-/// Run `task` with the original as WAV file, its separated tracks, a folder for files in between
-/// and the work it may report to. Gives `None` if the song has no complete tracks yet. `cancel`
-/// stops the conversion, the lookup and the task.
+/// Like `with_song`, but gives `None` without running `task` if the song has no complete tracks yet.
 pub(crate) async fn with_tracks<T: Send + 'static>(
     state: &AppState,
     id: &str,
     cancel: CancellationToken,
     task: impl FnOnce(&Path, &Path, &Path, &Work) -> Result<T> + Send + 'static,
 ) -> Result<Option<T>> {
+    with_song(state, id, cancel, |audio, tracks, folder, work| {
+        tracks
+            .map(|tracks| task(audio, tracks, folder, work))
+            .transpose()
+    })
+    .await
+}
+
+/// Run `task` with the original as WAV file, its separated tracks if they are complete, a folder
+/// for files in between and the work it may report to. `cancel` stops the conversion, the lookup
+/// and the task.
+pub(crate) async fn with_song<T: Send + 'static>(
+    state: &AppState,
+    id: &str,
+    cancel: CancellationToken,
+    task: impl FnOnce(&Path, Option<&Path>, &Path, &Work) -> Result<T> + Send + 'static,
+) -> Result<T> {
     let song = state.db.song(id)?;
     let source = PathBuf::from(
         song.audio_path()
@@ -36,14 +51,11 @@ pub(crate) async fn with_tracks<T: Send + 'static>(
     .await?;
     let desk = separation::workspace(&state.db.root)?;
     let master = song.master.as_ref().map(|master| master.id.as_str());
-    let found =
+    let tracks =
         separation::existing(state, master, id, &source, &audio, desk.path(), &cancel).await?;
-    let Some(tracks) = found else {
-        return Ok(None);
-    };
     tokio::task::spawn_blocking(move || {
         let work = Work::new(cancel);
-        task(&audio, &tracks, desk.path(), &work).map(Some)
+        task(&audio, tracks.as_deref(), desk.path(), &work)
     })
     .await
     .map_err(|error| message(error.to_string()))?
@@ -67,11 +79,7 @@ pub(crate) async fn proposals(
     options: Options,
     cancel: CancellationToken,
 ) -> Result<Proposal> {
-    let options = state.db.resolve_curve(options)?;
-    if !options.valid() {
-        return Err(message("stem_parameters"));
-    }
-    let options = options.for_song(&state.db.song(id)?);
+    let options = state.db.master_options(id, options)?;
     let treatment = with_tracks(state, id, cancel, move |_, tracks, _, work| {
         decision::proposals(tracks, options, work)
     })

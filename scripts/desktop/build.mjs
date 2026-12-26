@@ -15,7 +15,8 @@ import { labsResources } from "./labs-engine.mjs";
 import { packagedLabsEngines, verifyLabsFolder } from "./labs-packages.mjs";
 import { recordMagenta, verifyMagenta } from "./prepare-magenta.mjs";
 import { buildBranding, buildIconConfig } from "./build-branding.mjs";
-import { architecture, exists, files, hash, platform, root, run, target as desktop } from "./common.mjs";
+import { buildVst3Host, installVst3Folder, installVst3Service, vst3Resources } from "./vst3-host.mjs";
+import { architecture, exists, files, hash, isAppleSilicon, platform, root, run, target as desktop } from "./common.mjs";
 
 const diffRhythm2 = diffrhythm2Enabled(process.env.MUSIC_GENERATOR_DIFFRHYTHM2, desktop);
 const labsEngines = packagedLabsEngines(process.env.MUSIC_GENERATOR_UPDATE_BUILD);
@@ -108,6 +109,10 @@ try {
       await prepareMacCoverArt(cover);
       await sign(path.join(cover, "libstable-diffusion.dylib"));
       await sign(path.join(cover, "sd-cli"), inherit);
+      if (isAppleSilicon()) {
+        await buildVst3Host();
+        await installVst3Service(app, sign);
+      }
       const signer = updater ? await installSparkle(app, work, updater, sign) : null;
       // Seal the final application after every resource and nested executable is in place.
       await sign(app, ["--entitlements", path.join(root, "src-tauri/Entitlements.plist")]);
@@ -135,11 +140,13 @@ try {
   } else if (platform === "windows") {
     await pack();
     const runtimeDir = await prepareWebView();
+    await buildVst3Host();
+    await installVst3Folder(vst3Resources);
     const wix = path.join(target,"bundle/msi");
     await rm(wix,{recursive:true,force:true});
     // Load runtime resources only after preparation; plain cargo tests need no downloaded WebView2.
     const config = JSON.parse(await readFile(path.join(root,"src-tauri/tauri.windows-bundle.conf.json"), "utf8"));
-    Object.assign(config.bundle.resources, resources);
+    Object.assign(config.bundle.resources, resources, { "resources/vst3-host/": "vst3-host/" });
     Object.assign(config.bundle, icons);
     await run(process.execPath,[cli,"build","--bundles","msi","--config",JSON.stringify(config)]);
     const installers = (await readdir(wix)).filter(file=>file.endsWith(".msi"));
@@ -151,6 +158,7 @@ try {
     await cp(path.join(target,"music-generator-mcp.exe"),path.join(portable,"music-generator-mcp.exe"));
     await cp(utilityResources,path.join(portable,"engine"),{recursive:true});
     if (labs) await cp(labsResources,path.join(portable,"labs"),{recursive:true});
+    await cp(vst3Resources,path.join(portable,"vst3-host"),{recursive:true});
     await cp(runtimeDir,path.join(portable,"WebView2"),{recursive:true});
     await cp(path.join(root,"LICENSE"),path.join(portable,"LICENSE"));
     await cp(path.join(root,"THIRD_PARTY_NOTICES.md"),path.join(portable,"THIRD_PARTY_NOTICES.md"));

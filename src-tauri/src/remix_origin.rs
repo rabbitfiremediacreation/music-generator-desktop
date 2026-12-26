@@ -1,4 +1,4 @@
-//! The model behind the recording a remix or extension builds on.
+//! The model behind the recording a remix or extension builds on, or behind the score a song follows.
 
 use crate::{catalog::Selection, error::Result};
 use rusqlite::Connection;
@@ -7,6 +7,7 @@ use serde_json::Value;
 
 #[cfg(test)]
 pub(crate) mod fixture;
+pub(crate) mod score;
 #[cfg(test)]
 mod tests;
 
@@ -38,6 +39,9 @@ pub struct RemixOrigin {
     model_selection: Option<Selection>,
     #[serde(skip_serializing_if = "Option::is_none")]
     output_usage: Option<OutputUsage>,
+    /// The model behind the score of that recording, if another one wrote it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    score: Option<Box<RemixOrigin>>,
 }
 
 /// The terms `audio_provenance` recorded with the source.
@@ -59,6 +63,24 @@ impl RemixOrigin {
     /// The model behind a stored recording, as far as another song made from it still knows.
     pub(crate) fn of_recording(con: &Connection, id: &str) -> Result<Option<Self>> {
         Self::find(con, USERS, id)
+    }
+
+    /// The model itself, without the terms recorded with it.
+    pub(crate) fn model(self) -> Option<Selection> {
+        self.model_selection
+            .or_else(|| self.engine.map(Selection::of_provider))
+    }
+
+    fn provider(&self) -> Option<&str> {
+        let saved = self.model_selection.as_ref();
+        saved
+            .map(|selection| selection.provider.as_str())
+            .or(self.engine.as_deref())
+    }
+
+    /// The model that wrote the score of the recording, if another one did.
+    pub(crate) fn score_model(&self) -> Option<Selection> {
+        self.score.clone().and_then(|origin| origin.model())
     }
 
     /// Complete a remix saved before origins were stored, as long as its source still exists.
@@ -112,6 +134,7 @@ impl RemixOrigin {
             engine,
             model_selection,
             output_usage: OutputUsage::deserialize(&meta["output_usage"]).ok(),
+            score: score::read(params).map(Box::new),
         })
     }
 }

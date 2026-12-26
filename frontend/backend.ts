@@ -1,8 +1,9 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
+import type { MasterEffect } from "./mastering/effect/types";
 import type { CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
-import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
+import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -27,6 +28,8 @@ export const backend = {
   mcpHttpConnection: (url: string) => command<import("./types").McpHttpConnection>("get_mcp_http_connection", { url }),
   mcpSettings: () => command<import("./types").McpSettingsStatus>("get_mcp_settings"),
   saveMcpSettings: (settings: import("./types").McpSettings) => command<import("./types").McpSettingsStatus>("save_mcp_settings", { settings }),
+  /** App version, computer, saved settings and recent errors as Markdown, without paths. */
+  problemReport: () => command<string>("problem_report"),
   cudaStatus: () => command<import("./types").CudaStatus>("cuda_status"),
   installCuda: () => command<import("./types").CudaStatus>("install_cuda_runtime"),
   dialogDirectory: (current: string | null, remembered: string | null) => command<string>("dialog_directory", { current, remembered }),
@@ -75,6 +78,8 @@ export const backend = {
   installLora: (selection: ModelSelection, source: LoraSource) => command<void>("install_lora", { selection, source }),
   installCuratedLora: (selection: ModelSelection, catalogId: string, entryId: string) =>
     command<void>("install_curated_lora", { selection, catalogId, entryId }),
+  /** Gives the copy the app has made, or null if the dialog was closed. */
+  importLora: (title: string, folder: boolean) => command<LoraAdapter | null>("import_lora", { title, folder }),
   removeLora: (id: string) => command<void>("remove_lora", { id }),
   useModels: (selection: ModelSelection) => command<ModelSelection>("use_models", { selection }),
   verifyImportedModels: (selection: ModelSelection) => command<void>("verify_imported_models", { selection }),
@@ -96,7 +101,7 @@ export const backend = {
     const bytes = await command<ArrayBuffer | number[]>("read_song_audio", { id, master });
     return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
   },
-  startMaster: (id: string, options: MasterOptions) => command<void>("master_song", { id, options }),
+  startMaster: (id: string, options: MasterOptions, effect?: MasterEffect) => command<void>("master_song", { id, options, effect }),
   /** The proposal per separated track, null while the song has no separated tracks. */
   proposeMaster: (id: string, { preset, style, curve, style_amount }: MasterOptions) =>
     command<MasterTreatment | null>("propose_master", { id, preset, style: style ?? null, curve: curve ?? null, styleAmount: style_amount ?? null }),
@@ -113,8 +118,8 @@ export const backend = {
   renameMasterCurve: (id: string, name: string) => command<void>("rename_master_curve", { id, name }),
   deleteMasterCurve: (id: string) => command<void>("delete_master_curve", { id }),
   /** The sample rate as u32, then original and master as paired float32 stereo frames, all little-endian. */
-  previewMaster: async (id: string, options: MasterOptions, request: number): Promise<ArrayBuffer> => {
-    const bytes = await command<ArrayBuffer | number[]>("preview_master", { id, options, request });
+  previewMaster: async (id: string, options: MasterOptions, request: number, effect?: MasterEffect): Promise<ArrayBuffer> => {
+    const bytes = await command<ArrayBuffer | number[]>("preview_master", { id, options, effect, request });
     return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
   },
   /** Stop preparing preview `request`; a newer preview stays untouched. */

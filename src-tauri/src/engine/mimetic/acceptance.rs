@@ -201,7 +201,7 @@ async fn offline_queue_and_wav_export() {
         .map(|index| {
             use std::io::Read;
             let mut clip = archive.by_index(index).unwrap();
-            assert!(clip.name().ends_with(".wav"));
+            assert!(clip.name().unwrap().ends_with(".wav"));
             let mut bytes = Vec::new();
             clip.read_to_end(&mut bytes).unwrap();
             bytes

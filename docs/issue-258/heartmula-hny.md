@@ -1,6 +1,6 @@
 # HeartMuLa 3B Happy New Year — generation parameter inventory (#279)
 
-Pinned runtime: **audio.cpp v0.9.5**, revision [`61c7838baf1f7f34769b5b7bd369c0d78edf9535`](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.5). Bundled spec [`model_specs/heartmula.json`](../../src-tauri/resources/engine/providers/audio.cpp/model_specs/heartmula.json) (9 556 bytes, SHA-256 `0029cb67e67695a9e62db938d95a0269979b6d1e9a156c30a2d1de8d456cf123`). Launcher: `engine/providers/audio.cpp/audiocpp_cli`. Backend on the released desktop profile: Metal, macOS aarch64, 64 GiB unified memory.
+Pinned runtime: **audio.cpp v0.9.5**, revision [`61c7838baf1f7f34769b5b7bd369c0d78edf9535`](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.5). Bundled spec `model_specs/heartmula.json` (9 556 bytes, SHA-256 `0029cb67e67695a9e62db938d95a0269979b6d1e9a156c30a2d1de8d456cf123`). Launcher: `engine/providers/audio.cpp/audiocpp_cli`. Backend on the released desktop profile: Metal, macOS aarch64, 64 GiB unified memory.
 
 This inventory covers the Happy New Year profiles only. The earlier 3B GGUFs are #280. They share the same runner in [`src-tauri/src/engine/heartmula/`](../../src-tauri/src/engine/heartmula/).
 

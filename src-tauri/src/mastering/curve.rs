@@ -39,7 +39,7 @@ impl Curve {
                 .iter()
                 .map(|curve| curve.0[band])
                 .sum::<Option<f64>>()?;
-            (!curves.is_empty()).then(|| sum / curves.len() as f64)
+            (!curves.is_empty()).then_some(sum / curves.len() as f64)
         }))
         .relative()
     }

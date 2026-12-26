@@ -27,7 +27,6 @@ mod sampling;
 pub(crate) mod score;
 mod service;
 mod short_folder;
-mod system;
 
 pub(crate) use generation::{finished, generate};
 pub(crate) use layout::Layout;
@@ -46,6 +45,8 @@ pub(crate) struct NativeEngine<'a> {
     pub program: &'a std::path::Path,
     /// The version its catalog entry names.
     pub version: &'a str,
+    /// Keep only the models in memory that are computing.
+    pub low_vram: bool,
 }
 
 /// The running service and the song it currently plays, shared by the worker and the interface.

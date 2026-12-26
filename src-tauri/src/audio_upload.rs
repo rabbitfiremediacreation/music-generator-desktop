@@ -1,4 +1,5 @@
 use crate::{
+    audio_decode::MAX_FILE_BYTES,
     audio_import::MAX_AUDIO_BYTES,
     catalog::Selection,
     commands::analyze_audio,
@@ -18,6 +19,8 @@ use tauri::{
 #[derive(Deserialize)]
 struct UploadMetadata {
     filename: String,
+    /// The training dataset that receives the file.
+    dataset: Option<String>,
     selection: Option<String>,
 }
 
@@ -35,6 +38,7 @@ fn allowed_origin(origin: &str, dev_url: Option<&tauri::Url>) -> bool {
 fn decode(request: Request<Vec<u8>>) -> Result<(UploadMetadata, Vec<u8>, Option<Selection>)> {
     let (limit, error) = match request.uri().path() {
         "/remix" => (MAX_REMIX_BYTES, "remix_source_size"),
+        "/training" => (MAX_FILE_BYTES, "training_file_size"),
         _ => (MAX_AUDIO_BYTES, "audio_size"),
     };
     if request.body().len() > limit {
@@ -76,7 +80,10 @@ pub(crate) fn handle(
         return;
     };
     if request.method() != Method::POST
-        || !matches!(request.uri().path(), "/analyze" | "/remix" | "/stems")
+        || !matches!(
+            request.uri().path(),
+            "/analyze" | "/remix" | "/stems" | "/training"
+        )
     {
         respond(responder, origin, Err(message("audio_read")));
         return;
@@ -93,6 +100,14 @@ pub(crate) fn handle(
                 "/stems" => Ok(serde_json::to_value(
                     crate::stems::source::upload(&state, &metadata.filename, data).await?,
                 )?),
+                "/training" => {
+                    let dataset = metadata
+                        .dataset
+                        .ok_or_else(|| message("training_dataset_missing"))?;
+                    crate::training::import::upload(&state, &dataset, &metadata.filename, data)
+                        .await?;
+                    Ok(Value::Null)
+                }
                 "/remix" => {
                     let reference = tauri::async_runtime::spawn_blocking(move || {
                         stage_remix_upload(&state.db.root, metadata.filename, &data)
