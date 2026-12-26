@@ -167,7 +167,7 @@ pub fn run() {
             stems::desktop::stem_prepare_track_model,
             stems::desktop::stem_cancel_track_generation,
             stems::voice::commands::stem_voices,
-            stems::voice::commands::stem_voice_install_base,
+            stems::voice::commands::stem_voice_install_model,
             stems::voice::commands::stem_voice_import,
             stems::voice::commands::stem_voice_remove,
             stems::voice::commands::stem_voice_convert,

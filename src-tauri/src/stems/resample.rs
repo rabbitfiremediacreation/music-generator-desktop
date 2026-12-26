@@ -133,7 +133,7 @@ pub(super) fn align_generated(
     cancel: &CancellationToken,
 ) -> Result<()> {
     let (facts, start) = crate::audio_facts::pcm16_data(&mut Cursor::new(audio))?;
-    if !(32_000..=48_000).contains(&facts.sample_rate_hz) || !matches!(facts.channels, 1 | 2) {
+    if !(24_000..=48_000).contains(&facts.sample_rate_hz) || !matches!(facts.channels, 1 | 2) {
         return Err(message("stem_output_alignment"));
     }
     let engine_rate = u64::from(facts.sample_rate_hz);
@@ -225,7 +225,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("layer.wav");
         let cancel = CancellationToken::new();
-        for rate in [32_000, 40_000, 48_000] {
+        for rate in [24_000, 32_000, 40_000, 48_000] {
             let mut input = Vec::new();
             let frames = rate / 10;
             header(&mut input, WaveFormat::Pcm16, frames.into(), rate, 1).unwrap();
