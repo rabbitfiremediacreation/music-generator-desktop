@@ -7,12 +7,14 @@ import { backend } from "../backend";
 import { desktopBranding } from "../build-branding";
 import { currentTitlebarDesign, subscribeTitlebarDesign } from "../titlebar-design";
 import type { ModelSelection } from "../types";
+import { UiModeSwitch } from "../easy/UiModeSwitch";
+import type { UiMode } from "../easy/ui-mode";
 import { ComputeStatus } from "./ComputeStatus";
 import { ActivityStatus } from "./ActivityStatus";
 import { useI18n } from "./i18n";
 import { useMixerDraftGuard } from "./stems/useMixerDraftGuard";
 
-type StudioControls = { selection: ModelSelection | null; inert: boolean };
+type StudioControls = { selection: ModelSelection | null; inert: boolean; uiMode: UiMode; onUiMode: (mode: UiMode) => void };
 const DesktopContext = createContext<{
   closingAccepted: boolean;
   registerFlush: (flush: () => Promise<void>) => void;
@@ -86,6 +88,7 @@ export function WindowBar({onClose,studioControls}:{onClose:()=>Promise<void>;st
     <ActivityStatus className="titlebar-activity-status" showGeneration />
     {studioControls&&<div className="titlebar-tools" inert={studioControls.inert}>
       <ComputeStatus selection={studioControls.selection}/>
+      <UiModeSwitch mode={studioControls.uiMode} onChange={studioControls.onUiMode}/>
     </div>}
     <nav aria-label="Music Generator">
     <button id="windowMinimize" aria-label={t("desktop_minimize")} onClick={()=>{void getCurrentWindow().minimize();}}>−</button>

@@ -1066,6 +1066,9 @@ it("guards direct studio navigation and reports readiness after the initial wiza
 });
 it("lets a first-run user switch phone access on and off before configuring models",async()=>{
   const router=await mount("/studio");
+  const advanced=await screen.findByRole<HTMLButtonElement>("button",{name:t("setup_advanced")});
+  await waitFor(()=>expect(advanced.disabled).toBe(false));
+  fireEvent.click(advanced);
   const access=await screen.findByRole("switch",{name:"Phone access"}) as HTMLInputElement;
   await waitFor(()=>expect(access.disabled).toBe(false));
   expect(router.state.location.pathname).toBe("/setup");

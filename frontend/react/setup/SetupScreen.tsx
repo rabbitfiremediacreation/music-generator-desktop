@@ -3,6 +3,7 @@ import { LANGS, type Language } from "../../locales";
 import { Switch } from "../../Switch";
 import { modelErrorText } from "../../expert-mode";
 import { pickFolder, pathErrorText } from "../../path-dialogs";
+import type { UiMode } from "../../easy/ui-mode";
 import type { Bootstrap } from "../../types";
 import { useI18n } from "../i18n";
 import { BackendDetails } from "./BackendDetails";
@@ -13,10 +14,11 @@ import { PhoneAccessField } from "../settings/PhoneAccessField";
 import { ModelLicenseSummary } from "../models/ModelLicenseSummary";
 
 export interface SetupScreenProps {
-  bootstrap: Bootstrap; onComplete: () => void; onBack?: () => void; onReady?: () => void;
+  bootstrap: Bootstrap; onComplete: (mode?: UiMode) => void; onBack?: () => void; onReady?: () => void;
   onImport?: (target: string, onImported: (songsDir: string) => void) => void;
 }
 
+/** The first page alone leads a new user to Easy. The advanced setup adds models and a hardware test and ends in Advanced. */
 export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }: SetupScreenProps) {
   const { language, setLanguage, t } = useI18n();
   const licenseId = useId();
@@ -24,6 +26,8 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
   const { draft, setDraft, request, setup, progress, stage } = state;
   const [error, setError] = useState<unknown>(null), [imported, setImported] = useState(false);
   const [step, setStep] = useState(1);
+  const [firstRun] = useState(bootstrap.needs_setup);
+  const simple = firstRun && step === 1;
   const enter = useRef<HTMLButtonElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const stepContent = useRef<HTMLDivElement>(null);
@@ -50,7 +54,11 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
   const activeStage = state.cuda.operation.isPending ? state.cuda.stage : stage;
   const progressText = state.cuda.operation.isPending ? activeStage ? t(activeStage === "installing" ? "cuda_installing" : "cuda_checking") : activeProgress ? `${t("cuda_downloading")} ${activeProgress.file} · ${bytes(activeProgress.downloaded)} / ${bytes(activeProgress.total)}` : t(state.cuda.operation.variables ? "cuda_downloading" : "cuda_checking") : stage ? t(stage === "starting" ? "desktop_starting" : stage === "testing" ? "desktop_testing" : "desktop_cpu_fallback") : progress
     ? progress.phase === "installing" ? t("engine_installing") : `${t(`desktop_${progress.phase}`)} ${progress.file} · ${bytes(progress.downloaded)} / ${bytes(progress.total)}${progress.bytes_per_second ? ` · ${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(progress.bytes_per_second / 1024 ** 2)} MiB/s` : ""}` : t("desktop_checking");
-  const foldersOnlyLabel = bootstrap.needs_setup ? bootstrap.optional_engines && "setup_without_engines" : "setup_folders_only";
+  function startEasy() {
+    setError(null);
+    setup.mutate({ request, foldersOnly: true }, { onSuccess: () => onComplete("easy") });
+  }
+  const foldersOnlyLabel = !simple && ( bootstrap.needs_setup ? bootstrap.optional_engines && "setup_without_engines" : "setup_folders_only");
   const steps = ["setup_step_library", "setup_step_models", "setup_step_test"];
   const pathsPending = state.debouncing || state.estimate.isFetching;
   const invalidPaths = !request.models_dir || !request.songs_dir || state.estimate.isError;
@@ -62,22 +70,25 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
       <div><h1 id="setupHeading">{t("desktop_welcome")}</h1><p id="bootStatus" role="status">{result ? t("desktop_ready") : bootstrap.error || t(bootstrap.needs_setup ? "desktop_setup_hint" : "desktop_manage_hint")}</p></div>
       <label className="field setup-language"><span className="lbl">{t("language")}</span><select value={language} disabled={busy} onChange={event => setLanguage(event.target.value as Language)}>{Object.entries(LANGS).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
     </header>
-    <ol className="setup-steps">
+    {!simple && <ol className="setup-steps">
       {steps.map((label, index) => <li key={label} aria-current={step === index + 1 ? "step" : undefined} className={step > index + 1 ? "is-complete" : undefined}><span className="setup-step-number" aria-hidden="true">{index + 1}</span><span>{t(label)}</span></li>)}
-    </ol>
+    </ol>}
     <form id="setupForm" onSubmit={event => {
       event.preventDefault();
       if (busy || result) return;
-      if (step === 1 && !pathsPending && !invalidPaths) setStep(2);
+      if (step === 1 && !pathsPending && !invalidPaths) {
+        if (simple) startEasy();
+        else setStep(2);
+      }
       else if (step === 2 && !cudaChecking) setStep(3);
       else if (step === 3 && !cannotStart) { setError(null); setup.mutate({ request }); }
     }} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLSelectElement) event.preventDefault(); }}>
       <div id="setupContent" ref={stepContent} className="setup-content">
         <div className="setup-page-heading">
           <h2 ref={stepHeading} id="setupStepHeading" tabIndex={-1}>{t(result && !setup.variables?.foldersOnly ? "backend_setup_result" : steps[step - 1])}</h2>
-          {!result && <p className="small">{t(step === 1 ? "setup_library_hint" : step === 2 ? "setup_models_hint" : "setup_test_hint")}</p>}
+          {!result && <p className="small">{t(simple ? "setup_easy_hint" : step === 1 ? "setup_library_hint" : step === 2 ? "setup_models_hint" : "setup_test_hint")}</p>}
         </div>
-        <PhoneAccessField provider={bootstrap.settings.model_provider} />
+        {!simple && <PhoneAccessField provider={bootstrap.settings.model_provider} />}
         <fieldset id="setupFields" disabled={busy} aria-labelledby="setupStepHeading">
           {step === 1 && <div className="setup-library">
             <div className="setup-paths">
@@ -106,7 +117,7 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
             {!!state.estimate.data?.engine_bytes && <div><dt>ACE-Step</dt><dd>{t("picker_download")} · {bytes(state.estimate.data.engine_bytes)}</dd></div>}
           </dl>)}
         </fieldset>
-        {!result && <p id="spaceEstimate" className={`small${state.estimate.isError || state.unsupported ? " setup-error" : ""}`} aria-live="polite">{spaceText}</p>}
+        {!result && (!simple || state.unsupported || state.estimate.isError) && <p id="spaceEstimate" className={`small${state.estimate.isError || state.unsupported ? " setup-error" : ""}`} aria-live="polite">{spaceText}</p>}
         {cancelled && !state.cancel.error && <p role="status" aria-live="polite">{t("setup_cancelled")}</p>}
         {(error || (!cancelled && setup.error) || state.cancel.error) && <p role="alert" className="setup-error">{errorText(error || state.cancel.error || setup.error)}</p>}
       </div>
@@ -116,10 +127,11 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
         <div className="setup-actions">
           {!result && <div className="setup-back-actions">
             {step > 1 && <button className="sek" type="button" disabled={busy} onClick={() => setStep(current => current - 1)}>{t("setup_previous")}</button>}
+            {simple && <button className="sek" type="button" disabled={busy || pathsPending || invalidPaths} onClick={() => setStep(2)}>{t("setup_advanced")}</button>}
             {foldersOnlyLabel && <button className="sek" type="button" disabled={busy || !request.models_dir || !request.songs_dir} onClick={() => { setError(null); setup.mutate({ request, foldersOnly: true }); }}>{t(foldersOnlyLabel)}</button>}
             {!bootstrap.needs_setup && onBack && <button id="setupBack" className="sek" type="button" disabled={busy} onClick={onBack}>{t("desktop_back")}</button>}
           </div>}
-          {result ? <button type="button" ref={enter} className="aktion big" onClick={onComplete}>{t("backend_enter_studio")}</button> : busy ? <button className="sek" type="button" disabled={state.cancel.isPending} onClick={() => state.cancel.mutate()}>{t("cancel")}</button> : <button className="aktion big" type="submit" aria-describedby={step === 3 && !state.unsupported ? licenseId : undefined} disabled={step === 1 ? pathsPending || invalidPaths : step === 2 ? cudaChecking : cannotStart}>{t(step < 3 ? "setup_next" : "desktop_start")}</button>}
+          {result ? <button type="button" ref={enter} className="aktion big" onClick={() => onComplete(firstRun ? simple ? "easy" : "advanced" : undefined)}>{t("backend_enter_studio")}</button> : busy ? <button className="sek" type="button" disabled={state.cancel.isPending} onClick={() => state.cancel.mutate()}>{t("cancel")}</button> : <button className="aktion big" type="submit" aria-describedby={step === 3 && !state.unsupported ? licenseId : undefined} disabled={step === 1 ? pathsPending || invalidPaths : step === 2 ? cudaChecking : cannotStart}>{t(simple ? "setup_easy_start" : step < 3 ? "setup_next" : "desktop_start")}</button>}
         </div>
       </footer>
     </form>

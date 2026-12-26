@@ -6,6 +6,7 @@ const paths = {
   info: "M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0ZM12 11v6M12 7v.5",
   check: "M4 12.500 9.500 18 20 6.500",
   download: "M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
+  trash: "M4 6h16M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 11v6m4-6v6",
 };
 
 export function SongIcon({ name }: { name: keyof typeof paths }) {

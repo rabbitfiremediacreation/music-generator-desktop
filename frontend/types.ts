@@ -258,6 +258,8 @@ export interface CatalogProfile {
   expert_only?: boolean;
   experimental?: boolean;
   available: boolean; engine_installed?: boolean; engine_update_available?: boolean; unavailable_reason?: string | null;
+  /** The downloadable package with this engine. Missing if the app offers none. */
+  engine_package?: string | null;
   /** Set when only RAM blocks an otherwise supported platform target. */
   unavailable_ram?: { required_bytes: number; available_bytes: number } | null;
   /** Set when a supported platform target lacks VRAM; `available_bytes` is null when it is unknown. */

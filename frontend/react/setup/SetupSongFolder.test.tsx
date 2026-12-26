@@ -30,7 +30,7 @@ function mount(bootstrap: Bootstrap = setupFixture) {
 }
 
 async function next() {
-  const button = screen.getByRole("button", { name: "Weiter" }) as HTMLButtonElement;
+  const button = screen.getByRole("button", { name: /^(Weiter|Erweiterte Einrichtung)$/ }) as HTMLButtonElement;
   await waitFor(() => expect(button.disabled).toBe(false));
   fireEvent.click(button);
 }

@@ -40,7 +40,7 @@ beforeEach(() => {
 afterEach(cleanup);
 function mountHeader(withGeneration = false) {
   const client = createAppQueryClient();
-  const rendered = render(<QueryClientProvider client={client}><I18nProvider><WindowBar onClose={async () => {}} studioControls={{ selection: null, inert: false }} /><Header selection={null} onAnalysis={() => {}} />{withGeneration && <GenerationAdmissionProvider><GenerationForm selection={null} settingsBlocked={false} /></GenerationAdmissionProvider>}</I18nProvider></QueryClientProvider>);
+  const rendered = render(<QueryClientProvider client={client}><I18nProvider><WindowBar onClose={async () => {}} studioControls={{ selection: null, inert: false, uiMode: "advanced", onUiMode: () => {} }} /><Header selection={null} onAnalysis={() => {}} />{withGeneration && <GenerationAdmissionProvider><GenerationForm selection={null} settingsBlocked={false} /></GenerationAdmissionProvider>}</I18nProvider></QueryClientProvider>);
   return { ...rendered, client };
 }
 function chip(): HTMLElement { return document.querySelector<HTMLElement>("#backendStatus")!; }

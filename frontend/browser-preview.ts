@@ -22,6 +22,7 @@ export function installBrowserPreview() {
     ? { available: false, engine_installed: !profile.capabilities.flash_service, unavailable_reason: "flash_consent_required" }
     : { available: true, engine_installed: true }) }));
   const recommendations = catalog.basic_models.synthesis.map(synthesis => ({ ...standard, synthesis }));
+  const easyExamples = profiles.filter(profile => ["ace-music-flash-mlx-4bit", "yue2/YuE2-3B-Q8_0.gguf", "mrt2_small"].includes(profile.selection.synthesis)).map(profile => profile.selection);
   const [, owner, repository, , revision] = new URL(catalog.base_url).pathname.split("/");
   const discovery = catalog.models.flatMap((model): HuggingFaceCandidate[] => {
     const legacy = model.provider === "ace-step" && (model.role === "synthesis" || model.role === "language");
@@ -34,6 +35,7 @@ export function installBrowserPreview() {
       selection: profile, provider: model.provider, role: model.role, family: model.family, precision: model.precision,
     }];
   });
+  let needsSetup = new URLSearchParams(location.search).has("setup");
   let settings: Settings = { ...setupFixture.settings, setup_complete: true, expert_mode: true, flash_dit_precision: "BF16", flash_low_vram: false, mp3_available: true, recommended_profiles: recommendations };
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
@@ -91,7 +93,11 @@ export function installBrowserPreview() {
       case "startup_complete":
       case "configure_app_menu":
         return undefined;
-      case "bootstrap": return { ...setupFixture, needs_setup: false, hardware, settings, recommended_profiles: recommendations };
+      case "bootstrap": return { ...setupFixture, needs_setup: needsSetup, hardware, settings, recommended_profiles: [...recommendations, ...easyExamples] };
+      case "setup_estimate": return { missing_bytes: 0, free_bytes: 1024 ** 4 };
+      case "setup_library":
+        needsSetup = false;
+        return { ok: true, mode: "single", backend_status: null };
       case "get_settings": return settings;
       case "save_settings":
         settings = { ...settings, ...(args.values as SettingsPatch) };

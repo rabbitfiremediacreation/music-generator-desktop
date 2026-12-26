@@ -16,6 +16,17 @@ Der zusätzliche Downloader-Dialog zeigt links durchsuchbare Klangmodellfamilien
 
 Backend-Daten liegen in TanStack Query. Lokale Formulare, Dialogentwürfe und Darstellungsoptionen liegen in React. Die SQLite-Datenbank bleibt die dauerhafte Quelle; es gibt keine zusätzliche persistierte Query-Datenbank. Sämtliche lokalen IPC-Queries und Mutations verwenden `networkMode: "always"`. Schreibende Aktionen werden nicht automatisch wiederholt.
 
+## Easy und Advanced
+
+Der Schalter **Easy | Advanced** sitzt in der Titelzeile neben der Backend-Anzeige. Die Wahl liegt lokal unter `desktop_ui_mode`; bestehende Installationen ohne Wahl starten in Advanced. Bei einer neuen Installation entscheidet der Assistent: „Los geht’s“ auf der ersten Seite speichert nur die Ordner (`setup_library`) und öffnet Easy. „Erweiterte Einrichtung“ führt durch Modellwahl, Download und Hardwaretest und endet in Advanced. In der Browser-Vorschau öffnet `/?setup` den Assistenten einer neuen Installation. Der später erneut geöffnete Assistent zeigt alle drei Schritte und ändert die Ansicht nicht. Der Code für Easy liegt in `frontend/easy/`.
+
+Easy zeigt Modell, Prompt, Stil, Länge, Gesang mit optionalem Songtext und die Songliste. Die Tab-Leiste ist ausgeblendet. Alle übrigen Werte folgen der Empfehlung für Modell und Computer, pro Klick entsteht ein Song. Beide Ansichten bleiben beim Umschalten gemountet, Entwürfe gehen also nicht verloren.
+
+- **Modellwahl:** `easyModels` filtert die Hardware-Empfehlungen aus `bootstrap`. Diese enthalten auch Modelle, deren Engine noch fehlt. Vorausgewählt ist das größte empfohlene ACE-Step-Modell. Die eigene Wahl liegt unter `easy_model` und reist als `model_selection` mit jedem Auftrag; die Auswahl in Advanced bleibt davon unberührt.
+- **Einrichtung:** Ein Knopf installiert erst die fehlende Engine und lädt, prüft und aktiviert dann das Modell. `use_models` macht es damit auch in Advanced zum aktiven Modell. Flash verlangt vorher die Lizenzzustimmung. Die optionale CUDA-Laufzeit gehört nicht dazu.
+- **Lizenzen:** Vor dem Download stehen die vollständigen Bedingungen da, danach bleiben die Lizenznamen sichtbar und die Bedingungen aufklappbar. Jeder Song zeigt Modelllizenz und Hinweise zur Ausgabe; vor jedem Export öffnet sich der Lizenzdialog.
+- **Songtext:** Ohne eigenen Text schreibt das Modell ihn in der Sprache der Oberfläche.
+
 ## Queries und Ereignisse
 
 `react/data.ts` definiert gemeinsame Query Keys und Optionen. Songs werden einschließlich Suche, Favoriten und Ordner gefiltert abgelegt; Details, Ordner, Queue, Settings, Katalog, Richtlinie, Formpräferenzen und Health haben getrennte Schlüssel. Mutations invalidieren die betroffenen Domänen. Partielle Schreibantworten ersetzen keine vollständig angereicherten Lesedaten.

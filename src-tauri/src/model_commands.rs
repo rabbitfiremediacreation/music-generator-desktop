@@ -125,6 +125,9 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
                     json!(profile.engine_installed(&state.resources, &state.db.root));
                 value["engine_update_available"] =
                     json!(profile.engine_update_available(&state.resources, &state.db.root));
+                value["engine_package"] = json!(crate::engine_packages::package_for(
+                    &profile.runtime.packaged_entry()
+                ));
                 value["available"] = json!(availability.is_ok());
                 if let Err(error) = &availability {
                     value["unavailable_reason"] = json!(error.to_string());

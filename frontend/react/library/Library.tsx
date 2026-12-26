@@ -12,6 +12,7 @@ import { GenerationStatus } from "../generation/GenerationStatus";
 import { Dialog, ErrorState, LoadingState } from "../ui";
 import type { StemStudioRequest } from "../stems/StemStudio";
 import { EmptyLibrary } from "./EmptyLibrary";
+import { LibraryPages } from "./LibraryPages";
 import { SongRow } from "./SongRow";
 
 const PAGE_SIZE = 50;
@@ -106,11 +107,7 @@ export function Library({folder,onFolderChange,onReuse,onRemix,selection,onReady
           className="download mini" title={t("f_zip_tip")} disabled={mutate.isPending}
           onChoose={format=>mutate.mutate(()=>exportFolder(folder,format))}>{zipLabel}</DownloadFormatMenu></span>
     </div>
-    {(pageCount>1||page>0)&&<nav className="library-pages" aria-label={t("lib_pages")}>
-      <button type="button" className="sek mini" aria-controls="library" disabled={page===0} onClick={()=>changePage(page-1)}>{t("lib_prev")}</button>
-      <span aria-live="polite" aria-atomic="true">{songs.data&&t("lib_page",(page+1).toLocaleString(language),pageCount.toLocaleString(language))}</span>
-      <button type="button" className="sek mini" aria-controls="library" disabled={page+1>=pageCount} onClick={()=>changePage(page+1)}>{t("lib_next")}</button>
-    </nav>}
+    <LibraryPages page={page} count={pageCount} loaded={Boolean(songs.data)} controls="library" onChange={changePage}/>
     <div className="sr-only" role="status" aria-live="polite">{announcement&&t(announcement.key,announcement.title??"")}</div>
     <div className="sr-only" aria-live="polite">{armed&&t("an_armed")}</div>
     {(error||songs.error||folders.error||queue.error)&&<ErrorState error={error||songs.error||folders.error||queue.error} retry={()=>{setError(null);void invalidateLibrary(client);}}/>}
