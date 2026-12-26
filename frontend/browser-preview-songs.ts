@@ -2,6 +2,7 @@ import { extensionStart } from "./flash/extension";
 import { FLASH_PROVIDER, flashResult } from "./flash/profile";
 import { withCreativity } from "./flash/sampling";
 import { previewVocalLora } from "./browser-preview-flash";
+import type { MasterEffect } from "./mastering/effect/types";
 import { defaultMasterOptions, type MasterOptions, type MasterTrackSettings, type MasterTreatment, type SongMaster } from "./mastering/types";
 import type { FlashContinuation } from "./flash/types";
 import type { Song } from "./types";
@@ -44,10 +45,10 @@ export function previewScore(id: string, order?: number[]) {
 }
 
 /** A finished master as the app would store it. */
-export function previewMaster(options: MasterOptions): SongMaster {
+export function previewMaster(options: MasterOptions, effect?: MasterEffect): SongMaster {
   return {
-    id: "demo-master", options, status: "done", error: null, finished_at: new Date().toISOString(),
-    result: { options: { ...options, style: options.style ?? "electronic" }, way: options.tracks ? "tracks" : "stereo", loudness_before: -16, loudness_after: -14 },
+    id: "demo-master", options, effect: effect?.name, status: "done", error: null, finished_at: new Date().toISOString(),
+    result: { options: { ...options, style: options.style ?? "electronic" }, way: options.tracks ? "tracks" : "stereo", loudness_before: -16, loudness_after: -14, effect: effect?.name },
   };
 }
 

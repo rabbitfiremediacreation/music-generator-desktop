@@ -7,12 +7,14 @@ import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
 import { previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
 import { previewAudio, previewPassage } from "./browser-preview-audio";
+import { previewEffects } from "./browser-preview-effects";
 import { previewTraining } from "./browser-preview-training";
 import { previewTrainingQueue } from "./browser-preview-training-jobs";
 import type { Job } from "./training/jobs/types";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
 import { canMaster } from "./mastering/song";
+import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterCurve, MasterOptions } from "./mastering/types";
 import type { Filter, GenerationFormPreferences, GenerationPolicy, LoraAdapter, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
@@ -82,10 +84,12 @@ export function installBrowserPreview() {
     if (!existing) loras = [...loras, adapter];
     return existing ?? adapter;
   };
-  const training = previewTraining(id => getSong(id), keepLora);
+  const training = previewTraining(id => getSong(id), keepLora), effects = previewEffects();
+  let masterEffect: MasterEffect | undefined;
   mockIPC((command, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
     if (command in training) return training[command](args);
+    if (command in effects) return effects[command](args);
     switch (command) {
       case "startup_status": return { attempt: 1 };
       case "startup_allowed": return true;
@@ -154,7 +158,8 @@ export function installBrowserPreview() {
       case "select_master":
         return replaceSong({ ...getSong(args.id), master_active: Boolean(args.master) });
       case "master_song": {
-        const song = getSong(args.id), options = args.options as MasterOptions, finished = previewMaster(options);
+        masterEffect = args.effect as MasterEffect | undefined;
+        const song = getSong(args.id), options = args.options as MasterOptions, finished = previewMaster(options, masterEffect);
         replaceSong({ ...song, master: { ...finished, status: "separating", result: song.master?.result ?? null, finished_at: null } });
         setTimeout(() => {
           const latest = getSong(args.id);
@@ -162,6 +167,7 @@ export function installBrowserPreview() {
         }, 4000);
         return undefined;
       }
+      case "chosen_master_effect": return masterEffect ?? null;
       case "propose_master": return previewTreatment(getSong(args.id));
       case "master_style": return "electronic";
       case "master_curves": return curves;

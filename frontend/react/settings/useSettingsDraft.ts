@@ -104,6 +104,7 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
       labs_flash_vulkan: draft.labs_flash_vulkan,
       labs_acemusic_cpp: draft.labs_acemusic_cpp,
       labs_training: draft.labs_training,
+      labs_vst3: draft.labs_vst3,
       stem_engine: draft.stem_engine,
       flash_dit_precision: draft.flash_dit_precision,
       flash_low_vram: draft.flash_low_vram,

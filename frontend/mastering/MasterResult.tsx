@@ -33,6 +33,7 @@ export function MasterResult({ song, disabled }: { song: Song; disabled: boolean
       {result.options.maximizer !== "off" && ` · ${t("master_maximizer")}: ${t(`master_${result.options.maximizer}`)}`}
       {result.options.loudness !== "preset" && ` · ${t("master_loudness")}: ${t(`master_loudness_${result.options.loudness}`)}`}
       {tiktok !== "off" && ` · ${t("master_tiktok")}: ${t(`master_tiktok_${tiktok}`)}`}
+      {result.effect && ` · ${t("master_effect")}: ${result.effect}`}
       {before != null && after != null && ` · ${level(before)} → ${level(after)} LUFS`}
       {peak != null && ` · ${level(peak)} dBTP`}
       {limiting != null && ` · ${t("master_limiting")} ≈ ${level(limiting)} dB`}

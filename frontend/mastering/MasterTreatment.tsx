@@ -5,6 +5,7 @@ import { useI18n } from "../react/i18n";
 import { ErrorState } from "../react/ui";
 import { useSettled } from "../react/useSettled";
 import type { Song } from "../types";
+import type { MasterEffect } from "./effect/types";
 import { MasterPreview } from "./MasterPreview";
 import { MasterTrackControls } from "./MasterTrackControls";
 import { MASTER_TRACKS, type MasterOptions, type MasterTrack, type MasterTrackSettings } from "./types";
@@ -12,7 +13,7 @@ import { MASTER_TRACKS, type MasterOptions, type MasterTrack, type MasterTrackSe
 /** How long the style strength has to rest before the tracks are measured for it. */
 const SETTLE_MS = 300;
 
-interface Props { song: Song; value: MasterOptions; instrumental: boolean; disabled: boolean; onChange: (options: MasterOptions) => void }
+interface Props { song: Song; value: MasterOptions; effect?: MasterEffect; instrumental: boolean; disabled: boolean; onChange: (options: MasterOptions) => void }
 
 /**
  * Compressor and equalizer per separated track, and how the drums hit. The app proposes them once the song has separated
@@ -22,7 +23,7 @@ interface Props { song: Song; value: MasterOptions; instrumental: boolean; disab
  * once it is measured: until then, and after a failure, proposed tracks and the preview are hidden, while chosen tracks
  * stay editable. A track the proposal leaves out is silent: the master ignores its settings, so they are kept but not shown.
  */
-export function MasterTreatment({ song, value, instrumental, disabled, onChange }: Props) {
+export function MasterTreatment({ song, value, effect, instrumental, disabled, onChange }: Props) {
   const { t } = useI18n();
   const chosen = value.treatment ?? {};
   const [open, setOpen] = useState(Object.values(chosen).some(Boolean));
@@ -56,6 +57,6 @@ export function MasterTreatment({ song, value, instrumental, disabled, onChange 
         return proposed && <p key={track} className="small">{t(`stem_role_${track}`)}: {t("master_track_silent")}</p>;
       })}
     </div>
-    {proposed && <MasterPreview song={song.id} options={value} disabled={disabled} />}
+    {proposed && <MasterPreview song={song.id} options={value} effect={effect} disabled={disabled} />}
   </details>;
 }
