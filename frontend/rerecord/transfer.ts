@@ -19,10 +19,15 @@ export interface Transfer { song: Song; score: string; bytes: number; seconds: n
 
 const isYue2Song = (song: Song) => (song.params.model_selection?.provider ?? song.engine) === YUE2_PROVIDER;
 
+/** The score of a YuE2 song: the one the model planned itself, or the one it was given. */
+function yue2Score({ result_meta: meta }: Song): unknown {
+  return meta?.planned_score || meta?.abc;
+}
+
 /** The stored score of the whole song. Songs rendered in several parts only keep the score of the first one. */
 function storedScore(song: Song): string | undefined {
   if (Number(song.result_meta?.extended_duration_parts) > 1) return undefined;
-  const score = isFlashSong(song) ? flashResult(song)?.score : isYue2Song(song) ? song.result_meta?.abc : undefined;
+  const score = isFlashSong(song) ? flashResult(song)?.score : isYue2Song(song) ? yue2Score(song) : undefined;
   return typeof score === "string" && score.trim() ? score : undefined;
 }
 

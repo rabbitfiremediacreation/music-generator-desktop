@@ -38,6 +38,11 @@ it("hands a YuE2 song to Flash with the length of its recording", () => {
   });
 });
 
+it("hands on the score YuE2 planned for a sung song", () => {
+  const song = yue2Song({ result_meta: { duration: 33, duration_source: "wav", planned_score: score } });
+  expect(scoreTransfer(song)?.score).toBe(score);
+});
+
 it("uses the caption of a song without a saved description", () => {
   const song = sung({ params: { model_selection: flash, instrumental: false } });
   expect(rerecording(scoreTransfer(song)!, yue2).params.style).toBe("calm piano");

@@ -19,6 +19,6 @@ sidebar:
 
 ## When it does not work
 
-- **No score:** The button is missing for songs without a stored score. For YuE2, only instrumentals and songs with your own score have one so far.
+- **No score:** The button is missing for songs without a stored score. This affects sung YuE2 songs from older versions of the app.
 - **Too long or too large:** YuE2 accepts up to 6 minutes and 16 KiB of score, Flash up to 10 minutes and 32 KiB. The app tells you beforehand and shortens nothing.
 - **Missing model:** A button takes you to the setup. If the model does not run on your computer, the app says so.

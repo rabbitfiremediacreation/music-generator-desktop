@@ -19,6 +19,6 @@ sidebar:
 
 ## Wann es nicht geht
 
-- **Keine Partitur:** Der Knopf fehlt bei Songs ohne gespeicherte Partitur. Bei YuE2 haben bisher nur Instrumentals und Songs mit eigener Partitur eine.
+- **Keine Partitur:** Der Knopf fehlt bei Songs ohne gespeicherte Partitur. Das betrifft gesungene YuE2-Songs aus älteren Versionen der App.
 - **Zu lang oder zu groß:** YuE2 nimmt höchstens 6 Minuten und 16 KiB Partitur an, Flash 10 Minuten und 32 KiB. Die App sagt es vorher und kürzt nichts.
 - **Modell fehlt:** Ein Knopf führt dich zur Einrichtung. Läuft das Modell auf deinem Computer nicht, sagt die App das.
