@@ -45,6 +45,8 @@ export function useSetup(bootstrap: Bootstrap, onReady?: () => void) {
     onMutate: () => { cancel.reset(); client.setQueryData(["setup", "stage"], null); },
     onSuccess: async () => {
       client.setQueryData<Bootstrap>(["bootstrap"], old => old ? { ...old, needs_setup: false, settings: { ...old.settings, setup_complete: true } } : old);
+      // The setup may have installed the engine that the CUDA check needs, so the next visit checks again.
+      void client.invalidateQueries({ queryKey: ["cuda", "status"], refetchType: "none" });
       await Promise.all(["settings", "models", "generation-policy", "songs", "folders", "queue", "health"].map(key => client.invalidateQueries({ queryKey: [key] })));
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["setup-estimate"] }),

@@ -932,7 +932,7 @@ it("retains the automatic prompt through admission failure and retry", async () 
 });
 it("shows warning text and risk semantics at 30 steps outside the collapsed advanced controls", async () => {
   currentPolicy = { ...policy, backend: "cpu" }; mount();
-  await screen.findByText("Die Klangerzeugung läuft auf der CPU. Mehr als 30 Iterationen können die Generierung deutlich verlängern. Für einen ersten Versuch empfehlen wir 30 Iterationen und 10 Sekunden Musik.");
+  await screen.findByText("Die App geht für die Klangerzeugung von der CPU aus. Mehr als 30 Iterationen können die Generierung deutlich verlängern. Für einen ersten Versuch empfehlen wir 30 Iterationen und 10 Sekunden Musik.");
   const warning = document.querySelector("#cpuGenerationWarning")!;
   expect(document.querySelector("#advBox")!.contains(warning)).toBe(false);
   fireEvent.click(screen.getByText("Erweitert"));

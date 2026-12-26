@@ -181,7 +181,7 @@ unsafe fn check(engine: &Path) -> Status {
     // Keep handles alive until enumeration ends. NVIDIA code never loads in the GUI.
     let driver = match libloading::Library::new("nvcuda.dll") {
         Ok(driver) => driver,
-        Err(e) => return Status::new("driver_error", Some(e.to_string())),
+        Err(e) => return Status::new("driver_missing", Some(e.to_string())),
     };
     let init = match driver.get::<unsafe extern "system" fn(u32) -> i32>(b"cuInit\0") {
         Ok(init) => init,
@@ -582,6 +582,15 @@ mod tests {
         }
         assert_eq!(installed(dir.path()), Some(folder));
         assert!(supported_engine());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn unloadable_driver_library_is_reported_as_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let status = unsafe { check(dir.path()) };
+        assert_eq!(status.state, "driver_missing");
+        assert!(status.details.is_some());
     }
 
     #[cfg(windows)]

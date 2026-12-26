@@ -175,7 +175,7 @@ it("updates generation warnings from confirmed synthesis independently of the la
   currentStatus = { ...currentStatus, synthesis: { state: "confirmed", backend: "cpu", device: "CPU", reason: null } };
   await act(async () => { await client.invalidateQueries({ queryKey: queryKeys.health }); });
   await waitFor(() => expect(chip().dataset.backend).toBe("cpu"));
-  expect(document.querySelector("#cpuGenerationWarning")!.textContent).toContain("Die Klangerzeugung läuft auf der CPU.");
+  expect(document.querySelector("#cpuGenerationWarning")!.textContent).toContain("Die App geht für die Klangerzeugung von der CPU aus.");
   expect((document.querySelector('[name="inference_steps"]') as HTMLInputElement).getAttribute("aria-describedby")).toBe("cpuGenerationWarning");
 });
 it("does not restore an older GPU response after a newer stopped health response", async () => {
@@ -196,7 +196,7 @@ it("does not restore an older GPU response after a newer stopped health response
   await act(async () => { finish({ ok: true, backend_status: { ...status, synthesis: { state: "confirmed", backend: "metal", device: "MTL0", reason: null } } }); await older; });
   await waitFor(() => expect(chip().dataset.backend).toBe("unknown"));
   expect(chip().getAttribute("aria-label")).not.toContain("MTL0");
-  expect(document.querySelector("#cpuGenerationWarning")).toBeTruthy();
+  expect(document.querySelector("#cpuGenerationWarning")!.textContent).toContain("Das Rechengerät der Klangerzeugung steht erst beim nächsten Song fest.");
 });
 it.each([["cpu", "cpu", "gpu", "metal"], ["metal", "gpu", "unknown", "unknown"]] as const)("preserves confirmed %s execution supplied with a fresh policy despite different detected availability", async (device, backendClass, probed, available) => {
   const { client } = mountHeader();
@@ -230,5 +230,5 @@ it("retains a newer stopped health observation when an older policy finishes aft
   await act(async () => { finish({ backend: "gpu", probed_backend: "unknown", detected_backend: "unknown", lm_device: "auto", backend_status: { ...status, synthesis: { state: "confirmed", backend: "metal", device: "MTL0", reason: null } }, cpu_iteration_behavior: "ask", recommended_steps: 30, defaults }); await older; });
   await waitFor(() => expect(chip().dataset.evidence).toBe("unknown"));
   expect(chip().title).not.toContain("MTL0");
-  expect(document.querySelector("#cpuGenerationWarning")).toBeTruthy();
+  expect(document.querySelector("#cpuGenerationWarning")!.textContent).toContain("Das Rechengerät der Klangerzeugung steht erst beim nächsten Song fest.");
 });

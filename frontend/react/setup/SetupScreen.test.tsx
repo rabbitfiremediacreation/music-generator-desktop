@@ -260,7 +260,7 @@ it("explains the Intel build's CPU limitation without recommending a conflicting
   const hint = screen.getByText(/Intel/);
   expect(hint).not.toHaveTextContent("0.6B");
   expect(hint).toHaveTextContent(/x64.*Apple Silicon.*arm64/);
-  expect(await screen.findByText(/Klangerzeugung läuft auf der CPU/)).toBeVisible();
+  expect(await screen.findByText(/geht für die Klangerzeugung von der CPU aus/)).toBeVisible();
 });
 
 it.each(["cpu", "unknown"] as const)("keeps %s guidance and CUDA compatibility translated together", async device => {
@@ -268,7 +268,7 @@ it.each(["cpu", "unknown"] as const)("keeps %s guidance and CUDA compatibility t
   mount({ ...setupFixture, hardware: { ...setupFixture.hardware, platform: "windows", cpu_only: false, cuda: { minimum_compute_capability: "7.5", architecture_supported: false }, nvidia: { compute_capability: "6.1", driver_version: "580" } } });
   await next();
   expect(await screen.findByText(/Compute Capability ≥ 7.5/)).toBeTruthy();
-  expect(await screen.findByText(device === "cpu" ? /Klangerzeugung läuft auf der CPU/ : /Rechengerät der Klangerzeugung konnte nicht ermittelt werden/)).toBeTruthy();
+  expect(await screen.findByText(device === "cpu" ? /geht für die Klangerzeugung von der CPU aus/ : /Rechengerät der Klangerzeugung steht erst beim ersten Song fest/)).toBeTruthy();
   fireEvent.change(screen.getByRole("combobox", { name: "Sprache" }), { target: { value: "en" } });
   expect(screen.getByText(/Compute capability ≥ 7.5/)).toBeTruthy();
 });
