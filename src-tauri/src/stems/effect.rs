@@ -1,0 +1,141 @@
+//! Labs: at most one VST 3 effect on a track of the mixer, before everything else in its channel.
+//!
+//! The whole track goes through the effect once, and the result is a layer that replaces the track
+//! like a repair does. A mix only names that layer. What went in and the settings lie next to the
+//! layer, where only `apply` writes them. So a mix from an agent, a phone or elsewhere can play a
+//! finished result, but never brings or starts an effect.
+pub(crate) mod commands;
+
+#[cfg(test)]
+mod tests;
+
+use super::{jobs, layer, managed_dir, merge, model::RATE};
+use crate::{
+    error::{message, Result},
+    mastering::{effect::Effect, excerpt},
+    state::AppState,
+};
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+use tokio_util::sync::CancellationToken;
+use vst3_host_client::Timing;
+
+/// How a layer was made: the audio role that went in, and the effect with its settings.
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+pub(crate) struct Origin {
+    source: String,
+    #[serde(flatten)]
+    effect: Effect,
+}
+
+/// A layer that an effect was rendered into.
+#[derive(Debug, Serialize, PartialEq)]
+pub(crate) struct TrackEffect {
+    role: String,
+    #[serde(flatten)]
+    origin: Origin,
+}
+
+/// Forget the results that neither a saved mix nor a waiting export names.
+pub(super) const DELETE_UNUSED: &str = "DELETE FROM stem_layers WHERE effect IS NOT NULL
+    AND NOT EXISTS(SELECT 1 FROM stem_mixes m WHERE m.project_id=stem_layers.project_id
+        AND instr(m.data,'layer_'||stem_layers.id))
+    AND NOT EXISTS(SELECT 1 FROM stem_exports e WHERE e.project_id=stem_layers.project_id
+        AND e.status IN ('queued','running') AND instr(e.request,'layer_'||stem_layers.id))";
+
+/// Every result in a project, also those only the undo history of the mixer still needs.
+fn list(state: &AppState, project_id: &str) -> Result<Vec<TrackEffect>> {
+    let con = state.db.lock();
+    let mut statement = con.prepare(
+        "SELECT id,effect FROM stem_layers WHERE project_id=?1 AND effect IS NOT NULL ORDER BY created_at",
+    )?;
+    let rows = statement.query_map([project_id], |row| {
+        Ok(TrackEffect {
+            role: layer::role(&row.get::<_, String>(0)?),
+            origin: crate::db::parse_json(row.get(1)?)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Write the loudest passage of a track into `target`, with its place in the song.
+fn passage(
+    state: &AppState,
+    project_id: &str,
+    source: &str,
+    target: &Path,
+    cancel: &CancellationToken,
+) -> Result<Timing> {
+    let job = jobs::get(state, project_id)?;
+    let mut timing = timing(state, &job)?;
+    timing.start += excerpt::cut_loudest(&layer::audio_path(state, &job, source)?, target, cancel)?;
+    Ok(timing)
+}
+
+/// Send the whole track `source` through `render` and keep the result as a new layer.
+fn apply(
+    state: &AppState,
+    project_id: &str,
+    origin: Origin,
+    cancel: &CancellationToken,
+    render: impl FnOnce(&Effect, &Path, &Path, Timing) -> Result<()>,
+) -> Result<TrackEffect> {
+    let job = jobs::get(state, project_id)?;
+    let project = job.complete()?;
+    if job.request.preview {
+        return Err(message("stem_project_not_ready"));
+    }
+    let source = layer::audio_path(state, &job, &origin.source)?;
+    let staging = layer::LayerStaging::new(state, project.frames * 2)?
+        .with_effect(serde_json::to_string(&origin)?);
+    let input = staging.temporary("input.wav");
+    merge::sum(project, &[source], &input, cancel)?;
+    render(
+        &origin.effect,
+        &input,
+        &staging.audio(),
+        timing(state, &job)?,
+    )?;
+    std::fs::remove_file(input)?;
+    let name = origin.effect.name.clone();
+    let layer = staging.publish(
+        state,
+        project_id,
+        &job.source.id,
+        name,
+        project.frames,
+        cancel,
+    )?;
+    Ok(TrackEffect {
+        role: layer.role,
+        origin,
+    })
+}
+
+/// The tempo of the song and where the project begins in it. Without a song it is 120.
+fn timing(state: &AppState, job: &jobs::Job) -> Result<Timing> {
+    let song = job.source.song_id.as_ref();
+    let first = job.complete()?.source_start_frame;
+    Ok(Timing {
+        tempo: song
+            .and_then(|id| state.db.song(id).ok())
+            .map_or(120.0, |song| song.tempo()),
+        start: first * u64::from(RATE) / u64::from(job.source.audio.rate),
+    })
+}
+
+/// Delete the results that nothing needs once the mixer with its undo history is closed. While a
+/// job could still read one, all of them stay until the next start of the app.
+fn clean(state: &AppState, project_id: &str) -> Result<()> {
+    let unused = state.runtime.remove_stem_project(|| {
+        let con = state.db.lock();
+        let mut statement =
+            con.prepare(&format!("{DELETE_UNUSED} AND project_id=?1 RETURNING id"))?;
+        let ids = statement.query_map([project_id], |row| row.get::<_, String>(0))?;
+        Ok(ids.collect::<rusqlite::Result<Vec<_>>>()?)
+    })?;
+    for id in unused {
+        std::fs::remove_dir_all(managed_dir(&state.db.root, "layers", &id)?)?;
+    }
+    Ok(())
+}

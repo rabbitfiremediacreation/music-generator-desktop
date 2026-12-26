@@ -116,6 +116,40 @@ async fn mixer_roundtrip_renders_the_saved_snapshot_after_a_later_edit() {
     assert!(std::path::Path::new(finished["local_files"][0].as_str().unwrap()).is_file());
 }
 
+/// Only the app itself may link a layer to an effect. A mix that names one plays a finished file.
+#[tokio::test]
+async fn a_mix_from_an_agent_brings_no_effect_and_keeps_the_result_of_one() {
+    let (_root, server) = fixture();
+    let project = project_with_audio(&server, 1, |_| [0.5; 2]);
+    let job = json!({"id":project,"include_mix":true});
+    let mut mix = invoke(&server, "get_stem_job", job).await["default_mix"].clone();
+    let effect = json!({"source":"vocals","bundle":"/Users/me/a.vst3","class_id":"AB","name":"Tape","vendor":"Maker","state":"c3RhdGU="});
+    mix["tracks"][0]["effect"] = effect.clone();
+    let save = |mix: &Value| json!({"id":project,"name":"Demo","mix":mix});
+    if super::call(&server, "save_stem_mix", save(&mix))
+        .await
+        .is_ok()
+    {
+        let saved = invoke(&server, "list_stem_mixes", json!({"id":project})).await;
+        assert!(!saved.to_string().contains("a.vst3"), "{saved}");
+    }
+
+    let layer = id();
+    server.state.db.lock().execute(
+        "INSERT INTO stem_layers(id,project_id,source_id,created_at,effect) SELECT ?1,id,source_id,'2026',?2 FROM stem_jobs WHERE id=?3",
+        params![layer, effect.to_string(), project],
+    ).unwrap();
+    let track = mix["tracks"][0].as_object_mut().unwrap();
+    track.remove("effect");
+    track.insert("replacement".into(), json!(format!("layer_{layer}")));
+    let saved = invoke(&server, "save_stem_mix", save(&mix)).await;
+    assert_eq!(
+        saved["mix"]["tracks"][0]["replacement"],
+        json!(format!("layer_{layer}"))
+    );
+    assert!(!saved.to_string().contains("a.vst3"), "{saved}");
+}
+
 async fn wait_for_operation(server: &MusicServer<MockRuntime>, accepted: &Value) -> Value {
     assert_eq!(accepted["poll_tool"], "get_operations");
     assert_eq!(accepted["status"], "running");

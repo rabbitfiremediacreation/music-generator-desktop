@@ -18,6 +18,10 @@ pub fn is_role(role: &str) -> bool {
     role.strip_prefix(ROLE_PREFIX).is_some_and(valid_id)
 }
 
+pub(super) fn role(id: &str) -> String {
+    format!("{ROLE_PREFIX}{id}")
+}
+
 #[derive(Serialize)]
 pub struct Layer {
     pub role: String,
@@ -29,6 +33,7 @@ pub(super) struct LayerStaging {
     directory: tempfile::TempDir,
     target: PathBuf,
     generated: bool,
+    effect: Option<String>,
 }
 
 impl LayerStaging {
@@ -46,12 +51,24 @@ impl LayerStaging {
             directory,
             target,
             generated: false,
+            effect: None,
         })
     }
 
     pub(super) fn mark_generated(mut self) -> Self {
         self.generated = true;
         self
+    }
+
+    /// Note which effect this layer comes from, as `effect::Origin`.
+    pub(super) fn with_effect(mut self, origin: String) -> Self {
+        self.effect = Some(origin);
+        self
+    }
+
+    /// A file for the time until the layer is published. Its owner removes it.
+    pub(super) fn temporary(&self, name: &str) -> PathBuf {
+        self.directory.path().join(name)
     }
 
     pub(super) fn audio(&self) -> PathBuf {
@@ -73,15 +90,15 @@ impl LayerStaging {
         }
         std::fs::rename(self.directory.path(), &self.target)?;
         let result = state.db.lock().execute(
-            "INSERT INTO stem_layers(id,project_id,source_id,created_at,generated_name) VALUES(?1,?2,?3,?4,?5)",
-            params![self.id, project_id, source_id, now(), self.generated.then_some(&name)],
+            "INSERT INTO stem_layers(id,project_id,source_id,created_at,generated_name,effect) VALUES(?1,?2,?3,?4,?5,?6)",
+            params![self.id, project_id, source_id, now(), self.generated.then_some(&name), self.effect],
         );
         if result.is_err() {
             let _ = std::fs::remove_dir_all(&self.target);
         }
         result?;
         Ok(Layer {
-            role: format!("{ROLE_PREFIX}{}", self.id),
+            role: role(&self.id),
             name,
         })
     }

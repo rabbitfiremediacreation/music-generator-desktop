@@ -9,7 +9,7 @@ mod curve;
 mod decision;
 mod deesser;
 pub(crate) mod effect;
-mod excerpt;
+pub(crate) mod excerpt;
 mod gain;
 mod goal;
 pub(crate) mod latest_request;

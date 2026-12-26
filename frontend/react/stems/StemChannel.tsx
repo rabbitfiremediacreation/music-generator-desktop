@@ -1,5 +1,5 @@
 import { Switch } from "../../Switch";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { compressorTuning, neutralFx, stemRole, type Track } from "../../stems";
 import { trackGroup } from "../../stem-groups";
 import { fxSlots, mapFxSlots, returnEnabled, type FxReturn, type FxSlots } from "../../stem-returns";
@@ -15,12 +15,14 @@ const icons: Record<string, string> = { drums: "◉", bass: "♫", other: "≋",
 const percent = (value: number) => `${Math.round(value)} %`;
 const cents = (value: number) => `${value > 0 ? "+" : ""}${Math.round(value)} ct`;
 
-export function StemChannel({ track, index, rate, duration, focused, audible, excluded, error, store, gesture, focus, change, reset, replace, repair, canRestore = false, remove, exportable = true, returns }: {
+export function StemChannel({ track, index, rate, duration, focused, audible, excluded, error, store, gesture, focus, change, reset, replace, restore, repair, canRestore = false, remove, exportable = true, returns, effect }: {
   track: Track; index: number; rate: number; duration: number; focused: boolean; audible: boolean; excluded: boolean; error?: string;
   store: TransportStore; gesture: Gesture; focus: () => void; change: (value: Partial<Track>) => void;
-  reset: () => void; replace?: () => void; repair?: (tool: RepairTool, name: string) => void; canRestore?: boolean;
+  reset: () => void; replace?: (name: string) => void; restore?: (name: string) => void; repair?: (tool: RepairTool, name: string) => void; canRestore?: boolean;
   remove: () => void; exportable?: boolean;
   returns: Readonly<FxSlots<FxReturn>>;
+  /** What a track goes through before its own controls. */
+  effect?: (name: string) => ReactNode;
 }) {
   const { t } = useI18n();
   const name = track.name === track.role ? stemRole(track.role, t) : track.name;
@@ -45,19 +47,20 @@ export function StemChannel({ track, index, rate, duration, focused, audible, ex
             onFocus={gesture.begin} onBlur={gesture.end} onChange={event => change({ fade_in: Math.max(0, Math.min(duration, Number(event.target.value))) })} /></label>
           <label className="field">{t("stem_fade_out")}<input type="number" min={0} max={duration} step={.1} value={track.fade_out}
             onFocus={gesture.begin} onBlur={gesture.end} onChange={event => change({ fade_out: Math.max(0, Math.min(duration, Number(event.target.value))) })} /></label>
-          {replace && <button type="button" className="sek mini" onClick={replace}>{t("stem_replace_track")}</button>}
+          {replace && <button type="button" className="sek mini" onClick={() => replace(name)}>{t("stem_replace_track")}</button>}
           {repair && <div className="mixer-track-repair-tools">
             {repairTools.filter(tool => canRestore || tool === "dynamic_eq").map(tool => <button key={tool} type="button" className="sek mini" onClick={event => {
               event.currentTarget.closest("details")?.removeAttribute("open");
               repair(tool, name);
             }}>{t(repairToolLabel(tool))}</button>)}
           </div>}
-          {track.replacement && <button type="button" className="sek mini" onClick={() => change({ replacement: undefined })}>{t("stem_restore_track")}</button>}
+          {restore && <button type="button" className="sek mini" onClick={() => restore(name)}>{t("stem_restore_track")}</button>}
           <button type="button" className="sek mini" onClick={reset}>{t("stem_reset_track")}</button>
           <button type="button" className="sek mini danger" onClick={remove}>{t("stem_remove_track")}</button>
         </div>
       </details>
     </header>
+    {effect?.(name)}
     <div className="mixer-channel-body">
       <div className="mixer-channel-knobs">
         <MixerDynamics name={name} amount={fx.comp} legacyLimit={fx.limit} settings={fx.dynamics} gesture={gesture}

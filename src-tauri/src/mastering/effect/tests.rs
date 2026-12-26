@@ -14,7 +14,7 @@ use serde_json::json;
 use std::{path::Path, sync::Mutex};
 use vst3_host_client::{Broken, Found, Problem};
 
-mod real;
+pub(crate) mod real;
 
 fn id(bundle: &str) -> PluginId {
     PluginId {

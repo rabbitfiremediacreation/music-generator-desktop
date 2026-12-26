@@ -13,7 +13,7 @@ const RELEASE_SCHEMA: &str = include_str!("fixtures/schema-v0.2.0.sql");
 const STEMS_SCHEMA: &str = include_str!("fixtures/schema-unversioned-stems.sql");
 
 /// The schema version of this build.
-const LATEST: i32 = 10;
+const LATEST: i32 = 11;
 
 fn version(db: &Connection) -> i32 {
     db.pragma_query_value(None, "user_version", |row| row.get(0))
@@ -165,7 +165,7 @@ fn a_versioned_library_backs_up_its_own_version_before_applying_pending_steps() 
 
     Database::open(root.path()).unwrap();
     assert_eq!(version(&old), LATEST);
-    old.prepare("SELECT generated_name FROM stem_layers")
+    old.prepare("SELECT generated_name,effect FROM stem_layers")
         .unwrap();
     let copies = backups(root.path());
     assert_eq!(copies.len(), 1);

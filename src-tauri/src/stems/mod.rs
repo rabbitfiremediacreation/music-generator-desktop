@@ -1,6 +1,7 @@
 //! Local source separation, immutable audio projects, and non-destructive mixes.
 pub mod desktop;
 pub(crate) mod dsp;
+pub(crate) mod effect;
 pub(crate) mod engine;
 pub mod export;
 pub mod jobs;
@@ -68,12 +69,14 @@ fn file(folder: &Path, name: &str) -> Result<PathBuf> {
 
 pub(crate) fn recover(db: &crate::db::Database) -> Result<()> {
     let con = db.lock();
-    con.execute_batch(
+    con.execute_batch(&format!(
         "UPDATE stem_jobs SET status='error',phase='interrupted',error='stem_interrupted' WHERE status='running';
          UPDATE stem_exports SET status='error',error='stem_interrupted' WHERE status='running';
+         {};
          DELETE FROM stem_sources WHERE id NOT IN (SELECT source_id FROM stem_jobs)
            AND id NOT IN (SELECT source_id FROM stem_layers);",
-    )?;
+        effect::DELETE_UNUSED
+    ))?;
     let assets = db.root.join("stems");
     if !assets
         .symlink_metadata()

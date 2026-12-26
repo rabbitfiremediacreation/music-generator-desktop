@@ -15,6 +15,7 @@
     "test:vst3-host": "node scripts/desktop/test-vst3-host.mjs",
     "test:vst3-host:windows": "node scripts/desktop/test-vst3-host-windows.mjs",
     "test:vst3-mastering": "node scripts/desktop/test-vst3-mastering.mjs",
+    "test:vst3-mixer": "node scripts/desktop/test-vst3-mixer.mjs",
     "demo:vst3-host": "node scripts/desktop/demo-vst3-host.mjs",
     "engine:prepare": "node scripts/desktop/prepare-engine.mjs && node scripts/desktop/prepare-cover-art.mjs",
     "bundle": "node scripts/desktop/build.mjs",

@@ -45,6 +45,10 @@ Call `get_stem_job` with the project id until `status` is `done`.
 These calls start background operations. Add the returned layer to `mix.tracks`, or set it as
 `replacement` on an existing channel, then save with `save_stem_mix`.
 
+A channel may already have a `replacement`: a repair, or a VST 3 effect the user chose in the app.
+Keep it unless the user wants it gone, and repair that role instead of the original one. Agents
+cannot choose, change or start an effect.
+
 ## 5. Export
 
 ```json
