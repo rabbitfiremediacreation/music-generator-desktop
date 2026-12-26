@@ -1,8 +1,10 @@
-#include "mac/editor_window.h"
+#include "hosting/editor_window.h"
 
 #include "hosting/problem.h"
 
 #import <AppKit/AppKit.h>
+
+#include <pluginterfaces/base/funknownimpl.h>
 
 using namespace Steinberg;
 

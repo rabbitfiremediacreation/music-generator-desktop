@@ -13,9 +13,15 @@ use vst3_host_client::{Failure, Render, Timing};
 /// An effect counts as hung after this time without a sign of life.
 pub(super) const PATIENCE: Duration = Duration::from_secs(60);
 
-/// Effects need Apple Silicon and the switch under Settings → Labs.
+/// The host exists for Macs with Apple Silicon and for Windows on x64.
+pub(super) const OFFERED: bool = cfg!(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(windows, target_arch = "x86_64")
+));
+
+/// Effects need a host for this system and the switch under Settings → Labs.
 pub(super) fn ensure_enabled(settings: &Settings) -> Result<()> {
-    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+    if !OFFERED {
         return Err(message("effect_unavailable"));
     }
     if !settings.labs_vst3 {

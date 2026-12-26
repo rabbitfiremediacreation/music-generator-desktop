@@ -1,4 +1,5 @@
 #include "effect_ids.h"
+#include "misbehave.h"
 #include "slider_view.h"
 
 #include <base/source/fstreamer.h>
@@ -8,9 +9,7 @@
 #include <public.sdk/source/vst/vstaudioeffect.h>
 
 #include <algorithm>
-#include <csignal>
 #include <limits>
-#include <unistd.h>
 #include <vector>
 
 using namespace Steinberg;
@@ -128,12 +127,8 @@ public:
     }
 };
 
-void crash(ProcessData&) { std::raise(SIGSEGV); }
-
-void hang(ProcessData&) {
-    for (;;)
-        pause();
-}
+void crash(ProcessData&) { ::crash(); }
+void hang(ProcessData&) { ::hang(); }
 
 void returnNoNumbers(ProcessData& data) {
     data.outputs[0].channelBuffers32[0][0] = std::numeric_limits<float>::quiet_NaN();

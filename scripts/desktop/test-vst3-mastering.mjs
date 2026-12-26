@@ -1,10 +1,12 @@
-// Masters songs through the real VST 3 host, from the tests of the app inside a sandboxed bundle.
-// Opens no window and plays no sound. macOS on Apple Silicon only.
+// Masters songs through the real VST 3 host, from the tests of the app. On macOS they run inside
+// a sandboxed bundle. Opens no window and plays no sound. macOS on Apple Silicon and Windows x64.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { root } from "./native-build.mjs";
-import { packTestApp, runTestApp, testPlugins } from "./vst3-test-app.mjs";
+import { platform, root } from "./native-build.mjs";
+
+const testApp = platform === "windows" ? "./vst3-test-app-windows.mjs" : "./vst3-test-app.mjs";
+const { packTestApp, runTestApp, testPlugins } = await import(testApp);
 
 const manifest = path.join(root, "src-tauri/Cargo.toml");
 const built = execFileSync("cargo", ["test", "--locked", "--lib", "--no-run", "--message-format", "json", "--manifest-path", manifest],
