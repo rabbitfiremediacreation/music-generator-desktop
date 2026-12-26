@@ -4,6 +4,7 @@ import { LabsEngineSettings } from "../../labs/LabsEngineSettings";
 import { Switch } from "../../Switch";
 import { useI18n } from "../i18n";
 import { RerecordSettings } from "./RerecordSettings";
+import { useStemVoices } from "../stems/useStemVoices";
 import type { useSettingsDraft } from "./useSettingsDraft";
 import { Vst3Settings } from "./Vst3Settings";
 
@@ -11,6 +12,7 @@ import { Vst3Settings } from "./Vst3Settings";
 export function LabsSettings({ state, platform }: { state: ReturnType<typeof useSettingsDraft>; platform: string }) {
   const { t } = useI18n();
   const { draft, change } = state;
+  const voices = useStemVoices().overview.data;
   if (!draft) return null;
   const vst3 = <Vst3Settings enabled={!!draft.labs_vst3} onChange={labs_vst3 => change({ labs_vst3 })} />;
   return <div className="settings-section">
@@ -19,6 +21,13 @@ export function LabsSettings({ state, platform }: { state: ReturnType<typeof use
       onChange={event => change({ labs_new_lyrics: event.target.checked })} />
     <p id="labsNewLyricsWarning" className="small"><strong>{t("labs_new_lyrics_warning")}</strong></p>
     <p id="labsNewLyricsHint" className="small">{t("labs_new_lyrics_hint")}</p>
+    {voices?.supported && <>
+      <Switch className="settings-toggle" name="labs_voices" label={t("labs_voices")}
+        checked={!!draft.labs_voices} aria-describedby="labsVoicesWarning labsVoicesHint"
+        onChange={event => change({ labs_voices: event.target.checked })} />
+      <p id="labsVoicesWarning" className="small"><strong>{t("labs_voices_warning")}</strong></p>
+      <p id="labsVoicesHint" className="small">{t("labs_voices_hint")}</p>
+    </>}
     <Switch className="settings-toggle" name="labs_sound_effects" label={t("labs_sound_effects")}
       checked={!!draft.labs_sound_effects} aria-describedby="labsSoundEffectsWarning labsSoundEffectsHint"
       onChange={event => change({ labs_sound_effects: event.target.checked })} />

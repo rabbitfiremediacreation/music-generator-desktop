@@ -21,6 +21,7 @@ export interface Settings {
   expert_mode: boolean;
   generate_cover_art?: boolean;
   labs_new_lyrics?: boolean;
+  labs_voices?: boolean;
   labs_older_gpus?: boolean;
   labs_flash_vulkan?: boolean;
   labs_acemusic_cpp?: boolean;
@@ -187,7 +188,7 @@ export interface SetupRequest { lm: string; xl: boolean; models_dir: string; son
 /** `file` names the current file. With several `files` it is only one of them. */
 export interface DownloadProgress { file: string; files: number; phase: "downloading" | "verifying" | "installing"; downloaded: number; total: number; bytes_per_second: number }
 
-export type SongPhase = "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
+export type SongPhase = "starting" | "loading" | "generation" | "planning" | "lm" | "synth" | "dit" | "vae" | "converting" | "saving" | "saving_midi" | "title" | "title_download" | "cover_art" | "complete";
 export type TrainingPhase = "training_prepare" | "training_cache" | "training_train";
 export interface JobProgress {
   job_id: string; sequence: number; phase: SongPhase | TrainingPhase;
@@ -384,7 +385,7 @@ export interface ModelCatalog {
   models_dir: string; busy: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_debug_tools" | "labs_sound_effects" | "labs_rerecord" | "labs_chord_sheet" | "labs_lead_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
+export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_voices" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_debug_tools" | "labs_sound_effects" | "labs_rerecord" | "labs_chord_sheet" | "labs_lead_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
 
 /** A line of sheet music. Its shapes are outlines as SVG path data with a matrix, and its lengths count in units of its width. */
 export interface Staff {

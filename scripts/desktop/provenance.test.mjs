@@ -160,6 +160,7 @@ it("requires Mimetic and the pinned audio.cpp runtime resources in Apple Silicon
     await writeFile(path.join(runtime, "model_specs/stable_audio.json"), "test resource");
     await writeFile(path.join(runtime, "model_specs/htdemucs.json"), "test resource");
     await writeFile(path.join(runtime, "model_specs/htdemucs_6stems.json"), "test resource");
+    await writeFile(path.join(runtime, "model_specs/rvc.json"), "test resource");
     await recordHashes(work, metadata);
     await assert.rejects(verifyEngine(work, macos), /Unexpected audio.cpp runtime inventory/);
 

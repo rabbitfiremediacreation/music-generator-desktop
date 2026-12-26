@@ -95,6 +95,47 @@ Die Funktion ist standardmäßig aus. Schalte sie unter **Einstellungen → Labs
 
 Die App nutzt ACE-Step 1.5 SFT oder XL SFT im Modus `cover` mit Referenzstärke 0,5 und 50 Schritten. Als Quelle dient die unbearbeitete Gesangsspur. Stammt sie aus einem Bibliothekssong, gehen dessen Tonart, Tempo und Taktart mit an das Modell. Das Backend lehnt die Generierung ab, solange der Schalter aus ist. [Anfrage](../src-tauri/src/stems/new_lyrics.rs) · [Eingabefelder](../frontend/react/stems/NewLyricsFields.tsx)
 
+## Labs: Gesang mit eigener RVC-Stimme
+
+**Experimentell. Bisher nur mit Ausschnitten von rund 15 Sekunden auf einem Mac mit Apple Silicon erprobt.** Unter Windows mit Vulkan ist die Funktion ungeprüft.
+
+Die Funktion ist standardmäßig aus. Schalte sie unter **Einstellungen → Labs** ein. Danach bietet der Mixer **Stimme ändern (Labs)** an. Beim ersten Mal lädt der Dialog 353 MiB an Basismodellen. Dann importierst du eine oder mehrere eigene Stimmen, wählst Stimme, Gesangsspur und Tonhöhe und startest. Das Ergebnis ist eine neue Spur mit dem Namen der Stimme. Das Original bleibt unverändert und wird im Mix stummgeschaltet, **Rückgängig** stellt es wieder her. Jede weitere Stimme ergibt eine weitere Spur zum Vergleichen. Projekte dürfen höchstens zehn Minuten lang sein, eine Vorschau lässt sich nicht umwandeln.
+
+### Stimmen
+
+Die App liefert keine Stimmen mit und lädt auch keine. Der Import nimmt eine fertige Stimme für RVC v1 oder v2 als `.pth` (höchstens 512 MiB) und optional ihren Index als `.index` (höchstens 1 GiB). Vor der Dateiauswahl musst du bestätigen, dass du die Stimme verwenden darfst. Das Backend lehnt den Import sonst ab. Die Kopien liegen in den App-Daten unter `stems/voices/`. **Stimme entfernen** löscht nur diese Kopien, bereits erzeugte Spuren bleiben. Mit Index mischt die Engine die gefundenen Merkmale fest zur Hälfte ein.
+
+Eine `.pth`-Datei ist ein ZIP-Archiv mit einem Python-Pickle. Python liest sie nie. Der native Leser der Engine führt keinen Code daraus aus und kennt nur fünf feste Namen, etwa `torch.FloatStorage`. Bei der Prüfung mit AddressSanitizer fielen aber drei Schwächen auf:
+
+- Er vergleicht keine Prüfsummen, beschädigte Gewichte fallen also nicht auf.
+- Eine präparierte `.pth` kann mehrere Hundert GB Speicher anfordern oder den Prozess durch tiefe Verschachtelung beenden.
+- Eine präparierte `.index` lässt ihn über das Ende seines Speichers hinaus schreiben.
+
+Deshalb prüft die App beide Dateien beim Import und vor jeder Umwandlung selbst in Rust. Bei der `.pth` prüft sie alle Prüfsummen, erlaubt nur die Befehle und Namen, die der Leser der Engine kennt, und begrenzt die Größen. Bei der `.index` rechnet sie den gesamten Aufbau mit Überlaufprüfung nach. Sehr tief verschachtelte Pickles erkennt sie nicht. Sie beenden schlimmstenfalls den Engineprozess, und die Umwandlung schlägt fehl. [Prüfung der Stimme](../src-tauri/src/stems/voice/checkpoint.rs) · [Prüfung des Index](../src-tauri/src/stems/voice/index.rs)
+
+### Basismodelle
+
+Jede Stimme braucht HuBERT für die Sprachlaute und RMVPE für die Tonhöhe. audio.cpp veröffentlicht beide nur zusammen mit vier Stimmen, deren Herkunft und Lizenz nicht belegt sind, in einem GGUF von 1,26 GB. Darin liegen die Basismodelle als zusammenhängender Block. Die App lädt per HTTP-Range nur diesen Block aus einer festen Revision und stellt ihm einen eigenen Safetensors-Kopf voran. Die fremden Stimmen erreichen den Rechner nie. Prüfsumme und Größe der fertigen Datei sind fest hinterlegt, ein abgebrochener Download läuft weiter. Sie liegt im Modellordner unter `stem-separation/rvc-base/`.
+
+Der Lader der Engine verlangt trotzdem vier mitgelieferte Stimmen. Die App füllt diese Plätze mit Verweisen auf vorhandene Modelldaten, die nie verwendet werden. Das Ergebnis war bitgleich mit dem des vollständigen Pakets. [Zusammenbau](../src-tauri/src/stems/voice/base.rs) · [Kopf erzeugen](../scripts/desktop/rvc-base-header.py)
+
+### Verarbeitung und Plattformen
+
+Die Umwandlung nutzt `audio.cpp` über Metal oder Vulkan mit der Aufgabe `vc`. Unter macOS läuft sie in der App Sandbox. Wie **KI-Spur erzeugen** belegt sie die gemeinsame Ausführungssperre, zeigt Fortschritt im Mixer und in der Aktivitätsliste und lässt sich abbrechen. Sie wartet nicht hinter anderen Aufträgen, sondern startet nur, wenn gerade nichts läuft. Die Engine liefert Mono mit der Abtastrate der Stimme, die App rechnet auf die Projektzeitbasis um.
+
+Angeboten wird die Funktion auf Macs mit Apple Silicon und unter Windows x64. Das Enginepaket muss `vc` und `model_specs/rvc.json` enthalten, sonst verweist der Dialog auf die Engine-Einstellungen. Das Linux-Paket wird ohne RVC gebaut, dort ist der Schalter ausgeblendet. Dafür müsste `rvc` in `linux_x64_vulkan.models` in `models/audio-cpp-runtime.json` stehen, das Paket neu gebaut und Linux in `supported()` sowie in der Paketprüfung `--check-conversion` freigegeben werden.
+
+### Hardwaretest
+
+Der Test wandelt eine echte Aufnahme um, bricht einen laufenden Auftrag ab und vergleicht das Original. Der Ordner enthält `rvc-base.safetensors`, `vocals.wav` (Float, 44,1 kHz, Stereo), `voice.pth` und `voice.index`. Die Ressourcen- und Supervisor-Variablen entsprechen dem Abschnitt **Prüfen**.
+
+```sh
+MUSIC_VOICE_QA=/path/to/voice-fixtures MUSIC_VOICE_QA_RESOURCES=/path/to/resources \
+  MUSIC_STEM_QA_SUPERVISOR=/path/to/music-engine-supervisor \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib \
+  converts_a_real_track -- --ignored --nocapture
+```
+
 ## Zeitbasis, Mix und Export
 
 Die Architektur verwendet einen Sample-Zähler für sämtliche Spuren. Die Quellgrenzen werden auf native Frames gerundet. Demucs resampelt den ausgewählten Bereich auf 44,1 kHz und dupliziert Mono auf zwei Kanäle. Alle Ausgaben besitzen denselben Zeitoffset, dieselbe Framezahl und Stereo. Die überlappenden Modellsegmente werden durch Demucs zusammengeführt. Der Adapter verwendet vor der Trennung gemeinsamen Mittelwert und Standardabweichung und stellt den gemeinsamen Pegelbezug anschließend wieder her. Die gespeicherten IEEE-Float-WAVs behalten Spitzen außerhalb ±1.0. Die App prüft Header, Framezahl und endliche Samples vor der Übernahme.

@@ -125,7 +125,7 @@ pub(crate) fn convert(
     Ok(peak)
 }
 
-/// Align ACE-Step's stereo PCM output to the project timeline and pad any tail with silence.
+/// Align the PCM output of an engine to the stereo project timeline and pad any tail with silence.
 pub(super) fn align_generated(
     audio: &[u8],
     to: &Path,
@@ -133,21 +133,21 @@ pub(super) fn align_generated(
     cancel: &CancellationToken,
 ) -> Result<()> {
     let (facts, start) = crate::audio_facts::pcm16_data(&mut Cursor::new(audio))?;
-    const ENGINE_RATE: u32 = 48_000;
-    if facts.sample_rate_hz != ENGINE_RATE || facts.channels != 2 {
+    if !(32_000..=48_000).contains(&facts.sample_rate_hz) || !matches!(facts.channels, 1 | 2) {
         return Err(message("stem_output_alignment"));
     }
-    let aligned =
-        (facts.frames * u64::from(RATE) + u64::from(ENGINE_RATE) / 2) / u64::from(ENGINE_RATE);
+    let engine_rate = u64::from(facts.sample_rate_hz);
+    let frame_bytes = facts.channels as usize * 2;
+    let aligned = (facts.frames * u64::from(RATE) + engine_rate / 2) / engine_rate;
     // A few latent frames may be added or dropped when the engine quantizes the duration.
     if aligned.abs_diff(project_frames) > u64::from(RATE) / 2 {
         return Err(message("stem_layer_generated_length"));
     }
-    let pcm = &audio[start as usize..][..facts.frames as usize * 4];
+    let pcm = &audio[start as usize..][..facts.frames as usize * frame_bytes];
     let mut writer = BufWriter::new(File::create(to)?);
     let format = WaveFormat::Float32;
     header(&mut writer, format, project_frames, RATE, 2)?;
-    let filter = Kernel::new(ENGINE_RATE, RATE);
+    let filter = Kernel::new(facts.sample_rate_hz, RATE);
     let mut samples = Vec::new();
     let generated_frames = aligned.min(project_frames);
     for position in (0..generated_frames).step_by(BLOCK as usize) {
@@ -155,24 +155,21 @@ pub(super) fn align_generated(
             return Err(Error::Cancelled);
         }
         let end = (position + BLOCK).min(generated_frames);
-        let first =
-            (position * u64::from(ENGINE_RATE) / u64::from(RATE)).saturating_sub(RADIUS as u64);
-        let last =
-            (end * u64::from(ENGINE_RATE) / u64::from(RATE) + RADIUS as u64 + 1).min(facts.frames);
+        let first = (position * engine_rate / u64::from(RATE)).saturating_sub(RADIUS as u64);
+        let last = (end * engine_rate / u64::from(RATE) + RADIUS as u64 + 1).min(facts.frames);
         samples.clear();
         samples.extend(
-            pcm[first as usize * 4..last as usize * 4]
-                .as_chunks::<4>()
-                .0
-                .iter()
+            pcm[first as usize * frame_bytes..last as usize * frame_bytes]
+                .chunks_exact(frame_bytes)
                 .map(|frame| {
                     let left = i16::from_le_bytes([frame[0], frame[1]]);
-                    let right = i16::from_le_bytes([frame[2], frame[3]]);
+                    let right =
+                        i16::from_le_bytes([frame[frame_bytes - 2], frame[frame_bytes - 1]]);
                     [f32::from(left) / 32768.0, f32::from(right) / 32768.0]
                 }),
         );
         for frame in position..end {
-            let time = frame * u64::from(ENGINE_RATE);
+            let time = frame * engine_rate;
             let center = time / u64::from(RATE) - first;
             let fraction = (time % u64::from(RATE)) as u32;
             for value in filter.frame(&samples, center, fraction) {
@@ -221,6 +218,33 @@ mod tests {
                 .to_string(),
             "stem_layer_generated_length"
         );
+    }
+
+    #[test]
+    fn generated_mono_fills_both_sides_at_every_voice_rate() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("layer.wav");
+        let cancel = CancellationToken::new();
+        for rate in [32_000, 40_000, 48_000] {
+            let mut input = Vec::new();
+            let frames = rate / 10;
+            header(&mut input, WaveFormat::Pcm16, frames.into(), rate, 1).unwrap();
+            for frame in 0..frames {
+                let phase = std::f64::consts::TAU * 440.0 * f64::from(frame) / f64::from(rate);
+                input.extend(((phase.sin() * 16_384.0) as i16).to_le_bytes());
+            }
+            align_generated(&input, &path, 4_410, &cancel).unwrap();
+            let mut wave = StereoWave::open(&path, 4_410).unwrap();
+            wave.seek(2_000).unwrap();
+            for frame in 2_000..2_100 {
+                let mut data = [0; 8];
+                wave.read(&mut data).unwrap();
+                let phase = std::f64::consts::TAU * 440.0 * f64::from(frame) / f64::from(RATE);
+                let expected = phase.sin() as f32 * 0.5;
+                assert_eq!(data[..4], data[4..]);
+                assert!((sample_value(&data[..4]).unwrap() - expected).abs() < 1e-3);
+            }
+        }
     }
 
     #[test]

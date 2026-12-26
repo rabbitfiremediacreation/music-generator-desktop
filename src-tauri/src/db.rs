@@ -127,6 +127,7 @@ impl Database {
                 "labs_new_lyrics",
                 values.labs_new_lyrics.map(serde_json::to_value),
             ),
+            ("labs_voices", values.labs_voices.map(serde_json::to_value)),
             (
                 "labs_older_gpus",
                 values.labs_older_gpus.map(serde_json::to_value),

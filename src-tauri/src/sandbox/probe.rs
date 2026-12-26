@@ -289,6 +289,7 @@ async fn verify_audio_cpp(resources: &Path, root: &Path) -> Result<()> {
         "htdemucs htdemucs_6stems",
     )
     .await?;
+    probe_audio_cpp(&launcher, root, "--check-conversion", "rvc").await?;
     println!(
         "App Sandbox: native audio.cpp launcher and SoXR work; unselected file access denied."
     );

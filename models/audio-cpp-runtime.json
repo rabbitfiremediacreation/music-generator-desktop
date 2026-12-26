@@ -35,6 +35,11 @@
       "path": "model_specs/htdemucs_6stems.json",
       "bytes": 2735,
       "sha256": "a364ea9b7f81d8e697f0523662c8c893eefac61e1325c75bdd4ef680c76f8d8c"
+    },
+    {
+      "path": "model_specs/rvc.json",
+      "bytes": 9292,
+      "sha256": "80835a79ad3b23681e8276d14e4c62fbb5fdc803abd687980ef8690b3afb35a6"
     }
   ]
 }

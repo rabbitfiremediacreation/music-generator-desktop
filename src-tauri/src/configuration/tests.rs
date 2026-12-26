@@ -318,6 +318,7 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
     let switches = |settings: &Settings| {
         [
             settings.labs_new_lyrics,
+            settings.labs_voices,
             settings.labs_older_gpus,
             settings.labs_training,
             settings.labs_vst3,
@@ -328,10 +329,11 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
             settings.labs_lead_sheet,
         ]
     };
-    assert_eq!(switches(&library.db.settings().unwrap()), [false; 7]);
+    assert_eq!(switches(&library.db.settings().unwrap()), [false; 8]);
     for enabled in [true, false] {
         let patch = SettingsPatch {
             labs_new_lyrics: Some(enabled),
+            labs_voices: Some(enabled),
             labs_older_gpus: Some(enabled),
             labs_training: Some(enabled),
             labs_vst3: Some(enabled),
@@ -346,8 +348,8 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
         let saved = save(library.state.clone(), patch, |_| Ok(()))
             .await
             .unwrap();
-        assert_eq!(switches(&saved), [enabled; 7]);
-        assert_eq!(switches(&library.db.settings().unwrap()), [enabled; 7]);
+        assert_eq!(switches(&saved), [enabled; 8]);
+        assert_eq!(switches(&library.db.settings().unwrap()), [enabled; 8]);
     }
 }
 

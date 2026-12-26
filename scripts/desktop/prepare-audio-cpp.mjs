@@ -71,4 +71,5 @@ export async function verifyAudioCpp(launcher) {
   await check("--version", `audio.cpp ${pin.version}`);
   await check("--check-soxr", `libsoxr-${soxrVersion}`);
   await check("--check-separation", "htdemucs htdemucs_6stems");
+  if (platform !== "linux") await check("--check-conversion", "rvc");
 }
