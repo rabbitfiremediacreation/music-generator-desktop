@@ -329,7 +329,7 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
             settings.labs_lead_sheet,
         ]
     };
-    assert_eq!(switches(&library.db.settings().unwrap()), [false; 8]);
+    assert_eq!(switches(&library.db.settings().unwrap()), [false; 10]);
     for enabled in [true, false] {
         let patch = SettingsPatch {
             labs_new_lyrics: Some(enabled),
@@ -348,8 +348,8 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
         let saved = save(library.state.clone(), patch, |_| Ok(()))
             .await
             .unwrap();
-        assert_eq!(switches(&saved), [enabled; 8]);
-        assert_eq!(switches(&library.db.settings().unwrap()), [enabled; 8]);
+        assert_eq!(switches(&saved), [enabled; 10]);
+        assert_eq!(switches(&library.db.settings().unwrap()), [enabled; 10]);
     }
 }
 
