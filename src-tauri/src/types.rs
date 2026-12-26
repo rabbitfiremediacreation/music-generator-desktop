@@ -57,6 +57,8 @@ pub struct Settings {
     pub labs_vst3: bool,
     /// Whether MCP clients may read logs and prepare problem reports.
     pub labs_debug_tools: bool,
+    /// Whether the sound effects model may create 1 to 60 seconds instead of the catalog's range.
+    pub labs_sound_effects: bool,
     /// Whether Flash songs offer a sheet with lyrics and chords.
     pub labs_chord_sheet: bool,
     pub vision_enabled: bool,
@@ -96,6 +98,7 @@ impl Default for Settings {
             labs_training: false,
             labs_vst3: false,
             labs_debug_tools: false,
+            labs_sound_effects: false,
             labs_chord_sheet: false,
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,

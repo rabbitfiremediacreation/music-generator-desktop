@@ -44,7 +44,7 @@ impl Database {
         if req.remix.is_some() && selection.provider != "ace-step" {
             return Err(message("remix_ace_required"));
         }
-        let capabilities = crate::catalog::capabilities(&selection)?;
+        let capabilities = crate::labs::sound_effects::capabilities(&self.settings()?, &selection)?;
         let caption = crate::model_conditioning::caption(req, &selection.provider);
         let model_input = crate::model_conditioning::runner_input(req, &selection, &caption);
         let duration =

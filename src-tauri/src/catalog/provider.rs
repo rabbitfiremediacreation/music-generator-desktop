@@ -89,6 +89,10 @@ pub struct GenerationCapabilities {
     /// Flash through the publisher's service, which also offers retakes and transposition.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub flash_service: bool,
+    /// Set while the Labs switch widens the sound effects model. The catalog and the pins of a song
+    /// never contain it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sound_effects: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_seed: Option<u32>,
     #[serde(default, skip_serializing_if = "OutputKind::is_audio")]
@@ -119,6 +123,7 @@ impl GenerationCapabilities {
             yue2_options: false,
             flash_options: false,
             flash_service: false,
+            sound_effects: false,
             max_seed: None,
             output_kind: OutputKind::Audio,
             bars: None,

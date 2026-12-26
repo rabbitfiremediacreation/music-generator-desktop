@@ -149,6 +149,10 @@ impl Database {
                 values.labs_debug_tools.map(serde_json::to_value),
             ),
             (
+                "labs_sound_effects",
+                values.labs_sound_effects.map(serde_json::to_value),
+            ),
+            (
                 "labs_chord_sheet",
                 values.labs_chord_sheet.map(serde_json::to_value),
             ),

@@ -27,6 +27,7 @@ export interface Settings {
   labs_training?: boolean;
   labs_vst3?: boolean;
   labs_debug_tools?: boolean;
+  labs_sound_effects?: boolean;
   labs_chord_sheet?: boolean;
   cover_art_supported?: boolean;
   cover_art_installed?: boolean;
@@ -223,6 +224,8 @@ export interface ModelAbilities {
   flash_options?: boolean;
   /** Retakes, score transposition and the live preview need the publisher's own service. */
   flash_service?: boolean;
+  /** Set while the Labs switch widens the sound effects model. */
+  sound_effects?: boolean;
   max_seed?: number;
   bars?: number[];
   output_kind?: OutputKind;
@@ -377,7 +380,7 @@ export interface ModelCatalog {
   models_dir: string; busy: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_debug_tools" | "labs_chord_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
+export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_debug_tools" | "labs_sound_effects" | "labs_chord_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
 
 /** A sheet broken into pages, with every line as parts that start at a column. */
 export interface SheetPdf { title: string; notice: TextRun[]; pages: TextRun[][][] }
