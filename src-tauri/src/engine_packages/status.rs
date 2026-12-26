@@ -84,6 +84,20 @@ pub(super) fn inventory(resources: &Path, data: &Path) -> Vec<EnginePackageStatu
     status
 }
 
+pub(super) fn installed_versions(
+    resources: &Path,
+    data: &Path,
+) -> crate::error::Result<serde_json::Value> {
+    let installed = inventory(resources, data)
+        .into_iter()
+        .filter(|status| status.installed)
+        .map(|status| {
+            let version = serde_json::to_value(status.installed_version)?;
+            Ok((status.id, version))
+        });
+    installed.collect()
+}
+
 fn bundled_status(
     resources: &Path,
     data: &Path,

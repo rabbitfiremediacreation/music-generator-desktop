@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { backend } from "../../backend";
 import { AceMusicCredits } from "../../flash/AceMusicLink";
 import type { InstalledBuild, UpdateStream } from "../../types";
+import { PROJECT_URL } from "../../project-links";
 import { useI18n } from "../i18n";
 import { updateCheckKey, updateDownloadLabel, updateStatus } from "../updates";
 import type { useSettingsDraft } from "./useSettingsDraft";
@@ -50,7 +51,7 @@ export function AboutSettings({ state, build, onError }: {
     <div className="settings-section">
       <h4>GitHub</h4>
       <p className="small">{t("github_info")}</p>
-      <button type="button" className="sek settings-link-button" onClick={() => void openUrl("https://github.com/rabbitfiremediacreation/music-generator-desktop").catch(onError)}>{t("github")}<span aria-hidden="true">↗</span></button>
+      <button type="button" className="sek settings-link-button" onClick={() => void openUrl(PROJECT_URL).catch(onError)}>{t("github")}<span aria-hidden="true">↗</span></button>
     </div>
     <AceMusicCredits />
   </>;

@@ -46,6 +46,7 @@ import "../cybertek/i18n";
 import "../models-folder-i18n";
 import "../engine-i18n";
 import "../mcp-i18n";
+import "../problem-report-i18n";
 import "../song-result-i18n";
 import "../phone-access-i18n";
 import "./menu-i18n";

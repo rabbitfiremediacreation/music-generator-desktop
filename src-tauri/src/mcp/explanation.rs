@@ -26,6 +26,8 @@ pub(super) fn explanation(error: &Error) -> String {
         "master_curve_silent" => "One of the songs is silent or too short to measure.",
         "stem_engine_missing" => "The stem separation engine is not installed. If the user agrees to the download, use set_stem_model with download_missing=true. master_song works without it when tracks=false.",
         "stem_model_missing" => "The stem separation model is not installed or not active. list_stem_models shows its state and set_stem_model sets it up. master_song works without it when tracks=false.",
+        "debug_tools_disabled" => "The debug tools are off. Only the user can turn them on, in the desktop app under Settings > Labs. To report a problem without them, the user can copy a template under Settings > Report a problem.",
+        "debug_log_unknown" => "There is no log with this name. get_debug_report lists them in logs.",
         other => other,
     }
     .into()

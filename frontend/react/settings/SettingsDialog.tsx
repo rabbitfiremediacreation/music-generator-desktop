@@ -22,6 +22,7 @@ import { LibrarySettings } from "./LibrarySettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { LabsSettings } from "./LabsSettings";
 import { AboutSettings } from "./AboutSettings";
+import { ReportSettings } from "./ReportSettings";
 import "./settings.css";
 
 export interface SettingsDialogProps {
@@ -98,7 +99,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
           <p id="settingsStatus" className="small" role="status" aria-live="polite">{status && t(status)}</p>
           {status === "settings_load_failed" && <button type="button" className="sek" onClick={() => void state.load()}>{t("settings_retry")}</button>}
           {settingsGroups.flatMap(group => group.pages).map(value => <section key={value} id={`settings-${value}`} data-settings-page={value} hidden={page !== value} aria-labelledby="settingsPageHeading">
-            {value === "phone" ? <PhoneAccessField provider={draft?.model_provider} /> : <fieldset className="settings-fields" disabled={busy || (value !== "appearance" && (loading || !draft))}>
+            {value === "phone" ? <PhoneAccessField provider={draft?.model_provider} /> : value === "report" ? <ReportSettings active={page === "report"} onError={setPathError} /> : <fieldset className="settings-fields" disabled={busy || (value !== "appearance" && (loading || !draft))}>
               {value === "general" && page === "general" && <GeneralSettings state={state} modelBusy={modelBusy} />}
               {value === "generation" && <GenerationSettings state={state} onCoverModels={() => selectPage("cover_art")} />}
               {value === "models" && <ModelsSettings state={state} active={page === "models"} manager={props.modelManager}

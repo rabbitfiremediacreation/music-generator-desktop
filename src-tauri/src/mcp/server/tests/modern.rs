@@ -142,7 +142,7 @@ async fn catalogs_carry_private_cache_hints_titles_and_skills() {
 
     let skills = client.list_skills(None).await.unwrap();
     let names: Vec<_> = skills.skills.iter().map(|s| s.name().to_owned()).collect();
-    assert_eq!(names, ["create-music", "stem-mix"]);
+    assert_eq!(names, ["create-music", "stem-mix", "report-problem"]);
     let skill = client
         .read_resource(ReadResourceRequestParams::new(&skills.skills[0].uri))
         .await
