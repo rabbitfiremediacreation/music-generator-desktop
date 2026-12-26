@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend";
 import type { Bootstrap, CudaStatus, DownloadProgress, ModelSelection } from "../../types";
 import { queryKeys } from "../data";
+import { cudaStatusQuery, supportsCuda } from "./cuda-status";
 
 /** Checks CUDA and installs its runtime on request. Only an installation changes the disk and therefore the space estimate. */
 export function useCudaSetup(hardware: Bootstrap["hardware"], starter: ModelSelection, resetFeedback: () => void) {
   const client = useQueryClient();
-  const enabled = hardware.platform === "windows" && hardware.gpu.toLowerCase().includes("nvidia") && hardware.cuda?.architecture_supported !== false;
-  const key = ["cuda", "status", hardware] as const;
-  const status = useQuery({ queryKey: key, queryFn: backend.cudaStatus, enabled, retry: false, networkMode: "always" });
+  const enabled = supportsCuda(hardware);
+  const query = cudaStatusQuery(hardware), key = query.queryKey;
+  const status = useQuery(query);
   const progress = useQuery<DownloadProgress | null>({ queryKey: ["cuda", "progress"], queryFn: async () => null, enabled: false }).data;
   const stage = useQuery<string | null>({ queryKey: ["cuda", "stage"], queryFn: async () => null, enabled: false }).data;
   const locked = useRef(false);
