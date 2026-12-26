@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "Zainstalowano model okładek",
   cover_art_cancel: "Anuluj generowanie okładki",
   settings_page_cover_art: "Okładki",
-  settings_description_cover_art: "Zarządzaj lokalnym modelem okładek i uzupełnij brakujące okładki w bibliotece.",
   cover_art_download_size: "PNG 512 × 512 · około 1 GB do pobrania",
   cover_art_failed: "Ilustracja na okładce nie została wydrukowana",
   cover_art_image: "Wygenerowana okładka",

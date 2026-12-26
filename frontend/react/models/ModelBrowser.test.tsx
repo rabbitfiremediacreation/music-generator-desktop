@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang, t } from "../../i18n.js";
 import type { ModelCatalog, ModelSelection } from "../../types";
-import { catalogFixture, catalogWithHeartMuLa } from "./model-fixtures";
+import { catalogFixture, catalogWithHeartMuLa, catalogWithStableAudio } from "./model-fixtures";
 import { standard } from "../setup/fixtures";
 import { ModelBrowser } from "./ModelBrowser";
 
@@ -12,7 +14,7 @@ beforeEach(() => setLang("en"));
 afterEach(cleanup);
 const changed = vi.fn();
 function mount(catalog: ModelCatalog = structuredClone(catalogFixture), busy = false) {
-  catalog.hardware.ram_bytes = 64 * 1024 ** 3;
+  catalog.hardware = { ...catalog.hardware, ram_bytes: 64 * 1024 ** 3 };
   changed.mockClear();
   function Harness() {
     const [draft, setDraft] = useState<ModelSelection>(standard), [compatible, setCompatible] = useState(true);
@@ -70,4 +72,44 @@ it("blocks changing a family while a download is running", () => {
   expect(button.disabled).toBe(true);
   fireEvent.click(button);
   expect(changed).not.toHaveBeenCalled();
+});
+
+it("separates the music models from the optional special models", () => {
+  mount(catalogWithStableAudio(true));
+  const music = within(screen.getByRole("list", { name: "Music models One required" }));
+  const special = within(screen.getByRole("list", { name: "Special models Optional" }));
+  expect(music.getByRole("button", { name: "Stable Audio 3 Small Music" })).toHaveAccessibleDescription("Instrumental music");
+  expect(special.getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual(["Stable Audio 3 Small SFX"]);
+  expect(special.getByRole("button")).toHaveAccessibleDescription("Sound effects");
+});
+
+it("shows what a model is for instead of variant counts outside Expert Mode", () => {
+  mount({ ...structuredClone(catalogFixture), expert_mode: false });
+  expect(screen.getByRole("button", { name: "SFT" })).toHaveAccessibleDescription("Songs with vocals · Recommended");
+  expect(screen.queryByText("Special models")).toBeNull();
+});
+
+it("keeps variant counts in Expert Mode", () => {
+  mount();
+  expect(screen.getByRole("button", { name: "SFT" })).toHaveAccessibleDescription(/5 variants · 5 installed/);
+});
+
+it("explains a recommendation and drops the reason for other models", () => {
+  mount();
+  expect(screen.getByText(/^Creates songs from lyrics .* Recommended: /)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Turbo" }));
+  expect(screen.getByText("Creates songs from lyrics and a style description, in most cases also without vocals.")).toBeVisible();
+});
+
+it("reaches special models with the keyboard without applying anything", async () => {
+  const user = userEvent.setup();
+  mount(catalogWithStableAudio(true));
+  const effects = screen.getByRole("button", { name: "Stable Audio 3 Small SFX" });
+  screen.getByRole("button", { name: "Stable Audio 3 Medium" }).focus();
+  await user.tab();
+  expect(effects).toHaveFocus();
+  expect(changed).not.toHaveBeenCalled();
+  await user.keyboard("{Enter}");
+  expect(effects).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText(/^Creates short sounds, not songs\./)).toBeVisible();
 });
