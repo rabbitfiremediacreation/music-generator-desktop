@@ -26,7 +26,7 @@ function storedScore(song: Song): string | undefined {
   return typeof score === "string" && score.trim() ? score : undefined;
 }
 
-/** The score, its target and its length, or nothing if this song has no score to pass on. */
+/** The score, its target and the length of the recording, or nothing if this song has no score to pass on. */
 export function scoreTransfer(song: Song): Transfer | undefined {
   const score = song.status === "done" ? storedScore(song) : undefined;
   if (!score) return undefined;

@@ -7,7 +7,7 @@ sidebar:
   badge: "0.6.0"
 ---
 
-<!-- For 0.6.0: belongs in flash.md as a section, after the one about working with the score. Wait for the listening test before publishing (#633). -->
+<!-- For 0.6.0: belongs in flash.md as a section, after the one about working with the score. -->
 
 **ACE Music v1 Flash** and **YuE2** can read the same score. This Labs feature records a finished song again with the other model. Turn it on under **Settings → Labs → Record songs again with the other model**. It is experimental.
 
@@ -15,7 +15,7 @@ sidebar:
 2. Click **Prepare in the form**. The app selects the other model and fills in the score, lyrics, style and length.
 3. Change what you like and start the recording yourself.
 
-**This makes a new recording, not a conversion.** Voice, sound and accompaniment are new, and the original stays unchanged. The details of the new song name its original, and the song also shows the model, license and terms behind the score.
+**This makes a new recording, not a conversion.** Voice, sound and accompaniment are new, and the original stays unchanged. A recording by Flash can be longer than the song by YuE2: YuE2 stops at the length you set, while Flash plays the whole score. The details of the new song name its original, and the song also shows the model, license and terms behind the score.
 
 ## When it does not work
 

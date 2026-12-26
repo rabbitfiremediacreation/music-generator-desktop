@@ -188,6 +188,13 @@ pub(crate) fn flash_score_parts(state: Desktop<'_>, id: String) -> Result<Vec<Pa
     Ok(Score::read(stored_score(&meta)?)?.parts())
 }
 
+/// How long a score plays at its own tempo, for songs that end before their score does.
+#[tauri::command]
+pub(crate) fn flash_score_seconds(score: String) -> Result<f64> {
+    let score = Score::read(&score)?;
+    Ok(score.seconds(score.end()))
+}
+
 /// Chords and header of a song for a sheet to play from.
 #[tauri::command]
 pub(crate) fn flash_chord_sheet(state: Desktop<'_>, id: String) -> Result<Sheet> {

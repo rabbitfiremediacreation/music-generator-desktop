@@ -9,6 +9,7 @@ import { audioTime, songLabel } from "../song-result";
 import type { ModelSelection, ReuseSong, Song } from "../types";
 import { rerecordText } from "./messages";
 import { missingStep, type Readiness } from "./readiness";
+import { useWholeScore } from "./score-length";
 import { rerecording, scoreTransfer, transferProblem, type Transfer } from "./transfer";
 import "./rerecord.css";
 
@@ -44,14 +45,16 @@ function MissingModel({ step, name, onModels, onOpenEngines }: SetupRoutes & { s
 }
 
 /** Fill the form for a recording of the same score by the other model. The user starts it there. */
-export function Rerecord({ transfer, onReuse, ...routes }: SetupRoutes & { transfer: Transfer; onReuse: ReuseSong }) {
+export function Rerecord({ transfer: recorded, onReuse, ...routes }: SetupRoutes & { transfer: Transfer; onReuse: ReuseSong }) {
   const { t, language } = useI18n(), text = rerecordText(language);
-  const { provider, name } = transfer.target;
+  const { provider, name } = recorded.target;
+  const transfer = useWholeScore(recorded);
   const settings = useQuery(settingsQuery()).data;
   const { catalog, selection, error } = useProviderModels(provider, true, [], settings);
   return <section className="rerecord" aria-label={text.action(name)}>
     <p className="small">{text.hint(name)}</p>
-    {transferProblem(transfer) ? <Problem transfer={transfer} />
+    {!transfer ? null
+      : transferProblem(transfer) ? <Problem transfer={transfer} />
       : selection ? <button type="button" className="sek" onClick={() => onReuse(rerecording(transfer, selection))}>{text.prepare}</button>
       : catalog ? <MissingModel step={missingStep(catalog, provider)} name={name} {...routes} />
       : error && <p className="setup-error" role="alert">{modelErrorText(error, t)}</p>}

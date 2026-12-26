@@ -498,10 +498,16 @@ Unter **Neue Version** füllen beide Aktionen das Formular mit Partitur, Stil, L
 | YuE2 → Flash | `result_meta.abc` | 32 KiB, 10 Minuten |
 
 - **Übernommen** werden Partitur, Liedtext, Stil und Länge. Beschreibung und Stil landen zusammen im Stil. Einstellungen, LoRAs und Seed des ersten Modells bleiben weg. Der Start bleibt beim Nutzer.
+- **Länge für Flash:** YuE2 hört an der eingestellten Länge auf, speichert aber die ganze Partitur. Deshalb gilt die Länge der Partitur, nicht die der Aufnahme. Die neue Aufnahme kann also länger sein als das Original. Kann die App die Partitur nicht lesen, nimmt sie die Länge der Aufnahme.
 - **YuE2** bekommt `cot: "full"`, also Melodie und Akkorde. Bei Instrumentals wandert die Melodie nach `Ins`, auch wenn der Partitur die Stimme `Vocal` fehlt. Akkorde bleiben erhalten, auch wenn sie in `Ins` stehen.
 - **Zu groß oder zu lang:** Die App nennt Größe oder Länge und die Grenze. Sie kürzt nichts.
 - **Modell fehlt:** Die App führt zu den Modellen oder Engines. Gibt es das Modell für diesen Computer nicht, steht das da. Die Labs-Engines für Flash zählen hier nicht als eingerichtet.
 - **Gesungene Songs von YuE2** haben bisher keine gespeicherte Partitur und deshalb keinen Knopf. Es gibt ihn für Instrumentals und für Songs mit selbst eingefügter Partitur. Songs aus mehreren Teilen bekommen ihn nicht, weil nur die Partitur des ersten Teils gespeichert ist.
+- **Hörprobe** am 26.12.2026 auf einem Mac mit Native MLX 4-bit und YuE2 Q8_0, je Richtung drei kurze Songs mit einem Seed:
+  - Die Stimme blieb in beiden Richtungen in der Oktave des Originals.
+  - Flash → YuE2 klang mit Akkorden besser als mit `cot: "melody"`. Mit Akkorden klangen alle drei Songs aus, nur mit der Melodie brach einer bei voller Lautstärke ab.
+  - YuE2 folgt der Partitur nicht immer bis zum Ende: Ein Jazz-Trio endete nach 39 statt 45 Sekunden.
+  - YuE2 → Flash brach mit der Länge der Aufnahme bei zwei von drei Songs mitten im Stück ab. Mit der Länge der Partitur klangen alle drei aus.
 - **Verknüpfung:** `params.yue2.source_song_id` nennt das Original, wie `params.flash.source_song_id`. Der Runner bekommt die Angabe nicht. Modell und Bedingungen hinter der Partitur stehen in `params.score_origin`, siehe [Songs nach einer fremden Partitur](#songs-nach-einer-fremden-partitur).
 - **Nicht geprüft:** Der Hörvergleich steht aus. Offen sind vor allem die Gesangsoktave, ein sauberes Ende und ob `full` oder `melody` besser klingt.
 

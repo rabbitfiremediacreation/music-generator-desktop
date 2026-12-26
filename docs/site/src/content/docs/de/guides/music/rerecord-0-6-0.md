@@ -7,7 +7,7 @@ sidebar:
   badge: "0.6.0"
 ---
 
-<!-- Für 0.6.0: gehört als Abschnitt in flash.md, hinter „Mit der Partitur arbeiten“. Vor der Veröffentlichung Hörvergleich abwarten (#633). -->
+<!-- Für 0.6.0: gehört als Abschnitt in flash.md, hinter „Mit der Partitur arbeiten“. -->
 
 **ACE Music v1 Flash** und **YuE2** können dieselbe Partitur lesen. Mit dieser Labs-Funktion nimmst du einen fertigen Song mit dem jeweils anderen Modell neu auf. Schalte sie unter **Einstellungen → Labs → Songs mit dem anderen Modell neu aufnehmen** ein. Sie ist experimentell.
 
@@ -15,7 +15,7 @@ sidebar:
 2. Klicke auf **Im Formular vorbereiten**. Die App wählt das andere Modell und füllt Partitur, Liedtext, Stil und Länge aus.
 3. Ändere, was du möchtest, und starte die Aufnahme selbst.
 
-**Es entsteht eine neue Aufnahme, keine Umwandlung.** Stimme, Klang und Begleitung sind neu, das Original bleibt unverändert. Der neue Song nennt in den Details sein Original und zeigt auch Modell, Lizenz und Bedingungen hinter der Partitur.
+**Es entsteht eine neue Aufnahme, keine Umwandlung.** Stimme, Klang und Begleitung sind neu, das Original bleibt unverändert. Eine Aufnahme mit Flash kann länger werden als der Song von YuE2: YuE2 hört an der eingestellten Länge auf, Flash spielt die ganze Partitur. Der neue Song nennt in den Details sein Original und zeigt auch Modell, Lizenz und Bedingungen hinter der Partitur.
 
 ## Wann es nicht geht
 

@@ -30,13 +30,14 @@ function yue2Catalog(ready: boolean, patch: Partial<typeof yue2Profile> = {}): M
 }
 
 const onReuse = vi.fn(), onModels = vi.fn(), onOpenEngines = vi.fn();
+let scoreSeconds: () => number;
 function show(song: Song, catalog: ModelCatalog, enabled = true, pane: SongPane = "rerecord") {
-  mocks.invoke.mockImplementation(async (name: string) =>
+  mocks.invoke.mockImplementation(async (name: string) => name === "flash_score_seconds" ? scoreSeconds() :
     name === "get_settings" ? { labs_rerecord: enabled } : name === "model_catalog" ? catalog : name === "get_song" ? flashSong() : null);
   return renderFlash(<SongDetails song={song} pane={pane} onPane={() => {}} onReuse={onReuse} onMaster={() => {}} change={() => {}}
     onModels={onModels} onOpenEngines={onOpenEngines} />);
 }
-beforeEach(() => { setLang("de"); vi.clearAllMocks(); });
+beforeEach(() => { setLang("de"); vi.clearAllMocks(); scoreSeconds = () => 117.7; });
 afterEach(cleanup);
 
 it("shows nothing while the feature is switched off", async () => {
@@ -60,11 +61,22 @@ it("fills the form for YuE2 only after a click and starts nothing", async () => 
   expect(mocks.invoke).not.toHaveBeenCalledWith("generate", expect.anything());
 });
 
-it("fills the form for Flash with the score of a YuE2 song", async () => {
+it.each<[string, () => number, number]>([
+  ["the length of its score", () => 117.7, 118],
+  ["the length of its recording if the score cannot be read", () => { throw new Error("flash_score_empty::"); }, 60],
+])("fills the form for Flash with the score of a YuE2 song and %s", async (_name, seconds, duration) => {
   const catalog = catalogWithFlash(null);
+  scoreSeconds = seconds;
   show(yue2Song(), { ...catalog, models: catalog.models.map(model => ({ ...model, present: true, verified: true })) });
   fireEvent.click(await screen.findByRole("button", { name: "Im Formular vorbereiten" }));
-  expect(onReuse.mock.calls[0][0].params).toMatchObject({ model_selection: { provider: "ace-music-flash" }, flash: { score, source_song_id: "song" } });
+  expect(mocks.invoke).toHaveBeenCalledWith("flash_score_seconds", { score });
+  expect(onReuse.mock.calls[0][0].params).toMatchObject({ model_selection: { provider: "ace-music-flash" }, duration, flash: { score, source_song_id: "song" } });
+});
+
+it("checks the length of the score, not of the recording, against the limit of Flash", async () => {
+  scoreSeconds = () => 601;
+  show(yue2Song(), catalogWithFlash(null));
+  expect(await screen.findByText("Der Song ist mit 10:01 zu lang für ACE Music v1 Flash. Möglich sind höchstens 10:00.")).toBeTruthy();
 });
 
 it("explains a score or a song that is too large instead of preparing it", async () => {
