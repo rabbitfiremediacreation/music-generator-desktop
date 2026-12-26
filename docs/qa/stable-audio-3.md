@@ -42,6 +42,25 @@ Cancellation was exercised for both profiles with the shared native supervisor a
 
 The official optimized MLX trial used the pinned public Apple Silicon weights and hash-checked MLX 0.32.4 dependencies. All three model files passed size and SHA-256 checks. On this host the macOS loader stalled during `import mlx.core` before Metal enumeration or inference, including in a separate import probe. Timing, memory and WAV results are therefore available for the audio.cpp path.
 
+## Small SFX lengths
+
+Small SFX has a 5–10 second range by default. The Labs switch widens it to 1–60 seconds. The Q8_0 GGUF was rendered at 8 steps and guidance 1.0 on the same Apple M5 Pro through the engine package of app version 0.5.0. The sounds were footsteps, a car horn, birds, a thunderstorm and a steam train. Every WAV had the exact requested length. [Issue #589](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/589)
+
+| Requested from the engine | Sound ends at |
+| ---: | ---: |
+| 1 s | 0.40–1.00 s |
+| 2 s | 1.20–2.00 s |
+| 3 s | 2.10–2.70 s |
+| 4 s | 3.20–4.00 s |
+| 5 s | 4.15–4.95 s |
+| 10 s | 9.10–10.00 s |
+| 30 s | 29.25–29.90 s |
+| 60 s | 59.20–60.00 s |
+
+The model falls silent up to 0.9 seconds before the requested end. For sounds below 5 seconds the app therefore requests 1 second more, keeps the beginning and fades out the last 20 ms. After this cut, no measured clip of 1, 2, 3 or 4 seconds ended in silence. A run took 1 to 4 seconds, or up to 12 seconds for the first one, with a peak process footprint of about 1.4 GiB. A waveform comparison of the 10, 30 and 60 second clips found no copied section.
+
+F16, Windows and Linux are untested at these lengths. These measurements do not judge how realistic a sound is.
+
 ## Desktop queue and library
 
 The isolated desktop app used loopback for the test client and denied external network access. Both profiles verified and activated their seven imported files. They each rendered a 12.34567 s request as 544,444 stereo PCM16 frames at 44.1 kHz on Metal. Both WAV exports matched the library audio byte for byte.

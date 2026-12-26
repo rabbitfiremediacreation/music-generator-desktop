@@ -5,7 +5,7 @@ import { profileKey } from "../../creator-models";
 import { Switch } from "../../Switch";
 import { modelProfile, profileModels } from "../../model-options";
 import type { ModelCatalog, ModelSelection } from "../../types";
-import { isOfferedProfile, needsFlashSetup } from "../../flash/profile";
+import { isOfferedProfile, needsEnginePackage, needsFlashSetup } from "../../flash/profile";
 import { useI18n } from "../i18n";
 import { ModelFamilyList, type ModelFamilyEntry } from "./ModelFamilyList";
 import "./model-browser.css";
@@ -21,7 +21,7 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
   const detailsId = useId();
   const detailsRef = useRef<HTMLDivElement>(null);
   const metadata = modelProfile(catalog, draft);
-  const legacy = catalog.ace_step_available === false ? undefined : metadata ? previousLegacy ?? catalog.model_profiles?.["ace-step"] ?? catalog.recommended_profiles.find(selection => !modelProfile(catalog, selection)) : draft;
+  const legacy = catalog.ace_step_available === false && !catalog.ace_step_package ? undefined : metadata ? previousLegacy ?? catalog.model_profiles?.["ace-step"] ?? catalog.recommended_profiles.find(selection => !modelProfile(catalog, selection)) : draft;
   const families = legacy ? modelFamilies(catalog, legacy, compatibleOnly, query, filter) : [];
   const profiles = new Map<string, NonNullable<ModelCatalog["profiles"]>[number]>();
   const installed = (catalog.profiles ?? []).filter(item => isOfferedProfile(item, catalog.hardware.platform));
@@ -60,9 +60,10 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
     ...[...profiles].map(([key, item]): ModelFamilyEntry => {
       const purpose = modelPurpose(item.selection);
       return {
-        id: key, name: item.name, purpose, selection: item.selection, experimental: item.experimental,
+        id: key, name: item.name, purpose, selection: item.selection, experimental: item.experimental, openNative: item.runtime.open_native,
         icon: "note", selected: !!metadata && key === nativeProfileFamily(metadata),
-        details: [t(modelPurposes[purpose].label), !item.available && !needsFlashSetup(item) && t("provider_unavailable_short")].filter(Boolean).join(" · "),
+        details: [t(modelPurposes[purpose].label), item.runtime.open_native && t("without_python"),
+          needsEnginePackage(item) ? t("engine_missing_short") : !item.available && !needsFlashSetup(item) && t("provider_unavailable_short")].filter(Boolean).join(" · "),
       };
     }),
   ];

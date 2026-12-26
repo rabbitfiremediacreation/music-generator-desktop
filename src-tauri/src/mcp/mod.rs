@@ -1,5 +1,6 @@
 //! Agent control shares the desktop's state, admission rules and queue worker.
 pub mod bridge;
+mod debug;
 mod elicitation;
 mod explanation;
 mod library;

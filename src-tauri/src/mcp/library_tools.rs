@@ -35,6 +35,7 @@ fn yue2_options() -> Value {
             "cfg_scale": {"anyOf": [{"const": -1}, {"type": "number", "minimum": 0, "maximum": 10}]},
             "peak_clip": {"type": "integer", "minimum": 0, "maximum": 999},
             "abc": text(16384),
+            "source_song_id": {"type": "string", "maxLength": 200, "description": "The song whose score abc holds. The new song then names the model behind that score."},
             "abc_sampling": sampling,
             "semantic_sampling": sampling,
         }

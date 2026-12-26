@@ -37,20 +37,22 @@ async fn separates_and_exports_mega53_with_overlapping_outputs() {
         std::fs::copy(fixture.join(profile.configuration.file), &configuration).unwrap();
     }
     let cancel = CancellationToken::new();
-    let resumed = std::cell::Cell::new(false);
+    // The first report announces the file, the next one comes from the transfer itself.
+    let resumed = std::cell::Cell::new(0);
     model::install(&app, &pin, &cancel, |progress| {
         if progress.phase == "downloading"
-            && progress.downloaded == profile.configuration.bytes + partial_bytes
+            && progress.file == profile.artifact.file
+            && progress.downloaded == partial_bytes
             && progress.bytes_per_second == 0
         {
-            resumed.set(true);
+            resumed.set(resumed.get() + 1);
         }
     })
     .await
     .unwrap();
     if test_resume {
         assert!(
-            resumed.get(),
+            resumed.get() > 1,
             "the transfer must resume at the saved byte offset"
         );
         eprintln!("GitHub release transfer resumed at {partial_bytes} bytes");

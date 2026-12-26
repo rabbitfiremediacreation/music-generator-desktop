@@ -60,7 +60,8 @@ pub async fn call<R: tauri::Runtime>(
         }
         name if definitions::FORWARDED.contains(&name)
             || super::library::VERSION_TOOLS.contains(&name)
-            || super::operations::stems::NAMES.contains(&name) =>
+            || super::operations::stems::NAMES.contains(&name)
+            || super::debug::NAMES.contains(&name) =>
         {
             server.dispatch_internal(name, args).await
         }

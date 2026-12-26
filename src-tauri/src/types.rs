@@ -48,6 +48,7 @@ pub struct Settings {
     pub expert_mode: bool,
     pub generate_cover_art: bool,
     pub labs_new_lyrics: bool,
+    pub labs_voices: bool,
     pub labs_older_gpus: bool,
     pub labs_flash_vulkan: bool,
     pub labs_acemusic_cpp: bool,
@@ -55,8 +56,16 @@ pub struct Settings {
     pub labs_training: bool,
     /// Whether masters may use VST 3 effects.
     pub labs_vst3: bool,
+    /// Whether MCP clients may read logs and prepare problem reports.
+    pub labs_debug_tools: bool,
+    /// Whether the sound effects model may create 1 to 60 seconds instead of the catalog's range.
+    pub labs_sound_effects: bool,
+    /// Whether a song's score may be handed to the other model that reads scores.
+    pub labs_rerecord: bool,
     /// Whether Flash songs offer a sheet with lyrics and chords.
     pub labs_chord_sheet: bool,
+    /// Whether Flash songs offer the vocal line as sheet music.
+    pub labs_lead_sheet: bool,
     pub vision_enabled: bool,
     pub cpu_iteration_behavior: CpuIterationBehavior,
     pub stem_engine: StemEngine,
@@ -88,12 +97,17 @@ impl Default for Settings {
             expert_mode: false,
             generate_cover_art: false,
             labs_new_lyrics: false,
+            labs_voices: false,
             labs_older_gpus: false,
             labs_flash_vulkan: false,
             labs_acemusic_cpp: false,
             labs_training: false,
             labs_vst3: false,
+            labs_debug_tools: false,
+            labs_sound_effects: false,
+            labs_rerecord: false,
             labs_chord_sheet: false,
+            labs_lead_sheet: false,
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
             stem_engine: StemEngine::Pytorch,

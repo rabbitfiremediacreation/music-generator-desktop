@@ -65,9 +65,11 @@ TEST("progress grows up to 1") {
     CHECK(last == 1);
 }
 
+// Only effects of the SDK that clear their memory: "mda Dynamics" and "mda Overdrive" start with
+// whatever the memory held before, so their results differ from time to time.
 TEST("the same settings give the same file") {
     const TemporaryFolder folder;
-    for (const auto* const name : {"mda Dynamics", "mda Overdrive", "mda Combo", "mda DubDelay"}) {
+    for (const auto* const name : {"mda Combo", "mda DubDelay"}) {
         const auto first = renderNoise(*openEffect("mda-vst3", name), folder, "first.wav");
         const auto second = renderNoise(*openEffect("mda-vst3", name), folder, "second.wav");
         CHECK(first == second);

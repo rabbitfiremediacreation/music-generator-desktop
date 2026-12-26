@@ -68,7 +68,7 @@ export function Yue2Fields({ options, onChange, language, embedded = false }: {
   const score = <>
     <p className="small fine">{t.seedHelp}</p>
     <label className="field"><span className="lbl">{t.score}</span>
-      <textarea rows={3} placeholder={t.auto} value={options.abc ?? ""} onChange={event => onChange({ ...options, abc: event.currentTarget.value || undefined })} />
+      <textarea rows={3} placeholder={t.auto} value={options.abc ?? ""} onChange={event => onChange({ ...options, abc: event.currentTarget.value || undefined, source_song_id: event.currentTarget.value ? options.source_song_id : undefined })} />
     </label>
   </>;
   const sampling = YUE2_SAMPLING_STAGES.map(stage => {

@@ -37,6 +37,53 @@ it("shows only the model families whose engines are installed", async () => {
   expect(dialog.queryByRole("button", { name: model.name })).toBeNull();
 });
 
+/** Answer with this catalog until an engine is installed, then with the engine in place. */
+function serveCatalog(missing: ModelCatalog, installed: ModelCatalog) {
+  let ready = false;
+  const invoke = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation(async (name, args) => {
+    if (name === "model_catalog") return structuredClone(ready ? installed : missing);
+    if (name === "engine_package_status") return [];
+    if (name === "install_engine_package") { ready = true; return undefined; }
+    return invoke(name, args);
+  });
+}
+const installs = () => ipc.invoke.mock.calls.filter(([name]) => name === "install_engine_package" || name === "use_models");
+
+it("installs the missing engine before the model with one click", async () => {
+  const models = catalogFixture.models.map(model => ({ ...model, present: false, verified: false }));
+  serveCatalog({ ...catalogFixture, models, ace_step_available: false, ace_step_package: "ace-step" }, catalogFixture);
+  mountControls();
+  const dialog = within(await open());
+  expect(await dialog.findByRole("button", { name: "SFT" })).toBeTruthy();
+  const install = await dialog.findByRole<HTMLButtonElement>("button", { name: /Herunterladen und verwenden/ });
+  await waitFor(() => expect(install.disabled).toBe(false));
+  expect(installs()).toEqual([]);
+  fireEvent.click(install);
+  await waitFor(() => expect(installs()).toEqual([
+    ["install_engine_package", { id: "ace-step" }], ["use_models", { selection: standard }],
+  ]));
+});
+
+it("installs only the engine of a model the user has to import", async () => {
+  const missing = catalogWithStableAudio(true), installed = catalogWithStableAudio(true);
+  missing.profiles = missing.profiles!.map(profile => ({
+    ...profile, available: false, engine_installed: false, engine_package: "audio-cpp", unavailable_reason: "engine_install_required",
+  }));
+  const [profile] = missing.profiles;
+  for (const catalog of [missing, installed]) catalog.hardware = { ...catalog.hardware, platform: profile.platforms[0].os, ram_bytes: 128 * 1024 ** 3 };
+  serveCatalog(missing, installed);
+  mountControls();
+  const dialog = within(await open());
+  fireEvent.click(await dialog.findByRole("button", { name: profile.name }));
+  const install = await dialog.findByRole<HTMLButtonElement>("button", { name: "Installieren" });
+  expect(dialog.getByText(/Danach kannst du die Modelldateien übernehmen/)).toBeTruthy();
+  await waitFor(() => expect(install.disabled).toBe(false));
+  fireEvent.click(install);
+  await waitFor(() => expect(dialog.queryByRole("button", { name: "Installieren" })).toBeNull());
+  expect(installs()).toEqual([["install_engine_package", { id: "audio-cpp" }]]);
+});
+
 it.each([false, true])("shows DiffRhythm terms before download (evaluation runner available: %s)", async available => {
   const catalog = catalogWithDiffRhythm2();
   const diffrhythm = catalog.profiles![0];

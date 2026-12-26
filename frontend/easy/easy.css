@@ -29,6 +29,8 @@
 }
 .easy-install p { margin: 0; }
 .easy-install progress { width: 100%; }
+.easy-cuda { border-color: var(--border); background: none; }
+.easy-cuda-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .easy-generate { width: 100%; }
 
 .easy-song-list { container: library / inline-size; }

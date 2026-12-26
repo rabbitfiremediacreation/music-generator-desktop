@@ -1,14 +1,11 @@
-import { stemRole, type StemNewLyrics, type Track } from "../../stems";
-import { trackGroup } from "../../stem-groups";
+import type { StemNewLyrics, Track } from "../../stems";
 import { VOCAL_LANGUAGES } from "../generation/form-state";
 import { useI18n } from "../i18n";
-
-const audioRole = (track: Track) => track.replacement ?? track.role;
+import { firstVocal, VocalTrackField } from "./VocalTrackField";
 
 /** Start with the first vocal track, which provides the melody. */
 export function initialNewLyrics(tracks: Track[], language: string): StemNewLyrics {
-  const source = tracks.find(track => trackGroup(track.role) === "vocals") ?? tracks[0];
-  return { source: source ? audioRole(source) : "", text: "", vocal_language: VOCAL_LANGUAGES.includes(language) ? language : "" };
+  return { source: firstVocal(tracks), text: "", vocal_language: VOCAL_LANGUAGES.includes(language) ? language : "" };
 }
 
 export function NewLyricsFields({ value, tracks, disabled, onChange }: {
@@ -17,11 +14,8 @@ export function NewLyricsFields({ value, tracks, disabled, onChange }: {
   const { t } = useI18n();
   return <>
     <p className="small" role="note"><strong>{t("labs_new_lyrics_warning")}</strong></p>
-    <label className="field">{t("stem_new_lyrics_source")}<select value={value.source} disabled={disabled}
-      onChange={event => onChange({ ...value, source: event.target.value })}>
-      {tracks.map(track => <option key={track.role} value={audioRole(track)}>
-        {track.name === track.role ? stemRole(track.role, t) : track.name}</option>)}
-    </select></label>
+    <VocalTrackField label={t("stem_new_lyrics_source")} value={value.source} tracks={tracks} disabled={disabled}
+      onChange={source => onChange({ ...value, source })} />
     <label className="field">{t("language_aria")}<select value={value.vocal_language} disabled={disabled}
       onChange={event => onChange({ ...value, vocal_language: event.target.value })}>
       <option value="">{t("vt_auto")}</option>
