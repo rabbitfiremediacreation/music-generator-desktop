@@ -16,6 +16,10 @@ A LoRA is a small add-on that steers a model towards a sound, such as a genre. F
 
 Start with a medium strength. If the song sounds distorted or ignores your description, lower it.
 
+:::caution[ACE-Step on the Mac]
+In version 0.5.0, the engine can crash on Macs with Apple silicon if you use a LoRA with ACE-Step in `Q4_K_M`, `Q5_K_M` or `Q6_K`. In the model manager, choose `Q8_0` or `BF16` under **Quantization** instead. A fix is planned for the next version.
+:::
+
 ## Which models fit?
 
 - **ACE-Step 1.5** in the studio and in Remix
