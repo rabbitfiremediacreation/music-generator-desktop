@@ -9,15 +9,14 @@
 #include <iterator>
 #include <random>
 #include <stdexcept>
-#include <unistd.h>
 
 using namespace vst3host;
 
 TemporaryFolder::TemporaryFolder() {
-    auto pattern = (std::filesystem::temp_directory_path() / "vst3-host-XXXXXX").string();
-    if (!mkdtemp(pattern.data()))
+    const auto name = "vst3-host Prüfung 東京 " + std::to_string(std::random_device()());
+    path_ = (std::filesystem::temp_directory_path() / name).string();
+    if (!std::filesystem::create_directory(path_))
         throw std::runtime_error("no temporary folder");
-    path_ = pattern;
 }
 
 TemporaryFolder::~TemporaryFolder() { std::filesystem::remove_all(path_); }
