@@ -1,0 +1,4 @@
+.chord-sheet-dialog { width: min(860px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+.chord-sheet-dialog h2 { margin: 0 0 4px; font-weight: 650; }
+.chord-sheet-text { width: 100%; height: min(60vh, 640px); margin: 10px 0 14px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow: auto; }
+.chord-sheet-dialog .submit { flex-wrap: wrap; gap: 8px; }
