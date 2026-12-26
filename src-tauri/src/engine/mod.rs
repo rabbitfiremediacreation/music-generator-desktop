@@ -144,14 +144,20 @@ async fn start_one(
         .no_proxy()
         .timeout(Duration::from_secs(2))
         .build()?;
-    let device_args = device::arguments(
-        binary,
-        std::env::consts::OS,
-        cpu,
-        settings.labs_older_gpus,
-        cancel,
-    )
-    .await?;
+    let mut switches = vec!["--max-batch".into(), "1".into()];
+    if let Some(chunk) = settings.vae_chunk {
+        switches.extend(["--vae-chunk".into(), chunk.to_string()]);
+    }
+    switches.extend(
+        device::arguments(
+            binary,
+            std::env::consts::OS,
+            cpu,
+            settings.labs_older_gpus,
+            cancel,
+        )
+        .await?,
+    );
     let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
     for _ in 0..3 {
         if tokio::time::Instant::now() >= deadline {
@@ -167,8 +173,6 @@ async fn start_one(
             port.to_string(),
             "--models".into(),
             settings.models_dir.clone(),
-            "--max-batch".into(),
-            "1".into(),
         ];
         let loras = Path::new(&settings.models_dir).join(crate::lora::MODEL_FOLDER);
         if loras
@@ -177,11 +181,9 @@ async fn start_one(
         {
             args.extend(["--adapters".into(), loras.to_string_lossy().into_owned()]);
         }
-        if let Some(chunk) = settings.vae_chunk {
-            args.extend(["--vae-chunk".into(), chunk.to_string()]);
-        }
-        args.extend(device_args.iter().cloned());
+        args.extend(switches.iter().cloned());
         let observation = BackendLog::capture(log);
+        device::log_start(log, cpu, &switches)?;
         let mut process = OwnedProcess::spawn(binary, &args, cpu, log)?;
         let url = format!("http://127.0.0.1:{port}");
         while tokio::time::Instant::now() < deadline {
