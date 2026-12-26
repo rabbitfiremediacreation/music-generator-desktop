@@ -160,6 +160,23 @@ This can soften the metallic sound, but there is no promise. The values are guid
 
 A song has only one master per quality level. If you need both versions, [export](../export/) the first one before you master again.
 
+## Your own VST3 effect (Labs)
+
+On Macs with Apple silicon, you can add one of your own VST3 effects to the master. **This is experimental:** so far it has only been tested with example plug-ins, not with any purchased one.
+
+1. Under **Settings → Labs**, turn on **VST3 effects in mastering** and save.
+2. In the **Master** window, click **Search for effects** under **VST3 effect**. The app searches the usual plug-in folders and briefly loads every VST3 plug-in.
+3. Choose an effect and click **Open window**. You hear the loudest 20 seconds in a loop and adjust the effect.
+4. Close the window and click **Master**.
+
+The effect works after the tone shaping and before loudness and limiter. The master is then always stereo, and any tail beyond the end of the song is cut off. If the plug-in is missing later or crashes, mastering stops with a message and the old master stays.
+
+You can use one effect per master, with a stereo input and a stereo output. Instruments do not work. Plug-ins the app could not load are listed under **Unusable plug-ins**. **Check again** gives one another try, for example if it is waiting for a license.
+
+:::caution
+Plug-ins are third-party code and run in a process of their own, outside the sandbox of the app. Only use plug-ins you trust.
+:::
+
 ## Compare with the original
 
 Under **Listening version** you switch between **Original** and **Master**, in the window or in the song details. The player carries on from the same position without a pause.
@@ -193,7 +210,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 ## Master with MCP
 
-An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first.
+An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first. Only you can choose a VST3 effect, in the app. A master made with MCP never has one.
 
 It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength and low-end control as well. Mention it if the song is for TikTok, so it can use the **TikTok optimization**. It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If the song already has separated tracks, it can start from the proposals of the app and change only what you want. It computes own curves from songs in your library, renames them, and deletes them once you agree. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 

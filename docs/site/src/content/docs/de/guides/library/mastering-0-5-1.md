@@ -160,6 +160,23 @@ Das kann den metallischen Klang mildern, versprechen lässt es sich nicht. Die W
 
 Ein Song hat je Qualitätsstufe nur einen Master. Brauchst du beide Fassungen, [exportiere](../export/) die erste, bevor du neu masterst.
 
+## Eigener VST3-Effekt (Labs)
+
+Auf Macs mit Apple-Chip kannst du einen eigenen VST3-Effekt in den Master einbauen. **Das ist experimentell:** Geprüft ist es bisher nur mit Beispiel-Plug-ins, noch mit keinem gekauften.
+
+1. Schalte unter **Einstellungen → Labs** die **VST3-Effekte im Mastering** ein und speichere.
+2. Klicke im Fenster **Mastern** beim **VST3-Effekt** auf **Nach Effekten suchen**. Die App durchsucht die üblichen Plug-in-Ordner und lädt dabei jedes VST3-Plug-in kurz.
+3. Wähle einen Effekt und klicke auf **Fenster öffnen**. Du hörst die lautesten 20 Sekunden in Schleife und stellst den Effekt ein.
+4. Schließe das Fenster und klicke auf **Mastern**.
+
+Der Effekt arbeitet nach der Klangformung und vor Lautheit und Limiter. Der Master ist damit immer stereo, und Nachklang über das Songende hinaus fällt weg. Fehlt das Plug-in später oder stürzt es ab, bricht das Mastering mit einer Meldung ab und der alte Master bleibt.
+
+Möglich ist ein Effekt pro Master, mit Stereo-Eingang und Stereo-Ausgang. Instrumente gehen nicht. Was die App nicht laden konnte, steht unter **Nicht nutzbare Plug-ins**. Mit **Erneut prüfen** versucht sie es noch einmal, etwa wenn das Plug-in auf eine Lizenz wartet.
+
+:::caution
+Plug-ins sind fremder Code und laufen ohne die Sandbox der App in einem eigenen Prozess. Nutze nur Plug-ins, denen du vertraust.
+:::
+
 ## Mit dem Original vergleichen
 
 Unter **Hörfassung** wechselst du zwischen **Original** und **Master**, im Fenster oder in den Songdetails. Der Player spielt ohne Pause an derselben Stelle weiter.
@@ -193,7 +210,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 ## Per MCP mastern
 
-Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig.
+Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig. Einen VST3-Effekt kannst nur du in der App wählen, ein Master per MCP entsteht immer ohne.
 
 Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso Stilstärke und Tiefbass-Kontrolle. Sag dazu, wenn der Song für TikTok ist, dann kann er die **TikTok-Optimierung** nutzen. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Liegen schon getrennte Spuren vor, kann er mit den Vorschlägen der App beginnen und nur ändern, was du möchtest. Eigene Kurven berechnet er aus Songs deiner Bibliothek, benennt sie um und löscht sie, wenn du zustimmst. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/main/docs/mcp.md#song-hochrechnen-und-mastern).
 

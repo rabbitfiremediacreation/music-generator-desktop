@@ -1,0 +1,33 @@
+---
+title: Start simple with Easy
+description: The reduced view for a quick way to your first song.
+draft: true
+sidebar:
+  order: 0
+  badge: "0.5.1"
+---
+
+**Easy** only shows what you need for a song: the form on the left, your songs on the right. The **Easy | Advanced** switch in the title bar takes you to the full interface at any time. What you have entered stays there.
+
+On a new installation, **Get started** in the setup assistant opens Easy right away. If you have used the app before, it starts in **Advanced** as usual.
+
+## Your first song
+
+1. **Model:** The largest ACE-Step model the app recommends for your computer is already selected. The first time, you download it with one click, including the matching engine. Size and license are shown beforehand.
+2. **Prompt and style:** Describe what the song is about and how it should sound.
+3. **Length:** Set how long the song will be.
+4. **Vocals:** Leave them on, or turn them off for an instrumental. With ACE-Step you can leave the **Lyrics** empty, and the model writes them in the language of the app. Other models need your own lyrics, and the form tells you so.
+5. Click **Generate**. Each click makes one song.
+
+All other values follow the recommendation for the model and computer. The app continues a cancelled download later.
+
+## Your songs
+
+You can play every song, save it in the format you want and delete it after a confirmation. Before saving, the app shows the terms of the model.
+
+## Good to know
+
+- The model you download in Easy also becomes the active model in **Advanced**.
+- For mastering, remix, the mixer and all fine-tuning, switch to **Advanced**.
+- You reach the settings through **Advanced**, and on a Mac also with <kbd>⌘</kbd> <kbd>,</kbd>.
+- Easy does not run a hardware test or download the CUDA add-on for NVIDIA cards. You find both in the **Advanced setup**.
