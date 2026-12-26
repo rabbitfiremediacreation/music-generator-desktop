@@ -5,6 +5,7 @@ use crate::{
     engine::progress::Progress,
     error::{message, Error, Result},
     mastering::{
+        effect::{ensure_usable, Insert},
         render::render,
         separation,
         store::{part, remove_file, Job},
@@ -54,6 +55,9 @@ async fn master(
     report: &impl Fn(Progress, u8),
 ) -> Result<()> {
     let job = state.db.master_job(id)?;
+    if let Some(effect) = &job.effect {
+        ensure_usable(&state.db, effect)?;
+    }
     let desk = separation::workspace(&state.db.root)?;
     let audio = local_wav(state, &job, desk.path(), cancel).await?;
     let (tracks, way) = if job.options.tracks {
@@ -75,11 +79,21 @@ async fn master(
     report(Progress::new("mastering"), start);
     let target = desk.path().join("master.wav");
     let options = job.options.for_song(&job.song);
+    let tempo = job.song.tempo();
+    let insert = job.effect.clone().map(|effect| Insert::new(effect, tempo));
     let (folder, output) = (desk.path().to_owned(), target.clone());
     let work = Work::new(cancel.clone());
     let mut progress = work.progress();
     let rendering = tokio::task::spawn_blocking(move || {
-        render(&audio, tracks.as_deref(), &folder, &output, options, &work)
+        render(
+            &audio,
+            tracks.as_deref(),
+            &folder,
+            &output,
+            options,
+            insert.as_ref(),
+            &work,
+        )
     });
     while progress.changed().await.is_ok() {
         let percent = u16::from(*progress.borrow_and_update());
@@ -130,7 +144,7 @@ async fn local_wav(
 }
 
 /// The float files in between and the result are up to this many times as large as the original.
-const WORK_COPIES: u64 = 8;
+const WORK_COPIES: u64 = 12;
 
 /// Move the master into the song folder under the name the job has reserved for it.
 async fn publish(job: &Job, master: &Path, songs: &Path) -> Result<()> {

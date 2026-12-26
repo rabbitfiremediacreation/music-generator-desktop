@@ -41,7 +41,7 @@ fn shaped_master(studio: &Studio, tracks: &std::path::Path, options: Options) ->
     let (treated, _) =
         tracks::treat(&source, &before, tracks, folder, options, &studio.work).unwrap();
     let shaped = folder.join("shaped-master.wav");
-    let stages = shaping(&before, options, true, f64::from(SONG_RATE));
+    let stages = shaping(&before, options, true, 0, f64::from(SONG_RATE));
     run(
         &treated,
         stages,

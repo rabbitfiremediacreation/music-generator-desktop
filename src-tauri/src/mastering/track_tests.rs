@@ -113,7 +113,7 @@ pub(super) fn treat_in(
     (read(&treated), tracks)
 }
 
-fn sines(seconds: f64, parts: &[(f64, f64)]) -> Block {
+pub(super) fn sines(seconds: f64, parts: &[(f64, f64)]) -> Block {
     (0..(seconds * f64::from(RATE)) as usize)
         .map(|frame| {
             let time = frame as f64 / f64::from(RATE);
@@ -502,6 +502,7 @@ fn the_master_reports_what_each_track_got() {
             studio.folder.path(),
             &target,
             options,
+            None,
             &studio.work,
         )
         .unwrap()
@@ -533,6 +534,7 @@ fn a_cancelled_preview_stops_and_a_running_one_plays_both_versions() {
         &tracks,
         &folder("heard"),
         options,
+        None,
         &studio.work,
     );
     assert_eq!(bytes.unwrap().len(), 4 + track.len() * 16);
@@ -543,6 +545,7 @@ fn a_cancelled_preview_stops_and_a_running_one_plays_both_versions() {
         &tracks,
         &folder("stopped"),
         options,
+        None,
         &Work::new(cancel),
     );
     assert!(matches!(stopped, Err(Error::Cancelled)));

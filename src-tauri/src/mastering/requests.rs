@@ -1,5 +1,8 @@
 //! What people and agents ask for around a master, with the same checks for both.
-use super::{separation, Options};
+use super::{
+    effect::{ensure_usable, Recipe},
+    separation,
+};
 use crate::{
     error::{message, Result},
     state::AppState,
@@ -8,13 +11,17 @@ use crate::{
 
 /// Queue a master for the file the song uses now. A missing separation model is reported here,
 /// because the job itself would fall back to the stereo mix.
-pub(crate) fn start(state: &AppState, song: &str, options: Options) -> Result<()> {
-    if options.tracks {
+pub(crate) fn start(state: &AppState, song: &str, recipe: impl Into<Recipe>) -> Result<()> {
+    let recipe = recipe.into();
+    if recipe.options.tracks {
         tracks::ensure_available(state)?;
+    }
+    if let Some(effect) = &recipe.effect {
+        ensure_usable(&state.db, effect)?;
     }
     state
         .runtime
-        .enqueue(|| state.db.enqueue_master(song, options))
+        .enqueue(|| state.db.enqueue_master(song, recipe))
 }
 
 pub(crate) fn cancel(state: &AppState, master: &str) -> Result<bool> {

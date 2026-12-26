@@ -1,5 +1,8 @@
 //! Masters in the library. Each belongs to one original file, so every quality level has its own.
-use super::{Options, Treatment, Way};
+use super::{
+    effect::{Effect, Recipe},
+    Options, Treatment, Way,
+};
 use crate::{
     db::{safe_song_path, Database},
     error::{message, Error, Result},
@@ -17,9 +20,10 @@ mod tests;
 
 /// The states in which the worker has or will get a master.
 const ACTIVE: &str = "('queued','separating','rendering')";
-/// One master as the interface sees it, for a query of `song_masters`.
-pub(crate) const SUMMARY: &str =
-    "json_object('id',id,'options',json(options),'status',status,'error',error,\
+/// One master as the interface and agents see it, for a query of `song_masters`. Of an effect it
+/// only holds the name, as its settings can be large.
+pub(crate) const SUMMARY: &str = "json_object('id',id,'options',json_remove(options,'$.effect'),\
+     'effect',json_extract(options,'$.effect.name'),'status',status,'error',error,\
      'finished_at',finished_at,'file',file,'result',json(result))";
 
 /// How a finished master was made. Loudness is in LUFS and missing for silence. Masters from
@@ -48,6 +52,9 @@ pub struct Outcome {
     /// The settings each separated track got, proposed or chosen. Silent tracks have none.
     #[serde(default)]
     pub treatment: Option<Treatment>,
+    /// The name of the effect it was made with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect: Option<String>,
 }
 
 /// How a master ended up against its loudness target.
@@ -67,6 +74,9 @@ pub enum Reach {
 pub struct Master {
     pub id: String,
     pub options: Options,
+    /// The name of the chosen effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect: Option<String>,
     pub status: String,
     pub error: Option<String>,
     pub finished_at: Option<String>,
@@ -110,6 +120,7 @@ pub(crate) struct Job {
     /// The name of the new master, which the current one does not use.
     pub file: String,
     pub options: Options,
+    pub effect: Option<Effect>,
 }
 
 /// The two names a master takes in turns. A crash therefore leaves nothing behind that the next
@@ -133,7 +144,8 @@ fn belongings(id: &str, file: Option<String>) -> Vec<String> {
 impl Database {
     /// Queue the active file of a finished song. The finished master stays until the new one is
     /// done. The job keeps the values of an own curve, so it no longer depends on the stored one.
-    pub(crate) fn enqueue_master(&self, song: &str, options: Options) -> Result<()> {
+    pub(crate) fn enqueue_master(&self, song: &str, recipe: impl Into<Recipe>) -> Result<()> {
+        let Recipe { options, effect } = recipe.into();
         let options = self.resolve_curve(options)?;
         if !options.valid() {
             return Err(message("stem_parameters"));
@@ -154,7 +166,7 @@ impl Database {
                 id(),
                 song.id,
                 song.file,
-                serde_json::to_string(&options)?,
+                serde_json::to_string(&Recipe { options, effect })?,
                 now()
             ],
         )?;
@@ -162,6 +174,15 @@ impl Database {
             return Err(message("master_running"));
         }
         Ok(())
+    }
+
+    /// `options` as a master of `song` would use them. Fails if they leave their limits.
+    pub(crate) fn master_options(&self, song: &str, options: Options) -> Result<Options> {
+        let options = self.resolve_curve(options)?;
+        if !options.valid() {
+            return Err(message("stem_parameters"));
+        }
+        Ok(options.for_song(&self.song(song)?))
     }
 
     /// The masters of all quality levels of a song, not only of the active one.
@@ -200,7 +221,7 @@ impl Database {
             )
             .optional()?
             .ok_or(Error::Cancelled)?;
-        let options: Options = serde_json::from_str(&options)?;
+        let Recipe { options, effect } = serde_json::from_str(&options)?;
         if !options.valid() {
             return Err(message("stem_parameters"));
         }
@@ -215,7 +236,23 @@ impl Database {
             song: self.song(&song)?,
             source: safe_song_path(Path::new(&songs), &source)?,
             options,
+            effect,
         })
+    }
+
+    /// The effect of the last run for the active quality of a song.
+    pub(crate) fn master_effect(&self, song: &str) -> Result<Option<Effect>> {
+        let effect: Option<String> = self
+            .lock()
+            .query_row(
+                "SELECT json_extract(options,'$.effect') FROM song_masters
+                 WHERE (song_id,source)=(SELECT id,file FROM songs WHERE id=?1)",
+                [song],
+                |row| row.get(0),
+            )
+            .optional()?
+            .flatten();
+        Ok(effect.as_deref().map(serde_json::from_str).transpose()?)
     }
 
     /// The tracks are ready. Fails if the run was cancelled.

@@ -8,6 +8,7 @@ pub(crate) mod commands;
 mod curve;
 mod decision;
 mod deesser;
+pub(crate) mod effect;
 mod excerpt;
 mod gain;
 mod goal;

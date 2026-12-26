@@ -1,5 +1,6 @@
 use super::*;
 use crate::{mastering::Preset, stems::jobs::Work};
+use serde_json::json;
 
 const SONG: &str = "song";
 
@@ -44,6 +45,7 @@ fn finish(root: &tempfile::TempDir, db: &Database, options: Options, file: &str)
         deepest: None,
         reach: None,
         treatment: None,
+        effect: None,
     };
     db.finish_master(&id, file, &outcome).unwrap()
 }
@@ -74,6 +76,31 @@ fn a_finished_master_is_heard_while_everything_else_keeps_the_original() {
     db.select_master(SONG, true).unwrap();
     db.export_audio(SONG, &export).unwrap();
     assert_eq!(std::fs::read(&export).unwrap(), b"one.wav");
+}
+
+#[test]
+fn a_song_names_the_effect_of_its_master_and_only_the_job_gets_the_settings() {
+    let (_root, db) = library();
+    let effect = json!({"bundle": "/a.vst3", "class_id": "AB", "name": "Tape", "vendor": "Maker", "state": "c3RhdGU="});
+    let recipe = Recipe {
+        options: Options::default(),
+        effect: Some(serde_json::from_value(effect.clone()).unwrap()),
+    };
+    db.enqueue_master(SONG, recipe.clone()).unwrap();
+    let master = json!(db.song(SONG).unwrap().master.unwrap());
+    assert_eq!(master["effect"], "Tape");
+    assert_eq!(master["options"], json!(Options::default()));
+    assert!(!json!(db.masters(SONG).unwrap())
+        .to_string()
+        .contains("a.vst3"));
+    assert_eq!(json!(db.master_effect(SONG).unwrap()), effect);
+    let Some(Work::Master(id)) = db.claim_work().unwrap() else {
+        panic!("the master was not queued");
+    };
+    assert_eq!(db.master_job(&id).unwrap().effect, recipe.effect);
+    db.fail_master(&id, &message("effect_crashed")).unwrap();
+    db.enqueue_master(SONG, Options::default()).unwrap();
+    assert_eq!(db.master_effect(SONG).unwrap(), None);
 }
 
 #[test]
@@ -121,6 +148,7 @@ fn a_cancelled_run_stores_nothing() {
         deepest: None,
         reach: None,
         treatment: None,
+        effect: None,
     };
     assert!(db.finish_master(&id, "late.wav", &outcome).is_err());
     assert!(!db.cancel_master(&id).unwrap());
@@ -314,6 +342,7 @@ fn a_master_for_another_quality_level_respects_the_choice_for_the_current_one() 
         deepest: None,
         reach: None,
         treatment: None,
+        effect: None,
     };
     std::fs::write(root.path().join("songs/one.wav"), "one").unwrap();
     db.finish_master(&id, "one.wav", &outcome).unwrap();

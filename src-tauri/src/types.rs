@@ -53,6 +53,8 @@ pub struct Settings {
     pub labs_acemusic_cpp: bool,
     /// Whether the app shows the area for training LoRAs.
     pub labs_training: bool,
+    /// Whether masters may use VST 3 effects.
+    pub labs_vst3: bool,
     pub vision_enabled: bool,
     pub cpu_iteration_behavior: CpuIterationBehavior,
     pub stem_engine: StemEngine,
@@ -88,6 +90,7 @@ impl Default for Settings {
             labs_flash_vulkan: false,
             labs_acemusic_cpp: false,
             labs_training: false,
+            labs_vst3: false,
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,
             stem_engine: StemEngine::Pytorch,
@@ -322,6 +325,26 @@ impl Song {
     /// Whether the song was requested without vocals, not merely whether they are hard to hear.
     pub fn is_instrumental(&self) -> bool {
         self.params["instrumental"] == true || self.lyrics.as_deref() == Some("[Instrumental]")
+    }
+
+    /// Where facts about the song are kept: first the finished take, then what was asked for.
+    pub fn facts(&self) -> impl Iterator<Item = &Value> {
+        self.result_meta
+            .iter()
+            .chain([&self.params, &self.params["flash"]])
+    }
+
+    /// Quarter notes per minute, if the app knows them.
+    pub fn bpm(&self) -> Option<f64> {
+        const FASTEST: f64 = 300.0;
+        self.facts()
+            .filter_map(|facts| facts["bpm"].as_f64())
+            .find(|bpm| (1.0..=FASTEST).contains(bpm))
+    }
+
+    /// The tempo for effects that follow the beat, 120 if the app does not know it.
+    pub fn tempo(&self) -> f64 {
+        self.bpm().unwrap_or(120.0)
     }
 
     /// The version people hear and export. Everything that builds on a song uses the original.

@@ -117,7 +117,7 @@ fn masters_per_style() {
                 ..Options::default()
             };
             let target = out.join(format!("{name}-{letter}-{label}.wav"));
-            render(&song, None, desk.path(), &target, options, &work()).unwrap();
+            render(&song, None, desk.path(), &target, options, None, &work()).unwrap();
         }
     }
 }
@@ -159,7 +159,7 @@ fn masters_with_an_own_curve() {
                 decibels(balance(&profile, Preset::Balanced, &goal))
             );
             let target = out.join(format!("{name}-{letter}-{label}.wav"));
-            render(&song, None, desk.path(), &target, options, &work()).unwrap();
+            render(&song, None, desk.path(), &target, options, None, &work()).unwrap();
         }
     }
 }
