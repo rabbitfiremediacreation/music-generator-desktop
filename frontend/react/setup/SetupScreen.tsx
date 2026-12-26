@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { LANGS, type Language } from "../../locales";
 import { Switch } from "../../Switch";
 import { modelErrorText } from "../../expert-mode";
+import { recommendationReason } from "../../model-guidance";
 import { pickFolder, pathErrorText } from "../../path-dialogs";
 import type { UiMode } from "../../easy/ui-mode";
 import type { Bootstrap } from "../../types";
@@ -106,7 +107,7 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
           {step === 2 && <div className="setup-models">
             <div className="setup-hardware"><HardwareCard hardware={bootstrap.hardware} policy={state.policy.data} /><CudaSetup state={state.cuda} hardware={bootstrap.hardware} policy={state.policy.data} disabled={busy} /></div>
             <div className="setup-model-options">
-              <label className="field"><span className="lbl">{t("desktop_language_model")}</span><select value={request.lm} disabled={!bootstrap.settings.expert_mode} onChange={event => setDraft(current => ({ ...current, lm: event.target.value }))}>{(bootstrap.settings.expert_mode ? ["0.6B", "1.7B", "4B"] : [request.lm]).map(size => <option key={size}>{size}</option>)}</select><span className="small">{t("desktop_recommended")}: {bootstrap.hardware.recommended_lm}</span></label>
+              <label className="field"><span className="lbl">{t("desktop_language_model")}</span><select value={request.lm} disabled={!bootstrap.settings.expert_mode} onChange={event => setDraft(current => ({ ...current, lm: event.target.value }))}>{(bootstrap.settings.expert_mode ? ["0.6B", "1.7B", "4B"] : [request.lm]).map(size => <option key={size}>{size}</option>)}</select><span className="small">{t("desktop_recommended")}: {bootstrap.hardware.recommended_lm}{!state.unsupported && `. ${recommendationReason(bootstrap.hardware, t, bytes)}`}</span></label>
               {state.canUseXl && <Switch label={t("desktop_xl")} checked={draft.xl}
                 onChange={event => setDraft(current => ({ ...current, xl: event.target.checked }))} />}
               <details className="setup-model-files"><summary>{t("setup_model_files")} · {models.length}</summary><div className="model-list">{models.map(model => <div key={model.file}>{model.file} · ~{bytes(model.estimated_bytes)}</div>)}</div></details>

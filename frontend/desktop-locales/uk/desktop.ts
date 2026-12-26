@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "Модель обкладинок установлено",
   cover_art_cancel: "Скасувати створення обкладинки",
   settings_page_cover_art: "Обкладинки",
-  settings_description_cover_art: "Керуйте локальною моделлю обкладинок і створюйте відсутні обкладинки в бібліотеці.",
   cover_art_download_size: "PNG 512 × 512 · розмір завантаження близько 1 ГБ",
   cover_art_failed: "Картина на обкладинці не може бути створена",
   cover_art_image: "Згенерована обкладинка",

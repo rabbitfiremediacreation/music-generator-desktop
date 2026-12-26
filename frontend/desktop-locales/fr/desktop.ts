@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "Modèle de pochettes installé",
   cover_art_cancel: "Annuler la génération de la pochette",
   settings_page_cover_art: "Pochettes",
-  settings_description_cover_art: "Gérez le modèle local de pochettes et générez les pochettes manquantes dans votre bibliothèque.",
   cover_art_download_size: "PNG de 512 × 512 · environ 1 Go à télécharger",
   cover_art_failed: "L’illustration de couverture ne peut pas être générée",
   cover_art_image: "Pochette générée",

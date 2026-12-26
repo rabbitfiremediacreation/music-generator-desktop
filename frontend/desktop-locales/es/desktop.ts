@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "Modelo de portadas instalado",
   cover_art_cancel: "Cancelar generación de portada",
   settings_page_cover_art: "Portadas",
-  settings_description_cover_art: "Gestiona el modelo local de portadas y genera las que faltan en tu biblioteca.",
   cover_art_download_size: "PNG de 512 × 512 · descarga de aprox. 1 GB",
   cover_art_failed: "La portada no se pudo generar",
   cover_art_image: "Portada generada",
