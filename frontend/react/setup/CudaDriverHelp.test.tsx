@@ -49,7 +49,7 @@ async function showHint(state: CudaStatus["state"], details: string | null, hard
 }
 
 async function next() {
-  const button = await screen.findByRole("button", { name: "Weiter" });
+  const button = await screen.findByRole("button", { name: /^(Weiter|Erweiterte Einrichtung)$/ });
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
 }
