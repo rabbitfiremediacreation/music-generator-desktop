@@ -107,6 +107,7 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
       labs_vst3: draft.labs_vst3,
       labs_debug_tools: draft.labs_debug_tools,
       labs_sound_effects: draft.labs_sound_effects,
+      labs_rerecord: draft.labs_rerecord,
       labs_chord_sheet: draft.labs_chord_sheet,
       stem_engine: draft.stem_engine,
       flash_dit_precision: draft.flash_dit_precision,

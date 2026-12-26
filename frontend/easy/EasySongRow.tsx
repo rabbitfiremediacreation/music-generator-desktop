@@ -16,7 +16,7 @@ import { SongNotices } from "../react/library/SongNotices";
 import { type SongExportFormat, SongUsageDialog } from "../react/library/SongUsage";
 import { usePlayer } from "../react/player";
 import { audioTime, songDuration, songLabel } from "../song-result";
-import { songOrigin } from "../song-origin";
+import { songOrigins } from "../song-origin";
 import { songUsage } from "../song-usage";
 import type { JobProgress, Song } from "../types";
 
@@ -29,7 +29,7 @@ export function EasySongRow({ song, formats, queueProgress }: { song: Song; form
   const change = useMutation({ mutationFn: (action: () => Promise<unknown>) => action(), onSuccess: () => invalidateLibrary(client) });
   const label = songLabel(song), duration = songDuration(song), midi = song.output_kind === "midi";
   const done = song.status === "done", waiting = song.status === "queued" || song.status === "running";
-  const usage = songUsage(song, language, t), origin = songOrigin(song, language, t);
+  const usage = songUsage(song, language, t), origins = songOrigins(song, language, t);
   function save(format: SongExportFormat) {
     setDialog(null);
     if (format !== "score_midi") change.mutate(() => exportSong(song, false, format));
@@ -42,7 +42,7 @@ export function EasySongRow({ song, formats, queueProgress }: { song: Song; form
     <div className="song-heading">
       <h3 className="easy-song-title" title={label}>{label}</h3>
       {done && !midi && duration ? <div className="song-summary"><span>{audioTime(duration)}</span></div> : null}
-      <SongNotices song={song} usage={usage} origin={origin} />
+      <SongNotices song={song} usage={usage} origins={origins} />
       {done && <button type="button" className="easy-terms" onClick={() => setDialog("terms")}>{t("song_usage_terms")}</button>}
     </div>
     <div className="actions">
@@ -61,6 +61,6 @@ export function EasySongRow({ song, formats, queueProgress }: { song: Song; form
       label={t("desktop_progress_generation")} remainingLabel={t("desktop_progress_remaining")}
       details={progress ? progressText(progress, t) : song.message || t("desktop_progress_generation")} />}
     {change.error && <p className="setup-error easy-song-error" role="alert">{change.error.message}</p>}
-    {done && <SongUsageDialog usage={usage} origin={origin} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
+    {done && <SongUsageDialog usage={usage} origins={origins} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
   </article>;
 }

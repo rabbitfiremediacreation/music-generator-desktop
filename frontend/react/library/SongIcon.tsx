@@ -1,5 +1,6 @@
 const paths = {
   version: "M5 8v8m0-8a3 3 0 1 1 0-6a3 3 0 1 1 0 6Zm0 8a3 3 0 1 1 0 6a3 3 0 1 1 0-6Zm3 3h4a5 5 0 0 0 5-5v-2m-4-6h8m-4-4v8",
+  rerecord: "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5",
   lyrics: "M4 5h16M4 10h12M4 15h16M4 20h8",
   score: "M9 17V5l12-2v12M9 9l12-2M9 17a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0Zm12-2a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0Z",
   chords: "M4 20h16M4 14h16M6 4v5m0 0h3m-3-3h3M14 4v5m0 0h3m-3-3h3",

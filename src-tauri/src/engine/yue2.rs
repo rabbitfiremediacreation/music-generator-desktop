@@ -85,6 +85,7 @@ impl<'a> Request<'a> {
             return Err(message("YuE2 needs a resolved language model seed"));
         }
         options.apply_legacy_defaults();
+        options.source_song_id = None;
         options.abc = options.abc.take().filter(|abc| !abc.trim().is_empty());
         if instrumental {
             options.abc = options.abc.and_then(|abc| score::instrumental_score(&abc));
@@ -413,6 +414,7 @@ mod tests {
                 "cfg_scale": 1.25,
                 "peak_clip": 30,
                 "abc": score,
+                "source_song_id": "original",
                 "abc_sampling": {"temperature": 0.5, "top_k": 12, "penalty_window": 40},
                 "semantic_sampling": {"top_p": 0.75, "repetition_penalty": 1.25, "min_tokens": 10, "max_tokens": 100}
             }

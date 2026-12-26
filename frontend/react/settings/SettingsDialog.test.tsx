@@ -12,6 +12,7 @@ import { setLang, t } from "../../i18n.js";
 import source from "../../../models/catalog.json";
 import { catalogWithFlash } from "../models/model-fixtures";
 import { setupFixture, standard } from "../setup/fixtures";
+import { rerecordTexts } from "../../rerecord/messages";
 
 const mocks = vi.hoisted(() => ({ problemReport: vi.fn(), previewModelsFolder: vi.fn(), moveModels: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
 vi.mock("../../backend", () => ({ backend: mocks }));
@@ -145,6 +146,18 @@ it.each(["macos", "windows", "linux"])("turns on longer and shorter sound effect
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button", { name: t("save") }));
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_sound_effects: true }));
+});
+
+it.each(["macos", "windows", "linux"])("turns on new recordings of a score in Labs on %s", async platform => {
+  render(view(true, undefined, undefined, platform));
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: rerecordTexts.en.labs });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(rerecordTexts.en.labs_warning)).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_rerecord: true }));
 });
 
 it.each(["windows", "linux"])("turns on support for older graphics cards in Labs on %s", async platform => {

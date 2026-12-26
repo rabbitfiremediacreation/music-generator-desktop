@@ -28,6 +28,7 @@ export interface Settings {
   labs_vst3?: boolean;
   labs_debug_tools?: boolean;
   labs_sound_effects?: boolean;
+  labs_rerecord?: boolean;
   labs_chord_sheet?: boolean;
   cover_art_supported?: boolean;
   cover_art_installed?: boolean;
@@ -58,7 +59,7 @@ export interface SongExtension {
   crossfade_ms?: number;
 }
 /** Model and recorded terms of the source recording, if it was not made with ACE-Step. Only the backend sets it. */
-export interface RemixOrigin { engine?: string; model_selection?: ModelSelection; output_usage?: unknown }
+export interface RemixOrigin { engine?: string; model_selection?: ModelSelection; output_usage?: unknown; score?: RemixOrigin }
 export interface ModelInferenceOptions {
   ace?: import("./ace-parameters").AceOptions;
   heartmula?: import("./heartmula-3b").HeartMuLa3BRequested;
@@ -94,6 +95,8 @@ export interface Yue2Options {
   cfg_scale?: number;
   peak_clip?: number;
   abc?: string;
+  /** The song whose score this recording follows. */
+  source_song_id?: string;
   abc_sampling?: Yue2Sampling;
   semantic_sampling?: Yue2Sampling;
 }
@@ -111,7 +114,7 @@ export interface Song {
   started_at?: string | null;
   status: "queued" | "running" | "done" | "error" | "cancelled"; message: string | null;
   title: string | null; caption: string; lyrics: string | null; seed: number;
-  params: Generation & { model_input?: string; lora_adapter?: LoraAdapter; generation_profile?: { provider?: string; model_revision?: string; capabilities?: Partial<ModelAbilities> } };
+  params: Generation & { model_input?: string; lora_adapter?: LoraAdapter; score_origin?: RemixOrigin; generation_profile?: { provider?: string; model_revision?: string; capabilities?: Partial<ModelAbilities> } };
   result_meta: Record<string, unknown> | null; file: string | null;
   engine?: string | null;
   output_kind?: OutputKind; audio_missing: boolean;
@@ -380,7 +383,7 @@ export interface ModelCatalog {
   models_dir: string; busy: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_debug_tools" | "labs_sound_effects" | "labs_chord_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
+export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_debug_tools" | "labs_sound_effects" | "labs_rerecord" | "labs_chord_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
 
 /** A sheet broken into pages, with every line as parts that start at a column. */
 export interface SheetPdf { title: string; notice: TextRun[]; pages: TextRun[][][] }

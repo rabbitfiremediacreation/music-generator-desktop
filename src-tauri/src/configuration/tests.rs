@@ -323,6 +323,7 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
             settings.labs_vst3,
             settings.labs_debug_tools,
             settings.labs_sound_effects,
+            settings.labs_rerecord,
             settings.labs_chord_sheet,
         ]
     };
@@ -335,6 +336,7 @@ async fn labs_features_stay_off_until_their_preference_is_saved() {
             labs_vst3: Some(enabled),
             labs_debug_tools: Some(enabled),
             labs_sound_effects: Some(enabled),
+            labs_rerecord: Some(enabled),
             labs_chord_sheet: Some(enabled),
             ..Default::default()
         };

@@ -488,6 +488,29 @@ Unter **Neue Version** füllen beide Aktionen das Formular mit Partitur, Stil, L
 - **••• → Aufnahme mit ACE-Step verlängern** setzt die Aufnahme fort, auch bei Songs der offiziellen Runtime. Flash schreibt 24 Bit, die verlängerte Version hat 16 Bit. Die App wandelt dafür eine Kopie um, mit Dither und ohne ein Sample zu verschieben. Das Original bleibt unverändert.
 - **Bedingungen der Vorlage:** Remixe und Verlängerungen mit ACE-Step nennen zusätzlich Modell, Lizenz und Bedingungen des Originals, siehe [Songs aus einer Flash-Aufnahme](#songs-aus-einer-flash-aufnahme).
 
+### Mit dem anderen Modell neu aufnehmen (Labs)
+
+**Einstellungen → Labs → Songs mit dem anderen Modell neu aufnehmen** ist ab Werk aus ([#633](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/633)). Eingeschaltet bieten Songs mit gespeicherter Partitur in ihren Details **Mit YuE2 3B neu aufnehmen** oder **Mit ACE Music v1 Flash neu aufnehmen** an. Beide Modelle lesen denselben ABC-Aufbau mit den Stimmen `Vocal` und `Ins`.
+
+| Richtung | Quelle der Partitur | Grenzen des Ziels |
+| --- | --- | --- |
+| Flash → YuE2 | `result_meta.flash.score` | 16 KiB, 6 Minuten |
+| YuE2 → Flash | `result_meta.planned_score`, sonst `result_meta.abc` | 32 KiB, 10 Minuten |
+
+- **Übernommen** werden Partitur, Liedtext, Stil und Länge. Beschreibung und Stil landen zusammen im Stil. Einstellungen, LoRAs und Seed des ersten Modells bleiben weg. Der Start bleibt beim Nutzer.
+- **Länge für Flash:** YuE2 hört an der eingestellten Länge auf, speichert aber die ganze Partitur. Deshalb gilt die Länge der Partitur, nicht die der Aufnahme. Die neue Aufnahme kann also länger sein als das Original. Kann die App die Partitur nicht lesen, nimmt sie die Länge der Aufnahme.
+- **YuE2** bekommt `cot: "full"`, also Melodie und Akkorde. Bei Instrumentals wandert die Melodie nach `Ins`, auch wenn der Partitur die Stimme `Vocal` fehlt. Akkorde bleiben erhalten, auch wenn sie in `Ins` stehen.
+- **Zu groß oder zu lang:** Die App nennt Größe oder Länge und die Grenze. Sie kürzt nichts.
+- **Modell fehlt:** Die App führt zu den Modellen oder Engines. Gibt es das Modell für diesen Computer nicht, steht das da. Die Labs-Engines für Flash zählen hier nicht als eingerichtet.
+- **Gesungene Songs von YuE2** haben den Knopf nur, wenn die App ihre geplante Partitur gespeichert hat ([#382](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/382)). Bei älteren Songs fehlt sie. Instrumentals und Songs mit selbst eingefügter Partitur haben ihn immer. Songs aus mehreren Teilen bekommen ihn nicht, weil nur die Partitur des ersten Teils gespeichert ist.
+- **Hörprobe** am 26.12.2026 auf einem Mac mit Native MLX 4-bit und YuE2 Q8_0, je Richtung drei kurze Songs mit einem Seed:
+  - Die Stimme blieb in beiden Richtungen in der Oktave des Originals.
+  - Flash → YuE2 klang mit Akkorden besser als mit `cot: "melody"`. Mit Akkorden klangen alle drei Songs aus, nur mit der Melodie brach einer bei voller Lautstärke ab.
+  - YuE2 folgt der Partitur nicht immer bis zum Ende: Ein Jazz-Trio endete nach 39 statt 45 Sekunden.
+  - YuE2 → Flash brach mit der Länge der Aufnahme bei zwei von drei Songs mitten im Stück ab. Mit der Länge der Partitur klangen alle drei aus.
+- **Verknüpfung:** `params.yue2.source_song_id` nennt das Original, wie `params.flash.source_song_id`. Der Runner bekommt die Angabe nicht. Modell und Bedingungen hinter der Partitur stehen in `params.score_origin`, siehe [Songs nach einer fremden Partitur](#songs-nach-einer-fremden-partitur).
+- **Nicht geprüft:** Der Hörvergleich steht aus. Offen sind vor allem die Gesangsoktave, ein sauberes Ende und ob `full` oder `melody` besser klingt.
+
 ### Songparts umstellen
 
 **Neue Version → Songparts umstellen** öffnet die Abschnitte der Partitur als Liste. Jeder Abschnitt lässt sich mit Knöpfen nach oben oder unten schieben, wiederholen und entfernen. **Ins Formular übernehmen** füllt das Formular wie eine [neue Fassung über die Partitur](#neue-fassungen-über-die-partitur), mit Verweis auf das Original. Gestartet wird von Hand.
@@ -634,6 +657,12 @@ Eine Verlängerung mit ACE-Step enthält die Flash-Aufnahme, ein Remix beruht au
 - **Zugeordnet** wird sie der Aufnahme, die der Auftrag verwendet. Das Backend ermittelt sie aus dem Quellsong oder aus einem vorhandenen Song mit derselben gespeicherten Aufnahme. Angaben von Clients, etwa über MCP, übernimmt es nicht.
 - **Ältere Songs** ohne diese Angabe ergänzt die App beim Lesen über `params.remix.source_song_id`, solange das Original noch in der Bibliothek ist. Danach bleibt der allgemeine Hinweis auf die verwendete Aufnahme.
 - **Importierte Aufnahmen** und ausgewählte WAV-Dateien bekommen keine Modellangabe. Das gilt auch für einen exportierten Flash-Song, den du wieder als Datei auswählst: Die App erkennt ihn nur, wenn ein vorhandener Song genau diese Datei schon verwendet.
+
+### Songs nach einer fremden Partitur
+
+Folgt ein Song der Partitur eines Songs von einem anderen Modell, zeigt er unter **Partitur** auch dessen Modell, Lizenz und Bedingungen. Das Backend speichert sie beim Einreihen in `params.score_origin`. Angaben von Clients übernimmt es nicht. Ein weiterer Song desselben Modells mit dieser Partitur erbt die Angabe, ein ACE-Step-Remix nennt sie zusätzlich zur Aufnahme. Ist das Original gelöscht, liefert ein anderer Song mit derselben Verknüpfung die Angabe.
+
+**Training:** Die Flash-Lizenz zählt Partituren zu den Ergebnissen (1.7) und lässt mit Ergebnissen nur Flash trainieren (5.3). Ein YuE2-Song nach einer Flash-Partitur darf deshalb in der App ebenfalls nur Flash trainieren.
 
 ## macOS-Release-Pakete
 

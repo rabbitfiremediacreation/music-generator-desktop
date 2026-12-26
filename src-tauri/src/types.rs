@@ -59,6 +59,8 @@ pub struct Settings {
     pub labs_debug_tools: bool,
     /// Whether the sound effects model may create 1 to 60 seconds instead of the catalog's range.
     pub labs_sound_effects: bool,
+    /// Whether a song's score may be handed to the other model that reads scores.
+    pub labs_rerecord: bool,
     /// Whether Flash songs offer a sheet with lyrics and chords.
     pub labs_chord_sheet: bool,
     pub vision_enabled: bool,
@@ -99,6 +101,7 @@ impl Default for Settings {
             labs_vst3: false,
             labs_debug_tools: false,
             labs_sound_effects: false,
+            labs_rerecord: false,
             labs_chord_sheet: false,
             vision_enabled: false,
             cpu_iteration_behavior: CpuIterationBehavior::Ask,

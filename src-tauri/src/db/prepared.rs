@@ -4,6 +4,7 @@ use crate::{
     catalog::{GenerationCapabilities, GenerationProfile, Selection},
     error::{message, Result},
     flash::{DitPrecision, DIT_PRECISION},
+    remix_origin::score,
     types::GenerateRequest,
 };
 use serde_json::{json, Value};
@@ -130,6 +131,7 @@ impl Database {
         params["model_input"] = json!(model_input);
         params["lyrics"] = json!(lyrics.as_deref().unwrap_or_default());
         req.inference_options.validate(&selection, &params)?;
+        score::store(&self.lock(), req, &selection.provider, &mut params)?;
         Ok(Prepared {
             selection,
             capabilities,

@@ -3,6 +3,7 @@ import { FlashVulkanDialog } from "../../labs/FlashVulkanDialog";
 import { LabsEngineSettings } from "../../labs/LabsEngineSettings";
 import { Switch } from "../../Switch";
 import { useI18n } from "../i18n";
+import { RerecordSettings } from "./RerecordSettings";
 import type { useSettingsDraft } from "./useSettingsDraft";
 import { Vst3Settings } from "./Vst3Settings";
 
@@ -47,6 +48,7 @@ export function LabsSettings({ state, platform }: { state: ReturnType<typeof use
       onChange={event => change({ labs_debug_tools: event.target.checked })} />
     <p id="labsDebugToolsWarning" className="small"><strong>{t("labs_debug_tools_warning")}</strong></p>
     <p id="labsDebugToolsHint" className="small">{t("labs_debug_tools_hint")}</p>
+    <RerecordSettings enabled={!!draft.labs_rerecord} onChange={labs_rerecord => change({ labs_rerecord })} />
     <LabsEngineSettings engine="labs_flash_vulkan" variant={{ language_model: "lm" }} Dialog={FlashVulkanDialog}
       enabled={!!draft.labs_flash_vulkan} onChange={labs_flash_vulkan => change({ labs_flash_vulkan })} />
     <LabsEngineSettings engine="labs_acemusic_cpp" variant={{ quantization: "Q8_0" }} Dialog={AcemusicCppDialog}

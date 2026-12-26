@@ -339,6 +339,7 @@ pub fn run() {
             flash::commands::flash_chord_sheet,
             flash::commands::flash_continuation,
             flash::commands::flash_score_parts,
+            flash::commands::flash_score_seconds,
             flash::commands::flash_arrange_score,
             labs::flash_vulkan::commands::labs_flash_vulkan_status,
             labs::flash_vulkan::commands::labs_flash_vulkan_download,

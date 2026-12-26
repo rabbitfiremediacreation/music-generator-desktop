@@ -22,6 +22,7 @@ export const flashApi = {
   selectQuality: (id: string, steps: number) => command<Song>("flash_select_quality", { id, steps }),
   sections: (id: string) => command<FlashSection[]>("flash_sections", { id }),
   continuation: (id: string) => command<FlashContinuation>("flash_continuation", { id }),
+  scoreSeconds: (score: string) => command<number>("flash_score_seconds", { score }),
   chordSheet: (id: string) => command<FlashChordSheet>("flash_chord_sheet", { id }),
   scoreParts: (id: string) => command<FlashScorePart[]>("flash_score_parts", { id }),
   arrangeScore: (id: string, order: number[]) => command<string>("flash_arrange_score", { id, order }),

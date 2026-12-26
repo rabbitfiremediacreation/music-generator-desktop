@@ -56,6 +56,12 @@ fn notes_rests_and_ties_keep_their_pitch_and_time() {
 }
 
 #[test]
+fn a_score_lasts_as_long_as_its_bars_at_its_tempo() {
+    let score = read(SCORE).unwrap();
+    assert_eq!(score.seconds(score.end()), 10.0, "five bars of two seconds");
+}
+
+#[test]
 fn sections_keep_their_bars() {
     let sections = read(SCORE).unwrap().sections;
     let bars: Vec<_> = sections
