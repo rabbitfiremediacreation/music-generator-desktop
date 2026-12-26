@@ -5,19 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.1</title>
-      <sparkle:version>850</sparkle:version>
+      <sparkle:version>865</sparkle:version>
       <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-845</h2>
+      <description><![CDATA[<h2>Changes since develop-850</h2>
 <ul>
-<li>Startassistent: NVIDIA-Treiberproblem schon auf der ersten Seite zeigen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/611">#611</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/385">#385 Windows: Unbekanntes Synthese-Backend und missverständlichen NVIDIA-Treiberhinweis untersuchen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/612">#612 Windows: NVIDIA-Karte auch ohne installierten Treiber erkennen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/613">#613 Easy: fehlende CUDA-Laufzeit unter Windows anbieten</a></li>
-<li>Doku: Warnung vor LoRA-Abstürzen auf dem Mac in 0.5.0 (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/610">#610</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598">#598 ACE-Step auf dem Mac: Absturz mit LoRA bei Q4_K_M, Q5_K_M und Q6_K</a></li>
+<li>Mehrere Songs in der Bibliothek auswählen und gemeinsam löschen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/618">#618</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/593">#593 Songs in der Bibliothek mehrfach auswählen und gemeinsam löschen</a></li>
+<li>Startschalter und Gerät von ACE-Step im Engine-Log festhalten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/617">#617</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/616">#616 ACE-Step: Startargumente protokollieren und neuere acestep.cpp-Version prüfen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/609">#609 RX 6800 XT (Vulkan): `--clamp-fp16` erzeugt degenerierte Audio-Codes und 5-Hz-Stottern, ohne den Schalter gesund</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/565">#565 Version 0.5.0 generiert bei mir nur noch Müll bei Übernahme alter Songeinstellung aus Version 0.3.0</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/656522071617157ab6c25caec1af1f800900ccb1...b26e5444b1b70ca3dcf36726467affedca69f248">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-850/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="2jSwT0V5jZxN+0qp/j9AHIayjuEQOrp/1QHOy4x8pC2sXZ6ry83TcBSsB0xgw6TYeqiSMaThipJ2Tf03Y/x8Bw==" length="55818806" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/b26e5444b1b70ca3dcf36726467affedca69f248...90e8314dcd0ae678a7b8aaa71a7de2ec146f3d96">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-865/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="2c6UjFdW4im96oD4w++r/KZsEPPMGrQIk40zmymGYfsflvuxF0YveJ8cgRR1TUQYoUMwYdQ8VfC8kgr+5sFmCg==" length="55849153" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: a7A9WkQ58/4HlJ2QABKKMzHjlcs3P+a5vobJqx/lTOTSNWP8Fr+WK2yx1giCLQwkXa7qa3b17wbpzVRCF1WoAg==
-length: 2333
+edSignature: jYXKPBZhjRQ9g4asHsG0jsHhYD1LAX3dmVY87+qRzUE4xKDWVNJ9xoTxXDTXHNNpamwRuuvYyIYRBcKa0yKUDQ==
+length: 2418
 -->
