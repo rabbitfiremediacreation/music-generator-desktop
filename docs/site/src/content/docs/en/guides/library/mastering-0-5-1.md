@@ -162,7 +162,7 @@ A song has only one master per quality level. If you need both versions, [export
 
 ## Your own VST3 effect (Labs)
 
-On Macs with Apple silicon, you can add one of your own VST3 effects to the master. **This is experimental:** so far it has only been tested with example plug-ins, not with any purchased one.
+On Macs with Apple silicon and on Windows x64, you can add one of your own VST3 effects to the master. **This is experimental:** so far it has only been tested with example plug-ins, not with any purchased one, and on Windows only in automated tests.
 
 1. Under **Settings → Labs**, turn on **VST3 effects in mastering** and save.
 2. In the **Master** window, click **Search for effects** under **VST3 effect**. The app searches the usual plug-in folders and briefly loads every VST3 plug-in.
@@ -174,7 +174,7 @@ The effect works after the tone shaping and before loudness and limiter. The mas
 You can use one effect per master, with a stereo input and a stereo output. Instruments do not work. Plug-ins the app could not load are listed under **Unusable plug-ins**. **Check again** gives one another try, for example if it is waiting for a license.
 
 :::caution
-Plug-ins are third-party code and run in a process of their own, outside the sandbox of the app. Only use plug-ins you trust.
+Plug-ins are third-party code and run in a process of their own, without a sandbox. Only use plug-ins you trust.
 :::
 
 ## Compare with the original

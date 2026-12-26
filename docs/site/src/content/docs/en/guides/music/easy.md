@@ -30,4 +30,6 @@ You can play every song, save it in the format you want and delete it after a co
 - The model you download in Easy also becomes the active model in **Advanced**.
 - For mastering, remix, the mixer and all fine-tuning, switch to **Advanced**.
 - You reach the settings through **Advanced**, and on a Mac also with <kbd>⌘</kbd> <kbd>,</kbd>.
-- Easy does not run a hardware test or download the CUDA add-on for NVIDIA cards. You find both in the **Advanced setup**.
+- If the app finds a problem with the NVIDIA driver on Windows, the first page already says so. **Get started** still works.
+- If the CUDA runtime for your NVIDIA card is missing on Windows, Easy downloads it together with the ACE-Step model. That is about 384 MiB directly from NVIDIA. **Skip** continues without it. If the model is already there, Easy offers the download as a hint.
+- Easy does not run a hardware test. You find it in the **Advanced setup**.

@@ -30,4 +30,6 @@ Du kannst jeden Song abspielen, in deinem Wunschformat speichern und nach einer 
 - Das in Easy geladene Modell wird auch in **Advanced** zum aktiven Modell.
 - Für Mastering, Remix, Mixer und alle Feineinstellungen wechselst du zu **Advanced**.
 - Die Einstellungen erreichst du über **Advanced**, auf dem Mac auch mit <kbd>⌘</kbd> <kbd>,</kbd>.
-- Easy macht keinen Hardwaretest und lädt das CUDA-Zusatzpaket für NVIDIA-Karten nicht. Beides findest du in der **Erweiterten Einrichtung**.
+- Findet die App unter Windows ein Problem mit dem NVIDIA-Treiber, steht der Hinweis schon auf der ersten Seite. **Los geht’s** funktioniert trotzdem.
+- Fehlt unter Windows die CUDA-Laufzeit für deine NVIDIA-Karte, lädt Easy sie mit dem ACE-Step-Modell gleich mit. Das sind rund 384 MiB direkt von NVIDIA. Mit **Überspringen** geht es ohne sie weiter. Ist das Modell schon da, bietet Easy den Download als Hinweis an.
+- Easy macht keinen Hardwaretest. Du findest ihn in der **Erweiterten Einrichtung**.

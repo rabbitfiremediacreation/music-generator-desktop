@@ -162,7 +162,7 @@ Ein Song hat je Qualitätsstufe nur einen Master. Brauchst du beide Fassungen, [
 
 ## Eigener VST3-Effekt (Labs)
 
-Auf Macs mit Apple-Chip kannst du einen eigenen VST3-Effekt in den Master einbauen. **Das ist experimentell:** Geprüft ist es bisher nur mit Beispiel-Plug-ins, noch mit keinem gekauften.
+Auf Macs mit Apple-Chip und unter Windows x64 kannst du einen eigenen VST3-Effekt in den Master einbauen. **Das ist experimentell:** Geprüft ist es bisher nur mit Beispiel-Plug-ins, noch mit keinem gekauften, und unter Windows nur in automatischen Tests.
 
 1. Schalte unter **Einstellungen → Labs** die **VST3-Effekte im Mastering** ein und speichere.
 2. Klicke im Fenster **Mastern** beim **VST3-Effekt** auf **Nach Effekten suchen**. Die App durchsucht die üblichen Plug-in-Ordner und lädt dabei jedes VST3-Plug-in kurz.
@@ -174,7 +174,7 @@ Der Effekt arbeitet nach der Klangformung und vor Lautheit und Limiter. Der Mast
 Möglich ist ein Effekt pro Master, mit Stereo-Eingang und Stereo-Ausgang. Instrumente gehen nicht. Was die App nicht laden konnte, steht unter **Nicht nutzbare Plug-ins**. Mit **Erneut prüfen** versucht sie es noch einmal, etwa wenn das Plug-in auf eine Lizenz wartet.
 
 :::caution
-Plug-ins sind fremder Code und laufen ohne die Sandbox der App in einem eigenen Prozess. Nutze nur Plug-ins, denen du vertraust.
+Plug-ins sind fremder Code und laufen ohne Sandbox in einem eigenen Prozess. Nutze nur Plug-ins, denen du vertraust.
 :::
 
 ## Mit dem Original vergleichen
