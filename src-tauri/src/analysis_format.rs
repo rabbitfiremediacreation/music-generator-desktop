@@ -1,7 +1,4 @@
-use crate::{
-    audio_import::AUDIO_EXTENSIONS,
-    error::{message, Result},
-};
+use crate::error::{message, Result};
 use std::path::Path;
 
 mod transcode;
@@ -10,9 +7,14 @@ mod transcode;
 /// passes everything else to minimp3.
 const ENGINE_EXTENSIONS: &[&str] = &["wav", "mp3"];
 
+/// The formats of the audio analysis. AIFF is missing in `AUDIO_EXTENSIONS` because that list
+/// also opens the stem separation, which hands the original file to its own decoder.
+pub(crate) const ANALYSIS_EXTENSIONS: &[&str] =
+    &["wav", "mp3", "flac", "m4a", "ogg", "aif", "aiff"];
+
 /// Reject other file types by name before an analysis starts.
 pub(crate) fn ensure_supported(filename: &str) -> Result<()> {
-    if has_extension(filename, AUDIO_EXTENSIONS) {
+    if has_extension(filename, ANALYSIS_EXTENSIONS) {
         Ok(())
     } else {
         Err(message("audio_analysis_type"))
@@ -61,11 +63,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn accepts_the_audio_formats_of_the_studio_by_name() {
-        for name in ["idea.wav", "IDEA.MP3", "雨.flac", "memo.m4a", "loop.ogg"] {
+    fn accepts_the_analysis_formats_by_name() {
+        for name in [
+            "idea.wav", "IDEA.MP3", "雨.flac", "memo.m4a", "loop.ogg", "mix.aif", "Mix.AIFF",
+        ] {
             assert!(ensure_supported(name).is_ok(), "{name}");
         }
-        for name in ["idea.aiff", "voice.opus", "notes.txt", "wav"] {
+        for name in ["voice.opus", "notes.txt", "wav", "aiff"] {
             assert_eq!(
                 ensure_supported(name).unwrap_err().to_string(),
                 "audio_analysis_type",

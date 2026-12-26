@@ -1,5 +1,10 @@
 use crate::error::{message, Result};
-use crate::{catalog::Selection, commands::analyze_audio, state::AppState};
+use crate::{
+    analysis_format::{ensure_supported, ANALYSIS_EXTENSIONS},
+    catalog::Selection,
+    commands::analyze_audio,
+    state::AppState,
+};
 use serde_json::Value;
 use std::{io::Read, path::Path, sync::Arc};
 use tauri::{ipc::Channel, Manager, State};
@@ -29,6 +34,17 @@ pub(crate) fn read_selection_with_limit(path: &Path, max_bytes: usize) -> Result
     if !AUDIO_EXTENSIONS.contains(&extension.as_str()) {
         return Err(message("audio_type"));
     }
+    read_bounded(path, max_bytes)
+}
+
+/// Read a file for the audio analysis, which accepts more formats than the other imports.
+pub(crate) fn read_analysis_selection(path: &Path) -> Result<AudioSelection> {
+    ensure_supported(&path.to_string_lossy())?;
+    read_bounded(path, MAX_AUDIO_BYTES)
+}
+
+/// Read a regular file of at most `max_bytes`, whatever its type.
+fn read_bounded(path: &Path, max_bytes: usize) -> Result<AudioSelection> {
     if !std::fs::metadata(path)
         .map_err(|_| message("audio_read"))?
         .is_file()
@@ -127,7 +143,7 @@ pub async fn pick_and_analyze_audio(
             .file()
             .set_directory(directory)
             .set_title(title)
-            .add_filter(filter_name, AUDIO_EXTENSIONS);
+            .add_filter(filter_name, ANALYSIS_EXTENSIONS);
         if let Some(window) = app.get_webview_window("main") {
             dialog = dialog.set_parent(&window);
         }
@@ -138,7 +154,7 @@ pub async fn pick_and_analyze_audio(
         if !permission.allows(&app, &path)? {
             return Ok(None);
         }
-        read_selection(&path).map(Some)
+        read_analysis_selection(&path).map(Some)
     })
     .await
     .map_err(|_| message("dialog_failed"))??;
@@ -187,6 +203,23 @@ mod tests {
                 .unwrap_err()
                 .to_string(),
             "audio_read"
+        );
+    }
+
+    #[test]
+    fn only_the_analysis_reads_aiff_files() {
+        let root = tempfile::tempdir().unwrap();
+        for name in ["mix.aif", "Mix.AIFF"] {
+            let path = root.path().join(name);
+            std::fs::write(&path, b"FORM").unwrap();
+            assert_eq!(read_analysis_selection(&path).unwrap().data, b"FORM");
+            assert_eq!(read_selection(&path).unwrap_err().to_string(), "audio_type");
+        }
+        assert_eq!(
+            read_analysis_selection(&root.path().join("voice.opus"))
+                .unwrap_err()
+                .to_string(),
+            "audio_analysis_type"
         );
     }
 
