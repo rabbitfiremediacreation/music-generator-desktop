@@ -61,6 +61,12 @@ export function installBrowserPreview() {
     return song;
   }
 
+  function getDeletable(id: unknown) {
+    const song = getSong(id);
+    if (song.renditions?.some(item => item.status === "running") || isMastering(song)) throw new Error("Cancel the song before deleting it");
+    return song;
+  }
+
   function replaceSong(song: Song) {
     songs[songs.findIndex(item => item.id === song.id)] = song;
     return song;
@@ -130,6 +136,9 @@ export function installBrowserPreview() {
         return { songs: matching.slice(offset, offset + Number(args.limit)), total: matching.length };
       }
       case "get_song": return getSong(args.id);
+      case "delete_song":
+        songs.splice(songs.indexOf(getDeletable(args.id)), 1);
+        return undefined;
       case "read_song_audio": return previewAudio(songDuration(getSong(args.id)) ?? 0);
       case "export_file": return false;
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };

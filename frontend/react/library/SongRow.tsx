@@ -35,6 +35,8 @@ import { SongActionMenu } from "./SongActionMenu";
 import { SongDetails, type SongPane } from "./SongDetails";
 import { SongIcon } from "./SongIcon";
 import { SongNotices } from "./SongNotices";
+import { SongCheckbox } from "./picking/SongCheckbox";
+import type { SongPick } from "./picking/useSongPicker";
 import { type SongExportFormat, SongUsageDialog } from "./SongUsage";
 import "./song-row.css";
 
@@ -42,10 +44,10 @@ interface Props {
   song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: ReuseSong; onRemix?: OpenRemix;
   armed: boolean; onArm: () => boolean; onDisarm: () => void; onError: (error: unknown) => void; newGroup: boolean; exportFormats: AudioFormat[];
   queueProgress?: JobProgress | null; onStems?: (request: StemStudioRequest) => void; coverModel?: CoverModel; onSeparationModels?: () => void;
-  onOpenEngines?: () => void;
+  onOpenEngines?: () => void; pick?: SongPick;
 }
 
-export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels, onOpenEngines }: Props) {
+export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels, onOpenEngines, pick }: Props) {
   const { t, language } = useI18n(), client = useQueryClient(), player = usePlayer(), admission = useGenerationAdmission();
   const publicDisclosureId = useId(), panelId = useId();
   const expanded = player.selectedSongId === song.id;
@@ -126,11 +128,12 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
     data-flash={flash && song.status === "done" || undefined} aria-label={label}
     onClick={event => {
       const target = event.target;
-      if (target instanceof Element && event.currentTarget.contains(target) && !target.closest("button,input,a,select,dialog,.song-panel")) toggleDetails();
+      if (target instanceof Element && event.currentTarget.contains(target) && !target.closest("button,input,label,a,select,dialog,.song-panel")) (pick ? pick.onPick : toggleDetails)?.();
     }}
     draggable={folders.length > 0 && !editing && dragAllowed}
     onMouseDown={event => setDragAllowed(!(event.target as Element).closest("button,input,a,.song-panel,dialog"))}
     onDragStart={event => { if (!dragAllowed) { event.preventDefault(); return; } event.dataTransfer.setData("text/song", song.id); event.dataTransfer.effectAllowed = "move"; }}>
+    {pick && <SongCheckbox label={label} pick={pick} />}
     <SongArtwork song={song} playing={current && player.playing} onPlay={() => { player.selectSong(song.id); player.play(song); }} />
     <div className="song-heading">
       {editing ? <input ref={edit} className="t-edit" aria-label={t("title")} value={title} onChange={event => setTitle(event.target.value)} onBlur={commit}

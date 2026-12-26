@@ -52,7 +52,7 @@ pub(super) fn analyze<R: tauri::Runtime>(
         let _operation = operation;
         progress.progress(json!({"phase":"reading"}));
         let (data, filename) = tauri::async_runtime::spawn_blocking(move || {
-            let audio = crate::audio_import::read_selection(&path)?;
+            let audio = crate::audio_import::read_analysis_selection(&path)?;
             crate::analysis_format::engine_input(audio.data, audio.name)
         })
         .await
