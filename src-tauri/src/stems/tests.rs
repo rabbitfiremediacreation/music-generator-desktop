@@ -13,9 +13,9 @@ mod export_names;
 mod mcp_client;
 #[cfg(unix)]
 mod mega53;
-mod project_management;
+pub(super) mod project_management;
 
-fn state(root: &Path, resources: PathBuf) -> AppState {
+pub(super) fn state(root: &Path, resources: PathBuf) -> AppState {
     let db = Database::open(root).unwrap();
     let settings = crate::types::Settings {
         setup_complete: true,

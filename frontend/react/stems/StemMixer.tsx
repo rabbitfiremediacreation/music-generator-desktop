@@ -3,12 +3,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { audibleTracks, defaultMix, defaultTrack, hasStemSolo, isMega53Aggregate, stemApi, stemError, upgradeMix, type MixVersion, type StemGroupSettings, type StemJob, type StemLayer, type StemMix, type StemProject, type StemSource, type Track } from "../../stems";
 import { defaultFxReturns, fxSlots, initialFxReturns, mapFxSlots, returnEnabled, returnSoloActive, type FxReturn, type FxSlot } from "../../stem-returns";
 import { useI18n } from "../i18n";
+import { settingsQuery } from "../data";
 import { StemChannel } from "./StemChannel";
 import { MixerMaster } from "./MixerMaster";
 import { MixerEffectReturn } from "./MixerEffectReturn";
 import { MixerTransportPanel } from "./MixerTransport";
 import { LiveEqDialog } from "./LiveEqDialog";
 import { GenerateStemTrack } from "./GenerateStemTrack";
+import { VoiceConversion } from "./VoiceConversion";
+import { useStemVoices } from "./useStemVoices";
 import { StemGenerationStatus } from "./StemGenerationStatus";
 import { SpectralRepair } from "./SpectralRepair";
 import type { RepairTool } from "./repair-tools";
@@ -96,7 +99,10 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [changingVoice, setChangingVoice] = useState(false);
   const generation = useStemGeneration(editableProject ? job?.id : undefined);
+  const labsVoices = useQuery({ ...settingsQuery(), enabled: editableProject }).data?.labs_voices === true;
+  const voicesSupported = useStemVoices(editableProject && labsVoices).overview.data?.supported === true;
   const returnToShow = useRef<FxSlot>(undefined);
   const [repairing, setRepairing] = useState<{ track: Track; tool: RepairTool; name: string; frame: number }>();
   const { mix, gesture, edit } = history;
@@ -383,6 +389,9 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
       {editableProject && !generation.running && <button type="button" className="sek mini"
         disabled={importing || merge.busy || generation.occupied || mix.tracks.length >= trackLimit}
         onClick={() => { gesture.end(); setGenerating(true); }}>{t("stem_layer_generate")}</button>}
+      {labsVoices && voicesSupported && !generation.running && <button type="button" className="sek mini"
+        disabled={importing || merge.busy || generation.occupied || !mix.tracks.length || mix.tracks.length >= trackLimit}
+        onClick={() => { gesture.end(); setChangingVoice(true); }}>{t("stem_voice_change")}</button>}
       {generation.running && !generating && <div className="mixer-layer-generation">
         <StemGenerationStatus job={generation.running} />
         <button type="button" className="sek mini" disabled={generation.running.cancelling || !generation.running.progress}
@@ -435,6 +444,7 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
       </div>
     </div>
     {job && generating && <GenerateStemTrack mix={mix} generation={generation} onClose={closeGeneration} onManage={onOpenModels} onOpenEngines={onOpenEngines} />}
+    {changingVoice && <VoiceConversion tracks={mix.tracks} generation={generation} onClose={() => setChangingVoice(false)} onOpenEngines={onOpenEngines} />}
     {repairing?.tool === "dynamic_eq" && editedTrack && <LiveEqDialog id={job?.id} role={editedTrack.replacement ?? editedTrack.role}
       name={repairing.name} frame={repairing.frame} frames={project.frames} rate={project.rate}
       transport={transport} gesture={gesture} settings={editedTrack.dynamic_eq} onEdit={update => edit(current => ({

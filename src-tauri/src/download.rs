@@ -166,9 +166,62 @@ pub async fn download_pinned_model(
     .await
 }
 
+/// One byte range of a larger remote file, stored behind a prefix that the app supplies.
+pub(crate) struct Excerpt<'a> {
+    pub prefix: &'a [u8],
+    pub first: u64,
+}
+
+impl Excerpt<'_> {
+    /// Remote position of the byte at `offset` in the local file.
+    fn position(&self, offset: u64) -> u64 {
+        self.first + offset - self.prefix.len() as u64
+    }
+}
+
+struct Remote<'a, R> {
+    request: R,
+    pinned_bytes: Option<u64>,
+    excerpt: Option<Excerpt<'a>>,
+}
+
 pub(crate) async fn fetch(
     request: impl FnOnce() -> Result<RequestBuilder>,
     pinned_bytes: Option<u64>,
+    root: &Path,
+    model: &Model,
+    verifier: &mut ModelVerifier,
+    cancel: &CancellationToken,
+    progress: impl Fn(DownloadProgress),
+) -> Result<PathBuf> {
+    let remote = Remote {
+        request,
+        pinned_bytes,
+        excerpt: None,
+    };
+    transfer(remote, root, model, verifier, cancel, progress).await
+}
+
+/// Download only the excerpt. Size and checksum of `model` describe the finished local file.
+pub(crate) async fn fetch_excerpt(
+    request: impl FnOnce() -> Result<RequestBuilder>,
+    excerpt: Excerpt<'_>,
+    root: &Path,
+    model: &Model,
+    verifier: &mut ModelVerifier,
+    cancel: &CancellationToken,
+    progress: impl Fn(DownloadProgress),
+) -> Result<PathBuf> {
+    let remote = Remote {
+        request,
+        pinned_bytes: Some(model.estimated_bytes),
+        excerpt: Some(excerpt),
+    };
+    transfer(remote, root, model, verifier, cancel, progress).await
+}
+
+async fn transfer<R: FnOnce() -> Result<RequestBuilder>>(
+    remote: Remote<'_, R>,
     root: &Path,
     model: &Model,
     verifier: &mut ModelVerifier,
@@ -182,7 +235,9 @@ pub(crate) async fn fetch(
     let canonical = root.canonicalize()?;
     let target = canonical.join(&model.file);
     if verifier.is_verified(&target, &model.sha256)
-        && pinned_bytes.is_none_or(|bytes| target.metadata().is_ok_and(|file| file.len() == bytes))
+        && remote
+            .pinned_bytes
+            .is_none_or(|bytes| target.metadata().is_ok_and(|file| file.len() == bytes))
     {
         return Ok(root.join(&model.file));
     }
@@ -190,8 +245,7 @@ pub(crate) async fn fetch(
     let result = async {
         let _permit = task.acquire(&target).await?;
         fetch_file(
-            request,
-            pinned_bytes,
+            remote,
             root,
             model,
             verifier,
@@ -208,15 +262,19 @@ pub(crate) async fn fetch(
     result
 }
 
-async fn fetch_file(
-    request: impl FnOnce() -> Result<RequestBuilder>,
-    pinned_bytes: Option<u64>,
+async fn fetch_file<R: FnOnce() -> Result<RequestBuilder>>(
+    remote: Remote<'_, R>,
     root: &Path,
     model: &Model,
     verifier: &mut ModelVerifier,
     cancel: &CancellationToken,
     progress: impl Fn(DownloadProgress),
 ) -> Result<PathBuf> {
+    let Remote {
+        request,
+        pinned_bytes,
+        excerpt,
+    } = remote;
     let target = root.join(&model.file);
     if let Some(parent) = target.parent() {
         tokio::fs::create_dir_all(parent).await?;
@@ -257,7 +315,20 @@ async fn fetch_file(
         tokio::fs::remove_file(&partial).await?;
         offset = 0;
     }
-    let request = request()?.header(RANGE, format!("bytes={offset}-"));
+    let (first, range) = match &excerpt {
+        None => (offset, format!("bytes={offset}-")),
+        Some(excerpt) => {
+            let prefix = excerpt.prefix.len() as u64;
+            if offset < prefix {
+                tokio::fs::write(&partial, excerpt.prefix).await?;
+                offset = prefix;
+            }
+            let first = excerpt.position(offset);
+            let last = excerpt.position(model.estimated_bytes) - 1;
+            (first, format!("bytes={first}-{last}"))
+        }
+    };
+    let request = request()?.header(RANGE, range);
     let response = tokio::select! {
         _ = cancel.cancelled() => return Err(Error::Cancelled),
         response = request.send() => response.map_err(reqwest::Error::without_url)?,
@@ -295,10 +366,15 @@ async fn fetch_file(
             .headers()
             .get(CONTENT_RANGE)
             .and_then(|v| v.to_str().ok())
-            .and_then(|v| range_total(v, offset))
+            .and_then(|v| range_total(v, first))
             .ok_or_else(|| message("Invalid Content-Range; refusing to append download"))?;
+        let total = if excerpt.is_some() {
+            model.estimated_bytes
+        } else {
+            total
+        };
         (true, total)
-    } else if response.status() == StatusCode::OK {
+    } else if response.status() == StatusCode::OK && excerpt.is_none() {
         (
             false,
             response.content_length().unwrap_or(model.estimated_bytes),
@@ -507,6 +583,92 @@ mod tests {
             .contains("Checksum mismatch"));
         assert!(!root.join("weights.safetensors").exists());
         assert!(!root.join("weights.safetensors.part").exists());
+    }
+
+    const REMOTE: &[u8] = b"voices[models]rest";
+    const PREFIX: &[u8] = b"header:";
+
+    /// Fetch the bytes `[models]` behind the prefix, starting from `partial`.
+    async fn excerpt(partial: Option<&[u8]>, ranges: bool) -> (Result<PathBuf>, tempfile::TempDir) {
+        use axum::{body::Bytes, http::HeaderMap, response::IntoResponse, routing::get, Router};
+        use sha2::{Digest, Sha256};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/file", listener.local_addr().unwrap());
+        let answer = move |headers: HeaderMap| async move {
+            if !ranges {
+                return Bytes::from_static(REMOTE).into_response();
+            }
+            let range = headers[RANGE].to_str().unwrap();
+            let (first, last) = range["bytes=".len()..].split_once('-').unwrap();
+            let (first, last) = (first.parse().unwrap(), last.parse::<usize>().unwrap());
+            assert_eq!(last, 13);
+            let content = format!("bytes {first}-{last}/{}", REMOTE.len());
+            let part = Bytes::from_static(&REMOTE[first..=last]);
+            (
+                StatusCode::PARTIAL_CONTENT,
+                [(CONTENT_RANGE, content)],
+                part,
+            )
+                .into_response()
+        };
+        let task = tokio::spawn(async move {
+            let routes = Router::new().route("/file", get(answer));
+            axum::serve(listener, routes).await.unwrap();
+        });
+        let root = tempfile::tempdir().unwrap();
+        if let Some(partial) = partial {
+            std::fs::write(root.path().join("base.part"), partial).unwrap();
+        }
+        let expected = b"header:[models]";
+        let model = Model {
+            file: "base".into(),
+            estimated_bytes: expected.len() as u64,
+            sha256: format!("{:x}", Sha256::digest(expected)),
+            kind: "required".into(),
+        };
+        let client = client().unwrap();
+        let result = fetch_excerpt(
+            || Ok(client.get(url)),
+            Excerpt {
+                prefix: PREFIX,
+                first: 6,
+            },
+            root.path(),
+            &model,
+            &mut ModelVerifier::open(root.path()),
+            &CancellationToken::new(),
+            |progress| assert_eq!(progress.total, model.estimated_bytes),
+        )
+        .await;
+        task.abort();
+        (result, root)
+    }
+
+    #[tokio::test]
+    async fn excerpt_joins_the_prefix_and_only_the_requested_bytes() {
+        for partial in [
+            None,
+            Some(b"hea".as_slice()),
+            Some(PREFIX),
+            Some(b"header:[mod"),
+        ] {
+            let (result, _root) = excerpt(partial, true).await;
+            assert_eq!(std::fs::read(result.unwrap()).unwrap(), b"header:[models]");
+        }
+    }
+
+    #[tokio::test]
+    async fn excerpt_refuses_the_whole_file_and_a_damaged_partial() {
+        let (whole, root) = excerpt(None, false).await;
+        assert!(whole.is_err());
+        assert_eq!(
+            std::fs::read(root.path().join("base.part")).unwrap(),
+            PREFIX
+        );
+        let (damaged, root) = excerpt(Some(b"HEADER:[mod"), true).await;
+        assert!(damaged.unwrap_err().to_string().contains("Checksum"));
+        assert!(!root.path().join("base").exists());
     }
 
     #[test]

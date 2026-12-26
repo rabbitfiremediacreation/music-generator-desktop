@@ -109,6 +109,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
         ["vision-download-progress", payload => { client.setQueryData(["models", "vision-progress"], payload); }],
         ["lora-download-progress", payload => { client.setQueryData(["models", "lora-progress"], payload); }],
         ["cover-art-download-progress", payload => { client.setQueryData(["models", "cover-art-progress"], payload); }],
+        ["voice-base-download-progress", payload => { client.setQueryData(["models", "voice-base-progress"], payload); }],
         ["engine-download-progress", payload => { client.setQueryData(["engines", "progress"], payload); }],
         ["flash-install-progress", payload => { client.setQueryData(flashProgressKey, payload); }],
         ["import-progress", payload => { client.setQueryData(["import", "progress"], payload); }],

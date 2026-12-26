@@ -12,6 +12,7 @@ import { setLang, t } from "../../i18n.js";
 import source from "../../../models/catalog.json";
 import { catalogWithFlash } from "../models/model-fixtures";
 import { setupFixture, standard } from "../setup/fixtures";
+import { stemApi, type StemVoices } from "../../stems";
 
 const mocks = vi.hoisted(() => ({ previewModelsFolder: vi.fn(), moveModels: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
 vi.mock("../../backend", () => ({ backend: mocks }));
@@ -58,6 +59,28 @@ it("turns on new lyrics in Labs only after showing that the results are experime
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button", { name: t("save") }));
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_new_lyrics: true }));
+});
+
+it("offers own voices in Labs only where the engine package supports them", async () => {
+  const voices = vi.spyOn(stemApi, "voices");
+  voices.mockResolvedValue({ supported: false } as StemVoices);
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  await waitFor(() => expect(voices).toHaveBeenCalled());
+  expect(screen.queryByRole("switch", { name: t("labs_voices") })).toBeNull();
+  cleanup();
+
+  voices.mockResolvedValue({ supported: true } as StemVoices);
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = await screen.findByRole<HTMLInputElement>("switch", { name: t("labs_voices") });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(t("labs_voices_warning"))).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_voices: true }));
 });
 
 it("turns on LoRA training in Labs on macOS and says what is untested", async () => {

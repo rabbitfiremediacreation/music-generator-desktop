@@ -3,12 +3,14 @@ import { FlashVulkanDialog } from "../../labs/FlashVulkanDialog";
 import { LabsEngineSettings } from "../../labs/LabsEngineSettings";
 import { Switch } from "../../Switch";
 import { useI18n } from "../i18n";
+import { useStemVoices } from "../stems/useStemVoices";
 import type { useSettingsDraft } from "./useSettingsDraft";
 
 /** macOS has no use for the support of older graphics cards, and only macOS has a trainer for LoRAs and a host for VST 3 effects. */
 export function LabsSettings({ state, platform }: { state: ReturnType<typeof useSettingsDraft>; platform: string }) {
   const { t } = useI18n();
   const { draft, change } = state;
+  const voices = useStemVoices().overview.data;
   if (!draft) return null;
   return <div className="settings-section">
     <Switch className="settings-toggle" name="labs_new_lyrics" label={t("labs_new_lyrics")}
@@ -16,6 +18,13 @@ export function LabsSettings({ state, platform }: { state: ReturnType<typeof use
       onChange={event => change({ labs_new_lyrics: event.target.checked })} />
     <p id="labsNewLyricsWarning" className="small"><strong>{t("labs_new_lyrics_warning")}</strong></p>
     <p id="labsNewLyricsHint" className="small">{t("labs_new_lyrics_hint")}</p>
+    {voices?.supported && <>
+      <Switch className="settings-toggle" name="labs_voices" label={t("labs_voices")}
+        checked={!!draft.labs_voices} aria-describedby="labsVoicesWarning labsVoicesHint"
+        onChange={event => change({ labs_voices: event.target.checked })} />
+      <p id="labsVoicesWarning" className="small"><strong>{t("labs_voices_warning")}</strong></p>
+      <p id="labsVoicesHint" className="small">{t("labs_voices_hint")}</p>
+    </>}
     {platform === "macos" ? <>
       <Switch className="settings-toggle" name="labs_training" label={t("labs_training")}
         checked={!!draft.labs_training} aria-describedby="labsTrainingWarning labsTrainingHint"

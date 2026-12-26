@@ -16,6 +16,14 @@ export interface StemGenerationRequest {
   mix: StemMix;
   new_lyrics?: StemNewLyrics;
 }
+/** Labs: one of the user's own RVC voices. */
+export interface StemVoice { id: string; name: string }
+export interface StemVoices {
+  supported: boolean; engine_ready: boolean;
+  base_installed: boolean; base_installing: boolean; base_bytes: number;
+  voices: StemVoice[];
+}
+export interface StemVoiceRequest { voice: string; source: string; semitones: number }
 export type StemGenerationProgress = Pick<JobProgress, "job_id" | "step" | "total_steps"> & {
   phase: JobProgress["phase"] | "context";
   overall_percent: number;
@@ -323,6 +331,13 @@ export const stemApi = {
   mergeTracks: (id: string, name: string, sources: string[]) => invoke<StemLayer>("stem_merge_tracks", { id, request: { name, sources } }),
   generateTrack: (id: string, request: StemGenerationRequest, onProgress: (progress: StemGenerationProgress) => void) =>
     invoke<StemLayer>("stem_generate_track", { id, request, progress: new Channel(onProgress) }),
+  voices: () => invoke<StemVoices>("stem_voices"),
+  installVoiceBase: () => invoke<void>("stem_voice_install_base"),
+  importVoice: (title: string, name: string, confirmed: boolean) =>
+    invoke<StemVoice | null>("stem_voice_import", { title, request: { name, confirmed } }),
+  removeVoice: (id: string) => invoke<void>("stem_voice_remove", { id }),
+  convertVoice: (id: string, request: StemVoiceRequest, onProgress: (progress: StemGenerationProgress) => void) =>
+    invoke<StemLayer>("stem_voice_convert", { id, request, progress: new Channel(onProgress) }),
   cancelTrackGeneration: (id?: string) => invoke<void>("stem_cancel_track_generation", id ? { id } : undefined),
   prepareTrackModel: (selection: ModelSelection) => invoke<void>("stem_prepare_track_model", { selection }),
   spectralPreview: (id: string, role: string, first: number, end: number) =>
