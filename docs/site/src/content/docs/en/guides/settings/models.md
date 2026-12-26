@@ -7,6 +7,10 @@ sidebar:
 
 An **engine** is the program that does the computing. A **model** holds what has been learned. You need both. The wizard sets up ACE-Step on the first launch. That is enough for most songs.
 
+## What you really need
+
+You need exactly one music model. Everything else is optional, for example models for song titles, images, covers and stems. From version 0.5.1, the app says so too: under **Settings → Models**, each model page tells you what its models are for and whether you need one.
+
 ## Install another engine
 
 Open **Settings → Models → Engines** and click **Install**. When there is a new version, the button says **Update**. If the engine of a model is out of date, the model picker points this out too: “An update is available for this model’s engine.” **Engines** takes you straight to the update. You can still create songs until then.
@@ -29,6 +33,12 @@ Larger models need more memory. HeartMuLa, for example, needs at least 24 GiB RA
 1. Open **Settings → Models → Music generation** and click **Add model**.
 2. Choose a model family on the left. Size, estimated memory and license are on the right.
 3. Click **Download and use**.
+
+From version 0.5.1, the list also shows models whose engine is still missing. One click on **Download and use** then installs the engine first and downloads the model after that, so you do not have to install the engine yourself. For models whose files you have to get yourself, the button installs only the engine.
+
+**ONE** stands for Open Native Engines, our own engines without Python. If a model has several engines, the app recommends these from version 0.5.1. So far this applies to ACE Music v1 Flash [on a Mac](../flash/#two-engines-for-the-mac).
+
+From version 0.5.1, the list has two parts: **Music models** are for songs and instrumental music. **Special models** are extras, for example for sound effects or MIDI notes. When the app recommends a model, it also gives the reason, for example: “Fits your RAM (16 GiB).”
 
 Read the license if you plan to publish your music. Some models are free for non-commercial use only.
 

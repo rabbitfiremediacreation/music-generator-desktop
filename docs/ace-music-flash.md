@@ -60,7 +60,7 @@ Nicht angeboten werden:
 
 ## Experimentelle Engine ohne Python
 
-`engines/flash-mlx` ist unsere eigene Umsetzung in Rust mit MLX und Metal. In der Modellauswahl heißt sie **ACE Music v1 Flash · Native MLX** und trägt das Kennzeichen **Experimentell**. Empfohlen wird weiterhin die offizielle Runtime. ACE Music hat unsere Engine weder entwickelt noch geprüft.
+`engines/flash-mlx` ist unsere eigene Umsetzung in Rust mit MLX und Metal. In der Modellauswahl heißt sie **ACE Music v1 Flash · Native MLX** und trägt die Kennzeichen **ONE** (Open Native Engines) und **Experimentell**. Im Katalog steht dafür `runtime.open_native`. Seit 0.5.1 empfiehlt die App auf dem Mac diese Engine statt der offiziellen Runtime, sobald sie installiert ist oder die App sie installieren kann. Wer die offizielle Runtime nutzt, behält sie; umgestellt wird nichts. ACE Music hat unsere Engine weder entwickelt noch geprüft.
 
 Sie rechnet mit denselben offiziellen Dateien wie die offizielle Runtime, einschließlich Drafter, ohne Umwandlung. Lizenzdialog und Zustimmung gelten genauso, auch für MCP und Handyzugriff. Die App lädt dafür weder Python noch den Dienst.
 

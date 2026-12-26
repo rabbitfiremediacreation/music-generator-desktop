@@ -251,7 +251,8 @@ export interface CatalogProfile {
     /** Computers with less memory always run the engine with Low VRAM. */
     low_vram_below_ram_bytes: number;
   };
-  runtime: ProfileRuntimeComponent & { components?: ProfileRuntimeComponent[] };
+  /** `open_native` marks Open Native Engines (ONE), which run without Python and are preferred. */
+  runtime: ProfileRuntimeComponent & { components?: ProfileRuntimeComponent[]; open_native?: boolean };
   usage: { model_use: string; redistribution: string; outputs: string; policy_url?: string; noncommercial_evaluation?: boolean };
   platforms: ProfilePlatform[];
   evaluation_platforms?: ProfilePlatform[];
@@ -364,6 +365,8 @@ export interface ModelCatalog {
   profiles?: CatalogProfile[];
   providers: { id: string; name: string; status: "available" | "planned" | "preview"; adapter: string | null; source: string }[];
   ace_step_available?: boolean;
+  /** The downloadable package with the ACE-Step engine. Missing if the app offers none. */
+  ace_step_package?: string | null;
   ace_step_update_available?: boolean;
   selection: ModelSelection; hardware: Bootstrap["hardware"]; free_bytes: number | null;
   model_profiles?: Record<string, ModelSelection>;

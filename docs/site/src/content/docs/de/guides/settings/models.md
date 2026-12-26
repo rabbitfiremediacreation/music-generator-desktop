@@ -7,6 +7,10 @@ sidebar:
 
 Eine **Engine** ist das Programm, das rechnet. Ein **Modell** enthält das gelernte Wissen. Du brauchst beides. ACE-Step richtet der Assistent beim ersten Start ein. Für die meisten Songs reicht das.
 
+## Was du wirklich brauchst
+
+Nötig ist genau ein Musikmodell. Alles andere ist optional, zum Beispiel Modelle für Songtitel, Bilder, Cover und Stems. Ab Version 0.5.1 steht das auch in der App: Unter **Einstellungen → Modelle** nennt jede Modellseite, wofür ihre Modelle da sind und ob du eins davon brauchst.
+
 ## Weitere Engine installieren
 
 Öffne **Einstellungen → Modelle → Engines** und klicke auf **Installieren**. Gibt es eine neue Version, steht dort **Aktualisieren**. Ist die Engine eines Modells veraltet, weist auch die Modellauswahl darauf hin: „Für die Engine dieses Modells gibt es ein Update.“ **Engines** führt direkt zur Aktualisierung. Erzeugen geht bis dahin trotzdem.
@@ -29,6 +33,12 @@ Größere Modelle brauchen mehr Speicher, HeartMuLa zum Beispiel mindestens 24 G
 1. Öffne **Einstellungen → Modelle → Musikerzeugung** und klicke auf **Modell hinzufügen**.
 2. Wähle links eine Modellfamilie. Rechts stehen Größe, geschätzter RAM-Bedarf und Lizenz.
 3. Klicke auf **Herunterladen und verwenden**.
+
+Ab Version 0.5.1 zeigt die Liste auch Modelle, deren Engine noch fehlt. Ein Klick auf **Herunterladen und verwenden** installiert dann erst die Engine und lädt danach das Modell. Du musst sie also nicht vorher selbst installieren. Bei Modellen, deren Dateien du selbst besorgst, installiert der Knopf nur die Engine.
+
+**ONE** steht für Open Native Engines, unsere eigenen Engines ohne Python. Gibt es für ein Modell mehrere Engines, empfiehlt die App ab Version 0.5.1 diese. Bisher betrifft das ACE Music v1 Flash [auf dem Mac](../flash/#zwei-engines-für-den-mac).
+
+Ab Version 0.5.1 ist die Liste geteilt: Unter **Musikmodelle** stehen Modelle für Songs und Instrumentalmusik. **Spezialmodelle** sind Extras, zum Beispiel für Soundeffekte oder MIDI-Noten. Empfiehlt die App ein Modell, nennt sie auch den Grund, zum Beispiel: „Passt zu deinem Arbeitsspeicher (16 GiB).“
 
 Lies die Lizenz, wenn du deine Musik veröffentlichen willst. Einige Modelle sind nur für nichtkommerzielle Zwecke frei.
 

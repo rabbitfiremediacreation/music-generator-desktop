@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "Модель обложек установлена",
   cover_art_cancel: "Отменить создание обложки",
   settings_page_cover_art: "Обложки",
-  settings_description_cover_art: "Управляйте локальной моделью обложек и создавайте недостающие обложки в библиотеке.",
   cover_art_download_size: "PNG 512 × 512 · размер загрузки около 1 ГБ",
   cover_art_failed: "Иллюстрация на обложке не была создана",
   cover_art_image: "Сгенерированная обложка",

@@ -190,7 +190,6 @@ export default {
   cover_art_installed: "封面模型已安装",
   cover_art_cancel: "取消生成封面",
   settings_page_cover_art: "封面",
-  settings_description_cover_art: "管理本地封面模型，并为曲库中缺少封面的歌曲生成封面。",
   cover_art_download_size: "512 × 512 PNG · 下载约 1 GB",
   cover_art_failed: "封面图无法生成",
   cover_art_image: "生成的封面",

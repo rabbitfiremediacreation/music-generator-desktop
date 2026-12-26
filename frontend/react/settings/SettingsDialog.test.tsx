@@ -38,6 +38,24 @@ function goTo(page: SettingsPage) {
   fireEvent.click(screen.getByRole("button", { name: t(`settings_page_${page}`) }));
 }
 
+it.each([
+  ["models", "One required"], ["llm", "Optional"], ["cover_art", "Optional"], ["stems", "Optional"],
+] as const)("says what the models on the %s page are for and whether they are needed", async (page, need) => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo(page);
+  const heading = screen.getByRole("heading", { name: t(`settings_page_${page}`), level: 3 });
+  expect(heading.nextElementSibling?.textContent).toBe(`${need} ${t(`settings_description_${page}`)}`);
+});
+
+it("marks no other settings page as needed or optional", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("library");
+  expect(screen.queryByText("Optional")).toBeNull();
+  expect(screen.queryByText("One required")).toBeNull();
+});
+
 it("opts in to automatic cover art only when generation settings are saved", async () => {
   render(view());
   const toggle = await screen.findByRole<HTMLInputElement>("switch", { name: "Generate cover art" });

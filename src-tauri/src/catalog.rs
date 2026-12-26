@@ -17,6 +17,7 @@ mod installed;
 mod memory;
 mod platform;
 mod provider;
+mod recommendations;
 mod removal;
 mod target;
 pub use installed::verify_installed;
@@ -286,7 +287,7 @@ impl Catalog {
             .iter()
             .filter(|profile| {
                 !profile.expert_only
-                    && !profile.experimental
+                    && (!profile.experimental || profile.runtime.open_native)
                     && profile.ensure_released().is_ok()
                     && profile.platform(hardware).is_ok()
             })
@@ -302,33 +303,6 @@ impl Catalog {
             || self
                 .required(starter)
                 .is_ok_and(|models| memory::fits_gpu(&models, hardware))
-    }
-
-    /// Keep hardware-compatible profiles discoverable while limiting recommendations to this build's runtimes.
-    pub fn recommendations_for_build(
-        &self,
-        hardware: &Hardware,
-        resources: &Path,
-        data_root: &Path,
-    ) -> Vec<Selection> {
-        self.recommended_profiles(hardware)
-            .into_iter()
-            .filter(|selection| {
-                self.profile(selection).map_or_else(
-                    || {
-                        crate::engine::engine_path(&crate::engine_packages::ace_resources(
-                            resources, data_root,
-                        ))
-                        .is_file()
-                    },
-                    |profile| {
-                        profile
-                            .ensure_runtime(resources, data_root, hardware)
-                            .is_ok()
-                    },
-                )
-            })
-            .collect()
     }
 
     pub fn required(&self, selection: &Selection) -> Result<Vec<Asset>> {

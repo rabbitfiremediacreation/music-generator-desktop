@@ -38,11 +38,16 @@ You can cancel the download and continue later. After that, new songs need no in
 
 | | ACE Music v1 Flash | ACE Music v1 Flash · Native MLX |
 | --- | --- | --- |
-| Made by | ACE Music, recommended by the app | us, without Python, **experimental** |
+| Made by | ACE Music | us, without Python, part of **Open Native Engines (ONE)**, **experimental** |
+| RAM | 24 GiB or more | 16 GiB or more |
 | Download | about 230 MB | about 14 MB |
 | Extend songs | no | yes |
 
-Install the experimental engine under **Settings → Models → Engines** in the **MLX** row. Then select it like any other model. It uses the same model files, so you only download them once. Each engine can only make a new ending for its own songs. Only the experimental engine can extend songs, and also only its own. Songs of the official engine can be [continued with ACE-Step](../../music/flash/#extend-with-ace-step).
+From version 0.5.1, the app recommends **Native MLX** on a Mac and marks it with **ONE**. Choose it under **Add model**, and the app installs the engine as well. If you have already set up the engine by ACE Music, it stays and you can keep using it.
+
+Up to version 0.5.0, install the experimental engine under **Settings → Models → Engines** in the **MLX** row. Then select it like any other model.
+
+It uses the same model files, so you only download them once. Each engine can only make a new ending for its own songs. Only the experimental engine can extend songs, and also only its own. Songs of the official engine can be [continued with ACE-Step](../../music/flash/#extend-with-ace-step).
 
 ACE Music neither made nor checked the experimental engine. Its songs can differ from those of the official engine, even with the same seed.
 

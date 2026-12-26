@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { creatorOptions, profileKey } from "./creator-models";
-import { catalogFixture, catalogWithAudioCraft, catalogWithNativeProfiles, catalogWithText2midi, turbo, xl } from "./react/models/model-fixtures";
+import { catalogFixture, catalogWithAudioCraft, catalogWithFlash, catalogWithNativeProfiles, catalogWithText2midi, turbo, xl } from "./react/models/model-fixtures";
 import { standard } from "./react/setup/fixtures";
 import type { ModelCatalog } from "./types";
 
@@ -32,6 +32,12 @@ it("does not repeat a family that the profile name already starts with", () => {
   for (const profile of catalog.profiles!) { profile.available = true; profile.platforms = []; }
   const labels = creatorOptions(catalog, standard).map(option => option.label);
   expect(labels).toEqual(expect.arrayContaining(["HeartMuLa 3B · Q8_0", "HeartMuLa 3B Happy New Year · Q8_0", "YuE2 3B · BF16"]));
+});
+
+it("marks only open native engines as ONE", () => {
+  const labels = creatorOptions(installAll(catalogWithFlash(null)), standard).map(option => option.label).filter(label => label.includes("Flash"));
+  expect(labels).toEqual(["ACE Music v1 Flash · MLX 4-bit", "ACE Music v1 Flash · MLX 8-bit",
+    "ACE Music v1 Flash · Native MLX · ONE · MLX 4-bit", "ACE Music v1 Flash · Native MLX · ONE · MLX 8-bit"]);
 });
 
 it("hides missing downloads, unverified weights, incomplete profiles and an absent ACE-Step engine", () => {

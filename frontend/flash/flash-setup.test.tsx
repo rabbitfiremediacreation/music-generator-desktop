@@ -18,6 +18,7 @@ import { acceptedTerms, renderFlash, statusFixture, termsFixture } from "./test-
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), openUrl: vi.fn(), confirm: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (path: string) => path, Channel: class {} }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.openUrl }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: mocks.confirm }));
 
@@ -100,6 +101,26 @@ it("marks the native engine as experimental and needs only the license for it", 
   fireEvent.click(dialog.getByRole("checkbox", { hidden: true }));
   fireEvent.click(dialog.getByRole("button", { name: "Zustimmen und installieren", hidden: true }));
   await waitFor(() => expect(changes()).toEqual(["flash_accept_terms", "use_models"]));
+  expect(mocks.invoke).toHaveBeenCalledWith("use_models", { selection: native.selection });
+});
+
+it("installs the missing native engine together with its model and marks it as ONE", async () => {
+  catalog.profiles = catalog.profiles!.map(profile => profile.runtime.open_native ? { ...profile, engine_package: "flash-mlx" } : profile);
+  const native = catalog.profiles.find(profile => profile.runtime.open_native)!;
+  packages = [{ id: "flash-mlx", bytes: 14 * 1024 ** 2, installed: false } as EnginePackage];
+  manager();
+  const entry = await screen.findByRole("button", { name: "ACE Music v1 Flash · Native MLX" });
+  expect(within(entry).getByTitle("Open Native Engines").textContent).toBe("ONE");
+  expect(within(entry).getByText(/ohne Python · Engine fehlt/)).toBeTruthy();
+  expect(within(screen.getByRole("button", { name: "ACE Music v1 Flash" })).queryByTitle("Open Native Engines")).toBeNull();
+  fireEvent.click(entry);
+  fireEvent.click(await screen.findByRole("button", { name: "Lizenz prüfen und installieren" }));
+  const dialog = within(await screen.findByRole("dialog", { hidden: true }));
+  fireEvent.click(dialog.getByRole("checkbox", { hidden: true }));
+  expect(commands()).not.toContain("install_engine_package");
+  fireEvent.click(dialog.getByRole("button", { name: "Zustimmen und installieren", hidden: true }));
+  await waitFor(() => expect(commands().filter(name => /^flash_accept|^install_|^use_models/.test(name)))
+    .toEqual(["flash_accept_terms", "install_engine_package", "use_models"]));
   expect(mocks.invoke).toHaveBeenCalledWith("use_models", { selection: native.selection });
 });
 
@@ -262,6 +283,7 @@ it("installs the engine package of the runtime only through its own row with the
   status = { ...statusFixture, components: [{ name: "package", version: "0.3.2", source: "https://github.com/ACE-Music", license: "Apache-2.0", bytes: 220 * 1024 ** 2 }] };
   renderFlash(<EnginesSettings onOpenModels={() => {}} />);
   expect(await screen.findByRole("button", { name: "Installieren · MLX · ACE Music v1 Flash · Native MLX" })).toBeTruthy();
+  expect(screen.getAllByTitle("Open Native Engines")).toHaveLength(1);
   fireEvent.click(await screen.findByRole("button", { name: "Installieren · ACE Music v1 Flash" }));
   expect(await screen.findByRole("dialog", { hidden: true })).toBeTruthy();
   expect(screen.getByText("220 MiB")).toBeTruthy();

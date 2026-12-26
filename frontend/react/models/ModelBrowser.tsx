@@ -1,11 +1,13 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { familyName, familySelection, modelFamilies, nativeProfileFamily, type ModelFilter } from "../../model-browser";
+import { modelPurpose, modelPurposes, recommendationReason } from "../../model-guidance";
 import { profileKey } from "../../creator-models";
 import { Switch } from "../../Switch";
 import { modelProfile, profileModels } from "../../model-options";
 import type { ModelCatalog, ModelSelection } from "../../types";
-import { isOfferedProfile, needsFlashSetup } from "../../flash/profile";
+import { isOfferedProfile, needsEnginePackage, needsFlashSetup } from "../../flash/profile";
 import { useI18n } from "../i18n";
+import { ModelFamilyList, type ModelFamilyEntry } from "./ModelFamilyList";
 import "./model-browser.css";
 
 export function ModelBrowser({ catalog, draft, currentSelection, onChange, compatibleOnly, onCompatibleChange, busy, children, footer }: {
@@ -19,7 +21,7 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
   const detailsId = useId();
   const detailsRef = useRef<HTMLDivElement>(null);
   const metadata = modelProfile(catalog, draft);
-  const legacy = catalog.ace_step_available === false ? undefined : metadata ? previousLegacy ?? catalog.model_profiles?.["ace-step"] ?? catalog.recommended_profiles.find(selection => !modelProfile(catalog, selection)) : draft;
+  const legacy = catalog.ace_step_available === false && !catalog.ace_step_package ? undefined : metadata ? previousLegacy ?? catalog.model_profiles?.["ace-step"] ?? catalog.recommended_profiles.find(selection => !modelProfile(catalog, selection)) : draft;
   const families = legacy ? modelFamilies(catalog, legacy, compatibleOnly, query, filter) : [];
   const profiles = new Map<string, NonNullable<ModelCatalog["profiles"]>[number]>();
   const installed = (catalog.profiles ?? []).filter(item => isOfferedProfile(item, catalog.hardware.platform));
@@ -43,6 +45,28 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
   const current = currentSelection ?? catalog.selection;
   const active = current.provider === draft.provider && current.synthesis === draft.synthesis && current.language === draft.language;
   const bytes = (value: number) => `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / 1024 ** 3)} GiB`;
+  const reason = catalog.recommended_profiles.some(item => profileKey(item) === profileKey(draft)) && recommendationReason(catalog.hardware, t, bytes, metadata);
+  const entries: ModelFamilyEntry[] = [
+    ...families.map((family): ModelFamilyEntry => {
+      const selection = familySelection(catalog, legacy!, family), purpose = modelPurpose(selection);
+      return {
+        id: family.id, name: family.name, purpose, selection, recommended: family.recommended,
+        icon: family.id.includes("-xl-") ? "xl" : "wave", selected: !metadata && model?.family === family.id,
+        details: catalog.expert_mode
+          ? `${family.variants.length} ${t("browser_variants")} · ${family.variants.filter(item => item.verified).length} ${t("browser_installed").toLocaleLowerCase()}`
+          : t(modelPurposes[purpose].label),
+      };
+    }),
+    ...[...profiles].map(([key, item]): ModelFamilyEntry => {
+      const purpose = modelPurpose(item.selection);
+      return {
+        id: key, name: item.name, purpose, selection: item.selection, experimental: item.experimental, openNative: item.runtime.open_native,
+        icon: "note", selected: !!metadata && key === nativeProfileFamily(metadata),
+        details: [t(modelPurposes[purpose].label), item.runtime.open_native && t("without_python"),
+          needsEnginePackage(item) ? t("engine_missing_short") : !item.available && !needsFlashSetup(item) && t("provider_unavailable_short")].filter(Boolean).join(" · "),
+      };
+    }),
+  ];
   function selectProfile(next: ModelSelection) {
     if (!metadata) setPreviousLegacy(draft);
     if (detailsRef.current) detailsRef.current.scrollTop = 0;
@@ -60,24 +84,9 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
         {catalog.expert_mode && legacy && <Switch className="model-compatible" label={t("picker_compatible")} checked={compatibleOnly} disabled={busy}
           onChange={event => onCompatibleChange(event.target.checked)} />}
       </div>
-      <ul className="model-family-list" aria-label={t("browser_catalog")}>
-        {legacy && families.map(family => <li key={family.id}><button type="button" className="model-family" aria-label={family.name} aria-describedby={`${detailsId}-${family.id}`} aria-pressed={!metadata && model?.family === family.id} aria-controls={detailsId} disabled={busy} onClick={() => selectProfile(familySelection(catalog, legacy, family))}>
-          <span className={`model-family-icon${family.id.includes("-xl-") ? " is-xl" : ""}`} aria-hidden="true">{family.id.includes("-xl-") ? "XL" : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4" /></svg>}</span>
-          <span className="model-family-copy"><span className="model-family-title">{family.name}{family.recommended && <span className="model-recommended-dot" title={t("desktop_recommended")} aria-label={t("desktop_recommended")}>✦</span>}</span>
-            <span className="model-family-meta" id={`${detailsId}-${family.id}`}>{family.variants.length} {t("browser_variants")} · {family.variants.filter(item => item.verified).length} {t("browser_installed").toLocaleLowerCase()}{family.recommended && <span className="sr-only"> · {t("desktop_recommended")}</span>}</span>
-          </span>
-          <span className="model-family-chevron" aria-hidden="true">›</span>
-        </button></li>)}
-        {[...profiles].map(([key, item]) => <li key={key}><button type="button" className="model-family" aria-label={item.name} aria-pressed={!!metadata && key === nativeProfileFamily(metadata)} aria-controls={detailsId} disabled={busy} onClick={() => selectProfile(item.selection)}>
-          <span className="model-family-icon" aria-hidden="true">♪</span>
-          <span className="model-family-copy"><span className="model-family-title">{item.name}{item.experimental && <span className="model-badge is-experimental">{t("browser_experimental")}</span>}</span>
-            <span className="model-family-meta">{item.runtime.name}{!item.available && !needsFlashSetup(item) && ` · ${t("provider_unavailable_short")}`}</span>
-          </span>
-          <span className="model-family-chevron" aria-hidden="true">›</span>
-        </button></li>)}
-      </ul>
-      {!families.length && !profiles.size && <p className="model-browser-empty" role="status">{t("browser_empty")}</p>}
-      <div className="model-browser-count">{families.length + profiles.size} {t("browser_families")}</div>
+      <ModelFamilyList entries={entries} controls={detailsId} disabled={busy} onSelect={selectProfile} />
+      {!entries.length && <p className="model-browser-empty" role="status">{t("browser_empty")}</p>}
+      <div className="model-browser-count">{entries.length} {t("browser_families")}</div>
     </aside>
     <div className="model-browser-main" id={detailsId}>
       <header className="model-detail-heading">
@@ -90,10 +99,7 @@ export function ModelBrowser({ catalog, draft, currentSelection, onChange, compa
         </div>
       </header>
       <div className="model-browser-details" ref={detailsRef}>
-        {!metadata && model && <dl className="model-metadata">
-          <div><dt>{t("browser_format")}</dt><dd>GGUF</dd></div>
-          <div><dt>{t("browser_size")}</dt><dd>{bytes(model.estimated_bytes)}</dd></div>
-        </dl>}
+        <p className="small">{t(modelPurposes[modelPurpose(draft)].hint)}{reason && ` ${t("desktop_recommended")}: ${reason}`}</p>
         {children}
       </div>
       {footer && <footer className="model-browser-footer">{footer}</footer>}
