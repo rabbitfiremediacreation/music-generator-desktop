@@ -132,3 +132,11 @@ it("takes over an adapter once and compares the finished training", async () => 
   await adaptersApi.stopSamples(queued.slice(2).map(sample => sample.id));
   expect((await backend.queue()).running).not.toContainEqual(expect.objectContaining({ kind: "comparison" }));
 });
+
+it("deletes demo songs in memory and refuses one that is still being rendered", async () => {
+  await backend.remove("preview-1");
+  await expect(backend.song("preview-1")).rejects.toThrow("Song not found");
+  const busy = (await backend.songs({})).find(song => song.renditions?.some(item => item.status === "running"))!;
+  await expect(backend.remove(busy.id)).rejects.toThrow("Cancel the song before deleting it");
+  expect((await backend.song(busy.id)).id).toBe(busy.id);
+});
