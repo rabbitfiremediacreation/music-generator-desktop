@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { catalogFixture, catalogWithFlash, catalogWithMagenta, catalogWithText2midi, xl } from "../react/models/model-fixtures";
+import { catalogFixture, catalogWithFlash, catalogWithMagenta, catalogWithStableAudio, catalogWithText2midi, xl } from "../react/models/model-fixtures";
 import { standard } from "../react/setup/fixtures";
 import type { ModelCatalog } from "../types";
 import { bestModel, easyModels, spaceLow } from "./models";
@@ -30,6 +30,15 @@ it("lists several variants of one model once", () => {
 it("leaves out models that do not turn a prompt into a song", () => {
   const catalog = catalogWithText2midi(true);
   expect(easyModels(catalog, profileSelections(catalog))).toEqual([]);
+});
+
+it("never offers the widened sound effects model as a song model", () => {
+  const catalog = catalogWithStableAudio(true);
+  catalog.profiles = catalog.profiles!.map(profile => ({ ...profile, acquisition: "download", capabilities: profile.selection.synthesis.includes("small-sfx")
+    ? { ...profile.capabilities, min_duration: 1, max_duration: 60, sound_effects: true } : profile.capabilities }));
+  const offered = easyModels(catalog, profileSelections(catalog)).map(model => model.selection.synthesis);
+  expect(offered.length).toBeGreaterThan(0);
+  expect(offered.filter(synthesis => synthesis.includes("small-sfx"))).toEqual([]);
 });
 
 it("reports the engine package a recommended model still needs", () => {

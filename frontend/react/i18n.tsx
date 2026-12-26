@@ -31,6 +31,7 @@ import "../backend-i18n";
 import "../backend-chip-i18n";
 import "../settings-i18n";
 import "../labs-i18n";
+import "../labs/sound-effects-i18n";
 import "../labs/messages";
 import "../mastering/i18n";
 import "../mastering/track-i18n";

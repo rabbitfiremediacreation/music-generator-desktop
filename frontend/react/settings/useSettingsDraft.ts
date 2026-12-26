@@ -105,6 +105,7 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
       labs_acemusic_cpp: draft.labs_acemusic_cpp,
       labs_training: draft.labs_training,
       labs_vst3: draft.labs_vst3,
+      labs_sound_effects: draft.labs_sound_effects,
       labs_chord_sheet: draft.labs_chord_sheet,
       labs_lead_sheet: draft.labs_lead_sheet,
       stem_engine: draft.stem_engine,

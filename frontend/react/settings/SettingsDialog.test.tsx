@@ -114,6 +114,18 @@ it.each(["macos", "windows"])("turns on VST 3 effects in Labs on %s", async plat
   await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_vst3: true }));
 });
 
+it.each(["macos", "windows", "linux"])("turns on longer and shorter sound effects in Labs on %s", async platform => {
+  render(view(true, undefined, undefined, platform));
+  await screen.findByRole("spinbutton");
+  goTo("labs");
+  const toggle = screen.getByRole<HTMLInputElement>("switch", { name: t("labs_sound_effects") });
+  expect(toggle.checked).toBe(false);
+  expect(screen.getByText(t("labs_sound_effects_warning"))).toBeTruthy();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: t("save") }));
+  await waitFor(() => expect(mocks.saveSettings).toHaveBeenCalledWith({ labs_sound_effects: true }));
+});
+
 it.each(["windows", "linux"])("turns on support for older graphics cards in Labs on %s", async platform => {
   render(view(true, undefined, undefined, platform));
   await screen.findByRole("spinbutton");

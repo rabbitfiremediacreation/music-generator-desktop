@@ -142,7 +142,7 @@ Expert Mode offers the MindMuse Q8_0 package alongside the original F32 files un
 
 ## Additional audio.cpp 0.9.5 packages
 
-Stable Audio 3 Small Music and Medium accept the original safetensors imports or their complete F16 and Q8_0 GGUF packages. Small SFX uses those GGUFs for sound-effect prompts, with a 5–10 second range in the app. All Stable Audio profiles retain the manual import flow and link to the original download terms. Use the exact file listed under **Required files**. The app passes that verified file to the runner, including when both formats exist in the same directory.
+Stable Audio 3 Small Music and Medium accept the original safetensors imports or their complete F16 and Q8_0 GGUF packages. Small SFX uses those GGUFs for sound-effect prompts, with a 5–10 second range in the app. The Labs switch **Sound effects from 1 to 60 seconds** widens this range on every platform and adds a **Create sound effect** button below the model choice. Below 5 seconds the app renders 1 second more and cuts the sound, because the model falls silent shortly before the end. [Length measurements](qa/stable-audio-3.md#small-sfx-lengths) All Stable Audio profiles retain the manual import flow and link to the original download terms. Use the exact file listed under **Required files**. The app passes that verified file to the runner, including when both formats exist in the same directory.
 
 MuLaCover offers its F16 and Q8_0 GGUF packages under the same noncommercial model terms. Both remain separate local files and keep separate provenance on generated songs.
 

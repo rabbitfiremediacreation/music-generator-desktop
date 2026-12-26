@@ -9,8 +9,8 @@ const SPACE_RESERVE = 512 * 1024 ** 2;
 export type EasyModel = ReturnType<typeof easyModel>;
 
 /** Whether a prompt, a style and a length are all this model needs to make a song. */
-function makesSongs({ output_kind, bars, reference_audio, max_duration }: ModelAbilities): boolean {
-  return output_kind !== "midi" && !bars?.length && !reference_audio && max_duration >= SHORTEST_SONG_LIMIT;
+function makesSongs({ output_kind, bars, reference_audio, sound_effects, max_duration }: ModelAbilities): boolean {
+  return output_kind !== "midi" && !bars?.length && !reference_audio && !sound_effects && max_duration >= SHORTEST_SONG_LIMIT;
 }
 
 /** The engine package to install for this model, or undefined while its engine is in place. */

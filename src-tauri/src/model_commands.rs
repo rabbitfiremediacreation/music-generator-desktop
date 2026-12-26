@@ -66,7 +66,10 @@ pub(crate) fn catalog_data(state: &AppState) -> Result<Value> {
     let settings = state.db.settings()?;
     let root = Path::new(&settings.models_dir);
     let verifier = ModelVerifier::open(&state.db.root);
-    let catalog = catalog::catalog();
+    let mut catalog = catalog::catalog();
+    for profile in &mut catalog.profiles {
+        crate::labs::sound_effects::apply(&settings, &profile.selection, &mut profile.capabilities);
+    }
     let backend = crate::synthesis_policy::session_policy(
         state.synthesis_probe.cached(),
         &Selection::from_settings(&settings),

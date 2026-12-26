@@ -90,7 +90,7 @@ Flash speichert mit 24 Bit, die verlängerte Version hat 16 Bit. Das Original bl
 
 **Partitur** in den Songdetails öffnet die Noten im ABC-Format. Ein Klick in den Text kopiert sie. Beim **Anderen Stil** steht die Partitur auch im Formular, dort kannst du sie bearbeiten.
 
-Für deine DAW öffnest du in der Songzeile das Downloadmenü und wählst **MIDI · Partitur**. Gesang, Instrumentalmelodie und Akkorde liegen auf eigenen Spuren. Die Datei enthält die geplanten Noten und ist keine Mitschrift der Aufnahme. Beides kann voneinander abweichen.
+Für deine DAW öffnest du in der Songzeile das Downloadmenü und wählst **MIDI · Partitur**. Gesang, Instrumentalmelodie und Akkorde liegen auf eigenen Spuren. Jede Spur bringt einen General-MIDI-Klang mit: Stimme, Klavier und Streicher. Du kannst ihn in der DAW ändern. Die Datei enthält die geplanten Noten und ist keine Mitschrift der Aufnahme. Beides kann voneinander abweichen.
 
 Eine eigene Partitur fügst du unter **Erweitert → Partitur** ein oder lädst sie mit **ABC-Datei importieren**. Sobald dort Noten stehen, erscheinen zwei Regler nebeneinander:
 

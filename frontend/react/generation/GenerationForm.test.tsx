@@ -426,6 +426,29 @@ it.each([120, 380])("submits a Stable Audio prompt and a duration limited to %s 
     instrumental: true, lyrics: "", variants: 1,
   });
 });
+it("creates a described sound of 1 to 60 seconds and says when it is cut", async () => {
+  const profile = catalogWithStableAudio().profiles!.find(item => item.selection.synthesis.includes("small-sfx"))!;
+  currentPolicy = { ...policy, available: true, capabilities: { ...profile.capabilities, min_duration: 1, max_duration: 60, sound_effects: true } };
+  mount({ selection: profile.selection });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Beispiele" }));
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: "GENERIEREN" });
+  expect(generate.disabled).toBe(true);
+  expect(screen.queryByRole("button", { name: "Zufälligen Prompt würfeln" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Style" })).toBeNull();
+  expect(screen.queryByRole("switch", { name: I18N.de.ignore_recommended_duration })).toBeNull();
+  expect(screen.getByText(/^Beschreibe das Geräusch auf Englisch/)).toBeTruthy();
+  await user.click(screen.getByRole("menuitem", { name: "Schritte" }));
+  const duration = screen.getByRole("slider", { name: "Länge" }) as HTMLInputElement;
+  expect([duration.min, duration.max, duration.value]).toEqual(["1", "60", "8"]);
+  expect(screen.queryByText(/^Unter 5 Sekunden/)).toBeNull();
+  fireEvent.change(duration, { target: { value: "2" } });
+  expect(screen.getByText(/^Unter 5 Sekunden/)).toBeTruthy();
+  await waitFor(() => expect(generate.disabled).toBe(false));
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).toMatchObject({ model_selection: profile.selection, duration: 2, prompt: expect.stringMatching(/^Footsteps on gravel/), style: "", instrumental: true });
+});
 it("offers multiple Stable Audio versions with a random seed and one with a fixed seed", async () => {
   const profile = catalogWithStableAudio().profiles![0];
   currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };

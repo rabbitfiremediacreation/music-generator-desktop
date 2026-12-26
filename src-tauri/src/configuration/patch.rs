@@ -15,6 +15,7 @@ pub struct SettingsPatch {
     pub labs_acemusic_cpp: Option<bool>,
     pub labs_training: Option<bool>,
     pub labs_vst3: Option<bool>,
+    pub labs_sound_effects: Option<bool>,
     pub labs_chord_sheet: Option<bool>,
     pub labs_lead_sheet: Option<bool>,
     pub update_stream: Option<UpdateStream>,
@@ -40,6 +41,7 @@ impl SettingsPatch {
             || self.labs_acemusic_cpp.is_some()
             || self.labs_training.is_some()
             || self.labs_vst3.is_some()
+            || self.labs_sound_effects.is_some()
             || self.labs_chord_sheet.is_some()
             || self.labs_lead_sheet.is_some()
             || self.cpu_iteration_behavior.is_some()
@@ -94,6 +96,9 @@ impl SettingsPatch {
         }
         if let Some(enabled) = self.labs_vst3 {
             settings.labs_vst3 = enabled;
+        }
+        if let Some(enabled) = self.labs_sound_effects {
+            settings.labs_sound_effects = enabled;
         }
         if let Some(enabled) = self.labs_chord_sheet {
             settings.labs_chord_sheet = enabled;
