@@ -14,6 +14,7 @@ import { DesktopFrame, useDesktopFrame } from "./desktop";
 import { AppFailureProvider, RegionBoundary, RouteFailure, useAppFailures } from "./app-failures";
 import { FlashSections } from "../flash/FlashSections";
 import { BrandHeader, Header } from "./Header";
+import { NewSongButton } from "./generation/NewSongButton";
 import { useReferenceAudio } from "./audio/useReferenceAudio";
 import { Library } from "./library/Library";
 import { useLibraryVersion } from "../mastering/useLibraryVersion";
@@ -272,11 +273,12 @@ function DesktopShell(){
     <CyberScene/>
     <main id="studio" hidden={!studioVisible} inert={closingAccepted || !studioVisible}>
       {easyOpened && <div className="wrap easy-studio" hidden={!easy}>
-        {easy && <BrandHeader/>}
+        {easy && <BrandHeader action={easyModel.model && <NewSongButton form="easy-song-form" disabled={blocked || closingAccepted} />}/>}
         <EasyStudio state={easyModel} blocked={blocked || closingAccepted || !easy}/>
       </div>}
       <div className={`wrap ${layout!=="stack"?"side":""}`} hidden={easy}>
         {studio && !easy && mode !== "mix" && <Header selection={selection} reference={reference} brandOnly={mode === "remix"}
+          action={mode === "create" && <NewSongButton form="genForm" disabled={blocked || closingAccepted || !formReady} />}
           blocked={blocked||closingAccepted} onAnalysis={(values,microphone)=>setAnalysis({values,microphone,revision:++intentRevision.current})}/>}
         <section className="card generation-card min-h-0" aria-labelledby="genHeading" hidden={mode !== "create"}>
           <h2 id="genHeading" className="sr-only">{t("gen_heading")}</h2>
@@ -304,7 +306,7 @@ function DesktopShell(){
             if (song.params.remix) return remixSong(song, "reuse");
             setReuse({song,focus,revision:++intentRevision.current});
             changeMode("create");
-          }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("cover_art")} onSeparationModels={() => openSettings("stems")} onModels={openModelSettings} onOpenEngines={() => openSettings("engines")} onStems={request=>leaveMixer(()=>{
+          }} onRemix={remixSong} onReady={libraryInitialized} onError={libraryFailed} onCoverModels={() => openSettings("llm")} onSeparationModels={() => openSettings("stems")} onModels={openModelSettings} onOpenEngines={() => openSettings("engines")} onStems={request=>leaveMixer(()=>{
             setMixerJob(null);
             setStemStudio(request);
           })}/>

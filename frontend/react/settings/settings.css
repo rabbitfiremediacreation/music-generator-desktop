@@ -41,9 +41,6 @@
 .settings-close svg { width: 16px; height: 16px; }
 .settings-close:hover:not(:disabled) { background: var(--settings-selected); color: var(--theme-text, white); }
 .settings-content { flex: 1; min-height: 0; padding: 0 32px 28px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--theme-line-strong, #1a1b1e) transparent; }
-/* Text and fields keep a readable length, only pages with tables use the full width. */
-.settings-content > section:not(#settings-engines, #settings-models, #settings-llm, #settings-stems),
-.settings-section > :is(.small, .field), .settings-page-header p { max-width: 720px; }
 #settingsDlg .settings-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .settings-section { padding: 22px 0; border-top: 1px solid var(--theme-border, #ffffff12); }
 .settings-section:first-child { padding-top: 4px; border-top: 0; }
@@ -70,6 +67,14 @@
 .settings-expert-apply { margin-top: 14px; }
 #settingsDlg .settings-toggle { font-size: 15px; font-weight: 600; }
 #settingsDlg .settings-toggle + p { margin: 8px 54px 0 0; }
+.labs-settings { display: grid; gap: 12px; }
+.labs-setting {
+  display: grid; gap: 8px; padding: 14px 16px;
+  border: 1px solid var(--theme-line-strong, #45474e);
+  border-radius: 8px; background: var(--settings-sidebar);
+}
+#settingsDlg .labs-setting > p.small { margin: 0; }
+.labs-setting > button { justify-self: start; }
 #settingsDlg .ui-switch { --switch-accent: var(--settings-control-accent); }
 #settingsDlg .ui-switch:focus-visible { outline-color: var(--settings-accent); }
 .settings-layout-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

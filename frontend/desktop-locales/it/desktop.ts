@@ -183,7 +183,7 @@ export default {
   cover_art_enable: "Genera copertina",
   cover_art_hint: "Creare automaticamente una copertura per le nuove tracce audio, utilizzando il modello di copertura installato.",
   cover_art_unsupported: "Per generare copertine serve macOS 26 o successivo, Windows x64 oppure Linux x64 con glibc 2.43 o successiva.",
-  cover_art_install_required: "Installa il modello per le copertine in Impostazioni → Modelli → Copertine.",
+  cover_art_install_required: "Installa il modello per le copertine in Impostazioni → Modelli → Testo e immagini.",
   cover_art_audio_required: "Scegliete un brano audio già completato per generare l’immagine di copertina.",
   cover_art_install: "Installa modello per le copertine",
   cover_art_manage: "Gestisci modello per le copertine",

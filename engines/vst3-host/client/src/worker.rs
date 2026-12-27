@@ -64,7 +64,7 @@ impl Worker {
     }
 
     /// If the host is already gone, `next` tells why.
-    fn send(&mut self, message: &impl serde::Serialize) {
+    pub(crate) fn send(&mut self, message: &impl serde::Serialize) {
         let mut line = serde_json::to_vec(message).expect("messages are plain data");
         line.push(b'\n');
         let _ = self.input.write_all(&line);
@@ -72,7 +72,11 @@ impl Worker {
 
     /// Wait a moment for the next message.
     pub(crate) fn next(&mut self) -> Result<Option<Event>, Failure> {
-        match self.messages.recv_timeout(TICK) {
+        self.wait(TICK)
+    }
+
+    pub(crate) fn wait(&mut self, timeout: Duration) -> Result<Option<Event>, Failure> {
+        match self.messages.recv_timeout(timeout) {
             Ok(Message::Event(Event::Error { problem, detail })) => {
                 Err(Failure::Effect { problem, detail })
             }

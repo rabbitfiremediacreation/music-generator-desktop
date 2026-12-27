@@ -1,4 +1,5 @@
 const paths = {
+  newSong: "M9 17V5l10-2v10M9 17a3 2 0 1 1-6 0 3 2 0 1 1 6 0Zm6 1h6m-3-3v6",
   version: "M5 8v8m0-8a3 3 0 1 1 0-6a3 3 0 1 1 0 6Zm0 8a3 3 0 1 1 0 6a3 3 0 1 1 0-6Zm3 3h4a5 5 0 0 0 5-5v-2m-4-6h8m-4-4v8",
   rerecord: "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5",
   lyrics: "M4 5h16M4 10h12M4 15h16M4 20h8",

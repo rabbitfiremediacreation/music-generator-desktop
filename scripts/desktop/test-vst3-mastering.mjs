@@ -13,6 +13,6 @@ const built = execFileSync("cargo", ["test", "--locked", "--lib", "--no-run", "-
   { encoding: "utf8", maxBuffer: 2 ** 28, stdio: ["ignore", "pipe", "inherit"] });
 const { executable } = built.trim().split("\n").map(line => JSON.parse(line)).findLast(message => message.executable);
 await packTestApp(executable);
-const report = await runTestApp(["mastering::effect::tests::real", "--ignored", "--nocapture"], { VST3_PLUGINS: await testPlugins() });
+const report = await runTestApp(["mastering::effect::tests::real", "mastering::effect::live::tests::real", "--ignored", "--nocapture"], { VST3_PLUGINS: await testPlugins() });
 console.log(report);
-assert.match(report, /^test result: ok\. 1 passed/m);
+assert.match(report, /^test result: ok\. 2 passed/m);

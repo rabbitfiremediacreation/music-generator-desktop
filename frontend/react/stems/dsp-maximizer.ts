@@ -2,7 +2,7 @@ import { defaultMaximizer, type MaximizerMode, type MaximizerSettings } from "..
 import { Bands } from "./dsp-bands";
 import { Clipper } from "./dsp-clipper";
 import { StereoDelay } from "./dsp-delay";
-import { adaptiveRelease } from "./dsp-gain";
+import { adaptiveRelease, steadyRelease } from "./dsp-gain";
 import { Limiter, type MaximizerStage } from "./dsp-limiter";
 import { Smoothed } from "./dsp-smoothed";
 
@@ -14,10 +14,10 @@ const shapedCeiling = ceiling * amplitude(-.1);
 const fadeSeconds = .02;
 const algorithms = ["adaptive", "clip", "bands"] as const;
 
-function stagesFor(mode: MaximizerMode, rate: number): MaximizerStage[] {
+function stagesFor(mode: MaximizerMode, rate: number, mastering = false): MaximizerStage[] {
   const limiter = (limit: number) => new Limiter(limit, adaptiveRelease(rate), rate);
   switch (mode) {
-    case "off": return [];
+    case "off": return mastering ? [new Limiter(ceiling, steadyRelease(120, rate), rate)] : [];
     case "adaptive": return [limiter(ceiling)];
     case "clip": return [new Clipper(ceiling), limiter(shapedCeiling)];
     case "bands": return [new Bands(ceiling, rate), limiter(ceiling)];
@@ -35,8 +35,8 @@ class Chain {
   private readonly rest: StereoDelay;
   private waiting: number;
 
-  constructor(readonly mode: MaximizerMode, rate: number, latency: number, delayed: boolean) {
-    this.stages = stagesFor(mode, rate);
+  constructor(readonly mode: MaximizerMode, rate: number, latency: number, delayed: boolean, mastering: boolean) {
+    this.stages = stagesFor(mode, rate, mastering);
     const rest = latency - latencyOf(this.stages);
     this.rest = new StereoDelay(rest, delayed ? rest : 0);
     this.waiting = latency;
@@ -61,7 +61,7 @@ class Chain {
 /**
  * Raises the mix behind the master fader. A newly chosen algorithm fades in once its delay is filled.
  * All algorithms and the original for the comparison share one delay, so nothing cancels out during a fade.
- * A mix without a maximizer has no delay until the first algorithm is chosen during playback.
+ * The stem mixer bypasses the limiter when off. Mastering always keeps a limiter and a fixed delay.
  */
 export class DspMaximizer {
   /** The stereo frame of the mix and of the original. `process` exchanges both for delayed ones. */
@@ -76,7 +76,7 @@ export class DspMaximizer {
   private readonly smooth: number;
   private readonly fade: number;
 
-  constructor(private readonly rate: number) {
+  constructor(private readonly rate: number, private readonly mastering = false) {
     this.latency = Math.max(...algorithms.map(mode => latencyOf(stagesFor(mode, rate))));
     this.smooth = 1 - Math.exp(-1 / (rate * .008));
     this.fade = 1 / (rate * fadeSeconds);
@@ -96,7 +96,7 @@ export class DspMaximizer {
 
   /** Start again with the chosen algorithm alone and without any sound in it. */
   reset() {
-    const delayed = this.settings.mode !== "off", chain = this.chain(delayed);
+    const delayed = this.mastering || this.settings.mode !== "off", chain = this.chain(delayed);
     chain.share = 1;
     this.chains = [chain];
     this.past = new StereoDelay(this.latency, delayed ? this.latency : 0);
@@ -136,10 +136,10 @@ export class DspMaximizer {
     }
   }
 
-  private get drive() { return this.settings.mode === "off" ? 1 : amplitude(this.settings.gain_db); }
+  private get drive() { return this.settings.mode === "off" && !this.mastering ? 1 : amplitude(this.settings.gain_db); }
 
   private chain(delayed: boolean) {
-    const chain = new Chain(this.settings.mode, this.rate, this.latency, delayed);
+    const chain = new Chain(this.settings.mode, this.rate, this.latency, delayed, this.mastering);
     chain.drive.set(this.drive, true);
     return chain;
   }

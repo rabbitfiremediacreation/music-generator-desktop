@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { NewSongButton } from "./NewSongButton";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ function FormWithAudioControls(props: GenerationFormProps) {
 function mount(props: Partial<GenerationFormProps> = {}, withAudioControls = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const Form = withAudioControls ? FormWithAudioControls : GenerationForm;
-  const view = (next: Partial<GenerationFormProps>) => <QueryClientProvider client={client}><I18nProvider><GenerationAdmissionProvider settingsBlocked={next.settingsBlocked}><Form selection={selection} settingsBlocked={false} {...next} /></GenerationAdmissionProvider></I18nProvider></QueryClientProvider>;
+  const view = (next: Partial<GenerationFormProps>) => <QueryClientProvider client={client}><I18nProvider><GenerationAdmissionProvider settingsBlocked={next.settingsBlocked}>{!withAudioControls && <NewSongButton form="genForm" />}<Form selection={selection} settingsBlocked={false} {...next} /></GenerationAdmissionProvider></I18nProvider></QueryClientProvider>;
   const rendered = render(view(props));
   return { ...rendered, client, changeProps(next: Partial<GenerationFormProps>) { rendered.rerender(view({ ...props, ...next })); } };
 }
@@ -324,7 +325,7 @@ it("submits restored non-default Mimetic steps and CFG and resets to the model d
   });
   fireEvent.change(cfg, { target: { value: "1" } });
   expect(screen.queryByRole("textbox", { name: "Negativprompt" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Grundeinstellungen zurücksetzen" }));
+  fireEvent.click(screen.getByRole("button", { name: "Neuer Song…" }));
   await waitFor(() => {
     expect(screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" }).value).toBe("50");
     expect(screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" }).value).toBe("6");
@@ -785,13 +786,13 @@ it.each([80,91,100,120,200])("preserves a stored %s-step preference until an exp
   fireEvent.click(screen.getByText("Erweitert"));
   expect((screen.getByRole("slider", { name: "Iterationen" }) as HTMLInputElement).value).toBe(String(steps));
   expect(saved).toEqual([]);
-  fireEvent.change(screen.getByLabelText("Titel"), { target: { value: "Keep this title" } });
-  fireEvent.change(screen.getByLabelText("Prompt"), { target: { value: "Keep this idea" } });
-  fireEvent.click(screen.getByRole("button", { name: "Grundeinstellungen zurücksetzen" }));
+  fireEvent.change(screen.getByLabelText("Titel"), { target: { value: "Previous title" } });
+  fireEvent.change(screen.getByLabelText("Prompt"), { target: { value: "Previous idea" } });
+  fireEvent.click(screen.getByRole("button", { name: "Neuer Song…" }));
   await act(async () => { await flush(); });
   expect(saved.at(-1)).toEqual({ ...preferences, inference_steps: 80 });
-  expect((screen.getByLabelText("Titel") as HTMLInputElement).value).toBe("Keep this title");
-  expect((screen.getByLabelText("Prompt") as HTMLTextAreaElement).value).toBe("Keep this idea");
+  expect((screen.getByLabelText("Titel") as HTMLInputElement).value).toBe("");
+  expect((screen.getByLabelText("Prompt") as HTMLTextAreaElement).value).toBe("");
 });
 it("keeps generated prompt text, edited style and accessible descriptions across all twelve languages", async () => {
   mount();

@@ -1,4 +1,5 @@
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
 import { backend } from "../../backend";
 import { useI18n } from "../i18n";
 import { ModelDownloadProgress } from "../models/ModelDownloadProgress";
@@ -8,6 +9,7 @@ const installKey = ["models", "cover-art"] as const;
 
 export function CoverArtSettings({ supported, installed }: { supported?: boolean; installed?: boolean }) {
   const { t } = useI18n();
+  const heading = useId();
   const client = useQueryClient();
   const downloading = useIsMutating({ mutationKey: installKey }) > 0;
   const modelBusy = useIsMutating({ mutationKey: ["models"] }) > 0;
@@ -21,8 +23,8 @@ export function CoverArtSettings({ supported, installed }: { supported?: boolean
   });
   const error = cancel.error ?? install.error;
 
-  return <div className="settings-section">
-    <h4>SDXS-512 DreamShaper</h4>
+  return <section className="title-model-card" aria-labelledby={heading}>
+    <h3 id={heading}>SDXS-512 DreamShaper</h3>
     {!supported ? <p className="small">{t("cover_art_unsupported")}</p> :
       <div className="field">
         {!installed && <span className="small">{t("cover_art_download_size")}</span>}
@@ -36,5 +38,5 @@ export function CoverArtSettings({ supported, installed }: { supported?: boolean
         </div>}
       </div>}
     {supported && <MissingCoverSettings installed={!!installed} />}
-  </div>;
+  </section>;
 }

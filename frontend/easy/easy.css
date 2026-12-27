@@ -19,6 +19,7 @@
 .easy-model, .easy-form { display: grid; gap: 14px; }
 .easy-model { margin-bottom: 18px; }
 .easy-model .field, .easy-form .field { margin: 0; }
+.easy-form > .ui-switch-row > .ui-switch-label { color: var(--muted); }
 .easy-model .model-license-summary { margin: 0; }
 .easy-license > summary { color: var(--muted); font-size: 12px; cursor: pointer; }
 .easy-license > summary b { color: var(--text); }
@@ -31,10 +32,9 @@
 .easy-install progress { width: 100%; }
 .easy-cuda { border-color: var(--border); background: none; }
 .easy-cuda-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.easy-generate { width: 100%; }
 
 .easy-song-list { container: library / inline-size; }
-.easy-song-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); column-gap: 16px; }
+.easy-song-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 .easy-song { cursor: default; }
 .easy-song-grid > .easy-song { border-radius: 0; border-top-color: var(--border); }
 .easy-song .easy-song-title { overflow-wrap: anywhere; }
@@ -49,9 +49,5 @@
   }
   .easy-studio > .top { grid-column: 1 / -1; }
   .easy-studio > .card { min-height: 0; max-height: 100%; overflow: auto; }
-  .easy-studio > .easy-create, .easy-form { display: flex; flex-direction: column; }
-  .easy-create > :not(.easy-form) { flex-shrink: 0; }
-  .easy-form, .easy-form > .field:has(textarea) { flex: 1 0 auto; }
-  .easy-form > .field:has(textarea) { display: flex; flex-direction: column; }
-  .easy-form > .field textarea { flex: 1 0 auto; }
+  .easy-studio > .easy-create { align-self: start; }
 }

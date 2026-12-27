@@ -1,0 +1,24 @@
+.mixer-control-caption {
+  display: block; font-size: 10px; letter-spacing: .07em; color: var(--mixer-text);
+  margin-bottom: 3px; line-height: 1.1;
+}
+.mixer-knob { min-width: 0; display: grid; justify-items: center; align-content: start; gap: 1px; }
+.mixer-knob-readout { font-size: 10px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.mixer-dial {
+  position: relative; isolation: isolate; border: 0; padding: 0; display: block;
+  width: clamp(31px, 2.7vw, 39px); aspect-ratio: 1; min-height: 0; border-radius: 50%; touch-action: none;
+  background: conic-gradient(from -135deg, var(--mixer-strong-line) 0deg var(--arc-start), var(--mixer-accent) var(--arc-start) var(--arc-end), var(--mixer-strong-line) var(--arc-end) 270deg, transparent 270deg);
+  cursor: ns-resize;
+}
+.mixer-dial::before {
+  content: ""; position: absolute; left: calc(50% - .5px); top: 0; width: 1px; height: 3px;
+  background: var(--mixer-text); transform: rotate(var(--knob-neutral)); transform-origin: 50% 700%;
+}
+.mixer-dial-face {
+  position: absolute; inset: 3px; border-radius: 50%;
+  background: linear-gradient(145deg, var(--mixer-strong-line), var(--mixer-raised) 52%, var(--mixer-panel));
+  border: 1px solid var(--mixer-line); box-shadow: inset 0 1px 1px #ffffff30, 0 3px 4px #0005;
+  transform: rotate(var(--knob-angle));
+}
+.mixer-dial-face::before { content: ""; position: absolute; height: 8px; width: 2px; border-radius: 2px; background: var(--mixer-text); left: calc(50% - 1px); top: 3px; }
+.mixer-dial:hover .mixer-dial-face { border-color: var(--mixer-accent); }

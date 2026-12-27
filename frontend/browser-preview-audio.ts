@@ -30,15 +30,26 @@ export function previewAudio(seconds: number) {
   return wave;
 }
 
-/** The answer of a master preview: the sample rate, then the loop and a denser copy as paired float32 stereo frames. */
-export function previewPassage(seconds: number) {
+/** Demo A/B audio and simulated track peaks derived from the same loop. */
+export function previewPassage(seconds: number, tracks: boolean) {
   const rate = 48000, samples = new Int16Array(previewAudio(seconds), 44);
-  const bytes = new ArrayBuffer(4 + samples.length * 8), view = new DataView(bytes), frames = new Float32Array(bytes, 4);
+  const audioBytes = samples.length * 8, windows = tracks ? seconds * 25 : 0;
+  const bytes = new ArrayBuffer(12 + audioBytes + windows * 8 * 4);
+  const view = new DataView(bytes), frames = new Float32Array(bytes, 12, samples.length * 2);
+  const peaks = new Float32Array(bytes, 12 + audioBytes);
   view.setUint32(0, rate, true);
+  view.setUint32(4, 0xffffffff, true);
+  view.setUint32(8, audioBytes, true);
   samples.forEach((sample, index) => {
     const frame = Math.floor(index / 2), channel = index % 2, value = sample / 32768;
     frames[frame * 4 + channel] = value;
     frames[frame * 4 + 2 + channel] = Math.tanh(4 * value) / 2;
+    if (!tracks) return;
+    const window = Math.floor(frame * 25 / rate);
+    for (let track = 0; track < 4; track++) {
+      const offset = window * 8 + track * 2 + channel;
+      peaks[offset] = Math.max(peaks[offset], Math.abs(value) * (1 - 0.18 * track));
+    }
   });
   return bytes;
 }
