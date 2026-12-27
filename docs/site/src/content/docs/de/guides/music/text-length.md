@@ -1,10 +1,8 @@
 ---
 title: Platz für deine Texte
 description: Sehen, wie viel Beschreibung, Stil und Songtext ein Modell annimmt.
-draft: true
 sidebar:
   order: 2
-  badge: "0.5.1"
 ---
 
 Jedes Modell liest nur eine begrenzte Menge Text. Im Formular siehst du, wie viel Platz noch frei ist. Die Anzeige richtet sich nach dem gewählten Modell:

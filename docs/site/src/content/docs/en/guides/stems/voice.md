@@ -1,10 +1,8 @@
 ---
 title: Vocals with your own voice
 description: Make a vocal track in the mixer sound like your own voice.
-draft: true
 sidebar:
   order: 6
-  badge: "0.5.1"
 ---
 
 In the mixer, you can make a separated vocal track sound like your voice. Melody and lyrics come from the existing track. This works on Macs with Apple silicon and on Windows x64.

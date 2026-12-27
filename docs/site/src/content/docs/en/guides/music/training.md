@@ -1,10 +1,8 @@
 ---
 title: Train your own LoRA
 description: Train a LoRA for ACE-Step 1.5 from your own recordings on a Mac.
-draft: true
 sidebar:
   order: 9
-  badge: "0.5.1"
 ---
 
 The app can learn a [LoRA](../../settings/loras/) from your recordings that steers ACE-Step 1.5 towards your sound. All computing happens on your Mac, and your recordings stay there.

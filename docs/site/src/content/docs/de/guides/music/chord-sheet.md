@@ -1,10 +1,8 @@
 ---
 title: Akkordblatt zum Nachspielen
 description: Aus einem Flash-Song ein Blatt mit Liedtext und Akkorden machen, korrigieren, drucken und als PDF speichern.
-draft: true
 sidebar:
   order: 10
-  badge: "0.5.1"
 ---
 
 Aus einem fertigen Song mit **ACE Music v1 Flash** macht die App ein Blatt mit Liedtext und Akkorden. Die Funktion ist experimentell und standardmäßig aus.

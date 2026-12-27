@@ -11,6 +11,10 @@ sidebar:
 - Nimm kürzere Songs, weniger Versionen und höchstens 30 Iterationen.
 - Nutze **Standard** statt **XL**.
 
+## CUDA startet nicht
+
+Ist der NVIDIA-Treiber installiert und CUDA startet unter Windows trotzdem nicht, starte zuerst den Rechner neu. Hilft das nicht, aktualisiere den Treiber.
+
 ## Der Song bricht mit „Timeout“ ab
 
 Erhöhe unter **Einstellungen → Generierung** den Wert **Timeout (Min.)** und klicke am Song auf **Erneut versuchen**.
@@ -32,13 +36,15 @@ Stelle unter **Einstellungen → Modelle → LLM - Text** die Option **Sprachmod
 ## ACE Music v1 Flash fehlt in der Auswahl
 
 - **Windows:** Flash gibt es vorerst nicht. Warum, steht in [#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502).
-- **Mac:** Flash braucht einen Apple-Chip und mindestens 24 GiB Arbeitsspeicher.
+- **Mac:** Flash braucht einen Apple-Chip und mindestens 16 GiB Arbeitsspeicher, mit der Engine von ACE Music 24 GiB.
 - **Linux:** Flash braucht eine NVIDIA-Karte mit mindestens 7,5 GiB Grafikspeicher.
 - Hast du der Lizenz zugestimmt und die Runtime installiert? Wie das geht, steht unter [Flash einrichten](../../settings/flash/).
 
 ## Die Verlängerung bleibt stumm
 
-Meldet die App „ACE-Step hat für den neuen Teil nur Stille geliefert“, [öffne ein Issue](#protokolle-finden-und-hilfe-bekommen) und nenne Grafikkarte und App-Version.
+Unter Windows und Linux kommt das auf älteren Grafikkarten vor, zum Beispiel auf einer GTX 1060. Schalte unter **Einstellungen → Labs** die **Unterstützung für ältere oder kleinere Grafikkarten** ein und verlängere den Song noch einmal. Lass den Schalter sonst aus: Auf anderen Karten können Songs damit stottern oder unverständlich klingen.
+
+Bleibt der neue Teil trotzdem stumm oder nutzt du einen Mac, [melde das Problem](../report-problem/) mit Grafikkarte und App-Version.
 
 ## Ein Download schlägt fehl
 
@@ -76,8 +82,8 @@ Im [Datenordner](../../installation/update/#daten-sichern) liegt der Ordner `log
 | Datei | Inhalt |
 | --- | --- |
 | `desktop.log` | App allgemein |
-| `ace-server.log` | Klangerzeugung mit ACE-Step |
+| `ace-server.log` | Klangerzeugung mit ACE-Step, mit Gerät und Startschaltern |
 | `stem-separation.log` | Trennen von Spuren |
 | `export.log` | Export |
 
-Findest du keine Lösung, [öffne ein Issue auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues). Nenne App-Version, Betriebssystem und Grafikkarte und beschreibe, was du gemacht hast. Protokolle können Ordnernamen und Songtexte enthalten. Sieh sie durch, bevor du sie anhängst.
+Findest du keine Lösung, erstellt dir **Einstellungen → Problem melden** eine fertige Vorlage für GitHub. Wie das geht, steht unter [Problem melden](../report-problem/). Protokolle können Ordnernamen und Songtexte enthalten. Sieh sie durch, bevor du sie anhängst.

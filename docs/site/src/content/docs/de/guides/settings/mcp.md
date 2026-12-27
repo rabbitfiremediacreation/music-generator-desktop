@@ -26,7 +26,7 @@ Die kopierte Konfiguration enthält deinen Zugangsschlüssel. Teile sie nicht un
 
 - Songs, Varianten und Remixe erzeugen und die Warteschlange verfolgen, auch mit [ACE Music v1 Flash](../../music/flash/#vom-handy-oder-per-mcp-starten)
 - Flash-Songs in höherer Qualität neu rechnen
-- Songs [mastern](../../library/mastering/#per-mcp-mastern) und zwischen Original und Master wechseln
+- Songs [mastern](../../library/mastering/#per-mcp-mastern) und zwischen Original und Master wechseln, auch mit Vorschlägen je Spur und eigenen Kurven
 - die Bibliothek durchsuchen, Songs umbenennen und in Ordner sortieren
 - Audiodateien analysieren
 - Spuren trennen, mischen und reparieren
@@ -35,6 +35,8 @@ Die kopierte Konfiguration enthält deinen Zugangsschlüssel. Teile sie nicht un
 
 Bevor er einen fertigen Song löscht oder einen Master entfernt, ist eine Bestätigung nötig.
 
+Arbeitest du mit einem Coding-Agent, kann er mit den **Debug-Funktionen für MCP** unter **Labs** auch Protokolle lesen und einen Fehlerbericht entwerfen, siehe [Problem melden](../../help/report-problem/).
+
 ## Von einem anderen Rechner aus
 
-Mit **Lokales Netzwerk** erreichst du das Studio auch von anderen Computern. Die Verbindung ist verschlüsselt, deshalb muss der Client dem Zertifikat der App vertrauen. Wie das geht, steht zusammen mit allen Werkzeugen in der [technischen MCP-Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md).
+Mit **Lokales Netzwerk** erreichst du das Studio auch von anderen Computern. Die Verbindung ist verschlüsselt, deshalb muss der Client dem Zertifikat der App vertrauen. Wie das geht, steht zusammen mit allen Werkzeugen in der [technischen MCP-Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.1/docs/mcp.md).

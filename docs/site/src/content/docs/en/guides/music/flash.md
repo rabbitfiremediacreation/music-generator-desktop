@@ -103,6 +103,22 @@ Only use compositions you have the rights to.
 
 *0.5.0 development build with sample data.*
 
+## Record again with the other model (Labs)
+
+**ACE Music v1 Flash** and **YuE2** can read the same score. This Labs feature records a finished song again with the other model. Turn it on under **Settings → Labs → Record songs again with the other model**. It is experimental.
+
+1. Open the details of a finished song and click **Record again with YuE2 3B** or **Record again with ACE Music v1 Flash**.
+2. Click **Prepare in the form**. The app selects the other model and fills in the score, lyrics, style and length.
+3. Change what you like and start the recording yourself.
+
+**This makes a new recording, not a conversion.** Voice, sound and accompaniment are new, and the original stays unchanged. A recording by Flash can be longer than the song by YuE2: YuE2 stops at the length you set, while Flash plays the whole score. The details of the new song name its original, and the song also shows the model, license and terms behind the score.
+
+### When it does not work
+
+- **No score:** The button is missing for songs without a stored score. Sung songs by YuE2 only have it if you pasted the score yourself.
+- **Too long or too large:** YuE2 accepts up to 6 minutes and 16 KiB of score, Flash up to 10 minutes and 32 KiB. The app tells you beforehand and shortens nothing.
+- **Missing model:** A button takes you to the setup. If the model does not run on your computer, the app says so.
+
 ## Fine-tune the result
 
 The less common settings are under **Advanced**. If you leave them alone, the model's own defaults apply. **ⓘ** next to a section shows explanations.
@@ -129,8 +145,8 @@ A new ending, an extension and another quality continue with the other settings 
 Your phone and an AI assistant control your running app, and your computer still does all the work. Accept the license in the desktop app first. You cannot do that through the phone or MCP.
 
 - **[Phone access](../../settings/phone/):** You enter the idea, style, lyrics or instrumental, length, versions and seed. The model decides everything else.
-- **[MCP](../../settings/mcp/):** An AI assistant can set the same Flash options as the song form, such as tempo, key, vocal language or your own score. They belong in the `flash` field, [see the examples in the technical guide](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#ace-music-v1-flash) (in German). It can also extend songs of the engine **Native MLX**.
+- **[MCP](../../settings/mcp/):** An AI assistant can set the same Flash options as the song form, such as tempo, key, vocal language or your own score. They belong in the `flash` field, [see the examples in the technical guide](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.1/docs/mcp.md#ace-music-v1-flash) (in German). It can also extend songs of the engine **Native MLX**.
 
-With MCP, the assistant can also [raise the quality of a finished song](#raise-the-quality-later) and then [master it](../../library/mastering/#master-with-mcp). [See how it works](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/docs/mcp.md#song-hochrechnen-und-mastern) (in German). Neither is possible from the phone.
+With MCP, the assistant can also [raise the quality of a finished song](#raise-the-quality-later) and then [master it](../../library/mastering/#master-with-mcp). [See how it works](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.1/docs/mcp.md#song-hochrechnen-und-mastern) (in German). Neither is possible from the phone.
 
 You can only choose a LoRA for new songs in the desktop app.

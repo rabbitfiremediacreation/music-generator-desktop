@@ -1,10 +1,8 @@
 ---
 title: Gesang mit eigener Stimme
 description: Eine Gesangsspur im Mixer mit deiner eigenen Stimme neu klingen lassen.
-draft: true
 sidebar:
   order: 6
-  badge: "0.5.1"
 ---
 
 Im Mixer lässt du eine getrennte Gesangsspur mit deiner Stimme neu klingen. Melodie und Text kommen aus der vorhandenen Spur. Das geht auf Macs mit Apple-Chip und unter Windows x64.

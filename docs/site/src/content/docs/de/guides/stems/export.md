@@ -19,6 +19,7 @@ sidebar:
 - Bei **einzelnen Spuren** zählt das Häkchen **Export** unten am Kanalzug.
 - **Roh** speichert die Spur ohne Mixer, **Bearbeitet** mit EQ, Dynamik und Pegel.
 - Ist ein Zeitbereich markiert, entscheidet **Mixerauswahl verwenden**, ob nur er exportiert wird.
+- Die Dateien tragen den Songtitel, zum Beispiel `Regenlied B - Mix.wav`.
 
 ## Format wählen
 

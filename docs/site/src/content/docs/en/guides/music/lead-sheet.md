@@ -1,10 +1,8 @@
 ---
 title: Sheet music of the vocal line
 description: View the vocal line of a Flash song as notes with chords, print it and save it as a PDF.
-draft: true
 sidebar:
   order: 11
-  badge: "0.5.1"
 ---
 
 The app shows the vocal line of a song made with **ACE Music v1 Flash** as sheet music: pitches, note lengths and chords. The feature is experimental and off by default.

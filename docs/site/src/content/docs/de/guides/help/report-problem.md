@@ -1,10 +1,8 @@
 ---
 title: Problem melden
 description: Einen Fehler mit einer fertigen Vorlage auf GitHub melden, von Hand oder mit einem Coding-Agent.
-draft: true
 sidebar:
   order: 3
-  badge: "0.5.1"
 ---
 
 Unter **Einstellungen → Problem melden** stellt die App alles zusammen, was für eine gute Fehlermeldung nötig ist. Sie sendet nichts. Was du veröffentlichst, entscheidest du.

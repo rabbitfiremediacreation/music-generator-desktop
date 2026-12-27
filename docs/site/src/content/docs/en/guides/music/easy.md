@@ -1,10 +1,8 @@
 ---
 title: Start simple with Easy
 description: The reduced view for a quick way to your first song.
-draft: true
 sidebar:
   order: 0
-  badge: "0.5.1"
 ---
 
 **Easy** only shows what you need for a song: the form on the left, your songs on the right. The **Easy | Advanced** switch in the title bar takes you to the full interface at any time. What you have entered stays there.

@@ -1,10 +1,8 @@
 ---
 title: Report a problem
 description: Report a bug on GitHub with a ready-made template, by hand or with a coding agent.
-draft: true
 sidebar:
   order: 3
-  badge: "0.5.1"
 ---
 
 Under **Settings → Report a problem**, the app gathers everything a good bug report needs. It sends nothing. You decide what you publish.

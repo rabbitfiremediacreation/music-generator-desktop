@@ -1,10 +1,8 @@
 ---
 title: Einfach starten mit Easy
 description: Die reduzierte Ansicht für den schnellen Weg zum ersten Song.
-draft: true
 sidebar:
   order: 0
-  badge: "0.5.1"
 ---
 
 **Easy** zeigt nur, was du für einen Song brauchst: links das Formular, rechts deine Songs. Mit dem Schalter **Easy | Advanced** in der Titelleiste wechselst du jederzeit zur vollen Oberfläche. Deine Eingaben bleiben dabei stehen.

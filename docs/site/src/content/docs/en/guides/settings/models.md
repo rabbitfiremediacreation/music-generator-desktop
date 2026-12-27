@@ -20,7 +20,7 @@ Open **Settings → Models → Engines** and click **Install**. When there is a 
 | Engine | Used for | Runs on |
 | --- | --- | --- |
 | **ACE-Step** | Songs with vocals, instrumentals, remixes | macOS, Windows, Linux |
-| [**ACE Music v1 Flash**](../flash/) | Songs with vocals, instrumentals, rework through the score | Apple Silicon with 24 GiB RAM or more, Linux with NVIDIA and 7.5 GiB of graphics memory or more. Not on Windows for now |
+| [**ACE Music v1 Flash**](../flash/) | Songs with vocals, instrumentals, rework through the score | Apple Silicon with 16 GiB RAM or more, Linux with NVIDIA and 7.5 GiB of graphics memory or more. Not on Windows for now |
 | **YuE2** | Songs with vocals | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 8 GB of graphics memory or more |
 | **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Vocals, instrumentals, sound effects, remixes | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 6 GB of graphics memory or more |
 | **Mimetic A0** | Short clips | Apple Silicon with 16 GiB RAM or more |
@@ -46,6 +46,8 @@ Read the license if you plan to publish your music. Some models are free for non
 
 Use the **Models** selection right in the studio. **Standard** is faster. **XL** sounds better according to its developers, but takes about twice as long and needs more memory. XL only appears if your computer has enough of it.
 
+**Stable Audio 3 Small SFX** creates sound effects from 1 to 60 seconds. Turn them on under **Settings → Labs** first.
+
 ## Expert Mode
 
 Expert Mode unlocks all variants: Turbo models, other language model sizes and smaller or more precise versions (quantizations). Turn it on under **Settings → General → App settings** and click **Apply Expert Mode**.
@@ -66,4 +68,4 @@ If a file is damaged or missing, the app tells you its name. Nothing is deleted.
 
 **Music generation** shows how much space each model uses and lets you delete it. You can only delete the active model after switching to another one. Your songs are kept.
 
-Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.0/README.md#engines-und-voraussetzungen-in-050) (in German).
+Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.1/README.md#engines-und-voraussetzungen-in-051) (in German).
