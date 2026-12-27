@@ -14,6 +14,14 @@ const fakeSource = () => {
   return source;
 };
 
+/** Decodes a silent mono recording and, like a browser, detaches the bytes. */
+export class FakeOfflineAudioContext {
+  async decodeAudioData(bytes: ArrayBuffer) {
+    structuredClone(bytes, { transfer: [bytes] });
+    return { numberOfChannels: 1, getChannelData: () => new Float32Array(1) };
+  }
+}
+
 /** Audio clock that only moves on request, and the sources that were started on it. */
 export class FakeAudioContext {
   static latest: FakeAudioContext;

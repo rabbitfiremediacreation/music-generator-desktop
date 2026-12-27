@@ -67,7 +67,7 @@ Sampling objects, both stages (engine `request_init` bounds):
 
 Not exposed (engine still applies its defaults): `lm_batch_size` 1, `synth_batch_size` 1, `semantic_tokens`, `source_tokens`/`source_start`/`source_end`, `adapters`, `mp3_bitrate`. Session `timeout_minutes` bounds the planner+synth wall clock.
 
-Dependencies: `cot=off` forbids `abc` and instrumental. Non-empty `abc` skips `yue-plan`. Instrumental + empty `abc` requires `yue-plan`. Instrumental + `abc` rewrites Vocal melody onto Ins and is idempotent on reuse. It accepts groups with only an Ins voice and keeps chords written there. `cfg_scale=-1` uses protocol 1.0 in `full`/`melody` and 1.01 in `off`. Sampling omitted uses the checkpoint table above. Quantization does not change any field.
+Dependencies: `cot=off` forbids `abc` and instrumental. Non-empty `abc` skips `yue-plan`. Instrumental + empty `abc` requires `yue-plan`. Instrumental + `abc` rewrites Vocal melody onto Ins and is idempotent on reuse. It accepts groups with only an Ins voice and keeps chords written there. Meter and key changes between groups stay in both voices. A plan that hits the token limit loses its unfinished last group. `cfg_scale=-1` uses protocol 1.0 in `full`/`melody` and 1.01 in `off`. Sampling omitted uses the checkpoint table above. Quantization does not change any field.
 
 ## Actual runner values
 
