@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { load } from "js-yaml";
 import { releaseTargets } from "./release-assets.mjs";
 
@@ -32,7 +33,7 @@ test("only publishing jobs on release or develop events can write repository con
   assert.deepEqual(contentWriters, {
     "publish-release": "github.event_name == 'release' && github.event.action == 'published'",
     "publish-stable-notes": "github.event_name == 'release' && !github.event.release.prerelease",
-    "publish-stream": "always() && needs.build.result == 'success' && needs.sign-macos.result == 'success' && "
+    "publish-stream": "always() && needs.rust.result == 'success' && needs.build.result == 'success' && needs.sign-macos.result == 'success' && "
       + "github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule')",
   });
 
@@ -94,7 +95,7 @@ test("only macOS signing receives credentials and publishing waits for the signe
     assert.match(step.with.key, /^signing-/);
   }
   for (const name of ["publish-release", "publish-stream"]) {
-    assert.deepEqual(jobs[name].needs, ["build", "sign-macos"]);
+    assert.deepEqual(jobs[name].needs, ["rust", "build", "sign-macos"]);
   }
 });
 
@@ -121,10 +122,46 @@ test("the ordinary build shares runtimes only for releases and develop preview b
   const steps = jobs.build.steps;
   const archive = steps.find(step => step.run === "node scripts/desktop/cache-runtime.mjs pack");
   const upload = steps.find(step => step.with?.path === "${{ steps.shared-archive.outputs.archive }}");
-  const trustedUpload = "env.SIGN_MACOS != 'true' && steps.shared-runtime.outputs.available != 'true' && "
+  const trustedUpload = "steps.shared-runtime.outputs.available != 'true' && "
     + "(github.event_name == 'release' || env.UPDATE_STREAM != '')";
   assert.equal(archive.if, trustedUpload);
   assert.equal(upload.if, trustedUpload);
+});
+
+/** Returns the targets of a job whose matrix depends on the event and the inputs of a manual run. */
+function matrixTargets(job, event_name, bundles, inputs = {}) {
+  const expression = job.strategy.matrix.include.replace(/^\$\{\{|\}\}$/g, "").replaceAll("\n", " ");
+  const context = { inputs, github: { event_name }, needs: { checks: { outputs: { bundles } } }, fromJSON: JSON.parse };
+  return Array.from(runInNewContext(expression, context), target => target.name);
+}
+
+test("tests and packages cover the platforms each event needs", async () => {
+  const { on, jobs: { rust, build } } = await readWorkflow("desktop.yml");
+  const [linux, windows, macos] = ["linux-x64", "windows-x64", "macos-arm64"];
+  assert.deepEqual(matrixTargets(rust, "pull_request", "false"), [linux]);
+  assert.equal(on.workflow_dispatch.inputs.macos.default, false);
+  for (const [event, tests, packages, inputs] of [
+    ["pull_request", [linux, windows, macos], [macos, windows, linux]],
+    ["workflow_dispatch", [linux, windows], [windows, linux], { macos: false }],
+    ["workflow_dispatch", [linux, windows, macos], [macos, windows, linux], { macos: true }],
+    // sign-macos builds the macOS packages of these events.
+    ["push", [linux, windows], [windows, linux]],
+    ["schedule", [linux, windows, macos], [windows, linux]],
+    ["release", [linux, windows, macos], [windows, linux, "linux-x64-cuda"]],
+  ]) {
+    assert.deepEqual(matrixTargets(rust, event, "true", inputs), tests, event);
+    assert.deepEqual(matrixTargets(build, event, "true", inputs), packages, event);
+  }
+});
+
+test("no workflow stores npm caches, which fill the quota once per pull request and save no time", async () => {
+  for (const filename of await readdir(directory)) {
+    if (!/\.ya?ml$/.test(filename)) continue;
+    const { jobs } = await readWorkflow(filename);
+    for (const step of Object.values(jobs).flatMap(job => job.steps ?? [])) {
+      if (step.uses?.startsWith("actions/setup-node@")) assert.equal(step.with.cache, undefined, filename);
+    }
+  }
 });
 
 test("the merge gate waits for exactly the builds the changes need", async () => {

@@ -4,6 +4,7 @@
 pub mod checkpoints;
 pub mod events;
 pub mod files;
+#[cfg(target_os = "macos")]
 pub mod memory;
 pub mod recordings;
 pub mod request;
