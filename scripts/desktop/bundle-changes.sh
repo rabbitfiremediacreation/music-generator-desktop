@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
+# Decides what the changes need: packages for every platform (bundles), only the Rust checks on Linux (rust) or neither.
 set -euo pipefail
 
+report() {
+  printf 'bundles=%s\nrust=%s\n' "$1" "$2"
+  exit 0
+}
+
+bundles=true
+rust=false
 case "$GITHUB_EVENT_NAME" in
-  pull_request) range="$PR_BASE...$PR_HEAD" ;;
-  push)
-    if ! git cat-file -e "$PUSH_BASE^{commit}" 2>/dev/null; then
-      echo bundles=true
-      exit 0
+  pull_request)
+    # Only releases and hotfixes target main. Everything else gets its packages from the next Dev build.
+    if [[ "$PR_BASE_REF" != main ]]; then
+      bundles=false
+      rust=true
     fi
-    range="$PUSH_BASE..$GITHUB_SHA"
+    range="$PR_BASE...$PR_HEAD"
     ;;
-  *) echo bundles=true; exit 0 ;;
+  push)
+    # Superseded pushes are never built, so compare with the last published Dev build.
+    last_build=$(git describe --tags --abbrev=0 --match 'develop-[0-9]*' "$GITHUB_SHA") || report true false
+    range="$last_build..$GITHUB_SHA"
+    ;;
+  *) report true false ;;
 esac
 
 files=$(mktemp)
@@ -23,10 +36,9 @@ while IFS= read -r -d '' file; do
     docs/qa/*.md) continue ;;
     docs/qa/*) ;;
     .github/workflows/*.yml|scripts/desktop/bundle-changes.sh|scripts/desktop/*.test.mjs) continue ;;
-    docs/*|README.md|AGENTS.md|CODE_OF_CONDUCT*.md|.agents/*) continue ;;
+    docs/*|README.md|AGENTS.md|CODE_OF_CONDUCT*.md|.agents/*|.claude/skills) continue ;;
   esac
-  echo bundles=true
-  exit 0
+  report "$bundles" "$rust"
 done < "$files"
 
-echo bundles=false
+report false false

@@ -1,5 +1,16 @@
 # Hinweise für Coding-Agents
 
+## Branches und Abläufe
+
+Neue Arbeit startet auf `develop`, ihr Pull Request geht gegen `develop`. `main` enthält die aktuelle Stable und bekommt nur Releases, Hotfixes und Korrekturen der Website. Gemergt wird immer mit Merge-Commit. Das Modell erklärt [docs/branches-and-releases.md](docs/branches-and-releases.md).
+
+Lies vor der Arbeit den passenden Skill:
+
+- Funktion, Fehlerbehebung oder Doku für die nächste Version: [implement](.agents/skills/implement/SKILL.md)
+- Neue Version veröffentlichen: [release](.agents/skills/release/SKILL.md)
+- Aktuelle Stable korrigieren oder etwas aus `develop` dorthin übernehmen: [hotfix](.agents/skills/hotfix/SKILL.md)
+- Pull Request anlegen oder aktualisieren: [pull-request](.agents/skills/pull-request/SKILL.md)
+
 ## Nach dem Merge aufräumen
 
 Entwicklungsstände dieses Projekts belegen schnell 20 bis 40 GB, vor allem durch Rust-Builds. Zu jeder Aufgabe gehört deshalb das Aufräumen, sobald ihr Pull Request gemergt oder geschlossen ist.

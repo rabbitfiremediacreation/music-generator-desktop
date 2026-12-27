@@ -31,22 +31,22 @@ test("Apple Silicon preview builds use a different runtime cache when Magenta is
   }
 });
 
-const repository = "owner/desktop", key = "native-cuda-key", mainTip = "a".repeat(40);
+const repository = "owner/desktop", key = "native-cuda-key", branchTip = "a".repeat(40);
 const commit = id => id.toString(16).padStart(40, "0");
 const artifactOf = id => ({ id, name: key, digest: `sha256:${id}`, workflow_run: { id } });
 const trustedRun = id => ({ conclusion: "success", path: ".github/workflows/desktop.yml", event: "push", head_sha: commit(id), head_repository: { full_name: repository } });
 
-// Fakes the GitHub routes used to list artifacts, read runs and compare commits with main.
+// Fakes the GitHub routes used to list artifacts, read runs and compare commits with develop.
 function github({ pages, runs = {}, unreviewed = [] }) {
   const routes = [];
   const api = async route => {
     routes.push(route);
     if (route.includes("/artifacts?")) return { artifacts: pages[Number(new URL(route, "https://api.test").searchParams.get("page")) - 1] ?? [] };
-    if (route.endsWith("/git/ref/heads/main")) return { object: { sha: mainTip } };
+    if (route.endsWith("/git/ref/heads/develop")) return { object: { sha: branchTip } };
     const last = route.split("/").at(-1);
     if (route.includes("/compare/")) {
       const [base, head] = last.split("?")[0].split("...");
-      assert.equal(base, mainTip);
+      assert.equal(base, branchTip);
       return { status: unreviewed.map(commit).includes(head) ? "diverged" : "behind" };
     }
     return { ...trustedRun(Number(last)), ...runs[last] };
@@ -70,16 +70,16 @@ test("cross-release cache rejects expired, failed, foreign, unrelated workflow a
   assert.equal(await findRuntimeArtifact(repository, key, github({ pages: [[]] }).api), undefined);
 });
 
-test("cross-release cache only reuses runtimes that push, schedule or release runs built from main", async () => {
+test("cross-release cache only reuses runtimes that push, schedule or release runs built from develop", async () => {
   const find = (run, unreviewed = []) => findRuntimeArtifact(repository, key, github({ pages: [[artifactOf(1)]], runs: { 1: run }, unreviewed }).api);
   for (const event of ["push", "schedule", "release"]) {
     assert.equal((await find({ event })).id, 1);
-    assert.equal(await find({ event }, [1]), undefined, `${event} run outside main`);
+    assert.equal(await find({ event }, [1]), undefined, `${event} run outside develop`);
   }
   for (const event of ["pull_request", "pull_request_target", "workflow_dispatch", undefined]) {
     assert.equal(await find({ event }), undefined, `${event} run`);
   }
-  assert.equal(await find({ head_sha: "main" }), undefined);
+  assert.equal(await find({ head_sha: "develop" }), undefined);
 });
 
 test("cross-release cache finds a trusted runtime behind a full page of untrusted ones", async () => {
@@ -87,7 +87,7 @@ test("cross-release cache finds a trusted runtime behind a full page of untruste
   const runs = Object.fromEntries(untrusted.map(({ id }) => [id, { event: "pull_request" }]));
   const { api, routes } = github({ pages: [untrusted, [artifactOf(101)]], runs });
   assert.equal((await findRuntimeArtifact(repository, key, api)).id, 101);
-  assert.equal(routes.filter(route => route.endsWith("/git/ref/heads/main")).length, 1);
+  assert.equal(routes.filter(route => route.endsWith("/git/ref/heads/develop")).length, 1);
 });
 
 test("downloaded runtime archives must match the checksum recorded for the artifact", async () => {
