@@ -80,13 +80,15 @@ pub(crate) fn ensure_repeatable(song: &Song) -> Result<()> {
         .ok_or_else(|| message("flash_quality_unavailable"))
 }
 
-/// The same seed has to lead to the same music; anything else must not replace the song.
-pub(crate) fn ensure_same_music(song: &Song, rendered: &Value) -> Result<()> {
+/// Only the same music in another quality may join a song. `music` identifies its music tokens.
+/// An engine may tell a finished score with or without its last line break.
+pub(crate) fn ensure_same_music(song: &Song, music: &str, rendered: &Value) -> Result<()> {
     let original = song.result_meta.as_ref().unwrap_or(&Value::Null);
     let length = |meta: &Value| meta["duration"].as_f64().unwrap_or_default();
-    let same = ["plan", "score"]
-        .iter()
-        .all(|part| original["flash"][part] == rendered["flash"][part])
+    let score = |meta: &Value| meta["flash"]["score"].as_str().map(|s| s.trim().to_owned());
+    let same = rendered["flash"]["music"] == music
+        && original["flash"]["plan"] == rendered["flash"]["plan"]
+        && score(original) == score(rendered)
         && (length(original) - length(rendered)).abs() < 0.1;
     same.then_some(())
         .ok_or_else(|| message("flash_quality_changed"))

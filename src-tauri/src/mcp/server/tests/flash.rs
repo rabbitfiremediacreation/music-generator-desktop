@@ -30,7 +30,7 @@ impl Flash {
             ids[0].clone()
         };
         let finished = start();
-        let meta = json!({"duration": 30.0, "flash": {"draft": false}});
+        let meta = json!({"duration": 30.0, "flash": {"draft": false, "music": "m"}});
         state.db.finish(&finished, "song.wav", &meta).unwrap();
         let failed = start();
         state.db.fail(&failed, "stopped").unwrap();

@@ -6,6 +6,7 @@ use super::{
 use crate::{
     engine::progress::Progress,
     error::{Error, Result},
+    flash::{self, RERENDERED},
     renditions,
     runtime::Operation,
     state::AppState,
@@ -52,7 +53,9 @@ async fn render(
 ) -> Result<()> {
     let cancel = operation.cancellation();
     let (song, steps) = state.db.rendition(id)?;
-    let params = request(&song.params, steps);
+    let original = flash::original(&state.db, &song)?;
+    let mut params = request(&song.params, steps);
+    params[RERENDERED] = json!(original.session);
     let mut settings = state.db.settings()?;
     let selection = crate::admission::profile_for_song(&settings, &params)?;
     selection.apply(&mut settings)?;
@@ -64,7 +67,7 @@ async fn render(
             report(progress, percent)
         })
         .await?;
-    renditions::ensure_same_music(&song, &meta)?;
+    renditions::ensure_same_music(&song, &original.music, &meta)?;
     report(Progress::new("saving"), 98);
     crate::audio_provenance::capture(&mut meta, &selection, &params);
     let provenance = crate::audio_provenance::comment(&meta);

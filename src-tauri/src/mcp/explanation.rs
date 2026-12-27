@@ -13,6 +13,8 @@ pub(super) fn explanation(error: &Error) -> String {
         "flash_platform_unsupported" => "ACE Music v1 Flash has no supported runtime on this computer. It needs a Mac with Apple silicon, or Linux x86_64 with a suitable NVIDIA graphics card.",
         "flash_text_too_long" => return flash_text_too_long(),
         "flash_quality_unavailable" => "Only finished ACE Music v1 Flash songs can be rendered in another quality, and only with the steps of their sampler. Drafts and songs that continue another one cannot.",
+        "flash_quality_unverifiable" => "The intermediate results of this song are gone, so nobody can tell whether another quality would still be the same music. The song stays as it is.",
+        "flash_engine_outdated" => "This needs the current version of the Native MLX engine. The user can update it in the desktop app under Settings > Engines.",
         "flash_quality_exists" => "This quality already exists or is being rendered. get_song lists it in renditions.",
         "flash_quality_missing" => "The song has no finished rendition with these steps. get_song lists them in renditions.",
         "master_running" => "This quality is being mastered right now. Wait for it or cancel it first.",

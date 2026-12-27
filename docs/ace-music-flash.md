@@ -160,6 +160,8 @@ Auf einem Mac mit M5 und macOS 26.2 oder neuer schrieb die Engine für den Song 
 
 Der Unterschied ist von der ersten Sekunde an vorhanden und bleibt über den Song gleich (28 bis 36 dB je 5 s). Ob er hörbar ist, hat noch niemand im Hörvergleich geprüft.
 
+**Seit 0.6.0 ergeben manche Seeds mit der experimentellen Engine einen anderen Song als bisher.** Bis 0.5.1 zog sie das erste Token jedes Abschnitts (Plan, Partitur, Musik) mit einem anderen Verfahren als die offizielle Runtime. Der Vergleich oben stammt aus der Zeit davor. Ein Teil der 3 abweichenden Anfragen kann daran gelegen haben, nachgemessen ist das nicht. Die Korrektur beseitigt nur diese Ursache, volle Gleichheit verspricht sie nicht. Gemessen am 2026-12-27 auf einem M5 Pro mit 8-bit, 10 s und den Seeds 1, 7 und 42, je Build gegen die offizielle Runtime mit den passenden Kerneln: Bei gleicher Vorgabe stimmen jetzt in allen 6 Fällen alle 250 Musik-Token überein, vorher in 2. Der Plan weicht mit dem Build für macOS 26.2 bei Seed 7 und 42 weiter ab. Vorhandene Audiodateien bleiben unverändert, und auch [HQ](#songs-neu-rechnen) behält die Musik eines Songs: Es rechnet die gespeicherten Musik-Token neu, statt den Song noch einmal aus dem Seed zu schreiben.
+
 MLX übersetzt seine Kernel für M5-Chips erst ab macOS 26.2 so wie die offizielle Runtime. Das Enginepaket enthält deshalb zwei Builds, und die App wählt nach der Systemversion. Auf älteren Systemen und älteren Chips rechnen beide Runtimes mit anderen Kerneln. Dort ist die Gleichheit **nicht geprüft**. Auf dem M5 ergab der Build für macOS 14 einen anderen Song als die offizielle Runtime.
 
 ### Messung
@@ -385,7 +387,7 @@ Im Songformular findest du **Kreativität** direkt unter **Qualität**. Unter **
 
 Sobald eine Partitur vorliegt, verschiebt **Transponieren** das gesamte Stück in Halbtonschritten. Mit **Gesangsoktave** kannst du unabhängig davon nur die Gesangsmelodie um bis zu zwei Oktaven anheben oder absenken.
 
-Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie bisher. Die App schickt nur geänderte Werte an die Engine. Beide Engines verstehen dieselben Werte.
+Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie ohne diese Einstellungen. Die App schickt nur geänderte Werte an die Engine. Beide Engines verstehen dieselben Werte.
 
 | Einstellung | Wirkung auf den Song | Zeit | Feld und Grenzen |
 | --- | --- | --- | --- |
@@ -580,13 +582,15 @@ Geprüft ist eine dreiseitige Beispielpartitur am 2026-12-26 unter macOS 26.6: d
 Unter **HQ** in der Songzeile wählst du eine noch fehlende Qualitätsstufe. Während die App sie berechnet, bleibt der Song abspielbar. Den Fortschritt siehst du direkt am Song. Alle Stufen gehören zum selben Bibliothekseintrag.
 
 - Nach dem Rechnen ist die Fassung mit den meisten Schritten aktiv. Sobald mehrere Stufen fertig sind, kannst du in den Songdetails am Regler **Qualität** zwischen ihnen wechseln. Ziehe den Regler und lass ihn los oder nutze die Pfeiltasten. Die Auswahl gilt für Wiedergabe, Audioexport, Stems und weitere Bearbeitung.
-- **Gleiche Musik:** Die App wiederholt die gespeicherte Anfrage und vergleicht Plan, Partitur und Länge. Weicht etwas ab, verwirft sie das Ergebnis und der Song bleibt, wie er ist.
+- **Gleiche Musik:** Die Musik eines Songs steht in seinen Musik-Token. Die experimentelle Engine nimmt sie aus den Zwischenergebnissen und rechnet nur den Klang neu. Das gilt auch für Songs aus älteren Versionen und für Songs, die beim Schreiben unterbrochen waren. Die offizielle Runtime kann das nicht und schreibt die Musik noch einmal aus dem Seed. Sind die Zwischenergebnisse gelöscht, macht die experimentelle Engine es ebenso.
+- **Prüfung:** In jedem Fall vergleicht die App danach Musik-Token, Plan, Partitur und Länge mit dem Original. Weicht etwas ab, verwirft sie das Ergebnis und der Song bleibt, wie er ist. Den Fingerabdruck der Token speichert sie seit 0.6.0 in `result_meta.flash.music`. Bei älteren Songs liest sie ihn aus den Zwischenergebnissen. Fehlen auch die, lehnt sie HQ ab, weil niemand die Gleichheit prüfen kann.
+- **Klang:** Noten, Gesang und Aufbau bleiben gleich, der Klang nicht nur in der Qualität. Neue Songs entstehen in Abschnitten und HQ am Stück, deshalb unterscheiden sich [Details und Stereobreite](#rechenverfahren).
 - **Nicht angeboten** für Entwürfe und für Songs, die ab einer Zeitposition neu erzeugt wurden.
 - **Am Stück:** HQ rechnet jede Stufe in einem Durchgang über den ganzen Song. Eine Live-Vorschau braucht es nicht, der Song ist ja schon da. Neue Songs entstehen weiter in Abschnitten. `result_meta.flash.streaming` hält für jede Fassung fest, wie sie gerechnet wurde. HQ-Fassungen von früher bleiben unverändert.
 - **Fortschritt:** Bis zum Ende gibt es kein fertiges Audio, deshalb zählt die App die geschriebene Musik und dann die Rechenschritte. Prozent und Restzeit sind geschätzt. Die offizielle Runtime 0.3.2 meldet für Flash keine Rechenschritte. Dort bleibt die Prozentzahl während der Klangberechnung stehen, und statt der Restzeit siehst du die Phase mit laufender Uhr.
 - **Abbrechen:** Die experimentelle Engine hält nach dem laufenden Rechenschritt an. Gemessen auf dem M5 Pro: 0,3 s bei einem Song mit 44 s, 6,8 s bei einem mit 10 Minuten. Die offizielle Runtime prüft einen Abbruch erst nach dem ganzen Durchgang. Bestätigt eine Engine das Ende nicht innerhalb von 10 s, beendet die App ihren Dienst und startet ihn für den nächsten Song neu. Die Zwischenergebnisse des abgebrochenen Laufs bleiben dann liegen, bis du sie in den Einstellungen löschst.
 - **Zu wenig Speicher:** Lange Songs brauchen am Stück [mehr Speicher](#speicherbedarf-am-stück). Reicht er nicht, meldet die App den Fehler, und der Song bleibt, wie er ist. Sie wechselt nicht von selbst zu Abschnitten.
-- **Voraussetzung** sind die Modelldateien und die Version der Runtime, mit der der Song entstanden ist.
+- **Voraussetzung** sind die Modelldateien und die Version der Runtime, mit der der Song entstanden ist. Die experimentelle Engine braucht außerdem das Paket ab 0.6.0. Ist es älter, nennt die App das Update unter **Einstellungen → Engines**.
 - **Verfahren:** Jede Fassung nutzt das [Rechenverfahren](#rechenverfahren) des Songs.
 - **Ultra** rechnet 100 Schritte. Gemessen unter den Bedingungen der Tabelle oben: 129,2 s für den Gesangssong und 99,1 s für das Instrumental, also rund dreimal so lange wie Standard. Damals rechnete HQ noch in Abschnitten. Auf der Skala oben ändert sich ab Extra hoch nur noch wenig.
 - **Löschen** des Songs entfernt alle Fassungen.

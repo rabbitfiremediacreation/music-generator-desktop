@@ -91,6 +91,12 @@ impl Store {
         self.add(record, timeline, &audio)
     }
 
+    /// The music of `source` as a new song that is rendered with other `steps`.
+    pub fn rerender(&self, source: &Session, steps: u32) -> Result<Arc<Session>> {
+        let record = source.rerender(new_id()?, now(), steps)?;
+        self.add(record, Timeline::default(), &[])
+    }
+
     pub fn get(&self, id: &str) -> Option<Arc<Session>> {
         self.sessions().get(id).cloned()
     }
@@ -331,6 +337,47 @@ mod tests {
         );
         assert!(!record.state.complete);
         assert_eq!(source.snapshot().1.frames(), 1280);
+    }
+
+    #[test]
+    fn another_rendering_keeps_the_written_music_and_changes_only_how_it_is_rendered() {
+        let root = folder("rerender");
+        let store = open(&root);
+        let source = rendered(&store);
+        source.planned(json!({"duration": 51.2})).unwrap();
+        let mut state = source.snapshot().0.state;
+        state.score = Some("X:1\n".into());
+        source.checkpoint(&state).unwrap();
+        source.set_status(Status::Complete).unwrap();
+        assert!(
+            store.rerender(&source, 32).is_err(),
+            "its music is not complete"
+        );
+        state.complete = true;
+        state.music = (0..1280).collect();
+        source.checkpoint(&state).unwrap();
+        source.set_status(Status::Stopped).unwrap();
+        assert!(store.rerender(&source, 32).is_err(), "it was stopped");
+        source.set_status(Status::Complete).unwrap();
+        assert!(store.rerender(&source, 0).is_err());
+
+        let again = store.rerender(&source, 32).unwrap();
+        let ((old, _), (new, timeline)) = (source.snapshot(), again.snapshot());
+        let json = |value: &State| serde_json::to_value(value).unwrap();
+        assert_eq!(json(&new.state), json(&old.state));
+        assert_eq!((&new.plan, again.seed()), (&old.plan, source.seed()));
+        assert_eq!((new.status, timeline.is_empty()), (Status::Queued, true));
+        assert_eq!(
+            (new.request.sampler().steps, new.request.streaming),
+            (32, false)
+        );
+        assert_eq!(
+            (old.request.sampler().steps, old.request.streaming),
+            (16, true)
+        );
+        let events = again.events(0)["events"].as_array().unwrap().clone();
+        let kinds: Vec<_> = events.iter().map(|event| &event["event"]).collect();
+        assert_eq!(kinds, ["metadata", "abc_final"]);
     }
 
     #[test]
