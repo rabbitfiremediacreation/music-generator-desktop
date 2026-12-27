@@ -124,7 +124,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
-          shared-key: test-${{ matrix.name }}
+          shared-key: ${{ matrix.name }}
           cache-on-failure: true
           # Pull requests restore the caches of develop; their own copies would evict them from the 10 GB quota.
           save-if: ${{ github.ref == 'refs/heads/develop' }}
@@ -217,12 +217,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: src-tauri
-          shared-key: package-${{ matrix.name }}
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/develop' }}
       - *linux-dependencies
       - run: npm ci
       - name: Verify native build architecture
