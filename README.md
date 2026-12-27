@@ -6,7 +6,7 @@ Lokale Musikgenerierung als rahmenlose **Tauri-Desktop-App** für macOS, Windows
 
 ## Projektstatus
 
-**Quellstand 0.5.1** · Stable **CyberTek**, veröffentlicht am 27. Dezember 2026.
+**Quellstand 0.5.2** · Stable **CyberTek**, veröffentlicht am 27. Dezember 2026.
 
 [Stable-Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.5.1) · [Versionshinweise](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/releases/0-5-0/) · [Interaktiver Studio-Rundgang](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/#features)
 
