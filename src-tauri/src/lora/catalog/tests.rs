@@ -28,6 +28,7 @@ fn hardware() -> Hardware {
         vae_chunk: None,
         platform: "macos",
         cpu_only: false,
+        nvidia_card: false,
         nvidia: None,
         cuda: None,
     }

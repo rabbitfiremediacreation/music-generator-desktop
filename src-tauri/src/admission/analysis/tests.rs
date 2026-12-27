@@ -14,6 +14,7 @@ fn hardware(ram_gib: u64) -> Hardware {
         vae_chunk,
         platform: "macos",
         cpu_only: false,
+        nvidia_card: false,
         nvidia: None,
         cuda: None,
     }

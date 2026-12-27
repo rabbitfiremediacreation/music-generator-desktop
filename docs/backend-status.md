@@ -59,6 +59,8 @@ Die Windows-Untergrenze gilt nicht für die separate Linux-CUDA-AppImage. Deren 
 
 Der Einrichtungsassistent prüft bei erkannter NVIDIA-GPU zuerst den Treiber (`nvcuda.dll`, `cuInit`), dann die CUDA-/cuBLAS-Laufzeit und schließlich die Initialisierung von `CUDA0` durch das enthaltene GGML-Backend. Die Prüfung läuft ohne Modelle in einem separaten Prozess mit zehn Sekunden Zeitlimit. Ein Ladefehler bedeutet nicht automatisch einen veralteten Treiber: Bibliotheken können fehlen oder andere Ladeprobleme haben. Technische Fehler stehen aufklappbar in der Diagnose. Unbekannte Fehler werden nicht als gesicherte Treiberursache dargestellt.
 
+Als erkannt gilt eine NVIDIA-GPU auch ohne Treiber (Issue #612). Antwortet `nvidia-smi` nicht und nennt auch der Kartenname kein NVIDIA, sucht die App in `Win32_VideoController.PNPDeviceID` nach der Herstellerkennung `VEN_10DE`. Das Ergebnis steht getrennt als `nvidia_card` in den Hardwaredaten. Name, Grafikspeicher und Modellempfehlung richten sich weiter nach der nutzbaren Karte, zum Beispiel einer Intel-Grafik.
+
 Der Hinweis unterscheidet, was die Prüfung belegt (Issue #385):
 
 | Befund | Hinweis |
