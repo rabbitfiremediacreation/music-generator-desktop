@@ -3,17 +3,18 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang } from "../../i18n.js";
-import type { ModelsFolderPreview } from "../../types";
+import type { FolderMovePreview } from "../../types";
 import { createAppQueryClient } from "../data";
 import { saved } from "../models/model-fixtures";
-import { ModelsFolderDialog } from "./ModelsFolderDialog";
+import { mediaMove, modelsMove } from "./folder-moves";
+import { FolderMoveDialog } from "./FolderMoveDialog";
 
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: ipc.invoke, convertFileSrc: (path: string) => path }));
 
 const target = "/Volumes/Extern/models";
 const onClose = vi.fn(), onChanged = vi.fn();
-let preview: ModelsFolderPreview;
+let preview: FolderMovePreview;
 beforeEach(() => {
   vi.resetAllMocks(); setLang("de");
   preview = { files: 2, bytes: 3 * 1024 ** 3, existing: 0, copy_required: false, free_bytes: 10 * 1024 ** 3, can_move: true };
@@ -27,7 +28,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function open() {
-  render(<QueryClientProvider client={createAppQueryClient()}><ModelsFolderDialog target={target} onClose={onClose} onChanged={onChanged} /></QueryClientProvider>);
+  render(<QueryClientProvider client={createAppQueryClient()}><FolderMoveDialog move={modelsMove} target={target} onClose={onClose} onChanged={onChanged} /></QueryClientProvider>);
   const dialog = within(await screen.findByRole("dialog", { name: "Modelle verschieben" }));
   await dialog.findByText("Im aktuellen Ordner liegen 2 Modelldateien (3 GiB).");
   return dialog;
@@ -60,4 +61,19 @@ it("shows why a move failed and keeps the dialog open", async () => {
   fireEvent.click(dialog.getByRole("button", { name: "Verschieben" }));
   expect(await dialog.findByRole("alert")).toHaveProperty("textContent", "Das ist bereits der Modellordner.");
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it("moves tracks and Flash results back into the data folder even without files", async () => {
+  ipc.invoke.mockImplementation(async (name, args) => {
+    if (name === "preview_media_folder") return { ...preview, files: 0, bytes: 0 };
+    if (name === "change_media_folder") return { ...saved(), media_dir: args.request.media_dir || "/data" };
+  });
+  render(<QueryClientProvider client={createAppQueryClient()}><FolderMoveDialog move={mediaMove} target="" label="/data" onClose={onClose} onChanged={onChanged} /></QueryClientProvider>);
+  const dialog = within(await screen.findByRole("dialog", { name: "Spuren und Flash-Zwischenergebnisse verschieben" }));
+  expect(dialog.getByText("/data")).toBeTruthy();
+  await dialog.findByText("Im aktuellen Ordner liegen noch keine Dateien. Neue kommen künftig in den gewählten Ordner.");
+  expect(ipc.invoke).toHaveBeenCalledWith("preview_media_folder", { mediaDir: "" });
+  fireEvent.click(dialog.getByRole("button", { name: "Verschieben" }));
+  await waitFor(() => expect(onChanged).toHaveBeenCalledWith("/data"));
+  expect(ipc.invoke).toHaveBeenCalledWith("change_media_folder", { request: { media_dir: "" } });
 });

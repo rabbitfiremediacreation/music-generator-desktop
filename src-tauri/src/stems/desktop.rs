@@ -185,7 +185,10 @@ fn allow(app: &AppHandle, path: PathBuf) -> Result<String> {
 
 #[tauri::command]
 pub fn stem_source_audio(state: Desktop<'_>, app: AppHandle, id: String) -> Result<String> {
-    allow(&app, source::get(&state, &id)?.audio_path(&state.db.root)?)
+    allow(
+        &app,
+        source::get(&state, &id)?.audio_path(&state.db.media()?)?,
+    )
 }
 
 #[tauri::command]

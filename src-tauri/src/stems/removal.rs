@@ -38,11 +38,12 @@ pub(super) fn remove_project(state: &AppState, id: &str) -> Result<()> {
         Ok(assets)
     })?;
 
+    let media = state.db.media()?;
     // Source snapshots may still be open in the separation wizard. Startup reclaims unreferenced snapshots.
     for (role, asset) in std::iter::once(("projects", id))
         .chain(assets.iter().map(|(role, id)| (role.as_str(), id.as_str())))
     {
-        if let Ok(path) = managed_dir(&state.db.root, role, asset) {
+        if let Ok(path) = managed_dir(&media, role, asset) {
             if let Err(error) = std::fs::remove_dir_all(path) {
                 if error.kind() != std::io::ErrorKind::NotFound {
                     tracing::warn!(%error, %role, %asset, "Stem asset cleanup deferred until startup");

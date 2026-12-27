@@ -1,7 +1,7 @@
 import { backend } from "./backend";
 import { t } from "./i18n.js";
 
-export type FolderPurpose = "models" | "songs" | "import_root" | "import_songs";
+export type FolderPurpose = "models" | "songs" | "media" | "import_root" | "import_songs";
 type Purpose = FolderPurpose | "audio_import";
 const storageKey = "dialog-folders:v1";
 
