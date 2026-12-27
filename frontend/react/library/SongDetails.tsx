@@ -5,6 +5,7 @@ import { FlashRenditions } from "../../flash/FlashRenditions";
 import { FlashSongDetails } from "../../flash/FlashSongDetails";
 import { flashText } from "../../flash/messages";
 import { flashResult, isFlashSong } from "../../flash/profile";
+import { hasSheetScore } from "../../flash/sheet-score";
 import { canMakeFlashVersion } from "../../flash/versions";
 import { MasterSwitch } from "../../mastering/MasterSwitch";
 import { Rerecord, ScoreSource, useTransfer, type SetupRoutes } from "../../rerecord/Rerecord";
@@ -30,6 +31,7 @@ export function SongDetails({ song, pane, onPane, onReuse, onMaster, change, ...
   const flash = isFlashSong(song);
   const result = audio && flash ? flashResult(song) : undefined;
   const score = result?.score;
+  const sheets = hasSheetScore(song);
   const canVersion = canMakeFlashVersion(song);
   const labels = flashText(language);
   const transfer = useTransfer(song);
@@ -52,8 +54,8 @@ export function SongDetails({ song, pane, onPane, onReuse, onMaster, change, ...
         {transfer && toggle("rerecord", rerecordText(language).action(transfer.target.name))}
         {lyrics && toggle("lyrics", t(supplied ? "lyrics" : "show_lyrics"))}
         {score?.trim() && toggle("score", labels.score_group)}
-        {score?.trim() && <ChordSheetButton song={song} />}
-        {score?.trim() && <LeadSheetButton song={song} />}
+        {sheets && <ChordSheetButton song={song} />}
+        {sheets && <LeadSheetButton song={song} />}
         <button type="button" className="sek song-detail-toggle" onClick={onMaster}><SongIcon name="master" />{t("master_start")}</button>
         {result && toggle("info", labels.recording_details)}
       </div>

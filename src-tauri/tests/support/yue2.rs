@@ -37,6 +37,7 @@ pub fn stand_in() -> Option<i32> {
         std::fs::write(value("--model")?, b"started").unwrap();
         std::thread::sleep(Duration::from_secs(60));
     }
+    std::fs::write(value("--score")?, SCORE).unwrap();
     std::fs::write(output, stereo_second()).unwrap();
     Some(0)
 }
@@ -158,9 +159,11 @@ fn a_request_open_for_writing_cannot_be_read() {
 async fn a_song_with_lyrics_is_rendered() {
     let studio = Studio::new();
     let result = studio.generate("soul", false).await;
-    let (audio, _, _) =
+    let (audio, _, facts) =
         result.unwrap_or_else(|error| panic!("{error} {}", studio.log("yue-synth.log")));
     assert_eq!(audio, stereo_second());
+    assert_eq!(facts["planned_score"], SCORE);
+    assert!(facts["abc"].is_null());
     studio.assert_nothing_left();
 }
 
@@ -173,6 +176,7 @@ async fn an_instrumental_is_planned_and_rendered() {
         panic!("{error} {logs:?}")
     });
     assert!(facts["abc"].as_str().unwrap().contains("V: Ins"));
+    assert!(facts["planned_score"].is_null());
     studio.assert_nothing_left();
 }
 

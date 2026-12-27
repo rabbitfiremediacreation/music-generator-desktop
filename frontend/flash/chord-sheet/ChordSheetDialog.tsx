@@ -10,6 +10,7 @@ import type { Song } from "../../types";
 import { PrintedPages } from "../PrintedPages";
 import { sectionName, sectionText } from "../section-messages";
 import { sheetHeader } from "../sheet-header";
+import { scoreModel } from "../sheet-score";
 import type { FlashChordSheet } from "../types";
 import { chordSheet, type SheetLabels } from "./layout";
 import { textRuns } from "./lines";
@@ -24,7 +25,7 @@ export function ChordSheetDialog({ song, sheet, draft, onClose }: OpenChordSheet
   const labels: SheetLabels = { header: sheetHeader(song, sheet, language, t), section: name => sectionName(name, sectionText(language)) };
   const [text, setText] = useState(() => chordSheet(sheet, song.lyrics === "[Instrumental]" ? "" : song.lyrics ?? "", labels));
   const [saved, setSaved] = useState(text);
-  const pages = sheetPages(text), notice = t("chord_sheet_notice");
+  const pages = sheetPages(text), notice = t("chord_sheet_notice", scoreModel(song));
   const save = useMutation({ mutationFn: async () => {
     const lines = pages.map(page => ({ lines: page.split("\n").map(textRuns) }));
     if (await exportSheet("chord_sheet", song, { title: songLabel(song), notice: textRuns(notice), pages: lines })) setSaved(text);

@@ -476,3 +476,21 @@ fn there_is_no_lead_sheet_without_a_singer_or_with_triplets() {
         assert_eq!(read(body).unwrap().lead_sheet(), None);
     }
 }
+
+#[test]
+fn sheets_read_the_notation_of_yue2() {
+    let score = Score::read(
+        "X:1\nT:\nM:4/4\nL:1/16\nQ:1/4=122\nV: Vocal clef=treble name=\"Vocal Melody\" snm=\"Vocal\"
+V: Ins clef=treble name=\"Ins Melody\" snm=\"Inst.\"\nK:Gm\n% silence\nV: Vocal\nZ|\nV: Ins\nZ|
+% verse\nV: Vocal\n\"Gm\"B2B2B2B2B2B2B2G2|\"Eb\"B4z4\"F7sus4\"F8|\nV: Ins\nZ|z4FzFzEz3Dz3|\n",
+    )
+    .unwrap();
+    assert_eq!(score.sheet().sections.len(), 2);
+    let lead = score.lead_sheet().unwrap();
+    assert_eq!((lead.key.as_str(), lead.clef), ("Gm", "treble-8"));
+    assert_eq!(lead.sections[1].name, "verse");
+    assert_eq!(
+        lead.sections[1].lines,
+        ["\"Gm\"BB BB BB BG|\"Eb\"B2 z2 \"F7sus4\"F4|"]
+    );
+}

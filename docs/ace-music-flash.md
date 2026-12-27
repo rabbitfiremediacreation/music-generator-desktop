@@ -557,6 +557,20 @@ Die Noten sind geplant, nicht aus dem Audio erkannt. Der Gesang in der Aufnahme 
 - **Triolen** kann die App nicht setzen. Kommt in der Gesangsstimme eine Länge vor, die sich nicht aus Noten, Punkten und Haltebögen ergibt, fehlt der Knopf.
 - **Bearbeiten** geht nicht. Ändern lässt sich die Partitur selbst vor dem Rechnen eines Songs.
 
+### Beide Blätter für YuE2
+
+YuE2 3B plant seine Songs ebenfalls als Partitur, in derselben Schreibweise wie Flash. Deshalb gibt es Akkordblatt und Notenblatt mit denselben Labs-Schaltern auch dort. Die Fußzeile nennt das Modell, von dem die Partitur stammt. Folgt ein Song der [Partitur des anderen Modells](#mit-dem-anderen-modell-neu-aufnehmen-labs), steht dort also das andere.
+
+- **Quelle:** `yue-synth` schreibt die geplante Partitur mit `--score`, die App speichert sie als `result_meta.planned_score`. Eine selbst vorgegebene Partitur und die von Instrumentals stehen wie bisher in `result_meta.abc`.
+- **Neue Songs:** Bei gesungenen Songs ohne eigene Partitur hat die App den Plan früher nicht gespeichert. Dort fehlen die Knöpfe.
+- **Planung:** Bei „melody“ können Akkorde fehlen, dann gibt es kein Akkordblatt. Bei „off“ entsteht keine Partitur.
+- **Wiederverwenden:** Die geplante Partitur wandert nicht ins Formular. Ein neuer Song plant seine Melodie wie bisher selbst.
+- **Nicht möglich:** Partituren, die mitten im Song Takt oder Tonart wechseln, kann die App nicht lesen. Songs aus mehreren zusammengesetzten Teilen haben keine gemeinsame Partitur.
+
+Geprüft am 2026-12-26 mit den zehn Cover-Partituren aus dem Quellstand `e646d52` von yue2.cpp: sieben ergeben ein Notenblatt, drei wechseln Takt oder Tonart. Am 2026-12-27 kam ein echter Lauf in der App dazu (YuE2 3B BF16, macOS, 40 Sekunden, Seed 646): Die Partitur war gespeichert, beide Blätter ließen sich öffnen. Der Gesang steht darin zwischen A4 und A5. Ob YuE2 ihn wie Flash eine Oktave höher schreibt, als er klingt, ist noch nicht nachgehört.
+
+### Notensatz
+
 Den Notensatz zeichnet [abcjs](https://github.com/paulrosen/abcjs) in der Webansicht. Die App lädt es erst beim Öffnen eines Notenblatts. Vorschau, Druck und PDF nutzen dieselben gezeichneten Formen, das Backend setzt sie als Vektoren ins PDF (`src-tauri/src/exports/staff.rs`). Fußzeile, Seitenformat und Schrift sind dieselben wie beim Akkordblatt.
 
 Geprüft ist eine dreiseitige Beispielpartitur am 2026-12-26 unter macOS 26.6: das PDF mit den Exportmodulen der App, der Druck mit der Browser-Vorschau in WebKit auf A4 und Letter und in Chromium auf A4. Nicht geprüft sind echte Flash-Songs, die gebaute App, Windows, Linux und ältere macOS-Versionen.

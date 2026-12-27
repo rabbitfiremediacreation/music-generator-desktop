@@ -71,7 +71,7 @@ Dependencies: `cot=off` forbids `abc` and instrumental. Non-empty `abc` skips `y
 
 ## Actual runner values
 
-Rust transport lives in `src-tauri/src/engine/yue2.rs`. `Yue2Options` flatten onto the CLI JSON. After a run, `result_meta.abc` holds the score `yue-synth` received so a repeat can reuse it.
+Rust transport lives in `src-tauri/src/engine/yue2.rs`. `Yue2Options` flatten onto the CLI JSON. After a run, `result_meta.abc` holds the score `yue-synth` received so a repeat can reuse it. A score that `yue-synth` planned itself is in `result_meta.planned_score`; the Labs sheets and the Labs recording with the other model read it.
 
 | Control | What the runner receives today |
 | --- | --- |

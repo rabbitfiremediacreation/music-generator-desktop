@@ -251,6 +251,8 @@ async fn yue2_offline_queue_saves_measured_wav_and_cancels_a_running_song() {
     assert_eq!(meta["sample_rate"], 48_000);
     assert_eq!(meta["effective_inference_steps"], 8);
     assert_eq!(meta["lm_seed"], 21);
+    let score = meta["planned_score"].as_str().unwrap();
+    assert!(score.contains("V: Vocal"), "{score}");
     assert!(duration > 0.0 && duration <= 10.0);
     assert!(song.title.as_deref().is_some_and(|title| !title.is_empty()));
     println!(
