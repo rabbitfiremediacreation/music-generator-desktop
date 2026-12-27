@@ -10,14 +10,14 @@ type Desktop<'a> = State<'a, Arc<AppState>>;
 
 /// Queue a master for the file the song uses now.
 #[tauri::command]
-pub(crate) fn master_song(
+pub(crate) async fn master_song(
     state: Desktop<'_>,
     app: AppHandle,
     id: String,
     options: Options,
     effect: Option<Effect>,
 ) -> Result<()> {
-    requests::start(&state, &id, Recipe { options, effect })?;
+    requests::start(&state, &id, Recipe { options, effect }).await?;
     state.changed(&app);
     Ok(())
 }
@@ -97,6 +97,12 @@ pub(crate) async fn propose_master(
     let cancel = state.runtime.cancellation();
     let proposal = song_tracks::proposals(&state, &id, options, cancel).await?;
     Ok(proposal.treatment)
+}
+
+/// Whether the song can be mastered with separated tracks without a separation model.
+#[tauri::command]
+pub(crate) async fn has_master_tracks(state: Desktop<'_>, id: String) -> Result<bool> {
+    song_tracks::exist(&state, &id, state.runtime.cancellation()).await
 }
 
 /// The style the app detects from the style, prompt and caption of the song.

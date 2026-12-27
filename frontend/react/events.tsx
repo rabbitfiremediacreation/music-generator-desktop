@@ -98,7 +98,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
           recordProgress(payload as JobProgress);
           scheduleRefresh("work");
         }],
-        ["master-tracks-changed", () => askAgain("master-proposal")],
+        ["master-tracks-changed", () => ["master-tracks", "master-proposal"].forEach(askAgain)],
         ["settings-changed", modelsChanged],
         ["models-changed", modelsChanged],
         ["setup-progress", payload => { client.setQueryData(["setup", "progress"], payload); }],

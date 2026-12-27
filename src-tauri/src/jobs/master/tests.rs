@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     db::Database,
-    mastering::{Options, Style},
+    mastering::{requests, Options, Style},
     runtime::OperationKind,
     stems::{
         jobs::Work,
@@ -283,6 +283,87 @@ async fn damaged_tracks_are_never_used() {
         assert!(song.listening_path().unwrap().ends_with(".wav"));
         std::fs::create_dir_all(&kept).unwrap();
     }
+}
+
+/// Ask for a master like the dialog, on a computer without any separation engine.
+async fn request(state: &AppState, options: Options) -> std::result::Result<(), String> {
+    requests::start(state, SONG, options)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+fn missing_engine() -> std::result::Result<(), String> {
+    Err("stem_engine_missing".into())
+}
+
+#[tokio::test]
+async fn existing_tracks_are_enough_without_a_separation_engine() {
+    let (root, state) = studio("song.wav", &wav(), PathBuf::new());
+    assert_eq!(request(&state, WITH_TRACKS).await, missing_engine());
+    let folder = project(root.path(), &state);
+    assert_eq!(request(&state, WITH_TRACKS).await, Ok(()));
+    let master = state.db.song(SONG).unwrap().master.unwrap().id;
+    requests::cancel(&state, &master).unwrap();
+    assert_eq!(way(&process(&state, WITH_TRACKS, false).await), Way::Tracks);
+
+    let sql = "DELETE FROM stem_jobs";
+    state.db.lock().execute(sql, []).unwrap();
+    std::fs::remove_dir_all(folder).unwrap();
+    assert_eq!(request(&state, WITH_TRACKS).await, Ok(()), "kept tracks");
+    requests::cancel(&state, &master).unwrap();
+    requests::remove(&state, SONG, &master).unwrap();
+    assert_eq!(request(&state, WITH_TRACKS).await, missing_engine());
+}
+
+#[tokio::test]
+async fn tracks_that_do_not_belong_to_the_whole_active_file_are_refused() {
+    type Change = fn(&Path, &AppState, &Path);
+    let changes: [(&str, Change); 3] = [
+        ("another quality", |root, state, _| {
+            let mut other = wav();
+            *other.last_mut().unwrap() ^= 1;
+            std::fs::write(root.join("songs/other.wav"), other).unwrap();
+            let sql = "UPDATE songs SET file='other.wav'";
+            state.db.lock().execute(sql, []).unwrap();
+        }),
+        ("a preview of one second", |_, state, folder| {
+            write_tracks(folder, TRACK_FRAMES / 2);
+            let sql = "UPDATE stem_jobs SET request=json_set(request,'$.preview',json('true')),
+                 result=json_set(result,'$.source_frames',48000,'$.frames',44100)";
+            state.db.lock().execute(sql, []).unwrap();
+        }),
+        ("a missing track", |_, _, folder| {
+            std::fs::remove_file(folder.join("bass.wav")).unwrap();
+        }),
+    ];
+    for (name, change) in changes {
+        let (root, state) = studio("song.wav", &wav(), PathBuf::new());
+        let folder = project(root.path(), &state);
+        change(root.path(), &state, &folder);
+        let refused = request(&state, WITH_TRACKS).await;
+        assert_eq!(refused, missing_engine(), "{name}");
+        let stereo = request(&state, Options::default()).await;
+        assert_eq!(stereo, Ok(()), "{name}");
+    }
+}
+
+#[tokio::test]
+async fn tracks_lost_in_the_queue_are_explained_and_cost_no_other_song_its_tracks() {
+    let (root, state) = studio("song.wav", &wav(), PathBuf::new());
+    let folder = project(root.path(), &state);
+    let others = root.path().join("stems/masters").join(crate::types::id());
+    write_tracks(&others, TRACK_FRAMES);
+    assert_eq!(request(&state, WITH_TRACKS).await, Ok(()));
+    let master = state.db.song(SONG).unwrap().master.unwrap().id;
+    requests::cancel(&state, &master).unwrap();
+    std::fs::remove_dir_all(folder).unwrap();
+    let song = process(&state, WITH_TRACKS, false).await;
+    let master = song.master.unwrap();
+    let result = master.result.unwrap();
+    assert!(master.options.tracks && result.options.tracks);
+    assert_eq!(result.way, Way::Fallback);
+    assert_eq!(result.fallback.as_deref(), Some("stem_engine_missing"));
+    assert_eq!(files(&others), 4);
 }
 
 /// Install the pinned HTDemucs files of a folder like a finished download.
