@@ -5,19 +5,34 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.1</title>
-      <sparkle:version>865</sparkle:version>
+      <sparkle:version>904</sparkle:version>
       <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-850</h2>
+      <description><![CDATA[<h2>Changes since develop-865</h2>
 <ul>
-<li>Mehrere Songs in der Bibliothek auswählen und gemeinsam löschen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/618">#618</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/593">#593 Songs in der Bibliothek mehrfach auswählen und gemeinsam löschen</a></li>
-<li>Startschalter und Gerät von ACE-Step im Engine-Log festhalten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/617">#617</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/616">#616 ACE-Step: Startargumente protokollieren und neuere acestep.cpp-Version prüfen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/609">#609 RX 6800 XT (Vulkan): `--clamp-fp16` erzeugt degenerierte Audio-Codes und 5-Hz-Stottern, ohne den Schalter gesund</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/565">#565 Version 0.5.0 generiert bei mir nur noch Müll bei Übernahme alter Songeinstellung aus Version 0.3.0</a></li>
+<li>CI: Rust-Tests optimiert kompilieren, Mastering-Tests etwa 15-mal schneller (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/642">#642</a>)</li>
+<li>Neun offene PRs gemeinsam nach main bringen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/640">#640</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/589">#589 Soundeffekte und kurze Audioclips von 1–60 Sekunden unterstützen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/613">#613 Easy: fehlende CUDA-Laufzeit unter Windows anbieten</a></li>
+<li>MIDI-Export der Flash-Partitur: Instrumente je Spur setzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/622">#622</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/595">#595 MIDI-Export: Zuordnung der Instrumente und Notenqualität prüfen</a></li>
+<li>Einstellungsdialog wächst mit dem Fenster (#590) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/619">#619</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/590">#590 Einstellungsdialog auf großen Fenstern besser ausnutzen und vergrößern</a></li>
+<li>Labs: Akkordblatt mit Liedtext für Flash-Songs (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/624">#624</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/382">#382 Akkordblatt mit Songtext aus einem fertigen Song erstellen</a></li>
+<li>VST3-Effekte im Mastering auch unter Windows x64 (Labs) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/625">#625</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/376">#376 VST3-Effekte im internen Mixer und Masterbus hosten</a></li>
+<li>Modelle: Zweck, „nötig oder optional“ und Grund der Empfehlung zeigen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/623">#623</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/591">#591 Modellauswahl für Einsteiger nach Zweck, Pflicht und Hardware verständlicher machen</a></li>
+<li>Audioanalyse: AIFF-Dateien annehmen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/620">#620</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/374">#374 Audioanalyse: AIFF-Dateien annehmen</a></li>
+<li>Labs: Gesangsspur mit einer kurzen eigenen Aufnahme umwandeln (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/631">#631</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/254">#254 Eigene Stimme für einen lokal erzeugten Gesang verwenden</a></li>
+<li>Labs: Gesangsspur mit eigener RVC-Stimme umwandeln (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/628">#628</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/255">#255 Zwischen mehreren Gesangsstimmen auswählen</a></li>
+<li>Labs: Notenblatt mit Gesangsstimme und Akkorden für Flash-Songs (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/629">#629</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/382">#382 Akkordblatt mit Songtext aus einem fertigen Song erstellen</a></li>
+<li>Labs: Songs von Flash und YuE2 über ihre Partitur mit dem anderen Modell neu aufnehmen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/635">#635</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/633">#633 Labs: Songs über ihre Partitur mit dem anderen Modell neu aufnehmen (ACE Music v1 Flash ↔ YuE2)</a></li>
+<li>Labs: Soundeffekte von 1 bis 60 Sekunden erstellen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/634">#634</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/589">#589 Soundeffekte und kurze Audioclips von 1–60 Sekunden unterstützen</a></li>
+<li>Downloads: einen gemeinsamen Fortschritt für alle Dateien zeigen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/636">#636</a>)</li>
+<li>Einstellungen: Problem melden und Debug-Funktionen für MCP (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/621">#621</a>)</li>
+<li>Easy: fehlende CUDA-Laufzeit unter Windows mitinstallieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/638">#638</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/613">#613 Easy: fehlende CUDA-Laufzeit unter Windows anbieten</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/612">#612 Windows: NVIDIA-Karte auch ohne installierten Treiber erkennen</a></li>
+<li>Modelle: fehlende Engine gleich mitinstallieren und ONE bevorzugen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/626">#626</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/b26e5444b1b70ca3dcf36726467affedca69f248...90e8314dcd0ae678a7b8aaa71a7de2ec146f3d96">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-865/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="2c6UjFdW4im96oD4w++r/KZsEPPMGrQIk40zmymGYfsflvuxF0YveJ8cgRR1TUQYoUMwYdQ8VfC8kgr+5sFmCg==" length="55849153" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/90e8314dcd0ae678a7b8aaa71a7de2ec146f3d96...9b01857c705a9bb24953c34f7503be9e7477967d">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-904/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="nd3+bdnflv74gEg4/059cuGdu5GnMIeMqoi1cV0Neo/PU49jLcZqQjjRXHMNF1pDnlKv8kZ5qouZZkmmQS7GDw==" length="57493023" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: jYXKPBZhjRQ9g4asHsG0jsHhYD1LAX3dmVY87+qRzUE4xKDWVNJ9xoTxXDTXHNNpamwRuuvYyIYRBcKa0yKUDQ==
-length: 2418
+edSignature: G4zgMCsQvvFLuAKyrhNw/7dS7gffTBgVjjRkV9PjzlA8H6CCQjsBm34Gb9yTHKOXSTnQFRxfIBNQjUCfkeTeBg==
+length: 6567
 -->
