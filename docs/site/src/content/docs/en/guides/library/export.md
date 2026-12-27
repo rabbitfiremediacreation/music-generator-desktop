@@ -12,6 +12,8 @@ sidebar:
 3. Read the usage notes and click **Continue to save**.
 4. Choose a folder and file name.
 
+The app suggests the song title with the letter of the version as the name, for example `Rain Song B.wav`.
+
 ## Which format?
 
 | Format | Good for | Requirement |
@@ -27,6 +29,8 @@ Choose which format comes first under **Settings → Library & export**.
 ## Several songs at once
 
 **Download all** above the list packs all finished songs of the current view into a ZIP. When a folder is selected, the button is called **Download folder**.
+
+The ZIP of a folder is named after the folder.
 
 ## Before you publish
 

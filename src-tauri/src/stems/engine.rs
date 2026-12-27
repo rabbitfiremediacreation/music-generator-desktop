@@ -173,6 +173,13 @@ fn command(program: impl AsRef<OsStr>, args: &[OsString]) -> tokio::process::Com
     child
 }
 
+/// Python and its packages come from the system and from PyPI, not from the AppImage.
+fn python_command(program: impl AsRef<OsStr>, args: &[OsString]) -> tokio::process::Command {
+    let mut child = command(program, args);
+    crate::appimage::use_system_libraries(child.as_std_mut());
+    child
+}
+
 #[derive(Debug, thiserror::Error)]
 enum ProcessError {
     #[error("cancelled")]
@@ -254,7 +261,7 @@ fn adapter_command(
     .into_iter()
     .chain(args.iter().cloned())
     .collect();
-    let mut child = command(python(env), &args);
+    let mut child = python_command(python(env), &args);
     child.env("MUSIC_STEM_LIFELINE", "1");
     child
 }

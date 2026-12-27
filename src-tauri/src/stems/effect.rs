@@ -13,6 +13,7 @@ use super::{jobs, layer, managed_dir, merge, model::RATE};
 use crate::{
     error::{message, Result},
     mastering::{effect::Effect, excerpt},
+    runtime::OperationKind,
     state::AppState,
 };
 use serde::{Deserialize, Serialize};
@@ -75,7 +76,8 @@ fn passage(
     Ok(timing)
 }
 
-/// Send the whole track `source` through `render` and keep the result as a new layer.
+/// Send the whole track `source` through `render` and keep the result as a new layer. Like a
+/// repair it fails while another job runs, and keeps the media folder from moving meanwhile.
 fn apply(
     state: &AppState,
     project_id: &str,
@@ -83,6 +85,10 @@ fn apply(
     cancel: &CancellationToken,
     render: impl FnOnce(&Effect, &Path, &Path, Timing) -> Result<()>,
 ) -> Result<TrackEffect> {
+    let _operation = state
+        .runtime
+        .try_begin(OperationKind::Import)
+        .map_err(|_| message("effect_busy"))?;
     let job = jobs::get(state, project_id)?;
     let project = job.complete()?;
     if job.request.preview {
@@ -137,8 +143,11 @@ fn clean(state: &AppState, project_id: &str) -> Result<()> {
         let ids = statement.query_map([project_id], |row| row.get::<_, String>(0))?;
         Ok(ids.collect::<rusqlite::Result<Vec<_>>>()?)
     })?;
+    let media = state.db.media()?;
     for id in unused {
-        std::fs::remove_dir_all(managed_dir(&state.db.root, "layers", &id)?)?;
+        if let Err(error) = std::fs::remove_dir_all(managed_dir(&media, "layers", &id)?) {
+            tracing::warn!(%error, %id, "Effect cleanup deferred until startup");
+        }
     }
     Ok(())
 }

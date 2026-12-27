@@ -15,7 +15,7 @@ import { setupFixture, standard } from "../setup/fixtures";
 import { rerecordTexts } from "../../rerecord/messages";
 import { stemApi, type StemVoices } from "../../stems";
 
-const mocks = vi.hoisted(() => ({ problemReport: vi.fn(), previewModelsFolder: vi.fn(), moveModels: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
+const mocks = vi.hoisted(() => ({ problemReport: vi.fn(), previewModelsFolder: vi.fn(), moveModels: vi.fn(), previewMediaFolder: vi.fn(), moveMedia: vi.fn(), settings: vi.fn(), saveSettings: vi.fn(), checkUpdate: vi.fn(), openSongsFolder: vi.fn(), pickFolder: vi.fn(), mcpSettings: vi.fn(), saveMcpSettings: vi.fn(), phoneAccess: vi.fn(), setPhoneAccess: vi.fn(), modelCatalog: vi.fn(), useModels: vi.fn(), downloadTitleModel: vi.fn(), installCoverArt: vi.fn(), missingCoverCount: vi.fn(), generateMissingCovers: vi.fn(), cancelMissingCovers: vi.fn(), queue: vi.fn(), cancelModelDownload: vi.fn(), generationPolicy: vi.fn(), enginePackages: vi.fn(), installEngine: vi.fn(), removeEngine: vi.fn(), huggingFaceTokenStatus: vi.fn() }));
 vi.mock("../../backend", () => ({ backend: mocks }));
 vi.mock("../../stems", async importOriginal => {
   const original = await importOriginal<typeof import("../../stems")>();
@@ -41,7 +41,7 @@ function goTo(page: SettingsPage) {
 }
 
 it.each([
-  ["models", "One required"], ["llm", "Optional"], ["cover_art", "Optional"], ["stems", "Optional"],
+  ["models", "One required"], ["llm", "Optional"], ["stems", "Optional"],
 ] as const)("says what the models on the %s page are for and whether they are needed", async (page, need) => {
   render(view());
   await screen.findByRole("spinbutton");
@@ -223,7 +223,7 @@ it("installs the fixed cover model from model settings without opting into autom
   mocks.installCoverArt.mockImplementation(async () => { installed = true; });
   render(view());
   await screen.findByRole("spinbutton");
-  fireEvent.click(screen.getByRole("button", { name: "Cover art" }));
+  goTo("llm");
   expect(screen.getByText("SDXS-512 DreamShaper")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Install cover model" }));
   await screen.findByText("Cover model installed");
@@ -241,10 +241,10 @@ it("fills missing covers from Settings and keeps progress when returning to the 
     return { processed: 503, total: 503, failed: 0, last_failure: null };
   });
   render(view());
-  goTo("cover_art");
+  goTo("llm");
   fireEvent.click(await screen.findByRole("button", { name: "Generate missing covers (503)" }));
   goTo("generation");
-  goTo("cover_art");
+  goTo("llm");
   expect(await screen.findByText("51 of 503 processed")).toBeTruthy();
   expect(mocks.generateMissingCovers).toHaveBeenCalledOnce();
   mocks.missingCoverCount.mockResolvedValue(0);
@@ -556,12 +556,34 @@ it("moves the models from library settings and keeps the moved folder in the dra
   const dialog = within(await screen.findByRole("dialog", { name: t("models_folder_title") }));
   expect(await dialog.findByText(t("models_folder_files", 2, "3 GiB"))).toBeTruthy();
   expect(mocks.pickFolder).toHaveBeenCalledWith("models", "/models", true);
-  fireEvent.click(dialog.getByRole("button", { name: t("models_folder_move") }));
+  fireEvent.click(dialog.getByRole("button", { name: t("folder_move_start") }));
   await waitFor(() => expect(mocks.moveModels).toHaveBeenCalledWith("/Volumes/External/Models"));
   await screen.findByDisplayValue("/Volumes/External/Models");
   expect(screen.queryByRole("dialog", { name: t("models_folder_title") })).toBeNull();
   fireEvent.submit(screen.getByRole("button", { name: t("save") }).closest("form")!);
   await waitFor(() => expect(callbacks.onClose).toHaveBeenCalledOnce());
+  expect(mocks.saveSettings).not.toHaveBeenCalled();
+});
+
+it("moves tracks and Flash results out of the data folder and offers the way back", async () => {
+  mocks.settings.mockResolvedValue({ ...settings, media_dir_default: "/data" });
+  mocks.pickFolder.mockResolvedValueOnce("/Volumes/External/Media");
+  mocks.previewMediaFolder.mockResolvedValue({ files: 2, bytes: 3 * 1024 ** 3, existing: 0, copy_required: false, free_bytes: null, can_move: true });
+  mocks.moveMedia.mockImplementation(async (folder: string) => ({ ...settings, media_dir: folder || "/data" }));
+  render(view());
+  goTo("library");
+  await screen.findByDisplayValue("/data");
+  expect(screen.queryByRole("button", { name: t("media_folder_reset") })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: t("media_folder_open") }));
+  await screen.findByText(t("media_folder_files", 2, "3 GiB"));
+  fireEvent.click(screen.getByRole("button", { name: t("folder_move_start") }));
+  await screen.findByDisplayValue("/Volumes/External/Media");
+  expect(mocks.pickFolder).toHaveBeenCalledWith("media", "/data", true);
+  fireEvent.click(await screen.findByRole("button", { name: t("media_folder_reset") }));
+  await screen.findByText(t("media_folder_files", 2, "3 GiB"));
+  fireEvent.click(screen.getByRole("button", { name: t("folder_move_start") }));
+  await screen.findByDisplayValue("/data");
+  expect(mocks.moveMedia.mock.calls).toEqual([["/Volumes/External/Media"], [""]]);
   expect(mocks.saveSettings).not.toHaveBeenCalled();
 });
 
@@ -666,7 +688,7 @@ it("shows one settings page at a time and marks the selected navigation entry", 
   render(view());
   await screen.findByRole("spinbutton");
   const navigation = screen.getByRole("navigation", { name: t("settings_title") });
-  expect(navigation.querySelectorAll("button")).toHaveLength(14);
+  expect(navigation.querySelectorAll("button")).toHaveLength(13);
   expect(screen.getByRole("button", { name: t("settings_page_generation") }).getAttribute("aria-current")).toBe("page");
   expect(screen.queryByRole("button", { name: t("settings_open_folder") })).toBeNull();
   expect(screen.queryByRole("switch", { name: t("remote") })).toBeNull();

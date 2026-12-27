@@ -11,7 +11,7 @@ type Key =
   | "stem_effect_off" | "stem_effect_gone"
   | "effect_crashed" | "effect_hung" | "effect_missing" | "effect_not_loaded" | "effect_not_stereo" | "effect_no_window"
   | "effect_settings" | "effect_sample_rate" | "effect_processing" | "effect_internal" | "effect_service_lost"
-  | "effect_disabled" | "effect_unavailable";
+  | "effect_busy" | "effect_disabled" | "effect_unavailable";
 
 /** Texts for the VST 3 effect in a master and on a track of the mixer. Every failure the host names has one, see `engines/vst3-host/src/hosting/problem.h`. */
 const texts: Record<Language, Record<Key, string>> = {
@@ -48,6 +48,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "Das Plug-in hat beim Berechnen einen Fehler gemacht. Dein Song ist unverändert.",
     effect_internal: "Beim Umgang mit dem Plug-in ist ein unerwarteter Fehler aufgetreten.",
     effect_service_lost: "Der Hilfsdienst für Plug-ins wurde unerwartet beendet. Versuche es noch einmal.",
+    effect_busy: "Gerade läuft ein anderer Auftrag. Berechne die Spur, sobald er fertig ist.",
     effect_disabled: "VST3-Effekte sind ausgeschaltet. Schalte sie in den Einstellungen unter Labs ein oder wähle „Kein Effekt“.",
     effect_unavailable: "VST3-Effekte gibt es nur auf Macs mit Apple Silicon und unter Windows x64. Wähle „Kein Effekt“.",
   },
@@ -84,6 +85,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "The plug-in made an error while processing. Your song is unchanged.",
     effect_internal: "An unexpected error occurred while handling the plug-in.",
     effect_service_lost: "The helper service for plug-ins ended unexpectedly. Try again.",
+    effect_busy: "Another job is running. Render the track once it has finished.",
     effect_disabled: "VST3 effects are turned off. Turn them on in Settings under Labs or choose “No effect”.",
     effect_unavailable: "VST3 effects are only available on Macs with Apple silicon and on Windows x64. Choose “No effect”.",
   },
@@ -120,6 +122,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "El plug-in ha cometido un error al procesar. Tu canción no ha cambiado.",
     effect_internal: "Se ha producido un error inesperado al usar el plug-in.",
     effect_service_lost: "El servicio auxiliar para plug-ins ha terminado inesperadamente. Inténtalo de nuevo.",
+    effect_busy: "Hay otra tarea en curso. Calcula la pista cuando haya terminado.",
     effect_disabled: "Los efectos VST3 están desactivados. Actívalos en los ajustes, en Labs, o elige «Sin efecto».",
     effect_unavailable: "Los efectos VST3 solo están disponibles en Mac con Apple Silicon y en Windows x64. Elige «Sin efecto».",
   },
@@ -156,6 +159,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "Le plug-in a commis une erreur pendant le traitement. Votre morceau est inchangé.",
     effect_internal: "Une erreur inattendue s’est produite avec le plug-in.",
     effect_service_lost: "Le service auxiliaire pour plug-ins s’est arrêté de façon inattendue. Réessayez.",
+    effect_busy: "Une autre tâche est en cours. Calculez la piste une fois qu’elle est terminée.",
     effect_disabled: "Les effets VST3 sont désactivés. Activez-les dans les réglages sous Labs ou choisissez « Aucun effet ».",
     effect_unavailable: "Les effets VST3 ne sont disponibles que sur les Mac avec Apple Silicon et sous Windows x64. Choisissez « Aucun effet ».",
   },
@@ -192,6 +196,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "Il plug-in ha commesso un errore durante l’elaborazione. Il tuo brano è invariato.",
     effect_internal: "Si è verificato un errore imprevisto nella gestione del plug-in.",
     effect_service_lost: "Il servizio di supporto per i plug-in si è chiuso inaspettatamente. Riprova.",
+    effect_busy: "È in corso un’altra operazione. Calcola la traccia quando è terminata.",
     effect_disabled: "Gli effetti VST3 sono disattivati. Attivali nelle impostazioni in Labs o scegli “Nessun effetto”.",
     effect_unavailable: "Gli effetti VST3 sono disponibili solo sui Mac con Apple Silicon e su Windows x64. Scegli “Nessun effetto”.",
   },
@@ -228,6 +233,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "O plug-in cometeu um erro ao processar. A tua música não foi alterada.",
     effect_internal: "Ocorreu um erro inesperado ao usar o plug-in.",
     effect_service_lost: "O serviço auxiliar para plug-ins terminou inesperadamente. Tenta de novo.",
+    effect_busy: "Outra tarefa está em andamento. Calcule a faixa quando ela terminar.",
     effect_disabled: "Os efeitos VST3 estão desligados. Liga-os nas definições em Labs ou escolhe “Sem efeito”.",
     effect_unavailable: "Os efeitos VST3 só existem em Macs com Apple Silicon e no Windows x64. Escolhe “Sem efeito”.",
   },
@@ -264,6 +270,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "Eklenti işleme sırasında hata yaptı. Şarkın değişmedi.",
     effect_internal: "Eklenti kullanılırken beklenmeyen bir hata oluştu.",
     effect_service_lost: "Eklentiler için yardımcı hizmet beklenmedik biçimde sona erdi. Yeniden dene.",
+    effect_busy: "Başka bir iş çalışıyor. Bitince parçayı hesapla.",
     effect_disabled: "VST3 efektleri kapalı. Ayarlarda Labs altında aç veya “Efekt yok” seçeneğini seç.",
     effect_unavailable: "VST3 efektleri yalnızca Apple Silicon işlemcili Mac’lerde ve Windows x64’te kullanılabilir. “Efekt yok” seçeneğini seç.",
   },
@@ -300,6 +307,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "Wtyczka popełniła błąd podczas przetwarzania. Twój utwór pozostał bez zmian.",
     effect_internal: "Wystąpił nieoczekiwany błąd podczas obsługi wtyczki.",
     effect_service_lost: "Usługa pomocnicza wtyczek nieoczekiwanie się zakończyła. Spróbuj ponownie.",
+    effect_busy: "Trwa inne zadanie. Oblicz ścieżkę, gdy się zakończy.",
     effect_disabled: "Efekty VST3 są wyłączone. Włącz je w ustawieniach w sekcji Labs lub wybierz „Bez efektu”.",
     effect_unavailable: "Efekty VST3 są dostępne tylko na Macach z Apple Silicon i w systemie Windows x64. Wybierz „Bez efektu”.",
   },
@@ -336,6 +344,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "Плагин допустил ошибку при обработке. Ваша песня не изменилась.",
     effect_internal: "При работе с плагином произошла непредвиденная ошибка.",
     effect_service_lost: "Вспомогательная служба для плагинов неожиданно завершилась. Попробуйте ещё раз.",
+    effect_busy: "Выполняется другая задача. Рассчитайте дорожку, когда она завершится.",
     effect_disabled: "Эффекты VST3 выключены. Включите их в настройках в разделе Labs или выберите «Без эффекта».",
     effect_unavailable: "Эффекты VST3 доступны только на Mac с Apple Silicon и в Windows x64. Выберите «Без эффекта».",
   },
@@ -372,6 +381,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "Плагін припустився помилки під час обробки. Ваша пісня не змінилася.",
     effect_internal: "Під час роботи з плагіном сталася неочікувана помилка.",
     effect_service_lost: "Допоміжна служба для плагінів несподівано завершилася. Спробуйте ще раз.",
+    effect_busy: "Виконується інше завдання. Обчисліть доріжку, коли воно завершиться.",
     effect_disabled: "Ефекти VST3 вимкнено. Увімкніть їх у налаштуваннях у розділі Labs або виберіть «Без ефекту».",
     effect_unavailable: "Ефекти VST3 доступні лише на Mac з Apple Silicon і у Windows x64. Виберіть «Без ефекту».",
   },
@@ -408,6 +418,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "プラグインの処理中にエラーが発生しました。曲は変更されていません。",
     effect_internal: "プラグインの使用中に予期しないエラーが発生しました。",
     effect_service_lost: "プラグイン用の補助サービスが予期せず終了しました。もう一度お試しください。",
+    effect_busy: "別の処理を実行中です。終了後にトラックを計算してください。",
     effect_disabled: "VST3 エフェクトはオフです。設定の Labs でオンにするか、「エフェクトなし」を選んでください。",
     effect_unavailable: "VST3 エフェクトは Apple Silicon 搭載の Mac と Windows x64 でのみ使えます。「エフェクトなし」を選んでください。",
   },
@@ -444,6 +455,7 @@ const texts: Record<Language, Record<Key, string>> = {
     effect_processing: "插件在处理时出错。你的歌曲没有改变。",
     effect_internal: "处理插件时发生意外错误。",
     effect_service_lost: "插件的辅助服务意外结束。请重试。",
+    effect_busy: "另一个任务正在运行。请在其完成后再计算该音轨。",
     effect_disabled: "VST3 效果器已关闭。请在设置的 Labs 中开启，或选择“无效果器”。",
     effect_unavailable: "VST3 效果器仅适用于搭载 Apple 芯片的 Mac 和 Windows x64。请选择“无效果器”。",
   },

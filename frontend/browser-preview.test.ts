@@ -3,12 +3,13 @@ import { clearMocks } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { backend } from "./backend";
 import { installBrowserPreview } from "./browser-preview";
+import { previewAudio } from "./browser-preview-audio";
 import { flashApi } from "./flash/api";
 import { flashResult } from "./flash/profile";
 import { creativityOf } from "./flash/sampling";
 import { flashVersion } from "./flash/versions";
 import { effectApi } from "./mastering/effect/api";
-import { defaultMasterOptions } from "./mastering/types";
+import { defaultMasterOptions, MASTER_TRACKS } from "./mastering/types";
 import { trainingApi } from "./training/api";
 import { adaptersApi } from "./training/adapters/api";
 import { jobsApi } from "./training/jobs/api";
@@ -75,10 +76,34 @@ it("previews the available Flash actions without writing a song", async () => {
   expect((await backend.queue()).progress).toBeNull();
 });
 
+it("keeps all live demo tracks aligned with the player and responds to preset changes", async () => {
+  const info = await backend.openMasterMonitor("demo-vocals", 7, true);
+  expect(info).toMatchObject({ start: 28, seconds: 20 });
+  expect(Object.keys(info.tracks)).toEqual(MASTER_TRACKS);
+  const source = new Int16Array(previewAudio(48), 44);
+  const mix = new Int16Array(source.length);
+  for (const role of MASTER_TRACKS) {
+    const track = new Int16Array(await backend.masterMonitorTrack(7, role), 44);
+    expect(track.length).toBe(source.length);
+    expect(track.some(value => value !== 0)).toBe(true);
+    for (let i = 0; i < mix.length; i++) mix[i] += track[i];
+  }
+  expect(mix.every((value, i) => value === source[i])).toBe(true);
+  const standard = await backend.masterMonitorPlan(7, defaultMasterOptions);
+  const warm = await backend.masterMonitorPlan(7, { ...defaultMasterOptions, preset: "warm" });
+  expect(warm.balance).not.toEqual(standard.balance);
+  await backend.closeMasterMonitor(7);
+  await expect(backend.masterMonitorTrack(7, "vocals")).rejects.toThrow("master_tracks_missing");
+});
+
 it("lets the master preview play a passage pair and stop it", async () => {
   const bytes = await backend.previewMaster("demo-vocals", defaultMasterOptions, 1);
-  expect(new DataView(bytes).getUint32(0, true)).toBe(48000);
-  expect((bytes.byteLength - 4) % 16).toBe(0);
+  const packet = new DataView(bytes);
+  expect(packet.getUint32(0, true)).toBe(48000);
+  expect(packet.getUint32(4, true)).toBe(0xffffffff);
+  const audioBytes = packet.getUint32(8, true);
+  expect(audioBytes).toBe(48000 * 8 * 16);
+  expect(bytes.byteLength - 12 - audioBytes).toBe(8 * 25 * 8 * 4);
   await expect(backend.cancelMasterPreview(1)).resolves.toBeNull();
 });
 

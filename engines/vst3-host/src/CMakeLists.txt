@@ -6,6 +6,8 @@ add_library(vst3_hosting STATIC
     hosting/component_handler.cpp
     hosting/edit_session.cpp
     hosting/inspection.cpp
+    hosting/live_audio.cpp
+    hosting/live_session.cpp
     hosting/loading_signal.cpp
     hosting/messages.cpp
     hosting/plugin.cpp

@@ -1,6 +1,7 @@
 use super::*;
 use crate::{
     error::Error,
+    media_folder,
     stems::{
         export, mix,
         tests::{
@@ -12,7 +13,7 @@ use crate::{
 };
 use rusqlite::params;
 use serde_json::json;
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 use tempfile::TempDir;
 
 mod real;
@@ -22,14 +23,14 @@ const FRAMES: u64 = 25 * RATE as u64;
 /// A finished project with one vocal track that is loud from its fourth second on.
 struct Studio {
     root: TempDir,
-    state: AppState,
+    state: Arc<AppState>,
     project: String,
 }
 
 impl Studio {
     fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
-        let state = state(root.path(), PathBuf::new());
+        let state = Arc::new(state(root.path(), PathBuf::new()));
         let source = insert_source(&state, "gone");
         let project = insert_job(&state, &source, "done", false, "2026-01-01");
         state.db.lock().execute(
@@ -91,9 +92,27 @@ impl Studio {
 
     /// The folders of all layers that still exist.
     fn folders(&self) -> usize {
-        std::fs::read_dir(self.root.path().join("stems/layers"))
-            .unwrap()
-            .count()
+        let layers = self.state.db.media().unwrap().stems().join("layers");
+        std::fs::read_dir(layers).unwrap().count()
+    }
+
+    async fn move_media(&self, folder: &Path) -> Result<()> {
+        let request = media_folder::Request {
+            media_dir: folder.to_string_lossy().into(),
+        };
+        media_folder::change(self.state.clone(), request, |_| Ok(()), |_| {}).await?;
+        Ok(())
+    }
+
+    /// Export the saved `mix` and read the result.
+    async fn exported(&self, mix: &mix::Mix) -> Vec<f32> {
+        let request = json!({"project_id": self.project, "kind": "mix", "mix": mix, "format": "wav", "wav_format": "float32"});
+        let id = export::start(&self.state, serde_json::from_value(request).unwrap()).unwrap();
+        assert!(self.state.db.claim_work().unwrap().is_some());
+        export::run(&self.state, &id, &CancellationToken::new(), || {}).await;
+        let export = export::get(&self.state, &id).unwrap();
+        assert_eq!(export.status, "done", "{:?}", export.error);
+        samples(&export::path(&self.state, &id, 0).unwrap())
     }
 }
 
@@ -252,6 +271,7 @@ fn a_start_after_a_crash_removes_what_the_undo_history_needed() {
     studio.save(&saved);
     assert_eq!(studio.roles(), [saved.clone(), undone]);
     crate::stems::recover(&studio.state.db).unwrap();
+    crate::stems::discard_leftovers(&studio.state.db).unwrap();
     assert_eq!(studio.roles(), [saved]);
     assert_eq!(studio.folders(), 1);
 }
@@ -262,6 +282,8 @@ fn a_running_generation_keeps_every_result() {
     studio.halved();
     let state = studio.state.runtime.clone();
     let operation = state.try_begin(crate::runtime::OperationKind::StemGeneration);
+    let busy = studio.apply("vocals", halve).unwrap_err();
+    assert_eq!(busy.to_string(), "effect_busy");
     assert!(clean(&studio.state, &studio.project).is_err());
     assert_eq!(studio.roles().len(), 1);
     drop(operation);
@@ -292,15 +314,69 @@ async fn a_finished_effect_is_exported_without_its_plug_in() {
     let rendered = studio.halved().role;
     let mix = studio.save(&rendered).mix;
     assert!(!studio.state.db.settings().unwrap().labs_vst3);
-    let request = json!({"project_id": studio.project, "kind": "mix", "mix": mix, "format": "wav", "wav_format": "float32"});
-    let request = serde_json::from_value(request).unwrap();
-    let id = export::start(&studio.state, request).unwrap();
-    assert!(studio.state.db.claim_work().unwrap().is_some());
-    export::run(&studio.state, &id, &CancellationToken::new(), || {}).await;
-    let export = export::get(&studio.state, &id).unwrap();
-    assert_eq!(export.status, "done", "{:?}", export.error);
-    assert_eq!(
-        samples(&export::path(&studio.state, &id, 0).unwrap()),
-        studio.audio(&rendered)
-    );
+    assert_eq!(studio.exported(&mix).await, studio.audio(&rendered));
+}
+
+/// Everything about an effect happens in the folder the user chose, and nothing in the data folder.
+#[tokio::test]
+async fn effects_follow_the_media_folder() {
+    let studio = Studio::new();
+    let before = studio.halved().role;
+    let expected = studio.audio(&before);
+    let drive = tempfile::tempdir().unwrap();
+    studio.move_media(drive.path()).await.unwrap();
+
+    let after = studio.halved().role;
+    let mix = studio.save(&after).mix;
+    for role in [&before, &after] {
+        let path = layer::path(&studio.state, &studio.project, role).unwrap();
+        assert!(path.starts_with(drive.path().canonicalize().unwrap()));
+        assert_eq!(studio.audio(role), expected);
+    }
+    assert_eq!(studio.exported(&mix).await, expected);
+    let excerpt = studio.root.path().join("excerpt.wav");
+    let cancel = CancellationToken::new();
+    passage(&studio.state, &studio.project, &after, &excerpt, &cancel).unwrap();
+
+    clean(&studio.state, &studio.project).unwrap();
+    assert_eq!((studio.roles(), studio.folders()), (vec![after.clone()], 1));
+    let undone = studio.halved().role;
+    crate::stems::recover(&studio.state.db).unwrap();
+    crate::stems::discard_leftovers(&studio.state.db).unwrap();
+    assert!(layer::path(&studio.state, &studio.project, &undone).is_err());
+    assert_eq!((studio.roles(), studio.folders()), (vec![after], 1));
+    assert!(!studio.root.path().join("stems/layers").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_media_folder_stays_while_an_effect_is_rendered() {
+    let studio = Studio::new();
+    let drive = tempfile::tempdir().unwrap();
+    let runtime = tokio::runtime::Handle::current();
+    let rendered = tokio::task::block_in_place(|| {
+        studio.apply("vocals", |effect, input, output, timing| {
+            let refused = runtime.block_on(studio.move_media(drive.path()));
+            assert!(refused.is_err());
+            assert!(clean(&studio.state, &studio.project).is_err());
+            halve(effect, input, output, timing)
+        })
+    });
+    assert!(layer::path(&studio.state, &studio.project, &rendered.unwrap().role).is_ok());
+}
+
+/// Without its drive an unused result is forgotten, and its files go once the drive is back.
+#[tokio::test]
+async fn cleaning_up_works_without_the_drive() {
+    let studio = Studio::new();
+    let folder = tempfile::tempdir().unwrap();
+    let (drive, unplugged) = (folder.path().join("drive"), folder.path().join("unplugged"));
+    studio.move_media(&drive).await.unwrap();
+    studio.halved();
+    std::fs::rename(&drive, &unplugged).unwrap();
+    clean(&studio.state, &studio.project).unwrap();
+    assert!(studio.roles().is_empty());
+    std::fs::rename(&unplugged, &drive).unwrap();
+    assert_eq!(studio.folders(), 1);
+    crate::stems::discard_leftovers(&studio.state.db).unwrap();
+    assert_eq!(studio.folders(), 0);
 }

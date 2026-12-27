@@ -4,7 +4,7 @@ import { VOCAL_LANGUAGES } from "../react/generation/form-state";
 import { hasLyricText } from "../react/generation/lyrics-mode";
 import type { Generation, GenerationFormPreferences, ModelAbilities, ModelSelection } from "../types";
 
-export interface EasyDraft { prompt: string; style: string; duration: number; vocals: boolean; lyrics: string }
+export interface EasyDraft { prompt: string; style: string; duration: number; vocals: boolean; lyrics: string; variants: number }
 
 /** Whether the song gets vocals. Some models only sing, others only play. */
 export function sings(draft: EasyDraft, abilities: ModelAbilities): boolean {
@@ -17,7 +17,7 @@ function vocalLanguage(lyrics: string, language: string): string {
   return VOCAL_LANGUAGES.includes(language) ? language : "en";
 }
 
-/** One song with a random seed and the values the app recommends for this model and computer. */
+/** Use random seeds and the values the app recommends for this model and computer. */
 export function easyRequest(draft: EasyDraft, { selection, abilities, defaults, language }: {
   selection: ModelSelection; abilities: ModelAbilities; defaults: GenerationFormPreferences; language: string;
 }): Generation {
@@ -26,7 +26,7 @@ export function easyRequest(draft: EasyDraft, { selection, abilities, defaults, 
   const { steps, cfg_scale } = abilities.inference ?? {};
   return {
     model_selection: selection, title: "", prompt: draft.prompt, style: draft.style, lyrics,
-    instrumental: abilities.instrumental && !vocals, keep_caption: true, folder_id: null, seed: -1, variants: 1,
+    instrumental: abilities.instrumental && !vocals, keep_caption: true, folder_id: null, seed: -1, variants: draft.variants,
     duration: boundedDuration(draft.duration, abilities),
     ...(abilities.advanced && {
       bpm: 0, keyscale: "", timesignature: "", vocal_language: vocals ? vocalLanguage(lyrics, language) : "",

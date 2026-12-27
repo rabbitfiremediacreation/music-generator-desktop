@@ -3,6 +3,7 @@
 pub(crate) mod commands;
 mod found;
 mod host;
+pub(crate) mod live;
 mod window;
 
 #[cfg(test)]

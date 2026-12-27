@@ -5,17 +5,21 @@ sidebar:
   order: 5
 ---
 
-On the first launch, a wizard takes you to a working studio in three steps. Set your **language** at the top right.
+On the first launch, one page is enough. Set your **language** at the top right.
 
-## 1. Library
-
-Choose where your songs and models are stored. Models take up several GB, so a drive with plenty of free space makes sense. Select custom folders with **Browse…**.
-
-![First step of the wizard with song folder, model folder and the import of an old library.](../../../../../assets/screenshots/manual/en/setup-library.webp)
+1. Choose where your songs and models are stored. Models take up several GB, so a drive with plenty of free space makes sense. Select custom folders with **Browse…**.
+2. Click **Get started**. The studio opens in [Easy](../../music/easy/), the reduced view.
+3. Download the preselected model there with one click, including the matching engine.
 
 Have you used an earlier version? **Import existing library** copies its songs and details. Select the folder that contains the `music.db` file. The new library must be empty, and the original stays as it is.
 
-## 2. Models
+**Next:** [Start simple with Easy](../../music/easy/)
+
+## Advanced setup
+
+Would you rather download the model in the wizard and test your hardware? Click **Advanced setup** on the first page. It takes you through **Models** to **Download & Test** and then opens the studio in **Advanced**. You can also set up [phone access](../../settings/phone/) there.
+
+### Models
 
 The wizard checks your memory and graphics card and recommends a suitable model. Accept the recommendation. If your computer has enough memory, you can also download the larger **XL sound model**.
 
@@ -23,7 +27,7 @@ The wizard checks your memory and graphics card and recommends a suitable model.
 
 Don't want to download ACE-Step yet? **Continue without engines** only sets up the folders. You can install [engines later](../../settings/models/).
 
-## 3. Download & Test
+### Download & Test
 
 **Download models and test** starts the download. The app then verifies the files and runs a short hardware test. It resumes an interrupted download the next time.
 

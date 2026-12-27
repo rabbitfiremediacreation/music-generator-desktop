@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Open **Create** on the left. You describe your song on one side, and your library is on the other.
+The quickest way is [Easy](../easy/). This page describes the full interface: set the switch in the title bar to **Advanced** and open **Create** on the left. You describe your song on one side, and your library is on the other.
 
 ![Form with prompt and style for a jazz trio next to the library.](../../../../../assets/screenshots/manual/en/studio.webp)
 

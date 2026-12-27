@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { backend } from "../backend";
 import { invalidateLibrary } from "../react/data";
 import { useI18n } from "../react/i18n";
@@ -9,14 +9,21 @@ import { songLabel } from "../song-result";
 import type { Song } from "../types";
 import { MasterChoice } from "./MasterChoice";
 import { MasterCurves } from "./MasterCurves";
+import { MasterCurveProgress } from "./MasterCurveProgress";
+import { MasterInfo } from "./MasterInfo";
+import { MasterOutputMeter } from "./MasterOutputMeter";
+import type { Deck } from "./deck";
+import type { PreviewOutput } from "./output-level";
 import { MasterPercent } from "./MasterPercent";
 import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterStyleChoice } from "./MasterStyleChoice";
 import { MasterTikTok } from "./MasterTikTok";
 import { MasterTracks } from "./MasterTracks";
+import { MasterTreatment } from "./MasterTreatment";
 import { MasterEffectChoice } from "./effect/MasterEffectChoice";
 import { useEffectHost } from "./effect/useEffectHost";
+import { useLiveInsert } from "./effect/useLiveInsert";
 import { useMasterEffect } from "./effect/useMasterEffect";
 import { isInstrumental, isMastering } from "./song";
 import { useCurveMeasurement } from "./useCurveMeasurement";
@@ -39,53 +46,89 @@ function loudnessHint(loudness: MasterLoudness, t: (key: string) => string) {
 export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose: () => void; onModels?: () => void }) {
   const { t } = useI18n(), client = useQueryClient(), master = song.master;
   const [chosen, setOptions] = useState(master?.options ?? defaultMasterOptions), models = useStemCatalog();
+  const [curvesOpen, setCurvesOpen] = useState<boolean | null>(null);
+  const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
+  const [deck, setDeck] = useState<Deck | null>(null);
+  const previewOutput = useRef<PreviewOutput>(null);
   const separable = models.data?.models.some(model => model.id === SEPARATION_MODEL && model.status === "ready") ?? false;
   const options = { ...chosen, tracks: chosen.tracks && separable };
   const pending = isMastering(song);
   const effect = useMasterEffect(song), host = useEffectHost(), locked = pending || host.inWindow;
+  const insert = useLiveInsert(song.id, deck, effect, locked);
   const measurement = useCurveMeasurement(curve => setOptions(options => ({ ...options, style: null, curve: { id: curve.id } })));
   const run = useMutation({
     mutationFn: async (job: () => Promise<unknown>) => { await job(); },
     onSettled: () => invalidateLibrary(client),
   });
+  const remove = useMutation({
+    mutationFn: (id: string) => backend.removeMaster(song.id, id),
+    onSettled: () => invalidateLibrary(client),
+  });
   /** Hands over the values of this click. The mutation itself learns new values only a moment after the button shows them. */
   const start = () => {
     if (pending && master) run.mutate(() => backend.cancelMaster(master.id));
-    else if (!measurement.isRunning()) run.mutate(() => backend.startMaster(song.id, options, effect.effect ?? undefined));
+    else if (!measurement.isRunning()) run.mutate(async () => backend.startMaster(song.id, options, await insert.snapshot()));
   };
-  return <Dialog open title={t("master_start")} onClose={onClose} className="master-dialog">
-    <h2>{t("master_start")}</h2>
-    <p className="small">{songLabel(song)} · {t("master_hint")}</p>
-    <MasterChoice layout="cards" legend={t("master_preset")} value={options.preset} disabled={locked}
-      options={MASTER_PRESETS.map(preset => ({ value: preset, label: t(`master_${preset}`), hint: t(`master_${preset}_hint`) }))}
-      onChange={preset => setOptions({ ...options, preset })} />
-    <MasterStyleChoice song={song.id} value={options} disabled={locked} onChange={setOptions} />
-    <MasterCurves song={song} disabled={locked || run.isPending} measurement={measurement} />
-    {!models.isPending && <MasterTracks song={song} value={options} effect={effect.effect ?? undefined} ready={separable} instrumental={isInstrumental(song)} disabled={locked} onChange={setOptions}
-      onModels={onModels && (() => { onClose(); onModels(); })} />}
-    <MasterPercent label={t("master_low_end")} hint={t("master_low_end_hint")} value={options.low_end ?? 0} disabled={locked}
-      onChange={low_end => setOptions({ ...options, low_end })} />
-    <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={locked} hint={t("master_spectral_hint")}
-      options={MASTER_SPECTRA.map(spectral => ({ value: spectral, label: t(`master_${spectral}`) }))}
-      onChange={spectral => setOptions({ ...options, spectral })} />
-    <MasterChoice legend={t("master_maximizer")} value={options.maximizer} disabled={locked} hint={t(options.loudness === "preset" ? `master_${options.maximizer}_maximizer_hint` : "master_maximizer_target_hint")}
-      options={MASTER_MAXIMIZERS.map(maximizer => ({ value: maximizer, label: t(`master_${maximizer}`) }))}
-      onChange={maximizer => setOptions({ ...options, maximizer })} />
-    <MasterTikTok value={options} disabled={locked} onChange={setOptions} />
-    <MasterChoice legend={t("master_loudness")} value={options.loudness} disabled={locked}
-      hint={loudnessHint(options.loudness, t)}
-      options={MASTER_LOUDNESS.map(loudness => ({ value: loudness, label: t(`master_loudness_${loudness}`) }))}
-      onChange={loudness => setOptions({ ...options, loudness })} />
-    <MasterEffectChoice song={song} options={options} choice={effect} host={host} disabled={pending} />
-    <MasterResult song={song} disabled={pending} />
+  return <><Dialog open title={t("master_start")} onClose={onClose} className="master-dialog">
+    <header className="master-titlebar">
+      <h2 tabIndex={-1}>{t("master_start")}</h2>
+      <div className="master-title-preview" ref={setPreviewSlot} />
+    </header>
+    <p className="small master-style-label">{songLabel(song)} <MasterInfo id="master-dialog-hint" label={t("master_start")} text={t("master_hint")} /></p>
+    <div className="master-workspace">
+      <div className="master-console">
+        <div className="master-console-panel">
+          <MasterChoice layout="cards" legend={t("master_preset")} value={options.preset} disabled={locked}
+            options={MASTER_PRESETS.map(preset => ({ value: preset, label: t(`master_${preset}`), hint: t(`master_${preset}_hint`) }))}
+            onChange={preset => setOptions({ ...options, preset })} />
+          <MasterStyleChoice song={song.id} value={options} disabled={locked} onChange={setOptions} onCurves={() => setCurvesOpen(true)} />
+          {!curvesOpen && measurement.measuring && <MasterCurveProgress measurement={measurement} />}
+          {!models.isPending && <MasterTracks value={options} ready={separable} disabled={locked} onChange={setOptions}
+            onModels={onModels && (() => { onClose(); onModels(); })} />}
+        </div>
+        <MasterTreatment song={song} value={options} effect={effect.effect ?? undefined} insert={insert}
+          instrumental={isInstrumental(song)} disabled={locked} previewSlot={models.isPending ? null : previewSlot}
+          previewOutput={previewOutput} deck={deck} separable={separable} onChange={setOptions} />
+        <div className="master-console-output">
+          <div className="master-console-panel">
+            <MasterPercent card label={t("master_low_end")} hint={t("master_low_end_hint")} value={options.low_end ?? 0} disabled={locked}
+              onChange={low_end => setOptions({ ...options, low_end })} />
+            <MasterTikTok value={options} disabled={locked} onChange={setOptions} />
+          </div>
+          <div className="master-console-panel">
+            <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={locked} hint={t("master_spectral_hint")}
+              options={MASTER_SPECTRA.map(spectral => ({ value: spectral, label: t(`master_${spectral}`) }))}
+              onChange={spectral => setOptions({ ...options, spectral })} />
+            <MasterEffectChoice song={song} options={options} choice={effect} host={host} insert={insert} disabled={pending || run.isPending} />
+          </div>
+          <div className="master-console-panel">
+            <MasterChoice legend={t("master_maximizer")} value={options.maximizer} disabled={locked} hint={t(options.loudness === "preset" ? `master_${options.maximizer}_maximizer_hint` : "master_maximizer_target_hint")}
+              options={MASTER_MAXIMIZERS.map(maximizer => ({ value: maximizer, label: t(`master_${maximizer}`) }))}
+              onChange={maximizer => setOptions({ ...options, maximizer })} />
+            <MasterChoice layout="two-column" legend={t("master_loudness")} value={options.loudness} disabled={locked}
+              hint={loudnessHint(options.loudness, t)}
+              options={MASTER_LOUDNESS.map(loudness => ({ value: loudness, label: t(`master_loudness_${loudness}`) }))}
+              onChange={loudness => setOptions({ ...options, loudness })} />
+          </div>
+        </div>
+      </div>
+      <MasterOutputMeter song={song} preview={previewOutput} />
+    </div>
+    <MasterResult song={song} onDeck={setDeck} />
     {master?.status === "error" && <p className="setup-error" role="alert">{t("master_failed")} {t(master.error ?? "")}</p>}
     {run.error && <ErrorState error={run.error} />}
+    {remove.error && <ErrorState error={remove.error} />}
     {pending && master && <MasterProgress master={master} />}
-    <div className="submit">
+    <footer className="submit">
+      {master?.result && <button type="button" className="sek master-remove" disabled={pending || remove.isPending}
+        onClick={() => remove.mutate(master.id)}>{t("master_remove")}</button>}
       <button type="button" className="sek" onClick={onClose}>{t("desktop_close")}</button>
-      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending || (!pending && (measurement.measuring || host.inWindow || !effect.ready))} onClick={start}>
+      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending || (!pending && (measurement.measuring || host.inWindow || insert.loading || !effect.ready))} onClick={start}>
         {t(pending ? "cancel" : master?.result ? "master_again" : "master_start")}
       </button>
-    </div>
-  </Dialog>;
+    </footer>
+  </Dialog>
+    {curvesOpen !== null && <MasterCurves song={song} disabled={locked || run.isPending} measurement={measurement}
+      open={curvesOpen} onClose={() => setCurvesOpen(false)} />}
+  </>;
 }

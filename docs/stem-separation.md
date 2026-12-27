@@ -187,7 +187,7 @@ Jede Spur kann einen Effekt haben, Gruppen, FX-Wege und Mastersumme nicht. Der K
 2. Nach dem Schließen rechnet der Host die ganze Spur einmal durch, mit Fortschritt und **Abbrechen**. Mit unveränderten Einstellungen rechnet er nichts. Bis das Ergebnis fertig ist, gilt das bisherige, auch wenn das Rechnen scheitert.
 3. **Kein Effekt** und **Effekt entfernen** stellen die Spur wieder her, wie sie vorher war, samt einer Reparatur.
 
-Der Mixer spielt und exportiert das fertige Ergebnis. Die Regler im Kanal lösen deshalb kein neues Rechnen aus. Der Effekt arbeitet mit dem Tempo und der Stelle im Song, ohne bekannten Song mit 120 BPM. Nachklang über das Projektende hinaus fällt weg.
+Der Mixer spielt und exportiert das fertige Ergebnis. Die Regler im Kanal lösen deshalb kein neues Rechnen aus. **Live** wie im Mastering gibt es hier nicht. Wie eine Reparatur beginnt das Rechnen erst, wenn kein anderer Auftrag läuft. Solange es läuft, lässt sich der Ordner für Spuren und Flash-Dateien nicht verschieben. Der Effekt arbeitet mit dem Tempo und der Stelle im Song, ohne bekannten Song mit 120 BPM. Nachklang über das Projektende hinaus fällt weg.
 
 **Reparaturen** arbeiten immer auf der Spur vor dem Effekt. Danach wird der Effekt mit seinen Einstellungen neu gerechnet, und beides ändert sich in einem Schritt. Dasselbe gilt für **Durch zeitgleiches Audio ersetzen** und **Rohspur wiederherstellen**. Wer dieses Rechnen abbricht und den Dialog schließt, behält die Spur ohne die neue Reparatur. Der dynamische EQ, das Zusammenführen, die Stimmänderung und KI-Spuren verwenden die Spur mit Effekt.
 

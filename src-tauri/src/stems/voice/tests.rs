@@ -59,7 +59,7 @@ impl Fixture {
             name: "Zoe".into(),
             confirmed: true,
         };
-        library::import(self.root.path(), &request, files)
+        library::import(&self.state.db.media().unwrap(), &request, files)
             .unwrap()
             .id
     }

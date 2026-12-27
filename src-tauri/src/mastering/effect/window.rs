@@ -28,9 +28,9 @@ pub(super) async fn open(
     with_song(
         state,
         id,
+        options.tracks,
         close.clone(),
         move |audio, tracks, folder, work| {
-            let tracks = tracks.filter(|_| options.tracks);
             let (excerpt, start) = preview::before_effect(audio, tracks, folder, options, work)?;
             let timing = Timing { tempo, start };
             show(&effect, &excerpt, timing, &close, on_change)

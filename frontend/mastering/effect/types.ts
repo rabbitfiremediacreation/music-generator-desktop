@@ -13,5 +13,6 @@ export interface EffectList { searched: boolean; effects: MasterEffect[]; broken
 
 /** What the host reports about an open window. */
 export type WindowChange = "opened" | "silent" | { settings: string };
+export type LiveChange = "opened" | "closed" | "no_window" | { settings: string } | { ready: number };
 
 export const sameEffect = (one: MasterEffect, other: MasterEffect) => one.bundle === other.bundle && one.class_id === other.class_id;

@@ -5,10 +5,9 @@ import { sameEffect, type MasterEffect, type TrackEffect } from "../../mastering
 import { useEffectHost } from "../../mastering/effect/useEffectHost";
 import { useEffectList } from "../../mastering/effect/useEffectList";
 import { useI18n } from "../i18n";
+import { SongIcon } from "../library/SongIcon";
 import { Dialog } from "../ui";
 import { effectSettings } from "./track-effects";
-
-const texts = { hint: "stem_effect_hint", open: "stem_effect_open" };
 
 /**
  * Choose the VST 3 effect of one track. Once its window is closed the whole track goes through it, unless `applied` is
@@ -19,9 +18,10 @@ export function TrackEffectDialog({ project, name, source, applied, onFinish, on
   project: string; name: string; source: string; applied?: TrackEffect;
   onFinish: (result: TrackEffect) => void; onRemove: () => void; onClose: () => void;
 }) {
-  const { t } = useI18n(), host = useEffectHost(), { has } = useEffectList();
+  const { t } = useI18n(), host = useEffectHost(), { enabled, list, has } = useEffectList();
   const [effect, pick] = useState<MasterEffect | null>(() => applied ? effectSettings(applied) : null);
   const idle = host.phase === null, title = `${t("master_effect")} · ${name}`;
+  const usable = effect && has(effect) ? effect : null;
   const finished = (effect: MasterEffect) =>
     applied?.source === source && sameEffect(applied, effect) && applied.state === effect.state;
 
@@ -42,10 +42,15 @@ export function TrackEffectDialog({ project, name, source, applied, onFinish, on
 
   return <Dialog open title={title} onClose={onClose} busy={!idle} className="track-effect-dialog">
     <div className="col-title">{title}</div>
-    <EffectChoice effect={effect} pick={pick} open={effect => void open(effect)} host={host} disabled={false} texts={texts} />
+    <EffectChoice effect={effect} pick={pick} host={host} disabled={false} errors={[]} opened="stem_effect_open">
+      {usable && idle && <div className="master-effect-actions">
+        <button type="button" className="sek master-effect-editor" onClick={() => void open(usable)}><SongIcon name="master" />{t("master_effect_window")}</button>
+      </div>}
+      {enabled && <p className="small">{t(list?.searched ? "stem_effect_hint" : "master_effect_search_hint")}</p>}
+    </EffectChoice>
     <div className="stem-row">
-      {effect && has(effect) && !finished(effect) && <button type="button" className="aktion" disabled={!idle}
-        onClick={() => void render(effect)}>{t("stem_effect_render")}</button>}
+      {usable && !finished(usable) && <button type="button" className="aktion" disabled={!idle}
+        onClick={() => void render(usable)}>{t("stem_effect_render")}</button>}
       {!effect && applied && <button type="button" className="aktion" disabled={!idle} onClick={onRemove}>{t("stem_effect_remove")}</button>}
       <button type="button" className="sek" disabled={!idle} onClick={onClose}>{t("desktop_close")}</button>
     </div>

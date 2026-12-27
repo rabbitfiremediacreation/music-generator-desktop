@@ -15,7 +15,7 @@ import { verifyTitle } from "./prepare-title.mjs";
 const resources = path.join(root, "src-tauri/resources");
 const tar = platform === "windows" ? "tar.exe" : "tar";
 const workflowPath = ".github/workflows/desktop.yml";
-const trustedBranch = "main";
+const trustedBranch = "develop";
 const trustedEvents = new Set(["push", "schedule", "release"]);
 const commitPattern = /^[0-9a-f]{40}$/;
 const pageSize = 100;

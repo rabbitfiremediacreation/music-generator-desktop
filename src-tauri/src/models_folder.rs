@@ -5,74 +5,33 @@
 use crate::{
     configuration::validate_settings,
     error::{message, Error, Result},
+    folder_move::{relocation, same_folder, Plan, Preview},
     import::ImportProgress,
     runtime::OperationKind,
     state::AppState,
     types::Settings,
     verification::ModelVerifier,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
 
 mod inventory;
-mod relocation;
 
 #[derive(Deserialize)]
 pub struct Request {
     pub models_dir: String,
 }
 
-#[derive(Serialize, Debug)]
-pub struct Preview {
-    /// Managed files the move would transfer.
-    pub files: usize,
-    pub bytes: u64,
-    /// Managed files the target already holds; those originals stay in the old folder.
-    pub existing: usize,
-    /// The target is on another volume, so the move copies instead of renaming.
-    pub copy_required: bool,
-    pub free_bytes: Option<u64>,
-    pub can_move: bool,
-}
-
-pub(crate) struct Plan {
-    moves: Vec<PathBuf>,
-    existing: usize,
-    bytes: u64,
-}
-
 pub(crate) fn plan(old: &Path, target: &Path) -> Result<Plan> {
-    let (existing, moves): (Vec<_>, Vec<_>) = inventory::managed_files(old)
-        .into_iter()
-        .partition(|file| target.join(file).symlink_metadata().is_ok());
-    let bytes = moves
-        .iter()
-        .map(|file| old.join(file).metadata().map(|metadata| metadata.len()))
-        .sum::<std::io::Result<u64>>()?;
-    Ok(Plan {
-        moves,
-        existing: existing.len(),
-        bytes,
-    })
+    Plan::new(inventory::managed_files(old), old, target)
 }
 
 /// Describe what moving the managed model files from `old` to `target` involves.
 pub fn preview(old: &Path, target: &Path) -> Result<Preview> {
-    let plan = plan(old, target)?;
-    let anchor = existing_ancestor(target);
-    let copy_required = !same_volume(old, &anchor);
-    let free_bytes = fs2::available_space(&anchor).ok();
-    Ok(Preview {
-        files: plan.moves.len(),
-        bytes: plan.bytes,
-        existing: plan.existing,
-        copy_required,
-        free_bytes,
-        can_move: !copy_required || free_bytes.is_some_and(|free| free >= plan.bytes),
-    })
+    Ok(plan(old, target)?.preview(old, target))
 }
 
 /// Move the managed model files into another folder and point the app at it.
@@ -107,7 +66,7 @@ pub async fn change(
     tokio::task::spawn_blocking(move || {
         let _operation = operation;
         let plan = plan(&old, &target)?;
-        if !preview(&old, &target)?.can_move {
+        if !plan.preview(&old, &target).can_move {
             return Err(message("models_folder_space"));
         }
         let relocation = relocation::Relocation::run(&old, &target, &plan, &cancel, &progress)?;
@@ -127,30 +86,6 @@ pub async fn change(
     })
     .await
     .map_err(|error| message(error.to_string()))?
-}
-
-fn same_folder(old: &Path, target: &Path) -> bool {
-    old == target
-        || matches!((old.canonicalize(), target.canonicalize()), (Ok(old), Ok(target)) if old == target)
-}
-
-/// The closest existing folder, which decides the volume of a target not created yet.
-fn existing_ancestor(path: &Path) -> PathBuf {
-    path.ancestors()
-        .find(|ancestor| ancestor.is_dir())
-        .unwrap_or(path)
-        .to_owned()
-}
-
-#[cfg(unix)]
-fn same_volume(old: &Path, target: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    matches!((old.metadata(), target.metadata()), (Ok(old), Ok(target)) if old.dev() == target.dev())
-}
-
-#[cfg(not(unix))]
-fn same_volume(old: &Path, target: &Path) -> bool {
-    old.components().next() == target.components().next()
 }
 
 #[cfg(test)]

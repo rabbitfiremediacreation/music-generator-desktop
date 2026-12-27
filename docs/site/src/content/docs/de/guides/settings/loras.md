@@ -16,9 +16,7 @@ Eine LoRA ist ein kleines Zusatzpaket, das ein Modell in eine klangliche Richtun
 
 Beginne mit einer mittleren Stärke. Klingt der Song verzerrt oder verliert er deine Beschreibung, geh herunter.
 
-:::caution[ACE-Step auf dem Mac]
-In Version 0.5.0 kann die Engine auf Macs mit Apple-Chip abstürzen, wenn du eine LoRA mit ACE-Step in `Q4_K_M`, `Q5_K_M` oder `Q6_K` verwendest. Wähle im Modellmanager unter **Quantisierung** stattdessen `Q8_0` oder `BF16`. Eine Korrektur ist für die nächste Version vorgesehen.
-:::
+ACE-Step in `Q4_K_M`, `Q5_K_M` oder `Q6_K` rechnet mit einer LoRA länger, und sie wirkt dort schwächer. Wähle im Modellmanager unter **Quantisierung** besser `Q8_0` oder `BF16`. In Version 0.5.0 stürzte ACE-Step auf dem Mac in dieser Kombination ab, ab 0.5.1 nicht mehr.
 
 ## Welche Modelle passen?
 
@@ -28,6 +26,15 @@ In Version 0.5.0 kann die Engine auf Macs mit Apple-Chip abstürzen, wenn du ein
 - **MusicGen Small**, nur in den Dev- und Nightly-Versionen für Apple Silicon
 
 Eine LoRA passt nur zu dem Modell, für das sie trainiert wurde. Die App prüft das, bevor sie den Auftrag einreiht.
+
+## Eigene LoRAs für ACE-Step und Stable Audio 3
+
+Hast du eine passende LoRA auf deinem Rechner, fügst du sie im Modellmanager hinzu:
+
+1. Klappe beim Modell **LoRA** auf und geh zu **Eigene LoRA**.
+2. Nimm **Datei wählen** für eine `.safetensors`-Datei oder **Ordner wählen** für einen Ordner mit `adapter_config.json`. Für ACE-Step wählst du den ganzen Ordner.
+
+Die App kopiert die LoRA und erkennt an den Dateien, zu welchem Modell sie gehört. Dort steht sie dann zur Auswahl. Auf einem Mac kannst du auch [eine eigene LoRA trainieren](../../music/training/).
 
 ## Eigene LoRAs für ACE Music v1 Flash
 

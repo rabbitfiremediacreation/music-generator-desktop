@@ -50,7 +50,6 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
   fireEvent.click(radio("Apple Music −16 LUFS"));
   expect(screen.getByText(/Richtwert der App für Apple Music/)).toBeTruthy();
   fireEvent.click(radio("Laut −9 LUFS"));
-  fireEvent.click(screen.getByText("Mix anpassen"));
   const vocals = screen.getByRole<HTMLInputElement>("slider", { name: /Gesang/ });
   fireEvent.change(vocals, { target: { value: "1.5" } });
   expect(vocals.getAttribute("aria-valuetext")).toBe("+1,5 dB");
@@ -63,7 +62,9 @@ it("masters with the chosen preset, filter and mix of the separated tracks", asy
 it("works on the stereo mix when the listener prefers it", async () => {
   await open(song());
   fireEvent.click(radio("Stereosumme"));
-  expect(screen.queryByText("Mix anpassen")).toBeNull();
+  const mix = screen.getByRole<HTMLFieldSetElement>("group", { name: "Mix anpassen" });
+  expect(mix.disabled).toBe(true);
+  expect(within(mix).getByRole<HTMLInputElement>("slider", { name: /Gesang/ }).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { tracks: false } }));
 });
@@ -72,14 +73,14 @@ it("follows the detected style until the listener picks another one", async () =
   mocks.invoke.mockImplementation(async (command: string) =>
     command === "stem_models" ? { models: [{ id: "htdemucs", status: "ready" }] } : command === "master_style" ? "hip_hop" : song());
   await open(song());
-  expect((await screen.findByRole<HTMLInputElement>("radio", { name: "Automatisch (Hip-Hop)" })).checked).toBe(true);
+  expect((await screen.findByRole<HTMLOptionElement>("option", { name: "Automatisch (Hip-Hop)" })).selected).toBe(true);
   expect(calls("master_style")).toEqual([{ id: "song" }]);
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")[0]).not.toHaveProperty("options.style"));
-  fireEvent.click(radio("Akustisch"));
+  fireEvent.change(screen.getByRole("listbox", { name: "Stilrichtung" }), { target: { value: "acoustic" } });
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")[1]).toMatchObject({ options: { style: "acoustic" } }));
-  fireEvent.click(radio("Automatisch (Hip-Hop)"));
+  fireEvent.change(screen.getByRole("listbox", { name: "Stilrichtung" }), { target: { value: "automatic" } });
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")[2]).toMatchObject({ options: { style: null } }));
 });
@@ -96,7 +97,7 @@ it("lets the listener set how strongly the style reaches beyond the preset", asy
   expect(strength.getAttribute("aria-valuetext")).toBe("55\u00a0%");
   fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
   await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { style_amount: 55 } }));
-  fireEvent.click(radio("Neutral"));
+  fireEvent.change(screen.getByRole("listbox", { name: "Stilrichtung" }), { target: { value: "neutral" } });
   expect(strength.disabled).toBe(true);
 });
 
@@ -125,10 +126,11 @@ const started = async () => {
 it("optimizes for TikTok only on request, with highs in mono and the loudness of streaming", async () => {
   await open(song());
   expect(optimization().checked).toBe(false);
-  expect(screen.queryByRole("radio", { name: "Höhen in Mono" })).toBeNull();
+  expect(radio("Höhen in Mono").closest("fieldset")?.disabled).toBe(true);
   expect(screen.getByText(/keine Vorgabe von TikTok/)).toBeTruthy();
   fireEvent.click(radio("Laut −9 LUFS"));
   fireEvent.click(optimization());
+  expect(radio("Höhen in Mono").closest("fieldset")?.disabled).toBe(false);
   expect(radio("Höhen in Mono").checked && radio("Streaming −14 LUFS").checked).toBe(true);
   expect(await started()).toMatchObject({ tiktok: "mono_highs", loudness: "streaming" });
 });
@@ -184,20 +186,19 @@ it.each([
 
 it("offers no vocals for an instrumental", async () => {
   await open(song({ lyrics: "[Instrumental]" }));
-  fireEvent.click(screen.getByText("Mix anpassen"));
-  expect(within(screen.getByText("Mix anpassen").closest("details")!).getAllByRole("slider").length).toBe(3);
+  expect(within(screen.getByRole("group", { name: "Mix anpassen" })).getAllByRole("slider").length).toBe(3);
 });
 
-it("opens an existing master with its values and can switch to the original or remove it", async () => {
+it("opens an existing master with its values and offers removal in the footer", async () => {
   const options: MasterOptions = { preset: "clear", spectral: "off", maximizer: "bands", loudness: "apple", tracks: false, mix: defaultMasterOptions.mix };
   await open(song({ master_active: true, master: master({}, options) }));
   expect(radio("Klar").checked && radio("Mehrband").checked && radio("Apple Music −16 LUFS").checked).toBe(true);
-  expect(radio("Stereosumme").checked && radio("Master").checked).toBe(true);
+  expect(radio("Stereosumme").checked).toBe(true);
   expect(screen.getByRole("button", { name: "Neu mastern" })).toBeTruthy();
   expect(screen.getByText(/Maximizer: Mehrband · Lautheit: Apple Music −16 LUFS/)).toBeTruthy();
-  fireEvent.click(radio("Original"));
-  await waitFor(() => expect(calls("select_master")).toEqual([{ id: "song", master: false }]));
-  fireEvent.click(screen.getByRole("button", { name: "Master entfernen" }));
+  const remove = screen.getByRole("button", { name: "Master entfernen" });
+  expect(remove.closest("footer")).toBeTruthy();
+  fireEvent.click(remove);
   await waitFor(() => expect(calls("remove_master")).toEqual([{ id: "song", master: "master" }]));
 });
 

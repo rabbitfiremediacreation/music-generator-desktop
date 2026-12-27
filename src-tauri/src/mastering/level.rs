@@ -122,7 +122,7 @@ impl Stage for Trim {
 }
 
 /// Reach the target without pressing the peaks into the limiter.
-fn gain(profile: &Profile, options: Options) -> f64 {
+pub(super) fn gain(profile: &Profile, options: Options) -> f64 {
     let Some(loudness) = profile.loudness else {
         return 0.0;
     };

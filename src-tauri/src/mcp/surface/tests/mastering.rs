@@ -13,6 +13,7 @@ use Agents::{Never, Tool};
 
 /// An effect is foreign code, which only the user may start.
 const EFFECTS: Agents = Never("only the user may load foreign plug-ins");
+const MONITOR: Agents = Never("the live monitor belongs to the local player");
 
 const COMMANDS: &[(&str, Agents)] = &[
     ("master_song", Tool("master_song")),
@@ -28,6 +29,10 @@ const COMMANDS: &[(&str, Agents)] = &[
     ("rename_master_curve", Tool("rename_master_curve")),
     ("delete_master_curve", Tool("delete_master_curve")),
     ("preview_master", Never("a passage is for listening")),
+    ("open_master_monitor", MONITOR),
+    ("master_monitor_track", MONITOR),
+    ("master_monitor_plan", MONITOR),
+    ("close_master_monitor", MONITOR),
     (
         "cancel_master_preview",
         Never("there is no preview to cancel"),
@@ -38,6 +43,11 @@ const COMMANDS: &[(&str, Agents)] = &[
     ("open_master_effect", EFFECTS),
     ("stop_master_effect", EFFECTS),
     ("chosen_master_effect", EFFECTS),
+    ("start_master_insert", EFFECTS),
+    ("process_master_insert", EFFECTS),
+    ("master_insert_window", EFFECTS),
+    ("master_insert_settings", EFFECTS),
+    ("stop_master_insert", EFFECTS),
     (
         "pick_master_curve_files",
         Never("only the dialog of the system grants access to files outside the library"),

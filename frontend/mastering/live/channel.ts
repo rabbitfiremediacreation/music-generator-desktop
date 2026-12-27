@@ -1,0 +1,100 @@
+import { StereoFilter, equalizer } from "../../react/stems/dsp-filters";
+import { LiveFrequencyDynamics } from "../../react/stems/dsp-frequency-dynamics";
+import { Smoothed } from "../../react/stems/dsp-smoothed";
+import { Dynamics, amplitude } from "../../react/stems/dsp-strip";
+import { MASTER_BANDS, NEUTRAL_TRANSIENTS } from "../limits";
+import type { MasterTrack } from "../types";
+import type { DynamicEqBand } from "../../stems";
+import { Transients } from "./transients";
+import type { LiveSettings } from "./types";
+
+/** Low-latency approximation of the render's spectral analysis using the mixer's dynamic EQ.
+ * The bass control acts on the bass stem, or on the complete mix in stereo mode. */
+function bands({ options }: LiveSettings, loudness: number, role?: MasterTrack) {
+  const bands: DynamicEqBand[] = [];
+  const bass = (options.low_end ?? 0) / 100;
+  if (bass && (role === "bass" || !options.tracks)) {
+    bands.push({ frequency_hz: 72, q: .68, threshold_db: loudness + 3, reduction_db: 6 * bass });
+  }
+  if (role !== "bass" && options.spectral !== "off" && (role || !options.tracks)) {
+    const strong = options.spectral === "strong";
+    const depth = (strong ? 8 : 4) * (role === "drums" ? .5 : 1);
+    for (const frequency of [240, 2600, 7100]) {
+      bands.push({ frequency_hz: frequency, q: 1.4, threshold_db: loudness + (strong ? -3 : 1), reduction_db: depth });
+    }
+  }
+  return { bands };
+}
+
+/** One stem or the stereo bus. All moving filters and gains keep their history. */
+export class Channel {
+  private readonly filters = [new StereoFilter(), new StereoFilter(), new StereoFilter(), new StereoFilter()];
+  private readonly spectral: LiveFrequencyDynamics;
+  private readonly compressor: Dynamics;
+  private readonly hits: Transients;
+  private readonly gain = new Smoothed(1);
+  private readonly blend = new Smoothed(1);
+  private readonly smooth: number;
+  private readonly filtered = new Float64Array(2);
+  private readonly monoBass = new StereoFilter();
+
+  constructor(private rate: number, private role?: MasterTrack) {
+    this.smooth = 1 - Math.exp(-1 / (rate * .008));
+    this.spectral = new LiveFrequencyDynamics(rate);
+    this.compressor = new Dynamics(rate);
+    this.hits = new Transients(rate);
+    if (role === "bass") this.monoBass.configure(equalizer("highpass", 120, 0, rate), true);
+  }
+
+  configure(settings: LiveSettings, instant: boolean) {
+    const { plan, options, recordings, proposal } = settings, role = this.role;
+    const loudness = role ? recordings.tracks[role] : recordings.loudness;
+    const track = role && proposal?.[role] ? options.treatment?.[role] ?? proposal[role] : null;
+    const active = loudness != null && (!role || (options.tracks && !!track));
+    this.blend.set(active ? 1 : 0, instant);
+    this.gain.set(role && options.tracks ? amplitude(options.mix[role]) : 1, instant);
+    if (!active) return;
+    if (track) {
+      MASTER_BANDS.forEach((band, index) => {
+        const { frequency, gain } = track.equalizer[band];
+        this.filters[index].configure(equalizer(band, frequency, gain, this.rate), instant);
+      });
+    } else {
+      const [bass, warmth, presence, air] = plan.balance;
+      this.filters[0].configure(equalizer("low", 90, bass, this.rate), instant);
+      this.filters[1].configure(equalizer("mid", 300, warmth, this.rate), instant);
+      this.filters[2].configure(equalizer("high", 5000, presence, this.rate), instant);
+      this.filters[3].configure(equalizer("high", 10000, air, this.rate), instant);
+    }
+    const comp = track?.compressor;
+    this.compressor.configure(0, 0, {
+      threshold_db: comp ? loudness + comp.threshold : plan.threshold, ratio: comp?.ratio ?? plan.ratio,
+      attack_ms: comp?.attack_ms ?? 20, release_ms: comp?.release_ms ?? 200, knee_db: 6, mix: 100,
+    }, instant);
+    this.hits.amounts = track ? track.transients ?? NEUTRAL_TRANSIENTS : plan.impact;
+    this.spectral.configure(bands(settings, loudness, role), role === "vocals" && options.spectral === "strong" ? 50 : 0, instant);
+  }
+
+  process(pair: Float64Array) {
+    const wet = this.blend.next(this.smooth), gain = this.gain.next(this.smooth);
+    if (!wet) {
+      pair[0] *= gain;
+      pair[1] *= gain;
+      return;
+    }
+    const left = pair[0], right = pair[1];
+    this.spectral.process(pair, this.smooth);
+    for (let i = 0; i < (this.role ? 3 : 4); i++) this.filters[i].process(pair, this.smooth);
+    this.compressor.compress(pair);
+    if (!this.role || this.role === "drums") this.hits.process(pair);
+    if (this.role === "bass") {
+      const mid = (pair[0] + pair[1]) / 2;
+      this.filtered[0] = (pair[0] - pair[1]) / 2;
+      this.monoBass.process(this.filtered, this.smooth);
+      pair[0] = mid + this.filtered[0];
+      pair[1] = mid - this.filtered[0];
+    }
+    pair[0] = (left + (pair[0] - left) * wet) * gain;
+    pair[1] = (right + (pair[1] - right) * wet) * gain;
+  }
+}

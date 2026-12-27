@@ -183,7 +183,7 @@ export default {
   cover_art_enable: "Générer une pochette",
   cover_art_hint: "Créez automatiquement une couverture locale pour les nouvelles pistes audio, en utilisant le modèle de couverture installé.",
   cover_art_unsupported: "La génération de pochettes nécessite macOS 26 ou ultérieur, Windows x64 ou Linux x64 avec glibc 2.43 ou ultérieur.",
-  cover_art_install_required: "Installez le modèle de pochettes dans Paramètres → Modèles → Pochettes.",
+  cover_art_install_required: "Installez le modèle de pochettes dans Paramètres → Modèles → Texte et images.",
   cover_art_audio_required: "Choisissez une piste audio prête à être utilisée pour générer l’artwork du produit.",
   cover_art_install: "Installer le modèle de pochettes",
   cover_art_manage: "Gérer le modèle de pochettes",
