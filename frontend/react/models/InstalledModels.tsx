@@ -2,11 +2,11 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { backend } from "../../backend";
 import { nativeProfileFamily } from "../../model-browser";
-import { installedModels, installedSelection, needsVerification, type ModelInventorySection } from "../../installed-models";
+import { installedModels, installedSelection, needsVerification, type InstalledModel, type ModelInventorySection } from "../../installed-models";
 import { modelPurpose, modelPurposes } from "../../model-guidance";
 import { modelErrorText } from "../../expert-mode";
 import { modelName, modelProfile, modelRoleLabel, profileModels } from "../../model-options";
-import type { ModelSelection, ModelTarget } from "../../types";
+import type { ModelCatalog, ModelSelection, ModelTarget } from "../../types";
 import { useI18n } from "../i18n";
 import type { ModelManagerProps } from "./ModelManager";
 import { ModelDownloadProgress } from "./ModelDownloadProgress";
@@ -52,6 +52,12 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
   const heading = `installedModelsHeading-${section}`;
   const current = manager.currentSelection ?? catalog?.selection;
   const activeFixed = current && catalog && modelProfile(catalog, current);
+  /** Find the first profile of a row that the given catalog state lets the user activate. */
+  function usableSelection(state: ModelCatalog, { file, profiles }: InstalledModel) {
+    return current && (profiles ?? [undefined]).map(bundle => installedSelection(state, file, current, bundle)).find(Boolean);
+  }
+  const expertRows = new Set(catalog && !expertMode ? inventory?.rows.filter(row =>
+    !usableSelection(catalog, row) && usableSelection({ ...catalog, expert_mode: true }, row)) : []);
   const activeFiles = catalog ? new Set(profileModels(catalog, catalog.selection).map(model => model.file)) : undefined;
   const bytes = (value: number) => `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / 1024 ** 3)} GiB`;
   const title = useTitleModelDownload();
@@ -73,7 +79,7 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
         <thead><tr><th>{t("picker_title")}</th><th>{t("browser_precision")}</th><th>{t("browser_size")}</th><th><span className="sr-only">{t("model_actions")}</span></th></tr></thead>
         <tbody>{inventory.rows.map(model => {
           const selected = model.profiles ? !!activeFixed && model.profiles.includes(activeFixed) : !!current && (model.file === current.synthesis || model.file === current.language || model.file === (activeFixed && activeFixed.files[0]));
-          const next = current && (model.profiles ?? [undefined]).map(bundle => installedSelection(catalog, model.file, current, bundle)).find(Boolean);
+          const next = usableSelection(catalog, model);
           const vision = model.role === "vision";
           const source = model.profile?.selection ?? (model.role === "synthesis" && model.provider ? { provider: model.provider, synthesis: model.file } : undefined);
           const role = source ? modelPurposes[modelPurpose(source)].label : modelRoleLabel(model.role);
@@ -85,7 +91,8 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
           const target: ModelTarget = vision ? { kind: "vision" } : model.profile ? { kind: "profile", selection: model.profile.selection } : { kind: "file", file: model.file };
           const status = model.complete === false ? "picker_missing" : model.verified ? "picker_installed" : "picker_verify";
           return <tr key={model.profile ? JSON.stringify(model.profile.selection) : model.file}><td><span className="settings-inventory-name" title={model.files?.join("\n") ?? model.file}>{name} {(selected || (vision && catalog.vision_model?.enabled)) && <span className="installed-active">{t("browser_active")}</span>}</span>
-            <span className="small">{t(role)} · {t(status)}</span></td>
+            <span className="small">{t(role)} · {t(status)}</span>
+            {expertRows.has(model) && <span className="small">{t("expert_mode_locked")}</span>}</td>
             <td><code>{model.precision}</code></td><td>{bytes(model.estimated_bytes)}</td>
             <td><div className="settings-inventory-actions">
               {next && !selected && <button type="button" className="sek" disabled={activate.isPending || manager.disabled} onClick={() => start(() => activate.mutate({ next, before: manager.selectionRevision }))}>{t("picker_use")}</button>}
@@ -97,6 +104,7 @@ export function InstalledModels({ section, active, expertMode, manager, adding =
           </tr>;
         })}</tbody>
       </table></div>
+      {expertRows.size > 0 && manager.onOpenSettings && <div role="status"><p className="small">{t("expert_mode_required")}</p><button type="button" className="sek" onClick={manager.onOpenSettings}>{t("expert_settings")}</button></div>}
     </div> : <p className="installed-models-empty">{t(onAdd ? "models_installed_empty" : "models_category_empty")}</p>)}
     {section === "text" && catalog && <VisionModelCard catalog={catalog} disabled={manager.disabled} />}
     {section === "text" && catalog && !catalog.title_model.verified && <TitleModelCard catalog={catalog} disabled={busy || !!manager.disabled} onDownload={() => start(() => title.mutate())} />}

@@ -6,9 +6,9 @@ Lokale Musikgenerierung als rahmenlose **Tauri-Desktop-App** für macOS, Windows
 
 ## Projektstatus
 
-**Quellstand 0.5.1** · Stable **CyberTek**, veröffentlicht am 27. Dezember 2026.
+**Quellstand 0.5.2** · Stable **CyberTek**, veröffentlicht am 28. Dezember 2026.
 
-[Stable-Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.5.1) · [Versionshinweise](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/releases/0-5-0/) · [Interaktiver Studio-Rundgang](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/#features)
+[Stable-Downloads](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.5.2) · [Versionshinweise](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/releases/0-5-0/) · [Interaktiver Studio-Rundgang](https://rabbitfiremediacreation.github.io/music-generator-desktop/de/#features)
 
 Für Vorschauversionen gibt es zwei Kanäle. [Dev](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases?q=develop&expanded=false) folgt Änderungen auf `develop`, wo die nächste Version entsteht. [Nightly](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases?q=daily&expanded=false) erscheint täglich als **Daily**. Die Web-App wird im Repository [music-generator](https://github.com/rabbitfiremediacreation/music-generator) weiter gepflegt.
 
@@ -36,7 +36,7 @@ Lokal gebaute Pakete liegen in `release/`. [Veröffentlichte Downloads und Vorsc
 
 **Windows-Startfehler in 0.1.2:** Bei `state not managed for field startup` auf [v0.1.3](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.1.3) oder neuer aktualisieren. Dessen Windows-ZIP und MSI enthalten den Fix aus [PR #49](https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/49), der den Startup-State vor dem Erzeugen der Fenster registriert. [Download-Anleitung, weitere Testbuilds und Abgrenzung zum schwarzen Hauptfenster](docs/desktop.md#windows-startup-error-in-012).
 
-## Engines und Voraussetzungen in 0.5.1
+## Engines und Voraussetzungen in 0.5.2
 
 Unter **Einstellungen → Modelle → Engines** kannst du Engines herunterladen, aktualisieren oder aus einer passenden ZIP installieren. Die Modellauswahl berücksichtigt die installierte Engine, die Plattform und die Hardware.
 
@@ -52,7 +52,7 @@ Unter **Einstellungen → Modelle → Engines** kannst du Engines herunterladen,
 | Demucs und MVSep Mega 53 (Stem-Separation) | Apple Silicon, Windows x64, Linux x64 | Apple Silicon nutzt das gemeinsame PyTorch-Enginepaket mit Metal (MPS) und CPU. Windows und Linux benötigen Python 3.12 mit `venv` für die private CPU-Laufzeit. Eine optionale CUDA-12.8-Laufzeit setzt eine passende NVIDIA-GPU voraus. Die Hardwareabnahme für CUDA steht aus. [Hardware und Messwerte](docs/stem-separation.md#mvsep-mega-53) |
 | Cover-Art (SDXS-512 DreamShaper) | Apple Silicon ab macOS 26, Windows x64, Linux x64 | macOS verwendet den mitgelieferten Helfer mit Metal oder CPU, Windows und Linux die mit dem Modell installierte Engine mit Vulkan oder CPU. Unter Linux sind glibc ab 2.43 und libstdc++ mit `GLIBCXX_3.4.32` erforderlich. Die App prüft Betriebssystem und Engine, der RAM-/VRAM-Bedarf hängt vom gewählten Backend ab. |
 
-**Noch nicht auf echter Hardware getestet:** HeartMuLa, Stable Audio 3, MuLaCover, YuE2 und Text2midi sind unter Windows und Linux freigeschaltet. Die CI baut und startet die Engines dort, hat aber keine Grafikkarte. Die Speichergrenzen sind berechnet. Rückmeldungen mit Betriebssystem, Grafikkarte und Log helfen uns, sie zu bestätigen.
+**Kaum auf echter Hardware getestet:** HeartMuLa, Stable Audio 3, MuLaCover, YuE2 und Text2midi sind unter Windows und Linux freigeschaltet. Die CI baut und startet die Engines dort, hat aber keine Grafikkarte. Die Speichergrenzen sind berechnet. Eine Rückmeldung bestätigt YuE2 3B Q8_0 und Stable Audio 3 Medium unter Windows auf einer RTX 4070. Weitere Rückmeldungen mit Betriebssystem, Grafikkarte und Log helfen uns, sie zu bestätigen.
 
 ACE-Step ist die reguläre Musik-Engine auf Windows und Linux. Für CUDA unter Windows braucht das Enginepaket eine kompatible NVIDIA-GPU ab Compute Capability 7.5 sowie passende Treiber und CUDA-Bibliotheken. Die Linux-CUDA-Ausgabe braucht eine unterstützte NVIDIA-GPU und einen Treiber ab 570.124.06. [Backend-Details und Hardwaretests](docs/backend-status.md#untersuchter-windows-build) · [Linux-Buildvarianten](docs/desktop.md#linux-build-variants)
 

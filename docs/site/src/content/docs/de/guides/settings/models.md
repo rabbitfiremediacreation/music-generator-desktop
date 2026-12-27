@@ -52,6 +52,8 @@ Mit **Stable Audio 3 Small SFX** erzeugst du Soundeffekte von 1 bis 60 Sekunden.
 
 Der Expert Mode schaltet alle Varianten frei: Turbo-Modelle, andere Größen des Sprachmodells und kleinere oder genauere Fassungen (Quantisierungen). Schalte ihn unter **Einstellungen → Allgemeines → App-Einstellungen** ein und klicke auf **Expert Mode übernehmen**.
 
+Auch einige andere Modelle brauchen den Expert Mode, zum Beispiel **MuLaCover** und MusicGen. Ab Version 0.5.2 weist die Liste der installierten Modelle darauf hin. Bisher fehlte dort nur die Schaltfläche **Auswahl verwenden**.
+
 Für Turbo-Modelle gelten andere Iterationen. Klicke im Modellfenster auf **Empfohlene Iterationen übernehmen**.
 
 ## Geschützte Modelle laden
@@ -68,4 +70,4 @@ Ist eine Datei beschädigt oder fehlt sie, nennt die App ihren Namen. Gelöscht 
 
 Unter **Musikerzeugung** siehst du, wie viel Platz jedes Modell belegt, und kannst es löschen. Das aktive Modell lässt sich erst löschen, wenn du zu einem anderen gewechselt bist. Deine Songs bleiben erhalten.
 
-Ausführliche technische Angaben stehen in der [Modellübersicht auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.1/README.md#engines-und-voraussetzungen-in-051).
+Ausführliche technische Angaben stehen in der [Modellübersicht auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.2/README.md#engines-und-voraussetzungen-in-052).
