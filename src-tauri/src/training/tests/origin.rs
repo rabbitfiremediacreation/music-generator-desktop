@@ -66,6 +66,25 @@ async fn a_chain_of_remixes_keeps_the_limit_of_its_flash_recording() {
 }
 
 #[tokio::test]
+async fn a_song_that_follows_a_flash_score_trains_flash_only_and_so_does_its_remix() {
+    for remixed in [false, true] {
+        let library = Library::new();
+        let params = json!({"model_selection": {"provider": "yue2", "synthesis": "yue2", "language": ""},
+            "score_origin": library.flash("flash")});
+        library.song("yue2", Some("yue2"), &params, &json!({}));
+        let id = if remixed {
+            library.remix("cover", "yue2")
+        } else {
+            "yue2".into()
+        };
+        let (_state, _, dataset, _root) = dataset_of(library, &id).await;
+        let origin = dataset.recordings[0].origin.as_ref().unwrap();
+        assert_eq!(origin.score.as_ref().unwrap().provider, FLASH);
+        assert_trains_flash_only(&dataset);
+    }
+}
+
+#[tokio::test]
 async fn other_songs_and_files_have_no_limit() {
     let library = Library::new();
     let ace = json!({"model_selection": ace_selection()});

@@ -1,5 +1,6 @@
 pub mod admission;
 mod analysis_format;
+mod appimage;
 mod audio_decode;
 pub mod audio_export;
 pub mod audio_facts;
@@ -19,6 +20,7 @@ pub mod error;
 pub mod exports;
 mod flash;
 pub mod folder_grants;
+mod folder_move;
 pub mod form_preferences;
 pub mod generation_limits;
 pub mod hardware;
@@ -37,6 +39,7 @@ pub mod magnet;
 pub mod manifest;
 pub mod mastering;
 pub mod mcp;
+pub mod media_folder;
 mod menu;
 mod mlx_build;
 mod model_commands;
@@ -45,6 +48,7 @@ pub mod models_folder;
 pub mod paths;
 pub mod phone_access;
 pub mod power;
+mod problem_report;
 mod process_output;
 mod random_titles;
 pub mod redirection_guard;
@@ -166,6 +170,11 @@ pub fn run() {
             stems::desktop::stem_generate_track,
             stems::desktop::stem_prepare_track_model,
             stems::desktop::stem_cancel_track_generation,
+            stems::voice::commands::stem_voices,
+            stems::voice::commands::stem_voice_install_model,
+            stems::voice::commands::stem_voice_import,
+            stems::voice::commands::stem_voice_remove,
+            stems::voice::commands::stem_voice_convert,
             stems::desktop::stem_spectral_preview,
             stems::desktop::stem_spectral_scan,
             stems::desktop::stem_spectral_audition,
@@ -289,6 +298,8 @@ pub fn run() {
             lora::local::import_lora,
             model_commands::preview_models_folder,
             model_commands::change_models_folder,
+            media_folder::commands::preview_media_folder,
+            media_folder::commands::change_media_folder,
             model_commands::hugging_face_token_status,
             model_commands::set_hugging_face_token,
             model_commands::discover_hugging_face_models,
@@ -305,6 +316,10 @@ pub fn run() {
             mastering::commands::select_master,
             mastering::commands::preview_master,
             mastering::commands::cancel_master_preview,
+            mastering::monitor::open_master_monitor,
+            mastering::monitor::master_monitor_track,
+            mastering::monitor::master_monitor_plan,
+            mastering::monitor::close_master_monitor,
             mastering::commands::propose_master,
             mastering::commands::master_style,
             mastering::effect::commands::master_effects,
@@ -313,6 +328,11 @@ pub fn run() {
             mastering::effect::commands::open_master_effect,
             mastering::effect::commands::stop_master_effect,
             mastering::effect::commands::chosen_master_effect,
+            mastering::effect::live::start_master_insert,
+            mastering::effect::live::process_master_insert,
+            mastering::effect::live::master_insert_window,
+            mastering::effect::live::master_insert_settings,
+            mastering::effect::live::stop_master_insert,
             mastering::own_curves::commands::master_curves,
             mastering::own_curves::commands::pick_master_curve_files,
             mastering::own_curves::commands::create_master_curve,
@@ -336,8 +356,10 @@ pub fn run() {
             flash::commands::flash_select_quality,
             flash::commands::flash_sections,
             flash::commands::flash_chord_sheet,
+            flash::commands::flash_lead_sheet,
             flash::commands::flash_continuation,
             flash::commands::flash_score_parts,
+            flash::commands::flash_score_seconds,
             flash::commands::flash_arrange_score,
             labs::flash_vulkan::commands::labs_flash_vulkan_status,
             labs::flash_vulkan::commands::labs_flash_vulkan_download,
@@ -349,7 +371,8 @@ pub fn run() {
             vision::install::disable_vision_model,
             vision::suggest_music_from_images,
             vision::cancel_image_analysis,
-            model_commands::cancel_model_download
+            model_commands::cancel_model_download,
+            problem_report::problem_report
         ])
         .build(tauri::generate_context!())
         .expect("Unable to start Music Generator");

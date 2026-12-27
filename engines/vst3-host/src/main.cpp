@@ -1,4 +1,5 @@
 #include "hosting/edit_session.h"
+#include "hosting/live_session.h"
 #include "hosting/loading_signal.h"
 #include "hosting/messages.h"
 #include "hosting/problem.h"
@@ -62,6 +63,16 @@ void runEdit(const json& job, Messages& messages) {
 }
 
 void run(const json& request, Messages& messages) {
+    if (request.contains("live")) {
+        const auto& job = request.at("live");
+        auto input = watchLiveInput();
+        if (!job.at("hidden"))
+            allowWindows();
+        const auto plugin = whileLoading(messages, [&] { return open(job); });
+        live(*plugin, job, input, messages);
+        return;
+    }
+    watchInput([] { closeRequested = true; });
     if (request.contains("scan"))
         runScan(request["scan"], messages);
     else if (request.contains("inspect"))
@@ -80,7 +91,6 @@ int main() {
     Messages messages(prepareProcess());
     std::string line;
     std::getline(std::cin, line);
-    watchInput([] { closeRequested = true; });
     try {
         run(json::parse(line), messages);
         messages.finished();

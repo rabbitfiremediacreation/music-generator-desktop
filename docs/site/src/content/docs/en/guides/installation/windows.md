@@ -9,7 +9,7 @@ You have two options. The **MSI installer** sets up the app with a Start menu en
 
 ## Using the installer
 
-1. Open `Music-Generator-0.5.0-windows-x64.msi`.
+1. Open `Music-Generator-0.5.1-windows-x64.msi`.
 2. Follow the wizard and confirm the request for administrator rights.
 3. Start **Music Generator** from the Start menu.
 
@@ -21,10 +21,10 @@ You have two options. The **MSI installer** sets up the app with a Start menu en
 
 ## If SmartScreen shows a warning
 
-Windows may show a warning on the first launch. First check that the file comes from the [official release page](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.5.0). Then choose **More info → Run anyway**.
+Windows may show a warning on the first launch. First check that the file comes from the [official release page](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.5.1). Then choose **More info → Run anyway**.
 
 The [first setup](../first-setup/) opens on the first launch.
 
 ## Graphics card
 
-With a current graphics driver, the app uses your graphics card through Vulkan. Supported NVIDIA cards can also use CUDA. The active backend appears at the top right next to **Compute**.
+With a current graphics driver, the app uses your graphics card through Vulkan. Supported NVIDIA cards can also use CUDA. If the CUDA runtime is missing, from version 0.5.1 **Easy** downloads it together with an ACE-Step model (about 384 MiB, directly from NVIDIA). You can skip this step. If your model is already installed, **Easy** offers the download afterwards. The active backend appears at the top right next to **Compute**.

@@ -183,7 +183,7 @@ export default {
   cover_art_enable: "Kapak görseli oluştur",
   cover_art_hint: "Yüklü olan kapak modelini kullanarak yeni ses kayıtları için otomatik olarak yerel bir kapak oluşturun.",
   cover_art_unsupported: "Kapak oluşturmak için macOS 26 veya üzeri, Windows x64 ya da glibc 2.43 veya üzeri olan Linux x64 gerekir.",
-  cover_art_install_required: "Kapak modelini Ayarlar → Modeller → Kapak görselleri bölümünden yükleyin.",
+  cover_art_install_required: "Kapak modelini Ayarlar → Modeller → Metin ve görüntü bölümünden yükleyin.",
   cover_art_audio_required: "Kapak sanatı oluşturmak için bitmiş bir ses kaynağı seçin.",
   cover_art_install: "Kapak modelini yükle",
   cover_art_manage: "Kapak modelini yönet",

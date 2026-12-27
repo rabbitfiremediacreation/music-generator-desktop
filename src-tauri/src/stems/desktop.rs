@@ -44,7 +44,7 @@ pub async fn stem_check_update(state: Desktop<'_>, id: String) -> Result<model::
     model::update(&state, &id, &state.runtime.cancellation()).await
 }
 
-async fn transfer<T>(
+pub(super) async fn transfer<T>(
     state: &Arc<AppState>,
     app: &AppHandle,
     key: &str,
@@ -185,7 +185,10 @@ fn allow(app: &AppHandle, path: PathBuf) -> Result<String> {
 
 #[tauri::command]
 pub fn stem_source_audio(state: Desktop<'_>, app: AppHandle, id: String) -> Result<String> {
-    allow(&app, source::get(&state, &id)?.audio_path(&state.db.root)?)
+    allow(
+        &app,
+        source::get(&state, &id)?.audio_path(&state.db.media()?)?,
+    )
 }
 
 #[tauri::command]

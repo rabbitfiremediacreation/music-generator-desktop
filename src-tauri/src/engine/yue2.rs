@@ -85,6 +85,7 @@ impl<'a> Request<'a> {
             return Err(message("YuE2 needs a resolved language model seed"));
         }
         options.apply_legacy_defaults();
+        options.source_song_id = None;
         options.abc = options.abc.take().filter(|abc| !abc.trim().is_empty());
         if instrumental {
             options.abc = options.abc.and_then(|abc| score::instrumental_score(&abc));
@@ -127,7 +128,10 @@ fn device(backend: &str) -> &'static str {
 }
 
 /// Run one native synthesis job in the app's data folder and return its verified stereo WAV.
-pub(crate) async fn generate(
+///
+/// The request must be closed before an engine starts. On Windows the engines cannot open a file
+/// that somebody still holds open for writing. It holds lyrics and disappears with its work folder.
+pub async fn generate(
     executable: &Path,
     backend: &str,
     data: &Path,
@@ -147,9 +151,7 @@ pub(crate) async fn generate(
     };
     let timeout = Duration::from_secs_f64(settings.timeout_minutes * 60.0);
     let work = crate::work_folder::create(data)?;
-    let input = tempfile::Builder::new()
-        .suffix(".json")
-        .tempfile_in(work.path())?;
+    let input = work.path().join("request.json");
     let models = Path::new(&settings.models_dir);
     let selection = crate::catalog::Selection::from_settings(settings);
     let adapters = crate::lora::yue_adapters(data, models, &selection, params)?;
@@ -165,7 +167,7 @@ pub(crate) async fn generate(
                 "The YuE2 instrumental planner is missing. Prepare the engine resources again.",
             ));
         }
-        tokio::fs::write(input.path(), serde_json::to_vec(&request)?).await?;
+        tokio::fs::write(&input, serde_json::to_vec(&request)?).await?;
         let alternate_seed = lm_seed.checked_add(1).unwrap_or(0);
         for planning_seed in [lm_seed, alternate_seed] {
             let mut log = self::progress::Yue2Progress::default();
@@ -188,7 +190,7 @@ pub(crate) async fn generate(
                             "--model".into(),
                             model.clone(),
                             "--request".into(),
-                            input.path().to_string_lossy().into(),
+                            input.to_string_lossy().into(),
                             "--out".into(),
                             output.to_string_lossy().into(),
                             "--device".into(),
@@ -222,7 +224,7 @@ pub(crate) async fn generate(
         ));
     }
     request.adapters = adapters;
-    tokio::fs::write(input.path(), serde_json::to_vec(&request)?).await?;
+    tokio::fs::write(&input, serde_json::to_vec(&request)?).await?;
     let job = WavJob {
         executable,
         model_folder: models,
@@ -245,7 +247,7 @@ pub(crate) async fn generate(
                     "--vae".into(),
                     models.join(VAE_FILE).to_string_lossy().into(),
                     "--request".into(),
-                    input.path().to_string_lossy().into(),
+                    input.to_string_lossy().into(),
                     "--out".into(),
                     output.to_string_lossy().into(),
                     "--device".into(),
@@ -413,6 +415,7 @@ mod tests {
                 "cfg_scale": 1.25,
                 "peak_clip": 30,
                 "abc": score,
+                "source_song_id": "original",
                 "abc_sampling": {"temperature": 0.5, "top_k": 12, "penalty_window": 40},
                 "semantic_sampling": {"top_p": 0.75, "repetition_penalty": 1.25, "min_tokens": 10, "max_tokens": 100}
             }

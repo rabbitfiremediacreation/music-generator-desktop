@@ -16,6 +16,7 @@ mod fonts;
 pub(crate) mod names;
 mod page;
 mod sheet;
+mod staff;
 mod staging;
 pub use dialog::{export_with_dialog, ExportRequest, SaveDialog};
 use sheet::Sheet;
@@ -29,6 +30,8 @@ pub(crate) enum ExportSelection {
     ScoreMidi,
     /// The chord sheet the user corrected in the app, as PDF.
     ChordSheet(Sheet),
+    /// The notes of the vocal line, as PDF.
+    LeadSheet(Sheet),
 }
 
 impl ExportSelection {
@@ -364,7 +367,9 @@ pub(crate) async fn export_contents(
             sid.as_deref().ok_or_else(|| message("Missing song"))?,
             &destination,
         ),
-        ExportSelection::ChordSheet(sheet) => write_sheet(&destination, &sheet),
+        ExportSelection::ChordSheet(sheet) | ExportSelection::LeadSheet(sheet) => {
+            write_sheet(&destination, &sheet)
+        }
         ExportSelection::Zip(_) => {
             db.export_zip_sources(folder.as_deref().unwrap_or(""), &destination, &sources)
         }

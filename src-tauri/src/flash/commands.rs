@@ -2,7 +2,7 @@ use super::{
     consent, live,
     retake::{continuation, Continuation},
     runtime,
-    score::{self, Part, Position, Score, Sheet},
+    score::{self, LeadSheet, Part, Position, Score, Sheet},
     Layout, PROVIDER,
 };
 use crate::{
@@ -66,7 +66,7 @@ pub(crate) async fn flash_status(state: Desktop<'_>) -> Result<Value> {
     let state = state.inner().clone();
     blocking(move || {
         let data = &state.db.root;
-        let layout = Layout::new(data);
+        let layout = Layout::for_library(&state.db)?;
         let unsupported = runtime::ensure_supported().err();
         Ok(json!({
             "installed": runtime::installed(data),
@@ -127,7 +127,10 @@ pub(crate) async fn flash_remove_runtime(state: Desktop<'_>, app: AppHandle) -> 
 
 #[tauri::command]
 pub(crate) async fn flash_clear_sessions(state: Desktop<'_>) -> Result<()> {
-    while_unused(&state, |state| runtime::clear_sessions(&state.db.root)).await
+    while_unused(&state, |state| {
+        runtime::clear_sessions(&Layout::for_library(&state.db)?)
+    })
+    .await
 }
 
 /// Render a finished song again with another number of steps.
@@ -188,6 +191,13 @@ pub(crate) fn flash_score_parts(state: Desktop<'_>, id: String) -> Result<Vec<Pa
     Ok(Score::read(stored_score(&meta)?)?.parts())
 }
 
+/// How long a score plays at its own tempo, for songs that end before their score does.
+#[tauri::command]
+pub(crate) fn flash_score_seconds(score: String) -> Result<f64> {
+    let score = Score::read(&score)?;
+    Ok(score.seconds(score.end()))
+}
+
 /// Chords and header of a song for a sheet to play from.
 #[tauri::command]
 pub(crate) fn flash_chord_sheet(state: Desktop<'_>, id: String) -> Result<Sheet> {
@@ -196,6 +206,17 @@ pub(crate) fn flash_chord_sheet(state: Desktop<'_>, id: String) -> Result<Sheet>
     }
     let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
     Ok(Score::read(stored_score(&meta)?)?.sheet())
+}
+
+/// The vocal line of a song with its chords, for a sheet of music.
+#[tauri::command]
+pub(crate) fn flash_lead_sheet(state: Desktop<'_>, id: String) -> Result<LeadSheet> {
+    if !state.db.settings()?.labs_lead_sheet {
+        return Err(message("labs_disabled"));
+    }
+    let meta = state.db.song(&id)?.result_meta.unwrap_or_default();
+    let sheet = Score::read(stored_score(&meta)?)?.lead_sheet();
+    sheet.ok_or_else(|| message("flash_lead_sheet_unavailable"))
 }
 
 /// The score of a song with its sections in another order. The song itself stays unchanged.

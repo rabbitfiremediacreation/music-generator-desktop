@@ -61,7 +61,7 @@ pub fn run(plugins: PathBuf) {
     };
     let delayed = effect("Delayed Gain");
     checks.a_file_of_the_container_is_rendered(&delayed);
-    checks.the_same_job_gives_the_same_file(&effect("mda Dynamics"));
+    checks.the_same_job_gives_the_same_file(&effect("mda DubDelay"));
     checks.a_window_session_keeps_the_settings(&delayed);
     checks.an_open_window_is_not_taken_for_a_hang(&delayed);
     let slow = checks.a_single_bundle_can_be_checked_again();
@@ -153,6 +153,8 @@ impl Checks {
         println!("ok  a file in the container is rendered with its start and length");
     }
 
+    /// Needs an effect that clears its memory. Some examples of the SDK, such as "mda Dynamics",
+    /// start with whatever the memory held before.
     fn the_same_job_gives_the_same_file(&self, effect: &PluginId) {
         let mut files = (0..2).map(|_| {
             self.render(effect, None, PATIENCE, never).unwrap();

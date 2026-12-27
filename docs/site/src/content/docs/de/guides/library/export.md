@@ -12,6 +12,8 @@ sidebar:
 3. Lies die Hinweise zur Nutzung und klicke auf **Weiter zum Speichern**.
 4. Wähle Ordner und Dateinamen.
 
+Die App schlägt als Namen den Songtitel mit dem Buchstaben der Version vor, zum Beispiel `Regenlied B.wav`.
+
 ## Welches Format?
 
 | Format | Gut für | Voraussetzung |
@@ -27,6 +29,8 @@ Welches Format zuerst erscheint, legst du unter **Einstellungen → Bibliothek &
 ## Mehrere Songs auf einmal
 
 **Alle laden** über der Liste packt alle fertigen Songs der aktuellen Ansicht in ein ZIP. Ist ein Ordner ausgewählt, heißt der Knopf **Ordner laden**.
+
+Das ZIP eines Ordners heißt wie der Ordner.
 
 ## Vor dem Veröffentlichen
 

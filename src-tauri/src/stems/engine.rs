@@ -173,6 +173,13 @@ fn command(program: impl AsRef<OsStr>, args: &[OsString]) -> tokio::process::Com
     child
 }
 
+/// Python and its packages come from the system and from PyPI, not from the AppImage.
+fn python_command(program: impl AsRef<OsStr>, args: &[OsString]) -> tokio::process::Command {
+    let mut child = command(program, args);
+    crate::appimage::use_system_libraries(child.as_std_mut());
+    child
+}
+
 #[derive(Debug, thiserror::Error)]
 enum ProcessError {
     #[error("cancelled")]
@@ -254,7 +261,7 @@ fn adapter_command(
     .into_iter()
     .chain(args.iter().cloned())
     .collect();
-    let mut child = command(python(env), &args);
+    let mut child = python_command(python(env), &args);
     child.env("MUSIC_STEM_LIFELINE", "1");
     child
 }
@@ -289,11 +296,18 @@ pub(super) async fn execute_native(
     cancel: &CancellationToken,
     timeout: Duration,
     event: impl Fn(Value),
+    error: &'static str,
 ) -> Result<()> {
     #[cfg(target_os = "macos")]
     let mut child = crate::engine::process::plugin_command(launcher)?;
     #[cfg(not(target_os = "macos"))]
     let mut child = command(launcher, &[]);
+    #[cfg(not(target_os = "macos"))]
+    child.envs(
+        crate::hardware::vulkan_environment()
+            .iter()
+            .map(|(name, value)| (name, value)),
+    );
     child
         .args(args)
         .kill_on_drop(true)
@@ -301,7 +315,7 @@ pub(super) async fn execute_native(
         .stderr(open_log(&state.db.root)?);
     run(child, cancel, timeout, event)
         .await
-        .map_err(|failure| failure.localized("stem_engine_failed", "stem_engine_timeout"))
+        .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
 }
 
 pub(super) fn note_native_fallback(state: &AppState, error: &Error) {

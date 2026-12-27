@@ -109,10 +109,12 @@ export function EventBridge({ children }: { children: ReactNode }) {
         ["vision-download-progress", payload => { client.setQueryData(["models", "vision-progress"], payload); }],
         ["lora-download-progress", payload => { client.setQueryData(["models", "lora-progress"], payload); }],
         ["cover-art-download-progress", payload => { client.setQueryData(["models", "cover-art-progress"], payload); }],
+        ["voice-model-download-progress", payload => { client.setQueryData(["models", "voice-model-progress"], payload); }],
         ["engine-download-progress", payload => { client.setQueryData(["engines", "progress"], payload); }],
         ["flash-install-progress", payload => { client.setQueryData(flashProgressKey, payload); }],
         ["import-progress", payload => { client.setQueryData(["import", "progress"], payload); }],
-        ["models-folder-progress", payload => { client.setQueryData(["models-folder", "progress"], payload); }],
+        ["models-folder-progress", payload => { client.setQueryData(["models_folder", "progress"], payload); }],
+        ["media-folder-progress", payload => { client.setQueryData(["media_folder", "progress"], payload); }],
         ["master-curves-changed", () => askAgain("master-curves")],
       ];
       try {

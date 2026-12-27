@@ -202,17 +202,17 @@ pub async fn install_cuda_runtime(
         if status.state != "runtime_missing" {
             return Ok(status);
         }
+        let progress = crate::download::ProgressEvents::new(&app, "cuda-progress");
         crate::cuda_runtime::install(
             &state,
             transfer.cancellation(),
-            |progress| {
-                let _ = app.emit("cuda-progress", progress);
-            },
+            |update| progress.report(update),
             |stage| {
                 let _ = app.emit("cuda-stage", stage);
             },
         )
         .await?;
+        drop(progress);
         let _ = app.emit("cuda-stage", "checking");
         let result = tauri::async_runtime::spawn_blocking(move || {
             let resources = state.ace_resources();
@@ -471,6 +471,7 @@ pub fn get_settings(state: Desktop<'_>) -> Result<Value> {
     let settings = state.db.settings()?;
     let mut result = serde_json::to_value(&settings)?;
     result["songs_dir_default"] = json!(state.db.root.join("songs"));
+    result["media_dir_default"] = json!(state.db.root);
     result["models_dir_default"] = json!(state.db.root.join("models"));
     let formats = crate::audio_export::available(&state.resources);
     result["mp3_available"] = json!(formats.contains(&crate::audio_export::AudioFormat::Mp3));

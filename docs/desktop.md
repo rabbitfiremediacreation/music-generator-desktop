@@ -1,6 +1,6 @@
 # Music Generator Desktop
 
-Version **0.5.0 · CyberTek**, 21 December 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/releases/0-5-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
+Version **0.5.1 · CyberTek**, 27 December 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/releases/0-5-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
 
 ![Four-track project in the 0.3.0 Classic mixer, shown with sample audio](screenshots/fairydust/mix.webp)
 
@@ -87,9 +87,11 @@ On **Models → Music generation**, installed music models show their status and
 
 **MCP & integrations** exposes an optional authenticated service for AI clients on this computer or the local network. Its switch, key and client configuration are independent of phone access. See [MCP setup and tools](mcp.md).
 
+**Report a problem** builds a template for a [GitHub issue](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues) from the user's description, the app version, the computer, the saved settings, the installed engines and the five latest errors. The page shows the whole template, copies it on request and opens an empty issue form in the browser. The app sends nothing and puts nothing into the address. Folder paths, user names in paths and common access keys are hidden; prompts, lyrics and titles are not part of the report, but an error message can contain a file name. **Settings → Labs → Debug tools for MCP** lets a connected coding agent read the same report and the logs and [draft an issue](mcp.md#fehler-untersuchen-und-melden). It is off by default and cannot be turned on through MCP.
+
 ## First-run assistant
 
-The first page asks only for the language, the folders and an optional import. On Windows it also shows a detected NVIDIA driver problem, which never blocks the start. **Get started** saves them and opens the studio in Easy, where one button downloads the recommended model with its engine after showing the license. **Advanced setup** continues with the hardware review, model choice, download and hardware test below and opens the studio in Advanced. Phone access is part of the advanced setup and of the settings.
+The first page asks only for the language, the folders and an optional import. On Windows it also shows a detected NVIDIA driver problem, which never blocks the start. **Get started** saves them and opens the studio in Easy, where one button downloads the recommended model with its engine after showing the license. On Windows with a supported NVIDIA card it also installs a missing CUDA runtime, and Easy offers it later if the model is already there. **Advanced setup** continues with the hardware review, model choice, download and hardware test below and opens the studio in Advanced. Phone access is part of the advanced setup and of the settings.
 
 1. Choose the interface language. The app keeps all twelve existing languages.
 2. Optionally select an old Music Generator project directory to copy its library and songs. Import requires an empty library. The source database is opened read-only and backed up through SQLite, including committed WAL data; original songs are preserved. There is no library merge.

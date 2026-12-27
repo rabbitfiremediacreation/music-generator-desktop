@@ -58,7 +58,7 @@ async fn master(
     if let Some(effect) = &job.effect {
         ensure_usable(&state.db, effect)?;
     }
-    let desk = separation::workspace(&state.db.root)?;
+    let desk = separation::workspace(&state.db.media()?)?;
     let audio = local_wav(state, &job, desk.path(), cancel).await?;
     let (tracks, way) = if job.options.tracks {
         report(Progress::new("separating"), STARTED);

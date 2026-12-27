@@ -35,6 +35,7 @@ Choose the language of the vocals under **Language**. English is the default, so
 
 ## Tips
 
+- [Room for your texts](../text-length/) shows how much text a model accepts.
 - Text and length have to match. Too much text in a short song sounds rushed, or lines go missing.
 - Lines of similar length are easier to sing.
 - Describe the voice under **Style**, for example `warm female vocals`.

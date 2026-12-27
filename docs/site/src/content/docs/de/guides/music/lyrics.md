@@ -35,6 +35,7 @@ Wähle unter **Sprache** die Sprache, in der gesungen wird. Voreingestellt ist E
 
 ## Tipps
 
+- Wie viel Text ein Modell annimmt, steht unter [Platz für deine Texte](../text-length/).
 - Text und Länge müssen zusammenpassen. Zu viel Text für einen kurzen Song klingt gehetzt, oder Zeilen fallen weg.
 - Ähnlich lange Zeilen lassen sich leichter singen.
 - Beschreibe die Stimme unter **Stil**, zum Beispiel `warm female vocals`.

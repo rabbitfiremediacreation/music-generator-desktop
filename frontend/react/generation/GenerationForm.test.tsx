@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { NewSongButton } from "./NewSongButton";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ import { GenerationAdmissionProvider } from "./admission";
 import { GenerationForm, type GenerationFormProps } from "./GenerationForm";
 import * as sceneImages from "./scene-images";
 import { flashSong } from "../../flash/test-support";
+import { rerecording, scoreTransfer } from "../../rerecord/transfer";
 import { flashVersion } from "../../flash/versions";
 import type { Generation, GenerationPolicy, Song } from "../../types";
 import { catalogWithNativeProfiles, catalogWithAudioCraft, catalogWithDiffRhythm2, catalogWithFlash, catalogWithHeartMuLa, catalogWithMagenta, catalogWithMiniMax, catalogWithMuLaCover, catalogWithStableAudio } from "../models/model-fixtures";
@@ -51,7 +53,7 @@ function FormWithAudioControls(props: GenerationFormProps) {
 function mount(props: Partial<GenerationFormProps> = {}, withAudioControls = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const Form = withAudioControls ? FormWithAudioControls : GenerationForm;
-  const view = (next: Partial<GenerationFormProps>) => <QueryClientProvider client={client}><I18nProvider><GenerationAdmissionProvider settingsBlocked={next.settingsBlocked}><Form selection={selection} settingsBlocked={false} {...next} /></GenerationAdmissionProvider></I18nProvider></QueryClientProvider>;
+  const view = (next: Partial<GenerationFormProps>) => <QueryClientProvider client={client}><I18nProvider><GenerationAdmissionProvider settingsBlocked={next.settingsBlocked}>{!withAudioControls && <NewSongButton form="genForm" />}<Form selection={selection} settingsBlocked={false} {...next} /></GenerationAdmissionProvider></I18nProvider></QueryClientProvider>;
   const rendered = render(view(props));
   return { ...rendered, client, changeProps(next: Partial<GenerationFormProps>) { rendered.rerender(view({ ...props, ...next })); } };
 }
@@ -323,7 +325,7 @@ it("submits restored non-default Mimetic steps and CFG and resets to the model d
   });
   fireEvent.change(cfg, { target: { value: "1" } });
   expect(screen.queryByRole("textbox", { name: "Negativprompt" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Grundeinstellungen zurücksetzen" }));
+  fireEvent.click(screen.getByRole("button", { name: "Neuer Song…" }));
   await waitFor(() => {
     expect(screen.getByRole<HTMLInputElement>("slider", { name: "Iterationen" }).value).toBe("50");
     expect(screen.getByRole<HTMLInputElement>("slider", { name: "Guidance (CFG)" }).value).toBe("6");
@@ -425,6 +427,29 @@ it.each([120, 380])("submits a Stable Audio prompt and a duration limited to %s 
     model_selection: profile.selection, duration: max, prompt: "Slow jazz piano",
     instrumental: true, lyrics: "", variants: 1,
   });
+});
+it("creates a described sound of 1 to 60 seconds and says when it is cut", async () => {
+  const profile = catalogWithStableAudio().profiles!.find(item => item.selection.synthesis.includes("small-sfx"))!;
+  currentPolicy = { ...policy, available: true, capabilities: { ...profile.capabilities, min_duration: 1, max_duration: 60, sound_effects: true } };
+  mount({ selection: profile.selection });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Beispiele" }));
+  const generate = screen.getByRole<HTMLButtonElement>("button", { name: "GENERIEREN" });
+  expect(generate.disabled).toBe(true);
+  expect(screen.queryByRole("button", { name: "Zufälligen Prompt würfeln" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Style" })).toBeNull();
+  expect(screen.queryByRole("switch", { name: I18N.de.ignore_recommended_duration })).toBeNull();
+  expect(screen.getByText(/^Beschreibe das Geräusch auf Englisch/)).toBeTruthy();
+  await user.click(screen.getByRole("menuitem", { name: "Schritte" }));
+  const duration = screen.getByRole("slider", { name: "Länge" }) as HTMLInputElement;
+  expect([duration.min, duration.max, duration.value]).toEqual(["1", "60", "8"]);
+  expect(screen.queryByText(/^Unter 5 Sekunden/)).toBeNull();
+  fireEvent.change(duration, { target: { value: "2" } });
+  expect(screen.getByText(/^Unter 5 Sekunden/)).toBeTruthy();
+  await waitFor(() => expect(generate.disabled).toBe(false));
+  fireEvent.submit(generate.form!);
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).toMatchObject({ model_selection: profile.selection, duration: 2, prompt: expect.stringMatching(/^Footsteps on gravel/), style: "", instrumental: true });
 });
 it("offers multiple Stable Audio versions with a random seed and one with a fixed seed", async () => {
   const profile = catalogWithStableAudio().profiles![0];
@@ -761,13 +786,13 @@ it.each([80,91,100,120,200])("preserves a stored %s-step preference until an exp
   fireEvent.click(screen.getByText("Erweitert"));
   expect((screen.getByRole("slider", { name: "Iterationen" }) as HTMLInputElement).value).toBe(String(steps));
   expect(saved).toEqual([]);
-  fireEvent.change(screen.getByLabelText("Titel"), { target: { value: "Keep this title" } });
-  fireEvent.change(screen.getByLabelText("Prompt"), { target: { value: "Keep this idea" } });
-  fireEvent.click(screen.getByRole("button", { name: "Grundeinstellungen zurücksetzen" }));
+  fireEvent.change(screen.getByLabelText("Titel"), { target: { value: "Previous title" } });
+  fireEvent.change(screen.getByLabelText("Prompt"), { target: { value: "Previous idea" } });
+  fireEvent.click(screen.getByRole("button", { name: "Neuer Song…" }));
   await act(async () => { await flush(); });
   expect(saved.at(-1)).toEqual({ ...preferences, inference_steps: 80 });
-  expect((screen.getByLabelText("Titel") as HTMLInputElement).value).toBe("Keep this title");
-  expect((screen.getByLabelText("Prompt") as HTMLTextAreaElement).value).toBe("Keep this idea");
+  expect((screen.getByLabelText("Titel") as HTMLInputElement).value).toBe("");
+  expect((screen.getByLabelText("Prompt") as HTMLTextAreaElement).value).toBe("");
 });
 it("keeps generated prompt text, edited style and accessible descriptions across all twelve languages", async () => {
   mount();
@@ -1305,6 +1330,28 @@ it("prepares a linked Flash version, focuses the field to change and waits for t
   await waitFor(() => expect(document.activeElement?.getAttribute("name")).toBe("style"));
   fireEvent.click(screen.getByRole("button", { name: "Partitur entfernen", hidden: true }));
   expect(screen.queryByText(/Es entsteht eine neue Aufnahme/)).toBeNull();
+});
+
+it("prepares a linked YuE2 recording of a Flash score and drops the link with the score or another song", async () => {
+  const profile = catalogWithNativeProfiles().profiles!.find(item => item.selection.provider === "yue2")!;
+  currentPolicy = { ...policy, available: true, capabilities: profile.capabilities };
+  const source = flashSong({ lyrics: "[Verse]\nWords", params: { style: "folk", lyrics: "[Verse]\nWords", instrumental: false } });
+  const song = rerecording(scoreTransfer(source)!, profile.selection);
+  const view = mount({ selection: profile.selection });
+  view.changeProps({ selection: profile.selection, reuse: { song, revision: 1 } });
+  expect(await screen.findByText(/keine Umwandlung/)).toBeTruthy();
+  expect(requests).toEqual([]);
+  fireEvent.submit(document.getElementById("genForm")!);
+  await waitFor(() => expect(requests[0]).toMatchObject({ title: "Harbour (YuE2 3B)", style: "folk", lyrics: "[Verse]\nWords", duration: 60, seed: -1,
+    yue2: { abc: "X:1\nK:C\nCDEF|", cot: "full", source_song_id: "song" } }));
+
+  fireEvent.change(screen.getByLabelText("Eigene ABC-Partitur"), { target: { value: "" } });
+  expect(screen.queryByText(/keine Umwandlung/)).toBeNull();
+  view.changeProps({ selection: profile.selection, reuse: { song, revision: 2 } });
+  expect(await screen.findByText(/keine Umwandlung/)).toBeTruthy();
+  const other = { ...source, id: "other", engine: "ace-step", params: { prompt: "Warm jazz", duration: 60 }, result_meta: null };
+  view.changeProps({ selection: profile.selection, reuse: { song: other, revision: 3 } });
+  await waitFor(() => expect(screen.queryByText(/keine Umwandlung/)).toBeNull());
 });
 
 it("retries the focus until a closed section opened and drops the score link with another song", async () => {

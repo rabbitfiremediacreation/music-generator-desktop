@@ -39,7 +39,7 @@ public:
             preview_.flush();
         if (plugin_.handler().takeRestart())
             restart();
-        showReportedValues();
+        preview_.processor().updateController();
         saveAfterPause();
         if (++ticks_ % ticksBetweenSigns == 0)
             messages_.alive();
@@ -59,14 +59,6 @@ private:
         preview_.restart();
         if (playing_)
             playing_ = output_->start();
-    }
-
-    /// Update the meters and displays in the window.
-    void showReportedValues() {
-        ParameterValue value;
-        while (preview_.processor().reported().pop(value))
-            if (plugin_.controller())
-                plugin_.controller()->setParamNormalized(value.id, value.value);
     }
 
     void saveAfterPause() {

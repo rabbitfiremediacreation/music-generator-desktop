@@ -79,7 +79,7 @@ inline ReferenceAudio read_reference_wav(const char *path, bool float_input = fa
                 rate < 8000 || rate > 48000 || align != channels * sample_bytes ||
                 byte_rate != rate * align) {
                 throw std::runtime_error(float_input
-                    ? "Separation input must be a float32 mono or stereo WAV at 8–48 kHz"
+                    ? "Track input must be a float32 mono or stereo WAV at 8–48 kHz"
                     : "Reference audio must be a 16-bit mono or stereo PCM WAV at 8–48 kHz");
             }
             audio.channels = channels;

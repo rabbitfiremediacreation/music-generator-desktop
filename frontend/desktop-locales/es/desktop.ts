@@ -183,7 +183,7 @@ export default {
   cover_art_enable: "Generar portada",
   cover_art_hint: "Crea automáticamente una portada local para las nuevas pistas de audio, utilizando el modelo de portada instalado.",
   cover_art_unsupported: "Las portadas requieren macOS 26 o posterior, Windows x64 o Linux x64 con glibc 2.43 o posterior.",
-  cover_art_install_required: "Instala el modelo de portadas en Ajustes → Modelos → Portadas.",
+  cover_art_install_required: "Instala el modelo de portadas en Ajustes → Modelos → Texto e imágenes.",
   cover_art_audio_required: "Elija una pista de audio ya terminada para generar la portada del álbum.",
   cover_art_install: "Instalar modelo de portadas",
   cover_art_manage: "Gestionar modelo de portadas",

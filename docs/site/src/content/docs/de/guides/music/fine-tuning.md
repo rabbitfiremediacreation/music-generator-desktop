@@ -16,7 +16,7 @@ Für den Anfang brauchst du nichts davon. Wenn du mehr Einfluss willst, findest 
 | **Tonart** und **Takt** | Geben eine Richtung vor. | Auto |
 | **Seed** | Startwert für den Zufall. | leer |
 
-Die App merkt sich Länge, BPM, Iterationen, Varianz und Versionen bis zum nächsten Start. **Grundeinstellungen zurücksetzen** stellt die Startwerte wieder her.
+Die App merkt sich Länge, BPM, Iterationen, Varianz und Versionen bis zum nächsten Start. Das Notensymbol **Neuer Song…** in der Titelleiste stellt die Startwerte wieder her. Es leert auch Titel, Prompt, Stil und Songtext.
 
 ## Ein Ergebnis wiederholen
 

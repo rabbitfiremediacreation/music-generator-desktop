@@ -93,6 +93,21 @@ export function renderNotes(repository, revision, previous, changes, truncated =
   };
 }
 
+/** Parse the output of `git log -z` and keep every commit once, in the order of the logs. */
+export function parseCommits(...logs) {
+  const commits = logs.flatMap(log => log.split("\0")).filter(Boolean).map(record => {
+    const [sha, title, ...body] = record.split("\x1f");
+    return { sha, title, body: body.join("\x1f") };
+  });
+  return [...new Map(commits.map(commit => [commit.sha, commit])).values()];
+}
+
+/** The commits on the branch itself, then the pull requests that reached it inside another one. */
+async function changedCommits(range) {
+  const log = (...filter) => output("git", ["log", ...filter, `--max-count=${maxChanges + 1}`, "-z", "--format=%H%x1f%s%x1f%b", range, "--"]);
+  return parseCommits(...await Promise.all([log("--first-parent"), log("--merges", "--grep=^Merge pull request #")]));
+}
+
 export function mergeReleaseNotes(body, markdown) {
   const start = body.indexOf(sectionStart);
   const end = body.indexOf(sectionEnd);
@@ -125,11 +140,7 @@ async function generate(repository, revision, tag) {
   // Link against the commit so the comparison survives preview tag cleanup.
   const previousSha = previous ? (await output("git", ["rev-parse", `refs/tags/${previous}^{commit}`])).trim() : null;
   const range = previousSha ? `${previousSha}..${revision}` : revision;
-  const log = await output("git", ["log", "--first-parent", `--max-count=${maxChanges + 1}`, "-z", "--format=%H%x1f%s%x1f%b", range, "--"]);
-  const commits = log.split("\0").filter(Boolean).map(record => {
-    const [sha, title, ...body] = record.split("\x1f");
-    return { sha, title, body: body.join("\x1f") };
-  });
+  const commits = await changedCommits(range);
   const changes = await collectChanges(commits.slice(0, maxChanges), {
     pull: async number => {
       const pr = await optionalGitHub(["pr", "view", String(number), "--repo", repository, "--json", "title,body,state,closingIssuesReferences"]);

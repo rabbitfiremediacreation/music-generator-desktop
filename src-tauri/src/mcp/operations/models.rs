@@ -46,8 +46,8 @@ pub(super) fn install<R: tauri::Runtime>(
         let events = crate::download::ProgressEvents::new(&app, "model-download-progress");
         let outcome =
             crate::model_commands::download_and_activate(&state, &selection, &cancel, |update| {
-                progress.progress(&update);
                 events.report(update);
+                progress.progress(events.own());
             })
             .await;
         changed(&state, &app);
@@ -76,8 +76,8 @@ pub(super) fn title<R: tauri::Runtime>(state: Arc<AppState>, app: &AppHandle<R>)
             Path::new(&settings.models_dir),
             &cancel,
             |update| {
-                progress.progress(&update);
                 events.report(update);
+                progress.progress(events.own());
             },
         )
         .await;

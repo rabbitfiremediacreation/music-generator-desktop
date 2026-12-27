@@ -64,10 +64,10 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
     } catch (error) { if (current === revision.current) setFailure(error); }
     finally { choosing.current = false; }
   }
-  /** Adopt a models folder that a move already saved, so the draft does not revert it. */
-  function acceptModelsDir(path: string) {
-    if (before.current) before.current = { ...before.current, models_dir: path };
-    change({ models_dir: path });
+  /** Adopt a folder that a move already saved, so the draft does not revert it. */
+  function acceptFolder(values: Partial<Pick<Settings, "models_dir" | "media_dir">>) {
+    if (before.current) before.current = { ...before.current, ...values };
+    setDraft(value => value && { ...value, ...values });
   }
   async function device(value: Settings["lm_device"]) {
     if (!before.current || active.current || loading || saving) return;
@@ -100,12 +100,17 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
       update_stream: draft.update_stream,
       generate_cover_art: draft.generate_cover_art,
       labs_new_lyrics: draft.labs_new_lyrics,
+      labs_voices: draft.labs_voices,
       labs_older_gpus: draft.labs_older_gpus,
       labs_flash_vulkan: draft.labs_flash_vulkan,
       labs_acemusic_cpp: draft.labs_acemusic_cpp,
       labs_training: draft.labs_training,
       labs_vst3: draft.labs_vst3,
+      labs_debug_tools: draft.labs_debug_tools,
+      labs_sound_effects: draft.labs_sound_effects,
+      labs_rerecord: draft.labs_rerecord,
       labs_chord_sheet: draft.labs_chord_sheet,
+      labs_lead_sheet: draft.labs_lead_sheet,
       stem_engine: draft.stem_engine,
       flash_dit_precision: draft.flash_dit_precision,
       flash_low_vram: draft.flash_low_vram,
@@ -140,5 +145,5 @@ export function useSettingsDraft(open: boolean, onClose: () => void, onBusyChang
     }
   }
   const dirty = !!draft && !!before.current && Object.keys(settingsChanges(before.current, draft)).length > 0;
-  return { draft, status, failure, loading, saving, pending, dirty, confirmedExpertMode: before.current?.expert_mode, load, change, device, submit, applyExpertMode, selectDirectory, acceptModelsDir };
+  return { draft, status, failure, loading, saving, pending, dirty, confirmedExpertMode: before.current?.expert_mode, load, change, device, submit, applyExpertMode, selectDirectory, acceptFolder };
 }

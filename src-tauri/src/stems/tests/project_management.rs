@@ -66,7 +66,7 @@ fn publishes_repaired_audio_as_a_project_layer_and_preserves_the_source() {
     }
 }
 
-pub(super) fn insert_source(state: &AppState, song_id: &str) -> String {
+pub(in crate::stems) fn insert_source(state: &AppState, song_id: &str) -> String {
     let id = id();
     let data = json!({"id": id, "song_id": song_id, "name": "Song", "hash": "hash",
         "extension": "wav", "decoded": false,
@@ -82,7 +82,7 @@ pub(super) fn insert_source(state: &AppState, song_id: &str) -> String {
     id
 }
 
-pub(super) fn insert_job(
+pub(in crate::stems) fn insert_job(
     state: &AppState,
     source_id: &str,
     status: &str,
@@ -317,7 +317,8 @@ fn removing_inactive_jobs_reclaims_only_unreferenced_sources_on_restart() {
     assert!(jobs::get(&state, &failed).is_err());
     assert!(jobs::get(&state, &cancelled).is_err());
     drop(state);
-    let _reopened = crate::db::Database::open(root.path()).unwrap();
+    let reopened = crate::db::Database::open(root.path()).unwrap();
+    crate::stems::discard_leftovers(&reopened).unwrap();
     assert!(!assets.join(orphan).exists());
     assert!(assets.join(shared).is_dir());
 }

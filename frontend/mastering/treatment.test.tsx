@@ -26,11 +26,9 @@ const song = (options: MasterOptions = defaultMasterOptions): Song => flashSong(
 const calls = (command: string) => mocks.invoke.mock.calls.filter(([name]) => name === command).map(([, args]) => args);
 const track = (name: string) => within(screen.getByText(name, { selector: "legend" }).closest("fieldset")!);
 const dialog = (shown: Song) => <MasterDialog song={shown} onClose={vi.fn()} onModels={vi.fn()} />;
-/** Show the dialog with the section open, which manual values of the last master open by themselves. */
+/** Show the dialog and wait for the treatment proposal. */
 const open = async (shown: Song) => {
   const view = renderFlash(dialog(shown));
-  const summary = await screen.findByText("Spuren bearbeiten");
-  if (!summary.closest("details")!.open) fireEvent.click(summary);
   await screen.findByText("Schlagzeug", { selector: "legend" });
   return view;
 };
@@ -53,14 +51,24 @@ it("shows the proposal and masters with the changed track only", async () => {
   await open(song());
   expect(calls("propose_master")).toEqual([{ id: "song", preset: "balanced", style: null, curve: null, styleAmount: 50 }]);
   expect(screen.getByText(/Übrige Begleitung: still/)).toBeTruthy();
-  const compression = track("Schlagzeug").getByRole<HTMLInputElement>("slider", { name: "Kompression" });
+  const compression = track("Schlagzeug").getByRole<HTMLButtonElement>("slider", { name: "Kompression" });
+  const channel = within(compression.closest(".master-channel")!);
+  const fader = channel.getByRole("slider", { name: "Schlagzeug · Mix anpassen" });
+  fireEvent.change(fader, { target: { value: "1.5" } });
   expect(compression.getAttribute("aria-valuetext")).toBe("1,3:1");
-  fireEvent.change(compression, { target: { value: "2" } });
+  fireEvent.keyDown(compression, { key: "PageUp" });
+  fireEvent.keyDown(compression, { key: "PageUp" });
+  fireEvent.keyDown(compression, { key: "ArrowUp" });
+  fireEvent.keyDown(channel.getByRole("slider", { name: "Tiefen" }), { key: "ArrowUp" });
   expect(track("Schlagzeug").getByText("eigene Werte")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Neu mastern" }));
   await waitFor(() => expect(calls("master_song")).toHaveLength(1));
-  const { treatment } = (calls("master_song")[0] as { options: MasterOptions }).options;
-  expect(treatment).toEqual({ drums: { ...settings(1.3), compressor: { ...settings(1.3).compressor, ratio: 2 } } });
+  const { mix, treatment } = (calls("master_song")[0] as { options: MasterOptions }).options;
+  expect(mix).toEqual({ ...defaultMasterOptions.mix, drums: 1.5 });
+  expect(treatment).toEqual({ drums: {
+    compressor: { ...settings(1.3).compressor, ratio: 2 },
+    equalizer: { ...settings(1.3).equalizer, low: { frequency: 100, gain: 0.5 } },
+  } });
 });
 
 it("keeps manual values of the last master and returns to the proposal on reset", async () => {
@@ -72,11 +80,10 @@ it("keeps manual values of the last master and returns to the proposal on reset"
   expect(track("Gesang").getByText("Vorschlag")).toBeTruthy();
 });
 
-it("asks for the proposal again when the section opens, because the tracks may have changed", async () => {
+it("asks for the proposal again when separated tracks are selected again, because the tracks may have changed", async () => {
   await open(song());
-  const summary = screen.getByText("Spuren bearbeiten");
-  fireEvent.click(summary);
-  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole("radio", { name: "Stereosumme" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Getrennte Spuren" }));
   await waitFor(() => expect(calls("propose_master")).toHaveLength(2));
 });
 
@@ -109,7 +116,6 @@ it("drops the proposal and the preview once a master of another song evicts the 
 it("shows the proposal once a cancelled master leaves its separated tracks behind", async () => {
   serve(null);
   const view = renderFlash(dialog(song()));
-  fireEvent.click(await screen.findByText("Spuren bearbeiten"));
   await screen.findByText(t("master_treatment_waiting"));
   serve(proposal);
   await view.client.invalidateQueries({ queryKey: ["master-proposal"] });
@@ -150,7 +156,7 @@ it("counts a drag back to the old strength as moving", async () => {
   followStrength();
   await open(song());
   for (const amount of [51, 50, 49, 50, 51, 50]) await strengthTo(amount);
-  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  expect(compression("Schlagzeug").disabled).toBe(true);
   await strengthTo(65);
   await screen.findByText("Schlagzeug", { selector: "legend" });
   await settle();
@@ -163,7 +169,7 @@ it("offers no retry of an old failure while the strength settles", async () => {
   await strengthTo(60);
   await screen.findByRole("button", { name: t("retry") });
   await strengthTo(65);
-  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await waitFor(() => expect(compression("Schlagzeug").disabled).toBe(false));
   await strengthTo(60);
   expect(screen.queryByRole("button", { name: t("retry") })).toBeNull();
   await screen.findByRole("button", { name: t("retry") });
@@ -172,14 +178,13 @@ it("offers no retry of an old failure while the strength settles", async () => {
 
 it("offers no stale proposal to change while the strength settles", async () => {
   followStrength();
-  // Manual values of the last master open the section by themselves.
   renderFlash(dialog(song({ ...defaultMasterOptions, treatment: { vocals: settings(3) } })));
   await screen.findByText("Schlagzeug", { selector: "legend" });
   await strengthTo(60);
-  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  expect(compression("Schlagzeug").disabled).toBe(true);
   expect(screen.getByText(t("master_treatment_measuring"))).toBeTruthy();
   expect(track("Gesang").getByRole("slider", { name: "Kompression" }).getAttribute("aria-valuetext")).toBe("3:1");
-  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await waitFor(() => expect(compression("Schlagzeug").disabled).toBe(false));
   const drums = track("Schlagzeug");
   expect(drums.getByRole("slider", { name: "Kompression" }).getAttribute("aria-valuetext")).toBe("1,6:1");
   fireEvent.change(drums.getByRole("slider", { name: "Anschlag" }), { target: { value: "2" } });
@@ -194,7 +199,7 @@ it("asks once for a preset and style chosen while the strength settles", async (
   await open(song());
   await strengthTo(60);
   fireEvent.click(screen.getByRole("radio", { name: "Druckvoll" }));
-  fireEvent.click(screen.getByRole("radio", { name: "Pop" }));
+  fireEvent.change(screen.getByRole("listbox", { name: "Stilrichtung" }), { target: { value: "pop" } });
   await screen.findByText("Schlagzeug", { selector: "legend" });
   await settle();
   expect(calls("propose_master")).toEqual([
@@ -207,10 +212,11 @@ it("starts the preview only once the strength has settled, and keeps it", async 
   vi.stubGlobal("AudioContext", class { resume = vi.fn().mockResolvedValue(undefined); close = vi.fn().mockResolvedValue(undefined); });
   followStrength();
   await open(song());
-  await screen.findByRole("button", { name: "Ausschnitt vorhören" });
+  const preview = await screen.findByRole<HTMLButtonElement>("button", { name: "Ausschnitt vorhören" });
   await strengthTo(60);
-  expect(screen.queryByRole("button", { name: "Ausschnitt vorhören" })).toBeNull();
-  fireEvent.click(await screen.findByRole("button", { name: "Ausschnitt vorhören" }));
+  expect(preview.disabled).toBe(true);
+  await waitFor(() => expect(preview.disabled).toBe(false));
+  fireEvent.click(preview);
   await waitFor(() => expect(calls("preview_master")).toHaveLength(1));
   expect(calls("preview_master")[0]).toMatchObject({ options: { style_amount: 60 } });
   await settle();
@@ -234,7 +240,7 @@ const remeasure = async () => {
   await screen.findByText(t("master_treatment_measuring"));
   return next;
 };
-const compression = (name: string) => track(name).getByRole<HTMLInputElement>("slider", { name: "Kompression" });
+const compression = (name: string) => track(name).getByRole<HTMLButtonElement>("slider", { name: "Kompression" });
 const expectOnlyOwnVocals = () => {
   expect(screen.getAllByRole("group").filter(group => group.matches(".master-track"))).toHaveLength(1);
   expect(screen.queryByText(t("master_track_silent"), { exact: false })).toBeNull();
@@ -242,11 +248,16 @@ const expectOnlyOwnVocals = () => {
   expect(compression("Gesang").getAttribute("aria-valuetext")).toBe("3:1");
 };
 
-it("hides the old proposal and the preview while the tracks are measured again", async () => {
+it("keeps the previous controls and preview in place while the tracks are measured again", async () => {
   const next = await remeasure();
-  expectOnlyOwnVocals();
+  const drums = compression("Schlagzeug");
+  const preview = screen.getByRole<HTMLButtonElement>("button", { name: "Ausschnitt vorhören" });
+  expect(drums.disabled).toBe(true);
+  expect(preview.disabled).toBe(true);
+  expect(compression("Gesang").disabled).toBe(false);
   next.finish({ ...proposal, drums: settings(2) });
-  await screen.findByRole("button", { name: "Ausschnitt vorhören" });
+  await waitFor(() => expect(preview.disabled).toBe(false));
+  expect(compression("Schlagzeug")).toBe(drums);
   expect(compression("Schlagzeug").getAttribute("aria-valuetext")).toBe("2:1");
   expect(screen.queryByText(t("master_treatment_measuring"))).toBeNull();
 });
@@ -270,24 +281,40 @@ it.each(["running", "failed"])("keeps own values editable and resets them to no 
     next.fail(new Error("measuring failed"));
     await screen.findByRole("button", { name: t("retry") });
   }
-  fireEvent.change(slider, { target: { value: "4" } });
+  fireEvent.keyDown(slider, { key: "End" });
   expect(compression("Gesang").getAttribute("aria-valuetext")).toBe("4:1");
   expect(document.activeElement).toBe(compression("Gesang"));
   fireEvent.click(track("Gesang").getByRole("button", { name: "Vorschlag wiederherstellen" }));
-  expect(screen.queryByText("Gesang", { selector: "legend" })).toBeNull();
+  if (state === "running") expect(compression("Gesang").disabled).toBe(true);
+  else expect(screen.queryByText("Gesang", { selector: "legend" })).toBeNull();
 });
 
-it("keeps no old proposal in the closed section, nor shows one when it opens again", async () => {
+it("keeps the channel controls mounted when the preset changes", async () => {
   await open(song());
-  const summary = screen.getByText("Spuren bearbeiten");
-  fireEvent.click(summary);
-  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  const drums = compression("Schlagzeug");
   const next = holdMeasurement();
-  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole("radio", { name: "Druckvoll" }));
+  expect(compression("Schlagzeug")).toBe(drums);
+  expect(drums.disabled).toBe(true);
+  next.finish({ ...proposal, drums: settings(2) });
+  await waitFor(() => expect(drums.getAttribute("aria-valuetext")).toBe("2:1"));
+  expect(drums.disabled).toBe(false);
+});
+
+it("keeps the mixer disabled in stereo and refreshes the proposal on return to separated tracks", async () => {
+  await open(song());
+  const drums = compression("Schlagzeug");
+  fireEvent.click(screen.getByRole("radio", { name: "Stereosumme" }));
+  expect(compression("Schlagzeug")).toBe(drums);
+  expect(drums.disabled).toBe(true);
+  fireEvent.click(screen.getByRole("radio", { name: "Druckvoll" }));
+  expect(calls("propose_master")).toHaveLength(1);
+  const next = holdMeasurement();
+  fireEvent.click(screen.getByRole("radio", { name: "Getrennte Spuren" }));
   await waitFor(() => expect(calls("propose_master")).toHaveLength(2));
-  expect(screen.queryByText("Schlagzeug", { selector: "legend" })).toBeNull();
+  expect(drums.disabled).toBe(true);
   next.finish(proposal);
-  await screen.findByText("Schlagzeug", { selector: "legend" });
+  await waitFor(() => expect(drums.disabled).toBe(false));
 });
 
 it("lets only the drums shape their hits, starting from the proposal", async () => {

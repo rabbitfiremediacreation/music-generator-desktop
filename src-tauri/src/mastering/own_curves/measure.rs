@@ -73,7 +73,7 @@ async fn measured(
     reference: &Reference,
     cancel: &CancellationToken,
 ) -> Result<Curve> {
-    let desk = separation::workspace(&state.db.root)?;
+    let desk = separation::workspace(&state.db.media()?)?;
     let source = match reference {
         Reference::Song(id) => {
             let song = state.db.song(id)?;

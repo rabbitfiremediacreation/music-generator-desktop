@@ -1,6 +1,7 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { useI18n } from "../react/i18n";
 import { ErrorState } from "../react/ui";
+import { EasyCudaOffer } from "./EasyCudaOffer";
 import { EasyInstall } from "./EasyInstall";
 import { EasyLicense } from "./EasyLicense";
 import type { useEasyModel } from "./useEasyModel";
@@ -25,6 +26,7 @@ export function EasyModelPicker({ state, disabled }: { state: ReturnType<typeof 
       </select>
     </div>
     {!model.ready && <EasyInstall key={model.value} model={model} catalog={catalog.data} disabled={disabled} licenseId={licenseId} />}
+    <EasyCudaOffer model={model} hardware={catalog.data.hardware} disabled={disabled} />
     <EasyLicense id={licenseId} profile={model.metadata} ready={model.ready} />
   </div>;
 }

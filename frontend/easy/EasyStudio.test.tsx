@@ -82,16 +82,17 @@ it("starts in Easy again after it was chosen", async () => {
   expect(screen.getByRole("button", { name: "Easy" }).getAttribute("aria-pressed")).toBe("true");
 });
 
-it("generates from a prompt with the preselected model", async () => {
+it("generates the requested variants from a prompt with the preselected model", async () => {
   await mount();
   await openEasy();
   const form = await easyForm();
   fireEvent.change(form.getByRole("textbox", { name: t("prompt") }), { target: { value: "A night drive" } });
-  const generate = form.getByRole<HTMLButtonElement>("button", { name: t("generate") });
+  fireEvent.change(form.getByRole("slider", { name: t("versions") }), { target: { value: "3" } });
+  const generate = form.getByRole<HTMLButtonElement>("button", { name: t("generate_n", 3) });
   await waitFor(() => expect(generate.disabled).toBe(false));
   fireEvent.click(generate);
   await waitFor(() => expect(calls("generate")).toHaveLength(1));
-  expect(JSON.stringify(calls("generate")[0][1])).toContain("A night drive");
+  expect(calls("generate")[0][1]).toMatchObject({ request: { prompt: "A night drive", variants: 3 } });
 });
 
 it("names the license next to a ready model and shows the full terms before a download", async () => {
@@ -203,10 +204,8 @@ it("shows one progress for all files and keeps the model choice locked while it 
   await waitFor(() => expect(download.disabled).toBe(false));
   fireEvent.click(download);
   const bar = await form.findByRole<HTMLProgressElement>("progressbar", { name: t("picker_download") });
-  const report = (file: string, downloaded: number) => act(() => handlers.get("model-download-progress")!.forEach(handler =>
-    handler({ payload: { file, phase: "downloading", downloaded, total: 1024 ** 3, bytes_per_second: 0 } })));
-  report("one.gguf", 1024 ** 2);
-  report("two.gguf", 2 * 1024 ** 2);
-  expect(bar.value).toBe(3 * 1024 ** 2);
+  act(() => handlers.get("model-download-progress")!.forEach(handler =>
+    handler({ payload: { file: "one.gguf", files: 2, phase: "downloading", downloaded: 3 * 1024 ** 2, total: 1024 ** 3, bytes_per_second: 0 } })));
+  await waitFor(() => expect(bar.value).toBe(3 * 1024 ** 2));
   expect(form.getByRole<HTMLSelectElement>("combobox", { name: t("easy_model") }).disabled).toBe(true);
 });

@@ -1,16 +1,4 @@
 .mixer-view {
-  --mixer-bg: var(--bg);
-  --mixer-panel: var(--panel);
-  --mixer-line: var(--border);
-  --mixer-text: var(--text);
-  --mixer-muted: var(--muted);
-  --mixer-accent: var(--theme-accent, var(--accent2));
-  --mixer-recessed: var(--theme-surface-low, color-mix(in srgb, var(--bg), var(--panel) 45%));
-  --mixer-hover: var(--theme-surface-hover, color-mix(in srgb, var(--panel), var(--text) 8%));
-  --mixer-raised: var(--theme-surface-raised, color-mix(in srgb, var(--panel), var(--text) 13%));
-  --mixer-strong-line: var(--theme-line-strong, color-mix(in srgb, var(--border), var(--muted) 65%));
-  --mixer-active: color-mix(in srgb, var(--panel), var(--mixer-accent) 23%);
-  --mixer-warning-text: var(--theme-warning-text, #f3c985);
   flex: 1;
   min-height: 0;
   width: 100%;
@@ -187,6 +175,10 @@
 .stem-generate-form :is(.field, p) { margin: 0; }
 .stem-generate-form .stem-row { justify-content: flex-end; }
 .stem-generate-form textarea { resize: vertical; }
+.stem-voice-choice { align-items: flex-end; }
+.stem-voice-choice .field { flex: 1; }
+.stem-voice-consent { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.stem-voice-consent input { flex: none; width: auto; margin: 3px 0 0; }
 .mixer-layer-generation { display: flex; gap: 7px; align-items: center; }
 .mixer-layer-generation .stem-progress { min-width: 150px; margin: 0; }
 .mixer-layer-generation :is(p, progress) { margin: 0; }
@@ -213,24 +205,6 @@
   scrollbar-color: var(--mixer-strong-line) var(--mixer-recessed); scrollbar-width: thin;
 }
 .mixer-empty { margin: 12px; color: var(--mixer-muted); font-size: 12px; }
-.mixer-channel {
-  --mixer-channel-color: color-mix(in srgb, var(--role-color, var(--mixer-accent)) 72%, var(--mixer-accent));
-  display: flex; flex-direction: column;
-  min-width: 0; border: 1px solid var(--mixer-line); border-top: 4px solid var(--mixer-channel-color);
-  border-radius: 8px; background: linear-gradient(145deg, var(--mixer-panel) 45%, var(--mixer-recessed));
-  position: relative; color: var(--mixer-text);
-}
-.mixer-channel[data-focused="true"] { box-shadow: 0 0 0 1px var(--mixer-channel-color) inset; border-color: var(--mixer-channel-color); }
-.mixer-strip-header {
-  display: flex; align-items: center; flex: 0 0 var(--mixer-strip-header); gap: 3px; padding: 0 5px;
-  border-bottom: 1px solid var(--mixer-line); border-radius: 5px 5px 0 0;
-  background: color-mix(in srgb, var(--mixer-channel-color) 14%, var(--mixer-panel));
-}
-.mixer-strip-header > button, .mixer-strip-header strong {
-  display: flex; min-width: 0; align-items: center; gap: 6px; flex: 1; padding: 3px 2px;
-  background: transparent; border: 0; color: inherit; text-align: left; font-size: 13px; font-weight: 700;
-}
-.mixer-channel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mixer-channel-no { font: 600 11px ui-monospace, monospace; color: var(--mixer-muted); }
 .mixer-channel-icon { font-size: 18px; color: color-mix(in srgb, var(--mixer-channel-color), var(--mixer-text) 35%); }
 .mixer-inaudible .mixer-channel-name, .mixer-channel[data-excluded="true"] .mixer-channel-icon { color: var(--mixer-muted); }
@@ -244,7 +218,6 @@
 }
 .mixer-track-repair-tools { display: grid; gap: 4px; border-block: 1px solid var(--mixer-line); padding-block: 6px; }
 .mixer-track-repair-tools > button { text-align: left; }
-.mixer-channel-body { display: flex; flex: 1 0 auto; flex-direction: column; gap: 4px; padding: 6px 7px 8px; }
 .mixer-channel-knobs { display: flex; flex: none; min-width: 0; flex-direction: column; gap: inherit; }
 .mixer-tone {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
@@ -285,30 +258,6 @@
   font-size: 8px; text-transform: uppercase;
 }
 .mixer-dynamics-switch::after { inset-inline: -1px; bottom: -1px; height: 2px; }
-.mixer-control-caption {
-  display: block; font-size: 10px; letter-spacing: .07em; color: var(--mixer-text);
-  margin-bottom: 3px; line-height: 1.1;
-}
-.mixer-knob { min-width: 0; display: grid; justify-items: center; align-content: start; gap: 1px; }
-.mixer-knob-readout { font-size: 10px; line-height: 18px; font-variant-numeric: tabular-nums; }
-.mixer-console .mixer-dial {
-  position: relative; isolation: isolate; border: 0; padding: 0; display: block;
-  width: clamp(31px, 2.7vw, 39px); aspect-ratio: 1; min-height: 0; border-radius: 50%; touch-action: none;
-  background: conic-gradient(from -135deg, var(--mixer-strong-line) 0deg var(--arc-start), var(--mixer-accent) var(--arc-start) var(--arc-end), var(--mixer-strong-line) var(--arc-end) 270deg, transparent 270deg);
-  cursor: ns-resize;
-}
-.mixer-dial::before {
-  content: ""; position: absolute; left: calc(50% - .5px); top: 0; width: 1px; height: 3px;
-  background: var(--mixer-text); transform: rotate(var(--knob-neutral)); transform-origin: 50% 700%;
-}
-.mixer-dial-face {
-  position: absolute; inset: 3px; border-radius: 50%;
-  background: linear-gradient(145deg, var(--mixer-strong-line), var(--mixer-raised) 52%, var(--mixer-panel));
-  border: 1px solid var(--mixer-line); box-shadow: inset 0 1px 1px #ffffff30, 0 3px 4px #0005;
-  transform: rotate(var(--knob-angle));
-}
-.mixer-dial-face::before { content: ""; position: absolute; height: 8px; width: 2px; border-radius: 2px; background: var(--mixer-text); left: calc(50% - 1px); top: 3px; }
-.mixer-dial:hover .mixer-dial-face { border-color: var(--mixer-accent); }
 .mixer-console input.mixer-value {
   appearance: none; width: 100%; max-width: 76px; height: 18px; min-height: 0;
   padding: 0 1px; background: transparent; border: 1px solid transparent; border-radius: 3px; text-align: center;

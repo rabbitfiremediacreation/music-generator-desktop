@@ -196,7 +196,7 @@ pub(crate) async fn generate(
     progress: impl Fn(Progress),
 ) -> Result<Output> {
     super::consent::ensure(PROVIDER, &db.root)?;
-    let layout = Layout::new(&db.root);
+    let layout = Layout::for_library(db)?;
     let (models, variant) = (Path::new(&settings.models_dir), &selection.synthesis);
     let launch = match native {
         Some(engine) => Launch::native(engine.program, engine.version, models, variant)?

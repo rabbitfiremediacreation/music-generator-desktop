@@ -21,6 +21,7 @@
       {
         "label": "main",
         "create": false,
+        "backgroundThrottling": "disabled",
         "acceptFirstMouse": true,
         "title": "Music Generator",
         "width": 1280,

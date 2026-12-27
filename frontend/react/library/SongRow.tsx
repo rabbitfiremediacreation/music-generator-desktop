@@ -9,7 +9,7 @@ import { exportScoreMidi, exportSong } from "../../exports";
 import { progressText } from "../../progress";
 import { songModel } from "../../song-model";
 import { audioTime, songDuration, songDurationWarning, songLabel, songMachineGeneratedBy } from "../../song-result";
-import { songOrigin } from "../../song-origin";
+import { songOrigins } from "../../song-origin";
 import { songUsage } from "../../song-usage";
 import { FlashModelName } from "../../flash/AceMusicLink";
 import { FlashLive } from "../../flash/FlashLive";
@@ -44,10 +44,10 @@ interface Props {
   song: Song; folders: Folder[]; selection: ModelSelection | null; onReuse: ReuseSong; onRemix?: OpenRemix;
   armed: boolean; onArm: () => boolean; onDisarm: () => void; onError: (error: unknown) => void; newGroup: boolean; exportFormats: AudioFormat[];
   queueProgress?: JobProgress | null; onStems?: (request: StemStudioRequest) => void; coverModel?: CoverModel; onSeparationModels?: () => void;
-  onOpenEngines?: () => void; pick?: SongPick;
+  onModels?: (selection: ModelSelection) => void; onOpenEngines?: () => void; pick?: SongPick;
 }
 
-export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels, onOpenEngines, pick }: Props) {
+export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onArm, onDisarm, onError, newGroup, exportFormats, queueProgress, onStems, coverModel, onSeparationModels, onModels, onOpenEngines, pick }: Props) {
   const { t, language } = useI18n(), client = useQueryClient(), player = usePlayer(), admission = useGenerationAdmission();
   const publicDisclosureId = useId(), panelId = useId();
   const expanded = player.selectedSongId === song.id;
@@ -120,7 +120,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
       catch (error) { throw new Error(scoreProblem(error, language)); }
     });
   };
-  const usage = songUsage(song, language, t), origin = songOrigin(song, language, t);
+  const usage = songUsage(song, language, t), origins = songOrigins(song, language, t);
   const label = songLabel(song);
   const current = player.song?.id === song.id;
 
@@ -141,7 +141,7 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
         <h3><button type="button" className="t song-title" title={label} aria-controls={panelId} aria-expanded={expanded}
           onClick={toggleDetails}><span className="song-title-label">{label}</span></button></h3>}
       {summary.length > 0 && <div className="song-summary">{summary.map((part, i) => <span key={i} title={part}>{flash && part === model ? <FlashModelName name={part} /> : part}</span>)}</div>}
-      <SongNotices song={song} usage={usage} origin={origin} disclosureId={publicDisclosureId} />
+      <SongNotices song={song} usage={usage} origins={origins} disclosureId={publicDisclosureId} />
       {cover.pending && <span className="small" role="status">{t("desktop_progress_cover_art")}</span>}
       {(expanded || cover.failed) && cover.error && <p className="song-cover-error" role="alert">{t("cover_art_failed")} · {t(cover.error)}</p>}
       {!midi && warning && !song.audio_missing && <div className="s duration-warning" role="note">{t(`duration_${warning.code}`, audioTime(warning.actual_seconds), audioTime(warning.requested_seconds))}</div>}
@@ -179,9 +179,10 @@ export function SongRow({ song, folders, selection, onReuse, onRemix, armed, onA
       event.currentTarget.querySelector<HTMLButtonElement>(`[data-pane="${pane}"]`)?.focus();
       setPane(null);
     }}>
-      {expanded && <SongDetails song={song} pane={pane} onPane={setPane} onReuse={onReuse} onMaster={() => setMastering(true)} change={change.mutate} />}
+      {expanded && <SongDetails song={song} pane={pane} onPane={setPane} onReuse={onReuse} onMaster={() => setMastering(true)} change={change.mutate}
+        onModels={onModels} onOpenEngines={onOpenEngines} />}
     </div>
-    {song.status === "done" && <SongUsageDialog usage={usage} origin={origin} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
+    {song.status === "done" && <SongUsageDialog usage={usage} origins={origins} action={dialog} label={label} onClose={() => setDialog(null)} onExport={save} />}
     {mastering && <MasterDialog song={song} onClose={() => setMastering(false)} onModels={onSeparationModels} />}
   </article>;
 }

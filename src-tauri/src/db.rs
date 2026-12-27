@@ -2,6 +2,7 @@ use crate::{
     configuration::SettingsPatch,
     error::{message, Result},
     mastering::store::Master,
+    media_folder::MediaFolder,
     types::{
         id, now, GenerateRequest, OutputKind, Settings, Song, SongFilter, SongPage, UpdateStream,
     },
@@ -88,7 +89,15 @@ impl Database {
         if settings.songs_dir.is_empty() {
             settings.songs_dir = self.root.join("songs").to_string_lossy().into();
         }
+        if settings.media_dir.is_empty() {
+            settings.media_dir = self.root.to_string_lossy().into();
+        }
         Ok(settings)
+    }
+
+    /// Reads the settings, so callers must not hold the database lock.
+    pub(crate) fn media(&self) -> Result<MediaFolder> {
+        Ok(MediaFolder::new(self.settings()?.media_dir))
     }
 
     /// Update only this preference; callers serialize admission with configuration writers.
@@ -127,6 +136,7 @@ impl Database {
                 "labs_new_lyrics",
                 values.labs_new_lyrics.map(serde_json::to_value),
             ),
+            ("labs_voices", values.labs_voices.map(serde_json::to_value)),
             (
                 "labs_older_gpus",
                 values.labs_older_gpus.map(serde_json::to_value),
@@ -145,8 +155,24 @@ impl Database {
             ),
             ("labs_vst3", values.labs_vst3.map(serde_json::to_value)),
             (
+                "labs_debug_tools",
+                values.labs_debug_tools.map(serde_json::to_value),
+            ),
+            (
+                "labs_sound_effects",
+                values.labs_sound_effects.map(serde_json::to_value),
+            ),
+            (
+                "labs_rerecord",
+                values.labs_rerecord.map(serde_json::to_value),
+            ),
+            (
                 "labs_chord_sheet",
                 values.labs_chord_sheet.map(serde_json::to_value),
+            ),
+            (
+                "labs_lead_sheet",
+                values.labs_lead_sheet.map(serde_json::to_value),
             ),
             ("stem_engine", values.stem_engine.map(serde_json::to_value)),
             (

@@ -1,4 +1,4 @@
-use super::super::{library, operations, tool};
+use super::super::{debug, library, operations, tool};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -111,6 +111,7 @@ pub(super) fn tools() -> Vec<Value> {
         }
         tools.push(definition);
     }
+    tools.extend(debug::tools());
     for definition in &mut tools {
         let name = definition["name"].as_str().expect("tool name");
         definition["title"] = json!(super::titles::title(name).expect("public tools have titles"));

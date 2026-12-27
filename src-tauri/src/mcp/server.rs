@@ -1,5 +1,6 @@
 use super::{
-    elicitation::Interaction, explanation::explanation, library, native_tasks, operations, surface,
+    debug, elicitation::Interaction, explanation::explanation, library, native_tasks, operations,
+    surface,
 };
 use crate::{error, state::AppState};
 use rmcp::{model::*, ErrorData};
@@ -61,6 +62,11 @@ impl<R: Runtime> MusicServer<R> {
         Self { state, app }
     }
 
+    /// Whether clients see this tool. The debug tools depend on a switch only the user can turn on.
+    fn offers(&self, name: &str) -> bool {
+        !debug::NAMES.contains(&name) || debug::enabled(&self.state)
+    }
+
     pub(super) async fn dispatch(&self, name: &str, args: Value) -> error::Result<Value> {
         surface::call(self, name, args).await
     }
@@ -71,6 +77,9 @@ impl<R: Runtime> MusicServer<R> {
         }
         if let Some(result) = library::call(name, args.clone(), self.state.clone(), &self.app).await
         {
+            return result;
+        }
+        if let Some(result) = debug::call(name, &args, &self.state).await {
             return result;
         }
         if let Some(result) = operations::call(name, args, self.state.clone(), &self.app).await {

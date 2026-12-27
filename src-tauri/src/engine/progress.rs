@@ -23,7 +23,7 @@ impl Progress {
 
     /// The engine renders without telling how far it is, so nothing can be extrapolated.
     pub fn is_uncounted(&self) -> bool {
-        self.phase == "dit" && self.step.is_none()
+        matches!(self.phase, "dit" | "converting") && self.step.is_none()
     }
 
     pub fn message(&self) -> String {
@@ -34,6 +34,7 @@ impl Progress {
             "lm" => "LM",
             "dit" => "DiT",
             "vae" => "VAE",
+            "converting" => "Converting voice",
             "title_download" => "Preparing title model",
             "title" => "Generating song title",
             "cover_art" => "Generating cover art",

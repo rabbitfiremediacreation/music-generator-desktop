@@ -16,7 +16,7 @@ export function LabsEngineSettings({ engine, variant = {}, Dialog, enabled, onCh
   const offered = Boolean(useQuery(labsStatusQuery(engine, variant)).data);
   const saved = useQuery({ ...settingsQuery(), enabled: offered }).data?.[engine] === true;
   if (!offered) return null;
-  return <>
+  return <div className="labs-setting">
     <Switch className="settings-toggle" name={engine} label={t(engine)}
       checked={enabled} aria-describedby={`${engine}_warning ${engine}_hint`}
       onChange={event => onChange(event.target.checked)} />
@@ -25,5 +25,5 @@ export function LabsEngineSettings({ engine, variant = {}, Dialog, enabled, onCh
     {enabled && !saved && <p className="small" role="status">{t("labs_engine_save")}</p>}
     {enabled && saved && <button type="button" className="sek" onClick={() => setOpen(true)}>{t("labs_engine_open")}</button>}
     {open && <Dialog onClose={() => setOpen(false)} />}
-  </>;
+  </div>;
 }

@@ -9,7 +9,7 @@ Du hast die Wahl: Der **MSI-Installer** richtet die App mit Startmenüeintrag ei
 
 ## Mit dem Installer
 
-1. Öffne die Datei `Music-Generator-0.5.0-windows-x64.msi`.
+1. Öffne die Datei `Music-Generator-0.5.1-windows-x64.msi`.
 2. Folge dem Assistenten und bestätige die Frage nach Administratorrechten.
 3. Starte **Music Generator** über das Startmenü.
 
@@ -21,10 +21,10 @@ Du hast die Wahl: Der **MSI-Installer** richtet die App mit Startmenüeintrag ei
 
 ## Wenn SmartScreen warnt
 
-Windows kann beim ersten Start eine Warnung anzeigen. Prüfe zuerst, ob die Datei von der [offiziellen Release-Seite](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.5.0) stammt. Wähle dann **Weitere Informationen → Trotzdem ausführen**.
+Windows kann beim ersten Start eine Warnung anzeigen. Prüfe zuerst, ob die Datei von der [offiziellen Release-Seite](https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/tag/v0.5.1) stammt. Wähle dann **Weitere Informationen → Trotzdem ausführen**.
 
 Beim ersten Start öffnet sich die [Ersteinrichtung](../first-setup/).
 
 ## Grafikkarte
 
-Mit einem aktuellen Grafiktreiber nutzt die App deine Grafikkarte über Vulkan. Mit einer unterstützten NVIDIA-Karte ist auch CUDA möglich. Welches Backend läuft, steht oben rechts neben **Rechenbackend**.
+Mit einem aktuellen Grafiktreiber nutzt die App deine Grafikkarte über Vulkan. Mit einer unterstützten NVIDIA-Karte ist auch CUDA möglich. Fehlt dafür die CUDA-Laufzeit, lädt **Easy** sie ab Version 0.5.1 beim Herunterladen eines ACE-Step-Modells gleich mit (rund 384 MiB, direkt von NVIDIA). Diesen Schritt kannst du überspringen. Ist dein Modell schon installiert, bietet **Easy** dir den Download nachträglich an. Welches Backend läuft, steht oben rechts neben **Rechenbackend**.

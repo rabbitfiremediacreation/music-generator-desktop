@@ -135,7 +135,8 @@ fn metre(value: &str) -> Option<Metre> {
     (beats <= 32 && unit <= 32 && unit.is_power_of_two()).then_some(Metre { beats, unit })
 }
 
-fn semitones(letter: char) -> i32 {
+/// Semitones from C up to a letter without accidental.
+pub(super) fn semitones(letter: char) -> i32 {
     match letter {
         'C' => 0,
         'D' => 2,
@@ -237,7 +238,7 @@ impl Reader {
             Symbol::Note { note, length, tied } => {
                 let pitch = part.pitch(note, self.header.key, line)?;
                 let length = self.header.ticks(length, line)?;
-                part.sound(pitch, length, line)?;
+                part.sound(note.letter, pitch, length, line)?;
                 part.tied = tied.then_some(note);
                 part.line = line;
             }
@@ -326,7 +327,7 @@ impl Part {
             .ok_or_else(|| notation(line, &note.letter.to_string()))
     }
 
-    fn sound(&mut self, pitch: u8, length: u32, line: usize) -> Result<(), Problem> {
+    fn sound(&mut self, letter: char, pitch: u8, length: u32, line: usize) -> Result<(), Problem> {
         let start = self.voice.end;
         let tied = self.tied.take().is_some();
         self.advance(length, line)?;
@@ -334,7 +335,12 @@ impl Part {
         match self.voice.notes.last_mut().filter(|_| tied) {
             Some(last) if last.pitch == pitch => last.end = end,
             Some(_) => return Err(Problem::Tie { line }),
-            None => self.voice.notes.push(Note { pitch, start, end }),
+            None => self.voice.notes.push(Note {
+                letter,
+                pitch,
+                start,
+                end,
+            }),
         }
         Ok(())
     }

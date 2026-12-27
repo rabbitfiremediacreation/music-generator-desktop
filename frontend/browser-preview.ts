@@ -5,26 +5,32 @@ import { ACE_STEP_ABILITIES } from "./generation-limits";
 import { setupFixture, standard } from "./react/setup/fixtures";
 import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
-import { previewChordSheet, previewContinuation, previewFlashSongs, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
+import { previewChordSheet, previewContinuation, previewFlashSongs, previewLeadSheet, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
 import { previewAudio, previewPassage } from "./browser-preview-audio";
+import { previewPlan, previewRecordings, previewTrack } from "./browser-preview-mastering";
 import { previewEffects } from "./browser-preview-effects";
 import { previewTraining } from "./browser-preview-training";
 import { previewTrainingQueue } from "./browser-preview-training-jobs";
+import type { StemVoices } from "./stems";
 import type { Job } from "./training/jobs/types";
 import { songDuration } from "./song-result";
 import { isMastering } from "./mastering/song";
 import { canMaster } from "./mastering/song";
 import type { MasterEffect } from "./mastering/effect/types";
-import type { MasterCurve, MasterOptions } from "./mastering/types";
-import type { Filter, GenerationFormPreferences, GenerationPolicy, LoraAdapter, HuggingFaceCandidate, HuggingFacePin, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
+import type { MasterCurve, MasterOptions, MasterTrack } from "./mastering/types";
+import type { Filter, GenerationFormPreferences, GenerationPolicy, LoraAdapter, HuggingFaceCandidate, HuggingFacePin, ModelAbilities, ModelTarget, ModelSelection, Settings, SettingsPatch, Song } from "./types";
 
 export function installBrowserPreview() {
-  const hardware = { ...setupFixture.hardware, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
-  const profiles = catalog.profiles.map(profile => ({ ...profile, ...(profile.capabilities.flash_options
+  const params = new URLSearchParams(location.search);
+  const design = params.has("design");
+  const flashReady = design && !params.has("flash-setup");
+  const platform = design && params.get("platform") === "windows" ? "windows" : setupFixture.hardware.platform;
+  const hardware = { ...setupFixture.hardware, platform, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
+  const profiles = catalog.profiles.map(profile => ({ ...profile, ...(profile.capabilities.flash_options && !flashReady
     ? { available: false, engine_installed: !profile.capabilities.flash_service, unavailable_reason: "flash_consent_required" }
     : { available: true, engine_installed: true }) }));
   const recommendations = catalog.basic_models.synthesis.map(synthesis => ({ ...standard, synthesis }));
-  const easyExamples = profiles.filter(profile => ["ace-music-flash-mlx-4bit", "yue2/YuE2-3B-Q8_0.gguf", "mrt2_small"].includes(profile.selection.synthesis)).map(profile => profile.selection);
+  const easyExamples = profiles.filter(profile => ["ace-music-flash-native-4bit", "yue2/YuE2-3B-Q8_0.gguf", "mrt2_small"].includes(profile.selection.synthesis)).map(profile => profile.selection);
   const [, owner, repository, , revision] = new URL(catalog.base_url).pathname.split("/");
   const discovery = catalog.models.flatMap((model): HuggingFaceCandidate[] => {
     const legacy = model.provider === "ace-step" && (model.role === "synthesis" || model.role === "language");
@@ -37,8 +43,15 @@ export function installBrowserPreview() {
       selection: profile, provider: model.provider, role: model.role, family: model.family, precision: model.precision,
     }];
   });
-  let needsSetup = new URLSearchParams(location.search).has("setup");
+  let needsSetup = params.has("setup");
   let settings: Settings = { ...setupFixture.settings, setup_complete: true, expert_mode: true, flash_dit_precision: "BF16", flash_low_vram: false, mp3_available: true, recommended_profiles: recommendations };
+  if (design) settings = {
+    ...settings, cover_art_supported: true, cover_art_installed: false,
+    labs_new_lyrics: true, labs_voices: true, labs_older_gpus: true,
+    labs_flash_vulkan: true, labs_acemusic_cpp: true, labs_training: true,
+    labs_vst3: true, labs_debug_tools: true, labs_sound_effects: true,
+    labs_rerecord: true, labs_chord_sheet: true, labs_lead_sheet: true,
+  };
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;
@@ -55,6 +68,26 @@ export function installBrowserPreview() {
     result_meta: null, file: null, audio_missing: true, folder_id: null, path: null,
   }));
   const songs = [...previewFlashSongs, ...missing];
+  const monitors = new Map<number, number>();
+  if (design) {
+    const states = [
+      { status: "queued", title: "In der Warteschlange", message: null },
+      { status: "running", title: "Wird generiert", message: null },
+      { status: "error", title: "Fehlgeschlagen", message: "Simulated generation error" },
+      { status: "cancelled", title: "Abgebrochen", message: null },
+    ] as const;
+    songs.push(...states.map(({ status, title, message }) => ({
+      ...missing[1], id: `demo-${status}`, group_id: `demo-${status}`,
+      title: `Demo · ${title}`, status, message, audio_missing: false,
+      finished_at: status === "queued" || status === "running" ? null : missing[1].finished_at,
+    })));
+  }
+  /** Mirror the Labs switch that widens the sound effects model. */
+  function offered(selection: ModelSelection, capabilities: ModelAbilities): ModelAbilities {
+    return settings.labs_sound_effects && selection.synthesis.startsWith("stable-audio-3-small-sfx")
+      ? { ...capabilities, min_duration: 1, max_duration: 60, sound_effects: true } : capabilities;
+  }
+
   function getSong(id: unknown) {
     const song = songs.find(item => item.id === id);
     if (!song) throw new Error("Song not found");
@@ -109,9 +142,14 @@ export function installBrowserPreview() {
         needsSetup = false;
         return { ok: true, mode: "single", backend_status: null };
       case "get_settings": return settings;
+      case "install_cover_art":
+        settings = { ...settings, cover_art_installed: true };
+        return undefined;
+      case "missing_cover_count": return 0;
       case "save_settings":
         settings = { ...settings, ...(args.values as SettingsPatch) };
         return settings;
+      case "problem_report": return "- **App:** Browser preview\n- **System:** no desktop app";
       case "get_generation_form_preferences": return preferences;
       case "save_generation_form_preferences":
         preferences = args.values as GenerationFormPreferences;
@@ -120,9 +158,9 @@ export function installBrowserPreview() {
         const profile = bundledProfile((args.selection as ModelSelection | null) ?? selection);
         return {
           backend: "gpu", detected_backend: "metal", cpu_iteration_behavior: settings.cpu_iteration_behavior,
-          recommended_steps: 30, defaults: preferences, available: !profile?.capabilities.flash_options,
-          unavailable_reason: profile?.capabilities.flash_options ? "flash_consent_required" : undefined,
-          capabilities: profile?.capabilities ?? ACE_STEP_ABILITIES,
+          recommended_steps: 30, defaults: preferences, available: flashReady || !profile?.capabilities.flash_options,
+          unavailable_reason: !flashReady && profile?.capabilities.flash_options ? "flash_consent_required" : undefined,
+          capabilities: profile ? offered(profile.selection, profile.capabilities) : ACE_STEP_ABILITIES,
         } satisfies GenerationPolicy;
       }
       case "health": {
@@ -156,6 +194,7 @@ export function installBrowserPreview() {
       case "flash_live": return null;
       case "flash_sections": return previewSections(String(args.id));
       case "flash_chord_sheet": return previewChordSheet(String(args.id));
+      case "flash_lead_sheet": return previewLeadSheet(String(args.id));
       case "flash_score_parts": return previewParts(String(args.id));
       case "flash_arrange_score": return previewScore(String(args.id), args.order as number[]);
       case "flash_continuation": return previewContinuation(getSong(args.id));
@@ -178,7 +217,10 @@ export function installBrowserPreview() {
         return undefined;
       }
       case "chosen_master_effect": return masterEffect ?? null;
-      case "propose_master": return previewTreatment(getSong(args.id));
+      case "propose_master": {
+        const song = getSong(args.id);
+        return previewTreatment(song, design && song.id === "demo-extended" ? true : undefined, args.preset as MasterOptions["preset"]);
+      }
       case "master_style": return "electronic";
       case "master_curves": return curves;
       case "pick_master_curve_files": return [{ id: crypto.randomUUID(), name: "reference.wav" }];
@@ -191,8 +233,20 @@ export function installBrowserPreview() {
       case "release_master_curve_files": return null;
       case "rename_master_curve": curves = curves.map(curve => curve.id === args.id ? { ...curve, name: String(args.name) } : curve); return null;
       case "delete_master_curve": curves = curves.filter(curve => curve.id !== args.id); return null;
-      case "preview_master": return previewPassage(8);
+      case "preview_master": return previewPassage(8, (args.options as MasterOptions).tracks);
       case "cancel_master_preview": return null;
+      case "open_master_monitor": {
+        const song = getSong(args.id), seconds = songDuration(song) ?? 0;
+        monitors.set(Number(args.request), seconds);
+        return previewRecordings(seconds, !!args.tracks && (song.master?.result?.way === "tracks" || (design && song.id === "demo-extended")));
+      }
+      case "master_monitor_plan": return previewPlan(args.options as MasterOptions);
+      case "master_monitor_track": {
+        const seconds = monitors.get(Number(args.request));
+        if (!seconds) throw new Error("master_tracks_missing");
+        return previewTrack(seconds, args.track as MasterTrack);
+      }
+      case "close_master_monitor": monitors.delete(Number(args.request)); return null;
       case "cancel_master": {
         const song = songs.find(song => song.master?.id === args.id && isMastering(song));
         if (!song?.master) return false;
@@ -201,6 +255,13 @@ export function installBrowserPreview() {
       }
       case "remove_master":
         return replaceSong({ ...getSong(args.id), master: null });
+      case "stem_voices": {
+        const model = { installed: true, installing: false, bytes: 0 };
+        return {
+          supported: design, engine_ready: design, models: { recording: model, rvc: model },
+          voices: design ? [{ id: "demo-voice", name: "Demo · Studio Voice", kind: "rvc" }] : [],
+        } satisfies StemVoices;
+      }
       case "stem_models":
         return { models: [{ id: "htdemucs", status: "ready" }] };
       case "flash_cancel_rerender": {
@@ -214,18 +275,20 @@ export function installBrowserPreview() {
       case "flash_accept_terms":
         throw new Error("flash_consent_required");
       case "generate":
-        if ((args.request as Song["params"]).model_selection?.provider === "ace-music-flash") throw new Error("flash_consent_required");
+        if (!flashReady && (args.request as Song["params"]).model_selection?.provider === "ace-music-flash") throw new Error("flash_consent_required");
         throw new Error("Command unavailable in browser preview: generate");
-      case "flash_terms": return previewFlashTerms;
-      case "flash_status": return previewFlashStatus;
+      case "flash_terms": return { ...previewFlashTerms, accepted: flashReady };
+      case "flash_status": return { ...previewFlashStatus, installed: flashReady };
       case "model_catalog": {
         const titlePresent = !removedModels.has(setupFixture.title_model.file);
         return {
-          ...catalog, profiles, loras, expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
+          ...catalog, loras,
+          profiles: profiles.map(profile => ({ ...profile, capabilities: offered(profile.selection, profile.capabilities as ModelAbilities) })),
+          expert_mode: settings.expert_mode, selection, recommended_profiles: recommendations,
           hardware, free_bytes: null, models_dir: settings.models_dir, busy: false,
           title_model: { ...setupFixture.title_model, verified: titlePresent, present: titlePresent, partial_bytes: 0 },
           models: catalog.models.map(model => {
-            const present = model.provider !== "ace-music-flash" && !removedModels.has(model.file);
+            const present = (flashReady || model.provider !== "ace-music-flash") && !removedModels.has(model.file);
             return { ...model, verified: present, present, partial_bytes: 0 };
           }),
         };

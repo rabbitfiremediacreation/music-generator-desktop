@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import type { EnginePackage, EngineVersion } from "../../types";
 import { useI18n } from "../i18n";
+import { OneBadge } from "../models/OneBadge";
 
-const engineLabels: Record<string, { runtime: string; models: string }> = {
+const engineLabels: Record<string, { runtime: string; models: string; openNative?: boolean }> = {
   "ace-step": { runtime: "acestep.cpp", models: "ACE-Step" },
   "audio-cpp": { runtime: "audio.cpp", models: "HeartMuLa, Stable Audio 3, MuLaCover" },
   yue2: { runtime: "yue2.cpp", models: "YuE2" },
@@ -11,7 +12,7 @@ const engineLabels: Record<string, { runtime: string; models: string }> = {
   magenta: { runtime: "MLX", models: "Magenta RealTime 2" },
   audiocraft: { runtime: "PyTorch", models: "AudioCraft (MusicGen, MAGNeT)" },
   diffrhythm2: { runtime: "PyTorch CUDA", models: "DiffRhythm 2" },
-  "flash-mlx": { runtime: "MLX", models: "ACE Music v1 Flash · Native MLX" },
+  "flash-mlx": { runtime: "MLX", models: "ACE Music v1 Flash · Native MLX", openNative: true },
   text2midi: { runtime: "PyTorch", models: "Text2midi" },
 };
 
@@ -35,7 +36,7 @@ export function EngineTable({ packages, busy, installing, installBlocked, onInst
     <table aria-label={t("settings_page_engines")}>
       <thead><tr><th scope="col">{t("settings_page_engines")}</th><th scope="col">{t("version")}</th><th scope="col">{t("browser_size")}</th><th scope="col"><span className="sr-only">{t("model_actions")}</span></th></tr></thead>
       <tbody>{packages.map(engine => {
-        const { runtime = engine.id, models } = engineLabels[engine.id] ?? {};
+        const { runtime = engine.id, models, openNative } = engineLabels[engine.id] ?? {};
         const packageLabel = models ? `${runtime} · ${models}` : runtime;
         const status = engine.update_available ? "engine_update_available" : engine.installed ? "picker_installed" : "picker_missing";
         const action = engine.update_available ? "update" : "install";
@@ -46,7 +47,7 @@ export function EngineTable({ packages, busy, installing, installBlocked, onInst
         const showBuild = compareVersions && installed?.revision.split(":", 1)[0] === available?.revision.split(":", 1)[0];
         return <tr key={engine.id}>
           <th scope="row">
-            <span className="settings-inventory-name">{runtime}</span>
+            <span className="settings-inventory-name">{runtime} {openNative && <OneBadge />}</span>
             {models && <span className="small">{models}</span>}
             <span className="small">{t(status)}</span>
             {engine.install_command && <span className="small">{t("engine_manual")} <code className="wrap-anywhere">{engine.install_command}</code></span>}

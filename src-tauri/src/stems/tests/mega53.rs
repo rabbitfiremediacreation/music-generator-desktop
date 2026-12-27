@@ -1,5 +1,5 @@
 use super::{engine, export, jobs, mix, model, model_save_dir, source, state, OperationKind};
-use crate::audio_export::AudioFormat;
+use crate::{audio_export::AudioFormat, media_folder::MediaFolder};
 use std::{io::Cursor, path::PathBuf};
 use tokio_util::sync::CancellationToken;
 
@@ -37,20 +37,22 @@ async fn separates_and_exports_mega53_with_overlapping_outputs() {
         std::fs::copy(fixture.join(profile.configuration.file), &configuration).unwrap();
     }
     let cancel = CancellationToken::new();
-    let resumed = std::cell::Cell::new(false);
+    // The first report announces the file, the next one comes from the transfer itself.
+    let resumed = std::cell::Cell::new(0);
     model::install(&app, &pin, &cancel, |progress| {
         if progress.phase == "downloading"
-            && progress.downloaded == profile.configuration.bytes + partial_bytes
+            && progress.file == profile.artifact.file
+            && progress.downloaded == partial_bytes
             && progress.bytes_per_second == 0
         {
-            resumed.set(true);
+            resumed.set(resumed.get() + 1);
         }
     })
     .await
     .unwrap();
     if test_resume {
         assert!(
-            resumed.get(),
+            resumed.get() > 1,
             "the transfer must resume at the saved byte offset"
         );
         eprintln!("GitHub release transfer resumed at {partial_bytes} bytes");
@@ -174,12 +176,16 @@ async fn separates_and_exports_mega53_with_overlapping_outputs() {
     let rendered = std::fs::read(export::path(&app, &id, 0).unwrap()).unwrap();
     assert_eq!(
         rendered,
-        std::fs::read(job.audio_path(root, "saxophone").unwrap()).unwrap()
+        std::fs::read(
+            job.audio_path(&MediaFolder::new(root), "saxophone")
+                .unwrap()
+        )
+        .unwrap()
     );
 }
 
 fn samples(job: &jobs::Job, root: &std::path::Path, role: &str) -> Vec<f32> {
-    let data = std::fs::read(job.audio_path(root, role).unwrap()).unwrap();
+    let data = std::fs::read(job.audio_path(&MediaFolder::new(root), role).unwrap()).unwrap();
     let (_, offset) = crate::audio_facts::float_data(&mut Cursor::new(&data)).unwrap();
     let bytes = job.complete().unwrap().frames as usize * 8;
     data[offset as usize..][..bytes]

@@ -42,7 +42,7 @@ git diff --stat origin/main -- src-tauri/src/db
 
 ## 3. Prepare the patch version
 
-- Set the version in all five files, see "Set the version" in the [release](../release/SKILL.md) skill.
+- Set the version in all six files, see "Set the version" in the [release](../release/SKILL.md) skill.
 - Update date, version and links in `README.md` and `docs/desktop.md`.
 - Website: a patch gets a section at the top of its feature release page, in German and English. Update that page's `downloadUrl` and `version` in `src/data/releases.ts`, see [docs/site/README.md](../../../docs/site/README.md).
 

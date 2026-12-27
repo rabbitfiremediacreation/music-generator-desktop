@@ -1,3 +1,4 @@
+mod debug;
 mod effects;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod flash;
@@ -42,7 +43,7 @@ async fn call(
 fn complete_catalog_has_valid_unique_strict_schemas() {
     let tools = surface::tools();
     assert_eq!(definitions().len(), tools.len(), "duplicate tool names");
-    assert_eq!(tools.len(), 30 + crate::mcp::operations::stems::NAMES.len());
+    assert_eq!(tools.len(), 33 + crate::mcp::operations::stems::NAMES.len());
     for obsolete in [
         "get_status",
         "get_settings",

@@ -1037,6 +1037,20 @@ it.each([
   emit(null);
   await waitFor(() => expect(titlebar.queryByRole("progressbar")).toBeNull());
 });
+it("adds up all downloads in the app header and counts their files", async () => {
+  firstRun = false;
+  const handlers = new Map<string, (event: { payload: unknown }) => void>();
+  mocks.listen.mockImplementation(async (name, handler) => { handlers.set(name, handler); return () => {}; });
+  await mount();
+  const emit = (event: string, payload: unknown) => act(() => handlers.get(event)!({ payload }));
+  const titlebar = within(document.querySelector<HTMLElement>(".titlebar")!);
+  emit("engine-download-progress", { file: "engine.zip", files: 1, phase: "downloading", downloaded: 10, total: 100, bytes_per_second: 5 });
+  emit("model-download-progress", { file: "model.gguf", files: 3, phase: "downloading", downloaded: 90, total: 300, bytes_per_second: 45 });
+  const meter = await titlebar.findByRole<HTMLProgressElement>("progressbar");
+  await waitFor(() => expect(meter.getAttribute("aria-valuetext")).toBe("Downloading… · 4 files · 25% · Remaining ≈ 0:06"));
+  emit("engine-download-progress", null);
+  await waitFor(() => expect(meter.getAttribute("aria-valuetext")).toContain("3 files · 30%"));
+});
 it("keeps startup pending until the first library and saved form values are ready",async()=>{
   firstRun=false;const original=mocks.invoke.getMockImplementation()!;
   let finishPreferences!:(value:unknown)=>void,finishSongs!:(value:unknown)=>void;

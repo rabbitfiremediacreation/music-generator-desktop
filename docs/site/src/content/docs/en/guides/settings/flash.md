@@ -16,7 +16,7 @@ See [Songs with ACE Music v1 Flash](../../music/flash/) for what you can do with
 | Linux x64 with NVIDIA | INT4 | 7.5 GiB graphics memory, 15 GiB RAM | 8.6 GB |
 | | INT8 | 9.5 GiB graphics memory, 15 GiB RAM | 9.3 GB |
 | | BF16 | 22.5 GiB graphics memory, 23 GiB RAM | 10.6 GB |
-| Mac with Apple silicon | MLX 4-bit | 24 GiB RAM | 10.9 GB |
+| Mac with Apple silicon | MLX 4-bit | 16 GiB RAM with Native MLX, 24 GiB with the engine by ACE Music | 10.9 GB |
 | | MLX 8-bit | 32 GiB RAM | 11.8 GB |
 
 The app recommends the smallest variant that fits. The runtime is an extra one-time download: about 230 MB on a Mac and about 3.9 GB on Linux.
@@ -38,11 +38,14 @@ You can cancel the download and continue later. After that, new songs need no in
 
 | | ACE Music v1 Flash | ACE Music v1 Flash · Native MLX |
 | --- | --- | --- |
-| Made by | ACE Music, recommended by the app | us, without Python, **experimental** |
+| Made by | ACE Music | us, without Python, part of **Open Native Engines (ONE)**, **experimental** |
+| RAM | 24 GiB or more | 16 GiB or more |
 | Download | about 230 MB | about 14 MB |
 | Extend songs | no | yes |
 
-Install the experimental engine under **Settings → Models → Engines** in the **MLX** row. Then select it like any other model. It uses the same model files, so you only download them once. Each engine can only make a new ending for its own songs. Only the experimental engine can extend songs, and also only its own. Songs of the official engine can be [continued with ACE-Step](../../music/flash/#extend-with-ace-step).
+The app recommends **Native MLX** on a Mac and marks it with **ONE**. Choose it under **Add model**, and the app installs the engine as well. If you have already set up the engine by ACE Music, it stays and you can keep using it.
+
+It uses the same model files, so you only download them once. Each engine can only make a new ending for its own songs. Only the experimental engine can extend songs, and also only its own. Songs of the official engine can be [continued with ACE-Step](../../music/flash/#extend-with-ace-step).
 
 ACE Music neither made nor checked the experimental engine. Its songs can differ from those of the official engine, even with the same seed.
 
@@ -52,6 +55,23 @@ So far it has been tested on two Macs:
 - **M1 Pro with 32 GB:** only the engine itself with 4-bit and 8-bit, not the finished app yet. With the model already loaded, a song of 74 seconds took about 3 minutes.
 
 Other Macs and macOS before 26.2 have not been tested yet.
+
+## Save memory with Native MLX
+
+Under **Settings → Models → Engines**, unfold **ACE Music v1 Flash · Native MLX** below the table. The section appears once the experimental engine is installed.
+
+- **DiT precision:** `BF16` is the default, or `8-bit` on Macs with less than 24 GiB of memory. `8-bit` and `4-bit` need less memory for the part that turns the written music into sound. **Even with the same seed, a different song can result.**
+- **Low VRAM:** keeps only the parts of the model in memory that are computing. Preview, pause and resume still work. In return, every song loads the models again and takes longer, also after a pause. A change applies from the next song. On Macs with less than 24 GiB, Low VRAM is always on.
+
+A new precision applies to new songs. A new ending, an extended song and another quality keep the one of the original. **ⓘ Recording details** show what was used. MCP and phone access follow the desktop settings.
+
+The language model, drafter and text encoders use 4-bit or 8-bit, depending on the variant you choose as the model.
+
+With this engine, the app offers **MLX 4-bit** from 16 GiB of memory. This has not been tested on a Mac with 16 GB yet, the limit follows from measurements on larger Macs. **MLX 8-bit** still needs 32 GiB.
+
+On an M5 Pro, test songs of about 60 s needed up to 11.1 GB with the 8-bit variant. With `8-bit` it was 9.8 GB, with `4-bit` 9.1 GB and with Low VRAM 6.4 to 7.1 GB. Low VRAM did not change the result.
+
+On an M1 Pro with 32 GB, the engine without the app needed 9.5 GB for a song of 60 s with the 4-bit variant and Low VRAM, and 8.2 GB with `8-bit`. An instrumental of almost 10 minutes needed 9.8 GB. Other Macs have not been measured.
 
 ## Use your own LoRA
 
