@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Decides what the changes need: packages for every platform (bundles), only the Rust checks on Linux (rust) or neither.
+# Decides what the changes need: the Rust checks (rust), and packages with those checks on more platforms (bundles).
 set -euo pipefail
 
 report() {
@@ -8,22 +8,20 @@ report() {
 }
 
 bundles=true
-rust=false
 case "$GITHUB_EVENT_NAME" in
   pull_request)
     # Only releases and hotfixes target main. Everything else gets its packages from the next Dev build.
     if [[ "$PR_BASE_REF" != main ]]; then
       bundles=false
-      rust=true
     fi
     range="$PR_BASE...$PR_HEAD"
     ;;
   push)
     # Superseded pushes are never built, so compare with the last published Dev build.
-    last_build=$(git describe --tags --abbrev=0 --match 'develop-[0-9]*' "$GITHUB_SHA") || report true false
+    last_build=$(git describe --tags --abbrev=0 --match 'develop-[0-9]*' "$GITHUB_SHA") || report true true
     range="$last_build..$GITHUB_SHA"
     ;;
-  *) report true false ;;
+  *) report true true ;;
 esac
 
 files=$(mktemp)
@@ -38,7 +36,7 @@ while IFS= read -r -d '' file; do
     .github/workflows/*.yml|scripts/desktop/bundle-changes.sh|scripts/desktop/*.test.mjs) continue ;;
     docs/*|README.md|AGENTS.md|CODE_OF_CONDUCT*.md|.agents/*|.claude/skills) continue ;;
   esac
-  report "$bundles" "$rust"
+  report "$bundles" true
 done < "$files"
 
 report false false

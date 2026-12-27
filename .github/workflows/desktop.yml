@@ -87,11 +87,28 @@ jobs:
           python -m unittest discover -s common -t .
           python -m unittest discover -s ace-step
           python -m unittest discover -s stable-audio-3
-  # Pull requests that skip the platform builds still have to compile and pass the Rust tests.
+  # Tests and packages share no compiled code, so they run side by side on runners of their own.
   rust:
     needs: checks
     if: needs.checks.outputs.rust == 'true'
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS runners are scarce, so a push to develop leaves the tests there to the nightly build.
+        include: >-
+          ${{ fromJSON(needs.checks.outputs.bundles != 'true' && '[
+            {"os":"ubuntu-22.04","name":"linux-x64"}
+          ]' || github.event_name == 'push' && '[
+            {"os":"ubuntu-22.04","name":"linux-x64"},
+            {"os":"windows-2022","name":"windows-x64"}
+          ]' || '[
+            {"os":"ubuntu-22.04","name":"linux-x64"},
+            {"os":"windows-2022","name":"windows-x64"},
+            {"os":"macos-15","name":"macos-arm64","macos_min":"14.0"}
+          ]') }}
+    runs-on: ${{ matrix.os }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos_min }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -107,8 +124,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
-          shared-key: linux-x64
-          save-if: false
+          shared-key: test-${{ matrix.name }}
+          cache-on-failure: true
+          # Pull requests restore the caches of develop; their own copies would evict them from the 10 GB quota.
+          save-if: ${{ github.ref == 'refs/heads/develop' }}
       - &linux-dependencies
         name: Linux build dependencies
         if: runner.os == 'Linux'
@@ -117,8 +136,18 @@ jobs:
           sudo apt-get install -y build-essential g++-12 cmake ninja-build curl unzip patchelf libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libvulkan-dev libfuse2 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
       - run: npm ci
       - run: npm run build
+      - run: npm run test:desktop
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Test the VST 3 host without a screen and sound
+        if: runner.os == 'Windows'
+        run: npm run test:vst3-host:windows
+      - name: Master a song through the VST 3 host
+        if: runner.os == 'Windows'
+        run: npm run test:vst3-mastering
+      - name: Test what the MLX trainers share
+        if: runner.os != 'Windows'
+        run: cargo test --manifest-path engines/training-kit/Cargo.toml --locked
   build:
     needs: [update-notes, checks]
     if: ${{ !cancelled() && needs.checks.result == 'success' && needs.checks.outputs.bundles == 'true' && (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped') }}
@@ -128,14 +157,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Releases build every platform. Update streams and pull requests skip Linux CUDA.
+        # sign-macos builds the macOS packages of releases and update streams. Only releases contain Linux CUDA.
         include: >-
           ${{ fromJSON(github.event_name == 'release' && '[
-            {"os":"macos-15","name":"macos-arm64","arch":"arm64","macos_min":"14.0"},
             {"os":"windows-2022","name":"windows-x64","arch":"x64"},
             {"os":"ubuntu-22.04","name":"linux-x64","arch":"x64","linux_backend":"vulkan"},
             {"os":"ubuntu-22.04","name":"linux-x64-cuda","arch":"x64","linux_backend":"cuda"}
-          ]' || (github.event_name == 'schedule' || github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/develop')) && '[
+          ]' || (github.event_name == 'push' || github.event_name == 'schedule') && '[
+            {"os":"windows-2022","name":"windows-x64","arch":"x64"},
+            {"os":"ubuntu-22.04","name":"linux-x64","arch":"x64","linux_backend":"vulkan"}
+          ]' || github.event_name == 'pull_request' && '[
             {"os":"macos-15","name":"macos-arm64","arch":"arm64","macos_min":"14.0"},
             {"os":"windows-2022","name":"windows-x64","arch":"x64"},
             {"os":"ubuntu-22.04","name":"linux-x64","arch":"x64","linux_backend":"vulkan"}
@@ -148,10 +179,6 @@ jobs:
       DESKTOP_RUNNER: ${{ matrix.os }}
       MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos_min }}
       MUSIC_GENERATOR_LINUX_BACKEND: ${{ matrix.linux_backend || 'vulkan' }}
-      # Keep the platform checks in this matrix when sign-macos assembles the packages.
-      SIGN_MACOS: >-
-        ${{ matrix.macos_min != '' && (github.event_name == 'release' ||
-        (github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule'))) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -190,34 +217,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
-          components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
-          # Shared with the rust job.
-          shared-key: ${{ matrix.name }}
+          shared-key: package-${{ matrix.name }}
           cache-on-failure: true
-          # Pull requests restore the caches of develop; their own copies would evict them from the 10 GB quota.
           save-if: ${{ github.ref == 'refs/heads/develop' }}
       - *linux-dependencies
       - run: npm ci
       - name: Verify native build architecture
         run: node -e "if (process.arch !== '${{ matrix.arch }}') throw new Error('Wrong native runner architecture')"
-      - run: npm run build
-      - run: npm run test:desktop
-      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
-      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
-      - name: Test the VST 3 host without a screen and sound
-        if: runner.os == 'Windows'
-        run: npm run test:vst3-host:windows
-      - name: Master a song through the VST 3 host
-        if: runner.os == 'Windows'
-        run: npm run test:vst3-mastering
-      - name: Test what the MLX trainers share
-        if: matrix.name == 'macos-arm64'
-        run: cargo test --manifest-path engines/training-kit/Cargo.toml --locked
       - name: Enable Magenta, AudioCraft and Flash for Apple Silicon preview builds
-        if: env.SIGN_MACOS != 'true' && matrix.name == 'macos-arm64'
+        if: runner.os == 'macOS'
         run: |
           echo "MUSIC_GENERATOR_MAGENTA=1" >> "$GITHUB_ENV"
           echo "MUSIC_GENERATOR_AUDIOCRAFT=1" >> "$GITHUB_ENV"
@@ -228,11 +239,9 @@ jobs:
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
       - name: Compute native runtime cache key
         id: runtime-key
-        if: env.SIGN_MACOS != 'true'
         run: node scripts/desktop/cache-runtime.mjs key
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: runtime-cache
-        if: env.SIGN_MACOS != 'true'
         with:
           path: |
             src-tauri/resources/engine
@@ -241,7 +250,6 @@ jobs:
           restore-keys: ${{ steps.runtime-key.outputs.prefix }}
       - name: Reuse verified runtime from an earlier release or develop build
         id: shared-runtime
-        if: env.SIGN_MACOS != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RUNTIME_CACHE_KEY: ${{ steps.runtime-key.outputs.key }}
@@ -276,10 +284,10 @@ jobs:
           path: .cache/desktop/cuda
           key: cuda-linux-x64-${{ hashFiles('models/cuda-linux.json', 'scripts/desktop/prepare-cuda.mjs') }}
       - name: Prepare and verify native components
-        if: env.SIGN_MACOS != 'true' && steps.runtime-cache.outputs.cache-hit != 'true' && steps.shared-runtime.outputs.restored != 'true'
+        if: steps.runtime-cache.outputs.cache-hit != 'true' && steps.shared-runtime.outputs.restored != 'true'
         run: node scripts/desktop/cache-runtime.mjs prepare
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: env.SIGN_MACOS != 'true' && steps.runtime-cache.outputs.cache-hit != 'true'
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
         with:
           path: |
             src-tauri/resources/engine
@@ -292,11 +300,9 @@ jobs:
         if: steps.labs.outputs.acemusic_cpp == 'true'
         run: node scripts/desktop/prepare-acemusic-cpp.mjs
       - run: npm run bundle
-        if: env.SIGN_MACOS != 'true'
         env:
           MUSIC_GENERATOR_UPDATE_BUILD: ${{ env.UPDATE_STREAM != '' && format('{0}-{1}', env.UPDATE_STREAM, github.run_number) || '' }}
       - name: Verify relocated portable bundle
-        if: env.SIGN_MACOS != 'true'
         env:
           MUSIC_GENERATOR_UPDATE_BUILD: ${{ env.UPDATE_STREAM != '' && format('{0}-{1}', env.UPDATE_STREAM, github.run_number) || '' }}
         run: node scripts/desktop/verify-bundle.mjs
@@ -317,17 +323,17 @@ jobs:
         if: matrix.linux_backend == 'cuda'
         run: echo 'CPU startup and dependency checks passed on a runner without an NVIDIA GPU. Real CUDA generation still requires NVIDIA hardware acceptance.' >> "$GITHUB_STEP_SUMMARY"
       - name: Verify macOS disk image
-        if: env.SIGN_MACOS != 'true' && runner.os == 'macOS'
+        if: runner.os == 'macOS'
         run: node scripts/desktop/verify-bundle.mjs --dmg
       - name: Archive verified native runtime for future releases
         id: shared-archive
         if: >-
-          env.SIGN_MACOS != 'true' && steps.shared-runtime.outputs.available != 'true' &&
+          steps.shared-runtime.outputs.available != 'true' &&
           (github.event_name == 'release' || env.UPDATE_STREAM != '')
         run: node scripts/desktop/cache-runtime.mjs pack
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: >-
-          env.SIGN_MACOS != 'true' && steps.shared-runtime.outputs.available != 'true' &&
+          steps.shared-runtime.outputs.available != 'true' &&
           (github.event_name == 'release' || env.UPDATE_STREAM != '')
         with:
           name: ${{ steps.runtime-key.outputs.key }}
@@ -336,7 +342,6 @@ jobs:
           retention-days: 90
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: env.SIGN_MACOS != 'true'
         with:
           name: Music-Generator-${{ matrix.name }}
           path: release/*
@@ -439,7 +444,7 @@ jobs:
           path: release/*
           if-no-files-found: error
   publish-release:
-    needs: [build, sign-macos]
+    needs: [rust, build, sign-macos]
     if: github.event_name == 'release' && github.event.action == 'published'
     runs-on: ubuntu-22.04
     permissions:
@@ -510,12 +515,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: node scripts/desktop/release-notes.mjs publish update-notes/release-notes.md
-  # Once every package is built, a newer push must not stop the job between the release and its Sparkle feed.
+  # Once every test passed and every package is built, a newer push must not stop the job between the release and its Sparkle feed.
   # GitHub checks the conditions of the job and of its open steps again on cancellation, so each of them has one.
   publish-stream:
-    needs: [build, sign-macos]
+    needs: [rust, build, sign-macos]
     if: >-
-      always() && needs.build.result == 'success' && needs.sign-macos.result == 'success' &&
+      always() && needs.rust.result == 'success' && needs.build.result == 'success' && needs.sign-macos.result == 'success' &&
       github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule')
     concurrency:
       group: ${{ github.event_name == 'schedule' && 'desktop-publish-daily' || 'desktop-publish-develop' }}

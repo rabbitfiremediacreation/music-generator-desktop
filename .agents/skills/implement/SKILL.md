@@ -42,7 +42,7 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D w
 ## 4. Open the pull request
 
 - Follow the [pull-request](../pull-request/SKILL.md) skill with `develop` as the base.
-- Pull requests against `develop` build no packages. Start them by hand when the change depends on macOS or Windows, touches an engine or packaging, or needs testing in the real app: `gh workflow run desktop.yml --ref BRANCH`.
+- Pull requests against `develop` build no packages and run the Rust tests on Linux only. A push to `develop` adds Windows, but not macOS. Start all tests and the packages by hand when the change depends on macOS or Windows, touches an engine or packaging, or needs testing in the real app: `gh workflow run desktop.yml --ref BRANCH`.
 - Merge only when the user asks, always with a merge commit.
 
 ## 5. After the merge

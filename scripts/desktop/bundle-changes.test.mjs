@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("./bundle-changes.sh", import.meta.url));
-const everything = { bundles: "true", rust: "false" };
+const everything = { bundles: "true", rust: "true" };
 const rustOnly = { bundles: "false", rust: "true" };
 const nothing = { bundles: "false", rust: "false" };
 const skip = process.platform === "win32";
