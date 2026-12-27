@@ -5,7 +5,7 @@ mod base;
 mod checkpoint;
 pub mod commands;
 mod index;
-mod library;
+pub(super) mod library;
 mod models;
 mod recording;
 mod singer;
@@ -96,7 +96,7 @@ async fn convert(
     let frames = project.frames;
     let source = layer::audio_path(state, &job, &request.source)?;
     let store = Arc::clone(state);
-    let (name, voice) = blocking(move || library::open(&store.db.root, &request.voice)).await?;
+    let (name, voice) = blocking(move || library::open(&store.db.media()?, &request.voice)).await?;
     let kind = voice.kind();
     if !models::installed(state, kind)? {
         return Err(message("stem_voice_model"));

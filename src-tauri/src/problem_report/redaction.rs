@@ -11,6 +11,7 @@ pub(crate) struct Redactor {
 }
 
 impl Redactor {
+    /// The data folder comes before the media folder, because by default they are the same.
     pub fn new(root: &Path, settings: Option<&Settings>) -> Self {
         let mut folders = Vec::new();
         if let Some(settings) = settings {
@@ -18,6 +19,7 @@ impl Redactor {
             folders.extend(named(&settings.songs_dir, "[songs]"));
         }
         folders.extend(named(&root.to_string_lossy(), "[app data]"));
+        folders.extend(settings.and_then(|settings| named(&settings.media_dir, "[media]")));
         folders.sort_by_key(|(path, _)| std::cmp::Reverse(path.len()));
         Self { folders }
     }
@@ -162,6 +164,20 @@ mod tests {
             assert!(!hidden.contains("Ada"), "{hidden}");
             assert!(hidden.contains("Music"), "{hidden}");
         }
+    }
+
+    #[test]
+    fn the_media_folder_has_a_name_only_outside_the_data_folder() {
+        let hide = |media: &str| {
+            let settings = Settings {
+                media_dir: media.into(),
+                ..Default::default()
+            };
+            Redactor::new(Path::new("/data/app"), Some(&settings))
+                .apply("/data/app/x /Volumes/Ada/y")
+        };
+        assert_eq!(hide("/data/app"), "[app data]/x /Volumes/Ada/y");
+        assert_eq!(hide("/Volumes/Ada"), "[app data]/x [media]/y");
     }
 
     #[test]

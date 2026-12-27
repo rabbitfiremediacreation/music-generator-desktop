@@ -71,7 +71,7 @@ pub(super) fn source(
     if retake.seconds >= seconds {
         return Err(message("flash_invalid_retake"));
     }
-    let source = session_of(&song, &Layout::new(&db.root));
+    let source = session_of(&song, &Layout::for_library(db)?);
     if retake.extend {
         if is_draft(&song) {
             return Err(message("flash_retake_unavailable"));
@@ -109,7 +109,7 @@ pub(crate) struct Continuation {
 /// What a finished song still allows with the intermediate results its engine kept.
 pub(super) fn continuation(db: &Database, id: &str) -> Result<Continuation> {
     let song = db.song(id)?;
-    let retake = song.status == "done" && session_of(&song, &Layout::new(&db.root)).is_some();
+    let retake = song.status == "done" && session_of(&song, &Layout::for_library(db)?).is_some();
     Ok(Continuation {
         retake,
         extend: retake && !is_draft(&song) && extends(engine_of(&song)),

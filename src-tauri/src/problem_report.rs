@@ -110,6 +110,7 @@ fn public(settings: Settings, root: &Path) -> Value {
     let Settings {
         models_dir,
         songs_dir,
+        media_dir,
         lm_model,
         model_provider,
         synthesis_model,
@@ -160,6 +161,7 @@ fn public(settings: Settings, root: &Path) -> Value {
         "generate_cover_art": generate_cover_art, "vision_enabled": vision_enabled,
         "expert_mode": expert_mode, "update_stream": update_stream, "setup_complete": setup_complete,
         "models_folder": folder(models_dir, "models"), "songs_folder": folder(songs_dir, "songs"),
+        "media_folder": folder(media_dir, ""),
         "labs": {
             "new_lyrics": labs_new_lyrics, "voices": labs_voices, "older_gpus": labs_older_gpus,
             "flash_vulkan": labs_flash_vulkan, "acemusic_cpp": labs_acemusic_cpp,

@@ -50,7 +50,7 @@ pub(crate) async fn with_song<T: Send + 'static>(
         &cancel,
     )
     .await?;
-    let desk = separation::workspace(&state.db.root)?;
+    let desk = separation::workspace(&state.db.media()?)?;
     let tracks = if include_tracks {
         let master = song.master.as_ref().map(|master| master.id.as_str());
         separation::existing(state, master, id, &source, &audio, desk.path(), &cancel).await?
