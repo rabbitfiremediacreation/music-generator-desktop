@@ -109,6 +109,8 @@ export const backend = {
   /** The proposal per separated track, null while the song has no separated tracks. */
   proposeMaster: (id: string, { preset, style, curve, style_amount }: MasterOptions) =>
     command<MasterTreatment | null>("propose_master", { id, preset, style: style ?? null, curve: curve ?? null, styleAmount: style_amount ?? null }),
+  /** Whether the song can be mastered with separated tracks without a separation model. */
+  hasMasterTracks: (id: string) => command<boolean>("has_master_tracks", { id }),
   /** The style the app detects from the style, prompt and caption of the song. */
   masterStyle: (id: string) => command<MasterStyle>("master_style", { id }),
   masterCurves: () => command<MasterCurve[]>("master_curves"),

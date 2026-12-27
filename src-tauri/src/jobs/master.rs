@@ -8,7 +8,7 @@ use crate::{
         effect::{ensure_usable, Insert},
         render::render,
         separation,
-        store::{part, remove_file, Job},
+        store::{part, remove_file, Job, Outcome},
         work::Work,
         Way,
     },
@@ -60,6 +60,7 @@ async fn master(
     }
     let desk = separation::workspace(&state.db.media()?)?;
     let audio = local_wav(state, &job, desk.path(), cancel).await?;
+    let mut fallback = None;
     let (tracks, way) = if job.options.tracks {
         report(Progress::new("separating"), STARTED);
         match separation::tracks(state, id, &job, &audio, desk.path(), cancel).await {
@@ -67,6 +68,7 @@ async fn master(
             Err(Error::Cancelled) => return Err(Error::Cancelled),
             Err(error) => {
                 tracing::warn!(%error, "Mastering continues without separated tracks");
+                fallback = Some(error.to_string());
                 (None, Way::Fallback)
             }
         }
@@ -106,7 +108,10 @@ async fn master(
     report(Progress::new("saving"), RENDERED);
     let songs = PathBuf::from(state.db.settings()?.songs_dir);
     publish(&job, &target, &songs).await?;
-    let outcome = measured.outcome(options, way);
+    let outcome = Outcome {
+        fallback,
+        ..measured.outcome(options, way)
+    };
     match state.db.finish_master(id, &job.file, &outcome) {
         Ok(replaced) => {
             if let Some(replaced) = replaced {

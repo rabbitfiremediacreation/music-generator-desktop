@@ -20,7 +20,7 @@ function SavedResult({ song }: { song: Song }) {
   const { loudness_before: before, loudness_after: after, true_peak: peak, limiting, deepest } = result;
   const tiktok = result.options.tiktok ?? "off";
   const missed = result.reach === "capped" || result.reach === "missed" ? `master_${result.reach}` : null;
-  const warnings = [missed, result.audible ? "master_audible" : null].filter(warning => warning != null);
+  const warnings = [result.fallback, missed, result.audible ? "master_audible" : null].filter(warning => warning != null);
   return <>
     <p className="small">
       <strong>{t("master_last")}</strong> · {t(`master_${result.options.preset}`)} · {t(`master_way_${result.way}`)}

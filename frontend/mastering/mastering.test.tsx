@@ -170,6 +170,33 @@ it("explains a missing separation model and leads to the models", async () => {
   expect(onModels).toHaveBeenCalledOnce();
 });
 
+it("masters with tracks the song already has, without a separation model", async () => {
+  mocks.invoke.mockImplementation(async (command: string) =>
+    command === "stem_models" ? { models: [{ id: "htdemucs", status: "engine_missing_status" }] } : command === "has_master_tracks" ? true : song());
+  await open(song());
+  expect(calls("has_master_tracks")).toEqual([{ id: "song" }]);
+  expect(radio("Getrennte Spuren").checked).toBe(true);
+  expect(screen.queryByText(/fehlt das Trennmodell HTDemucs/)).toBeNull();
+  expect(await started()).toMatchObject({ tracks: true });
+});
+
+it("still masters in stereo while the tracks are unknown because the lookup failed", async () => {
+  mocks.invoke.mockImplementation(async (command: string) => {
+    if (command === "has_master_tracks") throw "audio_conversion_failed";
+    return command === "stem_models" ? { models: [{ id: "htdemucs", status: "engine_missing_status" }] } : song();
+  });
+  await open(song());
+  expect(radio("Getrennte Spuren").disabled && radio("Stereosumme").checked).toBe(true);
+  expect(await started()).toMatchObject({ tracks: false });
+});
+
+it("tells why separated tracks were asked for but not used", async () => {
+  const result = { options: defaultMasterOptions, way: "fallback" as const, loudness_before: -18, loudness_after: -14, fallback: "stem_engine_missing" };
+  await open(song({ master: master({ result }) }));
+  expect(screen.getByText(/In Stereo gemastert, weil die Trennung fehlschlug/)).toBeTruthy();
+  expect(screen.getByText(/^⚠ Installiere die Laufzeit für Quelltrennung/)).toBeTruthy();
+});
+
 it.each([
   ["stem_engine_missing", /Installiere die Laufzeit für Quelltrennung/],
   ["stem_model_missing", /Installiere die angeforderte Modellrevision/],
