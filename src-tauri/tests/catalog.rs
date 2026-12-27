@@ -298,7 +298,6 @@ fn audiocraft_profiles_stay_out_of_automatic_and_legacy_selection() {
         recommended_lm: "0.6B".into(),
         vae_chunk: None,
         platform: std::env::consts::OS,
-        cpu_only: true,
         nvidia_card: false,
         nvidia: None,
         cuda: None,
@@ -1090,16 +1089,15 @@ fn single_files_of_an_installation_stay_but_shared_leftovers_can_go() {
 }
 
 #[test]
-fn compatibility_uses_the_complete_profile_and_keeps_cpu_only_intel_available() {
+fn compatibility_uses_the_complete_profile() {
     let mut hw = Hardware {
         ram_bytes: 8 * 1024u64.pow(3),
-        gpu: "CPU".into(),
+        gpu: "Apple M2".into(),
         integrated_gpu: false,
         vram_bytes: None,
         recommended_lm: "0.6B".into(),
         vae_chunk: Some(256),
         platform: "macos",
-        cpu_only: true,
         nvidia_card: false,
         nvidia: None,
         cuda: None,

@@ -11,11 +11,10 @@ import type { Bootstrap, CatalogProfile } from "./types";
 
 const GIB = 1024 ** 3;
 const bytes = (value: number) => `${Math.round(value / GIB)} GiB`;
-const computer = (changes: Partial<Bootstrap["hardware"]>): Bootstrap["hardware"] => ({ ...setupFixture.hardware, cpu_only: false, ...changes });
+const computer = (changes: Partial<Bootstrap["hardware"]>): Bootstrap["hardware"] => ({ ...setupFixture.hardware, ...changes });
 const mac = computer({ platform: "macos", ram_bytes: 16 * GIB, gpu: "Apple M2" });
 const nvidia = computer({ platform: "windows", ram_bytes: 32 * GIB, gpu: "NVIDIA GeForce RTX 4060", vram_bytes: 8188 * 1024 ** 2 });
 const integrated = computer({ platform: "windows", ram_bytes: 32 * GIB, gpu: "AMD Radeon 780M", integrated_gpu: true });
-const intelMac = computer({ platform: "macos", ram_bytes: 32 * GIB, gpu: "CPU", cpu_only: true, vram_bytes: 8 * GIB });
 const findProfile = (synthesis: string) => catalog.profiles.find(item => item.selection.synthesis === synthesis) as unknown as CatalogProfile;
 
 beforeEach(() => setLang("en"));
@@ -42,7 +41,7 @@ it.each([
   ["Apple Silicon", mac, "Fits your RAM (16 GiB)."],
   ["Windows with NVIDIA", nvidia, "Fits your graphics memory (8 GiB) and RAM (32 GiB)."],
   ["integrated graphics", integrated, modelGuidanceTranslations.en.recommended_smallest],
-  ["an Intel Mac", intelMac, modelGuidanceTranslations.en.recommended_smallest],
+  ["Linux with Intel Arc", computer({ platform: "linux", gpu: "Intel Arc A750", vram_bytes: 8 * GIB }), "Fits your graphics memory (8 GiB) and RAM (16 GiB)."],
 ])("explains the ACE-Step recommendation on %s", (_, hardware, reason) => {
   expect(recommendationReason(hardware, t, bytes)).toBe(reason);
 });
