@@ -13,6 +13,8 @@ mod parity;
 mod proposal;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod track_listening;
 
 /// Bands closer to the end of the sample rate than this share of it have no room for their filter.
 const HIGHEST: f64 = 0.45;

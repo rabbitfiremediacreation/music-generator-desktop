@@ -557,6 +557,8 @@ MUSIC_MASTER_SONGS_QA=/path/to/songs MUSIC_MASTER_SONGS_OUT=/path/to/masters \
   masters_with_a_dynamic_equalizer -- --ignored --nocapture
 ```
 
+`masters_with_a_dynamic_equalizer_on_tracks` schreibt dieselben drei Fassungen als ganze Master mit getrennten Spuren aus `MUSIC_MASTER_TRACKS_QA` nach `MUSIC_MASTER_TRACKS_OUT`, ohne die Lautheit anzugleichen. `B` setzt den Vorschlag auf Gesang und Begleitung, `C` das deutliche Band auf den Gesang. Dazu gibt der Test aus, wie oft die Bänder wirken und wie stark sie andere Spuren verändern, verglichen mit „Mix anpassen“ mit +3 dB.
+
 Zum [Tiefbass](#tiefbass) prüft `low_end/tests.rs` mit synthetischen Signalen stehende, schwankende und passende Töne, Kick mit Bass, gehaltene Töne unter Schlägen von 60 bis 180 BPM, lautere Abschnitte von zwei bis acht Sekunden, karge Stellen, die ersten 100 ms nach einem lauten Ton, Verzerrung, Stille, Abtastraten, Grenzen, Reglerstufen, Ausrichtung und Spitzen. `low_end/own_curve.rs` prüft eigene Kurven für Summe und Bassspur: Ein Song mit gleichmäßigem Bass bleibt mit sich selbst als Kurve bitgleich, die Lage der Schläge ändert Tiefbass und Entzerrung kaum, weniger Bass in der Kurve senkt mehr, fehlende Bänder senken nichts. `low_end/baseline.rs` vergleicht Master mit 0 % mit festen Werten aus dem Stand vor dieser Stufe. `low_end_of_real_songs` gibt die Werte der Tabelle aus und schreibt mit `MUSIC_MASTER_TRACKS_OUT` ganze Master mit 0 % (`B`), 50 % (`C`) und 100 % (`D`). Die vier Spuren sind dafür optional, ebenso `song.txt` mit Stil, Prompt und Caption, je eine Zeile.
 
 ```sh

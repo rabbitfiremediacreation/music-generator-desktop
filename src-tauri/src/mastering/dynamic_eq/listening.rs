@@ -18,9 +18,9 @@ use std::path::Path;
 /// The share of the time in which the clear band acts.
 const OFTEN: f64 = 0.2;
 
-/// Per song the master of today (`A`), with the proposal (`B`) and with a clear band as someone might
-/// set it by hand (`C`), from the stereo mix, lowered to the same loudness. Prints the bands and how far they lower
-/// the song.
+/// Per song the master of today (`A`), with the proposal (`B`) and with a clear band as someone
+/// might set it by hand (`C`), from the stereo mix, lowered to the same loudness. Prints the bands
+/// and how far they lower the song.
 #[test]
 #[ignore = "needs real songs"]
 fn masters_with_a_dynamic_equalizer() {
@@ -61,7 +61,7 @@ fn masters_with_a_dynamic_equalizer() {
 }
 
 /// A band that is meant to be heard: 6 dB around 3 kHz in the loudest parts of this range.
-fn clear(song: &Path) -> DynamicEqBands {
+pub(super) fn clear(song: &Path) -> DynamicEqBands {
     let band = |threshold| DynamicEqBand {
         frequency: 3_000.0,
         q: 1.0,
@@ -87,7 +87,7 @@ fn lower(file: &Path, decibels: f64) {
 
 /// What the bands take out of the song: the share of 50 ms windows that change and the level of the
 /// change compared with the song, in decibels.
-fn effect(song: &Path, bands: &DynamicEqBands) -> (f64, f64) {
+pub(super) fn effect(song: &Path, bands: &DynamicEqBands) -> (f64, f64) {
     let Source { rate, .. } = Source::open(song).unwrap();
     let work = work();
     let loudness = measure(song, &work).unwrap().loudness;
