@@ -29,7 +29,10 @@ impl SynthesisLog {
             }
         }
         let text = format!("{error}\n{}", String::from_utf8_lossy(&bytes)).to_lowercase();
-        if text.contains("exceeds silence_latent") {
+        if ["exceeds silence_latent", "of the longest song"]
+            .iter()
+            .any(|s| text.contains(s))
+        {
             Some("Der Song ist für die Klangerzeugung zu lang (über 10 Minuten). Bitte eine kürzere Länge wählen. / The song is too long for synthesis (over 10 minutes). Please choose a shorter length.")
         } else if ["out of memory", "failed to allocate", "outofdevicememory"]
             .iter()
@@ -82,6 +85,12 @@ mod tests {
         assert!(mark
             .hint("Engine HTTP 500: exceeds silence_latent")
             .is_some());
+        for refusal in [
+            "[Resolve-T] FATAL: duration 601.0s exceeds the 600s of the longest song",
+            "[Resolve-T] FATAL: 3001 audio codes exceed the 3000 of the longest song",
+        ] {
+            assert!(mark.hint(refusal).unwrap().contains("over 10 minutes"));
+        }
         assert_eq!(mark.hint("generic failure"), None);
     }
 }

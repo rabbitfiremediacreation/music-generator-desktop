@@ -10,7 +10,7 @@ The desktop implementation uses the bundled engine's existing `GET /logs` SSE st
 4. The worker publishes `generation-progress` with the library song ID, a monotonic sequence, phase, step, total and elapsed seconds. It also keeps the latest snapshot in `queue.progress` and persists a readable message for fallback. Startup and audio-saving phases come from the worker.
 5. The studio changes only the active row on progress. `library-changed` refreshes library metadata and announces completed/failed songs. Listener registration precedes the first snapshot; overlapping refreshes are serialized, with a trailing refresh if an event arrives in flight. Snapshots cannot replace newer progress events.
 
-The stream protocol and step messages were checked against the pinned macOS/Linux engine (`b7ba6d9`) and the Windows server (`6013134`). The parser intentionally recognizes a small set of messages rather than displaying arbitrary engine logs.
+The stream protocol and step messages were checked against the source of the pinned engine (`dea01b4`), which all platforms share. The parser intentionally recognizes a small set of messages rather than displaying arbitrary engine logs.
 
 ## Recovery and lifetime
 

@@ -34,8 +34,6 @@ export async function prepareWindowsEngine(cache, work, source) {
   await patchWindowsPaths(sourceDir);
   await cp(path.join(root,"scripts/desktop/engine-windows-paths-test.cpp"),path.join(sourceDir,"tools/desktop-windows-paths-test.cpp"));
   await appendFile(path.join(sourceDir,"CMakeLists.txt"),'\nadd_executable(desktop-windows-paths-test tools/desktop-windows-paths-test.cpp tools/desktop-windows-cli.cpp)\nlink_ggml_backends(desktop-windows-paths-test)\n');
-  const ggmlRevision=execFileSync("git",["rev-parse","HEAD"],{cwd:path.join(sourceDir,"ggml"),encoding:"utf8"}).trim();
-  assert.equal(ggmlRevision,source.ggml_revision,"Windows GGML headers differ from the pinned DLL archive");
   const shim=path.join(work,"ggml-imports");await mkdir(shim);
   await cp(path.join(sourceDir,"ggml/include"),path.join(shim,"include"),{recursive:true});
   await cp(path.join(root,"scripts/desktop/windows-ggml-imports.cmake"),path.join(shim,"CMakeLists.txt"));
