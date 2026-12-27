@@ -299,6 +299,7 @@ fn audiocraft_profiles_stay_out_of_automatic_and_legacy_selection() {
         vae_chunk: None,
         platform: std::env::consts::OS,
         cpu_only: true,
+        nvidia_card: false,
         nvidia: None,
         cuda: None,
     };
@@ -1099,6 +1100,7 @@ fn compatibility_uses_the_complete_profile_and_keeps_cpu_only_intel_available() 
         vae_chunk: Some(256),
         platform: "macos",
         cpu_only: true,
+        nvidia_card: false,
         nvidia: None,
         cuda: None,
     };
