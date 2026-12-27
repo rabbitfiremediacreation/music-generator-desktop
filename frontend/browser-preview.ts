@@ -55,7 +55,7 @@ export function installBrowserPreview() {
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;
-  let curves: MasterCurve[] = [{ id: "demo-curve", name: "Trip-Hop" }];
+  let curves: MasterCurve[] = [{ id: "demo-curve", name: "Trip-Hop", width: true }, { id: "older-curve", name: "Lo-Fi", width: false }];
   let loras = [...previewFlashLoras];
   const removedModels = new Set<string>();
   const missing: Song[] = [
@@ -226,7 +226,7 @@ export function installBrowserPreview() {
       case "master_curves": return curves;
       case "pick_master_curve_files": return [{ id: crypto.randomUUID(), name: "reference.wav" }];
       case "create_master_curve": {
-        const curve = { id: crypto.randomUUID(), name: String(args.name) };
+        const curve = { id: crypto.randomUUID(), name: String(args.name), width: true };
         curves = [...curves, curve];
         return curve;
       }

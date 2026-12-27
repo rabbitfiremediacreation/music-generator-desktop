@@ -105,7 +105,8 @@ To adjust compressor, equalizer or drum hits of single tracks, start from the pr
 
 `list_master_curves` lists target curves computed from songs, `create_master_curve` computes one,
 `rename_master_curve` renames it and `delete_master_curve` deletes it after the user agreed. Pass
-one to `master_song` as `curve: {"id":"CURVE_ID"}`, without `style`.
+one to `master_song` as `curve: {"id":"CURVE_ID"}`, without `style`. A curve with `width: true` also
+makes the master as wide as its songs, within the limits of the preset.
 
 If another quality became active while mastering, look up the run in `masters` by its id.
 

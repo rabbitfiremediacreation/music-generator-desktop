@@ -17,12 +17,12 @@ fn attached(state: &AppState, curves: &[[Value; 4]]) {
     let con = state.db.lock();
     con.execute_batch(
         "ATTACH ':memory:' AS legacy;
-         CREATE TABLE legacy.master_curves(id,name,levels,created_at);",
+         CREATE TABLE legacy.master_curves(id,name,levels,created_at,side);",
     )
     .unwrap();
     for curve in curves {
         con.execute(
-            "INSERT INTO legacy.master_curves VALUES(?1,?2,?3,?4)",
+            "INSERT INTO legacy.master_curves(id,name,levels,created_at) VALUES(?1,?2,?3,?4)",
             rusqlite::params_from_iter(curve),
         )
         .unwrap();
@@ -75,7 +75,7 @@ fn damaged_curves_stay_behind_and_are_counted() {
     for column in ["id", "name", "levels", "created_at"] {
         let id = numbered(50 + column.len() as u32);
         con.execute(
-            "INSERT INTO legacy.master_curves VALUES(?1,?1,?2,'2026-01-01')",
+            "INSERT INTO legacy.master_curves(id,name,levels,created_at) VALUES(?1,?1,?2,'2026-01-01')",
             [&id, &levels],
         )
         .unwrap();
@@ -101,7 +101,7 @@ fn curves_in_use_stay_behind_unless_they_are_the_same() {
     let (_root, state) = studio();
     let here = state
         .db
-        .add_master_curve("Here", &serde_json::from_str(&flat(-6.0)).unwrap())
+        .add_master_curve("Here", &serde_json::from_str(&flat(-6.0)).unwrap(), None)
         .unwrap();
     let id = here.id.to_string();
     attached(
@@ -128,7 +128,7 @@ fn a_missing_table_is_an_error() {
 fn an_imported_master_never_takes_another_curve_with_its_id() {
     let (_root, state) = studio();
     let levels: Curve = serde_json::from_str(&flat(-6.000_000_1)).unwrap();
-    let here = state.db.add_master_curve("Here", &levels).unwrap().id;
+    let here = state.db.add_master_curve("Here", &levels, None).unwrap().id;
     attached(&state, &[]);
     let add = |master: &str, levels: &str| {
         let options = format!(r#"{{"curve":{{"id":"{here}","levels":{levels}}},"tracks":false}}"#);
@@ -175,5 +175,36 @@ fn an_imported_master_never_takes_another_curve_with_its_id() {
             let error = state.db.resolve_curve(aiming_for(id)).unwrap_err();
             assert_eq!(error.to_string(), "master_curve_unknown");
         }
+    }
+}
+
+#[test]
+fn a_curve_brings_its_width_along_unless_it_is_damaged() {
+    let (_root, state) = studio();
+    let levels = flat(-6.0);
+    let widths = [
+        ("Wide", Value::Real(-4.5), Some(Some(-4.5))),
+        ("Old", Value::Null, Some(None)),
+        ("Far", Value::Real(500.0), None),
+        ("Endless", Value::Real(f64::INFINITY), None),
+        ("Text", Value::Text("wide".into()), None),
+        ("Bytes", Value::Blob(vec![1]), None),
+    ];
+    let id = |index: usize| format!("4d2b6e0a-0000-4000-8000-00000000020{index}");
+    attached(&state, &[]);
+    for (index, (name, side, _)) in widths.iter().enumerate() {
+        let sql = "INSERT INTO legacy.master_curves VALUES(?1,?2,?3,'2026-01-01',?4)";
+        let row = rusqlite::params![id(index), name, levels, side];
+        state.db.lock().execute(sql, row).unwrap();
+    }
+    assert_eq!(import(&state.db.lock()).unwrap(), 4);
+    for (index, (name, _, expected)) in widths.into_iter().enumerate() {
+        let options = aiming_for(Uuid::parse_str(&id(index)).unwrap());
+        let side = state.db.resolve_curve(options).ok();
+        assert_eq!(
+            side.map(|options| options.curve.unwrap().side),
+            expected,
+            "{name}"
+        );
     }
 }

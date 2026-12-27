@@ -4,7 +4,7 @@ use super::{
     *,
 };
 use crate::mastering::{
-    own_curves::measure::curve,
+    own_curves::measure::sound,
     profile::tone::BANDS,
     tests::{noise, tone, write, Studio, RATE},
     track_plan::Role,
@@ -22,6 +22,7 @@ fn towards(levels: Curve) -> Options {
         curve: Some(OwnCurve {
             id: Uuid::nil(),
             levels,
+            side: None,
         }),
         low_end: Amount(100),
         ..Options::default()
@@ -32,7 +33,7 @@ fn towards(levels: Curve) -> Options {
 fn reference(frames: &Block) -> Curve {
     let studio = Studio::new();
     write(&studio.source(), WaveFormat::Float32, RATE, 2, frames);
-    curve(&studio.source(), &studio.work).unwrap()
+    sound(&studio.source(), &studio.work).unwrap().levels
 }
 
 /// The master of `frames` with the control of the low end at 0 and at 100 %.

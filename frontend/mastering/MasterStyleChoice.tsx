@@ -29,7 +29,7 @@ export function MasterStyleChoice({ song, value, disabled, onChange, onCurves }:
   const options: { value: Choice; label: string }[] = [
     { value: AUTOMATIC, label: automatic },
     ...MASTER_STYLES.map(style => ({ value: style, label: t(`master_style_${style}`) })),
-    ...own.map(curve => ({ value: curve.id, label: t("master_curve_own", curve.name) })),
+    ...own.map(curve => ({ value: curve.id, label: t(curve.width ? "master_curve_own_width" : "master_curve_own", curve.name) })),
     ...(deleted ? [{ value: chosen, label: t("master_curve_deleted") }] : []),
   ];
   const choose = (choice: Choice) => onChange(choice === AUTOMATIC || isStyle(choice)

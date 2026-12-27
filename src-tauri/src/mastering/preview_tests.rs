@@ -216,7 +216,22 @@ fn a_low_end_towards_an_own_curve_sounds_in_the_preview_as_in_the_master() {
     assert_controlled_low_end_matches_master(Some(OwnCurve {
         id: uuid::Uuid::nil(),
         levels: Curve::from_fn(|_| Some(0.0)),
+        side: None,
     }));
+}
+
+#[test]
+fn the_width_of_a_reference_sounds_in_the_preview_as_in_the_master() {
+    let options = Options {
+        curve: Some(OwnCurve {
+            id: uuid::Uuid::nil(),
+            levels: Curve::from_fn(|_| Some(0.0)),
+            side: Some(-3.0),
+        }),
+        tracks: true,
+        ..Options::default()
+    };
+    assert_preview_matches_master(Role::Other, 0, 6, options);
 }
 
 #[test]
