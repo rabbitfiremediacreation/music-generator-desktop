@@ -5,21 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.1</title>
-      <sparkle:version>913</sparkle:version>
+      <sparkle:version>914</sparkle:version>
       <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-906</h2>
+      <description><![CDATA[<h2>Changes since develop-911</h2>
 <ul>
+<li>YuE2 unter Windows: Request-Datei vor dem Start der Engine schließen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/648">#648</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/637">#637 Windows: YuE2 3B bricht mit „[Request] ERROR: cannot read …yue2-request-*.json“ ab</a></li>
 <li>Linux: Spurentrennung nutzt die Bibliotheken des Systems statt des AppImage (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/649">#649</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/627">#627 Spurtrennung auf Linux: gebündelte OpenSSL 3.0.2 blockiert pip/SSL bei aktuellem Python 3.12</a></li>
-<li>Let users move tracks and Flash results to another folder (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/586">#586</a>)</li>
-<li>macOS: Update der audio.cpp-Engine anbieten, wenn sich ihr Paket ändert (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/644">#644</a>)</li>
-<li>Updater: Dev- und Daily-Builds unabhängig vom Branch finden (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/641">#641</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/564c383f2d5600f6d244beb3ef9cbb19df5d75eb...ab96a1f4285707724044c8fdca581c6e44d4b0ef">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-913/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="ZGo3CQYE8L86Eo9B08o728jwH9AN35ywh447kgSf+iItsMBX6DFOVsqYhZ+TFrHgfBN10RG5x6a5IeWNF1aACQ==" length="57556766" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/e611e4dac17806ddb4c3f302c100d8cebf4b94e0...501344a752bc8de85dbd461fc736a6af873550f1">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-914/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="pe2Bna+bOy13+p6sqgdctmGHpApvVuGJO+U4VipgcQw5KYQHpA0EgoF6UVUGLIh01Gya6z4dpK+2uXOBWEiFDg==" length="57568463" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: OH/nziMnpQ5heXp4jKH9VAlLEEWM9A3WRUToSoSd5h8+RONuCVmfLm8jpOVDZII3gszELkWK0Of3LSNLp6WbDA==
-length: 2206
+edSignature: TE0wDZD7mPrBIsTHnO3qc02J1AhE1xG0ba2qX2xFQ8vbp78kAIpdLs8f0gt7KIiS7jYwJCo6j3tUk4YUblb0Cg==
+length: 2061
 -->
