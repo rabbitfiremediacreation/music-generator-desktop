@@ -123,16 +123,21 @@ mod tests {
         stages::Step,
     };
     use serde_json::json;
+    use tempfile::TempDir;
 
     fn request() -> Request {
         serde_json::from_value(json!({"caption": "Warm jazz", "seed": 7})).unwrap()
     }
 
-    fn folder(name: &str) -> PathBuf {
-        let folder =
-            std::env::temp_dir().join(format!("flash-store-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&folder);
-        folder
+    /// A folder of its own for one test, removed when the guard is dropped, also after a panic.
+    /// Create it before the stores in it, so that it outlives them.
+    fn folder(name: &str) -> TempDir {
+        let prefix = format!("flash-store-{name}-");
+        tempfile::Builder::new().prefix(&prefix).tempdir().unwrap()
+    }
+
+    fn open(root: &TempDir) -> Store {
+        Store::open(root.path().to_path_buf()).unwrap()
     }
 
     /// The step between two test samples, small enough for the song to stay in range.
@@ -164,7 +169,8 @@ mod tests {
 
     #[test]
     fn a_song_is_paused_resumed_and_stopped_by_what_the_user_asks() {
-        let store = Store::open(folder("wish")).unwrap();
+        let root = folder("wish");
+        let store = open(&root);
         let session = store.create(request(), Setup::default()).unwrap();
         assert_eq!(session.ask(Wish::Pause).unwrap(), Status::Paused);
         assert_eq!(session.ask(Wish::Run).unwrap(), Status::Queued);
@@ -181,7 +187,8 @@ mod tests {
 
     #[test]
     fn audio_is_served_by_position_and_events_by_sequence() {
-        let store = Store::open(folder("audio")).unwrap();
+        let root = folder("audio");
+        let store = open(&root);
         let session = rendered(&store);
         let total = 1280 * SAMPLES_PER_FRAME;
         let bytes = session.pcm(10, 12).unwrap();
@@ -213,7 +220,8 @@ mod tests {
 
     #[test]
     fn progress_is_live_and_ends_with_its_audio_or_status() {
-        let store = Store::open(folder("progress")).unwrap();
+        let root = folder("progress");
+        let store = open(&root);
         let session = rendered(&store);
         assert!(session.events(0)["progress"].is_null());
         session.progress("dit", 3, 100);
@@ -234,12 +242,12 @@ mod tests {
     fn a_restart_pauses_what_was_running_and_keeps_its_audio() {
         let root = folder("restart");
         let id = {
-            let store = Store::open(root.clone()).unwrap();
+            let store = open(&root);
             let session = rendered(&store);
             session.set_status(Status::Running).unwrap();
             session.id.clone()
         };
-        let store = Store::open(root).unwrap();
+        let store = open(&root);
         let session = store.get(&id).unwrap();
         assert_eq!(session.status(), Status::Paused);
         let (record, timeline) = session.snapshot();
@@ -263,9 +271,13 @@ mod tests {
             dit_precision: DitPrecision::Bits4,
         };
         let id = {
-            let store = Store::open(root.clone()).unwrap();
+            let store = open(&root);
             let plain = store.create(request(), Setup::default()).unwrap();
-            let saved = root.join(VERSIONS).join(&plain.id).join("session.json");
+            let saved = root
+                .path()
+                .join(VERSIONS)
+                .join(&plain.id)
+                .join("session.json");
             let saved = std::fs::read_to_string(saved).unwrap();
             assert!(
                 !saved.contains("lora") && !saved.contains("dit_precision"),
@@ -274,7 +286,7 @@ mod tests {
             let song = store.create(request(), setup.clone()).unwrap();
             song.id.clone()
         };
-        let store = Store::open(root).unwrap();
+        let store = open(&root);
         assert!(store
             .recent()
             .iter()
@@ -290,7 +302,8 @@ mod tests {
 
     #[test]
     fn a_retake_keeps_the_song_up_to_an_even_frame_and_takes_a_new_seed() {
-        let store = Store::open(folder("retake")).unwrap();
+        let root = folder("retake");
+        let store = open(&root);
         let source = rendered(&store);
         assert!(
             store.retake(&source.id, 10.0, 9, None).is_err(),
@@ -322,7 +335,8 @@ mod tests {
 
     #[test]
     fn an_extension_changes_length_and_text_but_not_the_kept_audio() {
-        let store = Store::open(folder("extension")).unwrap();
+        let root = folder("extension");
+        let store = open(&root);
         let source = rendered(&store);
         source.planned(json!({"duration": 51.2})).unwrap();
         source.set_status(Status::Complete).unwrap();
@@ -360,14 +374,15 @@ mod tests {
 
     #[test]
     fn an_extension_is_refused_when_its_text_does_not_fit_beside_the_kept_description() {
-        let store = Store::open(folder("kept-description")).unwrap();
+        let root = folder("kept-description");
+        let store = open(&root);
         let source = rendered(&store);
         let (mut record, timeline) = source.snapshot();
         record.request.song.plan_caption = Some("p".repeat(1000));
         record.request.song.plan_caption_prompt = true;
         record.status = Status::Complete;
         let audio = source.pcm(0, usize::MAX).unwrap();
-        let directory = folder("kept-description-source");
+        let directory = root.path().join("source");
         let song = Session::create(directory, record, timeline, &audio).unwrap();
         let extension = |lyrics: usize| {
             Some(Extension {
@@ -387,14 +402,15 @@ mod tests {
             .fork("take".into(), 0, 50.0, 9, extension(3000))
             .unwrap();
         record.status = Status::Complete;
-        let directory = folder("kept-description-take");
+        let directory = root.path().join("take");
         let extended = Session::create(directory, record, timeline, &audio).unwrap();
         assert_eq!(refusal(&extended, 3500).as_deref(), Some(reason));
     }
 
     #[test]
     fn an_extension_does_not_pass_on_the_old_score() {
-        let store = Store::open(folder("old-score")).unwrap();
+        let root = folder("old-score");
+        let store = open(&root);
         let source = rendered(&store);
         let mut state = source.snapshot().0.state;
         state.score = Some("X:1\n".into());
