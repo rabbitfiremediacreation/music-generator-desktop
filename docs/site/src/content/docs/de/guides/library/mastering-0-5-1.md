@@ -20,9 +20,26 @@ Beim Mastern bekommt ein fertiger Song seinen letzten Schliff: Die App misst ihn
 7. Soll der Song lauter werden, wähle beim **Maximizer** ein Verfahren.
 8. Ist der Song für TikTok, schalte die **TikTok-Optimierung** ein.
 9. Wähle die **Lautheit**: die des Presets oder ein festes Ziel wie **Streaming**.
-10. Klicke auf **Mastern**.
+10. Spiel den Song ab und hör dir an, was die Regler bewirken. Mehr dazu unter [Live vorhören](#live-vorhören).
+11. Klicke auf **Mastern**.
 
 Das Mastering läuft in der [Warteschlange](../queue/). Du kannst das Fenster schließen und weiterarbeiten. Das Fenster zeigt den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent. Mit **Abbrechen** im Fenster oder in der Auftragsqueue stoppst du es. Ist es fertig, spielt der Song automatisch den Master. In der Songzeile steht dann **✓ Master** statt **Mastern**. Ein Klick darauf öffnet dasselbe Fenster.
+
+## Live vorhören
+
+Du hörst Änderungen, während der Song läuft, ohne ihn vorher zu mastern. **Live** ist beim Öffnen des Fensters eingeschaltet:
+
+1. Starte den Song im Player des Fensters. Oder klicke auf **Ausschnitt vorhören**, dann laufen die lautesten 20 Sekunden in Schleife.
+2. Ändere Preset, Stilrichtung oder Regler. Du hörst es sofort.
+3. Wechsle unter **Hörfassung** zwischen **Original** und **Master**. Der Song läuft an derselben Stelle weiter.
+4. Klicke auf **Lautheit angleichen**, wenn dich eine Fassung nur durch ihre Lautstärke überzeugt. Die App senkt dann die lautere beim Vorhören ab. Der Export ändert sich dadurch nicht.
+5. Gefällt es dir, klicke auf **Mastern** oder **Neu mastern**. Erst dann entsteht der Master.
+
+Die Anzeige **Master** zeigt rechts und links den Pegel, dazu die Lautheit im Moment (**LUFS-M**) und seit der letzten Änderung am Klang (**LUFS-I**).
+
+**Live ist eine Annäherung.** Tiefbass-Kontrolle und Spektralfilter rechnet die App dabei vereinfacht, und die endgültige Lautheit steht erst nach dem Mastern fest. Für einen genaueren Vergleich schalte **Live** aus und klicke auf **Ausschnitt vorhören**. Die App berechnet die Stelle dann mit denselben Schritten wie den Master, und beide Fassungen klingen gleich laut. Nur Lautheitsziel und Limiter kommen erst im Master dazu.
+
+Mit getrennten Spuren hörst du bis zur ersten Trennung die Stereosumme. Das Vorhören selbst trennt nichts.
 
 ## Welches Preset?
 
@@ -58,14 +75,14 @@ Mehr Bass bringen auch **Druckvoll** und **Warm** und, mit getrennten Spuren, de
 
 Gefällt dir die Klangbalance bestimmter Songs, berechnest du daraus eine eigene Zielkurve:
 
-1. Öffne im Fenster **Mastern** den Bereich **Eigene Kurven**.
+1. Klicke im Fenster **Mastern** neben **Stilrichtung** auf **+**. Das öffnet **Eigene Kurven**.
 2. Gib der Kurve einen Namen.
 3. Hake Songs aus der Bibliothek an oder wähle mit **Dateien hinzufügen …** Aufnahmen von deinem Rechner. Beides lässt sich mischen, bis zu 20 Songs.
 4. Klicke auf **Kurve berechnen**. **Berechnung abbrechen** stoppt die Messung.
 
 Die neue Kurve steht dann bei der **Stilrichtung** und ist gleich ausgewählt. Mehrere Songs zählen gleich viel, egal wie laut oder lang sie sind. Stilstärke und Grenzen gelten wie bei jeder Stilrichtung: Dein Song nähert sich der Kurve an, wird aber nicht verbogen.
 
-Gespeichert wird nur die Kurve auf deinem Gerät, nicht die Songs und nicht, woher sie stammen. Im selben Bereich kannst du Kurven umbenennen und löschen. Fertige und wartende Master behalten ihre Kurve auch danach. Für einen neuen Master mit einer gelöschten Kurve wählst du eine andere.
+Gespeichert wird nur die Kurve auf deinem Gerät, nicht die Songs und nicht, woher sie stammen. Im selben Fenster kannst du Kurven umbenennen und löschen. Fertige und wartende Master behalten ihre Kurve auch danach. Für einen neuen Master mit einer gelöschten Kurve wählst du eine andere.
 
 Möglich sind WAV, MP3, FLAC, M4A und Ogg Vorbis bis 250 MB und 30 Minuten. FLAC, M4A und Ogg gehen bis etwa 11 Minuten.
 
@@ -95,22 +112,17 @@ Die Spuren belegen etwa 85 MB pro Songminute. Die App behält sie nur für den z
 
 ### Mix anpassen
 
-Mit getrennten Spuren kannst du unter **Mix anpassen** Gesang, Schlagzeug, Bass und übrige Begleitung um bis zu 3 dB leiser oder lauter stellen. Bei Instrumentals fehlt der Regler für Gesang. Für größere Änderungen nimm den [Mixer](../../stems/mixer/).
+Unter **Mix anpassen** hat jede Spur einen eigenen Kanal: Gesang, Schlagzeug, Bass und übrige Begleitung. Bei Instrumentals fehlt der Gesang. Mit **Stereosumme** sind die Kanäle inaktiv.
 
-### Spuren bearbeiten
-
-Unter **Spuren bearbeiten** bekommt jede Spur einen Kompressor und einen EQ. Die App misst die Spuren und schlägt Werte passend zu Preset und Stilrichtung vor: Sehr dynamische Spuren werden etwas verdichtet, dumpfe oder dröhnende etwas entzerrt. Was schon passt, bleibt unverändert.
+- **Lautstärke:** Der Fader macht die Spur um bis zu 3 dB leiser oder lauter. Für größere Änderungen nimm den [Mixer](../../stems/mixer/).
+- **Kompression**, **Tiefen**, **Mitten** und **Höhen:** Die App misst die Spuren und schlägt Werte passend zu Preset und Stilrichtung vor. Sehr dynamische Spuren werden etwas verdichtet, dumpfe oder dröhnende etwas entzerrt. Was schon passt, bleibt unverändert.
+- **Details:** Hier findest du Schwelle, Attack, Release und die Frequenzen.
 
 Beim Schlagzeug stellst du außerdem **Anschlag** und **Ausklang** ein, jeweils um bis zu 4 dB lauter oder 6 dB leiser. Mehr Anschlag lässt Kick und Snare härter einsetzen, weniger macht sie weicher. Weniger Ausklang macht die Schläge kürzer und trockener, mehr lässt sie länger nachklingen. Das wirkt gleich, ob ein Schlag laut oder leise ist. Mit **Druckvoll** schlägt die App bei Schlagzeug, das wenig heraussticht, etwas mehr Anschlag und etwas weniger Ausklang vor, mit **Warm** bei sehr spitzem Schlagzeug das Gegenteil. Den ganzen Song formt die App mit diesen beiden Presets ebenfalls ein wenig, dafür gibt es keinen eigenen Regler.
 
-Vorschläge und Vorhören gibt es, sobald der Song getrennte Spuren hat. Gibt es schon ein fertiges Spurprojekt derselben Aufnahme, getrennt mit HTDemucs in vier Spuren, kannst du sofort feinjustieren und vorhören. Sonst mastere den Song zuerst einmal mit getrennten Spuren, der erste Master verwendet den Vorschlag. Danach kannst du feinjustieren:
-
-1. Öffne **Spuren bearbeiten**.
-2. Stell bei einer Spur **Kompression**, **Tiefen**, **Mitten** oder **Höhen** ein, beim Schlagzeug auch **Anschlag** und **Ausklang**. Unter **Details** findest du Schwelle, Attack, Release und die Frequenzen.
-3. Klicke auf **Ausschnitt vorhören** und wechsle zwischen **Original** und **Master**. Du hörst die lauteste Stelle, 20 Sekunden lang und gleich laut wie das Original. Der Player hält dafür an, die Lautstärke bleibt wie dort eingestellt.
-4. Klicke auf **Neu mastern**.
-
 **Vorschlag wiederherstellen** setzt eine Spur zurück. Der Master merkt sich deine Werte, beim nächsten Öffnen stehen sie wieder da.
+
+Vorschläge gibt es, sobald der Song getrennte Spuren hat. Ein fertiges Spurprojekt derselben Aufnahme reicht, wenn es mit HTDemucs in vier Spuren getrennt ist. Sonst mastere den Song zuerst einmal mit getrennten Spuren. Der erste Master verwendet die Vorschläge, danach kannst du feinjustieren.
 
 Die Regler sind bewusst begrenzt. In jeder getrennten Spur klingt ein wenig von den anderen Spuren mit, und kräftige Eingriffe würden das hörbar machen.
 
@@ -130,7 +142,7 @@ Der Maximizer macht den Master bis zu 3 dB lauter. Voreingestellt ist **Aus**, d
 | **Soft-Clip** | Rundet kurze Spitzen ab, statt alles darum herum abzusenken. Dabei kommen Obertöne hinzu. Mit dem Ziel **Laut** klingt das hörbar gesättigt, was als Stilmittel dienen kann |
 | **Mehrband** | Senkt nur den Bereich ab, der die Spitze verursacht, etwa die Kick |
 
-Lauter ist nicht automatisch besser. In der App klingen Original und Master gleich laut, den Lautheitsgewinn hörst du deshalb erst in der exportierten Datei.
+Lauter ist nicht automatisch besser. Beim fertigen Master klingen Original und Master in der App gleich laut. Den Lautheitsgewinn hörst du deshalb in der exportierten Datei und annähernd auch live, solange **Lautheit angleichen** aus ist.
 
 ## Lautheit
 
@@ -166,8 +178,11 @@ Auf Macs mit Apple-Chip und unter Windows x64 kannst du einen eigenen VST3-Effek
 
 1. Schalte unter **Einstellungen → Labs** die **VST3-Effekte im Mastering** ein und speichere.
 2. Klicke im Fenster **Mastern** beim **VST3-Effekt** auf **Nach Effekten suchen**. Die App durchsucht die üblichen Plug-in-Ordner und lädt dabei jedes VST3-Plug-in kurz.
-3. Wähle einen Effekt und klicke auf **Fenster öffnen**. Du hörst die lautesten 20 Sekunden in Schleife und stellst den Effekt ein.
-4. Schließe das Fenster und klicke auf **Mastern**.
+3. Wähle einen Effekt und klicke auf **Fenster öffnen**.
+4. Spiel den Song oder den Ausschnitt ab und stell den Effekt ein. Du hörst ihn live.
+5. Klicke auf **Mastern**.
+
+Hat der Song schon einen Effekt aus einem früheren Master, lädt die App ihn erst, wenn du auf **Live aktivieren** klickst. Steht dort **VST3 zu langsam · Bypass**, kommt das Plug-in beim Vorhören nicht hinterher und du hörst den Mix kurz ohne den Effekt.
 
 Der Effekt arbeitet nach der Klangformung und vor Lautheit und Limiter. Der Master ist damit immer stereo, und Nachklang über das Songende hinaus fällt weg. Fehlt das Plug-in später oder stürzt es ab, bricht das Mastering mit einer Meldung ab und der alte Master bleibt.
 
@@ -179,11 +194,11 @@ Plug-ins sind fremder Code und laufen ohne Sandbox in einem eigenen Prozess. Nut
 
 ## Mit dem Original vergleichen
 
-Unter **Hörfassung** wechselst du zwischen **Original** und **Master**, im Fenster oder in den Songdetails. Der Player spielt ohne Pause an derselben Stelle weiter.
+Ist der Master fertig, wechselst du in den Songdetails unter **Hörfassung** zwischen **Original** und **Master**. Der Player spielt ohne Pause an derselben Stelle weiter.
 
 In der App klingen beide gleich laut. So vergleichst du den Klang und nicht die Lautstärke.
 
-Die gewählte Fassung gilt auch für den [Export](../export/), das ZIP und den [Handy-Zugriff](../../settings/phone/), dort in voller Lautheit. Das betrifft auch **Ohne Umwandlung** im Downloadmenü. Möchtest du das unbearbeitete Original speichern, stell vorher die **Hörfassung** auf **Original**.
+Die gewählte Fassung gilt auch für den [Export](../export/), das ZIP und den [Handy-Zugriff](../../settings/phone/), dort in voller Lautheit. Das betrifft auch **Ohne Umwandlung** im Downloadmenü. Möchtest du das unbearbeitete Original speichern, stell vorher in den Songdetails die **Hörfassung** auf **Original**. Die Wahl im Fenster **Mastern** gilt nur fürs Vorhören und ändert den Export nicht.
 
 Spurtrennung, Remix, Verlängern und Audioanalyse arbeiten immer mit dem Original.
 
@@ -218,6 +233,6 @@ Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit ge
 
 Mit **Neu mastern** probierst du andere Einstellungen. Der neue Master ersetzt den alten, sobald er fertig ist. Brichst du ab oder geht etwas schief, bleibt der alte erhalten.
 
-**Master entfernen** löscht den Master. Der Song spielt dann wieder das Original.
+**Master entfernen** unten im Fenster löscht den Master. Der Song spielt dann wieder das Original.
 
 Hat ein Flash-Song mehrere [Qualitätsstufen](../../music/flash/#qualität-nachträglich-erhöhen), gehört ein Master immer nur zu einer davon. Wechselst du die Stufe, masterst du sie bei Bedarf eigens.

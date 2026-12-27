@@ -36,7 +36,7 @@ Beides steht im Menü **•••**. **Löschen** musst du mit einem zweiten Kli
 
 Auf Wunsch malt ein lokales Bildmodell Cover aus Titel und Beschreibung:
 
-1. Installiere das Bildmodell unter **Einstellungen → Modelle → Cover-Art** (rund 1 GB).
+1. Installiere das Bildmodell unter **Einstellungen → Modelle → Cover-Art** (rund 1 GB). Ab Version 0.5.1 steht es unter **Einstellungen → Modelle → Text & Bild**.
 2. Wähle am Song **••• → Cover-Art erzeugen** oder fülle in den Einstellungen alle fehlenden Cover auf einmal.
 3. Für neue Songs geht es automatisch, wenn du unter **Einstellungen → Generierung** die Option **Cover-Art erzeugen** einschaltest.
 

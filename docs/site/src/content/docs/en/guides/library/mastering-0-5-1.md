@@ -20,9 +20,26 @@ Mastering gives a finished song its final polish: the app measures it and adjust
 7. If you want the song to be louder, choose a method for the **Maximizer**.
 8. If the song is for TikTok, turn on the **TikTok optimization**.
 9. Choose the **Loudness**: that of the preset or a fixed target such as **Streaming**.
-10. Click **Master**.
+10. Play the song and listen to what the controls do. See [Listen live](#listen-live).
+11. Click **Master**.
 
 Mastering runs in the [queue](../queue/). You can close the window and carry on working. The window shows the current step and, while the master is being rendered, the progress in percent. Stop it with **Cancel** in the window or in the queue. Once it is done, the song plays the master automatically. The song row then shows **✓ Master** instead of **Master**. Clicking it opens the same window.
+
+## Listen live
+
+You hear changes while the song plays, without mastering it first. **Live** is on when you open the window:
+
+1. Start the song in the player of the window. Or click **Preview passage** to loop the loudest 20 seconds.
+2. Change the preset, style or controls. You hear it right away.
+3. Under **Listening version**, switch between **Original** and **Master**. The song carries on from the same position.
+4. Click **Match loudness** if one version only wins you over by being louder. The app then turns the louder one down while you listen. The export does not change.
+5. If you like it, click **Master** or **Master again**. Only then is the master made.
+
+The **Master** meter shows the level on the left and right, plus the loudness at the moment (**LUFS-M**) and since the last change to the sound (**LUFS-I**).
+
+**Live is an approximation.** The app simplifies low-end control and spectral filter for it, and the final loudness is only known after mastering. For a closer comparison, turn **Live** off and click **Preview passage**. The app then renders the passage with the same steps as the master, and both versions play equally loud. Only the loudness target and limiter are added later, in the master.
+
+With separated tracks, you hear the stereo mix until the song has been separated for the first time. Listening does not separate anything.
 
 ## Which preset?
 
@@ -58,14 +75,14 @@ Every style has its own target curve for the tonal balance: roughly how much bas
 
 If you like the tonal balance of certain songs, compute your own target curve from them:
 
-1. Open **Own curves** in the **Master** window.
+1. In the **Master** window, click **+** next to **Style**. This opens **Own curves**.
 2. Give the curve a name.
 3. Tick songs from the library or choose recordings from your computer with **Add files …**. You can mix both, up to 20 songs.
 4. Click **Compute curve**. **Stop computing** ends the measurement.
 
 The new curve then appears under **Style** and is already selected. Several songs count the same, however loud or long they are. Style strength and limits apply as with every style: your song moves towards the curve but is not bent out of shape.
 
-Only the curve is stored on your device, not the songs and not where they came from. You can rename and delete curves in the same section. Finished and waiting masters keep their curve even then. For a new master with a deleted curve, choose another one.
+Only the curve is stored on your device, not the songs and not where they came from. You can rename and delete curves in the same window. Finished and waiting masters keep their curve even then. For a new master with a deleted curve, choose another one.
 
 WAV, MP3, FLAC, M4A and Ogg Vorbis work, up to 250 MB and 30 minutes. FLAC, M4A and Ogg go up to about 11 minutes.
 
@@ -95,22 +112,17 @@ The tracks take up about 85 MB per minute of music. The app only keeps them for 
 
 ### Adjust mix
 
-With separated tracks, **Adjust mix** lets you turn vocals, drums, bass and other accompaniment down or up by as much as 3 dB. Instrumentals have no slider for vocals. For bigger changes, use the [mixer](../../stems/mixer/).
+Under **Adjust mix**, every track has a channel of its own: vocals, drums, bass and other accompaniment. Instrumentals have no vocals channel. With **Stereo mix**, the channels are inactive.
 
-### Treat tracks
-
-Under **Treat tracks**, every track gets a compressor and an EQ. The app measures the tracks and proposes values that suit the preset and style: very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
+- **Volume:** The fader turns the track down or up by as much as 3 dB. For bigger changes, use the [mixer](../../stems/mixer/).
+- **Compression**, **Lows**, **Mids** and **Highs:** The app measures the tracks and proposes values that suit the preset and style. Very dynamic tracks are evened out a little, dull or booming ones get a little EQ. Whatever already fits stays as it is.
+- **Details:** This holds threshold, attack, release and the frequencies.
 
 For the drums you also set **Hit attack** and **Hit sustain**, each up to 4 dB louder or 6 dB quieter. More attack makes kick and snare strike harder, less makes them softer. Less sustain makes the hits shorter and drier, more lets them ring longer. This works the same for loud and quiet hits. With **Punchy**, the app proposes a little more attack and a little less sustain for drums that hardly stand out, with **Warm** the opposite for very spiky drums. With these two presets the app also shapes the whole song a little, without a control of its own.
 
-Proposals and preview are available once the song has separated tracks. If a finished stem project of the same recording already exists, separated with HTDemucs into four tracks, you can fine-tune and preview right away. Otherwise master the song with separated tracks once first; the first master uses the proposal. Then you can fine-tune:
-
-1. Open **Treat tracks**.
-2. Set **Compression**, **Lows**, **Mids** or **Highs** for a track, and for the drums also **Hit attack** and **Hit sustain**. **Details** holds threshold, attack, release and the frequencies.
-3. Click **Preview passage** and switch between **Original** and **Master**. You hear the loudest 20 seconds, as loud as the original. The player pauses meanwhile, and the volume stays as set there.
-4. Click **Master again**.
-
 **Restore proposal** resets a track. The master remembers your values, so they are there the next time you open the window.
+
+Proposals are available once the song has separated tracks. A finished stem project of the same recording is enough if it was separated with HTDemucs into four tracks. Otherwise master the song with separated tracks once first. The first master uses the proposals, and then you can fine-tune.
 
 The controls are limited on purpose. Every separated track carries a little of the other tracks, and strong changes would make that audible.
 
@@ -130,7 +142,7 @@ The maximizer makes the master up to 3 dB louder. The default is **Off**, which 
 | **Soft clip** | Rounds off short peaks instead of lowering everything around them. This adds overtones. With the **Loud** target it audibly saturates, which can serve as a stylistic effect |
 | **Multiband** | Lowers only the range that causes the peak, such as the kick |
 
-Louder is not automatically better. In the app, original and master play equally loud, so you only hear the gain in loudness in the exported file.
+Louder is not automatically better. With a finished master, original and master play equally loud in the app. You therefore hear the gain in loudness in the exported file and, approximately, live while **Match loudness** is off.
 
 ## Loudness
 
@@ -166,8 +178,11 @@ On Macs with Apple silicon and on Windows x64, you can add one of your own VST3 
 
 1. Under **Settings → Labs**, turn on **VST3 effects in mastering** and save.
 2. In the **Master** window, click **Search for effects** under **VST3 effect**. The app searches the usual plug-in folders and briefly loads every VST3 plug-in.
-3. Choose an effect and click **Open window**. You hear the loudest 20 seconds in a loop and adjust the effect.
-4. Close the window and click **Master**.
+3. Choose an effect and click **Open window**.
+4. Play the song or the passage and adjust the effect. You hear it live.
+5. Click **Master**.
+
+If the song already has an effect from an earlier master, the app only loads it when you click **Enable live**. If you see **VST3 late · Bypassed**, the plug-in cannot keep up while you listen, and you briefly hear the mix without the effect.
 
 The effect works after the tone shaping and before loudness and limiter. The master is then always stereo, and any tail beyond the end of the song is cut off. If the plug-in is missing later or crashes, mastering stops with a message and the old master stays.
 
@@ -179,11 +194,11 @@ Plug-ins are third-party code and run in a process of their own, without a sandb
 
 ## Compare with the original
 
-Under **Listening version** you switch between **Original** and **Master**, in the window or in the song details. The player carries on from the same position without a pause.
+Once the master is done, you switch between **Original** and **Master** under **Listening version** in the song details. The player carries on from the same position without a pause.
 
 In the app, both play equally loud. This way you compare the sound and not the volume.
 
-The version you choose is also used for the [export](../export/), the ZIP and [phone access](../../settings/phone/), at full loudness. This includes **Without conversion** in the download menu. To save the untouched original, set the **Listening version** to **Original** first.
+The version you choose is also used for the [export](../export/), the ZIP and [phone access](../../settings/phone/), at full loudness. This includes **Without conversion** in the download menu. To save the untouched original, first set the **Listening version** to **Original** in the song details. The choice in the **Master** window is only for listening and does not change the export.
 
 Stem separation, remix, extending and audio analysis always work with the original.
 
@@ -218,6 +233,6 @@ It helps to name the preset and what the master is based on, for example: *Maste
 
 Use **Master again** to try other settings. The new master replaces the old one as soon as it is done. If you cancel or something goes wrong, the old one stays.
 
-**Remove master** deletes the master. The song then plays the original again.
+**Remove master** at the bottom of the window deletes the master. The song then plays the original again.
 
 If a Flash song has several [quality levels](../../music/flash/#raise-the-quality-later), a master belongs to only one of them. When you switch levels, you master the other one separately if you need to.

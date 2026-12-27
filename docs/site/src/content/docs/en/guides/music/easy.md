@@ -17,7 +17,12 @@ On a new installation, **Get started** in the setup assistant opens Easy right a
 2. **Prompt and style:** Describe what the song is about and how it should sound.
 3. **Length:** Set how long the song will be.
 4. **Vocals:** Leave them on, or turn them off for an instrumental. With ACE-Step you can leave the **Lyrics** empty, and the model writes them in the language of the app. Other models need your own lyrics, and the form tells you so.
-5. Click **Generate**. Each click makes one song.
+5. **Versions:** Set how many takes you want, up to 10. Each one sounds different.
+6. Click **Generate**.
+
+If you are short of ideas, roll the prompt and style with the dice at the two fields, or pick something under **Style suggestions**. Models for sound effects have no dice for the prompt.
+
+For the next song, click the note icon **New Song…** next to **Music Generator** in the title bar. It clears the form right away, and your finished songs stay.
 
 All other values follow the recommendation for the model and computer. The app continues a cancelled download later.
 

@@ -17,7 +17,12 @@ Bei einer neuen Installation öffnet **Los geht’s** im Einrichtungsassistenten
 2. **Prompt und Stil:** Beschreibe, worum es geht und wie es klingen soll.
 3. **Länge:** Stell ein, wie lang der Song wird.
 4. **Gesang:** Lass ihn an oder schalte ihn für ein Instrumental aus. Den **Songtext** kannst du bei ACE-Step leer lassen, dann schreibt ihn das Modell in der Sprache der App. Andere Modelle brauchen einen eigenen Text, das Formular sagt es dir.
-5. Klicke auf **Generieren**. Pro Klick entsteht ein Song.
+5. **Versionen:** Stell ein, wie viele Fassungen entstehen sollen, bis zu 10. Jede klingt anders.
+6. Klicke auf **Generieren**.
+
+Fehlt dir eine Idee, würfle Prompt und Stil über die Würfel an den beiden Feldern oder wähle unter **Stilvorschläge** etwas aus. Bei Modellen für Soundeffekte gibt es keinen Würfel für den Prompt.
+
+Für den nächsten Song klicke auf das Notensymbol **Neuer Song…** neben **Music Generator** in der Titelleiste. Es leert das Formular sofort, deine fertigen Songs bleiben.
 
 Alle übrigen Werte folgen der Empfehlung für Modell und Rechner. Einen abgebrochenen Download setzt die App später fort.
 
