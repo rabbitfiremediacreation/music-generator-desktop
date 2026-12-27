@@ -1,3 +1,6 @@
+#[path = "support/yue2.rs"]
+mod yue2;
+
 use fs2::FileExt;
 use music_generator::{
     engine::{native::WavJob, process},
@@ -78,6 +81,9 @@ fn main() {
     if let Some(code) = process::supervise() {
         std::process::exit(code);
     }
+    if let Some(code) = yue2::stand_in() {
+        std::process::exit(code);
+    }
     let mut args = std::env::args_os().skip(1);
     let mode = args.next();
     if mode.as_deref() == Some(std::ffi::OsStr::new("--lock-fixture")) {
@@ -101,7 +107,10 @@ fn main() {
         .enable_all()
         .build()
         .unwrap()
-        .block_on(verify_wav_job());
+        .block_on(async {
+            verify_wav_job().await;
+            yue2::verify_requests().await;
+        });
 }
 
 async fn verify_wav_job() {
