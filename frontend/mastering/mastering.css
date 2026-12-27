@@ -108,7 +108,8 @@
 .master-percent-row { display: grid; grid-template-columns: minmax(0, 130px) minmax(48px, 1fr) 54px; align-items: center; gap: 8px; font-size: 12px; }
 fieldset.master-percent > .master-percent-row { grid-template-columns: minmax(0, 1fr) 54px; }
 .master-percent output { text-align: end; font-variant-numeric: tabular-nums; }
-.master-advanced > .master-percent { max-width: 480px; margin-top: 18px; }
+.master-advanced > :is(.master-percent, .master-transients) { max-width: 480px; margin-top: 18px; }
+.master-transients { display: grid; gap: 8px; }
 .master-tiktok { display: grid; gap: 6px; align-content: start; }
 .master-tiktok legend .ui-switch-row { width: auto; }
 .master-tiktok legend .ui-switch-label { display: none; }
@@ -174,9 +175,9 @@ fieldset.master-percent > .master-percent-row { grid-template-columns: minmax(0,
 }
 .master-track-knobs .mixer-control-caption { font-size: 9px; letter-spacing: 0; overflow-wrap: anywhere; }
 .master-track-knobs .mixer-dial:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
-.master-track label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; font-size: 12px; overflow-wrap: anywhere; }
-.master-track label > input { grid-column: 1 / -1; grid-row: 2; min-width: 0; width: 100%; }
-.master-track output { text-align: end; font-variant-numeric: tabular-nums; }
+:is(.master-track, .master-transients) label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; font-size: 12px; overflow-wrap: anywhere; }
+:is(.master-track, .master-transients) label > input { grid-column: 1 / -1; grid-row: 2; min-width: 0; width: 100%; }
+:is(.master-track, .master-transients) output { text-align: end; font-variant-numeric: tabular-nums; }
 .master-track details { display: grid; gap: 6px; }
 .master-track details > summary { cursor: pointer; font-size: 12px; }
 .master-track > button { justify-self: start; }

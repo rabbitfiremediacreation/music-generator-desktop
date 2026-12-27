@@ -7,10 +7,12 @@ use super::{
 use crate::signal::biquad::amplitude;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use std::collections::VecDeque;
+use std::{collections::VecDeque, ops::Add};
 
 #[cfg(test)]
 mod listening;
+#[cfg(test)]
+mod parity;
 #[cfg(test)]
 mod tests;
 
@@ -65,6 +67,17 @@ impl Transients {
 
     pub(super) fn valid(&self) -> bool {
         within(self.attack, Self::LIMITS) && within(self.sustain, Self::LIMITS)
+    }
+}
+
+impl Add for Transients {
+    type Output = Self;
+
+    fn add(self, other: Self) -> Self {
+        Self {
+            attack: self.attack + other.attack,
+            sustain: self.sustain + other.sustain,
+        }
     }
 }
 

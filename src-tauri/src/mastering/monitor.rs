@@ -162,7 +162,7 @@ fn plan(profile: &Profile, options: Options) -> Plan {
         } else {
             1.0
         },
-        impact: target.impact.propose(profile),
+        impact: plan::hits(profile, options),
         exciter: exciter::gain(profile, options.exciter),
         gain,
         ceiling,

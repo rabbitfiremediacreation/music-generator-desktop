@@ -1,4 +1,5 @@
 import { previewAudio } from "./browser-preview-audio";
+import { NEUTRAL_TRANSIENTS } from "./mastering/limits";
 import type { MasterPlan, Recordings } from "./mastering/live/types";
 import type { MasterOptions, MasterTrack } from "./mastering/types";
 
@@ -42,11 +43,11 @@ export function previewPlan(options: MasterOptions): MasterPlan {
     rock: [1, 1, 2, 0], hip_hop: [3, -.5, 0, -.5], acoustic: [-1, 1.5, .5, 1],
   }[style ?? "electronic"];
   balance.forEach((value, i) => { balance[i] = value + curve[i] * (style_amount ?? 50) / 100; });
-  const punchy = preset === "punchy";
+  const punchy = preset === "punchy", hits = options.transients ?? NEUTRAL_TRANSIENTS;
   const presetGain = (punchy ? 5.5 : 3) + (maximizer === "off" ? 0 : 3);
   return {
     balance, width: 1.5, threshold: punchy ? -34 : -31, ratio: punchy ? 2.5 : preset === "balanced" ? 1.8 : 1.5,
-    impact: { attack: punchy ? 1.5 : preset === "warm" ? -1 : 0, sustain: 0 },
+    impact: { attack: (punchy ? 1.5 : preset === "warm" ? -1 : 0) + hits.attack, sustain: hits.sustain },
     exciter: (options.exciter ?? 0) / 10,
     gain: { preset: presetGain, streaming: 4, apple: 2, loud: 9 }[loudness], ceiling: loudness === "loud" ? -2.2 : -1.2,
   };

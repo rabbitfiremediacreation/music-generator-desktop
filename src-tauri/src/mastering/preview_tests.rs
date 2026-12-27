@@ -307,6 +307,29 @@ fn an_exciter_sounds_in_the_preview_as_in_the_master() {
     }
 }
 
+#[test]
+fn shaped_hits_of_the_song_sound_in_the_preview_as_in_the_master() {
+    let shaped = Options {
+        transients: Transients {
+            attack: 4.0,
+            sustain: -6.0,
+        },
+        ..as_wide_as_a_reference()
+    };
+    let with_everything = Options {
+        preset: Preset::Punchy,
+        exciter: Some(Amount(50)),
+        dynamic_eq: DynamicEq {
+            song: against_hiss(),
+            ..DynamicEq::OFF
+        },
+        ..shaped
+    };
+    for options in [shaped, with_everything] {
+        assert_preview_matches_master(Role::Drums, 2, 6, options);
+    }
+}
+
 /// Here the spectral filter follows the exciter, which must not move its frames.
 #[test]
 fn an_exciter_on_the_stereo_mix_sounds_in_the_preview_as_in_the_master() {

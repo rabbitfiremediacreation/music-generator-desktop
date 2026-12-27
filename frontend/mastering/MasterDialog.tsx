@@ -19,6 +19,7 @@ import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterStyleChoice } from "./MasterStyleChoice";
 import { MasterTikTok } from "./MasterTikTok";
+import { MasterTransients } from "./MasterTransients";
 import { MasterTracks } from "./MasterTracks";
 import { MasterTreatment } from "./MasterTreatment";
 import { MasterDynamicEq } from "./dynamic-eq/MasterDynamicEq";
@@ -110,11 +111,12 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
               onChange={loudness => setOptions({ ...options, loudness })} />
           </div>
         </div>
-        <MasterAdvanced active={!!chosen.dynamic_eq || !!chosen.exciter}>
+        <MasterAdvanced active={!!chosen.dynamic_eq || !!chosen.exciter || !!chosen.transients}>
           <MasterDynamicEq song={song} value={options.dynamic_eq} tracks={options.tracks} disabled={locked}
             onChange={dynamic_eq => setOptions(options => ({ ...options, dynamic_eq }))} />
           <MasterPercent card label={t("master_exciter")} hint={t("master_exciter_hint")} value={options.exciter ?? 0} disabled={locked}
             onChange={exciter => setOptions({ ...options, exciter: exciter || undefined })} />
+          <MasterTransients value={options.transients} disabled={locked} onChange={transients => setOptions({ ...options, transients })} />
         </MasterAdvanced>
       </div>
       <MasterOutputMeter song={song} preview={previewOutput} />
