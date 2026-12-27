@@ -2,6 +2,7 @@
 use super::{
     audio::Block,
     curve::Curve,
+    dynamic_eq::{DynamicEq, DynamicEqBand, DynamicEqBands},
     memo::measured,
     preview,
     render::{run, shaping},
@@ -110,6 +111,28 @@ fn a_preview_sounds_like_the_same_passage_of_the_master() {
     let options = Options {
         spectral: Spectral::Strong,
         tracks: true,
+        ..Options::default()
+    };
+    assert_preview_matches_master(Role::Vocals, 0, 6, options);
+}
+
+#[test]
+fn a_dynamic_equalizer_sounds_in_the_preview_as_in_the_master() {
+    let hiss = DynamicEqBand {
+        frequency: 3_000.0,
+        q: 1.0,
+        threshold: -30.0,
+        reduction: 6.0,
+    };
+    let bands: DynamicEqBands = [hiss].into_iter().collect();
+    let options = Options {
+        spectral: Spectral::Off,
+        tracks: true,
+        dynamic_eq: DynamicEq {
+            song: bands,
+            vocals: bands,
+            ..DynamicEq::OFF
+        },
         ..Options::default()
     };
     assert_preview_matches_master(Role::Vocals, 0, 6, options);

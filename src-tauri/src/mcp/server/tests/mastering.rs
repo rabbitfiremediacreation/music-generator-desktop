@@ -135,6 +135,24 @@ async fn without_tracks_a_proposal_names_only_the_style() {
 }
 
 #[tokio::test]
+async fn bands_of_the_dynamic_equalizer_reach_the_master_and_wrong_ones_are_refused() {
+    let (_root, server) = studio();
+    let master = |band: Value| {
+        let args = json!({"id": SONG, "tracks": false, "dynamic_eq": {"song": [band]}});
+        call(&server, "master_song", args)
+    };
+    let band = json!({"frequency": 3000.0, "q": 1.0, "threshold": -6.0, "reduction": 3.0});
+    for (name, value) in [("frequency", 60.0), ("q", 9.0), ("reduction", 7.0)] {
+        let mut wrong = band.clone();
+        wrong[name] = json!(value);
+        assert!(master(wrong).await.is_err(), "{name}");
+    }
+    let queued = master(band.clone()).await.unwrap();
+    let options = &queued["master"]["options"];
+    assert_eq!(options["dynamic_eq"]["song"], json!([band]));
+}
+
+#[tokio::test]
 async fn a_proposal_can_be_cancelled_and_reports_what_went_wrong() {
     let (_root, server) = separated();
     let accepted = call(&server, "propose_master", json!({"id": SONG}))
