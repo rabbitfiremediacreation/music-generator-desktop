@@ -18,7 +18,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (
 vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
 
 const GIB = 1024 ** 3, ENGINE_BYTES = GIB;
-const windows = { ...catalogFixture.hardware, platform: "windows", gpu: "NVIDIA GeForce RTX 4070", cpu_only: false, cuda: { minimum_compute_capability: "7.5", architecture_supported: true } };
+const windows = { ...catalogFixture.hardware, platform: "windows", gpu: "NVIDIA GeForce RTX 4070", nvidia_card: true, cpu_only: false, cuda: { minimum_compute_capability: "7.5", architecture_supported: true } };
 const status = (state: CudaStatus["state"], details: string | null = null): CudaStatus => ({ state, download_bytes: 384 * 1024 ** 2, details });
 const steps = ["install_engine_package", "install_cuda_runtime", "use_models"];
 
@@ -164,7 +164,7 @@ it.each([
 it.each([
   ["macOS", { platform: "macos" }],
   ["Linux", { platform: "linux" }],
-  ["another card", { gpu: "AMD Radeon RX 7800" }],
+  ["another card", { gpu: "AMD Radeon RX 7800", nvidia_card: false }],
   ["an unsupported architecture", { cuda: { minimum_compute_capability: "7.5", architecture_supported: false } }],
 ])("neither checks nor offers CUDA on %s", async (_, hardware) => {
   modelInstalled(true);

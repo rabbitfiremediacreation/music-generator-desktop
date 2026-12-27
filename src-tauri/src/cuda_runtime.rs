@@ -131,7 +131,7 @@ pub fn inspect(root: &Path, resources: &Path) -> Status {
         return Status::new("unsupported_build", None);
     }
     let hw = crate::hardware::inspect();
-    if !hw.gpu.to_ascii_lowercase().contains("nvidia") {
+    if !hw.nvidia_card {
         return Status::new("not_applicable", None);
     }
     if hw

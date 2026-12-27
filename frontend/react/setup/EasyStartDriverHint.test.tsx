@@ -15,10 +15,12 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (
 
 const MISSING = /keinen NVIDIA-Treiber gefunden/, START_FAILED = /Treiber ist installiert, aber CUDA startet nicht/;
 const withoutDriver: Bootstrap["hardware"] = {
-  ...setupFixture.hardware, platform: "windows", gpu: "NVIDIA GeForce RTX 4060", cpu_only: false, nvidia: null,
+  ...setupFixture.hardware, platform: "windows", gpu: "NVIDIA GeForce RTX 4060", nvidia_card: true, cpu_only: false, nvidia: null,
   cuda: { minimum_compute_capability: "7.5", architecture_supported: null },
 };
 const withDriver: Bootstrap["hardware"] = { ...withoutDriver, nvidia: { compute_capability: "8.9", driver_version: "571.96" } };
+/** Without a driver, the usable card gives the name. */
+const besideIntel: Bootstrap["hardware"] = { ...withoutDriver, gpu: "Intel(R) UHD Graphics 770" };
 const cuda = (state: CudaStatus["state"]): CudaStatus => ({ state, details: null, download_bytes: 402682743 });
 /** What the backend reports on a fresh installation, before ACE-Step is installed. */
 const freshPolicy: Partial<GenerationPolicy> = { backend: "unknown", detected_backend: "unknown", available: false };
@@ -58,6 +60,7 @@ const calls = (name: string) => mocks.invoke.mock.calls.filter(([command]) => co
 
 it.each([
   ["driver_missing", withoutDriver, MISSING, "NVIDIA-Treiber herunterladen"],
+  ["driver_missing", besideIntel, MISSING, "NVIDIA-Treiber herunterladen"],
   ["driver_missing", withDriver, START_FAILED, "NVIDIA-Treiberseite öffnen"],
   ["driver_error", withDriver, START_FAILED, "NVIDIA-Treiberseite öffnen"],
 ] as const)("shows the hint for %s and still starts Easy", async (state, hardware, text, button) => {
@@ -78,8 +81,11 @@ it.each(["ready", "runtime_missing", "check_failed", "unsupported_gpu", "unsuppo
   expect(start()).toBeEnabled();
 });
 
-it("does not check CUDA on a Mac", async () => {
-  const { ready } = mount(setupFixture.hardware);
+it.each([
+  ["on a Mac", setupFixture.hardware],
+  ["without an NVIDIA card", { ...besideIntel, nvidia_card: false }],
+])("does not check CUDA %s", async (_name, hardware) => {
+  const { ready } = mount(hardware);
   await waitFor(() => expect(ready).toHaveBeenCalledOnce());
   expect(calls("cuda_status")).toBe(0);
   expectNoHint();

@@ -5,8 +5,8 @@ import type { Bootstrap } from "../../types";
 type Hardware = Bootstrap["hardware"];
 
 /** Whether CUDA is an option on this computer at all. Every CUDA check and download in the interface depends on it. */
-export function supportsCuda({ platform, gpu, cuda }: Hardware): boolean {
-  return platform === "windows" && gpu.toLowerCase().includes("nvidia") && cuda?.architecture_supported !== false;
+export function supportsCuda({ platform, nvidia_card, cuda }: Hardware): boolean {
+  return platform === "windows" && nvidia_card === true && cuda?.architecture_supported !== false;
 }
 
 export const cudaStatusKey = ["cuda", "status"] as const;

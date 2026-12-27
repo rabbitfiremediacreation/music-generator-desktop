@@ -40,6 +40,11 @@ fn capability(value: &str) -> Option<(u16, u16)> {
     Some((major.parse().ok()?, minor.parse().ok()?))
 }
 
+/// Whether NVIDIA's PCI vendor ID is among the Windows device IDs of the graphics cards.
+pub(super) fn lists_nvidia(device_ids: &str) -> bool {
+    device_ids.to_ascii_uppercase().contains("VEN_10DE")
+}
+
 /// Optional NVIDIA columns must never discard a valid adapter name or VRAM reading.
 pub(super) fn adapter(text: &str) -> Option<super::Adapter> {
     let lines: Vec<_> = text
