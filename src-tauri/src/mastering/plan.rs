@@ -22,10 +22,10 @@ use crate::{
 const DENSE: f64 = 10.0;
 
 /// The stages that bring the whole song closer to the target curve of its style and the sound of
-/// its preset. The low end is evened out first and the dynamic equalizer follows, both on the song as
-/// it was measured. The hits are shaped
-/// last, only the optimization for TikTok comes between them and the limiter. A song too quiet to
-/// measure gets nothing but that optimization. They hear the song from frame `start` on.
+/// its preset. The low end is evened out first and the dynamic equalizer follows, both on the song
+/// as it was measured. The hits are shaped last, only the optimization for TikTok comes between them
+/// and the limiter. A song too quiet to measure gets nothing but that optimization. They hear the
+/// song from frame `start` on.
 pub(super) fn stages(
     profile: &Profile,
     options: Options,
