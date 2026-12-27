@@ -47,6 +47,6 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D w
 
 ## 5. After the merge
 
-- The merge starts a Dev build, or waits for the running one. If that build fails because of your change, fix it right away or propose a revert: until then nobody gets new Dev builds.
+- The merge cancels the running Dev build and starts a new one with everything since the last published build. Only rerun the newest run: rerunning an older one cancels the newer. If the build fails because of your change, fix it right away or propose a revert: until then nobody gets new Dev builds.
 - If the current Stable needs the fix too, port it with the [hotfix](../hotfix/SKILL.md) skill.
 - Clean up as described in [AGENTS.md](../../../AGENTS.md).

@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { appcastXml, macUpdateRelease } from "./macos-updater.mjs";
 import { collectChanges, mergeReleaseNotes, parseCommits, previousRelease, renderNotes } from "./release-notes.mjs";
 
@@ -91,4 +96,53 @@ test("refreshes the generated Stable notes without duplicating or replacing hand
   assert(edited.includes("## Updated notes"));
   assert(edited.endsWith("Manual follow-up.\n"));
   assert(!edited.includes("No source changes"));
+});
+
+/** Generates the notes of a Develop build in a new repository; `history` creates its commits and tags. */
+async function generateDevelopNotes(t, { run, releases, history }) {
+  const directory = await mkdtemp(path.join(tmpdir(), "release-notes-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args],
+    { cwd: directory, encoding: "utf8" }).trim();
+  git("init", "--quiet");
+  history({ git, merge: number => git("commit", "--quiet", "--allow-empty", "-m", `Merge pull request #${number} from owner/topic`) });
+
+  await writeFile(path.join(directory, "releases.json"), JSON.stringify([releases]));
+  await writeFile(path.join(directory, "gh"), `#!/bin/sh
+case "$1 $2" in
+  "api --paginate") cat releases.json ;;
+  "pr view") echo "{\\"title\\":\\"Change $3\\",\\"body\\":\\"\\",\\"state\\":\\"MERGED\\",\\"closingIssuesReferences\\":[]}" ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o755 });
+  execFileSync(process.execPath, [fileURLToPath(new URL("./release-notes.mjs", import.meta.url)), "generate", "notes"], {
+    cwd: directory,
+    env: {
+      ...process.env,
+      PATH: `${directory}${path.delimiter}${process.env.PATH}`,
+      GITHUB_REPOSITORY: repository,
+      GITHUB_SHA: git("rev-parse", "HEAD"),
+      GITHUB_RUN_NUMBER: String(run),
+      UPDATE_STREAM: "develop",
+      RELEASE_TAG: "",
+    },
+  });
+  return readFile(path.join(directory, "notes", "release-notes.md"), "utf8");
+}
+
+test("the next Develop build also lists the merges of a cancelled one", { skip: process.platform === "win32" }, async t => {
+  const notes = await generateDevelopNotes(t, {
+    run: 12,
+    releases: [release("develop-11", true, true), release("develop-10", true)],
+    history({ git, merge }) {
+      merge(1);
+      git("tag", "develop-10");
+      merge(2);
+      merge(3);
+    },
+  });
+  assert.match(notes, /Changes since develop-10/);
+  assert.match(notes, /Change 2/);
+  assert.match(notes, /Change 3/);
+  assert.doesNotMatch(notes, /Change 1\b/);
 });
