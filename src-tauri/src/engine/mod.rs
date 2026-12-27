@@ -184,7 +184,7 @@ async fn start_one(
         args.extend(switches.iter().cloned());
         let observation = BackendLog::capture(log);
         device::log_start(log, cpu, &switches)?;
-        let mut process = OwnedProcess::spawn(binary, &args, cpu, log)?;
+        let mut process = OwnedProcess::spawn(binary, &args, log)?;
         let url = format!("http://127.0.0.1:{port}");
         while tokio::time::Instant::now() < deadline {
             if cancel.is_cancelled() {

@@ -69,18 +69,13 @@ pub struct OwnedProcess {
 }
 
 impl OwnedProcess {
-    pub fn spawn(engine: &Path, args: &[String], cpu: bool, log: &Path) -> Result<Self> {
+    pub fn spawn(engine: &Path, args: &[String], log: &Path) -> Result<Self> {
         let models = args
             .iter()
             .position(|arg| arg == "--models" || arg == "--model")
             .and_then(|index| args.get(index + 1))
             .map(Path::new);
-        let environment = if cpu {
-            vec![("GGML_BACKEND", "CPU".to_owned())]
-        } else {
-            Vec::new()
-        };
-        Self::spawn_with_model_folder(engine, args, &environment, log, models)
+        Self::spawn_with_model_folder(engine, args, &[], log, models)
     }
 
     pub fn spawn_with_model_folder(

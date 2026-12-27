@@ -6,6 +6,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Stays below the ten seconds the fixture spends on its shader compilation, and leaves macOS time
+/// to check a newly built app and libraries when they first start.
+const SHADER_COMPILATION_LIMIT: Duration = Duration::from_secs(8);
+
 fn runtime(root: &Path) {
     // Native ABI fixture: registration represents expensive cold shader compilation.
     let source = root.join("runtime.c");
@@ -42,21 +46,39 @@ fn runtime(root: &Path) {
     }
 }
 
+/// The model-free device probe with Metal left as the host provides it.
+fn probe(root: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_music-generator"));
+    command
+        .arg("--synthesis-backend-probe")
+        .arg(root)
+        .env_remove("GGML_METAL_DEVICES");
+    command
+}
+
+/// Run a probe that must succeed and return the backend it reports.
+fn backend(command: &mut Command) -> String {
+    let output = command.output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
 #[test]
 fn automatic_macos_probe_does_not_wait_for_cold_shader_compilation() {
     let root = tempfile::tempdir().unwrap();
     runtime(root.path());
-    let mut child = Command::new(env!("CARGO_BIN_EXE_music-generator"))
-        .args(["--synthesis-backend-probe", root.path().to_str().unwrap()])
-        .env_remove("GGML_BACKEND")
-        .env_remove("GGML_METAL_DEVICES")
+    let mut child = probe(root.path())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .spawn()
         .unwrap();
     let started = Instant::now();
     while child.try_wait().unwrap().is_none() {
-        if started.elapsed() > Duration::from_secs(3) {
+        if started.elapsed() > SHADER_COMPILATION_LIMIT {
             child.kill().unwrap();
             child.wait().unwrap();
             panic!("Model-free device detection waited for shader compilation");
@@ -78,34 +100,24 @@ fn automatic_macos_probe_does_not_wait_for_cold_shader_compilation() {
 }
 
 #[test]
-fn explicit_cpu_and_disabled_metal_do_not_use_the_available_gpu() {
+fn only_the_cpu_flag_or_disabled_metal_avoid_the_available_gpu() {
     let root = tempfile::tempdir().unwrap();
     runtime(root.path());
-    for flag in [true, false] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_music-generator"));
-        command.args(["--synthesis-backend-probe", root.path().to_str().unwrap()]);
-        if flag {
-            command.arg("--cpu").env_remove("GGML_BACKEND");
-        } else {
-            command.env("GGML_BACKEND", "CPU");
-        }
-        let output = command.output().unwrap();
-        assert!(output.status.success());
-        assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), "\"cpu\"");
-    }
-    let output = Command::new(env!("CARGO_BIN_EXE_music-generator"))
-        .args(["--synthesis-backend-probe", root.path().to_str().unwrap()])
-        .env_remove("GGML_BACKEND")
-        .env("GGML_METAL_DEVICES", "0")
-        .output()
-        .unwrap();
-    assert!(output.status.success());
+    assert_eq!(backend(probe(root.path()).arg("--cpu")), "cpu");
+    let automatic = backend(&mut probe(root.path()));
+    assert_eq!(
+        backend(probe(root.path()).env("GGML_BACKEND", "CPU")),
+        automatic
+    );
     let expected = if cfg!(target_arch = "x86_64") {
-        "\"cpu\""
+        "cpu"
     } else {
-        "\"unknown\""
+        "unknown"
     };
-    assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), expected);
+    assert_eq!(
+        backend(probe(root.path()).env("GGML_METAL_DEVICES", "0")),
+        expected
+    );
 }
 
 #[test]
@@ -116,12 +128,7 @@ fn missing_metal_runtime_does_not_claim_gpu_availability() {
     let root = tempfile::tempdir().unwrap();
     runtime(root.path());
     std::fs::remove_file(root.path().join("libggml-metal.so")).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_music-generator"))
-        .args(["--synthesis-backend-probe", root.path().to_str().unwrap()])
-        .env_remove("GGML_BACKEND")
-        .env_remove("GGML_METAL_DEVICES")
-        .output()
-        .unwrap();
+    let output = probe(root.path()).output().unwrap();
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
 }
@@ -130,30 +137,15 @@ fn missing_metal_runtime_does_not_claim_gpu_availability() {
 fn detailed_probe_reports_the_actual_backend_kind_without_changing_legacy_output() {
     let root = tempfile::tempdir().unwrap();
     runtime(root.path());
-    let output = Command::new(env!("CARGO_BIN_EXE_music-generator"))
-        .args([
-            "--synthesis-backend-probe",
-            root.path().to_str().unwrap(),
-            "--cpu",
-            "--details",
-        ])
-        .env_remove("GGML_BACKEND")
+    let output = probe(root.path())
+        .args(["--cpu", "--details"])
         .output()
         .unwrap();
     assert!(output.status.success());
     let details: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(details["backend"], "cpu");
     assert_eq!(details["kind"], "cpu");
-    let output = Command::new(env!("CARGO_BIN_EXE_music-generator"))
-        .args([
-            "--synthesis-backend-probe",
-            root.path().to_str().unwrap(),
-            "--details",
-        ])
-        .env_remove("GGML_BACKEND")
-        .env_remove("GGML_METAL_DEVICES")
-        .output()
-        .unwrap();
+    let output = probe(root.path()).arg("--details").output().unwrap();
     assert!(output.status.success());
     let details: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     match details["backend"].as_str().unwrap() {

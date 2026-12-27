@@ -174,8 +174,8 @@ async fn convert_audio(
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
     }
-    let mut process = OwnedProcess::spawn(&codec, &args, false, &root.join("logs/export.log"))
-        .map_err(|error| {
+    let mut process =
+        OwnedProcess::spawn(&codec, &args, &root.join("logs/export.log")).map_err(|error| {
             tracing::warn!("Audio converter launch failed: {error}");
             message(error_key)
         })?;
