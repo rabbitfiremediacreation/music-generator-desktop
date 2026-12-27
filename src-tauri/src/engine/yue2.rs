@@ -204,7 +204,7 @@ pub async fn generate(
                 .await?;
             if let Some(abc) = std::str::from_utf8(&abc)
                 .ok()
-                .and_then(score::instrumental_score)
+                .and_then(score::planned_instrumental_score)
             {
                 request.options.abc = Some(abc);
                 lm_seed = planning_seed;
