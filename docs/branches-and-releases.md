@@ -44,14 +44,26 @@ gitGraph
 
 ## Was die CI prüft
 
-| Auslöser | Umfang | Ergebnis |
+Die Schnelltests laufen immer zuerst auf Linux. Danach laufen Rust-Tests samt Clippy und der Paketbau gleichzeitig auf eigenen Rechnern.
+
+| Auslöser | Rust-Tests und Clippy | Pakete |
 | --- | --- | --- |
-| PR gegen `develop` oder einen anderen Branch | Schnelltests, Rust-Tests und Clippy auf Linux | keine Pakete |
-| PR gegen `main` | alle Plattformen | Testpakete |
-| Push auf `develop` | alle Plattformen | Dev-Build |
-| täglich um 03:23 UTC | alle Plattformen, Stand von `develop` | Daily-Build |
-| veröffentlichtes GitHub-Release | alle Plattformen und Linux CUDA | Stable |
-| **Desktop bundles** von Hand | macOS und Windows | Testpakete |
+| PR gegen `develop` oder einen anderen Branch | Linux | keine |
+| PR gegen `main` | Linux, Windows, macOS | alle Plattformen, zum Testen |
+| Push auf `develop` | Linux, Windows | alle Plattformen, als Dev-Build |
+| täglich um 03:23 UTC, Stand von `develop` | Linux, Windows, macOS | alle Plattformen, als Daily-Build |
+| veröffentlichtes GitHub-Release | Linux, Windows, macOS | alle Plattformen und Linux CUDA, als Stable |
+| **Desktop bundles** von Hand | Linux, Windows | Linux und Windows, zum Testen |
+| **Desktop bundles** von Hand mit `macos` | Linux, Windows, macOS | alle Plattformen, zum Testen |
+
+Ein Release erscheint nur vollständig, wenn alle Tests und Pakete grün sind. Den täglichen Lauf startet GitHub nur auf dem Default-Branch.
+
+macOS-Rechner sind knapp. Deshalb baut und prüft ein Push auf `develop` dort nur das Paket, und Dev- und Daily-Builds erscheinen in zwei Schritten:
+
+1. Windows und Linux erscheinen, sobald die Tests des Laufs und ihre Pakete grün sind.
+2. Das signierte Mac-Paket kommt in dasselbe Release, sobald es fertig ist. Erst danach bietet Sparkle den Build auf Macs an.
+
+Fehlt das Mac-Paket, bleiben Macs beim letzten vollständigen Build. Der nächste Push holt es nach, auch wenn er nur Doku ändert. Die Versionshinweise auf dem Mac enthalten dann auch die Änderungen der Builds dazwischen. Der Lauf ohne Mac-Paket bleibt rot, obwohl Windows und Linux erschienen sind.
 
 `merge-gate` ist für beide Branches die einzige Pflichtprüfung. Es wartet nur auf das, was der Auslöser braucht. Reine Doku-Änderungen bauen nichts.
 
@@ -60,11 +72,13 @@ Auf `develop` läuft höchstens ein Dev-Build. Ein neuer Merge bricht ihn ab und
 - Bei Merges in kurzen Abständen erscheint kein Dev-Build, bis `develop` lange genug ruht. Der Daily-Build ist davon nicht betroffen.
 - Nur den neuesten Lauf neu starten. Ein älterer würde den neueren abbrechen.
 
-Fehler, die nur auf macOS oder Windows auftreten, zeigt damit erst der Dev-Build. Wer plattformabhängigen Code ändert, startet die Pakete vor dem Merge von Hand:
+Fehler, die nur auf Windows auftreten, zeigt damit erst der Dev-Build, fehlgeschlagene Tests auf macOS erst der Daily-Build. Wer plattformabhängigen Code ändert, startet Tests und Pakete vor dem Merge von Hand:
 
 ```sh
 gh workflow run desktop.yml --ref BRANCH
 ```
+
+`-f macos=true` nimmt macOS dazu. Das ist nur für Änderungen gedacht, die wirklich einen Mac brauchen, etwa an Code hinter `cfg(target_os = "macos")`, an den MLX-Engines oder am Mac-Paket. Alle anderen Merges nach `develop` warten nie auf einen Mac-Job.
 
 ## Abläufe
 

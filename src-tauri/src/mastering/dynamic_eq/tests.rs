@@ -1,11 +1,11 @@
-//! Synthetic signals through the dynamic equalizer and its proposals.
-use super::{proposal::propose, DynamicEq, DynamicEqBand, DynamicEqBands};
+//! Synthetic signals through the dynamic equalizer.
+use super::{DynamicEq, DynamicEqBand, DynamicEqBands};
 use crate::{
     mastering::{
         audio::Block,
         chain::Chain,
         render::shaping,
-        tests::{music, noise, read, separate, tone, write, Studio, RATE},
+        tests::{noise, read, separate, tone, write, Studio, RATE},
         track_plan::Role,
         track_tests::{neutral, only},
         tracks, Amount, Options, Preset, Spectral,
@@ -195,6 +195,20 @@ fn values_beyond_the_limits_and_a_fourth_band_are_refused() {
     assert!(serde_json::from_value::<DynamicEqBands>(list(4)).is_err());
 }
 
+/// A steady chord and hiss. For half a second in every four, one tone sticks out.
+fn burst(frequency: f64, seconds: f64) -> Block {
+    let mut seed = 5;
+    (0..(seconds * f64::from(RATE)) as usize)
+        .map(|frame| {
+            let time = frame as f64 / f64::from(RATE);
+            let sine = |hz: f64| (TAU * hz * time).sin();
+            let loud = if time % 4.0 > 3.5 { 0.3 } else { 0.01 };
+            let chord = 0.1 * (sine(220.0) + sine(330.0) + sine(660.0));
+            [chord + loud * sine(frequency) + 0.02 * noise(&mut seed); 2]
+        })
+        .collect()
+}
+
 /// The song before loudness and limiter.
 fn shaped(options: Options, tracks: Option<Role>, sound: &Block) -> Block {
     let studio = Studio::new();
@@ -255,87 +269,4 @@ fn bands_reach_the_song_or_exactly_one_track() {
         ..DynamicEq::OFF
     };
     assert!((level(drums, Some(Role::Vocals)) - off).abs() < 1e-9);
-}
-
-/// A steady chord and hiss. For half a second in every four, one tone sticks out.
-fn burst(frequency: f64, seconds: f64) -> Block {
-    let mut seed = 5;
-    (0..(seconds * f64::from(RATE)) as usize)
-        .map(|frame| {
-            let time = frame as f64 / f64::from(RATE);
-            let sine = |hz: f64| (TAU * hz * time).sin();
-            let loud = if time % 4.0 > 3.5 { 0.3 } else { 0.01 };
-            let chord = 0.1 * (sine(220.0) + sine(330.0) + sine(660.0));
-            [chord + loud * sine(frequency) + 0.02 * noise(&mut seed); 2]
-        })
-        .collect()
-}
-
-fn proposed(sound: &Block) -> Vec<DynamicEqBand> {
-    let studio = Studio::new();
-    write(&studio.source(), WaveFormat::Float32, RATE, 2, sound);
-    propose(&studio.source(), &studio.work).unwrap().into()
-}
-
-#[test]
-fn a_tone_that_sticks_out_now_and_then_gets_a_band_that_spares_the_rest() {
-    let sound = burst(3_000.0, 16.0);
-    let [band] = proposed(&sound)[..] else {
-        panic!("one band");
-    };
-    assert!((2_500.0..=3_150.0).contains(&band.frequency), "{band:?}");
-    assert!(band.reduction >= 3.0, "{band:?}");
-    let options = Options {
-        spectral: Spectral::Off,
-        low_end: Amount::OFF,
-        ..Options::default()
-    };
-    let on = Options {
-        dynamic_eq: DynamicEq {
-            song: bands(&[band]),
-            ..DynamicEq::OFF
-        },
-        ..options
-    };
-    let [before, after] = [options, on].map(|options| shaped(options, None, &sound));
-    let change = |from: f64, to: f64| {
-        let part = (from * f64::from(RATE)) as usize..(to * f64::from(RATE)) as usize;
-        let level = |song: &Block| tone(&song[part.clone()].to_vec(), 3_000.0, RATE);
-        level(&after) - level(&before)
-    };
-    assert!(change(7.7, 7.95) < -2.0, "{}", change(7.7, 7.95));
-    assert!(change(5.0, 7.0).abs() < 0.05, "{}", change(5.0, 7.0));
-}
-
-#[test]
-fn steady_music_and_a_chorus_that_raises_everything_propose_nothing() {
-    let steady = music(16.0, RATE, 0.3, 0.3);
-    let chorus = (steady.iter().enumerate())
-        .map(|(frame, pair)| {
-            let loud = frame > steady.len() / 2;
-            pair.map(|sample| if loud { sample * 2.0 } else { sample })
-        })
-        .collect();
-    let silence = vec![[0.0; 2]; 16 * RATE as usize];
-    for sound in [&steady, &chorus, &silence, &burst(3_000.0, 3.0)] {
-        assert_eq!(proposed(sound), []);
-    }
-}
-
-#[test]
-fn booming_and_harsh_ranges_are_proposed_but_sibilants_and_the_low_end_are_not() {
-    let near = |frequency: f64| {
-        let found = proposed(&burst(frequency, 16.0));
-        found
-            .iter()
-            .any(|band| (band.frequency / frequency).log2().abs() < 0.4)
-    };
-    for (frequency, expected) in [
-        (180.0, true),
-        (3_500.0, true),
-        (50.0, false),
-        (8_000.0, false),
-    ] {
-        assert_eq!(near(frequency), expected, "{frequency}");
-    }
 }

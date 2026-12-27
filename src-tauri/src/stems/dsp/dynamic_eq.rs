@@ -114,9 +114,9 @@ impl DynamicBand {
         }
     }
 
-    /// The band-pass signal of the next frame. The stereo-linked peak envelope follows it.
-    pub fn listen(&mut self, pair: [f64; 2]) -> [f64; 2] {
-        let mut band = pair;
+    /// Attenuate only the band-pass signal using a stereo-linked peak envelope.
+    pub fn process(&mut self, pair: &mut [f64; 2], wet: f64) {
+        let mut band = *pair;
         self.filter.process(&mut band);
         let level = band[0].abs().max(band[1].abs());
         let speed = if level > self.envelope {
@@ -125,17 +125,6 @@ impl DynamicBand {
             self.release
         };
         self.envelope += (level - self.envelope) * speed;
-        band
-    }
-
-    /// The level that the threshold is compared with.
-    pub fn envelope(&self) -> f64 {
-        self.envelope
-    }
-
-    /// Attenuate only the band-pass signal while its envelope lies above the threshold.
-    pub fn process(&mut self, pair: &mut [f64; 2], wet: f64) {
-        let band = self.listen(*pair);
         if self.envelope <= self.threshold || wet == 0.0 {
             return;
         }

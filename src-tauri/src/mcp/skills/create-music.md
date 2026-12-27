@@ -103,10 +103,6 @@ To adjust compressor, equalizer or drum hits of single tracks, start from the pr
 3. Otherwise change only what the user asked for and pass the whole `treatment` to `master_song` with
    `tracks: true` and the same preset, style or curve and `style_amount`.
 
-The result also holds `dynamic_eq`, bands for ranges that only now and then get too loud. Pass it to
-`master_song` when the user complains about a harsh voice or booming notes in single passages. Empty
-lists mean that the app found nothing.
-
 `list_master_curves` lists target curves computed from songs, `create_master_curve` computes one,
 `rename_master_curve` renames it and `delete_master_curve` deletes it after the user agreed. Pass
 one to `master_song` as `curve: {"id":"CURVE_ID"}`, without `style`.

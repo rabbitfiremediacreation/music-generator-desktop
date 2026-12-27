@@ -162,10 +162,10 @@ Artefakte der Trennung heben sich so weitgehend auf, und alles oberhalb des Tren
 
 Vorhandene Spuren prüft die App vorher vollständig auf Format, Länge und Lesbarkeit. Was nicht passt, trennt sie neu. Spuren aus einem Projekt übernimmt sie als feste Verknüpfung oder Kopie, das Projekt darf also jederzeit verschwinden.
 
-Nur der dritte Fall braucht die GPU. Die App lädt kein Modell ungefragt.
+Nur der dritte Fall braucht die GPU, die Trenn-Engine und das Modell. Die App lädt kein Modell ungefragt.
 
-- **Vor dem Start:** Fehlt die Trenn-Engine oder das Modell, lehnt die App einen Master mit getrennten Spuren ab. Mit der Stereosumme geht es weiterhin.
-- **Während des Auftrags:** Scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg, „Mix anpassen“ wirkt dann nicht.
+- **Vor dem Start:** Fehlt die Trenn-Engine oder das Modell, sucht die App mit denselben Prüfungen wie der Auftrag nach vorhandenen Spuren (`song_tracks::exist`). Gibt es keine vollständigen zur aktuellen Datei, ist die Auswahl im Dialog gesperrt, und das Backend lehnt einen Master mit getrennten Spuren ab. Mit der Stereosumme geht es weiterhin.
+- **Während des Auftrags:** Scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg und in `result.fallback` den Grund, etwa wenn die Spuren in der Warteschlange verschwunden sind und die Trenn-Engine fehlt. „Mix anpassen“ wirkt dann nicht. Lässt sich nicht neu trennen, bleiben die aufbewahrten Spuren eines anderen Songs liegen.
 
 **Speicherplatz:** Die Rohspuren liegen in `stems/masters/<Master-ID>` und belegen etwa 85 MB pro Songminute. Verknüpfte Spuren eines Projekts belegen keinen zusätzlichen Platz, halten ihn nach dem Löschen des Projekts aber belegt. Die App behält die Spuren nur für den zuletzt so gemasterten Song. Sie verschwinden, sobald ein anderer Song mit getrennten Spuren gemastert wird, der Master entfernt oder der Song gelöscht wird. Spurprojekte des Stem-Mixers gehören nicht dazu.
 
@@ -258,12 +258,12 @@ Der De-Esser greift also vor allem bei deutlichen Zischlauten ein, ganz ohne Wir
 
 **Verfahren:** Die Stufe nutzt das dynamische Band des Stem-Mixers (`stems/dsp/dynamic_eq.rs`). Ein Bandpass hört den Bereich, 65 % des Überschusses über der Schwelle zieht die Stufe vom Signal ab, mit 8 ms Attack und 100 ms Release. Beide Kanäle teilen einen Detektor, das Stereobild bleibt also stehen. Die Stufe hat keine Verzögerung und lässt das Signal unter der Schwelle bitgleich. Bei einem stehenden Ton pendelt sich der Detektor etwa 1 dB unter dessen Spitze ein.
 
-**Vorschlag** (`dynamic_eq/proposal.rs`): **Vorschlagen** misst je 50 ms, wie weit ein Bereich über dem übrigen Signal liegt, und vergleicht das mit dem Median des Songs. Ein Band gibt es erst, wenn der Bereich in mindestens 1 % der Zeit mehr als 3 dB über sein übliches Verhältnis steigt und dabei mindestens 3 dB lauter wird als sonst. Ein Refrain, der alles gleichmäßig anhebt, löst deshalb nichts aus. Die App schlägt höchstens ein Band zwischen 160 und 500 Hz und eines zwischen 2 und 4 kHz vor, mit Güte 1 und 2 bis 4 dB Absenkung. Mit getrennten Spuren gilt der Vorschlag für Gesang und Begleitung, sonst für den Song. Er ersetzt dort vorhandene Bänder, damit Song und Spur nicht dasselbe doppelt senken. Schlagzeug und Bass bleiben Handarbeit. Der Vorschlag erscheint in den Reglern. Ohne einen Klick auf **Vorschlagen** und **Mastern** verwendet ihn die App nie.
+Einen automatischen Vorschlag gibt es nicht: Im Versuch mit drei Songs senkte er scharfen Gesang im Mittel um höchstens 0,4 dB, ein Band von Hand um bis zu 2,4 dB.
 
 **Abgrenzung:** Die Stufen teilen sich die Arbeit so:
 
 - Der [Spektralfilter](#spektralfilter) vergleicht einen Ton mit seinen Nachbarfrequenzen. Der dynamische EQ vergleicht einen Bereich mit seinem eigenen üblichen Pegel über die Zeit. Er läuft davor, der Filter sieht also schon das abgesenkte Signal.
-- Zischlaute über 4,5 kHz gehören dem De-Esser. Der Vorschlag reicht deshalb nur bis 4 kHz.
+- Zischlaute über 4,5 kHz gehören dem De-Esser auf der Gesangsspur. Ein Band darüber auf dem Gesang senkt sie zusätzlich.
 - Unter 100 Hz arbeitet nur die Kontrolle des [Tiefbasses](#tiefbass).
 - [Transienten](#transienten) und [Maximizer](#maximizer) ändern Anschläge und Spitzen des ganzen Signals, nicht einzelne Bereiche.
 
@@ -549,15 +549,7 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages 
   strong_passages_for_listening deesser_on_real_vocals
 ```
 
-Zum [dynamischen EQ](#dynamischer-eq) prüft `dynamic_eq/tests.rs` mit synthetischen Signalen, dass ein Band nur über seiner Schwelle und höchstens bis zu seiner Grenze senkt, keine Frequenz anhebt, andere Bereiche und das Stereobild lässt, nur den Song oder genau eine Spur trifft und dass Optionen ohne ihn unverändert laden. Dazu kommen die Fälle, in denen der Vorschlag Bänder setzt oder nichts findet. `dynamic_eq/parity.rs` und `frontend/mastering/live/dynamic-eq.test.ts` rechnen dasselbe Signal in Master und Live-Vorschau und vergleichen beide auf 10⁻⁷ mit denselben Sollwerten aus einer unabhängigen Rechnung. `masters_with_a_dynamic_equalizer` schreibt je Song den Master ohne ihn (`A`), mit dem Vorschlag (`B`) und mit einem deutlichen Band wie von Hand (`C`: 3 kHz, 6 dB, mindestens 20 % der Zeit aktiv), alle gleich laut:
-
-```sh
-MUSIC_MASTER_SONGS_QA=/path/to/songs MUSIC_MASTER_SONGS_OUT=/path/to/masters \
-  cargo test --manifest-path src-tauri/Cargo.toml --lib \
-  masters_with_a_dynamic_equalizer -- --ignored --nocapture
-```
-
-`masters_with_a_dynamic_equalizer_on_tracks` schreibt dieselben drei Fassungen als ganze Master mit getrennten Spuren aus `MUSIC_MASTER_TRACKS_QA` nach `MUSIC_MASTER_TRACKS_OUT`, ohne die Lautheit anzugleichen. `B` setzt den Vorschlag auf Gesang und Begleitung, `C` das deutliche Band auf den Gesang. Dazu gibt der Test aus, wie oft die Bänder wirken und wie stark sie andere Spuren verändern, verglichen mit „Mix anpassen“ mit +3 dB.
+Zum [dynamischen EQ](#dynamischer-eq) prüft `dynamic_eq/tests.rs` mit synthetischen Signalen, dass ein Band nur über seiner Schwelle und höchstens bis zu seiner Grenze senkt, keine Frequenz anhebt, andere Bereiche und das Stereobild lässt, nur den Song oder genau eine Spur trifft und dass Optionen ohne ihn unverändert laden. `dynamic_eq/parity.rs` und `frontend/mastering/live/dynamic-eq.test.ts` rechnen dasselbe Signal in Master und Live-Vorschau und vergleichen beide auf 10⁻⁷ mit denselben Sollwerten aus einer unabhängigen Rechnung.
 
 Zum [Tiefbass](#tiefbass) prüft `low_end/tests.rs` mit synthetischen Signalen stehende, schwankende und passende Töne, Kick mit Bass, gehaltene Töne unter Schlägen von 60 bis 180 BPM, lautere Abschnitte von zwei bis acht Sekunden, karge Stellen, die ersten 100 ms nach einem lauten Ton, Verzerrung, Stille, Abtastraten, Grenzen, Reglerstufen, Ausrichtung und Spitzen. `low_end/own_curve.rs` prüft eigene Kurven für Summe und Bassspur: Ein Song mit gleichmäßigem Bass bleibt mit sich selbst als Kurve bitgleich, die Lage der Schläge ändert Tiefbass und Entzerrung kaum, weniger Bass in der Kurve senkt mehr, fehlende Bänder senken nichts. `low_end/baseline.rs` vergleicht Master mit 0 % mit festen Werten aus dem Stand vor dieser Stufe. `low_end_of_real_songs` gibt die Werte der Tabelle aus und schreibt mit `MUSIC_MASTER_TRACKS_OUT` ganze Master mit 0 % (`B`), 50 % (`C`) und 100 % (`D`). Die vier Spuren sind dafür optional, ebenso `song.txt` mit Stil, Prompt und Caption, je eine Zeile.
 

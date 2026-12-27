@@ -4,7 +4,7 @@ import type { AudioPermissionPrompt } from "./audio-permission";
 import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterPlan, Recordings } from "./mastering/live/types";
 import type { MasterTrack } from "./mastering/types";
-import type { CurveProgress, MasterCurve, MasterDynamicEq, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
+import type { CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
 import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -109,8 +109,8 @@ export const backend = {
   /** The proposal per separated track, null while the song has no separated tracks. */
   proposeMaster: (id: string, { preset, style, curve, style_amount }: MasterOptions) =>
     command<MasterTreatment | null>("propose_master", { id, preset, style: style ?? null, curve: curve ?? null, styleAmount: style_amount ?? null }),
-  /** Bands of the dynamic EQ for ranges that now and then get too loud, for the tracks where they exist. */
-  proposeMasterDynamicEq: (id: string, tracks: boolean) => command<MasterDynamicEq>("propose_master_dynamic_eq", { id, tracks }),
+  /** Whether the song can be mastered with separated tracks without a separation model. */
+  hasMasterTracks: (id: string) => command<boolean>("has_master_tracks", { id }),
   /** The style the app detects from the style, prompt and caption of the song. */
   masterStyle: (id: string) => command<MasterStyle>("master_style", { id }),
   masterCurves: () => command<MasterCurve[]>("master_curves"),

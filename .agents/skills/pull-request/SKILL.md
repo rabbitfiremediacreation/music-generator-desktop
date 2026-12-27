@@ -39,7 +39,7 @@ Use this skill when asked to create or update a pull request in this repository,
 
 ## Link downloadable packages after the build
 
-Pull requests against `main` build packages automatically. Those against `develop` do not: start `gh workflow run desktop.yml --ref BRANCH` when reviewers need packages to test, which builds macOS arm64 and Windows x64, and use that run below. Otherwise leave the section out.
+Pull requests against `main` build packages automatically. Those against `develop` do not: start `gh workflow run desktop.yml --ref BRANCH` when reviewers need packages to test, which builds Windows x64 and Linux Vulkan, and use that run below. Add `-f macos=true` only when the change itself needs a Mac, since macOS runners are scarce. Otherwise leave the section out.
 
 After the GitHub build jobs finish, update the PR description with a **Test builds** section containing the source commit, workflow-run link and one direct download link for each available platform package artifact.
 

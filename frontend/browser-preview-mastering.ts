@@ -1,6 +1,6 @@
 import { previewAudio } from "./browser-preview-audio";
 import type { MasterPlan, Recordings } from "./mastering/live/types";
-import type { MasterDynamicEq, MasterOptions, MasterTrack } from "./mastering/types";
+import type { MasterOptions, MasterTrack } from "./mastering/types";
 
 /** Split the existing test recording by attack and beat. The four demo stems sum to the
  * original samples. They exercise the same faders and processing as real separated WAVs. */
@@ -49,9 +49,4 @@ export function previewPlan(options: MasterOptions): MasterPlan {
     impact: { attack: punchy ? 1.5 : preset === "warm" ? -1 : 0, sustain: 0 },
     gain: { preset: presetGain, streaming: 4, apple: 2, loud: 9 }[loudness], ceiling: loudness === "loud" ? -2.2 : -1.2,
   };
-}
-
-/** One harsh range, on the vocals where they exist. */
-export function previewDynamicEq(tracks: boolean): MasterDynamicEq {
-  return { [tracks ? "vocals" : "song"]: [{ frequency: 2500, q: 1, threshold: -4.5, reduction: 3 }] };
 }

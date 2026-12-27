@@ -98,6 +98,8 @@ export interface MasterResult {
   treatment?: MasterTreatment | null;
   /** The name of the VST 3 effect it went through. */
   effect?: string;
+  /** Why it fell back to the stereo mix. */
+  fallback?: string;
 }
 
 /** The latest mastering run of the active song version and its last finished result. */

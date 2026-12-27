@@ -3,7 +3,6 @@ import { useRef, useState } from "react";
 import { backend } from "../backend";
 import { invalidateLibrary } from "../react/data";
 import { useI18n } from "../react/i18n";
-import { useStemCatalog } from "../react/stems/data";
 import { Dialog, ErrorState } from "../react/ui";
 import { songLabel } from "../song-result";
 import type { Song } from "../types";
@@ -29,10 +28,9 @@ import { useLiveInsert } from "./effect/useLiveInsert";
 import { useMasterEffect } from "./effect/useMasterEffect";
 import { isInstrumental, isMastering } from "./song";
 import { useCurveMeasurement } from "./useCurveMeasurement";
+import { useSeparable } from "./useSeparable";
 import { defaultMasterOptions, MASTER_LOUDNESS, MASTER_MAXIMIZERS, MASTER_PRESETS, MASTER_SPECTRA, type MasterLoudness } from "./types";
 import "./mastering.css";
-
-const SEPARATION_MODEL = "htdemucs";
 
 /** What the chosen loudness means. Apple Music gets a note that its value is the app's choice. */
 function loudnessHint(loudness: MasterLoudness, t: (key: string) => string) {
@@ -47,12 +45,11 @@ function loudnessHint(loudness: MasterLoudness, t: (key: string) => string) {
  */
 export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose: () => void; onModels?: () => void }) {
   const { t } = useI18n(), client = useQueryClient(), master = song.master;
-  const [chosen, setOptions] = useState(master?.options ?? defaultMasterOptions), models = useStemCatalog();
+  const [chosen, setOptions] = useState(master?.options ?? defaultMasterOptions), tracks = useSeparable(song), { separable } = tracks;
   const [curvesOpen, setCurvesOpen] = useState<boolean | null>(null);
   const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
   const [deck, setDeck] = useState<Deck | null>(null);
   const previewOutput = useRef<PreviewOutput>(null);
-  const separable = models.data?.models.some(model => model.id === SEPARATION_MODEL && model.status === "ready") ?? false;
   const options = { ...chosen, tracks: chosen.tracks && separable };
   const pending = isMastering(song);
   const effect = useMasterEffect(song), host = useEffectHost(), locked = pending || host.inWindow;
@@ -85,11 +82,11 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
             onChange={preset => setOptions({ ...options, preset })} />
           <MasterStyleChoice song={song.id} value={options} disabled={locked} onChange={setOptions} onCurves={() => setCurvesOpen(true)} />
           {!curvesOpen && measurement.measuring && <MasterCurveProgress measurement={measurement} />}
-          {!models.isPending && <MasterTracks value={options} ready={separable} disabled={locked} onChange={setOptions}
+          {!tracks.pending && <MasterTracks value={options} ready={separable} disabled={locked} onChange={setOptions}
             onModels={onModels && (() => { onClose(); onModels(); })} />}
         </div>
         <MasterTreatment song={song} value={options} effect={effect.effect ?? undefined} insert={insert}
-          instrumental={isInstrumental(song)} disabled={locked} previewSlot={models.isPending ? null : previewSlot}
+          instrumental={isInstrumental(song)} disabled={locked} previewSlot={tracks.pending ? null : previewSlot}
           previewOutput={previewOutput} deck={deck} separable={separable} onChange={setOptions} />
         <div className="master-console-output">
           <div className="master-console-panel">
@@ -129,7 +126,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
       {master?.result && <button type="button" className="sek master-remove" disabled={pending || remove.isPending}
         onClick={() => remove.mutate(master.id)}>{t("master_remove")}</button>}
       <button type="button" className="sek" onClick={onClose}>{t("desktop_close")}</button>
-      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || models.isPending || (!pending && (measurement.measuring || host.inWindow || insert.loading || !effect.ready))} onClick={start}>
+      <button type="button" className={pending ? "sek" : "aktion"} disabled={run.isPending || tracks.pending || (!pending && (measurement.measuring || host.inWindow || insert.loading || !effect.ready))} onClick={start}>
         {t(pending ? "cancel" : master?.result ? "master_again" : "master_start")}
       </button>
     </footer>

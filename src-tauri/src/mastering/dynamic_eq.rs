@@ -5,16 +5,10 @@ use crate::stems::dsp::dynamic_eq::{BandSettings, DynamicBand, Response};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-pub(crate) mod commands;
-#[cfg(test)]
-mod listening;
 #[cfg(test)]
 mod parity;
-mod proposal;
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod track_listening;
 
 /// Bands closer to the end of the sample rate than this share of it have no room for their filter.
 const HIGHEST: f64 = 0.45;
@@ -122,8 +116,7 @@ impl From<DynamicEqBands> for Vec<DynamicEqBand> {
 /// Dynamic equalizer, off without bands. In the app: "Dynamic EQ" (German "Dynamischer EQ") under
 /// "Advanced" ("Erweitert"). Each band lowers its range only while it is louder than its threshold,
 /// for example a voice that turns harsh when it gets loud. `song` treats the whole song, the others
-/// single tracks and only with `tracks`. Take the values from `propose_master`, or leave it out
-/// unless the user asks for it.
+/// single tracks and only with `tracks`. Leave it out unless the user asks for it.
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema, Serialize, PartialEq)]
 #[serde(default)]
 #[schemars(deny_unknown_fields)]

@@ -23,10 +23,10 @@ const sent = async () => {
 const area = () => screen.getByText("Erweitert").closest("details")!;
 
 /** Opens the dialog of a song, with separated tracks unless `status` says otherwise. */
-async function open({ proposal = {}, status = "ready", saved }: { proposal?: MasterDynamicEq; status?: string; saved?: MasterDynamicEq } = {}) {
+async function open({ status = "ready", saved }: { status?: string; saved?: MasterDynamicEq } = {}) {
   mocks.invoke.mockImplementation(async (command: string) => {
     if (command === "stem_models") return { models: [{ id: "htdemucs", status }] };
-    return command === "propose_master_dynamic_eq" ? proposal : flashSong();
+    return command === "has_master_tracks" ? false : flashSong();
   });
   const options = { ...defaultMasterOptions, dynamic_eq: saved };
   renderFlash(<MasterDialog onClose={vi.fn()} song={flashSong({
@@ -46,24 +46,15 @@ it("stays closed, off and out of the job until someone uses it", async () => {
   expect(await sent()).not.toHaveProperty("dynamic_eq");
 });
 
-it("fills a proposal in where the listener sees and changes it", async () => {
-  await open({ proposal: { vocals: [band] } });
-  fireEvent.click(button("Vorschlagen"));
-  const group = await screen.findByRole("group", { name: "Gesang · Band 1" });
-  expect(calls("propose_master_dynamic_eq")).toEqual([{ id: "song", tracks: true }]);
-  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Gesang (1)" }).checked).toBe(true);
+it("opens with the bands of the last master and changes one of a track", async () => {
+  await open({ saved: { vocals: [band] } });
+  expect(area().open).toBe(true);
+  fireEvent.click(screen.getByRole("radio", { name: "Gesang (1)" }));
+  const group = screen.getByRole("group", { name: "Gesang · Band 1" });
   expect(within(group).getByText("3.200 Hz")).toBeTruthy();
   expect(slider("Schwelle zur Lautheit").getAttribute("aria-valuetext")).toBe("-8,5 dB");
   fireEvent.change(slider("Höchste Absenkung"), { target: { value: "2" } });
-  expect((await sent()).dynamic_eq).toEqual({ song: [], vocals: [{ ...band, reduction: 2 }], other: [] });
-});
-
-it("says when a song needs nothing and keeps the bands set by hand", async () => {
-  await open({ saved: { song: [band] } });
-  expect(area().open).toBe(true);
-  fireEvent.click(button("Vorschlagen"));
-  await screen.findByText(/Kein Bereich wird zeitweise zu laut/);
-  expect(slider("Frequenz").getAttribute("aria-valuetext")).toBe("3.200 Hz");
+  expect((await sent()).dynamic_eq).toEqual({ vocals: [{ ...band, reduction: 2 }] });
 });
 
 it("takes up to three bands by hand and turns off with the last one", async () => {

@@ -21,7 +21,8 @@ const COMMANDS: &[(&str, Agents)] = &[
     ("remove_master", Tool("remove_master")),
     ("select_master", Tool("select_song_version")),
     ("propose_master", Tool("propose_master")),
-    ("propose_master_dynamic_eq", Tool("propose_master")),
+    // Without separated tracks a proposal has no treatment.
+    ("has_master_tracks", Tool("propose_master")),
     // The result of a proposal names the detected style.
     ("master_style", Tool("propose_master")),
     ("master_curves", Tool("list_master_curves")),

@@ -1,7 +1,7 @@
 //! What people and agents ask for around a master, with the same checks for both.
 use super::{
     effect::{ensure_usable, Recipe},
-    separation,
+    separation, song_tracks,
 };
 use crate::{
     error::{message, Result},
@@ -9,12 +9,12 @@ use crate::{
     stems::jobs::tracks,
 };
 
-/// Queue a master for the file the song uses now. A missing separation model is reported here,
-/// because the job itself would fall back to the stereo mix.
-pub(crate) fn start(state: &AppState, song: &str, recipe: impl Into<Recipe>) -> Result<()> {
+/// Queue a master for the file the song uses now. Tracks that neither exist nor can be separated
+/// are reported here, because the job itself would fall back to the stereo mix.
+pub(crate) async fn start(state: &AppState, song: &str, recipe: impl Into<Recipe>) -> Result<()> {
     let recipe = recipe.into();
     if recipe.options.tracks {
-        tracks::ensure_available(state)?;
+        ensure_tracks(state, song).await?;
     }
     if let Some(effect) = &recipe.effect {
         ensure_usable(&state.db, effect)?;
@@ -22,6 +22,22 @@ pub(crate) fn start(state: &AppState, song: &str, recipe: impl Into<Recipe>) -> 
     state
         .runtime
         .enqueue(|| state.db.enqueue_master(song, recipe))
+}
+
+/// Check that the song has its separated tracks or could get them without installing anything.
+/// A song whose tracks cannot be looked up counts as one without.
+async fn ensure_tracks(state: &AppState, song: &str) -> Result<()> {
+    let Err(missing) = tracks::ensure_available(state) else {
+        return Ok(());
+    };
+    match song_tracks::exist(state, song, state.runtime.cancellation()).await {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(missing),
+        Err(error) => {
+            tracing::warn!(%error, "Separated tracks could not be looked up");
+            Err(missing)
+        }
+    }
 }
 
 pub(crate) fn cancel(state: &AppState, master: &str) -> Result<bool> {

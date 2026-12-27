@@ -8,7 +8,7 @@ pub(crate) mod commands;
 mod curve;
 mod decision;
 mod deesser;
-pub(crate) mod dynamic_eq;
+mod dynamic_eq;
 pub(crate) mod effect;
 mod excerpt;
 mod gain;

@@ -7,7 +7,7 @@ import { previewLoraSuggestions } from "./browser-preview-loras";
 import { previewFlashImport, previewFlashLoras, previewFlashStatus, previewFlashTerms } from "./browser-preview-flash";
 import { previewChordSheet, previewContinuation, previewFlashSongs, previewLeadSheet, previewMaster, previewParts, previewScore, previewSections, previewTreatment } from "./browser-preview-songs";
 import { previewAudio, previewPassage } from "./browser-preview-audio";
-import { previewDynamicEq, previewPlan, previewRecordings, previewTrack } from "./browser-preview-mastering";
+import { previewPlan, previewRecordings, previewTrack } from "./browser-preview-mastering";
 import { previewEffects } from "./browser-preview-effects";
 import { previewTraining } from "./browser-preview-training";
 import { previewTrainingQueue } from "./browser-preview-training-jobs";
@@ -221,7 +221,7 @@ export function installBrowserPreview() {
         const song = getSong(args.id);
         return previewTreatment(song, design && song.id === "demo-extended" ? true : undefined, args.preset as MasterOptions["preset"]);
       }
-      case "propose_master_dynamic_eq": return previewDynamicEq(Boolean(args.tracks));
+      case "has_master_tracks": return previewTreatment(getSong(args.id)) !== null;
       case "master_style": return "electronic";
       case "master_curves": return curves;
       case "pick_master_curve_files": return [{ id: crypto.randomUUID(), name: "reference.wav" }];
