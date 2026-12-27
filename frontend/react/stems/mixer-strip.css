@@ -4,7 +4,7 @@
   --mixer-line: var(--border);
   --mixer-text: var(--text);
   --mixer-muted: var(--theme-muted);
-  --mixer-accent: var(--theme-accent);
+  --mixer-accent: var(--theme-mixer-accent);
   --mixer-recessed: var(--theme-surface-low);
   --mixer-hover: var(--theme-surface-hover);
   --mixer-raised: var(--theme-surface-raised);

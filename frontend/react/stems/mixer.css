@@ -42,7 +42,7 @@
   border-radius: 6px;
 }
 .mixer-console .aktion:hover:not(:disabled), .mixer-playback .mixer-play:hover:not(:disabled) {
-  background: var(--theme-accent-hover);
+  background: var(--theme-mixer-accent-hover);
 }
 
 .mixer-header { position: relative; z-index: 6; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; padding-bottom: 4px; }

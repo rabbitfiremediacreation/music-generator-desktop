@@ -34,6 +34,8 @@
   --theme-text: #f2f3f5;
   --theme-muted: #b5bac1;
   --theme-accent: #a5adff;
+  --theme-mixer-accent: var(--accent2);
+  --theme-mixer-accent-hover: var(--theme-mixer-accent);
   --theme-surface-low: var(--bg);
   --theme-surface-hover: #35373c;
   --theme-surface-raised: #404249;
@@ -292,6 +294,8 @@
   --theme-text: var(--text);
   --theme-muted: var(--muted);
   --theme-accent: var(--accent);
+  --theme-mixer-accent: var(--theme-accent);
+  --theme-mixer-accent-hover: var(--theme-accent-hover);
   --theme-surface-low: color-mix(in srgb, var(--bg), var(--panel) 45%);
   --theme-surface-hover: color-mix(in srgb, var(--panel), var(--text) 8%);
   --theme-surface-raised: color-mix(in srgb, var(--panel), var(--text) 13%);
