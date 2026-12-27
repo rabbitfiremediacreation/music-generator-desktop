@@ -322,6 +322,7 @@ pub fn run() {
             mastering::monitor::close_master_monitor,
             mastering::commands::propose_master,
             mastering::commands::master_style,
+            mastering::dynamic_eq::commands::propose_master_dynamic_eq,
             mastering::effect::commands::master_effects,
             mastering::effect::commands::search_master_effects,
             mastering::effect::commands::check_master_effect,

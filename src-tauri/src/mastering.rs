@@ -8,6 +8,7 @@ pub(crate) mod commands;
 mod curve;
 mod decision;
 mod deesser;
+pub(crate) mod dynamic_eq;
 pub(crate) mod effect;
 mod excerpt;
 mod gain;
@@ -61,6 +62,7 @@ mod tests;
 mod track_tests;
 
 use crate::types::Song;
+pub use dynamic_eq::{DynamicEq, DynamicEqBand, DynamicEqBands};
 use goal::Goal;
 pub use own_curves::OwnCurve;
 use profile::Profile;
@@ -201,6 +203,8 @@ pub struct Options {
     #[serde(default = "Amount::off")]
     #[schemars(default = "Amount::default")]
     pub low_end: Amount,
+    #[serde(default, skip_serializing_if = "DynamicEq::is_off")]
+    pub dynamic_eq: DynamicEq,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -231,6 +235,7 @@ impl Options {
             && self.treatment.valid()
             && self.style_amount.valid()
             && self.low_end.valid()
+            && self.dynamic_eq.valid()
             && self.curve.is_none_or(|curve| curve.valid())
     }
 

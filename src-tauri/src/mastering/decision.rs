@@ -4,6 +4,7 @@ use super::{
     audio::Source,
     chain::Stage,
     deesser::{self, Deesser},
+    dynamic_eq::DynamicEqBands,
     low_end::{LowEnd, Settings as LowEndSettings},
     makeup::makeup,
     memo::measured,
@@ -28,6 +29,7 @@ pub(super) struct Decision {
     makeup: f64,
     /// Only for the bass, which carries the low end next to the kick.
     low_end: Option<LowEndSettings>,
+    dynamic_eq: DynamicEqBands,
     deesser: Option<deesser::Settings>,
     pub level: f64,
 }
@@ -39,6 +41,7 @@ impl Decision {
             let mut stages: Vec<_> = LowEnd::stage(self.low_end.clone(), start, rate)
                 .into_iter()
                 .collect();
+            stages.extend(self.dynamic_eq.stage(self.profile.loudness, rate));
             stages.extend(
                 self.role
                     .stages(&self.profile, &settings, self.makeup, options, rate),
@@ -87,9 +90,10 @@ fn decide_track(
         role.settings(&options.treatment)
             .unwrap_or_else(|| proposal(role, &profile, options))
     });
+    let dynamic_eq = options.dynamic_eq.track(role);
     let makeup = match &settings {
         Some(settings) if settings.compressor.active() => {
-            makeup(file, &profile, settings, low_end.clone(), work)?
+            makeup(file, &profile, settings, low_end.clone(), dynamic_eq, work)?
         }
         _ => {
             work.skip(Source::open(file)?.frames);
@@ -102,6 +106,7 @@ fn decide_track(
         settings,
         makeup,
         low_end,
+        dynamic_eq,
         deesser: deesser(role, options),
         level: amplitude(role.level(options.mix)),
     })

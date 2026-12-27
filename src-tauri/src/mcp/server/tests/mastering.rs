@@ -132,8 +132,30 @@ async fn without_tracks_a_proposal_names_only_the_style() {
     std::fs::write(Path::new(&songs).join("song.wav"), square_wave()).unwrap();
     for (style, expected) in [(Value::Null, "neutral"), (json!("rock"), "rock")] {
         let proposal = propose(&server, json!({"id": SONG, "style": style})).await;
-        assert_eq!(proposal, json!({"style": expected, "treatment": null}));
+        let nothing = json!({"song": [], "vocals": [], "drums": [], "bass": [], "other": []});
+        assert_eq!(
+            proposal,
+            json!({"style": expected, "treatment": null, "dynamic_eq": nothing})
+        );
     }
+}
+
+#[tokio::test]
+async fn bands_of_the_dynamic_equalizer_reach_the_master_and_wrong_ones_are_refused() {
+    let (_root, server) = studio();
+    let master = |band: Value| {
+        let args = json!({"id": SONG, "tracks": false, "dynamic_eq": {"song": [band]}});
+        call(&server, "master_song", args)
+    };
+    let band = json!({"frequency": 3000.0, "q": 1.0, "threshold": -6.0, "reduction": 3.0});
+    for (name, value) in [("frequency", 60.0), ("q", 9.0), ("reduction", 7.0)] {
+        let mut wrong = band.clone();
+        wrong[name] = json!(value);
+        assert!(master(wrong).await.is_err(), "{name}");
+    }
+    let queued = master(band.clone()).await.unwrap();
+    let options = &queued["master"]["options"];
+    assert_eq!(options["dynamic_eq"]["song"], json!([band]));
 }
 
 #[tokio::test]
