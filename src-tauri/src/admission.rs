@@ -209,6 +209,7 @@ pub(crate) fn rerender(state: &AppState, id: &str, steps: u32) -> Result<()> {
         let song = state.db.song(id)?;
         crate::renditions::ensure_repeatable(&song)?;
         ensure_saved_request(state, &song)?;
+        crate::flash::original(&state.db, &song)?;
         state.db.enqueue_rendition(&song, steps)
     })
 }

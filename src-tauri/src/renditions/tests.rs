@@ -6,7 +6,7 @@ const SONG: &str = "song";
 
 fn flash_meta(score: &str, duration: f64) -> Value {
     json!({"duration": duration, "runtime": "flash-mlx",
-        "flash": {"session_id": "s", "plan": {"bpm": 90}, "score": score, "draft": false}})
+        "flash": {"session_id": "s", "plan": {"bpm": 90}, "score": score, "music": "m", "draft": false}})
 }
 
 /// A library with one finished song of 16 steps and its file.
@@ -173,12 +173,13 @@ fn only_the_same_music_may_join_a_song() {
     ensure_repeatable(&song).unwrap();
     let original = 60.0;
     song.result_meta = Some(flash_meta("X:1", original));
-    assert!(ensure_same_music(&song, &flash_meta("X:1", original)).is_ok());
+    assert!(ensure_same_music(&song, "m", &flash_meta("X:1\n", original)).is_ok());
+    assert!(ensure_same_music(&song, "other", &flash_meta("X:1", original)).is_err());
     for other in [
         flash_meta("X:2", original),
         flash_meta("X:1", original + 2.0),
     ] {
-        assert!(ensure_same_music(&song, &other).is_err());
+        assert!(ensure_same_music(&song, "m", &other).is_err());
     }
     let mut retake = song.clone();
     retake.params["flash"] = json!({"retake": {"song_id": "a", "seconds": 4}});

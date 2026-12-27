@@ -362,6 +362,22 @@ impl Client {
         .await
     }
 
+    /// Render the written music of a song again. The session was found on disk, so an engine that
+    /// does not know the way there is older than this request.
+    pub async fn rerender(&self, id: &str, steps: u64) -> Result<Session> {
+        self.post(
+            &format!("/api/sessions/{id}/rerender"),
+            json!({"steps": steps}),
+        )
+        .await
+        .map_err(|error| match error {
+            Error::Message(text) if text == "flash_session_missing" => {
+                message("flash_engine_outdated")
+            }
+            error => error,
+        })
+    }
+
     pub async fn delete(&self, id: &str) -> Result<Value> {
         self.post("/api/library", json!({"action": "delete_song", "id": id}))
             .await

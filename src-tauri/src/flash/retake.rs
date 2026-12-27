@@ -10,14 +10,14 @@ use serde::Serialize;
 use serde_json::Value;
 
 /// Engine that wrote a stored song.
-fn engine_of(song: &Song) -> Engine {
+pub(super) fn engine_of(song: &Song) -> Engine {
     let meta = song.result_meta.as_ref();
     let runtime = meta.and_then(|meta| meta["runtime"].as_str());
     Engine::of_runtime(runtime.unwrap_or_default())
 }
 
 /// Session a stored song came from, when its intermediate results still exist.
-fn session_of(song: &Song, layout: &Layout) -> Option<String> {
+pub(super) fn session_of(song: &Song, layout: &Layout) -> Option<String> {
     let flash = &song.result_meta.as_ref()?["flash"];
     let session = flash["session_id"].as_str()?;
     let safe = !session.is_empty() && session.bytes().all(|byte| byte.is_ascii_alphanumeric());
