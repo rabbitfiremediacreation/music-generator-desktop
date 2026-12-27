@@ -25,8 +25,8 @@ The data folder also holds access keys, for example for MCP. Don't pass a backup
 
 ## Update the app
 
-:::caution[Updating to 0.5.1]
-On first launch, 0.5.1 converts your library and makes a backup beforehand. 0.5.0 and older versions can no longer open the converted library afterwards. This also applies to 0.4.1 on an Intel Mac that shares the library.
+:::caution[Updating from 0.5.0 or older]
+On first launch, the app converts your library and makes a backup beforehand. 0.5.0 and older versions can no longer open the converted library afterwards. This also applies to 0.4.1 on an Intel Mac that shares the library.
 :::
 
 Click **Settings → About the app → Check for updates**. What happens next depends on your system:

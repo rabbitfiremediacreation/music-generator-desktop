@@ -70,4 +70,4 @@ If a file is damaged or missing, the app tells you its name. Nothing is deleted.
 
 **Music generation** shows how much space each model uses and lets you delete it. You can only delete the active model after switching to another one. Your songs are kept.
 
-Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.1/README.md#engines-und-voraussetzungen-in-051) (in German).
+Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.2/README.md#engines-und-voraussetzungen-in-052) (in German).

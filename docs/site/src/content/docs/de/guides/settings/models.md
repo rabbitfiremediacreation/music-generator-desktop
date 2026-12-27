@@ -70,4 +70,4 @@ Ist eine Datei beschädigt oder fehlt sie, nennt die App ihren Namen. Gelöscht 
 
 Unter **Musikerzeugung** siehst du, wie viel Platz jedes Modell belegt, und kannst es löschen. Das aktive Modell lässt sich erst löschen, wenn du zu einem anderen gewechselt bist. Deine Songs bleiben erhalten.
 
-Ausführliche technische Angaben stehen in der [Modellübersicht auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.1/README.md#engines-und-voraussetzungen-in-051).
+Ausführliche technische Angaben stehen in der [Modellübersicht auf GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.2/README.md#engines-und-voraussetzungen-in-052).

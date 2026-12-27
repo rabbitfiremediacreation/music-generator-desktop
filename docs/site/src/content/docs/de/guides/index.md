@@ -5,7 +5,7 @@ sidebar:
   label: Überblick
 ---
 
-Vom Download bis zum fertigen Mix: Diese Anleitung erklärt **Music Generator 0.5.1** unter macOS, Windows und Linux. Du bist neu hier? Dann reichen drei Schritte:
+Vom Download bis zum fertigen Mix: Diese Anleitung erklärt **Music Generator 0.5.2** unter macOS, Windows und Linux. Du bist neu hier? Dann reichen drei Schritte:
 
 1. [Passendes Paket installieren](./installation/)
 2. [Ersteinrichtung durchlaufen](./installation/first-setup/)
@@ -35,4 +35,4 @@ Am linken Rand wechselst du zwischen den Arbeitsbereichen:
 - **Hilfe:** [Probleme lösen](./help/troubleshooting/), [Problem melden](./help/report-problem/), [Tastenkürzel](./help/shortcuts/)
 - **Videos:** [Themen und Tutorials auf YouTube](../videos/)
 
-Die Bilder zeigen die Oberfläche von 0.3.0 mit Beispieldaten. In 0.5.1 sehen manche Stellen anders aus, vor allem die Titelleiste und der Einrichtungsassistent.
+Die Bilder zeigen die Oberfläche von 0.3.0 mit Beispieldaten. In 0.5.2 sehen manche Stellen anders aus, vor allem die Titelleiste und der Einrichtungsassistent.
