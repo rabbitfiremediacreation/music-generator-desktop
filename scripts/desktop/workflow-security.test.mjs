@@ -128,27 +128,29 @@ test("the ordinary build shares runtimes only for releases and develop preview b
   assert.equal(upload.if, trustedUpload);
 });
 
-/** Returns the targets of a job whose matrix depends on the event. */
-function matrixTargets(job, event_name, bundles) {
+/** Returns the targets of a job whose matrix depends on the event and the inputs of a manual run. */
+function matrixTargets(job, event_name, bundles, inputs = {}) {
   const expression = job.strategy.matrix.include.replace(/^\$\{\{|\}\}$/g, "").replaceAll("\n", " ");
-  const context = { github: { event_name }, needs: { checks: { outputs: { bundles } } }, fromJSON: JSON.parse };
+  const context = { inputs, github: { event_name }, needs: { checks: { outputs: { bundles } } }, fromJSON: JSON.parse };
   return Array.from(runInNewContext(expression, context), target => target.name);
 }
 
 test("tests and packages cover the platforms each event needs", async () => {
-  const { rust, build } = (await readWorkflow("desktop.yml")).jobs;
+  const { on, jobs: { rust, build } } = await readWorkflow("desktop.yml");
   const [linux, windows, macos] = ["linux-x64", "windows-x64", "macos-arm64"];
   assert.deepEqual(matrixTargets(rust, "pull_request", "false"), [linux]);
-  for (const [event, tests, packages] of [
+  assert.equal(on.workflow_dispatch.inputs.macos.default, false);
+  for (const [event, tests, packages, inputs] of [
     ["pull_request", [linux, windows, macos], [macos, windows, linux]],
-    ["workflow_dispatch", [linux, windows, macos], [macos, windows]],
+    ["workflow_dispatch", [linux, windows], [windows, linux], { macos: false }],
+    ["workflow_dispatch", [linux, windows, macos], [macos, windows, linux], { macos: true }],
     // sign-macos builds the macOS packages of these events.
     ["push", [linux, windows], [windows, linux]],
     ["schedule", [linux, windows, macos], [windows, linux]],
     ["release", [linux, windows, macos], [windows, linux, "linux-x64-cuda"]],
   ]) {
-    assert.deepEqual(matrixTargets(rust, event, "true"), tests, event);
-    assert.deepEqual(matrixTargets(build, event, "true"), packages, event);
+    assert.deepEqual(matrixTargets(rust, event, "true", inputs), tests, event);
+    assert.deepEqual(matrixTargets(build, event, "true", inputs), packages, event);
   }
 });
 

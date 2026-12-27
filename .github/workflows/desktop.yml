@@ -1,6 +1,11 @@
 name: Desktop bundles
 on:
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Also test and package on macOS, where runners are scarce
+        type: boolean
+        default: false
   pull_request:
   push:
     branches: [develop]
@@ -94,11 +99,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runners are scarce, so a push to develop leaves the tests there to the nightly build.
+        # macOS runners are scarce: a push to develop leaves the tests there to the nightly build, a manual run has to ask for them.
         include: >-
           ${{ fromJSON(needs.checks.outputs.bundles != 'true' && '[
             {"os":"ubuntu-22.04","name":"linux-x64"}
-          ]' || github.event_name == 'push' && '[
+          ]' || (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.macos)) && '[
             {"os":"ubuntu-22.04","name":"linux-x64"},
             {"os":"windows-2022","name":"windows-x64"}
           ]' || '[
@@ -163,16 +168,13 @@ jobs:
             {"os":"windows-2022","name":"windows-x64","arch":"x64"},
             {"os":"ubuntu-22.04","name":"linux-x64","arch":"x64","linux_backend":"vulkan"},
             {"os":"ubuntu-22.04","name":"linux-x64-cuda","arch":"x64","linux_backend":"cuda"}
-          ]' || (github.event_name == 'push' || github.event_name == 'schedule') && '[
-            {"os":"windows-2022","name":"windows-x64","arch":"x64"},
-            {"os":"ubuntu-22.04","name":"linux-x64","arch":"x64","linux_backend":"vulkan"}
-          ]' || github.event_name == 'pull_request' && '[
-            {"os":"macos-15","name":"macos-arm64","arch":"arm64","macos_min":"14.0"},
+          ]' || (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.macos)) && '[
             {"os":"windows-2022","name":"windows-x64","arch":"x64"},
             {"os":"ubuntu-22.04","name":"linux-x64","arch":"x64","linux_backend":"vulkan"}
           ]' || '[
             {"os":"macos-15","name":"macos-arm64","arch":"arm64","macos_min":"14.0"},
-            {"os":"windows-2022","name":"windows-x64","arch":"x64"}
+            {"os":"windows-2022","name":"windows-x64","arch":"x64"},
+            {"os":"ubuntu-22.04","name":"linux-x64","arch":"x64","linux_backend":"vulkan"}
           ]') }}
     runs-on: ${{ matrix.os }}
     env:

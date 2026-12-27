@@ -53,7 +53,8 @@ Die Schnelltests laufen immer zuerst auf Linux. Danach laufen Rust-Tests samt Cl
 | Push auf `develop` | Linux, Windows | alle Plattformen, als Dev-Build |
 | täglich um 03:23 UTC, Stand von `develop` | Linux, Windows, macOS | alle Plattformen, als Daily-Build |
 | veröffentlichtes GitHub-Release | Linux, Windows, macOS | alle Plattformen und Linux CUDA, als Stable |
-| **Desktop bundles** von Hand | Linux, Windows, macOS | macOS und Windows, zum Testen |
+| **Desktop bundles** von Hand | Linux, Windows | Linux und Windows, zum Testen |
+| **Desktop bundles** von Hand mit `macos` | Linux, Windows, macOS | alle Plattformen, zum Testen |
 
 Dev- und Daily-Builds sowie Releases erscheinen nur, wenn alle ihre Tests und Pakete grün sind. macOS-Rechner sind knapp, deshalb baut und prüft ein Push auf `develop` dort nur das Paket. Den täglichen Lauf startet GitHub nur auf dem Default-Branch.
 
@@ -69,6 +70,8 @@ Fehler, die nur auf Windows auftreten, zeigt damit erst der Dev-Build, fehlgesch
 ```sh
 gh workflow run desktop.yml --ref BRANCH
 ```
+
+`-f macos=true` nimmt macOS dazu. Das ist nur für Änderungen gedacht, die wirklich einen Mac brauchen, etwa an Code hinter `cfg(target_os = "macos")`, an den MLX-Engines oder am Mac-Paket. Alle anderen Merges nach `develop` warten nie auf einen Mac-Job.
 
 ## Abläufe
 
