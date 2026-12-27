@@ -5,18 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.1</title>
-      <sparkle:version>920</sparkle:version>
+      <sparkle:version>922</sparkle:version>
       <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-917</h2>
+      <description><![CDATA[<h2>Changes since develop-920</h2>
 <ul>
-<li>Doku und Versionshinweise für 0.5.1 veröffentlichen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/573">#573</a>)</li>
+<li>Entwicklung auf develop umstellen, mit Skills für Umsetzung, Release und Hotfix (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/643">#643</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/ae27fb57c92023fcb95f16f55239ba7ef4429d5a...440299cc62fb3fd1b904472c3ecd8e20424d11f4">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-920/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="PZntKDvEMtTwshZDc+8Ys8s6txiP2J88pH93ITS9XVTm0nkK4R0z6+Qy15OPUU5yY0mJHlJEPdDXcTxyQIUfCQ==" length="57666724" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/440299cc62fb3fd1b904472c3ecd8e20424d11f4...294e6f78688a59539d498870d7241372d70c44b5">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-922/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="aNp2Z7mTSaqSh/CJGKof7n/A01X73IIy5Sw3Y1YIg2g+qwxYXYAN411RPlfwbI83zk+x3qmyIOSlFIHbd6IWBg==" length="57628306" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: di8kQb/CrckO+QVTFEA8Rlx+QS+QwlTJXUdXlRiFnFudfaH+RmLddZXihXhVnwXipV8RfKvKuHYaBtGCE8P5AQ==
-length: 1480
+edSignature: 8pIk6r+sHHmWc+MLoLaHn9vZH8hx4BYXQUrhbf9yfB5TxOZzELC/zmz0Yff1WxUR4rpRHu/UEO7mQWMnehdECw==
+length: 1507
 -->
