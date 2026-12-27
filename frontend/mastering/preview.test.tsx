@@ -143,3 +143,15 @@ it("cancels the pending passage when switching away from separated tracks", asyn
   fireEvent.click(audition);
   await waitFor(() => expect(calls("preview_master")).toHaveLength(2));
 });
+
+it("plays the ending in place of the passage", async () => {
+  const { answer } = await preview(song());
+  answer(passage());
+  await screen.findByRole("button", { name: "Vorhören beenden" });
+  fireEvent.click(screen.getByRole("button", { name: "Ende vorhören" }));
+  await waitFor(() => expect(calls("preview_master")).toHaveLength(2));
+  expect(calls("preview_master").map(call => call.part)).toEqual(["loudest", "ending"]);
+  expect(sources.every(source => source.stop.mock.calls.length === 1)).toBe(true);
+  answer(passage());
+  await screen.findByRole("button", { name: "Vorhören beenden" });
+});

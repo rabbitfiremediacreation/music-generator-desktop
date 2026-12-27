@@ -87,6 +87,8 @@ first, because a master belongs to one quality.
    the song sound less metallic there, but it is a guide value of the app and no promise. Offer
    `full_stereo` if the user wants to keep the stereo image, `mono` if it still sounds metallic.
    Leave `tiktok` out for everything else, because it costs highs and stereo width.
+   For a fade-out pass `fade_out` in seconds, such as `6`. A song that breaks off gets a suitable
+   duration as `fade_out` from `propose_master`. Offer it, but never add a fade the user did not want.
    Users may name controls as the app shows them. The schema of `master_song` lists these names, for
    example "Low-end control" (German "Tiefbass-Kontrolle") is `low_end` and the maximizer
    "Multiband" ("Mehrband") is `maximizer: "bands"`.

@@ -96,7 +96,7 @@ fn assert_passage_equals(
     std::fs::create_dir(&folder).unwrap();
     let source = studio.source();
     let passage =
-        preview::passage_at(&source, tracks, &folder, options, start, &studio.work).unwrap();
+        preview::passage(&source, tracks, &folder, options, None, start, &studio.work).unwrap();
     let first = start as usize * SONG_RATE as usize;
     let length = 20 * SONG_RATE as usize;
     let [original, treated] = [&passage.original, &passage.treated].map(|file| read(file));

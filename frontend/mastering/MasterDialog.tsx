@@ -22,6 +22,7 @@ import { MasterTikTok } from "./MasterTikTok";
 import { MasterTransients } from "./MasterTransients";
 import { MasterTracks } from "./MasterTracks";
 import { MasterTreatment } from "./MasterTreatment";
+import { MasterFadeOut } from "./MasterFadeOut";
 import { MasterDynamicEq } from "./dynamic-eq/MasterDynamicEq";
 import { MasterEffectChoice } from "./effect/MasterEffectChoice";
 import { useEffectHost } from "./effect/useEffectHost";
@@ -99,7 +100,10 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
             <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={locked} hint={t("master_spectral_hint")}
               options={MASTER_SPECTRA.map(spectral => ({ value: spectral, label: t(`master_${spectral}`) }))}
               onChange={spectral => setOptions({ ...options, spectral })} />
-            <MasterEffectChoice song={song} options={options} choice={effect} host={host} insert={insert} disabled={pending || run.isPending} />
+            <div className="master-console-panel">
+              <MasterEffectChoice song={song} options={options} choice={effect} host={host} insert={insert} disabled={pending || run.isPending} />
+              <MasterFadeOut song={song} value={options.fade_out} disabled={locked} onChange={fade_out => setOptions({ ...options, fade_out })} />
+            </div>
           </div>
           <div className="master-console-panel">
             <MasterChoice legend={t("master_maximizer")} value={options.maximizer} disabled={locked} hint={t(options.loudness === "preset" ? `master_${options.maximizer}_maximizer_hint` : "master_maximizer_target_hint")}

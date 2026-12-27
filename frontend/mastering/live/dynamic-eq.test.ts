@@ -14,7 +14,7 @@ const flat: MasterTrackSettings = {
 function render(dynamic_eq: MasterDynamicEq | undefined, role?: MasterTrack) {
   const settings: LiveSettings = {
     plan: { balance: [0, 0, 0, 0], ratio: 1, threshold: 0, width: 0, gain: 0, ceiling: -1.2, impact: { attack: 0, sustain: 0 }, exciter: 0 },
-    recordings: { loudness: expected.loudness, start: 0, seconds: 20, tracks: { vocals: expected.loudness } },
+    recordings: { loudness: expected.loudness, start: 0, seconds: 20, end: 20, tracks: { vocals: expected.loudness } },
     options: { ...defaultMasterOptions, spectral: "off", low_end: 0, tracks: !!role, dynamic_eq },
     proposal: { vocals: flat }, original: false, matchLoudness: false,
   };

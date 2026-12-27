@@ -19,6 +19,7 @@
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
 | TikTok-Optimierung | Aus, Volles Stereo, Höhen in Mono oder Ganz mono, Vorgabe Aus. Lässt weg, was eine zweite Kodierung metallisch macht, siehe [TikTok-Optimierung](#tiktok-optimierung) |
 | Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
+| Fade-out | Lässt das Ende über 0,5 bis 15 Sekunden verklingen, Vorgabe aus, siehe [Fade-out](#fade-out) |
 | VST3-Effekt | Ein eigenes Plug-in, nur auf Macs mit Apple Silicon und unter Windows x64, mit dem Schalter unter **Einstellungen → Labs**, siehe [VST3-Effekt](#vst3-effekt) |
 
 Während der Arbeit zeigt der Dialog den laufenden Schritt, beim Rechnen des Masters auch den Fortschritt in Prozent.
@@ -148,6 +149,7 @@ Ein Import der Bibliothek übernimmt die Kurven, soweit ihr Name noch frei ist. 
 3. **Gesamtklang** (`plan.rs`): Kontrolle des [Tiefbasses](#tiefbass), sofern nicht schon auf der Bassspur, [dynamischer EQ](#dynamischer-eq) und [Exciter](#exciter), falls gesetzt, Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz bis zum Ziel des Presets oder der [eigenen Kurve](#eigene-kurven), Spektralfilter, langsame Verdichtung, bei Druckvoll und Warm oder mit eigenen Werten die Formung der Schläge ([Transienten](#transienten)). Mit der [TikTok-Optimierung](#tiktok-optimierung) entfällt die Breite, zuletzt folgen ihre Filter.
 4. **VST3-Effekt** (`effect.rs`, nur wenn gewählt): Das Plug-in bekommt den ganzen Song, danach misst die App das Ergebnis neu.
 5. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
+6. **Fade-out** (`ending.rs`, nur wenn gewählt): Ein weiterer Lesedurchgang blendet das Ende aus, siehe [Fade-out](#fade-out).
 
 Der Master ist eine 24-Bit-WAV mit Abtastrate, Kanalzahl und Länge des Originals, mit VST3-Effekt immer stereo. Verzögerungen der Filter gleicht `chain.rs` aus, Anfang und Länge stimmen auf das Sample. Eine Änderung der Breite wirkt nur auf das Seitensignal, die Monosumme bleibt dabei gleich.
 
@@ -532,9 +534,26 @@ Der Effekt arbeitet mit dem Tempo des Songs, ohne bekanntes Tempo mit 120 BPM. N
 
 **Fremder Code** läuft nie im Prozess der App, sondern in einem eigenen Prozess ohne Sandbox, siehe [VST-3-Host](../engines/vst3-host/README.md). Geladen wird nur, was eine Suche auf diesem Computer gefunden hat, auch wenn eine importierte Bibliothek ein anderes Plug-in nennt. Agenten und Telefone können keinen Effekt suchen, wählen oder laden. `get_song` nennt nur seinen Namen.
 
+### Fade-out
+
+Das Fade-out (`ending.rs`) lässt das Ende eines Songs verklingen, der abrupt aufhört. Es ist ab Werk aus, Master ohne diesen Wert klingen unverändert. Der Regler reicht bis 15 Sekunden. So bleibt in den 20 Sekunden von **Ende vorhören** immer etwas vom Song davor zu hören.
+
+- **Kurve:** Die Verstärkung folgt cos² und beginnt und endet ohne Knick. Nach der halben Zeit steht sie bei −6 dB.
+- **Hörbares Ende:** Das Ausblenden endet dort, wo das Original zuletzt über −60 dBFS lag, gemessen in Fenstern von 10 ms. Danach ist der Master still. Er bleibt so lang wie das Original, abgeschnitten wird nichts. Ist der Song kürzer als das Fade-out, beginnt es am Anfang. Stille bekommt keins.
+- **Reihenfolge:** Es liegt hinter Limiter und VST3-Effekt. Beide hören den Song wie ohne Fade-out, davor bleibt der Master deshalb auf das Bit gleich. Die [TikTok-Optimierung](#tiktok-optimierung) arbeitet ebenfalls davor.
+- **Lautheit:** Gemessen wird vor dem Ausblenden, für das Ziel wie für das Ergebnis. Sonst würde ein Fade-out den übrigen Song lauter machen und den Vergleich mit dem Original verschieben. Die Lautheit der fertigen Datei liegt deshalb bei kurzen Songs etwas unter dem angezeigten Wert.
+
+**Hinweis:** Bricht ein Song ab, sagt es der Dialog und bietet mit einem Klick eine Dauer an. Von selbst schaltet die App nichts ein. Ein Song bricht ab, wenn die letzten 100 ms der Datei höchstens 20 dB unter seinen lauten Stellen in den letzten 30 Sekunden liegen. Endet er mit Stille oder ist er schon verklungen, gibt es keinen Hinweis. Das gilt auch für einen harten Schluss mit Stille danach.
+
+Der Vorschlag beträgt 6 Sekunden. Wird der Song vor dem Abbruch schon seit mindestens einer halben Sekunde leiser, beginnt das Ausblenden dort und ist entsprechend kürzer. Mehr als ein Viertel des Songs nimmt der Vorschlag nie ein.
+
+**Messung:** Von 640 Songs einer Bibliothek bekommen 328 den Hinweis, davon 249 mit 6 Sekunden. 269 der 328 sind in den letzten 100 ms weniger als 15 dB unter ihren lauten Stellen, 59 liegen zwischen 15 und 20 dB. Bei 2 Songs war der Pegel vorher schon um mindestens 14 dB gefallen, hier ist der Hinweis am ehesten überflüssig. Von den Songs ohne Hinweis enden 22 zwischen 20 und 25 dB unter ihren lauten Stellen. Bei 6 weiteren reißt der Ton ab, danach folgt aber Stille. Beurteilt wurden die Pegelverläufe, nicht jeder Song nach Gehör. Die Bibliothek besteht zum größten Teil aus Songs einer Engine, der Anteil sagt also nichts über andere Songs.
+
 ## Live vorhören
 
 **Live** ist beim Öffnen eingeschaltet. Starte den Song im Player oder wähle **Ausschnitt vorhören** für die lautesten 20 Sekunden. Bei kürzeren Songs wiederholt sich der ganze Song. Presets, Regler und **Original / Master** wirken in beiden Fällen auf die laufende Wiedergabe. Die Wahl im Dialog gilt nur zum Vorhören. Mit **Mastern** oder **Neu mastern** erstellst du die Datei.
+
+**Ende vorhören** spielt die letzten 20 Sekunden bis zum Ende, ohne Schleife. Ein Fade-out ist darin genauso zu hören wie im Master. Ohne **Live** wiederholt sich der berechnete Ausschnitt nach einer Sekunde Stille.
 
 In der Schleife kannst du auf der Wellenform an eine andere Stelle springen. Ein Sprung innerhalb des Ausschnitts behält die Schleife bei. Außerhalb spielt der Song normal weiter. **Vorhören beenden** pausiert den Player und bringt ihn an die Position vor der Schleife zurück.
 
@@ -548,7 +567,7 @@ Ab macOS 14 läuft die Webview des Hauptfensters auch im Hintergrund ohne Drosse
 
 Mit **Lautheit angleichen** neben **Original / Master** hörst du den Klangunterschied bei vergleichbarer Lautheit. Die App misst beide Fassungen parallel über die letzten drei Sekunden, beim Master einschließlich VST3-Effekt und Limiter. Sie senkt die lautere Fassung beim Abhören sanft ab. Das funktioniert im Player und in der Schleife. Beim Öffnen ist der Abgleich aus. Die Einstellung hat keinen Einfluss auf die exportierte Datei.
 
-Die Live-Vorschau schätzt die Verstärkung und vereinfacht unter anderem Tiefbass-Kontrolle und Spektralfilter. Der [dynamische EQ](#dynamischer-eq), der [Exciter](#exciter), die Breite und die [Transienten](#transienten) rechnen live genauso wie im Master. Wegen der Vorausschau des Exciters kommt der Ton in der Live-Vorschau immer etwa 32 ms später, auch wenn er aus ist. So bleiben Original und Master beim Umschalten gleichauf. Die endgültige Lautheit und die True Peaks ermittelt die App beim Mastern. Schalte **Live** aus und starte **Ausschnitt vorhören**, um die Lautheit über den gesamten Ausschnitt abzugleichen. Dieser berechnete Vergleich ist immer lautheitsangepasst und endet, wenn du eine Einstellung änderst.
+Die Live-Vorschau schätzt die Verstärkung und vereinfacht unter anderem Tiefbass-Kontrolle und Spektralfilter. Der [dynamische EQ](#dynamischer-eq), der [Exciter](#exciter), die Breite, die [Transienten](#transienten) und das [Fade-out](#fade-out) rechnen live genauso wie im Master. Wegen der Vorausschau des Exciters kommt der Ton in der Live-Vorschau immer etwa 32 ms später, auch wenn er aus ist. So bleiben Original und Master beim Umschalten gleichauf. Die endgültige Lautheit und die True Peaks ermittelt die App beim Mastern. Schalte **Live** aus und starte **Ausschnitt vorhören**, um die Lautheit über den gesamten Ausschnitt abzugleichen. Dieser berechnete Vergleich ist immer lautheitsangepasst und endet, wenn du eine Einstellung änderst.
 
 ## Hörvergleich
 
@@ -596,6 +615,8 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages 
   cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored --nocapture \
   strong_passages_for_listening deesser_on_real_vocals
 ```
+
+Zum [Fade-out](#fade-out) prüft `ending/tests.rs`, dass nur abbrechende Songs einen Vorschlag bekommen, dass Länge, Lautheit und alles vor dem Ausblenden gleich bleiben, dass es am hörbaren Ende statt am Dateiende aufhört, kurze Songs und Stille gültig bleiben und der berechnete Ausschnitt mit und ohne TikTok-Optimierung wie der Master ausblendet. `frontend/mastering/live/processor.test.ts` prüft dieselbe Kurve live, auch in einer Schleife und nach einem Sprung.
 
 Zum [dynamischen EQ](#dynamischer-eq) prüft `dynamic_eq/tests.rs` mit synthetischen Signalen, dass ein Band nur über seiner Schwelle und höchstens bis zu seiner Grenze senkt, keine Frequenz anhebt, andere Bereiche und das Stereobild lässt, nur den Song oder genau eine Spur trifft und dass Optionen ohne ihn unverändert laden. `dynamic_eq/parity.rs` und `frontend/mastering/live/dynamic-eq.test.ts` rechnen dasselbe Signal in Master und Live-Vorschau und vergleichen beide auf 10⁻⁷ mit denselben Sollwerten aus einer unabhängigen Rechnung.
 

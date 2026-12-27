@@ -28,7 +28,7 @@ export function previewTrack(seconds: number, role: MasterTrack) {
 }
 
 export function previewRecordings(seconds: number, tracks: boolean): Recordings {
-  return { start: Math.max(0, seconds - 20), seconds: 20, loudness: -35,
+  return { start: Math.max(0, seconds - 20), seconds: 20, end: seconds, loudness: -35,
     tracks: tracks ? { vocals: -44, drums: -42, bass: -40, other: -45 } : {} };
 }
 

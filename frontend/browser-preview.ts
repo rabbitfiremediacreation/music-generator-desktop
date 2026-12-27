@@ -222,6 +222,7 @@ export function installBrowserPreview() {
         return previewTreatment(song, design && song.id === "demo-extended" ? true : undefined, args.preset as MasterOptions["preset"]);
       }
       case "has_master_tracks": return previewTreatment(getSong(args.id)) !== null;
+      case "propose_fade_out": return 6;
       case "master_style": return "electronic";
       case "master_curves": return curves;
       case "pick_master_curve_files": return [{ id: crypto.randomUUID(), name: "reference.wav" }];

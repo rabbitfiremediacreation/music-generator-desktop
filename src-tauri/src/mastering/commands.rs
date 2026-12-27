@@ -1,6 +1,8 @@
 use super::{
     effect::{Effect, Recipe},
-    preview, requests, song_tracks, Amount, Options, OwnCurve, Preset, Style, Treatment,
+    ending::Ending,
+    preview::{self, Part},
+    requests, song_tracks, Amount, Options, OwnCurve, Preset, Style, Treatment,
 };
 use crate::{error::Result, state::AppState, types::Song};
 use std::sync::Arc;
@@ -55,7 +57,7 @@ pub(crate) fn select_master(
     state.db.song(&id)
 }
 
-/// A passage of the master with `options` next to the original, see `preview::render`. A newer
+/// One `part` of the master with `options` next to the original, see `preview::render`. A newer
 /// preview cancels this one, so does `cancel_master_preview` with the same `request`.
 #[tauri::command]
 pub(crate) async fn preview_master(
@@ -63,9 +65,10 @@ pub(crate) async fn preview_master(
     id: String,
     options: Options,
     effect: Option<Effect>,
+    part: Part,
     request: u64,
 ) -> Result<tauri::ipc::Response> {
-    let bytes = preview::preview(&state, &id, Recipe { options, effect }, request).await?;
+    let bytes = preview::preview(&state, &id, Recipe { options, effect }, part, request).await?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 
@@ -97,6 +100,16 @@ pub(crate) async fn propose_master(
     let cancel = state.runtime.cancellation();
     let proposal = song_tracks::proposals(&state, &id, options, cancel).await?;
     Ok(proposal.treatment)
+}
+
+/// The fade-out in seconds that suits the song if it breaks off, see `Ending::proposal`.
+#[tauri::command]
+pub(crate) async fn propose_fade_out(state: Desktop<'_>, id: String) -> Result<Option<f64>> {
+    let cancel = state.runtime.cancellation();
+    song_tracks::with_song(&state, &id, false, cancel, |audio, _, _, work| {
+        Ok(Ending::of(audio, work)?.proposal())
+    })
+    .await
 }
 
 /// Whether the song can be mastered with separated tracks without a separation model.

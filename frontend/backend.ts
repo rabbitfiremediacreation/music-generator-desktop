@@ -4,7 +4,7 @@ import type { AudioPermissionPrompt } from "./audio-permission";
 import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterPlan, Recordings } from "./mastering/live/types";
 import type { MasterTrack } from "./mastering/types";
-import type { CurveFile, CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
+import type { CurveFile, CurveProgress, MasterCurve, MasterOptions, MasterPart, MasterStyle, MasterTreatment } from "./mastering/types";
 import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -111,6 +111,8 @@ export const backend = {
     command<MasterTreatment | null>("propose_master", { id, preset, style: style ?? null, curve: curve ?? null, styleAmount: style_amount ?? null }),
   /** Whether the song can be mastered with separated tracks without a separation model. */
   hasMasterTracks: (id: string) => command<boolean>("has_master_tracks", { id }),
+  /** The fade-out in seconds that suits a song that breaks off, null for any other ending. */
+  proposeFadeOut: (id: string) => command<number | null>("propose_fade_out", { id }),
   /** The style the app detects from the style, prompt and caption of the song. */
   masterStyle: (id: string) => command<MasterStyle>("master_style", { id }),
   masterCurves: () => command<MasterCurve[]>("master_curves"),
@@ -124,8 +126,8 @@ export const backend = {
   renameMasterCurve: (id: string, name: string) => command<void>("rename_master_curve", { id, name }),
   deleteMasterCurve: (id: string) => command<void>("delete_master_curve", { id }),
   /** Binary A/B preview with paired stereo frames and separated input peaks. */
-  previewMaster: async (id: string, options: MasterOptions, request: number, effect?: MasterEffect): Promise<ArrayBuffer> => {
-    const bytes = await command<ArrayBuffer | number[]>("preview_master", { id, options, effect, request });
+  previewMaster: async (id: string, options: MasterOptions, part: MasterPart, request: number, effect?: MasterEffect): Promise<ArrayBuffer> => {
+    const bytes = await command<ArrayBuffer | number[]>("preview_master", { id, options, effect, part, request });
     return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
   },
   /** Stop preparing preview `request`; a newer preview stays untouched. */

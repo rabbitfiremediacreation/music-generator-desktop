@@ -121,13 +121,16 @@ async fn mastered(server: &MusicServer<MockRuntime>, args: Value) -> Value {
 }
 
 #[tokio::test]
-async fn without_tracks_a_proposal_names_only_the_style() {
+async fn without_tracks_a_proposal_names_the_style_and_a_fade_for_a_song_that_breaks_off() {
     let (_root, server) = studio();
     let songs = server.state.db.settings().unwrap().songs_dir;
     std::fs::write(Path::new(&songs).join("song.wav"), square_wave()).unwrap();
     for (style, expected) in [(Value::Null, "neutral"), (json!("rock"), "rock")] {
         let proposal = propose(&server, json!({"id": SONG, "style": style})).await;
-        assert_eq!(proposal, json!({"style": expected, "treatment": null}));
+        assert_eq!(
+            proposal,
+            json!({"style": expected, "treatment": null, "fade_out": 0.5})
+        );
     }
     let refused = call(&server, "master_song", json!({"id": SONG, "tracks": true})).await;
     let missing = refused.unwrap_err();
@@ -162,6 +165,18 @@ async fn the_strength_of_the_exciter_reaches_the_master_and_a_wrong_one_is_refus
     assert!(master(101).await.is_err());
     let queued = master(50).await.unwrap();
     assert_eq!(queued["master"]["options"]["exciter"], 50);
+}
+
+#[tokio::test]
+async fn a_fade_out_reaches_the_master_and_a_wrong_one_is_refused() {
+    let (_root, server) = studio();
+    let master = |seconds: Value| {
+        let args = json!({"id": SONG, "tracks": false, "fade_out": seconds});
+        call(&server, "master_song", args)
+    };
+    assert!(master(json!(16)).await.is_err());
+    let queued = master(json!(4.5)).await.unwrap();
+    assert_eq!(queued["master"]["options"]["fade_out"], json!(4.5));
 }
 
 #[tokio::test]

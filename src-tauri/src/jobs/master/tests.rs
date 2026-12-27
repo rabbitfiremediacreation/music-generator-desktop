@@ -194,6 +194,7 @@ const WITH_TRACKS: Options = Options {
     dynamic_eq: crate::mastering::DynamicEq::OFF,
     exciter: None,
     transients: crate::mastering::Transients::NEUTRAL,
+    fade_out: None,
     spectral: crate::mastering::Spectral::Off,
     maximizer: crate::mastering::Maximizer::Off,
     loudness: crate::mastering::LoudnessTarget::Preset,

@@ -12,7 +12,7 @@ const flat: MasterTrackSettings = {
 };
 const settings: LiveSettings = {
   plan: { balance: [0, 0, 0, 0], ratio: 1, threshold: -20, width: 0, gain: 0, ceiling: -1.2, impact: { attack: 0, sustain: 0 }, exciter: 0 },
-  recordings: { loudness: -22, start: 0, seconds: 20, tracks: { vocals: -22 } },
+  recordings: { loudness: -22, start: 0, seconds: 20, end: 20, tracks: { vocals: -22 } },
   options: { ...defaultMasterOptions, spectral: "off", low_end: 0 },
   proposal: { vocals: flat }, original: false, matchLoudness: false,
 };
@@ -155,4 +155,42 @@ it("measures the current signal before the listener volume, gating silence in LU
   expect(silence.integrated).toBeCloseTo(-22, 0);
   meter.reset();
   expect(meter.read().integrated).toBeNull();
+});
+
+/** A steady signal at level .1 that is played from 18 s, the song ends at 20 s. Every sample is the gain of the master. */
+function ending(fade_out: number | undefined, change: Partial<LiveSettings> = {}, loop = [0, 0]) {
+  const processor = new MasterProcessor(rate), lag = processor.delay;
+  processor.configure({ ...settings, options: { ...settings.options, tracks: false, fade_out }, ...change });
+  const input = new Float32Array(rate * 2 + lag).fill(.1), left = input.slice(), right = input.slice();
+  processor.command({ transport: { at: 0, offset: 18 * rate, loopStart: loop[0] * rate, loopEnd: loop[1] * rate } });
+  processor.render([[input, input]], left, right);
+  return left.slice(lag).map(value => value / .1);
+}
+
+it("fades the end of the song live on the curve of the master", () => {
+  const gains = ending(1.5), plain = ending(undefined);
+  for (const [time, gain] of [[.4, 1], [1.25, .5], [1.625, Math.sin(Math.PI / 8) ** 2], [1.99, 0]]) {
+    const at = Math.round(time * rate);
+    expect(gains[at] / plain[at], `${time} s`).toBeCloseTo(gain, 2);
+  }
+});
+
+it("fades neither the original nor the start of the next loop", () => {
+  const original = ending(1.5, { original: true });
+  expect(original.at(-1)).toBeCloseTo(1, 5);
+  const looped = ending(1.5, {}, [17, 19.5]);
+  expect(looped[Math.round(1.49 * rate)]).toBeLessThan(.3);
+  expect(looped[Math.round(1.55 * rate)]).toBeCloseTo(1, 2);
+});
+
+it("keeps the gain at the end of the song until a new position is heard", () => {
+  const processor = new MasterProcessor(rate), lag = processor.delay;
+  processor.configure({ ...settings, options: { ...settings.options, tracks: false, fade_out: 2 } });
+  const input = new Float32Array(rate).fill(.1), left = input.slice(), right = input.slice();
+  processor.command({ transport: { at: 0, offset: 19 * rate, loopStart: 0, loopEnd: 0 } });
+  processor.render([[input, input]], left, right);
+  processor.command({ transport: { at: rate + 960, offset: 0, loopStart: 0, loopEnd: 0 } });
+  processor.render([[input, input]], left, right, rate);
+  expect(Math.max(...left.slice(480, 960 + lag))).toBeLessThan(.001);
+  expect(left.at(-1)).toBeCloseTo(.1, 4);
 });

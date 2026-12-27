@@ -97,7 +97,7 @@ it("keeps all live demo tracks aligned with the player and responds to preset ch
 });
 
 it("lets the master preview play a passage pair and stop it", async () => {
-  const bytes = await backend.previewMaster("demo-vocals", defaultMasterOptions, 1);
+  const bytes = await backend.previewMaster("demo-vocals", defaultMasterOptions, "loudest", 1);
   const packet = new DataView(bytes);
   expect(packet.getUint32(0, true)).toBe(48000);
   expect(packet.getUint32(4, true)).toBe(0xffffffff);

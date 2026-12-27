@@ -13,7 +13,7 @@ import type { MasterEffect } from "./effect/types";
 import type { LiveInsert } from "./effect/useLiveInsert";
 import { decodeMasterPreview } from "./preview-packet";
 import type { PreviewOutput } from "./output-level";
-import type { MasterOptions, MasterTreatment } from "./types";
+import type { MasterOptions, MasterPart, MasterTreatment } from "./types";
 
 interface Props {
   song: Song; options: MasterOptions; effect?: MasterEffect; disabled: boolean; onPeaks: (peaks: number[]) => void;
@@ -47,7 +47,7 @@ export function MasterPreview(props: Props) {
 let requests = Date.now();
 
 /**
- * Hear the loudest passage with the current settings, switchable against the original at the same loudness.
+ * Hear the loudest passage or the ending with the current settings, switchable against the original at the same loudness.
  * It pauses the player, at the listener's volume, and gives way when the player starts, the settings change
  * or a master begins.
  */
@@ -79,7 +79,7 @@ function RenderedPreview({ song, options, effect, disabled, onPeaks, output }: P
     setPhase("idle");
   }
 
-  async function play() {
+  async function play(part: MasterPart) {
     const request = ++requests;
     pending.current = request;
     setPhase("loading");
@@ -87,7 +87,7 @@ function RenderedPreview({ song, options, effect, disabled, onPeaks, output }: P
     if (player.playing && player.song) player.play(player.song);
     try {
       context.current ??= new AudioContext();
-      const [, bytes] = await Promise.all([context.current.resume(), backend.previewMaster(song.id, options, request, effect)]);
+      const [, bytes] = await Promise.all([context.current.resume(), backend.previewMaster(song.id, options, part, request, effect)]);
       if (pending.current !== request) return;
       const { buffers, peaks } = decodeMasterPreview(context.current, bytes);
       const playing = startLoop(context.current, buffers, side.current, playerVolume());
@@ -116,8 +116,11 @@ function RenderedPreview({ song, options, effect, disabled, onPeaks, output }: P
   const playing = phase === "playing";
   return <>
     <div className="master-result-listen">
-      <button type="button" className="sek" disabled={playing ? false : disabled || phase === "loading"} onClick={playing ? stop : () => void play()}>
+      <button type="button" className="sek" disabled={playing ? false : disabled || phase === "loading"} onClick={playing ? stop : () => void play("loudest")}>
         {t(playing ? "master_preview_stop" : phase === "loading" ? "master_preview_loading" : "master_preview")}
+      </button>
+      <button type="button" className="sek" disabled={disabled || phase === "loading"} onClick={() => { stop(); void play("ending"); }}>
+        {t("master_preview_end")}
       </button>
       <MasterChoice layout="compact" legend={t("master_version")} value={mode} disabled={disabled}
         options={[{ value: "before", label: t("master_original") }, { value: "after", label: t("master_master") }]} onChange={select} />

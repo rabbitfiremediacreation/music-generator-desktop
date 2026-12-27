@@ -3,7 +3,8 @@ import { DspMaximizer } from "../../react/stems/dsp-maximizer";
 import { Smoothed } from "../../react/stems/dsp-smoothed";
 import { amplitude } from "../../react/stems/dsp-strip";
 import { MasterBus } from "./bus";
-import { InsertBuffer, type InsertCommand, type InsertMessage, type InsertSpec, type Transport } from "./insert";
+import { fadeGain } from "./fade-out";
+import { InsertBuffer, insertDelay, type InsertCommand, type InsertMessage, type InsertSpec, type Transport } from "./insert";
 import { LoudnessMatch } from "./loudness-match";
 import { BusMeter } from "./meter";
 import type { LiveMeters, LiveSettings } from "./types";
@@ -17,10 +18,13 @@ export class MasterProcessor {
   private readonly past: StereoDelay;
   private readonly wet = new Smoothed(1);
   private readonly trim = new Smoothed(1);
+  private readonly ending = new Smoothed(1);
   private readonly fade: number;
   private readonly interval: number;
   private ready = false;
   private tracks = false;
+  private end = 0;
+  private fadeOut = 0;
   private frames = 0;
   private spec?: InsertSpec;
   private insert?: InsertBuffer;
@@ -48,6 +52,8 @@ export class MasterProcessor {
     this.match.configure(settings.matchLoudness, plan.gain, !this.ready);
     this.wet.set(original ? 0 : 1, !this.ready);
     this.tracks = options.tracks;
+    this.end = settings.recordings.end * this.rate;
+    this.fadeOut = Math.min(this.end, (options.fade_out ?? 0) * this.rate);
     this.meter.reset();
     this.ready = true;
   }
@@ -63,11 +69,24 @@ export class MasterProcessor {
     this.meter.reset();
   }
 
+  /** The position in the song that was sent at the context sample `now`, in samples. */
+  private position(now: number) {
+    const { at, offset, loopStart, loopEnd } = this.clock, time = offset + now - at;
+    return loopEnd > loopStart && time >= loopEnd ? loopStart + (time - loopStart) % (loopEnd - loopStart) : time;
+  }
+
+  /** Follow the fade-out at the end of the song. Keep its gain until a new position is heard. */
+  private fadeEnding(now: number) {
+    if (now >= this.clock.at) this.ending.set(this.fadeOut ? fadeGain(this.position(now), this.end, this.fadeOut) : 1, false);
+    return this.ending.next(this.fade);
+  }
+
   /** One render quantum. Never wait for the UI, the desktop bridge or a plug-in here. */
   render(inputs: Float32Array[][], left: Float32Array, right: Float32Array, frame = 0): LiveMeters | undefined {
     if (!this.ready) return;
     const { mix, original } = this.limiter;
-    const { at, offset, loopStart, loopEnd } = this.clock;
+    const { at } = this.clock;
+    const latency = this.delay + (this.insert && this.spec ? insertDelay(this.rate, this.spec) : 0);
     if (this.insert && frame + left.length <= at) return;
     const rawL = inputs[0]?.[0], rawR = inputs[0]?.[1] ?? rawL;
     for (let i = 0; i < left.length; i++) {
@@ -81,15 +100,16 @@ export class MasterProcessor {
           left[i] = right[i] = 0;
           continue;
         }
-        const time = offset + now - at;
-        this.insert.process(mix, original, loopEnd > loopStart && time >= loopEnd
-          ? loopStart + (time - loopStart) % (loopEnd - loopStart) : time);
+        this.insert.process(mix, original, this.position(now));
       }
       this.limiter.process();
       const wet = this.wet.next(this.fade), trim = this.trim.next(this.fade);
       mix[0] *= trim;
       mix[1] *= trim;
       this.match.process(original, mix);
+      const ending = this.fadeEnding(frame + i - latency);
+      mix[0] *= ending;
+      mix[1] *= ending;
       left[i] = original[0] + (mix[0] - original[0]) * wet;
       right[i] = original[1] + (mix[1] - original[1]) * wet;
       this.meter.add(left[i], right[i]);

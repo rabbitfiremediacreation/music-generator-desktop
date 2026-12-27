@@ -1,6 +1,6 @@
 //! Separated tracks of a song outside a master job, for proposals and previews. Nothing is
 //! separated here, so these requests never wait for the GPU.
-use super::{decision, separation, work::Work, Options, Style, Treatment};
+use super::{decision, ending::Ending, separation, work::Work, Options, Style, Treatment};
 use crate::{
     audio_export::{self, AudioFormat},
     error::{message, Result},
@@ -78,9 +78,11 @@ pub(crate) struct Proposal {
     pub style: Option<Style>,
     /// Missing while the song has no separated tracks.
     pub treatment: Option<Treatment>,
+    /// The fade-out in seconds that suits a song that breaks off. Missing for any other ending.
+    pub fade_out: Option<f64>,
 }
 
-/// What the app proposes for each track of song `id` with the preset, style and curve of
+/// What the app proposes for the ending and each track of song `id` with the preset, style and curve of
 /// `options`. Without a style or an own curve the app detects the style from the song. A strength
 /// above 100 % is refused.
 pub(crate) async fn proposals(
@@ -90,12 +92,14 @@ pub(crate) async fn proposals(
     cancel: CancellationToken,
 ) -> Result<Proposal> {
     let options = state.db.master_options(id, options)?;
-    let treatment = with_tracks(state, id, cancel, move |_, tracks, _, work| {
-        decision::proposals(tracks, options, work)
+    with_song(state, id, true, cancel, move |audio, tracks, _, work| {
+        Ok(Proposal {
+            style: options.style,
+            treatment: tracks
+                .map(|tracks| decision::proposals(tracks, options, work))
+                .transpose()?,
+            fade_out: Ending::of(audio, work)?.proposal(),
+        })
     })
-    .await?;
-    Ok(Proposal {
-        style: options.style,
-        treatment,
-    })
+    .await
 }

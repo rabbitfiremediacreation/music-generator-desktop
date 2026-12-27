@@ -18,7 +18,7 @@ function render(impact: LiveSettings["plan"]["impact"], width: number) {
   const channel = new Channel(rate);
   channel.configure({
     plan: { balance: [0, 0, 0, 0], ratio: 1, threshold: 0, width, gain: 0, ceiling: -1.2, impact, exciter: 0 },
-    recordings: { loudness: -20, start: 0, seconds: 20, tracks: {} },
+    recordings: { loudness: -20, start: 0, seconds: 20, end: 20, tracks: {} },
     options: { ...defaultMasterOptions, spectral: "off", low_end: 0, tracks: false },
     original: false, matchLoudness: false,
   }, true);

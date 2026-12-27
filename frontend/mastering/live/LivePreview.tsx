@@ -70,6 +70,13 @@ export function LivePreview({ song, deck, options, proposal, separable, output, 
       setError(cause);
     });
   };
+  /** Play the last seconds up to the end. The song stops there, so a hard ending can be heard. */
+  const ending = () => {
+    if (!info) return;
+    deck.stopPassage();
+    deck.currentTime = Math.max(0, Math.ceil(info.end) - info.seconds);
+    void deck.play().catch(setError);
+  };
   return <>
     <div className="master-result-listen">
       {info && options.tracks && (!proposal || !Object.keys(info.tracks).length) &&
@@ -77,6 +84,7 @@ export function LivePreview({ song, deck, options, proposal, separable, output, 
       <button type="button" className="sek" disabled={!info || !!error} onClick={passage} aria-pressed={looping}>
         {t(looping ? "master_preview_stop" : !info && !error ? "master_preview_loading" : "master_preview")}
       </button>
+      <button type="button" className="sek" disabled={!info || !!error} onClick={ending}>{t("master_preview_end")}</button>
       <MasterChoice layout="compact" legend={t("master_version")} value={side} disabled={!!error}
         options={[{ value: "original", label: t("master_original") }, { value: "master", label: t("master_master") }]}
         onChange={setSide} />

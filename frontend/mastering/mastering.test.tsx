@@ -116,6 +116,34 @@ it("shows the low-end control as off for a master from before it existed", async
   expect(screen.getByRole<HTMLInputElement>("slider", { name: "Tiefbass-Kontrolle" }).value).toBe("0");
 });
 
+it("proposes a fade-out for a song that breaks off and never turns it on by itself", async () => {
+  mocks.invoke.mockImplementation(async (command: string) =>
+    command === "stem_models" ? { models: [{ id: "htdemucs", status: "ready" }] } : command === "propose_fade_out" ? 4.5 : song());
+  await open(song());
+  const proposal = await screen.findByRole("button", { name: /^Fade-out: 4,5/ });
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song").at(-1)?.options.fade_out).toBeUndefined());
+  fireEvent.click(proposal);
+  const slider = screen.getByRole<HTMLInputElement>("slider", { name: "Fade-out" });
+  expect(slider.value).toBe("4.5");
+  expect(screen.queryByText("Der Song bricht am Ende ab.")).toBeNull();
+  for (const [value, fade_out] of [["12", 12], ["0", undefined]] as const) {
+    fireEvent.change(slider, { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+    await waitFor(() => expect(calls("master_song").at(-1)?.options.fade_out).toBe(fade_out));
+  }
+});
+
+it("leaves a song with a quiet ending without a hint and names the fade-out of the last master", async () => {
+  mocks.invoke.mockImplementation(async (command: string) =>
+    command === "stem_models" ? { models: [{ id: "htdemucs", status: "ready" }] } : command === "propose_fade_out" ? null : song());
+  await open(song({ master: master({}, { ...defaultMasterOptions, fade_out: 6 }) }));
+  await waitFor(() => expect(calls("propose_fade_out")).toHaveLength(1));
+  expect(screen.getByText(/ · Fade-out: 6/)).toBeTruthy();
+  fireEvent.change(screen.getByRole("slider", { name: "Fade-out" }), { target: { value: "0" } });
+  expect(screen.queryByText("Der Song bricht am Ende ab.")).toBeNull();
+});
+
 it("keeps the exciter off under the advanced settings until someone raises it", async () => {
   await open(song());
   const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Exciter" });

@@ -322,6 +322,7 @@ pub fn run() {
             mastering::monitor::close_master_monitor,
             mastering::commands::propose_master,
             mastering::commands::has_master_tracks,
+            mastering::commands::propose_fade_out,
             mastering::commands::master_style,
             mastering::effect::commands::master_effects,
             mastering::effect::commands::search_master_effects,

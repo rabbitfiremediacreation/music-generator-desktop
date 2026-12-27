@@ -40,6 +40,7 @@
   border: 1px solid var(--border); border-radius: 8px;
   background: color-mix(in srgb, var(--bg) 45%, var(--panel));
 }
+.master-console .master-console-panel > .master-console-panel { padding: 0; border: 0; background: none; }
 .master-console-panel > fieldset > legend, :is(.master-mix, .master-output-meter) > legend { padding-inline: 5px; margin-bottom: 0; }
 .master-style-module { display: grid; gap: 8px; }
 .master-style-module > select { min-width: 0; width: 100%; padding: 3px; scrollbar-width: thin; }
@@ -108,6 +109,8 @@
 .master-percent-row { display: grid; grid-template-columns: minmax(0, 130px) minmax(48px, 1fr) 54px; align-items: center; gap: 8px; font-size: 12px; }
 fieldset.master-percent > .master-percent-row { grid-template-columns: minmax(0, 1fr) 54px; }
 .master-percent output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-fade-out { align-content: start; }
+.master-fade-out-proposal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 .master-advanced > :is(.master-percent, .master-transients) { max-width: 480px; margin-top: 18px; }
 .master-transients { display: grid; gap: 8px; }
 .master-tiktok { display: grid; gap: 6px; align-content: start; }
