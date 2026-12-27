@@ -2,14 +2,14 @@ use crate::error::Result;
 use std::path::{Path, PathBuf};
 
 /// Keep incomplete exports away from the selected file and clean them up on every exit.
-pub(super) struct StagedExport {
+pub(crate) struct StagedExport {
     path: PathBuf,
     #[cfg(target_os = "macos")]
     directory: PathBuf,
 }
 
 impl StagedExport {
-    pub(super) fn new(destination: &Path) -> Result<Self> {
+    pub(crate) fn new(destination: &Path) -> Result<Self> {
         #[cfg(target_os = "macos")]
         {
             use crate::error::message;
@@ -40,11 +40,11 @@ impl StagedExport {
         })
     }
 
-    pub(super) fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         &self.path
     }
 
-    pub(super) fn commit(&self, destination: &Path) -> Result<()> {
+    pub(crate) fn commit(&self, destination: &Path) -> Result<()> {
         #[cfg(target_os = "macos")]
         {
             use crate::error::message;

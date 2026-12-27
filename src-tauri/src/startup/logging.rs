@@ -2,12 +2,17 @@ use super::Startup;
 use crate::error::Result;
 use std::{fs::OpenOptions, io::Write, sync::Mutex};
 
+pub(super) mod limit;
+mod panics;
+
 impl Startup {
-    /// Open the diagnostic log before waiting for either webview handshake.
+    /// Open the diagnostic log before waiting for either webview handshake. Older logs are
+    /// shortened first, and panics are recorded from then on.
     pub(crate) fn initialize_logging(&self) -> Result<()> {
         let mut log = self.log.lock().expect("startup log poisoned");
         if log.is_none() {
             std::fs::create_dir_all(self.root.join("logs"))?;
+            limit::enforce(&self.root, limit::AT_START);
             let mut file = OpenOptions::new()
                 .create(true)
                 .append(true)
@@ -27,6 +32,7 @@ impl Startup {
                 .with_ansi(false)
                 .with_writer(Mutex::new(file.try_clone()?))
                 .try_init();
+            panics::record(file.try_clone()?);
             *log = Some(file);
         }
         Ok(())

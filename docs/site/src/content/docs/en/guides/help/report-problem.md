@@ -22,6 +22,14 @@ Besides your description, it contains the app version, computer, saved settings,
 
 An error message can still contain a file name. Issues on GitHub are public, so always read the template first.
 
+## Save the logs
+
+If the template is not enough, click **Save logs** and choose a place on your computer. The ZIP file contains the logs of the app and its engines and the details about app and computer. The app does not send it.
+
+:::caution
+Look through the file before you share it. The logs may contain prompts, lyrics, titles and file names. The app hides folder paths and common access keys.
+:::
+
 ## With a coding agent
 
 An agent connected [through MCP](../../settings/mcp/) can investigate the error itself and draft an issue. To allow this, turn on the **Debug tools for MCP** under **Settings → Labs** and save.

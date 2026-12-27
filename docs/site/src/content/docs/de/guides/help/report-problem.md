@@ -22,6 +22,14 @@ Neben deiner Beschreibung enthält sie App-Version, Rechner, gespeicherte Einste
 
 Eine Fehlermeldung kann trotzdem einen Dateinamen enthalten. Issues auf GitHub sind öffentlich, lies die Vorlage deshalb immer durch.
 
+## Protokolle speichern
+
+Reicht die Vorlage nicht aus, klicke auf **Protokolle speichern** und wähle einen Ort auf deinem Computer. Die ZIP-Datei enthält die Protokolle der App und ihrer Engines und die Angaben zu App und Rechner. Die App sendet sie nicht.
+
+:::caution
+Sieh dir die Datei an, bevor du sie weitergibst. In den Protokollen können Prompts, Songtexte, Titel und Dateinamen stehen. Ordnerpfade und übliche Zugangsschlüssel blendet die App aus.
+:::
+
 ## Mit einem Coding-Agent
 
 Ein Agent, der [per MCP](../../settings/mcp/) verbunden ist, kann den Fehler selbst untersuchen und ein Issue entwerfen. Schalte dafür unter **Einstellungen → Labs** die **Debug-Funktionen für MCP** ein und speichere.

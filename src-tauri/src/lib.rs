@@ -372,7 +372,8 @@ pub fn run() {
             vision::suggest_music_from_images,
             vision::cancel_image_analysis,
             model_commands::cancel_model_download,
-            problem_report::problem_report
+            problem_report::problem_report,
+            problem_report::archive::save_problem_logs
         ])
         .build(tauri::generate_context!())
         .expect("Unable to start Music Generator");

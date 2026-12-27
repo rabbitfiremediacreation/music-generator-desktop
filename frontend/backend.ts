@@ -32,6 +32,8 @@ export const backend = {
   saveMcpSettings: (settings: import("./types").McpSettings) => command<import("./types").McpSettingsStatus>("save_mcp_settings", { settings }),
   /** App version, computer, saved settings and recent errors as Markdown, without paths. */
   problemReport: () => command<string>("problem_report"),
+  /** Logs and report as a ZIP file chosen in a save dialog; `false` means cancelled. */
+  saveProblemLogs: (title: string) => command<boolean>("save_problem_logs", { title }),
   cudaStatus: () => command<import("./types").CudaStatus>("cuda_status"),
   installCuda: () => command<import("./types").CudaStatus>("install_cuda_runtime"),
   dialogDirectory: (current: string | null, remembered: string | null) => command<string>("dialog_directory", { current, remembered }),

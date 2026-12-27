@@ -9,7 +9,7 @@ import { LANGS } from "../../locales";
 import { I18N, setLang, t } from "../../i18n.js";
 import { problemReportKeys, problemReportTranslations } from "../../problem-report-i18n";
 
-const mocks = vi.hoisted(() => ({ problemReport: vi.fn() }));
+const mocks = vi.hoisted(() => ({ problemReport: vi.fn(), saveProblemLogs: vi.fn() }));
 vi.mock("../../backend", () => ({ backend: mocks }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
@@ -79,6 +79,33 @@ it("reads the report only while the page is open, and again on the next visit", 
   mocks.problemReport.mockResolvedValue("- **App:** 0.6.0");
   rerender(view(true, queries));
   await screen.findByText(/0\.6\.0/);
+});
+
+it("warns before it saves the logs and confirms only a saved file", async () => {
+  render(view());
+  const save = button("report_logs_save");
+  expect(document.getElementById(save.getAttribute("aria-describedby")!)?.textContent).toBe(t("report_logs_warning"));
+  let finish = (_saved: boolean) => {};
+  mocks.saveProblemLogs.mockImplementation(() => new Promise<boolean>(resolve => { finish = resolve; }));
+  fireEvent.click(save);
+  await waitFor(() => expect(save.disabled).toBe(true));
+  finish(true);
+  await screen.findByText(t("report_logs_saved"));
+  expect(mocks.saveProblemLogs).toHaveBeenCalledExactlyOnceWith(t("report_logs_save"));
+  fireEvent.click(save);
+  await waitFor(() => expect(save.disabled).toBe(true));
+  finish(false);
+  await waitFor(() => expect(save.disabled).toBe(false));
+  expect(screen.queryByText(t("report_logs_saved"))).toBeNull();
+  expect(onError).not.toHaveBeenCalled();
+});
+
+it("reports logs that could not be saved", async () => {
+  mocks.saveProblemLogs.mockRejectedValue(new Error("disk full"));
+  render(view());
+  fireEvent.click(button("report_logs_save"));
+  await waitFor(() => expect(onError.mock.calls[0]?.[0]).toEqual(new Error("disk full")));
+  expect(screen.queryByText(t("report_logs_saved"))).toBeNull();
 });
 
 it("is translated into every language", () => {
