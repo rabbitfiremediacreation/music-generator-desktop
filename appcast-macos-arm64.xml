@@ -5,11 +5,12 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.5.1</title>
-      <sparkle:version>904</sparkle:version>
+      <sparkle:version>906</sparkle:version>
       <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<h2>Changes since develop-865</h2>
 <ul>
+<li>Lizenztexte der PDF-Pakete mitliefern (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/645">#645</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/382">#382 Akkordblatt mit Songtext aus einem fertigen Song erstellen</a></li>
 <li>CI: Rust-Tests optimiert kompilieren, Mastering-Tests etwa 15-mal schneller (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/642">#642</a>)</li>
 <li>Neun offene PRs gemeinsam nach main bringen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/640">#640</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/589">#589 Soundeffekte und kurze Audioclips von 1–60 Sekunden unterstützen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/613">#613 Easy: fehlende CUDA-Laufzeit unter Windows anbieten</a></li>
 <li>MIDI-Export der Flash-Partitur: Instrumente je Spur setzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/622">#622</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/595">#595 MIDI-Export: Zuordnung der Instrumente und Notenqualität prüfen</a></li>
@@ -28,11 +29,11 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <li>Easy: fehlende CUDA-Laufzeit unter Windows mitinstallieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/638">#638</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/613">#613 Easy: fehlende CUDA-Laufzeit unter Windows anbieten</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/612">#612 Windows: NVIDIA-Karte auch ohne installierten Treiber erkennen</a></li>
 <li>Modelle: fehlende Engine gleich mitinstallieren und ONE bevorzugen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/626">#626</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/90e8314dcd0ae678a7b8aaa71a7de2ec146f3d96...9b01857c705a9bb24953c34f7503be9e7477967d">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-904/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="nd3+bdnflv74gEg4/059cuGdu5GnMIeMqoi1cV0Neo/PU49jLcZqQjjRXHMNF1pDnlKv8kZ5qouZZkmmQS7GDw==" length="57493023" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/90e8314dcd0ae678a7b8aaa71a7de2ec146f3d96...564c383f2d5600f6d244beb3ef9cbb19df5d75eb">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-906/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="BeUS6Y405JfQYhiD/RY6J7nu8rViOGeuzFO7sEGC6KZdMkn9yj16E6+KRYNOI0yKMdZnfJ1pVZ9+HntbKdI0CA==" length="57518327" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: G4zgMCsQvvFLuAKyrhNw/7dS7gffTBgVjjRkV9PjzlA8H6CCQjsBm34Gb9yTHKOXSTnQFRxfIBNQjUCfkeTeBg==
-length: 6567
+edSignature: xpt8kVBXBtNDnwQsaBpnGYdnE2fOeEln3TIiqlzQ4U3nunUxuVXZOXwo2fciWP01dl2vYYRresURDa1fzOjTAQ==
+length: 6870
 -->
