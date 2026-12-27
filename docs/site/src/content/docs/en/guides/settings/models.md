@@ -52,6 +52,8 @@ Use the **Models** selection right in the studio. **Standard** is faster. **XL**
 
 Expert Mode unlocks all variants: Turbo models, other language model sizes and smaller or more precise versions (quantizations). Turn it on under **Settings → General → App settings** and click **Apply Expert Mode**.
 
+Some other models need Expert Mode too, for example **MuLaCover** and MusicGen. From version 0.5.2, the list of installed models says so. Before that, only the **Use selection** button was missing.
+
 Turbo models need different iteration counts. Click **Apply recommended steps** in the model window.
 
 ## Download gated models

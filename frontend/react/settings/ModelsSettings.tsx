@@ -20,7 +20,7 @@ export function ModelsSettings({ state, active, manager: { onManage, ...manager 
   if (!draft) return null;
   return <>
     <div className="settings-section">
-      <InstalledModels section="music" active={active} expertMode={state.confirmedExpertMode ?? false} manager={{ ...manager, disabled: pending }} adding={adding} onAdd={() => setAdding(true)} />
+      <InstalledModels section="music" active={active} expertMode={state.confirmedExpertMode ?? false} manager={{ ...manager, disabled: pending, onOpenSettings: onOpenExpertSettings }} adding={adding} onAdd={() => setAdding(true)} />
       {adding && <ModelDialog {...manager} showTitleModel={false} title={t("models_add")} disabled={pending}
         onClose={() => setAdding(false)}
         onOpenEngines={() => { setAdding(false); onOpenEngines(); }}

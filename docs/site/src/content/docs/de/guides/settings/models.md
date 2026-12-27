@@ -52,6 +52,8 @@ Mit **Stable Audio 3 Small SFX** erzeugst du Soundeffekte von 1 bis 60 Sekunden.
 
 Der Expert Mode schaltet alle Varianten frei: Turbo-Modelle, andere Größen des Sprachmodells und kleinere oder genauere Fassungen (Quantisierungen). Schalte ihn unter **Einstellungen → Allgemeines → App-Einstellungen** ein und klicke auf **Expert Mode übernehmen**.
 
+Auch einige andere Modelle brauchen den Expert Mode, zum Beispiel **MuLaCover** und MusicGen. Ab Version 0.5.2 weist die Liste der installierten Modelle darauf hin. Bisher fehlte dort nur die Schaltfläche **Auswahl verwenden**.
+
 Für Turbo-Modelle gelten andere Iterationen. Klicke im Modellfenster auf **Empfohlene Iterationen übernehmen**.
 
 ## Geschützte Modelle laden
