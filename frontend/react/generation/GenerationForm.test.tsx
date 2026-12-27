@@ -9,6 +9,7 @@ import { I18nProvider } from "../i18n";
 import { Header } from "../Header";
 import { useReferenceAudio } from "../audio/useReferenceAudio";
 import { I18N, LANGS, setLang } from "../../i18n.js";
+import { aceHelp } from "./ace-help";
 import { GenerationAdmissionProvider } from "./admission";
 import { GenerationForm, type GenerationFormProps } from "./GenerationForm";
 import * as sceneImages from "./scene-images";
@@ -57,6 +58,28 @@ function mount(props: Partial<GenerationFormProps> = {}, withAudioControls = fal
   const rendered = render(view(props));
   return { ...rendered, client, changeProps(next: Partial<GenerationFormProps>) { rendered.rerender(view({ ...props, ...next })); } };
 }
+
+it.each([
+  ["de", "Erweitert", "Doppelklick oder Eingabetaste für die direkte Eingabe"],
+  ["en", "Advanced", "Double-click or press Enter to type a value"],
+])("explains the ACE-Step synthesis sliders in %s and keeps the input hint", async (language, advanced, editTip) => {
+  setLang(language);
+  mount({ selection: { provider: "ace-step", synthesis: "acestep-v15-turbo-Q8_0.gguf", language: "acestep-5Hz-lm-0.6B-Q8_0.gguf" } });
+  const user = userEvent.setup();
+  await user.click(screen.getByText(advanced));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Solver" }), "stork4");
+  await user.selectOptions(document.querySelector<HTMLSelectElement>("[name=dcw_mode]")!, "double");
+  const help = aceHelp(language === "de", 3);
+  for (const [name, text] of Object.entries(help)) {
+    const slider = document.querySelector<HTMLInputElement>(`input[name=${name}]`)!;
+    expect(slider.title).toBe(`${text}\n${editTip}`);
+    const button = screen.getByRole("button", { name: `ℹ ${slider.getAttribute("aria-label")}` });
+    expect(document.getElementById(button.getAttribute("aria-describedby")!)).toHaveProperty("textContent", text);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+  }
+  expect(help.shift).toMatch(language === "de" ? "Standard für dieses Modell: 3." : "Default for this model: 3.");
+});
 
 it("groups ACE-Step controls and submits separate LM, synthesis and output values", async () => {
   mount({ selection: { provider: "ace-step", synthesis: "acestep-v15-base-Q8_0.gguf", language: "acestep-5Hz-lm-0.6B-Q8_0.gguf" } });

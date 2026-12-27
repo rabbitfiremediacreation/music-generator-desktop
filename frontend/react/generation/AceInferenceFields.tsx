@@ -3,6 +3,7 @@ import { Switch } from "../../Switch";
 import type { AceOptions } from "../../ace-parameters";
 import type { ModelSelection, RemixMode } from "../../types";
 import { useI18n } from "../i18n";
+import { aceHelp } from "./ace-help";
 import { InferenceGroup } from "./InferenceGroup";
 import { InferenceSlider } from "./InferenceSlider";
 import { LoraFields } from "./LoraFields";
@@ -28,31 +29,32 @@ export function AceInferenceFields({ selection, draft, update, mode, children, t
   const cover = mode === "cover" || mode === "cover-nofsq";
   const lmSeed = ace.lm_seed === undefined ? "linked" : ace.lm_seed === -1 ? "random" : "fixed";
   const direct = ace.skip_lm || Boolean(ace.audio_codes?.trim());
+  const help = aceHelp(de, aceShiftDefault(selection));
   return <div className="inference-settings-groups">
     <InferenceGroup title={de ? "Synthese" : "Synthesis"} open>
       <div className="inference-grid">
         {children}
-        {!isContinuousAce(selection) && !ace.custom_timesteps && <InferenceSlider name="shift" label="Shift" min={0} max={10}
+        {!isContinuousAce(selection) && !ace.custom_timesteps && <InferenceSlider name="shift" label="Shift" help={help.shift} min={0} max={10}
           value={ace.shift} defaultValue={aceShiftDefault(selection)} step={0.1} onChange={shift => set({ shift })} />}
         <label className="field"><span className="lbl">Solver</span>
           <select name="solver" value={ace.solver ?? "euler"} onChange={event => set({ solver: event.currentTarget.value })}>
             {["euler", "sde", "dpm3m", "stork4"].map(solver => <option key={solver}>{solver}</option>)}
           </select>
         </label>
-        {ace.solver === "stork4" && <InferenceSlider name="stork_substeps" label={de ? "Stork-Teilschritte" : "Stork substeps"}
+        {ace.solver === "stork4" && <InferenceSlider name="stork_substeps" label={de ? "Stork-Teilschritte" : "Stork substeps"} help={help.stork_substeps}
           value={ace.stork_substeps} defaultValue={10} size="S" min={1} max={64} onChange={stork_substeps => set({ stork_substeps })} />}
-        <InferenceSlider name="dcw_scaler" label="DCW" value={ace.dcw_scaler} defaultValue={0} step={0.05} size="S" min={0} max={2}
+        <InferenceSlider name="dcw_scaler" label="DCW" help={help.dcw_scaler} value={ace.dcw_scaler} defaultValue={0} step={0.05} size="S" min={0} max={2}
           onChange={dcw_scaler => set({ dcw_scaler })} />
         <label className="field"><span className="lbl">{de ? "DCW-Modus" : "DCW mode"}</span>
           <select name="dcw_mode" value={ace.dcw_mode ?? "low"} onChange={event => set({ dcw_mode: event.currentTarget.value })}>
             {["low", "high", "double", "pix"].map(item => <option key={item}>{item}</option>)}
           </select>
         </label>
-        {ace.dcw_mode === "double" && <InferenceSlider name="dcw_high_scaler" label="DCW High"
+        {ace.dcw_mode === "double" && <InferenceSlider name="dcw_high_scaler" label="DCW High" help={help.dcw_high_scaler}
           value={ace.dcw_high_scaler} defaultValue={0} step={0.05} size="S" min={0} max={2} onChange={dcw_high_scaler => set({ dcw_high_scaler })} />}
-        <InferenceSlider name="latent_shift" label="Latent Shift" value={ace.latent_shift} defaultValue={0} step={0.05} size="S"
+        <InferenceSlider name="latent_shift" label="Latent Shift" help={help.latent_shift} value={ace.latent_shift} defaultValue={0} step={0.05} size="S"
           min={-5} max={5} exactMin={-3.4028234663852886e38} exactMax={3.4028234663852886e38} onChange={latent_shift => set({ latent_shift })} />
-        <InferenceSlider name="latent_rescale" label="Latent Rescale" value={ace.latent_rescale} defaultValue={1} step={0.05} size="S"
+        <InferenceSlider name="latent_rescale" label="Latent Rescale" help={help.latent_rescale} value={ace.latent_rescale} defaultValue={1} step={0.05} size="S"
           min={0} max={5} exactMin={-3.4028234663852886e38} exactMax={3.4028234663852886e38} onChange={latent_rescale => set({ latent_rescale })} />
       </div>
       <label className="field"><span className="lbl">{de ? "Eigene Zeitschritte (CSV)" : "Custom timesteps (CSV)"}</span>

@@ -45,15 +45,6 @@
 .master-style-module > select { min-width: 0; width: 100%; padding: 3px; scrollbar-width: thin; }
 .master-style-module > select > option { padding: 4px 8px; border-radius: 3px; }
 .master-style-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.master-info { position: relative; display: inline-flex; flex: none; }
-.master-info > button { border-radius: 50%; width: 19px; height: 19px; padding: 0; font-size: 11px; }
-.master-info-tooltip {
-  display: none; position: absolute; z-index: 2; inset-block-start: 100%; inset-inline-start: -36px;
-  width: min(240px, calc(100vw - 120px)); padding: 8px 10px;
-  border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text);
-  box-shadow: 0 4px 12px #0005; font-size: 12px; line-height: 1.45;
-}
-.master-info:is(:hover, :focus-within) > .master-info-tooltip { display: block; }
 .master-console-output .master-console-panel > :last-child .master-info-tooltip,
 .master-result .master-info-tooltip { inset-block: auto 100%; }
 .master-progress .song-activity-text { font-size: 13px; color: var(--text); }
