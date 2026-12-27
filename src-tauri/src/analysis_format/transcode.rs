@@ -3,13 +3,7 @@ use crate::{
     stems::wave::{header, WaveFormat},
 };
 use std::io::Cursor;
-use symphonia::core::{
-    audio::GenericAudioBufferRef,
-    codecs::CodecParameters,
-    errors::Error as DecodeError,
-    formats::{probe::Hint, TrackType},
-    io::MediaSourceStream,
-};
+use symphonia::core::{audio::GenericAudioBufferRef, errors::Error as DecodeError};
 
 /// Decoded PCM a single analysis may occupy: eleven minutes of 48 kHz stereo,
 /// and well below the 256 MiB request limit of ace-server.
@@ -40,28 +34,13 @@ pub(super) fn to_wav(data: Vec<u8>) -> Result<Vec<u8>> {
 }
 
 fn to_wav_within(data: Vec<u8>, max_pcm_bytes: usize) -> Result<Vec<u8>> {
-    let stream = MediaSourceStream::new(Box::new(Cursor::new(data)), Default::default());
-    let mut format = symphonia::default::get_probe()
-        .probe(&Hint::new(), stream, Default::default(), Default::default())
-        .map_err(failure)?;
-    let track = format
-        .default_track(TrackType::Audio)
-        .ok_or_else(unsupported)?;
-    let track_id = track.id;
-    let parameters = track
-        .codec_params
-        .as_ref()
-        .and_then(CodecParameters::audio)
-        .ok_or_else(unsupported)?;
-    let mut decoder = symphonia::default::get_codecs()
-        .make_audio_decoder(parameters, &Default::default())
-        .map_err(failure)?;
     let mut wav = Wav::new(max_pcm_bytes);
-    while let Some(packet) = format.next_packet().map_err(failure)? {
-        if packet.track_id == track_id {
-            wav.append(&decoder.decode(&packet).map_err(failure)?)?;
-        }
-    }
+    crate::audio_decode::packets(
+        Box::new(Cursor::new(data)),
+        symphonia::default::get_codecs(),
+        failure,
+        |audio, _| wav.append(audio),
+    )?;
     wav.finish()
 }
 
