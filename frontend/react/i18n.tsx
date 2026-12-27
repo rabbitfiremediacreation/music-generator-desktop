@@ -39,6 +39,7 @@ import "../mastering/i18n";
 import "../mastering/track-i18n";
 import "../mastering/style-i18n";
 import "../mastering/low-end-i18n";
+import "../mastering/dynamic-eq/i18n";
 import "../mastering/tiktok-i18n";
 import "../flash/chord-sheet/messages";
 import "../flash/lead-sheet/messages";

@@ -39,6 +39,11 @@ export interface MasterTrackSettings {
 /** Settings per track. A missing track follows the proposal, which has none for silent tracks. */
 export type MasterTreatment = Partial<Record<MasterTrack, MasterTrackSettings | null>>;
 
+/** Lowers a range while its peaks rise above the threshold, in dB from the loudness of the song or track. */
+export interface MasterDynamicBand { frequency: number; q: number; threshold: number; reduction: number }
+/** The dynamic EQ of the whole song and of single tracks. A missing or empty channel is off. */
+export type MasterDynamicEq = Partial<Record<"song" | MasterTrack, MasterDynamicBand[]>>;
+
 /** An audio file that was chosen for a new curve. */
 export interface CurveFile { id: string; name: string }
 /** A target curve that was computed from songs, under the name it has now. `width` is false for older curves that only know the tonal balance. */
@@ -57,6 +62,8 @@ export interface MasterOptions {
   style_amount?: number;
   /** How firmly a low end above the target curve is lowered, in percent. Missing in options stored before it existed: those masters never had it. */
   low_end?: number;
+  /** Missing while the dynamic EQ is off. */
+  dynamic_eq?: MasterDynamicEq;
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;
   loudness: MasterLoudness;

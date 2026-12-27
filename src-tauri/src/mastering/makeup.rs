@@ -2,6 +2,7 @@
 use super::{
     audio::{Block, Source},
     chain::Chain,
+    dynamic_eq::DynamicEqBands,
     loudness::Loudness,
     low_end::{LowEnd, Settings},
     profile::Profile,
@@ -14,17 +15,19 @@ use std::path::Path;
 
 /// Decibels between the track with only its equalizer and the track with equalizer and compressor.
 /// The equalizer is meant to change the loudness, the compressor is not. Both hear the track after
-/// the control of its low end.
+/// the control of its low end and the dynamic equalizer.
 pub(super) fn makeup(
     file: &Path,
     profile: &Profile,
     settings: &TrackSettings,
     low_end: Option<Settings>,
+    dynamic_eq: DynamicEqBands,
     work: &Work,
 ) -> Result<f64> {
     let mut source = Source::open(file)?;
     let rate = f64::from(source.rate);
     let mut stages: Vec<_> = LowEnd::stage(low_end, 0, rate).into_iter().collect();
+    stages.extend(dynamic_eq.stage(profile.loudness, rate));
     stages.extend(tone(settings, rate));
     let mut equalizer = Chain::new(stages);
     let mut compressor = Chain::new(

@@ -11,7 +11,8 @@ use super::{
     render::measure,
     track_plan::{compressor, silent, tone, Role, ROLES},
     work::Work,
-    Band, Compressor, Equalizer, Options, Preset, Spectral, TrackSettings, Transients, Treatment,
+    Band, Compressor, DynamicEqBands, Equalizer, Options, Preset, Spectral, TrackSettings,
+    Transients, Treatment,
 };
 use crate::signal::biquad::amplitude;
 use std::path::PathBuf;
@@ -217,7 +218,8 @@ fn treatments_change_the_other_tracks() {
                 .iter()
                 .map(|(_, settings)| {
                     if settings.compressor.active() {
-                        makeup(&file, &profile, settings, None, &work).unwrap()
+                        makeup(&file, &profile, settings, None, DynamicEqBands::NONE, &work)
+                            .unwrap()
                     } else {
                         0.0
                     }

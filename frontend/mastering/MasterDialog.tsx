@@ -6,6 +6,7 @@ import { useI18n } from "../react/i18n";
 import { Dialog, ErrorState } from "../react/ui";
 import { songLabel } from "../song-result";
 import type { Song } from "../types";
+import { MasterAdvanced } from "./MasterAdvanced";
 import { MasterChoice } from "./MasterChoice";
 import { MasterCurves } from "./MasterCurves";
 import { MasterCurveProgress } from "./MasterCurveProgress";
@@ -20,6 +21,7 @@ import { MasterStyleChoice } from "./MasterStyleChoice";
 import { MasterTikTok } from "./MasterTikTok";
 import { MasterTracks } from "./MasterTracks";
 import { MasterTreatment } from "./MasterTreatment";
+import { MasterDynamicEq } from "./dynamic-eq/MasterDynamicEq";
 import { MasterEffectChoice } from "./effect/MasterEffectChoice";
 import { useEffectHost } from "./effect/useEffectHost";
 import { useLiveInsert } from "./effect/useLiveInsert";
@@ -108,6 +110,10 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
               onChange={loudness => setOptions({ ...options, loudness })} />
           </div>
         </div>
+        <MasterAdvanced active={!!chosen.dynamic_eq}>
+          <MasterDynamicEq song={song} value={options.dynamic_eq} tracks={options.tracks} disabled={locked}
+            onChange={dynamic_eq => setOptions(options => ({ ...options, dynamic_eq }))} />
+        </MasterAdvanced>
       </div>
       <MasterOutputMeter song={song} preview={previewOutput} />
     </div>

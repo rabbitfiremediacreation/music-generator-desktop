@@ -13,6 +13,7 @@
 | Spuren bearbeiten | Kompressor und EQ je Spur, beim Schlagzeug auch Anschlag und Ausklang, vorgeschlagen und vorhörbar, sobald getrennte Spuren vorliegen, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur) und [Transienten](#transienten) |
 | Tiefbass-Kontrolle | Wie stark Töne unter etwa 120 Hz sinken, die über die Zielkurve hinausragen, 0 bis 100 %, Vorgabe 50 %, siehe [Tiefbass](#tiefbass) |
 | Spektralfilter | Aus, Sanft oder Stark |
+| Erweitert: Dynamischer EQ | Senkt einzelne Bereiche nur, solange sie zu laut werden, bis zu drei Bänder für den Song und je Spur, Vorgabe aus, siehe [Dynamischer EQ](#dynamischer-eq) |
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
 | TikTok-Optimierung | Aus, Volles Stereo, Höhen in Mono oder Ganz mono, Vorgabe Aus. Lässt weg, was eine zweite Kodierung metallisch macht, siehe [TikTok-Optimierung](#tiktok-optimierung) |
 | Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
@@ -141,8 +142,8 @@ Ein Import der Bibliothek übernimmt die Kurven, soweit ihr Name noch frei ist. 
 ## Ablauf
 
 1. **Messen** (`profile.rs`): integrierte Lautheit nach ITU-R BS.1770 (Mono zählt als ein Kanal), True Peak mit achtfachem Oversampling, Pegel der Klangbereiche relativ zur Songmitte (500 bis 2500 Hz), das geglättete Langzeitspektrum in Terzbändern und Anteil des Seitensignals.
-2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Die Bassspur durchläuft zuerst die Kontrolle des [Tiefbasses](#tiefbass). Jede Spur bekommt einen EQ und einen Kompressor, das Schlagzeug dahinter die Formung seiner Anschläge, danach Mono-Bass, Raum für die Begleitung (nicht mit der [Breite einer eigenen Kurve](#eigene-kurven)) und den Spektralfilter, bei „Stark“ auf dem Gesang zusätzlich einen De-Esser. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
-3. **Gesamtklang** (`plan.rs`): Kontrolle des [Tiefbasses](#tiefbass), sofern nicht schon auf der Bassspur, Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz bis zum Ziel des Presets oder der [eigenen Kurve](#eigene-kurven), Spektralfilter, langsame Verdichtung, bei Druckvoll und Warm die Formung der Anschläge. Mit der [TikTok-Optimierung](#tiktok-optimierung) entfällt die Breite, zuletzt folgen ihre Filter.
+2. **Spuren behandeln** (`tracks.rs`, `decision.rs`, nur mit getrennten Spuren): Die Bassspur durchläuft zuerst die Kontrolle des [Tiefbasses](#tiefbass). Danach folgen die Bänder des [dynamischen EQ](#dynamischer-eq), falls gesetzt. Jede Spur bekommt einen EQ und einen Kompressor, das Schlagzeug dahinter die Formung seiner Anschläge, danach Mono-Bass, Raum für die Begleitung (nicht mit der [Breite einer eigenen Kurve](#eigene-kurven)) und den Spektralfilter, bei „Stark“ auf dem Gesang zusätzlich einen De-Esser. Die Werte schlägt die App vor oder der Hörer stellt sie ein, siehe [Kompressor und EQ je Spur](#kompressor-und-eq-je-spur).
+3. **Gesamtklang** (`plan.rs`): Kontrolle des [Tiefbasses](#tiefbass), sofern nicht schon auf der Bassspur, [dynamischer EQ](#dynamischer-eq), falls gesetzt, Entzerrung zur [Zielkurve](#zielkurven) mit dem Charakter des Presets, Breite oberhalb von 250 Hz bis zum Ziel des Presets oder der [eigenen Kurve](#eigene-kurven), Spektralfilter, langsame Verdichtung, bei Druckvoll und Warm die Formung der Anschläge. Mit der [TikTok-Optimierung](#tiktok-optimierung) entfällt die Breite, zuletzt folgen ihre Filter.
 4. **VST3-Effekt** (`effect.rs`, nur wenn gewählt): Das Plug-in bekommt den ganzen Song, danach misst die App das Ergebnis neu.
 5. **Lautheit und Limiter** (`level.rs`, `reach.rs`, `maximizer.rs`, `limiter.rs`): Verstärkung bis zum Ziel, danach ein stereogekoppelter Limiter 0,2 dB unter der Spitzengrenze, also bei −1,2 dBTP oder mit dem Ziel Laut bei −2,2 dBTP. Musik bleibt damit unter −1 bzw. −2 dBTP, siehe [Spitzengrenze](#spitzengrenze).
 
@@ -246,6 +247,32 @@ Gemessen mit `deesser_on_real_vocals` an den ganzen Gesangsspuren von vier YuE2-
 | Lo-fi beats in the night | +2,0 → +0,9 dB | 12 % | 0,0 dB | −1,6 dB | −20,3 dB |
 
 Der De-Esser greift also vor allem bei deutlichen Zischlauten ein, ganz ohne Wirkung bleibt er aber auch bei Songs mit wenig Zischlauten nicht. Im Hörtest zu #528 klang „Echoes of the Night“ mit der ersten Fassung klar besser, die Zischlaute um 2,2 statt 2,7 dB senkte. Zwei Instrumentals blieben außen vor, ihre Gesangsspur ist still. Ein Song von vier Minuten braucht im Debug-Build etwa eine Sekunde.
+
+### Dynamischer EQ
+
+`dynamic_eq.rs` senkt einen Bereich nur, solange er lauter ist als seine Schwelle, etwa scharfen Gesang an lauten Stellen oder einzelne dröhnende Töne. Er hebt nie an. Der Dialog zeigt ihn unter **Erweitert**. Ohne Bänder ist er aus, dann baut die App die Stufe gar nicht ein.
+
+**Regler:** Je Kanal gibt es bis zu drei Bänder, für den ganzen Song und mit getrennten Spuren auch für Gesang, Schlagzeug, Bass und Begleitung.
+
+| Regler | Bereich | Bedeutung |
+| --- | --- | --- |
+| Frequenz | 100 Hz bis 12 kHz | Mitte des Bereichs |
+| Güte (Breite) | 0,5 bis 4 | 1 umfasst etwa 1,4 Oktaven, 4 etwa ein Drittel einer Oktave |
+| Schwelle zur Lautheit | −40 bis +12 dB | Spitzenpegel des Bereichs, ab dem das Band senkt, bezogen auf die Lautheit des Songs oder der Spur |
+| Höchste Absenkung | 0 bis 6 dB | Mehr nimmt das Band nie weg. 6 dB ist auch die Grenze des EQ je Spur |
+
+**Verfahren:** Die Stufe nutzt das dynamische Band des Stem-Mixers (`stems/dsp/dynamic_eq.rs`). Ein Bandpass hört den Bereich, 65 % des Überschusses über der Schwelle zieht die Stufe vom Signal ab, mit 8 ms Attack und 100 ms Release. Beide Kanäle teilen einen Detektor, das Stereobild bleibt also stehen. Die Stufe hat keine Verzögerung und lässt das Signal unter der Schwelle bitgleich. Bei einem stehenden Ton pendelt sich der Detektor etwa 1 dB unter dessen Spitze ein.
+
+Einen automatischen Vorschlag gibt es nicht: Im Versuch mit drei Songs senkte er scharfen Gesang im Mittel um höchstens 0,4 dB, ein Band von Hand um bis zu 2,4 dB.
+
+**Abgrenzung:** Die Stufen teilen sich die Arbeit so:
+
+- Der [Spektralfilter](#spektralfilter) vergleicht einen Ton mit seinen Nachbarfrequenzen. Der dynamische EQ vergleicht einen Bereich mit seinem eigenen üblichen Pegel über die Zeit. Er läuft davor, der Filter sieht also schon das abgesenkte Signal.
+- Zischlaute über 4,5 kHz gehören dem De-Esser auf der Gesangsspur. Ein Band darüber auf dem Gesang senkt sie zusätzlich.
+- Unter 100 Hz arbeitet nur die Kontrolle des [Tiefbasses](#tiefbass).
+- [Transienten](#transienten) und [Maximizer](#maximizer) ändern Anschläge und Spitzen des ganzen Signals, nicht einzelne Bereiche.
+
+**Speichern:** `options.dynamic_eq` enthält die Bänder und fehlt, solange keines gesetzt ist. Bestehende Master und wartende Aufträge laden ohne ihn und klingen wie zuvor.
 
 ### Tiefbass
 
@@ -478,7 +505,7 @@ Ab macOS 14 läuft die Webview des Hauptfensters auch im Hintergrund ohne Drosse
 
 Mit **Lautheit angleichen** neben **Original / Master** hörst du den Klangunterschied bei vergleichbarer Lautheit. Die App misst beide Fassungen parallel über die letzten drei Sekunden, beim Master einschließlich VST3-Effekt und Limiter. Sie senkt die lautere Fassung beim Abhören sanft ab. Das funktioniert im Player und in der Schleife. Beim Öffnen ist der Abgleich aus. Die Einstellung hat keinen Einfluss auf die exportierte Datei.
 
-Die Live-Vorschau schätzt die Verstärkung und vereinfacht unter anderem Tiefbass-Kontrolle und Spektralfilter. Die endgültige Lautheit und die True Peaks ermittelt die App beim Mastern. Schalte **Live** aus und starte **Ausschnitt vorhören**, um die Lautheit über den gesamten Ausschnitt abzugleichen. Dieser berechnete Vergleich ist immer lautheitsangepasst und endet, wenn du eine Einstellung änderst.
+Die Live-Vorschau schätzt die Verstärkung und vereinfacht unter anderem Tiefbass-Kontrolle und Spektralfilter. Der [dynamische EQ](#dynamischer-eq) rechnet live genauso wie im Master. Die endgültige Lautheit und die True Peaks ermittelt die App beim Mastern. Schalte **Live** aus und starte **Ausschnitt vorhören**, um die Lautheit über den gesamten Ausschnitt abzugleichen. Dieser berechnete Vergleich ist immer lautheitsangepasst und endet, wenn du eine Einstellung änderst.
 
 ## Hörvergleich
 
@@ -526,6 +553,8 @@ MUSIC_MASTER_TRACKS_QA=/path/to/songs MUSIC_MASTER_TRACKS_OUT=/path/to/passages 
   cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored --nocapture \
   strong_passages_for_listening deesser_on_real_vocals
 ```
+
+Zum [dynamischen EQ](#dynamischer-eq) prüft `dynamic_eq/tests.rs` mit synthetischen Signalen, dass ein Band nur über seiner Schwelle und höchstens bis zu seiner Grenze senkt, keine Frequenz anhebt, andere Bereiche und das Stereobild lässt, nur den Song oder genau eine Spur trifft und dass Optionen ohne ihn unverändert laden. `dynamic_eq/parity.rs` und `frontend/mastering/live/dynamic-eq.test.ts` rechnen dasselbe Signal in Master und Live-Vorschau und vergleichen beide auf 10⁻⁷ mit denselben Sollwerten aus einer unabhängigen Rechnung.
 
 Zum [Tiefbass](#tiefbass) prüft `low_end/tests.rs` mit synthetischen Signalen stehende, schwankende und passende Töne, Kick mit Bass, gehaltene Töne unter Schlägen von 60 bis 180 BPM, lautere Abschnitte von zwei bis acht Sekunden, karge Stellen, die ersten 100 ms nach einem lauten Ton, Verzerrung, Stille, Abtastraten, Grenzen, Reglerstufen, Ausrichtung und Spitzen. `low_end/own_curve.rs` prüft eigene Kurven für Summe und Bassspur: Ein Song mit gleichmäßigem Bass bleibt mit sich selbst als Kurve bitgleich, die Lage der Schläge ändert Tiefbass und Entzerrung kaum, weniger Bass in der Kurve senkt mehr, fehlende Bänder senken nichts. `low_end/baseline.rs` vergleicht Master mit 0 % mit festen Werten aus dem Stand vor dieser Stufe. `low_end_of_real_songs` gibt die Werte der Tabelle aus und schreibt mit `MUSIC_MASTER_TRACKS_OUT` ganze Master mit 0 % (`B`), 50 % (`C`) und 100 % (`D`). Die vier Spuren sind dafür optional, ebenso `song.txt` mit Stil, Prompt und Caption, je eine Zeile.
 

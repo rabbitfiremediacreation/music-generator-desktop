@@ -1,4 +1,4 @@
-import type { MasterBand, MasterCompressor, MasterTrackSettings, MasterTransients } from "./types";
+import type { MasterBand, MasterCompressor, MasterDynamicBand, MasterTrackSettings, MasterTransients } from "./types";
 
 /** The limits of src-tauri/src/mastering/track_settings.rs. Beyond them, what leaked from other tracks becomes audible. */
 export const COMPRESSOR_LIMITS: Record<keyof MasterCompressor, readonly [number, number]> = {
@@ -10,6 +10,12 @@ export const NEUTRAL_TRANSIENTS: MasterTransients = { attack: 0, sustain: 0 };
 export const FREQUENCY_LIMITS: Record<keyof MasterTrackSettings["equalizer"], readonly [number, number]> = {
   low: [30, 500], mid: [150, 8000], high: [1500, 16000],
 };
+
+/** The limits of src-tauri/src/mastering/dynamic_eq.rs. */
+export const DYNAMIC_LIMITS: Record<keyof MasterDynamicBand, readonly [number, number]> = {
+  frequency: [100, 12000], q: [0.5, 4], threshold: [-40, 12], reduction: [0, 6],
+};
+export const MAX_DYNAMIC_BANDS = 3;
 
 export const MASTER_BANDS = ["low", "mid", "high"] as const;
 
