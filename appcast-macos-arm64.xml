@@ -5,21 +5,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.6.0</title>
-      <sparkle:version>980</sparkle:version>
+      <sparkle:version>982</sparkle:version>
       <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-968</h2>
+      <description><![CDATA[<h2>Changes since develop-980</h2>
 <ul>
-<li>Eigene Kurven bringen die Breite ihrer Songs mit (#523) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/669">#669</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/523">#523 Mastering: Klangbalance und Lautheit an einen Referenzsong angleichen</a></li>
-<li>Eigene Kurven: bekannte Abweichung bis zur Grenze testen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/668">#668</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/523">#523 Mastering: Klangbalance und Lautheit an einen Referenzsong angleichen</a></li>
-<li>Select the CPU only through the device flag (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/667">#667</a>)</li>
-<li>Mastering: Dynamischer EQ für Summe und Spuren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/665">#665</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/524">#524 Mastering: Dynamischer EQ für Summe und Spuren</a></li>
+<li>Flash Native MLX: erstes Token wie die offizielle Runtime ziehen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/666">#666</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/7ddc8a53aa0fb654fa6e79914cd3cef2c2bb07e3...4142da41fdb6bb113a96e14004aa21ceb7a96c64">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-980/Music-Generator-0.6.0-macos-arm64.zip" sparkle:edSignature="XIGDFXwOU3oAGeEesv0MrYmhMFbo7IbeD3cC7KPGNX0gdhrZilw3dFuqARQSUychRCLMKE8S1/GgWSF1yckBAA==" length="57781074" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/4142da41fdb6bb113a96e14004aa21ceb7a96c64...cf0a706fcb9160e58ebd880aaa87048a54153580">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-982/Music-Generator-0.6.0-macos-arm64.zip" sparkle:edSignature="tlQJJOhj/T15mVKlYUxfrjeB1EBCkIJEjlxkExtdIQpiU296yv7lTY+ACeDErpiX5aa12rOP+5ZmoTlzSzmKBQ==" length="57790900" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: wEUI20KdkqoxRWSL/hJoZ6aXhKxBn8u9lH2NscoDH8RfUe4HkHm/gHCsGGyrsrcIT4W2kMdprVVO/ImpEmx6DA==
-length: 2437
+edSignature: umnOUMePKVCwv6kOJnvjCHaJALIIJFhEXMTkS8ZRvv5Iqx8rYAIDZc+g8Vz/6fuI/b9bwmwQ1KyP3F0kqNyqBA==
+length: 1491
 -->
