@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { backend } from "../../backend";
 import { ISSUES_URL, NEW_ISSUE_URL, PROJECT_URL } from "../../project-links";
 import { useI18n } from "../i18n";
 
-/** Builds a template for a GitHub issue. The user reads, copies and submits it; the app sends nothing. */
+/** Builds a template for a GitHub issue and saves logs. The user reads, copies and submits it; the app sends nothing. */
 export function ReportSettings({ active, onError }: { active: boolean; onError: (error: unknown) => void }) {
   const { t } = useI18n();
   const [problem, setProblem] = useState("");
@@ -14,6 +14,7 @@ export function ReportSettings({ active, onError }: { active: boolean; onError: 
   // Read again on every visit, because settings or errors may have changed since.
   const report = useQuery({ queryKey: ["problem-report"], queryFn: backend.problemReport, enabled: active,
     staleTime: 0, gcTime: 0, retry: false, networkMode: "always", refetchOnWindowFocus: false });
+  const logs = useMutation({ mutationFn: () => backend.saveProblemLogs(t("report_logs_save")), networkMode: "always", onError });
   const facts = report.isError ? t("report_failed") : report.data;
   const template = facts === undefined ? undefined : [
     [t("report_problem"), problem.trim() || t("report_empty")],
@@ -55,6 +56,14 @@ export function ReportSettings({ active, onError }: { active: boolean; onError: 
       <p className="small">{t("report_open_hint")}</p>
       <div className="problem-report-links">{link("report_new_issue", NEW_ISSUE_URL)}{link("report_project", PROJECT_URL)}</div>
       <p className="small">{t("report_agent")}</p>
+    </div>
+    <div className="settings-section">
+      <h4>{t("report_logs_title")}</h4>
+      <p className="small">{t("report_logs_hint")}</p>
+      <p id="reportLogsWarning" className="small"><strong>{t("report_logs_warning")}</strong></p>
+      <button type="button" className="sek" aria-describedby="reportLogsWarning" disabled={logs.isPending}
+        onClick={() => logs.mutate()}>{t("report_logs_save")}</button>
+      {logs.data && <p className="small" role="status">{t("report_logs_saved")}</p>}
     </div>
   </div>;
 }

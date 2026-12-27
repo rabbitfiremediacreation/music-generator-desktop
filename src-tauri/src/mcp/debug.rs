@@ -3,7 +3,7 @@
 use super::{operations::string, tool};
 use crate::{
     error::{message, Result},
-    problem_report::{self, logs, Redactor},
+    problem_report::{self, logs, redactor},
     state::AppState,
 };
 use serde_json::{json, Value};
@@ -106,10 +106,6 @@ async fn draft(state: &Arc<AppState>, args: &Value) -> Result<Value> {
         "published": false, "title": title, "body": body, "url": url, "body_in_url": body_in_url,
         "project": problem_report::PROJECT, "issues": problem_report::ISSUES, "next": APPROVAL,
     }))
-}
-
-fn redactor(state: &AppState) -> Redactor {
-    Redactor::new(&state.db.root, state.db.settings().ok().as_ref())
 }
 
 /// Wakes a client stream when settings were saved, and stops listening with the stream.

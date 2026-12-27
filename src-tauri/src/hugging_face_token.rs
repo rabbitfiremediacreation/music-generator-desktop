@@ -17,7 +17,7 @@ fn valid(token: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
-fn load(root: &Path) -> Result<Option<String>> {
+pub(crate) fn load(root: &Path) -> Result<Option<String>> {
     match fs::read_to_string(root.join(FILE)) {
         Ok(token) if valid(&token) => Ok(Some(token)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),

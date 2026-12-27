@@ -20,6 +20,7 @@ mod staff;
 mod staging;
 pub use dialog::{export_with_dialog, ExportRequest, SaveDialog};
 use sheet::Sheet;
+pub(crate) use staging::StagedExport;
 
 pub(crate) enum ExportSelection {
     Audio(Option<AudioFormat>),

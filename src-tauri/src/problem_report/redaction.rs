@@ -4,10 +4,14 @@ use std::path::Path;
 
 /// Square brackets, because GitHub drops unknown names in angle brackets from the text of an issue.
 const HIDDEN: &str = "[hidden]";
+/// Shorter values are part of too many other texts to be replaced.
+const SHORTEST_KEY: usize = 16;
 
 pub(crate) struct Redactor {
     /// Longest first, so nested folders keep their own name.
     folders: Vec<(String, &'static str)>,
+    /// Access keys of this app, hidden wherever they stand.
+    keys: Vec<String>,
 }
 
 impl Redactor {
@@ -21,11 +25,24 @@ impl Redactor {
         folders.extend(named(&root.to_string_lossy(), "[app data]"));
         folders.extend(settings.and_then(|settings| named(&settings.media_dir, "[media]")));
         folders.sort_by_key(|(path, _)| std::cmp::Reverse(path.len()));
-        Self { folders }
+        Self {
+            folders,
+            keys: Vec::new(),
+        }
+    }
+
+    /// Also hide these access keys, whatever stands around them.
+    pub fn with_keys(mut self, keys: impl IntoIterator<Item = String>) -> Self {
+        let long = keys.into_iter().filter(|key| key.len() >= SHORTEST_KEY);
+        self.keys.extend(long);
+        self
     }
 
     pub fn apply(&self, text: &str) -> String {
         let mut text = text.to_owned();
+        for key in &self.keys {
+            text = text.replace(key, HIDDEN);
+        }
         for (folder, name) in &self.folders {
             text = replace_folder(&text, folder, name);
         }
@@ -35,11 +52,16 @@ impl Redactor {
             });
         }
         for marker in ["hf_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_"] {
-            text = hide_after(&text, marker, 16, |c| c.is_ascii_alphanumeric());
+            text = hide_after(&text, marker, SHORTEST_KEY, |c| c.is_ascii_alphanumeric());
         }
-        text = hide_after(&text, "github_pat_", 16, |c| {
+        text = hide_after(&text, "github_pat_", SHORTEST_KEY, |c| {
             c.is_ascii_alphanumeric() || c == '_'
         });
+        for marker in ["token: ", "token\":\"", "token\": \""] {
+            text = hide_after(&text, marker, SHORTEST_KEY, |c| {
+                !c.is_whitespace() && !matches!(c, '"' | '\'' | ',')
+            });
+        }
         for marker in ["bearer ", "signature=", "token="] {
             text = hide_after(&text, marker, 1, |c| {
                 !c.is_whitespace() && !matches!(c, '"' | '\'' | '&' | ')' | '<')
@@ -190,11 +212,29 @@ mod tests {
             format!("github_pat_{key}_{key}"),
             format!("Authorization: Bearer {key}"),
             format!("https://cdn.example/a?X-Signature={key}&b=1"),
+            format!("loading {{\"token\":\"{key}\"}} failed"),
+            format!("loading {{\"access_token\": \"{key}\"}} failed"),
+            format!("Access token: {key}, retry"),
         ] {
             assert!(!redactor.apply(&text).contains("a1B2"), "{text}");
         }
-        for text in ["hf_hub_download failed", "a/b", "Größe: 3 GiB"] {
+        for text in [
+            "hf_hub_download failed",
+            "a/b",
+            "Größe: 3 GiB",
+            "unknown token: <pad>",
+        ] {
             assert_eq!(redactor.apply(text), text);
         }
+    }
+
+    #[test]
+    fn known_keys_disappear_without_any_marker() {
+        let key = "own-Key_".repeat(3);
+        let redactor = redactor("/data/app", "", "/").with_keys([key.clone(), "a".into()]);
+        assert_eq!(
+            redactor.apply(&format!("a phone sent {key}!")),
+            "a phone sent [hidden]!"
+        );
     }
 }
