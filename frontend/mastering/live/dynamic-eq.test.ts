@@ -13,19 +13,20 @@ const flat: MasterTrackSettings = {
 /** The signal of src-tauri/src/mastering/dynamic_eq/parity.rs through a channel that does nothing else. */
 function render(dynamic_eq: MasterDynamicEq | undefined, role?: MasterTrack) {
   const settings: LiveSettings = {
-    plan: { balance: [0, 0, 0, 0], ratio: 1, threshold: 0, width: 0, gain: 0, ceiling: -1.2, impact: { attack: 0, sustain: 0 } },
+    plan: { balance: [0, 0, 0, 0], ratio: 1, threshold: 0, width: 0, gain: 0, ceiling: -1.2, impact: { attack: 0, sustain: 0 }, exciter: 0 },
     recordings: { loudness: expected.loudness, start: 0, seconds: 20, tracks: { vocals: expected.loudness } },
     options: { ...defaultMasterOptions, spectral: "off", low_end: 0, tracks: !!role, dynamic_eq },
     proposal: { vocals: flat }, original: false, matchLoudness: false,
   };
   const channel = new Channel(rate, role);
   channel.configure(settings, true);
-  return Array.from({ length: frames }, (_, frame) => {
+  const sound = Array.from({ length: frames + channel.delay }, (_, frame) => {
     const sine = (hz: number) => Math.sin(2 * Math.PI * hz * frame / rate), loud = frame > frames / 2 ? .4 : .02;
     const pair = new Float64Array([.2 * sine(220) + loud * sine(3000), .1 * sine(220) + loud * sine(2500)]);
     channel.process(pair);
     return pair;
   });
+  return sound.slice(channel.delay);
 }
 
 it.each([["song", undefined], ["vocals", "vocals"]] as const)("sounds live on %s as in the finished master", (channel, role) => {

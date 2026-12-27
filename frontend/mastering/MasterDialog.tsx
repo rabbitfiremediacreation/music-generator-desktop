@@ -110,9 +110,11 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
               onChange={loudness => setOptions({ ...options, loudness })} />
           </div>
         </div>
-        <MasterAdvanced active={!!chosen.dynamic_eq}>
+        <MasterAdvanced active={!!chosen.dynamic_eq || !!chosen.exciter}>
           <MasterDynamicEq song={song} value={options.dynamic_eq} tracks={options.tracks} disabled={locked}
             onChange={dynamic_eq => setOptions(options => ({ ...options, dynamic_eq }))} />
+          <MasterPercent card label={t("master_exciter")} hint={t("master_exciter_hint")} value={options.exciter ?? 0} disabled={locked}
+            onChange={exciter => setOptions({ ...options, exciter: exciter || undefined })} />
         </MasterAdvanced>
       </div>
       <MasterOutputMeter song={song} preview={previewOutput} />

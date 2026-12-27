@@ -8,9 +8,11 @@ pub(crate) mod commands;
 mod curve;
 mod decision;
 mod deesser;
+mod delay;
 mod dynamic_eq;
 pub(crate) mod effect;
 mod excerpt;
+mod exciter;
 mod gain;
 mod goal;
 pub(crate) mod latest_request;
@@ -206,6 +208,11 @@ pub struct Options {
     pub low_end: Amount,
     #[serde(default, skip_serializing_if = "DynamicEq::is_off")]
     pub dynamic_eq: DynamicEq,
+    /// In the app: "Exciter". How many new harmonics of the range from 2.5 to 8 kHz fill the highs
+    /// above it, in percent: at 50 the air from 9 to 16 kHz gets about 4 dB louder, at 100 about
+    /// 8 dB. Acts on the whole song. Missing, null or 0 switches it off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exciter: Option<Amount>,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -237,6 +244,7 @@ impl Options {
             && self.style_amount.valid()
             && self.low_end.valid()
             && self.dynamic_eq.valid()
+            && self.exciter.is_none_or(Amount::valid)
             && self.curve.is_none_or(|curve| curve.valid())
     }
 

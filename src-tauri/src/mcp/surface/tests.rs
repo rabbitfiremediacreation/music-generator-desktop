@@ -183,6 +183,7 @@ fn version_tools_take_their_values_from_the_types_of_the_app() {
         json!({"id": "s", "tracks": true, "low_end": 101}),
         json!({"id": "s", "tracks": true, "low_end": -1}),
         json!({"id": "s", "tracks": true, "low_end": 0.5}),
+        json!({"id": "s", "tracks": true, "exciter": 101}),
     ] {
         assert!(!valid("master_song", invalid.clone()), "{invalid}");
     }

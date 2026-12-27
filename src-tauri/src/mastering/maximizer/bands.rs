@@ -2,16 +2,14 @@
 use super::super::{
     audio::Block,
     chain::Stage,
+    delay::{Average, Delay, Pair},
     gain::{lookahead, GainCurve, Release},
 };
-use std::collections::VecDeque;
 
 const CROSSOVERS_HZ: [f64; 2] = [150.0, 3_500.0];
 /// Low notes need a slower release than cymbals.
 const RELEASES_MS: [f64; 3] = [150.0, 80.0, 40.0];
 const LEAST_GAIN: f64 = 0.1;
-
-type Pair = [f64; 2];
 
 pub(super) struct Bands {
     gain: f64,
@@ -95,7 +93,7 @@ impl Split {
     }
 
     fn latency(&self) -> usize {
-        self.delay.0.len()
+        self.delay.frames()
     }
 
     fn process(&mut self, pair: Pair) -> (Pair, Pair) {
@@ -105,40 +103,5 @@ impl Split {
             .fold(pair, |pair, average| average.process(pair));
         let whole = self.delay.process(pair);
         (low, [whole[0] - low[0], whole[1] - low[1]])
-    }
-}
-
-/// Mean of the last frames.
-struct Average {
-    frames: VecDeque<Pair>,
-    sum: Pair,
-}
-
-impl Average {
-    fn new(length: usize) -> Self {
-        Self {
-            frames: VecDeque::from(vec![[0.0; 2]; length]),
-            sum: [0.0; 2],
-        }
-    }
-
-    fn process(&mut self, pair: Pair) -> Pair {
-        self.frames.push_back(pair);
-        let oldest = self.frames.pop_front().unwrap_or_default();
-        self.sum = [0, 1].map(|side| self.sum[side] + pair[side] - oldest[side]);
-        self.sum.map(|sum| sum / self.frames.len() as f64)
-    }
-}
-
-struct Delay(VecDeque<Pair>);
-
-impl Delay {
-    fn new(frames: usize) -> Self {
-        Self(VecDeque::from(vec![[0.0; 2]; frames]))
-    }
-
-    fn process(&mut self, pair: Pair) -> Pair {
-        self.0.push_back(pair);
-        self.0.pop_front().unwrap_or_default()
     }
 }

@@ -47,6 +47,7 @@ export function previewPlan(options: MasterOptions): MasterPlan {
   return {
     balance, width: 1.5, threshold: punchy ? -34 : -31, ratio: punchy ? 2.5 : preset === "balanced" ? 1.8 : 1.5,
     impact: { attack: punchy ? 1.5 : preset === "warm" ? -1 : 0, sustain: 0 },
+    exciter: (options.exciter ?? 0) / 10,
     gain: { preset: presetGain, streaming: 4, apple: 2, loud: 9 }[loudness], ceiling: loudness === "loud" ? -2.2 : -1.2,
   };
 }

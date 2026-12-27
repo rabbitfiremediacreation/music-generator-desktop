@@ -16,6 +16,8 @@ export interface MasterPlan {
   threshold: number;
   ratio: number;
   impact: MasterTransients;
+  /** The gain of the harmonics, zero while the exciter is off. */
+  exciter: number;
   gain: number;
   ceiling: number;
 }

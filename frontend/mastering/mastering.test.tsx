@@ -116,6 +116,25 @@ it("shows the low-end control as off for a master from before it existed", async
   expect(screen.getByRole<HTMLInputElement>("slider", { name: "Tiefbass-Kontrolle" }).value).toBe("0");
 });
 
+it("keeps the exciter off under the advanced settings until someone raises it", async () => {
+  await open(song());
+  const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Exciter" });
+  expect(strength.value).toBe("0");
+  expect(strength.closest("details")?.open).toBe(false);
+  for (const [value, exciter] of [["50", 50], ["0", undefined]] as const) {
+    fireEvent.change(strength, { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+    await waitFor(() => expect(calls("master_song").at(-1)?.options.exciter).toBe(exciter));
+  }
+});
+
+it("opens the advanced settings with the exciter of the last master", async () => {
+  await open(song({ master: master({}, { ...defaultMasterOptions, exciter: 40 }) }));
+  const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Exciter" });
+  expect(strength.getAttribute("aria-valuetext")).toBe("40\u00a0%");
+  expect(strength.closest("details")?.open).toBe(true);
+});
+
 const optimization = () => screen.getByRole<HTMLInputElement>("switch", { name: "TikTok-Optimierung" });
 const started = async () => {
   fireEvent.click(screen.getByRole("button", { name: /^(Mastern|Neu mastern)$/ }));

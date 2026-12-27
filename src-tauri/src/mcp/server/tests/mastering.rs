@@ -153,6 +153,18 @@ async fn bands_of_the_dynamic_equalizer_reach_the_master_and_wrong_ones_are_refu
 }
 
 #[tokio::test]
+async fn the_strength_of_the_exciter_reaches_the_master_and_a_wrong_one_is_refused() {
+    let (_root, server) = studio();
+    let master = |strength: u8| {
+        let args = json!({"id": SONG, "tracks": false, "exciter": strength});
+        call(&server, "master_song", args)
+    };
+    assert!(master(101).await.is_err());
+    let queued = master(50).await.unwrap();
+    assert_eq!(queued["master"]["options"]["exciter"], 50);
+}
+
+#[tokio::test]
 async fn a_proposal_can_be_cancelled_and_reports_what_went_wrong() {
     let (_root, server) = separated();
     let accepted = call(&server, "propose_master", json!({"id": SONG}))

@@ -91,6 +91,7 @@ fn every_mastering_command_has_a_tool_or_a_reason() {
 const DIALOG: &str = include_str!("../../../../../frontend/mastering/i18n.ts");
 const LOW_END: &str = include_str!("../../../../../frontend/mastering/low-end-i18n.ts");
 const DYNAMIC_EQ: &str = include_str!("../../../../../frontend/mastering/dynamic-eq/i18n.ts");
+const EXCITER: &str = include_str!("../../../../../frontend/mastering/exciter-i18n.ts");
 const TIKTOK: &str = include_str!("../../../../../frontend/mastering/tiktok-i18n.ts");
 const STYLE: &str = include_str!("../../../../../frontend/mastering/style-i18n.ts");
 const CURVES: &str = include_str!("../../../../../frontend/mastering/curve-i18n.ts");
@@ -129,6 +130,7 @@ fn arguments_carry_the_names_of_the_interface() {
             DYNAMIC_EQ,
             ["Most reduction", "Höchste Absenkung"],
         ),
+        (schema("exciter"), EXCITER, ["Exciter", "Exciter"]),
         (schema("style"), STYLE, ["Style", "Stilrichtung"]),
         (
             schema("style_amount"),

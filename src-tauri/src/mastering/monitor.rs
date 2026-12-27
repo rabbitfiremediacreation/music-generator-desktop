@@ -1,7 +1,7 @@
 //! An audition holds the measurements of one recording. The webview gets the four verified
 //! inputs once and can then turn the knobs without decoding, separating or rendering again.
 use super::{
-    excerpt, latest_request::LatestRequest, level, maximizer, memo::measured, plan,
+    excerpt, exciter, latest_request::LatestRequest, level, maximizer, memo::measured, plan,
     profile::Profile, song_tracks::with_song, track_plan::ROLES, width::Width, work::Work, Options,
     Transients,
 };
@@ -136,6 +136,7 @@ pub(crate) struct Plan {
     threshold: f64,
     ratio: f64,
     impact: Transients,
+    exciter: f64,
     gain: f64,
     ceiling: f64,
 }
@@ -162,6 +163,7 @@ fn plan(profile: &Profile, options: Options) -> Plan {
             1.0
         },
         impact: target.impact.propose(profile),
+        exciter: exciter::gain(profile, options.exciter),
         gain,
         ceiling,
     }

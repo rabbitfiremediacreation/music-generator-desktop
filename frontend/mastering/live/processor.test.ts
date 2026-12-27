@@ -11,7 +11,7 @@ const flat: MasterTrackSettings = {
   compressor: { ratio: 1, attack_ms: 10, release_ms: 100, threshold: 4 },
 };
 const settings: LiveSettings = {
-  plan: { balance: [0, 0, 0, 0], ratio: 1, threshold: -20, width: 0, gain: 0, ceiling: -1.2, impact: { attack: 0, sustain: 0 } },
+  plan: { balance: [0, 0, 0, 0], ratio: 1, threshold: -20, width: 0, gain: 0, ceiling: -1.2, impact: { attack: 0, sustain: 0 }, exciter: 0 },
   recordings: { loudness: -22, start: 0, seconds: 20, tracks: { vocals: -22 } },
   options: { ...defaultMasterOptions, spectral: "off", low_end: 0 },
   proposal: { vocals: flat }, original: false, matchLoudness: false,
@@ -118,6 +118,24 @@ it("keeps a steady delay and finite levels over live maximizer changes", () => {
     expect(processed.samples.every(Number.isFinite)).toBe(true);
     expect(Math.max(...processed.samples.slice(-4800))).toBeLessThan(.92);
   }
+});
+
+it("adds the harmonics of the exciter to the master alone and leaves the original on its clock", () => {
+  const processor = new MasterProcessor(rate);
+  const noise = Float32Array.from({ length: rate / 2 }, (_, i) => .1 * Math.sin(i * i % 1013));
+  const listen = (exciter: number, original: boolean) => {
+    processor.configure({ ...settings, plan: { ...settings.plan, exciter }, original });
+    const left = new Float32Array(noise.length);
+    processor.render([[noise, noise]], left, left.slice());
+    return left.slice(-4800);
+  };
+  const dry = listen(0, true), flat = listen(0, false), excited = listen(6, false);
+  expect(dry.at(-1)).toBeCloseTo(noise.at(-1 - processor.delay)!, 6);
+  const distance = (sound: Float32Array) => Math.max(...sound.map((value, i) => Math.abs(value - flat[i])));
+  expect(distance(excited)).toBeGreaterThan(.01);
+  expect(listen(6, true)).toEqual(dry);
+  listen(0, false);
+  expect(distance(listen(0, false))).toBeLessThan(1e-6);
 });
 
 it("measures the current signal before the listener volume, gating silence in LUFS-I", () => {
