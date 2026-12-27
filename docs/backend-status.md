@@ -14,7 +14,11 @@ Eine ausdrückliche CPU-Auswahl und ein CPU-Bundle sind keine fehlgeschlagene CU
 
 ## Überarbeitete 0.1.2-Engine mit 200 Schritten
 
-Die Composite-Revision `6013134-steps200` baut den Windows-ACE-Kern und seine CLI-Werkzeuge aus der passenden Quellrevision `6013134c136d9fb4e970cf690e76925be9553da0` mit der erweiterten Grenze neu. GGML-Header sind auf `2eddaf94a8cdbbf1c30017d28313cd661a9da543` gepinnt; die vollständigen GPU-/CPU-GGML-DLLs bleiben aus dem unten untersuchten, SHA-geprüften Archiv erhalten. Die bisherige CUDA-Binäranalyse beschreibt diese unveränderten DLLs und ersetzt weiterhin keinen realen NVIDIA-Inferenztest. Der ACE-Core selbst ist neu gebaut.
+Alle Systeme bauen den ACE-Kern aus derselben Quellrevision `dea01b490beb0a58dfd6d4b8d37bfb8392236176` von acestep.cpp mit der erweiterten Grenze. macOS und Linux bauen auch GGML in dem Stand, den diese Revision vorgibt.
+
+Unter Windows (`dea01b4-steps200`) entstehen nur der Kern und seine CLI-Werkzeuge neu. Die vollständigen GPU-/CPU-GGML-DLLs bleiben aus dem unten untersuchten, SHA-geprüften Archiv `6013134` erhalten. Der Kern wird deshalb gegen die GGML-Header dieses Archivs gebaut, im Manifest als `ggml_revision` auf `2eddaf94a8cdbbf1c30017d28313cd661a9da543` gepinnt. Verbesserungen aus neueren GGML-Ständen erreichen Windows erst mit einem neuen Archiv. Die bisherige CUDA-Binäranalyse beschreibt diese unveränderten DLLs und ersetzt weiterhin keinen realen NVIDIA-Inferenztest.
+
+Seit `ad208258` hält der Kern den Eingang der letzten Matrix jedes MLP-Blocks im FP16-Bereich. Das betrifft das Sprachmodell, den Text-Encoder und den Condition-Encoder. Ob der Labs-Schalter für ältere Grafikkarten (`--clamp-fp16`) damit entfallen kann, ist auf echten Karten noch nicht geprüft.
 
 Die produktive Normalisierung unterstützt 1–200 und wird vor Runtime-Caching sowie im verlagerten Bundle modellfrei geprüft. Der Synthesepfad meldet tatsächlich ausgeführte Schritte separat vom ursprünglichen Request. [Abnahme der 200er-Korrektur](qa/iterations-200-0.1.2/README.md).
 
@@ -32,7 +36,7 @@ Die folgenden Angaben gelten ausschließlich für das im Manifest festgelegte [W
 
 | Merkmal | Nachweis |
 | --- | --- |
-| Engine-Quellrevision | `6013134c136d9fb4e970cf690e76925be9553da0` |
+| Quellrevision des Archivs | `6013134c136d9fb4e970cf690e76925be9553da0` |
 | Archiv | `acestep-cpp-win64-6013134.zip`, 132.567.042 Bytes |
 | SHA-256 des Archivs | `647f4ffd1cb2f2e20ac3d54e92a45ed83d3cf9278e55e8b4da1c788fbfb74ac2` |
 | SHA-256 von `ggml-cuda.dll` | `2eeffd1561695d01a924782d89df7054ff6892b61a682456ab7e5a0664f0482c` |

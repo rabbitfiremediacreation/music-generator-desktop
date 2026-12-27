@@ -47,17 +47,17 @@
   ],
   "engines": {
     "macos": {
-      "revision": "b7ba6d9-sandbox2-steps200",
-      "source_revision": "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253",
+      "revision": "dea01b4-sandbox2-steps200",
+      "source_revision": "dea01b490beb0a58dfd6d4b8d37bfb8392236176",
       "repository": "https://github.com/ServeurpersoCom/acestep.cpp",
       "max_inference_steps": 200
     },
     "windows": {
-      "revision": "6013134-steps200",
+      "revision": "dea01b4-steps200",
       "url": "https://github.com/rabbitfiremediacreation/music-generator/releases/download/engine-win64-6013134/acestep-cpp-win64-6013134.zip",
       "sha256": "647f4ffd1cb2f2e20ac3d54e92a45ed83d3cf9278e55e8b4da1c788fbfb74ac2",
       "cuda": {
-        "engine_revision": "6013134-steps200",
+        "engine_revision": "dea01b4-steps200",
         "archive_sha256": "647f4ffd1cb2f2e20ac3d54e92a45ed83d3cf9278e55e8b4da1c788fbfb74ac2",
         "minimum_compute_capability": "7.5",
         "ptx_architectures": [
@@ -72,16 +72,15 @@
         ],
         "ptx_isa": "9.4"
       },
-      "source_revision": "6013134c136d9fb4e970cf690e76925be9553da0",
+      "source_revision": "dea01b490beb0a58dfd6d4b8d37bfb8392236176",
       "repository": "https://github.com/ServeurpersoCom/acestep.cpp",
       "ggml_revision": "2eddaf94a8cdbbf1c30017d28313cd661a9da543",
-      "max_inference_steps": 200,
-      "iterations_patch": "acestep-iterations-windows.patch"
+      "max_inference_steps": 200
     },
     "linux": {
-      "revision": "b7ba6d9-steps200",
+      "revision": "dea01b4-steps200",
       "repository": "https://github.com/ServeurpersoCom/acestep.cpp",
-      "source_revision": "b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253",
+      "source_revision": "dea01b490beb0a58dfd6d4b8d37bfb8392236176",
       "max_inference_steps": 200
     }
   }

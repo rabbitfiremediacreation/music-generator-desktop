@@ -1,8 +1,9 @@
 diff --git a/src/pipeline-synth-ops.cpp b/src/pipeline-synth-ops.cpp
+index c7567ac..595f6aa 100644
 --- a/src/pipeline-synth-ops.cpp
 +++ b/src/pipeline-synth-ops.cpp
-@@ -23,9 +23,9 @@
- static const int FRAMES_PER_SECOND = 25;
+@@ -26,9 +26,9 @@ static const int FRAMES_PER_CODE   = 5;      // 25 Hz latent frames per 5 Hz aud
+ static const int MAX_LATENT_FRAMES = 15000;  // frames of the silence latent, 600 s
  
  // Locale immune scalar reader. std::from_chars handles ints on every stdlib
 -// and floats on every stdlib except libc++ before v20 (AppleClang ships an
@@ -14,7 +15,7 @@ diff --git a/src/pipeline-synth-ops.cpp b/src/pipeline-synth-ops.cpp
  // failure.
  static const char * scan_num(const char * first, const char * last, int & v) {
      auto r = std::from_chars(first, last, v);
-@@ -33,7 +33,8 @@ static const char * scan_num(const char * first, const char * last, int & v) {
+@@ -36,7 +36,8 @@ static const char * scan_num(const char * first, const char * last, int & v) {
  }
  
  static const char * scan_num(const char * first, const char * last, float & v) {
