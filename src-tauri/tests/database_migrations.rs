@@ -13,7 +13,7 @@ const RELEASE_SCHEMA: &str = include_str!("fixtures/schema-v0.2.0.sql");
 const STEMS_SCHEMA: &str = include_str!("fixtures/schema-unversioned-stems.sql");
 
 /// The schema version of this build.
-const LATEST: i32 = 10;
+const LATEST: i32 = 11;
 
 fn version(db: &Connection) -> i32 {
     db.pragma_query_value(None, "user_version", |row| row.get(0))
@@ -286,7 +286,7 @@ fn a_library_with_masters_gains_the_curves_and_keeps_its_masters() {
 
     let library = Database::open(root.path()).unwrap();
     assert_eq!(version(&old), LATEST);
-    old.prepare("SELECT id,name,levels,created_at FROM master_curves")
+    old.prepare("SELECT id,name,levels,created_at,side FROM master_curves")
         .unwrap();
     assert_eq!(masters(&old), before);
     assert_eq!(library.song("song").unwrap().master.unwrap().id, "waiting");
@@ -428,5 +428,31 @@ fn a_library_with_trainings_gains_held_out_losses_and_keeps_its_trainings() {
     assert_eq!(
         version(&Connection::open(&backups(root.path())[0]).unwrap()),
         9
+    );
+}
+
+#[test]
+fn a_library_with_own_curves_gains_their_width_and_keeps_the_curves() {
+    let root = tempfile::tempdir().unwrap();
+    Database::open(root.path()).unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    old.execute_batch(
+        "ALTER TABLE master_curves DROP COLUMN side;
+         PRAGMA user_version=10;
+         INSERT INTO master_curves (id,name,levels,created_at) VALUES ('mine','Mine','[]','2026-01-01');",
+    )
+    .unwrap();
+
+    Database::open(root.path()).unwrap();
+    assert_eq!(version(&old), LATEST);
+    let curve: (String, String, Option<f64>) = old
+        .query_row("SELECT name,levels,side FROM master_curves", [], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })
+        .unwrap();
+    assert_eq!(curve, ("Mine".into(), "[]".into(), None));
+    assert_eq!(
+        version(&Connection::open(&backups(root.path())[0]).unwrap()),
+        10
     );
 }

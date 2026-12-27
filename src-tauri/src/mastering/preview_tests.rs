@@ -116,15 +116,20 @@ fn a_preview_sounds_like_the_same_passage_of_the_master() {
     assert_preview_matches_master(Role::Vocals, 0, 6, options);
 }
 
-#[test]
-fn a_dynamic_equalizer_sounds_in_the_preview_as_in_the_master() {
+/// A dynamic equalizer that the hiss sets off.
+fn against_hiss() -> DynamicEqBands {
     let hiss = DynamicEqBand {
         frequency: 3_000.0,
         q: 1.0,
         threshold: -30.0,
         reduction: 6.0,
     };
-    let bands: DynamicEqBands = [hiss].into_iter().collect();
+    [hiss].into_iter().collect()
+}
+
+#[test]
+fn a_dynamic_equalizer_sounds_in_the_preview_as_in_the_master() {
+    let bands = against_hiss();
     let options = Options {
         spectral: Spectral::Off,
         tracks: true,
@@ -239,7 +244,40 @@ fn a_low_end_towards_an_own_curve_sounds_in_the_preview_as_in_the_master() {
     assert_controlled_low_end_matches_master(Some(OwnCurve {
         id: uuid::Uuid::nil(),
         levels: Curve::from_fn(|_| Some(0.0)),
+        side: None,
     }));
+}
+
+/// Masters as wide as a reference that is wider than any song in these tests.
+fn as_wide_as_a_reference() -> Options {
+    Options {
+        curve: Some(OwnCurve {
+            id: uuid::Uuid::nil(),
+            levels: Curve::from_fn(|_| Some(0.0)),
+            side: Some(-3.0),
+        }),
+        tracks: true,
+        ..Options::default()
+    }
+}
+
+#[test]
+fn the_width_of_a_reference_sounds_in_the_preview_as_in_the_master() {
+    assert_preview_matches_master(Role::Other, 0, 6, as_wide_as_a_reference());
+}
+
+#[test]
+fn a_dynamic_equalizer_and_the_width_of_a_reference_sound_in_the_preview_as_in_the_master() {
+    let bands = against_hiss();
+    let options = Options {
+        dynamic_eq: DynamicEq {
+            song: bands,
+            other: bands,
+            ..DynamicEq::OFF
+        },
+        ..as_wide_as_a_reference()
+    };
+    assert_preview_matches_master(Role::Other, 0, 6, options);
 }
 
 #[test]

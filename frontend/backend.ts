@@ -4,7 +4,7 @@ import type { AudioPermissionPrompt } from "./audio-permission";
 import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterPlan, Recordings } from "./mastering/live/types";
 import type { MasterTrack } from "./mastering/types";
-import type { CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
+import type { CurveFile, CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
 import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -115,7 +115,7 @@ export const backend = {
   masterStyle: (id: string) => command<MasterStyle>("master_style", { id }),
   masterCurves: () => command<MasterCurve[]>("master_curves"),
   /** Open the file dialog of the system. Chosen files get a key and their file name, never a path. */
-  pickMasterCurveFiles: (title: string) => command<MasterCurve[]>("pick_master_curve_files", { title, filter: "Audio" }),
+  pickMasterCurveFiles: (title: string) => command<CurveFile[]>("pick_master_curve_files", { title, filter: "Audio" }),
   /** Measure library songs and chosen files and store the mean of their curves. */
   createMasterCurve: (name: string, songs: string[], files: string[], request: number, onProgress: (progress: CurveProgress) => void) =>
     command<MasterCurve>("create_master_curve", { name, songs, files, request, progress: new Channel(onProgress) }),

@@ -1,5 +1,5 @@
 //! Takes own curves over from another library, attached as `legacy`.
-use super::{store::cleaned, usable, Curve, OwnCurve};
+use super::{plausible, store::cleaned, usable, Curve};
 use crate::error::Result;
 use rusqlite::{params, types::ValueRef, Connection, OptionalExtension, Row};
 use serde_json::{json, Value};
@@ -14,21 +14,24 @@ struct Record {
     name: String,
     levels: Curve,
     created: String,
+    side: Option<f64>,
 }
 
 impl Record {
-    /// Read ID, name, levels and time as they are, because a damaged library may hold anything.
+    /// Read every column as it is, because a damaged library may hold anything.
     fn read(row: &Row) -> Option<Self> {
         let text = |column| match row.get_ref(column) {
             Ok(ValueRef::Text(text)) => std::str::from_utf8(text).ok(),
             _ => None,
         };
         let levels = serde_json::from_str(text(2)?).ok()?;
-        usable(&levels).then_some(Self {
+        let side: Option<f64> = row.get(4).ok()?;
+        (usable(&levels) && side.is_none_or(plausible)).then_some(Self {
             id: Uuid::parse_str(text(0)?).ok()?,
             name: cleaned(text(1)?).ok()?.into(),
             levels,
             created: text(3)?.into(),
+            side,
         })
     }
 
@@ -36,12 +39,13 @@ impl Record {
     fn store(&self, con: &Connection) -> Result<bool> {
         let id = self.id.to_string();
         let added = con.execute(
-            "INSERT OR IGNORE INTO master_curves(id,name,levels,created_at) VALUES(?1,?2,?3,?4)",
+            "INSERT OR IGNORE INTO master_curves(id,name,levels,created_at,side) VALUES(?1,?2,?3,?4,?5)",
             params![
                 id,
                 self.name,
                 serde_json::to_string(&self.levels)?,
-                self.created
+                self.created,
+                self.side
             ],
         )?;
         Ok(added == 1 || holds(con, self.id, &self.levels)? == Some(true))
@@ -51,7 +55,8 @@ impl Record {
 /// Take over all curves and the choices of the imported masters. Gives the number of curves that
 /// stayed behind, damaged or because their name or ID is in use, as the songs matter more.
 pub(crate) fn import(con: &Connection) -> Result<usize> {
-    let mut stmt = con.prepare("SELECT id,name,levels,created_at FROM legacy.master_curves")?;
+    let mut stmt =
+        con.prepare("SELECT id,name,levels,created_at,side FROM legacy.master_curves")?;
     let mut rows = stmt.query([])?;
     let mut skipped = 0;
     while let Some(row) = rows.next()? {
@@ -117,7 +122,7 @@ fn detached(
     con: &Connection,
     mut value: Value,
     path: &str,
-    renamed: &mut Vec<(OwnCurve, Uuid)>,
+    renamed: &mut Vec<(Uuid, Curve, Uuid)>,
 ) -> Result<Option<String>> {
     let Some(curve) = value.pointer_mut(path) else {
         return Ok(None);
@@ -131,10 +136,10 @@ fn detached(
     }
     let known = renamed
         .iter()
-        .find(|(old, _)| old.id == id && old.levels.equals(&levels, ROUNDING_DB));
-    let new = known.map_or_else(Uuid::new_v4, |(_, new)| *new);
+        .find(|(old, known, _)| *old == id && known.equals(&levels, ROUNDING_DB));
+    let new = known.map_or_else(Uuid::new_v4, |(_, _, new)| *new);
     if known.is_none() {
-        renamed.push((OwnCurve { id, levels }, new));
+        renamed.push((id, levels, new));
     }
     curve["id"] = json!(new);
     Ok(Some(value.to_string()))

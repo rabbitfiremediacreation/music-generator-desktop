@@ -5,7 +5,7 @@ import { flashSong, renderFlash } from "../flash/test-support";
 import { I18N, setLang } from "../i18n.js";
 import type { Filter, Song, SongPage } from "../types";
 import { MasterDialog } from "./MasterDialog";
-import { defaultMasterOptions, type CurveProgress, type MasterCurve, type MasterOptions } from "./types";
+import { defaultMasterOptions, type CurveFile, type CurveProgress, type MasterCurve, type MasterOptions } from "./types";
 
 type Args = Record<string, unknown> & { progress?: { report: (progress: CurveProgress) => void } };
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), confirm: vi.fn() }));
@@ -38,9 +38,9 @@ async function open(options: MasterOptions = defaultMasterOptions) {
 
 beforeEach(() => {
   setLang("de");
-  curves = [{ id: "mine", name: "Trip-Hop" }];
+  curves = [{ id: "mine", name: "Trip-Hop", width: false }];
   create = async args => {
-    const curve = { id: "new", name: String(args.name) };
+    const curve = { id: "new", name: String(args.name), width: true };
     curves = [...curves, curve];
     return curve;
   };
@@ -103,7 +103,7 @@ it("computes a curve from library songs and files and chooses it", async () => {
   expect(screen.getByText("2 von höchstens 20 Songs gewählt")).toBeTruthy();
   type("Name der Kurve", "Nacht");
   fireEvent.click(button("Kurve berechnen"));
-  await waitFor(() => expect(style("Nacht (eigene Kurve)").selected).toBe(true));
+  await waitFor(() => expect(style("Nacht (eigene Kurve mit Breite)").selected).toBe(true));
   expect(calls("create_master_curve")[0]).toMatchObject({ name: "Nacht", songs: ["other"], files: ["key"] });
   expect(screen.queryByText("reference.flac")).toBeNull();
 });
@@ -148,8 +148,8 @@ it("masters only with the new curve once it is computed", async () => {
   fireEvent.click(button("Kurve berechnen"));
   await waitFor(() => expect(button("Mastern").disabled).toBe(true));
   await waitFor(() => expect(calls("create_master_curve")).toHaveLength(1));
-  curves = [...curves, { id: "new", name: "Nacht" }];
-  finish({ id: "new", name: "Nacht" });
+  curves = [...curves, { id: "new", name: "Nacht", width: true }];
+  finish({ id: "new", name: "Nacht", width: true });
   await waitFor(() => expect(button("Mastern").disabled).toBe(false));
   fireEvent.click(button("Mastern"));
   await waitFor(() => expect(calls("master_song")[0]).toMatchObject({ options: { curve: { id: "new" } } }));
@@ -169,16 +169,26 @@ it("knows of a measurement from the click on, before the dialog is drawn again",
 });
 
 it("tells an own curve from the style of the same name", async () => {
-  curves = [{ id: "mine", name: "Pop" }];
+  curves = [{ id: "mine", name: "Pop", width: false }];
   await open();
   chooseStyle("Pop (eigene Kurve)");
   expect(style("Pop").selected).toBe(false);
   expect(screen.getByText("Pop (eigene Kurve)")).toBeTruthy();
 });
 
+it("tells which curves bring the width of their songs along", async () => {
+  curves = [{ id: "wide", name: "Nacht", width: true }, { id: "old", name: "Kai", width: false }];
+  await open();
+  expect(style("Nacht (eigene Kurve mit Breite)").value).toBe("wide");
+  expect(style("Kai (eigene Kurve)").value).toBe("old");
+  const row = (name: string) => button(`Umbenennen: ${name}`).closest("li")!;
+  expect(within(row("Nacht")).getByText("mit Breite")).toBeTruthy();
+  expect(within(row("Kai")).queryByText("mit Breite")).toBeNull();
+});
+
 it("forgets a file whose choice was not drawn before the dialog closed", async () => {
   const view = await open();
-  let choose = (_: MasterCurve[]) => {};
+  let choose = (_: CurveFile[]) => {};
   mocks.invoke.mockImplementationOnce(() => new Promise(resolve => { choose = resolve; }));
   fireEvent.click(button("Dateien hinzufügen …"));
   await waitFor(() => expect(calls("pick_master_curve_files")).toHaveLength(1));
@@ -199,7 +209,7 @@ it("forgets files that were removed, left behind or chosen too late", async () =
   expect(calls("release_master_curve_files")).toEqual([{ files: ["key"] }]);
   fireEvent.click(button("Dateien hinzufügen …"));
   await screen.findByText("reference.flac");
-  let choose = (_: MasterCurve[]) => {};
+  let choose = (_: CurveFile[]) => {};
   mocks.invoke.mockImplementationOnce(() => new Promise(resolve => { choose = resolve; }));
   fireEvent.click(button("Dateien hinzufügen …"));
   await waitFor(() => expect(calls("pick_master_curve_files")).toHaveLength(3));

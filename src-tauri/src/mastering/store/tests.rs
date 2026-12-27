@@ -394,7 +394,7 @@ fn an_import_leaves_masters_without_a_file_behind() {
         let levels = serde_json::to_string(&[Some(0.0); crate::mastering::curve::BANDS]).unwrap();
         db.lock()
             .execute(
-                "INSERT INTO master_curves VALUES('4d2b6e0a-0000-4000-8000-000000000000','Mine',?1,'2026-01-01')",
+                "INSERT INTO master_curves VALUES('4d2b6e0a-0000-4000-8000-000000000000','Mine',?1,'2026-01-01',-6.5)",
                 [levels],
             )
             .unwrap();
@@ -417,7 +417,8 @@ fn an_import_leaves_masters_without_a_file_behind() {
         )
         .unwrap();
         assert_eq!(masters(&imported), usize::from(!lost));
-        assert_eq!(imported.master_curves().unwrap()[0].name, "Mine");
+        let curve = &imported.master_curves().unwrap()[0];
+        assert_eq!((curve.name.as_str(), curve.width), ("Mine", true));
         std::fs::write(songs.join("one.wav"), b"foreign").unwrap();
         let heard = imported.song(SONG).unwrap();
         assert_eq!(heard.listening_path() == heard.audio_path(), lost);

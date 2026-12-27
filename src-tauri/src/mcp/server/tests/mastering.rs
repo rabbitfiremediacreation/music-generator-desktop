@@ -202,7 +202,7 @@ async fn an_own_curve_is_renamed_and_deleted_only_after_a_confirmation() {
         call(&server, "rename_master_curve", args)
     };
     let renamed = rename(" Night ").await.unwrap();
-    assert_eq!(renamed, json!({"id": id, "name": "Night"}));
+    assert_eq!(renamed, json!({"id": id, "name": "Night", "width": false}));
     let taken = rename("Taken").await.unwrap_err();
     assert!(taken.contains("already has this name"), "{taken}");
     assert_eq!(changed(), 1);

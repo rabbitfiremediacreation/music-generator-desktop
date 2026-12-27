@@ -8,7 +8,7 @@ use std::{fs, path::Path};
 type Migration = fn(&Connection) -> rusqlite::Result<()>;
 
 // Append new migrations. The array position plus one is the on-disk schema version.
-const MIGRATIONS: [Migration; 10] = [
+const MIGRATIONS: [Migration; 11] = [
     library,
     midi,
     stems,
@@ -19,6 +19,7 @@ const MIGRATIONS: [Migration; 10] = [
     training_jobs,
     training_samples,
     training_held_out,
+    master_curve_width,
 ];
 
 /// Back up the old library and commit all pending migrations and version changes together.
@@ -129,6 +130,12 @@ fn training_samples(con: &Connection) -> rusqlite::Result<()> {
 
 fn training_held_out(con: &Connection) -> rusqlite::Result<()> {
     con.execute_batch(include_str!("migrations/010-training-held-out.sql"))
+}
+
+/// Curves from before have no width. The step leaves an existing column alone, so its position in
+/// `MIGRATIONS` may still change before a release.
+fn master_curve_width(con: &Connection) -> rusqlite::Result<()> {
+    add_legacy_column(con, "master_curves", "side", "REAL")
 }
 
 /// Unversioned builds may already have applied any of these additive changes.

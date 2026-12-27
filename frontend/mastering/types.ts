@@ -44,8 +44,10 @@ export interface MasterDynamicBand { frequency: number; q: number; threshold: nu
 /** The dynamic EQ of the whole song and of single tracks. A missing or empty channel is off. */
 export type MasterDynamicEq = Partial<Record<"song" | MasterTrack, MasterDynamicBand[]>>;
 
-/** A target curve that was computed from songs, under the name it has now. */
-export interface MasterCurve { id: string; name: string }
+/** An audio file that was chosen for a new curve. */
+export interface CurveFile { id: string; name: string }
+/** A target curve that was computed from songs, under the name it has now. `width` is false for older curves that only know the tonal balance. */
+export interface MasterCurve { id: string; name: string; width: boolean }
 /** How many songs one curve may come from. */
 export const MAX_CURVE_SONGS = 20;
 export interface CurveProgress { done: number; total: number }

@@ -52,7 +52,11 @@ pub(super) fn stages(
         rate,
     ));
     if options.tiktok.widens() {
-        stages.extend(Width::stage(target.side.gain(profile.side), profile, rate));
+        stages.extend(Width::stage(
+            options.side().gain(profile.side),
+            profile,
+            rate,
+        ));
     }
     stages.extend(Booming::stage(options.spectral.settings(), rate));
     stages.extend(Resonance::stage(options.spectral.settings(), rate));

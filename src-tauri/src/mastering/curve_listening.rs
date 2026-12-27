@@ -131,11 +131,14 @@ fn masters_with_an_own_curve() {
     let out = folder("MUSIC_MASTER_SONGS_OUT");
     let references: Vec<_> = wavs("MUSIC_MASTER_REFERENCES_QA")
         .iter()
-        .map(|song| own_curves::measure::curve(song, &work()).unwrap())
+        .map(|song| own_curves::measure::sound(song, &work()).unwrap())
         .collect();
+    let levels: Vec<_> = references.iter().map(|sound| sound.levels).collect();
+    let sides = references.iter().map(|sound| sound.side).collect();
     let curve = Some(OwnCurve {
         id: uuid::Uuid::nil(),
-        levels: Curve::mean(&references),
+        levels: Curve::mean(&levels),
+        side: Some(own_curves::measure::median(sides)),
     });
     let desk = tempfile::tempdir().unwrap();
     for song in songs() {

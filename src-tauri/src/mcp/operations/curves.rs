@@ -74,7 +74,7 @@ pub(super) fn delete<R: tauri::Runtime>(
     app: &AppHandle<R>,
     args: &Value,
 ) -> Result<Value> {
-    let Entry { id, name } = named(state, args)?;
+    let Entry { id, name, .. } = named(state, args)?;
     confirmation(
         args,
         &format!(
@@ -92,8 +92,8 @@ fn name() -> Value {
 
 pub(super) fn tools() -> [Value; 4] {
     [
-        tool("list_master_curves", "List the own curves (German \"Eigene Kurven\"), the target curves for mastering that were computed from songs, each with id and name. Pass the id to master_song as curve={id}.", json!({}), &[], true, false),
-        tool("create_master_curve", "Compute a target curve of the tonal balance from finished library songs and store it under a new name on this device. Every song counts the same, however loud or long it is. Only the curve is kept, not which songs it came from. Files outside the library can only be added in the desktop app. Returns operation_id; the result holds id and name of the curve.", json!({
+        tool("list_master_curves", "List the own curves (German \"Eigene Kurven\"), the target curves for mastering that were computed from songs, each with id, name and width. With width=true a master also follows how wide those songs are, within the limits of the preset; curves from older versions have width=false. Pass the id to master_song as curve={id}.", json!({}), &[], true, false),
+        tool("create_master_curve", "Compute a target curve of the tonal balance and the stereo width from finished library songs and store it under a new name on this device. Every song counts the same in the curve, however loud or long it is; the width is the median of the songs. Only curve and width are kept, not which songs it came from. Files outside the library can only be added in the desktop app. Returns operation_id; the result holds id, name and width of the curve.", json!({
             "name": name(),
             "song_ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": SONGS.start(), "maxItems": SONGS.end(), "uniqueItems": true}
         }), &["name", "song_ids"], false, false),

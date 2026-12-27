@@ -7,6 +7,7 @@ use crate::{
     error::{message, Error, Result},
     state::AppState,
 };
+use serde::Serialize;
 use std::sync::Arc;
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -14,6 +15,13 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 type Desktop<'a> = State<'a, Arc<AppState>>;
+
+/// A chosen file as the interface knows it.
+#[derive(Serialize)]
+pub(crate) struct Chosen {
+    id: Uuid,
+    name: String,
+}
 
 #[tauri::command]
 pub(crate) fn master_curves(state: Desktop<'_>) -> Result<Vec<Entry>> {
@@ -28,7 +36,7 @@ pub(crate) async fn pick_master_curve_files(
     state: Desktop<'_>,
     title: String,
     filter: String,
-) -> Result<Vec<Entry>> {
+) -> Result<Vec<Chosen>> {
     let chosen = tauri::async_runtime::spawn_blocking(move || {
         let mut dialog = app
             .dialog()
@@ -48,12 +56,12 @@ pub(crate) async fn pick_master_curve_files(
         .map(|file| {
             let path = file.into_path().map_err(|_| message("audio_read"))?;
             let name = path.file_name().unwrap_or_default().to_string_lossy();
-            let entry = Entry {
+            let file = Chosen {
                 id: Uuid::new_v4(),
                 name: name.into(),
             };
-            files.insert(entry.id, path);
-            Ok(entry)
+            files.insert(file.id, path);
+            Ok(file)
         })
         .collect()
 }

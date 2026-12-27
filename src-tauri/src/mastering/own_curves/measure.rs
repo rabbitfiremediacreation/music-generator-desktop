@@ -3,7 +3,7 @@ use super::{store::Entry, usable, Curve, BODY};
 use crate::{
     audio_decode::{self, MAX_SECONDS},
     error::{message, Error, Result},
-    mastering::{audio::Source, render, separation, work::Work},
+    mastering::{audio::Source, profile::Profile, render, separation, work::Work},
     state::AppState,
 };
 use serde::Serialize;
@@ -25,6 +25,16 @@ const CLEARANCE_DB: f64 = 10.0;
 /// That keeps MP3 files from 160 kbit/s usable, while those with 128 kbit/s end below.
 const FULL_RANGE: f64 = 17_000.0;
 
+/// A mono song has no side signal at all. It counts as this narrow, in decibels.
+const NARROWEST_DB: f64 = -60.0;
+
+/// What a curve takes from one of its songs.
+pub(in crate::mastering) struct Sound {
+    pub levels: Curve,
+    /// See `Profile::side`.
+    pub side: f64,
+}
+
 /// A song that a curve is computed from.
 pub(crate) enum Reference {
     /// The ID of a song in the library.
@@ -39,7 +49,8 @@ pub(crate) struct Progress {
     pub total: usize,
 }
 
-/// Measure `references` one after another and store the mean of their curves as `name`.
+/// Measure `references` one after another and store the mean of their curves and their usual width
+/// as `name`.
 pub(crate) async fn create(
     state: &AppState,
     name: &str,
@@ -52,10 +63,12 @@ pub(crate) async fn create(
     }
     state.db.check_curve_name(name)?;
     let total = references.len();
-    let mut curves = Vec::with_capacity(total);
+    let (mut curves, mut sides) = (Vec::with_capacity(total), Vec::with_capacity(total));
     for (done, reference) in references.iter().enumerate() {
         report(Progress { done, total });
-        curves.push(measured(state, reference, cancel).await?);
+        let Sound { levels, side } = measured(state, reference, cancel).await?;
+        curves.push(levels);
+        sides.push(side);
     }
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
@@ -64,15 +77,27 @@ pub(crate) async fn create(
     if !usable(&mean) {
         return Err(message("master_curve_disjoint"));
     }
-    state.db.add_master_curve(name, &mean)
+    state.db.add_master_curve(name, &mean, Some(median(sides)))
 }
 
-/// The curve of one song. Every converted file lies in the working folder and disappears with it.
+/// The middle of `values`, or the mean of the two in the middle. Unlike a mean of all it stays where
+/// most songs lie when one of them is mono.
+pub(in crate::mastering) fn median(mut values: Vec<f64>) -> f64 {
+    values.sort_by(f64::total_cmp);
+    let middle = values.len() / 2;
+    if values.len().is_multiple_of(2) {
+        (values[middle - 1] + values[middle]) / 2.0
+    } else {
+        values[middle]
+    }
+}
+
+/// The sound of one song. Every converted file lies in the working folder and disappears with it.
 async fn measured(
     state: &AppState,
     reference: &Reference,
     cancel: &CancellationToken,
-) -> Result<Curve> {
+) -> Result<Sound> {
     let desk = separation::workspace(&state.db.media()?)?;
     let source = match reference {
         Reference::Song(id) => {
@@ -92,25 +117,28 @@ async fn measured(
     };
     let wav = audio_decode::to_wav(&state.resources, &source, desk.path(), cancel).await?;
     let work = Work::new(cancel.clone());
-    audio_decode::blocking(move || curve(&wav, &work)).await
+    audio_decode::blocking(move || sound(&wav, &work)).await
 }
 
-/// The smoothed spectrum of a WAV file, in the bands that music fills.
-pub(in crate::mastering) fn curve(wav: &Path, work: &Work) -> Result<Curve> {
+/// The width of a WAV file and its smoothed spectrum, in the bands that music fills.
+pub(in crate::mastering) fn sound(wav: &Path, work: &Work) -> Result<Sound> {
     let Source { frames, rate, .. } = Source::open(wav)?;
     if frames > MAX_SECONDS * u64::from(rate) {
         return Err(message("master_curve_length"));
     }
-    let even = render::measure(wav, work)?.even;
-    let mut curve = even
+    let Profile { even, side, .. } = render::measure(wav, work)?;
+    let mut levels = even
         .spectrum
         .above(FLOOR_DB)
         .within(&even.clearance.above(CLEARANCE_DB));
     if even.top < FULL_RANGE {
-        curve = curve.below(even.top);
+        levels = levels.below(even.top);
     }
-    if curve.level(BODY).is_none() {
+    if levels.level(BODY).is_none() {
         return Err(message("master_curve_silent"));
     }
-    Ok(curve)
+    Ok(Sound {
+        levels,
+        side: side.max(NARROWEST_DB),
+    })
 }
