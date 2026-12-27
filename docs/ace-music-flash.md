@@ -160,6 +160,8 @@ Auf einem Mac mit M5 und macOS 26.2 oder neuer schrieb die Engine für den Song 
 
 Der Unterschied ist von der ersten Sekunde an vorhanden und bleibt über den Song gleich (28 bis 36 dB je 5 s). Ob er hörbar ist, hat noch niemand im Hörvergleich geprüft.
 
+**Seit 0.6.0 ergeben manche Seeds mit der experimentellen Engine einen anderen Song als bisher.** Bis 0.5.1 zog sie das erste Token jedes Abschnitts (Plan, Partitur, Musik) mit einem anderen Verfahren als die offizielle Runtime. Der Vergleich oben stammt aus der Zeit davor. Ein Teil der 3 abweichenden Anfragen kann daran gelegen haben, nachgemessen ist das nicht. Die Korrektur beseitigt nur diese Ursache, volle Gleichheit verspricht sie nicht. Vorhandene Audiodateien bleiben unverändert. Rechnest du einen Song aus 0.5.1 oder älter über [HQ](#songs-neu-rechnen) neu, kann die neue Fassung aber andere Musik enthalten: Die App vergleicht nur Plan, Partitur und Länge.
+
 MLX übersetzt seine Kernel für M5-Chips erst ab macOS 26.2 so wie die offizielle Runtime. Das Enginepaket enthält deshalb zwei Builds, und die App wählt nach der Systemversion. Auf älteren Systemen und älteren Chips rechnen beide Runtimes mit anderen Kerneln. Dort ist die Gleichheit **nicht geprüft**. Auf dem M5 ergab der Build für macOS 14 einen anderen Song als die offizielle Runtime.
 
 ### Messung
@@ -385,7 +387,7 @@ Im Songformular findest du **Kreativität** direkt unter **Qualität**. Unter **
 
 Sobald eine Partitur vorliegt, verschiebt **Transponieren** das gesamte Stück in Halbtonschritten. Mit **Gesangsoktave** kannst du unabhängig davon nur die Gesangsmelodie um bis zu zwei Oktaven anheben oder absenken.
 
-Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie bisher. Die App schickt nur geänderte Werte an die Engine. Beide Engines verstehen dieselben Werte.
+Wer nichts ändert, bekommt bei gleichem Seed denselben Song wie ohne diese Einstellungen. Die App schickt nur geänderte Werte an die Engine. Beide Engines verstehen dieselben Werte.
 
 | Einstellung | Wirkung auf den Song | Zeit | Feld und Grenzen |
 | --- | --- | --- | --- |
