@@ -43,7 +43,6 @@ pub fn run(forbidden: &Path) -> Result<()> {
     metadata[64..74].copy_from_slice(b"acestep-lm");
     std::fs::write(root.join("models/smoke.gguf"), metadata)?;
     std::env::set_var("MUSIC_SANDBOX_DENIED_PATH", forbidden);
-    std::env::set_var("GGML_BACKEND", "CPU");
     let exe = std::env::current_exe()?;
     let resources = exe.parent().unwrap().parent().unwrap().join("Resources");
     let settings = Settings {
