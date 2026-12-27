@@ -108,6 +108,7 @@
 .master-percent-row { display: grid; grid-template-columns: minmax(0, 130px) minmax(48px, 1fr) 54px; align-items: center; gap: 8px; font-size: 12px; }
 fieldset.master-percent > .master-percent-row { grid-template-columns: minmax(0, 1fr) 54px; }
 .master-percent output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-advanced > .master-percent { max-width: 480px; margin-top: 18px; }
 .master-tiktok { display: grid; gap: 6px; align-content: start; }
 .master-tiktok legend .ui-switch-row { width: auto; }
 .master-tiktok legend .ui-switch-label { display: none; }
