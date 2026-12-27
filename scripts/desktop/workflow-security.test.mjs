@@ -152,16 +152,14 @@ test("tests and packages cover the platforms each event needs", async () => {
   }
 });
 
-test("the cache cleanup reaches only the caches of the closed pull request", async () => {
-  const { on, permissions, jobs } = await readWorkflow("cache-cleanup.yml");
-  assert.deepEqual(on, { pull_request: { types: ["closed"] } });
-  assert.deepEqual(permissions, {});
-  assert.deepEqual(Object.keys(jobs), ["delete"]);
-  assert.deepEqual(jobs.delete.permissions, { actions: "write" });
-  const [step, ...others] = jobs.delete.steps;
-  assert.deepEqual(others, []);
-  assert.ok(step.run.endsWith('--ref "refs/pull/$NUMBER/merge"'));
-  assert.equal(step.env.NUMBER, "${{ github.event.pull_request.number }}");
+test("no workflow stores npm caches, which fill the quota once per pull request and save no time", async () => {
+  for (const filename of await readdir(directory)) {
+    if (!/\.ya?ml$/.test(filename)) continue;
+    const { jobs } = await readWorkflow(filename);
+    for (const step of Object.values(jobs).flatMap(job => job.steps ?? [])) {
+      if (step.uses?.startsWith("actions/setup-node@")) assert.equal(step.with.cache, undefined, filename);
+    }
+  }
 });
 
 test("the merge gate waits for exactly the builds the changes need", async () => {
