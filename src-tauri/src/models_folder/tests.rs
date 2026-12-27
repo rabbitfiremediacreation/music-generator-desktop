@@ -170,6 +170,26 @@ fn a_cancelled_move_puts_every_file_back() {
 }
 
 #[test]
+fn the_last_phase_carries_the_complete_counts() {
+    let fixture = fixture();
+    let plan = plan(&fixture.old, &fixture.target).unwrap();
+    let last = std::cell::RefCell::new(None);
+    let _relocation = relocation::Relocation::run(
+        &fixture.old,
+        &fixture.target,
+        &plan,
+        &CancellationToken::new(),
+        &|progress| {
+            last.replace(Some(progress));
+        },
+    )
+    .unwrap();
+    let last = last.into_inner().unwrap();
+    assert_eq!(last.phase, "committing");
+    assert_eq!((last.copied_bytes, last.files), (9, 2));
+}
+
+#[test]
 fn the_preview_counts_files_and_bytes_to_move() {
     let fixture = fixture();
     let preview = super::preview(&fixture.old, &fixture.target).unwrap();

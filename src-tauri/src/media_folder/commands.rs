@@ -30,14 +30,11 @@ pub(crate) async fn change_media_folder(
     state
         .folder_grants
         .ensure_field(&state.db, Some(request.media_dir.trim()))?;
-    let events = app.clone();
     let settings = super::change(
         state.inner().clone(),
         request,
         crate::sandbox::remember,
-        move |progress| {
-            let _ = events.emit("media-folder-progress", progress);
-        },
+        crate::import::progress::events(&app, "media-folder-progress"),
     )
     .await?;
     let _ = app.emit("settings-changed", ());

@@ -768,6 +768,30 @@ async fn move_preserves_partial_import_metadata_and_moves_only_available_audio()
 }
 
 #[tokio::test]
+async fn the_last_phase_of_a_move_carries_the_complete_counts() {
+    let library = Library::new();
+    let last = Arc::new(std::sync::Mutex::new(None));
+    let latest = last.clone();
+    save_with_progress(
+        library.state.clone(),
+        SettingsPatch {
+            songs_dir: Some(library.proposed.songs_dir.clone()),
+            ..Default::default()
+        },
+        |_| Ok(()),
+        move |progress| {
+            latest.lock().unwrap().replace(progress);
+        },
+    )
+    .await
+    .unwrap();
+    let last = last.lock().unwrap().take().unwrap();
+    assert_eq!(last.phase, "committing");
+    assert_eq!(last.copied_bytes, 14);
+    assert_eq!((last.files, last.files > 0), (last.total_files, true));
+}
+
+#[tokio::test]
 async fn move_reports_byte_progress_and_can_cancel_inside_a_file() {
     let library = Library::new();
     let events = Arc::new(std::sync::Mutex::new(Vec::new()));

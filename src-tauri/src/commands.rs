@@ -274,9 +274,7 @@ pub async fn import_library(
             &request,
             &operation.cancellation(),
             |songs| authorize_songs(&events, &importing, songs),
-            |progress| {
-                let _ = events.emit("import-progress", progress);
-            },
+            crate::import::progress::events(&events, "import-progress"),
         )
     })
     .await
@@ -504,14 +502,11 @@ pub async fn save_settings(
     state
         .folder_grants
         .ensure_field(&state.db, values.models_dir.as_deref())?;
-    let events = app.clone();
     let settings = crate::configuration::save_with_progress(
         state.inner().clone(),
         values,
         |songs| authorize_songs(&app, &state, songs),
-        move |progress| {
-            let _ = events.emit("import-progress", progress);
-        },
+        crate::import::progress::events(&app, "import-progress"),
     )
     .await?;
     let _ = app.emit("settings-changed", ());
