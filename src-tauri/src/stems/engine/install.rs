@@ -1,6 +1,6 @@
 use super::{
-    adapter_command, bundled_runner, command, cuda_available, cuda_directory, cuda_installed,
-    directory, external_python_required, installed, open_log, python, reusable_runtime, run,
+    adapter_command, bundled_runner, cuda_available, cuda_directory, cuda_installed, directory,
+    external_python_required, installed, open_log, python, python_command, reusable_runtime, run,
     runtime_installed, supported, write_scripts, ProcessError,
 };
 use crate::{
@@ -91,7 +91,7 @@ async fn bootstrap(
         match install_step(
             log,
             &format!("Create Python 3.12 environment ({program})"),
-            command(program, &args),
+            python_command(program, &args),
             cancel,
             Duration::from_secs(90),
         )
@@ -135,7 +135,7 @@ async fn pip(
     .chain(packages.iter().copied())
     .map(OsString::from)
     .collect();
-    let mut child = command(python(env), &args);
+    let mut child = python_command(python(env), &args);
     child.env(
         "PIP_CONFIG_FILE",
         if cfg!(windows) { "NUL" } else { "/dev/null" },

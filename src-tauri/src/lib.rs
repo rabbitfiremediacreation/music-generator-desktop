@@ -1,5 +1,6 @@
 pub mod admission;
 mod analysis_format;
+mod appimage;
 mod audio_decode;
 pub mod audio_export;
 pub mod audio_facts;
