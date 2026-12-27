@@ -546,8 +546,8 @@ html[data-platform=macos] .titlebar nav { display: none; }
 #studio .brand-link { flex: 0 1 340px; min-width: 0; }
 #studio .brand { max-width: 100%; height: auto; max-height: var(--lh); }
 #studio .top .title { font-size: clamp(20px, 2.8vw, 38px); }
-#studio .title span:first-child { color: var(--theme-text); }
-#studio .title span:last-child { color: var(--theme-accent); }
+:root[data-theme]:not([data-theme="classic"]) #studio .title span:first-child { color: var(--theme-text); }
+:root[data-theme]:not([data-theme="classic"]) #studio .title span:last-child { color: var(--theme-accent); }
 #studio .libhead { flex-wrap: wrap; }
 #studio .libhead input[type=search] { flex: 1 1 120px; min-width: 0; }
 #studio section[aria-labelledby=libHeading] { container: library / inline-size; }
