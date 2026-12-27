@@ -4,19 +4,31 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
   <channel>
     <title>Music Generator</title>
     <item>
-      <title>Music Generator 0.5.1</title>
-      <sparkle:version>922</sparkle:version>
-      <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
+      <title>Music Generator 0.6.0</title>
+      <sparkle:version>968</sparkle:version>
+      <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-920</h2>
+      <description><![CDATA[<h2>Changes since develop-922</h2>
 <ul>
-<li>Entwicklung auf develop umstellen, mit Skills für Umsetzung, Release und Hotfix (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/643">#643</a>)</li>
+<li>Beim Mastern vorhandene Spuren auch ohne Trenn-Engine verwenden (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/663">#663</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/508">#508 Beim Mastern vorhandene HTDemucs-Spuren auch ohne installierte Trenn-Engine verwenden</a></li>
+<li>Dev-Builds für Windows und Linux sofort veröffentlichen, Mac-Paket nachliefern (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/664">#664</a>)</li>
+<li>Rust-Tests neben dem Paketbau, Mac nur bei Bedarf, keine npm-Caches (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/660">#660</a>)</li>
+<li>acestep.cpp auf allen Systemen auf dea01b4 aktualisieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/661">#661</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/616">#616 ACE-Step: Startargumente protokollieren und neuere acestep.cpp-Version prüfen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/598">#598 ACE-Step auf dem Mac: Absturz mit LoRA bei Q4_K_M, Q5_K_M und Q6_K</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/609">#609 RX 6800 XT (Vulkan): `--clamp-fp16` erzeugt degenerierte Audio-Codes und 5-Hz-Stottern, ohne den Schalter gesund</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/479">#479 Song verlängern: Unter Vulkan (GTX 1060) wird der neue Teil stumm und verworfen – `--clamp-fp16` behebt es</a></li>
+<li>Labs: Akkordblatt und Notenblatt auch für YuE2-Songs (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/646">#646</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/382">#382 Akkordblatt mit Songtext aus einem fertigen Song erstellen</a></li>
+<li>Fortschritt von Import und Ordnerumzügen drosseln (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/659">#659</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/201">#201 Fortschritt beim Import und beim Verschieben der Bibliothek wird ungedrosselt gesendet</a></li>
+<li>Diagnose: Protokolle begrenzen, Panics festhalten und Protokolle speichern (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/658">#658</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/208">#208 Diagnose verbessern: Log-Rotation, Panic-Hook und Diagnose-Export</a></li>
+<li>Detect NVIDIA cards without a driver on Windows (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/657">#657</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/612">#612 Windows: NVIDIA-Karte auch ohne installierten Treiber erkennen</a></li>
+<li>Laufenden Dev-Build bei neuem Merge abbrechen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/656">#656</a>)</li>
+<li>Explain the advanced ACE-Step synthesis sliders (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/655">#655</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/651">#651 Studio: Funktion der erweiterten Regler direkt am Feld erklären</a></li>
+<li>Remove the folders of the Flash store tests (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/654">#654</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/519">#519 Clean up temporary flash-store directories after Rust tests</a></li>
+<li>Release-Skill einchecken, den .gitignore ausgeschlossen hat (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/653">#653</a>)</li>
+<li>Version auf develop auf 0.6.0 setzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/652">#652</a>)</li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/440299cc62fb3fd1b904472c3ecd8e20424d11f4...294e6f78688a59539d498870d7241372d70c44b5">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-922/Music-Generator-0.5.1-macos-arm64.zip" sparkle:edSignature="aNp2Z7mTSaqSh/CJGKof7n/A01X73IIy5Sw3Y1YIg2g+qwxYXYAN411RPlfwbI83zk+x3qmyIOSlFIHbd6IWBg==" length="57628306" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/294e6f78688a59539d498870d7241372d70c44b5...7ddc8a53aa0fb654fa6e79914cd3cef2c2bb07e3">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-968/Music-Generator-0.6.0-macos-arm64.zip" sparkle:edSignature="TEmsLFt500VfdW5QIbDjt+lJF73JkIYhTdC4Bak/kY+cDNJ4W3pBvi2zU899R4wiBgCvy+ZzI2J40kXsbCMJDg==" length="57721070" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 8pIk6r+sHHmWc+MLoLaHn9vZH8hx4BYXQUrhbf9yfB5TxOZzELC/zmz0Yff1WxUR4rpRHu/UEO7mQWMnehdECw==
-length: 1507
+edSignature: th3Wq1HGxwIer7xrcxi+BIaOkRvk7u6b7Iy5RX+X6jWWNiFNaBdndzWthzlwezwafmYgHrATgTAZuvq4vGguAw==
+length: 5380
 -->
