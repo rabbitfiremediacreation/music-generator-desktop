@@ -73,9 +73,13 @@ fn real_live_effect_processes_stereo_while_its_window_is_open_and_closed() {
             )
             .unwrap();
         let bytes = result.blocking_recv().unwrap().unwrap();
+        assert_eq!(bytes.len(), 2048 * size_of::<f32>());
         bytes
-            .chunks_exact(4)
-            .map(|chunk| f32::from_le_bytes(chunk.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .copied()
+            .map(f32::from_le_bytes)
             .collect::<Vec<_>>()
     };
     assert_eq!(play(0), vec![0.0; 2048]);
