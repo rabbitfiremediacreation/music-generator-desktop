@@ -58,7 +58,11 @@ fn wave(
             position += 1;
             let index = (position * PEAKS - 1) / source.frames;
             let peak = &mut peaks[index as usize];
-            *peak = peak.max(left.abs().max(right.abs()) as f32);
+            let value = left.abs().max(right.abs()) as f32;
+            if !value.is_finite() {
+                return Err(message("stem_source_decode"));
+            }
+            *peak = peak.max(value);
         }
     }
     if let Some(target) = alignment {

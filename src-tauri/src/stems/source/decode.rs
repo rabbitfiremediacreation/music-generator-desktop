@@ -61,8 +61,9 @@ pub(super) fn float_wave(input: &Path, output: &Path, cancel: &CancellationToken
     audio_decode::packets(
         Box::new(File::open(input)?),
         &codecs,
+        audio_decode::PacketPolicy::PreserveMp3Timing,
         |_| message("stem_source_decode"),
-        |audio, range| {
+        |audio, range, length| {
             if cancel.is_cancelled() {
                 return Err(Error::Cancelled);
             }
@@ -83,6 +84,10 @@ pub(super) fn float_wave(input: &Path, output: &Path, cancel: &CancellationToken
             }
             let channels = channels as u16;
             if shape.is_none() {
+                if let (Some(total), Some(folder)) = (length, output.parent()) {
+                    let bytes = total.saturating_mul(u64::from(channels) * 4);
+                    crate::download::ensure_space(folder, bytes.saturating_add(56))?;
+                }
                 header(&mut writer, format, 0, rate, channels)?;
                 shape = Some((rate, channels));
             }

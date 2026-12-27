@@ -35,7 +35,7 @@ export default {
   stem_install_busy: "Trwa już instalacja modelu lub środowiska uruchomieniowego.",
   stem_engine_failed: "Demucs nie był w stanie oddzielić źródła dźwięku. Proszę sprawdzić plik stem-separation.log i spróbować ponownie.",
   stem_source_missing: "Dźwięk źródłowy nie jest dostępny. Przygotuj plik ponownie lub użyj zapisanych nagrań dźwiękowych.",
-  stem_source_decode: "Źródło nie może być odczytane jako audio w formacie mono czy stereo.",
+  stem_source_decode: "Nie można odczytać pliku audio. Wyeksportuj go jako WAV PCM mono lub stereo (8–192 kHz).",
   stem_source_changed: "Zachowany źródłowy plik się zmienił. Wprowadź ponownie oryginalny plik.",
   stem_parameters: "Sprawdź tytuł, wybranych nagrań audio oraz ustawienia procesowania.",
   stem_range: "Wybierz ważny, niepusty okres czasu.",

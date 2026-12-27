@@ -38,8 +38,9 @@ fn to_wav_within(data: Vec<u8>, max_pcm_bytes: usize) -> Result<Vec<u8>> {
     crate::audio_decode::packets(
         Box::new(Cursor::new(data)),
         symphonia::default::get_codecs(),
+        crate::audio_decode::PacketPolicy::Strict,
         failure,
-        |audio, _| wav.append(audio),
+        |audio, _, _| wav.append(audio),
     )?;
     wav.finish()
 }
