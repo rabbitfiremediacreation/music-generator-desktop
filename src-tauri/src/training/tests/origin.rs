@@ -38,7 +38,7 @@ async fn a_flash_song_trains_flash_only_even_after_it_was_deleted() {
     assert_eq!(origin.model.as_ref().unwrap().provider, FLASH);
     assert_eq!(origin.template, None);
 
-    state.db.delete_song("flash").unwrap();
+    state.db.trash_song("flash").unwrap();
     assert_trains_flash_only(&state.db.training_dataset(&id).unwrap());
 }
 

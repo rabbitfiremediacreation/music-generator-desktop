@@ -106,7 +106,7 @@ Separated tracks need the **HTDemucs** separation model with four tracks. If it 
 
 If the separation fails, the app masters the song in stereo and says so in the result.
 
-The tracks take up about 85 MB per minute of music. The app only keeps them for the last song mastered this way, and also deletes them when you remove the master or the song.
+The tracks take up about 85 MB per minute of music. The app only keeps them for the last song mastered this way, and also deletes them when you remove the master or permanently delete the song.
 
 ### Adjust mix
 

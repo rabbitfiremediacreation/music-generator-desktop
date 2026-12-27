@@ -5,7 +5,7 @@ import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterPlan, Recordings } from "./mastering/live/types";
 import type { MasterTrack } from "./mastering/types";
 import type { CurveFile, CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
-import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
+import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, TrashedSong, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -146,7 +146,14 @@ export const backend = {
   generate: (request: Generation) => command<{ ids: string[] }>("generate", { request }),
   patch: (id: string, patch: { title?: string; favorite?: boolean; folder_id?: string | null }) => command<Song>("patch_song", { id, patch }),
   cancel: (id: string) => command<boolean>("cancel_song", { id }),
+  /** Move a song to the trash. */
   remove: (id: string) => command<void>("delete_song", { id }),
+  trash: async () => (await command<TrashedSong[]>("list_trash")).map(song => ({
+    ...song, ...(song.has_cover && { cover_thumbnail_url: convertFileSrc(song.id, "cover-thumb") }),
+  })),
+  restore: (id: string) => command<void>("restore_song", { id }),
+  /** Permanently delete songs that are in the trash. */
+  purge: (ids: string[]) => command<void>("purge_songs", { ids }),
   retry: (id: string) => command<Song>("retry_song", { id }),
   folders: () => command<{ folders: Folder[]; all: number; none: number }>("list_folders"),
   saveFolder: (name: string, id: string | null = null) => command<Folder>("save_folder", { id, name }),

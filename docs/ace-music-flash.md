@@ -593,7 +593,7 @@ Unter **HQ** in der Songzeile wählst du eine noch fehlende Qualitätsstufe. Wä
 - **Voraussetzung** sind die Modelldateien und die Version der Runtime, mit der der Song entstanden ist. Die experimentelle Engine braucht außerdem das Paket ab 0.6.0. Ist es älter, nennt die App das Update unter **Einstellungen → Engines**.
 - **Verfahren:** Jede Fassung nutzt das [Rechenverfahren](#rechenverfahren) des Songs.
 - **Ultra** rechnet 100 Schritte. Gemessen unter den Bedingungen der Tabelle oben: 129,2 s für den Gesangssong und 99,1 s für das Instrumental, also rund dreimal so lange wie Standard. Damals rechnete HQ noch in Abschnitten. Auf der Skala oben ändert sich ab Extra hoch nur noch wenig.
-- **Löschen** des Songs entfernt alle Fassungen.
+- **Löschen** legt den Song mit allen Fassungen in den Papierkorb. Erst das endgültige Löschen dort entfernt ihre Dateien.
 
 Die Fassungen stehen in der Tabelle `song_renditions` (Datenbankversion 4). Ältere App-Versionen öffnen eine so aktualisierte Bibliothek nicht mehr. Die App legt vor der Umstellung eine Sicherung an.
 

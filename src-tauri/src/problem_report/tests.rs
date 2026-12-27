@@ -64,7 +64,11 @@ fn unreadable_settings_do_not_prevent_the_report() {
     let root = tempfile::tempdir().unwrap();
     let state = state(root.path());
     state.db.lock().execute("DROP TABLE settings", []).unwrap();
-    state.db.lock().execute("DROP TABLE songs", []).unwrap();
+    state
+        .db
+        .lock()
+        .execute("DROP TABLE main.songs", [])
+        .unwrap();
     let report = markdown(&state);
     assert!(report.contains(env!("CARGO_PKG_VERSION")));
     assert_eq!(report.matches("could not be read").count(), 2, "{report}");

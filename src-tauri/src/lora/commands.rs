@@ -247,7 +247,7 @@ mod tests {
         assert!(!is_needed(&db, "ab").unwrap());
         db.lock()
             .execute_batch(
-                "INSERT INTO songs(id,group_id,created_at,status,caption,seed,params)
+                "INSERT INTO main.songs(id,group_id,created_at,status,caption,seed,params)
                      VALUES('song','group','2026-01-01','done','piano',7,'{\"lora\":{\"id\":\"ab\"}}');",
             )
             .unwrap();

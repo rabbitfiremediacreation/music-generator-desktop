@@ -33,7 +33,7 @@ impl Database {
         let work = match selected {
             Some((id, kind, request)) if kind == "song" => {
                 tx.execute(
-                    "UPDATE songs SET status='running',message='0:00',started_at=?2 WHERE id=?1",
+                    "UPDATE main.songs SET status='running',message='0:00',started_at=?2 WHERE id=?1",
                     params![id, now()],
                 )?;
                 Some(Work::Song(id, serde_json::from_str(&request)?))

@@ -123,6 +123,10 @@ export interface Song {
   favorite: boolean; folder_id: string | null; letter: string; path: string | null; url?: string | null;
   cover_path?: string; cover_url?: string; cover_thumbnail_url?: string;
 }
+/** A deleted song that can still be restored. */
+export interface TrashedSong extends Pick<Song, "id" | "title" | "caption" | "created_at"> {
+  deleted_at: string; has_cover: boolean; cover_thumbnail_url?: string;
+}
 export interface Folder { id: string; name: string; count: number }
 export interface Filter { q?: string; favorites?: boolean; group?: string; folder?: string; recorded?: boolean }
 export interface SongPage { songs: Song[]; total: number }
