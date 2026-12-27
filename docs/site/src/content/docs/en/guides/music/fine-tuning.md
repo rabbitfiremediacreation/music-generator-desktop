@@ -16,7 +16,7 @@ You don't need any of this to get started. When you want more control, **Length*
 | **Key** and **Time signature** | Suggest a direction. | Auto |
 | **Seed** | Starting value for the randomness. | empty |
 
-The app remembers length, BPM, iterations, variance and versions for the next launch. **Reset basic settings** brings back the defaults.
+The app remembers length, BPM, iterations, variance and versions for the next launch. The note icon **New Song…** in the title bar brings back the defaults. It also clears the title, prompt, style and lyrics.
 
 ## Repeat a result
 

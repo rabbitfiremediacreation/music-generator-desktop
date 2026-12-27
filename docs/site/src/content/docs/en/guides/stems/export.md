@@ -19,6 +19,7 @@ Open the **Export** menu in the mixer and choose what you need:
 - For **individual stems**, the **Export** checkbox at the bottom of the channel strip counts.
 - **Raw** saves the stem without the mixer, **Processed** with EQ, dynamics and level.
 - If a time range is marked, **Use mixer selection** decides whether only that range is exported.
+- The files carry the song title, for example `Rain Song B - Mix.wav`.
 
 ## Choose a format
 

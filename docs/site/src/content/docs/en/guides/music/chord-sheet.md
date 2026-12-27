@@ -1,10 +1,8 @@
 ---
 title: Chord sheet to play along
 description: Turn a Flash song into a sheet with lyrics and chords, correct it, print it and save it as a PDF.
-draft: true
 sidebar:
-  order: 9
-  badge: "0.6.0"
+  order: 10
 ---
 
 The app turns a finished song made with **ACE Music v1 Flash** into a sheet with lyrics and chords. The feature is experimental and off by default.

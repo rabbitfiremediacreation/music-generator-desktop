@@ -16,7 +16,7 @@ Was du damit machen kannst, steht unter [Songs mit ACE Music v1 Flash](../../mus
 | Linux x64 mit NVIDIA | INT4 | 7,5 GiB Grafikspeicher, 15 GiB RAM | 8,6 GB |
 | | INT8 | 9,5 GiB Grafikspeicher, 15 GiB RAM | 9,3 GB |
 | | BF16 | 22,5 GiB Grafikspeicher, 23 GiB RAM | 10,6 GB |
-| Mac mit Apple-Chip | MLX 4-bit | 24 GiB RAM | 10,9 GB |
+| Mac mit Apple-Chip | MLX 4-bit | 16 GiB RAM mit Native MLX, 24 GiB mit der Engine von ACE Music | 10,9 GB |
 | | MLX 8-bit | 32 GiB RAM | 11,8 GB |
 
 Die App empfiehlt dir die kleinste passende Variante. Dazu kommt einmalig die Laufzeitumgebung: auf dem Mac rund 230 MB, unter Linux rund 3,9 GB.
@@ -43,9 +43,7 @@ Den Download kannst du abbrechen und später fortsetzen. Danach brauchst du für
 | Download | rund 230 MB | rund 14 MB |
 | Songs verlängern | nein | ja |
 
-Ab Version 0.5.1 empfiehlt die App auf dem Mac **Native MLX** und kennzeichnet sie mit **ONE**. Wähle sie unter **Modell hinzufügen** aus. Die App installiert dann auch die Engine. Hast du die Engine von ACE Music schon eingerichtet, bleibt sie erhalten und nutzbar.
-
-Bis Version 0.5.0 installierst du die experimentelle Engine unter **Einstellungen → Modelle → Engines** in der Zeile **MLX**. Danach wählst du sie wie jedes andere Modell aus.
+Die App empfiehlt auf dem Mac **Native MLX** und kennzeichnet sie mit **ONE**. Wähle sie unter **Modell hinzufügen** aus. Die App installiert dann auch die Engine. Hast du die Engine von ACE Music schon eingerichtet, bleibt sie erhalten und nutzbar.
 
 Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Ab einer Stelle neu erzeugt jede Engine nur ihre eigenen Songs. Verlängern kann nur die experimentelle Engine, ebenfalls nur ihre eigenen Songs. Songs der offiziellen Engine setzt du [mit ACE-Step fort](../../music/flash/#mit-ace-step-verlängern).
 
@@ -57,6 +55,23 @@ Getestet ist sie bisher auf zwei Macs:
 - **M1 Pro mit 32 GB:** nur die Engine selbst mit 4-bit und 8-bit, noch nicht die fertige App. Ein Song mit 74 Sekunden dauerte bei geladenem Modell rund 3 Minuten.
 
 Andere Macs und macOS vor 26.2 sind noch nicht getestet.
+
+## Speicher sparen mit Native MLX
+
+Unter **Einstellungen → Modelle → Engines** klappst du unter der Tabelle **ACE Music v1 Flash · Native MLX** auf. Der Bereich erscheint, sobald die experimentelle Engine installiert ist.
+
+- **DiT precision:** `BF16` ist voreingestellt, auf Macs mit weniger als 24 GiB Arbeitsspeicher `8-bit`. `8-bit` und `4-bit` brauchen weniger Speicher für den Teil, der aus der geschriebenen Musik den Klang macht. **Auch bei gleichem Seed kann ein anderer Song entstehen.**
+- **Low VRAM:** hält nur die Modellteile im Speicher, die gerade rechnen. Vorschau, Pause und Fortsetzen bleiben. Dafür lädt jeder Song die Modelle neu und dauert länger, auch nach einer Pause. Eine Änderung gilt ab dem nächsten Song. Auf Macs mit weniger als 24 GiB ist Low VRAM immer an.
+
+Eine neue Precision gilt für neue Songs. Neues Ende, Verlängern und andere Qualität behalten die des Originals. Was benutzt wurde, steht unter **ⓘ Aufnahmedetails**. Über MCP und Handy gelten die Einstellungen des Desktops.
+
+Sprachmodell, Drafter und Text-Encoder rechnen mit 4-bit oder 8-bit, je nachdem, welche Variante du als Modell wählst.
+
+Mit dieser Engine bietet die App **MLX 4-bit** ab 16 GiB Arbeitsspeicher an. Auf einem Mac mit 16 GB ist das noch nicht getestet, die Grenze folgt aus Messungen auf größeren Macs. **MLX 8-bit** braucht weiter 32 GiB.
+
+Auf einem M5 Pro brauchten Testsongs von rund 60 s mit der 8-bit-Variante höchstens 11,1 GB. Mit `8-bit` waren es 9,8 GB, mit `4-bit` 9,1 GB und mit Low VRAM 6,4 bis 7,1 GB. Low VRAM änderte am Ergebnis nichts.
+
+Auf einem M1 Pro mit 32 GB brauchte die Engine ohne die App mit der 4-bit-Variante und Low VRAM 9,5 GB für einen Song von 60 s, mit `8-bit` 8,2 GB. Ein Instrumental von knapp 10 Minuten brauchte 9,8 GB. Andere Macs sind nicht gemessen.
 
 ## Eigene LoRA verwenden
 
