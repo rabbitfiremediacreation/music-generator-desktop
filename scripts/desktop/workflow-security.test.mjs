@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readdir, readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { load } from "js-yaml";
@@ -33,8 +36,9 @@ test("only publishing jobs on release or develop events can write repository con
   assert.deepEqual(contentWriters, {
     "publish-release": "github.event_name == 'release' && github.event.action == 'published'",
     "publish-stable-notes": "github.event_name == 'release' && !github.event.release.prerelease",
-    "publish-stream": "always() && needs.rust.result == 'success' && needs.build.result == 'success' && needs.sign-macos.result == 'success' && "
+    "publish-stream": "always() && needs.rust.result == 'success' && needs.build.result == 'success' && "
       + "github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule')",
+    "publish-stream-macos": "always() && needs.publish-stream.result == 'success' && needs.sign-macos.result == 'success'",
   });
 
   const docs = await readWorkflow("docs.yml");
@@ -94,9 +98,9 @@ test("only macOS signing receives credentials and publishing waits for the signe
   for (const step of signing.steps.filter(step => step.uses?.startsWith("actions/cache/"))) {
     assert.match(step.with.key, /^signing-/);
   }
-  for (const name of ["publish-release", "publish-stream"]) {
-    assert.deepEqual(jobs[name].needs, ["rust", "build", "sign-macos"]);
-  }
+  assert.deepEqual(jobs["publish-release"].needs, ["rust", "build", "sign-macos"]);
+  assert.deepEqual(jobs["publish-stream"].needs, ["rust", "build"]);
+  assert.deepEqual(jobs["publish-stream-macos"].needs, ["publish-stream", "sign-macos"]);
 });
 
 test("release publishing takes verified packages for every supported target from the current workflow run", async () => {
@@ -189,5 +193,28 @@ test("a push to develop cancels the running build but neither nightly nor releas
 
 test("a cancelled run finishes the publication it has started", async () => {
   const { jobs } = await readWorkflow("desktop.yml");
-  for (const step of jobs["publish-stream"].steps) assert.equal(step.if, "${{ !failure() }}", step.name ?? step.uses);
+  for (const name of ["publish-stream", "publish-stream-macos"]) {
+    for (const step of jobs[name].steps) assert.equal(step.if, "${{ !failure() }}", step.name ?? step.uses);
+  }
+});
+
+test("the cleanup keeps the two newest releases and the one the Sparkle feed offers", { skip: process.platform === "win32" }, async t => {
+  const { jobs } = await readWorkflow("desktop.yml");
+  assert.deepEqual(jobs["publish-stream"].concurrency, jobs["publish-stream-macos"].concurrency);
+  const { run } = jobs["publish-stream"].steps.find(step => step.name?.startsWith("Retain"));
+  const folder = await mkdtemp(path.join(tmpdir(), "stream-cleanup-test-"));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  await writeFile(path.join(folder, "gh"), `#!/bin/sh
+if [ "$1" = api ]; then printf '%s\\n' $TAGS; else echo "$3"; fi
+`, { mode: 0o755 });
+  const deleted = (tags, active) => execFileSync("bash", ["-eo", "pipefail", "-c", run], {
+    encoding: "utf8",
+    env: { PATH: `${folder}:${process.env.PATH}`, TAGS: tags.join(" "), ACTIVE_STREAM_TAG: active, UPDATE_STREAM: "develop" },
+  }).trim().split("\n").filter(Boolean);
+
+  const tags = ["develop-9", "develop-12", "develop-10", "develop-11"];
+  assert.deepEqual(deleted(tags, "develop-12"), ["develop-10", "develop-9"]);
+  assert.deepEqual(deleted(tags, "develop-9"), ["develop-10"], "a feed that waits for its next macOS package");
+  assert.deepEqual(deleted(tags, ""), ["develop-10", "develop-9"], "a stream without a feed");
+  assert.deepEqual(deleted(["develop-9"], "develop-9"), []);
 });

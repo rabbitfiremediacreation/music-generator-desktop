@@ -17,8 +17,10 @@ case "$GITHUB_EVENT_NAME" in
     range="$PR_BASE...$PR_HEAD"
     ;;
   push)
-    # Superseded pushes are never built, so compare with the last published Dev build.
-    last_build=$(git describe --tags --abbrev=0 --match 'develop-[0-9]*' "$GITHUB_SHA") || report true true
+    # Superseded pushes are never built, and a published Dev build can lack its macOS package.
+    # The Sparkle feed names the last complete one.
+    last_build=develop-$(git show origin/desktop-feed-develop:build.txt) || report true true
+    git rev-parse --quiet --verify "$last_build^{commit}" > /dev/null || report true true
     range="$last_build..$GITHUB_SHA"
     ;;
   *) report true true ;;

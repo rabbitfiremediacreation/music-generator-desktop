@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { offerMacBuild } from "./preview-feed-fixture.mjs";
 
 const script = fileURLToPath(new URL("./bundle-changes.sh", import.meta.url));
 const everything = { bundles: "true", rust: "true" };
@@ -22,6 +23,7 @@ async function repository(t) {
   git("init", "--quiet");
   return {
     git,
+    directory,
     async commit(file) {
       const target = path.join(directory, file);
       await mkdir(path.dirname(target), { recursive: true });
@@ -53,16 +55,33 @@ test("only pull requests to main build every platform", { skip }, async t => {
 });
 
 test("a docs push still builds code that no Dev build contains yet", { skip }, async t => {
-  const { git, commit, decide } = await repository(t);
+  const { git, directory, commit, decide } = await repository(t);
   const push = GITHUB_SHA => decide({ GITHUB_EVENT_NAME: "push", GITHUB_SHA });
 
   assert.deepEqual(push(await commit("src/app.ts")), everything, "without an earlier Dev build");
   git("tag", "develop-9");
+  offerMacBuild(directory, "develop", 9);
   assert.deepEqual(push(await commit("docs/guide.md")), nothing);
   await commit("src/app.ts");
   git("tag", "daily-10");
   git("tag", "v0.6.0");
   assert.deepEqual(push(await commit("docs/guide.md")), everything, "after a superseded code push");
+});
+
+test("a docs push makes up for a macOS package that the last Dev build lacks", { skip }, async t => {
+  const { git, directory, commit, decide } = await repository(t);
+  await commit("src/app.ts");
+  git("tag", "develop-9");
+  offerMacBuild(directory, "develop", 9);
+  await commit("src/app.ts");
+  git("tag", "develop-10");
+  const docs = { GITHUB_EVENT_NAME: "push", GITHUB_SHA: await commit("docs/guide.md") };
+
+  assert.deepEqual(decide(docs), everything, "without the macOS package of build 10");
+  offerMacBuild(directory, "develop", 10);
+  assert.deepEqual(decide(docs), nothing, "with it");
+  git("tag", "--delete", "develop-10");
+  assert.deepEqual(decide(docs), everything, "when the tag of the offered build is gone");
 });
 
 test("releases, nightly and manual runs build every platform", { skip }, async t => {
