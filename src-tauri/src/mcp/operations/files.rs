@@ -191,10 +191,11 @@ pub(super) fn import<R: tauri::Runtime>(
         let database = state.db.clone();
         let outcome = tauri::async_runtime::spawn_blocking(move || {
             let _operation = operation;
-            crate::import::import_library(&database, &request, &cancel, |update| {
+            let report = crate::import::progress::throttled(|update| {
                 progress.progress(&update);
                 let _ = events.emit("import-progress", update);
-            })
+            });
+            crate::import::import_library(&database, &request, &cancel, report)
         })
         .await
         .map_err(|error| message(error.to_string()))??;

@@ -378,14 +378,11 @@ pub async fn change_models_folder(
     state
         .folder_grants
         .ensure(&state.db, Path::new(request.models_dir.trim()))?;
-    let events = app.clone();
     let settings = crate::models_folder::change(
         state.inner().clone(),
         request,
         crate::sandbox::remember,
-        move |progress| {
-            let _ = events.emit("models-folder-progress", progress);
-        },
+        crate::import::progress::events(&app, "models-folder-progress"),
     )
     .await?;
     let _ = app.emit("settings-changed", ());

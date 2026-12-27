@@ -12,6 +12,7 @@ use tokio_util::sync::CancellationToken;
 mod destination;
 mod move_preview;
 mod preview;
+pub(crate) mod progress;
 mod source;
 mod types;
 pub use move_preview::preview_move;
