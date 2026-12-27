@@ -19,12 +19,12 @@ impl SynthesisLog {
         }
     }
 
+    /// A log shortened since `capture` starts with older lines, so then only `error` itself counts.
     pub fn hint(&self, error: &str) -> Option<&'static str> {
         let mut bytes = Vec::new();
         if let Ok(mut file) = File::open(&self.path) {
             let size = file.metadata().map(|m| m.len()).unwrap_or(0);
-            let start = if size < self.offset { 0 } else { self.offset };
-            if file.seek(SeekFrom::Start(start)).is_ok() {
+            if file.seek(SeekFrom::Start(self.offset.min(size))).is_ok() {
                 let _ = file.take(200_000).read_to_end(&mut bytes);
             }
         }
@@ -77,7 +77,7 @@ mod tests {
         assert!(mark.hint("failed").is_some());
         let mark = SynthesisLog::capture(&path);
         std::fs::write(&path, "out of memory").unwrap();
-        assert!(mark.hint("failed").is_some());
+        assert_eq!(mark.hint("failed"), None);
         std::fs::remove_file(&path).unwrap();
         assert!(mark
             .hint("Engine HTTP 500: exceeds silence_latent")

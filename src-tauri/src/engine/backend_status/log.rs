@@ -27,6 +27,8 @@ impl BackendLog {
         }
     }
 
+    /// Read what was added. A shortened log starts with older lines, so then the search goes on at
+    /// its end and keeps what the process has shown before.
     pub(super) fn refresh(&mut self) {
         let Ok(mut file) = File::open(&self.path) else {
             return;
@@ -35,11 +37,8 @@ impl BackendLog {
             return;
         };
         if metadata.len() < self.offset {
-            self.offset = 0;
+            self.offset = metadata.len();
             self.pending.clear();
-            self.synthesis = None;
-            self.language = None;
-            self.cuda_failed = false;
         }
         if file.seek(SeekFrom::Start(self.offset)).is_err() {
             return;
@@ -100,5 +99,29 @@ impl BackendLog {
         if initialization_failed || plugin_failed {
             self.cuda_failed = true;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn a_shortened_log_keeps_the_device_and_older_lines_do_not_count() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("ace-server.log");
+        std::fs::write(&path, "[Load] DiT backend: CPU\n".repeat(9)).unwrap();
+        let mut log = BackendLog::capture(&path);
+        let mut engine = File::options().append(true).open(&path).unwrap();
+        writeln!(engine, "[Load] DiT backend: CUDA0").unwrap();
+        log.refresh();
+        std::fs::write(&path, "[Load] DiT backend: CPU\n").unwrap();
+        log.refresh();
+        assert_eq!(log.synthesis, Some((Backend::Cuda, "CUDA0".into())));
+        writeln!(engine, "[Load] LM backend: CUDA0").unwrap();
+        log.refresh();
+        assert_eq!(log.synthesis, Some((Backend::Cuda, "CUDA0".into())));
+        assert_eq!(log.language, Some((Backend::Cuda, "CUDA0".into())));
     }
 }
