@@ -28,8 +28,8 @@ declare global { interface Window { WaveSurfer: {create(options: Record<string, 
 function waveformColors(): WaveformColors {
   const css = getComputedStyle(document.documentElement);
   return {
-    waveColor: css.getPropertyValue("--theme-wave").trim() || css.getPropertyValue("--border").trim() || "#2a2e38",
-    progressColor: css.getPropertyValue("--accent2").trim() || "#d1a75c",
+    waveColor: css.getPropertyValue("--theme-wave").trim(),
+    progressColor: css.getPropertyValue("--accent2").trim(),
   };
 }
 

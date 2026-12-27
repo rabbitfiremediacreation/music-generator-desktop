@@ -3,14 +3,14 @@
   --mixer-panel: var(--panel);
   --mixer-line: var(--border);
   --mixer-text: var(--text);
-  --mixer-muted: var(--muted);
-  --mixer-accent: var(--theme-accent, var(--accent2));
-  --mixer-recessed: var(--theme-surface-low, color-mix(in srgb, var(--bg), var(--panel) 45%));
-  --mixer-hover: var(--theme-surface-hover, color-mix(in srgb, var(--panel), var(--text) 8%));
-  --mixer-raised: var(--theme-surface-raised, color-mix(in srgb, var(--panel), var(--text) 13%));
-  --mixer-strong-line: var(--theme-line-strong, color-mix(in srgb, var(--border), var(--muted) 65%));
+  --mixer-muted: var(--theme-muted);
+  --mixer-accent: var(--theme-accent);
+  --mixer-recessed: var(--theme-surface-low);
+  --mixer-hover: var(--theme-surface-hover);
+  --mixer-raised: var(--theme-surface-raised);
+  --mixer-strong-line: var(--theme-line-strong);
   --mixer-active: color-mix(in srgb, var(--panel), var(--mixer-accent) 23%);
-  --mixer-warning-text: var(--theme-warning-text, #f3c985);
+  --mixer-warning-text: var(--theme-warning-text);
 }
 .mixer-channel {
   --mixer-channel-color: color-mix(in srgb, var(--role-color, var(--mixer-accent)) 72%, var(--mixer-accent));

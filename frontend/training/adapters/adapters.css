@@ -8,7 +8,7 @@
 .training-comparison .training-caption { padding-inline-start: 10px; border-inline-start: 2px solid var(--border); overflow-wrap: anywhere; }
 .training-comparison-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .training-comparison-progress > progress { flex: 1 1 140px; height: 8px; }
-.training-samples { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--theme-surface-low, var(--bg)); }
+.training-samples { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--theme-surface-low); }
 .training-samples audio { display: block; width: 100%; }
 .training-versions { display: flex; flex-wrap: wrap; gap: 8px; }
 .training-versions > button { display: grid; justify-items: start; gap: 2px; text-align: start; }

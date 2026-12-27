@@ -35,14 +35,14 @@
 .mixer-console .sek:hover:not(:disabled), .mixer-playback button:hover:not(:disabled),
 .mixer-monitor button:hover:not(:disabled), .mixer-toggles button:hover, .mixer-mono:hover { background: var(--mixer-hover); }
 .mixer-console .aktion, .mixer-playback .mixer-play {
-  color: var(--theme-on-accent, var(--mixer-bg));
+  color: var(--theme-on-accent);
   background: var(--theme-control-fill);
   border: 1px solid var(--mixer-accent);
   text-shadow: none;
   border-radius: 6px;
 }
 .mixer-console .aktion:hover:not(:disabled), .mixer-playback .mixer-play:hover:not(:disabled) {
-  background: var(--theme-accent-hover, var(--mixer-accent));
+  background: var(--theme-accent-hover);
 }
 
 .mixer-header { position: relative; z-index: 6; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; padding-bottom: 4px; }
