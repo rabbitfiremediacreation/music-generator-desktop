@@ -178,6 +178,8 @@ export interface Bootstrap {
   installed_build: InstalledBuild;
   hardware: {
     ram_bytes: number; gpu: string; vram_bytes: number | null; recommended_lm: string; vae_chunk: number | null; platform: string; cpu_only: boolean; integrated_gpu?: boolean;
+    /** An NVIDIA card is installed, even without a driver. `nvidia` describes a usable one. */
+    nvidia_card?: boolean;
     nvidia?: { compute_capability: string | null; driver_version: string | null } | null;
     cuda?: { minimum_compute_capability: string; architecture_supported: boolean | null } | null;
   };

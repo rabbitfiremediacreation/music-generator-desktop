@@ -55,7 +55,12 @@ gitGraph
 
 `merge-gate` ist für beide Branches die einzige Pflichtprüfung. Es wartet nur auf das, was der Auslöser braucht. Reine Doku-Änderungen bauen nichts.
 
-Auf `develop` läuft höchstens ein Dev-Build. Kommen währenddessen mehrere Merges dazu, baut GitHub danach nur den neuesten Stand. Fehler, die nur auf macOS oder Windows auftreten, zeigt damit erst der Dev-Build. Wer plattformabhängigen Code ändert, startet die Pakete vor dem Merge von Hand:
+Auf `develop` läuft höchstens ein Dev-Build. Ein neuer Merge bricht ihn ab und baut den neuesten Stand. Nur das Veröffentlichen läuft immer zu Ende. Die Versionshinweise enthalten alles seit dem letzten veröffentlichten Dev-Build, auch die Merges abgebrochener Läufe.
+
+- Bei Merges in kurzen Abständen erscheint kein Dev-Build, bis `develop` lange genug ruht. Der Daily-Build ist davon nicht betroffen.
+- Nur den neuesten Lauf neu starten. Ein älterer würde den neueren abbrechen.
+
+Fehler, die nur auf macOS oder Windows auftreten, zeigt damit erst der Dev-Build. Wer plattformabhängigen Code ändert, startet die Pakete vor dem Merge von Hand:
 
 ```sh
 gh workflow run desktop.yml --ref BRANCH

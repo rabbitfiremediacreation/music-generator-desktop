@@ -20,6 +20,7 @@ use tauri::Manager;
 use tokio_util::sync::CancellationToken;
 
 const TLS_FOLDER: &str = "mcp-lan-tls";
+const TOKEN_FILE: &str = "mcp-token";
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -70,6 +71,14 @@ pub struct McpHttpConnection {
     pub client_config: String,
 }
 
+/// The access key in use, without creating one.
+pub(crate) fn saved_token(root: &Path) -> Option<String> {
+    match Environment::read().token {
+        Some(token) => token.into_string().ok(),
+        None => std::fs::read_to_string(root.join(TOKEN_FILE)).ok(),
+    }
+}
+
 #[derive(Default)]
 struct Environment {
     port: Option<OsString>,
@@ -107,7 +116,7 @@ impl Environment {
                 .ok_or_else(|| message("MUSIC_GENERATOR_MCP_TOKEN is not valid text"))?
                 .to_owned(),
             None => {
-                let path = root.join("mcp-token");
+                let path = root.join(TOKEN_FILE);
                 match std::fs::read_to_string(&path) {
                     Ok(token) => token,
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {

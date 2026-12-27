@@ -13,6 +13,11 @@
 .inference-grid > .inference-slider-field[data-size="L"] { flex: 3 1 calc((300% - var(--column-gap)) / 4); }
 .inference-grid > .inference-slider-field[data-size="XL"] { flex: 1 1 100%; }
 .inference-grid > .ui-switch-row { flex: 1 1 100%; }
+.inference-slider-label { display: flex; align-items: center; gap: 6px; min-inline-size: 0; }
+/* The tooltip spans the grid below its label, so that it stays inside the form next to any column. */
+.inference-grid:has(.master-info) { position: relative; }
+.inference-slider-label > .master-info { position: static; }
+.inference-slider-label .master-info-tooltip { inset-block-start: auto; inset-inline: 0; inline-size: auto; margin-block-start: 19px; }
 
 .generation-advanced { border-block-start: 1px solid var(--border); margin-block: 20px; }
 .generation-advanced > summary { min-block-size: 44px; font-size: 13px; }

@@ -13,7 +13,7 @@ const mocks=vi.hoisted(()=>({invoke:vi.fn(),listen:vi.fn(),openUrl:vi.fn()}));
 vi.mock("@tauri-apps/api/core",()=>({invoke:mocks.invoke,convertFileSrc:(path:string)=>path}));
 vi.mock("@tauri-apps/api/event",()=>({listen:mocks.listen}));
 vi.mock("@tauri-apps/plugin-opener",()=>({openUrl:mocks.openUrl}));
-const hardware={...setupFixture.hardware,platform:"windows",gpu:"NVIDIA RTX 4060",cpu_only:false,cuda:{minimum_compute_capability:"7.5",architecture_supported:true}};
+const hardware={...setupFixture.hardware,platform:"windows",gpu:"NVIDIA RTX 4060",nvidia_card:true,cpu_only:false,cuda:{minimum_compute_capability:"7.5",architecture_supported:true}};
 const status=(state:CudaStatus["state"],details:string|null=null):CudaStatus=>({state,details,download_bytes:402682743});
 const handlers=new Map<string,(event:{payload:unknown})=>void>();
 let current=status("runtime_missing");
@@ -43,7 +43,7 @@ it.each(["macos","linux"])("does not query CUDA or offer downloads on %s",async 
   expect(mocks.invoke).not.toHaveBeenCalledWith("cuda_status",undefined);
   expect(document.querySelector("#cudaSetup")).toBeNull();
 });
-it.each([{...hardware,gpu:"AMD Radeon"},{...hardware,cuda:{...hardware.cuda,architecture_supported:false}}])("hides unsupported hardware %j",async hw=>{
+it.each([{...hardware,gpu:"AMD Radeon",nvidia_card:false},{...hardware,cuda:{...hardware.cuda,architecture_supported:false}}])("hides unsupported hardware %j",async hw=>{
   mount(hw);await showModels();
   expect(mocks.invoke).not.toHaveBeenCalledWith("cuda_status",undefined);
   expect(document.querySelector("#cudaSetup")).toBeNull();

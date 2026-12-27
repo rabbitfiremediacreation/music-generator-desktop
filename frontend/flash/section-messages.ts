@@ -1,6 +1,6 @@
 const en = {
   sections: "Song sections",
-  names: { chorus: "Chorus", intro: "Intro", verse: "Verse", "pre-chorus": "Pre-chorus", bridge: "Bridge", interlude: "Interlude", outro: "Outro" } as Record<string, string>,
+  names: { chorus: "Chorus", intro: "Intro", verse: "Verse", "pre-chorus": "Pre-chorus", bridge: "Bridge", interlude: "Interlude", "post-chorus": "Post-chorus", outro: "Outro", silence: "Silence" } as Record<string, string>,
   jump: (name: string, time: string) => `${name}, at about ${time}`,
   loop: "Repeat section",
   approximate: "Positions approximate",
@@ -10,7 +10,7 @@ const en = {
 
 const de: typeof en = {
   sections: "Songparts",
-  names: { chorus: "Refrain", intro: "Intro", verse: "Strophe", "pre-chorus": "Pre-Chorus", bridge: "Bridge", interlude: "Zwischenspiel", outro: "Outro" },
+  names: { chorus: "Refrain", intro: "Intro", verse: "Strophe", "pre-chorus": "Pre-Chorus", bridge: "Bridge", interlude: "Zwischenspiel", "post-chorus": "Post-Chorus", outro: "Outro", silence: "Stille" },
   jump: (name, time) => `${name}, etwa bei ${time}`,
   loop: "Songpart wiederholen",
   approximate: "Positionen ungefähr",

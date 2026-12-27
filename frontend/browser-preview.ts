@@ -178,7 +178,7 @@ export function installBrowserPreview() {
         songs.splice(songs.indexOf(getDeletable(args.id)), 1);
         return undefined;
       case "read_song_audio": return previewAudio(songDuration(getSong(args.id)) ?? 0);
-      case "export_file": return false;
+      case "export_file": case "save_problem_logs": return false;
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };
       case "queue": {
         const rendering = songs.find(song => song.renditions?.some(item => item.status === "running"));

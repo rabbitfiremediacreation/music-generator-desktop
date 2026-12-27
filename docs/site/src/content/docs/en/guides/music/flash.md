@@ -115,7 +115,7 @@ Only use compositions you have the rights to.
 
 ### When it does not work
 
-- **No score:** The button is missing for songs without a stored score. Sung songs by YuE2 only have it if you pasted the score yourself.
+- **No score:** The button is missing for songs without a stored score. Sung YuE2 songs from versions before 0.6.0 only have a score if you pasted it yourself.
 - **Too long or too large:** YuE2 accepts up to 6 minutes and 16 KiB of score, Flash up to 10 minutes and 32 KiB. The app tells you beforehand and shortens nothing.
 - **Missing model:** A button takes you to the setup. If the model does not run on your computer, the app says so.
 

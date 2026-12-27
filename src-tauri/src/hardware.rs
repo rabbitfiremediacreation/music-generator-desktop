@@ -20,6 +20,9 @@ pub struct Hardware {
     pub vae_chunk: Option<u32>,
     pub platform: &'static str,
     pub cpu_only: bool,
+    /// True when an NVIDIA card is installed, even if a missing driver keeps the app from using it.
+    pub nvidia_card: bool,
+    /// What `nvidia-smi` reports about a usable card.
     pub nvidia: Option<NvidiaGpu>,
     pub cuda: Option<CudaCompatibility>,
 }
@@ -72,6 +75,7 @@ pub(crate) fn ram_bytes() -> u64 {
 
 fn detect() -> Hardware {
     let adapter = adapter();
+    let nvidia_card = adapter.has_nvidia_card(|| windows_adapters("PNPDeviceID"));
     let mut hardware = Hardware {
         ram_bytes: ram_bytes(),
         gpu: adapter.name,
@@ -81,6 +85,7 @@ fn detect() -> Hardware {
         vae_chunk: None,
         platform: std::env::consts::OS,
         cpu_only: cpu_only(),
+        nvidia_card,
         cuda: if cfg!(windows) {
             CudaCompatibility::for_engine(
                 &crate::manifest::manifest().engines["windows"],
@@ -122,6 +127,14 @@ impl Adapter {
             ..Self::default()
         }
     }
+
+    /// Without a driver the name can be that of another card or a generic one. Only then the
+    /// slower query for the device IDs of all cards runs.
+    fn has_nvidia_card(&self, device_ids: impl FnOnce() -> Option<String>) -> bool {
+        self.nvidia.is_some()
+            || self.name.to_ascii_lowercase().contains("nvidia")
+            || device_ids().is_some_and(|ids| cuda::lists_nvidia(&ids))
+    }
 }
 
 impl From<graphics::GraphicsAdapter> for Adapter {
@@ -153,13 +166,13 @@ fn adapter() -> Adapter {
     }
     nvidia_adapter()
         .or_else(|| graphics::detect().map(Adapter::from))
-        .or_else(|| windows_adapter_names().map(Adapter::named))
+        .or_else(|| windows_adapters("Name").map(Adapter::named))
         .unwrap_or_else(|| Adapter::named(std::env::consts::ARCH.into()))
 }
 
 /// Names of all graphics cards where the system lists them, otherwise of the detected one.
 pub(crate) fn graphics_cards() -> String {
-    windows_adapter_names().unwrap_or_else(|| inspect().gpu.clone())
+    windows_adapters("Name").unwrap_or_else(|| inspect().gpu.clone())
 }
 
 /// Older drivers reject the compute columns, so retry with the two basic ones.
@@ -178,7 +191,8 @@ fn nvidia_adapter() -> Option<Adapter> {
     })
 }
 
-fn windows_adapter_names() -> Option<String> {
+/// One property of all graphics cards. Windows also lists the cards that have no driver.
+fn windows_adapters(property: &str) -> Option<String> {
     if !cfg!(windows) {
         return None;
     }
@@ -188,10 +202,10 @@ fn windows_adapter_names() -> Option<String> {
             "-NoProfile",
             "-NonInteractive",
             "-Command",
-            "(Get-CimInstance Win32_VideoController).Name -join ', '",
+            &format!("(Get-CimInstance Win32_VideoController).{property} -join ', '"),
         ],
     )
-    .filter(|names| !names.is_empty())
+    .filter(|values| !values.is_empty())
 }
 
 #[cfg(test)]
@@ -210,6 +224,48 @@ mod tests {
         });
         assert!(adapter.integrated);
         assert_eq!(adapter.vram_bytes, None);
+    }
+
+    #[test]
+    fn recognizes_an_nvidia_card_without_its_driver() {
+        const NVIDIA: &str = r"PCI\VEN_10DE&DEV_2786&SUBSYS_51361462&REV_A1\4&2C8C5C1&0&0008";
+        const INTEL: &str = r"PCI\VEN_8086&DEV_A780&SUBSYS_7D981462&REV_04\3&11583659&0&10";
+        const AMD: &str = r"PCI\VEN_1002&DEV_164E&SUBSYS_7D981462&REV_C1\4&1B0F2E1&0&0041";
+        let recognized = |name: &str, ids: &[&str]| {
+            Adapter::named(name.into()).has_nvidia_card(|| Some(ids.join(", ")))
+        };
+        assert!(recognized("Microsoft Basic Display Adapter", &[NVIDIA]));
+        assert!(recognized("Intel(R) UHD Graphics 770", &[INTEL, NVIDIA]));
+        assert!(recognized("AMD Radeon(TM) Graphics", &[NVIDIA, AMD]));
+        assert!(!recognized("Intel(R) UHD Graphics 770", &[INTEL]));
+        assert!(!recognized("AMD Radeon(TM) Graphics", &[AMD]));
+        assert!(!Adapter::default().has_nvidia_card(|| None));
+    }
+
+    #[test]
+    fn a_known_nvidia_card_needs_no_query_for_device_ids() {
+        let unexpected = || -> Option<String> { panic!("unnecessary query") };
+        assert!(Adapter::named("NVIDIA GeForce RTX 4070".into()).has_nvidia_card(unexpected));
+        let usable = cuda::adapter("Quadro P2000, 5120, 6.1, 571.96").unwrap();
+        assert!(usable.has_nvidia_card(unexpected));
+    }
+
+    #[test]
+    fn a_card_without_driver_does_not_change_the_recommendation() {
+        let without_driver = |vram_bytes| Hardware {
+            platform: "windows",
+            cpu_only: false,
+            nvidia_card: true,
+            nvidia: None,
+            vram_bytes,
+            ..inspect().clone()
+        };
+        assert_eq!(without_driver(None).gpu_memory(), GpuMemory::Shared);
+        let other_card = GpuMemory::Dedicated {
+            bytes: 8 * GIB,
+            cuda: false,
+        };
+        assert_eq!(without_driver(Some(8 * GIB)).gpu_memory(), other_card);
     }
 
     #[test]

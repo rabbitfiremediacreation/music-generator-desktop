@@ -1,5 +1,6 @@
 //! What a user can paste into a GitHub issue. The app shows it and never sends it.
 //! Song texts and paths have no place in it.
+pub(crate) mod archive;
 pub(crate) mod logs;
 mod redaction;
 
@@ -34,7 +35,7 @@ pub(crate) async fn collect(state: Arc<AppState>) -> Result<String> {
 /// A part that cannot be read says so, because a damaged app needs the report most.
 fn markdown(state: &AppState) -> String {
     let settings = state.db.settings();
-    let redactor = Redactor::new(&state.db.root, settings.as_ref().ok());
+    let redactor = redactor(state);
     let mut text = system(state);
     let settings = settings.map(|settings| public(settings, &state.db.root));
     section(&mut text, "Settings", "json", pretty(settings), &redactor);
@@ -44,6 +45,20 @@ fn markdown(state: &AppState) -> String {
     let failures = failures(&state.db).unwrap_or_else(unreadable);
     section(&mut text, "Recent errors", "text", failures, &redactor);
     text
+}
+
+/// Hides the folders and access keys of this app.
+pub(crate) fn redactor(state: &AppState) -> Redactor {
+    let root = &state.db.root;
+    Redactor::new(root, state.db.settings().ok().as_ref()).with_keys(
+        [
+            crate::hugging_face_token::load(root).ok().flatten(),
+            crate::mcp::settings::saved_token(root),
+            crate::phone_access::token(state).ok(),
+        ]
+        .into_iter()
+        .flatten(),
+    )
 }
 
 fn system(state: &AppState) -> String {

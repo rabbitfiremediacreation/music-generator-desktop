@@ -18,7 +18,7 @@ __pycache__/
 node_modules/
 dist/
 dist-mobile/
-release/
+/release/
 .cache/
 target/
 src-tauri/gen/

@@ -163,14 +163,11 @@ async fn save_settings<R: tauri::Runtime>(
     args: Value,
 ) -> Result<Value> {
     let values = serde_json::from_value(args)?;
-    let events = app.clone();
     let settings = crate::configuration::save_with_progress(
         state.clone(),
         values,
         |songs| authorize(app, songs),
-        move |progress| {
-            let _ = events.emit("import-progress", progress);
-        },
+        crate::import::progress::events(app, "import-progress"),
     )
     .await?;
     let _ = app.emit("settings-changed", ());

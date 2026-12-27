@@ -32,7 +32,8 @@ test("only publishing jobs on release or develop events can write repository con
   assert.deepEqual(contentWriters, {
     "publish-release": "github.event_name == 'release' && github.event.action == 'published'",
     "publish-stable-notes": "github.event_name == 'release' && !github.event.release.prerelease",
-    "publish-stream": "github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule')",
+    "publish-stream": "always() && needs.build.result == 'success' && needs.sign-macos.result == 'success' && "
+      + "github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule')",
   });
 
   const docs = await readWorkflow("docs.yml");
@@ -141,9 +142,15 @@ test("the merge gate waits for exactly the builds the changes need", async () =>
   }
 });
 
-test("pushes to develop wait for the running build and never cancel it", async () => {
+test("a push to develop cancels the running build but neither nightly nor release builds", async () => {
   const { on, concurrency } = await readWorkflow("desktop.yml");
   assert.deepEqual(on.push.branches, ["develop"]);
   assert.match(concurrency.group, /github\.event_name == 'push' && 'push'/);
-  assert.doesNotMatch(concurrency["cancel-in-progress"], /push/);
+  assert.equal(concurrency["cancel-in-progress"],
+    "${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}");
+});
+
+test("a cancelled run finishes the publication it has started", async () => {
+  const { jobs } = await readWorkflow("desktop.yml");
+  for (const step of jobs["publish-stream"].steps) assert.equal(step.if, "${{ !failure() }}", step.name ?? step.uses);
 });

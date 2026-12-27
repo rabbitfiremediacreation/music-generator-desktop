@@ -9,6 +9,7 @@ import { textRuns } from "../chord-sheet/lines";
 import { PrintedPages } from "../PrintedPages";
 import { sectionName, sectionText } from "../section-messages";
 import { sheetHeader } from "../sheet-header";
+import { scoreModel } from "../sheet-score";
 import type { FlashLeadSheet } from "../types";
 import { staffPages } from "./pages";
 import { StaffImage } from "./StaffImage";
@@ -20,7 +21,7 @@ export function LeadSheetDialog({ song, sheet, onClose }: { song: Song; sheet: F
   const { t, language } = useI18n();
   const abc = leadSheetAbc(sheet, name => sectionName(name, sectionText(language)));
   const engraved = useQuery({ queryKey: ["flash", "engraved", abc], queryFn: () => engrave(abc), retry: false, staleTime: Infinity });
-  const header = [...sheetHeader(song, sheet, language, t), ""], notice = t("lead_sheet_notice");
+  const header = [...sheetHeader(song, sheet, language, t), ""], notice = t("lead_sheet_notice", scoreModel(song));
   const pages = staffPages(engraved.data ?? [], header.length).map((staves, index) => ({ lines: index ? [] : header, staves }));
   const save = useMutation({ mutationFn: () => exportSheet("lead_sheet", song, {
     title: songLabel(song), notice: textRuns(notice), pages: pages.map(({ lines, staves }) => ({ lines: lines.map(textRuns), staves })),

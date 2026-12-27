@@ -248,7 +248,14 @@ fn selected_target_is_used_before_setup_and_survives_restart() {
     assert_eq!(check.bytes, 9);
     assert!(db.songs(&SongFilter::default()).unwrap().is_empty());
     assert!(!target.path().join("original.wav").exists());
-    import_library(&db, &req, &Default::default(), |_| {}).unwrap();
+    let last = std::cell::RefCell::new(None);
+    import_library(&db, &req, &Default::default(), |progress| {
+        last.replace(Some(progress));
+    })
+    .unwrap();
+    let last = last.into_inner().unwrap();
+    assert_eq!(last.phase, "committing");
+    assert_eq!((last.copied_bytes, last.files), (9, 1));
     assert!(!db.settings().unwrap().setup_complete);
     assert!(!data.path().join("songs/original.wav").exists());
     drop(db);

@@ -1,4 +1,4 @@
-//! Read-only access to the log files of the app for the debug tools.
+//! Read-only access to the log files of the app.
 use super::Redactor;
 use crate::error::{message, Result};
 use serde::Serialize;
@@ -29,7 +29,16 @@ pub(crate) struct Excerpt {
     pub shortened: bool,
 }
 
-/// The logs and test reports in the log folder, last written first. Links are left out.
+/// The end of a file.
+pub(crate) struct End {
+    /// Whole lines, up to the last one as far as it is written.
+    pub lines: Vec<u8>,
+    /// Whether the file has earlier lines.
+    pub shortened: bool,
+}
+
+/// The logs and test reports in the log folder, last written first. Links are left out. The size is
+/// asked for each file, because Windows lists outdated ones while an engine writes.
 pub(crate) fn list(root: &Path) -> Vec<LogFile> {
     let Ok(entries) = std::fs::read_dir(root.join("logs")) else {
         return Vec::new();
@@ -38,7 +47,7 @@ pub(crate) fn list(root: &Path) -> Vec<LogFile> {
         .flatten()
         .filter_map(|entry| {
             let name = entry.file_name().into_string().ok()?;
-            let metadata = entry.metadata().ok()?;
+            let metadata = entry.path().symlink_metadata().ok()?;
             let readable = name.ends_with(".log") || name.ends_with("-report.json");
             (readable && metadata.is_file()).then(|| LogFile {
                 name,
@@ -54,6 +63,24 @@ pub(crate) fn list(root: &Path) -> Vec<LogFile> {
     files
 }
 
+/// The last whole lines of a file within `limit` bytes. Unless the file is read from its beginning,
+/// the first line is cut off and left out.
+pub(crate) fn end(file: &Path, limit: u64) -> std::io::Result<End> {
+    let mut file = File::open(file)?;
+    let start = file.metadata()?.len().saturating_sub(limit);
+    file.seek(SeekFrom::Start(start))?;
+    let mut lines = Vec::new();
+    file.take(limit).read_to_end(&mut lines)?;
+    if start > 0 {
+        let cut = lines.iter().position(|byte| *byte == b'\n');
+        lines.drain(..cut.map_or(lines.len(), |line_end| line_end + 1));
+    }
+    Ok(End {
+        lines,
+        shortened: start > 0,
+    })
+}
+
 /// The last lines of a listed file, optionally only those that contain `search` in any case.
 pub(crate) fn tail(
     root: &Path,
@@ -66,17 +93,8 @@ pub(crate) fn tail(
     if !list(root).iter().any(|file| file.name == name) {
         return Err(message("debug_log_unknown"));
     }
-    let mut file = File::open(root.join("logs").join(name))?;
-    let start = file.metadata()?.len().saturating_sub(SEARCHED_BYTES);
-    file.seek(SeekFrom::Start(start))?;
-    let mut bytes = Vec::new();
-    file.take(SEARCHED_BYTES).read_to_end(&mut bytes)?;
-    let content = String::from_utf8_lossy(&bytes);
-    // The first line is cut off unless the file was read from its beginning.
-    let content = match start {
-        0 => &content,
-        _ => content.split_once('\n').map_or("", |(_, rest)| rest),
-    };
+    let end = end(&root.join("logs").join(name), SEARCHED_BYTES)?;
+    let content = String::from_utf8_lossy(&end.lines);
     let search = search.map(str::to_lowercase);
     let matching: Vec<_> = content
         .lines()
@@ -86,7 +104,7 @@ pub(crate) fn tail(
         })
         .collect();
     let first = matching.len().saturating_sub(lines.min(MAX_LINES));
-    let mut shortened = start > 0 || first > 0;
+    let mut shortened = end.shortened || first > 0;
     let mut text = String::new();
     for line in &matching[first..] {
         // Hide before cutting, because half a path or key would no longer be recognized.
