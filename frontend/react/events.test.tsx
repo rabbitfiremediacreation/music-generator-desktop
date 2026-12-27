@@ -59,11 +59,13 @@ it("asks for proposals again when master tracks change, without refreshing the l
   mocks.invoke.mockReset().mockResolvedValue([]);
   const client = createAppQueryClient();
   client.setQueryData(["master-proposal", "song"], {});
+  client.setQueryData(["master-tracks", "song"], true);
   render(<QueryClientProvider client={client}><EventBridge><Snapshot /></EventBridge></QueryClientProvider>);
   await waitFor(() => expect(callbacks.has("master-tracks-changed")).toBe(true));
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledOnce());
   act(() => { callbacks.get("master-tracks-changed")!({payload:null}); });
   expect(client.getQueryState(["master-proposal", "song"])?.isInvalidated).toBe(true);
+  expect(client.getQueryState(["master-tracks", "song"])?.isInvalidated).toBe(true);
   expect(client.getQueryState(["songs", {}])?.isInvalidated).toBe(false);
 });
 

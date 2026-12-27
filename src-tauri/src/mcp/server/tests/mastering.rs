@@ -92,20 +92,15 @@ async fn a_proposal_goes_back_into_a_master_unchanged_or_adjusted() {
     }
 
     let args = json!({"id": SONG, "tracks": true, "preset": "punchy", "treatment": adjusted});
-    let refused = call(&server, "master_song", args.clone()).await;
-    let missing = refused.unwrap_err();
-    assert!(missing.contains("engine is not installed"), "{missing}");
     let result = mastered(&server, args).await;
     assert_eq!(result["way"], "tracks");
     assert_eq!(result["treatment"], adjusted);
 }
 
-/// The result of a master with the arguments of `master_song`. It is queued without the tool,
-/// which wants the separation installed even when the song has its tracks already.
+/// The result of a master with the arguments of `master_song`.
 async fn mastered(server: &MusicServer<MockRuntime>, args: Value) -> Value {
     let state = &server.state;
-    let options: crate::mastering::Options = serde_json::from_value(args).unwrap();
-    state.db.enqueue_master(SONG, options).unwrap();
+    call(server, "master_song", args).await.unwrap();
     let app = server.app.clone();
     let worker = tokio::spawn(crate::jobs::worker(state.clone(), app));
     let waiting = json!({"id": SONG, "wait_seconds": 30});
@@ -134,6 +129,9 @@ async fn without_tracks_a_proposal_names_only_the_style() {
         let proposal = propose(&server, json!({"id": SONG, "style": style})).await;
         assert_eq!(proposal, json!({"style": expected, "treatment": null}));
     }
+    let refused = call(&server, "master_song", json!({"id": SONG, "tracks": true})).await;
+    let missing = refused.unwrap_err();
+    assert!(missing.contains("engine is not installed"), "{missing}");
 }
 
 #[tokio::test]

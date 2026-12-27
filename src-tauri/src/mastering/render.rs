@@ -50,6 +50,7 @@ impl Measured {
             reach: self.reach(options),
             treatment: self.treatment,
             effect: self.effect.clone(),
+            fallback: None,
         }
     }
 

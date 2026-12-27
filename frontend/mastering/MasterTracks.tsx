@@ -2,7 +2,7 @@ import { useI18n } from "../react/i18n";
 import { MasterChoice } from "./MasterChoice";
 import type { MasterOptions } from "./types";
 
-/** Choose between the stereo mix and separated tracks, which need an installed separation model. */
+/** Choose between the stereo mix and separated tracks, which need an installed separation model unless the song already has them. */
 export function MasterTracks({ value, ready, disabled, onChange, onModels }: {
   value: MasterOptions; ready: boolean; disabled: boolean;
   onChange: (options: MasterOptions) => void; onModels?: () => void;

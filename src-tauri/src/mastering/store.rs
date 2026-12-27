@@ -55,6 +55,9 @@ pub struct Outcome {
     /// The name of the effect it was made with.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect: Option<String>,
+    /// Why the requested separated tracks were not used, see `Way::Fallback`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback: Option<String>,
 }
 
 /// How a master ended up against its loudness target.
