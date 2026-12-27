@@ -14,10 +14,11 @@ interface Props {
   song: Song; deck: Deck; options: MasterOptions; proposal?: MasterTreatment; separable: boolean;
   output: RefObject<PreviewOutput>; onPeaks: (peaks: number[]) => void;
   route?: InsertRoute;
+  matchLoudness: boolean; onMatch: (enabled: boolean) => void;
 }
 
 /** One local A/B choice for the song and its loop. Neither touches the library's export choice. */
-export function LivePreview({ song, deck, options, proposal, separable, output, onPeaks, route }: Props) {
+export function LivePreview({ song, deck, options, proposal, separable, output, onPeaks, route, matchLoudness, onMatch }: Props) {
   const { t } = useI18n();
   const [side, setSide] = useState<"master" | "original">("master");
   const [info, setInfo] = useState<Recordings>();
@@ -25,7 +26,7 @@ export function LivePreview({ song, deck, options, proposal, separable, output, 
   const [error, setError] = useState<unknown>(null);
   const session = useRef<LiveSession>(null);
   const open = useEffectEvent((live: LiveSession) => live.open(song, separable));
-  const update = useEffectEvent((live: LiveSession) => live.update({ options, proposal, original: side === "original" }));
+  const update = useEffectEvent((live: LiveSession) => live.update({ options, proposal, original: side === "original", matchLoudness }));
   useEffect(() => {
     let level: OutputLevel | null = null;
     const reset = () => { level = null; onPeaks([]); };
@@ -59,8 +60,8 @@ export function LivePreview({ song, deck, options, proposal, separable, output, 
     session.current?.setInsert(route);
   }, [deck, separable, song.id, song.file, onPeaks, output, route]);
   useEffect(() => {
-    session.current?.update({ options, proposal, original: side === "original" });
-  }, [side, options, proposal]);
+    if (session.current) update(session.current);
+  }, [side, options, proposal, matchLoudness]);
 
   const passage = () => {
     if (deck.looping) deck.stopPassage();
@@ -79,6 +80,8 @@ export function LivePreview({ song, deck, options, proposal, separable, output, 
       <MasterChoice layout="compact" legend={t("master_version")} value={side} disabled={!!error}
         options={[{ value: "original", label: t("master_original") }, { value: "master", label: t("master_master") }]}
         onChange={setSide} />
+      <button type="button" className="sek master-match" disabled={!!error} aria-pressed={matchLoudness}
+        title={t("master_match_hint")} onClick={() => onMatch(!matchLoudness)}>{t("master_match")}</button>
     </div>
     {error != null && <ErrorState error={error} />}
   </>;

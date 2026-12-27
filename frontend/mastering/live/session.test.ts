@@ -18,7 +18,7 @@ afterEach(() => {
 
 const song = flashSong({});
 const options = defaultMasterOptions;
-const controls = { options, original: false, proposal: {} };
+const controls = { options, original: false, matchLoudness: false, proposal: {} };
 
 function fixture(tracks = true) {
   vi.stubGlobal("AudioContext", FakeAudioContext);
@@ -56,6 +56,8 @@ it("loads each input once and applies faders and A/B locally without resetting o
   expect(configure.mock.lastCall?.[0].options.mix).toEqual(mix);
   live.update({ ...controls, original: true });
   expect(configure.mock.lastCall?.[0].original).toBe(true);
+  live.update({ ...controls, original: true, matchLoudness: true });
+  expect(configure.mock.lastCall?.[0]).toMatchObject({ original: true, matchLoudness: true });
   live.update({ ...controls, options: { ...options, tracks: false } });
   expect(configure.mock.lastCall?.[0].options.tracks).toBe(false);
   expect(plan).toHaveBeenCalledOnce();

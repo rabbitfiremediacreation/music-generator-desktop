@@ -100,6 +100,13 @@
 .master-live-switch > button[aria-pressed="true"]:enabled { color: var(--accent); border-color: color-mix(in srgb, currentColor 50%, var(--border)); }
 .master-live-switch > button[aria-pressed="true"]:enabled::before { background: currentColor; box-shadow: 0 0 6px currentColor; }
 .master-preview .master-result-listen button[aria-pressed="true"] { color: var(--accent2); border-color: currentColor; }
+.master-match { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+.master-match::before {
+  content: ""; width: 12px; height: 7px; border-bottom: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) no-repeat left top / 100% 2px;
+}
+.master-match[aria-pressed="true"] { background: color-mix(in srgb, var(--accent2) 16%, var(--panel)); }
+.master-match[aria-pressed="false"]::before { background-size: 58% 2px; color: var(--muted); }
 .master-mix > p { margin: 8px 0; }
 .master-mix:disabled { opacity: .48; }
 .master-mix:disabled summary { cursor: default; }

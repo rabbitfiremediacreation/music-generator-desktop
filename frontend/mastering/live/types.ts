@@ -26,6 +26,7 @@ export interface LiveSettings {
   options: MasterOptions;
   proposal?: MasterTreatment;
   original: boolean;
+  matchLoudness: boolean;
 }
 
 export interface LiveMeters {

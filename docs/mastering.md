@@ -471,7 +471,9 @@ Ein aktiver [VST3-Effekt](#vst3-effekt) verarbeitet die Stereosumme nach der Kla
 
 Ab macOS 14 läuft die Webview des Hauptfensters auch im Hintergrund ohne Drosselung. Dadurch bekommt der Effekt regelmäßig Audioblöcke, wenn sein Fenster das Studio verdeckt.
 
-Die Lautheit ist live als Unterschied hörbar. Die Vorschau schätzt die Verstärkung und vereinfacht unter anderem Tiefbass-Kontrolle und Spektralfilter. Die endgültige Lautheit und die True Peaks ermittelt die App beim Mastern. Für einen lautheitsangepassten Vergleich schalte **Live** aus und starte **Ausschnitt vorhören**. Dieser berechnete Ausschnitt endet, wenn du eine Einstellung änderst.
+Mit **Lautheit angleichen** neben **Original / Master** hörst du den Klangunterschied bei vergleichbarer Lautheit. Die App misst beide Fassungen parallel über die letzten drei Sekunden, beim Master einschließlich VST3-Effekt und Limiter. Sie senkt die lautere Fassung beim Abhören sanft ab. Das funktioniert im Player und in der Schleife. Beim Öffnen ist der Abgleich aus. Die Einstellung hat keinen Einfluss auf die exportierte Datei.
+
+Die Live-Vorschau schätzt die Verstärkung und vereinfacht unter anderem Tiefbass-Kontrolle und Spektralfilter. Die endgültige Lautheit und die True Peaks ermittelt die App beim Mastern. Schalte **Live** aus und starte **Ausschnitt vorhören**, um die Lautheit über den gesamten Ausschnitt abzugleichen. Dieser berechnete Vergleich ist immer lautheitsangepasst und endet, wenn du eine Einstellung änderst.
 
 ## Hörvergleich
 

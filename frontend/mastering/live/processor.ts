@@ -3,6 +3,7 @@ import { Smoothed } from "../../react/stems/dsp-smoothed";
 import { amplitude } from "../../react/stems/dsp-strip";
 import { MasterBus } from "./bus";
 import { InsertBuffer, type InsertCommand, type InsertMessage, type InsertSpec, type Transport } from "./insert";
+import { LoudnessMatch } from "./loudness-match";
 import { BusMeter } from "./meter";
 import type { LiveMeters, LiveSettings } from "./types";
 
@@ -10,6 +11,7 @@ import type { LiveMeters, LiveSettings } from "./types";
 export class MasterProcessor {
   private readonly bus: MasterBus;
   private readonly meter: BusMeter;
+  private readonly match: LoudnessMatch;
   private readonly limiter: DspMaximizer;
   private readonly wet = new Smoothed(1);
   private readonly trim = new Smoothed(1);
@@ -26,6 +28,7 @@ export class MasterProcessor {
   constructor(private rate: number, private send?: (block: InsertMessage) => void) {
     this.bus = new MasterBus(rate);
     this.meter = new BusMeter(rate);
+    this.match = new LoudnessMatch(rate);
     this.limiter = new DspMaximizer(rate, true);
     this.fade = 1 - Math.exp(-1 / (rate * .004));
     this.interval = Math.round(rate / 25);
@@ -39,6 +42,7 @@ export class MasterProcessor {
     this.bus.configure(settings, !this.ready);
     this.limiter.configure({ mode: options.maximizer, gain_db: plan.gain - trim }, !this.ready);
     this.trim.set(amplitude(trim), !this.ready);
+    this.match.configure(settings.matchLoudness, plan.gain, !this.ready);
     this.wet.set(original ? 0 : 1, !this.ready);
     this.tracks = options.tracks;
     this.meter.reset();
@@ -49,6 +53,7 @@ export class MasterProcessor {
     if ("audio" in message) return this.insert?.receive(message);
     if ("transport" in message) this.clock = message.transport;
     else this.spec = message.insert ?? undefined;
+    this.match.reset();
     if (!this.spec && !this.insert) return;
     this.insert = this.spec && this.send ? new InsertBuffer(this.rate, this.spec, ++this.epoch, this.send) : undefined;
     this.limiter.reset();
@@ -77,8 +82,11 @@ export class MasterProcessor {
       }
       this.limiter.process();
       const wet = this.wet.next(this.fade), trim = this.trim.next(this.fade);
-      left[i] = original[0] + (mix[0] * trim - original[0]) * wet;
-      right[i] = original[1] + (mix[1] * trim - original[1]) * wet;
+      mix[0] *= trim;
+      mix[1] *= trim;
+      this.match.process(original, mix);
+      left[i] = original[0] + (mix[0] - original[0]) * wet;
+      right[i] = original[1] + (mix[1] - original[1]) * wet;
       this.meter.add(left[i], right[i]);
     }
     this.frames += left.length;

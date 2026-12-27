@@ -2,6 +2,7 @@ import { I18N } from "../i18n.js";
 import type { Language } from "../locales";
 
 type Key =
+  | "master_match" | "master_match_hint"
   | "master_treatment" | "master_treatment_hint" | "master_treatment_waiting" | "master_treatment_measuring" | "master_track_silent"
   | "master_compression" | "master_low" | "master_mid" | "master_high" | "master_details" | "master_threshold" | "master_attack"
   | "master_release" | "master_frequency" | "master_manual" | "master_proposed" | "master_reset" | "master_preview"
@@ -11,6 +12,7 @@ type Key =
 /** Texts for compressor, equalizer, transients and preview of the separated tracks. */
 const texts: Record<Language, Record<Key, string>> = {
   de: {
+    master_match: "Lautheit angleichen", master_match_hint: "Senkt beim Vorhören die lautere Fassung ab. Der Export bleibt unverändert.",
     master_treatment: "Spuren bearbeiten",
     master_treatment_hint: "Jede Spur bekommt einen Kompressor und einen EQ, das Schlagzeug zusätzlich Anschlag und Ausklang. Die App schlägt die Werte aus Messung, Preset und Stilrichtung vor. Kräftige Eingriffe heben auch an, was aus anderen Spuren hineinklingt, deshalb sind die Regler begrenzt.",
     master_treatment_waiting: "Bis zur ersten Spurtrennung hörst du die Stereosumme. Der erste Master mit getrennten Spuren verwendet die vorgeschlagenen Werte.",
@@ -28,6 +30,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "Der Ausschnitt ließ sich nicht abspielen.",
   },
   en: {
+    master_match: "Match loudness", master_match_hint: "Turns down the louder version during playback. Export levels stay unchanged.",
     master_treatment: "Treat tracks",
     master_treatment_hint: "Every track gets a compressor and an EQ, and the drums also get attack and sustain for their hits. The app proposes the values from its measurements, the preset and the style. Strong changes also raise what leaked in from other tracks, so the controls are limited.",
     master_treatment_waiting: "Until tracks are separated, you hear the stereo mix. The first master with separated tracks uses the proposed settings.",
@@ -45,6 +48,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "The passage could not be played.",
   },
   es: {
+    master_match: "Igualar sonoridad", master_match_hint: "Reduce el volumen de la versión más fuerte durante la escucha. No afecta a la exportación.",
     master_treatment: "Tratar pistas",
     master_treatment_hint: "Cada pista recibe un compresor y un ecualizador, y la batería además ataque y sostenido de los golpes. La app los propone a partir de sus mediciones, el preset y el estilo. Los cambios fuertes también realzan lo que se filtró de otras pistas, por eso los controles están limitados.",
     master_treatment_waiting: "Hasta que se separen las pistas, oirás la mezcla estéreo. El primer máster con pistas separadas usa la propuesta.",
@@ -62,6 +66,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "No se pudo reproducir el fragmento.",
   },
   fr: {
+    master_match: "Égaliser le volume", master_match_hint: "Réduit le niveau de la version la plus forte pendant l’écoute. L’export reste inchangé.",
     master_treatment: "Traiter les pistes",
     master_treatment_hint: "Chaque piste reçoit un compresseur et un égaliseur, et la batterie aussi l’attaque et le maintien des frappes. L’app les propose à partir de ses mesures, du preset et du style. Des réglages forts renforcent aussi ce qui a débordé des autres pistes, c’est pourquoi les curseurs sont limités.",
     master_treatment_waiting: "Vous entendez le mix stéréo en attendant la séparation. Le premier master avec pistes séparées utilise les réglages proposés.",
@@ -79,6 +84,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "Impossible de lire l’extrait.",
   },
   it: {
+    master_match: "Uniforma volume", master_match_hint: "Abbassa il volume della versione più forte durante l’ascolto. L’esportazione rimane invariata.",
     master_treatment: "Trattare le tracce",
     master_treatment_hint: "Ogni traccia riceve un compressore e un equalizzatore, e la batteria anche attacco e sustain dei colpi. L’app li propone in base alle misure, al preset e allo stile. Interventi forti alzano anche ciò che è filtrato dalle altre tracce, perciò i controlli sono limitati.",
     master_treatment_waiting: "Fino alla separazione delle tracce sentirai il mix stereo. Il primo master con tracce separate usa le impostazioni proposte.",
@@ -96,6 +102,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "Impossibile riprodurre l’estratto.",
   },
   pt: {
+    master_match: "Igualar volume", master_match_hint: "Reduz o volume da versão mais alta durante a reprodução. A exportação não muda.",
     master_treatment: "Tratar faixas",
     master_treatment_hint: "Cada faixa recebe um compressor e um equalizador, e a bateria também ataque e sustentação das batidas. O app os propõe a partir das medições, do preset e do estilo. Ajustes fortes também realçam o que vazou de outras faixas, por isso os controles são limitados.",
     master_treatment_waiting: "Até que as faixas sejam separadas, você ouvirá a mixagem estéreo. O primeiro master com faixas separadas usa os ajustes sugeridos.",
@@ -113,6 +120,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "Não foi possível reproduzir o trecho.",
   },
   tr: {
+    master_match: "Ses düzeyini eşitle", master_match_hint: "Dinlerken daha yüksek sesli sürümün seviyesini düşürür. Dışa aktarılan sesi değiştirmez.",
     master_treatment: "Kanalları işle",
     master_treatment_hint: "Her kanalda kompresör ve EQ bulunur, davulda ayrıca vuruşların atağı ve sönümü de ayarlanır. Uygulama bunları ölçümlerden, ön ayardan ve tarzdan önerir. Güçlü ayarlar diğer kanallardan sızanı da yükseltir, bu yüzden kontroller sınırlıdır.",
     master_treatment_waiting: "Kanallar ayrılana kadar stereo miks duyulur. Ayrı kanallarla yapılan ilk master önerilen ayarları kullanır.",
@@ -130,6 +138,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "Bölüm çalınamadı.",
   },
   pl: {
+    master_match: "Wyrównaj głośność", master_match_hint: "Ścisza głośniejszą wersję podczas odsłuchu. Nie wpływa na eksport.",
     master_treatment: "Obróbka ścieżek",
     master_treatment_hint: "Każda ścieżka dostaje kompresor i korektor, a perkusja także atak i wybrzmienie uderzeń. Aplikacja proponuje je na podstawie pomiarów, presetu i stylu. Mocne zmiany wzmacniają też to, co przeniknęło z innych ścieżek, dlatego suwaki są ograniczone.",
     master_treatment_waiting: "Do czasu rozdzielenia ścieżek słyszysz miks stereo. Pierwszy master z osobnych ścieżek używa proponowanych ustawień.",
@@ -147,6 +156,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "Nie udało się odtworzyć fragmentu.",
   },
   ru: {
+    master_match: "Выровнять громкость", master_match_hint: "При прослушивании снижает громкость более громкой версии. На экспорт не влияет.",
     master_treatment: "Обработка дорожек",
     master_treatment_hint: "Каждая дорожка получает компрессор и эквалайзер, а ударные — ещё и атаку и затухание ударов. Приложение предлагает их по измерениям, пресету и стилю. Сильные изменения усиливают и то, что просочилось из других дорожек, поэтому регуляторы ограничены.",
     master_treatment_waiting: "До разделения дорожек звучит стереомикс. Первый мастер с отдельными дорожками использует предложенные настройки.",
@@ -164,6 +174,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "Не удалось воспроизвести фрагмент.",
   },
   uk: {
+    master_match: "Вирівняти гучність", master_match_hint: "Під час прослуховування знижує гучність гучнішої версії. На експорт не впливає.",
     master_treatment: "Обробка доріжок",
     master_treatment_hint: "Кожна доріжка отримує компресор і еквалайзер, а ударні — ще й атаку та згасання ударів. Застосунок пропонує їх за вимірюваннями, пресетом і стилем. Сильні зміни підсилюють і те, що просочилося з інших доріжок, тому регулятори обмежені.",
     master_treatment_waiting: "До розділення доріжок звучить стереомікс. Перший мастер з окремими доріжками використовує запропоновані налаштування.",
@@ -181,6 +192,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "Не вдалося відтворити фрагмент.",
   },
   ja: {
+    master_match: "ラウドネスを揃える", master_match_hint: "試聴中に音が大きい方のレベルを下げます。書き出しには影響しません。",
     master_treatment: "トラックを処理",
     master_treatment_hint: "トラックごとにコンプレッサーとEQを調整でき、ドラムでは打音のアタックと余韻も調整できます。アプリが測定結果、プリセット、スタイルから提案します。強い処理は他のトラックからの漏れも持ち上げるため、調整範囲は制限されています。",
     master_treatment_waiting: "トラックの分離前にはステレオミックスが再生されます。分離トラックでの初回マスタリングには提案値が使われます。",
@@ -198,6 +210,7 @@ const texts: Record<Language, Record<Key, string>> = {
     master_preview_failed: "抜粋を再生できませんでした。",
   },
   zh: {
+    master_match: "匹配响度", master_match_hint: "试听时降低较响版本的音量，不影响导出。",
     master_treatment: "处理音轨",
     master_treatment_hint: "每条音轨都有压缩器和均衡器，鼓轨还可调整打击的起音和余音。应用会根据测量结果、预设和风格给出建议。强烈的处理也会放大从其他音轨渗入的声音，因此调节范围有限。",
     master_treatment_waiting: "分轨前会播放立体声混音。首次分轨母带处理采用建议的设置。",

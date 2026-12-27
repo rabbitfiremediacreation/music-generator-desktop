@@ -14,7 +14,7 @@ const settings: LiveSettings = {
   plan: { balance: [0, 0, 0, 0], ratio: 1, threshold: -20, width: 0, gain: 0, ceiling: -1.2, impact: { attack: 0, sustain: 0 } },
   recordings: { loudness: -22, start: 0, seconds: 20, tracks: { vocals: -22 } },
   options: { ...defaultMasterOptions, spectral: "off", low_end: 0 },
-  proposal: { vocals: flat }, original: false,
+  proposal: { vocals: flat }, original: false, matchLoudness: false,
 };
 
 /** Repeated 400 Hz test tone. Return the RMS after the filters, fades and limiter have settled. */
@@ -42,6 +42,19 @@ it("adds just the changes of each stem and keeps dry and wet on the same clock",
   expect(stereo.meters.peaks).toEqual([]);
 });
 
+it.each([6, -6])("matches both ways at %i dB without boosting either version or losing the original gain", gain => {
+  const processor = new MasterProcessor(rate);
+  const config = { ...settings, plan: { ...settings.plan, gain } };
+  const matched = { ...config, matchLoudness: true };
+  const master = render(processor, config);
+  const original = render(processor, { ...config, original: true });
+  const quieter = Math.min(original.rms, master.rms);
+  expect(20 * Math.log10(master.rms / original.rms)).toBeCloseTo(gain, 2);
+  expect(render(processor, matched).rms).toBeCloseTo(quieter, 3);
+  expect(render(processor, { ...matched, original: true }).rms).toBeCloseTo(quieter, 3);
+  expect(render(processor, config).rms).toBeCloseTo(master.rms, 3);
+});
+
 it("routes the moving mix through one insert and keeps dry A/B aligned in a loop", () => {
   const packets: InsertBlock[] = [];
   const processor = new MasterProcessor(rate, packet => {
@@ -64,9 +77,15 @@ it("routes the moving mix through one insert and keeps dry A/B aligned in a loop
   processor.configure({ ...settings, original: true });
   processor.render([[input, input]], left, right, 24100);
   expect(left.at(-1)).toBeCloseTo(input.at(-1 - lag)!, 5);
-  expect(packets.filter(p => new DataView(p.audio).getUint8(12))).toHaveLength(1);
-  processor.command({ transport: { at: 48100, offset: 0, loopStart: 0, loopEnd: 0 } });
+  processor.configure({ ...settings, original: true, matchLoudness: true });
   processor.render([[input, input]], left, right, 48100);
+  expect(left.at(-1)).toBeCloseTo(input.at(-1 - lag)! * .25, 5);
+  processor.configure({ ...settings, matchLoudness: true });
+  processor.render([[input, input]], left, right, 72100);
+  expect(left.at(-1)).toBeCloseTo(input.at(-1 - lag)! * .25, 5);
+  expect(packets.filter(p => new DataView(p.audio).getUint8(12))).toHaveLength(1);
+  processor.command({ transport: { at: 96100, offset: 0, loopStart: 0, loopEnd: 0 } });
+  processor.render([[input, input]], left, right, 96100);
   expect(left.slice(0, lag).every(value => !value)).toBe(true);
   expect(packets.at(-1)?.epoch).not.toBe(packets[0].epoch);
 });

@@ -6,7 +6,7 @@ import type { InsertRoute } from "./bridge";
 import { createGraph, type LiveGraph } from "./graph";
 import type { LiveMeters, LiveSettings, MasterPlan, Recordings } from "./types";
 
-type Controls = Pick<LiveSettings, "options" | "proposal" | "original">;
+type Controls = Pick<LiveSettings, "options" | "proposal" | "original" | "matchLoudness">;
 type Events = { meters: (levels: LiveMeters) => void; ready: (info: Recordings) => void; error: (error: unknown) => void };
 let requests = Date.now();
 

@@ -24,6 +24,7 @@ interface Props {
 /** Keep the rendered comparison available for precise level matching. */
 export function MasterPreview(props: Props) {
   const { t } = useI18n(), hint = useId();
+  const [matchLoudness, setMatchLoudness] = useState(false);
   const { deck, disabled, measuring, proposal, options, insert } = props;
   const { live } = insert;
   const enabled = deck && live && !disabled;
@@ -33,7 +34,8 @@ export function MasterPreview(props: Props) {
         aria-describedby={hint} onClick={() => void insert.toggle()}>Live</button>
       <MasterInfo id={hint} label="Live" text={t(live ? "master_live_hint" : "master_preview_hint")} />
     </span>}
-    {enabled ? <LivePreview {...props} deck={deck} route={insert.route} />
+    {enabled ? <LivePreview {...props} deck={deck} route={insert.route}
+      matchLoudness={matchLoudness} onMatch={setMatchLoudness} />
       : <RenderedPreview {...props} disabled={disabled || measuring || (options.tracks && !proposal)} />}
   </div>;
 }
