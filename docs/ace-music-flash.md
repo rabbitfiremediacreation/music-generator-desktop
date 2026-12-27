@@ -567,7 +567,7 @@ YuE2 3B plant seine Songs ebenfalls als Partitur, in derselben Schreibweise wie 
 - **Wiederverwenden:** Die geplante Partitur wandert nicht ins Formular. Ein neuer Song plant seine Melodie wie bisher selbst.
 - **Nicht möglich:** Partituren, die mitten im Song Takt oder Tonart wechseln, kann die App nicht lesen. Songs aus mehreren zusammengesetzten Teilen haben keine gemeinsame Partitur.
 
-Geprüft am 2026-12-26 mit den zehn Cover-Partituren aus dem Quellstand `e646d52` von yue2.cpp: sieben ergeben ein Notenblatt, drei wechseln Takt oder Tonart. Nicht geprüft sind Partituren aus einem echten Lauf in der App und ob YuE2 den Gesang wie Flash eine Oktave höher schreibt, als er klingt.
+Geprüft am 2026-12-26 mit den zehn Cover-Partituren aus dem Quellstand `e646d52` von yue2.cpp: sieben ergeben ein Notenblatt, drei wechseln Takt oder Tonart. Am 2026-12-27 kam ein echter Lauf in der App dazu (YuE2 3B BF16, macOS, 40 Sekunden, Seed 646): Die Partitur war gespeichert, beide Blätter ließen sich öffnen. Der Gesang steht darin zwischen A4 und A5. Ob YuE2 ihn wie Flash eine Oktave höher schreibt, als er klingt, ist noch nicht nachgehört.
 
 ### Notensatz
 
