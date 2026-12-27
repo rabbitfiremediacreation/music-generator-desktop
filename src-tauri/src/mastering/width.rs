@@ -26,9 +26,13 @@ impl Stage for Side {
 pub(super) struct Width;
 
 impl Width {
+    pub fn gain(gain_db: f64, profile: &Profile) -> f64 {
+        gain_db.min(WIDEST - profile.widest).max(0.0)
+    }
+
     /// Widen by up to `gain_db`, as far as the widest passages leave room for it.
     pub fn stage(gain_db: f64, profile: &Profile, rate: f64) -> Option<Box<dyn Stage>> {
-        let gain = gain_db.min(WIDEST - profile.widest);
+        let gain = Self::gain(gain_db, profile);
         let widen = eq(Band::High, BASS_HZ, gain, rate);
         (gain > 0.0).then(|| Box::new(Side(Biquad::new(widen))) as Box<dyn Stage>)
     }

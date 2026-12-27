@@ -183,7 +183,7 @@ export default {
   cover_art_enable: "Gerar capa",
   cover_art_hint: "Crie automaticamente uma capa local para novas faixas de áudio, utilizando o modelo de capa instalado no software.",
   cover_art_unsupported: "A geração de capas exige macOS 26 ou posterior, Windows x64 ou Linux x64 com glibc 2.43 ou posterior.",
-  cover_art_install_required: "Instale o modelo de capas em Definições → Modelos → Capas.",
+  cover_art_install_required: "Instale o modelo de capas em Definições → Modelos → Texto e imagens.",
   cover_art_audio_required: "Escolha uma faixa de áudio pronta para gerar a arte da capa.",
   cover_art_install: "Instalar modelo de capas",
   cover_art_manage: "Gerenciar modelo de capas",

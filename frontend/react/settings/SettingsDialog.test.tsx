@@ -41,7 +41,7 @@ function goTo(page: SettingsPage) {
 }
 
 it.each([
-  ["models", "One required"], ["llm", "Optional"], ["cover_art", "Optional"], ["stems", "Optional"],
+  ["models", "One required"], ["llm", "Optional"], ["stems", "Optional"],
 ] as const)("says what the models on the %s page are for and whether they are needed", async (page, need) => {
   render(view());
   await screen.findByRole("spinbutton");
@@ -223,7 +223,7 @@ it("installs the fixed cover model from model settings without opting into autom
   mocks.installCoverArt.mockImplementation(async () => { installed = true; });
   render(view());
   await screen.findByRole("spinbutton");
-  fireEvent.click(screen.getByRole("button", { name: "Cover art" }));
+  goTo("llm");
   expect(screen.getByText("SDXS-512 DreamShaper")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Install cover model" }));
   await screen.findByText("Cover model installed");
@@ -241,10 +241,10 @@ it("fills missing covers from Settings and keeps progress when returning to the 
     return { processed: 503, total: 503, failed: 0, last_failure: null };
   });
   render(view());
-  goTo("cover_art");
+  goTo("llm");
   fireEvent.click(await screen.findByRole("button", { name: "Generate missing covers (503)" }));
   goTo("generation");
-  goTo("cover_art");
+  goTo("llm");
   expect(await screen.findByText("51 of 503 processed")).toBeTruthy();
   expect(mocks.generateMissingCovers).toHaveBeenCalledOnce();
   mocks.missingCoverCount.mockResolvedValue(0);
@@ -688,7 +688,7 @@ it("shows one settings page at a time and marks the selected navigation entry", 
   render(view());
   await screen.findByRole("spinbutton");
   const navigation = screen.getByRole("navigation", { name: t("settings_title") });
-  expect(navigation.querySelectorAll("button")).toHaveLength(14);
+  expect(navigation.querySelectorAll("button")).toHaveLength(13);
   expect(screen.getByRole("button", { name: t("settings_page_generation") }).getAttribute("aria-current")).toBe("page");
   expect(screen.queryByRole("button", { name: t("settings_open_folder") })).toBeNull();
   expect(screen.queryByRole("switch", { name: t("remote") })).toBeNull();

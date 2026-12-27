@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { bundledProfile, modelErrorText } from "../expert-mode";
 import { pathErrorText } from "../path-dialogs";
 import { useQuery } from "@tanstack/react-query";
@@ -20,14 +21,14 @@ function Brand() {
 }
 
 /** Logo and name without the audio tools of the studio. */
-export function BrandHeader() {
+export function BrandHeader({ action }: { action?: ReactNode }) {
   const { active } = useGenerationStatus();
-  return <header className="top"><WaveLogo className="logo" active={active} /><Brand /></header>;
+  return <header className="top"><WaveLogo className="logo" active={active} /><Brand />{action}</header>;
 }
 
-export function Header({selection,onAnalysis,reference,blocked=false,brandOnly=false}:{
+export function Header({selection,onAnalysis,reference,blocked=false,brandOnly=false,action}:{
   selection:ModelSelection|null;onAnalysis:(values:Record<string,unknown>,microphone:boolean)=>void;
-  reference?:ReferenceAudio;blocked?:boolean;brandOnly?:boolean;
+  reference?:ReferenceAudio;blocked?:boolean;brandOnly?:boolean;action?:ReactNode;
 }){
   const {t}=useI18n();
   const policy=useQuery({...generationPolicyQuery(selection), enabled:!brandOnly});
@@ -61,5 +62,6 @@ export function Header({selection,onAnalysis,reference,blocked=false,brandOnly=f
       </>}
       {referenceError && <span className="setup-error" role="alert">{referenceError}</span>}
     </div>}
+    {action}
   </header>;
 }

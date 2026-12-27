@@ -21,6 +21,7 @@ mod low_end;
 mod makeup;
 pub(crate) mod maximizer;
 mod memo;
+pub(crate) mod monitor;
 pub(crate) mod oversample;
 pub(crate) mod own_curves;
 mod plan;

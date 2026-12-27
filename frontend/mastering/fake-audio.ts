@@ -32,6 +32,11 @@ export class FakeAudioContext {
 
   createGain() { return fakeGain(); }
 
+  createBuffer(_channels: number, length: number, rate: number) {
+    const samples = new Float32Array(length);
+    return { duration: length / rate, getChannelData: () => samples };
+  }
+
   createBufferSource() {
     const source = fakeSource();
     this.sources.push(source);

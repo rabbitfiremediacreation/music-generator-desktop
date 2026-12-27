@@ -114,6 +114,138 @@ it("jumps to a position and tells the waveform", async () => {
   expect(moved).toHaveBeenCalledOnce();
 });
 
+async function monitoring() {
+  const { deck, audio } = await playing();
+  audio.currentTime = 2.02;
+  const recording = await deck.original(mastered);
+  const dispose = vi.fn();
+  const { close } = deck.monitorThrough({
+    buffers: Array(5).fill(recording), inputs: Array(5).fill(audio.destination),
+    output: audio.createGain() as unknown as AudioNode, dispose,
+  });
+  return { deck, audio, close, dispose };
+}
+
+it("monitors the original and its four stems together and restores the saved version on exit", async () => {
+  const { deck, audio, close, dispose } = await monitoring();
+  const live = audio.sources.slice(1);
+  expect(live).toHaveLength(5);
+  for (const source of live) {
+    expect(source.start).toHaveBeenCalledWith(2.04, 2.02);
+    expect(source.output!.ramps.at(-1)?.[0]).toBe(1);
+  }
+  expect(deck.meterSample()).toBeNull();
+  audio.currentTime = 3.02;
+  close();
+  expect(audio.sources.at(-1)?.start).toHaveBeenCalledWith(3.04, 3.02);
+  expect(audio.sources.at(-1)?.output!.ramps.at(-1)?.[0]).toBeCloseTo(10 ** (-6 / 20));
+  expect(live.every(source => source.stop.mock.calls.length === 1)).toBe(true);
+  live[0].onended!();
+  expect(dispose).toHaveBeenCalledOnce();
+  expect(deck.paused).toBe(false);
+  expect(read).toHaveBeenCalledOnce();
+});
+
+it("follows the compensated playhead through a loop and drains the insert before ending", async () => {
+  vi.useFakeTimers();
+  try {
+    const { deck, audio } = await playing();
+    const transport = vi.fn();
+    const recording = await deck.original(mastered);
+    deck.monitorThrough({
+      buffers: [recording], inputs: [deck.context.destination], output: deck.context.createGain(),
+      dispose: vi.fn(), latency: () => .15, transport,
+    });
+    await deck.playPassage(4, 3);
+    const { at } = transport.mock.lastCall![0];
+    expect(transport.mock.lastCall![0]).toMatchObject({ offset: 4000, loopStart: 4000, loopEnd: 7000 });
+    audio.currentTime = at / audio.sampleRate + 3.1;
+    expect(deck.currentTime).toBeCloseTo(6.95);
+    audio.currentTime += .1;
+    expect(deck.currentTime).toBeCloseTo(4.05);
+    deck.currentTime = 9;
+    const start = transport.mock.lastCall![0].at / audio.sampleRate;
+    audio.currentTime = start + 1;
+    audio.sources.at(-1)!.onended!();
+    expect(deck.paused).toBe(false);
+    expect(deck.currentTime).toBeCloseTo(9.85);
+    audio.currentTime += .15;
+    vi.advanceTimersByTime(151);
+    expect(deck.ended).toBe(true);
+    expect(deck.paused).toBe(true);
+  } finally { vi.useRealTimers(); }
+});
+
+it("joins late tracks at the live playhead without leaving the loop", async () => {
+  const { deck, audio } = await playing();
+  const recording = await deck.original(mastered);
+  const monitor = deck.monitorThrough({
+    buffers: [recording], inputs: Array(5).fill(audio.destination),
+    output: audio.createGain() as unknown as AudioNode, dispose: vi.fn(),
+  });
+  await deck.playPassage(4, 3);
+  audio.currentTime = 4.04;
+  const playhead = deck.currentTime;
+  monitor.addTracks(Array(4).fill(recording));
+  for (const source of audio.sources.slice(-5)) {
+    expect(source).toMatchObject({ loop: true, loopStart: 4, loopEnd: 7 });
+    expect(source.start.mock.lastCall?.[1]).toBeCloseTo(playhead + .02);
+  }
+  expect(deck.paused).toBe(false);
+  expect(deck.looping).toBe(true);
+  monitor.close();
+});
+
+it("loops the same passage on every input, wraps the waveform and restores the player's place", async () => {
+  const { deck, audio, close } = await monitoring();
+  audio.currentTime = 3.02;
+  await deck.playPassage(6, 20);
+  expect(deck.looping).toBe(true);
+  const envelope = audio.sources.at(-6)!;
+  expect(envelope.start).toHaveBeenCalledWith(3.04, 0);
+  const fade = (envelope.buffer as AudioBuffer).getChannelData(0);
+  expect(fade).toHaveLength(4000);
+  expect([fade[0], fade[5], fade.at(-6), fade.at(-1)]).toEqual([0, 1, 1, 0]);
+  for (const source of audio.sources.slice(-5)) {
+    expect(source).toMatchObject({ loop: true, loopStart: 6, loopEnd: 10 });
+    expect(source.start).toHaveBeenCalledWith(3.04, 6);
+  }
+  audio.currentTime = 11.54;
+  expect(deck.currentTime).toBeCloseTo(6.5);
+  deck.pause();
+  await deck.play();
+  expect(audio.sources.at(-6)?.start).toHaveBeenCalledWith(11.56, .5);
+  expect(audio.sources.at(-1)?.start).toHaveBeenCalledWith(11.56, 6.5);
+  deck.stopPassage();
+  expect(deck.looping).toBe(false);
+  expect(deck.paused).toBe(true);
+  expect(deck.currentTime).toBeCloseTo(3);
+  close();
+});
+
+it("releases the monitor once even if paused during the return fade", async () => {
+  const { deck, audio, close, dispose } = await monitoring();
+  const ended = audio.sources[1].onended!;
+  close();
+  deck.pause();
+  expect(dispose).toHaveBeenCalledOnce();
+  ended();
+  deck.close();
+  expect(dispose).toHaveBeenCalledOnce();
+});
+
+it("seeks inside the loop and continues the full song on a seek outside it", async () => {
+  const { deck, audio, close } = await monitoring();
+  await deck.playPassage(4, 3);
+  deck.currentTime = 5;
+  expect(deck.looping).toBe(true);
+  deck.currentTime = 8;
+  expect(deck.looping).toBe(false);
+  expect(deck.paused).toBe(false);
+  expect(audio.sources.at(-1)?.start.mock.lastCall?.[1]).toBe(8);
+  close();
+});
+
 it("stays at the audible place when a pause follows ten quick exchanges, and silences all of them", async () => {
   const { deck, audio } = await playing();
   audio.currentTime = 1.02;
