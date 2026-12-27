@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { previewFeedBranch } from "./macos-updater.mjs";
 
 const execute = promisify(execFile);
 const stableTag = /^v\d+\.\d+\.\d+$/;
@@ -126,17 +127,27 @@ async function optionalGitHub(args) {
   }
 }
 
-async function generate(repository, revision, tag) {
-  const releases = JSON.parse(await output("gh", ["api", "--paginate", "--slurp", `repos/${repository}/releases?per_page=100`])).flat();
-  const previous = await previousRelease(releases, tag, async name => {
-    try {
-      await output("git", ["merge-base", "--is-ancestor", `refs/tags/${name}^{commit}`, revision]);
-      return true;
-    } catch (error) {
-      if (error.code === 1 || /Not a valid object name/.test(error.stderr ?? "")) return false;
-      throw error;
-    }
-  });
+/** The build a Sparkle feed offers to Macs. It is older than the newest release if that one lacks its macOS package. */
+async function offeredMacBuild(stream) {
+  try {
+    return `${stream}-${(await output("git", ["show", `origin/${previewFeedBranch(stream)}:build.txt`])).trim()}`;
+  } catch (error) {
+    if (/invalid object name/i.test(error.stderr ?? "")) return null;
+    throw error;
+  }
+}
+
+async function isAncestor(tag, revision) {
+  try {
+    await output("git", ["merge-base", "--is-ancestor", `refs/tags/${tag}^{commit}`, revision]);
+    return true;
+  } catch (error) {
+    if (error.code === 1 || /Not a valid object name/.test(error.stderr ?? "")) return false;
+    throw error;
+  }
+}
+
+async function notesSince(previous, repository, revision) {
   // Link against the commit so the comparison survives preview tag cleanup.
   const previousSha = previous ? (await output("git", ["rev-parse", `refs/tags/${previous}^{commit}`])).trim() : null;
   const range = previousSha ? `${previousSha}..${revision}` : revision;
@@ -149,6 +160,20 @@ async function generate(repository, revision, tag) {
     issue: number => optionalGitHub(["api", `repos/${repository}/issues/${number}`]),
   }, repository);
   return renderNotes(repository, revision, previousSha ? { tag: previous, sha: previousSha } : null, changes, commits.length > maxChanges);
+}
+
+/** Markdown for the release page and HTML for the Sparkle feed, each since the build its readers have. */
+async function generate(repository, revision, tag) {
+  const releases = JSON.parse(await output("gh", ["api", "--paginate", "--slurp", `repos/${repository}/releases?per_page=100`])).flat();
+  const previousOf = candidates => previousRelease(candidates, tag, name => isAncestor(name, revision));
+  const previous = await previousOf(releases);
+  const page = await notesSince(previous, repository, revision);
+
+  const stream = previewTag.exec(tag)?.[1];
+  const offered = stream ? await offeredMacBuild(stream) : null;
+  if (!offered || offered === previous) return page;
+  const previousMac = await previousOf(releases.filter(release => !release.prerelease || release.tag_name === offered));
+  return { markdown: page.markdown, html: (await notesSince(previousMac, repository, revision)).html };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

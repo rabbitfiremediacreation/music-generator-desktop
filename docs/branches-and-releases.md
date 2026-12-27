@@ -56,7 +56,14 @@ Die Schnelltests laufen immer zuerst auf Linux. Danach laufen Rust-Tests samt Cl
 | **Desktop bundles** von Hand | Linux, Windows | Linux und Windows, zum Testen |
 | **Desktop bundles** von Hand mit `macos` | Linux, Windows, macOS | alle Plattformen, zum Testen |
 
-Dev- und Daily-Builds sowie Releases erscheinen nur, wenn alle ihre Tests und Pakete grün sind. macOS-Rechner sind knapp, deshalb baut und prüft ein Push auf `develop` dort nur das Paket. Den täglichen Lauf startet GitHub nur auf dem Default-Branch.
+Ein Release erscheint nur vollständig, wenn alle Tests und Pakete grün sind. Den täglichen Lauf startet GitHub nur auf dem Default-Branch.
+
+macOS-Rechner sind knapp. Deshalb baut und prüft ein Push auf `develop` dort nur das Paket, und Dev- und Daily-Builds erscheinen in zwei Schritten:
+
+1. Windows und Linux erscheinen, sobald die Tests des Laufs und ihre Pakete grün sind.
+2. Das signierte Mac-Paket kommt in dasselbe Release, sobald es fertig ist. Erst danach bietet Sparkle den Build auf Macs an.
+
+Fehlt das Mac-Paket, bleiben Macs beim letzten vollständigen Build. Der nächste Push holt es nach, auch wenn er nur Doku ändert. Die Versionshinweise auf dem Mac enthalten dann auch die Änderungen der Builds dazwischen. Der Lauf ohne Mac-Paket bleibt rot, obwohl Windows und Linux erschienen sind.
 
 `merge-gate` ist für beide Branches die einzige Pflichtprüfung. Es wartet nur auf das, was der Auslöser braucht. Reine Doku-Änderungen bauen nichts.
 

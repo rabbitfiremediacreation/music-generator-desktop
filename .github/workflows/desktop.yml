@@ -511,14 +511,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: node scripts/desktop/release-notes.mjs publish update-notes/release-notes.md
-  # Once every test passed and every package is built, a newer push must not stop the job between the release and its Sparkle feed.
-  # GitHub checks the conditions of the job and of its open steps again on cancellation, so each of them has one.
+  # Windows and Linux do not wait for the scarce macOS runners. Once their tests and packages are green, a newer push
+  # must not stop the publication. GitHub checks the conditions of a job and of its open steps again on cancellation,
+  # so in both publishing jobs each of them has one.
   publish-stream:
-    needs: [rust, build, sign-macos]
+    needs: [rust, build]
     if: >-
-      always() && needs.rust.result == 'success' && needs.build.result == 'success' && needs.sign-macos.result == 'success' &&
+      always() && needs.rust.result == 'success' && needs.build.result == 'success' &&
       github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule')
-    concurrency:
+    # Shared by both publishing jobs, so that no release is deleted while a macOS package is attached.
+    concurrency: &stream-publication
       group: ${{ github.event_name == 'schedule' && 'desktop-publish-daily' || 'desktop-publish-develop' }}
       queue: max
     runs-on: ubuntu-22.04
@@ -538,20 +540,20 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         if: ${{ !failure() }}
         with:
-          pattern: Music-Generator-*
+          pattern: Music-Generator-*-x64
           path: packages
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         if: ${{ !failure() }}
         with:
           name: Desktop-update-notes
           path: update-notes
-      - name: Publish verified stream packages
+      - name: Publish the verified Windows and Linux packages
         if: ${{ !failure() }}
         id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/desktop/publish-stream.mjs
-      - name: Retain two releases for the update stream
+      - name: Retain the two newest releases and the one the Sparkle feed offers
         if: ${{ !failure() }}
         shell: bash
         env:
@@ -563,15 +565,36 @@ jobs:
               --jq ".[] | select(.prerelease and (.draft | not)) | .tag_name | select(test(\"^${UPDATE_STREAM}-[1-9][0-9]*$\"))" \
               | sort -t- -k2,2nr
           )
-          if [[ -n "$ACTIVE_STREAM_TAG" ]]; then
-            if ! grep -Fxq -- "$ACTIVE_STREAM_TAG" <<< "$published_tags"; then
-              echo "The active Sparkle release is missing from the published $UPDATE_STREAM releases." >&2
-              exit 1
-            fi
-            stale_tags=$(awk -v active="$ACTIVE_STREAM_TAG" '$0 != active && ++other > 1' <<< "$published_tags")
-          else
-            stale_tags=$(tail -n +3 <<< "$published_tags")
-          fi
+          stale_tags=$(awk -v active="$ACTIVE_STREAM_TAG" 'NR > 2 && $0 != active' <<< "$published_tags")
           while IFS= read -r tag && [[ -n "$tag" ]]; do
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           done <<< "$stale_tags"
+  # Adds the signed package to the release of the same run and only then points the Sparkle feed at it.
+  publish-stream-macos:
+    needs: [publish-stream, sign-macos]
+    if: always() && needs.publish-stream.result == 'success' && needs.sign-macos.result == 'success'
+    concurrency: *stream-publication
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: ${{ !failure() }}
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: ${{ !failure() }}
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: ${{ !failure() }}
+        with:
+          name: Music-Generator-macos-arm64
+          path: package
+      - name: Attach the macOS package and update the Sparkle feed
+        if: ${{ !failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/desktop/publish-stream-macos.mjs package

@@ -53,6 +53,18 @@ for (const target of targets) {
   });
 }
 
+test("attaches the macOS package to a preview build, whose tag does not contain the version", async t => {
+  const options = await fixture(t, "macos-arm64");
+  const preview = "develop-12";
+  const record = path.join(options.directory, engineManifestName("macos-arm64"));
+  await writeFile(record, JSON.stringify({ ...JSON.parse(await readFile(record, "utf8")), tag: preview }));
+  await writeFile(`${record}.sha256`, `${await sha256(record)}  ${path.basename(record)}\n`);
+  const client = { ...fakeClient(), release: async () => ({ tag_name: preview, draft: false, prerelease: true, assets: [] }) };
+  const assets = await publishRelease({ ...options, tag: preview, versionTag: tag }, client);
+  assert.deepEqual(client.uploaded, options.published);
+  assert.deepEqual(assets.map(asset => asset.name), options.published);
+});
+
 test("requires a checksummed stable macOS appcast and uploads it after the archive", async t => {
   const options = { ...await fixture(t, "macos-arm64"), requireAppcast: true };
   const client = fakeClient([], false);
