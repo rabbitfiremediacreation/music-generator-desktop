@@ -50,6 +50,7 @@ import "../training/adapters/i18n";
 import "../theme-image-i18n";
 import "../cybertek/i18n";
 import "../models-folder-i18n";
+import "../media-folder-i18n";
 import "../engine-i18n";
 import "../mcp-i18n";
 import "../problem-report-i18n";

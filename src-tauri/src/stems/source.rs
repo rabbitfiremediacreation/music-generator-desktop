@@ -2,6 +2,7 @@ use super::{engine, managed_dir};
 use crate::{
     audio_import::AUDIO_EXTENSIONS,
     error::{message, Error, Result},
+    media_folder::MediaFolder,
     state::AppState,
     types::id,
     verification::hash_file_with_progress,
@@ -41,22 +42,22 @@ pub struct Source {
 }
 
 impl Source {
-    fn folder(&self, root: &Path) -> Result<PathBuf> {
-        managed_dir(root, "sources", &self.id)
+    fn folder(&self, media: &MediaFolder) -> Result<PathBuf> {
+        managed_dir(media, "sources", &self.id)
     }
 
-    pub fn original(&self, root: &Path) -> Result<PathBuf> {
+    pub fn original(&self, media: &MediaFolder) -> Result<PathBuf> {
         if !AUDIO_EXTENSIONS.contains(&self.extension.as_str()) {
             return Err(message("audio_type"));
         }
-        super::file(&self.folder(root)?, &format!("source.{}", self.extension))
+        super::file(&self.folder(media)?, &format!("source.{}", self.extension))
     }
 
-    pub fn audio_path(&self, root: &Path) -> Result<PathBuf> {
+    pub fn audio_path(&self, media: &MediaFolder) -> Result<PathBuf> {
         if self.decoded {
-            super::file(&self.folder(root)?, "decoded.wav")
+            super::file(&self.folder(media)?, "decoded.wav")
         } else {
-            self.original(root)
+            self.original(media)
         }
     }
 }
@@ -121,9 +122,10 @@ pub async fn snapshot(
         return Err(message("audio_size"));
     }
     let source_id = id();
-    let target = managed_dir(&state.db.root, "sources", &source_id)?;
+    let media = state.db.media()?;
+    let target = managed_dir(&media, "sources", &source_id)?;
     let parent = target.parent().expect("source parent");
-    std::fs::create_dir_all(parent)?;
+    media.create(parent)?;
     crate::download::ensure_space(parent, metadata.len())?;
     let staging = tempfile::Builder::new()
         .prefix(".source-")
@@ -141,7 +143,7 @@ pub async fn snapshot(
         ).optional()?;
         if let Some(prior) = prior {
             let source: Source = serde_json::from_str(&prior)?;
-            if source.audio_path(&state.db.root).is_ok() {
+            if source.audio_path(&media).is_ok() {
                 return Ok(source);
             }
         }
@@ -232,9 +234,10 @@ pub async fn relink(state: &AppState, id: &str, replacement: &Path) -> Result<()
         .try_begin(crate::runtime::OperationKind::Import)?;
     let cancel = operation.cancellation();
     let saved = get(state, id)?;
-    let folder = saved.folder(&state.db.root)?;
+    let media = state.db.media()?;
+    let folder = saved.folder(&media)?;
     let parent = folder.parent().expect("source folder");
-    std::fs::create_dir_all(parent)?;
+    media.create(parent)?;
     let staging = tempfile::Builder::new()
         .prefix(".source-")
         .tempdir_in(parent)?;

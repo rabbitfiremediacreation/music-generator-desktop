@@ -26,7 +26,7 @@ pub fn stem_voices(state: Desktop<'_>) -> Result<Overview> {
             .into_iter()
             .map(|kind| Ok((kind, models::status(&state, kind)?)))
             .collect::<Result<_>>()?,
-        voices: library::list(&state.db.root)?,
+        voices: library::list(&state.db.media()?)?,
     })
 }
 
@@ -62,8 +62,8 @@ pub async fn stem_voice_import(
     let _operation = state.runtime.try_begin(OperationKind::Import)?;
     let work = crate::work_folder::create(&state.db.root)?;
     let picked = recording::decode(&state, picked, work.path()).await?;
-    let root = state.db.root.clone();
-    blocking(move || library::import(&root, &request, &picked).map(Some)).await
+    let media = state.db.media()?;
+    blocking(move || library::import(&media, &request, &picked).map(Some)).await
 }
 
 /// Recordings and trained voices share one dialog. The picked files tell them apart.
@@ -91,7 +91,7 @@ fn pick_files(app: &AppHandle, title: String) -> Result<Option<Vec<PathBuf>>> {
 #[tauri::command]
 pub fn stem_voice_remove(state: Desktop<'_>, id: String) -> Result<()> {
     let _operation = state.runtime.try_begin(OperationKind::Models)?;
-    library::remove(&state.db.root, &id)
+    library::remove(&state.db.media()?, &id)
 }
 
 #[tauri::command]

@@ -14,3 +14,6 @@ pub fn initialize(_root: &std::path::Path) -> crate::error::Result<()> {
 pub fn remember(_path: &std::path::Path) -> crate::error::Result<()> {
     Ok(())
 }
+
+#[cfg(not(target_os = "macos"))]
+pub fn share_with_engines(_path: &std::path::Path) {}

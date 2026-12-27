@@ -24,8 +24,8 @@ struct Moved {
     proof: Option<String>,
 }
 
-/// Model files moved into a new folder; dropping it uncommitted restores the old folder.
-pub(super) struct Relocation {
+/// Managed files moved into a new folder; dropping it uncommitted restores the old folder.
+pub(crate) struct Relocation {
     old: PathBuf,
     moved: Vec<Moved>,
     committed: bool,
@@ -33,7 +33,7 @@ pub(super) struct Relocation {
 
 impl Relocation {
     /// Move every planned file, renaming within a volume and copying across volumes.
-    pub(super) fn run(
+    pub(crate) fn run(
         old: &Path,
         target: &Path,
         plan: &Plan,
@@ -63,7 +63,7 @@ impl Relocation {
                 .canonicalize()
                 .ok()
                 .map(|path| path.to_string_lossy().into_owned());
-            std::fs::create_dir_all(destination.parent().expect("model file parent"))?;
+            std::fs::create_dir_all(destination.parent().expect("managed file parent"))?;
             let transfer = if std::fs::rename(&source, &destination).is_ok() {
                 update.copied_bytes += destination.metadata()?.len();
                 Transfer::Renamed
@@ -87,13 +87,13 @@ impl Relocation {
 
     /// Keep the new files, remove copied originals and empty folders, and return the
     /// checksum-cache keys that now belong to the moved files.
-    pub(super) fn commit(mut self) -> Vec<(String, PathBuf)> {
+    pub(crate) fn commit(mut self) -> Vec<(String, PathBuf)> {
         self.committed = true;
         let mut proofs = Vec::new();
         for moved in std::mem::take(&mut self.moved) {
             if matches!(moved.transfer, Transfer::Copied) {
                 if let Err(error) = std::fs::remove_file(&moved.source) {
-                    tracing::warn!(%error, path = %moved.source.display(), "Model moved; old copy could not be removed");
+                    tracing::warn!(%error, path = %moved.source.display(), "File moved; old copy could not be removed");
                 }
             }
             remove_empty_parents(&self.old, &moved.source);
@@ -116,7 +116,7 @@ impl Drop for Relocation {
                 Transfer::Copied => std::fs::remove_file(&moved.destination),
             };
             if let Err(error) = restored {
-                tracing::warn!(%error, path = %moved.destination.display(), "Model move could not be rolled back");
+                tracing::warn!(%error, path = %moved.destination.display(), "File move could not be rolled back");
             }
         }
     }
@@ -124,7 +124,7 @@ impl Drop for Relocation {
 
 /// Copy in chunks so cancellation stays responsive and keep the modification time,
 /// which the checksum cache compares.
-pub(super) fn copy(
+pub(crate) fn copy(
     source: &Path,
     destination: &Path,
     cancel: &CancellationToken,
