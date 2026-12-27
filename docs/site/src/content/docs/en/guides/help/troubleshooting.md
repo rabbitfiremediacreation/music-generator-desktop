@@ -11,6 +11,10 @@ sidebar:
 - Use shorter songs, fewer versions and 30 iterations at most.
 - Use **Standard** instead of **XL**.
 
+## CUDA does not start
+
+If the NVIDIA driver is installed and CUDA still does not start on Windows, restart the computer first. If that does not help, update the driver.
+
 ## The song stops with a timeout
 
 Raise **Timeout (min.)** under **Settings → Generation** and click **Retry** on the song.
@@ -32,13 +36,15 @@ Under **Settings → Models → LLM - Text**, set **Language model runs on** to 
 ## ACE Music v1 Flash is missing from the selection
 
 - **Windows:** Flash is not available for now. [#502](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/502) explains why.
-- **Mac:** Flash needs an Apple chip and at least 24 GiB of memory.
+- **Mac:** Flash needs an Apple chip and at least 16 GiB of memory, or 24 GiB with the engine by ACE Music.
 - **Linux:** Flash needs an NVIDIA card with at least 7.5 GiB of graphics memory.
 - Have you accepted the license and installed the runtime? [Set up Flash](../../settings/flash/) explains how.
 
 ## The extension stays silent
 
-If the app reports “ACE-Step returned only silence for the new part”, [open an issue](#find-logs-and-get-help) and include your graphics card and app version.
+On Windows and Linux, this happens with older graphics cards such as a GTX 1060. Turn on **Support for older or smaller graphics cards** under **Settings → Labs** and extend the song again. Otherwise leave the switch off: on other cards, it can make songs stutter or sound unintelligible.
+
+If the new part still stays silent, or if you use a Mac, [report the problem](../report-problem/) with your graphics card and app version.
 
 ## A download fails
 
@@ -76,8 +82,8 @@ The [data folder](../../installation/update/#back-up-your-data) contains a `logs
 | File | Content |
 | --- | --- |
 | `desktop.log` | The app in general |
-| `ace-server.log` | Sound generation with ACE-Step |
+| `ace-server.log` | Sound generation with ACE-Step, with device and start switches |
 | `stem-separation.log` | Stem separation |
 | `export.log` | Export |
 
-If you cannot find a solution, [open an issue on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues). Include the app version, operating system and graphics card and describe what you did. Logs can contain folder names and lyrics. Look through them before you attach them.
+If you cannot find a solution, **Settings → Report a problem** prepares a template for GitHub. [Report a problem](../report-problem/) explains how. Logs can contain folder names and lyrics. Read through them before you attach them.

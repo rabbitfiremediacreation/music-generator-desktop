@@ -207,6 +207,46 @@ const WITH_TRACKS: Options = Options {
 };
 
 #[tokio::test]
+async fn live_preview_reads_moved_project_tracks_only_when_requested() {
+    use crate::{mastering::song_tracks, media_folder};
+    use std::io::Read;
+
+    let (root, state) = studio("song.wav", &wav(), PathBuf::new());
+    let project = project(root.path(), &state);
+    let drive = tempfile::tempdir().unwrap();
+    let request = media_folder::Request {
+        media_dir: drive.path().to_string_lossy().into(),
+    };
+    media_folder::change(state.clone(), request, |_| Ok(()), |_| {})
+        .await
+        .unwrap();
+    assert!(!project.join("bass.wav").exists());
+    for include_tracks in [false, true] {
+        let stems = state.db.media().unwrap().stems();
+        let file = song_tracks::with_song(
+            &state,
+            SONG,
+            include_tracks,
+            CancellationToken::new(),
+            move |_, tracks, workspace, _| {
+                assert!(workspace.starts_with(stems));
+                Ok(tracks
+                    .map(|path| std::fs::File::open(path.join("bass.wav")))
+                    .transpose()?)
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(file.is_some(), include_tracks);
+        if let Some(mut file) = file {
+            let mut header = [0; 4];
+            file.read_exact(&mut header).unwrap();
+            assert_eq!(&header, b"RIFF");
+        }
+    }
+}
+
+#[tokio::test]
 async fn tracks_of_a_project_survive_its_removal() {
     let (root, state) = studio("song.wav", &wav(), PathBuf::new());
     let folder = project(root.path(), &state);

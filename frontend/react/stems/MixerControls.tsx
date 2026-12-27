@@ -1,10 +1,12 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useI18n } from "../i18n";
+import "./mixer-knob.css";
+import "./mixer-strip.css";
 
 export interface Gesture { begin: () => void; end: () => void }
 interface Control {
   label: string; value: number; min: number; max: number; neutral: number; step: number;
-  change: (value: number) => void; format: (value: number) => string; gesture: Gesture; title?: string;
+  change: (value: number) => void; format: (value: number) => string; gesture?: Gesture; title?: string;
   stepped?: boolean; disabled?: boolean;
 }
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -22,7 +24,7 @@ function useSlider(control: Control, toPosition: (value: number) => number, from
   function stop(event: PointerEvent<HTMLButtonElement>) {
     if (drag.current?.id !== event.pointerId) return;
     drag.current = undefined;
-    control.gesture.end();
+    control.gesture?.end();
   }
   function keyboard(event: KeyboardEvent<HTMLButtonElement>) {
     const { min, max, neutral, value, step, stepped } = control;
@@ -50,7 +52,7 @@ function useSlider(control: Control, toPosition: (value: number) => number, from
       drag.current = { id: event.pointerId, y: event.clientY, position, height };
       event.currentTarget.setPointerCapture?.(event.pointerId);
       event.currentTarget.focus();
-      control.gesture.begin();
+      control.gesture?.begin();
     },
     onPointerMove(event: PointerEvent<HTMLButtonElement>) {
       const current = drag.current;

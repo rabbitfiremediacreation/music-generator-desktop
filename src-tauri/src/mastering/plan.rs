@@ -54,7 +54,7 @@ pub(super) fn stages(
     }
     stages.extend(Booming::stage(options.spectral.settings(), rate));
     stages.extend(Resonance::stage(options.spectral.settings(), rate));
-    if profile.true_peak - loudness > DENSE {
+    if compresses(profile) {
         stages.push(Box::new(Compression::new(
             loudness + target.threshold,
             target.ratio,
@@ -66,6 +66,13 @@ pub(super) fn stages(
     stages.extend(Shaper::stage(target.impact.propose(profile), rate));
     stages.extend(options.tiktok.stages(rate));
     stages
+}
+
+/// Whether the song leaves room for the bus compressor.
+pub(super) fn compresses(profile: &Profile) -> bool {
+    profile
+        .loudness
+        .is_some_and(|level| profile.true_peak - level > DENSE)
 }
 
 /// Gains for bass, warmth, presence and air, as `preset` and `goal` aim for them. The shelf for

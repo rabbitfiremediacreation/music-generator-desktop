@@ -11,11 +11,11 @@ const API_ROOT: &str = "https://api.github.com/repos";
 const INSTALLED_BUILD: Option<&str> = option_env!("MUSIC_GENERATOR_UPDATE_BUILD");
 
 impl UpdateStream {
-    fn preview_source(self) -> Option<(&'static str, &'static str)> {
+    fn preview_channel(self) -> Option<&'static str> {
         match self {
             Self::Stable => None,
-            Self::Daily => Some(("daily", "schedule")),
-            Self::Develop => Some(("develop", "push")),
+            Self::Daily => Some("daily"),
+            Self::Develop => Some("develop"),
         }
     }
 }
@@ -55,29 +55,10 @@ pub async fn check(stream: UpdateStream) -> Result<Value> {
     ) else {
         return Ok(empty());
     };
-    let (endpoint, preview_tag) = if let Some((channel, event)) = stream.preview_source() {
-        let runs: Value = client
-            .get(format!(
-                "{API_ROOT}/{RELEASE_REPOSITORY}/actions/workflows/desktop.yml/runs"
-            ))
-            .query(&[
-                ("branch", "main"),
-                ("event", event),
-                ("status", "success"),
-                ("per_page", "1"),
-            ])
-            .send()
-            .await?
-            .error_for_status()?
-            .json()
-            .await?;
-        let Some(run) = runs["workflow_runs"][0]["run_number"].as_u64() else {
-            return Ok(empty());
-        };
-        let tag = format!("{channel}-{run}");
-        (format!("releases/tags/{tag}"), Some(tag))
-    } else {
-        ("releases/latest".to_owned(), None)
+    let channel = stream.preview_channel();
+    let endpoint = match channel {
+        Some(_) => "releases",
+        None => "releases/latest",
     };
     let response = client
         .get(format!("{API_ROOT}/{RELEASE_REPOSITORY}/{endpoint}"))
@@ -86,17 +67,19 @@ pub async fn check(stream: UpdateStream) -> Result<Value> {
     if response.status() == reqwest::StatusCode::NOT_FOUND {
         return Ok(empty());
     }
-    let release: Value = response.error_for_status()?.json().await?;
-    let Some((version, url)) = platform_release(&release, preview_tag.as_deref(), suffix) else {
+    let body: Value = response.error_for_status()?.json().await?;
+    let (release, preview_tag) = match channel {
+        Some(channel) => match newest_preview(&body, channel) {
+            Some((release, tag)) => (release, Some(tag)),
+            None => return Ok(empty()),
+        },
+        None => (&body, None),
+    };
+    let Some((version, url)) = platform_release(release, preview_tag, suffix) else {
         return Ok(empty());
     };
-    let latest = version_label(&version.to_string(), preview_tag.as_deref());
-    let kind = update_kind(
-        &current,
-        installed_build(),
-        &version,
-        preview_tag.as_deref(),
-    );
+    let latest = version_label(&version.to_string(), preview_tag);
+    let kind = update_kind(&current, installed_build(), &version, preview_tag);
     Ok(json!({
         "available": kind.is_some(), "return_to_stable": kind == Some(UpdateKind::ReturnToStable),
         "current": current_label, "latest": latest,
@@ -153,6 +136,22 @@ fn update_kind(
 fn build_number(tag: &str) -> Option<(&str, u64)> {
     let (stream, run) = tag.split_once('-')?;
     Some((stream, run.parse().ok()?))
+}
+
+/// Returns the published release with the highest build number of a preview channel and its tag.
+/// The branch it was built from does not matter, so the channel can move to another branch.
+fn newest_preview<'a>(releases: &'a Value, channel: &str) -> Option<(&'a Value, &'a str)> {
+    releases
+        .as_array()?
+        .iter()
+        .filter(|release| release["draft"].as_bool() == Some(false))
+        .filter_map(|release| {
+            let tag = release["tag_name"].as_str()?;
+            let (stream, run) = build_number(tag)?;
+            (stream == channel).then_some((run, release, tag))
+        })
+        .max_by_key(|(run, ..)| *run)
+        .map(|(_, release, tag)| (release, tag))
 }
 
 fn platform_release<'a>(
@@ -289,6 +288,23 @@ mod tests {
         assert!(platform_release(&release, None, cuda).is_none());
         release["draft"] = json!(true);
         assert!(platform_release(&release, Some("daily-10"), cuda).is_none());
+    }
+
+    #[test]
+    fn the_highest_published_build_of_a_channel_is_the_newest_preview() {
+        let release = |tag: &str, draft: bool| json!({"tag_name": tag, "draft": draft});
+        let releases = json!([
+            release("develop-1002", true),
+            release("v0.5.1", false),
+            release("develop-999", false),
+            release("daily-1001", false),
+            release("develop-1000", false),
+            release("develop-next", false),
+        ]);
+        let newest = |channel| newest_preview(&releases, channel).map(|(_, tag)| tag);
+        assert_eq!(newest("develop"), Some("develop-1000"));
+        assert_eq!(newest("daily"), Some("daily-1001"));
+        assert_eq!(newest_preview(&json!([]), "develop"), None);
     }
 
     #[test]

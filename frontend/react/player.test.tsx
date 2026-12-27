@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { PlayerProvider, Player, usePlayer } from "./player";
+import { InlineSongPlayer, PlayerProvider, Player, usePlayer } from "./player";
 import { I18nProvider } from "./i18n";
 import { setTheme } from "../desktop-theme";
 import { setLang } from "../i18n.js";
+import { Deck } from "../mastering/deck";
+import { FakeAudioContext } from "../mastering/fake-audio";
 import type { Song } from "../types";
 const ipc = vi.hoisted(() => ({ songAudio: vi.fn() }));
 vi.mock("../backend", () => ({ backend: ipc }));
@@ -49,6 +51,61 @@ it.each([[5.6,"0:05"],[29.8,"0:29"]])("uses the whole-second audio clock for %s 
   expect(screen.getByText(`${clock} / ${clock}`)).toBeTruthy();
 });
 afterEach(() => { cleanup(); localStorage.clear(); delete document.documentElement.dataset.theme; vi.unstubAllGlobals(); });
+
+it("cues the dialog song without autoplay and returns the same playing transport to the studio", async () => {
+  const first = song("first");
+  const view = (open: boolean) => <I18nProvider><PlayerProvider>
+    {open && <InlineSongPlayer song={first} />}<Player />
+  </PlayerProvider></I18nProvider>;
+  const rendered = render(view(true));
+  const footer = document.querySelector(".inline-song-player #player");
+  expect(footer?.querySelector("#pTitle")?.textContent).toBe("first");
+  await waitFor(() => expect(engine.setTime).toHaveBeenCalledWith(0));
+  expect(engine.play).not.toHaveBeenCalled();
+  fireEvent.click(document.querySelector("#playBtn")!);
+  expect(engine.playPause).toHaveBeenCalledOnce();
+  rendered.rerender(view(false));
+  expect(document.querySelector(".player-home #player")).toBe(footer);
+  expect(engine.loadBlob).toHaveBeenCalledOnce();
+  expect(engine.destroy).not.toHaveBeenCalled();
+});
+
+it("hands an unmastered song to the live deck at the same place and keeps playing on exit", async () => {
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  const first = song("first"), onDeck = vi.fn();
+  const view = (open: boolean) => <I18nProvider><PlayerProvider>
+    <Choices />{open && <InlineSongPlayer song={first} onDeck={onDeck} />}<Player />
+  </PlayerProvider></I18nProvider>;
+  const rendered = render(view(false));
+  fireEvent.click(screen.getByText("first"));
+  await waitFor(() => expect(engine.play).toHaveBeenCalledOnce());
+  engine.getCurrentTime.mockReturnValue(7.5);
+  engine.isPlaying.mockReturnValue(true);
+  rendered.rerender(view(true));
+  await waitFor(() => expect(onDeck).toHaveBeenCalledWith(expect.any(Deck)));
+  expect(engine.setTime).toHaveBeenLastCalledWith(7.5);
+  expect(engine.play).toHaveBeenCalledTimes(2);
+  rendered.rerender(view(false));
+  expect(onDeck).toHaveBeenLastCalledWith(null);
+  expect(engine.play).toHaveBeenCalledTimes(2);
+  expect(FakeAudioContext.latest.close).not.toHaveBeenCalled();
+  expect(ipc.songAudio).toHaveBeenCalledTimes(2);
+});
+
+it("can monitor a song before its first master without playing it on open", async () => {
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  const first = song("first"), onDeck = vi.fn();
+  const view = (title: string) => <I18nProvider><PlayerProvider>
+    <InlineSongPlayer song={{ ...first, title }} onDeck={onDeck} /><Player />
+  </PlayerProvider></I18nProvider>;
+  const rendered = render(view("Demo"));
+  await waitFor(() => expect(onDeck).toHaveBeenCalledWith(expect.any(Deck)));
+  expect(engine.setTime).toHaveBeenLastCalledWith(0);
+  rendered.rerender(view("Title changed"));
+  expect(onDeck).toHaveBeenCalledOnce();
+  expect(ipc.songAudio).toHaveBeenCalledOnce();
+  expect(engine.play).not.toHaveBeenCalled();
+});
 
 it("recolors an active waveform without reloading or interrupting audio", async () => {
   const style = document.createElement("style");

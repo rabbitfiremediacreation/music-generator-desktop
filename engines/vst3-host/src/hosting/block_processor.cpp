@@ -47,6 +47,13 @@ BlockProcessor::BlockProcessor(Plugin& plugin, Vst::ProcessModes mode, double ra
 void BlockProcessor::start() { plugin_.processor().setProcessing(true); }
 void BlockProcessor::stop() { plugin_.processor().setProcessing(false); }
 
+void BlockProcessor::updateController() {
+    ParameterValue value;
+    while (reported_.pop(value))
+        if (plugin_.controller())
+            plugin_.controller()->setParamNormalized(value.id, value.value);
+}
+
 bool BlockProcessor::process(const float* const input[2], float* const output[2], int32 frames,
                              int64 position) noexcept {
     const auto bytes = static_cast<size_t>(frames) * sizeof(float);
@@ -60,6 +67,8 @@ bool BlockProcessor::process(const float* const input[2], float* const output[2]
     context_.projectTimeMusic =
         static_cast<double>(context_.projectTimeSamples) / context_.sampleRate * timing_.tempo / 60;
     takeEdits();
+    if (frames == 0 && changes_.getParameterCount() == 0)
+        return true;
     const auto done = plugin_.processor().process(data_) == kResultOk;
     for (int channel = 0; channel < 2; ++channel)
         std::memcpy(output[channel], data_.outputs[0].channelBuffers32[channel], bytes);

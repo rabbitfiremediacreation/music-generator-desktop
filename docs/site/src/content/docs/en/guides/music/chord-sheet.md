@@ -1,10 +1,8 @@
 ---
 title: Chord sheet to play along
 description: Turn a song into a sheet with lyrics and chords, correct it, print it and save it as a PDF.
-draft: true
 sidebar:
-  order: 9
-  badge: "0.6.0"
+  order: 10
 ---
 
 The app turns a finished song made with **ACE Music v1 Flash** or **YuE2 3B** into a sheet with lyrics and chords. The feature is experimental and off by default.
@@ -14,7 +12,7 @@ The app turns a finished song made with **ACE Music v1 Flash** or **YuE2 3B** in
 3. Read through the sheet and correct it right in the text.
 4. Choose **Print** or **Save as PDF**.
 
-If the button is missing, the song has no saved score, the app cannot read it, or it contains no chords. The app does not recognize chords from an audio file.
+If the button is missing, the song has no saved score, the app cannot read it, or it contains no chords. Sung YuE2 songs from versions before 0.6.0 only have a score if you pasted it yourself. The app does not recognize chords from an audio file.
 
 ## How to read the sheet
 

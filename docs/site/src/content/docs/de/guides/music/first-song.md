@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Öffne links **Erstellen**. Auf der einen Seite beschreibst du deinen Song, auf der anderen liegt deine Bibliothek.
+Am schnellsten geht es mit [Easy](../easy/). Diese Seite beschreibt die volle Oberfläche: Stelle den Schalter in der Titelleiste auf **Advanced** und öffne links **Erstellen**. Auf der einen Seite beschreibst du deinen Song, auf der anderen liegt deine Bibliothek.
 
 ![Formular mit Prompt und Stil für ein Jazz-Trio, daneben die Bibliothek.](../../../../../assets/screenshots/manual/de/studio.webp)
 

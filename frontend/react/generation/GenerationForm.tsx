@@ -249,7 +249,7 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     }
     if (Object.keys(common).length) update(common);
   }
-  function restoreDefaults() {
+  function startNewSong() {
     setProfileInference(current => ({ ...current, [durationKey]: {} }));
     setProfileVariants(current => ({ ...current, [durationKey]: 1 }));
     setProfileDurations(current => ({ ...current, [durationKey]: modelDuration ?? policy?.defaults.duration ?? 90 }));
@@ -262,7 +262,13 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
     if (yue2) setYue2Options({});
     if (flash) setFlashOptions({});
     if (!fixedProfile) reset();
-    update({ seed: "", keyscale: "", timesignature: "", vocal_language: "en" });
+    update({
+      title: "", prompt: "", style: "", lyrics: "", lyricsMode: undefined, generated: false,
+      seed: "", keyscale: "", timesignature: "", vocal_language: "en",
+    });
+    restoreReference?.();
+    setLyricsOpen(undefined);
+    setError(null);
   }
   async function submit() {
     if (!ready || !available || incomplete || yue2Problem || flashProblem || problems.length || inferenceError || settingsBlocked || admission.busy || submitting.current) return;
@@ -301,8 +307,11 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
   const displayedError = errorText.startsWith("mulacover_reference_") ? t(errorText) : errorText.startsWith("yue2_") ? yue2ErrorText(errorText, language) : errorText.startsWith("lora_") ? loraError(new Error(errorText), language) : modelErrorText(error, t);
   const styleLabel = abilities.style_description ? "provider_style_description" : abilities.prompt || abilities.reference_audio ? "style" : "provider_style_tags";
   const styleHint = abilities.style_description ? "provider_style_description_hint" : abilities.reference_audio ? "mulacover_style_hint" : abilities.prompt ? "style_tip" : "provider_style_hint";
-  return <form id="genForm" ref={form} onSubmit={event => { event.preventDefault(); void submit(); }} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }} aria-busy={!ready || admission.busy}>
+  return <form id="genForm" ref={form} onSubmit={event => { event.preventDefault(); void submit(); }}
+    onReset={event => { event.preventDefault(); startNewSong(); }}
+    onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }} aria-busy={!ready || admission.busy}>
     <fieldset disabled={!ready} className="generation-fields">
+      {failed && <p id="genPreferencesError" className="small" role="status">{t("form_preferences_error")}</p>}
       {midi && <h3 className="col-title">{t("midi_mode")}</h3>}
       {minimax && <strong>MiniMax-Music3</strong>}
       <GenerationTitleField id="generation-title" diceId="titleDice" value={values.title} onChange={title => update({ title })} />
@@ -407,7 +416,6 @@ export function GenerationForm({ selection, reference, onSelectionChange, settin
             <button type="submit" id="genBtn" className="aktion big" disabled={!ready || !available || incomplete || Boolean(yue2Problem || flashProblem || inferenceError) || problems.length > 0 || admission.busy || settingsBlocked || !modelAllowed}>{generateLabel}</button>
           </div>
         </div>
-        {(!fixedProfile || hasAdvancedFields) && <div className="form-preferences-actions"><button type="button" id="resetGenPreferences" className="sek" onClick={restoreDefaults}>{t("form_preferences_reset")}</button>{failed && <span id="genPreferencesError" className="small" role="status">{t("form_preferences_error")}</span>}</div>}
         {error !== null && <p className="setup-error" role="alert">{t("error")}: {displayedError}</p>}{queuedCount !== null && queuedCount > 0 && <p role="status" aria-live="polite">{t("an_queued", queuedCount)}</p>}
       </div>
     </fieldset>

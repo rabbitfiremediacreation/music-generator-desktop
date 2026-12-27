@@ -39,6 +39,7 @@ export function startLoop(context: AudioContext, buffers: Buffers, mode: Mode, v
     return { source, gain, side };
   });
   return {
+    elapsed: () => Math.max(0, context.currentTime - start),
     select(next: Mode) {
       for (const { gain, side } of nodes) gain.gain.setTargetAtTime(next === side ? 1 : 0, context.currentTime, .004);
     },

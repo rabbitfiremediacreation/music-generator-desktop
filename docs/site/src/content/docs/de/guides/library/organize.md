@@ -19,6 +19,7 @@ Mit **Mastern** in der Songzeile gibst du einem Song den letzten Schliff. Wie da
 
 - **Suchen** durchsucht deine Bibliothek, während du tippst.
 - Der **Stern** an einem Song macht ihn zum Favoriten. Der Stern neben der Suche zeigt nur Favoriten.
+- Blenden Suche oder Favoritenfilter alles aus, zeigt **Suche und Favoritenfilter aufheben** wieder alle Songs.
 - Große Bibliotheken sind auf mehrere Seiten verteilt.
 
 ## In Ordner sortieren
@@ -32,11 +33,13 @@ Ist ein Ordner ausgewählt, kannst du ihn umbenennen oder löschen. Beim Lösche
 
 Beides steht im Menü **•••**. **Löschen** musst du mit einem zweiten Klick bestätigen. Einen gelöschten Song kann die App nicht zurückholen.
 
+Willst du mehrere Songs löschen, klicke neben der Suche auf **Mehrere Songs auswählen**, markiere sie und klicke auf **Songs löschen**. Wartende und laufende Songs sind nicht auswählbar. Wechselst du Seite, Ordner oder Suche, ist die Auswahl leer.
+
 ## Cover erzeugen
 
 Auf Wunsch malt ein lokales Bildmodell Cover aus Titel und Beschreibung:
 
-1. Installiere das Bildmodell unter **Einstellungen → Modelle → Cover-Art** (rund 1 GB).
+1. Installiere das Bildmodell unter **Einstellungen → Modelle → Text & Bild** (rund 1 GB).
 2. Wähle am Song **••• → Cover-Art erzeugen** oder fülle in den Einstellungen alle fehlenden Cover auf einmal.
 3. Für neue Songs geht es automatisch, wenn du unter **Einstellungen → Generierung** die Option **Cover-Art erzeugen** einschaltest.
 

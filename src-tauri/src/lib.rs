@@ -1,5 +1,6 @@
 pub mod admission;
 mod analysis_format;
+mod appimage;
 mod audio_decode;
 pub mod audio_export;
 pub mod audio_facts;
@@ -19,6 +20,7 @@ pub mod error;
 pub mod exports;
 mod flash;
 pub mod folder_grants;
+mod folder_move;
 pub mod form_preferences;
 pub mod generation_limits;
 pub mod hardware;
@@ -37,6 +39,7 @@ pub mod magnet;
 pub mod manifest;
 pub mod mastering;
 pub mod mcp;
+pub mod media_folder;
 mod menu;
 mod mlx_build;
 mod model_commands;
@@ -295,6 +298,8 @@ pub fn run() {
             lora::local::import_lora,
             model_commands::preview_models_folder,
             model_commands::change_models_folder,
+            media_folder::commands::preview_media_folder,
+            media_folder::commands::change_media_folder,
             model_commands::hugging_face_token_status,
             model_commands::set_hugging_face_token,
             model_commands::discover_hugging_face_models,
@@ -311,6 +316,10 @@ pub fn run() {
             mastering::commands::select_master,
             mastering::commands::preview_master,
             mastering::commands::cancel_master_preview,
+            mastering::monitor::open_master_monitor,
+            mastering::monitor::master_monitor_track,
+            mastering::monitor::master_monitor_plan,
+            mastering::monitor::close_master_monitor,
             mastering::commands::propose_master,
             mastering::commands::master_style,
             mastering::effect::commands::master_effects,
@@ -319,6 +328,11 @@ pub fn run() {
             mastering::effect::commands::open_master_effect,
             mastering::effect::commands::stop_master_effect,
             mastering::effect::commands::chosen_master_effect,
+            mastering::effect::live::start_master_insert,
+            mastering::effect::live::process_master_insert,
+            mastering::effect::live::master_insert_window,
+            mastering::effect::live::master_insert_settings,
+            mastering::effect::live::stop_master_insert,
             mastering::own_curves::commands::master_curves,
             mastering::own_curves::commands::pick_master_curve_files,
             mastering::own_curves::commands::create_master_curve,

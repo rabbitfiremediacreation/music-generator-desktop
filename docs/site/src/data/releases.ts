@@ -19,7 +19,7 @@ export interface PlatformDownload {
 
 export const repositoryUrl = "https://github.com/rabbitfiremediacreation/music-generator-desktop";
 
-const version = "0.5.0";
+const version = "0.5.1";
 /** The last version built for Macs with an Intel processor. */
 const lastIntelVersion = "0.4.1";
 export const desktopRelease = {

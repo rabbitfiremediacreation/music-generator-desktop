@@ -23,7 +23,7 @@ test("all external workflow actions and reusable workflows use full commit SHAs"
   }
 });
 
-test("only publishing jobs on release or main events can write repository contents", async () => {
+test("only publishing jobs on release or develop events can write repository contents", async () => {
   const desktop = await readWorkflow("desktop.yml");
   assert.equal(desktop.permissions.contents, "read");
   const contentWriters = Object.fromEntries(Object.entries(desktop.jobs)
@@ -32,7 +32,7 @@ test("only publishing jobs on release or main events can write repository conten
   assert.deepEqual(contentWriters, {
     "publish-release": "github.event_name == 'release' && github.event.action == 'published'",
     "publish-stable-notes": "github.event_name == 'release' && !github.event.release.prerelease",
-    "publish-stream": "github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')",
+    "publish-stream": "github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule')",
   });
 
   const docs = await readWorkflow("docs.yml");
@@ -40,9 +40,10 @@ test("only publishing jobs on release or main events can write repository conten
   for (const job of Object.values(docs.jobs)) {
     assert.notEqual(job.permissions?.contents, "write");
   }
+  assert.equal(docs.jobs.deploy.if, "github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'");
 });
 
-test("the LoRA audit is read-only and only a trusted main run with findings can publish a draft review", async () => {
+test("the LoRA audit is read-only and only a trusted develop run with findings can publish a draft review", async () => {
   const workflow = await readWorkflow("lora-catalog.yml");
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.deepEqual(Object.keys(workflow.on), ["schedule", "workflow_dispatch"]);
@@ -54,7 +55,7 @@ test("the LoRA audit is read-only and only a trusted main run with findings can 
   const { review } = workflow.jobs;
   assert.equal(review.needs, "audit");
   assert.equal(review.if, [
-    "needs.audit.outputs.review-needed == 'true' && github.ref == 'refs/heads/main' &&",
+    "needs.audit.outputs.review-needed == 'true' && github.ref == 'refs/heads/develop' &&",
     "(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))",
   ].join(" "));
   assert.deepEqual(review.permissions, { contents: "write", "pull-requests": "write" });
@@ -79,7 +80,7 @@ test("only macOS signing receives credentials and publishing waits for the signe
     "${{ !cancelled() && needs.checks.result == 'success'",
     "&& (needs.update-notes.result == 'success' || needs.update-notes.result == 'skipped')",
     "&& needs.checks.outputs.bundles == 'true'",
-    "&& (github.event_name == 'release' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'))) }}",
+    "&& (github.event_name == 'release' || (github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'schedule'))) }}",
   ].join(" "));
   assert.deepEqual(signing.strategy.matrix.include.map(target => target.name), ["macos-arm64"]);
   const credentialSteps = signing.steps.filter(step => signingSecret.test(JSON.stringify(step)));
@@ -114,7 +115,7 @@ test("release publishing takes verified packages for every supported target from
   }
 });
 
-test("the ordinary build shares runtimes only for releases and main preview builds", async () => {
+test("the ordinary build shares runtimes only for releases and develop preview builds", async () => {
   const { jobs } = await readWorkflow("desktop.yml");
   const steps = jobs.build.steps;
   const archive = steps.find(step => step.run === "node scripts/desktop/cache-runtime.mjs pack");
@@ -125,14 +126,24 @@ test("the ordinary build shares runtimes only for releases and main preview buil
   assert.equal(upload.if, trustedUpload);
 });
 
-test("the merge gate accounts for signed packages only when the workflow produces them", async () => {
+test("the merge gate waits for exactly the builds the changes need", async () => {
   const { jobs } = await readWorkflow("desktop.yml");
   const gate = jobs["merge-gate"];
-  assert.deepEqual(gate.needs, ["checks", "build", "sign-macos"]);
+  assert.deepEqual(gate.needs, ["checks", "rust", "build", "sign-macos"]);
   assert.deepEqual(gate.permissions, {});
   const status = gate.steps.find(step => step.env?.SIGNING);
   assert.equal(status.env.SIGNING, "${{ needs.sign-macos.result }}");
   assert.equal(status.env.EXPECTED_SIGNING,
     "${{ needs.checks.outputs.bundles == 'true' && (github.event_name == 'release' || env.UPDATE_STREAM != '') && 'success' || 'skipped' }}");
-  assert.match(status.run, /"\$SIGNING" == "\$EXPECTED_SIGNING"/);
+  assert.equal(status.env.EXPECTED_RUST, "${{ needs.checks.outputs.rust == 'true' && 'success' || 'skipped' }}");
+  for (const result of ["RUST", "BUILD", "SIGNING"]) {
+    assert.ok(status.run.includes(`"$${result}" == "$EXPECTED_${result}"`), result);
+  }
+});
+
+test("pushes to develop wait for the running build and never cancel it", async () => {
+  const { on, concurrency } = await readWorkflow("desktop.yml");
+  assert.deepEqual(on.push.branches, ["develop"]);
+  assert.match(concurrency.group, /github\.event_name == 'push' && 'push'/);
+  assert.doesNotMatch(concurrency["cancel-in-progress"], /push/);
 });

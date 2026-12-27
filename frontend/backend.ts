@@ -2,8 +2,10 @@ import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
 import type { MasterEffect } from "./mastering/effect/types";
+import type { MasterPlan, Recordings } from "./mastering/live/types";
+import type { MasterTrack } from "./mastering/types";
 import type { CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
-import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, ModelsFolderPreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
+import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -117,13 +119,22 @@ export const backend = {
   releaseMasterCurveFiles: (files: string[]) => command<void>("release_master_curve_files", { files }),
   renameMasterCurve: (id: string, name: string) => command<void>("rename_master_curve", { id, name }),
   deleteMasterCurve: (id: string) => command<void>("delete_master_curve", { id }),
-  /** The sample rate as u32, then original and master as paired float32 stereo frames, all little-endian. */
+  /** Binary A/B preview with paired stereo frames and separated input peaks. */
   previewMaster: async (id: string, options: MasterOptions, request: number, effect?: MasterEffect): Promise<ArrayBuffer> => {
     const bytes = await command<ArrayBuffer | number[]>("preview_master", { id, options, effect, request });
     return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
   },
   /** Stop preparing preview `request`; a newer preview stays untouched. */
   cancelMasterPreview: (request: number) => command<void>("cancel_master_preview", { request }),
+  openMasterMonitor: (id: string, request: number, tracks: boolean) =>
+    command<Recordings>("open_master_monitor", { id, request, tracks }),
+  masterMonitorPlan: (request: number, options: MasterOptions) =>
+    command<MasterPlan>("master_monitor_plan", { request, options }),
+  masterMonitorTrack: async (request: number, track: MasterTrack) => {
+    const bytes = await command<ArrayBuffer | number[]>("master_monitor_track", { request, track });
+    return Array.isArray(bytes) ? new Uint8Array(bytes).buffer : bytes;
+  },
+  closeMasterMonitor: (request: number) => command<void>("close_master_monitor", { request }),
   cancelMaster: (id: string) => command<boolean>("cancel_master", { id }),
   removeMaster: async (id: string, master: string) => songUrls(await command<Song>("remove_master", { id, master })),
   /** Choose the version for playback and export. */
@@ -143,8 +154,11 @@ export const backend = {
   settings: () => command<Settings>("get_settings"),
   configureAppMenu: (labels: Record<string, string>, enabled: string[]) => command<void>("configure_app_menu", { labels, enabled }),
   saveSettings: (values: SettingsPatch) => command<Settings>("save_settings", { values }),
-  previewModelsFolder: (modelsDir: string) => command<ModelsFolderPreview>("preview_models_folder", { modelsDir }),
+  previewModelsFolder: (modelsDir: string) => command<FolderMovePreview>("preview_models_folder", { modelsDir }),
   moveModels: (modelsDir: string) => command<Settings>("change_models_folder", { request: { models_dir: modelsDir } }),
+  /** An empty folder stands for the data folder of the app. */
+  previewMediaFolder: (mediaDir: string) => command<FolderMovePreview>("preview_media_folder", { mediaDir }),
+  moveMedia: (mediaDir: string) => command<Settings>("change_media_folder", { request: { media_dir: mediaDir } }),
   openSongsFolder: () => command<void>("open_songs_folder"),
   phoneAccess: () => command<import("./types").PhoneAccess>("phone_access_status"),
   setPhoneAccess: (change: { enabled?: boolean; newToken?: boolean }) => command<import("./types").PhoneAccess>("set_phone_access", { enabled: change.enabled ?? null, newToken: change.newToken ?? false }),

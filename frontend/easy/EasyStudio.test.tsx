@@ -82,16 +82,17 @@ it("starts in Easy again after it was chosen", async () => {
   expect(screen.getByRole("button", { name: "Easy" }).getAttribute("aria-pressed")).toBe("true");
 });
 
-it("generates from a prompt with the preselected model", async () => {
+it("generates the requested variants from a prompt with the preselected model", async () => {
   await mount();
   await openEasy();
   const form = await easyForm();
   fireEvent.change(form.getByRole("textbox", { name: t("prompt") }), { target: { value: "A night drive" } });
-  const generate = form.getByRole<HTMLButtonElement>("button", { name: t("generate") });
+  fireEvent.change(form.getByRole("slider", { name: t("versions") }), { target: { value: "3" } });
+  const generate = form.getByRole<HTMLButtonElement>("button", { name: t("generate_n", 3) });
   await waitFor(() => expect(generate.disabled).toBe(false));
   fireEvent.click(generate);
   await waitFor(() => expect(calls("generate")).toHaveLength(1));
-  expect(JSON.stringify(calls("generate")[0][1])).toContain("A night drive");
+  expect(calls("generate")[0][1]).toMatchObject({ request: { prompt: "A night drive", variants: 3 } });
 });
 
 it("names the license next to a ready model and shows the full terms before a download", async () => {

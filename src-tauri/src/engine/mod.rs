@@ -22,7 +22,7 @@ pub mod progress;
 mod response;
 pub(crate) mod stable_audio;
 pub mod text2midi;
-pub(crate) mod yue2;
+pub mod yue2;
 use crate::{
     error::{message, Error, Result},
     types::Settings,

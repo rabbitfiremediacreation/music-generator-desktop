@@ -1,10 +1,8 @@
 ---
 title: Akkordblatt zum Nachspielen
 description: Aus einem Song ein Blatt mit Liedtext und Akkorden machen, korrigieren, drucken und als PDF speichern.
-draft: true
 sidebar:
-  order: 9
-  badge: "0.6.0"
+  order: 10
 ---
 
 Aus einem fertigen Song mit **ACE Music v1 Flash** oder **YuE2 3B** macht die App ein Blatt mit Liedtext und Akkorden. Die Funktion ist experimentell und standardmäßig aus.
@@ -14,7 +12,7 @@ Aus einem fertigen Song mit **ACE Music v1 Flash** oder **YuE2 3B** macht die Ap
 3. Lies das Blatt durch und korrigiere es direkt im Text.
 4. Wähle **Drucken** oder **Als PDF speichern**.
 
-Fehlt der Knopf, hat der Song keine gespeicherte Partitur, die App kann sie nicht lesen oder es stehen keine Akkorde darin. Aus einer Audiodatei erkennt die App keine Akkorde.
+Fehlt der Knopf, hat der Song keine gespeicherte Partitur, die App kann sie nicht lesen oder es stehen keine Akkorde darin. Gesungene YuE2-Songs aus Versionen vor 0.6.0 haben nur dann eine Partitur, wenn du sie selbst eingefügt hast. Aus einer Audiodatei erkennt die App keine Akkorde.
 
 ## So liest du das Blatt
 

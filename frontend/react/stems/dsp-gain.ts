@@ -52,7 +52,7 @@ export class GainCurve {
 }
 
 /** Smallest of the last `width` values in constant time per value. */
-class SlidingMinimum {
+export class SlidingMinimum {
   private readonly values: Float64Array;
   private readonly ages: Float64Array;
   private first = 0;

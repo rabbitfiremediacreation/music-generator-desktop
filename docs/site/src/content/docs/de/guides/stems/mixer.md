@@ -19,6 +19,7 @@ sidebar:
 - **Stereo:** Breite von Mono bis extra breit
 - **Thresh, Ratio** und die Regler darunter: Kompressor, der laute und leise Stellen angleicht
 - **De-Ess:** mildert scharfe S-Laute
+- **DETUNE:** nur bei Gesang, verschiebt die Tonhöhe um bis zu 100 Cent, also einen Halbton
 - **FX 1 bis 4:** Hall, Echo und Chorus, die sich mehrere Spuren teilen
 - **Maximizer** am Master: macht den ganzen Mix [lauter](../../library/mastering/#den-ganzen-mix-lauter-machen)
 
@@ -42,5 +43,6 @@ Unter **Mix speichern** sicherst du deinen Stand. **Als neue Fassung speichern**
 
 - **Zeitgleiche Audiospur hinzufügen** lädt eine eigene Aufnahme. Sie beginnt am Anfang des Projekts.
 - **KI-Spur erzeugen** lässt ACE-Step ein Instrument zum laufenden Mix spielen. Dafür brauchst du **ACE-Step 1.5 Base** oder **XL Base** und den [Expert Mode](../../settings/models/#expert-mode). Der Mix darf höchstens zehn Minuten lang sein.
+- **Stimme ändern (Labs)** lässt Gesang mit deiner eigenen Stimme neu klingen, siehe [Gesang mit eigener Stimme](../voice/).
 
 **Weiter:** [Mix und Spuren exportieren](../export/)

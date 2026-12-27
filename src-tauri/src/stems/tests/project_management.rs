@@ -317,7 +317,8 @@ fn removing_inactive_jobs_reclaims_only_unreferenced_sources_on_restart() {
     assert!(jobs::get(&state, &failed).is_err());
     assert!(jobs::get(&state, &cancelled).is_err());
     drop(state);
-    let _reopened = crate::db::Database::open(root.path()).unwrap();
+    let reopened = crate::db::Database::open(root.path()).unwrap();
+    crate::stems::discard_leftovers(&reopened).unwrap();
     assert!(!assets.join(orphan).exists());
     assert!(assets.join(shared).is_dir());
 }

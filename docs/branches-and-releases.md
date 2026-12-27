@@ -1,0 +1,88 @@
+# Branches und Releases
+
+Auf `develop` entsteht die nächste Version. `main` enthält immer den Stand der letzten Stable. So bleiben Hotfixes für die aktuelle Version möglich, während neue Funktionen auf `develop` weitergehen.
+
+```mermaid
+gitGraph
+  commit id: "0.5.1" tag: "v0.5.1"
+  branch develop
+  commit id: "Feature A"
+  checkout main
+  branch hotfix/0.5.2
+  commit id: "Fix"
+  checkout main
+  merge hotfix/0.5.2 tag: "v0.5.2"
+  checkout develop
+  merge main
+  commit id: "Feature B"
+  branch release/0.6.0
+  commit id: "Doku, README"
+  checkout main
+  merge release/0.6.0 tag: "v0.6.0"
+  checkout develop
+  merge main
+```
+
+## Branches
+
+| Branch | Zweck | Entsteht aus | PR gegen |
+| --- | --- | --- | --- |
+| `develop` | nächste Version, Standard-Branch auf GitHub | | |
+| `main` | letzte Stable und ihre Website | | |
+| Arbeits-Branch, etwa `t3/382-notenblatt` | Funktion, Fehlerbehebung, Doku | `develop` | `develop` |
+| `release/X.Y.0` | Release vorbereiten | `develop` | `main` |
+| `hotfix/X.Y.Z` | Fehler in der aktuellen Stable beheben | `main` | `main` |
+| `back-merge/X.Y.Z` | `main` nach einem Release oder Hotfix zurückführen | `develop` | `develop` |
+
+## Regeln
+
+- **Alles läuft über Pull Requests und Merge-Commits.** Squash und Rebase trennen die Historien von `main` und `develop`. Außerdem fehlen die einzelnen PRs dann in den erzeugten Versionshinweisen.
+- **`develop` bleibt jederzeit veröffentlichbar.** Unfertige Funktionen stehen hinter einem Labs-Schalter, Anleitungen dazu tragen `draft: true`.
+- **`develop` trägt immer die nächste Versionsnummer.** Sie steigt mit der Rückführung nach einem Release. Dadurch erkennt die App den Wechsel von Dev zu Stable als Rückkehr zu einer älteren Version.
+- **Nach jedem Release und Hotfix geht `main` zurück nach `develop`.** Zurückgeführt wird `main` und nicht der Release-Branch, damit auch der getaggte Commit in `develop` liegt.
+- **Migrationen kommen nie in einen Hotfix.** Ihre Position in `src-tauri/src/db/migrations.rs` ist die Schemaversion der Bibliothek. Eine einzeln portierte Migration bekäme auf `main` eine andere Nummer als auf `develop` und würde Bibliotheken beschädigen.
+
+## Was die CI prüft
+
+| Auslöser | Umfang | Ergebnis |
+| --- | --- | --- |
+| PR gegen `develop` oder einen anderen Branch | Schnelltests, Rust-Tests und Clippy auf Linux | keine Pakete |
+| PR gegen `main` | alle Plattformen | Testpakete |
+| Push auf `develop` | alle Plattformen | Dev-Build |
+| täglich um 03:23 UTC | alle Plattformen, Stand von `develop` | Daily-Build |
+| veröffentlichtes GitHub-Release | alle Plattformen und Linux CUDA | Stable |
+| **Desktop bundles** von Hand | macOS und Windows | Testpakete |
+
+`merge-gate` ist für beide Branches die einzige Pflichtprüfung. Es wartet nur auf das, was der Auslöser braucht. Reine Doku-Änderungen bauen nichts.
+
+Auf `develop` läuft höchstens ein Dev-Build. Kommen währenddessen mehrere Merges dazu, baut GitHub danach nur den neuesten Stand. Fehler, die nur auf macOS oder Windows auftreten, zeigt damit erst der Dev-Build. Wer plattformabhängigen Code ändert, startet die Pakete vor dem Merge von Hand:
+
+```sh
+gh workflow run desktop.yml --ref BRANCH
+```
+
+## Abläufe
+
+Die Schritte stehen in den Skills. Sie gelten für Menschen genauso wie für Agents.
+
+- [implement](../.agents/skills/implement/SKILL.md): Funktion oder Fehlerbehebung für die nächste Version
+- [release](../.agents/skills/release/SKILL.md): neue Version aus `develop`
+- [hotfix](../.agents/skills/hotfix/SKILL.md): Korrektur der aktuellen Stable, auch mit einzelnen Änderungen aus `develop`
+
+## Website
+
+Die Website beschreibt die aktuelle Stable und erscheint aus `main`. Die Veröffentlichung startet von Hand, weil die Downloads erst Stunden nach dem Release-Merge bereitstehen:
+
+```sh
+gh workflow run docs.yml --ref main
+```
+
+Korrekturen an der veröffentlichten Website gehen wie ein Hotfix gegen `main`, aber ohne neue Version und ohne Tag. Danach folgt die Rückführung nach `develop`.
+
+## GitHub-Einstellungen
+
+Nur Admins können sie ändern:
+
+- Standard-Branch ist `develop`. Zeitpläne laufen nur dort, und `Closes #123` schließt Issues nur beim Merge dorthin.
+- Das Ruleset schützt `main` und `develop`: Änderungen nur per PR, `merge-gate` als Pflichtprüfung, nur Merge-Commits, kein Force-Push, kein Löschen.
+- Die Umgebung `github-pages` erlaubt nur `main`.

@@ -1,14 +1,17 @@
-//! The voices the user brought along. Each one is a folder of its own in the app data.
+//! The voices the user brought along. Each one is a folder of its own next to the tracks.
 use super::{checkpoint, index, recording};
 use crate::{
     error::{message, Result},
+    media_folder::MediaFolder,
     stems::{file, managed_dir, valid_id},
     types::id,
 };
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-const FOLDER: &str = "voices";
+pub(in crate::stems) const FOLDER: &str = "voices";
+/// Marks a voice whose import did not finish.
+pub(in crate::stems) const STAGING: &str = ".voice-";
 const DESCRIPTION: &str = "voice.json";
 const CHECKPOINT: &str = "voice.pth";
 const INDEX: &str = "voice.index";
@@ -90,8 +93,8 @@ impl<P> Files<P> {
     }
 }
 
-pub(super) fn list(root: &Path) -> Result<Vec<Voice>> {
-    let entries = match std::fs::read_dir(root.join("stems").join(FOLDER)) {
+pub(super) fn list(media: &MediaFolder) -> Result<Vec<Voice>> {
+    let entries = match std::fs::read_dir(media.stems().join(FOLDER)) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => return Err(error.into()),
@@ -101,7 +104,7 @@ pub(super) fn list(root: &Path) -> Result<Vec<Voice>> {
         .filter_map(|entry| entry.file_name().into_string().ok())
         .filter(|id| valid_id(id))
         .filter_map(|id| {
-            let folder = managed_dir(root, FOLDER, &id).ok()?;
+            let folder = managed_dir(media, FOLDER, &id).ok()?;
             let name = describe(&folder).ok()?;
             let kind = Kind::of(&folder);
             Some(Voice { id, name, kind })
@@ -118,17 +121,23 @@ fn describe(folder: &Path) -> Result<String> {
 
 /// Copy the picked files, check the copies and only then publish them as a voice.
 /// A recording has to be a WAV file already.
-pub(super) fn import(root: &Path, import: &Import, picked: &[PathBuf]) -> Result<Voice> {
+pub(super) fn import(media: &MediaFolder, import: &Import, picked: &[PathBuf]) -> Result<Voice> {
     import.validate()?;
     let files = sort(picked)?;
-    let staging = crate::work_folder::create(root)?;
+    let id = id();
+    let target = managed_dir(media, FOLDER, &id)?;
+    let parent = target.parent().expect("voice folder");
+    media.create(parent)?;
+    let staging = tempfile::Builder::new()
+        .prefix(STAGING)
+        .tempdir_in(parent)?;
     let source = match files {
         Files::Recording(wav) => {
             recording::cut(wav, &staging.path().join(RECORDING))?;
             wav
         }
         Files::Rvc { checkpoint, index } => {
-            copy_rvc(root, checkpoint, index, staging.path())?;
+            copy_rvc(checkpoint, index, staging.path())?;
             checkpoint
         }
     };
@@ -137,18 +146,15 @@ pub(super) fn import(root: &Path, import: &Import, picked: &[PathBuf]) -> Result
         staging.path().join(DESCRIPTION),
         serde_json::to_vec(&Description { name: name.clone() })?,
     )?;
-    let id = id();
-    let target = managed_dir(root, FOLDER, &id)?;
-    std::fs::create_dir_all(target.parent().expect("voice folder"))?;
     std::fs::rename(staging.path(), target)?;
     let kind = files.kind();
     Ok(Voice { id, name, kind })
 }
 
-fn copy_rvc(root: &Path, checkpoint: &Path, index: Option<&PathBuf>, folder: &Path) -> Result<()> {
+fn copy_rvc(checkpoint: &Path, index: Option<&PathBuf>, folder: &Path) -> Result<()> {
     let bytes = limited_size(checkpoint, checkpoint::MAX_BYTES)?
         + index.map_or(Ok(0), |index| limited_size(index, index::MAX_BYTES))?;
-    crate::download::ensure_space(root, bytes)?;
+    crate::download::ensure_space(folder, bytes)?;
     std::fs::copy(checkpoint, folder.join(CHECKPOINT))?;
     if let Some(index) = index {
         std::fs::copy(index, folder.join(INDEX))?;
@@ -224,14 +230,14 @@ fn check(folder: &Path) -> Result<Files<PathBuf>> {
 }
 
 /// Name and files of a stored voice. They are checked again, because they may have been damaged since the import.
-pub(super) fn open(root: &Path, id: &str) -> Result<(String, Files<PathBuf>)> {
-    let folder = managed_dir(root, FOLDER, id)?;
+pub(super) fn open(media: &MediaFolder, id: &str) -> Result<(String, Files<PathBuf>)> {
+    let folder = managed_dir(media, FOLDER, id)?;
     let name = describe(&folder).map_err(|_| message("stem_voice_missing"))?;
     Ok((name, check(&folder)?))
 }
 
-pub(super) fn remove(root: &Path, id: &str) -> Result<()> {
-    let folder = managed_dir(root, FOLDER, id)?;
+pub(super) fn remove(media: &MediaFolder, id: &str) -> Result<()> {
+    let folder = managed_dir(media, FOLDER, id)?;
     if !folder.exists() {
         return Err(message("stem_voice_missing"));
     }
@@ -263,6 +269,11 @@ pub(super) mod tests {
         path
     }
 
+    /// Everything below the folder of the voices, finished or not.
+    fn stored(media: &MediaFolder) -> usize {
+        std::fs::read_dir(media.stems().join(FOLDER)).map_or(0, Iterator::count)
+    }
+
     fn error<T>(result: Result<T>) -> String {
         result.err().unwrap().to_string()
     }
@@ -270,7 +281,7 @@ pub(super) mod tests {
     #[test]
     fn imports_lists_and_removes_voices_without_touching_the_originals() {
         let (root, files) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let root = root.path();
+        let root = &MediaFolder::new(root.path());
         assert!(list(root).unwrap().is_empty());
         let voice = checkpoint(files.path());
         let features = index(files.path(), 768);
@@ -295,7 +306,7 @@ pub(super) mod tests {
     #[test]
     fn a_recording_becomes_a_voice_named_after_its_file() {
         let (root, files) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let root = root.path();
+        let root = &MediaFolder::new(root.path());
         let wav = files.path().join("My voice.wav");
         recording::tests::write(&wav, 48_000, [1, 10, 1]);
         let voice = import(root, &request(""), std::slice::from_ref(&wav)).unwrap();
@@ -311,21 +322,23 @@ pub(super) mod tests {
     #[test]
     fn refuses_an_import_without_the_statement_or_with_a_long_name() {
         let (root, files) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let root = &MediaFolder::new(root.path());
         let picked = [checkpoint(files.path())];
         let unconfirmed = Import {
             confirmed: false,
             ..request("Zoe")
         };
-        let result = import(root.path(), &unconfirmed, &picked);
+        let result = import(root, &unconfirmed, &picked);
         assert_eq!(error(result), "stem_voice_unconfirmed");
-        let result = import(root.path(), &request(&"x".repeat(MAX_NAME + 1)), &picked);
+        let result = import(root, &request(&"x".repeat(MAX_NAME + 1)), &picked);
         assert_eq!(error(result), "stem_voice_name");
-        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+        assert_eq!(stored(root), 0);
     }
 
     #[test]
     fn a_refused_file_leaves_nothing_behind() {
         let (root, files) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let root = &MediaFolder::new(root.path());
         let voice = checkpoint(files.path());
         let wrong_index = index(files.path(), 256);
         let damaged = files.path().join("damaged.pth");
@@ -341,18 +354,19 @@ pub(super) mod tests {
             (vec![short], "stem_voice_short"),
             (vec![damaged], "stem_voice_checkpoint"),
         ] {
-            let result = import(root.path(), &request("Zoe"), &picked);
+            let result = import(root, &request("Zoe"), &picked);
             assert_eq!(error(result), expected);
         }
-        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+        assert_eq!(stored(root), 0);
     }
 
     #[test]
     fn a_voice_damaged_after_the_import_is_refused() {
         let (root, files) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let voice = import(root.path(), &request(""), &[checkpoint(files.path())]).unwrap();
-        let stored = managed_dir(root.path(), FOLDER, &voice.id).unwrap();
+        let root = &MediaFolder::new(root.path());
+        let voice = import(root, &request(""), &[checkpoint(files.path())]).unwrap();
+        let stored = managed_dir(root, FOLDER, &voice.id).unwrap();
         std::fs::write(stored.join(CHECKPOINT), b"damaged").unwrap();
-        assert_eq!(error(open(root.path(), &voice.id)), "stem_voice_checkpoint");
+        assert_eq!(error(open(root, &voice.id)), "stem_voice_checkpoint");
     }
 }
