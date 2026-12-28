@@ -5,6 +5,7 @@ use super::{
 };
 use crate::{error::Result, stems::wave::WaveFormat};
 use std::{ops::Range, path::Path};
+use tokio_util::sync::CancellationToken;
 
 /// Long enough for a chorus, short enough to prepare in a few seconds.
 pub(super) const SECONDS: u64 = 20;
@@ -21,6 +22,15 @@ pub(super) fn loudest(source: &Path, work: &Work) -> Result<u64> {
         .enumerate()
         .max_by(|a, b| a.1.total_cmp(&b.1))
         .map_or(0, |(start, _)| start as u64))
+}
+
+/// Cut the loudest passage of `source` into `target`. Gives its first frame.
+pub(crate) fn cut_loudest(source: &Path, target: &Path, cancel: &CancellationToken) -> Result<u64> {
+    let work = Work::new(cancel.clone());
+    let rate = u64::from(Source::open(source)?.rate);
+    let start = loudest(source, &work)? * rate;
+    cut(source, target, start..start + SECONDS * rate, &work)?;
+    Ok(start)
 }
 
 /// The summed power of both channels in every complete second.

@@ -1,9 +1,11 @@
+import { hasObserver } from "./observer/assets";
 import { desktopBranding } from "./build-branding";
 import { defaultImageThemeBalance, imageThemePalette, imageThemeRoles, normalizeImageThemeBalance } from "./image-theme-palette";
 import { analyzeSavedThemeImage, parseThemeImage, type ThemeImage } from "./theme-image";
 
 /** Newest first. New installations start with the first one. */
 export const releaseThemes = [
+  ...hasObserver ? [{ id: "observer", name: "The Observer", version: "0.6.0" } as const] : [],
   { id: "cybertek", name: "CyberTek", version: "0.5.0" },
   { id: "fairy-forest", name: "Feenwald", version: "0.3.0" },
 ] as const;

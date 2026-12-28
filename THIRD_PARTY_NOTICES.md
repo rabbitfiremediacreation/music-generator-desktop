@@ -1,6 +1,15 @@
 # Third-party components
 
-Music Generator is distributed under the MIT license; see LICENSE.
+The Music Generator code is distributed under the MIT license. See LICENSE.
+
+The Observer character, archive hall and concept book © 2026 Frank Hildebrandt
+are excluded from MIT. Use and redistribution are limited to Music Generator
+and its website. Changes for contributions to Music Generator are permitted.
+Remove this artwork before publishing a modified app under another name.
+See [the artwork license](licenses/Observer.txt) in English and German.
+
+- [Three.js](https://github.com/mrdoob/three.js) 0.183.2 and [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT). The Observer uses Three.js for rendering and meshoptimizer for geometry decoding. The bundled notices are in `vendor/observer.LICENSE.txt`.
+- The website preview and concept book use [Instrument Serif](licenses/Instrument-Serif-OFL.txt) by the Instrument Serif Project Authors and [IBM Plex Mono](licenses/IBM-Plex-Mono-OFL.txt) by IBM under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/). The artwork license excludes the font software.
 
 - acestep.cpp by ServeurpersoCom: https://github.com/ServeurpersoCom/acestep.cpp (MIT). Upstream licenses are preserved. Platform source revisions and Windows archive checksums are in models/manifest.json; final bundled-file checksums are in engine/VERSION.desktop.json. The macOS source build includes the project's small Objective-C++ sandbox bookmark bridge; its SHA-256 and build-recipe hash are recorded in that provenance file.
 - `yue2.cpp` by ServeurpersoCom and its GGML and yyjson dependencies are MIT-licensed. The Apple Silicon, Windows x64 and Linux x64 engine packages include `yue-synth`, `yue-plan` and the license texts under `engine/LICENSE-yue2*`. Source revisions are pinned in `models/yue2-runtime.json`. The linked minimp3 decoder is dedicated to the public domain under CC0 1.0. [yue2.cpp](https://github.com/ServeurpersoCom/yue2.cpp/tree/e646d5228911ae1b81ac2a261115a255848ce85f) · [minimp3 notice](https://github.com/ServeurpersoCom/yue2.cpp/blob/e646d5228911ae1b81ac2a261115a255848ce85f/vendor/minimp3/minimp3.h#L3-L8)

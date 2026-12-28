@@ -1,5 +1,5 @@
 import { downloadName } from "../../download-progress";
-import { samePin, stemApi, type StemCatalog, type StemProfile } from "../../stems";
+import { hasStemEngine, samePin, stemApi, type StemCatalog, type StemProfile } from "../../stems";
 import { useI18n } from "../i18n";
 import type { StemModelManager } from "./useStemModelManager";
 
@@ -48,7 +48,7 @@ export function StemModelUpdate({ manager, profile }: { manager: StemModelManage
       {t("stem_check_update")}
     </button>
     {update && (pin && !samePin(profile.active, pin) ?
-      <button type="button" className="sek" title={pin.revision} disabled={manager.working || !manager.catalog.data?.engine_ready}
+      <button type="button" className="sek" title={pin.revision} disabled={manager.working || !hasStemEngine(manager.catalog.data, profile)}
         onClick={() => manager.install(pin)}>{t("stem_update")} · {mib(updateBytes)}</button> :
       <span className="small" role="status">{t(pin ? "stem_up_to_date" : "stem_hf_unconfirmed")}</span>)}
   </>;

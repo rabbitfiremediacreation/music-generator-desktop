@@ -1,4 +1,5 @@
-//! What the mastering dialog asks for. Nothing here has a tool for agents or a route for phones.
+//! What the mastering dialog asks for, and the search the mixer shares with it. Nothing here has a
+//! tool for agents or a route for phones.
 use super::{
     ensure_usable,
     found::Effects,
@@ -97,19 +98,25 @@ pub(crate) fn chosen_master_effect(state: Desktop<'_>, id: String) -> Result<Opt
     state.db.master_effect(&id)
 }
 
-/// Run one search away from the threads that answer the interface.
 async fn look(
     state: &AppState,
     request: u64,
     search: impl FnOnce(&CancellationToken) -> std::result::Result<Found, Failure> + Send + 'static,
 ) -> Result<Found> {
     ensure_enabled(&state.db.settings()?)?;
+    run(state, request, move |stop| search(stop).map_err(error)).await
+}
+
+/// Run `job` with foreign code as the only one, away from the threads that answer the interface.
+pub(crate) async fn run<T: Send + 'static>(
+    state: &AppState,
+    request: u64,
+    job: impl FnOnce(&CancellationToken) -> Result<T> + Send + 'static,
+) -> Result<T> {
     let stop = begin(state, request)?;
-    let found = tokio::task::spawn_blocking(move || search(&stop)).await;
+    let result = tokio::task::spawn_blocking(move || job(&stop)).await;
     state.master_effect.lock().unwrap().finish(request);
-    found
-        .map_err(|error| message(error.to_string()))?
-        .map_err(error)
+    result.map_err(|error| message(error.to_string()))?
 }
 
 /// Make `request` the running one. It ends the one before.

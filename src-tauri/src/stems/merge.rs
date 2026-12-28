@@ -5,6 +5,8 @@ use crate::{
     state::AppState,
 };
 use serde::Deserialize;
+use std::path::{Path, PathBuf};
+use tokio_util::sync::CancellationToken;
 
 #[derive(Deserialize)]
 pub struct Request {
@@ -33,6 +35,26 @@ pub fn tracks(state: &AppState, id: &str, request: Request) -> Result<layer::Lay
         .iter()
         .map(|role| layer::audio_path(state, &job, role))
         .collect::<Result<Vec<_>>>()?;
+    let staging = layer::LayerStaging::new(state, project.frames)?;
+    sum(project, &paths, &staging.audio(), &cancel)?;
+    staging.publish(
+        state,
+        id,
+        &job.source.id,
+        name.into(),
+        project.frames,
+        &cancel,
+    )
+}
+
+/// Write the sum of aligned files as stereo with the full length of the project. A single file only
+/// takes on that format.
+pub(super) fn sum(
+    project: &jobs::Project,
+    paths: &[PathBuf],
+    target: &Path,
+    cancel: &CancellationToken,
+) -> Result<()> {
     let tracks = paths
         .iter()
         .map(|path| mix::RenderTrack {
@@ -40,7 +62,6 @@ pub fn tracks(state: &AppState, id: &str, request: Request) -> Result<layer::Lay
             controls: None,
         })
         .collect::<Vec<_>>();
-    let staging = layer::LayerStaging::new(state, project.frames)?;
     mix::Render {
         tracks: &tracks,
         frames: project.frames,
@@ -51,13 +72,6 @@ pub fn tracks(state: &AppState, id: &str, request: Request) -> Result<layer::Lay
         master: false,
         format: mix::WaveFormat::Float32,
     }
-    .write(&staging.audio(), &cancel, |_| {})?;
-    staging.publish(
-        state,
-        id,
-        &job.source.id,
-        name.into(),
-        project.frames,
-        &cancel,
-    )
+    .write(target, cancel, |_| {})?;
+    Ok(())
 }

@@ -136,10 +136,10 @@ it("never masters without an effect it could not load", async () => {
   expect(button("Neu mastern").disabled).toBe(true);
 });
 
-it.each([true, false])("lets a missing effect be removed (switch on: %s)", async enabled => {
+it.each([[true, "Tape (nicht gefunden)"], [false, "Tape · Maker"]])("lets a missing effect be removed (switch on: %s)", async (enabled, label) => {
   backend({ chosen_master_effect: () => ({ ...tape, bundle: "/vst/Gone.vst3" }), master_effects: () => found }, enabled);
   await open(mastered("Tape"));
-  await waitFor(() => expect(choice().selectedOptions[0].text).toBe("Tape (nicht gefunden)"));
+  await waitFor(() => expect(choice().selectedOptions[0].text).toBe(label));
   expect(screen.queryByRole("button", { name: "Fenster öffnen" })).toBeNull();
   expect(screen.queryByText(/VST3-Effekte sind ausgeschaltet/) === null).toBe(enabled);
   fireEvent.change(choice(), { target: { value: "-1" } });

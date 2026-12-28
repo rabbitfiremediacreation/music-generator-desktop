@@ -67,6 +67,7 @@
       "resources/text2midi/install.sh": "text2midi/install.sh",
       "resources/text2midi/requirements-macos-arm64-py312.txt": "text2midi/requirements-macos-arm64-py312.txt",
       "../LICENSE": "LICENSE",
+      "../licenses/Observer.txt": "licenses/Observer.txt",
       "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
     },
     "icon": [

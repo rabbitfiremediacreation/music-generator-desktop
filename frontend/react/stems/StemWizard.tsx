@@ -43,7 +43,8 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
   const model = models.find(model => model.id === modelId) ?? models[0];
   const mega53 = model?.engine === "bs-roformer";
   const canUseNative = model?.engine === "demucs" && Boolean(catalog.data?.native_available);
-  const selectedEngine = canUseNative ? engineOverride ?? catalog.data?.preferred_engine ?? "pytorch" : "pytorch";
+  const nativeOnly = canUseNative && catalog.data?.pytorch_available === false;
+  const selectedEngine = nativeOnly ? "audio_cpp" : canUseNative ? engineOverride ?? catalog.data?.preferred_engine ?? "pytorch" : "pytorch";
   const native = selectedEngine === "audio_cpp";
   const options = native ? defaults : modelInference(userOptions, mega53);
   const pin = model?.active;
@@ -175,9 +176,9 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
         {models.map(value => <option key={value.id} value={value.id}>{value.name} · {value.roles.length}</option>)}
       </select></label>
       <StemOutputFields native={model.roles} selection={selection} change={setSelection} t={t} />
-      {canUseNative && <StemEngineField label={t("stem_separation_engine")} engine={selectedEngine}
-        nativeAvailable change={setEngineOverride} />}
-      {native ? <p className="small">{t("stem_native_engine_hint")}</p> : <>
+      {canUseNative && !nativeOnly && <StemEngineField label={t("stem_separation_engine")} engine={selectedEngine}
+        change={setEngineOverride} />}
+      {native ? <p className="small">{t(nativeOnly ? "stem_native_standard_only" : "stem_native_engine_hint")}</p> : <>
         <StemBackendField catalog={catalog.data} backend={options.backend}
           change={backend => setOptions(current => ({ ...current, backend }))} t={t} />
         {!mega53 && <StemInferenceFields options={options} change={setOptions} t={t} />}

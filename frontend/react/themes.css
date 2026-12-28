@@ -1,3 +1,4 @@
+@import "./observer/observer.css";
 @import "./fairy-forest.css";
 @import "./cybertek/palettes.css";
 @import "./cybertek/cybertek.css";
@@ -332,3 +333,56 @@
   --theme-warning: #835714;
   --theme-success: #216548;
 }
+
+[data-theme="observer"] {
+  --scheme: dark;
+  --bg: #071516;
+  --panel: #102121;
+  --border: #607575;
+  --text: #fffaf0;
+  --muted: #d3e6e2;
+  --accent: #ffdc9e;
+  --accent2: #ffdac1;
+  --error: #ffd2ce;
+  --theme-gradient-angle: 135deg;
+  --theme-atmosphere: radial-gradient(ellipse at 68% 24%, #567672, var(--bg) 67%);
+  --observer-night: #010e10;
+  --observer-day: #fffcf2;
+  --observer-veil: var(--observer-night);
+  --observer-night-mist: color-mix(in srgb, var(--observer-night) 42%, transparent);
+  --observer-day-mist: color-mix(in srgb, var(--observer-day) 18%, transparent);
+  --observer-seal: #923831;
+  --observer-paper: #fffaf0;
+  --observer-opacity: 55%;
+  --observer-glass: color-mix(in srgb, var(--observer-veil) var(--observer-opacity), transparent);
+  --observer-field: color-mix(in srgb, var(--bg) 44%, transparent);
+  --observer-foot: var(--panel);
+  --observer-bloom: 0%;
+}
+:root[data-theme="observer"][data-observer-mood] {
+  --theme-surface-sheen: none;
+  --theme-warning-text: var(--accent);
+  --theme-warning: var(--accent);
+  --theme-success: var(--text);
+  --theme-recording: var(--error);
+}
+:root[data-theme="observer"][data-observer-glass="dense"] { --observer-opacity: 74%; }
+:root[data-theme="observer"][data-observer-glass="clear"] { --observer-opacity: 44%; }
+:root[data-theme="observer"][data-observer-mood="morning"] {
+  --scheme: light;
+  --bg: #fffaea;
+  --panel: #fff3da;
+  --border: #ae8967;
+  --text: #291609;
+  --muted: #3b2518;
+  --accent: #611e0d;
+  --accent2: #4a210e;
+  --error: #60160b;
+  --observer-veil: var(--observer-day);
+  --observer-opacity: 68%;
+  --observer-bloom: 100%;
+  --observer-field: color-mix(in srgb, var(--bg) 60%, transparent);
+  --observer-foot: #f5e1c7;
+}
+:root[data-theme="observer"][data-observer-mood="morning"][data-observer-glass="dense"] { --observer-opacity: 80%; }
+:root[data-theme="observer"][data-observer-mood="morning"][data-observer-glass="clear"] { --observer-opacity: 62%; }

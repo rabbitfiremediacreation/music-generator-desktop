@@ -181,3 +181,37 @@ it("selects Mega 53 aggregate or detail tracks and queues the edited selection",
     request: expect.objectContaining({ pin, outputs: ["vocal", "drums", "saxophone", "residual"], backend: "mps", overlap: .5, preview: false }),
   }));
 });
+
+it("offers only standard Metal separation without PyTorch, even with a stale preference", async () => {
+  setLang("en");
+  invoke.mockReset();
+  const pin = { model: "htdemucs", repository: "adefossez/HTDemucs", revision: "1".repeat(40) };
+  invoke.mockImplementation(async (name: string) => {
+    if (name === "stem_models") return {
+      engine_ready: true, platform_supported: true, native_available: true, pytorch_available: false, preferred_engine: "pytorch",
+      models: [{ id: pin.model, name: "HTDemucs", engine: "demucs", status: "ready", active: pin, roles: ["drums", "bass", "other", "vocals"] }],
+    };
+    if (name === "stem_pick_sources") return [{ name: "Test.wav", source: {
+      id: "take", name: "Test.wav", audio: { rate: 48000, frames: 48000, channels: 1, peaks: [0.5] },
+    } }];
+    if (name === "stem_source_audio") return "test.wav";
+    if (name === "list_folders") return { folders: [] };
+    if (name === "stem_start") return "preview";
+    if (name === "stem_job") return { id: "preview", status: "done", phase: "done" };
+  });
+  render(<QueryClientProvider client={new QueryClient()}>
+    <StemWizard onQueued={vi.fn()} onPreview={vi.fn()} onOpenEngines={vi.fn()} onOpenModels={vi.fn()} />
+  </QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: t("stem_import") }));
+  await screen.findByText("Test.wav");
+  fireEvent.click(screen.getByRole("button", { name: t("stem_continue") }));
+  expect(screen.queryByRole("option", { name: "PyTorch" })).toBeNull();
+  expect(screen.queryByText(t("stem_advanced"))).toBeNull();
+  expect(screen.getByText(t("stem_native_standard_only"))).toBeTruthy();
+  const preview = screen.getByText(t("stem_preview"), { selector: "summary" }).closest("details")!;
+  preview.open = true;
+  fireEvent.click(within(preview).getByRole("button", { name: t("stem_preview") }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("stem_start", {
+    request: expect.objectContaining({ engine: "audio_cpp", quality: "standard", overlap: 0.25, preview: true }),
+  }));
+});

@@ -1,3 +1,7 @@
+mod audio;
+mod checkpoint;
+pub(super) use checkpoint::Model;
+
 use super::{
     engine,
     model::{FilePin, Profile, RATE},
@@ -6,12 +10,10 @@ use crate::{
     error::{message, Result},
     state::AppState,
 };
-use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::{
     ffi::OsString,
-    fs::{self, File},
-    io::Read,
+    fs,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -52,139 +54,25 @@ pub(super) fn spec(launcher: &Path, family: &str) -> PathBuf {
         .join(format!("{family}.json"))
 }
 
-pub(super) struct Model {
-    family: &'static str,
-    signature: &'static str,
-}
-
-#[derive(Deserialize)]
-struct Header {
-    #[serde(rename = "__metadata__")]
-    metadata: Metadata,
-}
-
-#[derive(Deserialize)]
-struct Metadata {
-    klass: String,
-    args: String,
-    kwargs: String,
-}
-
-impl Model {
-    pub(super) fn for_profile(profile: &Profile) -> Option<Self> {
-        let (family, signature) = match profile.id {
-            "htdemucs" => ("htdemucs", "955717e8"),
-            "htdemucs-6s" => ("htdemucs_6stems", "5c90dfd2"),
-            _ => return None,
-        };
-        Some(Self { family, signature })
-    }
-
-    /// Convert metadata from an already verified single-checkpoint safetensors file.
-    pub(super) fn configuration(&self, profile: &Profile, weights: &Path) -> Result<Value> {
-        let invalid = || message("stem_model_incompatible");
-        let mut file = File::open(weights)?;
-        let mut size = [0; 8];
-        file.read_exact(&mut size)?;
-        let size = u64::from_le_bytes(size);
-        if size == 0 || size > 1024 * 1024 || size > file.metadata()?.len().saturating_sub(8) {
-            return Err(invalid());
-        }
-        let mut header = vec![0; size as usize];
-        file.read_exact(&mut header)?;
-        let Header { metadata } = serde_json::from_slice(&header).map_err(|_| invalid())?;
-        let mut kwargs: Value = serde_json::from_str(&metadata.kwargs).map_err(|_| invalid())?;
-        let args: Value = serde_json::from_str(&metadata.args).map_err(|_| invalid())?;
-        if metadata.klass != "demucs.htdemucs.HTDemucs"
-            || args != json!([])
-            || kwargs["sources"] != json!(profile.roles)
-            || kwargs["samplerate"] != RATE
-            || kwargs["audio_channels"] != 2
-            || kwargs["segment"] != json!({"_type":"fraction","numerator":39,"denominator":5})
-            || weights.file_stem().and_then(|name| name.to_str()) != Some(self.signature)
-        {
-            return Err(invalid());
-        }
-        kwargs["segment"] = json!(7.8);
-        Ok(json!({
-            "model_type": "demucs",
-            "class_name": "HTDemucs",
-            "signature": self.signature,
-            "checkpoint_file": weights.file_name().and_then(|name| name.to_str()),
-            "sources": profile.roles,
-            "samplerate": RATE,
-            "audio_channels": 2,
-            "segment": 7.8,
-            "args": args,
-            "kwargs": kwargs,
-        }))
-    }
-
-    fn stage(
-        &self,
-        profile: &Profile,
-        weights: &Path,
-        artifact: &FilePin,
-        root: &Path,
-    ) -> Result<()> {
-        let submodel = root.join(self.signature);
-        fs::create_dir_all(&submodel)?;
-        let configuration = match &artifact.native_config {
-            Some(configuration) => configuration.clone(),
-            None => self.configuration(profile, weights)?,
-        };
-        let manifest = json!({
-            "model_type": "demucs_single",
-            "name": self.family,
-            "model": {"signature": self.signature, "output_dir": self.signature},
-        });
-        fs::write(root.join("manifest.json"), serde_json::to_vec(&manifest)?)?;
-        fs::write(
-            submodel.join("config.json"),
-            serde_json::to_vec(&configuration)?,
-        )?;
-        fs::hard_link(weights, submodel.join("model.safetensors"))?;
-        Ok(())
-    }
-}
-
 pub(super) struct Separation<'a> {
     pub profile: &'a Profile,
     pub weights: &'a Path,
     pub artifact: &'a FilePin,
-    pub config: &'a Path,
     pub staging: &'a Path,
 }
 
 impl Separation<'_> {
-    pub(super) async fn run(
+    async fn infer(
         &self,
         state: &AppState,
+        work: &Path,
         cancel: &CancellationToken,
         timeout: Duration,
         phase: &impl Fn(&str),
     ) -> Result<()> {
         let model = Model::for_profile(self.profile).ok_or_else(|| message("stem_parameters"))?;
-        let attempt = tempfile::tempdir_in(self.staging)?;
-        let work = attempt.path();
         let model_dir = work.join("model");
         model.stage(self.profile, self.weights, self.artifact, &model_dir)?;
-        let adapter_args = [self.config.as_os_str().into(), work.as_os_str().into()];
-
-        phase("preparing");
-        let deadline = tokio::time::Instant::now() + timeout;
-        let remaining = || deadline.saturating_duration_since(tokio::time::Instant::now());
-        engine::execute(
-            state,
-            "prepare-native",
-            &adapter_args,
-            cancel,
-            remaining(),
-            |_| {},
-            "stem_engine_failed",
-        )
-        .await?;
-
         let launcher = launcher(state);
         let model_spec = spec(&launcher, model.family);
         let input = work.join("input.wav");
@@ -210,7 +98,7 @@ impl Separation<'_> {
             &launcher,
             &args,
             cancel,
-            remaining(),
+            timeout,
             |value| {
                 if let Some(stage @ ("loading" | "separating" | "validating")) =
                     value["phase"].as_str()
@@ -220,17 +108,92 @@ impl Separation<'_> {
             },
             "stem_engine_failed",
         )
-        .await?;
-        phase("validating");
-        engine::execute(
-            state,
-            "finish-native",
-            &adapter_args,
-            cancel,
-            remaining(),
-            |_| {},
-            "stem_output_invalid",
-        )
         .await
     }
+
+    pub(super) async fn run(
+        &self,
+        state: &AppState,
+        input: super::jobs::Recording<'_>,
+        outputs: &[String],
+        cancel: &CancellationToken,
+        timeout: Duration,
+        phase: &impl Fn(&str),
+    ) -> Result<()> {
+        let attempt = tempfile::tempdir_in(self.staging)?;
+        let work = attempt.path();
+        let start = tokio::time::Instant::now();
+        phase("preparing");
+        let (source, rate) = (input.path.to_owned(), input.rate);
+        let first = input.range.first;
+        let range = first..first + input.range.source_frames;
+        let frames = input.range.frames;
+        let path = work.join("input.wav");
+        let token = cancel.clone();
+        crate::audio_decode::blocking(move || {
+            super::source::project_audio(&source, rate, range, &path, frames, &token)
+        })
+        .await?;
+        self.infer(
+            state,
+            work,
+            cancel,
+            timeout.saturating_sub(start.elapsed()),
+            phase,
+        )
+        .await?;
+        phase("validating");
+        let (roles, outputs) = (self.profile.roles, outputs.to_vec());
+        let project = self.staging.to_owned();
+        let token = cancel.clone();
+        crate::audio_decode::blocking(move || {
+            audio::finish(attempt.path(), &project, frames, roles, &outputs, &token)
+        })
+        .await?;
+        if start.elapsed() > timeout {
+            return Err(message("stem_engine_timeout"));
+        }
+        Ok(())
+    }
+}
+
+/// Load the verified local copy through the same launcher and require every named output.
+pub(super) async fn probe(
+    state: &AppState,
+    profile: &Profile,
+    weights: &Path,
+    artifact: &FilePin,
+    cancel: &CancellationToken,
+) -> Result<()> {
+    use super::wave::{header, WaveFormat};
+    let folder = crate::work_folder::create(&state.db.root)?;
+    let work = folder.path();
+    let local = work.join(&artifact.file);
+    crate::download::ensure_space(work, artifact.bytes + 4 * 1024 * 1024)?;
+    engine::copy_verified_asset(weights, &local, &artifact.sha256, cancel).await?;
+    let frames = u64::from(RATE / 4);
+    let mut signal = Vec::new();
+    header(&mut signal, WaveFormat::Float32, frames, RATE, 2)?;
+    for frame in 0..frames {
+        let phase = std::f32::consts::TAU * frame as f32 / RATE as f32;
+        for hz in [220.0, 440.0] {
+            WaveFormat::Float32.write_sample(&mut signal, (phase * hz).sin() * 0.2)?;
+        }
+    }
+    fs::write(work.join("input.wav"), signal)?;
+    let separation = Separation {
+        profile,
+        weights: &local,
+        artifact,
+        staging: work,
+    };
+    separation
+        .infer(state, work, cancel, Duration::from_secs(120), &|_| {})
+        .await?;
+    for role in profile.roles {
+        if super::mix::verify_wave(&work.join(format!("{role}.wav")), frames, cancel)? <= 0.0 {
+            return Err(message("stem_model_incompatible"));
+        }
+    }
+    Ok(())
 }

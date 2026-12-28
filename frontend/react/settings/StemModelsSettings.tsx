@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { stemApi, stemError } from "../../stems";
+import { hasStemEngine, stemApi, stemError } from "../../stems";
 import type { StemEngine } from "../../types";
 import { useI18n } from "../i18n";
 import { ModelPickerDialog } from "../models/ModelPickerDialog";
@@ -21,8 +21,9 @@ export function StemModelsSettings({ active, engine, onEngineChange, onOpenEngin
   return <>
     <div className="settings-section">
       {catalog.data?.accelerator === "mps" && <>
-        <StemEngineField label={t("stem_default_engine")} engine={engine ?? "pytorch"}
-          nativeAvailable={Boolean(catalog.data.native_available)} change={onEngineChange} />
+        {catalog.data.native_available && (catalog.data.pytorch_available === false
+          ? <p className="small">{t("stem_native_standard_only")}</p>
+          : <StemEngineField label={t("stem_default_engine")} engine={engine ?? "pytorch"} change={onEngineChange} />)}
         {!catalog.data.native_available && <button type="button" className="sek" onClick={onOpenEngines}>
           {t("stem_native_engine_package")}
         </button>}
@@ -44,7 +45,7 @@ export function StemModelsSettings({ active, engine, onEngineChange, onOpenEngin
           <strong>{profile.name}</strong>
           <p className="small">{mib(profile.downloaded)} / {mib(total)} · {t(profile.error || "stem_paused")}</p>
           <div className="stem-row">
-            <button type="button" className="sek" disabled={working || !catalog.data?.engine_ready}
+            <button type="button" className="sek" disabled={working || !hasStemEngine(catalog.data, profile)}
               onClick={() => install(pending)}>{t(stemInstallLabel(profile))}</button>
             <button type="button" className="sek" disabled={working}
               onClick={() => void run(() => stemApi.discard(profile.id))}>{t("stem_discard")}</button>

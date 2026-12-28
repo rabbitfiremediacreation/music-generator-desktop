@@ -290,6 +290,9 @@ impl rusqlite::types::FromSql for OutputKind {
     }
 }
 
+/// The tempo for effects that follow the beat if the app does not know the one of the song.
+pub(crate) const DEFAULT_BPM: f64 = 120.0;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Song {
     pub id: String,
@@ -333,6 +336,22 @@ pub struct Song {
     pub cover_path: Option<String>,
 }
 
+/// `Song::facts` for a song that is not loaded.
+pub(crate) fn song_facts<'a>(
+    result_meta: Option<&'a Value>,
+    params: &'a Value,
+) -> impl Iterator<Item = &'a Value> {
+    result_meta.into_iter().chain([params, &params["flash"]])
+}
+
+/// The first usable tempo among facts about a song.
+pub(crate) fn known_bpm<'a>(facts: impl Iterator<Item = &'a Value>) -> Option<f64> {
+    const FASTEST: f64 = 300.0;
+    facts
+        .filter_map(|facts| facts["bpm"].as_f64())
+        .find(|bpm| (1.0..=FASTEST).contains(bpm))
+}
+
 fn is_zero(value: &u32) -> bool {
     *value == 0
 }
@@ -349,22 +368,17 @@ impl Song {
 
     /// Where facts about the song are kept: first the finished take, then what was asked for.
     pub fn facts(&self) -> impl Iterator<Item = &Value> {
-        self.result_meta
-            .iter()
-            .chain([&self.params, &self.params["flash"]])
+        song_facts(self.result_meta.as_ref(), &self.params)
     }
 
     /// Quarter notes per minute, if the app knows them.
     pub fn bpm(&self) -> Option<f64> {
-        const FASTEST: f64 = 300.0;
-        self.facts()
-            .filter_map(|facts| facts["bpm"].as_f64())
-            .find(|bpm| (1.0..=FASTEST).contains(bpm))
+        known_bpm(self.facts())
     }
 
     /// The tempo for effects that follow the beat, 120 if the app does not know it.
     pub fn tempo(&self) -> f64 {
-        self.bpm().unwrap_or(120.0)
+        self.bpm().unwrap_or(DEFAULT_BPM)
     }
 
     /// The version people hear and export. Everything that builds on a song uses the original.
