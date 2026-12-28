@@ -36,7 +36,9 @@ Klicke in der Songzeile auf **HQ** und wähle eine Stufe. Zur Wahl steht hier au
 
 HQ rechnet den Klang immer am Stück statt in Abschnitten. Dadurch gibt es keine Übergänge, und der Klang kann sich auch im Detail und in der Stereobreite ändern. Sehr lange Songs brauchen so mehr Speicher: Bei 10 Minuten waren es im Test auf einem Mac rund 2,5 GiB zusätzlich. Reicht der Speicher nicht, siehst du eine Meldung, und dein Song bleibt, wie er ist.
 
-Ist die Engine des Songs veraltet, steht im Menü **HQ** ein Hinweis darauf. **Engines** führt dann direkt zur Aktualisierung. Hochrechnen geht trotzdem.
+Ist die Engine des Songs veraltet, steht im Menü **HQ** ein Hinweis darauf. **Engines** führt dann direkt zur Aktualisierung. Mit der offiziellen Engine geht Hochrechnen trotzdem, **Native MLX** braucht dafür ab Version 0.6.0 das aktuelle Enginepaket.
+
+Die App prüft, ob beim Hochrechnen dieselbe Musik entsteht. Weicht sie ab, bleibt dein Song, wie er ist. Bei Songs aus 0.5.2 oder älter braucht sie dafür die Zwischenergebnisse. Hast du sie gelöscht, lässt sich ein solcher Song nicht mehr hochrechnen.
 
 Mit der offiziellen Engine bleibt die Prozentzahl während der Klangberechnung stehen, auch wenn alles läuft. Dass die App noch rechnet, siehst du an der laufenden Uhr. Nach **Abbrechen** kann es gut 10 Sekunden dauern, bis die Engine frei ist.
 

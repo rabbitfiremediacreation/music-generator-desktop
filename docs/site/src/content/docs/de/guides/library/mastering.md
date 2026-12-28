@@ -35,7 +35,7 @@ Du hörst Änderungen, während der Song läuft, ohne ihn vorher zu mastern. **L
 
 Die Anzeige **Master** zeigt rechts und links den Pegel, dazu die Lautheit im Moment (**LUFS-M**) und seit der letzten Änderung am Klang (**LUFS-I**).
 
-**Live ist eine Annäherung.** Tiefbass-Kontrolle und Spektralfilter rechnet die App dabei vereinfacht, und die endgültige Lautheit steht erst nach dem Mastern fest. Für einen genaueren Vergleich schalte **Live** aus und klicke auf **Ausschnitt vorhören**. Die App berechnet die Stelle dann mit denselben Schritten wie den Master, und beide Fassungen klingen gleich laut. Nur Lautheitsziel und Limiter kommen erst im Master dazu.
+**Live ist eine Annäherung.** Tiefbass-Kontrolle und Spektralfilter rechnet die App dabei vereinfacht, dynamischen EQ und Exciter genauso wie im Master, und die endgültige Lautheit steht erst nach dem Mastern fest. Für einen genaueren Vergleich schalte **Live** aus und klicke auf **Ausschnitt vorhören**. Die App berechnet die Stelle dann mit denselben Schritten wie den Master, und beide Fassungen klingen gleich laut. Nur Lautheitsziel und Limiter kommen erst im Master dazu.
 
 Mit getrennten Spuren hörst du bis zur ersten Trennung die Stereosumme. Das Vorhören selbst trennt nichts.
 
@@ -80,7 +80,9 @@ Gefällt dir die Klangbalance bestimmter Songs, berechnest du daraus eine eigene
 
 Die neue Kurve steht dann bei der **Stilrichtung** und ist gleich ausgewählt. Mehrere Songs zählen gleich viel, egal wie laut oder lang sie sind. Stilstärke und Grenzen gelten wie bei jeder Stilrichtung: Dein Song nähert sich der Kurve an, wird aber nicht verbogen.
 
-Gespeichert wird nur die Kurve auf deinem Gerät, nicht die Songs und nicht, woher sie stammen. Im selben Fenster kannst du Kurven umbenennen und löschen. Fertige und wartende Master behalten ihre Kurve auch danach. Für einen neuen Master mit einer gelöschten Kurve wählst du eine andere.
+Ab Version 0.6.0 merkt sich eine neue Kurve auch, wie breit ihre Songs klingen. Sie trägt dann den Zusatz **mit Breite**, und der Master zielt auf diese Breite statt auf die des Presets. Die App verbreitert dabei nur: Ist dein Song schon breiter, bleibt er so. Ältere Kurven behalten die Breite des Presets. Berechne sie neu, wenn du die Breite nutzen möchtest.
+
+Gespeichert werden nur Kurve und Breite auf deinem Gerät, nicht die Songs und nicht, woher sie stammen. Im selben Fenster kannst du Kurven umbenennen und löschen. Fertige und wartende Master behalten ihre Kurve auch danach. Für einen neuen Master mit einer gelöschten Kurve wählst du eine andere.
 
 Möglich sind WAV, MP3, FLAC, M4A und Ogg Vorbis bis 250 MB und 30 Minuten. FLAC, M4A und Ogg gehen bis etwa 11 Minuten.
 
@@ -102,7 +104,9 @@ Den Unterschied hörst du am besten mit Kopfhörern oder großen Lautsprechern. 
 - **Stereosumme** bearbeitet den Song als Ganzes. Das geht schneller und braucht kein weiteres Modell.
 - **Getrennte Spuren** zerlegt den Song vorher und bearbeitet Gesang, Schlagzeug, Bass und übrige Begleitung einzeln. Der erste Durchlauf dauert länger. Für weitere Versuche am selben Song verwendet die App die Spuren wieder.
 
-Für getrennte Spuren brauchst du das Trennmodell **HTDemucs** mit vier Spuren. Ist es installiert, sind getrennte Spuren beim ersten Mal vorausgewählt. Fehlt es, führt **Trennmodelle verwalten** direkt zur Installation. Wie du es einrichtest, steht unter [Song in Spuren trennen](../../stems/separate/#einmal-einrichten).
+Für getrennte Spuren brauchst du das Trennmodell **HTDemucs** mit vier Spuren. Ist es installiert, sind getrennte Spuren beim ersten Mal vorausgewählt. Fehlt es, führt **Trennmodelle verwalten** direkt zur Installation. Auf einem Mac mit Apple-Chip genügt dafür ab Version 0.6.0 die Engine **audio.cpp**, ohne PyTorch. Wie du es einrichtest, steht unter [Song in Spuren trennen](../../stems/separate/#einmal-einrichten).
+
+Hast du die Aufnahme schon mit HTDemucs in vier Spuren getrennt, verwendet die App diese Spuren. Eine Trenn-Engine muss dafür nicht mehr installiert sein.
 
 Scheitert die Trennung, mastert die App den Song in Stereo und weist im Ergebnis darauf hin.
 
@@ -129,6 +133,24 @@ Die Regler sind bewusst begrenzt. In jeder getrennten Spur klingt ein wenig von 
 Der Filter senkt dröhnende Töne, schmale Resonanzen und scharfe Höhen nur dort ab, wo sie hervorstechen. Zur Wahl stehen **Aus**, **Sanft** und **Stark**. Kick und Tiefbass fasst er nicht gezielt an.
 
 Mit getrennten Spuren dämpft **Stark** außerdem scharfe S- und Zischlaute im Gesang. Eine Stimme ohne solche Zischlaute bleibt dabei praktisch unverändert.
+
+## Exciter
+
+Klingt ein Song dumpf, gibt ihm der **Exciter** neue Obertöne. Ein EQ kann nur Höhen anheben, die schon da sind. Der Exciter erzeugt sie aus dem Bereich von 2,5 bis 8 kHz.
+
+Bei 0 % ist er aus, das ist die Voreinstellung. Bei 50 % werden die Höhen von 9 bis 16 kHz etwa 4 dB lauter, bei 100 % etwa 8 dB. Zu viel klingt scharf oder metallisch. Er passt nicht zu jedem Song, deshalb schlägt die App ihn nicht vor. Beginne mit wenig und vergleiche mit dem Original.
+
+## Dynamischer EQ
+
+Der **dynamische EQ** senkt einen Bereich nur, solange er zu laut wird, etwa scharfen Gesang an lauten Stellen. Er hebt nie an und ist aus, solange kein Band gesetzt ist. Du findest ihn unter **Erweitert**.
+
+1. Wähle mit getrennten Spuren unter **Wirkt auf** den ganzen Song oder eine Spur. Mit der Stereosumme gilt er immer für den ganzen Song.
+2. Klicke auf **Band hinzufügen**. Je Auswahl sind bis zu drei Bänder möglich.
+3. Stelle die Frequenz und die **Güte (Breite)** ein. Ein niedriger Wert erfasst einen breiten Bereich, ein hoher einen schmalen.
+4. Senke die **Schwelle zur Lautheit**, bis das Band an den störenden Stellen eingreift.
+5. Begrenze mit **Höchste Absenkung**, wie viel es wegnimmt, höchstens 6 dB.
+
+Vorschläge macht die App dafür nicht. Höre live mit, während du einstellst.
 
 ## Maximizer
 
@@ -174,7 +196,7 @@ Ein Song hat je Qualitätsstufe nur einen Master. Brauchst du beide Fassungen, [
 
 Auf Macs mit Apple-Chip und unter Windows x64 kannst du einen eigenen VST3-Effekt in den Master einbauen. **Das ist experimentell:** Geprüft ist es bisher nur mit Beispiel-Plug-ins, noch mit keinem gekauften, und unter Windows nur in automatischen Tests.
 
-1. Schalte unter **Einstellungen → Labs** die **VST3-Effekte im Mastering** ein und speichere.
+1. Schalte unter **Einstellungen → Labs** die **VST3-Effekte in Mastering und Mixer** ein und speichere.
 2. Klicke im Fenster **Mastern** beim **VST3-Effekt** auf **Nach Effekten suchen**. Die App durchsucht die üblichen Plug-in-Ordner und lädt dabei jedes VST3-Plug-in kurz.
 3. Wähle einen Effekt und klicke auf **Fenster öffnen**.
 4. Spiel den Song oder den Ausschnitt ab und stell den Effekt ein. Du hörst ihn live.
@@ -184,7 +206,7 @@ Hat der Song schon einen Effekt aus einem früheren Master, lädt die App ihn er
 
 Der Effekt arbeitet nach der Klangformung und vor Lautheit und Limiter. Der Master ist damit immer stereo, und Nachklang über das Songende hinaus fällt weg. Fehlt das Plug-in später oder stürzt es ab, bricht das Mastering mit einer Meldung ab und der alte Master bleibt.
 
-Möglich ist ein Effekt pro Master, mit Stereo-Eingang und Stereo-Ausgang. Instrumente gehen nicht. Was die App nicht laden konnte, steht unter **Nicht nutzbare Plug-ins**. Mit **Erneut prüfen** versucht sie es noch einmal, etwa wenn das Plug-in auf eine Lizenz wartet.
+Einzelnen Spuren gibst du einen Effekt [im Mixer](../../stems/mixer/#eigener-vst3-effekt-je-spur-labs). Möglich ist ein Effekt pro Master, mit Stereo-Eingang und Stereo-Ausgang. Instrumente gehen nicht. Was die App nicht laden konnte, steht unter **Nicht nutzbare Plug-ins**. Mit **Erneut prüfen** versucht sie es noch einmal, etwa wenn das Plug-in auf eine Lizenz wartet.
 
 :::caution
 Plug-ins sind fremder Code und laufen ohne Sandbox in einem eigenen Prozess. Nutze nur Plug-ins, denen du vertraust.
@@ -225,7 +247,7 @@ Er arbeitet hinter dem Masterfader, gilt für Wiedergabe und Mixexport und wird 
 
 Auch ein KI-Assistent kann deine Songs [per MCP](../../settings/mcp/) mastern, mit denselben Einstellungen wie im Fenster. Er kann außerdem zwischen Original und Master wechseln. Bevor er einen Master entfernt, ist eine Bestätigung nötig. Einen VST3-Effekt kannst nur du in der App wählen, ein Master per MCP entsteht immer ohne.
 
-Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso Stilstärke und Tiefbass-Kontrolle. Sag dazu, wenn der Song für TikTok ist, dann kann er die **TikTok-Optimierung** nutzen. Auch Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Liegen schon getrennte Spuren vor, kann er mit den Vorschlägen der App beginnen und nur ändern, was du möchtest. Eigene Kurven berechnet er aus Songs deiner Bibliothek, benennt sie um und löscht sie, wenn du zustimmst. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.2/docs/mcp.md#song-hochrechnen-und-mastern).
+Nenne ihm am besten Preset und Grundlage, zum Beispiel: *Mastere den Song mit getrennten Spuren und dem Preset Warm.* Die Stilrichtung erkennt die App auch hier selbst, du kannst sie aber nennen, ebenso Stilstärke und Tiefbass-Kontrolle. Sag dazu, wenn der Song für TikTok ist, dann kann er die **TikTok-Optimierung** nutzen. Auch Exciter, dynamischen EQ, Kompressor und EQ einzelner Spuren und Anschlag und Ausklang des Schlagzeugs kann er einstellen, mit denselben Grenzen wie im Fenster. Liegen schon getrennte Spuren vor, kann er mit den Vorschlägen der App beginnen und nur ändern, was du möchtest. Eigene Kurven berechnet er aus Songs deiner Bibliothek, benennt sie um und löscht sie, wenn du zustimmst. Soll ein Flash-Song auch eine höhere Qualität bekommen, lass ihn zuerst hochrechnen und danach mastern. [Ablauf und Werkzeuge stehen in der technischen Anleitung](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.2/docs/mcp.md#song-hochrechnen-und-mastern).
 
 ## Neu mastern oder entfernen
 

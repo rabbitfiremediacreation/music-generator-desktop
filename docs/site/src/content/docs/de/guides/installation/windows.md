@@ -27,4 +27,4 @@ Beim ersten Start öffnet sich die [Ersteinrichtung](../first-setup/).
 
 ## Grafikkarte
 
-Mit einem aktuellen Grafiktreiber nutzt die App deine Grafikkarte über Vulkan. Mit einer unterstützten NVIDIA-Karte ist auch CUDA möglich. Fehlt dafür die CUDA-Laufzeit, lädt **Easy** sie ab Version 0.5.1 beim Herunterladen eines ACE-Step-Modells gleich mit (rund 384 MiB, direkt von NVIDIA). Diesen Schritt kannst du überspringen. Ist dein Modell schon installiert, bietet **Easy** dir den Download nachträglich an. Welches Backend läuft, steht oben rechts neben **Rechenbackend**.
+Mit einem aktuellen Grafiktreiber nutzt die App deine Grafikkarte über Vulkan. Mit einer unterstützten NVIDIA-Karte ist auch CUDA möglich. Findet die App eine NVIDIA-Karte, aber keinen Treiber, weist sie dich bei der Einrichtung darauf hin. Fehlt die CUDA-Laufzeit, lädt **Easy** sie ab Version 0.5.1 beim Herunterladen eines ACE-Step-Modells gleich mit (rund 384 MiB, direkt von NVIDIA). Diesen Schritt kannst du überspringen. Ist dein Modell schon installiert, bietet **Easy** dir den Download nachträglich an. Welches Backend läuft, steht oben rechts neben **Rechenbackend**.

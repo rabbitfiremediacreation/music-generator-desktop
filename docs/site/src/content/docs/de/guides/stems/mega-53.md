@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-Ab Version 0.4.0 trennt **MVSep Mega 53** Aufnahmen in bis zu 53 Spuren, von Kick und Snare bis Saxofon und Leadgesang. Du findest das Modell unter **Einstellungen → Modelle → Trennmodelle → Modell hinzufügen** (rund 1,4 GB).
+Ab Version 0.4.0 trennt **MVSep Mega 53** Aufnahmen in bis zu 53 Spuren, von Kick und Snare bis Saxofon und Leadgesang. Du findest das Modell unter **Einstellungen → Modelle → Trennmodelle → Modell hinzufügen** (rund 1,4 GB). Es braucht die **Laufzeit für Quelltrennung** mit PyTorch, auch [auf dem Mac](../separate/#wann-der-mac-pytorch-braucht).
 
 ## Spuren auswählen
 

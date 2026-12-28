@@ -18,6 +18,8 @@ You don't need any of this to get started. When you want more control, **Length*
 
 The app remembers length, BPM, iterations, variance and versions for the next launch. The note icon **New Song…** in the title bar brings back the defaults. It also clears the title, prompt, style and lyrics.
 
+More controls for experienced users are under **Advanced → Synthesis**, such as **Shift**, **DCW**, **Latent Shift** and **Latent Rescale**. From version 0.6.0, the info button next to each one explains what it does and which value is the default.
+
 ## Repeat a result
 
 If **Seed** is empty, every attempt sounds different. A fixed seed with the same input gets you very close to an earlier result. The model and app version must be the same too. It is not always fully identical.

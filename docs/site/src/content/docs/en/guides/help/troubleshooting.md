@@ -61,8 +61,8 @@ Then restart the app. Hold the button for at least five seconds.
 
 ## Stems cannot be separated
 
-- On Windows and Linux, **Python 3.12** must be installed. Restart the app after installing it.
-- The **Demucs runtime** must be installed under **Settings → Models → Engines**.
+- **Windows and Linux:** **Python 3.12** must be installed. Restart the app after installing it. The **Stem separation runtime** must also be installed under **Settings → Models → Engines**.
+- **Mac:** **audio.cpp** must be installed and up to date under **Settings → Models → Engines**. For your own settings and MVSep Mega 53, you need the [runtime with PyTorch](../../stems/separate/#when-the-mac-needs-pytorch).
 
 ## The phone cannot find the computer
 
@@ -76,6 +76,8 @@ Then restart the app. Hold the button for at least five seconds.
 Connect the drive and restart the app. On a Mac, select the folder again under **Settings → Library & export** if needed.
 
 ## Find logs and get help
+
+The easiest way is **Save logs** under **Settings → Report a problem**, see [Report a problem](../report-problem/#save-the-logs). You get all logs as a ZIP file.
 
 The [data folder](../../installation/update/#back-up-your-data) contains a `logs` folder:
 

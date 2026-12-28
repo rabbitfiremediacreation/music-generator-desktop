@@ -35,6 +35,29 @@ Ziehe Regler nach oben oder unten. Mit <kbd>Shift</kbd> geht es feiner, ein Dopp
 
 Mit **MONO** am Master prüfst du, ob der Mix auch auf einem einzelnen Lautsprecher funktioniert.
 
+## Eigener VST3-Effekt je Spur (Labs)
+
+Ab Version 0.6.0 kann jede Spur einen eigenen VST3-Effekt haben, auf Macs mit Apple-Chip und unter Windows x64. **Das ist experimentell:** Geprüft ist es bisher nur mit Beispiel-Plug-ins, noch mit keinem gekauften und noch nicht an einem echten Windows-Rechner.
+
+1. Schalte unter **Einstellungen → Labs** die **VST3-Effekte in Mastering und Mixer** ein und speichere.
+2. Klicke oben im Kanal der Spur auf **VST3**.
+3. Klicke beim ersten Mal auf **Nach Effekten suchen** und wähle einen Effekt.
+4. Klicke auf **Fenster öffnen**. Die lautesten 20 Sekunden der Spur laufen in Schleife, und du stellst den Effekt ein.
+5. Schließe das Fenster. Die App rechnet jetzt die ganze Spur durch. Bis sie fertig ist, spielt der Mixer die bisherige.
+
+Der Effekt sitzt vor allen Reglern des Kanals. Fader, EQ und Kompressor kannst du also weiter ändern, ohne dass die App neu rechnet. Nachklang über das Ende der Spur hinaus fällt weg.
+
+- **Entfernen:** Wähle **Kein Effekt** und klicke auf **Effekt entfernen**. Die Spur klingt dann wieder wie vorher.
+- **Reparieren:** Eine [Reparatur](../repair/) arbeitet auf der Spur vor dem Effekt. Danach rechnet die App ihn mit denselben Einstellungen neu.
+- **Plug-in fehlt oder Labs ist aus:** Die Spur klingt weiter wie berechnet, auch im Export. Ändern kannst du den Effekt dann nicht, entfernen schon.
+- **Ein anderer Auftrag läuft:** Berechnen kannst du die Spur erst, wenn er fertig ist.
+
+:::caution
+Plug-ins sind fremder Code und laufen ohne Sandbox in einem eigenen Prozess. Nutze nur Plug-ins, denen du vertraust.
+:::
+
+Einen Effekt für den ganzen Song wählst du [beim Mastern](../../library/mastering/#eigener-vst3-effekt-labs).
+
 ## Mischung speichern
 
 Unter **Mix speichern** sicherst du deinen Stand. **Als neue Fassung speichern** legt eine zweite Version an, sodass du vergleichen kannst. **Rückgängig** und **Wiederholen** stehen ebenfalls oben.

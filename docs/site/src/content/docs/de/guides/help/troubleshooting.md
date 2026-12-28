@@ -61,8 +61,8 @@ Starte die App danach neu. Halte den Knopf mindestens fünf Sekunden gedrückt.
 
 ## Spuren lassen sich nicht trennen
 
-- Unter Windows und Linux muss **Python 3.12** installiert sein. Starte die App nach der Installation neu.
-- Unter **Einstellungen → Modelle → Engines** muss die **Demucs-Laufzeit** installiert sein.
+- **Windows und Linux:** **Python 3.12** muss installiert sein. Starte die App nach der Installation neu. Unter **Einstellungen → Modelle → Engines** muss außerdem die **Laufzeit für Quelltrennung** installiert sein.
+- **Mac:** Unter **Einstellungen → Modelle → Engines** muss **audio.cpp** installiert und aktuell sein. Für eigene Einstellungen und MVSep Mega 53 brauchst du die [Laufzeit mit PyTorch](../../stems/separate/#wann-der-mac-pytorch-braucht).
 
 ## Das Handy findet den Rechner nicht
 
@@ -76,6 +76,8 @@ Starte die App danach neu. Halte den Knopf mindestens fünf Sekunden gedrückt.
 Schließe das Laufwerk an und starte die App neu. Auf dem Mac wählst du den Ordner bei Bedarf unter **Einstellungen → Bibliothek & Export** noch einmal aus.
 
 ## Protokolle finden und Hilfe bekommen
+
+Am einfachsten geht es mit **Protokolle speichern** unter **Einstellungen → Problem melden**, siehe [Problem melden](../report-problem/#protokolle-speichern). Du bekommst alle Protokolle als ZIP-Datei.
 
 Im [Datenordner](../../installation/update/#daten-sichern) liegt der Ordner `logs`:
 

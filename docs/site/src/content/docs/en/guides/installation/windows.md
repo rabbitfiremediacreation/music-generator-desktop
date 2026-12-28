@@ -27,4 +27,4 @@ The [first setup](../first-setup/) opens on the first launch.
 
 ## Graphics card
 
-With a current graphics driver, the app uses your graphics card through Vulkan. Supported NVIDIA cards can also use CUDA. If the CUDA runtime is missing, from version 0.5.1 **Easy** downloads it together with an ACE-Step model (about 384 MiB, directly from NVIDIA). You can skip this step. If your model is already installed, **Easy** offers the download afterwards. The active backend appears at the top right next to **Compute**.
+With a current graphics driver, the app uses your graphics card through Vulkan. Supported NVIDIA cards can also use CUDA. If the app finds an NVIDIA card but no driver, it tells you so during setup. If the CUDA runtime is missing, from version 0.5.1 **Easy** downloads it together with an ACE-Step model (about 384 MiB, directly from NVIDIA). You can skip this step. If your model is already installed, **Easy** offers the download afterwards. The active backend appears at the top right next to **Compute**.
