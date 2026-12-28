@@ -28,6 +28,8 @@ export class MasterBus {
     this.cutoff.forEach(filter => filter.configure(equalizer("lowpass", 16000, 0, rate), true));
   }
 
+  get delay() { return this.bus.delay; }
+
   configure(settings: LiveSettings, instant: boolean) {
     this.bus.configure(settings, instant);
     this.strips.forEach(strip => strip.configure(settings, instant));

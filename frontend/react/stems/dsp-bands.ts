@@ -92,7 +92,7 @@ class Split {
 }
 
 /** Mean of the last frames. */
-class Average {
+export class Average {
   private readonly oldest = new Float64Array(2);
   private readonly frames: StereoDelay;
   private left = 0;

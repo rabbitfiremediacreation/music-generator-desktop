@@ -118,7 +118,7 @@ pub(super) struct Passage {
 const WARM_UP: u64 = 4;
 /// Release times after which a compressor has forgotten what came before, down to e^-16.
 const SETTLE: f64 = 16.0;
-/// Seconds after a passage that the tracks keep for the filters that look ahead and for the
+/// Seconds after a passage that song and tracks keep for the stages that look ahead and for the
 /// conversion to the rate of the song.
 const LOOK_AHEAD: u64 = 1;
 
@@ -164,13 +164,13 @@ pub(super) fn before_effect(
 #[cfg(test)]
 pub(super) fn passage_at(
     source: &Path,
-    tracks: &Path,
+    tracks: Option<&Path>,
     folder: &Path,
     options: Options,
     start: u64,
     work: &Work,
 ) -> Result<Passage> {
-    shape(source, Some(tracks), folder, options, start, work)?.passage(folder, work)
+    shape(source, tracks, folder, options, start, work)?.passage(folder, work)
 }
 
 /// A part of the song before and after its treatment, with what comes before the passage.
@@ -185,7 +185,7 @@ struct Shaped {
 }
 
 /// Treat the passage from the whole second `start`. The stages begin `warm_up` seconds earlier and
-/// the tracks end `LOOK_AHEAD` seconds later, which the passage leaves out again. Without tracks
+/// hear `LOOK_AHEAD` seconds more, which the passage leaves out again. Without tracks
 /// the spectral filter hears the song itself, which then begins with one of its frames, as in
 /// `cut_tracks`. So the passage matches the master sample by sample, apart from loudness and limiter.
 fn shape(
@@ -203,7 +203,7 @@ fn shape(
     };
     let rate = Source::open(source)?.rate;
     let from = start.saturating_sub(warm_up(&decisions));
-    let seconds = from..start + excerpt::SECONDS;
+    let seconds = from..start + excerpt::SECONDS + LOOK_AHEAD;
     let mut part = frames(rate, &seconds);
     let begin = part.start + (start - from) * u64::from(rate);
     if tracks.is_none() {
@@ -214,7 +214,7 @@ fn shape(
     let mixed = match tracks {
         Some(tracks) => {
             let cut = folder.join("passage");
-            let cut_out = cut_tracks(tracks, &cut, &(from..seconds.end + LOOK_AHEAD), work)?;
+            let cut_out = cut_tracks(tracks, &cut, &seconds, work)?;
             tracks::apply(&song, &cut, folder, &decisions, options, cut_out, work)?
         }
         None => song.clone(),
@@ -233,7 +233,7 @@ fn shape(
         treated,
         rate,
         start: part.start,
-        heard: begin - part.start..u64::MAX,
+        heard: begin - part.start..begin - part.start + excerpt::SECONDS * u64::from(rate),
     })
 }
 

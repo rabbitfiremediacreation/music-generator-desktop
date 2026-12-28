@@ -192,6 +192,7 @@ const WITH_TRACKS: Options = Options {
     style_amount: crate::mastering::Amount(50),
     low_end: crate::mastering::Amount(50),
     dynamic_eq: crate::mastering::DynamicEq::OFF,
+    exciter: None,
     spectral: crate::mastering::Spectral::Off,
     maximizer: crate::mastering::Maximizer::Off,
     loudness: crate::mastering::LoudnessTarget::Preset,

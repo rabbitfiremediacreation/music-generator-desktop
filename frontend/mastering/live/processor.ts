@@ -1,3 +1,4 @@
+import { StereoDelay } from "../../react/stems/dsp-delay";
 import { DspMaximizer } from "../../react/stems/dsp-maximizer";
 import { Smoothed } from "../../react/stems/dsp-smoothed";
 import { amplitude } from "../../react/stems/dsp-strip";
@@ -7,12 +8,13 @@ import { LoudnessMatch } from "./loudness-match";
 import { BusMeter } from "./meter";
 import type { LiveMeters, LiveSettings } from "./types";
 
-/** Both versions share one clock, including the latency of the insert and the limiter. */
+/** Both versions share one clock, including the latency of the bus, the insert and the limiter. */
 export class MasterProcessor {
   private readonly bus: MasterBus;
   private readonly meter: BusMeter;
   private readonly match: LoudnessMatch;
   private readonly limiter: DspMaximizer;
+  private readonly past: StereoDelay;
   private readonly wet = new Smoothed(1);
   private readonly trim = new Smoothed(1);
   private readonly fade: number;
@@ -27,6 +29,7 @@ export class MasterProcessor {
 
   constructor(private rate: number, private send?: (block: InsertMessage) => void) {
     this.bus = new MasterBus(rate);
+    this.past = new StereoDelay(this.bus.delay);
     this.meter = new BusMeter(rate);
     this.match = new LoudnessMatch(rate);
     this.limiter = new DspMaximizer(rate, true);
@@ -34,7 +37,7 @@ export class MasterProcessor {
     this.interval = Math.round(rate / 25);
   }
 
-  get delay() { return this.limiter.delay; }
+  get delay() { return this.bus.delay + this.limiter.delay; }
 
   configure(settings: LiveSettings) {
     const { options, plan, original } = settings;
@@ -71,12 +74,14 @@ export class MasterProcessor {
       original[0] = mix[0] = rawL?.[i] ?? 0;
       original[1] = mix[1] = rawR?.[i] ?? 0;
       this.bus.process(mix, inputs, i);
+      this.past.process(original);
       if (this.insert) {
-        if (frame + i < at) {
+        const now = frame + i - this.bus.delay;
+        if (now < at) {
           left[i] = right[i] = 0;
           continue;
         }
-        const time = offset + frame + i - at;
+        const time = offset + now - at;
         this.insert.process(mix, original, loopEnd > loopStart && time >= loopEnd
           ? loopStart + (time - loopStart) % (loopEnd - loopStart) : time);
       }
