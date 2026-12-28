@@ -71,7 +71,7 @@ The two landing pages use `template: splash`; `PageFrame.astro` renders the cust
 
 The Observer greets visitors on the German and English home pages. The components in `src/components/observer/` connect the current section and audio player to the shared scene in `../../frontend/observer/`. The artwork lives in `../../assets/observer/`. Its `site/` subdirectory holds the concept book, web posters, fonts, theme illustrations and moth. The footer links to `observer-licenses.txt`, assembled from the original license files when Astro builds the site. See [the artwork license](../../licenses/Observer.txt) before distributing these files.
 
-The renderer loads after the page is ready. Reduced motion, unsupported WebGL 2 and devices with limited resources keep the poster. Run `npx vitest run --root . docs/site/src/components/observer` from the repository root to test chapter transitions.
+The renderer loads after the page is ready. Reduced motion, unsupported WebGL 2 and devices with limited resources keep the poster. The documentation check runs the chapter transition tests with Vitest after Astro checks the site.
 
 Create, Remix and Mix use short silent clips that play while they are on screen. Each clip has a pause button, and reduced motion keeps it on its poster until someone presses play. Without JavaScript, the native video controls remain. The theme picker works with CSS only.
 
