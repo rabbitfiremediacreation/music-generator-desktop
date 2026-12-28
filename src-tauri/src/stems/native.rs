@@ -9,6 +9,7 @@ use super::{
 use crate::{
     error::{message, Result},
     state::AppState,
+    types::StemEngine,
 };
 use serde_json::Value;
 use std::{
@@ -32,11 +33,24 @@ pub(super) fn launcher(state: &AppState) -> PathBuf {
     crate::engine_packages::resources_for(&state.resources, &state.db.root, &entry).join(entry)
 }
 
-pub(super) fn available(state: &AppState) -> bool {
-    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        return false;
+pub(super) const BACKEND: &str = if cfg!(target_os = "macos") {
+    "metal"
+} else {
+    "cpu"
+};
+
+/// Only Apple Silicon has a persistent choice between engines. On x64 the
+/// native CPU path is slower than PyTorch, even without CUDA.
+pub(super) fn preference(saved: StemEngine) -> StemEngine {
+    if BACKEND == "metal" {
+        saved
+    } else {
+        StemEngine::Pytorch
     }
-    provides(state, &["htdemucs", "htdemucs_6stems"])
+}
+
+pub(super) fn available(state: &AppState) -> bool {
+    engine::supported() && provides(state, &["htdemucs", "htdemucs_6stems"])
 }
 
 /// Whether the installed audio.cpp package was built with these model families.
@@ -76,7 +90,7 @@ impl Separation<'_> {
         let launcher = launcher(state);
         let model_spec = spec(&launcher, model.family);
         let input = work.join("input.wav");
-        let args = [
+        let mut args = vec![
             OsString::from("--task"),
             "sep".into(),
             "--family".into(),
@@ -86,13 +100,16 @@ impl Separation<'_> {
             "--model-spec-override".into(),
             model_spec.into_os_string(),
             "--backend".into(),
-            "metal".into(),
+            BACKEND.into(),
             "--audio".into(),
             input.into_os_string(),
             "--out-dir".into(),
             work.as_os_str().into(),
-            "--log".into(),
         ];
+        // Verbose model traces include absolute paths. The CPU launcher logs its backend directly.
+        if BACKEND == "metal" {
+            args.push("--log".into());
+        }
         engine::execute_native(
             state,
             &launcher,
@@ -106,7 +123,7 @@ impl Separation<'_> {
                     phase(stage);
                 }
             },
-            "stem_engine_failed",
+            engine::NativeTask::Separation,
         )
         .await
     }

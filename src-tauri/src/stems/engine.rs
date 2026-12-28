@@ -290,6 +290,11 @@ pub async fn execute(
         .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
 }
 
+pub(super) enum NativeTask {
+    Separation,
+    Voice,
+}
+
 pub(super) async fn execute_native(
     state: &AppState,
     launcher: &Path,
@@ -297,23 +302,41 @@ pub(super) async fn execute_native(
     cancel: &CancellationToken,
     timeout: Duration,
     event: impl Fn(Value),
-    error: &'static str,
+    task: NativeTask,
 ) -> Result<()> {
+    let error = match task {
+        NativeTask::Separation => "stem_engine_failed",
+        NativeTask::Voice => "stem_voice_failed",
+    };
+    let mut log = open_log(&state.db.root)?;
+    if matches!(task, NativeTask::Separation) {
+        use std::io::Write;
+        writeln!(
+            log,
+            "audio.cpp separation: backend={}",
+            super::native::BACKEND
+        )?;
+    }
     #[cfg(target_os = "macos")]
     let mut child = crate::engine::process::plugin_command(launcher)?;
     #[cfg(not(target_os = "macos"))]
     let mut child = command(launcher, &[]);
     #[cfg(not(target_os = "macos"))]
-    child.envs(
-        crate::hardware::vulkan_environment()
-            .iter()
-            .map(|(name, value)| (name, value)),
-    );
+    if matches!(task, NativeTask::Separation) {
+        // GGML discovers devices even when the session explicitly requests CPU.
+        child.env("GGML_VK_VISIBLE_DEVICES", "");
+    } else {
+        child.envs(
+            crate::hardware::vulkan_environment()
+                .iter()
+                .map(|(name, value)| (name, value)),
+        );
+    }
     child
         .args(args)
         .kill_on_drop(true)
         .stdout(Stdio::piped())
-        .stderr(open_log(&state.db.root)?);
+        .stderr(log);
     run(child, cancel, timeout, event)
         .await
         .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
@@ -427,4 +450,46 @@ pub(super) fn test_runtime(root: &Path, prepared: &Path) -> Result<()> {
     write_scripts(&dir)?;
     std::fs::write(dir.join("ready"), b"demucs 4.0.1")?;
     Ok(())
+}
+
+#[cfg(all(test, target_arch = "x86_64", any(windows, target_os = "linux")))]
+#[test]
+fn x64_keeps_installed_pytorch_and_cuda_as_the_default() {
+    use crate::{stems::model, types::StemEngine};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let app = super::tests::native_fixture(root);
+    let mut settings = app.db.settings().unwrap();
+    settings.stem_engine = StemEngine::AudioCpp;
+    app.db.save_settings(&settings).unwrap();
+    for (dir, device) in [(directory(root), "cpu"), (cuda_directory(root), "cuda")] {
+        let lib = dir.join(if cfg!(windows) {
+            "Lib/site-packages"
+        } else {
+            "lib/python3.12/site-packages"
+        });
+        for path in [
+            "torch/__init__.py",
+            "demucs/__init__.py",
+            "safetensors/__init__.py",
+            "soundfile.py",
+            "yaml/__init__.py",
+        ]
+        .map(|file| lib.join(file))
+        .into_iter()
+        .chain([python(&dir), dir.join("ready")])
+        {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, []).unwrap();
+        }
+        write_scripts(&dir).unwrap();
+        let catalog = model::catalog(&app).unwrap();
+        assert!(catalog.native_available && catalog.pytorch_available);
+        assert_eq!(catalog.preferred_engine, StemEngine::Pytorch);
+        assert_eq!(catalog.accelerator, device);
+        assert_eq!(catalog.cuda_installed, device == "cuda");
+        let child = execution_command(&app, "separate", &[]).unwrap();
+        assert_eq!(child.as_std().get_program(), python(&dir));
+        assert_eq!(app.db.settings().unwrap().stem_engine, StemEngine::AudioCpp);
+    }
 }

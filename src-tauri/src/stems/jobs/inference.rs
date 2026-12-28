@@ -105,7 +105,7 @@ mod routing {
     use serde_json::json;
 
     #[test]
-    fn only_a_standard_request_can_use_metal_without_pytorch() {
+    fn only_a_standard_request_can_use_audio_cpp_without_pytorch() {
         let request = json!({
             "source_id":"take","pin":crate::stems::model::get("htdemucs").unwrap().pin(),
             "name":"Test","start":0,"quality":"standard","overlap":0.25,"outputs":["vocals"]

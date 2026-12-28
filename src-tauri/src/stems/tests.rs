@@ -1,6 +1,6 @@
-use super::jobs;
 #[cfg(unix)]
-use super::{engine, export, layer, mix, model, source};
+use super::{engine, export, layer, mix, source};
+use super::{jobs, model};
 #[cfg(unix)]
 use crate::{audio_export::AudioFormat, media_folder::MediaFolder, runtime::OperationKind};
 use crate::{db::Database, state::AppState};
@@ -15,7 +15,10 @@ mod mcp_client;
 #[cfg(unix)]
 mod mega53;
 pub(super) mod project_management;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_arch = "x86_64")
+))]
 mod saved_jobs;
 
 pub(super) fn state(root: &Path, resources: PathBuf) -> AppState {
@@ -205,7 +208,12 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
         }
         Some(_) => {
             assert_eq!(project.engine, "audio.cpp");
-            assert_eq!(project.backend, "metal");
+            assert_eq!(project.backend, super::native::BACKEND);
+            if cfg!(target_os = "linux") {
+                let log = std::fs::read_to_string(root.join("logs/stem-separation.log")).unwrap();
+                assert!(log.contains("backend=cpu"));
+                assert!(!log.contains("metal"));
+            }
         }
         None => {}
     }
@@ -511,12 +519,17 @@ fn reopens_interrupted_work_and_only_cleans_managed_staging() {
     assert!(!staging.exists());
 }
 
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn native_fixture(root: &Path) -> AppState {
+pub(super) fn native_fixture(root: &Path) -> AppState {
     let resources = root.join("resources");
     let provider = resources.join("engine/providers/audio.cpp");
     std::fs::create_dir_all(provider.join("model_specs")).unwrap();
-    std::fs::write(provider.join("audiocpp_cli"), []).unwrap();
+    std::fs::write(
+        provider
+            .join("audiocpp_cli")
+            .with_extension(std::env::consts::EXE_EXTENSION),
+        [],
+    )
+    .unwrap();
     let app = state(root, resources);
     assert!(!model::catalog(&app).unwrap().engine_ready);
     for family in ["htdemucs", "htdemucs_6stems"] {
@@ -525,13 +538,24 @@ fn native_fixture(root: &Path) -> AppState {
     app
 }
 
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #[test]
 fn native_catalog_enables_only_demucs_and_keeps_the_saved_preference() {
     use crate::types::StemEngine;
     let dir = tempfile::tempdir().unwrap();
     let app = native_fixture(dir.path());
     let catalog = model::catalog(&app).unwrap();
+    if !super::engine::supported() {
+        assert!(!catalog.native_available);
+        return;
+    }
+    assert_eq!(
+        super::native::BACKEND,
+        if cfg!(target_os = "macos") {
+            "metal"
+        } else {
+            "cpu"
+        }
+    );
     assert!(catalog.engine_ready && catalog.native_available && !catalog.pytorch_available);
     assert_eq!(catalog.preferred_engine, StemEngine::AudioCpp);
     assert_eq!(app.db.settings().unwrap().stem_engine, StemEngine::Pytorch);
@@ -551,7 +575,10 @@ fn native_catalog_enables_only_demucs_and_keeps_the_saved_preference() {
     );
 }
 
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_arch = "x86_64")
+))]
 #[tokio::test]
 async fn incompatible_native_update_keeps_the_active_revision() {
     use rusqlite::params;
