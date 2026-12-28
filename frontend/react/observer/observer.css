@@ -35,6 +35,9 @@
   background-color: var(--observer-field);
 }
 :root[data-theme="observer"] #studio option { background: var(--panel); }
+:root[data-theme="observer"] #studio select:is([size], [multiple]) option:checked {
+  background: var(--accent); color: var(--bg);
+}
 :root[data-theme="observer"] #studio :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
 :root[data-theme="observer"] :is(.chip.fold b, textarea.dim, button:disabled) { opacity: 1; }
 :root[data-theme="observer"] #studio .genbar { background: var(--observer-foot); }
