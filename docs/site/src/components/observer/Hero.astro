@@ -1,0 +1,48 @@
+---
+import { songsFor, songModel } from "../../data/demoSongs";
+import { desktopRelease, type Locale } from "../../data/releases";
+import { timecode } from "../../scripts/city/timecode";
+import MiniPlayer from "../landing/MiniPlayer.astro";
+import "./hero.css";
+import "./tour.css";
+import "./archive.css";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const de = locale === "de";
+const songs = songsFor(locale);
+const first = songs[0]!;
+const pause = de ? "Anhalten" : "Pause";
+---
+<archive-stage data-mood="morning">
+  <div class="exposure" aria-hidden="true"><canvas hidden></canvas></div>
+  <div class="shell introduction">
+    <div class="folio"><i></i> Music Generator &nbsp; / &nbsp; 0.6.0 &nbsp; · &nbsp; {de ? "Vorschau" : "Preview"}</div>
+    <h1><em>The</em> Observer</h1>
+    <p>{de ? "Schreib ein paar Zeilen. Music Generator macht daraus einen Song, direkt auf deinem Rechner. Im Archiv bewahrt der Observer jeden Song als Brief auf." : "Write a few lines. Music Generator turns them into a song on your computer. In the archive, the Observer keeps each song as a letter."}</p>
+    <div class="hero-actions">
+      <a class="open-studio" href="#create">{de ? "Studio entdecken" : "Explore the studio"} <span aria-hidden="true">↗</span></a>
+      <a href="#download">Download {desktopRelease.version} &nbsp; ↓</a>
+    </div>
+  </div>
+  <div class="shell listening">
+    <div class="record">
+      <button class="seal" data-play={de ? "Abspielen" : "Play"} data-pause={pause} aria-label={de ? "Abspielen" : "Play"}><i></i></button>
+      <div class="track">
+        <a class="folio" href="#letter"><svg aria-hidden="true" viewBox="0 0 20 14"><path d="M1 1h18v12H1z M1 1l9 7 9-7"/></svg>{de ? "Brief" : "Letter"} <span data-number>01</span> / {String(songs.length).padStart(2, "0")} &nbsp; ↓</a>
+        <select aria-label={de ? "Song auswählen" : "Choose a song"} id="archive-track" autocomplete="off">
+          {songs.map(song => <option value={song.source} data-seconds={song.seconds}>{song.title}</option>)}
+        </select>
+        <div class="timeline"><span data-time>0:00</span><input aria-label={de ? "Position im Song" : "Song position"} type="range" min="0" max={first.seconds} value="0" disabled /><span data-duration>{timecode(first.seconds)}</span></div>
+        <p class="credit">{songModel.name} · {de ? "Modell von" : "Model by"} <a href={songModel.url}>{songModel.maker}</a></p>
+      </div>
+    </div>
+    <div class="weather" role="group" aria-label={de ? "Stimmung" : "Atmosphere"}>
+      <button data-weather="rain" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 4 8.5 8.5 0 1 0 20 14Z"/></svg>{de ? "Regen" : "Rain"}</button>
+      <button data-weather="morning" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/></svg>{de ? "Morgen" : "Morning"}</button>
+    </div>
+  </div>
+  <p class="archive-error" role="status" hidden>{de ? "Der Song konnte nicht geladen werden." : "Could not load this song."}</p>
+  <MiniPlayer label={pause} button="data-mini-play" />
+</archive-stage>
+<script>import "./website";</script>

@@ -1,0 +1,48 @@
+---
+import { songsFor } from "../../data/demoSongs";
+import type { Locale } from "../../data/releases";
+import moth from "../../../../../assets/observer/site/imago.webp?url";
+import "./letter.css";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const de = locale === "de";
+const songs = songsFor(locale);
+const ideas = {
+  rain: ["Nach dem Regen leuchtet nur noch ein Buchstabe am Bahnhof. Welches Wort fehlt dir?", "After the rain, only one letter on the station sign still glows. What word do you miss?"],
+  voices: ["Zwei Menschen stehen auf verschiedenen Dächern. Was singt der eine, was antwortet der andere?", "Two people stand on different rooftops. What does one sing, and what does the other sing back?"],
+  machine: ["Eine Maschine lernt ein einziges Gefühl. Woran merkt sie es zuerst?", "A machine learns to feel one thing. How does it first notice?"],
+  room: ["Die Stadt verstummt. Welche drei Geräusche in deinem Zimmer werden zum Beat?", "The city falls silent. Which three sounds in your room become the beat?"],
+  dialect: ["Welches Wort klingt nur zu Hause richtig? Schreib die erste Zeile in deiner Mundart.", "Which word only sounds right back home? Write the first line in your own dialect."],
+  waves: ["Mit jeder Welle verschwindet ein Wort aus dem Refrain. Welches bleibt bis zuletzt?", "Each wave takes one word from the chorus. Which word stays until the end?"],
+};
+function idea(title: string) {
+  if (title.includes("Swiss-Posse")) return ideas.voices;
+  if (title.includes("Mundart")) return ideas.dialect;
+  if (title.includes("Waves")) return ideas.waves;
+  if (/Maschine|Machine Wants/.test(title)) return ideas.machine;
+  if (/Rechner|My Machine/.test(title)) return ideas.room;
+  return ideas.rain;
+}
+---
+<aside class="postscript" aria-label={de ? "Ein Brief für dich" : "A letter for you"}>
+  <div class="shell">
+    <details class="archive-letter">
+      <summary id="letter">
+        <span class="stamp">{de ? "Brief" : "Letter"} <span data-post-number>01</span> &nbsp; / &nbsp; <span data-post-title>{songs[0]!.title}</span></span>
+        <span class="dedication">{de ? "Für dich." : "For you."}</span>
+        <span class="wax" aria-hidden="true">O</span>
+        <span class="unseal">{de ? "Brief öffnen" : "Open letter"}</span>
+        <span class="fold">{de ? "Brief schließen" : "Close letter"}</span>
+      </summary>
+      <div class="inside">
+        <div>
+          <p class="stamp">{de ? "Eine Idee für deinen nächsten Song" : "An idea for your next song"}</p>
+          {songs.map(({ title }, i) => <p class="idea" hidden={i !== 0}>{idea(title)[de ? 0 : 1]}</p>)}
+          <p class="signature">The Observer</p>
+        </div>
+        <img src={moth} loading="lazy" width="360" height="360" alt={de ? "Goldener Nachtfalter" : "Golden moth"} />
+      </div>
+    </details>
+  </div>
+</aside>

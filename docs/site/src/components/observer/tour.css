@@ -1,0 +1,25 @@
+.city-page section-nav { background: var(--bg); border-color: var(--border); }
+.city-page section-nav a { color: var(--muted) !important; }
+.city-page section-nav a:is(:hover,[aria-current]) { color: var(--gold) !important; border-color: currentColor; }
+.city-page #features { counter-reset: chapter; }
+.city-page #features > section { min-height: 0; padding-block: clamp(3rem,5vw,6rem); counter-increment: chapter; border-bottom: 1px solid var(--border); }
+
+.city-page #features > section h2 {
+  width: auto; margin: 0; text-align: left; justify-self: start;
+  font: 400 clamp(2.8rem,4.5vw,6rem)/1.07 Instrument, serif; text-transform: none;
+  color: var(--text); letter-spacing: -.025em; animation: none; text-shadow: none;
+}
+.city-page #features > section h2::before {
+  content: "№  " counter(chapter,decimal-leading-zero); display: block; margin-bottom: .9rem;
+  color: var(--gold); font: .78rem Plex,monospace; letter-spacing: .14em;
+}
+.city-page #features .feature-card { border: none; background: transparent; padding: 0; align-self: start; }
+.city-page #features .feature-points li::before { clip-path: none; width: .4rem; height: .4rem; transform: rotate(45deg); }
+.city-page #features :is(.clip-frame video, .theme-window img, .studio-scroller) { animation: none; box-shadow: 0 1rem 3rem #0004; border-color: var(--border); }
+.city-page #features :is(.platforms, .engine-table, .conversation ol, .more-builds, .studio figcaption, .network-switch) { background: var(--panel); box-shadow: none; border-color: var(--border); }
+.city-page #features :is(.engine-table tbody th, .network li) { text-shadow: none; box-shadow: none; text-transform: none; }
+.city-page #features .network li { background: var(--panel); animation: none; }
+.city-page #features .curtain-call { display: none; }
+.city-page #features .platforms { margin-top: 2rem !important; }
+.city-page #features .arrival-intro { margin: 1rem 0 0 !important; background: none; text-align: left; padding: 0; }
+.city-page #features .feature > .shell { grid-template: "title" "window" "text" / minmax(0,1fr); }

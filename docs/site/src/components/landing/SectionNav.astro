@@ -9,6 +9,7 @@ const { locale } = Astro.props;
 const copy = landingCopy[locale];
 const sections = [
   ...Object.entries(features).map(([id, { name }]) => ({ id, name: name[locale] })),
+  { id: "book", name: locale === "de" ? "Konzeptbuch" : "Concept book" },
   { id: "download", name: copy.download },
 ];
 ---

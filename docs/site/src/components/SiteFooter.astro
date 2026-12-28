@@ -16,4 +16,5 @@ const home = `${import.meta.env.BASE_URL}${locale}/`;
   <a href={`${home}guides/`}>{copy.guide}</a>
   <a href={repositoryUrl}>{copy.code} ↗</a>
   <a href={`${repositoryUrl}/blob/main/LICENSE`}>{copy.license}</a>
+  {note && <a href={`${import.meta.env.BASE_URL}observer-licenses.txt`}>{locale === "de" ? "Observer-Lizenzen" : "Observer licenses"}</a>}
 </nav>{note && <p class="footer-note">{note}</p>}</footer>

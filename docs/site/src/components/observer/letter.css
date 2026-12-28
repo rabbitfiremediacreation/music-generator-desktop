@@ -1,0 +1,37 @@
+.city-page #features > #download { padding-bottom: 2rem; border: 0; }
+.postscript { padding-bottom: clamp(2.5rem,5vw,5rem); }
+.archive-letter {
+  width: min(100%, 46rem); color: #162827; --wax: #822e24; --blue: var(--wax);
+  background: #f9edd4; border: 1px solid #aa9168; box-shadow: .2rem .7rem 2rem #100e0924;
+}
+.archive-letter summary {
+  position: relative; display: grid; gap: .75rem; cursor: pointer; list-style: none;
+  padding: clamp(1.3rem,3vw,2.4rem); padding-right: 28%;
+  background: linear-gradient(154deg, transparent 64%,#a9844d66 64.2%, #f5e5c4 64.6%),
+    linear-gradient(26deg, transparent 68%,#a9844d66 68.2%, #ebd5ab 68.6%);
+}
+.archive-letter summary::-webkit-details-marker { display: none; }
+.archive-letter .stamp { font: .73rem/1.5 Plex, monospace; color: var(--wax); letter-spacing: .07em; text-transform: uppercase; }
+.dedication { font: italic 400 clamp(2.7rem,5vw,4.6rem)/1 Instrument,serif; }
+.wax {
+  position: absolute; right: 12%; top: 50%; transform: translateY(-50%) rotate(-12deg);
+  display: grid; place-items: center; width: clamp(3rem,5vw,4rem); aspect-ratio: 1; background: #892c21; color: #ffdf9a;
+  border-radius: 47% 54% 46% 52%; border: .2rem solid #a8422e; box-shadow: inset 0 0 0 2px #641f1b, .15rem .25rem .4rem #47140045;
+  font: italic 2.2rem/1 Instrument,serif;
+}
+.archive-letter :is(.fold,.unseal) { color: var(--wax); text-decoration: underline; text-underline-offset: .23em; font-weight: 600; }
+.archive-letter:not([open]) .fold, .archive-letter[open] :is(.unseal,.wax,.dedication) { display: none; }
+.archive-letter[open] summary { background: none; border-bottom: 1px solid #b99f74; padding-block: 1rem; padding-right: 1rem; }
+.archive-letter .inside { padding: clamp(1.3rem,3vw,2.4rem); display: grid; align-items: center; grid-template-columns: 1fr 30%; gap: 1rem; }
+.archive-letter .idea { margin: .7rem 0 1.4rem; font: 400 clamp(1.65rem,2.7vw,2.6rem)/1.13 Instrument,serif; text-wrap: pretty; }
+.signature { font: italic 1.45rem Instrument,serif; color: var(--wax); }
+.archive-letter img { width: 100%; height: auto; transform: rotate(12deg); }
+@media (max-width: 46rem) {
+  .archive-letter { width: 100%; }
+  .archive-letter .inside { grid-template-columns: 1fr; position: relative; padding-bottom: 2rem; }
+  .archive-letter img { position: absolute; bottom: .6rem; right: 1rem; width: 4.3rem; }
+  .wax { right: 7%; }
+}
+.track .folio svg { width: .9rem; margin-right: .4rem; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.track .folio:hover { text-decoration: underline; text-underline-offset: .25em; }
+#letter { scroll-margin-top: calc(4rem + var(--portrait)); }

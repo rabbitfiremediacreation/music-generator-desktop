@@ -1,0 +1,50 @@
+---
+import Letter from "./Letter.astro";
+import Downloads from "../Downloads.astro";
+import type { Locale } from "../../data/releases";
+import pdf from "../../../../../assets/observer/site/book/Observer-Konzeptkunst.pdf?url";
+import hall from "../../../../../assets/observer/site/book/3.webp?url";
+import eye from "../../../../../assets/observer/site/book/6.webp?url";
+import glass from "../../../../../assets/observer/site/book/12.webp?url";
+import heart from "../../../../../assets/observer/site/book/16.webp?url";
+import morning from "../../../../../assets/observer/site/book/18.webp?url";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const de = locale === "de";
+const pages = [
+  [3, "Der Saal im Regen", hall], [6, "Vier Stiche", eye], [12, "Vor dem Glas", glass],
+  [16, "Unter der Schale", heart], [18, "Derselbe Saal", morning],
+] as const;
+---
+<section id="book" class="feature" data-feature aria-labelledby="book-title">
+  <div class="shell">
+    <h2 id="book-title">{de ? "Aus dem Konzeptbuch" : "From the concept book"}</h2>
+    <div class="feature-card">
+      <p class="feature-lead">{de ? "Vom ersten Blick in die Halle bis zu den vier roten Stichen unter dem Auge." : "Five original spreads from the German-language concept book."}</p>
+      <a class="feature-link" href={pdf} target="_blank" rel="noopener">{de ? "Ganzes Buch öffnen" : "Open the book in German"} · PDF · 10 MB ↗</a>
+    </div>
+    <div class="folios">
+      {pages.map(([number, title, src]) => <button aria-haspopup="dialog">
+        <img loading="lazy" src={src} width="1500" height="1000" alt="" />
+        <span lang="de">{String(number).padStart(2, "0")} · {title}</span>
+      </button>)}
+    </div>
+    <dialog aria-labelledby="folio-title">
+      <form method="dialog"><strong id="folio-title" lang="de"></strong><button>{de ? "Schließen" : "Close"} ×</button></form>
+      <img width="1500" height="1000" alt="" />
+    </dialog>
+  </div>
+</section>
+<Downloads locale={locale} />
+<Letter locale={locale} />
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#book dialog")!;
+  for (const page of document.querySelectorAll<HTMLButtonElement>(".folios button")) {
+    page.addEventListener("click", () => {
+      dialog.querySelector("strong")!.textContent = page.textContent;
+      dialog.querySelector("img")!.src = page.querySelector("img")!.src;
+      dialog.showModal();
+    });
+  }
+</script>

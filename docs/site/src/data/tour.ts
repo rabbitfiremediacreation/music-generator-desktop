@@ -137,9 +137,9 @@ export const features = {
     name: { de: "Themes", en: "Themes" },
     de: {
       title: "Ein Studio, das zu dir passt",
-      lead: "Nachts in der Neonstadt, morgens im Feenwald: Du entscheidest, wie dein Studio aussieht.",
+      lead: "Im Archiv steht jeder Brief für einen Song. Bei Regen liegt die Halle im Mondlicht. Am Morgen verschwinden die Kabel und zwischen den Regalen blühen Blumen.",
       points: [
-        "Neu in 0.5.0: CyberTek mit acht Szenen, fünf Figuren und zehn Farbpaletten. Insgesamt sind es zwölf Themes.",
+        "In der Vorschau für 0.6.0 reagiert der Observer auf deine Eingaben und auf Musik.",
         "Wähle ein eigenes Bild, und das Studio übernimmt seine Farben.",
         "Ordne Formular und Bibliothek nebeneinander oder untereinander an.",
         "Nutze die Oberfläche in einer von zwölf Sprachen.",
@@ -148,9 +148,9 @@ export const features = {
     },
     en: {
       title: "A studio that suits you",
-      lead: "Nights in the neon city, mornings in the Fairy Forest: you decide what your studio looks like.",
+      lead: "Each letter in the archive holds a song. Moonlight fills the hall in the rain. In the morning, the cables disappear and flowers bloom among the shelves.",
       points: [
-        "New in 0.5.0: CyberTek with eight scenes, five characters and ten color palettes. There are twelve themes in total.",
+        "In the 0.6.0 preview, the Observer responds to your typing and your music.",
         "Pick an image of your own and the studio takes on its colors.",
         "Place the form and library side by side or on top of each other.",
         "Use the interface in one of twelve languages.",
