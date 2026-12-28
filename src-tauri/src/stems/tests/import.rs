@@ -284,3 +284,18 @@ async fn source_staging_rejects_a_redirected_media_subfolder() {
     assert!(matches!(result, Err(Error::Message(code)) if code == "stem_asset_missing"));
     assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn native_separation_decodes_only_the_requested_project_interval() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/analysis/impulse.mp3");
+    let output = dir.path().join("input.wav");
+    let cancel = CancellationToken::new();
+    source::project_audio(&input, 48000, 4800..16800, &output, 11025, &cancel).unwrap();
+    let audio = Source::read_all(&output).unwrap();
+    assert_eq!(audio.len(), 11025);
+    assert_eq!(loudest(&audio), 6615);
+    assert!(audio.iter().all(|pair| pair[0] == pair[1]));
+    assert!(!dir.path().join("decoded.wav").exists());
+    assert!(source::project_audio(&input, 44100, 0..10, &output, 10, &cancel).is_err());
+}
