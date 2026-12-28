@@ -49,7 +49,7 @@ jobs:
           d2a1745f0744721f6b8ca5bf469b67c651ea5ed1b52998cab033b2158609d411  5c90dfd2.safetensors
           207405151270af8fd81c2373c25d27950916682ac91dca7884a11ce13dad6f58  htdemucs_6s.yaml
           CHECK
-      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml stems::
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml stems:: -- --test-threads=4
       - name: Test offline model activation, queue, separation, cancellation, mixer and export
         run: |
           export MUSIC_STEM_QA="$PWD/fixtures" MUSIC_STEM_QA_RESOURCES="$PWD/fixtures" MUSIC_STEM_QA_NATIVE=cpu
