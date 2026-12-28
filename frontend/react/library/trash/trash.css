@@ -1,0 +1,14 @@
+.trash-button { display: inline-flex; align-items: center; gap: 5px; }
+.trash-button b { font-variant-numeric: tabular-nums; }
+.trash-dialog { width: min(640px, calc(100vw - 32px)); }
+.trash-dialog h2:focus { outline: none; }
+.trash-dialog > p { margin: 0 0 12px; line-height: 1.5; }
+.trash-dialog ul { max-height: min(420px, 55vh); margin: 0 0 14px; padding: 0; overflow: auto; border: 1px solid var(--border); border-radius: 8px; list-style: none; }
+.trash-dialog li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+.trash-dialog li + li { border-top: 1px solid var(--border); }
+.trash-cover { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 5px; color: var(--accent2); background: var(--gold-tint); }
+.trash-song { display: grid; flex: 1 1 160px; min-width: 0; }
+.trash-song b { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.trash-song small { color: var(--muted); font-size: 11px; }
+.trash-dialog .danger:not(:disabled) { border-color: var(--error); color: var(--error); }
+.trash-dialog .submit { flex-wrap: wrap; gap: 8px; }

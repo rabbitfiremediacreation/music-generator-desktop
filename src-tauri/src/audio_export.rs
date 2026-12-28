@@ -303,6 +303,9 @@ pub(crate) async fn decode_float(
     let decoded = folder.path().join("decoded.wav");
     tokio::fs::copy(input, &source).await?;
     decode_local(root, &source, &decoded, cancel).await?;
+    if let Some(folder) = output.parent() {
+        crate::download::ensure_space(folder, tokio::fs::metadata(&decoded).await?.len())?;
+    }
     tokio::fs::copy(&decoded, output).await?;
     Ok(())
 }

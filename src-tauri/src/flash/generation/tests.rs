@@ -48,6 +48,8 @@ struct Fake {
     lose_answer: bool,
     /// Why the service refuses a retake.
     refusal: Option<&'static str>,
+    /// Knows no way to render a song again.
+    outdated: bool,
     actions: Vec<String>,
     trouble: Trouble,
 }
@@ -162,6 +164,14 @@ async fn control(
         let take = add_session(&mut fake, body["seed"].as_i64().unwrap());
         fake.created.push(body);
         return Json(json!({"id": take, "status": "queued"})).into_response();
+    }
+    if action == "rerender" {
+        if fake.outdated {
+            return StatusCode::NOT_FOUND.into_response();
+        }
+        let again = add_session(&mut fake, 7);
+        fake.created.push(body);
+        return Json(json!({"id": again, "status": "queued"})).into_response();
     }
     let computes = fake.trouble == Trouble::Computes;
     let session = fake.sessions.get_mut(&id).unwrap();
@@ -573,6 +583,40 @@ async fn an_extension_sends_its_length_and_text_and_a_retake_does_not() {
         assert_eq!(setup.fake.lock().unwrap().created, [expected]);
         assert_eq!(meta["flash"]["retake"]["song_id"], "source");
     }
+}
+
+/// The engine gets the kept music instead of a request that writes it anew.
+#[tokio::test]
+async fn another_quality_renders_the_kept_music_and_names_it() {
+    use super::super::{music::tests::save, service::Engine};
+    let mut setup = Setup::new(finished_script()).await;
+    setup.params["inference_steps"] = 32.into();
+    setup.params["flash"] = json!({"streaming": false});
+    setup.params[RERENDERED] = json!("source");
+    // The first session of the synthetic service.
+    save(
+        &setup.db,
+        Engine::Native,
+        &format!("{:032x}", 1),
+        &[4, 8, 15],
+    );
+    save(&setup.db, Engine::Native, "source", &[4, 8, 15]);
+    let (_, _, meta) = setup.native_run().execute(|_| {}).await.unwrap();
+    assert_eq!(setup.fake.lock().unwrap().created, [json!({"steps": 32})]);
+    let layout = Layout::new(&setup.db.root);
+    let source = music::fingerprint(Engine::Native, &layout, "source").unwrap();
+    assert_eq!(meta["flash"]["music"], source);
+    assert_eq!(meta["flash"]["streaming"], false);
+}
+
+#[tokio::test]
+async fn an_engine_that_cannot_render_kept_music_asks_for_its_update() {
+    let mut setup = Setup::new(finished_script()).await;
+    setup.params[RERENDERED] = json!("source");
+    setup.fake.lock().unwrap().outdated = true;
+    let refused = setup.native_run().execute(|_| {}).await.unwrap_err();
+    assert_eq!(refused.to_string(), "flash_engine_outdated");
+    assert_eq!(setup.created(), 0);
 }
 
 /// The source keeps a description of 1,000 characters that this request does not mention.

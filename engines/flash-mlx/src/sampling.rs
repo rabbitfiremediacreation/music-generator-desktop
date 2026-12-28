@@ -270,9 +270,14 @@ impl Random {
         Ok(Self(RandomState::with_seed(seed)?))
     }
 
-    /// One position per row of `probabilities`. The draw depends on the shape: a single row
-    /// `[vocabulary]` gives another position than the same row as `[1, vocabulary]`.
+    /// A position in `probabilities`, a vector `[vocabulary]` as in the official runtime. MLX
+    /// draws another position from the same values as `[1, vocabulary]`, so that is an error.
     pub fn choose(&mut self, probabilities: &Array) -> Result<Array> {
+        ensure!(
+            probabilities.ndim() == 1,
+            "a token is drawn from a vector, not from the shape {:?}",
+            probabilities.shape()
+        );
         let floor = like(1e-20, probabilities)?;
         let scores = (probabilities + floor).log()?;
         let key = self.0.next_key()?;
@@ -401,6 +406,15 @@ mod tests {
             penalized.as_slice::<f32>(),
             [2.0, -2.0, 4.0, 4.0, -2.0, 2.0]
         );
+    }
+
+    #[test]
+    fn a_token_is_only_drawn_from_a_vector() {
+        let probabilities = row(&[0.0, 1.0, 0.0]);
+        let mut random = Random::new(7).unwrap();
+        assert!(random.choose(&probabilities).is_err());
+        let position = random.choose(&probabilities.index(0)).unwrap();
+        assert_eq!(position.item_exact::<u32>(), 1);
     }
 
     #[test]

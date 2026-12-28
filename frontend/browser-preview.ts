@@ -25,7 +25,7 @@ export function installBrowserPreview() {
   const design = params.has("design");
   const flashReady = design && !params.has("flash-setup");
   const platform = design && params.get("platform") === "windows" ? "windows" : setupFixture.hardware.platform;
-  const hardware = { ...setupFixture.hardware, platform, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
+  const hardware = { ...setupFixture.hardware, platform, ram_bytes: 128 * 1024 ** 3, gpu: "Metal" };
   const profiles = catalog.profiles.map(profile => ({ ...profile, ...(profile.capabilities.flash_options && !flashReady
     ? { available: false, engine_installed: !profile.capabilities.flash_service, unavailable_reason: "flash_consent_required" }
     : { available: true, engine_installed: true }) }));
@@ -68,6 +68,7 @@ export function installBrowserPreview() {
     result_meta: null, file: null, audio_missing: true, folder_id: null, path: null,
   }));
   const songs = [...previewFlashSongs, ...missing];
+  const trash: { song: Song; deleted_at: string }[] = [];
   const monitors = new Map<number, number>();
   if (design) {
     const states = [
@@ -175,7 +176,15 @@ export function installBrowserPreview() {
       }
       case "get_song": return getSong(args.id);
       case "delete_song":
-        songs.splice(songs.indexOf(getDeletable(args.id)), 1);
+        trash.unshift({ song: songs.splice(songs.indexOf(getDeletable(args.id)), 1)[0], deleted_at: new Date().toISOString() });
+        return undefined;
+      case "list_trash": return trash.map(({ song: { id, title, caption, created_at, cover_path }, deleted_at }) =>
+        ({ id, title, caption, created_at, deleted_at, has_cover: Boolean(cover_path) }));
+      case "restore_song":
+        songs.push(...trash.splice(trash.findIndex(({ song }) => song.id === args.id), 1).map(({ song }) => song));
+        return undefined;
+      case "purge_songs":
+        for (const id of args.ids as string[]) trash.splice(trash.findIndex(({ song }) => song.id === id), 1);
         return undefined;
       case "read_song_audio": return previewAudio(songDuration(getSong(args.id)) ?? 0);
       case "export_file": case "save_problem_logs": return false;

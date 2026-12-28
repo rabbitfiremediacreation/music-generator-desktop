@@ -9,7 +9,6 @@ use std::{
     io::{BufReader, Read, Seek, SeekFrom, Write},
     path::Path,
 };
-use tokio_util::sync::CancellationToken;
 
 pub(super) struct StereoWave {
     file: BufReader<File>,
@@ -84,32 +83,6 @@ pub(super) fn sample_value(sample: &[u8]) -> Result<f32> {
         .is_finite()
         .then_some(value)
         .ok_or_else(|| message("stem_output_invalid"))
-}
-
-/// Preserve the source start and pad the rest of the canonical project extent with silence.
-pub(super) fn pad_stereo(
-    input: &Path,
-    output: &Path,
-    frames: u64,
-    end: u64,
-    cancel: &CancellationToken,
-) -> Result<()> {
-    let mut source = StereoWave::open(input, frames)?;
-    source.seek(0)?;
-    let mut target = File::create(output)?;
-    header(&mut target, WaveFormat::Float32, end, RATE, 2)?;
-    let mut data = [0; 32768];
-    for offset in (0..frames).step_by(4096) {
-        if cancel.is_cancelled() {
-            return Err(crate::error::Error::Cancelled);
-        }
-        let count = (frames - offset).min(4096) as usize * 8;
-        source.read(&mut data[..count])?;
-        target.write_all(&data[..count])?;
-    }
-    let bytes_written = target.stream_position()?;
-    target.set_len(bytes_written + (end - frames) * 8)?;
-    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]

@@ -14,7 +14,7 @@ const UNPACK_HEADROOM: u64 = 256 * 1024 * 1024;
 
 pub(super) fn supported() -> bool {
     match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64" | "x86_64") => sysinfo::System::os_version()
+        ("macos", "aarch64") => sysinfo::System::os_version()
             .and_then(|version| version.split('.').next()?.parse::<u32>().ok())
             .is_some_and(|major| major >= 26),
         ("windows", "x86_64") => true,

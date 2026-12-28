@@ -64,7 +64,7 @@ async fn propose(server: &MusicServer<MockRuntime>, args: Value) -> Value {
 async fn a_proposal_goes_back_into_a_master_unchanged_or_adjusted() {
     let (_root, server) = separated();
     let state = server.state.clone();
-    let sql = "UPDATE songs SET caption='deep house'";
+    let sql = "UPDATE main.songs SET caption='deep house'";
     state.db.lock().execute(sql, []).unwrap();
     let proposal = propose(&server, json!({"id": SONG, "preset": "punchy"})).await;
     assert_eq!(proposal["style"], "electronic");

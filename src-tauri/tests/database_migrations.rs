@@ -13,7 +13,7 @@ const RELEASE_SCHEMA: &str = include_str!("fixtures/schema-v0.2.0.sql");
 const STEMS_SCHEMA: &str = include_str!("fixtures/schema-unversioned-stems.sql");
 
 /// The schema version of this build.
-const LATEST: i32 = 11;
+const LATEST: i32 = 12;
 
 fn version(db: &Connection) -> i32 {
     db.pragma_query_value(None, "user_version", |row| row.get(0))
@@ -455,4 +455,35 @@ fn a_library_with_own_curves_gains_their_width_and_keeps_the_curves() {
         version(&Connection::open(&backups(root.path())[0]).unwrap()),
         10
     );
+}
+
+#[test]
+fn a_library_gains_an_empty_trash_and_keeps_its_songs() {
+    let root = tempfile::tempdir().unwrap();
+    Database::open(root.path()).unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    old.execute_batch(
+        "ALTER TABLE songs DROP COLUMN deleted_at;
+         PRAGMA user_version=11;
+         INSERT INTO songs (id,group_id,created_at,status,caption,seed,params,file)
+         VALUES ('song','group','2026-01-01','done','Prompt',42,'{}','song.wav');
+         INSERT INTO song_renditions (id,song_id,steps,status,file,created_at)
+         VALUES ('song','song',16,'done','song.wav','2026-01-01');",
+    )
+    .unwrap();
+
+    let library = Database::open(root.path()).unwrap();
+    assert_eq!(version(&old), LATEST);
+    assert!(library.trash().unwrap().is_empty());
+    assert_eq!(library.song("song").unwrap().renditions.len(), 1);
+    library.trash_song("song").unwrap();
+    drop(library);
+
+    let library = Database::open(root.path()).unwrap();
+    assert!(library.song("song").is_err());
+    library.restore_song("song").unwrap();
+    assert_eq!(library.song("song").unwrap().renditions.len(), 1);
+    let copies = backups(root.path());
+    assert_eq!(copies.len(), 1);
+    assert_eq!(version(&Connection::open(&copies[0]).unwrap()), 11);
 }

@@ -67,6 +67,7 @@ pub mod synthesis_policy;
 mod text_budget;
 pub mod titles;
 pub mod training;
+pub mod trash;
 pub mod types;
 mod updates;
 pub mod verification;
@@ -259,7 +260,10 @@ pub fn run() {
             commands::generate,
             commands::patch_song,
             commands::cancel_song,
-            commands::delete_song,
+            trash::commands::delete_song,
+            trash::commands::list_trash,
+            trash::commands::restore_song,
+            trash::commands::purge_songs,
             commands::retry_song,
             commands::list_folders,
             commands::save_folder,

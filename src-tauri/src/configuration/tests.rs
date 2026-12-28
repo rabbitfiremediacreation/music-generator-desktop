@@ -54,8 +54,29 @@ async fn moving_and_deleting_a_song_also_moves_and_deletes_its_cover() {
         library.db.song(&id).unwrap().cover_path.as_deref(),
         destination.to_str()
     );
-    library.db.delete_song(&id).unwrap();
+    library.db.trash_song(&id).unwrap();
+    assert!(destination.exists());
+    library.db.purge_songs(&[id]).unwrap();
     assert!(!destination.exists());
+}
+
+#[tokio::test]
+async fn moving_the_library_takes_songs_in_the_trash_along() {
+    let library = Library::new();
+    let id = library.db.songs(&Default::default()).unwrap()[0].id.clone();
+    library.db.trash_song(&id).unwrap();
+    let patch = SettingsPatch {
+        songs_dir: Some(library.proposed.songs_dir.clone()),
+        ..Default::default()
+    };
+    save(library.state.clone(), patch, |_| Ok(()))
+        .await
+        .unwrap();
+    assert!(!library.original.exists());
+    library.db.restore_song(&id).unwrap();
+    let path = library.db.song(&id).unwrap().path.unwrap();
+    assert!(Path::new(&path).starts_with(&library.proposed.songs_dir));
+    assert_eq!(std::fs::read(path).unwrap(), b"original audio");
 }
 
 struct Library {
@@ -732,7 +753,10 @@ async fn move_preserves_partial_import_metadata_and_moves_only_available_audio()
     library
         .db
         .lock()
-        .execute("UPDATE songs SET audio_missing=1 WHERE id=?1", [&missing])
+        .execute(
+            "UPDATE main.songs SET audio_missing=1 WHERE id=?1",
+            [&missing],
+        )
         .unwrap();
     library
         .db

@@ -38,7 +38,7 @@ impl SynthesisLog {
             .iter()
             .any(|s| text.contains(s))
         {
-            Some("Der Speicher reicht für diese Songlänge nicht. Bitte einen kürzeren Song oder ein kleineres Modell wählen. Intel-Macs rechnen bereits auf der CPU. / Not enough memory for this song length. Choose a shorter song or a smaller model. Intel Macs already use the CPU.")
+            Some("Der Speicher reicht für diese Songlänge nicht. Bitte einen kürzeren Song oder ein kleineres Modell wählen. / Not enough memory for this song length. Choose a shorter song or a smaller model.")
         } else {
             None
         }

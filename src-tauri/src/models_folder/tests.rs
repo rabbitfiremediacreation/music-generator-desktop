@@ -85,7 +85,7 @@ async fn queued_songs_keep_the_models_where_they_are() {
         .db
         .lock()
         .execute_batch(
-            "INSERT INTO songs(id,group_id,created_at,status,caption,seed,params)
+            "INSERT INTO main.songs(id,group_id,created_at,status,caption,seed,params)
              VALUES ('queued','songs','2026-01-01','queued','Waiting',1,'{}')",
         )
         .unwrap();

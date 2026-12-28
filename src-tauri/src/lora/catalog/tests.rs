@@ -27,7 +27,6 @@ fn hardware() -> Hardware {
         recommended_lm: "4B".into(),
         vae_chunk: None,
         platform: "macos",
-        cpu_only: false,
         nvidia_card: false,
         nvidia: None,
         cuda: None,

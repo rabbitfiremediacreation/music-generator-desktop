@@ -20,7 +20,7 @@ use tauri::{
 pub(super) fn read(db: &Database, id: &str) -> Result<Vec<u8>> {
     let dir = db.settings()?.songs_dir;
     let recorded = db.lock().query_row(
-        "SELECT EXISTS(SELECT 1 FROM songs WHERE id=?1 AND json_type(result_meta,'$.cover_art')='object')",
+        "SELECT EXISTS(SELECT 1 FROM main.songs WHERE id=?1 AND json_type(result_meta,'$.cover_art')='object')",
         [id], |row| row.get(0),
     )?;
     let path =

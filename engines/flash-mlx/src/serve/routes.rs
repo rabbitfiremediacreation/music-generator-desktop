@@ -201,6 +201,7 @@ impl Service {
             (false, ["stop"]) => Reply::of(self.ask(session, Wish::Stop)),
             (false, ["resume"]) => Reply::of(self.ask(session, Wish::Run)),
             (false, ["retake"]) => Reply::of(self.retake(session, body)),
+            (false, ["rerender"]) => Reply::of(self.rerender(session, body)),
             _ => Reply::refusal(404, "Unknown route"),
         }
     }
@@ -234,6 +235,13 @@ impl Service {
         let seed = body["seed"].as_u64().context("A retake needs a seed")?;
         let extension = serde_json::from_value(body["extend"].clone())?;
         self.start(self.store.retake(&source.id, seconds, seed, extension)?)
+    }
+
+    fn rerender(&self, source: &Session, body: &[u8]) -> Result<Value> {
+        self.ensure_same_setup(source)?;
+        let body: Value = serde_json::from_slice(body)?;
+        let steps = serde_json::from_value(body["steps"].clone())?;
+        self.start(self.store.rerender(source, steps)?)
     }
 
     fn ask(&self, session: &Arc<Session>, wish: Wish) -> Result<Value> {
@@ -308,7 +316,8 @@ mod tests {
             (&json!("8-bit"), &json!(true))
         );
         let retake = json!({"seconds": 1.0, "seed": 9}).to_string();
-        for (action, body) in [("resume", ""), ("retake", retake.as_str())] {
+        let steps = json!({"steps": 32}).to_string();
+        for (action, body) in [("resume", ""), ("retake", &retake), ("rerender", &steps)] {
             let url = format!("/api/sessions/{song}/{action}");
             let Reply::Json(status, answer) = other.answer(false, &url, body.as_bytes()) else {
                 panic!("Unexpected answer");

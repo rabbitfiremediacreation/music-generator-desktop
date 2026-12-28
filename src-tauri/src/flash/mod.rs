@@ -15,6 +15,7 @@ mod hardware;
 mod jobs;
 mod layout;
 mod live;
+mod music;
 mod options;
 pub(crate) mod package;
 mod plan_caption;
@@ -28,8 +29,9 @@ pub(crate) mod score;
 mod service;
 mod short_folder;
 
-pub(crate) use generation::{finished, generate};
+pub(crate) use generation::{finished, generate, RERENDERED};
 pub(crate) use layout::Layout;
+pub(crate) use music::original;
 pub use options::FlashOptions;
 pub(crate) use options::{plan_text_budget, text_budget, validate_text, MAX_TEXT_CHARACTERS};
 pub use precision::DitPrecision;

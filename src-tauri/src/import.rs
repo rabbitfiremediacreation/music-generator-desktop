@@ -86,7 +86,7 @@ pub fn import_library_authorized(
     {
         let con = source.db.lock();
         for id in &missing {
-            con.execute("UPDATE songs SET audio_missing=1,status=CASE WHEN status IN ('queued','running') THEN 'cancelled' ELSE status END WHERE id=?1", [id])?;
+            con.execute("UPDATE main.songs SET audio_missing=1,status=CASE WHEN status IN ('queued','running') THEN 'cancelled' ELSE status END WHERE id=?1", [id])?;
         }
     }
     let names = source.db.result_files(&source.songs)?;
@@ -150,14 +150,15 @@ pub fn import_library_authorized(
         let tx = con.transaction()?;
         // The runtime gate excludes app writers; check again for non-app database writers.
         if tx.query_row(
-            "SELECT (SELECT COUNT(*) FROM songs)+(SELECT COUNT(*) FROM folders)",
+            "SELECT (SELECT COUNT(*) FROM main.songs)+(SELECT COUNT(*) FROM folders)",
             [],
             |r| r.get::<_, u64>(0),
         )? != 0
         {
             return Err(message("import_library_not_empty"));
         }
-        let count = tx.execute("INSERT INTO songs(id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind,master_active) SELECT id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind,master_active FROM legacy.songs ORDER BY rowid", [])?;
+        tx.execute("INSERT INTO main.songs(id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind,master_active,deleted_at) SELECT id,group_id,created_at,finished_at,status,message,title,caption,lyrics,seed,params,result_meta,engine,file,favorite,folder_id,started_at,audio_missing,output_kind,master_active,deleted_at FROM legacy.songs ORDER BY rowid", [])?;
+        let count = tx.query_row("SELECT COUNT(*) FROM songs", [], |row| row.get(0))?;
         tx.execute(
             "INSERT INTO song_renditions SELECT * FROM legacy.song_renditions WHERE status='done'",
             [],

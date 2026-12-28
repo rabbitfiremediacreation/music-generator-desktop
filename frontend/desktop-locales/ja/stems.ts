@@ -35,7 +35,7 @@ export default {
   stem_install_busy: "モデルまたはランタイムのインストールがすでに進行中です。",
   stem_engine_failed: "Demucsでは、ソースを分離することができませんでした。stem-separation.logを参照し、再試行してください。",
   stem_source_missing: "ソース音声が利用できません。ファイルを再読み込みするか、保存した音声トラックを使用してください。",
-  stem_source_decode: "ソース音声は、モノラル音声またはステレオ音声として解碼できませんでした。",
+  stem_source_decode: "音声ファイルを読み込めません。モノラルまたはステレオの PCM WAV（8～192 kHz）で書き出してください。",
   stem_source_changed: "保存されたソースが変わりました。元のデータを再インポートしてください。",
   stem_parameters: "タイトル、選択された音声トラック、および処理設定を確認してください。",
   stem_range: "有効で非空の時間範囲を選択してください。",

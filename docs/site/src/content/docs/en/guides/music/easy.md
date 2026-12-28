@@ -26,7 +26,7 @@ All other values follow the recommendation for the model and computer. The app c
 
 ## Your songs
 
-You can play every song, save it in the format you want and delete it after a confirmation. Before saving, the app shows the terms of the model.
+You can play every song, save it in the format you want and delete it after a confirmation. You can bring deleted songs back from the [trash](../../library/organize/#trash). Before saving, the app shows the terms of the model.
 
 ## Good to know
 

@@ -39,7 +39,7 @@ async fn a_library_song_brings_along_what_the_app_knows() {
     assert_eq!(recording.clips[0].lyrics, "[Verse]\nThe rails are humming");
     assert_eq!(recording.usage_right, None);
 
-    studio.db().delete_song(&id).unwrap();
+    studio.db().trash_song(&id).unwrap();
     let id = &studio.dataset().recordings[0].id;
     assert!(importing::audio(&studio.db().root, id).is_ok());
 }

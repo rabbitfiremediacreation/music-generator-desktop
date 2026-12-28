@@ -42,7 +42,7 @@ impl Library {
         self.db
             .lock()
             .execute(
-                "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,result_meta,engine,file)
+                "INSERT INTO main.songs(id,group_id,created_at,status,title,caption,seed,params,result_meta,engine,file)
                 VALUES(?1,?1,'2026-01-01','done','Private title','Private caption',1,?2,?3,?4,?5)",
                 rusqlite::params![id, params.to_string(), meta.to_string(), engine, file],
             )
@@ -84,7 +84,7 @@ impl Library {
         self.db
             .lock()
             .execute(
-                "UPDATE songs SET status='done',engine='acestep_cpp',file=?2 WHERE id=?1",
+                "UPDATE main.songs SET status='done',engine='acestep_cpp',file=?2 WHERE id=?1",
                 [&id, &format!("{source}.wav")],
             )
             .unwrap();
@@ -100,7 +100,7 @@ impl Library {
         let deleted = self
             .db
             .lock()
-            .execute("DELETE FROM songs WHERE id=?1", [id]);
+            .execute("DELETE FROM main.songs WHERE id=?1", [id]);
         assert_eq!(deleted.unwrap(), 1);
     }
 
