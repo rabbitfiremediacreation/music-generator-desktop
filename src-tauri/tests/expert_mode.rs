@@ -23,7 +23,6 @@ fn hardware(gib: u64) -> Hardware {
         recommended_lm: lm.into(),
         vae_chunk: chunk,
         platform: "macos",
-        cpu_only: false,
         nvidia_card: false,
         nvidia: None,
         cuda: None,
@@ -224,12 +223,6 @@ fn integrated_or_unknown_graphics_recommend_only_the_smallest_starter() {
             [starter(false, "0.6B")]
         );
     }
-    let intel_mac = Hardware {
-        cpu_only: true,
-        recommended_lm: "0.6B".into(),
-        ..hardware(32)
-    };
-    assert_eq!(ace_recommendations(&intel_mac), [starter(false, "0.6B")]);
 }
 
 #[test]

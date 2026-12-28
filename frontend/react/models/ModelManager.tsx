@@ -170,7 +170,6 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
         <div className="model-hardware-summary">
           <span>{catalog.hardware.gpu} · RAM {bytes(catalog.hardware.ram_bytes)}{catalog.hardware.vram_bytes ? ` · VRAM ${bytes(catalog.hardware.vram_bytes)}` : ""}</span>
           {catalog.hardware.integrated_gpu && <p className="small">{t("integrated_gpu_hint")}</p>}
-          {catalog.hardware.cpu_only && <p className="small">{t("desktop_intel_cpu_hint")}</p>}
           <p className="small">{t("picker_memory_hint")}</p>
           {catalog.expert_mode && !metadata && <>
             <div className="model-step-row">

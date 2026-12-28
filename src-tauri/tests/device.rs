@@ -86,8 +86,6 @@ async fn engine_starts_log_device_and_switches_without_private_paths_or_backend_
     let line = text.lines().next().unwrap();
     let expected = if cfg!(target_os = "linux") {
         "[App] Starting engine on GPU: --max-batch 1 --vae-chunk 256 --clamp-fp16"
-    } else if cfg!(target_arch = "x86_64") {
-        "[App] Starting engine on CPU: --max-batch 1 --vae-chunk 256"
     } else {
         "[App] Starting engine on GPU: --max-batch 1 --vae-chunk 256"
     };

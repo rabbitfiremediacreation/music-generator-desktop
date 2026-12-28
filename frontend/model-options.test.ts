@@ -6,7 +6,7 @@ import { catalogWithDiffRhythm2, catalogWithStableAudio } from "./react/models/m
 
 function catalog(): ModelCatalog {
   const data = catalogWithDiffRhythm2();
-  return { ...data, title_model: {...title.model,verified:false,present:false,partial_bytes:0}, recommended_profiles: [selection()], models: data.models.map(m => ({ ...m, present: false, verified: false, partial_bytes: 0 })), selection: selection(), hardware: { ram_bytes: 8 * 1024 ** 3, gpu: "CPU", vram_bytes: null, recommended_lm: "0.6B", vae_chunk: 256, platform: "macos", cpu_only: true }, free_bytes: 50 * 1024 ** 3 };
+  return { ...data, title_model: {...title.model,verified:false,present:false,partial_bytes:0}, recommended_profiles: [selection()], models: data.models.map(m => ({ ...m, present: false, verified: false, partial_bytes: 0 })), selection: selection(), hardware: { ram_bytes: 8 * 1024 ** 3, gpu: "Apple M2", vram_bytes: null, recommended_lm: "0.6B", vae_chunk: 256, platform: "macos" }, free_bytes: 50 * 1024 ** 3 };
 }
 function selection(): ModelSelection { return { provider: "ace-step", synthesis: "acestep-v15-sft-Q8_0.gguf", language: "acestep-5Hz-lm-0.6B-Q8_0.gguf" }; }
 

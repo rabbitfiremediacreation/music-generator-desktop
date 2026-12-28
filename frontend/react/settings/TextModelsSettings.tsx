@@ -27,7 +27,6 @@ export function TextModelsSettings({ state, manager }: {
           <option value="auto">{t("lm_dev_auto")}</option><option value="cpu">{t("lm_dev_cpu")}</option>
         </select>
         <span className="small">{t("settings_device_hint")}</span>
-        {draft.cpu_only && <span className="small">{t("desktop_intel_cpu_hint")}</span>}
       </label>
     </div>
   </>;
