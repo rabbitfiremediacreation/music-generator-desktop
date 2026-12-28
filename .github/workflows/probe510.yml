@@ -42,8 +42,11 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools gdb vulkan-validationlayers
           vulkaninfo --summary
+          file engine/providers/audio.cpp/libggml-vulkan.so
+          ls /usr/share/vulkan/icd.d/
+          ls /opt/google/chrome/*swift* || true
       - name: Install CPU reference dependencies
         run: |
           python -m pip install --quiet torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu

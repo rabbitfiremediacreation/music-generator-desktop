@@ -20,7 +20,7 @@ def run(*args):
 def runner(*args):
     run(sys.executable, "scripts/desktop/stems-runtime/runner.py", *args)
 
-def measure(*args):
+def measure(label,*args):
     start = time.monotonic()
     with subprocess.Popen(args) as p:
         process = psutil.Process(p.pid)
@@ -35,7 +35,7 @@ def measure(*args):
                 p.kill()
                 raise TimeoutError()
             time.sleep(.025)
-        print(f"Native elapsed {time.monotonic()-start:.3f}s, peak RSS {peak/2**20:.1f} MiB, status {p.wait()}")
+        print(f"{label} elapsed {time.monotonic()-start:.3f}s, peak RSS {peak/2**20:.1f} MiB, status {p.wait()}")
         assert p.returncode == 0
 
 def compare(six):
@@ -71,8 +71,8 @@ def compare(six):
         outputs=roles+["instrumental","residual"]+["no_"+r for r in roles if r!="vocals"],quality="standard",overlap=.25,
         inference=dict(backend="cpu",segment=None,no_split=False,shifts=0,transition_power=None,num_workers=0))
     request.write_text(json.dumps(job))
-    runner("separate", request)
-    for backend in (["cpu"] if os.name=="nt" else ["vulkan"]):
+    measure("PyTorch",sys.executable,"scripts/desktop/stems-runtime/runner.py","separate",request)
+    for backend in ["cpu"]:
         try:
             print(model, backend)
             work = folder/backend
@@ -82,9 +82,7 @@ def compare(six):
             job["output"] = str(out)
             request.write_text(json.dumps(job))
             shutil.copyfile(ref/"original.wav",work/"input.wav")
-            if backend == "vulkan":
-                os.environ["GGML_VK_VISIBLE_DEVICES"] = "0"
-            measure(cli,"--task","sep","--family",family,"--model",folder,"--model-spec-override",runtime/"model_specs"/(family+".json"),
+            measure("Native",cli,"--task","sep","--family",family,"--model",folder,"--model-spec-override",runtime/"model_specs"/(family+".json"),
                     "--backend",backend,"--audio",work/"input.wav","--out-dir",work,"--log")
             runner("finish-native", request, work)
             run("node",".github/probe510/metrics.mjs",model,out,ref)
@@ -97,6 +95,41 @@ def compare(six):
             failures.append((model,backend))
             traceback.print_exc()
 
+
+def debug(driver, icd, short):
+    work = Path(driver + ("-short" if short else "-full"))
+    work.mkdir()
+    print("DIAGNOSTIC",work,icd)
+    env = dict(os.environ, VK_DRIVER_FILES=str(icd), GGML_VK_VISIBLE_DEVICES="0", GGML_VK_ALLOW_SYSMEM_FALLBACK="1",
+               VK_INSTANCE_LAYERS="VK_LAYER_KHRONOS_validation", DEBUGINFOD_URLS="")
+    info = subprocess.run(["vulkaninfo","--summary"],env=env,capture_output=True,text=True)
+    print(info.stdout[-1200:],info.stderr[-500:])
+    if "deviceName" not in info.stdout:
+        print("Driver unavailable")
+        return
+    ref = Path("htdemucs/reference/original.wav")
+    if short:
+        sf.write(work/"input.wav",sf.read(ref,frames=11025)[0],44100,subtype="FLOAT")
+    else:
+        shutil.copyfile(ref,work/"input.wav")
+    command = ["gdb","-q","--batch","-ex","set pagination off","-ex","set print thread-events off","-ex","run",
+               "-ex","bt 25","-ex","info symbol $pc","-ex","thread apply all bt 12","--args",
+               cli,"--task","sep","--family","htdemucs","--model","htdemucs","--model-spec-override",runtime/"model_specs/htdemucs.json",
+               "--backend","vulkan","--audio",work/"input.wav","--out-dir",work,"--log"]
+    try:
+        with (work/"validation.log").open("w") as log:
+            subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,env=env,timeout=420)
+    except subprocess.TimeoutExpired:
+        print("Debugger timed out")
+    lines = (work/"validation.log").read_text(errors="replace").splitlines()
+    print("Diagnostic lines",len(lines))
+    for line in lines[:90] + (["..."]+lines[max(90,len(lines)-180):] if len(lines)>90 else []):
+        print(line[:1200])
+    if not (work/"vocals.wav").exists():
+        failures.append(str(work))
+    else:
+        print("Output",sf.info(work/"vocals.wav"))
+
 failures = []
 for six in [False, True]:
     try:
@@ -104,4 +137,13 @@ for six in [False, True]:
     except Exception:
         failures.append(("reference",six))
         traceback.print_exc()
+if os.name != "nt":
+    mesa = next(Path("/usr/share/vulkan/icd.d").glob("lvp*.json"))
+    debug("lavapipe",mesa,False)
+    debug("lavapipe",mesa,True)
+    swift = Path("/opt/google/chrome/vk_swiftshader_icd.json")
+    if swift.is_file():
+        debug("swiftshader",swift,True)
+    else:
+        print("SwiftShader not installed")
 assert not failures, failures
