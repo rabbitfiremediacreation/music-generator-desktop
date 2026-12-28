@@ -40,7 +40,7 @@ export function reservoir(figure: Texture) {
 
       vec4 actor(vec2 uv) {
         vec4 surface = texture2D(figure, uv);
-        float coverage = page > 0. ? max(.001, surface.a) : 1.;
+        float coverage = max(.001, surface.a);
         vec3 mapped = toneMapping(surface.rgb / coverage);
         return vec4(linearToOutputTexel(vec4(mapped,1.)).rgb * coverage, surface.a);
       }

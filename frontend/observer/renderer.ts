@@ -10,7 +10,7 @@ import type { Mood, Pose } from "./behavior";
 import { artwork } from "./assets";
 import { hall } from "./hall";
 
-/** Match the desktop buffer height and release decoded pixels once WebGL owns them. */
+/** Limit the background texture independently of the live figure and release decoded pixels after upload. */
 async function loadExposure(mood: Mood, page: boolean) {
   const url = artwork(mood + ".webp");
   if (typeof createImageBitmap === "undefined") return new TextureLoader().loadAsync(url);
@@ -33,7 +33,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, context: WebGL2R
   const scene = new Scene();
   const camera = new PerspectiveCamera(48, 1, .03, 14);
   const page = Boolean(canvas.closest("archive-stage"));
-  const target = new WebGLRenderTarget(1, 1, { samples: page ? 4 : 2 });
+  const target = new WebGLRenderTarget(1, 1, { samples: 4 });
   const screen = new OrthographicCamera();
   const { layer, uniforms } = reservoir(target.texture);
   const room = new RoomEnvironment();
@@ -56,7 +56,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, context: WebGL2R
     if (!w || !h) return;
     const scale = page
       ? Math.min(Math.max(1.25, devicePixelRatio), Math.sqrt(720000 / (w * h)), 1152 / h)
-      : Math.min(devicePixelRatio, 1152 / w, 720 / h);
+      : Math.min(1, Math.sqrt(1920 * 1080 / (w * h)));
     const width = Math.max(1, Math.round(w * scale)), height = Math.max(1, Math.round(h * scale));
     const aspect = width / height;
     if (target.width !== width || target.height !== height) {
