@@ -1,6 +1,7 @@
 mod install;
 pub use install::{install, install_cuda};
 
+use super::copy;
 use crate::{
     error::{message, Error, Result},
     install_staging::STEM_RUNTIME_DIR,
@@ -369,7 +370,7 @@ pub async fn check_weights(
         if profile.is_mega53() {
             copy_verified_asset(weights, &path, &files[1].sha256, cancel).await?;
         } else {
-            copy_asset(weights, &path, cancel).await?;
+            copy::file(weights, &path, cancel).await?;
         }
         Some((folder, path))
     };
@@ -397,21 +398,13 @@ pub async fn check_weights(
     .await
 }
 
-pub(super) async fn copy_asset(src: &Path, dst: &Path, cancel: &CancellationToken) -> Result<()> {
-    tokio::select! {
-        _ = cancel.cancelled() => return Err(Error::Cancelled),
-        copied = tokio::fs::copy(src, dst) => { copied?; }
-    }
-    Ok(())
-}
-
 pub(super) async fn copy_verified_asset(
     src: &Path,
     dst: &Path,
     sha256: &str,
     cancel: &CancellationToken,
 ) -> Result<()> {
-    copy_asset(src, dst, cancel).await?;
+    copy::file(src, dst, cancel).await?;
     if crate::verification::hash_file_with_progress(dst, cancel, |_, _| {}).await? != sha256 {
         return Err(message("stem_model_damaged"));
     }
