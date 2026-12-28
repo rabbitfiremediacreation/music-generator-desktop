@@ -13,10 +13,12 @@
     "@astrojs/starlight": "0.42.7",
     "@fontsource-variable/cabin": "5.3.1",
     "astro": "7.4.2",
-    "slop3.js": "github:frankhildebrandt/slop3.js#f8a499018cce52bfae3056faf2803888c09c9796"
+    "slop3.js": "github:frankhildebrandt/slop3.js#f8a499018cce52bfae3056faf2803888c09c9796",
+    "three": "0.183.2"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@types/three": "0.183.1",
     "typescript": "5.9.3"
   },
   "engines": {

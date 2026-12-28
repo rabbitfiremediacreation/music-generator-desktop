@@ -2,8 +2,7 @@
 import type { Locale } from "../data/releases";
 import { landingCopy } from "../data/landing";
 import AssistantFeature from "./landing/AssistantFeature.astro";
-import CityBackdrop from "./landing/CityBackdrop.astro";
-import CityHero from "./landing/CityHero.astro";
+import Hero from "./observer/Hero.astro";
 import ClipFeature from "./landing/ClipFeature.astro";
 import EngineFeature from "./landing/EngineFeature.astro";
 import MasterFeature from "./landing/MasterFeature.astro";
@@ -11,7 +10,7 @@ import MixFeature from "./landing/MixFeature.astro";
 import OfflineFeature from "./landing/OfflineFeature.astro";
 import SectionNav from "./landing/SectionNav.astro";
 import ThemeFeature from "./landing/ThemeFeature.astro";
-import Downloads from "./Downloads.astro";
+import Finale from "./observer/Finale.astro";
 import SiteFooter from "./SiteFooter.astro";
 import SiteHeader from "./SiteHeader.astro";
 import "../styles/landing.css";
@@ -20,13 +19,12 @@ import "../styles/landing/features.css";
 const locale: Locale = Astro.locals.starlightRoute.lang === "en" ? "en" : "de";
 ---
 <div class="product-page city-page">
-  <CityBackdrop />
   <SiteHeader locale={locale} />
   <main id="_top" data-pagefind-body>
-    <CityHero locale={locale} />
+    <Hero locale={locale} />
     <div id="features">
       <SectionNav locale={locale} />
-      <ClipFeature id="create" layout="wide" resident="singer" locale={locale} />
+      <ClipFeature id="create" layout="wide" locale={locale} />
       <MixFeature locale={locale} />
       <MasterFeature locale={locale} />
       <ClipFeature id="remix" layout="facing" locale={locale} />
@@ -34,7 +32,7 @@ const locale: Locale = Astro.locals.starlightRoute.lang === "en" ? "en" : "de";
       <AssistantFeature locale={locale} />
       <EngineFeature locale={locale} />
       <OfflineFeature locale={locale} />
-      <Downloads locale={locale} />
+      <Finale locale={locale} />
     </div>
   </main>
   <SiteFooter locale={locale} note={landingCopy[locale].imageNote} />

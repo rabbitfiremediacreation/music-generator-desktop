@@ -1,4 +1,6 @@
 import type { ImageMetadata } from "astro";
+import morning from "../../../../assets/observer/site/studio-morning.webp";
+import rain from "../../../../assets/observer/site/studio-rain.webp";
 import cybertekDe from "../assets/city/studio-de.webp";
 import cybertekEn from "../assets/city/studio-en.webp";
 import bunker from "../assets/themes/techno-bunker.webp";
@@ -21,6 +23,8 @@ const germanOnly = (image: ImageMetadata) => ({ de: image, en: image });
 const sameName = (name: string): LocalizedText => ({ de: name, en: name });
 
 export const studioThemes: readonly StudioTheme[] = [
+  { id: "morning", name: { de: "Observer · Morgen", en: "Observer · Morning" }, images: germanOnly(morning), colors: { background: "#fff3da", text: "#291609", accent: "#611e0d" } },
+  { id: "rain", name: { de: "Observer · Regen", en: "Observer · Rain" }, images: germanOnly(rain), colors: { background: "#071516", text: "#fffaf0", accent: "#efc38a" } },
   { id: "cybertek", name: sameName("CyberTek"), images: { de: cybertekDe, en: cybertekEn }, colors: { background: "transparent", text: "#eef0f4", accent: "var(--c)" } },
   { id: "fairy-forest", name: { de: "Feenwald", en: "Fairy Forest" }, images: germanOnly(forest), colors: { background: "#091c1d", text: "#f5f3da", accent: "#a4e7c5" } },
   { id: "triphop", name: sameName("Triphop"), images: germanOnly(triphop), colors: { background: "#181322", text: "#f4edf7", accent: "#c8a8ee" } },
