@@ -11,7 +11,7 @@ pub(crate) const SCORE_ORIGIN: &str = "score_origin";
 
 /// Another song that follows the score of the same source and still knows its origin.
 const SIBLING: &str =
-    "SELECT json_extract(params,'$.score_origin') FROM songs WHERE CASE WHEN json_valid(params) THEN
+    "SELECT json_extract(params,'$.score_origin') FROM main.songs WHERE CASE WHEN json_valid(params) THEN
         json_type(params,'$.score_origin')='object' AND
         ?1 IN (json_extract(params,'$.yue2.source_song_id'), json_extract(params,'$.flash.source_song_id'))
     END LIMIT 1";

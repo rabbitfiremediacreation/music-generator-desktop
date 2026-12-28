@@ -106,7 +106,7 @@ Für getrennte Spuren brauchst du das Trennmodell **HTDemucs** mit vier Spuren. 
 
 Scheitert die Trennung, mastert die App den Song in Stereo und weist im Ergebnis darauf hin.
 
-Die Spuren belegen etwa 85 MB pro Songminute. Die App behält sie nur für den zuletzt so gemasterten Song und löscht sie auch, wenn du den Master oder den Song entfernst.
+Die Spuren belegen etwa 85 MB pro Songminute. Die App behält sie nur für den zuletzt so gemasterten Song und löscht sie auch, wenn du den Master entfernst oder den Song endgültig löschst.
 
 ### Mix anpassen
 

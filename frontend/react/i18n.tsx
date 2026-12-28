@@ -58,6 +58,7 @@ import "../problem-report-i18n";
 import "../song-result-i18n";
 import "../phone-access-i18n";
 import "./library/picking/i18n";
+import "./library/trash/i18n";
 import "./menu-i18n";
 import "./workspace-i18n";
 import "../easy/messages";

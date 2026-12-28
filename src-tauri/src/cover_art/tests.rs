@@ -47,13 +47,13 @@ fn missing_covers_include_every_page_and_require_available_finished_audio() {
     db.lock()
         .execute_batch(
             "WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<506)
-        INSERT INTO songs(id,group_id,created_at,status,caption,seed,params,file)
+        INSERT INTO main.songs(id,group_id,created_at,status,caption,seed,params,file)
         SELECT 'track-'||i,'g','now','done','song',42,'{}','saved.wav' FROM n;
-        UPDATE songs SET output_kind='midi' WHERE id='track-1';
-        UPDATE songs SET audio_missing=1 WHERE id='track-2';
-        UPDATE songs SET file='gone.wav' WHERE id='track-3';
-        UPDATE songs SET status='queued' WHERE id='track-4';
-        UPDATE songs SET result_meta='{\"cover_art\":{}}' WHERE id='track-5';",
+        UPDATE main.songs SET output_kind='midi' WHERE id='track-1';
+        UPDATE main.songs SET audio_missing=1 WHERE id='track-2';
+        UPDATE main.songs SET file='gone.wav' WHERE id='track-3';
+        UPDATE main.songs SET status='queued' WHERE id='track-4';
+        UPDATE main.songs SET result_meta='{\"cover_art\":{}}' WHERE id='track-5';",
         )
         .unwrap();
     let missing = batch::missing(&db).unwrap();

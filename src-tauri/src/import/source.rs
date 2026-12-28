@@ -94,7 +94,7 @@ impl Source {
         }
         {
             let con = snapshot.lock();
-            for table in ["songs", "folders"] {
+            for table in ["main.songs", "folders"] {
                 let mut statement = con.prepare(&format!("SELECT id FROM {table}"))?;
                 for value in statement.query_map([], |r| r.get::<_, String>(0))? {
                     let value = value?;
@@ -107,7 +107,7 @@ impl Source {
                     }
                 }
             }
-            let mut statement = con.prepare("SELECT params,result_meta FROM songs")?;
+            let mut statement = con.prepare("SELECT params,result_meta FROM main.songs")?;
             for row in statement.query_map([], |r| {
                 Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
             })? {

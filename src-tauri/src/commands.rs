@@ -364,20 +364,6 @@ pub fn cancel_song(state: Desktop<'_>, app: AppHandle, id: String) -> Result<boo
 }
 
 #[tauri::command]
-pub async fn delete_song(state: Desktop<'_>, app: AppHandle, id: String) -> Result<()> {
-    let state = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        state
-            .runtime
-            .update_preferences(|| state.db.delete_song(&id))?;
-        state.changed(&app);
-        Ok(())
-    })
-    .await
-    .map_err(|error| message(error.to_string()))?
-}
-
-#[tauri::command]
 pub fn retry_song(state: Desktop<'_>, app: AppHandle, id: String) -> Result<Song> {
     crate::admission::retry(&state, &id)?;
     state.changed(&app);

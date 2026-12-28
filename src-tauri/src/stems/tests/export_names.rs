@@ -23,7 +23,7 @@ fn songs(state: &AppState, title: &str) -> Vec<String> {
     state
         .db
         .lock()
-        .execute("UPDATE songs SET status='done'", [])
+        .execute("UPDATE main.songs SET status='done'", [])
         .unwrap();
     ids
 }

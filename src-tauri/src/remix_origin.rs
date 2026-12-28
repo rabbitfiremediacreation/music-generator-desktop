@@ -12,7 +12,7 @@ pub(crate) mod score;
 mod tests;
 
 /// The songs that already use a stored recording. Their sources say where it came from.
-const USERS: &str = "SELECT id FROM songs WHERE CASE WHEN json_valid(params) THEN
+const USERS: &str = "SELECT id FROM main.songs WHERE CASE WHEN json_valid(params) THEN
     json_extract(params,'$.reference_audio')=?1 AND json_type(params,'$.remix')='object' END";
 
 /// Walk from the first songs to their sources until an origin was stored, which may be `null`.
@@ -24,8 +24,8 @@ fn walk(first: &str) -> String {
             UNION SELECT CASE WHEN json_valid(params) THEN
                 CASE WHEN json_type(params,'$.remix.origin') IS NULL
                     THEN json_extract(params,'$.remix.source_song_id') END END
-            FROM songs JOIN source USING(id)
-        ) SELECT engine,params,result_meta FROM source JOIN songs USING(id)"
+            FROM main.songs JOIN source USING(id)
+        ) SELECT engine,params,result_meta FROM source JOIN main.songs USING(id)"
     )
 }
 

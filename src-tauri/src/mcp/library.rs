@@ -109,12 +109,12 @@ pub async fn call<R: tauri::Runtime>(
                 let title = song.title.as_deref().unwrap_or(&song.caption);
                 confirmation(
                     &args,
-                    &format!("Permanently delete the song \"{title}\" and its audio?"),
+                    &format!("Move the song \"{title}\" to the trash? It can be restored in the app."),
                 )?;
                 state
                     .runtime
-                    .update_preferences(|| state.db.delete_song(id))?;
-                Ok(json!({"deleted": true, "id": id}))
+                    .update_preferences(|| state.db.trash_song(id))?;
+                Ok(json!({"deleted": true, "id": id, "note": "The song is in the trash. The user can restore it or delete it permanently in the library of the desktop app."}))
             }
             "update_song" => {
                 let id = string(&args, "id")?;
