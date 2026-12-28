@@ -1,0 +1,18 @@
+The Observer: Lizenz für die Gestaltung
+© 2026 Frank Hildebrandt
+
+Du darfst die Figur des Observers, die Archivhalle und das Konzeptbuch nur als Teil von Music Generator einschließlich der zugehörigen Website nutzen, kopieren und weitergeben. Das gilt auch für Modelle, Texturen, Animationen, Illustrationen und gerenderte Bilder. Für Beiträge zu Music Generator darfst du sie auch bearbeiten. Für eine eigenständige Nutzung oder Weitergabe brauchst du die Erlaubnis des Rechteinhabers.
+
+Wer eine abgewandelte App unter anderem Namen veröffentlicht, muss diese Werke vorher entfernen.
+
+Die MIT-Lizenz des Projekts gilt für den Code. Die genannten Werke sind davon ausgenommen. Bestandteile Dritter, darunter Schriften, behalten ihre eigenen Lizenzen.
+
+
+The Observer: Artwork license
+© 2026 Frank Hildebrandt
+
+You may use, copy and distribute the Observer character, the archive hall and the concept book only as part of Music Generator, including its website. This also applies to models, textures, animations, illustrations and rendered images. You may also modify them for contributions to Music Generator. Separate use or distribution requires permission from the rights holder.
+
+Anyone who publishes a modified app under a different name must remove this artwork first.
+
+The project's MIT license applies to the code. The artwork listed above is excluded. Third-party components, including fonts, keep their own licenses.

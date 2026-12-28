@@ -189,13 +189,21 @@ export function installBrowserPreview() {
       case "read_song_audio": return previewAudio(songDuration(getSong(args.id)) ?? 0);
       case "export_file": case "save_problem_logs": return false;
       case "list_folders": return { folders: [], all: songs.length, none: songs.length };
+      case "stem_latest_project": throw new Error("stem_project_missing");
+      case "stem_jobs": return [];
+      case "completed_work": return { jobs: [], next_offset: null };
+      case "work_queue":
       case "queue": {
         const rendering = songs.find(song => song.renditions?.some(item => item.status === "running"));
         const trained = previewTrainingQueue(training.training_jobs({ dataset: "demo-ready" }) as Job[], songs.length, "Harbour tapes");
-        if (trained) return trained;
+        if (trained && command === "queue") return trained;
         const running = rendering ? [{ id: "demo-ultra", caption: rendering.title, message: null, kind: "quality" }] : [];
         const progress = rendering ? { job_id: "demo-ultra", phase: "generation", sequence: 1, elapsed_seconds: 45,
           step: 42, total_steps: 100, overall_percent: 42, estimated_remaining_seconds: 62 } : null;
+        if (command === "work_queue") return {
+          jobs: (trained?.running ?? running).map(job => ({ ...job, status: "running" })),
+          progress: trained?.progress ?? progress, downloads: [], download_limit: 1,
+        };
         return { running, queued: 0, active: Boolean(rendering), progress, library: { count: songs.length, bytes: 0 } };
       }
       case "engine_package_status":

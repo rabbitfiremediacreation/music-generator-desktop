@@ -4,6 +4,7 @@ import {
   removeThemeImage, setThemeImage, setThemeImageBalance, standardThemes, subscribeTheme,
 } from "../../desktop-theme";
 import { prepareThemeImage, themeImageAccept, themeImageMaxBytes } from "../../theme-image";
+import { ObserverSettings } from "../observer/ObserverSettings";
 import { CyberSettings } from "../cybertek/CyberSettings";
 import { useI18n } from "../i18n";
 import { AddImageTheme, ThemeChoice } from "./ThemeChoice";
@@ -59,6 +60,7 @@ export function ThemeSettings() {
           : <ThemeChoice key={id} id={id} name={id === "custom-image" ? t(name) : name} checked={theme === id} disabled={loading} />)}
       </div>
     </div>
+    {theme === "observer" && <ObserverSettings/>}
     {theme === "cybertek" && <CyberSettings/>}
     <div className="settings-actions settings-theme-image-actions">
       <input ref={picker} hidden type="file" accept={themeImageAccept} aria-label={t("settings_theme_image_pick")}

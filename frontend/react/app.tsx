@@ -25,6 +25,7 @@ import { RemixForm } from "./generation/RemixForm";
 import { useRemixModels } from "./generation/remix-models";
 import { WorkspaceNavigation, type WorkspaceMode } from "./WorkspaceNavigation";
 import { ForestSparkles } from "./ForestSparkles";
+import { ObserverScene } from "./observer/ObserverScene";
 import { CyberScene } from "./cybertek/CyberScene";
 import { QueueView } from "./QueueView";
 import { TrainingView } from "../training/TrainingView";
@@ -271,6 +272,7 @@ function DesktopShell(){
     <div className="workspace-content">
     <ForestSparkles/>
     <CyberScene/>
+    <ObserverScene/>
     <main id="studio" hidden={!studioVisible} inert={closingAccepted || !studioVisible}>
       {easyOpened && <div className="wrap easy-studio" hidden={!easy}>
         {easy && <BrandHeader action={easyModel.model && <NewSongButton form="easy-song-form" disabled={blocked || closingAccepted} />}/>}

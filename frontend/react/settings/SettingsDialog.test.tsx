@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { spyOnCanvas2D } from "../../test-canvas";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -7,6 +8,7 @@ import { I18nProvider } from "../i18n";
 import { SettingsDialog } from "./SettingsDialog";
 import type { SettingsPage } from "./SettingsNavigation";
 import type { EnginePackage, ModelCatalog, Settings } from "../../types";
+import { hasObserver } from "../../observer/assets";
 import { restoreTheme } from "../../desktop-theme";
 import { setLang, t } from "../../i18n.js";
 import source from "../../../models/catalog.json";
@@ -761,7 +763,7 @@ it("offers the build themes and saves a selection immediately without committing
   goTo("appearance");
   const themes = within(screen.getByRole("group", { name: "Theme" }));
   const offered = (group: string) => within(themes.getByRole("group", { name: group })).getAllByRole("radio").map(radio => radio.closest("label")!.textContent);
-  expect(offered("Release themes")).toEqual(["CyberTek 0.5.0", "Feenwald 0.3.0"]);
+  expect(offered("Release themes")).toEqual([...hasObserver ? ["The Observer 0.6.0"] : [], "CyberTek 0.5.0", "Feenwald 0.3.0"]);
   expect(offered("Standard themes")).toEqual(["Classic", "Light", "Dark", "Pink", "Green", "Triphop", "Techno Bunker", "Lofi", "Dev", "Nightly"]);
   expect(themes.getByRole<HTMLInputElement>("radio", { name: "Classic" }).checked).toBe(true);
   const forest = themes.getByRole<HTMLInputElement>("radio", { name: "Feenwald 0.3.0" });
@@ -777,11 +779,26 @@ it("offers the build themes and saves a selection immediately without committing
   expect(mocks.saveSettings).not.toHaveBeenCalled();
 });
 
+it.runIf(hasObserver)("applies Observer choices immediately through the appearance button groups", async () => {
+  render(view());
+  await screen.findByRole("spinbutton");
+  goTo("appearance");
+  fireEvent.click(screen.getByRole("radio", { name: "The Observer 0.6.0" }));
+  for (const [label, option] of [["Mood", "Morning"], ["Transparency", "Clear"], ["Motion", "Still"]]) {
+    const group = within(screen.getByRole("group", { name: label }));
+    const button = group.getByRole("button", { name: option });
+    fireEvent.click(button);
+    expect(group.getAllByRole("button", { pressed: true })).toEqual([button]);
+  }
+  expect(JSON.parse(localStorage.getItem("desktop_observer")!)).toEqual({ mood: "morning", glass: "clear", motion: "still" });
+  expect(mocks.saveSettings).not.toHaveBeenCalled();
+});
+
 function mockThemeImage() {
   const close = vi.fn();
   const decode = vi.fn().mockResolvedValue({ width: 4000, height: 3000, close });
   vi.stubGlobal("createImageBitmap", decode);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+  spyOnCanvas2D().mockReturnValue({
     fillRect: vi.fn(), drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray([140, 87, 35, 255]) }),
   } as unknown as CanvasRenderingContext2D);
   const encode = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/jpeg;base64,/9g=");
