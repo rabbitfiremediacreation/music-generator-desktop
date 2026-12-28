@@ -8,6 +8,7 @@ use crate::{
 };
 use serde_json::json;
 use std::{path::Path, time::Duration};
+use tokio_util::sync::CancellationToken;
 use vst3_host_client::{Failure, Render, Timing};
 
 /// An effect counts as hung after this time without a sign of life.
@@ -94,14 +95,16 @@ impl Insert {
     }
 }
 
-fn send(effect: &Effect, input: &Path, output: &Path, timing: Timing, work: &Work) -> Result<()> {
-    let frames = Source::open(input)?.frames;
-    let mut sent = 0;
-    let mut advance = |until: u64| {
-        // A cancelled job ends with the next look at `work`.
-        let _ = work.advance((until - sent) as usize);
-        sent = until;
-    };
+/// Write `input` through the effect into a stereo file of the same length. `on_progress` hears the
+/// finished part from 0 to 1.
+pub(crate) fn render(
+    effect: &Effect,
+    input: &Path,
+    output: &Path,
+    timing: Timing,
+    cancel: &CancellationToken,
+    on_progress: impl FnMut(f64),
+) -> Result<()> {
     let job = Render {
         plugin: &effect.id,
         state: effect.state.as_ref(),
@@ -110,12 +113,20 @@ fn send(effect: &Effect, input: &Path, output: &Path, timing: Timing, work: &Wor
         timing,
         patience: PATIENCE,
     };
-    vst3_host_client::render(
-        &job,
-        || work.cancel.is_cancelled(),
-        |done| advance((done * frames as f64) as u64),
-    )
-    .map_err(error)?;
+    vst3_host_client::render(&job, || cancel.is_cancelled(), on_progress).map_err(error)
+}
+
+fn send(effect: &Effect, input: &Path, output: &Path, timing: Timing, work: &Work) -> Result<()> {
+    let frames = Source::open(input)?.frames;
+    let mut sent = 0;
+    let mut advance = |until: u64| {
+        // A cancelled job ends with the next look at `work`.
+        let _ = work.advance((until - sent) as usize);
+        sent = until;
+    };
+    render(effect, input, output, timing, &work.cancel, |done| {
+        advance((done * frames as f64) as u64);
+    })?;
     advance(frames);
     work.check()
 }

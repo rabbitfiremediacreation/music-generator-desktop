@@ -13,7 +13,7 @@ const RELEASE_SCHEMA: &str = include_str!("fixtures/schema-v0.2.0.sql");
 const STEMS_SCHEMA: &str = include_str!("fixtures/schema-unversioned-stems.sql");
 
 /// The schema version of this build.
-const LATEST: i32 = 12;
+const LATEST: i32 = 13;
 
 fn version(db: &Connection) -> i32 {
     db.pragma_query_value(None, "user_version", |row| row.get(0))
@@ -165,7 +165,7 @@ fn a_versioned_library_backs_up_its_own_version_before_applying_pending_steps() 
 
     Database::open(root.path()).unwrap();
     assert_eq!(version(&old), LATEST);
-    old.prepare("SELECT generated_name FROM stem_layers")
+    old.prepare("SELECT generated_name,effect FROM stem_layers")
         .unwrap();
     let copies = backups(root.path());
     assert_eq!(copies.len(), 1);
@@ -486,4 +486,55 @@ fn a_library_gains_an_empty_trash_and_keeps_its_songs() {
     let copies = backups(root.path());
     assert_eq!(copies.len(), 1);
     assert_eq!(version(&Connection::open(&copies[0]).unwrap()), 11);
+}
+
+#[test]
+fn a_library_gains_track_effects_and_keeps_its_replaced_tracks() {
+    let root = tempfile::tempdir().unwrap();
+    Database::open(root.path()).unwrap();
+    let old = Connection::open(root.path().join("music.db")).unwrap();
+    old.execute_batch(
+        r#"ALTER TABLE stem_layers DROP COLUMN effect;
+           PRAGMA user_version=12;
+           INSERT INTO songs (id,group_id,created_at,status,caption,seed,params,deleted_at)
+           VALUES ('kept','group','2026-01-01','done','Prompt',42,'{}',NULL),
+                  ('trashed','group','2026-01-01','done','Prompt',42,'{}','2026-01-02');
+           INSERT INTO stem_sources VALUES ('source','kept','{}'),('hidden','trashed','{}');
+           INSERT INTO stem_jobs (id,source_id,request,status,phase,created_at)
+           VALUES ('project','source','{"preview":false}','done','done','2026-01-01'),
+                  ('other','hidden','{"preview":false}','done','done','2026-01-01');
+           INSERT INTO stem_layers (id,project_id,source_id,created_at,generated_name)
+           VALUES ('repair','project','source','2026-01-01',NULL),
+                  ('unused','project','source','2026-01-02','Recorded layer'),
+                  ('hidden','other','hidden','2026-01-03',NULL);
+           INSERT INTO stem_mixes (id,project_id,name,data,updated_at)
+           VALUES ('mix','project','Mix','{"tracks":[{"replacement":"layer_repair"}]}','2026-01-01');"#,
+    )
+    .unwrap();
+    let rows = |con: &Connection, query: &str| -> Vec<(String, Option<String>)> {
+        let mut stmt = con.prepare(query).unwrap();
+        let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)));
+        rows.unwrap().map(Result::unwrap).collect()
+    };
+    let content = |con: &Connection| {
+        (
+            rows(con, "SELECT id,generated_name FROM stem_layers ORDER BY id"),
+            rows(con, "SELECT id,data FROM stem_mixes"),
+        )
+    };
+    let before = content(&old);
+
+    let library = Database::open(root.path()).unwrap();
+    assert_eq!(version(&old), LATEST);
+    assert_eq!(content(&old), before);
+    assert_eq!(before.0.len(), 3);
+    let effects = rows(&old, "SELECT id,effect FROM stem_layers");
+    assert!(effects.iter().all(|(_, effect)| effect.is_none()));
+    library.restore_song("trashed").unwrap();
+    assert_eq!(library.song("trashed").unwrap().stem_project_count, 1);
+    let copies = backups(root.path());
+    assert_eq!(copies.len(), 1);
+    let snapshot = Connection::open(&copies[0]).unwrap();
+    assert_eq!(version(&snapshot), 12);
+    assert_eq!(content(&snapshot), before);
 }

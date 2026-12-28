@@ -11,7 +11,7 @@ mod deesser;
 mod delay;
 mod dynamic_eq;
 pub(crate) mod effect;
-mod excerpt;
+pub(crate) mod excerpt;
 mod exciter;
 mod gain;
 mod goal;

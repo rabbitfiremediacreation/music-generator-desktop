@@ -1,5 +1,5 @@
 //! At most one VST 3 effect in a master, between the shaping and the loudness. It runs in a
-//! process of its own, see `engines/vst3-host`.
+//! process of its own, see `engines/vst3-host`. `stems/effect.rs` uses the same way for tracks.
 pub(crate) mod commands;
 mod found;
 mod host;
@@ -7,12 +7,14 @@ pub(crate) mod live;
 mod window;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use super::Options;
-pub(crate) use host::{ensure_usable, Insert};
+pub(crate) use commands::run;
+pub(crate) use host::{ensure_usable, render, Insert};
 use serde::{Deserialize, Serialize};
 use vst3_host_client::{PluginId, State};
+pub(crate) use window::show;
 
 /// An effect with the settings a person gave it in its window.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]

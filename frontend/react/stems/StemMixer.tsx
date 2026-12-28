@@ -4,6 +4,7 @@ import { audibleTracks, defaultMix, defaultTrack, hasStemSolo, isMega53Aggregate
 import { defaultFxReturns, fxSlots, initialFxReturns, mapFxSlots, returnEnabled, returnSoloActive, type FxReturn, type FxSlot } from "../../stem-returns";
 import { useI18n } from "../i18n";
 import { settingsQuery } from "../data";
+import { trackEffectsQuery } from "../../mastering/effect/api";
 import { StemChannel } from "./StemChannel";
 import { MixerMaster } from "./MixerMaster";
 import { MixerEffectReturn } from "./MixerEffectReturn";
@@ -16,6 +17,8 @@ import { StemGenerationStatus } from "./StemGenerationStatus";
 import { SpectralRepair } from "./SpectralRepair";
 import type { RepairTool } from "./repair-tools";
 import { StemExports } from "./StemExports";
+import { TrackEffectDialog } from "./TrackEffectDialog";
+import { TrackEffectSlot } from "./TrackEffectSlot";
 import { StemMergeControls } from "./StemMergeControls";
 import { StemGroupStrip } from "./StemGroupStrip";
 import { useStemJobs } from "./data";
@@ -23,6 +26,7 @@ import { useMixerHistory } from "./useMixerHistory";
 import { useStemGeneration } from "./useStemGeneration";
 import { useStemTransport } from "./useStemTransport";
 import { useStemMerge } from "./useStemMerge";
+import { useTrackEffects } from "./useTrackEffects";
 import { sortTrackGroups, trackGroup, trackGroups, type TrackGroup } from "../../stem-groups";
 import type { Pcm } from "./transport-core";
 import "./mixer.css";
@@ -33,11 +37,12 @@ export function StemMixer({ job, onBack, onClose, onOpenProject, onNewSeparation
 }) {
   const { t } = useI18n();
   const versions = useQuery({ queryKey: ["stem-mixes", job.id], queryFn: () => stemApi.mixes(job.id), networkMode: "always", retry: false });
-  if (!job.project || versions.isPending) return <p role="status">{t("desktop_checking")}</p>;
+  const effects = useQuery({ ...trackEffectsQuery(job.id), enabled: !job.request.preview });
+  if (!job.project || versions.isPending || effects.isLoading) return <p role="status">{t("desktop_checking")}</p>;
   return <MixerEditor job={job} project={job.project} name={job.request.name} sourceAudio={job.source.audio}
     versions={versions.data ?? []} key={job.id} onBack={onBack} onClose={onClose} onOpenProject={onOpenProject}
     onNewSeparation={onNewSeparation} onOpenModels={onOpenModels} onOpenEngines={onOpenEngines} onDirtyChange={onDirtyChange} active={active}
-    readError={versions.error ? stemError(versions.error, t) : undefined} />;
+    readError={versions.error || effects.error ? stemError(versions.error ?? effects.error, t) : undefined} />;
 }
 
 const noVersions: MixVersion[] = [];
@@ -100,6 +105,8 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
   const [importing, setImporting] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [changingVoice, setChangingVoice] = useState(false);
+  const saves = useRef<Promise<unknown>>(Promise.resolve());
+  const effects = useTrackEffects(editableProject ? job?.id : undefined, playTrack, () => saves.current);
   const generation = useStemGeneration(editableProject ? job?.id : undefined);
   const labsVoices = useQuery({ ...settingsQuery(), enabled: editableProject }).data?.labs_voices === true;
   const voicesSupported = useStemVoices(editableProject && labsVoices).overview.data?.supported === true;
@@ -135,6 +142,19 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
 
   function changeTrack(role: string, patch: Partial<Track>) {
     edit(current => ({ ...current, tracks: current.tracks.map(track => track.role === role ? { ...track, ...patch } : track) }));
+  }
+
+  /** Let a track play a repaired, imported or calculated layer, or its own audio without `replacement`. */
+  function playTrack(role: string, replacement?: string) {
+    gesture.end();
+    changeTrack(role, { replacement });
+    compareOriginal(false);
+  }
+
+  function editEffect(track: Track, name: string) {
+    gesture.end();
+    transport.play(false);
+    effects.edit(track, name);
   }
 
   function changeGroup(group: TrackGroup, patch: Partial<StemGroupSettings>) {
@@ -225,13 +245,13 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     console.current?.focus({ preventScroll: true });
   }
 
-  async function addTrack(replace?: Track) {
+  async function addTrack(replace?: { track: Track; name: string }) {
     if (!job) return;
     setImporting(true); setError("");
     try {
       const imported = await stemApi.addTrack(job.id, t(replace ? "stem_replace_track" : "stem_add_track"));
       if (!imported) return;
-      if (replace) changeTrack(replace.role, { replacement: imported.role });
+      if (replace) effects.replace(replace.track, replace.name, imported.role);
       else appendTrack(imported);
     } catch (cause) { setError(stemError(cause, t)); }
     finally { setImporting(false); }
@@ -251,7 +271,9 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
     gesture.end();
     setSaving(true); setError("");
     try {
-      const result = await stemApi.saveMix(job.id, asNew ? null : version || null, name, mix);
+      const saved = stemApi.saveMix(job.id, asNew ? null : version || null, name, mix);
+      saves.current = saved.catch(() => {});
+      const result = await saved;
       setVersion(result.id);
       setName(current => current === name ? result.name : current);
       setBaseline({ mix: JSON.stringify(mix), name: result.name });
@@ -276,12 +298,16 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
 
   function channel(track: Track, index: number) {
     const failure = transport.missing[track.replacement ?? track.role];
+    const effect = effects.of(track);
+    const changeable = editableProject && !importing && effects.repeatable(track);
     return <StemChannel key={track.role} track={track} index={index} rate={project.rate} duration={project.frames / project.rate}
       store={transport} gesture={gesture} focused={focused === track.role} focus={() => setFocused(track.role)}
       audible={!dryExcluded && audible.includes(track)} excluded={dryExcluded || (soloTracks && !audible.includes(track))}
       error={failure ? stemError(failure, t) : undefined} change={patch => changeTrack(track.role, patch)}
-      reset={() => changeTrack(track.role, resetTrack(track))} replace={editableProject && !importing && !merge.busy ? () => void addTrack(track) : undefined}
-      canRestore={editableProject && !importing}
+      reset={() => changeTrack(track.role, resetTrack(track))} replace={changeable && !merge.busy ? name => void addTrack({ track, name }) : undefined}
+      restore={effects.source(track) !== track.role && (!effect || changeable) ? name => effects.replace(track, name, track.role) : undefined}
+      canRestore={changeable} effect={editableProject && (effect || effects.offered) ? name => <TrackEffectSlot name={name} effect={effect}
+        problem={effects.problem(track)} onEdit={() => editEffect(track, name)} /> : undefined}
       repair={!failure ? (tool, name) => {
         setRepairing({ track, tool, name, frame: transport.getPosition().frame });
         if (tool === "dynamic_eq") {
@@ -454,12 +480,13 @@ function MixerEditor({ job, project, name: projectName, sourceAudio, songAudio, 
           return { ...track, dynamic_eq: dynamic_eq.bands.length ? dynamic_eq : undefined };
         }),
       }))} onClose={() => { gesture.end(); setRepairing(undefined); }} />}
-    {job && repairing && repairing.tool !== "dynamic_eq" && <SpectralRepair id={job.id} role={repairing.track.replacement ?? repairing.track.role} tool={repairing.tool}
+    {job && repairing && repairing.tool !== "dynamic_eq" && <SpectralRepair id={job.id} role={effects.source(repairing.track)} tool={repairing.tool}
       name={repairing.name} frame={repairing.frame} frames={project.frames} rate={project.rate}
       onApply={replacement => {
-        changeTrack(repairing.track.role, { replacement });
-        compareOriginal(false);
+        effects.replace(repairing.track, repairing.name, replacement);
         setRepairing(undefined);
       }} onClose={() => setRepairing(undefined)} />}
+    {job && effects.editing && <TrackEffectDialog project={job.id} name={effects.editing.name} source={effects.editing.source}
+      applied={effects.editing.applied} onFinish={effects.finish} onRemove={effects.remove} onClose={effects.close} />}
   </section>;
 }

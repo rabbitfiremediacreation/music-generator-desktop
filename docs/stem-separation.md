@@ -156,7 +156,7 @@ MUSIC_VOICE_QA=/path/to/voice-fixtures MUSIC_VOICE_QA_RESOURCES=/path/to/resourc
 
 Die Architektur verwendet einen Sample-Zähler für sämtliche Spuren. Die Quellgrenzen werden auf native Frames gerundet. Demucs resampelt den ausgewählten Bereich auf 44,1 kHz und dupliziert Mono auf zwei Kanäle. Alle Ausgaben besitzen denselben Zeitoffset, dieselbe Framezahl und Stereo. Die überlappenden Modellsegmente werden durch Demucs zusammengeführt. Der Adapter verwendet vor der Trennung gemeinsamen Mittelwert und Standardabweichung und stellt den gemeinsamen Pegelbezug anschließend wieder her. Die gespeicherten IEEE-Float-WAVs behalten Spitzen außerhalb ±1.0. Die App prüft Header, Framezahl und endliche Samples vor der Übernahme.
 
-Im Kanal durchläuft das Signal bei Gesangsspuren zuerst DETUNE, dann den bipolaren Filter, drei EQ-Bänder, den Kompressor, die Stereobreite, Balance und Fader einschließlich der Spurfades, den Limiter und das Mute/Solo-Gate. Das Kanal-Meter misst in dBFS hinter dem Gate. Die Mastersumme durchläuft Kompressor, Fader, Limiter und den optionalen Maximizer. Das Master-Meter misst diese bearbeitete Stereosumme vor dem Abhörzweig. Das Meter zeigt echte Sample-Peaks je Seite, hält Spitzen für eine Sekunde und kann die gespeicherte Clip-Markierung per Klick zurücksetzen.
+Im Kanal durchläuft das Signal zuerst den [VST3-Effekt der Spur](#vst3-effekt-je-spur), falls sie einen hat, bei Gesangsspuren danach DETUNE, dann den bipolaren Filter, drei EQ-Bänder, den Kompressor, die Stereobreite, Balance und Fader einschließlich der Spurfades, den Limiter und das Mute/Solo-Gate. Das Kanal-Meter misst in dBFS hinter dem Gate. Die Mastersumme durchläuft Kompressor, Fader, Limiter und den optionalen Maximizer. Das Master-Meter misst diese bearbeitete Stereosumme vor dem Abhörzweig. Das Meter zeigt echte Sample-Peaks je Seite, hält Spitzen für eine Sekunde und kann die gespeicherte Clip-Markierung per Klick zurücksetzen.
 
 - **DETUNE** verstimmt eine Gesangsspur um bis zu ±100 Cent, ohne Tempo oder Länge zu ändern. Den Regler haben nur die Rollen der Gruppe **Vocals**. Er ist keine Tonhöhenkorrektur und verschiebt die Formanten mit. Der Mixer liest die Spur dafür etwas schneller oder langsamer. Ist die Leseposition 12 ms vom Original entfernt, sucht er auf der anderen Seite die ähnlichste Stelle und blendet in 12 ms dorthin über. Der Einsatz weicht deshalb höchstens um rund 12 ms ab, und es gibt keine Latenz. Beide Stereoseiten springen gemeinsam. Bei 0 bleibt das Signal bitgenau unverändert, und die Mischfassung speichert keinen Wert. Für den Export rechnet `stems/dsp/detune.rs`, für die Wiedergabe `dsp-detune.ts`. Die Sprungstellen hängen davon ab, wo die Wiedergabe beginnt.
 - **EQ und Filter** verwenden Biquads. LOW ist ein 100-Hz-Shelf, MID ein 1-kHz-Bell mit Q 0,7 und HIGH ein 10-kHz-Shelf. Der Filter hat eine OFF-Zone von ±3 % und blendet aus ihr weich ein. Die logarithmischen Grenzfrequenzen reichen auf der LP-Seite von bis zu 20 kHz bis 80 Hz und auf der HP-Seite von 20 Hz bis 5 kHz. Aktive Frequenzen bleiben unter 45 % der Samplerate.
@@ -181,6 +181,24 @@ WAV ist als 16 oder 24 Bit PCM sowie als 32 Bit Float möglich. Ausgaben unterst
 
 Die Dateinamen beginnen mit dem Songtitel und dem Buchstaben der Version, etwa `Regenlied B - Mix.wav`, `Regenlied B - 01-vocals-Gesang.wav` und `Regenlied B - Stems.zip`. Im Paket heißen die Dateien weiter `01-vocals-Gesang.wav` und `mix.wav`, passend zum Manifest. Importierte Aufnahmen, Songs ohne Titel und gelöschte Songs behalten die Namen ohne Titel. Gibt es den Zielordner schon, bricht das Speichern ab und überschreibt nichts.
 
+### VST3-Effekt je Spur
+
+Labs: Bisher nur mit Beispiel-Plug-ins geprüft, noch mit keinem gekauften. Unter Windows sind Fenster und Ton noch an keinem echten Rechner geprüft. Nur auf Macs mit Apple Silicon und unter Windows x64, mit demselben Schalter wie im Mastering: **Einstellungen → Labs → VST3-Effekte in Mastering und Mixer**. Suche, Fenster und Schutz vor fremdem Code beschreibt [VST3-Effekt](mastering.md#vst3-effekt).
+
+Jede Spur kann einen Effekt haben, Gruppen, FX-Wege und Mastersumme nicht. Der Knopf **VST3** oben im Kanal öffnet die Auswahl.
+
+1. **Fenster öffnen** spielt die lautesten 20 Sekunden der einzelnen Spur in Schleife, ohne die Regler des Kanals.
+2. Nach dem Schließen rechnet der Host die ganze Spur einmal durch, mit Fortschritt und **Abbrechen**. Mit unveränderten Einstellungen rechnet er nichts. Bis das Ergebnis fertig ist, gilt das bisherige, auch wenn das Rechnen scheitert.
+3. **Kein Effekt** und **Effekt entfernen** stellen die Spur wieder her, wie sie vorher war, samt einer Reparatur.
+
+Der Mixer spielt und exportiert das fertige Ergebnis. Die Regler im Kanal lösen deshalb kein neues Rechnen aus. **Live** wie im Mastering gibt es hier nicht. Wie eine Reparatur beginnt das Rechnen erst, wenn kein anderer Auftrag läuft. Solange es läuft, lässt sich der Ordner für Spuren und Flash-Dateien nicht verschieben. Der Effekt arbeitet mit dem Tempo und der Stelle im Song, ohne bekannten Song mit 120 BPM. Liegt der Song im Papierkorb, bleiben Effekte, Einstellungen und Tempo erhalten. Nachklang über das Projektende hinaus fällt weg.
+
+**Reparaturen** arbeiten immer auf der Spur vor dem Effekt. Danach wird der Effekt mit seinen Einstellungen neu gerechnet, und beides ändert sich in einem Schritt. Dasselbe gilt für **Durch zeitgleiches Audio ersetzen** und **Rohspur wiederherstellen**. Wer dieses Rechnen abbricht und den Dialog schließt, behält die Spur ohne die neue Reparatur. Der dynamische EQ, das Zusammenführen, die Stimmänderung und KI-Spuren verwenden die Spur mit Effekt.
+
+**Fehlt das Plug-in oder ist Labs aus**, spielt und exportiert der Mixer das fertige Ergebnis weiter. Der Kanal nennt den Grund, und die Werkzeuge, die den Effekt neu rechnen müssten, fehlen im Menü. Entfernen geht immer.
+
+Technisch ist das Ergebnis eine Ersatzspur wie bei einer Reparatur, die Mischfassung nennt nur ihre Rolle in `replacement`. Woraus sie entstand und die Einstellungen des Plug-ins stehen in der Spalte `stem_layers.effect`, die nur `stems/effect.rs` beim Rechnen schreibt. Eine Mischfassung von Agenten, vom Telefon oder aus einem anderen Projekt kann deshalb keinen Effekt mitbringen oder starten. Ergebnisse, die keine gespeicherte Mischfassung und kein wartender Export nennt und aus denen kein anderes Ergebnis entstand, löscht die App beim Schließen des Mixers und beim Start. Solange der Mixer offen ist, bleiben sie für Rückgängig und Wiederholen erhalten.
+
 ## Daten und Schnittstellen
 
 SQLite speichert Quell-Hash, Quellbereich, Engineversion, Modellrevision, Parameter, Ergebnisstatus, Spuren, Mischfassungen und Exportverlauf. Die zugehörigen Dateien liegen unter `stems/` im Anwendungsdatenverzeichnis. Projektordner in der Bibliothek dienen zur Ablage der Metadaten. Die Modelle liegen im konfigurierten Modellordner unter `stem-separation/`. Die gemeinsame Warteschlange verarbeitet Generierung, Trennung und Export nacheinander. Beim Neustart bleiben wartende Aufträge erhalten. Unterbrochene, fehlgeschlagene und abgebrochene Trennungen lassen sich in der Projektliste wiederholen oder entfernen. Beim nächsten App-Start werden nicht mehr referenzierte Importkopien freigegeben.
@@ -199,6 +217,7 @@ MUSIC_STEM_QA=/path/to/stem-fixtures \
 
 Mit `MUSIC_STEM_QA_DOWNLOAD=1` setzt der Test einen echten Hub-Download ab einer lokalen Teildatei fort. Mit `MUSIC_STEM_QA_MODEL=htdemucs-6s` prüft derselbe Test die Sechsspurvariante. Der Test lädt die Gewichte aus dem lokalen Modellordner, startet die gemeinsame Warteschlange, prüft die Zeitbasis und exportiert nach einem Neustart und Entfernen der Modelle. Die allgemeinen Testläufe benötigen keine Modellgewichte. Die Geräteauswahl und die Segmentprüfung des Adapters testet `python3 -m unittest discover -s scripts/desktop/stems-runtime` ohne PyTorch.
 
+`npm run test:vst3-mixer` schickt auf Macs mit Apple Silicon und unter Windows x64 eine Spur durch den echten [VST-3-Host](../engines/vst3-host/README.md), ohne Fenster und Ton. Zweimal gerechnet ergibt dieselbe Datei. Das gilt für das verwendete Beispiel-Plug-in `mda DubDelay`, nicht für jedes Plug-in. Die normalen Tests in `stems/effect/tests.rs` ersetzen den Host.
 
 ### Geprüfte Ergebnisse
 

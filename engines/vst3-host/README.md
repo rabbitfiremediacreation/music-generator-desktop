@@ -100,6 +100,7 @@ Plug-ins mit Kopierschutz fragen beim Laden oft nach Anmeldung oder Lizenz und h
 ```sh
 npm run test:vst3-host                      # alles, ohne Fenster und Ton
 npm run test:vst3-mastering                 # Mastern der App mit dem echten Host
+npm run test:vst3-mixer                     # Effekt je Spur im Stem-Mixer mit dem echten Host
 npm run demo:vst3-host                      # Fenster und Ton mit einem Beispiel des SDK
 npm run demo:vst3-host -- /Pfad/Effekt.vst3 # mit einem eigenen Effekt
 npm run test:vst3-host:windows              # Windows: alles, ohne Fenster und Ton
