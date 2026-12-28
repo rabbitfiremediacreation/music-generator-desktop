@@ -19,7 +19,6 @@ pub enum Backend {
 #[serde(rename_all = "snake_case")]
 pub enum Reason {
     CpuRequested,
-    CpuOnly,
     LmSelftestFailed,
     CudaArchitectureUnsupported,
     CudaInitializationFailed,
@@ -119,10 +118,9 @@ impl BackendSession {
             log.refresh();
         }
         let language_log = language.as_deref().unwrap_or(&synthesis);
-        let synth_reason = (self.cpu_reason == Some(Reason::CpuOnly)).then_some(Reason::CpuOnly);
         BackendStatus {
             state: EngineState::Running,
-            synthesis: self.component(&synthesis, false, synth_reason),
+            synthesis: self.component(&synthesis, false, None),
             language_model: self.component(language_log, true, self.cpu_reason),
         }
     }

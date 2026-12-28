@@ -3,6 +3,15 @@
 Run with the interpreter of an installed ACE Music 0.3.2 runtime:
     python -I tests/rounds.py MODEL_FOLDER BITS REQUEST.json OUTPUT.json
 
+To reproduce the first music token regression, use the 8-bit model and song seed 1
+(the music call uses seed 2). The music call for song seed 42 matches even without the fix.
+    mkdir -p target
+    python -I tests/rounds.py "$FLASH_MODELS" 8 tests/first-token.json target/rounds.json
+    MACOSX_DEPLOYMENT_TARGET=26.2 MLX_RS_METAL_PATH="$PWD/target/macos26/metal" FLASH_ROUNDS=target/rounds.json \
+        cargo test --locked --lib --target-dir target/macos26 drafter_rounds_match -- --ignored --nocapture
+The build for macOS 26.2 needs its own target folder: Cargo does not compile MLX again when only
+MACOSX_DEPLOYMENT_TARGET changes, and the test would run with the kernels of the older build.
+
 REQUEST.json holds the options of one song as the service takes them. The stage
 driver runs in this process, without a service or a session folder. The output lists every sampling
 call: stage, seed, limit, prefix ids, the ids the stage had before, and the ids after the call.

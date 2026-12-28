@@ -1,6 +1,6 @@
 # Music Generator Desktop
 
-Version **0.5.1 · CyberTek**, 27 December 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/releases/0-5-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
+Version **0.5.2 · CyberTek**, 28 December 2026. [Release notes](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/releases/0-5-0/) · [Studio tour](https://rabbitfiremediacreation.github.io/music-generator-desktop/en/#features)
 
 ![Four-track project in the 0.3.0 Classic mixer, shown with sample audio](screenshots/fairydust/mix.webp)
 
@@ -171,6 +171,8 @@ The database is `music.db`. Models and songs default to subdirectories there; th
 All `*.log` files in `logs/` share one size limit. At startup the app shortens the largest ones until the folder fits into 16 MiB. While it runs, it checks every 10 seconds and shortens them once the folder exceeds 32 MiB, so only what is written between two checks can go beyond that. A shortened log keeps its last whole lines and stays the same file, because running engines hold it open for appending. Test reports (`*-report.json`) count but are never shortened. A panic in the app's own code adds a line `ERROR Panic` with its place and message to `desktop.log`.
 
 **Settings → Report a problem → Save logs** writes these files and the problem report into a ZIP file on the user's computer and sends nothing. Folder paths, user names in paths and access keys are hidden, but prompts and lyrics can remain, so the app asks the user to look through the file before sharing it.
+
+Deleting a song only sets `songs.deleted_at`. Its files stay in place until the user deletes it permanently in the trash. On the app's own connection, `songs` is a temporary view without the trash that hides the table of the same name, so new queries leave deleted songs out on their own. SQLite refuses to write to it. Use `main.songs` for writing and for everything that looks after files, such as cleanup, import and moving the library. Otherwise files of deleted songs look unused. See `src-tauri/src/trash.rs`.
 
 Before upgrading an existing database schema, the app saves a SQLite snapshot in `backups/music.db-v<schema>-<id>.sqlite3` under the data directory. The snapshot includes committed database changes from the WAL and covers library metadata and settings. Keep separate copies of songs and models as needed. Builds that check the schema version refuse to open a database newer than they support. Version 0.2.0 and earlier ignore this version marker. To go back to one of those releases, open a separate copy of the pre-upgrade library restored from its matching snapshot. Work saved after the snapshot stays in the upgraded library.
 

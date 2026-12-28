@@ -148,7 +148,7 @@ fn damaged_sources_yield_no_origin_and_do_not_block_their_remixes() {
     library.song("remix", Some("acestep_cpp"), &remix, &json!({}));
     let origin = library.flash("source");
     let damage = |column: &str, value: &str| {
-        let update = format!("UPDATE songs SET {column}=?1 WHERE id='source'");
+        let update = format!("UPDATE main.songs SET {column}=?1 WHERE id='source'");
         library.db.lock().execute(&update, [value]).unwrap();
     };
     let without_terms =
@@ -169,7 +169,7 @@ fn damaged_sources_yield_no_origin_and_do_not_block_their_remixes() {
     library
         .db
         .lock()
-        .execute("UPDATE songs SET engine=NULL", [])
+        .execute("UPDATE main.songs SET engine=NULL", [])
         .unwrap();
     for params in [
         "{broken",

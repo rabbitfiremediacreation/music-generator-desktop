@@ -133,20 +133,53 @@ fn cancel_never_deletes_completed_audio_and_prevents_late_completion() {
     assert!(!state.db.cancel_song(&ids[1]).unwrap());
     assert_eq!(state.db.song(&ids[1]).unwrap().status, "cancelled");
     assert!(state.db.cancel_song("missing").is_err());
-    state.db.delete_song(&ids[0]).unwrap();
-    assert!(!audio.exists());
+    state.db.trash_song(&ids[0]).unwrap();
+    assert!(audio.exists());
+    assert!(state.db.song(&ids[0]).is_err());
 }
 
 #[test]
 fn deletion_rejects_pending_work_and_removes_only_explicit_terminal_song() {
     let (_root, state) = fixture();
     let id = enqueue(&state, 1).remove(0);
-    assert!(state.db.delete_song(&id).is_err());
+    assert!(state.db.trash_song(&id).is_err());
     state.db.claim_next().unwrap();
-    assert!(state.db.delete_song(&id).is_err());
+    assert!(state.db.trash_song(&id).is_err());
     state.db.cancel_song(&id).unwrap();
-    state.db.delete_song(&id).unwrap();
+    state.db.trash_song(&id).unwrap();
     assert!(state.db.song(&id).is_err());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn agents_move_songs_to_the_trash_and_no_longer_see_them() {
+    let (_root, state) = fixture();
+    let app = tauri::test::mock_app();
+    let id = enqueue(&state, 1).remove(0);
+    state.db.cancel_song(&id).unwrap();
+    let ask = |name: &'static str, args: Value| {
+        let (state, app) = (state.clone(), app.handle());
+        async move { call(name, args, state, app).await.unwrap() }
+    };
+    let deleted = ask("delete_song", json!({"id": id, "confirm": true}));
+    let deleted = deleted.await.unwrap();
+    assert_eq!(deleted["deleted"], true);
+    assert!(deleted["note"].as_str().unwrap().contains("trash"));
+    assert_eq!(state.db.trash().unwrap()[0].id, id);
+
+    assert_eq!(ask("list_songs", json!({})).await.unwrap()["total"], 0);
+    assert_eq!(ask("list_folders", json!({})).await.unwrap()["all"], 0);
+    for name in ["get_song", "wait_song", "cancel_song", "retry_song"] {
+        assert!(ask(name, json!({"id": id})).await.is_err(), "{name}");
+    }
+    for (name, args) in [
+        ("delete_song", json!({"id": id, "confirm": true})),
+        ("update_song", json!({"id": id, "title": "Changed"})),
+        ("create_variants", json!({"id": id})),
+    ] {
+        assert!(ask(name, args).await.is_err(), "{name}");
+    }
+    assert_eq!(state.db.trash().unwrap().len(), 1);
 }
 
 #[test]
@@ -308,7 +341,7 @@ async fn legacy_variants_preserve_vocals_and_caption_policy_without_overriding_e
         .db
         .lock()
         .execute(
-            "UPDATE songs SET params=?1 WHERE id=?2",
+            "UPDATE main.songs SET params=?1 WHERE id=?2",
             rusqlite::params![legacy.to_string(), id],
         )
         .unwrap();
@@ -327,7 +360,7 @@ async fn legacy_variants_preserve_vocals_and_caption_policy_without_overriding_e
         .db
         .lock()
         .execute(
-            "UPDATE songs SET params=?1 WHERE id=?2",
+            "UPDATE main.songs SET params=?1 WHERE id=?2",
             rusqlite::params![legacy.to_string(), id],
         )
         .unwrap();

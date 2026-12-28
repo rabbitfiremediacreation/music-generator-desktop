@@ -30,7 +30,7 @@ impl Flash {
             ids[0].clone()
         };
         let finished = start();
-        let meta = json!({"duration": 30.0, "flash": {"draft": false}});
+        let meta = json!({"duration": 30.0, "flash": {"draft": false, "music": "m"}});
         state.db.finish(&finished, "song.wav", &meta).unwrap();
         let failed = start();
         state.db.fail(&failed, "stopped").unwrap();
@@ -146,7 +146,7 @@ async fn variants_of_a_continued_song_start_over() {
         .db
         .lock()
         .execute(
-            "UPDATE songs SET params=json_set(params,'$.flash',json(?1)) WHERE id=?2",
+            "UPDATE main.songs SET params=json_set(params,'$.flash',json(?1)) WHERE id=?2",
             [&continued.to_string(), &flash.failed],
         )
         .unwrap();
@@ -180,8 +180,8 @@ async fn another_quality_is_queued_for_complete_songs_only() {
     assert_eq!(song["renditions"][1]["id"], queued["rendition"]["id"]);
 
     for change in [
-        "UPDATE songs SET params=json_set(params,'$.flash.retake',json('{\"song_id\":\"a\",\"seconds\":5}'))",
-        "UPDATE songs SET params=json_remove(params,'$.flash.retake'),
+        "UPDATE main.songs SET params=json_set(params,'$.flash.retake',json('{\"song_id\":\"a\",\"seconds\":5}'))",
+        "UPDATE main.songs SET params=json_remove(params,'$.flash.retake'),
              result_meta=json_set(result_meta,'$.flash.draft',json('true'))",
     ] {
         flash.server.state.db.lock().execute(change, []).unwrap();

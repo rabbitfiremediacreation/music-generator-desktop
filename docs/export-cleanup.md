@@ -12,7 +12,7 @@ der Konverter keine Berechtigung für einen externen Songordner benötigt.
 
 Nach erfolgreicher Konvertierung wandert die MP3 in den vorhandenen Cache unter
 `export/<Song-Hash>-<Größe>-<Änderungszeit>-192.mp3`. Dieser Cache bleibt bewusst
-für weitere Exporte erhalten und wird mit dem Song gelöscht. Er ist kein
+für weitere Exporte erhalten, bis der Song endgültig gelöscht wird. Er ist kein
 temporäres Arbeitsverzeichnis. Fertige WAV-, MP3-, Text- und ZIP-Exporte liegen am
 im Speicherdialog gewählten Ziel.
 

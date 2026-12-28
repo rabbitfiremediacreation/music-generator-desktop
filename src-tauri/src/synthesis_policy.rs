@@ -164,15 +164,11 @@ impl Probe {
     }
 
     fn cached_detection(&self) -> Detection {
-        if crate::hardware::cpu_only() {
-            Detection::new(BackendKind::Cpu)
-        } else {
-            self.0
-                .try_lock()
-                .ok()
-                .and_then(|value| *value)
-                .unwrap_or(Detection::new(BackendKind::Unknown))
-        }
+        self.0
+            .try_lock()
+            .ok()
+            .and_then(|value| *value)
+            .unwrap_or(Detection::new(BackendKind::Unknown))
     }
 
     pub fn inspect(&self, resources: &Path, refresh: bool) -> Backend {
@@ -180,9 +176,6 @@ impl Probe {
     }
 
     fn inspect_detection(&self, resources: &Path, refresh: bool) -> Detection {
-        if crate::hardware::cpu_only() {
-            return Detection::new(BackendKind::Cpu);
-        }
         let mut cached = self.0.lock().unwrap();
         if !refresh {
             if let Some(detection) = *cached {

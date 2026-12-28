@@ -8,7 +8,7 @@ use std::{fs, path::Path};
 type Migration = fn(&Connection) -> rusqlite::Result<()>;
 
 // Append new migrations. The array position plus one is the on-disk schema version.
-const MIGRATIONS: [Migration; 11] = [
+const MIGRATIONS: [Migration; 12] = [
     library,
     midi,
     stems,
@@ -20,6 +20,7 @@ const MIGRATIONS: [Migration; 11] = [
     training_samples,
     training_held_out,
     master_curve_width,
+    trash,
 ];
 
 /// Back up the old library and commit all pending migrations and version changes together.
@@ -136,6 +137,11 @@ fn training_held_out(con: &Connection) -> rusqlite::Result<()> {
 /// `MIGRATIONS` may still change before a release.
 fn master_curve_width(con: &Connection) -> rusqlite::Result<()> {
     add_legacy_column(con, "master_curves", "side", "REAL")
+}
+
+/// The time a song was moved to the trash. Songs in the library have none.
+fn trash(con: &Connection) -> rusqlite::Result<()> {
+    add_legacy_column(con, "songs", "deleted_at", "TEXT")
 }
 
 /// Unversioned builds may already have applied any of these additive changes.
