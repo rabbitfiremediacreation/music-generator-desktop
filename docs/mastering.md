@@ -172,7 +172,7 @@ Nur der dritte Fall braucht die GPU, die Trenn-Engine und das Modell. Die App l�
 - **Vor dem Start:** Fehlt die Trenn-Engine oder das Modell, sucht die App mit denselben Prüfungen wie der Auftrag nach vorhandenen Spuren (`song_tracks::exist`). Gibt es keine vollständigen zur aktuellen Datei, ist die Auswahl im Dialog gesperrt, und das Backend lehnt einen Master mit getrennten Spuren ab. Mit der Stereosumme geht es weiterhin.
 - **Während des Auftrags:** Scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg und in `result.fallback` den Grund, etwa wenn die Spuren in der Warteschlange verschwunden sind und die Trenn-Engine fehlt. „Mix anpassen“ wirkt dann nicht. Lässt sich nicht neu trennen, bleiben die aufbewahrten Spuren eines anderen Songs liegen.
 
-**Speicherplatz:** Die Rohspuren liegen in `stems/masters/<Master-ID>` und belegen etwa 85 MB pro Songminute. Verknüpfte Spuren eines Projekts belegen keinen zusätzlichen Platz, halten ihn nach dem Löschen des Projekts aber belegt. Die App behält die Spuren nur für den zuletzt so gemasterten Song. Sie verschwinden, sobald ein anderer Song mit getrennten Spuren gemastert wird, der Master entfernt oder der Song gelöscht wird. Spurprojekte des Stem-Mixers gehören nicht dazu.
+**Speicherplatz:** Die Rohspuren liegen in `stems/masters/<Master-ID>` und belegen etwa 85 MB pro Songminute. Verknüpfte Spuren eines Projekts belegen keinen zusätzlichen Platz, halten ihn nach dem Löschen des Projekts aber belegt. Die App behält die Spuren nur für den zuletzt so gemasterten Song. Sie verschwinden, sobald ein anderer Song mit getrennten Spuren gemastert wird, der Master entfernt oder der Song endgültig gelöscht wird. Spurprojekte des Stem-Mixers gehören nicht dazu.
 
 ### Kompressor und EQ je Spur
 
@@ -519,7 +519,7 @@ Außerhalb der Vorschau verwenden Player, Bibliothek und Export dieselbe Fassung
 
 Der Auftrag `master` läuft in der gemeinsamen Warteschlange und lässt sich dort oder im Dialog abbrechen. Nach einem Neustart beginnt ein unterbrochener Auftrag von vorn. `work.rs` zählt die gelesenen Samples und meldet daraus den Fortschritt beim Rechnen. Die erwartete Menge folgt aus den Längen der Dateien. Spuren, an denen nichts zu ändern ist, zieht sie nach der Messung ab. Für den Pegel rechnet sie mit allen möglichen Versuchen der Suche und dem Korrekturdurchlauf. Was davon nicht gebraucht wurde, zieht sie am Ende ab, der Balken springt dann auf 100 %. Die Trennung meldet keinen, der Balken läuft dann ohne Prozentangabe.
 
-Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remaster.wav`. Reste eines Absturzes überschreibt deshalb der nächste Versuch, und das Entfernen des Masters oder Songs löscht sie mit. Die App sucht nicht nach fremden Dateien im Songordner. Beim Import und Umzug verliert ein Song nur den Verweis auf Masterdateien, die nicht mitgekommen sind. Ein Export darf keine Datei der Bibliothek überschreiben.
+Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remaster.wav`. Reste eines Absturzes überschreibt deshalb der nächste Versuch, und das Entfernen des Masters oder das endgültige Löschen des Songs löscht sie mit. Die App sucht nicht nach fremden Dateien im Songordner. Beim Import und Umzug verliert ein Song nur den Verweis auf Masterdateien, die nicht mitgekommen sind. Ein Export darf keine Datei der Bibliothek überschreiben.
 
 ## Prüfen
 

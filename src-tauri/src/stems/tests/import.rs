@@ -40,22 +40,59 @@ fn project(app: &AppState, source: &str, frames: u64) -> String {
     id
 }
 
+/// Add a finished song with this audio to the library.
+fn library_song(app: &AppState, bytes: &[u8]) -> std::path::PathBuf {
+    let path = app.db.root.join("songs/take.wav");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, bytes).unwrap();
+    app.db
+        .lock()
+        .execute(
+            "INSERT INTO main.songs(id,group_id,created_at,status,caption,seed,params,file)
+         VALUES('song','group','2026-01-01','done','Take',7,'{}','take.wav')",
+            [],
+        )
+        .unwrap();
+    path
+}
+
+#[tokio::test]
+async fn a_song_in_the_trash_is_no_source_but_its_project_keeps_working() {
+    let root = tempfile::tempdir().unwrap();
+    let app = state(root.path(), Default::default());
+    let bytes = impulse(44100, 2, 3, 1);
+    let path = library_song(&app, &bytes);
+    let source = source::song(&app, "song").await.unwrap();
+    let id = project(&app, &source.id, 3);
+
+    app.db.trash_song("song").unwrap();
+    let error = source::song(&app, "song").await.err().unwrap();
+    assert_eq!(error.to_string(), "Song not found");
+    crate::stems::discard_leftovers(&app.db).unwrap();
+    let original = source.original(&app.db.media().unwrap()).unwrap();
+    assert_eq!(fs::read(&original).unwrap(), bytes);
+    let role = layer::import(&app, &id, &path, "Take.wav")
+        .await
+        .unwrap()
+        .role;
+    assert!(layer::path(&app, &id, &role).unwrap().is_file());
+
+    app.db.restore_song("song").unwrap();
+    assert_eq!(source::song(&app, "song").await.unwrap().id, source.id);
+    app.db.trash_song("song").unwrap();
+    app.db.purge_songs(&["song".into()]).unwrap();
+    crate::stems::discard_leftovers(&app.db).unwrap();
+    assert!(!path.exists());
+    assert_eq!(fs::read(&original).unwrap(), bytes);
+    assert!(layer::path(&app, &id, &role).unwrap().is_file());
+}
+
 #[tokio::test]
 async fn library_file_and_upload_share_the_original_and_peak_boundaries() {
     let root = tempfile::tempdir().unwrap();
     let app = state(root.path(), Default::default());
     let bytes = impulse(44100, 2, 3, 1);
-    let path = root.path().join("songs/take.wav");
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, &bytes).unwrap();
-    app.db
-        .lock()
-        .execute(
-            "INSERT INTO songs(id,group_id,created_at,status,caption,seed,params,file)
-         VALUES('song','group','2026-01-01','done','Take',7,'{}','take.wav')",
-            [],
-        )
-        .unwrap();
+    let path = library_song(&app, &bytes);
     let cancel = CancellationToken::new();
     let song = source::song(&app, "song").await.unwrap();
     assert_eq!(source::song(&app, "song").await.unwrap().id, song.id);

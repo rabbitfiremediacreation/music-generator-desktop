@@ -294,7 +294,7 @@ impl Database {
             params![id, file, serde_json::to_string(outcome)?, now()],
         )?;
         tx.execute(
-            "UPDATE songs SET master_active=1
+            "UPDATE main.songs SET master_active=1
              WHERE (id,file)=(SELECT song_id,source FROM song_masters WHERE id=?1)",
             [id],
         )?;
@@ -356,7 +356,7 @@ impl Database {
     /// Choose whether a song plays its master or its original.
     pub(crate) fn select_master(&self, song: &str, master: bool) -> Result<()> {
         self.lock().execute(
-            "UPDATE songs SET master_active=?2 WHERE id=?1",
+            "UPDATE main.songs SET master_active=?2 WHERE id=?1",
             params![song, master],
         )?;
         Ok(())
@@ -395,18 +395,19 @@ pub(crate) fn remove_file(path: &Path) -> std::io::Result<()> {
     }
 }
 
-/// Forget the masters of a deleted song. Returns the files that belonged to them.
-pub(crate) fn remove(con: &Connection, song: &str) -> Result<Vec<String>> {
-    let active: bool = con.query_row(
+/// Whether the worker has or will get a master of this song.
+pub(crate) fn is_pending(con: &Connection, song: &str) -> rusqlite::Result<bool> {
+    con.query_row(
         &format!(
             "SELECT EXISTS(SELECT 1 FROM song_masters WHERE song_id=?1 AND status IN {ACTIVE})"
         ),
         [song],
         |row| row.get(0),
-    )?;
-    if active {
-        return Err(message("Cancel the song before deleting it"));
-    }
+    )
+}
+
+/// Forget the masters of a deleted song. Returns the files that belonged to them.
+pub(crate) fn remove(con: &Connection, song: &str) -> Result<Vec<String>> {
     let mut stmt = con.prepare("DELETE FROM song_masters WHERE song_id=?1 RETURNING id,file")?;
     let files = stmt
         .query_map([song], |row| {

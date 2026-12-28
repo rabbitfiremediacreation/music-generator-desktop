@@ -286,13 +286,13 @@ async fn pwa_library_reference_payload_is_compact() {
     {
         let mut con = f.state.db.lock();
         let tx = con.transaction().unwrap();
-        tx.execute_batch("DELETE FROM songs; DELETE FROM folders;")
+        tx.execute_batch("DELETE FROM main.songs; DELETE FROM folders;")
             .unwrap();
         let metadata_json = metadata.to_string();
         for i in 0..500 {
             let id = format!("{i:032x}");
             tx.execute(
-                "INSERT INTO songs (id, group_id, created_at, finished_at, status, title, caption,
+                "INSERT INTO main.songs (id, group_id, created_at, finished_at, status, title, caption,
                                     lyrics, seed, params, result_meta, engine, file)
                  VALUES (?1, ?1, '2026-11-07T00:00:00Z', '2026-11-07T00:02:00Z', 'done', ?2, ?3,
                          ?4, 12345, '{\"duration\":120,\"bpm\":110}', ?5, 'acestep_cpp', 'reference.wav')",
@@ -766,6 +766,25 @@ async fn midi_is_downloadable_through_its_own_authenticated_route() {
     std::fs::remove_file(path).unwrap();
     assert_eq!(card().await["has_midi"], false);
     assert_eq!(f.get(&endpoint).send().await.unwrap().status(), 404);
+    f.state.phone_access.stop().await;
+}
+
+#[tokio::test]
+async fn a_song_in_the_trash_is_out_of_reach_until_it_is_restored() {
+    let f = Fixture::new().await;
+    let audio = format!("/api/songs/{}/audio", f.song);
+    assert_eq!(f.get(&audio).send().await.unwrap().status(), 200);
+    f.state.db.trash_song(&f.song).unwrap();
+    for path in ["/api/songs", "/api/pwa/library"] {
+        let answer = f.get(path).send().await.unwrap();
+        assert!(!answer.text().await.unwrap().contains(&f.song), "{path}");
+    }
+    for path in [format!("/api/songs/{}", f.song), audio.clone()] {
+        let status = f.get(&path).send().await.unwrap().status();
+        assert!(status.is_client_error(), "{path}: {status}");
+    }
+    f.state.db.restore_song(&f.song).unwrap();
+    assert_eq!(f.get(&audio).send().await.unwrap().status(), 200);
     f.state.phone_access.stop().await;
 }
 

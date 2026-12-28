@@ -1,6 +1,6 @@
 ---
 title: Organize songs
-description: Search, favorite, sort and delete songs in the library.
+description: Search, favorite, sort, delete and restore songs in the library.
 sidebar:
   order: 1
 ---
@@ -31,9 +31,20 @@ When a folder is selected, you can rename or delete it. Deleting a folder keeps 
 
 ## Rename and delete
 
-Both are in the **•••** menu. **Delete** needs a second click to confirm. The app cannot bring back a deleted song.
+Both are in the **•••** menu. **Delete** needs a second click to confirm. The song is then in the trash.
 
 To delete several songs, click **Select several songs** next to the search, mark them and click **Delete songs**. You cannot select waiting or running songs. If you change the page, folder or search, the selection is cleared.
+
+## Trash
+
+Deleted songs stay in the trash until you delete them permanently. The app never empties it by itself. They no longer appear anywhere else, but still take up disk space.
+
+Open the trash with the icon above the list of songs. In **Easy** it is next to **Your songs**.
+
+- **Restore** brings the song back with its cover, versions, masters and folder. If the folder no longer exists, the song is under **Unsorted**.
+- **Delete permanently** removes one song, **Empty trash** removes all of them. Both ask first and cannot be undone.
+
+Stem projects are independent. They stay in the mixer even if you permanently delete their song.
 
 ## Create cover art
 

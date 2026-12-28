@@ -5,7 +5,7 @@ import type { Song } from "../../../types";
 import { invalidateLibrary } from "../../data";
 import { useI18n } from "../../i18n";
 import { usePlayer } from "../../player";
-import { DeleteSongsDialog } from "./DeleteSongsDialog";
+import { ConfirmSongsDialog } from "./ConfirmSongsDialog";
 import { deleteFailureText, deleteSongs } from "./delete-songs";
 import type { SongPicker } from "./useSongPicker";
 import "./picking.css";
@@ -46,6 +46,7 @@ export function PickingBar({ picker }: { picker: SongPicker }) {
       <p>{t("library_delete_failed", outcome.failures.length)}</p>
       <ul>{outcome.failures.map(({ song, error }) => <li key={song.id}><b>{songLabel(song)}</b>: {deleteFailureText(error, t)}</li>)}</ul>
     </div>}
-    <DeleteSongsDialog songs={confirming} busy={removal.isPending} onClose={() => setConfirming(null)} onConfirm={removal.mutate} />
+    <ConfirmSongsDialog songs={confirming} busy={removal.isPending} title={t("library_delete_q", confirming?.length ?? 0)} hint={t("library_delete_hint")}
+      action={t("library_delete_n", confirming?.length ?? 0)} progress={t("library_deleting")} onClose={() => setConfirming(null)} onConfirm={removal.mutate} />
   </>;
 }

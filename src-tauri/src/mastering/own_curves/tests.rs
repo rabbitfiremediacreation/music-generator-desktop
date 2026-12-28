@@ -132,7 +132,7 @@ fn studio() -> (tempfile::TempDir, AppState) {
     write(&songs.join("song.wav"), RATE, 2, 0.1, 0.0);
     db.lock()
         .execute(
-            "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,file)
+            "INSERT INTO main.songs(id,group_id,created_at,status,title,caption,seed,params,file)
              VALUES('song','group','2026-01-01','done','Harbour','piano',7,'{}','song.wav')",
             [],
         )
@@ -330,7 +330,8 @@ async fn songs_without_common_ranges_make_no_curve() {
 fn compress(root: &Path, state: &AppState) {
     std::fs::write(root.join("songs/song.mp3"), b"compressed").unwrap();
     let con = state.db.lock();
-    con.execute("UPDATE songs SET file='song.mp3'", []).unwrap();
+    con.execute("UPDATE main.songs SET file='song.mp3'", [])
+        .unwrap();
 }
 
 fn assert_no_working_files(root: &Path) {

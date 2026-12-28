@@ -100,13 +100,13 @@ it("deletes only the selected songs after one confirmation that names them", asy
   mount();
   await pick("Alpha", "Gamma");
   press("Delete 2 songs");
-  const dialog = within(screen.getByRole("dialog", { name: "Permanently delete 2 songs?" }));
-  expect(dialog.getByText(/cannot be undone/)).toBeTruthy();
+  const dialog = within(screen.getByRole("dialog", { name: "Move 2 songs to the trash?" }));
+  expect(dialog.getByText(/restore them/)).toBeTruthy();
   expect(dialog.getAllByRole("listitem").map(item => item.textContent)).toEqual(["Alpha", "Gamma"]);
   expect(document.activeElement).toBe(dialog.getByRole("button", { name: "Cancel" }));
   expect(deleted()).toEqual([]);
-  confirm("Permanently delete 2 songs?", "Delete 2 songs");
-  await screen.findByText("2 songs deleted.");
+  confirm("Move 2 songs to the trash?", "Delete 2 songs");
+  await screen.findByText("2 songs moved to the trash.");
   expect(deleted()).toEqual(["Alpha", "Gamma"]);
   expect(songs.map(entry => entry.id)).toEqual(["Beta"]);
   expect(screen.queryByRole("article", { name: "Alpha" })).toBeNull();
@@ -118,7 +118,7 @@ it("deletes nothing when the confirmation is cancelled and keeps the selection",
   mount();
   await pick("Alpha", "Beta");
   press("Delete 2 songs");
-  confirm("Permanently delete 2 songs?", "Cancel");
+  confirm("Move 2 songs to the trash?", "Cancel");
   expect(screen.queryByRole("dialog", { name: /Permanently/ })).toBeNull();
   expect(deleted()).toEqual([]);
   expect(await box("Alpha")).toHaveProperty("checked", true);
@@ -131,10 +131,10 @@ it("continues after a refused song, names it with the reason and keeps it select
   await pick();
   press("All on this page");
   press("Delete 3 songs");
-  confirm("Permanently delete 3 songs?", "Delete 3 songs");
+  confirm("Move 3 songs to the trash?", "Delete 3 songs");
   const report = await screen.findByRole("alert");
   expect(deleted()).toEqual(["Alpha", "Beta", "Gamma"]);
-  expect(screen.getByText("1 song deleted.")).toBeTruthy();
+  expect(screen.getByText("1 song moved to the trash.")).toBeTruthy();
   expect(within(report).getByText("2 songs were not deleted:")).toBeTruthy();
   expect(within(report).getAllByRole("listitem").map(item => item.textContent)).toEqual([
     "Alpha: The song or one of its versions is still in progress. Cancel that first.", "Beta: permission denied",
@@ -176,8 +176,8 @@ it("does not count or delete a selected song that left the shown page", async ()
   await client.invalidateQueries({ queryKey: ["songs"] });
   await within(bar()!).findByText("1 selected");
   press("Delete 1 song");
-  confirm("Permanently delete 1 song?", "Delete 1 song");
-  await screen.findByText("1 song deleted.");
+  confirm("Move 1 song to the trash?", "Delete 1 song");
+  await screen.findByText("1 song moved to the trash.");
   expect(deleted()).toEqual(["Song 48"]);
 });
 
@@ -189,8 +189,8 @@ it("does not offer queued and running songs, like the menu of a single song", as
   expect(await box("Running")).toHaveProperty("disabled", true);
   press("All on this page");
   press("Delete 1 song");
-  confirm("Permanently delete 1 song?", "Delete 1 song");
-  await screen.findByText("1 song deleted.");
+  confirm("Move 1 song to the trash?", "Delete 1 song");
+  await screen.findByText("1 song moved to the trash.");
   expect(deleted()).toEqual(["Failed"]);
 });
 
@@ -211,7 +211,7 @@ it("still deletes a single song from its menu during the selection mode", async 
   fireEvent.click(within(screen.getByRole("article", { name: "Beta" })).getByRole("button", { name: "Song actions" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   expect(deleted()).toEqual([]);
-  fireEvent.click(screen.getByRole("menuitem", { name: "Delete song?" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Move to trash?" }));
   await waitFor(() => expect(screen.queryByRole("article", { name: "Beta" })).toBeNull());
   expect(deleted()).toEqual(["Beta"]);
   expect(await box("Alpha")).toHaveProperty("checked", true);

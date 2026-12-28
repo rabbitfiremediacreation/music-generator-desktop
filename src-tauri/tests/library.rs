@@ -237,21 +237,23 @@ fn a_late_cancellation_keeps_the_completed_song_and_its_wav() {
 }
 
 #[test]
-fn deletion_rejects_active_songs_and_removes_completed_audio() {
+fn deletion_rejects_active_songs_and_keeps_audio_until_it_is_permanent() {
     let dir = tempfile::tempdir().unwrap();
     let db = Database::open(dir.path()).unwrap();
     let id = db.enqueue(&request()).unwrap().remove(0);
-    assert!(db.delete_song(&id).is_err());
+    assert!(db.trash_song(&id).is_err());
     assert_eq!(db.claim_next().unwrap().unwrap().0, id);
-    assert!(db.delete_song(&id).is_err());
+    assert!(db.trash_song(&id).is_err());
 
     let songs = dir.path().join("songs");
     std::fs::create_dir(&songs).unwrap();
     let audio = songs.join("finished.wav");
     std::fs::write(&audio, b"finished audio").unwrap();
     assert!(db.finish(&id, "finished.wav", &json!({})).unwrap());
-    db.delete_song(&id).unwrap();
+    db.trash_song(&id).unwrap();
     assert!(db.song(&id).is_err());
+    assert!(audio.exists());
+    db.purge_songs(&[id]).unwrap();
     assert!(!audio.exists());
 }
 

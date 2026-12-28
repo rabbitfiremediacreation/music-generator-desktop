@@ -40,9 +40,10 @@ impl Database {
         let mut con = Connection::open(&path)?;
         con.busy_timeout(BUSY_TIMEOUT)?;
         migrations::upgrade(&mut con, &path, root)?;
+        crate::trash::hide(&con)?;
         enable_wal(&con)?;
         con.execute(
-            "UPDATE songs SET status='queued', message=NULL WHERE status='running'",
+            "UPDATE main.songs SET status='queued', message=NULL WHERE status='running'",
             [],
         )?;
         con.execute_batch(
@@ -475,7 +476,7 @@ impl Database {
             if req.yue2.as_ref().and_then(|options| options.lm_seed) == Some(-1) {
                 prepared.params["yue2"]["lm_seed"] = json!(uuid::Uuid::new_v4().as_u128() as u32);
             }
-            tx.execute("INSERT INTO songs(id,group_id,created_at,status,title,caption,lyrics,seed,params,folder_id,output_kind) VALUES(?1,?2,?3,'queued',?4,?5,?6,?7,?8,?9,?10)", params![sid,group,now(),nonempty(&req.title),prepared.caption,prepared.lyrics,seed,prepared.params.to_string(),folder,prepared.capabilities.output_kind.as_str()])?;
+            tx.execute("INSERT INTO main.songs(id,group_id,created_at,status,title,caption,lyrics,seed,params,folder_id,output_kind) VALUES(?1,?2,?3,'queued',?4,?5,?6,?7,?8,?9,?10)", params![sid,group,now(),nonempty(&req.title),prepared.caption,prepared.lyrics,seed,prepared.params.to_string(),folder,prepared.capabilities.output_kind.as_str()])?;
             ids.push(sid);
         }
         tx.commit()?;
@@ -494,7 +495,7 @@ impl Database {
         };
         if let Some((sid, _)) = &next {
             tx.execute(
-                "UPDATE songs SET status='running',message='0:00',started_at=?2 WHERE id=?1",
+                "UPDATE main.songs SET status='running',message='0:00',started_at=?2 WHERE id=?1",
                 params![sid, now()],
             )?;
         }
@@ -526,7 +527,7 @@ impl Database {
 
     pub fn progress(&self, sid: &str, text: &str) -> Result<()> {
         self.lock().execute(
-            "UPDATE songs SET message=?1 WHERE id=?2 AND status='running'",
+            "UPDATE main.songs SET message=?1 WHERE id=?2 AND status='running'",
             params![text, sid],
         )?;
         Ok(())
@@ -563,16 +564,16 @@ impl Database {
         {
             meta["generated_title"] = crate::random_titles::random_title().into();
         }
-        Ok(self.lock().execute("UPDATE songs SET status='done',message=NULL,audio_missing=0,file=?1,result_meta=?2,engine=?5,finished_at=?3,output_kind=?7,title=CASE WHEN title IS NULL OR trim(title)='' THEN COALESCE(?6,title) ELSE title END WHERE id=?4 AND status='running'", params![file, meta.to_string(), now(), sid, engine, meta["generated_title"].as_str().and_then(nonempty), output_kind.as_str()])? == 1)
+        Ok(self.lock().execute("UPDATE main.songs SET status='done',message=NULL,audio_missing=0,file=?1,result_meta=?2,engine=?5,finished_at=?3,output_kind=?7,title=CASE WHEN title IS NULL OR trim(title)='' THEN COALESCE(?6,title) ELSE title END WHERE id=?4 AND status='running'", params![file, meta.to_string(), now(), sid, engine, meta["generated_title"].as_str().and_then(nonempty), output_kind.as_str()])? == 1)
     }
 
     pub fn fail(&self, sid: &str, error: &str) -> Result<()> {
-        self.lock().execute("UPDATE songs SET status='error',message=?1,finished_at=?2 WHERE id=?3 AND status='running'", params![error, now(), sid])?;
+        self.lock().execute("UPDATE main.songs SET status='error',message=?1,finished_at=?2 WHERE id=?3 AND status='running'", params![error, now(), sid])?;
         Ok(())
     }
 
     pub fn retry(&self, sid: &str) -> Result<()> {
-        self.lock().execute("UPDATE songs SET status='queued',message=NULL WHERE id=?1 AND status IN ('error','cancelled')", [sid])?;
+        self.lock().execute("UPDATE main.songs SET status='queued',message=NULL WHERE id=?1 AND status IN ('error','cancelled') AND deleted_at IS NULL", [sid])?;
         Ok(())
     }
 
@@ -587,7 +588,7 @@ impl Database {
         let cancelled = matches!(status.as_str(), "queued" | "running");
         if cancelled {
             tx.execute(
-                "UPDATE songs SET status='cancelled',message=NULL,finished_at=?2 WHERE id=?1 AND status IN ('queued','running')",
+                "UPDATE main.songs SET status='cancelled',message=NULL,finished_at=?2 WHERE id=?1 AND status IN ('queued','running')",
                 params![id, now()],
             )?;
         }
@@ -595,56 +596,20 @@ impl Database {
         Ok(cancelled)
     }
 
-    /// Delete terminal songs under the same lock used by retries and worker completion.
-    pub fn delete_song(&self, id: &str) -> Result<()> {
-        let songs_dir = self.settings()?.songs_dir;
-        let mut con = self.lock();
-        let tx = con.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-        let (status, file, audio_missing, has_cover): (String, Option<String>, bool, bool) = tx
-            .query_row(
-                "SELECT status,file,audio_missing,COALESCE(json_type(result_meta,'$.cover_art')='object',0) FROM songs WHERE id=?1",
-                [id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
-            .optional()?
-            .ok_or_else(|| message("Song not found"))?;
-        if matches!(status.as_str(), "queued" | "running") {
-            return Err(message("Cancel the song before deleting it"));
-        }
-        let mut files = crate::renditions::remove(&tx, id)?;
-        files.extend(crate::mastering::store::remove(&tx, id)?);
-        tx.execute("DELETE FROM songs WHERE id=?1", [id])?;
-        files.extend(file.filter(|_| !audio_missing));
-        for file in files {
-            let path = safe_song_path(Path::new(&songs_dir), &file)?;
-            match std::fs::remove_file(path) {
-                Ok(()) => (),
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
-                Err(error) => return Err(error.into()),
-            }
-        }
-        tx.commit()?;
-        drop(con);
-        if let Some(cover) = crate::cover_art::output_path(Path::new(&songs_dir), id, has_cover) {
-            if let Err(error) = std::fs::remove_file(cover) {
-                tracing::warn!(%error, "Could not remove deleted song's cover art");
-            }
-        }
-        crate::audio_export::remove_cached(&self.root, id);
-        crate::mastering::separation::discard_unused(self)
-    }
-
     pub fn patch(&self, sid: &str, patch: &Value) -> Result<()> {
         let mut con = self.lock();
         let tx = con.transaction()?;
         if let Some(v) = patch.get("title").and_then(Value::as_str) {
             tx.execute(
-                "UPDATE songs SET title=?1 WHERE id=?2",
+                "UPDATE main.songs SET title=?1 WHERE id=?2 AND deleted_at IS NULL",
                 params![nonempty(v), sid],
             )?;
         }
         if let Some(v) = patch.get("favorite").and_then(Value::as_bool) {
-            tx.execute("UPDATE songs SET favorite=?1 WHERE id=?2", params![v, sid])?;
+            tx.execute(
+                "UPDATE main.songs SET favorite=?1 WHERE id=?2 AND deleted_at IS NULL",
+                params![v, sid],
+            )?;
         }
         if let Some(v) = patch.get("folder_id") {
             let folder = v.as_str().filter(|s| !s.is_empty());
@@ -657,7 +622,7 @@ impl Database {
                 }
             }
             tx.execute(
-                "UPDATE songs SET folder_id=?1 WHERE id=?2",
+                "UPDATE main.songs SET folder_id=?1 WHERE id=?2 AND deleted_at IS NULL",
                 params![folder, sid],
             )?;
         }

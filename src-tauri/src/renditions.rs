@@ -118,7 +118,7 @@ fn activate(con: &Connection, song: &str, steps: u32) -> Result<()> {
         }
     }
     con.execute(
-        "UPDATE songs SET file=?2,result_meta=?3,audio_missing=0,
+        "UPDATE main.songs SET file=?2,result_meta=?3,audio_missing=0,
              params=json_set(params,'$.inference_steps',?4) WHERE id=?1",
         params![song, file, meta.to_string(), steps],
     )?;
@@ -236,16 +236,17 @@ impl Database {
     }
 }
 
-/// Forget the renditions of a deleted song. Returns the files that belonged to them.
-pub(crate) fn remove(con: &Connection, song: &str) -> Result<Vec<String>> {
-    let active: bool = con.query_row(
+/// Whether the worker has or will get a rendition of this song.
+pub(crate) fn is_pending(con: &Connection, song: &str) -> rusqlite::Result<bool> {
+    con.query_row(
         "SELECT EXISTS(SELECT 1 FROM song_renditions WHERE song_id=?1 AND status IN ('queued','running'))",
         [song],
         |row| row.get(0),
-    )?;
-    if active {
-        return Err(message("Cancel the song before deleting it"));
-    }
+    )
+}
+
+/// Forget the renditions of a deleted song. Returns the files that belonged to them.
+pub(crate) fn remove(con: &Connection, song: &str) -> Result<Vec<String>> {
     let mut stmt = con.prepare("DELETE FROM song_renditions WHERE song_id=?1 RETURNING file")?;
     let files = stmt
         .query_map([song], |row| row.get::<_, Option<String>>(0))?

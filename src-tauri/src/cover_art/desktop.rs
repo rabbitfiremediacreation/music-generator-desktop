@@ -102,7 +102,7 @@ pub(super) async fn render_existing(
         if let Err(error) = &result {
             if !matches!(error, Error::Cancelled) {
                 db.lock().execute(
-                    "UPDATE songs SET result_meta=json_patch(COALESCE(result_meta,'{}'),?2) WHERE id=?1 AND status='done'",
+                    "UPDATE main.songs SET result_meta=json_patch(COALESCE(result_meta,'{}'),?2) WHERE id=?1 AND status='done'",
                     params![song.id, json!({"cover_art_error": error.to_string()}).to_string()],
                 )?;
             }
@@ -127,7 +127,7 @@ pub(super) fn attach(
     let mut connection = db.lock();
     let transaction = connection.transaction()?;
     if transaction.execute(
-        "UPDATE songs SET result_meta=json_patch(COALESCE(result_meta,'{}'),?2)
+        "UPDATE main.songs SET result_meta=json_patch(COALESCE(result_meta,'{}'),?2)
          WHERE id=?1 AND status='done' AND output_kind='audio' AND audio_missing=0 AND file IS NOT NULL",
         params![id, json!({"cover_art": artwork.provenance, "cover_art_error": null}).to_string()],
     )? == 0 {

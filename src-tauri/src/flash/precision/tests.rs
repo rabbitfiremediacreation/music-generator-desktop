@@ -104,7 +104,7 @@ fn a_new_take_has_the_precision_of_its_source() {
     assert_eq!(take()[KEY], "BF16", "older songs name none");
     db.lock()
         .execute(
-            "UPDATE songs SET params=?1 WHERE id='source'",
+            "UPDATE main.songs SET params=?1 WHERE id='source'",
             [json!({KEY: "8-bit"}).to_string()],
         )
         .unwrap();
