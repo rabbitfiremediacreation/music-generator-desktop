@@ -83,6 +83,7 @@ mod tests {
     use crate::db::Database;
     use std::{collections::BTreeMap, io::Read};
 
+    const TEST_USER: &str = "archive-fixture-user";
     const KEY: &str = "0123456789abcdef0123456789abcdef";
 
     fn state(root: &Path) -> Arc<AppState> {
@@ -118,7 +119,7 @@ mod tests {
             "Download of {root}/models/a.gguf with {hugging_face} failed\n\
              GET /mcp {own} 401, Authorization: Bearer {KEY} refused\n\
              GET https://cdn.example/a?token={KEY}&part=1 failed\n\
-             Opened /Users/ada/Music/a.wav\n",
+             Opened /Users/{TEST_USER}/Music/a.wav\n",
             root = root.path().display()
         );
         for name in ["desktop.log", "labs-report.json", "notes.txt"] {
@@ -151,7 +152,7 @@ mod tests {
         );
         let path = root.path().display().to_string();
         for (name, content) in &files {
-            for hidden in [KEY, own.as_str(), path.as_str(), "ada"] {
+            for hidden in [KEY, own.as_str(), path.as_str(), TEST_USER] {
                 assert!(!content.contains(hidden), "{hidden} in {name}");
             }
         }
