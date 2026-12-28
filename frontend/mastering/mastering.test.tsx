@@ -144,11 +144,11 @@ it("leaves a song with a quiet ending without a hint and names the fade-out of t
   expect(screen.queryByText("Der Song bricht am Ende ab.")).toBeNull();
 });
 
-it("keeps the exciter off under the advanced settings until someone raises it", async () => {
+it("shows the exciter outside the advanced settings and keeps it off until someone raises it", async () => {
   await open(song());
   const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Exciter" });
-  expect(strength.value).toBe("0");
-  expect(strength.closest("details")?.open).toBe(false);
+  expect(strength.closest("details")).toBeNull();
+  expect(strength.getAttribute("aria-valuetext")).toBe("Aus");
   for (const [value, exciter] of [["50", 50], ["0", undefined]] as const) {
     fireEvent.change(strength, { target: { value } });
     fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
@@ -156,11 +156,10 @@ it("keeps the exciter off under the advanced settings until someone raises it", 
   }
 });
 
-it("opens the advanced settings with the exciter of the last master", async () => {
+it("shows the exciter of the last master and leaves the advanced settings closed", async () => {
   await open(song({ master: master({}, { ...defaultMasterOptions, exciter: 40 }) }));
-  const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Exciter" });
-  expect(strength.getAttribute("aria-valuetext")).toBe("40\u00a0%");
-  expect(strength.closest("details")?.open).toBe(true);
+  expect(screen.getByRole("slider", { name: "Exciter" }).getAttribute("aria-valuetext")).toBe("40\u00a0%");
+  expect(document.querySelector<HTMLDetailsElement>(".master-advanced")?.open).toBe(false);
 });
 
 it("leaves the hits of the song neutral until someone shapes them", async () => {
