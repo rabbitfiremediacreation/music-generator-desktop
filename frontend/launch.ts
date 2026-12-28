@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { restoreObserver } from "./observer/settings";
 import { restoreCyberSettings } from "./cybertek/settings";
 import { restoreTheme } from "./desktop-theme";
 import { applyBuildBranding } from "./build-branding";
@@ -11,6 +12,7 @@ let alreadyStarted = false;
 async function launch(): Promise<void> {
   applyBuildBranding();
   restoreCyberSettings();
+  restoreObserver();
   restoreTheme();
   restoreTitlebarDesign();
   if (import.meta.env.DEV && import.meta.env.MODE === "development" && !("__TAURI_INTERNALS__" in window)) {

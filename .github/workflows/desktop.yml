@@ -150,6 +150,9 @@ jobs:
       - name: Master a song through the VST 3 host
         if: runner.os == 'Windows'
         run: npm run test:vst3-mastering
+      - name: Send a mixer track through the VST 3 host
+        if: runner.os == 'Windows'
+        run: npm run test:vst3-mixer
       - name: Test what the MLX trainers share
         if: runner.os != 'Windows'
         run: cargo test --manifest-path engines/training-kit/Cargo.toml --locked

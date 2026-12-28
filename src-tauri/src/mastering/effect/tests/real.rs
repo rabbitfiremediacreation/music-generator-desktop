@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use vst3_host_client::{Failure, Scan};
 
 /// Find the plug-ins of the host tests, and store them like the search of the app.
-fn search(root: &Path) -> Effects {
+pub(crate) fn search(root: &Path) -> Effects {
     let folders = [PathBuf::from(std::env::var("VST3_PLUGINS").unwrap())];
     let job = Scan {
         folders: &folders,
@@ -14,7 +14,7 @@ fn search(root: &Path) -> Effects {
     Effects::replace(root, vst3_host_client::scan(&job, || false).unwrap()).unwrap()
 }
 
-fn chosen(effects: &Effects, name: &str) -> Effect {
+pub(crate) fn chosen(effects: &Effects, name: &str) -> Effect {
     let effect = effects.effects.iter().find(|effect| effect.name == name);
     let effect = effect.unwrap();
     Effect {

@@ -65,8 +65,12 @@ export interface StemCatalog {
   cuda_available?: boolean;
   cuda_installed?: boolean;
   native_available?: boolean;
+  pytorch_available?: boolean;
   preferred_engine?: StemEngine;
   models: StemProfile[];
+}
+export function hasStemEngine(catalog: StemCatalog | undefined, profile: StemProfile) {
+  return Boolean(catalog?.engine_ready && profile.status !== "engine_missing_status" && profile.status !== "unsupported");
 }
 export type StemBackend = "cpu" | "mps" | "cuda";
 export interface HubHit { repository: string; revision: string | null; license: string | null; restricted: boolean; pin: Pin | null; artifact: StemFile | null; adapter_check_required: boolean }

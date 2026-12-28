@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { spyOnCanvas2D } from "../test-canvas";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QrScanner } from "./QrScanner";
@@ -28,7 +29,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(2);
   Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", { configurable: true, get: () => 4 });
   Object.defineProperty(HTMLVideoElement.prototype, "videoHeight", { configurable: true, get: () => 4 });
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray(64), width: 4, height: 4 }) } as unknown as CanvasRenderingContext2D);
+  spyOnCanvas2D().mockReturnValue({ drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray(64), width: 4, height: 4 }) } as unknown as CanvasRenderingContext2D);
   getUserMedia.mockResolvedValue(camera); mocks.decode.mockReturnValue(null);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); Reflect.deleteProperty(HTMLVideoElement.prototype, "videoWidth"); Reflect.deleteProperty(HTMLVideoElement.prototype, "videoHeight"); });

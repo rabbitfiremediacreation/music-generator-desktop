@@ -232,6 +232,18 @@ impl Artifact {
 }
 
 impl Profile {
+    pub(crate) fn native_available(&self, state: &AppState) -> bool {
+        super::native::Model::for_profile(self).is_some() && super::native::available(state)
+    }
+
+    pub(super) fn require_engine(&self, state: &AppState) -> Result<()> {
+        if self.native_available(state) || engine::installed(state) {
+            Ok(())
+        } else {
+            Err(message("stem_engine_missing"))
+        }
+    }
+
     pub fn is_mega53(&self) -> bool {
         self.engine == mega53::ENGINE
     }
@@ -283,6 +295,7 @@ pub struct Revision {
 #[derive(Serialize)]
 pub struct Catalog {
     pub engine_ready: bool,
+    pub pytorch_available: bool,
     pub python_required: bool,
     pub platform_supported: bool,
     pub accelerator: &'static str,
@@ -322,7 +335,9 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
     let settings = state.db.settings()?;
     let models_dir = Path::new(&settings.models_dir);
     let verifier = ModelVerifier::open(&state.db.root);
-    let engine_ready = engine::installed(state);
+    let pytorch_available = engine::installed(state);
+    let native_available = super::native::available(state);
+    let engine_ready = pytorch_available || native_available;
     let transfers = PROFILES
         .iter()
         .map(|profile| state.runtime.is_transferring("stems", profile.id))
@@ -364,7 +379,7 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
         });
         let status = if !engine::supported() {
             "unsupported"
-        } else if !engine_ready {
+        } else if !pytorch_available && (!native_available || profile.is_mega53()) {
             "engine_missing_status"
         } else if transferring {
             "installing"
@@ -408,8 +423,15 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
         accelerator: engine::accelerator(state),
         cuda_available: engine::cuda_available(),
         cuda_installed: engine::cuda_installed(state),
-        native_available: super::native::available(state),
-        preferred_engine: settings.stem_engine,
+        native_available,
+        pytorch_available,
+        preferred_engine: if native_available && !pytorch_available {
+            crate::types::StemEngine::AudioCpp
+        } else if !native_available {
+            crate::types::StemEngine::Pytorch
+        } else {
+            settings.stem_engine
+        },
         models,
     })
 }
@@ -478,10 +500,7 @@ pub(super) fn active_pin(state: &AppState, id: &str) -> Result<Pin> {
 }
 
 pub fn require_pin(state: &AppState, pin: &Pin) -> Result<FilePin> {
-    get(&pin.model)?;
-    if !engine::installed(state) {
-        return Err(message("stem_engine_missing"));
-    }
+    get(&pin.model)?.require_engine(state)?;
     installed_file(state, pin)?.ok_or_else(|| message("stem_model_missing"))
 }
 

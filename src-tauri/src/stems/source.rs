@@ -1,7 +1,7 @@
 mod decode;
 mod inspect;
 
-use super::managed_dir;
+use super::{copy, managed_dir};
 use crate::{
     audio_import::AUDIO_EXTENSIONS,
     error::{message, Error, Result},
@@ -144,14 +144,9 @@ pub(super) async fn prepare(
         .prefix(".source-")
         .tempdir_in(parent)?;
     let path = staging.path().join(format!("source.{extension}"));
-    tokio::select! {
-        _ = cancel.cancelled() => return Err(Error::Cancelled),
-        copied = tokio::fs::copy(input, &path) => {
-            let bytes = copied?;
-            if song_id.is_none() && bytes > crate::audio_import::MAX_AUDIO_BYTES as u64 {
-                return Err(message("audio_size"));
-            }
-        }
+    let bytes = copy::file(input, &path, cancel).await?;
+    if song_id.is_none() && bytes > crate::audio_import::MAX_AUDIO_BYTES as u64 {
+        return Err(message("audio_size"));
     }
     let hash = hash_file_with_progress(&path, cancel, |_, _| {}).await?;
     if let Some(song_id) = song_id {
@@ -232,10 +227,7 @@ pub async fn relink(state: &AppState, id: &str, replacement: &Path) -> Result<()
     let name = format!("source.{}", saved.extension);
     let new = staging.path().join(&name);
     crate::download::ensure_space(parent, replacement.metadata()?.len())?;
-    tokio::select! {
-        _ = cancel.cancelled() => return Err(Error::Cancelled),
-        copied = tokio::fs::copy(replacement, &new) => { copied?; }
-    }
+    copy::file(replacement, &new, &cancel).await?;
     if hash_file_with_progress(&new, &cancel, |_, _| {}).await? != saved.hash {
         return Err(message("stem_source_hash_mismatch"));
     }
@@ -264,6 +256,36 @@ pub async fn relink(state: &AppState, id: &str, replacement: &Path) -> Result<()
                 .persist(folder.join(item.file_name()))
                 .map_err(|error| error.error)?;
         }
+    }
+    Ok(())
+}
+
+/// Reopen an inspected source on its original clock. M4A already has a decoded WAV.
+pub(super) fn project_audio(
+    input: &Path,
+    rate: u32,
+    range: std::ops::Range<u64>,
+    output: &Path,
+    frames: u64,
+    cancel: &CancellationToken,
+) -> Result<()> {
+    let decoded = output.with_file_name("decoded.wav");
+    let compressed = !input
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"));
+    let path = if compressed {
+        decode::float_wave(input, &decoded, cancel)?;
+        &decoded
+    } else {
+        input
+    };
+    let mut source = crate::mastering::audio::Source::open(path)?;
+    if source.rate != rate {
+        return Err(message("stem_source_changed"));
+    }
+    super::resample::align_source(&mut source, range, output, frames, cancel)?;
+    if compressed {
+        std::fs::remove_file(decoded)?;
     }
     Ok(())
 }

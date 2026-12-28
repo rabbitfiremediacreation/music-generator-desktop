@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { spyOnCanvas2D } from "../../test-canvas";
 import { afterEach, expect, it, vi } from "vitest";
 import { prepareFrame } from "./scene-images";
 
@@ -13,7 +14,7 @@ function setup(width: number, height: number) {
   const bitmap = { width, height, close: vi.fn() };
   vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue(bitmap));
   const context = { drawImage: vi.fn(), fillRect: vi.fn() };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  spyOnCanvas2D().mockReturnValue(context as unknown as CanvasRenderingContext2D);
   const encode = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL");
   return { context, bitmap, encode };
 }

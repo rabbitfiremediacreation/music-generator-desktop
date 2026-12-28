@@ -208,4 +208,4 @@ In diesem Repository ersetzt der Desktopbetrieb den Python-Webserver und die Ins
 
 ## Lizenz
 
-Der Anwendungscode steht unter [MIT](LICENSE). Hinweise zu Engine, Modellen und weiteren Komponenten: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Der Anwendungscode steht unter [MIT](LICENSE). Die Figur des Observers, die Archivhalle und das Konzeptbuch sind davon ausgenommen. Für Modelle, Texturen, Animationen, Illustrationen und gerenderte Bilder gilt die [Lizenz für die Gestaltung](licenses/Observer.txt). Die [Hinweise zu Drittkomponenten](THIRD_PARTY_NOTICES.md) enthalten die Lizenzen für Schriften, Renderer, Engines und Modelle.

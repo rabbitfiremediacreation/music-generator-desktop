@@ -93,3 +93,82 @@ mod tests {
         assert!(!supported_output("no_residual", six, "vocals"));
     }
 }
+
+#[cfg(test)]
+mod routing {
+    use super::super::{
+        select_engine,
+        Origin::{New, Saved},
+        Request,
+    };
+    use crate::types::StemEngine::{AudioCpp, Pytorch};
+    use serde_json::json;
+
+    #[test]
+    fn only_a_standard_request_can_use_metal_without_pytorch() {
+        let request = json!({
+            "source_id":"take","pin":crate::stems::model::get("htdemucs").unwrap().pin(),
+            "name":"Test","start":0,"quality":"standard","overlap":0.25,"outputs":["vocals"]
+        });
+        let standard: Request = serde_json::from_value(request.clone()).unwrap();
+        assert_eq!(
+            select_engine(&standard, Pytorch, true, false, New).unwrap(),
+            AudioCpp
+        );
+        assert_eq!(
+            select_engine(&standard, Pytorch, true, true, New).unwrap(),
+            Pytorch
+        );
+        assert_eq!(
+            select_engine(&standard, AudioCpp, false, true, New).unwrap(),
+            Pytorch
+        );
+        assert_eq!(
+            select_engine(&standard, AudioCpp, true, true, New).unwrap(),
+            AudioCpp
+        );
+        for (key, value) in [
+            ("quality", json!("fast")),
+            ("overlap", json!(0.3)),
+            ("shifts", json!(1)),
+            ("segment", json!(6)),
+            ("no_split", json!(true)),
+            ("transition_power", json!(2)),
+            ("num_workers", json!(1)),
+            ("backend", json!("cpu")),
+            ("engine", json!("pytorch")),
+        ] {
+            let mut custom = request.clone();
+            custom[key] = value;
+            let custom: Request = serde_json::from_value(custom).unwrap();
+            assert_eq!(
+                select_engine(&custom, AudioCpp, true, false, New)
+                    .unwrap_err()
+                    .to_string(),
+                "stem_native_standard_only",
+                "{key}"
+            );
+            assert_eq!(
+                select_engine(&custom, AudioCpp, true, true, New).unwrap(),
+                Pytorch
+            );
+        }
+        let mut explicit = standard;
+        explicit.inference.engine = Some(AudioCpp);
+        assert!(select_engine(&explicit, Pytorch, false, true, New).is_err());
+        assert_eq!(
+            select_engine(&explicit, Pytorch, false, true, Saved).unwrap(),
+            Pytorch
+        );
+        assert_eq!(
+            select_engine(&explicit, Pytorch, true, true, Saved).unwrap(),
+            AudioCpp
+        );
+        explicit.inference.shifts = 1;
+        assert_eq!(
+            select_engine(&explicit, Pytorch, true, true, Saved).unwrap(),
+            Pytorch
+        );
+        assert!(select_engine(&explicit, Pytorch, true, true, New).is_err());
+    }
+}

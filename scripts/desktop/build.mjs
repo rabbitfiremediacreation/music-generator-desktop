@@ -161,6 +161,7 @@ try {
     await cp(vst3Resources,path.join(portable,"vst3-host"),{recursive:true});
     await cp(runtimeDir,path.join(portable,"WebView2"),{recursive:true});
     await cp(path.join(root,"LICENSE"),path.join(portable,"LICENSE"));
+    await cp(path.join(root,"licenses/Observer.txt"),path.join(portable,"licenses/Observer.txt"));
     await cp(path.join(root,"THIRD_PARTY_NOTICES.md"),path.join(portable,"THIRD_PARTY_NOTICES.md"));
     await cp(path.join(root,"docs/desktop.md"),path.join(portable,"README.md"));
     artifact = `${portable}.zip`;

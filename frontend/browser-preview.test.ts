@@ -165,3 +165,11 @@ it("deletes demo songs in memory and refuses one that is still being rendered", 
   await expect(backend.remove(busy.id)).rejects.toThrow("Cancel the song before deleting it");
   expect((await backend.song(busy.id)).id).toBe(busy.id);
 });
+
+it("opens the mixer for the original recording without a saved stem project", async () => {
+  const { stemApi } = await import("./stems");
+  await expect(stemApi.latestProject("preview-1")).rejects.toThrow("stem_project_missing");
+  expect(await stemApi.jobs()).toEqual([]);
+  expect(await backend.workQueue()).toMatchObject({ downloads: [], download_limit: 1 });
+  expect(await backend.completedWork(0)).toEqual({ jobs: [], next_offset: null });
+});
