@@ -15,6 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <unordered_set>
 #include <vector>
 
@@ -230,6 +231,10 @@ int main(int argc, char **argv) {
             (separation ? (!output_directory || output_path)
                         : ((requested_task != "gen" && !conversion) || !output_path || output_directory))) {
             throw std::runtime_error("Expected --task gen with --out, --task vc with --audio and --out, --task svc with --audio, --voice-ref and --out, or --task sep with --audio and --out-dir, plus --family, --model and --backend");
+        }
+        if (separation && std::string_view(backend.backend) == "cpu") {
+            backend.threads = static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+            std::fprintf(stderr, "audio.cpp separation: backend=cpu threads=%d\n", backend.threads);
         }
         if (audio_path) {
             if (imitation || std::string_view(model_config.family_hint) == "mulacover") {
