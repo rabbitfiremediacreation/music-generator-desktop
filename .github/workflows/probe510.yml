@@ -44,14 +44,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y mesa-vulkan-drivers vulkan-tools gdb vulkan-validationlayers
           vulkaninfo --summary
+          vulkaninfo | grep -E "maxStorageBufferRange|shader_64bit_indexing|shader64BitIndexing"
           file engine/providers/audio.cpp/libggml-vulkan.so
           ls /usr/share/vulkan/icd.d/
           ls /opt/google/chrome/*swift* || true
-      - name: Install CPU reference dependencies
+      - name: Identify the operations exceeding maxStorageBufferRange
         run: |
-          python -m pip install --quiet torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install --quiet demucs==4.0.1 soundfile safetensors numpy psutil
-      - name: Compare both checkpoints
-        run: |
+          python -m pip install --quiet numpy soundfile psutil
           python .github/probe510/test_input.py test.wav
           python -u .github/probe510/compare.py
