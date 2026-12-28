@@ -226,6 +226,7 @@ async fn cpu_separation_cancels_the_child_without_switching_to_pytorch() {
     let cancel = CancellationToken::new();
     let script = r#"
         test "${GGML_VK_VISIBLE_DEVICES-unset}" = "" || exit 1
+        test "$MUSIC_GENERATOR_STEM_CPU_THREADS" -gt 0 || exit 1
         echo '{"phase":"separating"}'
         read -r lifeline
     "#;

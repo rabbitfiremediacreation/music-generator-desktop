@@ -290,6 +290,13 @@ pub async fn execute(
         .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
 }
 
+// GGML spins between operations. Extra SMT threads barely improved HTDemucs throughput.
+// Keep the launcher's previous four-thread budget when topology is unavailable.
+#[cfg(any(test, not(target_os = "macos")))]
+fn separation_threads(physical: Option<usize>, available: usize) -> usize {
+    physical.unwrap_or(4).min(available).max(1)
+}
+
 pub(super) enum NativeTask {
     Separation,
     Voice,
@@ -316,6 +323,12 @@ pub(super) async fn execute_native(
     if matches!(task, NativeTask::Separation) {
         // GGML discovers devices even when the session explicitly requests CPU.
         child.env("GGML_VK_VISIBLE_DEVICES", "");
+        let threads = separation_threads(
+            sysinfo::System::new().physical_core_count(),
+            std::thread::available_parallelism().map_or(4, usize::from),
+        );
+        // Older engine packages ignore the environment variable and retain their default.
+        child.env("MUSIC_GENERATOR_STEM_CPU_THREADS", threads.to_string());
     } else {
         child.envs(
             crate::hardware::vulkan_environment()
@@ -453,6 +466,16 @@ pub(super) fn test_runtime(root: &Path, prepared: &Path) -> Result<()> {
     write_scripts(&dir)?;
     std::fs::write(dir.join("ready"), b"demucs 4.0.1")?;
     Ok(())
+}
+
+#[test]
+fn separation_respects_physical_cores_and_process_limits() {
+    assert_eq!(separation_threads(Some(2), 4), 2);
+    assert_eq!(separation_threads(Some(8), 16), 8);
+    assert_eq!(separation_threads(Some(8), 3), 3);
+    assert_eq!(separation_threads(None, 12), 4);
+    assert_eq!(separation_threads(None, 1), 1);
+    assert_eq!(separation_threads(Some(0), 4), 1);
 }
 
 #[cfg(all(test, target_arch = "x86_64", any(windows, target_os = "linux")))]
