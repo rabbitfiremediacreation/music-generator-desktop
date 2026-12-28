@@ -66,7 +66,6 @@ mod tests {
     fn card(mib: u64) -> Hardware {
         Hardware {
             platform: "windows",
-            cpu_only: false,
             vram_bytes: Some(mib * MIB),
             ..crate::hardware::inspect().clone()
         }

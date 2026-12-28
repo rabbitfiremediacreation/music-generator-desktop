@@ -245,7 +245,7 @@ fn check(state: &AppState, request: &Request, source_rate: u32, length: u64) -> 
         .checked_sub(first)
         .filter(|count| *count > 0)
         .ok_or_else(|| message("stem_range"))?;
-    let frames = (source_frames * u64::from(model::RATE)).div_ceil(u64::from(source_rate));
+    let frames = super::resample::project_frames(source_frames, source_rate);
     if !request.inference.valid()
         || (profile.is_mega53()
             && (!request.inference.default_chunking()

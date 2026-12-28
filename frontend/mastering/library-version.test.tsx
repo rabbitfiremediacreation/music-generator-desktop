@@ -7,7 +7,7 @@ import { invalidateLibrary, queryKeys } from "../react/data";
 import { Player, usePlayer } from "../react/player";
 import type { Song } from "../types";
 import { Deck } from "./deck";
-import { FakeAudioContext } from "./fake-audio";
+import { FakeAudioContext, FakeOfflineAudioContext } from "./fake-audio";
 import { MasterSwitch } from "./MasterSwitch";
 import { defaultMasterOptions, type SongMaster } from "./types";
 import { useLibraryVersion } from "./useLibraryVersion";
@@ -51,6 +51,7 @@ beforeEach(() => {
   engine.getCurrentTime.mockReturnValue(4.2); engine.getDuration.mockReturnValue(10);
   Object.assign(window, { WaveSurfer: { create: (options: unknown) => { created(options); return engine; } } });
   vi.stubGlobal("AudioContext", FakeAudioContext);
+  vi.stubGlobal("OfflineAudioContext", FakeOfflineAudioContext);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
 });
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });

@@ -8,6 +8,7 @@ export const queryKeys = {
   songs: (filter?: Filter) => filter === undefined ? ["songs"] as const : ["songs", filter] as const,
   song: (id: string) => ["song", id] as const,
   folders: ["folders"] as const,
+  trash: ["trash"] as const,
   queue: ["queue"] as const,
   workQueue: ["queue", "workspace"] as const,
   models: ["models", "catalog"] as const,
@@ -46,11 +47,12 @@ export function songPageQuery(filter: Filter, offset: number, limit: number) {
   });
 }
 export const foldersQuery = () => queryOptions({ queryKey: queryKeys.folders, queryFn: backend.folders });
+export const trashQuery = () => queryOptions({ queryKey: queryKeys.trash, queryFn: backend.trash });
 export const queueQuery = () => queryOptions({ queryKey: queryKeys.queue, queryFn: () => backend.queue() });
 export const workQueueQuery = () => queryOptions({ queryKey: queryKeys.workQueue, queryFn: backend.workQueue });
 
 export async function invalidateLibrary(client: QueryClient) {
-  await Promise.all([queryKeys.songs(), ["song"], queryKeys.folders, queryKeys.queue].map(queryKey => client.invalidateQueries({ queryKey })));
+  await Promise.all([queryKeys.songs(), ["song"], queryKeys.folders, queryKeys.trash, queryKeys.queue].map(queryKey => client.invalidateQueries({ queryKey })));
 }
 
 interface BackendEvidence {

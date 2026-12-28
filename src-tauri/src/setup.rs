@@ -195,8 +195,7 @@ async fn prepare_configuration(
     }
     .apply(&mut settings)?;
     settings.tested_fingerprint = fingerprint(&settings.lm_model, &hw.gpu);
-    let mut settings =
-        test_hardware(state, operation, settings, hw.cpu_only, cancel, stage).await?;
+    let mut settings = test_hardware(state, operation, settings, cancel, stage).await?;
     settings.setup_complete = true;
     Ok(settings)
 }
@@ -205,41 +204,33 @@ async fn test_hardware(
     state: &AppState,
     operation: &Operation,
     mut settings: Settings,
-    cpu_only: bool,
     cancel: &CancellationToken,
     stage: &impl Fn(&str),
 ) -> Result<Settings> {
-    if cpu_only {
-        // The Intel engine contains no GPU backend. A GPU correctness benchmark is
-        // inapplicable and can take minutes on older CPUs; verify server readiness.
-        stage("starting");
-        state.start_engine(operation, &settings).await?;
-    } else {
-        stage("testing");
-        let test = json!({"caption":"calm ambient pad, soft piano","lyrics":"[Instrumental]","duration":10,"vocal_language":"unknown","seed":42,"lm_model":settings.lm_model});
-        let accelerated = state.start_engine(operation, &settings).await;
-        let mut okay = false;
-        if let Ok(mut engine) = accelerated {
-            engine.timeout = std::time::Duration::from_secs(300);
-            okay = engine
-                .language_model(&test, cancel, |_| {})
-                .await
-                .is_ok_and(|v| selftest_ok(&v));
-        }
-        if cancel.is_cancelled() {
-            return Err(crate::error::Error::Cancelled);
-        }
-        if !okay {
-            state.stop_engine();
-            settings.mode = "split".into();
-            stage("cpu-fallback");
-            let mut engine = state.start_engine(operation, &settings).await?;
-            engine.timeout = std::time::Duration::from_secs(300);
-            if !selftest_ok(&engine.language_model(&test, cancel, |_| {}).await?) {
-                return Err(message(
-                    "Language model self-test failed on CPU. See the engine logs.",
-                ));
-            }
+    stage("testing");
+    let test = json!({"caption":"calm ambient pad, soft piano","lyrics":"[Instrumental]","duration":10,"vocal_language":"unknown","seed":42,"lm_model":settings.lm_model});
+    let accelerated = state.start_engine(operation, &settings).await;
+    let mut okay = false;
+    if let Ok(mut engine) = accelerated {
+        engine.timeout = std::time::Duration::from_secs(300);
+        okay = engine
+            .language_model(&test, cancel, |_| {})
+            .await
+            .is_ok_and(|v| selftest_ok(&v));
+    }
+    if cancel.is_cancelled() {
+        return Err(crate::error::Error::Cancelled);
+    }
+    if !okay {
+        state.stop_engine();
+        settings.mode = "split".into();
+        stage("cpu-fallback");
+        let mut engine = state.start_engine(operation, &settings).await?;
+        engine.timeout = std::time::Duration::from_secs(300);
+        if !selftest_ok(&engine.language_model(&test, cancel, |_| {}).await?) {
+            return Err(message(
+                "Language model self-test failed on CPU. See the engine logs.",
+            ));
         }
     }
     Ok(settings)

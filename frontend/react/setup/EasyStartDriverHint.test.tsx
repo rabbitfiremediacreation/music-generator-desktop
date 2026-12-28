@@ -15,7 +15,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (
 
 const MISSING = /keinen NVIDIA-Treiber gefunden/, START_FAILED = /Treiber ist installiert, aber CUDA startet nicht/;
 const withoutDriver: Bootstrap["hardware"] = {
-  ...setupFixture.hardware, platform: "windows", gpu: "NVIDIA GeForce RTX 4060", nvidia_card: true, cpu_only: false, nvidia: null,
+  ...setupFixture.hardware, platform: "windows", gpu: "NVIDIA GeForce RTX 4060", nvidia_card: true, nvidia: null,
   cuda: { minimum_compute_capability: "7.5", architecture_supported: null },
 };
 const withDriver: Bootstrap["hardware"] = { ...withoutDriver, nvidia: { compute_capability: "8.9", driver_version: "571.96" } };

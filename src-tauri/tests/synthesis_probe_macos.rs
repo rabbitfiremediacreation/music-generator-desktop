@@ -92,11 +92,7 @@ fn automatic_macos_probe_does_not_wait_for_cold_shader_compilation() {
         String::from_utf8_lossy(&output.stderr)
     );
     let backend: String = serde_json::from_slice(&output.stdout).unwrap();
-    if cfg!(target_arch = "x86_64") {
-        assert_eq!(backend, "cpu");
-    } else {
-        assert!(["gpu", "unknown"].contains(&backend.as_str()));
-    }
+    assert!(["gpu", "unknown"].contains(&backend.as_str()));
 }
 
 #[test]
@@ -109,22 +105,14 @@ fn only_the_cpu_flag_or_disabled_metal_avoid_the_available_gpu() {
         backend(probe(root.path()).env("GGML_BACKEND", "CPU")),
         automatic
     );
-    let expected = if cfg!(target_arch = "x86_64") {
-        "cpu"
-    } else {
-        "unknown"
-    };
     assert_eq!(
         backend(probe(root.path()).env("GGML_METAL_DEVICES", "0")),
-        expected
+        "unknown"
     );
 }
 
 #[test]
 fn missing_metal_runtime_does_not_claim_gpu_availability() {
-    if cfg!(target_arch = "x86_64") {
-        return;
-    }
     let root = tempfile::tempdir().unwrap();
     runtime(root.path());
     std::fs::remove_file(root.path().join("libggml-metal.so")).unwrap();
@@ -150,7 +138,6 @@ fn detailed_probe_reports_the_actual_backend_kind_without_changing_legacy_output
     let details: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     match details["backend"].as_str().unwrap() {
         "gpu" => assert_eq!(details["kind"], "metal"),
-        "cpu" => assert_eq!(details["kind"], "cpu"),
         "unknown" => assert_eq!(details["kind"], "unknown"),
         unexpected => panic!("Unexpected readiness: {unexpected}"),
     }

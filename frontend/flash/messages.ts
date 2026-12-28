@@ -57,7 +57,7 @@ const en = {
   remove: "Remove runtime",
   remove_confirm: "Remove the Flash runtime? Model files, songs and your agreement remain. Remove model files under Settings → Music models.",
   sessions_clear: "Delete intermediate results",
-  sessions_clear_confirm: "Delete the intermediate results? Existing Flash songs can then no longer be regenerated from a position. Your finished songs remain.",
+  sessions_clear_confirm: "Delete the intermediate results? Existing Flash songs can then no longer be regenerated from a position, and songs from version 0.5.1 or earlier can no longer be rendered in another quality. Your finished songs remain.",
   verified: "The runtime files are complete.",
   log_folder: "Folder",
   // Generation options
@@ -187,7 +187,7 @@ const de: typeof en = {
   remove: "Runtime entfernen",
   remove_confirm: "Flash-Runtime entfernen? Modelldateien, Songs und deine Zustimmung bleiben erhalten. Modelldateien entfernst du unter Einstellungen → Musikmodelle.",
   sessions_clear: "Zwischenergebnisse löschen",
-  sessions_clear_confirm: "Zwischenergebnisse löschen? Vorhandene Flash-Songs lassen sich danach nicht mehr ab einer Position neu erzeugen. Deine fertigen Songs bleiben erhalten.",
+  sessions_clear_confirm: "Zwischenergebnisse löschen? Vorhandene Flash-Songs lassen sich danach nicht mehr ab einer Position neu erzeugen, und Songs aus Version 0.5.1 oder älter nicht mehr in anderer Qualität rechnen. Deine fertigen Songs bleiben erhalten.",
   verified: "Die Runtime-Dateien sind vollständig.",
   log_folder: "Ordner",
   options: "Optionen für ACE Music v1 Flash",

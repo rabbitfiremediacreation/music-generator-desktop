@@ -35,7 +35,7 @@ export default {
   stem_install_busy: "L’installation d’un modèle ou d’un environnement d’exécution est déjà en cours.",
   stem_engine_failed: "Demucs ne pouvait pas séparer la source. Veuillez consulter le fichier stem-separation.log et réessayer.",
   stem_source_missing: "L’audio source n’est pas disponible. Veuillez importer le fichier à nouveau ou utiliser les pistes audio sauvegardées.",
-  stem_source_decode: "La source audio ne peut pas être décodée en format mono ou stéréo.",
+  stem_source_decode: "Impossible de lire ce fichier audio. Exportez-le au format WAV PCM mono ou stéréo (8–192 kHz).",
   stem_source_changed: "La source sauvegardée a changé. Importez à nouveau la source originale.",
   stem_parameters: "Vérifiez le titre, les pistes audio sélectionnées et les paramètres de traitement.",
   stem_range: "Sélectionnez une plage de temps valide et non vide.",

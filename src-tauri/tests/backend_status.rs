@@ -97,16 +97,16 @@ fn cpu_language_model_explains_user_choice_and_selftest_fallback_without_changin
 
 #[test]
 fn cuda_metal_and_cpu_are_confirmed_from_execution_and_unknown_causes_stay_unknown() {
-    for (device, backend, reason) in [
-        ("CUDA0", "cuda", None),
-        ("Metal", "metal", None),
-        ("MTL0", "metal", None),
-        ("CPU", "cpu", Some(Reason::CpuOnly)),
-        ("Vulkan0", "vulkan", None),
+    for (device, backend) in [
+        ("CUDA0", "cuda"),
+        ("Metal", "metal"),
+        ("MTL0", "metal"),
+        ("CPU", "cpu"),
+        ("Vulkan0", "vulkan"),
     ] {
         let root = tempfile::tempdir().unwrap();
         let log = root.path().join("engine.log");
-        let session = BackendSession::new(BackendLog::capture(&log), None, reason, false);
+        let session = BackendSession::new(BackendLog::capture(&log), None, None, false);
         std::fs::write(
             &log,
             format!(
@@ -117,10 +117,8 @@ fn cuda_metal_and_cpu_are_confirmed_from_execution_and_unknown_causes_stay_unkno
         let status = serde_json::to_value(session.status()).unwrap();
         assert_eq!(status["synthesis"]["backend"], backend);
         assert_eq!(status["language_model"]["backend"], backend);
-        assert_eq!(
-            status["language_model"]["reason"],
-            serde_json::to_value(reason).unwrap()
-        );
+        assert!(status["language_model"]["reason"].is_null());
+        assert!(status["synthesis"]["reason"].is_null());
     }
 }
 

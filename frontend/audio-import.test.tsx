@@ -107,7 +107,7 @@ it("requires a new decision before reading each dropped recording", async () => 
 
   for (const name of ["cancelled.wav", "approved.wav", "replacement.wav"]) {
     const file = new File(["music"], name);
-    const read = vi.spyOn(file, "arrayBuffer");
+    const read = vi.spyOn(file, "slice");
     await act(async () => fireEvent.drop(zone, { dataTransfer: { files: [file] } }));
     expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining(name), expect.any(Object));
     expect(read).toHaveBeenCalledTimes(name === "approved.wav" ? 1 : 0);
@@ -120,11 +120,11 @@ it("requires a new decision before reading each dropped recording", async () => 
 
 it("rejects an oversized upload before reading the file or sending a request", async () => {
   const fetch = vi.fn();
-  const arrayBuffer = vi.fn();
+  const slice = vi.fn();
   vi.stubGlobal("fetch", fetch);
   const file = new File([], "large.wav");
-  Object.defineProperties(file, { size: { value: 60 * 1024 * 1024 + 1 }, arrayBuffer: { value: arrayBuffer } });
+  Object.defineProperties(file, { size: { value: 60 * 1024 * 1024 + 1 }, slice: { value: slice } });
   await expect(backend.analyze(file)).rejects.toThrow("audio_size");
-  expect(arrayBuffer).not.toHaveBeenCalled();
+  expect(slice).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
 });

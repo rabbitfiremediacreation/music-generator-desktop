@@ -78,6 +78,19 @@ impl Request {
         })
     }
 
+    /// The same request rendered in one pass with other `steps`.
+    fn rerendered(self, steps: u32) -> Result<Self> {
+        ensure!(
+            STEPS.contains(&steps),
+            "DiT steps must be an integer from 1 to 100"
+        );
+        Ok(Self {
+            steps: Some(steps),
+            streaming: false,
+            ..self
+        })
+    }
+
     fn sampler(&self) -> Sampler {
         Sampler {
             method: self.sampler,

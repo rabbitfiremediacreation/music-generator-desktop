@@ -168,7 +168,8 @@ impl Speculator<'_> {
         };
         let hidden = self.read(&mut memory, call.prompt)?;
         let scores = self.model.score(stage.scope.head(), &hidden)?.every;
-        let first = random.choose(&call.sampling.target(&scores.index(0))?)?;
+        let probabilities = call.sampling.target(&scores.index(0))?;
+        let first = random.choose(&probabilities.index(0))?;
         let mut pending = first.item_exact::<u32>();
         async_eval(memory.context.arrays())?;
         let mut recent = Recent::new(&call.sampling, call.earlier);

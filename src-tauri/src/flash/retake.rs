@@ -10,14 +10,14 @@ use serde::Serialize;
 use serde_json::Value;
 
 /// Engine that wrote a stored song.
-fn engine_of(song: &Song) -> Engine {
+pub(super) fn engine_of(song: &Song) -> Engine {
     let meta = song.result_meta.as_ref();
     let runtime = meta.and_then(|meta| meta["runtime"].as_str());
     Engine::of_runtime(runtime.unwrap_or_default())
 }
 
 /// Session a stored song came from, when its intermediate results still exist.
-fn session_of(song: &Song, layout: &Layout) -> Option<String> {
+pub(super) fn session_of(song: &Song, layout: &Layout) -> Option<String> {
     let flash = &song.result_meta.as_ref()?["flash"];
     let session = flash["session_id"].as_str()?;
     let safe = !session.is_empty() && session.bytes().all(|byte| byte.is_ascii_alphanumeric());
@@ -141,7 +141,7 @@ pub(super) mod tests {
         std::fs::write(songs.join(&file), wav(60 * 48_000)).unwrap();
         db.lock()
             .execute(
-                "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,result_meta,engine,file)
+                "INSERT INTO main.songs(id,group_id,created_at,status,title,caption,seed,params,result_meta,engine,file)
                  VALUES(?1,'group','2026-01-01','done','Harbour','piano',7,'{}',?2,'ace-music-flash',?3)",
                 params![id, meta.to_string(), file],
             )
@@ -174,7 +174,7 @@ pub(super) mod tests {
         );
         db.lock()
             .execute(
-                "UPDATE songs SET params=?1",
+                "UPDATE main.songs SET params=?1",
                 [json!({"lora": {"id": "ab", "scale": 0.7}}).to_string()],
             )
             .unwrap();
@@ -219,7 +219,7 @@ pub(super) mod tests {
         let draft = |value: bool| {
             db.lock()
                 .execute(
-                    "UPDATE songs SET result_meta=json_set(result_meta,'$.flash.draft',json(?1)) WHERE id='native'",
+                    "UPDATE main.songs SET result_meta=json_set(result_meta,'$.flash.draft',json(?1)) WHERE id='native'",
                     [value.to_string()],
                 )
                 .unwrap();

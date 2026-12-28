@@ -443,6 +443,23 @@ impl Session {
         Ok((record, branch, audio[..kept].to_vec()))
     }
 
+    /// The record of this song's written music for another rendering with `steps`. The music is
+    /// complete, so nothing is written again.
+    pub fn rerender(&self, id: String, created: u64, steps: u32) -> Result<Record> {
+        let (record, _) = self.snapshot();
+        ensure!(
+            record.status == Status::Complete && record.state.complete,
+            "Only a complete song can be rendered again"
+        );
+        Ok(Record {
+            id,
+            created,
+            status: Status::Queued,
+            request: record.request.rerendered(steps)?,
+            ..record
+        })
+    }
+
     pub fn remove(&self) {
         let _ = std::fs::remove_dir_all(&self.directory);
     }

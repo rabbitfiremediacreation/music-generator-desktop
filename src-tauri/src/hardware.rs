@@ -19,7 +19,6 @@ pub struct Hardware {
     pub recommended_lm: String,
     pub vae_chunk: Option<u32>,
     pub platform: &'static str,
-    pub cpu_only: bool,
     /// True when an NVIDIA card is installed, even if a missing driver keeps the app from using it.
     pub nvidia_card: bool,
     /// What `nvidia-smi` reports about a usable card.
@@ -34,7 +33,6 @@ impl Hardware {
 
     pub(crate) fn gpu_memory(&self) -> GpuMemory {
         match self.vram_bytes {
-            _ if self.cpu_only => GpuMemory::Shared,
             _ if self.platform == "macos" => GpuMemory::Unified,
             Some(bytes) => GpuMemory::Dedicated {
                 bytes,
@@ -50,14 +48,6 @@ impl Hardware {
             .as_ref()
             .is_some_and(|cuda| cuda.architecture_supported == Some(false))
     }
-}
-
-pub fn cpu_only_target(os: &str, arch: &str) -> bool {
-    os == "macos" && arch == "x86_64"
-}
-
-pub fn cpu_only() -> bool {
-    cpu_only_target(std::env::consts::OS, std::env::consts::ARCH)
 }
 
 /// Hardware capacity is stable for an app session; ordinary commands reuse this snapshot.
@@ -84,7 +74,6 @@ fn detect() -> Hardware {
         recommended_lm: String::new(),
         vae_chunk: None,
         platform: std::env::consts::OS,
-        cpu_only: cpu_only(),
         nvidia_card,
         cuda: if cfg!(windows) {
             CudaCompatibility::for_engine(
@@ -254,7 +243,6 @@ mod tests {
     fn a_card_without_driver_does_not_change_the_recommendation() {
         let without_driver = |vram_bytes| Hardware {
             platform: "windows",
-            cpu_only: false,
             nvidia_card: true,
             nvidia: None,
             vram_bytes,
@@ -272,7 +260,6 @@ mod tests {
     fn gpu_memory_follows_platform_and_known_vram() {
         let hardware = |platform, vram_bytes, nvidia| Hardware {
             platform,
-            cpu_only: false,
             vram_bytes,
             nvidia,
             ..inspect().clone()
@@ -288,6 +275,7 @@ mod tests {
         let vram = Some(8 * GIB);
         for (hardware, expected) in [
             (hardware("macos", None, None), GpuMemory::Unified),
+            (hardware("macos", vram, None), GpuMemory::Unified),
             (hardware("windows", None, None), GpuMemory::Shared),
             (hardware("windows", vram, None), card(false)),
             (hardware("windows", vram, Some(nvidia.clone())), card(true)),
@@ -303,11 +291,6 @@ mod tests {
             ..hardware("windows", vram, Some(nvidia))
         };
         assert_eq!(pascal.gpu_memory(), card(false));
-        let intel_mac = Hardware {
-            cpu_only: true,
-            ..hardware("macos", None, None)
-        };
-        assert_eq!(intel_mac.gpu_memory(), GpuMemory::Shared);
     }
 
     #[test]

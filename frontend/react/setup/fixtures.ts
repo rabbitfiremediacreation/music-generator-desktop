@@ -12,7 +12,7 @@ export const setupFixture: Bootstrap = {
     lm_device: "auto", export_format: "wav", poll_interval: 1.5, timeout_minutes: 30, mode: "single",
     vae_chunk: 256, tested_fingerprint: "", setup_complete: false,
   },
-  hardware: { ram_bytes: 16 * 1024 ** 3, gpu: "CPU", recommended_lm: "1.7B", vram_bytes: null, vae_chunk: 256, platform: "macos", cpu_only: true },
+  hardware: { ram_bytes: 16 * 1024 ** 3, gpu: "Apple M2", recommended_lm: "1.7B", vram_bytes: null, vae_chunk: 256, platform: "macos" },
   recommended_profiles: [standard],
 };
 export const measuredBackend: BackendStatus = {

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { catalogFixture, catalogWithFlash, catalogWithNativeProfiles, saved, xl } from "../models/model-fixtures";
+import { catalogFixture, catalogWithFlash, catalogWithMuLaCover, catalogWithNativeProfiles, saved, xl } from "../models/model-fixtures";
 import { StrictMode } from "react";
 import visionPin from "../../../models/vision-model.json";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -202,6 +202,39 @@ it("lists each multi-file profile once and only activates complete, verified pro
   expect(within(incompleteRow).queryByRole("button", { name: t("picker_use") })).toBeNull();
   fireEvent.click(within(completeRow).getByRole("button", { name: t("picker_use") }));
   await waitFor(() => expect(onUse).toHaveBeenCalledWith(heartmula.selection, 1));
+});
+
+async function musicRow(name: string) {
+  return within((await screen.findByText(name)).closest("tr")!);
+}
+
+function installMulacover() {
+  catalog = catalogWithMuLaCover();
+  const mulacover = catalog.profiles!.find(profile => profile.selection.synthesis === "mulacover-noncommercial")!;
+  catalog.models = catalog.models.map(model => mulacover.files.includes(model.file) ? { ...model, present: true, verified: true } : model);
+  return mulacover;
+}
+
+it("explains why an installed model needs Expert Mode and leads to its switch", async () => {
+  const { name } = installMulacover();
+  current = { ...current, expert_mode: false };
+  mount(); await screen.findByRole("spinbutton"); goTo("models");
+  const row = await musicRow(name);
+  expect(row.getByText(t("picker_installed"), { exact: false })).toBeTruthy();
+  expect(row.queryByRole("button", { name: t("picker_use") })).toBeNull();
+  expect(row.getByText(t("expert_mode_locked"))).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: t("expert_settings") }));
+  expect(await screen.findByRole("switch", { name: t("expert_mode") })).toBeTruthy();
+});
+
+it("offers an installed expert model once Expert Mode is on", async () => {
+  const { name, selection } = installMulacover();
+  mount(); await screen.findByRole("spinbutton"); goTo("models");
+  const row = await musicRow(name);
+  expect(row.queryByText(t("expert_mode_locked"))).toBeNull();
+  expect(screen.queryByRole("button", { name: t("expert_settings") })).toBeNull();
+  fireEvent.click(row.getByRole("button", { name: t("picker_use") }));
+  await waitFor(() => expect(onUse).toHaveBeenCalledWith(selection, 1));
 });
 
 function installFlash(available: (synthesis: string) => boolean = () => true) {

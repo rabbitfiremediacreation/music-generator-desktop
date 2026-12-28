@@ -14,8 +14,8 @@
 | Tiefbass-Kontrolle | Wie stark Töne unter etwa 120 Hz sinken, die über die Zielkurve hinausragen, 0 bis 100 %, Vorgabe 50 %, siehe [Tiefbass](#tiefbass) |
 | Spektralfilter | Aus, Sanft oder Stark |
 | Erweitert: Dynamischer EQ | Senkt einzelne Bereiche nur, solange sie zu laut werden, bis zu drei Bänder für den Song und je Spur, Vorgabe aus, siehe [Dynamischer EQ](#dynamischer-eq) |
-| Erweitert: Exciter | Ergänzt neue Obertöne in den Höhen, 0 bis 100 %, Vorgabe aus, siehe [Exciter](#exciter) |
 | Erweitert: Transienten | Anschlag und Ausklang aller Schläge im Song um je −6 bis +4 dB, Vorgabe neutral, siehe [Transienten](#transienten) |
+| Exciter | Ergänzt neue Obertöne in den Höhen, 0 bis 100 %, Vorgabe aus, siehe [Exciter](#exciter) |
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
 | TikTok-Optimierung | Aus, Volles Stereo, Höhen in Mono oder Ganz mono, Vorgabe Aus. Lässt weg, was eine zweite Kodierung metallisch macht, siehe [TikTok-Optimierung](#tiktok-optimierung) |
 | Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
@@ -174,7 +174,7 @@ Nur der dritte Fall braucht die GPU, die Trenn-Engine und das Modell. Die App l�
 - **Vor dem Start:** Fehlt die Trenn-Engine oder das Modell, sucht die App mit denselben Prüfungen wie der Auftrag nach vorhandenen Spuren (`song_tracks::exist`). Gibt es keine vollständigen zur aktuellen Datei, ist die Auswahl im Dialog gesperrt, und das Backend lehnt einen Master mit getrennten Spuren ab. Mit der Stereosumme geht es weiterhin.
 - **Während des Auftrags:** Scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg und in `result.fallback` den Grund, etwa wenn die Spuren in der Warteschlange verschwunden sind und die Trenn-Engine fehlt. „Mix anpassen“ wirkt dann nicht. Lässt sich nicht neu trennen, bleiben die aufbewahrten Spuren eines anderen Songs liegen.
 
-**Speicherplatz:** Die Rohspuren liegen in `stems/masters/<Master-ID>` und belegen etwa 85 MB pro Songminute. Verknüpfte Spuren eines Projekts belegen keinen zusätzlichen Platz, halten ihn nach dem Löschen des Projekts aber belegt. Die App behält die Spuren nur für den zuletzt so gemasterten Song. Sie verschwinden, sobald ein anderer Song mit getrennten Spuren gemastert wird, der Master entfernt oder der Song gelöscht wird. Spurprojekte des Stem-Mixers gehören nicht dazu.
+**Speicherplatz:** Die Rohspuren liegen in `stems/masters/<Master-ID>` und belegen etwa 85 MB pro Songminute. Verknüpfte Spuren eines Projekts belegen keinen zusätzlichen Platz, halten ihn nach dem Löschen des Projekts aber belegt. Die App behält die Spuren nur für den zuletzt so gemasterten Song. Sie verschwinden, sobald ein anderer Song mit getrennten Spuren gemastert wird, der Master entfernt oder der Song endgültig gelöscht wird. Spurprojekte des Stem-Mixers gehören nicht dazu.
 
 ### Kompressor und EQ je Spur
 
@@ -278,7 +278,7 @@ Einen automatischen Vorschlag gibt es nicht: Im Versuch mit drei Songs senkte er
 
 ### Exciter
 
-`exciter.rs` erzeugt aus dem Bereich von 2,5 bis 8 kHz neue Obertöne und mischt sie über 5 kHz dazu. Ein EQ kann nur Höhen anheben, die der Song schon hat. Der Exciter füllt auch Stellen, an denen dort wenig ist. Der Dialog zeigt ihn unter **Erweitert**. Bei 0 % ist er aus, dann baut die App die Stufe gar nicht ein.
+`exciter.rs` erzeugt aus dem Bereich von 2,5 bis 8 kHz neue Obertöne und mischt sie über 5 kHz dazu. Ein EQ kann nur Höhen anheben, die der Song schon hat. Der Exciter füllt auch Stellen, an denen dort wenig ist. Der Dialog zeigt ihn als eigene Karte unter dem Spektralfilter. Bei 0 % steht dort **Aus**, dann baut die App die Stufe gar nicht ein.
 
 **Regler:** Es gibt nur die Stärke. Sie gibt an, um wie viel die Luft von 9 bis 16 kHz steigt: etwa 4 dB bei 50 %, etwa 8 dB bei 100 %. Wie viel Oberton dafür nötig ist, rechnet die App aus dem gemessenen Spektrum des Songs aus. In 21 Songs traf diese Rechnung 4 dB auf etwa 1 dB genau. Liegt die Luft mehr als 20 dB unter der Quelle oder fehlt sie ganz, rechnet die App mit 20 dB. Der Song bekommt dann mehr als die genannten Werte, sonst bliebe die Stufe dort unhörbar.
 
@@ -297,7 +297,7 @@ Der Song selbst läuft unverändert durch, nur verzögert um etwa 32 ms, die die
 - Vor der Entzerrung gilt die Messung des Songs, aus der die App die Stärke rechnet. EQ, Breite, Verdichtung, TikTok-Optimierung und Limiter behandeln die Obertöne wie den übrigen Song. „Höhen in Mono“ macht sie also mono, und der True Peak bleibt eingehalten.
 - Der [Spektralfilter](#spektralfilter) kommt danach, nimmt die Obertöne aber nicht wieder weg: Bei vier Songs, zwei einzelnen Gesangsspuren und stehenden Tönen lag die Anhebung mit „Stark“ höchstens 0,2 dB unter der ohne Filter. Mit getrennten Spuren arbeitet er ohnehin vorher, auf den einzelnen Spuren.
 
-**Grenzen:** Klingen mehrere Töne zugleich, entstehen auch Mischtöne, die zu keinem der Töne gehören. In synthetischen Akkorden waren es 49 bis 82 % der erzeugten Energie, bei einer einzelnen Stimme keine. Bei hoher Stärke kann das metallisch klingen. Die Stufe ist deshalb nie Teil eines Presets, und die App schlägt sie nicht vor.
+**Grenzen:** Klingen mehrere Töne zugleich, entstehen auch Mischtöne, die zu keinem der Töne gehören. In synthetischen Akkorden waren es 49 bis 82 % der erzeugten Energie, bei einer einzelnen Stimme keine. Bei hoher Stärke kann das metallisch klingen. Die Stufe ist deshalb nie Teil eines Presets, und die App schlägt sie nicht vor. Im Hörtest gefiel sie, aber nicht bei jedem Song.
 
 **Speichern:** `options.exciter` enthält die Stärke und fehlt, solange der Exciter aus ist. Bestehende Master und wartende Aufträge laden ohne ihn und klingen wie zuvor.
 
@@ -562,7 +562,7 @@ Außerhalb der Vorschau verwenden Player, Bibliothek und Export dieselbe Fassung
 
 Der Auftrag `master` läuft in der gemeinsamen Warteschlange und lässt sich dort oder im Dialog abbrechen. Nach einem Neustart beginnt ein unterbrochener Auftrag von vorn. `work.rs` zählt die gelesenen Samples und meldet daraus den Fortschritt beim Rechnen. Die erwartete Menge folgt aus den Längen der Dateien. Spuren, an denen nichts zu ändern ist, zieht sie nach der Messung ab. Für den Pegel rechnet sie mit allen möglichen Versuchen der Suche und dem Korrekturdurchlauf. Was davon nicht gebraucht wurde, zieht sie am Ende ab, der Balken springt dann auf 100 %. Die Trennung meldet keinen, der Balken läuft dann ohne Prozentangabe.
 
-Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remaster.wav`. Reste eines Absturzes überschreibt deshalb der nächste Versuch, und das Entfernen des Masters oder Songs löscht sie mit. Die App sucht nicht nach fremden Dateien im Songordner. Beim Import und Umzug verliert ein Song nur den Verweis auf Masterdateien, die nicht mitgekommen sind. Ein Export darf keine Datei der Bibliothek überschreiben.
+Die Dateien heißen abwechselnd `<Master-ID>.master.wav` und `<Master-ID>.remaster.wav`. Reste eines Absturzes überschreibt deshalb der nächste Versuch, und das Entfernen des Masters oder das endgültige Löschen des Songs löscht sie mit. Die App sucht nicht nach fremden Dateien im Songordner. Beim Import und Umzug verliert ein Song nur den Verweis auf Masterdateien, die nicht mitgekommen sind. Ein Export darf keine Datei der Bibliothek überschreiben.
 
 ## Prüfen
 

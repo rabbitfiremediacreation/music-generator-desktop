@@ -26,7 +26,7 @@ Alle übrigen Werte folgen der Empfehlung für Modell und Rechner. Einen abgebro
 
 ## Deine Songs
 
-Du kannst jeden Song abspielen, in deinem Wunschformat speichern und nach einer Rückfrage löschen. Vor dem Speichern zeigt die App die Bedingungen des Modells.
+Du kannst jeden Song abspielen, in deinem Wunschformat speichern und nach einer Rückfrage löschen. Gelöschte Songs holst du aus dem [Papierkorb](../../library/organize/#papierkorb) zurück. Vor dem Speichern zeigt die App die Bedingungen des Modells.
 
 ## Gut zu wissen
 

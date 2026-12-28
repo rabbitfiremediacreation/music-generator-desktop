@@ -47,7 +47,10 @@ impl Database {
     pub fn folder_delete(&self, fid: &str) -> Result<()> {
         let mut con = self.lock();
         let tx = con.transaction()?;
-        tx.execute("UPDATE songs SET folder_id=NULL WHERE folder_id=?1", [fid])?;
+        tx.execute(
+            "UPDATE main.songs SET folder_id=NULL WHERE folder_id=?1",
+            [fid],
+        )?;
         tx.execute("DELETE FROM folders WHERE id=?1", [fid])?;
         tx.commit()?;
         Ok(())
@@ -171,7 +174,7 @@ impl Database {
         {
             let con = self.lock();
             let mut stmt = con.prepare(
-                "SELECT id FROM songs WHERE json_type(result_meta,'$.cover_art')='object'",
+                "SELECT id FROM main.songs WHERE json_type(result_meta,'$.cover_art')='object'",
             )?;
             for row in stmt.query_map([], |row| row.get::<_, String>(0))? {
                 ids.push(row?);
@@ -186,7 +189,7 @@ impl Database {
     pub(crate) fn result_files(&self, root: &Path) -> Result<Vec<String>> {
         let con = self.lock();
         let mut stmt = con.prepare(
-            "SELECT DISTINCT file FROM songs WHERE file IS NOT NULL AND audio_missing=0 ORDER BY file",
+            "SELECT DISTINCT file FROM main.songs WHERE file IS NOT NULL AND audio_missing=0 ORDER BY file",
         )?;
         let mut files = stmt
             .query_map([], |r| r.get::<_, String>(0))?
@@ -217,7 +220,7 @@ mod tests {
         db.lock()
             .execute_batch(
                 r#"
-                INSERT INTO songs(id,group_id,created_at,finished_at,status,title,caption,seed,params)
+                INSERT INTO main.songs(id,group_id,created_at,finished_at,status,title,caption,seed,params)
                 VALUES ('song','songs','2026-01-01','2026-01-06','done',NULL,'Song prompt',1,'{}'),
                     ('remix','songs','2026-01-01','2026-01-09','done','A remix','Style prompt',1,'{"remix":{}}'),
                     ('queued','songs','2026-01-01',NULL,'queued',NULL,'Waiting',1,'{}'),

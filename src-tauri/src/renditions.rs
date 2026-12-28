@@ -80,13 +80,15 @@ pub(crate) fn ensure_repeatable(song: &Song) -> Result<()> {
         .ok_or_else(|| message("flash_quality_unavailable"))
 }
 
-/// The same seed has to lead to the same music; anything else must not replace the song.
-pub(crate) fn ensure_same_music(song: &Song, rendered: &Value) -> Result<()> {
+/// Only the same music in another quality may join a song. `music` identifies its music tokens.
+/// An engine may tell a finished score with or without its last line break.
+pub(crate) fn ensure_same_music(song: &Song, music: &str, rendered: &Value) -> Result<()> {
     let original = song.result_meta.as_ref().unwrap_or(&Value::Null);
     let length = |meta: &Value| meta["duration"].as_f64().unwrap_or_default();
-    let same = ["plan", "score"]
-        .iter()
-        .all(|part| original["flash"][part] == rendered["flash"][part])
+    let score = |meta: &Value| meta["flash"]["score"].as_str().map(|s| s.trim().to_owned());
+    let same = rendered["flash"]["music"] == music
+        && original["flash"]["plan"] == rendered["flash"]["plan"]
+        && score(original) == score(rendered)
         && (length(original) - length(rendered)).abs() < 0.1;
     same.then_some(())
         .ok_or_else(|| message("flash_quality_changed"))
@@ -116,7 +118,7 @@ fn activate(con: &Connection, song: &str, steps: u32) -> Result<()> {
         }
     }
     con.execute(
-        "UPDATE songs SET file=?2,result_meta=?3,audio_missing=0,
+        "UPDATE main.songs SET file=?2,result_meta=?3,audio_missing=0,
              params=json_set(params,'$.inference_steps',?4) WHERE id=?1",
         params![song, file, meta.to_string(), steps],
     )?;
@@ -234,16 +236,17 @@ impl Database {
     }
 }
 
-/// Forget the renditions of a deleted song. Returns the files that belonged to them.
-pub(crate) fn remove(con: &Connection, song: &str) -> Result<Vec<String>> {
-    let active: bool = con.query_row(
+/// Whether the worker has or will get a rendition of this song.
+pub(crate) fn is_pending(con: &Connection, song: &str) -> rusqlite::Result<bool> {
+    con.query_row(
         "SELECT EXISTS(SELECT 1 FROM song_renditions WHERE song_id=?1 AND status IN ('queued','running'))",
         [song],
         |row| row.get(0),
-    )?;
-    if active {
-        return Err(message("Cancel the song before deleting it"));
-    }
+    )
+}
+
+/// Forget the renditions of a deleted song. Returns the files that belonged to them.
+pub(crate) fn remove(con: &Connection, song: &str) -> Result<Vec<String>> {
     let mut stmt = con.prepare("DELETE FROM song_renditions WHERE song_id=?1 RETURNING file")?;
     let files = stmt
         .query_map([song], |row| row.get::<_, Option<String>>(0))?

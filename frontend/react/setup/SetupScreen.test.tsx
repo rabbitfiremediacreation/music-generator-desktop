@@ -224,7 +224,7 @@ it.each([false, true])("offers 4B and optional XL without a CPU warning before A
   mount({
     ...setupFixture, optional_engines: true,
     settings: { ...setupFixture.settings, expert_mode: expertMode, lm_model: "" },
-    hardware: { ...setupFixture.hardware, gpu: "Apple M5 Max", cpu_only: false, ram_bytes: 128 * 1024 ** 3, recommended_lm: "4B" },
+    hardware: { ...setupFixture.hardware, gpu: "Apple M5 Max", ram_bytes: 128 * 1024 ** 3, recommended_lm: "4B" },
     recommended_profiles: [profile, { ...profile, synthesis: "acestep-v15-xl-sft-Q8_0.gguf" }],
   }, ready);
   await waitFor(() => expect(ready).toHaveBeenCalledOnce());
@@ -243,7 +243,7 @@ it.each([false, true])("checks ACE-Step when reopening setup from a different st
   mount({
     ...setupFixture, needs_setup: false,
     settings: { ...setupFixture.settings, setup_complete: true, expert_mode: manual, model_provider: "stable-audio-3", synthesis_model: "stable-audio-3-small-music", lm_model: "" },
-    hardware: { ...setupFixture.hardware, gpu: "Apple M5 Pro", cpu_only: false },
+    hardware: { ...setupFixture.hardware, gpu: "Apple M5 Pro" },
     recommended_profiles: manual ? [] : [standard],
   }, ready);
   await waitFor(() => expect(ready).toHaveBeenCalledOnce());
@@ -252,20 +252,17 @@ it.each([false, true])("checks ACE-Step when reopening setup from a different st
   expect(screen.queryByText(/10 Sekunden/)).toBeNull();
 });
 
-it("explains the Intel build's CPU limitation without recommending a conflicting language model", async () => {
+it("keeps the recommended language model when synthesis reports CPU", async () => {
   mockPolicy(() => ({ backend: "cpu", available: false }));
   mount();
   await next();
   expect(screen.getByRole("combobox", { name: /Sprachmodell/ })).toHaveValue("1.7B");
-  const hint = screen.getByText(/Intel/);
-  expect(hint).not.toHaveTextContent("0.6B");
-  expect(hint).toHaveTextContent(/x64.*Apple Silicon.*arm64/);
   expect(await screen.findByText(/geht für die Klangerzeugung von der CPU aus/)).toBeVisible();
 });
 
 it.each(["cpu", "unknown"] as const)("keeps %s guidance and CUDA compatibility translated together", async device => {
   mockPolicy(() => ({ backend: device, available: true }));
-  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, platform: "windows", cpu_only: false, cuda: { minimum_compute_capability: "7.5", architecture_supported: false }, nvidia: { compute_capability: "6.1", driver_version: "580" } } });
+  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, platform: "windows", cuda: { minimum_compute_capability: "7.5", architecture_supported: false }, nvidia: { compute_capability: "6.1", driver_version: "580" } } });
   await next();
   expect(await screen.findByText(/Compute Capability ≥ 7.5/)).toBeTruthy();
   expect(await screen.findByText(device === "cpu" ? /geht für die Klangerzeugung von der CPU aus/ : /Rechengerät der Klangerzeugung steht erst beim ersten Song fest/)).toBeTruthy();
@@ -319,21 +316,21 @@ it.each([
   ["an NVIDIA card", { platform: "windows", gpu: "NVIDIA GeForce RTX 4060", nvidia_card: true, vram_bytes: 8 * 1024 ** 3 }, "Empfohlen: 1.7B. Passt zu deinem Grafikspeicher (8 GiB) und Arbeitsspeicher (16 GiB)."],
   ["integrated graphics", { platform: "windows", gpu: "AMD Radeon 780M", integrated_gpu: true, recommended_lm: "0.6B" }, "Empfohlen: 0.6B. Kleinste Auswahl, weil kein eigener Grafikspeicher zum Rechnen gefunden wurde."],
 ])("gives the reason for the recommended language model on %s", async (_, hardware, text) => {
-  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, cpu_only: false, ...hardware } });
+  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, ...hardware } });
   await next();
   expect(await screen.findByText(text)).toBeVisible();
 });
 
 it.each([true, false])("explains integrated graphics only when the GPU shares the RAM: %s", async integrated_gpu => {
   const ready = vi.fn();
-  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, platform: "windows", gpu: "AMD Radeon 780M", cpu_only: false, integrated_gpu } }, ready);
+  mount({ ...setupFixture, hardware: { ...setupFixture.hardware, platform: "windows", gpu: "AMD Radeon 780M", integrated_gpu } }, ready);
   await waitFor(() => expect(ready).toHaveBeenCalledOnce());
   await next();
   expect(screen.queryAllByText(/Integrierte Grafik hat keinen eigenen Speicher/)).toHaveLength(integrated_gpu ? 1 : 0);
 });
 
 it("does not preselect an additional XL download just because XL files exist on a 6 GiB GPU", async () => {
-  const bootstrap:Bootstrap={...setupFixture,settings:{...setupFixture.settings,dit_xl_available:true},hardware:{...setupFixture.hardware,platform:"windows",gpu:"NVIDIA GTX 1060",nvidia_card:true,cpu_only:false,vram_bytes:6*1024**3},recommended_profiles:[...setupFixture.recommended_profiles,{...setupFixture.recommended_profiles[0],synthesis:"acestep-v15-xl-sft-Q8_0.gguf"}]};
+  const bootstrap:Bootstrap={...setupFixture,settings:{...setupFixture.settings,dit_xl_available:true},hardware:{...setupFixture.hardware,platform:"windows",gpu:"NVIDIA GTX 1060",nvidia_card:true,vram_bytes:6*1024**3},recommended_profiles:[...setupFixture.recommended_profiles,{...setupFixture.recommended_profiles[0],synthesis:"acestep-v15-xl-sft-Q8_0.gguf"}]};
   const ready=vi.fn();mount(bootstrap,ready);
   await waitFor(()=>expect(ready).toHaveBeenCalledOnce());
   await next();

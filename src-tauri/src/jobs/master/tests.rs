@@ -32,7 +32,7 @@ fn studio(file: &str, audio: &[u8], resources: PathBuf) -> (tempfile::TempDir, A
     .unwrap();
     db.lock()
         .execute(
-            "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,file)
+            "INSERT INTO main.songs(id,group_id,created_at,status,title,caption,seed,params,file)
              VALUES(?1,'group','2026-01-01','done','Harbour','piano',7,'{}',?2)",
             [SONG, file],
         )
@@ -100,7 +100,7 @@ async fn the_result_names_the_style_the_app_detected() {
         .db
         .lock()
         .execute(
-            "UPDATE songs SET params='{\"style\":\"boom bap hip hop\"}' WHERE id=?1",
+            "UPDATE main.songs SET params='{\"style\":\"boom bap hip hop\"}' WHERE id=?1",
             [SONG],
         )
         .unwrap();
@@ -326,7 +326,7 @@ async fn tracks_that_do_not_belong_to_the_whole_active_file_are_refused() {
             let mut other = wav();
             *other.last_mut().unwrap() ^= 1;
             std::fs::write(root.join("songs/other.wav"), other).unwrap();
-            let sql = "UPDATE songs SET file='other.wav'";
+            let sql = "UPDATE main.songs SET file='other.wav'";
             state.db.lock().execute(sql, []).unwrap();
         }),
         ("a preview of one second", |_, state, folder| {

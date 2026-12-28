@@ -7,6 +7,7 @@ import { Deck } from "../mastering/deck";
 import { playsMaster, sameVersions } from "../mastering/playback";
 import { subscribeTheme } from "../desktop-theme";
 import { useI18n } from "./i18n";
+import { decodeWaveform } from "./waveform-channels";
 
 type WaveformColors = { waveColor: string; progressColor: string };
 type PlaybackRange = [start: number, end: number];
@@ -28,8 +29,8 @@ declare global { interface Window { WaveSurfer: {create(options: Record<string, 
 function waveformColors(): WaveformColors {
   const css = getComputedStyle(document.documentElement);
   return {
-    waveColor: css.getPropertyValue("--theme-wave").trim() || css.getPropertyValue("--border").trim() || "#2a2e38",
-    progressColor: css.getPropertyValue("--accent2").trim() || "#d1a75c",
+    waveColor: css.getPropertyValue("--theme-wave").trim(),
+    progressColor: css.getPropertyValue("--accent2").trim(),
   };
 }
 
@@ -237,9 +238,11 @@ export function Player({ mixerOpen = false, children }: { mixerOpen?: boolean; c
     void backend.songAudio(song.id, playsMaster(song)).then(async bytes => {
       if (version !== sequence.current) return;
       const blob = new Blob([bytes]);
+      const channels = await decodeWaveform(versions ? bytes.slice(0) : bytes);
+      if (version !== sequence.current) return;
       await versions?.hear(song, bytes);
       if (version !== sequence.current) return;
-      await instance.loadBlob(blob);
+      await instance.loadBlob(blob, channels);
       if (version !== sequence.current) return;
       playback.current = "ready"; settle.current("heard"); setLoaded(song);
       await playLoaded(instance);

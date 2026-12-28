@@ -99,7 +99,11 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
             <MasterChoice legend={t("master_spectral")} value={options.spectral} disabled={locked} hint={t("master_spectral_hint")}
               options={MASTER_SPECTRA.map(spectral => ({ value: spectral, label: t(`master_${spectral}`) }))}
               onChange={spectral => setOptions({ ...options, spectral })} />
-            <MasterEffectChoice song={song} options={options} choice={effect} host={host} insert={insert} disabled={pending || run.isPending} />
+            <div className="master-console-panel">
+              <MasterEffectChoice song={song} options={options} choice={effect} host={host} insert={insert} disabled={pending || run.isPending} />
+              <MasterPercent card label={t("master_exciter")} hint={t("master_exciter_hint")} value={options.exciter ?? 0} disabled={locked}
+                onChange={exciter => setOptions({ ...options, exciter: exciter || undefined })} />
+            </div>
           </div>
           <div className="master-console-panel">
             <MasterChoice legend={t("master_maximizer")} value={options.maximizer} disabled={locked} hint={t(options.loudness === "preset" ? `master_${options.maximizer}_maximizer_hint` : "master_maximizer_target_hint")}
@@ -111,11 +115,9 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
               onChange={loudness => setOptions({ ...options, loudness })} />
           </div>
         </div>
-        <MasterAdvanced active={!!chosen.dynamic_eq || !!chosen.exciter || !!chosen.transients}>
+        <MasterAdvanced active={!!chosen.dynamic_eq || !!chosen.transients}>
           <MasterDynamicEq song={song} value={options.dynamic_eq} tracks={options.tracks} disabled={locked}
             onChange={dynamic_eq => setOptions(options => ({ ...options, dynamic_eq }))} />
-          <MasterPercent card label={t("master_exciter")} hint={t("master_exciter_hint")} value={options.exciter ?? 0} disabled={locked}
-            onChange={exciter => setOptions({ ...options, exciter: exciter || undefined })} />
           <MasterTransients value={options.transients} disabled={locked} onChange={transients => setOptions({ ...options, transients })} />
         </MasterAdvanced>
       </div>

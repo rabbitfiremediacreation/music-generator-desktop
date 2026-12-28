@@ -35,7 +35,7 @@ export default {
   stem_install_busy: "已有模型或运行环境正在安装。",
   stem_engine_failed: "Demucs無法分離源音。請參閱 stem-separation.log 並重新嘗試。",
   stem_source_missing: "源音频不可用。请重新导入该文件，或使用该已保存的音频轨道。",
-  stem_source_decode: "源音频无法被解码为单声道或立体声格式。",
+  stem_source_decode: "无法读取此音频文件。请将其导出为单声道或立体声 PCM WAV 文件（8–192 kHz）。",
   stem_source_changed: "保存的源文件已更改。请重新导入原始文件。",
   stem_parameters: "请检查标题、选定的音频轨道以及处理设置。",
   stem_range: "請選擇一個有效的、非空間的時間範圍。",

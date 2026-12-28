@@ -7,7 +7,7 @@
 .text-meter-bar > span { display: block; block-size: 100%; background: var(--muted); }
 .text-meter-note { flex: 1 0 100%; }
 .text-meter[data-level="near"] .text-meter-amount { color: var(--text); }
-.text-meter[data-level="near"] .text-meter-bar > span { background: var(--theme-warning, #e3aa3f); }
+.text-meter[data-level="near"] .text-meter-bar > span { background: var(--theme-warning); }
 .text-meter[data-level="over"] .text-meter-amount { color: var(--error); }
 .text-meter[data-level="over"] .text-meter-bar { block-size: 8px; }
 .text-meter[data-level="over"] .text-meter-bar > span { background: repeating-linear-gradient(135deg, var(--error) 0 6px, transparent 6px 9px); }

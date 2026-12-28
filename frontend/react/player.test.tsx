@@ -8,7 +8,7 @@ import { I18nProvider } from "./i18n";
 import { setTheme } from "../desktop-theme";
 import { setLang } from "../i18n.js";
 import { Deck } from "../mastering/deck";
-import { FakeAudioContext } from "../mastering/fake-audio";
+import { FakeAudioContext, FakeOfflineAudioContext } from "../mastering/fake-audio";
 import type { Song } from "../types";
 const ipc = vi.hoisted(() => ({ songAudio: vi.fn() }));
 vi.mock("../backend", () => ({ backend: ipc }));
@@ -18,10 +18,11 @@ const song = (id: string) => ({id,title:id,url:`asset:${id}`,caption:id,seed:1} 
 function Choices() { const player = usePlayer(); return <><button onClick={() => player.play(song("first"))}>first</button><button onClick={() => player.play(song("second"))}>second</button><button onClick={() => player.clear("first")}>delete first</button></>; }
 beforeEach(() => {
   setLang("de");
-  vi.resetAllMocks(); handlers.clear(); ipc.songAudio.mockResolvedValue(new Uint8Array([82,73,70,70]).buffer);engine.getDuration.mockReturnValue(10);engine.getCurrentTime.mockReturnValue(0);
+  vi.resetAllMocks(); handlers.clear(); ipc.songAudio.mockImplementation(async () => new Uint8Array([82,73,70,70]).buffer);engine.getDuration.mockReturnValue(10);engine.getCurrentTime.mockReturnValue(0);
   engine.loadBlob.mockResolvedValue(undefined); engine.playPause.mockResolvedValue(undefined); engine.on.mockImplementation((name,callback)=>{handlers.set(name,callback);return()=>{};});
   Object.assign(window, { WaveSurfer: {create: () => engine} });
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("OfflineAudioContext", FakeOfflineAudioContext);
 });
 
 it.each([["X11; Linux x86_64", "WebAudio"], ["Macintosh", "MediaElement"], ["Windows NT", "MediaElement"]])(
@@ -227,13 +228,25 @@ it("keeps the current song when a different song is deleted",async()=>{
 
 it("loads binary audio without depending on an asset URL", async () => {
   const bytes = new Uint8Array([0, 128, 255, 1]);
-  ipc.songAudio.mockResolvedValue(bytes.buffer);
+  ipc.songAudio.mockResolvedValue(bytes.slice().buffer);
   render(<I18nProvider><PlayerProvider><Choices/><Player/></PlayerProvider></I18nProvider>);
   fireEvent.click(screen.getByText("first"));
   await waitFor(() => expect(engine.play).toHaveBeenCalledOnce());
   const blob = engine.loadBlob.mock.calls[0][0] as Blob;
   expect(new Uint8Array(await blob.arrayBuffer())).toEqual(bytes);
   expect(ipc.songAudio).toHaveBeenCalledWith("first", false);
+});
+
+it("plays a song whose blob is too large to be read at once", async () => {
+  const read = vi.spyOn(Blob.prototype, "arrayBuffer").mockRejectedValue(new DOMException("The I/O read operation failed.", "NotReadableError"));
+  // WaveSurfer reads the blob itself unless it receives the decoded channels.
+  engine.loadBlob.mockImplementation(async (blob: Blob, channels?: Float32Array[]) => { if (!channels?.length) await blob.arrayBuffer(); });
+  try {
+    render(<I18nProvider><PlayerProvider><Choices/><Player/></PlayerProvider></I18nProvider>);
+    fireEvent.click(screen.getByText("first"));
+    await waitFor(() => expect(engine.play).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("alert")).toBeNull();
+  } finally { read.mockRestore(); }
 });
 
 it("ignores audio reads that finish after another song is selected", async () => {

@@ -7,6 +7,7 @@ use super::{
     },
     jobs::{Job, Jobs},
     layout::Layout,
+    music,
     precision::DitPrecision,
     release,
     retake::{is_resumable, requested, source},
@@ -28,6 +29,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Where a job names the session whose music it renders again instead of writing its own.
+pub(crate) const RERENDERED: &str = "rerendered_session";
 const POLL: Duration = Duration::from_millis(300);
 /// For stopping and deleting together. Enough for a window; a whole song can take minutes until
 /// the publisher's service listens.
@@ -298,6 +301,10 @@ impl Run<'_> {
     }
 
     async fn request(&self) -> Result<String> {
+        if let Some(source) = self.params[RERENDERED].as_str() {
+            let steps = create_request(self.params)?.steps;
+            return Ok(self.client.rerender(source, steps).await?.id);
+        }
         let session = match requested(self.params) {
             Some(retake) => {
                 let duration = self.params["duration"].as_f64().unwrap_or_default();
@@ -421,16 +428,18 @@ impl Run<'_> {
         let meta = wav_metadata(
             &wav,
             self.params,
-            self.metadata(session, track, draft, &info),
+            self.metadata(session, track, draft, &info)?,
         )?;
         Ok((wav, "wav".into(), meta))
     }
 
-    fn metadata(&self, session: &str, track: &Track, draft: bool, info: &Info) -> Value {
+    fn metadata(&self, session: &str, track: &Track, draft: bool, info: &Info) -> Result<Value> {
+        let layout = Layout::for_library(self.db)?;
+        let music = music::fingerprint(self.launch.engine, &layout, session);
         let retake = requested(self.params);
         // What follows on a kept beginning is always rendered piece by piece.
         let streaming = retake.is_some() || self.params["flash"]["streaming"] != false;
-        json!({
+        Ok(json!({
             "seed": self.params["seed"],
             "backend": info.lm_backend,
             "runtime": self.launch.engine.name(),
@@ -445,11 +454,12 @@ impl Run<'_> {
                 "audio_device": info.audio_device,
                 "plan": track.plan,
                 "score": track.score,
+                "music": music,
                 "draft": draft,
                 "retake": retake,
                 "streaming": streaming,
             },
-        })
+        }))
     }
 
     /// Stop and delete a session nobody will use. A service that does not manage that within

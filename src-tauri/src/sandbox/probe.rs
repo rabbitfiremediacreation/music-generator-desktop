@@ -63,9 +63,9 @@ pub fn run(forbidden: &Path) -> Result<()> {
         let ace = crate::engine_packages::ace_resources(&resources, &root);
         verify_ace_cpu(&exe, &ace).await?;
         let engine = Engine::start(&ace, &root.join("logs"), &settings, &CancellationToken::new()).await?;
-        if crate::hardware::cpu_only() {
-            if engine.client.synth != engine.client.lm { return Err(message("Intel CPU engine unexpectedly duplicated the language-model process")); }
-        } else if engine.client.synth == engine.client.lm { return Err(message("CPU-only language model did not start a separate process")); }
+        if engine.client.synth == engine.client.lm {
+            return Err(message("CPU-only language model did not start a separate process"));
+        }
         drop(engine);
         let log = std::fs::read_to_string(root.join("logs/ace-server.log"))?;
         if !log.contains("[Desktop Sandbox] Unselected file access denied") {
@@ -427,7 +427,8 @@ async fn verify_exports(resources: &Path, root: &Path) -> Result<()> {
         ));
     }
     println!("App Sandbox: supervised MP3 export and ZIP passed; original WAV preserved.");
-    db.delete_song(&id)?;
+    db.trash_song(&id)?;
+    db.purge_songs(&[id])?;
     if std::fs::read_dir(root.join("export"))?.next().is_some() {
         return Err(message("Deleting a song did not remove its MP3 cache"));
     }
