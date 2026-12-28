@@ -1,0 +1,40 @@
+name: HTDemucs package measurements
+on:
+  push:
+    branches: [t3/510-native-htdemucs-win-linux]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build only the CPU-aware launcher against the pinned SDK
+        shell: bash
+        run: |
+          python .github/probe510/prepare.py
+          develop/engine/providers/audio.cpp/audiocpp_cli --check-separation
+          cmake -S scripts/desktop/audio-cpp-runtime -B build -G "Visual Studio 17 2022" -A x64 -DAUDIOCPP_SDK="$(cygpath -m "$PWD/sdk")"
+          cmake --build build --config Release
+          cp -r develop/engine .
+          cp build/Release/audiocpp_cli.exe engine/providers/audio.cpp/
+          engine/providers/audio.cpp/audiocpp_cli --check-separation
+      - name: Install CPU reference dependencies
+        run: |
+          python -m pip install --quiet torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet demucs==4.0.1 soundfile==0.13.1 safetensors==0.6.2 PyYAML==6.0.3 numpy psutil
+      - name: Measure model startup, separation and peak memory
+        run: |
+          python .github/probe510/test_input.py test.wav
+          python -u .github/probe510/compare.py
