@@ -87,7 +87,7 @@ def debug(driver, icd, short):
         sf.write(work/"input.wav",sf.read(ref,frames=11025)[0],44100,subtype="FLOAT")
     else:
         shutil.copyfile(ref,work/"input.wav")
-    command = ["gdb","-q","--batch","-ex","set pagination off","-ex","set print thread-events off","-ex","-x",".github/probe510/trace.gdb",
+    command = ["gdb","-q","--batch","-ex","set pagination off","-ex","set print thread-events off","-x",".github/probe510/trace.gdb",
                "-ex","bt 25","-ex","info symbol $pc","-ex","thread 1","-ex","bt 16","--args",
                cli,"--task","sep","--family","htdemucs","--model","htdemucs","--model-spec-override",runtime/"model_specs/htdemucs.json",
                "--backend","vulkan","--audio",work/"input.wav","--out-dir",work,"--log"]
