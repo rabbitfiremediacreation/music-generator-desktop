@@ -67,9 +67,7 @@ async fn install_revision(
     progress: impl Fn(DownloadProgress),
 ) -> Result<()> {
     let profile = get(&pin.model)?;
-    if !engine::installed(state) {
-        return Err(message("stem_engine_missing"));
-    }
+    profile.require_engine(state)?;
     let mut artifact = resolve(state, profile, pin, cancel).await?;
     let settings = state.db.settings()?;
     let models = Path::new(&settings.models_dir);
@@ -159,9 +157,14 @@ async fn install_revision(
             return Err(message("stem_model_incompatible"));
         }
     }
-    engine::check_weights(state, profile, &path, &configuration, &files, cancel).await?;
+    let native_probe = profile.native_available(state) && !engine::installed(state);
     if let Some(native) = crate::stems::native::Model::for_profile(profile) {
-        artifact.native_config = Some(native.configuration(profile, &path)?);
+        artifact.native_config = Some(native.configuration(profile, &path, native_probe)?);
+    }
+    if native_probe {
+        crate::stems::native::probe(state, profile, &path, &artifact, cancel).await?;
+    } else {
+        engine::check_weights(state, profile, &path, &configuration, &files, cancel).await?;
     }
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);

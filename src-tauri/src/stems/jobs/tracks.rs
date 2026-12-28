@@ -4,7 +4,7 @@ use crate::{
     error::{message, Error, Result},
     media_folder::MediaFolder,
     state::AppState,
-    stems::{engine, file, managed_dir, mix::verify_wave, source::Source},
+    stems::{file, managed_dir, mix::verify_wave, source::Source},
     verification::hash_file_with_progress,
 };
 use rusqlite::params;
@@ -15,9 +15,7 @@ const MODEL: &str = "htdemucs";
 
 /// Check that a recording could be separated without installing anything first.
 pub(crate) fn ensure_available(state: &AppState) -> Result<()> {
-    if !engine::installed(state) {
-        return Err(message("stem_engine_missing"));
-    }
+    model::get(MODEL)?.require_engine(state)?;
     model::active_pin(state, MODEL).map(drop)
 }
 
@@ -123,10 +121,7 @@ pub(crate) async fn separate(
         end: None,
         quality: Quality::Standard,
         overlap: 0.25,
-        inference: Inference {
-            engine: Some(state.db.settings()?.stem_engine),
-            ..Inference::default()
-        },
+        inference: Inference::default(),
         outputs: model::get(MODEL)?
             .roles
             .iter()
@@ -135,7 +130,7 @@ pub(crate) async fn separate(
             .collect(),
         preview: false,
     };
-    let range = check(state, &request, rate, frames)?;
+    let range = check(state, &request, rate, frames, 0)?;
     let input = Recording {
         path: audio,
         rate,
