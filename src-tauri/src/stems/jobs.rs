@@ -83,6 +83,10 @@ pub struct Job {
 }
 
 impl Job {
+    fn preflight(&self, state: &AppState) -> Result<Preflight> {
+        check_source(state, &self.request, &self.source, Origin::Saved)
+    }
+
     pub fn complete(&self) -> Result<&Project> {
         self.project
             .as_ref()
@@ -163,10 +167,7 @@ pub fn latest_for_song(state: &AppState, song_id: &str) -> Result<Job> {
 
 pub fn enqueue(state: &AppState, mut request: Request) -> Result<String> {
     state.runtime.enqueue(|| {
-        if request.inference.engine.is_none() {
-            request.inference.engine = Some(state.db.settings()?.stem_engine);
-        }
-        preflight(state, &request)?;
+        request.inference.engine = Some(preflight(state, &request)?.engine);
         if let Some(folder) = &request.folder_id {
             let exists: bool = state.db.lock().query_row("SELECT EXISTS(SELECT 1 FROM folders WHERE id=?1)", [folder], |row| row.get(0))?;
             if !exists { return Err(message("stem_folder_missing")); }
@@ -182,6 +183,8 @@ pub fn enqueue(state: &AppState, mut request: Request) -> Result<String> {
 
 #[derive(Serialize)]
 pub struct Preflight {
+    #[serde(skip)]
+    engine: StemEngine,
     pub frames: u64,
     pub first: u64,
     pub source_frames: u64,
@@ -189,24 +192,82 @@ pub struct Preflight {
     pub seconds: f64,
 }
 
-fn use_native(state: &AppState, request: &Request, profile: &model::Profile) -> bool {
-    request.inference.engine == Some(StemEngine::AudioCpp)
-        && request.inference.backend.is_none()
+enum Origin {
+    New,
+    Saved,
+}
+
+fn select_engine(
+    request: &Request,
+    preference: StemEngine,
+    native: bool,
+    torch: bool,
+    origin: Origin,
+) -> Result<StemEngine> {
+    let standard = request.inference.backend.is_none()
         && request.inference.default_chunking()
         && matches!(request.quality, Quality::Standard)
-        && request.overlap == 0.25
-        && native::Model::for_profile(profile).is_some()
-        && native::available(state)
+        && request.overlap == 0.25;
+    let selected = match request.inference.engine {
+        // Older versions saved the preference even when the job required PyTorch.
+        // Also keep queued jobs runnable if audio.cpp was removed before they started.
+        Some(StemEngine::AudioCpp)
+            if matches!(origin, Origin::Saved) && torch && (!native || !standard) =>
+        {
+            StemEngine::Pytorch
+        }
+        Some(engine) => engine,
+        None if !native => StemEngine::Pytorch,
+        None if !torch => StemEngine::AudioCpp,
+        None if !standard => StemEngine::Pytorch,
+        None => preference,
+    };
+    match selected {
+        StemEngine::AudioCpp if !native => Err(message("stem_backend_unavailable")),
+        StemEngine::AudioCpp if !standard && torch => Err(message("stem_native_engine_hint")),
+        StemEngine::AudioCpp if !standard => Err(message("stem_native_standard_only")),
+        StemEngine::Pytorch if !torch && native => Err(message("stem_native_standard_only")),
+        StemEngine::Pytorch if !torch => Err(message("stem_engine_missing")),
+        _ => Ok(selected),
+    }
 }
 
 pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
     let source = source::get(state, &request.source_id)?;
+    check_source(state, request, &source, Origin::New)
+}
+
+fn check_source(
+    state: &AppState,
+    request: &Request,
+    source: &source::Source,
+    origin: Origin,
+) -> Result<Preflight> {
     source.audio_path(&state.db.media()?)?;
-    check(state, request, source.audio.rate, source.audio.frames)
+    let decoded_bytes = if source.decoded || source.extension == "wav" {
+        0
+    } else {
+        source.audio.frames * u64::from(source.audio.channels) * 4 + 56
+    };
+    check(
+        state,
+        request,
+        source.audio.rate,
+        source.audio.frames,
+        decoded_bytes,
+        origin,
+    )
 }
 
 /// Everything that has to fit before a recording of this rate and length can be separated.
-fn check(state: &AppState, request: &Request, source_rate: u32, length: u64) -> Result<Preflight> {
+fn check(
+    state: &AppState,
+    request: &Request,
+    source_rate: u32,
+    length: u64,
+    decoded_bytes: u64,
+    origin: Origin,
+) -> Result<Preflight> {
     let artifact = model::ready_file(state, &request.pin)?;
     let profile = model::get(&request.pin.model)?;
     if request.name.trim().is_empty()
@@ -264,8 +325,17 @@ fn check(state: &AppState, request: &Request, source_rate: u32, length: u64) -> 
     let media = state.db.media()?;
     let parent = media.stems().join("projects");
     media.create(&parent)?;
-    let native_bytes = if use_native(state, request, profile) {
-        (frames * 8 + 1024) * (profile.roles.len() as u64 + 1)
+    let engine = select_engine(
+        request,
+        state.db.settings()?.stem_engine,
+        profile.native_available(state),
+        engine::installed(state),
+        origin,
+    )?;
+    let native_bytes = if engine == StemEngine::AudioCpp {
+        // The decoded scratch WAV is gone before audio.cpp creates its output files.
+        let track = frames * 8 + 1024;
+        track + decoded_bytes.max(track * profile.roles.len() as u64)
     } else {
         0
     };
@@ -275,6 +345,7 @@ fn check(state: &AppState, request: &Request, source_rate: u32, length: u64) -> 
     )?;
     drop(tempfile::NamedTempFile::new_in(&parent)?);
     Ok(Preflight {
+        engine,
         frames,
         first,
         source_frames,
@@ -295,7 +366,7 @@ pub fn cancel(state: &AppState, id: &str) -> Result<bool> {
 
 pub fn retry(state: &AppState, id: &str) -> Result<()> {
     state.runtime.enqueue(|| {
-        preflight(state, &get(state, id)?.request)?;
+        get(state, id)?.preflight(state)?;
         if state.db.lock().execute(
             "UPDATE stem_jobs SET status='queued',phase='queued',error=NULL,finished_at=NULL
              WHERE id=?1 AND status IN ('error','cancelled')",
@@ -338,7 +409,7 @@ async fn separate(
         return Err(Error::Cancelled);
     }
     let request = &job.request;
-    let range = preflight(state, request)?;
+    let range = job.preflight(state)?;
     let media = state.db.media()?;
     let source = job.source.audio_path(&media)?;
     let original = job.source.original(&media)?;
@@ -381,10 +452,11 @@ async fn separate(
 }
 
 /// The decoded audio a separation works on.
-struct Recording<'a> {
-    path: &'a Path,
-    rate: u32,
-    range: &'a Preflight,
+#[derive(Clone, Copy)]
+pub(super) struct Recording<'a> {
+    pub(super) path: &'a Path,
+    pub(super) rate: u32,
+    pub(super) range: &'a Preflight,
 }
 
 /// Separate a recording into the empty `folder`, which then holds one float WAV file per output
@@ -405,10 +477,10 @@ async fn render(
     } else {
         Vec::new()
     };
-    // The Python subprocess reads its weights next to the project, even when the configured
+    // The subprocess reads its weights next to the project, even when the configured
     // model folder is protected by a macOS security-scoped bookmark.
     let local_weight = folder.join(&artifact.file);
-    let try_native = use_native(state, request, profile);
+    let try_native = range.engine == StemEngine::AudioCpp;
     if profile.is_mega53() || try_native {
         engine::copy_verified_asset(&weight, &local_weight, &artifact.sha256, cancel).await?;
     } else {
@@ -429,16 +501,6 @@ async fn render(
     } else {
         None
     };
-    let config = folder.join("request.json");
-    std::fs::write(
-        &config,
-        serde_json::to_vec(&serde_json::json!({
-            "weights":local_weight, "configuration":local_config, "engine":profile.engine,
-            "muted_roles":muted_roles, "input":input.path, "output":folder, "first":range.first,
-            "frames":range.source_frames, "source_rate":input.rate,
-            "inference":request.inference, "roles":profile.roles, "outputs":request.outputs, "quality":request.quality, "overlap":request.overlap,
-        }))?,
-    )?;
     let timeout = Duration::from_secs_f64(
         state.db.settings()?.timeout_minutes.clamp(1.0, 24.0 * 60.0) * 60.0,
     );
@@ -449,12 +511,15 @@ async fn render(
             profile,
             weights: &local_weight,
             artifact: &artifact,
-            config: &config,
             staging: folder,
         };
-        match native.run(state, cancel, timeout, phase).await {
+        match native
+            .run(state, input, &request.outputs, cancel, timeout, phase)
+            .await
+        {
             Ok(()) => true,
             Err(Error::Cancelled) => return Err(Error::Cancelled),
+            Err(error) if !engine::installed(state) => return Err(error),
             Err(error) => {
                 engine::note_native_fallback(state, &error);
                 false
@@ -466,14 +531,26 @@ async fn render(
     let backend = if native_used {
         "metal"
     } else {
-        torch::separate(
+        let config = folder.join("request.json");
+        std::fs::write(
+            &config,
+            serde_json::to_vec(&serde_json::json!({
+                "weights":local_weight, "configuration":local_config, "engine":profile.engine,
+                "muted_roles":muted_roles, "input":input.path, "output":folder, "first":range.first,
+                "frames":range.source_frames, "source_rate":input.rate,
+                "inference":request.inference, "roles":profile.roles, "outputs":request.outputs, "quality":request.quality, "overlap":request.overlap,
+            }))?,
+        )?;
+        let backend = torch::separate(
             state,
             &config,
             cancel,
             timeout.saturating_sub(started.elapsed()),
             phase,
         )
-        .await?
+        .await?;
+        std::fs::remove_file(config)?;
+        backend
     };
     let (original_peak, track_peaks) = {
         let roles = request.outputs.clone();
@@ -497,7 +574,6 @@ async fn render(
     if let Some(path) = local_config {
         std::fs::remove_file(path)?;
     }
-    std::fs::remove_file(folder.join("request.json"))?;
     Ok(Project {
         rate: model::RATE,
         channels: 2,

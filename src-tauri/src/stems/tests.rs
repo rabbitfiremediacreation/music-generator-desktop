@@ -15,6 +15,8 @@ mod mcp_client;
 #[cfg(unix)]
 mod mega53;
 pub(super) mod project_management;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod saved_jobs;
 
 pub(super) fn state(root: &Path, resources: PathBuf) -> AppState {
     let db = Database::open(root).unwrap();
@@ -95,7 +97,7 @@ fn verify_reconstruction(root: &Path, job: &jobs::Job, profile: &model::Profile)
 
 #[tokio::test]
 #[cfg(unix)]
-#[ignore = "requires real pinned model weights and a prepared Python or packaged Demucs runtime"]
+#[ignore = "requires pinned weights and a prepared audio.cpp or PyTorch runtime"]
 async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
     let fixture = PathBuf::from(
         std::env::var_os("MUSIC_STEM_QA").expect("point MUSIC_STEM_QA to fixture files"),
@@ -114,7 +116,7 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
             .unwrap();
     let pin = profile.pin();
     let first = state(root, runtimes.clone());
-    if !engine::installed(&first) {
+    if !engine::installed(&first) && !profile.native_available(&first) {
         engine::test_runtime(root, &fixture.join("runtime")).unwrap();
     }
     let model_path = model_save_dir(root, &profile.artifact);
@@ -507,4 +509,116 @@ fn reopens_interrupted_work_and_only_cleans_managed_staging() {
     assert_eq!(result, ("error".into(), "stem_interrupted".into()));
     assert!(unknown.is_dir());
     assert!(!staging.exists());
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn native_fixture(root: &Path) -> AppState {
+    let resources = root.join("resources");
+    let provider = resources.join("engine/providers/audio.cpp");
+    std::fs::create_dir_all(provider.join("model_specs")).unwrap();
+    std::fs::write(provider.join("audiocpp_cli"), []).unwrap();
+    let app = state(root, resources);
+    assert!(!model::catalog(&app).unwrap().engine_ready);
+    for family in ["htdemucs", "htdemucs_6stems"] {
+        std::fs::write(provider.join(format!("model_specs/{family}.json")), "{}").unwrap();
+    }
+    app
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn native_catalog_enables_only_demucs_and_keeps_the_saved_preference() {
+    use crate::types::StemEngine;
+    let dir = tempfile::tempdir().unwrap();
+    let app = native_fixture(dir.path());
+    let catalog = model::catalog(&app).unwrap();
+    assert!(catalog.engine_ready && catalog.native_available && !catalog.pytorch_available);
+    assert_eq!(catalog.preferred_engine, StemEngine::AudioCpp);
+    assert_eq!(app.db.settings().unwrap().stem_engine, StemEngine::Pytorch);
+    for model in catalog.models {
+        let expected = if model.profile.is_mega53() {
+            "engine_missing_status"
+        } else {
+            "available"
+        };
+        assert_eq!(model.status, expected);
+    }
+    assert_eq!(
+        jobs::tracks::ensure_available(&app)
+            .unwrap_err()
+            .to_string(),
+        "stem_model_missing"
+    );
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[tokio::test]
+async fn incompatible_native_update_keeps_the_active_revision() {
+    use rusqlite::params;
+    use sha2::{Digest, Sha256};
+    let root = tempfile::tempdir().unwrap();
+    let app = native_fixture(root.path());
+    let profile = model::get("htdemucs").unwrap();
+    let mut pin = profile.pin();
+    app.db
+        .lock()
+        .execute(
+            "INSERT INTO stem_models(model,repository,revision,active,installed_at,artifact)
+        VALUES(?1,?2,?3,1,'2026-01-01',?4)",
+            params![
+                pin.model,
+                pin.repository,
+                pin.revision,
+                serde_json::to_string(&profile.artifact.pinned()).unwrap()
+            ],
+        )
+        .unwrap();
+    let cancel = CancellationToken::new();
+    pin.revision = "invalid".into();
+    assert_eq!(
+        model::install(&app, &pin, &cancel, |_| {})
+            .await
+            .unwrap_err()
+            .to_string(),
+        "stem_hf_repository"
+    );
+
+    // A resumed Hub candidate has a correct hash and size but a truncated header.
+    pin.revision = "ac".repeat(20);
+    let data = 128u64.to_le_bytes();
+    let mut artifact = profile.artifact.pinned();
+    artifact.bytes = data.len() as u64;
+    artifact.sha256 = format!("{:x}", Sha256::digest(data));
+    let models = root.path().join("models");
+    std::fs::create_dir_all(artifact.folder(&models)).unwrap();
+    std::fs::write(artifact.path(&models), data).unwrap();
+    std::fs::write(
+        model_save_dir(root.path(), &profile.configuration),
+        "models: ['955717e8']\n",
+    )
+    .unwrap();
+    app.db
+        .lock()
+        .execute(
+            "INSERT INTO stem_model_transfers(model,repository,revision,artifact)
+        VALUES(?1,?2,?3,?4)",
+            params![
+                pin.model,
+                pin.repository,
+                pin.revision,
+                serde_json::to_string(&artifact).unwrap()
+            ],
+        )
+        .unwrap();
+    assert_eq!(
+        model::install(&app, &pin, &cancel, |_| {})
+            .await
+            .unwrap_err()
+            .to_string(),
+        "stem_model_incompatible"
+    );
+    let current = model::catalog(&app).unwrap().models.remove(0);
+    assert_eq!(current.active.unwrap().pin, profile.pin());
+    assert_eq!(current.installed.len(), 1);
+    assert_eq!(current.pending.unwrap().pin, pin);
 }

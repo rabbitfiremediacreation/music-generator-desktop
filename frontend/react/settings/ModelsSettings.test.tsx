@@ -640,14 +640,36 @@ it("lists installed stem revisions and keeps a catalog download visible after cl
   expect(onClose).not.toHaveBeenCalled();
 });
 
-it("labels separation models with the inference device reported by the runtime", async () => {
+function separationProfile(): StemProfile {
   const artifact = { file: "weights.safetensors", bytes: 1024 ** 2, sha256: "a".repeat(64) };
-  const profile: StemProfile = {
+  return {
     id: "htdemucs", name: "HTDemucs", author: "Meta", repository: "adefossez/HTDemucs", revision: "1".repeat(40),
     roles: ["vocals", "drums"], architecture: "HTDemucs", engine: "Demucs", engine_version: "4.0.1",
     code_license: "MIT", weights_license: "", artifact, configuration: { ...artifact, file: "model.yaml", bytes: 32 },
     error: null, installed: [], active: null, pending: null, status: "available", downloaded: 0,
   };
+}
+
+it("offers both Demucs downloads, keeps Mega 53 gated and explains the native settings", async () => {
+  const profile = separationProfile();
+  const original = ipc.invoke.getMockImplementation()!;
+  ipc.invoke.mockImplementation((name, args) => name === "stem_models"
+    ? Promise.resolve({ engine_ready: true, platform_supported: true, accelerator: "mps", native_available: true, pytorch_available: false,
+      models: [profile, { ...profile, id: "htdemucs-6s", name: "HTDemucs 6s" },
+        { ...profile, id: "mvsep-mega-53", name: "Mega 53", engine: "bs-roformer", status: "engine_missing_status" }] })
+    : original(name, args));
+  mount(); await screen.findByRole("spinbutton"); goTo("stems");
+  await screen.findByText(t("stem_native_standard_only"));
+  expect(screen.queryByRole("combobox", { name: t("stem_default_engine") })).toBeNull();
+  const dialog = await addModel();
+  expect(within(dialog).getAllByRole("button", { name: t("stem_install") })).toHaveLength(2);
+  const mega = within(dialog).getByText("Mega 53").closest("article")!;
+  expect(within(mega).queryByRole("button", { name: t("stem_install") })).toBeNull();
+  expect(within(mega).getByRole("button", { name: /PyTorch/ })).toBeTruthy();
+});
+
+it("labels separation models with the inference device reported by the runtime", async () => {
+  const profile = separationProfile();
   const original = ipc.invoke.getMockImplementation()!;
   let accelerator = "mps";
   ipc.invoke.mockImplementation((name, args) => name === "stem_models"

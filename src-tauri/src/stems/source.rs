@@ -267,3 +267,33 @@ pub async fn relink(state: &AppState, id: &str, replacement: &Path) -> Result<()
     }
     Ok(())
 }
+
+/// Reopen an inspected source on its original clock. M4A already has a decoded WAV.
+pub(super) fn project_audio(
+    input: &Path,
+    rate: u32,
+    range: std::ops::Range<u64>,
+    output: &Path,
+    frames: u64,
+    cancel: &CancellationToken,
+) -> Result<()> {
+    let decoded = output.with_file_name("decoded.wav");
+    let compressed = !input
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"));
+    let path = if compressed {
+        decode::float_wave(input, &decoded, cancel)?;
+        &decoded
+    } else {
+        input
+    };
+    let mut source = crate::mastering::audio::Source::open(path)?;
+    if source.rate != rate {
+        return Err(message("stem_source_changed"));
+    }
+    super::resample::align_source(&mut source, range, output, frames, cancel)?;
+    if compressed {
+        std::fs::remove_file(decoded)?;
+    }
+    Ok(())
+}

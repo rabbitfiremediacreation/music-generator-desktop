@@ -1,7 +1,7 @@
 import { Switch } from "../../Switch";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
-import { samePin, stemApi, stemError, stemRole, type HubHit, type Pin, type StemProfile } from "../../stems";
+import { hasStemEngine, samePin, stemApi, stemError, stemRole, type HubHit, type Pin, type StemProfile } from "../../stems";
 import { useI18n } from "../i18n";
 import { mib, stemInstallLabel, StemModelUpdate, StemRemovalConfirmation, StemRuntimeRequirement, StemTransferProgress } from "./StemModelTasks";
 import type { StemModelManager } from "./useStemModelManager";
@@ -85,9 +85,11 @@ export function StemModelCatalog({ manager, onOpenEngines }: {
         <p className="small">{profile.source_url ? t("stem_53_outputs") : profile.roles.map(value => stemRole(value, t)).join(" · ")} · {backend} · {mib(profile.artifact.bytes + profile.configuration.bytes)}</p>
         {profile.recommended_vram_gb && <p className="small">{t("stem_mega53_vram").replace("{gb}", String(profile.recommended_vram_gb))}</p>}
         <div className="stem-row">
-          {needsInstall && catalog.data?.engine_ready && <button type="button" className="sek" disabled={working} onClick={() => install(profile.pending ?? profile.active ?? pin)}>
+          {needsInstall && hasStemEngine(catalog.data, profile) && <button type="button" className="sek" disabled={working} onClick={() => install(profile.pending ?? profile.active ?? pin)}>
             {t(stemInstallLabel(profile))}
           </button>}
+          {profile.status === "engine_missing_status" && catalog.data?.native_available &&
+            <button type="button" className="sek" onClick={onOpenEngines}>PyTorch · {t("settings_page_engines")}</button>}
           {!working && profile.pending && <button type="button" className="sek" onClick={() => void run(() => stemApi.discard(profile.id))}>{t("stem_discard")}</button>}
           <StemModelUpdate manager={manager} profile={profile} />
         </div>
@@ -107,7 +109,7 @@ export function StemModelCatalog({ manager, onOpenEngines }: {
           {profile.installed.map(installed => <div className="stem-row" key={`${installed.repository}:${installed.revision}`}>
             <span className="small" title={installed.revision}>{installed.repository} · {installed.revision.slice(0, 12)} · {mib(installed.artifact.bytes)}</span>
             {samePin(installed, profile.active) ? <span className="small">{t("stem_ready")}</span> :
-              <button type="button" className="sek mini" disabled={working} onClick={() => manager.activate(installed)}>{t("stem_activate")}</button>}
+              <button type="button" className="sek mini" disabled={working || !hasStemEngine(catalog.data, profile)} onClick={() => manager.activate(installed)}>{t("stem_activate")}</button>}
             <button type="button" className="sek mini" disabled={working} onClick={() => manager.inspectRemoval(installed)}>{t("stem_remove")}</button>
           </div>)}
         </details>

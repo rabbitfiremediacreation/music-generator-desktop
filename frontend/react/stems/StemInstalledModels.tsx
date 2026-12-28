@@ -1,4 +1,4 @@
-import { samePin, stemRole, type StemProfile, type StemRevision } from "../../stems";
+import { hasStemEngine, samePin, stemRole, type StemProfile, type StemRevision } from "../../stems";
 import { useI18n } from "../i18n";
 import { mib, StemModelUpdate } from "./StemModelTasks";
 import type { StemModelManager } from "./useStemModelManager";
@@ -46,9 +46,9 @@ export function StemInstalledModels({ manager, onAdd }: { manager: StemModelMana
             <td title={revision.revision}><code>{shortRevision}</code><span className="small stem-inventory-repository">{revision.repository}</span></td>
             <td>{mib(revision.artifact.bytes + (revision.configuration ?? profile.configuration).bytes)}</td>
             <td><div className="settings-inventory-actions">
-              {damaged && <button type="button" className="sek" disabled={working || !data?.engine_ready}
+              {damaged && <button type="button" className="sek" disabled={working || !hasStemEngine(data, profile)}
                 onClick={() => install(revision)}>{t("stem_repair")}</button>}
-              {!active && <button type="button" className="sek" disabled={working || !data?.engine_ready}
+              {!active && <button type="button" className="sek" disabled={working || !hasStemEngine(data, profile)}
                 onClick={() => activate(revision)}>{t("stem_activate")}</button>}
               {active && <StemModelUpdate manager={manager} profile={profile} />}
               <button type="button" className="sek danger" aria-label={`${t("stem_remove")} · ${profile.name} · ${shortRevision}`}

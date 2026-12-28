@@ -399,7 +399,7 @@ async fn install_separation_model(state: &AppState, files: &Path) {
 
 /// `MUSIC_STEM_QA` holds the model files, `MUSIC_STEM_QA_RESOURCES` the packaged runtime.
 #[tokio::test]
-#[ignore = "requires the pinned HTDemucs weights and the packaged PyTorch runtime"]
+#[ignore = "requires the pinned HTDemucs weights and a packaged separation engine"]
 async fn separated_tracks_are_made_once_and_kept_until_the_master_goes() {
     let fixture = |name: &str| PathBuf::from(std::env::var_os(name).unwrap());
     let (root, state) = studio("song.wav", &wav(), fixture("MUSIC_STEM_QA_RESOURCES"));
