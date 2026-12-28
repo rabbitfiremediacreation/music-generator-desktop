@@ -72,7 +72,7 @@ def compare(six):
         inference=dict(backend="cpu",segment=None,no_split=False,shifts=0,transition_power=None,num_workers=0))
     request.write_text(json.dumps(job))
     runner("separate", request)
-    for backend in (["cpu"] if os.name=="nt" else ["cpu","vulkan"]):
+    for backend in (["cpu"] if os.name=="nt" else ["vulkan"]):
         try:
             print(model, backend)
             work = folder/backend
@@ -82,6 +82,8 @@ def compare(six):
             job["output"] = str(out)
             request.write_text(json.dumps(job))
             shutil.copyfile(ref/"original.wav",work/"input.wav")
+            if backend == "vulkan":
+                os.environ["GGML_VK_VISIBLE_DEVICES"] = "0"
             measure(cli,"--task","sep","--family",family,"--model",folder,"--model-spec-override",runtime/"model_specs"/(family+".json"),
                     "--backend",backend,"--audio",work/"input.wav","--out-dir",work,"--log")
             runner("finish-native", request, work)
