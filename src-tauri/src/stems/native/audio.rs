@@ -32,7 +32,7 @@ fn mean(input: &Path, frames: u64, cancel: &CancellationToken) -> Result<f32> {
         let count = (frames * 2 - start).min(BLOCK as u64) as usize;
         let bytes = &mut data[..count * 4];
         wave.read(bytes)?;
-        for sample in bytes.chunks_exact(4) {
+        for sample in bytes.as_chunks::<4>().0 {
             sum += f64::from(sample_value(sample)?);
         }
     }
