@@ -7,13 +7,13 @@ type Translate = (key: string) => string;
 
 export const stemEngineNames: Record<StemEngine, string> = { pytorch: "PyTorch", audio_cpp: "audio.cpp (Metal)" };
 
-export function StemEngineField({ label, engine, nativeAvailable, change }: {
-  label: string; engine: StemEngine; nativeAvailable: boolean; change: (value: StemEngine) => void;
+export function StemEngineField({ label, engine, change }: {
+  label: string; engine: StemEngine; change: (value: StemEngine) => void;
 }) {
   return <label className="field"><span className="lbl">{label}</span>
     <select value={engine} onChange={event => change(event.target.value as StemEngine)}>
       <option value="pytorch">{stemEngineNames.pytorch}</option>
-      <option value="audio_cpp" disabled={!nativeAvailable}>{stemEngineNames.audio_cpp}</option>
+      <option value="audio_cpp">{stemEngineNames.audio_cpp}</option>
     </select>
   </label>;
 }
