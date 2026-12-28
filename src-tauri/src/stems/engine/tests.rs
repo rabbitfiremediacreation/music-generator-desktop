@@ -167,3 +167,49 @@ async fn bootstrap_timeout_is_reported_as_an_installation_error() {
     assert!(!runtime_installed(&directory(root)));
     assert_eq!(fs::read_dir(root.join("stem-runtime")).unwrap().count(), 0);
 }
+
+#[tokio::test]
+async fn separation_requires_a_model_with_the_runtime_and_stops_after_its_removal() {
+    use crate::stems::{
+        jobs, source,
+        tests::{project_management::insert_job, state},
+    };
+
+    let root = tempfile::tempdir().unwrap();
+    let resources = tempfile::tempdir().unwrap();
+    let app = state(root.path(), resources.path().to_owned());
+    let runtime = if cfg!(target_os = "macos") {
+        let runner = resources.path().join(BUNDLED_ENTRY);
+        let folder = runner.parent().unwrap();
+        fs::create_dir_all(folder).unwrap();
+        fs::write(&runner, []).unwrap();
+        fs::write(folder.join("stem_runner.py"), RUNNER).unwrap();
+        for (name, contents) in ADAPTERS {
+            fs::write(folder.join(name), contents).unwrap();
+        }
+        folder.to_owned()
+    } else {
+        fresh_install(root.path(), &CancellationToken::new())
+            .await
+            .unwrap();
+        directory(root.path())
+    };
+    let bytes = include_bytes!("../../../tests/fixtures/analysis/tone.flac");
+    let source = source::upload(&app, "test.flac", bytes.to_vec())
+        .await
+        .unwrap();
+    let id = insert_job(&app, &source.id, "done", false, "2026-01-01");
+    let request = jobs::get(&app, &id).unwrap().request;
+    assert_eq!(
+        jobs::enqueue(&app, request.clone())
+            .unwrap_err()
+            .to_string(),
+        "stem_model_missing"
+    );
+    fs::remove_dir_all(runtime).unwrap();
+    assert_eq!(
+        jobs::enqueue(&app, request).unwrap_err().to_string(),
+        "stem_engine_missing"
+    );
+    assert_eq!(jobs::list(&app, None, None, None, 0).unwrap().len(), 1);
+}

@@ -35,7 +35,7 @@ export default {
   stem_install_busy: "Zaten bir model veya çalışma ortamı yükleniyor.",
   stem_engine_failed: "Demucs, kaynağı ayıramadı. stem-separation.log dosyasını inceleyin ve tekrar deneyin.",
   stem_source_missing: "Gönderilen ses kaynağı mevcut değil. Dosyayı tekrar yükleyin veya kaydedilmiş ses dosyalarını kullanın.",
-  stem_source_decode: "Kaynak, mono veya stereo ses olarak çözümlenemedi.",
+  stem_source_decode: "Ses dosyası okunamıyor. Mono veya stereo PCM WAV olarak dışa aktarın (8–192 kHz).",
   stem_source_changed: "Kaydedilen kaynak değişti. Orijinal kaynağı tekrar içe aktarın.",
   stem_parameters: "Başlığı, seçilen ses kayıtlarını ve işleme ayarlarını kontrol edin.",
   stem_range: "Geçerli, boş bir zaman aralığı seçin.",

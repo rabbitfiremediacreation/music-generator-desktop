@@ -67,7 +67,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
   }, [active]);
 
   useEffect(() => {
-    if (!song || !engineReady) return;
+    if (!song) return;
     let live = true;
     void stemApi.songSource(song.id).then(value => {
       if (live) {
@@ -76,7 +76,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
       }
     }, cause => { if (live) setFailure(stemError(cause, t)); });
     return () => { live = false; };
-  }, [song, engineReady, t]);
+  }, [song, t]);
 
   async function run(action: () => Promise<void>) {
     if (busyRef.current) return;
@@ -150,7 +150,6 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
       <p className="err" role="alert">{stemError(catalog.error, t)}</p>
       <button type="button" className="sek" onClick={() => void catalog.refetch()}>{t("settings_retry")}</button>
     </div>}
-    <StemRuntimeRequirement catalog={catalog.data} onOpenEngines={onOpenEngines} />
     {engineReady && !models.length && <div>
       <p>{t("stem_model_missing")}</p>
       <button type="button" className="sek" onClick={onOpenModels}>{t("settings_page_stems")}</button>
@@ -158,7 +157,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
     {queued > 0 && <p role="status">{t("stem_queued")} · {queued}</p>}
     {failure && <p className="err" role="alert">{failure}</p>}
     {sourceErrors.map((error, index) => <p className="err" role="alert" key={index}>{error}</p>)}
-    {step === 0 && engineReady && <StemSourcePicker sources={sources} ranges={ranges} busy={busy} songName={song?.title || song?.caption}
+    {step === 0 && <StemSourcePicker sources={sources} ranges={ranges} busy={busy} songName={song?.title || song?.caption}
       onImport={() => void run(async () => add(await stemApi.pickSources(t("stem_import"))))}
       onDrop={files => void run(() => drop(files))}
       onRemove={id => {
@@ -169,6 +168,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
         setRanges(current => ({ ...current, [id]: range }));
         if (source?.id === id) setPreviewPosition(undefined);
       }} />}
+    <StemRuntimeRequirement catalog={catalog.data} onOpenEngines={onOpenEngines} />
     {step === 1 && model && <>
       <label className="field"><span className="lbl">{t("stem_model")}</span><select value={model.id}
         onChange={event => { setModelId(event.target.value); setSelection({ goal: selection.goal }); }}>

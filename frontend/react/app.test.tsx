@@ -697,6 +697,8 @@ it("opens the current song as a single track and offers separation from Mix", as
     if (name === "read_song_audio") return new ArrayBuffer(8);
     if (name === "stem_latest_project") return latestProject();
     if (name === "stem_mixes" || name === "stem_exports" || name === "stem_jobs") return [];
+    if (name === "stem_song_source") return project.source;
+    if (name === "stem_source_audio") return "song.wav";
     if (name === "stem_models") return { engine_ready: false, platform_supported: true, models: [] };
     return invoke(name, args);
   });
@@ -734,7 +736,8 @@ it("opens the current song as a single track and offers separation from Mix", as
   await waitFor(() => expect(mixer.getByRole<HTMLButtonElement>("button", { name: t("stem_play") }).disabled).toBe(false));
   fireEvent.click(mixer.getByRole("button", { name: t("stem_split") }));
   const separation = within(await screen.findByRole("dialog", { name: t("stem_title") }));
-  expect(separation.getByText(song.title!)).toBeTruthy();
+  await separation.findByRole("button", { name: `${t("del")} · ${song.title}` });
+  expect(mocks.invoke).toHaveBeenCalledWith("stem_song_source", { id: song.id });
   fireEvent.click(separation.getByRole("button", { name: t("desktop_close") }));
   const nav = within(screen.getByRole("navigation", { name: "Workspace" }));
   fireEvent.click(nav.getByRole("button", { name: "Job queue" }));
@@ -798,6 +801,7 @@ it("starts another separation from the mixer and keeps its draft until the user 
   fireEvent.click(within(mixer).getByRole("button", { name: t("stem_new") }));
   const wizard = within(await screen.findByRole("dialog", { name: t("stem_title") }));
   await wizard.findByRole("button", { name: `${t("del")} · ${project.source.name}` });
+  await waitFor(() => expect(wizard.getByRole<HTMLButtonElement>("button", { name: t("stem_continue") }).disabled).toBe(false));
   expect(mocks.invoke).not.toHaveBeenCalledWith("stem_song_source", expect.anything());
   fireEvent.click(wizard.getByRole("button", { name: t("stem_continue") }));
   const audition = wizard.getByText(t("stem_preview"), { selector: "summary" }).closest("details")!;
