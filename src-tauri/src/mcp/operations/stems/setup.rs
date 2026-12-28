@@ -14,7 +14,7 @@ pub(crate) fn select<R: tauri::Runtime>(
     args: Value,
 ) -> Result<Value> {
     let pin: model::Pin = serde_json::from_value(args["pin"].clone())?;
-    model::get(&pin.model)?;
+    let profile = model::get(&pin.model)?;
     if args["download_missing"] != true {
         state
             .runtime
@@ -31,15 +31,16 @@ pub(crate) fn select<R: tauri::Runtime>(
     let _ = app.emit("stem-models-changed", ());
     task.spawn(async move {
         let outcome = async {
-            let engine_events =
-                crate::download::ProgressEvents::new(&app, "engine-download-progress");
-            progress.progress(json!({"phase":"engine"}));
-            engine::install(&state, &cancel, |update| {
-                engine_events.report(update);
-                progress.progress(engine_events.own());
-            })
-            .await?;
-            drop(engine_events);
+            if !profile.native_available(&state) {
+                let engine_events =
+                    crate::download::ProgressEvents::new(&app, "engine-download-progress");
+                progress.progress(json!({"phase":"engine"}));
+                engine::install(&state, &cancel, |update| {
+                    engine_events.report(update);
+                    progress.progress(engine_events.own());
+                })
+                .await?;
+            }
             let model_events = crate::download::ProgressEvents::new(&app, "stem-download-progress");
             model::install(&state, &pin, &cancel, |update| {
                 model_events.report(update);
