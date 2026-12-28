@@ -14,7 +14,7 @@
 | Tiefbass-Kontrolle | Wie stark Töne unter etwa 120 Hz sinken, die über die Zielkurve hinausragen, 0 bis 100 %, Vorgabe 50 %, siehe [Tiefbass](#tiefbass) |
 | Spektralfilter | Aus, Sanft oder Stark |
 | Erweitert: Dynamischer EQ | Senkt einzelne Bereiche nur, solange sie zu laut werden, bis zu drei Bänder für den Song und je Spur, Vorgabe aus, siehe [Dynamischer EQ](#dynamischer-eq) |
-| Erweitert: Exciter | Ergänzt neue Obertöne in den Höhen, 0 bis 100 %, Vorgabe aus, siehe [Exciter](#exciter) |
+| Exciter | Ergänzt neue Obertöne in den Höhen, 0 bis 100 %, Vorgabe aus, siehe [Exciter](#exciter) |
 | Maximizer | Aus, Adaptiv, Soft-Clip oder Mehrband. Macht den Master lauter |
 | TikTok-Optimierung | Aus, Volles Stereo, Höhen in Mono oder Ganz mono, Vorgabe Aus. Lässt weg, was eine zweite Kodierung metallisch macht, siehe [TikTok-Optimierung](#tiktok-optimierung) |
 | Lautheit | Preset, Streaming, Apple Music oder Laut, siehe [Lautheitsziele](#lautheitsziele) |
@@ -277,7 +277,7 @@ Einen automatischen Vorschlag gibt es nicht: Im Versuch mit drei Songs senkte er
 
 ### Exciter
 
-`exciter.rs` erzeugt aus dem Bereich von 2,5 bis 8 kHz neue Obertöne und mischt sie über 5 kHz dazu. Ein EQ kann nur Höhen anheben, die der Song schon hat. Der Exciter füllt auch Stellen, an denen dort wenig ist. Der Dialog zeigt ihn unter **Erweitert**. Bei 0 % ist er aus, dann baut die App die Stufe gar nicht ein.
+`exciter.rs` erzeugt aus dem Bereich von 2,5 bis 8 kHz neue Obertöne und mischt sie über 5 kHz dazu. Ein EQ kann nur Höhen anheben, die der Song schon hat. Der Exciter füllt auch Stellen, an denen dort wenig ist. Der Dialog zeigt ihn als eigene Karte unter dem Spektralfilter. Bei 0 % steht dort **Aus**, dann baut die App die Stufe gar nicht ein.
 
 **Regler:** Es gibt nur die Stärke. Sie gibt an, um wie viel die Luft von 9 bis 16 kHz steigt: etwa 4 dB bei 50 %, etwa 8 dB bei 100 %. Wie viel Oberton dafür nötig ist, rechnet die App aus dem gemessenen Spektrum des Songs aus. In 21 Songs traf diese Rechnung 4 dB auf etwa 1 dB genau. Liegt die Luft mehr als 20 dB unter der Quelle oder fehlt sie ganz, rechnet die App mit 20 dB. Der Song bekommt dann mehr als die genannten Werte, sonst bliebe die Stufe dort unhörbar.
 
@@ -296,7 +296,7 @@ Der Song selbst läuft unverändert durch, nur verzögert um etwa 32 ms, die die
 - Vor der Entzerrung gilt die Messung des Songs, aus der die App die Stärke rechnet. EQ, Breite, Verdichtung, TikTok-Optimierung und Limiter behandeln die Obertöne wie den übrigen Song. „Höhen in Mono“ macht sie also mono, und der True Peak bleibt eingehalten.
 - Der [Spektralfilter](#spektralfilter) kommt danach, nimmt die Obertöne aber nicht wieder weg: Bei vier Songs, zwei einzelnen Gesangsspuren und stehenden Tönen lag die Anhebung mit „Stark“ höchstens 0,2 dB unter der ohne Filter. Mit getrennten Spuren arbeitet er ohnehin vorher, auf den einzelnen Spuren.
 
-**Grenzen:** Klingen mehrere Töne zugleich, entstehen auch Mischtöne, die zu keinem der Töne gehören. In synthetischen Akkorden waren es 49 bis 82 % der erzeugten Energie, bei einer einzelnen Stimme keine. Bei hoher Stärke kann das metallisch klingen. Die Stufe ist deshalb nie Teil eines Presets, und die App schlägt sie nicht vor.
+**Grenzen:** Klingen mehrere Töne zugleich, entstehen auch Mischtöne, die zu keinem der Töne gehören. In synthetischen Akkorden waren es 49 bis 82 % der erzeugten Energie, bei einer einzelnen Stimme keine. Bei hoher Stärke kann das metallisch klingen. Die Stufe ist deshalb nie Teil eines Presets, und die App schlägt sie nicht vor. Im Hörtest gefiel sie, aber nicht bei jedem Song.
 
 **Speichern:** `options.exciter` enthält die Stärke und fehlt, solange der Exciter aus ist. Bestehende Master und wartende Aufträge laden ohne ihn und klingen wie zuvor.
 
