@@ -1,7 +1,7 @@
 mod decode;
 mod inspect;
 
-use super::managed_dir;
+use super::{copy, managed_dir};
 use crate::{
     audio_import::AUDIO_EXTENSIONS,
     error::{message, Error, Result},
@@ -144,14 +144,9 @@ pub(super) async fn prepare(
         .prefix(".source-")
         .tempdir_in(parent)?;
     let path = staging.path().join(format!("source.{extension}"));
-    tokio::select! {
-        _ = cancel.cancelled() => return Err(Error::Cancelled),
-        copied = tokio::fs::copy(input, &path) => {
-            let bytes = copied?;
-            if song_id.is_none() && bytes > crate::audio_import::MAX_AUDIO_BYTES as u64 {
-                return Err(message("audio_size"));
-            }
-        }
+    let bytes = copy::file(input, &path, cancel).await?;
+    if song_id.is_none() && bytes > crate::audio_import::MAX_AUDIO_BYTES as u64 {
+        return Err(message("audio_size"));
     }
     let hash = hash_file_with_progress(&path, cancel, |_, _| {}).await?;
     if let Some(song_id) = song_id {
@@ -232,10 +227,7 @@ pub async fn relink(state: &AppState, id: &str, replacement: &Path) -> Result<()
     let name = format!("source.{}", saved.extension);
     let new = staging.path().join(&name);
     crate::download::ensure_space(parent, replacement.metadata()?.len())?;
-    tokio::select! {
-        _ = cancel.cancelled() => return Err(Error::Cancelled),
-        copied = tokio::fs::copy(replacement, &new) => { copied?; }
-    }
+    copy::file(replacement, &new, &cancel).await?;
     if hash_file_with_progress(&new, &cancel, |_, _| {}).await? != saved.hash {
         return Err(message("stem_source_hash_mismatch"));
     }

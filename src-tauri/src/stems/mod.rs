@@ -1,4 +1,5 @@
 //! Local source separation, immutable audio projects, and non-destructive mixes.
+mod copy;
 pub mod desktop;
 pub(crate) mod dsp;
 pub(crate) mod effect;

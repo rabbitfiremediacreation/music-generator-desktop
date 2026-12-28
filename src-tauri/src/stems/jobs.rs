@@ -3,7 +3,7 @@ mod queue;
 mod separation;
 mod torch;
 pub(crate) mod tracks;
-use super::{engine, export, managed_dir, model, native, source};
+use super::{copy, engine, export, managed_dir, model, native, source};
 use crate::{
     error::{message, Error, Result},
     media_folder::MediaFolder,
@@ -484,7 +484,7 @@ async fn render(
     if profile.is_mega53() || try_native {
         engine::copy_verified_asset(&weight, &local_weight, &artifact.sha256, cancel).await?;
     } else {
-        engine::copy_asset(&weight, &local_weight, cancel).await?;
+        copy::file(&weight, &local_weight, cancel).await?;
     }
     let local_config = if profile.is_mega53() {
         let file = profile.configuration(&request.pin)?;
