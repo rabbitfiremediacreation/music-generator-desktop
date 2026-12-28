@@ -1,9 +1,10 @@
-import hashlib, json, os, shutil, subprocess, sys, time, traceback
+import platform, hashlib, json, os, shutil, subprocess, sys, time, traceback
 from pathlib import Path
 import numpy as np
 import soundfile as sf
 import psutil
 
+print(platform.platform(), platform.processor())
 runtime = Path("engine/providers/audio.cpp")
 cli = runtime / ("audiocpp_cli.exe" if os.name == "nt" else "audiocpp_cli")
 pin = json.loads(Path("models/audio-cpp-runtime.json").read_text())
@@ -66,47 +67,41 @@ def compare(six):
         sources=roles,samplerate=44100,audio_channels=2,segment=7.8,args=[],kwargs=kwargs)))
     ref = folder/"reference"
     ref.mkdir()
-    audio, _ = sf.read("test.wav", frames=12000)
-    audio = audio[np.arange(11025)*160//147]
-    sf.write(ref/"original.wav", audio, 44100, subtype="FLOAT")
+    request = folder/"request.json"
+    job = dict(input="test.wav",first=0,frames=432003,source_rate=48000,output=str(ref),weights=str(weights),roles=roles,
+        outputs=roles+["instrumental","residual"]+["no_"+r for r in roles if r!="vocals"],quality="standard",overlap=.25,
+        inference=dict(backend="cpu",segment=None,no_split=False,shifts=0,transition_power=None,num_workers=0))
+    request.write_text(json.dumps(job))
+    measure("PyTorch",sys.executable,"scripts/desktop/stems-runtime/runner.py","separate",request)
+    for backend in ["cpu"]:
+        try:
+            print(model, backend)
+            work = folder/backend
+            work.mkdir()
+            out = work/"project"
+            out.mkdir()
+            job["output"] = str(out)
+            request.write_text(json.dumps(job))
+            shutil.copyfile(ref/"original.wav",work/"input.wav")
+            measure("Native",cli,"--task","sep","--family",family,"--model",folder,"--model-spec-override",runtime/"model_specs"/(family+".json"),
+                    "--backend",backend,"--audio",work/"input.wav","--out-dir",work,"--log")
+            runner("finish-native", request, work)
+            run("node",".github/probe510/metrics.mjs",model,out,ref)
+            for role in ["original"]+job["outputs"]:
+                a = sf.read(out/(role+".wav"))[0]
+                b = sf.read(ref/(role+".wav"))[0]
+                assert np.isfinite(a).all() and (a.std(axis=0)>0).all() and (b.std(axis=0)>0).all()
+                print(role, "AC SNR dB", round(10*np.log10(b.var()/(a-b).var()),2) if (a-b).var() else "identical")
+        except Exception:
+            failures.append((model,backend))
+            traceback.print_exc()
 
-
-def debug(driver, icd, short):
-    work = Path(driver + ("-short" if short else "-full"))
-    work.mkdir()
-    print("DIAGNOSTIC",work,icd)
-    env = dict(os.environ, VK_DRIVER_FILES=str(icd), GGML_VK_VISIBLE_DEVICES="0", GGML_VK_ALLOW_SYSMEM_FALLBACK="1",
-               VK_INSTANCE_LAYERS="VK_LAYER_KHRONOS_validation", DEBUGINFOD_URLS="")
-    info = subprocess.run(["vulkaninfo","--summary"],env=env,capture_output=True,text=True)
-    print(info.stdout[-1200:],info.stderr[-500:])
-    if "deviceName" not in info.stdout:
-        print("Driver unavailable")
-        return
-    ref = Path("htdemucs/reference/original.wav")
-    if short:
-        sf.write(work/"input.wav",sf.read(ref,frames=11025)[0],44100,subtype="FLOAT")
-    else:
-        shutil.copyfile(ref,work/"input.wav")
-    command = ["gdb","-q","--batch","-ex","set pagination off","-ex","set print thread-events off","-x",".github/probe510/trace.gdb",
-               "-ex","bt 25","-ex","info symbol $pc","-ex","thread 1","-ex","bt 16","--args",
-               cli,"--task","sep","--family","htdemucs","--model","htdemucs","--model-spec-override",runtime/"model_specs/htdemucs.json",
-               "--backend","vulkan","--audio",work/"input.wav","--out-dir",work,"--log"]
-    try:
-        with (work/"validation.log").open("w") as log:
-            subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,env=env,timeout=420)
-    except subprocess.TimeoutExpired:
-        print("Debugger timed out")
-    lines = (work/"validation.log").read_text(errors="replace").splitlines()
-    print("Diagnostic lines",len(lines))
-    for line in lines:
-        print(line[:1200])
-    if not (work/"vocals.wav").exists():
-        failures.append(str(work))
-    else:
-        print("Output",sf.info(work/"vocals.wav"))
 
 failures = []
-compare(False)
-mesa = next(Path("/usr/share/vulkan/icd.d").glob("lvp*.json"))
-debug("lavapipe",mesa,True)
+for six in [False, True]:
+    try:
+        compare(six)
+    except Exception:
+        failures.append(("reference",six))
+        traceback.print_exc()
 assert not failures, failures
