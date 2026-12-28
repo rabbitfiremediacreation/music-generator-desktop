@@ -25,7 +25,7 @@ use tokio_util::sync::CancellationToken;
         all(target_os = "linux", target_arch = "x86_64")
     )
 ))]
-mod tests;
+pub(super) mod tests;
 
 const RUNNER: &[u8] = include_bytes!("../../../scripts/desktop/stems-runtime/runner.py");
 const ADAPTERS: &[(&str, &[u8])] = &[

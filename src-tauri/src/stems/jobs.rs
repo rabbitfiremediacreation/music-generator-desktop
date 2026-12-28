@@ -83,6 +83,10 @@ pub struct Job {
 }
 
 impl Job {
+    fn preflight(&self, state: &AppState) -> Result<Preflight> {
+        check_source(state, &self.request, &self.source, Origin::Saved)
+    }
+
     pub fn complete(&self) -> Result<&Project> {
         self.project
             .as_ref()
@@ -188,18 +192,30 @@ pub struct Preflight {
     pub seconds: f64,
 }
 
-/// Resolve an unspecified engine before queueing. Never reinterpret explicit settings.
+enum Origin {
+    New,
+    Saved,
+}
+
 fn select_engine(
     request: &Request,
     preference: StemEngine,
     native: bool,
     torch: bool,
+    origin: Origin,
 ) -> Result<StemEngine> {
     let standard = request.inference.backend.is_none()
         && request.inference.default_chunking()
         && matches!(request.quality, Quality::Standard)
         && request.overlap == 0.25;
     let selected = match request.inference.engine {
+        // Older versions saved the preference even when the job required PyTorch.
+        // Also keep queued jobs runnable if audio.cpp was removed before they started.
+        Some(StemEngine::AudioCpp)
+            if matches!(origin, Origin::Saved) && torch && (!native || !standard) =>
+        {
+            StemEngine::Pytorch
+        }
         Some(engine) => engine,
         None if !native => StemEngine::Pytorch,
         None if !torch => StemEngine::AudioCpp,
@@ -218,6 +234,15 @@ fn select_engine(
 
 pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
     let source = source::get(state, &request.source_id)?;
+    check_source(state, request, &source, Origin::New)
+}
+
+fn check_source(
+    state: &AppState,
+    request: &Request,
+    source: &source::Source,
+    origin: Origin,
+) -> Result<Preflight> {
     source.audio_path(&state.db.media()?)?;
     let decoded_bytes = if source.decoded || source.extension == "wav" {
         0
@@ -230,6 +255,7 @@ pub fn preflight(state: &AppState, request: &Request) -> Result<Preflight> {
         source.audio.rate,
         source.audio.frames,
         decoded_bytes,
+        origin,
     )
 }
 
@@ -240,6 +266,7 @@ fn check(
     source_rate: u32,
     length: u64,
     decoded_bytes: u64,
+    origin: Origin,
 ) -> Result<Preflight> {
     let artifact = model::ready_file(state, &request.pin)?;
     let profile = model::get(&request.pin.model)?;
@@ -303,6 +330,7 @@ fn check(
         state.db.settings()?.stem_engine,
         profile.native_available(state),
         engine::installed(state),
+        origin,
     )?;
     let native_bytes = if engine == StemEngine::AudioCpp {
         // The decoded scratch WAV is gone before audio.cpp creates its output files.
@@ -338,7 +366,7 @@ pub fn cancel(state: &AppState, id: &str) -> Result<bool> {
 
 pub fn retry(state: &AppState, id: &str) -> Result<()> {
     state.runtime.enqueue(|| {
-        preflight(state, &get(state, id)?.request)?;
+        get(state, id)?.preflight(state)?;
         if state.db.lock().execute(
             "UPDATE stem_jobs SET status='queued',phase='queued',error=NULL,finished_at=NULL
              WHERE id=?1 AND status IN ('error','cancelled')",
@@ -381,7 +409,7 @@ async fn separate(
         return Err(Error::Cancelled);
     }
     let request = &job.request;
-    let range = preflight(state, request)?;
+    let range = job.preflight(state)?;
     let media = state.db.media()?;
     let source = job.source.audio_path(&media)?;
     let original = job.source.original(&media)?;

@@ -130,7 +130,7 @@ pub(crate) async fn separate(
             .collect(),
         preview: false,
     };
-    let range = check(state, &request, rate, frames, 0)?;
+    let range = check(state, &request, rate, frames, 0, super::Origin::New)?;
     let input = Recording {
         path: audio,
         rate,

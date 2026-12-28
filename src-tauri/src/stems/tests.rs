@@ -15,6 +15,8 @@ mod mcp_client;
 #[cfg(unix)]
 mod mega53;
 pub(super) mod project_management;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod saved_jobs;
 
 pub(super) fn state(root: &Path, resources: PathBuf) -> AppState {
     let db = Database::open(root).unwrap();

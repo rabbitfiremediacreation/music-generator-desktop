@@ -168,6 +168,25 @@ async fn bootstrap_timeout_is_reported_as_an_installation_error() {
     assert_eq!(fs::read_dir(root.join("stem-runtime")).unwrap().count(), 0);
 }
 
+pub(in crate::stems) async fn install_runtime(root: &Path, resources: &Path) -> PathBuf {
+    if cfg!(target_os = "macos") {
+        let runner = resources.join(BUNDLED_ENTRY);
+        let folder = runner.parent().unwrap();
+        fs::create_dir_all(folder).unwrap();
+        fs::write(&runner, []).unwrap();
+        fs::write(folder.join("stem_runner.py"), RUNNER).unwrap();
+        for (name, contents) in ADAPTERS {
+            fs::write(folder.join(name), contents).unwrap();
+        }
+        folder.to_owned()
+    } else {
+        fresh_install(root, &CancellationToken::new())
+            .await
+            .unwrap();
+        directory(root)
+    }
+}
+
 #[tokio::test]
 async fn separation_requires_a_model_with_the_runtime_and_stops_after_its_removal() {
     use crate::stems::{
@@ -178,22 +197,7 @@ async fn separation_requires_a_model_with_the_runtime_and_stops_after_its_remova
     let root = tempfile::tempdir().unwrap();
     let resources = tempfile::tempdir().unwrap();
     let app = state(root.path(), resources.path().to_owned());
-    let runtime = if cfg!(target_os = "macos") {
-        let runner = resources.path().join(BUNDLED_ENTRY);
-        let folder = runner.parent().unwrap();
-        fs::create_dir_all(folder).unwrap();
-        fs::write(&runner, []).unwrap();
-        fs::write(folder.join("stem_runner.py"), RUNNER).unwrap();
-        for (name, contents) in ADAPTERS {
-            fs::write(folder.join(name), contents).unwrap();
-        }
-        folder.to_owned()
-    } else {
-        fresh_install(root.path(), &CancellationToken::new())
-            .await
-            .unwrap();
-        directory(root.path())
-    };
+    let runtime = install_runtime(root.path(), resources.path()).await;
     let bytes = include_bytes!("../../../tests/fixtures/analysis/tone.flac");
     let source = source::upload(&app, "test.flac", bytes.to_vec())
         .await
