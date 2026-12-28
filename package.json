@@ -32,7 +32,8 @@
     "qrcode-generator": "1.4.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "slop3.js": "github:frankhildebrandt/slop3.js#f8a499018cce52bfae3056faf2803888c09c9796"
+    "slop3.js": "github:frankhildebrandt/slop3.js#f8a499018cce52bfae3056faf2803888c09c9796",
+    "three": "0.183.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -43,6 +44,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.183.1",
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",

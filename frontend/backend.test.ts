@@ -1,10 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke, convertFileSrc: (path: string) => `asset:${path}` }));
-import { backend } from "./backend";
+import { backend, onTrashMove } from "./backend";
 
 describe("desktop contracts", () => {
   beforeEach(() => { invoke.mockReset(); });
+  it("reports only successful moves to and from the trash without fetching the library", async () => {
+    const moved = vi.fn();
+    const stop = onTrashMove(moved);
+    invoke.mockRejectedValueOnce("busy");
+    await expect(backend.remove("one")).rejects.toThrow("busy");
+    await backend.remove("one");
+    await backend.restore("one");
+    await backend.purge(["two"]);
+    stop();
+    await backend.remove("two");
+    expect(moved.mock.calls).toEqual([["trash"], ["restore"]]);
+    expect(invoke.mock.calls.map(([name]) => name)).toEqual(["delete_song", "delete_song", "restore_song", "purge_songs", "delete_song"]);
+  });
   it("binds bootstrap to the current startup attempt", async () => {
     await backend.bootstrap(3);
     expect(invoke).toHaveBeenLastCalledWith("bootstrap", { attempt: 3 });

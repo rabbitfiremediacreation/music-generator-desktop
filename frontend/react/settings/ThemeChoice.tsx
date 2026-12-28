@@ -1,3 +1,4 @@
+import { artwork } from "../../observer/assets";
 import { setTheme, type DesktopTheme } from "../../desktop-theme";
 
 interface Props {
@@ -28,7 +29,9 @@ export function AddImageTheme({ name, disabled, onPick }: { name: string; disabl
 }
 
 function ThemePreview({ id }: { id: DesktopTheme }) {
-  return <span className="settings-theme-preview" data-theme={id} aria-hidden="true">
+  const image = id === "observer" && artwork("rain-still.webp");
+  return <span className="settings-theme-preview" data-theme={id} aria-hidden="true"
+    style={image ? { background: `url("${image}") center 35% / cover` } : undefined}>
     <span className="settings-theme-preview-controls" />
     <span className="settings-theme-preview-wave"><span /><span /><span /><span /><span /></span>
   </span>;

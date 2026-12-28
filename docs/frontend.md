@@ -57,6 +57,16 @@ Die zwölf vorhandenen Kataloge werden zentral registriert. `useI18n()` stellt S
 
 Tailwind 4 verarbeitet `react/styles.css` über das Vite-Plugin; Dateien in `static/` werden unverändert kopiert. Gemeinsame Komponentenklassen liegen in Tailwind-Layern. Spezialstyles für Slider, Waveform, reduzierte Animationen und native Fensterleisten bleiben CSS. Die Layoutoptionen `auto`, `stack`, `side` sowie der Zweispalten-Breakpoint bei 1000 px bleiben erhalten.
 
+## The Observer
+
+Bei einer neuen Installation wählt `desktop-theme.ts` das jüngste verfügbare Release-Theme. Mit der Gestaltung von The Observer startet die App bei Regen, mittlerer Durchsicht und lebendiger Figur. Bestehende Installationen behalten ihre Auswahl. „Still“, reduzierte Bewegung und fehlendes WebGL 2 führen zum Standbild.
+
+Die optionalen Dateien liegen zusammen in `assets/observer/`. Der lokale Build erwartet `observer.glb`, `rain.webp`, `morning.webp`, `banks.webp`, `rain-still.webp` und `morning-still.webp`. Ohne den Ordner baut und startet die App weiterhin. Der Auswahl fehlt dann The Observer. Bei einem Neustart nach einem Build mit den Dateien gilt wieder die gespeicherte Auswahl. Die [Lizenz der Gestaltung](../licenses/Observer.txt) liegt in den App-Paketen unter `licenses/Observer.txt`. Vor einer Veröffentlichung unter anderem Namen den Ordner entfernen und neu bauen.
+
+App und Website verwenden die TypeScript-Module unter `frontend/observer/` gemeinsam. `behavior.ts` berechnet die Pose aus Ereignis, Zeit und Startwert. `stage.ts` verwaltet den Zeichenzyklus. Erst bei sichtbarer, aktiver Szene lädt es den Three.js-Renderer. Der mitgelieferte JavaScript-Decoder aus meshoptimizer 1.0.1 entpackt das Modell ohne zusätzliche WebAssembly-Berechtigung. `daylight.ts` gibt Halle und Seitengrund denselben Helligkeitsverlauf.
+
+Der React-Adapter in `frontend/react/observer/` liest Texteingaben, Player und bereits vorliegende Daten aus dem Query-Cache. Er startet keine eigenen Backend-Abfragen. Erst nach erfolgreichem Verschieben in den Papierkorb oder Zurückholen reagiert der Brief. Bei laufenden Jobs sinkt das Limit auf acht Bilder pro Sekunde. Nur während des Stimmungswechsels liegen beide Hallen als Texturen im Grafikspeicher. Die Auflösung bleibt wie im Leerlauf bei höchstens 1152 × 720 Pixeln. Regen, Wasser und Figur bewegen sich langsamer. Verdeckte oder minimierte Fenster pausieren, sobald die WebView den Sichtbarkeitswechsel meldet. Für native Tests immer einen eigenen leeren Ordner über `MUSIC_GENERATOR_DEV_DATA_DIR` angeben.
+
 ## Entwickeln und prüfen
 
 Nach `npm ci` prüfen `npm run check`, `npm run lint`, `npm test` und `npm run build` das Frontend. `npm run dev` baut zuerst die eingebettete Handy-Oberfläche und startet dann Vite unter `http://127.0.0.1:1420` sowie die native App. React Fast Refresh übernimmt Komponentenänderungen direkt im App-Fenster; CSS-Änderungen werden ebenfalls ohne Neustart geladen. `npm run dev:frontend` startet nur Vite. Änderungen an der Handy-Oberfläche benötigen erneut `npm run build:mobile`, da das Rust-Backend diese Dateien einbettet. Die vorhandenen Desktop- und Rust-Prüfungen bleiben erforderlich.

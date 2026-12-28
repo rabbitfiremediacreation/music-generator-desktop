@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { hasObserver } from "./observer/assets";
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), start: vi.fn(), loaded: vi.fn(), loadFailure: false }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
@@ -25,11 +26,11 @@ it.each([["lofi", "lofi"], ["fairy-forest", "fairy-forest"], ["cybertek", "cyber
 );
 it("starts a new installation with the release theme and keeps it on the next launch", async () => {
   await import("./launch"); await vi.dynamicImportSettled();
-  expect(document.documentElement.dataset.theme).toBe("cybertek");
+  expect(document.documentElement.dataset.theme).toBe(hasObserver ? "observer" : "cybertek");
   localStorage.setItem("volume", "1");
   vi.resetModules();
   await import("./launch"); await vi.dynamicImportSettled();
-  expect(document.documentElement.dataset.theme).toBe("cybertek");
+  expect(document.documentElement.dataset.theme).toBe(hasObserver ? "observer" : "cybertek");
 });
 it("keeps Classic for an existing installation that never chose a theme", async () => {
   localStorage.setItem("volume", "1");
