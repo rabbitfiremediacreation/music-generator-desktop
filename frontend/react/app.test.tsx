@@ -6,6 +6,7 @@ import { DesktopApp, createAppRouter } from "./app";
 import { createAppQueryClient, settingsQuery } from "./data";
 import { catalogWithFlash, turbo } from "./models/model-fixtures";
 import { flashSong } from "../flash/test-support";
+import { FakeOfflineAudioContext } from "../mastering/fake-audio";
 import { measuredBackend, setupFixture, standard } from "./setup/fixtures";
 import { setLang, t } from "../i18n.js";
 import source from "../../models/catalog.json";
@@ -25,6 +26,7 @@ beforeEach(()=>{
   phoneAccess={enabled:false,port:8767,token:"",addresses:["http://studio.local:8767"],web_addresses:["https://studio.local:8768/mobile/"]};
   mocks.listen.mockResolvedValue(()=>{});mocks.close.mockResolvedValue(()=>{});
   mocks.invoke.mockImplementation(async(name,args)=>{
+    if(name==="read_song_audio")return new ArrayBuffer(8);
     if(name==="bootstrap")return {...setupFixture,needs_setup:firstRun};
     if(name==="get_settings")return {...setupFixture.settings,recommended_profiles:[standard]};
     if(name==="generation_policy")return {backend:"cpu",cpu_iteration_behavior:"ask",recommended_steps:30,defaults:{duration:90,bpm:0,inference_steps:30,lm_temperature:1.2,variants:2}};
@@ -515,6 +517,7 @@ it("previews the last five seconds before a manual cut in the library player", a
   const waveform = { loadBlob: vi.fn(), play: vi.fn().mockResolvedValue(undefined), pause: vi.fn(), destroy: vi.fn(),
     on: () => () => {}, setVolume: vi.fn(), playPause: vi.fn(), getCurrentTime: () => 0, getDuration: () => 60.12, setOptions: vi.fn() };
   vi.stubGlobal("WaveSurfer", { create: () => waveform });
+  vi.stubGlobal("OfflineAudioContext", FakeOfflineAudioContext);
   fireEvent.change(remix.getByRole("combobox", { name: "Transition" }), { target: { value: "manual" } });
   const cut = remix.getByRole("slider", { name: "Cut point (s)" });
   fireEvent.change(cut, { target: { value: "56.75" } });
@@ -637,7 +640,7 @@ it("asks again before staging a replacement WAV for an external remix", async ()
 
   const zone = remix.getByRole("group", { name: t("remix_source_label") });
   const replacement = new File(["music"], "replacement.wav");
-  const read = vi.spyOn(replacement, "arrayBuffer");
+  const read = vi.spyOn(replacement, "slice");
   await act(async () => fireEvent.drop(zone, { dataTransfer: { files: [replacement] } }));
   expect(mocks.confirm).toHaveBeenCalledWith(expect.stringContaining("replacement.wav"), expect.objectContaining({ okLabel: "Use as remix reference" }));
   expect(read).not.toHaveBeenCalled();

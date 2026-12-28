@@ -1,6 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
+import { readBlob } from "./blob-bytes";
 import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterPlan, Recordings } from "./mastering/live/types";
 import type { MasterTrack } from "./mastering/types";
@@ -19,7 +20,7 @@ const songUrls = (song: Song): Song => ({
 
 async function uploadAudio<T>(route: "analyze" | "remix", file: File, query: URLSearchParams): Promise<T> {
   const url = `${convertFileSrc(route, "audio-analysis")}?${query}`;
-  const body = await file.arrayBuffer();
+  const body = await readBlob(file);
   const response = await fetch(url, { method: "POST", body }).catch(() => { throw new Error("audio_read"); });
   const result = await response.json();
   if (!response.ok) throw new Error(typeof result === "string" ? result : "audio_read");
