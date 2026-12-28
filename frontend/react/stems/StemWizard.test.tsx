@@ -53,7 +53,7 @@ it("opens model settings when no installed model is ready", async () => {
   expect(screen.queryByRole("button", { name: t("stem_install") })).toBeNull();
 });
 
-it("queues independent imported sources with the confirmed revision and actual requested roles", async () => {
+it.each(["mps", "cuda"])("queues the confirmed revision and roles after switching engines on %s", async accelerator => {
   setLang("en");
   const pin = { model: "htdemucs", repository: "adefossez/HTDemucs", revision: "1".repeat(40) };
   const artifact = { file: "model.safetensors", sha256: "f".repeat(64), bytes: 1024 };
@@ -68,7 +68,7 @@ it("queues independent imported sources with the confirmed revision and actual r
   }));
   invoke.mockImplementation(async (command: string, args) => {
     switch (command) {
-      case "stem_models": return { engine_ready: true, platform_supported: true, native_available: true, preferred_engine: "audio_cpp",
+      case "stem_models": return { accelerator, engine_ready: true, platform_supported: true, native_available: true, preferred_engine: accelerator === "cuda" ? "pytorch" : "audio_cpp",
         models: [profile, { ...profile, id: "htdemucs-6s", name: "HTDemucs 6s", roles: [...profile.roles, "guitar", "piano"], active: { ...pin, model: "htdemucs-6s" } }] };
       case "stem_pick_sources": return sources.map(source => ({ name: source.name, source, error: null }));
       case "stem_source_audio": return "source.wav";
@@ -91,6 +91,14 @@ it("queues independent imported sources with the confirmed revision and actual r
   expect(screen.getByText(t("stem_goal"), { selector: "li" }).getAttribute("aria-current")).toBe("step");
   const model = screen.getByRole("combobox", { name: t("stem_model") });
   const engine = screen.getByRole<HTMLSelectElement>("combobox", { name: t("stem_separation_engine") });
+  if (accelerator === "cuda") {
+    expect(engine.value).toBe("pytorch");
+    expect(screen.getByRole("option", { name: "audio.cpp (CPU)" })).toBeTruthy();
+    fireEvent.change(engine, { target: { value: "audio_cpp" } });
+    expect(screen.getByText(t("stem_native_cpu_hint"))).toBeTruthy();
+  } else {
+    expect(screen.getByRole("option", { name: "audio.cpp (Metal)" })).toBeTruthy();
+  }
   expect(engine.value).toBe("audio_cpp");
   expect(screen.queryByText(t("stem_advanced"))).toBeNull();
   fireEvent.change(engine, { target: { value: "pytorch" } });
@@ -182,13 +190,13 @@ it("selects Mega 53 aggregate or detail tracks and queues the edited selection",
   }));
 });
 
-it("offers only standard Metal separation without PyTorch, even with a stale preference", async () => {
+it.each(["cpu", "mps"])("offers only standard separation on %s without PyTorch, even with a stale preference", async accelerator => {
   setLang("en");
   invoke.mockReset();
   const pin = { model: "htdemucs", repository: "adefossez/HTDemucs", revision: "1".repeat(40) };
   invoke.mockImplementation(async (name: string) => {
     if (name === "stem_models") return {
-      engine_ready: true, platform_supported: true, native_available: true, pytorch_available: false, preferred_engine: "pytorch",
+      accelerator, cuda_available: accelerator === "cpu", engine_ready: true, platform_supported: true, native_available: true, pytorch_available: false, preferred_engine: "pytorch",
       models: [{ id: pin.model, name: "HTDemucs", engine: "demucs", status: "ready", active: pin, roles: ["drums", "bass", "other", "vocals"] }],
     };
     if (name === "stem_pick_sources") return [{ name: "Test.wav", source: {
@@ -199,8 +207,9 @@ it("offers only standard Metal separation without PyTorch, even with a stale pre
     if (name === "stem_start") return "preview";
     if (name === "stem_job") return { id: "preview", status: "done", phase: "done" };
   });
+  const onOpenEngines = vi.fn();
   render(<QueryClientProvider client={new QueryClient()}>
-    <StemWizard onQueued={vi.fn()} onPreview={vi.fn()} onOpenEngines={vi.fn()} onOpenModels={vi.fn()} />
+    <StemWizard onQueued={vi.fn()} onPreview={vi.fn()} onOpenEngines={onOpenEngines} onOpenModels={vi.fn()} />
   </QueryClientProvider>);
   fireEvent.click(await screen.findByRole("button", { name: t("stem_import") }));
   await screen.findByText("Test.wav");
@@ -208,6 +217,14 @@ it("offers only standard Metal separation without PyTorch, even with a stale pre
   expect(screen.queryByRole("option", { name: "PyTorch" })).toBeNull();
   expect(screen.queryByText(t("stem_advanced"))).toBeNull();
   expect(screen.getByText(t("stem_native_standard_only"))).toBeTruthy();
+  if (accelerator === "cpu") {
+    expect(screen.getByText(t("stem_native_cpu_hint"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /PyTorch.*NVIDIA CUDA/ }));
+    expect(onOpenEngines).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/Metal/)).toBeNull();
+  } else {
+    expect(screen.queryByText(t("stem_native_cpu_hint"))).toBeNull();
+  }
   const preview = screen.getByText(t("stem_preview"), { selector: "summary" }).closest("details")!;
   preview.open = true;
   fireEvent.click(within(preview).getByRole("button", { name: t("stem_preview") }));
