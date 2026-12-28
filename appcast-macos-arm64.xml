@@ -5,22 +5,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.6.0</title>
-      <sparkle:version>1007</sparkle:version>
+      <sparkle:version>1031</sparkle:version>
       <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since develop-996</h2>
+      <description><![CDATA[<h2>Changes since develop-1007</h2>
 <ul>
-<li>Mastering: Exciter für neue Höhen im ganzen Song (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/673">#673</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/526">#526 Mastering: Exciter und Sättigung</a></li>
-<li>Gelöschte Songs landen im Papierkorb und lassen sich wiederherstellen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/679">#679</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/207">#207 Gelöschte Songs in einen Papierkorb verschieben statt sie sofort zu entfernen</a></li>
-<li>Audioquellen und Mixerspuren ohne Python und Trenn-Engine importieren (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/678">#678</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/507">#507 Audioquellen und zusätzliche Mixerspuren ohne Python oder Trenn-Engine importieren</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/509">#509 HTDemucs und HTDemucs 6s auf Apple Silicon vollständig ohne PyTorch-Paket nutzen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/510">#510 HTDemucs und HTDemucs 6s unter Windows und Linux mit Vulkan und CPU erproben</a></li>
-<li>Intel-Mac-Sonderfälle aus App und Frontend entfernen (#501) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/677">#677</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/501">#501 Intel-Mac-Laufzeitlogik aus App, Frontend und Build-Helfern entfernen</a></li>
-<li>Classic-Farben in themes.css zentral festlegen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/676">#676</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/211">#211 Classic-Theme über zentrale Tokens definieren statt über verstreute Fallback-Farben</a></li>
+<li>Observer – gewählte Stilrichtung nach dem Fokuswechsel sichtbar halten (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/687">#687</a>)</li>
+<li>Problembericht – Fehlalarm bei Build-IDs mit „ada“ im Archivtest vermeiden (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/688">#688</a>)</li>
+<li>The Observer als Desktop-Theme für 0.6.0 (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/682">#682</a>)</li>
+<li>Messwerte im Mastering am ganzen Inhalt der Datei erkennen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/686">#686</a>)</li>
+<li>Abgebrochener Audioimport lässt keinen Zwischenordner zurück (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/685">#685</a>)</li>
+<li>HTDemucs und HTDemucs 6s auf Apple Silicon ohne PyTorch nutzen (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/681">#681</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/509">#509 HTDemucs und HTDemucs 6s auf Apple Silicon vollständig ohne PyTorch-Paket nutzen</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/507">#507 Audioquellen und zusätzliche Mixerspuren ohne Python oder Trenn-Engine importieren</a>, <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/510">#510 HTDemucs und HTDemucs 6s unter Windows und Linux mit Vulkan und CPU erproben</a></li>
+<li>Stem-Mixer: ein eigener VST3-Effekt je Spur (Labs) (<a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/pull/647">#647</a>) · <a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/376">#376 VST3-Effekte im internen Mixer und Masterbus hosten</a></li>
 </ul>
-<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/ea6c20f1346ffed31cf287d39a1e1ac4540c8887...46909ccc9adeabbcb40665798b39ccaf54083b6e">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-1007/Music-Generator-0.6.0-macos-arm64.zip" sparkle:edSignature="eWgB/icj/zLoljMoMZxxnbGLd3trP8RIEf92x/3PMANSxrmOhzhw4c1s5xOYY8ZAjiv539F/eraiAUyMHBZvBg==" length="58047246" type="application/octet-stream"></enclosure>
+<p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/46909ccc9adeabbcb40665798b39ccaf54083b6e...16af47a28b345b4a03c3c362fae32c6c1474ea7c">Full change history</a></p>]]></description>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/develop-1031/Music-Generator-0.6.0-macos-arm64.zip" sparkle:edSignature="ta3Sxf//4jRRm/1c+6vTqCoa7Rx/G0f6njRhRmKWEioes6i8ldWxP0HKnGvlKehu6q/2y3ocmNWg6RY9/u+OBw==" length="61037790" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 7vHQboC6Qv3fKzqHH80A+lOeCbyyM18BdhqYzkf8/SCl3zX6Cd1uIyOHkDiZ3EwOkX4yruU2VVTFl2JQCSqjDw==
-length: 3360
+edSignature: qNkuPmrNk97Mp/PfcZvWT0KfKJNz2EtrRUiPSObgFM+NzJqXX7NgTSafzt9e18YJOesO6zAgfo41og/v4wjjCQ==
+length: 3189
 -->
