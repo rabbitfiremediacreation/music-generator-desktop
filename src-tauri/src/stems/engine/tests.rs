@@ -217,3 +217,32 @@ async fn separation_requires_a_model_with_the_runtime_and_stops_after_its_remova
     );
     assert_eq!(jobs::list(&app, None, None, None, 0).unwrap().len(), 1);
 }
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn cpu_separation_cancels_the_child_without_switching_to_pytorch() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = crate::stems::tests::native_fixture(dir.path());
+    let cancel = CancellationToken::new();
+    let script = r#"
+        test "${GGML_VK_VISIBLE_DEVICES-unset}" = "" || exit 1
+        test "$MUSIC_GENERATOR_STEM_CPU_THREADS" -gt 0 || exit 1
+        echo '{"phase":"separating"}'
+        read -r lifeline
+    "#;
+    let result = execute_native(
+        &app,
+        Path::new("/bin/sh"),
+        &["-c".into(), script.into()],
+        &cancel,
+        Duration::from_secs(5),
+        |event| {
+            assert_eq!(event["phase"], "separating");
+            cancel.cancel();
+        },
+        NativeTask::Separation,
+    )
+    .await;
+    assert!(matches!(result, Err(Error::Cancelled)));
+    assert!(!log(dir.path()).contains("PyTorch"));
+}

@@ -5,15 +5,18 @@ import { goals, maxSingleWindow, outputSelection, type InferenceOptions, type Ou
 
 type Translate = (key: string) => string;
 
-export const stemEngineNames: Record<StemEngine, string> = { pytorch: "PyTorch", audio_cpp: "audio.cpp (Metal)" };
+export function stemEngineName(engine: StemEngine, accelerator: StemBackend) {
+  if (engine === "pytorch") return "PyTorch";
+  return accelerator === "mps" ? "audio.cpp (Metal)" : "audio.cpp (CPU)";
+}
 
-export function StemEngineField({ label, engine, change }: {
-  label: string; engine: StemEngine; change: (value: StemEngine) => void;
+export function StemEngineField({ label, engine, accelerator, change }: {
+  label: string; engine: StemEngine; accelerator: StemBackend; change: (value: StemEngine) => void;
 }) {
   return <label className="field"><span className="lbl">{label}</span>
     <select value={engine} onChange={event => change(event.target.value as StemEngine)}>
-      <option value="pytorch">{stemEngineNames.pytorch}</option>
-      <option value="audio_cpp">{stemEngineNames.audio_cpp}</option>
+      <option value="pytorch">PyTorch</option>
+      <option value="audio_cpp">{stemEngineName("audio_cpp", accelerator)}</option>
     </select>
   </label>;
 }

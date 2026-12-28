@@ -327,7 +327,7 @@ fn check(
     media.create(&parent)?;
     let engine = select_engine(
         request,
-        state.db.settings()?.stem_engine,
+        native::preference(state.db.settings()?.stem_engine),
         profile.native_available(state),
         engine::installed(state),
         origin,
@@ -529,7 +529,7 @@ async fn render(
         false
     };
     let backend = if native_used {
-        "metal"
+        native::BACKEND
     } else {
         let config = folder.join("request.json");
         std::fs::write(
@@ -573,6 +573,9 @@ async fn render(
     std::fs::remove_file(local_weight)?;
     if let Some(path) = local_config {
         std::fs::remove_file(path)?;
+    }
+    if try_native || request.inference.engine == Some(StemEngine::AudioCpp) {
+        engine::note_native_result(state, native_used, backend);
     }
     Ok(Project {
         rate: model::RATE,
