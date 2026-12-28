@@ -52,6 +52,8 @@ Use the **Models** selection right in the studio. **Standard** is faster. **XL**
 
 Expert Mode unlocks all variants: Turbo models, other language model sizes and smaller or more precise versions (quantizations). Turn it on under **Settings → General → App settings** and click **Apply Expert Mode**.
 
+Some other models need Expert Mode too, for example **MuLaCover** and MusicGen. From version 0.5.2, the list of installed models says so. Before that, only the **Use selection** button was missing.
+
 Turbo models need different iteration counts. Click **Apply recommended steps** in the model window.
 
 ## Download gated models
@@ -68,4 +70,4 @@ If a file is damaged or missing, the app tells you its name. Nothing is deleted.
 
 **Music generation** shows how much space each model uses and lets you delete it. You can only delete the active model after switching to another one. Your songs are kept.
 
-Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.1/README.md#engines-und-voraussetzungen-in-051) (in German).
+Detailed technical information is in the [model overview on GitHub](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.2/README.md#engines-und-voraussetzungen-in-052) (in German).

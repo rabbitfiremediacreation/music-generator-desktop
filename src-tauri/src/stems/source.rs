@@ -1,4 +1,7 @@
-use super::{engine, managed_dir};
+mod decode;
+mod inspect;
+
+use super::managed_dir;
 use crate::{
     audio_import::AUDIO_EXTENSIONS,
     error::{message, Error, Result},
@@ -9,11 +12,7 @@ use crate::{
 };
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use std::{
-    path::{Path, PathBuf},
-    sync::Mutex,
-    time::Duration,
-};
+use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -103,9 +102,23 @@ pub async fn snapshot(
     song_id: Option<&str>,
     cancel: &CancellationToken,
 ) -> Result<Source> {
-    if !engine::installed(state) {
-        return Err(message("stem_engine_missing"));
-    }
+    prepare(state, input, name, song_id, None, cancel).await
+}
+
+pub(super) struct Alignment {
+    pub output: PathBuf,
+    pub frames: u64,
+}
+
+/// Validate and optionally align the staged copy before publishing the original.
+pub(super) async fn prepare(
+    state: &AppState,
+    input: &Path,
+    name: &str,
+    song_id: Option<&str>,
+    alignment: Option<Alignment>,
+    cancel: &CancellationToken,
+) -> Result<Source> {
     let extension = input
         .extension()
         .and_then(|ext| ext.to_str())
@@ -133,7 +146,12 @@ pub async fn snapshot(
     let path = staging.path().join(format!("source.{extension}"));
     tokio::select! {
         _ = cancel.cancelled() => return Err(Error::Cancelled),
-        copied = tokio::fs::copy(input, &path) => { copied?; }
+        copied = tokio::fs::copy(input, &path) => {
+            let bytes = copied?;
+            if song_id.is_none() && bytes > crate::audio_import::MAX_AUDIO_BYTES as u64 {
+                return Err(message("audio_size"));
+            }
+        }
     }
     let hash = hash_file_with_progress(&path, cancel, |_, _| {}).await?;
     if let Some(song_id) = song_id {
@@ -148,16 +166,8 @@ pub async fn snapshot(
             }
         }
     }
-    let decoded_path = staging.path().join("decoded.wav");
-    let (audio, decoded) = match inspect(state, &path, cancel).await {
-        Ok(info) => (info, false),
-        Err(Error::Cancelled) => return Err(Error::Cancelled),
-        Err(_) if extension == "m4a" => {
-            crate::audio_export::decode_float(&state.db.root, &path, &decoded_path, cancel).await?;
-            (inspect(state, &decoded_path, cancel).await?, true)
-        }
-        Err(error) => return Err(error),
-    };
+    let (audio, decoded) =
+        inspect::staged(&state.db.root, path, &extension, alignment, cancel).await?;
     let source = Source {
         id: source_id,
         song_id: song_id.map(str::to_owned),
@@ -181,28 +191,6 @@ pub async fn snapshot(
     }
     result?;
     Ok(source)
-}
-
-async fn inspect(state: &AppState, path: &Path, cancel: &CancellationToken) -> Result<AudioInfo> {
-    let info = Mutex::new(None);
-    engine::execute(
-        state,
-        "inspect",
-        &[path.as_os_str().to_owned()],
-        cancel,
-        Duration::from_secs(60),
-        |value| *info.lock().unwrap() = serde_json::from_value::<AudioInfo>(value).ok(),
-        "stem_source_decode",
-    )
-    .await?;
-    info.into_inner()
-        .unwrap()
-        .filter(|info| {
-            info.frames > 0
-                && (8000..=192000).contains(&info.rate)
-                && matches!(info.channels, 1 | 2)
-        })
-        .ok_or_else(|| message("stem_source_decode"))
 }
 
 pub async fn upload(state: &AppState, name: &str, data: Vec<u8>) -> Result<Source> {
@@ -252,7 +240,7 @@ pub async fn relink(state: &AppState, id: &str, replacement: &Path) -> Result<()
         return Err(message("stem_source_hash_mismatch"));
     }
     if saved.decoded {
-        crate::audio_export::decode_float(
+        decode::m4a(
             &state.db.root,
             &new,
             &staging.path().join("decoded.wav"),

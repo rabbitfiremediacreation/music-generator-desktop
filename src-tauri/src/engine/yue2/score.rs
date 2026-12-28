@@ -115,6 +115,30 @@ fn fraction(field: &str) -> Option<(u32, u32)> {
     Some((num.trim().parse().ok()?, den.trim().parse().ok()?))
 }
 
+/// Ticks of a full bar, where a unit note of the score lasts `UNIT` ticks.
+fn bar_ticks((beats, beat): (u32, u32), (numerator, denominator): (u32, u32)) -> Option<u32> {
+    let ticks = beats.checked_mul(denominator)?.checked_mul(UNIT)?;
+    let scale = beat.checked_mul(numerator)?;
+    (scale != 0 && ticks >= scale && ticks % scale == 0).then(|| ticks / scale)
+}
+
+/// Read the music line of a voice and the meter and key changes that YuE2 writes above it.
+fn voice_line<'a>(
+    lines: &mut impl Iterator<Item = &'a str>,
+    meter: &mut (u32, u32),
+) -> Option<(String, &'a str)> {
+    let mut changes = String::new();
+    loop {
+        let line = lines.next()?;
+        if let Some(value) = line.strip_prefix("M:") {
+            *meter = fraction(value)?;
+        } else if !line.starts_with("K:") {
+            return Some((changes, line));
+        }
+        writeln!(changes, "{line}").ok()?;
+    }
+}
+
 fn append_length(out: &mut String, ticks: u32) {
     let divisor = 1 << ticks.trailing_zeros().min(UNIT.trailing_zeros());
     if ticks == UNIT {
@@ -232,7 +256,6 @@ fn render_pair(
 pub(super) fn instrumental_score(score: &str) -> Option<String> {
     let mut lines = score.trim().lines().map(str::trim);
     let mut output = String::new();
-    let mut bar_length = None;
     let mut meter = None;
     let mut unit = None;
     let mut has_notes = false;
@@ -245,18 +268,12 @@ pub(super) fn instrumental_score(score: &str) -> Option<String> {
         }
         writeln!(output, "{line}").ok()?;
         if line.starts_with("K:") {
-            let (beats, beat) = meter?;
-            let (numerator, denominator) = unit?;
-            let ticks = beats.checked_mul(denominator)?.checked_mul(UNIT)?;
-            let scale = beat.checked_mul(numerator)?;
-            if scale != 0 && ticks >= scale && ticks % scale == 0 {
-                bar_length = Some(ticks / scale);
-            }
             break;
         }
     }
 
-    let bar_length = bar_length?;
+    let mut meter = meter?;
+    let unit = unit?;
     let mut groups = Vec::new();
     let mut comments = String::new();
     while let Some(line) = lines.next() {
@@ -264,32 +281,50 @@ pub(super) fn instrumental_score(score: &str) -> Option<String> {
             writeln!(comments, "{line}").ok()?;
             continue;
         }
+        let (changes, first) = voice_line(&mut lines, &mut meter)?;
+        let bar_length = bar_ticks(meter, unit)?;
         let (vocal, ins) = match line {
             "V: Vocal" => {
-                let vocal = parse_bars(lines.next()?, bar_length, true)?;
+                let vocal = parse_bars(first, bar_length, true)?;
                 if lines.next()? != "V: Ins" {
                     return None;
                 }
-                (vocal, parse_bars(lines.next()?, bar_length, false)?)
+                let (ins_changes, second) = voice_line(&mut lines, &mut meter)?;
+                if ins_changes != changes {
+                    return None;
+                }
+                (vocal, parse_bars(second, bar_length, false)?)
             }
             "V: Ins" => {
-                let ins = parse_bars(lines.next()?, bar_length, false)?;
+                let ins = parse_bars(first, bar_length, false)?;
                 (silent_bars(&ins), ins)
             }
             _ => return None,
         };
-        groups.push((std::mem::take(&mut comments), vocal, ins));
+        groups.push((std::mem::take(&mut comments), changes, vocal, ins));
     }
-    for (index, (comments, vocal, ins)) in groups.iter().enumerate() {
-        let next_group = groups
-            .get(index + 1)
-            .and_then(|(_, vocal, ins)| merge_bar(vocal.first()?, ins.first()?).first().copied());
+    for (index, (comments, changes, vocal, ins)) in groups.iter().enumerate() {
+        let next_group = groups.get(index + 1).and_then(|(_, _, vocal, ins)| {
+            merge_bar(vocal.first()?, ins.first()?).first().copied()
+        });
         let (chords, melody, pitched) = render_pair(vocal, ins, next_group)?;
         has_notes |= pitched;
         output.push_str(comments);
-        writeln!(output, "V: Vocal\n{chords}\nV: Ins\n{melody}").ok()?;
+        writeln!(
+            output,
+            "V: Vocal\n{changes}{chords}\nV: Ins\n{changes}{melody}"
+        )
+        .ok()?;
     }
     has_notes.then_some(output)
+}
+
+/// Convert a score of the planner, which stops at its token limit even in the middle of a group.
+pub(super) fn planned_instrumental_score(score: &str) -> Option<String> {
+    instrumental_score(score).or_else(|| {
+        let unfinished = score.rfind("V: Vocal\n")?;
+        instrumental_score(&score[..unfinished])
+    })
 }
 
 #[cfg(test)]
@@ -318,6 +353,35 @@ mod tests {
         assert!(instrumental_score(&paired).unwrap().ends_with(expected));
         let alone = paired.replace("V: Vocal\nZ|\n", "");
         assert!(instrumental_score(&alone).unwrap().ends_with(expected));
+    }
+
+    #[test]
+    fn follows_meter_and_key_changes_between_groups() {
+        let score = "X:1\nM:4/4\nL:1/16\nK:C\nV: Vocal\n\"C\"C16|\nV: Ins\nZ|\n% bridge\nV: Vocal\nM:3/4\nK:Eb\n\"Eb\"E12|Z|\nV: Ins\nM:3/4\nK:Eb\nZ2|\nV: Vocal\nZ|\nV: Ins\nG12|";
+        let converted = instrumental_score(score).unwrap();
+        assert!(converted.ends_with(
+            "% bridge\nV: Vocal\nM:3/4\nK:Eb\n\"Eb\"z12|z12|\nV: Ins\nM:3/4\nK:Eb\nE12|z12|\nV: Vocal\nz12|\nV: Ins\nG12|\n"
+        ));
+        assert_eq!(instrumental_score(&converted), Some(converted));
+    }
+
+    #[test]
+    fn rejects_voices_that_disagree_about_a_change() {
+        let score = "X:1\nM:4/4\nL:1/16\nK:C\nV: Vocal\nK:D\nC16|\nV: Ins\nZ|";
+        assert!(instrumental_score(score).is_none());
+    }
+
+    #[test]
+    fn drops_the_group_that_the_planner_left_unfinished() {
+        let complete = "X:1\nM:4/4\nL:1/16\nK:C\nV: Vocal\nC16|\nV: Ins\nZ|\n";
+        let expected = instrumental_score(complete);
+        assert!(expected.is_some());
+        for rest in ["V: Vocal\nZ2|\nV: Ins\nE16|49", "V: Vocal\nC16|\nV: I"] {
+            let cut = format!("{complete}% outro\n{rest}");
+            assert!(instrumental_score(&cut).is_none());
+            assert_eq!(planned_instrumental_score(&cut), expected);
+        }
+        assert!(planned_instrumental_score("X:1\nM:4/4\nL:1/16\nK:C\nV: Vocal\nC1").is_none());
     }
 
     #[test]

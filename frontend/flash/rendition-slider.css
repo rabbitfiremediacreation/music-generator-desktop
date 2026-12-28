@@ -6,7 +6,7 @@
 .rendition-slider::before, .rendition-slider::after { content: ""; position: absolute; inset: 4px 1px; border-radius: 999px; }
 .rendition-slider::before { background: color-mix(in srgb, var(--muted) 24%, var(--panel)); box-shadow: inset 0 0 0 1px var(--border); }
 .rendition-slider::after {
-  background: var(--theme-control-fill, var(--gold));
+  background: var(--theme-control-fill);
   clip-path: inset(0 calc((100% - var(--thumb)) * (1 - var(--position)) + var(--thumb) / 2) 0 0);
 }
 .rendition-slider[data-ultra]::after {

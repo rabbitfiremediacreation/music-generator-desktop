@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLang } from "../i18n.js";
 import { Player, usePlayer } from "../react/player";
 import type { Song } from "../types";
-import { FakeAudioContext } from "../mastering/fake-audio";
+import { FakeAudioContext, FakeOfflineAudioContext } from "../mastering/fake-audio";
 import { defaultMasterOptions } from "../mastering/types";
 import { FlashSections } from "./FlashSections";
 import { FlashSongDetails } from "./FlashSongDetails";
@@ -46,6 +46,7 @@ beforeEach(() => {
   setLang("de"); time = 0; handlers.clear(); vi.clearAllMocks();
   Object.assign(window, { WaveSurfer: { create: () => engine } });
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("OfflineAudioContext", FakeOfflineAudioContext);
   mocks.invoke.mockImplementation(async (name: string) => name === "flash_sections" ? sections
     : name === "flash_continuation" ? { retake: true, extend: false } : name === "read_song_audio" ? new ArrayBuffer(4) : undefined);
 });

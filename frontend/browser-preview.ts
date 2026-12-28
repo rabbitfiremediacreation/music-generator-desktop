@@ -25,7 +25,7 @@ export function installBrowserPreview() {
   const design = params.has("design");
   const flashReady = design && !params.has("flash-setup");
   const platform = design && params.get("platform") === "windows" ? "windows" : setupFixture.hardware.platform;
-  const hardware = { ...setupFixture.hardware, platform, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
+  const hardware = { ...setupFixture.hardware, platform, ram_bytes: 128 * 1024 ** 3, gpu: "Metal" };
   const profiles = catalog.profiles.map(profile => ({ ...profile, ...(profile.capabilities.flash_options && !flashReady
     ? { available: false, engine_installed: !profile.capabilities.flash_service, unavailable_reason: "flash_consent_required" }
     : { available: true, engine_installed: true }) }));

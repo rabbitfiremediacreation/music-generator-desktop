@@ -10,6 +10,7 @@ import { Player, PlayerProvider } from "./player";
 import { GenerationAdmissionProvider } from "./generation/admission";
 import { setLang, t } from "../i18n.js";
 import { flashSong } from "../flash/test-support";
+import { FakeOfflineAudioContext } from "../mastering/fake-audio";
 import type { JobProgress, ModelSelection, Queue, Song } from "../types";
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc:(path:string, scheme = "asset")=>`${scheme}:${path}` }));
@@ -21,6 +22,7 @@ beforeEach(() => {
   waveform.loadBlob.mockResolvedValue(undefined);waveform.play.mockResolvedValue(undefined);waveform.on.mockReturnValue(()=>{});
   Object.assign(window,{WaveSurfer:{create:()=>waveform}});
   vi.stubGlobal("ResizeObserver",class {observe(){}disconnect(){}});
+  vi.stubGlobal("OfflineAudioContext",FakeOfflineAudioContext);
   songs = [{id:"one",title:"A song",caption:"night",letter:"A",group_id:"g",status:"done",favorite:false,params:{inference_steps:200},result_meta:{duration: 8,duration_source:"wav",inference_steps_limit:200,effective_inference_steps:200},created_at:"2026-01-01",lyrics:"[Instrumental]",finished_at:null,message:null,seed:1,file:null,audio_missing:false,folder_id:null,path:null}];
   mocks.invoke.mockReset().mockImplementation(async (name,args) => {
     if(name === "read_song_audio") return new Uint8Array([82,73,70,70]).buffer;

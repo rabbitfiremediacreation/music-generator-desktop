@@ -27,38 +27,32 @@ pub(super) fn facts(input: &mut (impl Read + Seek)) -> Result<WavFacts> {
 
 /// Locate a single data chunk of any supported encoding and tell whether it holds float samples.
 pub(crate) fn audio_data(input: &mut (impl Read + Seek)) -> Result<(WavFacts, bool, u64)> {
-    match float_data(input) {
-        Ok((facts, start)) => Ok((facts, true, start)),
-        Err(_) => {
-            let mut chunks = Vec::new();
-            let facts = parse(input, Some(1), |start, _| chunks.push(start))?;
-            match chunks.as_slice() {
-                [start] => Ok((facts, false, *start)),
-                _ => Err(invalid()),
-            }
-        }
-    }
+    single_chunk(input, 3, &[32, 64])
+        .map(|(facts, start)| (facts, true, start))
+        .or_else(|_| {
+            single_chunk(input, 1, &[8, 16, 24, 32]).map(|(facts, start)| (facts, false, start))
+        })
 }
 
 /// Locate a single IEEE float32 data chunk for the separator and streaming mixer.
 pub(crate) fn float_data(input: &mut (impl Read + Seek)) -> Result<(WavFacts, u64)> {
-    single_chunk(input, 3, 32)
+    single_chunk(input, 3, &[32])
 }
 
 /// Locate a single PCM16 data chunk for aligning generated mixer audio.
 pub(crate) fn pcm16_data(input: &mut (impl Read + Seek)) -> Result<(WavFacts, u64)> {
-    single_chunk(input, 1, 16)
+    single_chunk(input, 1, &[16])
 }
 
 fn single_chunk(
     input: &mut (impl Read + Seek),
     encoding: u16,
-    bits: u32,
+    bits: &[u32],
 ) -> Result<(WavFacts, u64)> {
     let mut chunks = Vec::new();
     let facts = parse(input, Some(encoding), |start, _| chunks.push(start))?;
     match chunks.as_slice() {
-        [start] if facts.bits_per_sample == bits => Ok((facts, *start)),
+        [start] if bits.contains(&facts.bits_per_sample) => Ok((facts, *start)),
         _ => Err(invalid()),
     }
 }
@@ -115,12 +109,15 @@ fn parse(
             let byte_rate = u32::from_le_bytes(fmt[8..12].try_into().unwrap());
             let align = u32::from(u16::from_le_bytes(fmt[12..14].try_into().unwrap()));
             let bits = u32::from(u16::from_le_bytes(fmt[14..16].try_into().unwrap()));
-            if encoding.is_some_and(|expected| tag != expected)
-                || !matches!(tag, 1 | 3)
-                || (tag == 3 && bits != 32)
+            let supported = match tag {
+                1 => matches!(bits, 8 | 16 | 24 | 32),
+                3 => bits == 32 || (bits == 64 && encoding == Some(3)),
+                _ => false,
+            };
+            if !supported
+                || encoding.is_some_and(|expected| tag != expected)
                 || channels == 0
                 || rate == 0
-                || ![8, 16, 24, 32].contains(&bits)
                 || channels.checked_mul(bits / 8) != Some(align)
                 || rate.checked_mul(align) != Some(byte_rate)
             {

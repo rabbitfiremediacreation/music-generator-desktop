@@ -6,8 +6,8 @@
 }
 .stem-studio:not(.stem-studio-inline) {
   background: var(--theme-surface-sheen) var(--panel);
-  border-color: var(--theme-card-border, var(--border));
-  box-shadow: var(--theme-card-shadow, 0 12px 38px #0005);
+  border-color: var(--theme-card-border);
+  box-shadow: var(--theme-card-shadow);
 }
 .stem-studio-inline {
   width: min(100%, 1080px);
@@ -50,7 +50,7 @@
   color: var(--muted);
 }
 .stem-dismiss:hover {
-  background: var(--theme-surface-hover, var(--bg));
+  background: var(--theme-surface-hover);
   color: var(--accent);
 }
 
@@ -63,15 +63,15 @@
   margin: 1rem 0;
   border: 1px solid var(--border);
   border-radius: 9px;
-  background: var(--theme-surface-low, var(--bg));
+  background: var(--theme-surface-low);
 }
 .stem-nav button {
   border-color: transparent;
   color: var(--muted);
 }
 .stem-studio .stem-nav button[aria-pressed="true"] {
-  border-color: var(--theme-card-border, var(--border));
-  background: var(--theme-accent-wash, var(--panel));
+  border-color: var(--theme-card-border);
+  background: var(--theme-accent-wash);
   color: var(--accent);
   font-weight: 650;
 }
@@ -158,7 +158,7 @@
 
 .stem-steps [aria-current="step"] {
   border-color: var(--accent);
-  background: var(--theme-accent-wash, var(--bg));
+  background: var(--theme-accent-wash);
   color: var(--text);
   font-weight: 650;
 }
@@ -174,7 +174,7 @@
   padding: .45rem .65rem;
   border: 1px solid var(--border);
   border-radius: .5rem;
-  background-color: var(--theme-surface-low, var(--bg));
+  background-color: var(--theme-surface-low);
   color: var(--text);
 }
 .stem-wizard :is(select, input, summary):focus-visible {
@@ -195,17 +195,17 @@
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: .5rem;
-  background: var(--theme-surface-low, var(--bg));
+  background: var(--theme-surface-low);
   overflow-wrap: anywhere;
 }
 .stem-output .stem-check:has(input:checked) {
-  border-color: var(--theme-card-border, var(--border));
-  background: var(--theme-accent-wash, var(--panel));
+  border-color: var(--theme-card-border);
+  background: var(--theme-accent-wash);
 }
 .stem-output .stem-check:hover { border-color: var(--accent); }
 .stem-studio .stem-block {
-  border-color: var(--theme-card-border, var(--border));
-  background: var(--theme-surface-low, var(--bg));
+  border-color: var(--theme-card-border);
+  background: var(--theme-surface-low);
 }
 .stem-wizard details.stem-block { margin: 0; padding: 0; }
 .stem-wizard details > summary { padding: .7rem .8rem; }
@@ -223,11 +223,11 @@
 }
 .stem-wizard-actions .aktion {
   background: var(--theme-control-fill);
-  color: var(--theme-on-accent, var(--bg));
+  color: var(--theme-on-accent);
   text-shadow: none;
 }
 .stem-wizard-actions .aktion:hover:not(:disabled) {
-  background: var(--theme-accent-hover, var(--accent));
+  background: var(--theme-accent-hover);
 }
 .stem-wizard-actions [role="status"] { order: -1; margin-inline-end: auto; }
 
@@ -241,7 +241,7 @@
   border-radius: .6rem;
   padding: .6rem;
 }
-.stem-wizard .stem-drop { flex-wrap: wrap; background: var(--theme-surface-low, var(--bg)); }
+.stem-wizard .stem-drop { flex-wrap: wrap; background: var(--theme-surface-low); }
 
 .stem-drop.on {
   border-color: var(--accent);

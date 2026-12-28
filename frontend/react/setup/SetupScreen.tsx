@@ -55,7 +55,7 @@ export function SetupScreen({ bootstrap, onComplete, onBack, onReady, onImport }
   const models = [...bootstrap.manifest.models.filter(model => model.kind === "required" || model.kind === request.lm || (model.kind === "xl" && request.xl)), bootstrap.title_model];
   const activeProgress = cudaBusy ? state.cuda.progress : progress;
   const activeStage = cudaBusy ? state.cuda.stage : stage;
-  const progressText = cudaBusy ? activeStage ? t(activeStage === "installing" ? "cuda_installing" : "cuda_checking") : activeProgress ? `${t("cuda_downloading")} ${downloadName(activeProgress, t)} · ${bytes(activeProgress.downloaded)} / ${bytes(activeProgress.total)}` : t(state.cuda.operation.variables ? "cuda_downloading" : "cuda_checking") : stage ? t(stage === "starting" ? "desktop_starting" : stage === "testing" ? "desktop_testing" : "desktop_cpu_fallback") : progress
+  const progressText = cudaBusy ? activeStage ? t(activeStage === "installing" ? "cuda_installing" : "cuda_checking") : activeProgress ? `${t("cuda_downloading")} ${downloadName(activeProgress, t)} · ${bytes(activeProgress.downloaded)} / ${bytes(activeProgress.total)}` : t(state.cuda.operation.variables ? "cuda_downloading" : "cuda_checking") : stage ? t(stage === "testing" ? "desktop_testing" : "desktop_cpu_fallback") : progress
     ? progress.phase === "installing" ? t("engine_installing") : `${t(`desktop_${progress.phase}`)} ${downloadName(progress, t)} · ${bytes(progress.downloaded)} / ${bytes(progress.total)}${progress.bytes_per_second ? ` · ${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(progress.bytes_per_second / 1024 ** 2)} MiB/s` : ""}` : t("desktop_checking");
   function startEasy() {
     setError(null);

@@ -13,7 +13,7 @@ const mocks=vi.hoisted(()=>({invoke:vi.fn(),listen:vi.fn(),openUrl:vi.fn()}));
 vi.mock("@tauri-apps/api/core",()=>({invoke:mocks.invoke,convertFileSrc:(path:string)=>path}));
 vi.mock("@tauri-apps/api/event",()=>({listen:mocks.listen}));
 vi.mock("@tauri-apps/plugin-opener",()=>({openUrl:mocks.openUrl}));
-const hardware={...setupFixture.hardware,platform:"windows",gpu:"NVIDIA RTX 4060",nvidia_card:true,cpu_only:false,cuda:{minimum_compute_capability:"7.5",architecture_supported:true}};
+const hardware={...setupFixture.hardware,platform:"windows",gpu:"NVIDIA RTX 4060",nvidia_card:true,cuda:{minimum_compute_capability:"7.5",architecture_supported:true}};
 const status=(state:CudaStatus["state"],details:string|null=null):CudaStatus=>({state,details,download_bytes:402682743});
 const handlers=new Map<string,(event:{payload:unknown})=>void>();
 let current=status("runtime_missing");

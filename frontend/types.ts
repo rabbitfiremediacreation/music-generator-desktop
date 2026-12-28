@@ -41,7 +41,6 @@ export interface Settings {
   flash_low_vram?: boolean;
   recommended_profiles?: ModelSelection[];
   starter_profiles?: ModelSelection[];
-  cpu_only?: boolean;
   poll_interval: number; timeout_minutes: number; mode: "single" | "split";
   vae_chunk: number | null; tested_fingerprint: string; setup_complete: boolean;
   songs_dir_default?: string; models_dir_default?: string; media_dir_default?: string; dit_xl_available?: boolean;
@@ -150,7 +149,7 @@ export interface CompletedWorkPage {
   jobs: { id: string; kind: WorkJob["kind"] | "remix"; label: string | null; finished_at: string; status: "done" | "error" | "cancelled" }[];
   next_offset: number | null;
 }
-export type BackendReason = "cpu_requested" | "cpu_only" | "lm_selftest_failed" | "cuda_architecture_unsupported" | "cuda_initialization_failed";
+export type BackendReason = "cpu_requested" | "lm_selftest_failed" | "cuda_architecture_unsupported" | "cuda_initialization_failed";
 export interface ComponentBackend {
   state: "not_started" | "unconfirmed" | "confirmed" | "stopped";
   backend: "cuda" | "vulkan" | "metal" | "cpu" | "unknown";
@@ -181,7 +180,7 @@ export interface Bootstrap {
   needs_setup: boolean; settings: Settings; version: string; data_dir: string; error: string | null;
   installed_build: InstalledBuild;
   hardware: {
-    ram_bytes: number; gpu: string; vram_bytes: number | null; recommended_lm: string; vae_chunk: number | null; platform: string; cpu_only: boolean; integrated_gpu?: boolean;
+    ram_bytes: number; gpu: string; vram_bytes: number | null; recommended_lm: string; vae_chunk: number | null; platform: string; integrated_gpu?: boolean;
     /** An NVIDIA card is installed, even without a driver. `nvidia` describes a usable one. */
     nvidia_card?: boolean;
     nvidia?: { compute_capability: string | null; driver_version: string | null } | null;

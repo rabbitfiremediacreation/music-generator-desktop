@@ -1,4 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { readBlob } from "../blob-bytes";
 import { MAX_FILE_BYTES, type ClipChange, type Dataset, type DatasetChange, type DatasetSummary, type RecordingAudio, type RecordingChange } from "./types";
 
 export const trainingApi = {
@@ -16,7 +17,7 @@ export const trainingApi = {
   async upload(dataset: string, file: File) {
     if (file.size > MAX_FILE_BYTES) throw new Error("training_file_size");
     const query = new URLSearchParams({ filename: file.name, dataset });
-    const response = await fetch(`${convertFileSrc("training", "audio-analysis")}?${query}`, { method: "POST", body: await file.arrayBuffer() });
+    const response = await fetch(`${convertFileSrc("training", "audio-analysis")}?${query}`, { method: "POST", body: await readBlob(file) });
     if (response.ok) return;
     const error: unknown = await response.json();
     throw new Error(typeof error === "string" ? error : "audio_read");

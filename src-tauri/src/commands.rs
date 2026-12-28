@@ -461,7 +461,6 @@ pub fn get_settings(state: Desktop<'_>) -> Result<Value> {
     result["mp3_available"] = json!(formats.contains(&crate::audio_export::AudioFormat::Mp3));
     result["export_formats"] = json!(formats);
     let hardware = crate::hardware::inspect();
-    result["cpu_only"] = json!(hardware.cpu_only);
     result["cover_art_supported"] = json!(crate::cover_art::supported());
     result["cover_art_installed"] = json!(crate::cover_art::installed(
         &state.db.root,
