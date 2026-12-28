@@ -8,7 +8,10 @@
   --border: #435350; --blue: var(--gold); --a: var(--gold); --b: #a9ddd5; --c: #f79686;
   --beat: 0; --power: 0; background: var(--bg);
 }
-.city-page .product-header { color: var(--text); min-height: 76px; }
+.city-page .product-header.shell {
+  width: 100%; min-height: 76px; padding-inline: max(5%, 50% - 44rem);
+  color: var(--text); background: var(--bg); border-color: color-mix(in srgb, currentColor 20%, transparent);
+}
 archive-stage {
   display: grid; position: relative; align-content: stretch;
   min-height: clamp(35rem, 100svh - 8.25rem, 64rem); padding: 1rem 0 3rem;
@@ -54,12 +57,6 @@ archive-stage .seal { display: grid; place-items: center; width: 3.7rem; aspect-
 .weather button[aria-pressed=true], .seal:hover { background: var(--foil); color: var(--veil); }
 .weather svg { width: 1rem; height: 1rem; fill: none; stroke-width: 1.7; stroke: currentColor; }
 .archive-error { color: var(--ink); text-align: center; }
-.city-page .product-header { background: var(--bg); border-color: color-mix(in srgb,currentColor 20%,transparent); }
-.city-page .product-header::before {
-  content: ""; z-index: -1; position: absolute; inset: 0 -60vw;
-  background: color-mix(in srgb,var(--bg) 62%,transparent);
-}
-
 .timeline input { appearance: none; background: transparent; cursor: pointer; }
 .timeline input:disabled { cursor: default; }
 .timeline input::-webkit-slider-runnable-track { height: 2px; background: var(--rule); }
@@ -103,6 +100,5 @@ archive-stage .seal { display: grid; place-items: center; width: 3.7rem; aspect-
 .record .credit a { text-decoration: underline; text-underline-offset: .15em; }
 .record .credit a:hover { color: var(--foil); }
 @media (max-width: 46rem) {
-  .city-page .product-header.shell { width: 100%; padding-inline: 5%; }
   .city-page .primary-nav a:last-child { display: none; }
 }
