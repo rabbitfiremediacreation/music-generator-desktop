@@ -81,17 +81,22 @@ fn assert_passage_of_song_matches_master(
     write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, song);
     let tracks = separate(&studio, role.name(), track);
     let master = shaped_master(&studio, &tracks, options);
+    assert_passage_equals(&studio, Some(&tracks), start, options, &master);
+}
+
+/// Compare the passage from `start` with the same one of the shaped `master`.
+fn assert_passage_equals(
+    studio: &Studio,
+    tracks: Option<&std::path::Path>,
+    start: u64,
+    options: Options,
+    master: &Block,
+) {
     let folder = studio.folder.path().join("preview");
     std::fs::create_dir(&folder).unwrap();
-    let passage = preview::passage_at(
-        &studio.source(),
-        &tracks,
-        &folder,
-        options,
-        start,
-        &studio.work,
-    )
-    .unwrap();
+    let source = studio.source();
+    let passage =
+        preview::passage_at(&source, tracks, &folder, options, start, &studio.work).unwrap();
     let first = start as usize * SONG_RATE as usize;
     let length = 20 * SONG_RATE as usize;
     let [original, treated] = [&passage.original, &passage.treated].map(|file| read(file));
@@ -278,6 +283,56 @@ fn a_dynamic_equalizer_and_the_width_of_a_reference_sound_in_the_preview_as_in_t
         ..as_wide_as_a_reference()
     };
     assert_preview_matches_master(Role::Other, 0, 6, options);
+}
+
+#[test]
+fn an_exciter_sounds_in_the_preview_as_in_the_master() {
+    let bands = against_hiss();
+    for (exciter, dynamic_eq) in [
+        (Amount(50), DynamicEq::OFF),
+        (
+            Amount(100),
+            DynamicEq {
+                song: bands,
+                ..DynamicEq::OFF
+            },
+        ),
+    ] {
+        let options = Options {
+            exciter: Some(exciter),
+            dynamic_eq,
+            ..as_wide_as_a_reference()
+        };
+        assert_preview_matches_master(Role::Other, 0, 6, options);
+    }
+}
+
+/// Here the spectral filter follows the exciter, which must not move its frames.
+#[test]
+fn an_exciter_on_the_stereo_mix_sounds_in_the_preview_as_in_the_master() {
+    let options = Options {
+        exciter: Some(Amount(100)),
+        spectral: Spectral::Strong,
+        low_end: Amount::OFF,
+        ..Options::default()
+    };
+    let studio = Studio::new();
+    let mut seed = 5;
+    let song: Block = (0..30 * SONG_RATE)
+        .map(|frame| {
+            let time = f64::from(frame) / f64::from(SONG_RATE);
+            let swell = 0.1 + 0.05 * (TAU * 1.5 * time).sin();
+            let tone = 0.2 * (TAU * 2_900.0 * time).sin();
+            [swell * (noise(&mut seed) + tone), swell * noise(&mut seed)]
+        })
+        .collect();
+    write(&studio.source(), WaveFormat::Float32, SONG_RATE, 2, &song);
+    let before = measured(&studio.source(), &studio.work).unwrap();
+    let shaped = studio.folder.path().join("shaped-master.wav");
+    let stages = shaping(&before, options, false, 0, f64::from(SONG_RATE));
+    let target = Some((shaped.as_path(), WaveFormat::Float32));
+    run(&studio.source(), stages, target, &studio.work).unwrap();
+    assert_passage_equals(&studio, None, 7, options, &read(&shaped));
 }
 
 #[test]

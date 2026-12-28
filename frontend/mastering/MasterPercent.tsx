@@ -4,10 +4,10 @@ import { MasterInfo } from "./MasterInfo";
 
 interface Props { label: string; hint: string; value: number; disabled: boolean; card?: boolean; onChange: (value: number) => void }
 
-/** A strength from 0 to 100 % with a tooltip for its explanation. */
+/** A strength from 0 to 100 % with a tooltip for its explanation. A card is a module of its own, which is off at 0 %. */
 export function MasterPercent({ label, hint, value, disabled, card, onChange }: Props) {
-  const { language } = useI18n(), id = useId();
-  const text = (value / 100).toLocaleString(language, { style: "percent" });
+  const { t, language } = useI18n(), id = useId();
+  const text = card && !value ? t("master_off") : (value / 100).toLocaleString(language, { style: "percent" });
   const Control = card ? "fieldset" : "div";
   const caption = <span className="master-style-label">
     <label htmlFor={id}>{label}</label>

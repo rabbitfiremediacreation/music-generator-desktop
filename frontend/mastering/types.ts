@@ -64,6 +64,8 @@ export interface MasterOptions {
   low_end?: number;
   /** Missing while the dynamic EQ is off. */
   dynamic_eq?: MasterDynamicEq;
+  /** The strength of the exciter in percent. Missing while it is off. */
+  exciter?: number;
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;
   loudness: MasterLoudness;
