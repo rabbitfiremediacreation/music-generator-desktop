@@ -308,15 +308,6 @@ pub(super) async fn execute_native(
         NativeTask::Separation => "stem_engine_failed",
         NativeTask::Voice => "stem_voice_failed",
     };
-    let mut log = open_log(&state.db.root)?;
-    if matches!(task, NativeTask::Separation) {
-        use std::io::Write;
-        writeln!(
-            log,
-            "audio.cpp separation: backend={}",
-            super::native::BACKEND
-        )?;
-    }
     #[cfg(target_os = "macos")]
     let mut child = crate::engine::process::plugin_command(launcher)?;
     #[cfg(not(target_os = "macos"))]
@@ -336,7 +327,7 @@ pub(super) async fn execute_native(
         .args(args)
         .kill_on_drop(true)
         .stdout(Stdio::piped())
-        .stderr(log);
+        .stderr(open_log(&state.db.root)?);
     run(child, cancel, timeout, event)
         .await
         .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
@@ -349,6 +340,18 @@ pub(super) fn note_native_fallback(state: &AppState, error: &Error) {
             log,
             "audio.cpp separation failed, switching to PyTorch: {error}"
         );
+    }
+}
+
+pub(super) fn note_native_result(state: &AppState, native_used: bool, backend: &str) {
+    use std::io::Write;
+    if let Ok(mut log) = open_log(&state.db.root) {
+        let engine = if native_used {
+            "audio.cpp"
+        } else {
+            "audio.cpp -> PyTorch"
+        };
+        let _ = writeln!(log, "{engine} separation complete: backend={backend}");
     }
 }
 

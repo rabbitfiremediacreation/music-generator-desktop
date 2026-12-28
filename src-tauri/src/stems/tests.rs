@@ -205,6 +205,7 @@ async fn offline_separation_mix_and_export_after_restart_and_model_removal() {
             assert_eq!(project.backend, "cpu");
             let log = std::fs::read_to_string(root.join("logs/stem-separation.log")).unwrap();
             assert!(log.contains("audio.cpp separation failed, switching to PyTorch"));
+            assert!(log.contains("audio.cpp -> PyTorch separation complete: backend=cpu"));
         }
         Some(_) => {
             assert_eq!(project.engine, "audio.cpp");

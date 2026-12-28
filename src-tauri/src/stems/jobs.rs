@@ -574,6 +574,9 @@ async fn render(
     if let Some(path) = local_config {
         std::fs::remove_file(path)?;
     }
+    if try_native || request.inference.engine == Some(StemEngine::AudioCpp) {
+        engine::note_native_result(state, native_used, backend);
+    }
     Ok(Project {
         rate: model::RATE,
         channels: 2,
