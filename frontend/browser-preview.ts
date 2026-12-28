@@ -25,7 +25,7 @@ export function installBrowserPreview() {
   const design = params.has("design");
   const flashReady = design && !params.has("flash-setup");
   const platform = design && params.get("platform") === "windows" ? "windows" : setupFixture.hardware.platform;
-  const hardware = { ...setupFixture.hardware, platform, ram_bytes: 128 * 1024 ** 3, gpu: "Metal", cpu_only: false };
+  const hardware = { ...setupFixture.hardware, platform, ram_bytes: 128 * 1024 ** 3, gpu: "Metal" };
   const profiles = catalog.profiles.map(profile => ({ ...profile, ...(profile.capabilities.flash_options && !flashReady
     ? { available: false, engine_installed: !profile.capabilities.flash_service, unavailable_reason: "flash_consent_required" }
     : { available: true, engine_installed: true }) }));
@@ -55,7 +55,7 @@ export function installBrowserPreview() {
   let huggingFaceTokenConfigured = false;
   let preferences: GenerationFormPreferences = { duration: 90, bpm: 0, inference_steps: 30, lm_temperature: 1.2, variants: 2 };
   let selection = standard;
-  let curves: MasterCurve[] = [{ id: "demo-curve", name: "Trip-Hop" }];
+  let curves: MasterCurve[] = [{ id: "demo-curve", name: "Trip-Hop", width: true }, { id: "older-curve", name: "Lo-Fi", width: false }];
   let loras = [...previewFlashLoras];
   const removedModels = new Set<string>();
   const missing: Song[] = [
@@ -68,6 +68,7 @@ export function installBrowserPreview() {
     result_meta: null, file: null, audio_missing: true, folder_id: null, path: null,
   }));
   const songs = [...previewFlashSongs, ...missing];
+  const trash: { song: Song; deleted_at: string }[] = [];
   const monitors = new Map<number, number>();
   if (design) {
     const states = [
@@ -175,7 +176,15 @@ export function installBrowserPreview() {
       }
       case "get_song": return getSong(args.id);
       case "delete_song":
-        songs.splice(songs.indexOf(getDeletable(args.id)), 1);
+        trash.unshift({ song: songs.splice(songs.indexOf(getDeletable(args.id)), 1)[0], deleted_at: new Date().toISOString() });
+        return undefined;
+      case "list_trash": return trash.map(({ song: { id, title, caption, created_at, cover_path }, deleted_at }) =>
+        ({ id, title, caption, created_at, deleted_at, has_cover: Boolean(cover_path) }));
+      case "restore_song":
+        songs.push(...trash.splice(trash.findIndex(({ song }) => song.id === args.id), 1).map(({ song }) => song));
+        return undefined;
+      case "purge_songs":
+        for (const id of args.ids as string[]) trash.splice(trash.findIndex(({ song }) => song.id === id), 1);
         return undefined;
       case "read_song_audio": return previewAudio(songDuration(getSong(args.id)) ?? 0);
       case "export_file": case "save_problem_logs": return false;
@@ -221,11 +230,12 @@ export function installBrowserPreview() {
         const song = getSong(args.id);
         return previewTreatment(song, design && song.id === "demo-extended" ? true : undefined, args.preset as MasterOptions["preset"]);
       }
+      case "has_master_tracks": return previewTreatment(getSong(args.id)) !== null;
       case "master_style": return "electronic";
       case "master_curves": return curves;
       case "pick_master_curve_files": return [{ id: crypto.randomUUID(), name: "reference.wav" }];
       case "create_master_curve": {
-        const curve = { id: crypto.randomUUID(), name: String(args.name) };
+        const curve = { id: crypto.randomUUID(), name: String(args.name), width: true };
         curves = [...curves, curve];
         return curve;
       }

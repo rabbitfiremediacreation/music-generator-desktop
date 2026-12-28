@@ -17,6 +17,8 @@ const LONGEST_NAME: usize = 60;
 pub(crate) struct Entry {
     pub id: Uuid,
     pub name: String,
+    /// Whether masters also follow the width of its songs.
+    pub width: bool,
 }
 
 /// `name` without surrounding spaces, if it fits on one line.
@@ -32,13 +34,16 @@ impl Database {
     /// All own curves by name.
     pub(crate) fn master_curves(&self) -> Result<Vec<Entry>> {
         let con = self.lock();
-        let mut stmt =
-            con.prepare("SELECT id,name FROM master_curves ORDER BY name COLLATE NOCASE,name")?;
-        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get(1)?)))?;
+        let mut stmt = con.prepare(
+            "SELECT id,name,side IS NOT NULL FROM master_curves ORDER BY name COLLATE NOCASE,name",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get(1)?, row.get(2)?))
+        })?;
         rows.map(|row| {
-            let (id, name) = row?;
+            let (id, name, width) = row?;
             let id = Uuid::parse_str(&id).map_err(|error| message(error.to_string()))?;
-            Ok(Entry { id, name })
+            Ok(Entry { id, name, width })
         })
         .collect()
     }
@@ -56,12 +61,23 @@ impl Database {
         Ok(())
     }
 
-    pub(super) fn add_master_curve(&self, name: &str, levels: &Curve) -> Result<Entry> {
+    pub(super) fn add_master_curve(
+        &self,
+        name: &str,
+        levels: &Curve,
+        side: Option<f64>,
+    ) -> Result<Entry> {
         let (id, name) = (Uuid::new_v4(), cleaned(name)?);
         let added = self.lock().execute(
-            "INSERT INTO master_curves(id,name,levels,created_at) VALUES(?1,?2,?3,?4)
+            "INSERT INTO master_curves(id,name,levels,created_at,side) VALUES(?1,?2,?3,?4,?5)
              ON CONFLICT(name) DO NOTHING",
-            params![id.to_string(), name, serde_json::to_string(levels)?, now()],
+            params![
+                id.to_string(),
+                name,
+                serde_json::to_string(levels)?,
+                now(),
+                side
+            ],
         )?;
         if added == 0 {
             return Err(message("master_curve_name_taken"));
@@ -69,6 +85,7 @@ impl Database {
         Ok(Entry {
             id,
             name: name.into(),
+            width: side.is_some(),
         })
     }
 
@@ -104,18 +121,18 @@ impl Database {
         if options.style.is_some() {
             return Err(message("master_curve_style"));
         }
-        let levels: String = self
+        let (levels, side): (String, _) = self
             .lock()
             .query_row(
-                "SELECT levels FROM master_curves WHERE id=?1",
+                "SELECT levels,side FROM master_curves WHERE id=?1",
                 [id.to_string()],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()?
             .ok_or_else(|| message("master_curve_unknown"))?;
         let levels = serde_json::from_str(&levels)?;
         Ok(Options {
-            curve: Some(OwnCurve { id, levels }),
+            curve: Some(OwnCurve { id, levels, side }),
             ..options
         })
     }

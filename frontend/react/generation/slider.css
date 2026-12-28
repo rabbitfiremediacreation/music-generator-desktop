@@ -1,9 +1,9 @@
 .slider { --slider-h: 44px; --knob: 46px; position: relative; height: var(--slider-h); border-radius: 999px; background: var(--bg, var(--panel)); border: 1px solid var(--border); }
-.slider .fill { position: absolute; left: -1px; top: -1px; bottom: -1px; border-radius: 999px; background: var(--theme-control-fill, var(--gold));
+.slider .fill { position: absolute; left: -1px; top: -1px; bottom: -1px; border-radius: 999px; background: var(--theme-control-fill);
   width: calc((100% - var(--knob)) * var(--p, 0) + var(--knob) / 2 + 1px); }
 .slider .knob { position: absolute; top: 50%; width: var(--knob); height: var(--knob); margin-top: calc(var(--knob) / -2);
-  left: calc((100% - var(--knob)) * var(--p, 0)); border-radius: 50%; background: var(--theme-surface-low, #111214); border: 2px solid var(--brand, var(--gold));
-  display: grid; place-items: center; color: var(--theme-text, #fff); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums;
+  left: calc((100% - var(--knob)) * var(--p, 0)); border-radius: 50%; background: var(--theme-surface-low); border: 2px solid var(--brand, var(--gold));
+  display: grid; place-items: center; color: var(--theme-text); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums;
   pointer-events: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
 .slider .knob span.small { font-size: 10px; letter-spacing: .04em; }
 .slider input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; }
@@ -31,6 +31,6 @@
 .slider[data-fmt=dur] .fill { top: 50%; bottom: auto; left: 0; height: 8px; transform: translateY(-50%); }
 .slider[data-fmt=dur] .knob { height: 28px; margin-top: -14px; border-radius: 999px; font-size: 12px; }
 .slider:focus-within { outline: 2px solid var(--accent, var(--gold)); outline-offset: 3px; border-radius: 999px; }
-.slider.cpu-risk .fill { background: var(--theme-recording, #c94b50); }
-.slider.cpu-risk .knob { border-color: var(--theme-recording, #f17e83); background: var(--theme-error-surface, #391b20); color: var(--theme-recording, #ff9ca0); }
-.slider.cpu-risk { border-color: var(--theme-recording, #c94b50); }
+.slider.cpu-risk .fill { background: var(--theme-recording); }
+.slider.cpu-risk .knob { border-color: var(--theme-recording); background: var(--theme-error-surface); color: var(--theme-recording); }
+.slider.cpu-risk { border-color: var(--theme-recording); }

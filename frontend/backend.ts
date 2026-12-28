@@ -1,11 +1,12 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { analysisFilename } from "./analysis-audio";
 import type { AudioPermissionPrompt } from "./audio-permission";
+import { readBlob } from "./blob-bytes";
 import type { MasterEffect } from "./mastering/effect/types";
 import type { MasterPlan, Recordings } from "./mastering/live/types";
 import type { MasterTrack } from "./mastering/types";
-import type { CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
-import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
+import type { CurveFile, CurveProgress, MasterCurve, MasterOptions, MasterStyle, MasterTreatment } from "./mastering/types";
+import type { CoverBatchProgress, ExportRequest, GenerationPolicy, Bootstrap, Filter, Folder, Generation, GenerationFormPreferences, Health, Queue, Settings, SettingsPatch, SetupRequest, SetupResult, Song, TrashedSong, Update, UpdateStream, ModelCatalog, ModelSelection, ImportRequest, ImportPreview, ImportResult, FolderMovePreview, LoraAdapter, LoraSearchResult, LoraSource, LoraSuggestions } from "./types";
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   try { return await invoke<T>(name, args); }
@@ -19,7 +20,7 @@ const songUrls = (song: Song): Song => ({
 
 async function uploadAudio<T>(route: "analyze" | "remix", file: File, query: URLSearchParams): Promise<T> {
   const url = `${convertFileSrc(route, "audio-analysis")}?${query}`;
-  const body = await file.arrayBuffer();
+  const body = await readBlob(file);
   const response = await fetch(url, { method: "POST", body }).catch(() => { throw new Error("audio_read"); });
   const result = await response.json();
   if (!response.ok) throw new Error(typeof result === "string" ? result : "audio_read");
@@ -109,11 +110,13 @@ export const backend = {
   /** The proposal per separated track, null while the song has no separated tracks. */
   proposeMaster: (id: string, { preset, style, curve, style_amount }: MasterOptions) =>
     command<MasterTreatment | null>("propose_master", { id, preset, style: style ?? null, curve: curve ?? null, styleAmount: style_amount ?? null }),
+  /** Whether the song can be mastered with separated tracks without a separation model. */
+  hasMasterTracks: (id: string) => command<boolean>("has_master_tracks", { id }),
   /** The style the app detects from the style, prompt and caption of the song. */
   masterStyle: (id: string) => command<MasterStyle>("master_style", { id }),
   masterCurves: () => command<MasterCurve[]>("master_curves"),
   /** Open the file dialog of the system. Chosen files get a key and their file name, never a path. */
-  pickMasterCurveFiles: (title: string) => command<MasterCurve[]>("pick_master_curve_files", { title, filter: "Audio" }),
+  pickMasterCurveFiles: (title: string) => command<CurveFile[]>("pick_master_curve_files", { title, filter: "Audio" }),
   /** Measure library songs and chosen files and store the mean of their curves. */
   createMasterCurve: (name: string, songs: string[], files: string[], request: number, onProgress: (progress: CurveProgress) => void) =>
     command<MasterCurve>("create_master_curve", { name, songs, files, request, progress: new Channel(onProgress) }),
@@ -144,7 +147,14 @@ export const backend = {
   generate: (request: Generation) => command<{ ids: string[] }>("generate", { request }),
   patch: (id: string, patch: { title?: string; favorite?: boolean; folder_id?: string | null }) => command<Song>("patch_song", { id, patch }),
   cancel: (id: string) => command<boolean>("cancel_song", { id }),
+  /** Move a song to the trash. */
   remove: (id: string) => command<void>("delete_song", { id }),
+  trash: async () => (await command<TrashedSong[]>("list_trash")).map(song => ({
+    ...song, ...(song.has_cover && { cover_thumbnail_url: convertFileSrc(song.id, "cover-thumb") }),
+  })),
+  restore: (id: string) => command<void>("restore_song", { id }),
+  /** Permanently delete songs that are in the trash. */
+  purge: (ids: string[]) => command<void>("purge_songs", { ids }),
   retry: (id: string) => command<Song>("retry_song", { id }),
   folders: () => command<{ folders: Folder[]; all: number; none: number }>("list_folders"),
   saveFolder: (name: string, id: string | null = null) => command<Folder>("save_folder", { id, name }),

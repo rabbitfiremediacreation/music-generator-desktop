@@ -27,7 +27,8 @@ fn folder(media: &MediaFolder) -> PathBuf {
 }
 
 /// Find the tracks of an earlier attempt or of a stem project, or separate `audio` in `work`.
-/// Damaged or incomplete tracks are made again.
+/// Damaged or incomplete tracks are made again. If that is impossible, the tracks kept for another
+/// song stay.
 pub(crate) async fn tracks(
     state: &AppState,
     id: &str,
@@ -50,6 +51,9 @@ pub(crate) async fn tracks(
     .await?;
     if found.as_ref() == Some(&kept) {
         return Ok(kept);
+    }
+    if found.is_none() {
+        tracks::ensure_available(state)?;
     }
     discard(&media, |_| false)?;
     let fresh = match found {

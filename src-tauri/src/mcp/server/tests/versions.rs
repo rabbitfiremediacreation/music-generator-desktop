@@ -25,7 +25,7 @@ pub(super) fn studio() -> (tempfile::TempDir, MusicServer<MockRuntime>) {
         .db
         .lock()
         .execute(
-            "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,file,result_meta)
+            "INSERT INTO main.songs(id,group_id,created_at,status,title,caption,seed,params,file,result_meta)
              VALUES(?1,'group','2026-01-01','done','Harbour','piano',7,'{\"inference_steps\":16}','song.wav','{\"flash\":{}}')",
             [SONG],
         )
@@ -64,6 +64,7 @@ fn finish_claimed_master(state: &AppState, id: &str) {
         reach: None,
         treatment: None,
         effect: None,
+        fallback: None,
     };
     state.db.finish_master(id, &file, &outcome).unwrap();
 }
@@ -260,8 +261,8 @@ async fn unsuitable_songs_and_missing_models_are_refused_without_a_job() {
     assert!(master(false).await.is_err());
     drop(settings);
     for change in [
-        "UPDATE songs SET output_kind='midi'",
-        "UPDATE songs SET output_kind='audio',status='error'",
+        "UPDATE main.songs SET output_kind='midi'",
+        "UPDATE main.songs SET output_kind='audio',status='error'",
     ] {
         state.db.lock().execute(change, []).unwrap();
         let refused = master(false).await.unwrap_err();
@@ -276,7 +277,7 @@ async fn unsuitable_songs_and_missing_models_are_refused_without_a_job() {
     state
         .db
         .lock()
-        .execute("UPDATE songs SET status='done'", [])
+        .execute("UPDATE main.songs SET status='done'", [])
         .unwrap();
     let treated = |treatment: Value| {
         let args = json!({"id": SONG, "tracks": false, "treatment": treatment});

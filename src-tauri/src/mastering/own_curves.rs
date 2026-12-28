@@ -1,5 +1,5 @@
-//! Target curves that people compute from songs. Only the curve and its name are kept, never the
-//! songs or where they came from.
+//! Target curves that people compute from songs. Only the curve, the width and a name are kept,
+//! never the songs or where they came from.
 pub(crate) mod commands;
 pub(crate) mod measure;
 pub(crate) mod store;
@@ -26,11 +26,15 @@ pub struct OwnCurve {
     #[serde(default)]
     #[schemars(skip)]
     pub(super) levels: Curve,
+    /// How wide its songs are, as `Profile::side`. Curves from before the width was measured lack it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(skip)]
+    pub(super) side: Option<f64>,
 }
 
 impl OwnCurve {
     pub(super) fn valid(&self) -> bool {
-        usable(&self.levels)
+        usable(&self.levels) && self.side.is_none_or(plausible)
     }
 }
 
@@ -41,6 +45,11 @@ const FURTHEST_DB: f64 = 120.0;
 /// a library changed by hand could hold anything.
 fn usable(curve: &Curve) -> bool {
     curve.level(BODY).is_some() && curve.stays_within(FURTHEST_DB)
+}
+
+/// Whether a song can be as wide as `side`, in decibels.
+fn plausible(side: f64) -> bool {
+    side.abs() <= FURTHEST_DB
 }
 
 /// What the dialog for a new curve needs until the curve is done. It lives only in memory.

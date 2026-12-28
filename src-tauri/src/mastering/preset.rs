@@ -27,6 +27,11 @@ impl Correction {
         }
     }
 
+    /// The same limits towards another target.
+    pub const fn towards(self, target: f64) -> Self {
+        Self { target, ..self }
+    }
+
     /// Whether the correction is switched off on purpose, without room in either direction.
     pub fn is_off(self) -> bool {
         self.cut == 0.0 && self.boost == 0.0

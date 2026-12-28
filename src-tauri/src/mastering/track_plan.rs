@@ -84,7 +84,7 @@ impl Role {
     fn balance(self, profile: &Profile, options: Options, rate: f64) -> Vec<Box<dyn Stage>> {
         let mut stages: Vec<Box<dyn Stage>> = match self {
             Self::Bass => vec![mono_bass(rate)],
-            Self::Other if options.tiktok.widens() => {
+            Self::Other if options.makes_room() => {
                 Width::stage(ROOM.gain(profile.side), profile, rate)
                     .into_iter()
                     .collect()

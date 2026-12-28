@@ -274,9 +274,8 @@ try {
   const models = path.join(work, "metadata fixture"); await mkdir(models);
   // A tiny GGUF permits registry/HTTP startup only; this does not test inference.
   await writeFile(path.join(models, "smoke-\u00e4-\u6771\u4eac-\ud83c\udfb5.gguf"), pathTestGguf());
-  const child = spawn(app, ["--engine-supervisor", path.join(engine, platform === "windows" ? "ace-server.exe" : "ace-server"), "--host", "127.0.0.1", "--port", String(port), "--models", models], {
+  const child = spawn(app, ["--engine-supervisor", path.join(engine, platform === "windows" ? "ace-server.exe" : "ace-server"), "--host", "127.0.0.1", "--port", String(port), "--models", models, "--device", "CPU"], {
     cwd: engine, stdio: ["pipe", "pipe", "pipe"],
-    env: { ...process.env, GGML_BACKEND: "CPU" },
   });
   let log = "";
   child.stdout.on("data", chunk => { log += chunk; });

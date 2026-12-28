@@ -36,8 +36,8 @@ export function recommendationReason(hardware: Bootstrap["hardware"], t: Transla
   const ram = bytes(hardware.ram_bytes);
   const ramDecides = profile
     ? !profile.platforms.some(platform => platform.os === hardware.platform && platform.minimum_vram_bytes)
-    : hardware.platform === "macos" && !hardware.cpu_only;
+    : hardware.platform === "macos";
   if (ramDecides) return t("recommended_for_ram", ram);
-  if (hardware.vram_bytes && !hardware.cpu_only) return t("recommended_for_vram", bytes(hardware.vram_bytes), ram);
+  if (hardware.vram_bytes) return t("recommended_for_vram", bytes(hardware.vram_bytes), ram);
   return t("recommended_smallest");
 }

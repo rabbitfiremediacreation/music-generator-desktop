@@ -25,7 +25,7 @@ export function MasterCurveRow({ curve, disabled }: { curve: MasterCurve; disabl
   const busy = disabled || change.isPending;
   return <li>
     {draft === null ? <>
-      <span>{curve.name}</span>
+      <span>{curve.name}{curve.width && <small> {t("master_curve_width")}</small>}</span>
       <button type="button" className="sek" disabled={busy} aria-label={`${t("master_curve_rename")}: ${curve.name}`} onClick={() => setDraft(curve.name)}>{t("master_curve_rename")}</button>
       <button type="button" className="sek" disabled={busy} aria-label={`${t("master_curve_delete")}: ${curve.name}`} onClick={remove}>{t("master_curve_delete")}</button>
     </> : <form onSubmit={event => { event.preventDefault(); rename(draft); }}>

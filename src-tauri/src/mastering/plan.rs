@@ -3,7 +3,8 @@ use super::{
     audio::Block,
     booming::Booming,
     chain::Stage,
-    deesser,
+    deesser, exciter,
+    exciter::Exciter,
     goal::Goal,
     low_end::{LowEnd, Settings as LowEndSettings},
     profile::Profile,
@@ -22,9 +23,11 @@ use crate::{
 const DENSE: f64 = 10.0;
 
 /// The stages that bring the whole song closer to the target curve of its style and the sound of
-/// its preset. The low end is evened out first, on the song as it was measured. The hits are shaped
-/// last, only the optimization for TikTok comes between them and the limiter. A song too quiet to
-/// measure gets nothing but that optimization. They hear the song from frame `start` on.
+/// its preset. The low end is evened out first and the dynamic equalizer follows, both on the song
+/// as it was measured. The exciter comes next: it hears no harshness that was just lowered, and
+/// everything after it treats its harmonics like the rest of the song. The hits are shaped last, only the optimization for TikTok comes between them
+/// and the limiter. A song too quiet to measure gets nothing but that optimization. They hear the
+/// song from frame `start` on.
 pub(super) fn stages(
     profile: &Profile,
     options: Options,
@@ -40,6 +43,11 @@ pub(super) fn stages(
     let mut stages: Vec<_> = LowEnd::stage(LowEndSettings::new(profile, options), start, rate)
         .into_iter()
         .collect();
+    stages.extend(options.dynamic_eq.song.stage(Some(loudness), rate));
+    stages.extend(Exciter::stage(
+        exciter::gain(profile, options.exciter),
+        rate,
+    ));
     stages.extend(equalizer(
         &[
             (Band::Low, 90.0, bass),
@@ -50,7 +58,11 @@ pub(super) fn stages(
         rate,
     ));
     if options.tiktok.widens() {
-        stages.extend(Width::stage(target.side.gain(profile.side), profile, rate));
+        stages.extend(Width::stage(
+            options.side().gain(profile.side),
+            profile,
+            rate,
+        ));
     }
     stages.extend(Booming::stage(options.spectral.settings(), rate));
     stages.extend(Resonance::stage(options.spectral.settings(), rate));

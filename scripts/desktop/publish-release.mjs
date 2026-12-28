@@ -33,9 +33,10 @@ function githubClient(repository, tag) {
 // Compare all existing assets before uploading; retries only fill missing files.
 // Stable Apple Silicon publications also carry the final Intel feed, see intelFeedAssets. The release
 // itself decides what is stable, so a manual retry without the notarization setting still attaches it.
-export async function publishRelease({ repository, tag, target, directory, requireAppcast }, client = githubClient(repository, tag)) {
+// The tag of a preview build does not contain its version, so that one is passed as `versionTag`.
+export async function publishRelease({ repository, tag, versionTag = tag, target, directory, requireAppcast }, client = githubClient(repository, tag)) {
   assert(/^[\w.-]+\/[\w.-]+$/.test(repository), "Invalid release repository");
-  const assets = await validateAssets(tag, target, directory, { requireAppcast });
+  const assets = await validateAssets(versionTag, target, directory, { requireAppcast, releaseTag: tag });
   const release = await client.release();
   assert.equal(release.tag_name, tag, "Unexpected release tag");
   assert.equal(release.draft, false, "Release must already be published");
@@ -51,6 +52,7 @@ export async function publishRelease({ repository, tag, target, directory, requi
     }
   }
   for (const asset of missing) await client.upload(asset);
+  return assets;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

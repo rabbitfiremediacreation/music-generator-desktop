@@ -173,7 +173,6 @@ fn read_library_remix_source(
                 "-o".into(),
                 output.to_string_lossy().into(),
             ],
-            false,
             &logs.join("remix-reference.log"),
         )?;
         let started = std::time::Instant::now();

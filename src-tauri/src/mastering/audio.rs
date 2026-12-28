@@ -92,6 +92,7 @@ impl Source {
 
     fn sample(&self, bytes: &[u8]) -> f64 {
         match *bytes {
+            [a, b, c, d, e, f, g, h] if self.float => f64::from_le_bytes([a, b, c, d, e, f, g, h]),
             [a, b, c, d] if self.float => f64::from(f32::from_le_bytes([a, b, c, d])),
             [a, b, c, d] => f64::from(i32::from_le_bytes([a, b, c, d])) / 2_147_483_648.0,
             [a, b, c] => f64::from(i32::from_le_bytes([0, a, b, c])) / 2_147_483_648.0,

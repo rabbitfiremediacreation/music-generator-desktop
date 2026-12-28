@@ -25,6 +25,12 @@ pub(crate) async fn with_tracks<T: Send + 'static>(
     .await
 }
 
+/// Whether the song has complete tracks, so that a master of it needs no separation.
+pub(crate) async fn exist(state: &AppState, id: &str, cancel: CancellationToken) -> Result<bool> {
+    let found = with_tracks(state, id, cancel, |_, _, _, _| Ok(())).await?;
+    Ok(found.is_some())
+}
+
 /// Run `task` with the original as WAV file, its separated tracks if requested and complete, a folder
 /// for files in between and the work it may report to. `cancel` stops the conversion, the lookup
 /// and the task.

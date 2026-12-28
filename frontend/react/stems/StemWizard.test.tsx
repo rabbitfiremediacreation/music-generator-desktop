@@ -13,17 +13,25 @@ vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
 afterEach(cleanup);
 
-it("directs the user to Engines when the Demucs runtime is missing", async () => {
+it("allows source selection but requires the runtime before separation", async () => {
   setLang("en");
   invoke.mockReset();
   invoke.mockImplementation(async (name: string) => {
     if (name === "stem_models") return { engine_ready: false, platform_supported: true, models: [] };
+    if (name === "stem_pick_sources") return [{ name: "Take.wav", source: {
+      id: "take", name: "Take.wav", audio: { rate: 48000, frames: 48000, channels: 1, peaks: [0.5] },
+    } }];
+    if (name === "stem_source_audio") return "take.wav";
     if (name === "list_folders") return { folders: [] };
   });
   const onOpenEngines = vi.fn();
   render(<QueryClientProvider client={new QueryClient()}>
     <StemWizard onQueued={vi.fn()} onPreview={vi.fn()} onOpenEngines={onOpenEngines} onOpenModels={vi.fn()} />
   </QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: t("stem_import") }));
+  await screen.findByText("Take.wav");
+  fireEvent.change(screen.getByLabelText(t("stem_range_start")), { target: { value: "0.25" } });
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: t("stem_continue") }).disabled).toBe(true);
   fireEvent.click(await screen.findByRole("button", { name: t("settings_page_engines") }));
   expect(onOpenEngines).toHaveBeenCalledOnce();
   expect(invoke).not.toHaveBeenCalledWith("stem_install_engine");
@@ -144,6 +152,7 @@ it("selects Mega 53 aggregate or detail tracks and queues the edited selection",
     <StemWizard initialSource={source} onQueued={vi.fn()} onPreview={vi.fn()} onOpenEngines={vi.fn()} onOpenModels={vi.fn()} />
   </QueryClientProvider>);
   await screen.findByText(source.name);
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: t("stem_continue") }).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: t("stem_continue") }));
   const tracks = within(screen.getByRole("group", { name: t("stem_roles") }));
   const expectChecked = (...names: string[]) => {

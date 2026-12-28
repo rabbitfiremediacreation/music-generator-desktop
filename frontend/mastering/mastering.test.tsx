@@ -116,6 +116,24 @@ it("shows the low-end control as off for a master from before it existed", async
   expect(screen.getByRole<HTMLInputElement>("slider", { name: "Tiefbass-Kontrolle" }).value).toBe("0");
 });
 
+it("shows the exciter outside the advanced settings and keeps it off until someone raises it", async () => {
+  await open(song());
+  const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Exciter" });
+  expect(strength.closest("details")).toBeNull();
+  expect(strength.getAttribute("aria-valuetext")).toBe("Aus");
+  for (const [value, exciter] of [["50", 50], ["0", undefined]] as const) {
+    fireEvent.change(strength, { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+    await waitFor(() => expect(calls("master_song").at(-1)?.options.exciter).toBe(exciter));
+  }
+});
+
+it("shows the exciter of the last master and leaves the advanced settings closed", async () => {
+  await open(song({ master: master({}, { ...defaultMasterOptions, exciter: 40 }) }));
+  expect(screen.getByRole("slider", { name: "Exciter" }).getAttribute("aria-valuetext")).toBe("40\u00a0%");
+  expect(document.querySelector<HTMLDetailsElement>(".master-advanced")?.open).toBe(false);
+});
+
 const optimization = () => screen.getByRole<HTMLInputElement>("switch", { name: "TikTok-Optimierung" });
 const started = async () => {
   fireEvent.click(screen.getByRole("button", { name: /^(Mastern|Neu mastern)$/ }));
@@ -168,6 +186,33 @@ it("explains a missing separation model and leads to the models", async () => {
   expect(screen.getByText(/fehlt das Trennmodell HTDemucs/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Trennmodelle verwalten" }));
   expect(onModels).toHaveBeenCalledOnce();
+});
+
+it("masters with tracks the song already has, without a separation model", async () => {
+  mocks.invoke.mockImplementation(async (command: string) =>
+    command === "stem_models" ? { models: [{ id: "htdemucs", status: "engine_missing_status" }] } : command === "has_master_tracks" ? true : song());
+  await open(song());
+  expect(calls("has_master_tracks")).toEqual([{ id: "song" }]);
+  expect(radio("Getrennte Spuren").checked).toBe(true);
+  expect(screen.queryByText(/fehlt das Trennmodell HTDemucs/)).toBeNull();
+  expect(await started()).toMatchObject({ tracks: true });
+});
+
+it("still masters in stereo while the tracks are unknown because the lookup failed", async () => {
+  mocks.invoke.mockImplementation(async (command: string) => {
+    if (command === "has_master_tracks") throw "audio_conversion_failed";
+    return command === "stem_models" ? { models: [{ id: "htdemucs", status: "engine_missing_status" }] } : song();
+  });
+  await open(song());
+  expect(radio("Getrennte Spuren").disabled && radio("Stereosumme").checked).toBe(true);
+  expect(await started()).toMatchObject({ tracks: false });
+});
+
+it("tells why separated tracks were asked for but not used", async () => {
+  const result = { options: defaultMasterOptions, way: "fallback" as const, loudness_before: -18, loudness_after: -14, fallback: "stem_engine_missing" };
+  await open(song({ master: master({ result }) }));
+  expect(screen.getByText(/In Stereo gemastert, weil die Trennung fehlschlug/)).toBeTruthy();
+  expect(screen.getByText(/^⚠ Installiere die Laufzeit für Quelltrennung/)).toBeTruthy();
 });
 
 it.each([

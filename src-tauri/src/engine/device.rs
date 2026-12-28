@@ -54,7 +54,8 @@ pub fn explain_silence(error: Error, os: &str, older_gpus: bool) -> Error {
     }
 }
 
-// Older engines use GGML_BACKEND; newer engines also require an explicit device flag.
+/// Name the CPU explicitly, because engines otherwise choose the best device. Engines that do not
+/// know the flag get no arguments.
 pub async fn cpu_arguments(binary: &Path, cancel: &CancellationToken) -> Result<Vec<String>> {
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
@@ -63,10 +64,7 @@ pub async fn cpu_arguments(binary: &Path, cancel: &CancellationToken) -> Result<
     if let Some(folder) = binary.parent() {
         command.current_dir(folder);
     }
-    command
-        .arg("--help")
-        .kill_on_drop(true)
-        .env("GGML_BACKEND", "CPU");
+    command.arg("--help").kill_on_drop(true);
     #[cfg(windows)]
     command.creation_flags(0x08000000);
     let output = tokio::select! {

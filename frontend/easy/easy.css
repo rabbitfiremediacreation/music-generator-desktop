@@ -16,6 +16,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
 }
 .easy-studio > .card > .col-title { margin: 0 0 12px; }
+.easy-songs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .easy-model, .easy-form { display: grid; gap: 14px; }
 .easy-model { margin-bottom: 18px; }
 .easy-model .field, .easy-form .field { margin: 0; }

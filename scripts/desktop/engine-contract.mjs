@@ -8,7 +8,6 @@ async function steps(executable, requested, supervisor) {
   const args=["--desktop-iteration-probe",String(requested)];
   const child=spawn(supervisor || executable,supervisor ? ["--engine-supervisor",executable,...args] : args,{
     cwd:path.dirname(executable),stdio:["pipe","pipe","pipe"],windowsHide:true,
-    env:{...process.env,GGML_BACKEND:"CPU"},
   });
   let output="",error="";
   child.stdout.on("data",chunk=>{output+=chunk;});

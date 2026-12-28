@@ -1,14 +1,16 @@
 mod coverage;
 mod cutoffs;
+mod deviation;
 mod noise;
 #[cfg(unix)]
 #[path = "../../../tests/support/program.rs"]
 mod program;
 mod signals;
 mod transfer;
+mod width;
 
 use super::{
-    measure::{create, curve, Progress, Reference},
+    measure::{create, sound, Progress, Reference},
     store::Entry,
     Curve, OwnCurve,
 };
@@ -58,6 +60,10 @@ fn work() -> Work {
     Work::new(CancellationToken::new())
 }
 
+fn curve(wav: &Path, work: &Work) -> Result<Curve> {
+    Ok(sound(wav, work)?.levels)
+}
+
 fn levels(curve: &Curve) -> Vec<Option<f64>> {
     curve.bands().map(|(_, level)| level).collect()
 }
@@ -94,6 +100,7 @@ fn towards(levels: Curve) -> Options {
         curve: Some(OwnCurve {
             id: Uuid::nil(),
             levels,
+            side: None,
         }),
         ..Options::default()
     }
@@ -125,7 +132,7 @@ fn studio() -> (tempfile::TempDir, AppState) {
     write(&songs.join("song.wav"), RATE, 2, 0.1, 0.0);
     db.lock()
         .execute(
-            "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,file)
+            "INSERT INTO main.songs(id,group_id,created_at,status,title,caption,seed,params,file)
              VALUES('song','group','2026-01-01','done','Harbour','piano',7,'{}','song.wav')",
             [],
         )
@@ -142,6 +149,7 @@ fn aiming_for(id: Uuid) -> Options {
         curve: Some(OwnCurve {
             id,
             levels: Curve::default(),
+            side: None,
         }),
         ..Options::default()
     }
@@ -202,6 +210,7 @@ fn a_song_measured_as_its_own_curve_stays_unchanged_at_any_strength() {
                 curve: Some(OwnCurve {
                     id: Uuid::nil(),
                     levels,
+                    side: None,
                 }),
                 ..Options::default()
             };
@@ -321,7 +330,8 @@ async fn songs_without_common_ranges_make_no_curve() {
 fn compress(root: &Path, state: &AppState) {
     std::fs::write(root.join("songs/song.mp3"), b"compressed").unwrap();
     let con = state.db.lock();
-    con.execute("UPDATE songs SET file='song.mp3'", []).unwrap();
+    con.execute("UPDATE main.songs SET file='song.mp3'", [])
+        .unwrap();
 }
 
 fn assert_no_working_files(root: &Path) {
@@ -425,10 +435,10 @@ fn curves_keep_unique_names_through_renaming_and_deleting() {
     let (_root, state) = studio();
     let db = &state.db;
     let flat = Curve::from_fn(|_| Some(0.0));
-    let first = db.add_master_curve("Warm", &flat).unwrap();
-    let second = db.add_master_curve("Club", &flat).unwrap();
+    let first = db.add_master_curve("Warm", &flat, None).unwrap();
+    let second = db.add_master_curve("Club", &flat, None).unwrap();
     let refused = |result: Result<()>| result.unwrap_err().to_string();
-    let added = db.add_master_curve("Warm ", &flat).map(|_| ());
+    let added = db.add_master_curve("Warm ", &flat, None).map(|_| ());
     assert_eq!(refused(added), "master_curve_name_taken");
     assert_eq!(
         refused(db.check_curve_name("Warm")),
@@ -444,7 +454,7 @@ fn curves_keep_unique_names_through_renaming_and_deleting() {
     db.rename_master_curve(second.id, "Night").unwrap();
     // Every script is compared the same way, letter by letter.
     for name in ["Über", "über", "night"] {
-        let extra = db.add_master_curve(name, &flat).unwrap();
+        let extra = db.add_master_curve(name, &flat, None).unwrap();
         db.delete_master_curve(extra.id).unwrap();
     }
     let names = || -> Vec<String> {
@@ -462,7 +472,7 @@ fn curves_keep_unique_names_through_renaming_and_deleting() {
 fn a_queued_master_keeps_its_curve_after_it_was_renamed_and_deleted() {
     let (root, state) = studio();
     let levels = Curve::from_fn(|frequency| Some(-(frequency / 1_000.0).log2()));
-    let entry = state.db.add_master_curve("Mine", &levels).unwrap();
+    let entry = state.db.add_master_curve("Mine", &levels, None).unwrap();
     let options = aiming_for(entry.id);
     state.db.enqueue_master("song", options).unwrap();
     state.db.rename_master_curve(entry.id, "Yours").unwrap();
@@ -488,7 +498,7 @@ fn a_master_takes_either_a_style_or_a_stored_curve() {
     let (_root, state) = studio();
     let entry = state
         .db
-        .add_master_curve("Mine", &Curve::from_fn(|_| Some(0.0)))
+        .add_master_curve("Mine", &Curve::from_fn(|_| Some(0.0)), None)
         .unwrap();
     let both = Options {
         style: Some(Style::Pop),

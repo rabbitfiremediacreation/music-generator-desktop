@@ -11,7 +11,7 @@ export interface DurationWarning {
 const positive = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
 
 /** The name of a song in lists and references: its title or the start of its description, and its variant letter. */
-export function songLabel({ title, caption, letter }: Pick<Song, "title" | "caption" | "letter">): string {
+export function songLabel({ title, caption, letter }: Pick<Song, "title" | "caption"> & Partial<Pick<Song, "letter">>): string {
   return `${title || caption.split(",").slice(0, 3).join(",")}${letter ? ` ${letter}` : ""}`;
 }
 

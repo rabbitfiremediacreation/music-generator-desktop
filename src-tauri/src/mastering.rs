@@ -8,8 +8,11 @@ pub(crate) mod commands;
 mod curve;
 mod decision;
 mod deesser;
+mod delay;
+mod dynamic_eq;
 pub(crate) mod effect;
 pub(crate) mod excerpt;
+mod exciter;
 mod gain;
 mod goal;
 pub(crate) mod latest_request;
@@ -61,8 +64,10 @@ mod tests;
 mod track_tests;
 
 use crate::types::Song;
+pub use dynamic_eq::{DynamicEq, DynamicEqBand, DynamicEqBands};
 use goal::Goal;
 pub use own_curves::OwnCurve;
+use preset::Correction;
 use profile::Profile;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -201,6 +206,13 @@ pub struct Options {
     #[serde(default = "Amount::off")]
     #[schemars(default = "Amount::default")]
     pub low_end: Amount,
+    #[serde(default, skip_serializing_if = "DynamicEq::is_off")]
+    pub dynamic_eq: DynamicEq,
+    /// In the app: "Exciter". How many new harmonics of the range from 2.5 to 8 kHz fill the highs
+    /// above it, in percent: at 50 the air from 9 to 16 kHz gets about 4 dB louder, at 100 about
+    /// 8 dB. Acts on the whole song. Missing, null or 0 switches it off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exciter: Option<Amount>,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -231,6 +243,8 @@ impl Options {
             && self.treatment.valid()
             && self.style_amount.valid()
             && self.low_end.valid()
+            && self.dynamic_eq.valid()
+            && self.exciter.is_none_or(Amount::valid)
             && self.curve.is_none_or(|curve| curve.valid())
     }
 
@@ -245,6 +259,24 @@ impl Options {
             },
             ..self
         }
+    }
+
+    /// How wide the song may get: as wide as the songs of its own curve, or as the preset aims for.
+    fn side(&self) -> Correction {
+        let preset = self.preset.target().side;
+        self.reference_side()
+            .map_or(preset, |side| preset.towards(side))
+    }
+
+    /// How wide the songs of the own curve are, if it knows.
+    fn reference_side(&self) -> Option<f64> {
+        self.curve.and_then(|curve| curve.side)
+    }
+
+    /// Whether the accompaniment is widened on its own to leave room for the voice. The width of a
+    /// reference is one of the whole song, which would end up wider than that.
+    fn makes_room(&self) -> bool {
+        self.tiktok.widens() && self.reference_side().is_none()
     }
 
     /// What the tone of a song or track measured as `profile` aims for.

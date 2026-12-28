@@ -69,7 +69,7 @@ pub fn preview(db: &Database, request: &ImportRequest) -> Result<ImportPreview> 
 
 pub(super) fn empty(db: &Database) -> Result<bool> {
     Ok(db.lock().query_row(
-        "SELECT (SELECT COUNT(*) FROM songs)+(SELECT COUNT(*) FROM folders)",
+        "SELECT (SELECT COUNT(*) FROM main.songs)+(SELECT COUNT(*) FROM folders)",
         [],
         |r| r.get::<_, u64>(0),
     )? == 0)
@@ -84,7 +84,7 @@ pub(super) fn inspect(source: &Source, request: &ImportRequest) -> Result<Import
         ..Default::default()
     };
     let mut stmt =
-        con.prepare("SELECT id,COALESCE(title,caption),file,audio_missing,status FROM songs")?;
+        con.prepare("SELECT id,COALESCE(title,caption),file,audio_missing,status FROM main.songs")?;
     let mut names = HashSet::new();
     let audio = stmt.query_map([], |r| {
         Ok((

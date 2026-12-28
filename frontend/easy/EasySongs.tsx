@@ -4,6 +4,7 @@ import { orderedAudioFormats } from "../audio-formats";
 import { queueQuery, settingsQuery, songPageQuery } from "../react/data";
 import { useI18n } from "../react/i18n";
 import { LibraryPages } from "../react/library/LibraryPages";
+import { TrashButton } from "../react/library/trash/TrashButton";
 import { ErrorState, LoadingState } from "../react/ui";
 import { EasySongRow } from "./EasySongRow";
 
@@ -19,7 +20,7 @@ export function EasySongs() {
   const pages = Math.max(1, Math.ceil((songs.data?.total ?? 0) / PAGE_SIZE));
   if (songs.data && !songs.isPlaceholderData && page >= pages) setPage(pages - 1);
   return <section className="card easy-songs" aria-labelledby="easy-songs-heading">
-    <h2 id="easy-songs-heading" className="col-title" tabIndex={-1}>{t("easy_songs")}</h2>
+    <header className="easy-songs-head"><h2 id="easy-songs-heading" className="col-title" tabIndex={-1}>{t("easy_songs")}</h2><TrashButton /></header>
     {songs.error && <ErrorState error={songs.error} retry={() => void songs.refetch()} />}
     {songs.isPending && <LoadingState />}
     {songs.data?.total === 0 && <p className="small">{t("easy_no_songs")}</p>}

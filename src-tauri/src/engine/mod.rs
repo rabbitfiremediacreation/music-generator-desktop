@@ -44,11 +44,6 @@ pub struct Engine {
     older_gpus: bool,
 }
 
-// CPU-only Macs share one server: a second CPU LM would duplicate model memory.
-pub fn device_plan(settings: &Settings, cpu_only: bool) -> (bool, bool) {
-    (cpu_only, settings.cpu_lm() && !cpu_only)
-}
-
 pub fn engine_path(resources: &Path) -> PathBuf {
     let directory = resources.join("engine");
     #[cfg(target_os = "macos")]
@@ -78,13 +73,13 @@ impl Engine {
                 "Bundled engine is missing. Run npm run engine:prepare before building the app.",
             ));
         }
-        let (cpu_synth, separate_lm) = device_plan(settings, crate::hardware::cpu_only());
+        let separate_lm = settings.cpu_lm();
         let mut processes = Vec::new();
         let (synth, process, synthesis_log) = start_one(
             &binary,
             &logs.join("ace-server.log"),
             settings,
-            cpu_synth,
+            false,
             cancel,
         )
         .await?;
@@ -100,9 +95,7 @@ impl Engine {
         let mut client =
             EngineClient::new(synth, lm, settings.poll_interval, settings.timeout_minutes)?;
         client.synth_log = Some(logs.join("ace-server.log"));
-        let cpu_reason = if cpu_synth {
-            Some(Reason::CpuOnly)
-        } else if settings.lm_device == "cpu" {
+        let cpu_reason = if settings.lm_device == "cpu" {
             Some(Reason::CpuRequested)
         } else if separate_lm {
             Some(Reason::LmSelftestFailed)
@@ -184,7 +177,7 @@ async fn start_one(
         args.extend(switches.iter().cloned());
         let observation = BackendLog::capture(log);
         device::log_start(log, cpu, &switches)?;
-        let mut process = OwnedProcess::spawn(binary, &args, cpu, log)?;
+        let mut process = OwnedProcess::spawn(binary, &args, log)?;
         let url = format!("http://127.0.0.1:{port}");
         while tokio::time::Instant::now() < deadline {
             if cancel.is_cancelled() {

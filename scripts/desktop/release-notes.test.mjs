@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { appcastXml, macUpdateRelease } from "./macos-updater.mjs";
+import { offerMacBuild } from "./preview-feed-fixture.mjs";
 import { collectChanges, mergeReleaseNotes, parseCommits, previousRelease, renderNotes } from "./release-notes.mjs";
 
 const repository = "owner/desktop";
@@ -98,14 +99,17 @@ test("refreshes the generated Stable notes without duplicating or replacing hand
   assert(!edited.includes("No source changes"));
 });
 
-/** Generates the notes of a Develop build in a new repository; `history` creates its commits and tags. */
-async function generateDevelopNotes(t, { run, releases, history }) {
+/** Generates the notes of a Develop build in a new repository; `history` creates its commits and tags.
+ * `offered` is the build of the Sparkle feed. */
+async function generateDevelopNotes(t, { run, releases, history, offered }) {
   const directory = await mkdtemp(path.join(tmpdir(), "release-notes-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const git = (...args) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args],
     { cwd: directory, encoding: "utf8" }).trim();
   git("init", "--quiet");
   history({ git, merge: number => git("commit", "--quiet", "--allow-empty", "-m", `Merge pull request #${number} from owner/topic`) });
+
+  if (offered) offerMacBuild(directory, "develop", offered);
 
   await writeFile(path.join(directory, "releases.json"), JSON.stringify([releases]));
   await writeFile(path.join(directory, "gh"), `#!/bin/sh
@@ -127,11 +131,12 @@ esac
       RELEASE_TAG: "",
     },
   });
-  return readFile(path.join(directory, "notes", "release-notes.md"), "utf8");
+  const [page, feed] = await Promise.all(["md", "html"].map(type => readFile(path.join(directory, "notes", `release-notes.${type}`), "utf8")));
+  return { page, feed };
 }
 
 test("the next Develop build also lists the merges of a cancelled one", { skip: process.platform === "win32" }, async t => {
-  const notes = await generateDevelopNotes(t, {
+  const { page, feed } = await generateDevelopNotes(t, {
     run: 12,
     releases: [release("develop-11", true, true), release("develop-10", true)],
     history({ git, merge }) {
@@ -141,8 +146,30 @@ test("the next Develop build also lists the merges of a cancelled one", { skip: 
       merge(3);
     },
   });
-  assert.match(notes, /Changes since develop-10/);
-  assert.match(notes, /Change 2/);
-  assert.match(notes, /Change 3/);
-  assert.doesNotMatch(notes, /Change 1\b/);
+  for (const notes of [page, feed]) {
+    assert.match(notes, /Changes since develop-10/);
+    assert.match(notes, /Change 2/);
+    assert.match(notes, /Change 3/);
+    assert.doesNotMatch(notes, /Change 1\b/);
+  }
+});
+
+test("Macs also get the notes of a build that lacked its macOS package", { skip: process.platform === "win32" }, async t => {
+  const { page, feed } = await generateDevelopNotes(t, {
+    run: 12,
+    offered: 10,
+    releases: [release("develop-11", true), release("develop-10", true)],
+    history({ git, merge }) {
+      merge(1);
+      git("tag", "develop-10");
+      merge(2);
+      git("tag", "develop-11");
+      merge(3);
+    },
+  });
+  assert.match(page, /Changes since develop-11/);
+  assert.doesNotMatch(page, /Change 2/);
+  assert.match(feed, /Changes since develop-10/);
+  for (const change of ["Change 2", "Change 3"]) assert(feed.includes(change), change);
+  assert.doesNotMatch(feed, /Change 1\b/);
 });

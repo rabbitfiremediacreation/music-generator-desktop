@@ -64,7 +64,7 @@ async fn propose(server: &MusicServer<MockRuntime>, args: Value) -> Value {
 async fn a_proposal_goes_back_into_a_master_unchanged_or_adjusted() {
     let (_root, server) = separated();
     let state = server.state.clone();
-    let sql = "UPDATE songs SET caption='deep house'";
+    let sql = "UPDATE main.songs SET caption='deep house'";
     state.db.lock().execute(sql, []).unwrap();
     let proposal = propose(&server, json!({"id": SONG, "preset": "punchy"})).await;
     assert_eq!(proposal["style"], "electronic");
@@ -92,20 +92,15 @@ async fn a_proposal_goes_back_into_a_master_unchanged_or_adjusted() {
     }
 
     let args = json!({"id": SONG, "tracks": true, "preset": "punchy", "treatment": adjusted});
-    let refused = call(&server, "master_song", args.clone()).await;
-    let missing = refused.unwrap_err();
-    assert!(missing.contains("engine is not installed"), "{missing}");
     let result = mastered(&server, args).await;
     assert_eq!(result["way"], "tracks");
     assert_eq!(result["treatment"], adjusted);
 }
 
-/// The result of a master with the arguments of `master_song`. It is queued without the tool,
-/// which wants the separation installed even when the song has its tracks already.
+/// The result of a master with the arguments of `master_song`.
 async fn mastered(server: &MusicServer<MockRuntime>, args: Value) -> Value {
     let state = &server.state;
-    let options: crate::mastering::Options = serde_json::from_value(args).unwrap();
-    state.db.enqueue_master(SONG, options).unwrap();
+    call(server, "master_song", args).await.unwrap();
     let app = server.app.clone();
     let worker = tokio::spawn(crate::jobs::worker(state.clone(), app));
     let waiting = json!({"id": SONG, "wait_seconds": 30});
@@ -134,6 +129,39 @@ async fn without_tracks_a_proposal_names_only_the_style() {
         let proposal = propose(&server, json!({"id": SONG, "style": style})).await;
         assert_eq!(proposal, json!({"style": expected, "treatment": null}));
     }
+    let refused = call(&server, "master_song", json!({"id": SONG, "tracks": true})).await;
+    let missing = refused.unwrap_err();
+    assert!(missing.contains("engine is not installed"), "{missing}");
+}
+
+#[tokio::test]
+async fn bands_of_the_dynamic_equalizer_reach_the_master_and_wrong_ones_are_refused() {
+    let (_root, server) = studio();
+    let master = |band: Value| {
+        let args = json!({"id": SONG, "tracks": false, "dynamic_eq": {"song": [band]}});
+        call(&server, "master_song", args)
+    };
+    let band = json!({"frequency": 3000.0, "q": 1.0, "threshold": -6.0, "reduction": 3.0});
+    for (name, value) in [("frequency", 60.0), ("q", 9.0), ("reduction", 7.0)] {
+        let mut wrong = band.clone();
+        wrong[name] = json!(value);
+        assert!(master(wrong).await.is_err(), "{name}");
+    }
+    let queued = master(band.clone()).await.unwrap();
+    let options = &queued["master"]["options"];
+    assert_eq!(options["dynamic_eq"]["song"], json!([band]));
+}
+
+#[tokio::test]
+async fn the_strength_of_the_exciter_reaches_the_master_and_a_wrong_one_is_refused() {
+    let (_root, server) = studio();
+    let master = |strength: u8| {
+        let args = json!({"id": SONG, "tracks": false, "exciter": strength});
+        call(&server, "master_song", args)
+    };
+    assert!(master(101).await.is_err());
+    let queued = master(50).await.unwrap();
+    assert_eq!(queued["master"]["options"]["exciter"], 50);
 }
 
 #[tokio::test]
@@ -186,7 +214,7 @@ async fn an_own_curve_is_renamed_and_deleted_only_after_a_confirmation() {
         call(&server, "rename_master_curve", args)
     };
     let renamed = rename(" Night ").await.unwrap();
-    assert_eq!(renamed, json!({"id": id, "name": "Night"}));
+    assert_eq!(renamed, json!({"id": id, "name": "Night", "width": false}));
     let taken = rename("Taken").await.unwrap_err();
     assert!(taken.contains("already has this name"), "{taken}");
     assert_eq!(changed(), 1);

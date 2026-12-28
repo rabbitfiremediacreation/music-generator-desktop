@@ -1,10 +1,12 @@
 import { StereoFilter, equalizer } from "../../react/stems/dsp-filters";
+import { StereoDelay } from "../../react/stems/dsp-delay";
 import { LiveFrequencyDynamics } from "../../react/stems/dsp-frequency-dynamics";
 import { Smoothed } from "../../react/stems/dsp-smoothed";
 import { Dynamics, amplitude } from "../../react/stems/dsp-strip";
 import { MASTER_BANDS, NEUTRAL_TRANSIENTS } from "../limits";
 import type { MasterTrack } from "../types";
 import type { DynamicEqBand } from "../../stems";
+import { Exciter } from "./exciter";
 import { Transients } from "./transients";
 import type { LiveSettings } from "./types";
 
@@ -26,25 +28,43 @@ function bands({ options }: LiveSettings, loudness: number, role?: MasterTrack) 
   return { bands };
 }
 
+/** The bands of the dynamic EQ exactly as in mastering/dynamic_eq.rs, on the same detector. */
+function dynamicBands({ options }: LiveSettings, loudness: number, rate: number, role?: MasterTrack) {
+  const bands = options.dynamic_eq?.[role ?? "song"] ?? [];
+  return { bands: bands.filter(band => band.reduction > 0 && band.frequency < rate * .45).map((band): DynamicEqBand => ({
+    frequency_hz: band.frequency, q: band.q, threshold_db: loudness + band.threshold, reduction_db: band.reduction,
+  })) };
+}
+
 /** One stem or the stereo bus. All moving filters and gains keep their history. */
 export class Channel {
   private readonly filters = [new StereoFilter(), new StereoFilter(), new StereoFilter(), new StereoFilter()];
+  private readonly dynamicEq: LiveFrequencyDynamics;
+  private readonly exciter?: Exciter;
   private readonly spectral: LiveFrequencyDynamics;
   private readonly compressor: Dynamics;
   private readonly hits: Transients;
   private readonly gain = new Smoothed(1);
   private readonly blend = new Smoothed(1);
   private readonly smooth: number;
+  private readonly dry = new Float64Array(2);
+  private readonly past: StereoDelay;
   private readonly filtered = new Float64Array(2);
   private readonly monoBass = new StereoFilter();
 
   constructor(private rate: number, private role?: MasterTrack) {
     this.smooth = 1 - Math.exp(-1 / (rate * .008));
+    this.dynamicEq = new LiveFrequencyDynamics(rate);
     this.spectral = new LiveFrequencyDynamics(rate);
     this.compressor = new Dynamics(rate);
     this.hits = new Transients(rate);
+    if (!role) this.exciter = new Exciter(rate);
+    this.past = new StereoDelay(this.delay);
     if (role === "bass") this.monoBass.configure(equalizer("highpass", 120, 0, rate), true);
   }
+
+  /** Only the stereo bus comes later than its input. */
+  get delay() { return this.exciter?.delay ?? 0; }
 
   configure(settings: LiveSettings, instant: boolean) {
     const { plan, options, recordings, proposal } = settings, role = this.role;
@@ -72,17 +92,23 @@ export class Channel {
       attack_ms: comp?.attack_ms ?? 20, release_ms: comp?.release_ms ?? 200, knee_db: 6, mix: 100,
     }, instant);
     this.hits.amounts = track ? track.transients ?? NEUTRAL_TRANSIENTS : plan.impact;
+    this.dynamicEq.configure(dynamicBands(settings, loudness, this.rate, role), 0, instant);
+    this.exciter?.configure(plan.exciter, instant);
     this.spectral.configure(bands(settings, loudness, role), role === "vocals" && options.spectral === "strong" ? 50 : 0, instant);
   }
 
   process(pair: Float64Array) {
     const wet = this.blend.next(this.smooth), gain = this.gain.next(this.smooth);
+    const { dry } = this;
+    dry.set(pair);
+    this.past.process(dry);
     if (!wet) {
-      pair[0] *= gain;
-      pair[1] *= gain;
+      pair[0] = dry[0] * gain;
+      pair[1] = dry[1] * gain;
       return;
     }
-    const left = pair[0], right = pair[1];
+    this.dynamicEq.process(pair, this.smooth);
+    this.exciter?.process(pair, this.smooth);
     this.spectral.process(pair, this.smooth);
     for (let i = 0; i < (this.role ? 3 : 4); i++) this.filters[i].process(pair, this.smooth);
     this.compressor.compress(pair);
@@ -94,7 +120,7 @@ export class Channel {
       pair[0] = mid + this.filtered[0];
       pair[1] = mid - this.filtered[0];
     }
-    pair[0] = (left + (pair[0] - left) * wet) * gain;
-    pair[1] = (right + (pair[1] - right) * wet) * gain;
+    pair[0] = (dry[0] + (pair[0] - dry[0]) * wet) * gain;
+    pair[1] = (dry[1] + (pair[1] - dry[1]) * wet) * gain;
   }
 }

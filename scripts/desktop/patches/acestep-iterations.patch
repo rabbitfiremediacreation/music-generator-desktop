@@ -70,7 +70,7 @@ index 8633862..3661ed4 100644
      if (all || r->inference_steps != def.inference_steps) {
          yyjson_mut_obj_add_int(doc, root, "inference_steps", r->inference_steps);
 diff --git a/tools/ace-server.cpp b/tools/ace-server.cpp
-index 1e5d316..6276bad 100644
+index 0dcaf0b..fb79f32 100644
 --- a/tools/ace-server.cpp
 +++ b/tools/ace-server.cpp
 @@ -29,6 +29,8 @@
@@ -79,10 +79,10 @@ index 1e5d316..6276bad 100644
  #include "audio-io.h"
 +#include "desktop-generation-limits.h"
 +#include <climits>
+ #include "backend.h"
  #include "model-registry.h"
  #include "model-store.h"
- #include "pipeline-lm.h"
-@@ -864,6 +866,7 @@ static void synth_worker(std::shared_ptr<Job>    job,
+@@ -865,6 +867,7 @@ static void synth_worker(std::shared_ptr<Job>    job,
      const char * mime = output_wav ? "audio/wav" : "audio/mpeg";
  
      std::vector<std::string> encoded(total_tracks);
@@ -90,7 +90,7 @@ index 1e5d316..6276bad 100644
      for (int b = 0; b < total_tracks; b++) {
          if (!audio[b].samples) {
              continue;
-@@ -877,6 +880,7 @@ static void synth_worker(std::shared_ptr<Job>    job,
+@@ -878,6 +881,7 @@ static void synth_worker(std::shared_ptr<Job>    job,
              encoded[b] = audio_encode_mp3(audio[b].samples, audio[b].n_samples, 48000, groups[0][b].mp3_bitrate,
                                            server_cancel_job, (void *) &job->cancel);
          }
@@ -98,7 +98,7 @@ index 1e5d316..6276bad 100644
          ace_audio_free(&audio[b]);
      }
  
-@@ -884,7 +888,16 @@ static void synth_worker(std::shared_ptr<Job>    job,
+@@ -885,7 +889,16 @@ static void synth_worker(std::shared_ptr<Job>    job,
      // part and one latent part per generated track, paired in wire order.
      // The audio mime is per-part so the client knows wav vs mp3 without a
      // query. The latent reproduces its track's audio when fed back to /vae.
@@ -116,7 +116,7 @@ index 1e5d316..6276bad 100644
      job->result_mime = MULTIPART_MIME;
  
      job->status.store(job->cancel.load() ? JobStatus::CANCELLED : JobStatus::DONE);
-@@ -1626,6 +1639,13 @@ static void usage(const char * prog) {
+@@ -1629,6 +1642,13 @@ static void usage(const char * prog) {
  }
  
  int main(int argc, char ** argv) {

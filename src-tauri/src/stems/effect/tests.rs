@@ -1,5 +1,6 @@
 use super::*;
 use crate::{
+    db::Database,
     error::Error,
     media_folder,
     stems::{
@@ -274,6 +275,45 @@ fn a_start_after_a_crash_removes_what_the_undo_history_needed() {
     crate::stems::discard_leftovers(&studio.state.db).unwrap();
     assert_eq!(studio.roles(), [saved]);
     assert_eq!(studio.folders(), 1);
+}
+
+#[test]
+fn a_song_in_the_trash_keeps_its_effects_and_their_tempo() {
+    let studio = Studio::new();
+    studio.state.db.lock().execute(
+        "INSERT INTO main.songs(id,group_id,created_at,status,caption,seed,params) VALUES('gone','group','2026','done','Prompt',1,'{\"bpm\":90}')",
+        [],
+    ).unwrap();
+    let tempo = |role: &str| {
+        let mut tempo = 0.0;
+        let render = |effect: &Effect, input: &Path, output: &Path, timing: Timing| {
+            tempo = timing.tempo;
+            halve(effect, input, output, timing)
+        };
+        studio.apply(role, render).unwrap();
+        tempo
+    };
+    assert_eq!(tempo("vocals"), 90.0);
+    let kept = studio.halved().role;
+    studio.save(&kept);
+    let before = (studio.audio(&kept), list(&studio.state, &studio.project));
+    let song = |db: &Database| serde_json::to_value(db.song("gone").unwrap()).unwrap();
+    let song_before = song(&studio.state.db);
+
+    studio.state.db.trash_song("gone").unwrap();
+    assert_eq!(tempo("vocals"), 90.0);
+    clean(&studio.state, &studio.project).unwrap();
+    let reopened = Database::open(studio.root.path()).unwrap();
+    crate::stems::discard_leftovers(&reopened).unwrap();
+    assert_eq!(studio.roles(), std::slice::from_ref(&kept));
+    assert_eq!(studio.folders(), 1);
+
+    reopened.restore_song("gone").unwrap();
+    assert_eq!(song(&reopened), song_before);
+    assert_eq!(song_before["stem_mix_count"], 1);
+    assert_eq!(studio.audio(&kept), before.0);
+    let mixes = mix::versions(&studio.state, &studio.project).unwrap();
+    assert_eq!(mixes[0].mix.tracks[0].replacement, Some(kept));
 }
 
 #[test]

@@ -10,6 +10,7 @@ import { Player, PlayerProvider } from "./player";
 import { GenerationAdmissionProvider } from "./generation/admission";
 import { setLang, t } from "../i18n.js";
 import { flashSong } from "../flash/test-support";
+import { FakeOfflineAudioContext } from "../mastering/fake-audio";
 import type { JobProgress, ModelSelection, Queue, Song } from "../types";
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc:(path:string, scheme = "asset")=>`${scheme}:${path}` }));
@@ -21,6 +22,7 @@ beforeEach(() => {
   waveform.loadBlob.mockResolvedValue(undefined);waveform.play.mockResolvedValue(undefined);waveform.on.mockReturnValue(()=>{});
   Object.assign(window,{WaveSurfer:{create:()=>waveform}});
   vi.stubGlobal("ResizeObserver",class {observe(){}disconnect(){}});
+  vi.stubGlobal("OfflineAudioContext",FakeOfflineAudioContext);
   songs = [{id:"one",title:"A song",caption:"night",letter:"A",group_id:"g",status:"done",favorite:false,params:{inference_steps:200},result_meta:{duration: 8,duration_source:"wav",inference_steps_limit:200,effective_inference_steps:200},created_at:"2026-01-01",lyrics:"[Instrumental]",finished_at:null,message:null,seed:1,file:null,audio_missing:false,folder_id:null,path:null}];
   mocks.invoke.mockReset().mockImplementation(async (name,args) => {
     if(name === "read_song_audio") return new Uint8Array([82,73,70,70]).buffer;
@@ -482,7 +484,7 @@ it("returns to the remaining page when deletion removes the last page", async ()
   fireEvent.click(await screen.findByRole("button",{name:"Next"}));
   await openActions("Piano 50");
   fireEvent.click(screen.getByRole("menuitem",{name:"Delete"}));
-  fireEvent.click(screen.getByRole("menuitem",{name:"Delete song?"}));
+  fireEvent.click(screen.getByRole("menuitem",{name:"Move to trash?"}));
   await screen.findByText("Piano 0");
   expect(screen.queryByRole("navigation",{name:"Library pages"})).toBeNull();
   expect(screen.queryByText("Piano 50")).toBeNull();
@@ -664,7 +666,7 @@ it("shows measured clip seconds and keeps the meter for a new library variant", 
 });
 
 it.each([
-  { kind: "song", role: "menuitem", initial: "Delete", confirmation: "Delete song?" },
+  { kind: "song", role: "menuitem", initial: "Delete", confirmation: "Move to trash?" },
   { kind: "folder", role: "button", initial: "Delete folder", confirmation: "Really delete?" },
 ])("expires the $kind delete confirmation and its announcement together after five seconds", async ({ kind, role, initial, confirmation }) => {
   songs[0].folder_id = "ideas";
@@ -694,7 +696,7 @@ it.each([
 
 it("resets delete confirmation after a keyboard or screenreader click on another action",async()=>{
   mount();fireEvent.click((await openActions()).getByRole("menuitem",{name:"Delete"}));
-  expect(screen.getByRole("menuitem",{name:"Delete song?"})).toBeTruthy();
+  expect(screen.getByRole("menuitem",{name:"Move to trash?"})).toBeTruthy();
   expect(screen.getByText("Press again to confirm.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Favorite"}));
   expect(screen.queryByRole("menu")).toBeNull();
@@ -744,7 +746,7 @@ it("stops playback and clears the player only after a successful confirmed delet
   fireEvent.click(screen.getByRole("menuitem",{name:"Delete"}));
   expect(mocks.invoke).not.toHaveBeenCalledWith("delete_song", {id:"one"});
   expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(false);
-  fireEvent.click(screen.getByRole("menuitem",{name:"Delete song?"}));
+  fireEvent.click(screen.getByRole("menuitem",{name:"Move to trash?"}));
   expect(screen.queryByText("Press again to confirm.")).toBeNull();
   await waitFor(()=>expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(true));
   expect(mocks.invoke).toHaveBeenCalledWith("delete_song", {id:"one"});
@@ -759,7 +761,7 @@ it("keeps the loaded song after a rejected deletion or a filtered library refres
   mount(true);fireEvent.click(await screen.findByRole("button",{name:"Play"}));
   await waitFor(()=>expect(waveform.play).toHaveBeenCalledOnce());
   await openActions();
-  fireEvent.click(screen.getByRole("menuitem",{name:"Delete"}));fireEvent.click(screen.getByRole("menuitem",{name:"Delete song?"}));
+  fireEvent.click(screen.getByRole("menuitem",{name:"Delete"}));fireEvent.click(screen.getByRole("menuitem",{name:"Move to trash?"}));
   await screen.findByRole("alert");
   expect(document.querySelector<HTMLElement>("#player")!.hidden).toBe(false);expect(waveform.destroy).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button",{name:"Show favorites only"}));await screen.findByText("Search or the favorites filter hides all songs");

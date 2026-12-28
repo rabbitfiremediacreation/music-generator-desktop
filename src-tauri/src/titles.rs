@@ -216,7 +216,7 @@ pub async fn generate(
         tokio::fs::write(&request,serde_json::to_vec(input)?).await?;
         tokio::fs::create_dir_all(data.join("logs")).await?;
         let args=vec!["--model".into(),models.join(&pin.model.file).to_string_lossy().into(),"--request".into(),request.to_string_lossy().into(),"--out".into(),output.to_string_lossy().into()];
-        let mut process=OwnedProcess::spawn(&executable(resources),&args,true,&data.join("logs/title.log"))?;
+        let mut process=OwnedProcess::spawn(&executable(resources),&args,&data.join("logs/title.log"))?;
         let started=Instant::now();
         loop {
             if cancel.is_cancelled() { return Err(Error::Cancelled); }

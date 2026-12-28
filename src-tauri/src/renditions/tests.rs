@@ -6,7 +6,7 @@ const SONG: &str = "song";
 
 fn flash_meta(score: &str, duration: f64) -> Value {
     json!({"duration": duration, "runtime": "flash-mlx",
-        "flash": {"session_id": "s", "plan": {"bpm": 90}, "score": score, "draft": false}})
+        "flash": {"session_id": "s", "plan": {"bpm": 90}, "score": score, "music": "m", "draft": false}})
 }
 
 /// A library with one finished song of 16 steps and its file.
@@ -20,7 +20,7 @@ fn library() -> (tempfile::TempDir, Database) {
     meta["cover_art"] = json!({"model": "old"});
     db.lock()
         .execute(
-            "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,file,result_meta,engine)
+            "INSERT INTO main.songs(id,group_id,created_at,status,title,caption,seed,params,file,result_meta,engine)
              VALUES(?1,'group','2026-01-01','done','Harbour','piano',7,?2,'song.wav',?3,'ace-music-flash')",
             params![
                 SONG,
@@ -64,7 +64,7 @@ fn a_song_uses_its_best_rendition_until_another_is_chosen() {
     // A cover made in the meantime stays with the song.
     db.lock()
         .execute(
-            "UPDATE songs SET result_meta=json_set(result_meta,'$.cover_art',json('{\"model\":\"new\"}'))",
+            "UPDATE main.songs SET result_meta=json_set(result_meta,'$.cover_art',json('{\"model\":\"new\"}'))",
             [],
         )
         .unwrap();
@@ -93,7 +93,7 @@ fn a_rendition_is_queued_once_and_can_be_repeated_after_a_failure() {
         (&active[0]["kind"], &active[0]["title"]),
         (&json!("quality"), &json!("Harbour"))
     );
-    assert!(db.delete_song(SONG).is_err());
+    assert!(db.trash_song(SONG).is_err());
 
     let Some(Work::Rendition(id)) = db.claim_work().unwrap() else {
         panic!("the rendition was not queued");
@@ -131,7 +131,7 @@ fn the_levels_take_the_steps_of_the_method_the_song_was_rendered_with() {
     db.enqueue_rendition(&song, 63).unwrap();
     db.lock()
         .execute(
-            "UPDATE songs SET params=json_set(params,'$.flash.sampler','ab3')",
+            "UPDATE main.songs SET params=json_set(params,'$.flash.sampler','ab3')",
             [],
         )
         .unwrap();
@@ -157,7 +157,8 @@ fn files_of_all_renditions_belong_to_the_library_and_leave_with_the_song() {
     let mut expected = vec!["song.wav".to_owned(), format!("{id}.wav")];
     expected.sort();
     assert_eq!(db.result_files(&folder).unwrap(), expected);
-    db.delete_song(SONG).unwrap();
+    db.trash_song(SONG).unwrap();
+    db.purge_songs(&[SONG.into()]).unwrap();
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
     let left: u32 = db
         .lock()
@@ -173,12 +174,13 @@ fn only_the_same_music_may_join_a_song() {
     ensure_repeatable(&song).unwrap();
     let original = 60.0;
     song.result_meta = Some(flash_meta("X:1", original));
-    assert!(ensure_same_music(&song, &flash_meta("X:1", original)).is_ok());
+    assert!(ensure_same_music(&song, "m", &flash_meta("X:1\n", original)).is_ok());
+    assert!(ensure_same_music(&song, "other", &flash_meta("X:1", original)).is_err());
     for other in [
         flash_meta("X:2", original),
         flash_meta("X:1", original + 2.0),
     ] {
-        assert!(ensure_same_music(&song, &other).is_err());
+        assert!(ensure_same_music(&song, "m", &other).is_err());
     }
     let mut retake = song.clone();
     retake.params["flash"] = json!({"retake": {"song_id": "a", "seconds": 4}});

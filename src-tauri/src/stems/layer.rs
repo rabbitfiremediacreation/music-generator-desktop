@@ -1,4 +1,4 @@
-use super::{engine, file, jobs, managed_dir, mix, model, source, valid_id};
+use super::{file, jobs, managed_dir, mix, source, valid_id};
 use crate::{
     error::{message, Error, Result},
     state::AppState,
@@ -6,10 +6,7 @@ use crate::{
 };
 use rusqlite::params;
 use serde::Serialize;
-use std::{
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::path::{Path, PathBuf};
 use tokio_util::sync::CancellationToken;
 
 const ROLE_PREFIX: &str = "layer_";
@@ -143,39 +140,12 @@ pub async fn import(state: &AppState, project_id: &str, input: &Path, name: &str
         .try_begin(crate::runtime::OperationKind::Import)?;
     let cancel = operation.cancellation();
     let project = jobs::get(state, project_id)?.complete()?.clone();
-    let source = source::snapshot(state, input, name, None, &cancel).await?;
-    let frames =
-        (source.audio.frames * u64::from(model::RATE)).div_ceil(u64::from(source.audio.rate));
-    if frames > project.frames {
-        return Err(message("stem_layer_length"));
-    }
     let staging = LayerStaging::new(state, project.frames)?;
-    let config = staging.directory.path().join("alignment.json");
-    let output = staging.audio();
-    std::fs::write(
-        &config,
-        serde_json::to_vec(&serde_json::json!({
-            "input": source.audio_path(&state.db.media()?)?, "first": 0, "frames": source.audio.frames,
-            "source_rate": source.audio.rate, "target_frames": frames, "output": output,
-        }))?,
-    )?;
-    engine::execute(
-        state,
-        "align",
-        &[config.as_os_str().to_owned()],
-        &cancel,
-        Duration::from_secs(90),
-        |_| {},
-        "stem_output_alignment",
-    )
-    .await?;
-    if frames < project.frames {
-        let padded = staging.directory.path().join("padded.wav");
-        super::wave::pad_stereo(&output, &padded, frames, project.frames, &cancel)?;
-        std::fs::remove_file(&output)?;
-        std::fs::rename(padded, &output)?;
-    }
-    std::fs::remove_file(config)?;
+    let alignment = source::Alignment {
+        output: staging.audio(),
+        frames: project.frames,
+    };
+    let source = source::prepare(state, input, name, None, Some(alignment), &cancel).await?;
     staging.publish(
         state,
         project_id,

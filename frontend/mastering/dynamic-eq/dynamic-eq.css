@@ -1,0 +1,17 @@
+.master-console > .master-advanced {
+  grid-column: 1 / -1; min-width: 0; padding: 10px 14px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 45%, var(--panel));
+}
+.master-advanced > summary { cursor: pointer; }
+.master-dynamic-eq { min-width: 0; margin: 10px 0 0; padding: 0; border: 0; }
+.master-dynamic-eq > legend { padding: 0; }
+.master-dynamic-eq > p { margin: 8px 0 0; }
+.master-dynamic-eq-head { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 8px; }
+.master-dynamic-eq-head > .master-choice { margin-inline-end: auto; }
+.master-dynamic-bands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; margin-top: 10px; }
+.master-dynamic-band { display: grid; align-content: start; gap: 6px; min-width: 0; max-width: 480px; margin: 0; padding: 8px 12px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.master-dynamic-band > label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; font-size: 12px; }
+.master-dynamic-band > label > input { grid-column: 1 / -1; grid-row: 2; min-width: 0; width: 100%; }
+.master-dynamic-band output { text-align: end; font-variant-numeric: tabular-nums; }
+.master-dynamic-band > button { justify-self: start; }

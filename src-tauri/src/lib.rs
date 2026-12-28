@@ -67,6 +67,7 @@ pub mod synthesis_policy;
 mod text_budget;
 pub mod titles;
 pub mod training;
+pub mod trash;
 pub mod types;
 mod updates;
 pub mod verification;
@@ -263,7 +264,10 @@ pub fn run() {
             commands::generate,
             commands::patch_song,
             commands::cancel_song,
-            commands::delete_song,
+            trash::commands::delete_song,
+            trash::commands::list_trash,
+            trash::commands::restore_song,
+            trash::commands::purge_songs,
             commands::retry_song,
             commands::list_folders,
             commands::save_folder,
@@ -325,6 +329,7 @@ pub fn run() {
             mastering::monitor::master_monitor_plan,
             mastering::monitor::close_master_monitor,
             mastering::commands::propose_master,
+            mastering::commands::has_master_tracks,
             mastering::commands::master_style,
             mastering::effect::commands::master_effects,
             mastering::effect::commands::search_master_effects,

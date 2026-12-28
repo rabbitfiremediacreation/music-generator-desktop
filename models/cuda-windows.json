@@ -2,7 +2,7 @@
   "version": "13.0.0",
   "source": "https://developer.download.nvidia.com/compute/cuda/redist/redistrib_13.0.0.json",
   "base_url": "https://developer.download.nvidia.com/compute/cuda/redist/",
-  "engine_revision": "6013134-steps200",
+  "engine_revision": "dea01b4-steps200",
   "archive_sha256": "647f4ffd1cb2f2e20ac3d54e92a45ed83d3cf9278e55e8b4da1c788fbfb74ac2",
   "components": [
     {

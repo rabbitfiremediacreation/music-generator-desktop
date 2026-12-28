@@ -1,7 +1,7 @@
 //! An audition holds the measurements of one recording. The webview gets the four verified
 //! inputs once and can then turn the knobs without decoding, separating or rendering again.
 use super::{
-    excerpt, latest_request::LatestRequest, level, maximizer, memo::measured, plan,
+    excerpt, exciter, latest_request::LatestRequest, level, maximizer, memo::measured, plan,
     profile::Profile, song_tracks::with_song, track_plan::ROLES, width::Width, work::Work, Options,
     Transients,
 };
@@ -136,6 +136,7 @@ pub(crate) struct Plan {
     threshold: f64,
     ratio: f64,
     impact: Transients,
+    exciter: f64,
     gain: f64,
     ceiling: f64,
 }
@@ -154,7 +155,7 @@ fn plan(profile: &Profile, options: Options) -> Plan {
     };
     Plan {
         balance: plan::balance(profile, options.preset, &options.goal(profile)),
-        width: Width::gain(target.side.gain(profile.side), profile),
+        width: Width::gain(options.side().gain(profile.side), profile),
         threshold: profile.loudness.unwrap_or_default() + target.threshold,
         ratio: if plan::compresses(profile) {
             target.ratio
@@ -162,6 +163,7 @@ fn plan(profile: &Profile, options: Options) -> Plan {
             1.0
         },
         impact: target.impact.propose(profile),
+        exciter: exciter::gain(profile, options.exciter),
         gain,
         ceiling,
     }
@@ -200,8 +202,9 @@ pub(crate) fn close_master_monitor(state: Desktop<'_>, request: u64) {
 mod tests {
     use super::*;
     use crate::mastering::{
+        curve::Curve,
         tests::{music, separate, write, Studio, RATE},
-        LoudnessTarget, Preset,
+        LoudnessTarget, OwnCurve, Preset,
     };
     use crate::stems::wave::WaveFormat;
 
@@ -235,6 +238,28 @@ mod tests {
         let stereo = prepare("s".into(), 2, &studio.source(), None, &studio.work).unwrap();
         assert!(stereo.0.inputs.is_empty() && stereo.1.tracks.is_empty());
         assert_eq!(stereo.1.loudness, info.loudness);
+    }
+
+    #[test]
+    fn listening_live_is_as_wide_as_the_reference() {
+        let song = Profile {
+            side: -10.0,
+            widest: -10.0,
+            ..Profile::default()
+        };
+        let width = |side| {
+            let curve = OwnCurve {
+                id: uuid::Uuid::nil(),
+                levels: Curve::default(),
+                side,
+            };
+            let options = Options {
+                curve: Some(curve),
+                ..Options::default()
+            };
+            plan(&song, options).width
+        };
+        assert_eq!([Some(-7.0), Some(-12.0), None].map(width), [3.0, 0.0, 2.5]);
     }
 
     #[test]

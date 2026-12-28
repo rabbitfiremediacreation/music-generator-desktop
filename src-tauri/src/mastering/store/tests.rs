@@ -13,7 +13,7 @@ fn library() -> (tempfile::TempDir, Database) {
     std::fs::write(folder.join("song.wav"), b"original").unwrap();
     db.lock()
         .execute(
-            "INSERT INTO songs(id,group_id,created_at,status,title,caption,seed,params,file)
+            "INSERT INTO main.songs(id,group_id,created_at,status,title,caption,seed,params,file)
              VALUES(?1,'group','2026-01-01','done','Harbour','piano',7,'{}','song.wav')",
             [SONG],
         )
@@ -46,6 +46,7 @@ fn finish(root: &tempfile::TempDir, db: &Database, options: Options, file: &str)
         reach: None,
         treatment: None,
         effect: None,
+        fallback: None,
     };
     db.finish_master(&id, file, &outcome).unwrap()
 }
@@ -113,7 +114,7 @@ fn a_new_attempt_replaces_the_master_only_when_it_succeeds() {
     let running = db.enqueue_master(SONG, Options::default()).unwrap_err();
     assert_eq!(running.to_string(), "master_running");
     assert!(db.remove_master(SONG, &id).is_err());
-    assert!(db.delete_song(SONG).is_err());
+    assert!(db.trash_song(SONG).is_err());
     db.fail_master(&id, &message("master_format")).unwrap();
     let song = db.song(SONG).unwrap();
     assert!(song.listening_path().unwrap().ends_with("one.wav"));
@@ -149,6 +150,7 @@ fn a_cancelled_run_stores_nothing() {
         reach: None,
         treatment: None,
         effect: None,
+        fallback: None,
     };
     assert!(db.finish_master(&id, "late.wav", &outcome).is_err());
     assert!(!db.cancel_master(&id).unwrap());
@@ -174,7 +176,8 @@ fn every_original_file_has_its_own_master() {
         .unwrap()
         .ends_with("one.wav"));
     assert_eq!(db.master_files(&songs).unwrap().len(), 2);
-    db.delete_song(SONG).unwrap();
+    db.trash_song(SONG).unwrap();
+    db.purge_songs(&[SONG.into()]).unwrap();
     for file in ["song.wav", "one.wav", "two.wav"] {
         assert!(!songs.join(file).exists(), "{file}");
     }
@@ -238,7 +241,7 @@ fn only_finished_recordings_with_a_small_mix_change_are_accepted() {
     options.mix.vocals = f64::NAN;
     assert!(db.enqueue_master(SONG, options).is_err());
     db.lock()
-        .execute("UPDATE songs SET status='error'", [])
+        .execute("UPDATE main.songs SET status='error'", [])
         .unwrap();
     assert!(db.enqueue_master(SONG, Options::default()).is_err());
 }
@@ -287,7 +290,7 @@ fn add_level(root: &tempfile::TempDir, db: &Database, file: &str) {
 
 fn activate(db: &Database, file: &str) {
     db.lock()
-        .execute("UPDATE songs SET file=?1", [file])
+        .execute("UPDATE main.songs SET file=?1", [file])
         .unwrap();
 }
 
@@ -343,6 +346,7 @@ fn a_master_for_another_quality_level_respects_the_choice_for_the_current_one() 
         reach: None,
         treatment: None,
         effect: None,
+        fallback: None,
     };
     std::fs::write(root.path().join("songs/one.wav"), "one").unwrap();
     db.finish_master(&id, "one.wav", &outcome).unwrap();
@@ -391,7 +395,7 @@ fn an_import_leaves_masters_without_a_file_behind() {
         let levels = serde_json::to_string(&[Some(0.0); crate::mastering::curve::BANDS]).unwrap();
         db.lock()
             .execute(
-                "INSERT INTO master_curves VALUES('4d2b6e0a-0000-4000-8000-000000000000','Mine',?1,'2026-01-01')",
+                "INSERT INTO master_curves VALUES('4d2b6e0a-0000-4000-8000-000000000000','Mine',?1,'2026-01-01',-6.5)",
                 [levels],
             )
             .unwrap();
@@ -414,11 +418,13 @@ fn an_import_leaves_masters_without_a_file_behind() {
         )
         .unwrap();
         assert_eq!(masters(&imported), usize::from(!lost));
-        assert_eq!(imported.master_curves().unwrap()[0].name, "Mine");
+        let curve = &imported.master_curves().unwrap()[0];
+        assert_eq!((curve.name.as_str(), curve.width), ("Mine", true));
         std::fs::write(songs.join("one.wav"), b"foreign").unwrap();
         let heard = imported.song(SONG).unwrap();
         assert_eq!(heard.listening_path() == heard.audio_path(), lost);
-        imported.delete_song(SONG).unwrap();
+        imported.trash_song(SONG).unwrap();
+        imported.purge_songs(&[SONG.into()]).unwrap();
         assert_eq!(songs.join("one.wav").exists(), lost);
     }
 }

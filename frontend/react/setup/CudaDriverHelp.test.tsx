@@ -18,7 +18,7 @@ const DOWNLOAD = "NVIDIA-Treiber herunterladen", DRIVER_PAGE = "NVIDIA-Treiberse
 const VULKAN = /hat Vulkan als Rechengerät erkannt/, FALLBACK = /mit Vulkan oder auf der CPU laufen/;
 const RESTART = /Treiber ist installiert, aber CUDA startet nicht.*den Rechner neu/;
 const withoutDriver: Bootstrap["hardware"] = {
-  ...setupFixture.hardware, platform: "windows", gpu: "NVIDIA GeForce RTX 4060", nvidia_card: true, cpu_only: false, nvidia: null,
+  ...setupFixture.hardware, platform: "windows", gpu: "NVIDIA GeForce RTX 4060", nvidia_card: true, nvidia: null,
   cuda: { minimum_compute_capability: "7.5", architecture_supported: null },
 };
 const withDriver: Bootstrap["hardware"] = { ...withoutDriver, nvidia: { compute_capability: "8.9", driver_version: "571.96" } };

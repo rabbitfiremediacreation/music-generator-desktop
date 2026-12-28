@@ -11,12 +11,16 @@ mod tests;
 
 use super::{jobs, layer, managed_dir, merge, model::RATE};
 use crate::{
+    db::parse_json,
     error::{message, Result},
     mastering::{effect::Effect, excerpt},
     runtime::OperationKind,
     state::AppState,
+    types::{known_bpm, song_facts, DEFAULT_BPM},
 };
+use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::path::Path;
 use tokio_util::sync::CancellationToken;
 use vst3_host_client::Timing;
@@ -56,7 +60,7 @@ fn list(state: &AppState, project_id: &str) -> Result<Vec<TrackEffect>> {
     let rows = statement.query_map([project_id], |row| {
         Ok(TrackEffect {
             role: layer::role(&row.get::<_, String>(0)?),
-            origin: crate::db::parse_json(row.get(1)?)?,
+            origin: parse_json(row.get(1)?)?,
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -121,16 +125,32 @@ fn apply(
     })
 }
 
-/// The tempo of the song and where the project begins in it. Without a song it is 120.
+/// The tempo of the song and where the project begins in it.
 fn timing(state: &AppState, job: &jobs::Job) -> Result<Timing> {
-    let song = job.source.song_id.as_ref();
     let first = job.complete()?.source_start_frame;
     Ok(Timing {
-        tempo: song
-            .and_then(|id| state.db.song(id).ok())
-            .map_or(120.0, |song| song.tempo()),
+        tempo: tempo(state, job.source.song_id.as_deref())?,
         start: first * u64::from(RATE) / u64::from(job.source.audio.rate),
     })
+}
+
+/// The tempo of a song, also of one in the trash, because its projects stay usable.
+fn tempo(state: &AppState, song_id: Option<&str>) -> Result<f64> {
+    let facts: Option<(Option<String>, String)> = state
+        .db
+        .lock()
+        .query_row(
+            "SELECT result_meta,params FROM main.songs WHERE id=?1",
+            [song_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    let Some((result_meta, params)) = facts else {
+        return Ok(DEFAULT_BPM);
+    };
+    let result_meta: Option<Value> = result_meta.map(parse_json).transpose()?;
+    let params: Value = parse_json(params)?;
+    Ok(known_bpm(song_facts(result_meta.as_ref(), &params)).unwrap_or(DEFAULT_BPM))
 }
 
 /// Delete the results that nothing needs once the mixer with its undo history is closed. While a

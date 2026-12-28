@@ -15,15 +15,12 @@ pub(super) unsafe fn detect_device(
 ) -> std::result::Result<Detection, Box<dyn std::error::Error>> {
     use std::ffi::{c_char, c_void, CStr, CString};
     type Handle = *mut c_void;
-    let force_cpu = force_cpu || crate::hardware::cpu_only();
     let forced = if force_cpu {
         Some("CPU".to_owned())
     } else if force_cuda {
         Some("CUDA0".to_owned())
-    } else if cfg!(windows) {
-        None
     } else {
-        std::env::var("GGML_BACKEND").ok()
+        None
     };
     // Exact exported signatures are shared by both GGML revisions in models/manifest.json.
     let library = libloading::Library::new(folder.join(if cfg!(windows) {
@@ -62,7 +59,7 @@ pub(super) unsafe fn detect_device(
     } else {
         load(path.as_ptr());
     }
-    // Older Unix engines honor GGML_BACKEND; the pinned Windows engine uses --device.
+    // Like the engine, use the best device unless one is named. GGML_BACKEND has no effect.
     let forced = forced.map(CString::new).transpose()?;
     let backend = match forced {
         Some(device) => named(device.as_ptr(), std::ptr::null()),
