@@ -20,11 +20,13 @@ export function StemModelsSettings({ active, engine, onEngineChange, onOpenEngin
   if (!active) return null;
   return <>
     <div className="settings-section">
-      {catalog.data?.accelerator === "mps" && <>
+      {catalog.data?.platform_supported && <>
         {catalog.data.native_available && (catalog.data.pytorch_available === false
           ? <p className="small">{t("stem_native_standard_only")}</p>
-          : <StemEngineField label={t("stem_default_engine")} engine={engine ?? "pytorch"} change={onEngineChange} />)}
-        {!catalog.data.native_available && <button type="button" className="sek" onClick={onOpenEngines}>
+          : catalog.data.accelerator === "mps" && <StemEngineField accelerator="mps" label={t("stem_default_engine")} engine={engine ?? "pytorch"} change={onEngineChange} />)}
+        {catalog.data.accelerator === "cpu" && catalog.data.native_available && !catalog.data.pytorch_available &&
+          <p className="small">{t("stem_native_cpu_hint")}</p>}
+        {catalog.data.native_available === false && <button type="button" className="sek" onClick={onOpenEngines}>
           {t("stem_native_engine_package")}
         </button>}
       </>}

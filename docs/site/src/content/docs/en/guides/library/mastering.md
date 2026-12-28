@@ -104,7 +104,7 @@ You hear the difference best on headphones or large speakers. Small speakers bar
 - **Stereo mix** treats the song as a whole. This is faster and needs no other model.
 - **Separated tracks** splits the song first and treats vocals, drums, bass and other accompaniment one by one. The first run takes longer. For further attempts on the same song, the app uses the tracks again.
 
-Separated tracks need the **HTDemucs** separation model with four tracks. If it is installed, separated tracks are preselected the first time. If it is missing, **Manage separation models** takes you straight to the installation. On a Mac with Apple silicon, the **audio.cpp** engine is enough for this from version 0.6.0, without PyTorch. [Separate a song into stems](../../stems/separate/#set-it-up-once) explains how to set it up.
+Separated tracks need the **HTDemucs** separation model with four tracks. If it is installed, separated tracks are preselected the first time. If it is missing, **Manage separation models** takes you straight to the installation. From version 0.6.0, the **audio.cpp** engine is enough for this, without PyTorch. [Separate a song into stems](../../stems/separate/#set-it-up-once) explains how to set it up.
 
 If you have already separated the recording with HTDemucs into four tracks, the app uses those tracks. A separation engine no longer has to be installed for this.
 

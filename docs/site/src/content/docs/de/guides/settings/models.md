@@ -22,7 +22,7 @@ Nötig ist genau ein Musikmodell. Alles andere ist optional, zum Beispiel Modell
 | **ACE-Step** | Songs mit Gesang, Instrumentals, Remixe | macOS, Windows, Linux |
 | [**ACE Music v1 Flash**](../flash/) | Songs mit Gesang, Instrumentals, Umbau über die Partitur | Apple Silicon ab 16 GiB RAM, Linux mit NVIDIA ab 7,5 GiB Grafikspeicher. Vorerst nicht unter Windows |
 | **YuE2** | Songs mit Gesang | Apple Silicon ab 16 GiB RAM, Windows und Linux ab 8 GB Grafikspeicher |
-| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Gesang, Instrumentals, Soundeffekte, Remixe, auf dem Mac auch [Spuren trennen](../../stems/separate/) | Apple Silicon ab 16 GiB RAM, Windows und Linux ab 6 GB Grafikspeicher |
+| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Gesang, Instrumentals, Soundeffekte, Remixe, ab Version 0.6.0 auch [Spuren trennen](../../stems/separate/) | Apple Silicon ab 16 GiB RAM, Windows und Linux ab 6 GB Grafikspeicher. Zum Trennen genügt dort die CPU |
 | **Mimetic A0** | Kurze Clips | Apple Silicon ab 16 GiB RAM |
 | **Text2midi** | MIDI-Dateien | Apple Silicon, Windows und Linux ab 8 GB RAM |
 

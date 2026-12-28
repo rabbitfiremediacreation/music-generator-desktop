@@ -61,8 +61,10 @@ Starte die App danach neu. Halte den Knopf mindestens fünf Sekunden gedrückt.
 
 ## Spuren lassen sich nicht trennen
 
-- **Windows und Linux:** **Python 3.12** muss installiert sein. Starte die App nach der Installation neu. Unter **Einstellungen → Modelle → Engines** muss außerdem die **Laufzeit für Quelltrennung** installiert sein.
-- **Mac:** Unter **Einstellungen → Modelle → Engines** muss **audio.cpp** installiert und aktuell sein. Für eigene Einstellungen und MVSep Mega 53 brauchst du die [Laufzeit mit PyTorch](../../stems/separate/#wann-der-mac-pytorch-braucht).
+- Unter **Einstellungen → Modelle → Engines** muss ab Version 0.6.0 **audio.cpp** installiert und aktuell sein. Das genügt für **HTDemucs** und **HTDemucs 6s**.
+- Für eigene Einstellungen und MVSep Mega 53 brauchst du dort die [Laufzeit für Quelltrennung mit PyTorch](../../stems/separate/#wann-du-pytorch-brauchst).
+- Diese Laufzeit braucht unter Windows und Linux **Python 3.12**. Starte die App nach der Installation von Python neu.
+- Dauert das Trennen unter Windows oder Linux sehr lange? audio.cpp rechnet dort auf der CPU. Mit PyTorch geht es schneller.
 
 ## Das Handy findet den Rechner nicht
 

@@ -122,6 +122,8 @@ function ProjectList({ song, folder, choose }: { song?: Song; folder?: string; c
         <div>
           <strong>{item.request.name}</strong>
           <p className="small">{item.request.preview ? `${t("stem_preview")} · ` : ""}{item.request.pin.model} · {new Date(item.created_at).toLocaleString()}</p>
+          {item.project?.engine === "audio.cpp" && item.project.backend === "cpu" &&
+            <p className="small">audio.cpp (CPU)</p>}
           {item.request.engine === "audio_cpp" && item.project?.engine === "demucs" &&
             <p className="small" role="status">audio.cpp → PyTorch ({item.project.backend})</p>}
           {item.error && <p className="err small" role="alert">{t(item.error)}</p>}

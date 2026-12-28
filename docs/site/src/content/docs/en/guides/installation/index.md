@@ -27,7 +27,7 @@ All file names start with `Music-Generator-0.5.2-`. [0.4.1](https://github.com/r
 
 - **Internet access** for the first setup. After that you create music offline.
 - **Several GB of free space** for the models. The setup wizard shows the exact size before it downloads anything.
-- **Python 3.12** on Windows and Linux only, and only for [separating stems](../stems/separate/).
+- **Python 3.12** on Windows and Linux only, and from version 0.6.0 only if you want to [separate stems with PyTorch](../stems/separate/#when-you-need-pytorch).
 
 ## Verify your download
 

@@ -104,7 +104,7 @@ Den Unterschied hörst du am besten mit Kopfhörern oder großen Lautsprechern. 
 - **Stereosumme** bearbeitet den Song als Ganzes. Das geht schneller und braucht kein weiteres Modell.
 - **Getrennte Spuren** zerlegt den Song vorher und bearbeitet Gesang, Schlagzeug, Bass und übrige Begleitung einzeln. Der erste Durchlauf dauert länger. Für weitere Versuche am selben Song verwendet die App die Spuren wieder.
 
-Für getrennte Spuren brauchst du das Trennmodell **HTDemucs** mit vier Spuren. Ist es installiert, sind getrennte Spuren beim ersten Mal vorausgewählt. Fehlt es, führt **Trennmodelle verwalten** direkt zur Installation. Auf einem Mac mit Apple-Chip genügt dafür ab Version 0.6.0 die Engine **audio.cpp**, ohne PyTorch. Wie du es einrichtest, steht unter [Song in Spuren trennen](../../stems/separate/#einmal-einrichten).
+Für getrennte Spuren brauchst du das Trennmodell **HTDemucs** mit vier Spuren. Ist es installiert, sind getrennte Spuren beim ersten Mal vorausgewählt. Fehlt es, führt **Trennmodelle verwalten** direkt zur Installation. Ab Version 0.6.0 genügt dafür die Engine **audio.cpp**, ohne PyTorch. Wie du es einrichtest, steht unter [Song in Spuren trennen](../../stems/separate/#einmal-einrichten).
 
 Hast du die Aufnahme schon mit HTDemucs in vier Spuren getrennt, verwendet die App diese Spuren. Eine Trenn-Engine muss dafür nicht mehr installiert sein.
 

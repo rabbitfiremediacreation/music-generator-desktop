@@ -27,7 +27,7 @@ Alle Dateinamen beginnen mit `Music-Generator-0.5.2-`. Für Intel-Macs ist [0.4.
 
 - **Internet** für die erste Einrichtung. Danach erzeugst du Musik offline.
 - **Mehrere GB freien Speicher** für die Modelle. Den genauen Bedarf zeigt der Einrichtungsassistent vor dem Download.
-- **Python 3.12** nur unter Windows und Linux, und nur für das [Trennen von Spuren](../stems/separate/).
+- **Python 3.12** nur unter Windows und Linux, und ab Version 0.6.0 nur noch, wenn du [Spuren mit PyTorch trennen](../stems/separate/#wann-du-pytorch-brauchst) willst.
 
 ## Download prüfen
 
