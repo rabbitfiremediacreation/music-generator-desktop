@@ -1,6 +1,6 @@
 use super::{
     client::{limit_audio_codes, EngineClient},
-    diagnostics::SynthesisLog,
+    diagnostics::EngineLog,
     progress::Progress,
     response::extract_generation,
 };
@@ -93,8 +93,10 @@ impl EngineClient {
         let mut enriched = if direct {
             request.clone()
         } else {
+            let log = self.lm_log.as_deref().map(EngineLog::capture);
             self.complete_codes(&request, params, cancel, &progress)
-                .await?
+                .await
+                .map_err(|error| explain(log.as_ref(), error))?
         };
         if let Some(code) = &language {
             enriched["vocal_language"] = json!(code);
@@ -289,20 +291,12 @@ impl EngineClient {
         cancel: &CancellationToken,
         progress: impl Fn(Progress),
     ) -> Result<(Vec<u8>, String, Value)> {
-        let log = self.synth_log.as_deref().map(SynthesisLog::capture);
+        let log = self.synth_log.as_deref().map(EngineLog::capture);
         let result = self
             .operation(&self.synth, "synth", request, cancel, progress)
             .await
             .and_then(|(ctype, body)| extract_generation(&ctype, body));
-        let (audio, extension, metadata) = result.map_err(|error| {
-            if matches!(error, Error::Cancelled | Error::EngineTimeout { .. }) {
-                return error;
-            }
-            log.as_ref()
-                .and_then(|log| log.hint(&error.to_string()))
-                .map(message)
-                .unwrap_or(error)
-        })?;
+        let (audio, extension, metadata) = result.map_err(|error| explain(log.as_ref(), error))?;
         record_iteration_evidence(steps, metadata.as_ref(), &mut enriched)?;
         let seconds = if extension == "mp3" {
             crate::audio_facts::mp3_duration(&audio)?
@@ -311,6 +305,13 @@ impl EngineClient {
         };
         crate::audio_facts::record_measured_duration(seconds, &extension, params, &mut enriched);
         Ok((audio, extension, enriched))
+    }
+}
+
+fn explain(log: Option<&EngineLog>, error: Error) -> Error {
+    match log {
+        Some(log) => log.explain(error),
+        None => error,
     }
 }
 

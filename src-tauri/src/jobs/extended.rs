@@ -17,6 +17,18 @@ pub(super) fn duration(params: &Value, capabilities: &GenerationCapabilities) ->
     })
 }
 
+fn parts(duration: f64, capabilities: &GenerationCapabilities) -> u32 {
+    (duration / f64::from(capabilities.max_duration)).ceil() as u32
+}
+
+/// The length the engine renders at once: one section of an extended song, otherwise the whole song.
+pub(super) fn render_seconds(params: &Value, capabilities: &GenerationCapabilities) -> Option<f64> {
+    match duration(params, capabilities) {
+        Some(seconds) => Some(seconds / f64::from(parts(seconds, capabilities))),
+        None => audio_facts::requested_duration(params),
+    }
+}
+
 /// Render a single queue item in balanced sections within the model's duration limit.
 pub(super) async fn generate<F>(
     duration: f64,
@@ -29,7 +41,7 @@ where
     F: Future<Output = Result<(Vec<u8>, String, Value)>>,
 {
     let started = Instant::now();
-    let parts = (duration / f64::from(capabilities.max_duration)).ceil() as u32;
+    let parts = parts(duration, capabilities);
     let seed = params["seed"]
         .as_u64()
         .ok_or_else(|| message("Extended generation requires a resolved seed"))?;
@@ -129,6 +141,8 @@ mod tests {
         let params = json!({"duration":900, "ignore_recommended_duration":true, "seed":42,
             "lyrics":"[Verse]\nNight falls\n\n[Chorus]\nThe river calls"});
         let seconds = duration(&params, &caps).unwrap();
+        assert_eq!(render_seconds(&params, &caps), Some(450.0));
+        assert_eq!(render_seconds(&json!({"duration": 60}), &caps), Some(60.0));
         let cancel = CancellationToken::new();
         let (wav, extension, meta) =
             generate(seconds, &params, &caps, &cancel, |part, step, total| {

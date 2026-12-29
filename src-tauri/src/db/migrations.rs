@@ -8,7 +8,7 @@ use std::{fs, path::Path};
 type Migration = fn(&Connection) -> rusqlite::Result<()>;
 
 // Append new migrations. The array position plus one is the on-disk schema version.
-const MIGRATIONS: [Migration; 13] = [
+const MIGRATIONS: [Migration; 14] = [
     library,
     midi,
     stems,
@@ -22,6 +22,7 @@ const MIGRATIONS: [Migration; 13] = [
     master_curve_width,
     trash,
     stem_effects,
+    model_runs,
 ];
 
 /// Back up the old library and commit all pending migrations and version changes together.
@@ -148,6 +149,11 @@ fn trash(con: &Connection) -> rusqlite::Result<()> {
 /// The effect a layer was made with, as `stems::effect::Origin`. Other layers have none.
 fn stem_effects(con: &Connection) -> rusqlite::Result<()> {
     add_legacy_column(con, "stem_layers", "effect", "TEXT")
+}
+
+/// Which model ran on this computer and how it ended, see `crate::model_runs`.
+fn model_runs(con: &Connection) -> rusqlite::Result<()> {
+    con.execute_batch(include_str!("migrations/014-model-runs.sql"))
 }
 
 /// Unversioned builds may already have applied any of these additive changes.

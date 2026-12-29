@@ -1,0 +1,28 @@
+name: Model compatibility report
+description: Tell us which model runs on your computer, or where it fails.
+title: "[Compatibility] "
+labels: ["Engine Support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The app fills in the report when you choose **Report experience** beside a model. Issues are public. Remove anything you do not want to share before you submit.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Computer, model and latest runs as shown in the app.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What did you notice?
+      description: For example speed, sound problems or an error message. Do not paste prompts, lyrics or complete logs.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I checked that this report contains no private content.
+          required: true

@@ -44,6 +44,7 @@ mod menu;
 mod mlx_build;
 mod model_commands;
 mod model_conditioning;
+mod model_runs;
 pub mod models_folder;
 pub mod paths;
 pub mod phone_access;
@@ -298,6 +299,8 @@ pub fn run() {
             audio_import::pick_and_analyze_audio,
             reference_audio::pick_reference_audio,
             model_commands::model_catalog,
+            model_runs::desktop::model_runs,
+            model_runs::desktop::model_run_report,
             lora::commands::list_lora_suggestions,
             lora::commands::search_loras,
             lora::commands::install_lora,

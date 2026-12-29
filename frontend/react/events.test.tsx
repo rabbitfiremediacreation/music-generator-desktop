@@ -41,6 +41,16 @@ it("registers before the snapshot and refreshes an event received during the ini
   expect(client.getQueryState(["stem-mixes", "project"])?.isInvalidated).toBe(true);
 });
 
+it("refreshes the local model runs when a song finishes", async () => {
+  mocks.invoke.mockResolvedValue([]);
+  const client = createAppQueryClient();
+  client.setQueryData(["model-runs"], []);
+  render(<QueryClientProvider client={client}><EventBridge><Snapshot /></EventBridge></QueryClientProvider>);
+  await waitFor(() => expect(callbacks.has("library-changed")).toBe(true));
+  act(() => { callbacks.get("library-changed")!({payload:null}); });
+  expect(client.getQueryState(["model-runs"])?.isInvalidated).toBe(true);
+});
+
 it("ignores stale progress and cleans every subscription under StrictMode", async () => {
   mocks.invoke.mockResolvedValue([]);
   const client = createAppQueryClient();

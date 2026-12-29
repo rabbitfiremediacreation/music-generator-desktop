@@ -14,6 +14,8 @@ pub enum Error {
     Http(#[from] reqwest::Error),
     #[error("{operation}: Zeitüberschreitung nach {minutes} Min. In den Einstellungen (Zahnrad) die Timeout-Zeit erhöhen, besonders bei langen Songs. / Timeout after {minutes} min. Raise the timeout in the settings (gear), especially for long songs.")]
     EngineTimeout { operation: String, minutes: u64 },
+    #[error("Der Speicher reicht für diese Songlänge nicht. Bitte einen kürzeren Song oder ein kleineres Modell wählen. / Not enough memory for this song length. Choose a shorter song or a smaller model.")]
+    OutOfMemory,
     #[error("Operation cancelled")]
     Cancelled,
     #[error("This model profile needs at least {} of RAM; this computer has {}.", gib(*required_bytes), gib(*available_bytes))]

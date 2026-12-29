@@ -95,6 +95,11 @@ impl Engine {
         let mut client =
             EngineClient::new(synth, lm, settings.poll_interval, settings.timeout_minutes)?;
         client.synth_log = Some(logs.join("ace-server.log"));
+        client.lm_log = Some(logs.join(if separate_lm {
+            "ace-lm.log"
+        } else {
+            "ace-server.log"
+        }));
         let cpu_reason = if settings.lm_device == "cpu" {
             Some(Reason::CpuRequested)
         } else if separate_lm {

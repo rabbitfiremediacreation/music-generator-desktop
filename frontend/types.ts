@@ -390,6 +390,11 @@ export interface ModelCatalog {
   models_dir: string; busy: boolean;
 }
 
+/** The requested song length; null when the model chose it. */
+export interface ModelRunLength { duration_seconds: number | null }
+/** Local evidence for one model: the longest finished song and the shortest open memory failure. */
+export interface ModelRunSummary { selection: ModelSelection; completed: ModelRunLength | null; out_of_memory: ModelRunLength | null }
+
 export type SettingsPatch = Partial<Pick<Settings, "timeout_minutes" | "songs_dir" | "models_dir" | "lm_device" | "export_format" | "expert_mode" | "cpu_iteration_behavior" | "update_stream" | "generate_cover_art" | "labs_new_lyrics" | "labs_voices" | "labs_older_gpus" | "labs_flash_vulkan" | "labs_acemusic_cpp" | "labs_training" | "labs_vst3" | "labs_debug_tools" | "labs_sound_effects" | "labs_rerecord" | "labs_chord_sheet" | "labs_lead_sheet" | "stem_engine" | "flash_dit_precision" | "flash_low_vram">>;
 
 /** A line of sheet music. Its shapes are outlines as SVG path data with a matrix, and its lengths count in units of its width. */

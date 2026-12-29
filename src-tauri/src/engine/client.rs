@@ -22,6 +22,7 @@ pub struct EngineClient {
     pub poll: Duration,
     pub timeout: Duration,
     pub synth_log: Option<PathBuf>,
+    pub lm_log: Option<PathBuf>,
     restart_required: Arc<AtomicBool>,
 }
 
@@ -37,6 +38,7 @@ impl EngineClient {
             poll: Duration::from_secs_f64(poll),
             timeout: Duration::from_secs_f64(timeout * 60.0),
             synth_log: None,
+            lm_log: None,
             restart_required: Arc::default(),
         })
     }
@@ -267,11 +269,12 @@ impl EngineClient {
     }
 }
 
-fn timeout_error(endpoint: &str, elapsed: Duration) -> Error {
+pub(super) fn timeout_error(endpoint: &str, elapsed: Duration) -> Error {
     Error::EngineTimeout {
         operation: match endpoint {
             "lm" => "LM",
             "synth" => "Synthese / Synthesis",
+            "generation" => "Musikerzeugung / Music generation",
             "understand" => "Analyse / Analysis",
             other => other,
         }
