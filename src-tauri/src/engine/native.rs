@@ -1,5 +1,7 @@
 //! Shared lifecycle for one-shot native generators.
-use super::{process::OwnedProcess, progress::Progress};
+use super::{
+    client::timeout_error, diagnostics::EngineLog, process::OwnedProcess, progress::Progress,
+};
 use crate::{
     audio_facts,
     error::{message, Error, Result},
@@ -141,6 +143,7 @@ impl NativeJob<'_> {
             None
         };
         let mut line = Vec::new();
+        let failures = EngineLog::capture(&log);
         let environment = if self.backend == "vulkan" {
             crate::hardware::vulkan_environment()
         } else {
@@ -166,10 +169,7 @@ impl NativeJob<'_> {
                 return Err(Error::Cancelled);
             }
             if started.elapsed() >= self.timeout {
-                return Err(message(format!(
-                    "Music generation timed out. See {}",
-                    self.log_name
-                )));
+                return Err(timeout_error("generation", started.elapsed()));
             }
             let status = process.status()?;
             if let (Some(reader), Some(parse)) = (&mut reader, &mut options.parse) {
@@ -194,10 +194,10 @@ impl NativeJob<'_> {
             }
             if let Some(status) = status {
                 if !status.success() {
-                    return Err(message(format!(
+                    return Err(failures.explain(message(format!(
                         "Native music generation failed ({status}). See {}",
                         self.log_name
-                    )));
+                    ))));
                 }
                 break started.elapsed().as_secs_f64();
             }

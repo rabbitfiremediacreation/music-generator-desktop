@@ -56,6 +56,7 @@ impl Database {
         };
         crate::stems::recover(&db)?;
         crate::training::recover(&db)?;
+        crate::model_runs::recover(&db)?;
         Ok(db)
     }
 

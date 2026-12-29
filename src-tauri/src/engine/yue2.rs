@@ -1,4 +1,5 @@
 use super::{
+    client::timeout_error,
     native::{wav_metadata, WavJob},
     progress::Progress,
 };
@@ -136,6 +137,14 @@ fn record_score(meta: &mut Value, supplied: Option<&str>, planned: Option<String
     }
 }
 
+/// Planning and rendering share one limit, so report the time both took together.
+fn total_timeout(error: Error, started: Instant) -> Error {
+    match error {
+        Error::EngineTimeout { .. } => timeout_error("generation", started.elapsed()),
+        error => error,
+    }
+}
+
 /// Run one native synthesis job in the app's data folder and return its verified stereo WAV.
 ///
 /// The request must be closed before an engine starts. On Windows the engines cannot open a file
@@ -211,7 +220,8 @@ pub async fn generate(
                     },
                     |line| log.parse(line),
                 )
-                .await?;
+                .await
+                .map_err(|error| total_timeout(error, started))?;
             if let Some(abc) = std::str::from_utf8(&abc)
                 .ok()
                 .and_then(score::planned_instrumental_score)
@@ -229,9 +239,7 @@ pub async fn generate(
     }
     let remaining = timeout.saturating_sub(started.elapsed());
     if remaining.is_zero() {
-        return Err(message(
-            "YuE2 generation timed out before rendering the score",
-        ));
+        return Err(timeout_error("generation", started.elapsed()));
     }
     request.adapters = adapters;
     tokio::fs::write(&input, serde_json::to_vec(&request)?).await?;
@@ -278,7 +286,8 @@ pub async fn generate(
             },
             |line| log.parse(line),
         )
-        .await?;
+        .await
+        .map_err(|error| total_timeout(error, started))?;
     verify_stereo_wav(&audio)?;
     let mut meta = wav_metadata(&audio, params, meta)?;
     let seconds = meta["duration"]

@@ -91,7 +91,7 @@ export function EventBridge({ children }: { children: ReactNode }) {
     async function connect() {
       const attached: UnlistenFn[] = [];
       const handlers: [string, (payload: unknown) => void][] = [
-        ["library-changed", () => scheduleRefresh("library")],
+        ["library-changed", () => { scheduleRefresh("library"); invalidate(["model-runs"]); }],
         ["work-queue-changed", () => scheduleRefresh("work")],
         ["training-changed", () => invalidate([jobsKey])],
         ["generation-progress", payload => {

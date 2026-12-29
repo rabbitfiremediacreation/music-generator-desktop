@@ -71,6 +71,9 @@ export const backend = {
   installEngine: (options: { id: string } | { title: string }) => command<void>("install_engine_package", options),
   removeEngine: (id: string) => command<void>("remove_engine_package", { id }),
   modelCatalog: () => command<ModelCatalog>("model_catalog"),
+  modelRuns: () => command<import("./types").ModelRunSummary[]>("model_runs"),
+  /** Returns the text to show the user; the backend sends nothing. */
+  modelRunReport: (selection: ModelSelection) => command<string>("model_run_report", { selection }),
   huggingFaceTokenStatus: () => command<boolean>("hugging_face_token_status"),
   setHuggingFaceToken: (token: string | null) => command<boolean>("set_hugging_face_token", { token }),
   discoverHuggingFaceModels: () => command<import("./types").HuggingFaceDiscovery>("discover_hugging_face_models"),

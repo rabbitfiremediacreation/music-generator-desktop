@@ -318,6 +318,10 @@ export function installBrowserPreview() {
       case "remove_lora":
         loras = loras.filter(adapter => adapter.id !== args.id);
         return undefined;
+      case "model_runs":
+        return [{ selection: standard, completed: { duration_seconds: 180 }, out_of_memory: { duration_seconds: 420 } }];
+      case "model_run_report":
+        return "App: preview\nSystem: macos aarch64\nGPU: Metal\nRAM: 128.0 GiB\n\nLatest runs, newest first:\n- completed, 180 s song, 30 steps, metal, ran for 95 s, app preview";
       case "list_lora_suggestions":
         return previewLoraSuggestions(args.selection as ModelSelection);
       case "discover_hugging_face_models":

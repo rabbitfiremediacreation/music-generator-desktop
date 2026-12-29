@@ -18,6 +18,7 @@ import { ModelDownloadProgress } from "./ModelDownloadProgress";
 import { ModelBrowser } from "./ModelBrowser";
 import { ModelProfileFiles } from "./ModelProfileFiles";
 import { ModelProfileDetails } from "./ModelProfileDetails";
+import { ModelRunHistory } from "./ModelRunHistory";
 import { ModelLicenseSummary } from "./ModelLicenseSummary";
 import { LoraManager } from "./LoraManager";
 import { TitleModelCard } from "./TitleModelCard";
@@ -134,6 +135,7 @@ export function ModelManager({ selection, currentSelection, selectionRevision, o
         {metadata.runtime_note && <p className="small" role="note">{t(metadata.runtime_note)}</p>}
         {!metadata.available && !flashPending && !withEngine && <p className="setup-error" role="status">{profileUnavailableText(metadata, t, bytes)}</p>}
       </>}
+      <ModelRunHistory selection={draft} />
       <section className="model-download-card" aria-label={t("browser_download_options")}>
         <h5>{t("browser_download_options")}</h5>
         <ModelSelectFields catalog={catalog} draft={draft} metadata={metadata} onChange={state.setDraft} compatibleOnly={compatible} busy={busy || disabled}

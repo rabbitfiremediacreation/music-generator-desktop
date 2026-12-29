@@ -219,40 +219,47 @@ pub async fn worker<R: Runtime>(state: Arc<AppState>, app: AppHandle<R>) {
             };
             let capabilities = crate::catalog::capabilities(&selection)?;
             let output_kind = capabilities.output_kind;
-            let (bytes, ext, mut meta) =
-                if let Some(duration) = extended::duration(&params, &capabilities) {
-                    let (state, operation, settings, selection) =
-                        (&state, &operation, &settings, &selection);
-                    extended::generate(
-                        duration,
-                        &params,
-                        &capabilities,
-                        &cancel,
-                        |part, step, total_steps| async move {
-                            render_progress(
-                                Progress {
-                                    step: Some(step),
-                                    total_steps: Some(total_steps),
-                                    ..Progress::new("starting")
-                                },
-                                step,
-                                total_steps,
-                            );
-                            state
-                                .generate(operation, settings, selection, &part, |progress| {
-                                    render_progress(progress, step, total_steps)
-                                })
-                                .await
-                        },
-                    )
-                    .await?
-                } else {
-                    state
-                        .generate(&operation, &settings, &selection, &params, |progress| {
-                            render_progress(progress, 1, 1)
-                        })
-                        .await?
-                };
+            let recording = crate::model_runs::Recording::start(
+                &state.db,
+                &selection,
+                &params,
+                extended::render_seconds(&params, &capabilities),
+            );
+            let generated = if let Some(duration) = extended::duration(&params, &capabilities) {
+                let (state, operation, settings, selection) =
+                    (&state, &operation, &settings, &selection);
+                extended::generate(
+                    duration,
+                    &params,
+                    &capabilities,
+                    &cancel,
+                    |part, step, total_steps| async move {
+                        render_progress(
+                            Progress {
+                                step: Some(step),
+                                total_steps: Some(total_steps),
+                                ..Progress::new("starting")
+                            },
+                            step,
+                            total_steps,
+                        );
+                        state
+                            .generate(operation, settings, selection, &part, |progress| {
+                                render_progress(progress, step, total_steps)
+                            })
+                            .await
+                    },
+                )
+                .await
+            } else {
+                state
+                    .generate(&operation, &settings, &selection, &params, |progress| {
+                        render_progress(progress, 1, 1)
+                    })
+                    .await
+            };
+            recording.finish(&state, &generated);
+            let (bytes, ext, mut meta) = generated?;
             let expected_format = match output_kind {
                 OutputKind::Audio => ext != "mid",
                 OutputKind::Midi => ext == "mid",

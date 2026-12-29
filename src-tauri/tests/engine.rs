@@ -265,6 +265,45 @@ async fn synthesis_errors_use_new_logs_for_failed_jobs_http_and_missing_audio() 
 }
 
 #[tokio::test]
+async fn a_separate_language_model_reports_memory_failures_from_its_own_log() {
+    use std::io::Write;
+    let dir = tempfile::tempdir().unwrap();
+    let log = dir.path().join("ace-lm.log");
+    let output = log.clone();
+    let app = Router::new().route(
+        "/lm",
+        post(move || {
+            let output = output.clone();
+            async move {
+                writeln!(std::fs::File::create(output).unwrap(), "failed to allocate").unwrap();
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let mut client = EngineClient::new(base.clone(), base, 0.01, 1.0).unwrap();
+    client.synth_log = Some(dir.path().join("ace-server.log"));
+    client.lm_log = Some(log);
+    let failure = client
+        .generate(
+            &json!({}),
+            "lm.gguf",
+            "sft.gguf",
+            &CancellationToken::new(),
+            |_| {},
+        )
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(failure, music_generator::error::Error::OutOfMemory),
+        "{failure}"
+    );
+    task.abort();
+}
+
+#[tokio::test]
 async fn generation_chains_lm_and_synthesis_and_preserves_parameters() {
     let app = Router::new()
         .route(

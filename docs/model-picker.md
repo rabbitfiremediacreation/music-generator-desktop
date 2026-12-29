@@ -55,6 +55,14 @@ A stage counts as fitting a graphics card when it uses at most 85 % of its memor
 
 Graphics detection asks `nvidia-smi` first and the system's Vulkan loader second. The Vulkan query runs in a short-lived child process and works before an engine is installed. Integrated graphics such as the AMD Radeon 780M report shared system memory, which the app never counts as VRAM. Fast integrated graphics with much memory, such as Strix Halo, are under-recommended by this rule. Larger starters and all other models remain available.
 
+## Evidence from this computer
+
+The app records every song and every Flash rendition with other steps in the local table `model_runs` before the engine starts and completes the record when the engine ends. Training comparison samples are not recorded. Memory and time limits count whether the engine reports them as an error type or as a code such as `flash_out_of_memory`. The model manager then shows under **On this computer** the longest song that finished and the shortest song that ran out of memory and has not finished since. A record left open by a crash or a shutdown becomes `interrupted` at the next start. Records count only for the same graphics card and the same whole GiB of RAM. Changing the hardware therefore hides old results. Music library imports do not copy them. A song that the app builds from sections counts with the length of one section.
+
+A record holds the model files, app version, graphics card, RAM, requested length, steps, whether a LoRA was used, outcome, backend, last phase on failure and engine time. Engine time is wall-clock time and includes pauses of a Flash session. It has no field for prompts, lyrics, titles, paths, LoRA names, error texts or timestamps. The MCP server does not expose the records.
+
+**The app never transmits these records on its own.** **Report experience…** opens a dialog with the complete, editable report. It contains the current hardware and the latest five runs of the chosen model. The dialog states before the click that **Open on GitHub** transmits exactly this text as soon as the page loads. The [issue form](../.github/ISSUE_TEMPLATE/compatibility.yml) is then filled in, and nothing becomes public until the user submits it on GitHub. **Copy text** keeps everything on the computer. Add a field to a report only by naming it in `src-tauri/src/model_runs/report.rs`. Never serialize a whole hardware or song object there.
+
 ## RAM estimates for native profiles
 
 Each native variant has its own planning estimate in [the model catalog](../models/catalog.json). The picker shows it for every selection, including profiles that need another platform. The platform section lists the RAM and VRAM thresholds used for activation. Estimates include headroom, and longer clips can increase usage.

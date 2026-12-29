@@ -15,6 +15,7 @@ import "../flash/i18n";
 import "../model-inventory-i18n";
 import "../model-guidance-i18n";
 import "../model-verification-i18n";
+import "../model-runs-i18n";
 import "../hugging-face-i18n";
 import "../expert-i18n";
 import "../title-i18n";
