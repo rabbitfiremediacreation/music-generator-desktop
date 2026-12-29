@@ -539,6 +539,28 @@ pub(super) fn native_fixture(root: &Path) -> AppState {
     app
 }
 
+/// Record the pinned revision of `profile` as the installed and active one.
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_arch = "x86_64")
+))]
+fn activate_pinned(app: &AppState, profile: &model::Profile) {
+    let pin = profile.pin();
+    app.db
+        .lock()
+        .execute(
+            "INSERT INTO stem_models(model,repository,revision,active,installed_at,artifact)
+             VALUES(?1,?2,?3,1,'2026-01-01',?4)",
+            [
+                &pin.model,
+                &pin.repository,
+                &pin.revision,
+                &serde_json::to_string(&profile.artifact.pinned()).unwrap(),
+            ],
+        )
+        .unwrap();
+}
+
 #[test]
 fn native_catalog_enables_only_demucs_and_keeps_the_saved_preference() {
     use crate::types::StemEngine;
@@ -588,19 +610,7 @@ async fn incompatible_native_update_keeps_the_active_revision() {
     let app = native_fixture(root.path());
     let profile = model::get("htdemucs").unwrap();
     let mut pin = profile.pin();
-    app.db
-        .lock()
-        .execute(
-            "INSERT INTO stem_models(model,repository,revision,active,installed_at,artifact)
-        VALUES(?1,?2,?3,1,'2026-01-01',?4)",
-            params![
-                pin.model,
-                pin.repository,
-                pin.revision,
-                serde_json::to_string(&profile.artifact.pinned()).unwrap()
-            ],
-        )
-        .unwrap();
+    activate_pinned(&app, profile);
     let cancel = CancellationToken::new();
     pin.revision = "invalid".into();
     assert_eq!(

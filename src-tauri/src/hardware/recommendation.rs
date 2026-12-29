@@ -31,7 +31,8 @@ pub fn recommend(ram: u64, gpu: GpuMemory) -> (&'static str, Option<u32>) {
 }
 
 /// The smallest model is the only safe start without a fast GPU of known size.
-/// Pinned Vulkan engines lack acestep.cpp ad20825824, so 1.7B can overflow F16 and return garbage.
+/// On Vulkan, 1.7B could overflow F16 and return garbage. The pinned engines contain the fix
+/// (acestep.cpp ad20825824), but no real card has confirmed it yet, see issue #616.
 /// RAM tiers sit below 12 and 24 GiB because Windows and Linux report only the usable part.
 fn language_model(ram_gib: u64, gpu: GpuMemory) -> &'static str {
     let by_ram = match ram_gib {
