@@ -25,9 +25,9 @@ const DENSE: f64 = 10.0;
 /// The stages that bring the whole song closer to the target curve of its style and the sound of
 /// its preset. The low end is evened out first and the dynamic equalizer follows, both on the song
 /// as it was measured. The exciter comes next: it hears no harshness that was just lowered, and
-/// everything after it treats its harmonics like the rest of the song. The hits are shaped last, only the optimization for TikTok comes between them
-/// and the limiter. A song too quiet to measure gets nothing but that optimization. They hear the
-/// song from frame `start` on.
+/// everything after it treats its harmonics like the rest of the song. The hits are shaped last,
+/// only the optimization for TikTok comes between them and the limiter. A song too quiet to measure
+/// gets nothing but that optimization. They hear the song from frame `start` on.
 pub(super) fn stages(
     profile: &Profile,
     options: Options,
