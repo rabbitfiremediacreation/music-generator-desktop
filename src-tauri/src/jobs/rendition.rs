@@ -4,9 +4,11 @@ use super::{
     progress::{render_percent, Milestones},
 };
 use crate::{
+    audio_facts,
     engine::progress::Progress,
     error::{Error, Result},
     flash::{self, RERENDERED},
+    model_runs::Recording,
     renditions,
     runtime::Operation,
     state::AppState,
@@ -61,12 +63,20 @@ async fn render(
     selection.apply(&mut settings)?;
     crate::admission::validate_saved_profile(&selection, &params)?;
     let milestones = Milestones::whole(&params);
-    let (bytes, extension, mut meta) = state
+    let recording = Recording::start(
+        &state.db,
+        &selection,
+        &params,
+        audio_facts::requested_duration(&params),
+    );
+    let generated = state
         .generate(operation, &settings, &selection, &params, |progress| {
             let percent = render_percent(&progress, 1, 1, milestones);
             report(progress, percent)
         })
-        .await?;
+        .await;
+    recording.finish(state, &generated);
+    let (bytes, extension, mut meta) = generated?;
     renditions::ensure_same_music(&song, &original.music, &meta)?;
     report(Progress::new("saving"), 98);
     crate::audio_provenance::capture(&mut meta, &selection, &params);

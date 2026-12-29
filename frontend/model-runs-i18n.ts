@@ -8,7 +8,7 @@ interface ModelRunMessages {
   run_memory: string; run_memory_length: Timed;
   run_unfinished: string; run_report: string;
   report_title: string; report_intro: string; report_text: string; report_private: string; report_notice: string;
-  report_open: string; report_copy: string; report_copied: string; report_copy_failed: string; report_too_long: string;
+  report_open: string; run_report_copy: string; run_report_copied: string; run_report_copy_failed: string; report_too_long: string;
 }
 
 export const modelRunTranslations: Record<Language, ModelRunMessages> = {
@@ -22,8 +22,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Vollständiger Bericht",
     report_private: "Prompts, Songtexte, Titel und Dateipfade trägt die App nicht ein. Du kannst den Text vorher ändern.",
     report_notice: "„Auf GitHub öffnen“ überträgt genau diesen Text an GitHub, sobald die Seite lädt. Öffentlich wird er erst, wenn du ihn dort absendest, dann unter deinem GitHub-Namen.",
-    report_open: "Auf GitHub öffnen", report_copy: "Text kopieren", report_copied: "Text kopiert.",
-    report_copy_failed: "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn selbst.",
+    report_open: "Auf GitHub öffnen", run_report_copy: "Text kopieren", run_report_copied: "Text kopiert.",
+    run_report_copy_failed: "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn selbst.",
     report_too_long: "Der Text ist zu lang für einen Link. Kürze ihn oder kopiere ihn.",
   },
   en: {
@@ -36,8 +36,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Complete report",
     report_private: "The app does not add prompts, lyrics, titles or file paths. You can edit the text first.",
     report_notice: "“Open on GitHub” transmits exactly this text to GitHub as soon as the page loads. It becomes public only when you submit it there, under your GitHub name.",
-    report_open: "Open on GitHub", report_copy: "Copy text", report_copied: "Text copied.",
-    report_copy_failed: "Copying failed. Select the text and copy it yourself.",
+    report_open: "Open on GitHub", run_report_copy: "Copy text", run_report_copied: "Text copied.",
+    run_report_copy_failed: "Copying failed. Select the text and copy it yourself.",
     report_too_long: "The text is too long for a link. Shorten it or copy it.",
   },
   es: {
@@ -50,8 +50,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Informe completo",
     report_private: "La aplicación no incluye prompts, letras, títulos ni rutas de archivos. Puedes editar el texto antes.",
     report_notice: "«Abrir en GitHub» transmite exactamente este texto a GitHub en cuanto se carga la página. Solo será público cuando lo envíes allí, con tu nombre de GitHub.",
-    report_open: "Abrir en GitHub", report_copy: "Copiar texto", report_copied: "Texto copiado.",
-    report_copy_failed: "No se pudo copiar. Selecciona el texto y cópialo tú.",
+    report_open: "Abrir en GitHub", run_report_copy: "Copiar texto", run_report_copied: "Texto copiado.",
+    run_report_copy_failed: "No se pudo copiar. Selecciona el texto y cópialo tú.",
     report_too_long: "El texto es demasiado largo para un enlace. Acórtalo o cópialo.",
   },
   fr: {
@@ -64,8 +64,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Rapport complet",
     report_private: "L’application n’ajoute ni prompts, ni paroles, ni titres, ni chemins de fichiers. Vous pouvez d’abord modifier le texte.",
     report_notice: "« Ouvrir sur GitHub » transmet exactement ce texte à GitHub dès le chargement de la page. Il ne devient public que lorsque vous l’y envoyez, sous votre nom GitHub.",
-    report_open: "Ouvrir sur GitHub", report_copy: "Copier le texte", report_copied: "Texte copié.",
-    report_copy_failed: "Échec de la copie. Sélectionnez le texte et copiez-le vous-même.",
+    report_open: "Ouvrir sur GitHub", run_report_copy: "Copier le texte", run_report_copied: "Texte copié.",
+    run_report_copy_failed: "Échec de la copie. Sélectionnez le texte et copiez-le vous-même.",
     report_too_long: "Le texte est trop long pour un lien. Raccourcissez-le ou copiez-le.",
   },
   it: {
@@ -78,8 +78,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Segnalazione completa",
     report_private: "L’app non inserisce prompt, testi, titoli o percorsi dei file. Puoi modificare prima il testo.",
     report_notice: "«Apri su GitHub» trasmette esattamente questo testo a GitHub appena la pagina si carica. Diventa pubblico solo quando lo invii lì, con il tuo nome GitHub.",
-    report_open: "Apri su GitHub", report_copy: "Copia testo", report_copied: "Testo copiato.",
-    report_copy_failed: "Copia non riuscita. Seleziona il testo e copialo manualmente.",
+    report_open: "Apri su GitHub", run_report_copy: "Copia testo", run_report_copied: "Testo copiato.",
+    run_report_copy_failed: "Copia non riuscita. Seleziona il testo e copialo manualmente.",
     report_too_long: "Il testo è troppo lungo per un link. Accorcialo o copialo.",
   },
   pt: {
@@ -92,8 +92,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Relatório completo",
     report_private: "A aplicação não inclui prompts, letras, títulos nem caminhos de ficheiros. Podes editar o texto antes.",
     report_notice: "“Abrir no GitHub” transmite exatamente este texto ao GitHub assim que a página carrega. Só fica público quando o enviares lá, com o teu nome do GitHub.",
-    report_open: "Abrir no GitHub", report_copy: "Copiar texto", report_copied: "Texto copiado.",
-    report_copy_failed: "Falha ao copiar. Seleciona o texto e copia-o manualmente.",
+    report_open: "Abrir no GitHub", run_report_copy: "Copiar texto", run_report_copied: "Texto copiado.",
+    run_report_copy_failed: "Falha ao copiar. Seleciona o texto e copia-o manualmente.",
     report_too_long: "O texto é demasiado longo para um link. Encurta-o ou copia-o.",
   },
   tr: {
@@ -106,8 +106,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Raporun tamamı",
     report_private: "Uygulama istem, şarkı sözü, başlık veya dosya yolu eklemez. Metni önceden düzenleyebilirsin.",
     report_notice: "“GitHub’da aç” seçeneği, sayfa yüklenir yüklenmez tam olarak bu metni GitHub’a iletir. Metin ancak orada gönderdiğinde, GitHub adınla herkese açık olur.",
-    report_open: "GitHub’da aç", report_copy: "Metni kopyala", report_copied: "Metin kopyalandı.",
-    report_copy_failed: "Kopyalanamadı. Metni seçip kendin kopyala.",
+    report_open: "GitHub’da aç", run_report_copy: "Metni kopyala", run_report_copied: "Metin kopyalandı.",
+    run_report_copy_failed: "Kopyalanamadı. Metni seçip kendin kopyala.",
     report_too_long: "Metin bir bağlantı için çok uzun. Kısalt veya kopyala.",
   },
   pl: {
@@ -120,8 +120,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Pełny raport",
     report_private: "Aplikacja nie dodaje promptów, tekstów utworów, tytułów ani ścieżek plików. Możesz najpierw zmienić tekst.",
     report_notice: "„Otwórz na GitHubie” przekazuje dokładnie ten tekst do GitHuba od razu po załadowaniu strony. Publiczny stanie się dopiero po wysłaniu go tam, pod Twoją nazwą na GitHubie.",
-    report_open: "Otwórz na GitHubie", report_copy: "Kopiuj tekst", report_copied: "Tekst skopiowany.",
-    report_copy_failed: "Kopiowanie nie powiodło się. Zaznacz tekst i skopiuj go ręcznie.",
+    report_open: "Otwórz na GitHubie", run_report_copy: "Kopiuj tekst", run_report_copied: "Tekst skopiowany.",
+    run_report_copy_failed: "Kopiowanie nie powiodło się. Zaznacz tekst i skopiuj go ręcznie.",
     report_too_long: "Tekst jest za długi na link. Skróć go lub skopiuj.",
   },
   ru: {
@@ -134,8 +134,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Полный отчёт",
     report_private: "Приложение не добавляет промпты, тексты песен, названия и пути к файлам. Текст можно сначала изменить.",
     report_notice: "Кнопка «Открыть на GitHub» передаёт именно этот текст в GitHub сразу при загрузке страницы. Публичным он станет, только когда вы отправите его там, под вашим именем на GitHub.",
-    report_open: "Открыть на GitHub", report_copy: "Копировать текст", report_copied: "Текст скопирован.",
-    report_copy_failed: "Не удалось скопировать. Выделите текст и скопируйте его вручную.",
+    report_open: "Открыть на GitHub", run_report_copy: "Копировать текст", run_report_copied: "Текст скопирован.",
+    run_report_copy_failed: "Не удалось скопировать. Выделите текст и скопируйте его вручную.",
     report_too_long: "Текст слишком длинный для ссылки. Сократите или скопируйте его.",
   },
   uk: {
@@ -148,8 +148,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "Повний звіт",
     report_private: "Застосунок не додає промпти, тексти пісень, назви та шляхи до файлів. Текст можна спершу змінити.",
     report_notice: "Кнопка «Відкрити на GitHub» передає саме цей текст до GitHub одразу під час завантаження сторінки. Публічним він стане лише тоді, коли ви надішлете його там, під вашим іменем на GitHub.",
-    report_open: "Відкрити на GitHub", report_copy: "Копіювати текст", report_copied: "Текст скопійовано.",
-    report_copy_failed: "Не вдалося скопіювати. Виділіть текст і скопіюйте його вручну.",
+    report_open: "Відкрити на GitHub", run_report_copy: "Копіювати текст", run_report_copied: "Текст скопійовано.",
+    run_report_copy_failed: "Не вдалося скопіювати. Виділіть текст і скопіюйте його вручну.",
     report_too_long: "Текст задовгий для посилання. Скоротіть або скопіюйте його.",
   },
   ja: {
@@ -162,8 +162,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "報告の全文",
     report_private: "プロンプト、歌詞、タイトル、ファイルパスはアプリでは追加しません。先に内容を編集できます。",
     report_notice: "「GitHubで開く」を押すと、ページの読み込み時にこの文章がそのままGitHubへ送信されます。公開されるのは、GitHub上で投稿したときだけで、あなたのGitHub名で表示されます。",
-    report_open: "GitHubで開く", report_copy: "文章をコピー", report_copied: "文章をコピーしました。",
-    report_copy_failed: "コピーできませんでした。文章を選択して手動でコピーしてください。",
+    report_open: "GitHubで開く", run_report_copy: "文章をコピー", run_report_copied: "文章をコピーしました。",
+    run_report_copy_failed: "コピーできませんでした。文章を選択して手動でコピーしてください。",
     report_too_long: "文章が長すぎてリンクにできません。短くするか、コピーしてください。",
   },
   zh: {
@@ -176,8 +176,8 @@ export const modelRunTranslations: Record<Language, ModelRunMessages> = {
     report_text: "完整报告",
     report_private: "应用不会写入提示词、歌词、标题或文件路径。您可以先修改文本。",
     report_notice: "点击“在 GitHub 上打开”后，页面加载时就会将这段文本原样传输给 GitHub。只有您在那里提交后，它才会以您的 GitHub 名称公开。",
-    report_open: "在 GitHub 上打开", report_copy: "复制文本", report_copied: "文本已复制。",
-    report_copy_failed: "复制失败。请选中文本并手动复制。",
+    report_open: "在 GitHub 上打开", run_report_copy: "复制文本", run_report_copied: "文本已复制。",
+    run_report_copy_failed: "复制失败。请选中文本并手动复制。",
     report_too_long: "文本太长，无法放入链接。请缩短或复制文本。",
   },
 };

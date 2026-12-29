@@ -65,7 +65,20 @@ impl Outcome {
             Err(Error::OutOfMemory) => Self::OutOfMemory,
             Err(Error::EngineTimeout { .. }) => Self::Timeout,
             Err(Error::Cancelled) => Self::Cancelled,
+            Err(Error::Message(code)) => Self::of_code(code),
             Err(_) => Self::Failed,
+        }
+    }
+
+    /// Flash and the Labs engines report memory and time limits as translatable codes,
+    /// such as `flash_out_of_memory` or `acemusic_cpp_timeout`.
+    fn of_code(code: &str) -> Self {
+        if code.ends_with("_out_of_memory") {
+            Self::OutOfMemory
+        } else if code.ends_with("_timeout") {
+            Self::Timeout
+        } else {
+            Self::Failed
         }
     }
 }

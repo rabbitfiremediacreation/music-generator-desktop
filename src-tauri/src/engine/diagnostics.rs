@@ -41,6 +41,7 @@ impl EngineLog {
             "out of memory",
             "failed to allocate",
             "outofdevicememory",
+            "outofhostmemory",
             "insufficient memory",
         ]
         .iter()
@@ -58,10 +59,7 @@ impl EngineLog {
         let mut bytes = Vec::new();
         if let Ok(mut file) = File::open(&self.path) {
             let size = file.metadata().map(|m| m.len()).unwrap_or(0);
-            let start = self
-                .offset
-                .min(size)
-                .max(size.saturating_sub(READ_LIMIT));
+            let start = self.offset.min(size).max(size.saturating_sub(READ_LIMIT));
             if file.seek(SeekFrom::Start(start)).is_ok() {
                 let _ = file.take(READ_LIMIT).read_to_end(&mut bytes);
             }
@@ -126,8 +124,16 @@ mod tests {
             "[Resolve-T] FATAL: duration 601.0s exceeds the 600s of the longest song",
             "[Resolve-T] FATAL: 3001 audio codes exceed the 3000 of the longest song",
         ] {
-            assert!(mark.cause(refusal).unwrap().to_string().contains("over 10 minutes"));
+            assert!(mark
+                .cause(refusal)
+                .unwrap()
+                .to_string()
+                .contains("over 10 minutes"));
         }
         assert!(mark.cause("generic failure").is_none());
+        assert!(matches!(
+            mark.cause("vk::Device::allocateMemory: ErrorOutOfHostMemory"),
+            Some(Error::OutOfMemory)
+        ));
     }
 }

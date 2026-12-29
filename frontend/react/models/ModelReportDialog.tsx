@@ -34,8 +34,8 @@ export function ModelReportDialog({ selection, onClose }: { selection: ModelSele
       {!url && <p role="alert" className="setup-error">{t("report_too_long")}</p>}
       {open.error && <p role="alert" className="setup-error">{modelErrorText(open.error, t)}</p>}
       <div className="submit">
-        {copy.status !== "idle" && !copy.isPending && <span className="small" role="status">{t(copy.isSuccess ? "report_copied" : "report_copy_failed")}</span>}
-        <button type="button" className="sek" disabled={empty} onClick={() => copy.mutate(text)}>{t("report_copy")}</button>
+        {copy.status !== "idle" && !copy.isPending && <span className="small" role="status">{t(copy.isSuccess ? "run_report_copied" : "run_report_copy_failed")}</span>}
+        <button type="button" className="sek" disabled={empty} onClick={() => copy.mutate(text)}>{t("run_report_copy")}</button>
         <button type="button" className="aktion" aria-describedby={noticeId} disabled={empty || !url} onClick={() => url && open.mutate(url)}>{t("report_open")}<span aria-hidden="true"> ↗</span></button>
       </div>
     </div>

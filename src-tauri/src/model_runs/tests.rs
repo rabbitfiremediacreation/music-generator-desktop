@@ -10,7 +10,7 @@ fn hardware(gpu: &str) -> Hardware {
         recommended_lm: String::new(),
         vae_chunk: None,
         platform: "windows",
-        cpu_only: false,
+        nvidia_card: false,
         nvidia: None,
         cuda: None,
     }
@@ -60,6 +60,16 @@ fn outcomes_survive_storage_and_follow_the_engine_error() {
         Outcome::of::<()>(&Err(crate::error::message("broken"))),
         Outcome::Failed
     );
+    for (code, outcome) in [
+        ("flash_out_of_memory", Outcome::OutOfMemory),
+        ("acemusic_cpp_out_of_memory", Outcome::OutOfMemory),
+        ("flash_vulkan_timeout", Outcome::Timeout),
+    ] {
+        assert_eq!(
+            Outcome::of::<()>(&Err(crate::error::message(code))),
+            outcome
+        );
+    }
 }
 
 #[test]

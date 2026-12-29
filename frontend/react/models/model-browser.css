@@ -131,7 +131,7 @@
 .model-run-history { margin-bottom: 14px; }
 .model-run-history h5 { margin-bottom: 6px; }
 .model-run-history p { margin: 0 0 6px; }
-.model-badge.is-missing-memory { background: var(--theme-error-surface, #2a1517); color: color-mix(in srgb, var(--error, #ff8f8f) 70%, var(--theme-text, #d1d0db)); }
+.model-badge.is-missing-memory { background: var(--theme-error-surface); color: color-mix(in srgb, var(--error) 70%, var(--theme-text)); }
 .model-picker-dialog:has(> .model-report) { width: min(680px, calc(100vw - 24px)); }
 .model-report textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 .model-report-notice { padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; }
