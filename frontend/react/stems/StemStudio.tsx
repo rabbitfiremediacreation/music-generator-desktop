@@ -8,6 +8,7 @@ import { useI18n } from "../i18n";
 import { usePlayer } from "../player";
 import { Dialog } from "../ui";
 import { useStemJob, useStemJobs } from "./data";
+import { stemEngineName } from "./SeparationFields";
 import { StemWizard } from "./StemWizard";
 import "./stems.css";
 
@@ -122,6 +123,8 @@ function ProjectList({ song, folder, choose }: { song?: Song; folder?: string; c
         <div>
           <strong>{item.request.name}</strong>
           <p className="small">{item.request.preview ? `${t("stem_preview")} · ` : ""}{item.request.pin.model} · {new Date(item.created_at).toLocaleString()}</p>
+          {item.project?.engine === "audio.cpp" && item.project.backend === "cpu" &&
+            <p className="small">{stemEngineName("audio_cpp", "cpu")}</p>}
           {item.request.engine === "audio_cpp" && item.project?.engine === "demucs" &&
             <p className="small" role="status">audio.cpp → PyTorch ({item.project.backend})</p>}
           {item.error && <p className="err small" role="alert">{t(item.error)}</p>}

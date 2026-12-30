@@ -266,7 +266,7 @@ Der Song muss fertig sein und bleibt währenddessen abspielbar. `export_file` ge
 
 ## Vom Song zum Stem-Mix
 
-1. Mit `list_stem_models` die verfügbaren Rollen und den Status des Trennmodells prüfen. Für eine Installation `set_stem_model` mit `download_missing: true` aufrufen. In `pin` gehören `model` (die Katalog-`id`), `repository` und `revision`. Bei `native_available: true` braucht HTDemucs kein zusätzliches PyTorch-Paket. Für `engine: "audio_cpp"` lass die Inferenzparameter auf den Standardwerten. Eigene Einstellungen und ein Rückfall nach einem Metal-Fehler brauchen `pytorch_available: true`. Bei fehlender passender Engine kann der freigegebene Download auch die Laufzeit umfassen. Den Auftrag mit `get_operations` verfolgen.
+1. Mit `list_stem_models` die verfügbaren Rollen und den Status des Trennmodells prüfen. Für eine Installation `set_stem_model` mit `download_missing: true` aufrufen. In `pin` gehören `model` (die Katalog-`id`), `repository` und `revision`. Bei `native_available: true` braucht HTDemucs kein zusätzliches PyTorch-Paket. Für `engine: "audio_cpp"` lass die Inferenzparameter auf den Standardwerten. Eigene Einstellungen und ein Rückfall nach einem Fehler von audio.cpp brauchen `pytorch_available: true`. Bei fehlender passender Engine kann der freigegebene Download auch die Laufzeit umfassen. Den Auftrag mit `get_operations` verfolgen.
 2. `separate_song` nimmt genau eine Quelle entgegen. `song_id` bezeichnet einen Bibliothekstitel, `source_id` die verwaltete Quelle eines früheren Projekts und `path` eine zugängliche Audiodatei auf dem Desktop-Rechner. Das folgende Beispiel trennt acht Sekunden Gesang und Begleitung.
 
    ```json

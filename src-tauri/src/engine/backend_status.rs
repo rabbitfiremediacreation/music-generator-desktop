@@ -120,17 +120,14 @@ impl BackendSession {
         let language_log = language.as_deref().unwrap_or(&synthesis);
         BackendStatus {
             state: EngineState::Running,
-            synthesis: self.component(&synthesis, false, None),
-            language_model: self.component(language_log, true, self.cpu_reason),
+            synthesis: self.component(&synthesis, false),
+            language_model: self.component(language_log, true),
         }
     }
 
-    fn component(
-        &self,
-        log: &BackendLog,
-        language: bool,
-        cpu_reason: Option<Reason>,
-    ) -> ComponentStatus {
+    /// The backend of the language model or of the synthesis. Only the language model can have been
+    /// put on the CPU on purpose.
+    fn component(&self, log: &BackendLog, language: bool) -> ComponentStatus {
         let Some((backend, device)) = (if language {
             &log.language
         } else {
@@ -138,8 +135,8 @@ impl BackendSession {
         }) else {
             return ComponentStatus::empty(ObservationState::Unconfirmed);
         };
-        let reason = if *backend == Backend::Cpu && cpu_reason.is_some() {
-            cpu_reason
+        let reason = if language && *backend == Backend::Cpu && self.cpu_reason.is_some() {
+            self.cpu_reason
         } else if *backend != Backend::Cuda && self.cuda_unsupported {
             Some(Reason::CudaArchitectureUnsupported)
         } else if *backend != Backend::Cuda && log.cuda_failed {
