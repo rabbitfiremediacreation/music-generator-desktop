@@ -1,8 +1,9 @@
 import { useI18n } from "../react/i18n";
 import { MixerKnob } from "../react/stems/MixerControls";
-import { COMPRESSOR_LIMITS, FREQUENCY_LIMITS, GAIN_LIMITS, MASTER_BANDS, NEUTRAL_TRANSIENTS, TRANSIENT_LIMITS, withBand } from "./limits";
+import { COMPRESSOR_LIMITS, FREQUENCY_LIMITS, GAIN_LIMITS, MASTER_BANDS, withBand } from "./limits";
+import { MasterHits } from "./MasterHits";
 import { MasterSlider } from "./MasterSlider";
-import type { MasterCompressor, MasterTrackSettings, MasterTransients } from "./types";
+import type { MasterCompressor, MasterTrackSettings } from "./types";
 
 interface Props {
   label: string; settings: MasterTrackSettings; manual: boolean; disabled: boolean;
@@ -21,9 +22,6 @@ export function MasterTrackControls({ label, settings, manual, disabled, shapesH
     value.toLocaleString(language, { maximumFractionDigits: 1, signDisplay: signed ? "exceptZero" : "auto" });
   const compressor = settings.compressor, equalizer = settings.equalizer;
   const compress = (change: Partial<MasterCompressor>) => onChange({ ...settings, compressor: { ...compressor, ...change } });
-  const transients = settings.transients ?? NEUTRAL_TRANSIENTS;
-  const shape = (change: Partial<MasterTransients>) => onChange({ ...settings, transients: { ...transients, ...change } });
-  const hits = shapesHits ? (["attack", "sustain"] as const) : [];
   return <fieldset className="master-track" disabled={disabled}>
     <legend className="sr-only">{label}</legend>
     <small>{t(manual ? "master_manual" : "master_proposed")}</small>
@@ -35,8 +33,7 @@ export function MasterTrackControls({ label, settings, manual, disabled, shapesH
         min={GAIN_LIMITS[0]} max={GAIN_LIMITS[1]} neutral={0} step={0.5} stepped disabled={disabled}
         format={gain => `${number(gain, true)} dB`} change={gain => onChange(withBand(settings, band, { gain }))} />)}
     </div>
-    {hits.map(part => <MasterSlider key={part} label={t(`master_hits_${part}`)} value={transients[part]} range={TRANSIENT_LIMITS} step={0.1}
-      text={`${number(transients[part], true)} dB`} onChange={amount => shape({ [part]: amount })} />)}
+    {shapesHits && <MasterHits value={settings.transients} step={0.1} onChange={transients => onChange({ ...settings, transients })} />}
     <details>
       <summary tabIndex={disabled ? -1 : undefined} onClick={disabled ? event => event.preventDefault() : undefined}>
         {t("master_details")}

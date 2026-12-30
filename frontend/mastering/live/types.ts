@@ -5,6 +5,8 @@ import type { OutputLevel } from "../output-level";
 export interface Recordings {
   start: number;
   seconds: number;
+  /** When the song was last heard. */
+  end: number;
   loudness: number | null;
   tracks: Partial<Record<MasterTrack, number | null>>;
 }

@@ -3,6 +3,7 @@ use crate::mastering::{tests::noise, Preset};
 use std::{f64::consts::TAU, ops::Range};
 
 mod master;
+mod song;
 
 const RATE: f64 = 44_100.0;
 /// A hit every 250 ms.

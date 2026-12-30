@@ -2,6 +2,7 @@ import { useI18n } from "../react/i18n";
 import { InlineSongPlayer } from "../react/player";
 import type { Song } from "../types";
 import type { Deck } from "./deck";
+import { fadeSeconds } from "./limits";
 import { MasterInfo } from "./MasterInfo";
 
 /** Keep the same player available before the first render and after each new one. */
@@ -27,6 +28,7 @@ function SavedResult({ song }: { song: Song }) {
       {result.options.maximizer !== "off" && ` · ${t("master_maximizer")}: ${t(`master_${result.options.maximizer}`)}`}
       {result.options.loudness !== "preset" && ` · ${t("master_loudness")}: ${t(`master_loudness_${result.options.loudness}`)}`}
       {tiktok !== "off" && ` · ${t("master_tiktok")}: ${t(`master_tiktok_${tiktok}`)}`}
+      {!!result.options.fade_out && ` · ${t("master_fade_out")}: ${fadeSeconds(result.options.fade_out, language)}`}
       {result.effect && ` · ${t("master_effect")}: ${result.effect}`}
       {before != null && after != null && ` · ${level(before)} → ${level(after)} LUFS`}
       {peak != null && ` · ${level(peak)} dBTP`}

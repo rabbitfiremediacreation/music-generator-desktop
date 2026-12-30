@@ -3,12 +3,13 @@ use super::{
     audio::{Block, Source},
     decision::{decide, Decision},
     effect::{ensure_usable, Insert, Recipe},
+    ending::Ending,
     excerpt, low_end,
     maximizer::CEILING_DB,
     memo::measured,
     plan::GLUE_MS,
     profile::Profile,
-    render::{measure, run, shaping},
+    render::{fade, measure, run, shaping},
     resonance::HOP,
     song_tracks::with_song,
     track_plan::{Role, ROLES},
@@ -23,17 +24,27 @@ use crate::{
     state::AppState,
     stems::wave::WaveFormat,
 };
+use serde::Deserialize;
 use std::{
     ops::Range,
     path::{Path, PathBuf},
 };
 
-/// Prepare the passage of song `id` with `options`, see `render`. Track mode requires existing
+/// Which passage of a song a preview plays.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Part {
+    Loudest,
+    Ending,
+}
+
+/// Prepare `part` of song `id` with `options`, see `render`. Track mode requires existing
 /// separated tracks. A newer preview cancels this one, as does `cancel` with the same `request`.
 pub(crate) async fn preview(
     state: &AppState,
     id: &str,
     Recipe { options, effect }: Recipe,
+    part: Part,
     request: u64,
 ) -> Result<Vec<u8>> {
     let options = state.db.master_options(id, options)?;
@@ -60,7 +71,7 @@ pub(crate) async fn preview(
             if options.tracks && tracks.is_none() {
                 return Err(message("master_tracks_missing"));
             }
-            render(audio, tracks, folder, options, insert.as_ref(), work)
+            render(audio, tracks, folder, options, insert.as_ref(), part, work)
         },
     )
     .await;
@@ -73,8 +84,9 @@ pub(crate) fn cancel(state: &AppState, request: u64) {
     state.master_preview.lock().unwrap().cancel(request);
 }
 
-/// The loudest passage of `source` as it is and with the treatment the master gives its tracks
-/// and the whole song, an effect included, at the same loudness and below the ceiling of the master.
+/// The `part` of `source` as it is and with the treatment the master gives its tracks and the
+/// whole song, an effect included, at the same loudness and below the ceiling of the master. The
+/// fade-out comes after that, as in the master. An ending is followed by a pause.
 ///
 /// Returns little-endian bytes: rate, marker and audio byte count as u32, the interleaved
 /// original and treated stereo frames, then 25 stereo peak samples per second for each separated input track, if used.
@@ -84,11 +96,35 @@ pub(super) fn render(
     folder: &Path,
     options: Options,
     insert: Option<&Insert>,
+    part: Part,
     work: &Work,
 ) -> Result<Vec<u8>> {
-    let passage = passage(source, tracks, folder, options, insert, work)?;
+    let (start, end) = match part {
+        Part::Loudest => (excerpt::loudest(source, work)?, None),
+        Part::Ending => {
+            let Range { start, end } = Ending::of(source, work)?.passage();
+            (start, Some(end))
+        }
+    };
+    let mut passage = passage(source, tracks, folder, options, insert, start, work)?;
+    if let Some(fade) = fade(source, options, passage.first, work)? {
+        let faded = folder.join("faded.wav");
+        let target = Some((faded.as_path(), WaveFormat::Float32));
+        run(&passage.treated, vec![Box::new(fade)], target, work)?;
+        passage.treated = faded;
+    }
     let gains = levels([&passage.heard, &passage.after]);
-    let mut bytes = pair(passage.rate, [&passage.original, &passage.treated], gains)?;
+    let mut versions = [&passage.original, &passage.treated]
+        .map(|file| Source::read_all(file))
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    if let Some(end) = end {
+        let frames = (end - start) as usize * passage.rate as usize;
+        versions
+            .iter_mut()
+            .for_each(|version| version.resize(frames, [0.0; 2]));
+    }
+    let mut bytes = pair(passage.rate, [&versions[0], &versions[1]], gains);
     if let Some(tracks) = tracks {
         let frames = (bytes.len() - 12) / 16;
         track_peaks(
@@ -122,8 +158,8 @@ const SETTLE: f64 = 16.0;
 /// conversion to the rate of the song.
 const LOOK_AHEAD: u64 = 1;
 
-/// Cut the loudest passage of `source` and its tracks and treat it with `options`. Loudness and
-/// limiter are left out, the levels stay as they come. Tracks and song are measured as a whole,
+/// Cut the passage of `source` and its tracks from the whole second `start` and treat it with
+/// `options`. Loudness, limiter and fade-out are left out, the levels stay as they come. Tracks and song are measured as a whole,
 /// so the passage sounds like the master.
 pub(super) fn passage(
     source: &Path,
@@ -131,9 +167,9 @@ pub(super) fn passage(
     folder: &Path,
     options: Options,
     insert: Option<&Insert>,
+    start: u64,
     work: &Work,
 ) -> Result<Passage> {
-    let start = excerpt::loudest(source, work)?;
     let mut shaped = shape(source, tracks, folder, options, start, work)?;
     if let Some(insert) = insert {
         let inserted = folder.join("inserted.wav");
@@ -158,19 +194,6 @@ pub(super) fn before_effect(
     let first = shaped.heard.start;
     excerpt::cut(&shaped.treated, &excerpt, shaped.heard, work)?;
     Ok((excerpt, shaped.start + first))
-}
-
-/// Like `passage`, from the whole second `start`.
-#[cfg(test)]
-pub(super) fn passage_at(
-    source: &Path,
-    tracks: Option<&Path>,
-    folder: &Path,
-    options: Options,
-    start: u64,
-    work: &Work,
-) -> Result<Passage> {
-    shape(source, tracks, folder, options, start, work)?.passage(folder, work)
 }
 
 /// A part of the song before and after its treatment, with what comes before the passage.
@@ -301,22 +324,20 @@ fn levels(profiles: [&Profile; 2]) -> [f64; 2] {
     matched.map(|gain| amplitude(gain + headroom))
 }
 
-/// Interleave two files of equal length after a header with their rate.
-fn pair(rate: u32, files: [&Path; 2], gains: [f64; 2]) -> Result<Vec<u8>> {
-    let [first, second] = files.map(Source::read_all);
-    let (first, second) = (first?, second?);
+/// Interleave two versions of equal length after a header with their rate.
+fn pair(rate: u32, [first, second]: [&Block; 2], gains: [f64; 2]) -> Vec<u8> {
     let length = first.len().min(second.len()) * 16;
     let mut bytes = Vec::with_capacity(12 + length);
     bytes.extend(rate.to_le_bytes());
     bytes.extend(u32::MAX.to_le_bytes());
     bytes.extend((length as u32).to_le_bytes());
-    for (a, b) in first.iter().zip(&second) {
+    for (a, b) in first.iter().zip(second) {
         let samples = a.map(|sample| sample * gains[0]).into_iter();
         for sample in samples.chain(b.map(|sample| sample * gains[1])) {
             bytes.extend((sample as f32).to_le_bytes());
         }
     }
-    Ok(bytes)
+    bytes
 }
 
 const PEAKS_PER_SECOND: u64 = 25;

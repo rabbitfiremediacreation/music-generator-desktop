@@ -116,6 +116,34 @@ it("shows the low-end control as off for a master from before it existed", async
   expect(screen.getByRole<HTMLInputElement>("slider", { name: "Tiefbass-Kontrolle" }).value).toBe("0");
 });
 
+it("proposes a fade-out for a song that breaks off and never turns it on by itself", async () => {
+  mocks.invoke.mockImplementation(async (command: string) =>
+    command === "stem_models" ? { models: [{ id: "htdemucs", status: "ready" }] } : command === "propose_fade_out" ? 4.5 : song());
+  await open(song());
+  const proposal = await screen.findByRole("button", { name: /^Fade-out: 4,5/ });
+  fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+  await waitFor(() => expect(calls("master_song").at(-1)?.options.fade_out).toBeUndefined());
+  fireEvent.click(proposal);
+  const slider = screen.getByRole<HTMLInputElement>("slider", { name: "Fade-out" });
+  expect(slider.value).toBe("4.5");
+  expect(screen.queryByText("Der Song bricht am Ende ab.")).toBeNull();
+  for (const [value, fade_out] of [["12", 12], ["0", undefined]] as const) {
+    fireEvent.change(slider, { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+    await waitFor(() => expect(calls("master_song").at(-1)?.options.fade_out).toBe(fade_out));
+  }
+});
+
+it("leaves a song with a quiet ending without a hint and names the fade-out of the last master", async () => {
+  mocks.invoke.mockImplementation(async (command: string) =>
+    command === "stem_models" ? { models: [{ id: "htdemucs", status: "ready" }] } : command === "propose_fade_out" ? null : song());
+  await open(song({ master: master({}, { ...defaultMasterOptions, fade_out: 6 }) }));
+  await waitFor(() => expect(calls("propose_fade_out")).toHaveLength(1));
+  expect(screen.getByText(/ · Fade-out: 6/)).toBeTruthy();
+  fireEvent.change(screen.getByRole("slider", { name: "Fade-out" }), { target: { value: "0" } });
+  expect(screen.queryByText("Der Song bricht am Ende ab.")).toBeNull();
+});
+
 it("shows the exciter outside the advanced settings and keeps it off until someone raises it", async () => {
   await open(song());
   const strength = screen.getByRole<HTMLInputElement>("slider", { name: "Exciter" });
@@ -132,6 +160,29 @@ it("shows the exciter of the last master and leaves the advanced settings closed
   await open(song({ master: master({}, { ...defaultMasterOptions, exciter: 40 }) }));
   expect(screen.getByRole("slider", { name: "Exciter" }).getAttribute("aria-valuetext")).toBe("40\u00a0%");
   expect(document.querySelector<HTMLDetailsElement>(".master-advanced")?.open).toBe(false);
+});
+
+it("leaves the hits of the song neutral until someone shapes them", async () => {
+  await open(song());
+  const hits = within(screen.getByRole("group", { name: /^Transienten/ }));
+  const [attack, sustain] = ["Anschlag", "Ausklang"].map(name => hits.getByRole<HTMLInputElement>("slider", { name }));
+  expect([attack, sustain].map(slider => slider.getAttribute("aria-valuetext"))).toEqual(["0 dB", "0 dB"]);
+  expect(attack.closest("details")?.open).toBe(false);
+  for (const [slider, value, transients] of [
+    [attack, "4", { attack: 4, sustain: 0 }], [sustain, "-1", { attack: 4, sustain: -1 }],
+    [attack, "0", { attack: 0, sustain: -1 }], [sustain, "0", undefined],
+  ] as const) {
+    fireEvent.change(slider, { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Mastern" }));
+    await waitFor(() => expect(calls("master_song").at(-1)?.options.transients).toEqual(transients));
+  }
+});
+
+it("opens the advanced settings with the shaped hits of the last master", async () => {
+  await open(song({ master: master({}, { ...defaultMasterOptions, transients: { attack: 3.5, sustain: -1 } }) }));
+  const attack = within(screen.getByRole("group", { name: /^Transienten/ })).getByRole<HTMLInputElement>("slider", { name: "Anschlag" });
+  expect(attack.getAttribute("aria-valuetext")).toBe("+3,5 dB");
+  expect(attack.closest("details")?.open).toBe(true);
 });
 
 const optimization = () => screen.getByRole<HTMLInputElement>("switch", { name: "TikTok-Optimierung" });

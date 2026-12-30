@@ -96,7 +96,7 @@ fn assert_passage_equals(
     std::fs::create_dir(&folder).unwrap();
     let source = studio.source();
     let passage =
-        preview::passage_at(&source, tracks, &folder, options, start, &studio.work).unwrap();
+        preview::passage(&source, tracks, &folder, options, None, start, &studio.work).unwrap();
     let first = start as usize * SONG_RATE as usize;
     let length = 20 * SONG_RATE as usize;
     let [original, treated] = [&passage.original, &passage.treated].map(|file| read(file));
@@ -304,6 +304,29 @@ fn an_exciter_sounds_in_the_preview_as_in_the_master() {
             ..as_wide_as_a_reference()
         };
         assert_preview_matches_master(Role::Other, 0, 6, options);
+    }
+}
+
+#[test]
+fn shaped_hits_of_the_song_sound_in_the_preview_as_in_the_master() {
+    let shaped = Options {
+        transients: Transients {
+            attack: 4.0,
+            sustain: -6.0,
+        },
+        ..as_wide_as_a_reference()
+    };
+    let with_everything = Options {
+        preset: Preset::Punchy,
+        exciter: Some(Amount(50)),
+        dynamic_eq: DynamicEq {
+            song: against_hiss(),
+            ..DynamicEq::OFF
+        },
+        ..shaped
+    };
+    for options in [shaped, with_everything] {
+        assert_preview_matches_master(Role::Drums, 2, 6, options);
     }
 }
 

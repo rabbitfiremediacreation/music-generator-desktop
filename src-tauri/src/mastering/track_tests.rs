@@ -535,6 +535,7 @@ fn a_cancelled_preview_stops_and_a_running_one_plays_both_versions() {
         &folder("heard"),
         options,
         None,
+        preview::Part::Loudest,
         &studio.work,
     );
     let bytes = bytes.unwrap();
@@ -558,6 +559,7 @@ fn a_cancelled_preview_stops_and_a_running_one_plays_both_versions() {
             ..options
         },
         None,
+        preview::Part::Loudest,
         &studio.work,
     )
     .unwrap();
@@ -571,6 +573,7 @@ fn a_cancelled_preview_stops_and_a_running_one_plays_both_versions() {
         &folder("stopped"),
         options,
         None,
+        preview::Part::Loudest,
         &Work::new(cancel),
     );
     assert!(matches!(stopped, Err(Error::Cancelled)));

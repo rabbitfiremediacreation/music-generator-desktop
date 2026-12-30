@@ -22,3 +22,7 @@ export const MASTER_BANDS = ["low", "mid", "high"] as const;
 /** A band with a new gain or frequency. */
 export const withBand = (settings: MasterTrackSettings, band: typeof MASTER_BANDS[number], change: Partial<MasterBand>): MasterTrackSettings =>
   ({ ...settings, equalizer: { ...settings.equalizer, [band]: { ...settings.equalizer[band], ...change } } });
+
+/** The longest fade-out in seconds. */
+export const LONGEST_FADE_OUT = 15;
+export const fadeSeconds = (seconds: number, language: string) => seconds.toLocaleString(language, { style: "unit", unit: "second" });

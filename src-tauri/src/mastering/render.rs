@@ -3,6 +3,7 @@ use super::{
     audio::{Block, Sink, Source},
     chain::{Pass, Stage},
     effect::Insert,
+    ending::{Ending, Fade},
     level::{self, Depth},
     plan,
     profile::{Meter, Profile},
@@ -70,7 +71,8 @@ impl Measured {
 /// Correct the sound, then set loudness and peaks. With `tracks`, a folder with the separated
 /// tracks of the song, they are filtered and mixed first. The plan always follows the original,
 /// so it does not work against a mix the listener has chosen. An `insert` gets the corrected song,
-/// and loudness and peaks follow what it returns. `folder` receives the files in between.
+/// and loudness and peaks follow what it returns. A fade-out comes last and changes neither the
+/// loudness aimed for nor the one measured. `folder` receives the files in between.
 pub(crate) fn render(
     source: &Path,
     tracks: Option<&Path>,
@@ -82,7 +84,11 @@ pub(crate) fn render(
 ) -> Result<Measured> {
     let Source { frames, rate, .. } = Source::open(source)?;
     let treating = tracks.map(|tracks| tracks::frames(tracks, frames));
-    let passes = PASSES + insert.map_or(0, |_| INSERT_PASSES) + level::passes(options);
+    let fade = fade(source, options, 0, work)?;
+    let passes = PASSES
+        + insert.map_or(0, |_| INSERT_PASSES)
+        + level::passes(options)
+        + u64::from(fade.is_some());
     work.expect(frames * passes + treating.transpose()?.unwrap_or(0));
     let rate = f64::from(rate);
     let before = measure(source, work)?;
@@ -103,7 +109,16 @@ pub(crate) fn render(
         }
         None => (shaped, profile),
     };
-    let (after, depth) = level::limit(&shaped, target, &profile, options, work)?;
+    let (after, depth) = match fade {
+        Some(fade) => {
+            let limited = folder.join("limited.wav");
+            let master = level::limit(&shaped, &limited, &profile, options, work)?;
+            let faded = Some((target, WaveFormat::Pcm24));
+            run(&limited, vec![Box::new(fade)], faded, work)?;
+            master
+        }
+        None => level::limit(&shaped, target, &profile, options, work)?,
+    };
     Ok(Measured {
         before,
         after,
@@ -111,6 +126,19 @@ pub(crate) fn render(
         treatment,
         effect: insert.map(|insert| insert.name.clone()),
     })
+}
+
+/// The fade-out that `options` ask for, for audio that begins with frame `start` of the song.
+pub(super) fn fade(
+    source: &Path,
+    options: Options,
+    start: u64,
+    work: &Work,
+) -> Result<Option<Fade>> {
+    let Some(seconds) = options.fade() else {
+        return Ok(None);
+    };
+    Ok(Ending::of(source, work)?.fade(seconds, start))
 }
 
 /// The stages for the sound of the whole song. Treated tracks already had their spectral filter

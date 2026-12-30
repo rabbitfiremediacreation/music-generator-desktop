@@ -1,9 +1,9 @@
 //! An audition holds the measurements of one recording. The webview gets the four verified
 //! inputs once and can then turn the knobs without decoding, separating or rendering again.
 use super::{
-    excerpt, exciter, latest_request::LatestRequest, level, maximizer, memo::measured, plan,
-    profile::Profile, song_tracks::with_song, track_plan::ROLES, width::Width, work::Work, Options,
-    Transients,
+    ending::Ending, excerpt, exciter, latest_request::LatestRequest, level, maximizer,
+    memo::measured, plan, profile::Profile, song_tracks::with_song, track_plan::ROLES,
+    width::Width, work::Work, Options, Transients,
 };
 use crate::{
     error::{message, Error, Result},
@@ -32,6 +32,8 @@ struct Session {
 pub(crate) struct Recordings {
     start: u64,
     seconds: u64,
+    /// When the song was last heard, in seconds.
+    end: f64,
     loudness: Option<f64>,
     tracks: BTreeMap<&'static str, Option<f64>>,
 }
@@ -58,6 +60,7 @@ fn prepare(
     let recordings = Recordings {
         start: excerpt::loudest(audio, work)?,
         seconds: excerpt::SECONDS,
+        end: Ending::of(audio, work)?.seconds(),
         loudness: profile.loudness,
         tracks,
     };
@@ -162,7 +165,7 @@ fn plan(profile: &Profile, options: Options) -> Plan {
         } else {
             1.0
         },
-        impact: target.impact.propose(profile),
+        impact: plan::hits(profile, options),
         exciter: exciter::gain(profile, options.exciter),
         gain,
         ceiling,

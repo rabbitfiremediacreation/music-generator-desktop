@@ -4,6 +4,7 @@
 use super::{
     audio::Source,
     bleed::changes,
+    excerpt,
     goal::Goal,
     makeup::makeup,
     preview,
@@ -104,9 +105,17 @@ fn write_passages(variants: &[(&str, Options)]) {
             let folder = tempfile::tempdir().unwrap();
             let work = Work::new(CancellationToken::new());
             let source = song.join("original.wav");
-            let passage =
-                preview::passage(&source, Some(&song), folder.path(), *options, None, &work)
-                    .unwrap();
+            let start = excerpt::loudest(&source, &work).unwrap();
+            let passage = preview::passage(
+                &source,
+                Some(&song),
+                folder.path(),
+                *options,
+                None,
+                start,
+                &work,
+            )
+            .unwrap();
             let original = out.join(format!("{name}-A-original.wav"));
             if !original.exists() {
                 std::fs::copy(&passage.original, original).unwrap();

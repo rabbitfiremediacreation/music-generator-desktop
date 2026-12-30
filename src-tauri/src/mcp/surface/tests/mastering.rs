@@ -25,6 +25,8 @@ const COMMANDS: &[(&str, Agents)] = &[
     ("has_master_tracks", Tool("propose_master")),
     // The result of a proposal names the detected style.
     ("master_style", Tool("propose_master")),
+    // So does the duration for a song that breaks off.
+    ("propose_fade_out", Tool("propose_master")),
     ("master_curves", Tool("list_master_curves")),
     ("create_master_curve", Tool("create_master_curve")),
     ("cancel_master_curve", Tool("cancel_job")),
@@ -92,6 +94,8 @@ const DIALOG: &str = include_str!("../../../../../frontend/mastering/i18n.ts");
 const LOW_END: &str = include_str!("../../../../../frontend/mastering/low-end-i18n.ts");
 const DYNAMIC_EQ: &str = include_str!("../../../../../frontend/mastering/dynamic-eq/i18n.ts");
 const EXCITER: &str = include_str!("../../../../../frontend/mastering/exciter-i18n.ts");
+const TRANSIENTS: &str = include_str!("../../../../../frontend/mastering/transients-i18n.ts");
+const FADE_OUT: &str = include_str!("../../../../../frontend/mastering/fade-out-i18n.ts");
 const TIKTOK: &str = include_str!("../../../../../frontend/mastering/tiktok-i18n.ts");
 const STYLE: &str = include_str!("../../../../../frontend/mastering/style-i18n.ts");
 const CURVES: &str = include_str!("../../../../../frontend/mastering/curve-i18n.ts");
@@ -131,6 +135,14 @@ fn arguments_carry_the_names_of_the_interface() {
             ["Most reduction", "Höchste Absenkung"],
         ),
         (schema("exciter"), EXCITER, ["Exciter", "Exciter"]),
+        (schema("fade_out"), FADE_OUT, ["Fade-out", "Fade-out"]),
+        (
+            schema("transients"),
+            TRANSIENTS,
+            ["Transients", "Transienten"],
+        ),
+        (schema("transients"), TRACKS, ["Hit attack", "Anschlag"]),
+        (schema("transients"), TRACKS, ["Hit sustain", "Ausklang"]),
         (schema("style"), STYLE, ["Style", "Stilrichtung"]),
         (
             schema("style_amount"),

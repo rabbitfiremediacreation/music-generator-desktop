@@ -19,8 +19,10 @@ import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterStyleChoice } from "./MasterStyleChoice";
 import { MasterTikTok } from "./MasterTikTok";
+import { MasterTransients } from "./MasterTransients";
 import { MasterTracks } from "./MasterTracks";
 import { MasterTreatment } from "./MasterTreatment";
+import { MasterFadeOut } from "./MasterFadeOut";
 import { MasterDynamicEq } from "./dynamic-eq/MasterDynamicEq";
 import { MasterEffectChoice } from "./effect/MasterEffectChoice";
 import { useEffectHost } from "./effect/useEffectHost";
@@ -102,6 +104,7 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
               <MasterEffectChoice song={song} options={options} choice={effect} host={host} insert={insert} disabled={pending || run.isPending} />
               <MasterPercent card label={t("master_exciter")} hint={t("master_exciter_hint")} value={options.exciter ?? 0} disabled={locked}
                 onChange={exciter => setOptions({ ...options, exciter: exciter || undefined })} />
+              <MasterFadeOut song={song} value={options.fade_out} disabled={locked} onChange={fade_out => setOptions({ ...options, fade_out })} />
             </div>
           </div>
           <div className="master-console-panel">
@@ -114,9 +117,10 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
               onChange={loudness => setOptions({ ...options, loudness })} />
           </div>
         </div>
-        <MasterAdvanced active={!!chosen.dynamic_eq}>
+        <MasterAdvanced active={!!chosen.dynamic_eq || !!chosen.transients}>
           <MasterDynamicEq song={song} value={options.dynamic_eq} tracks={options.tracks} disabled={locked}
             onChange={dynamic_eq => setOptions(options => ({ ...options, dynamic_eq }))} />
+          <MasterTransients value={options.transients} disabled={locked} onChange={transients => setOptions({ ...options, transients })} />
         </MasterAdvanced>
       </div>
       <MasterOutputMeter song={song} preview={previewOutput} />

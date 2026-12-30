@@ -19,6 +19,8 @@ export type MasterSpectral = typeof MASTER_SPECTRA[number];
 export type MasterMaximizer = typeof MASTER_MAXIMIZERS[number];
 export type MasterLoudness = typeof MASTER_LOUDNESS[number];
 export type MasterTikTok = "off" | typeof MASTER_TIKTOK[number];
+/** The passage of a song that a preview plays. */
+export type MasterPart = "loudest" | "ending";
 /** Level changes in decibels, from -3 to 3. */
 export type MasterMix = Record<typeof MASTER_TRACKS[number], number>;
 
@@ -66,11 +68,15 @@ export interface MasterOptions {
   dynamic_eq?: MasterDynamicEq;
   /** The strength of the exciter in percent. Missing while it is off. */
   exciter?: number;
+  /** The hits of the whole song, on top of the preset. Missing while they are neutral. */
+  transients?: MasterTransients;
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;
   loudness: MasterLoudness;
   /** Missing in options stored before it existed: those masters never had it. */
   tiktok?: MasterTikTok;
+  /** The seconds of the fade-out at the audible end. Missing while it is off. */
+  fade_out?: number;
   /** Separate the song first. Only then the mix can change. */
   tracks: boolean;
   mix: MasterMix;

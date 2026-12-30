@@ -11,6 +11,7 @@ mod deesser;
 mod delay;
 mod dynamic_eq;
 pub(crate) mod effect;
+mod ending;
 pub(crate) mod excerpt;
 mod exciter;
 mod gain;
@@ -213,6 +214,11 @@ pub struct Options {
     /// 8 dB. Acts on the whole song. Missing, null or 0 switches it off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exciter: Option<Amount>,
+    /// How far the hits of the whole song and the decay after them rise or fall, in decibels, on top
+    /// of what the preset does to the hits. In the app: "Transients" (German "Transienten"). Missing
+    /// means neutral. A strong attack can make the master quieter with `loudness: "preset"`.
+    #[serde(default, skip_serializing_if = "Transients::is_neutral")]
+    pub transients: Transients,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -221,6 +227,12 @@ pub struct Options {
     pub loudness: LoudnessTarget,
     #[serde(default)]
     pub tiktok: TikTok,
+    /// In the app: "Fade-out". The seconds over which the master fades to silence at the end of what
+    /// can be heard. Its length stays the same, and `loudness` counts without the fade. Missing, null
+    /// or 0 leaves the ending as it is. `propose_master` names a duration for a song that breaks off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 0.0, max = ending::LONGEST))]
+    pub fade_out: Option<f64>,
     /// Separate the song first and treat its tracks one by one. Only then `mix` and `treatment`
     /// apply. In the app: "Based on" (German "Grundlage") with "Separated tracks" ("Getrennte
     /// Spuren") for true and "Stereo mix" ("Stereosumme") for false.
@@ -245,6 +257,10 @@ impl Options {
             && self.low_end.valid()
             && self.dynamic_eq.valid()
             && self.exciter.is_none_or(Amount::valid)
+            && self.transients.valid()
+            && self
+                .fade_out
+                .is_none_or(|seconds| (0.0..=ending::LONGEST).contains(&seconds))
             && self.curve.is_none_or(|curve| curve.valid())
     }
 
@@ -259,6 +275,11 @@ impl Options {
             },
             ..self
         }
+    }
+
+    /// The seconds of the fade-out, if there is one.
+    fn fade(&self) -> Option<f64> {
+        self.fade_out.filter(|&seconds| seconds > 0.0)
     }
 
     /// How wide the song may get: as wide as the songs of its own curve, or as the preset aims for.

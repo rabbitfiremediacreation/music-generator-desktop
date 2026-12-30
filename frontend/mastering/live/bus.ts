@@ -10,7 +10,6 @@ export class MasterBus {
   private readonly strips: Channel[];
   private readonly bus: Channel;
   private readonly cutoff = [new StereoFilter(), new StereoFilter()];
-  private readonly width = new StereoFilter();
   private readonly highs = new StereoFilter();
   private readonly side = new Float64Array(2);
   private readonly stereo = new Smoothed(1);
@@ -34,7 +33,6 @@ export class MasterBus {
     this.bus.configure(settings, instant);
     this.strips.forEach(strip => strip.configure(settings, instant));
     const tiktok = settings.options.tiktok ?? "off";
-    this.width.configure(equalizer("high", 250, tiktok === "off" ? settings.plan.width : 0, this.rate), instant);
     this.stereo.set(tiktok === "mono" ? 0 : 1, instant);
     this.monoHighs.set(tiktok === "mono_highs" ? 1 : 0, instant);
     this.narrow.set(tiktok !== "off" && this.rate * .45 > 16000 ? 1 : 0, instant);
@@ -63,7 +61,6 @@ export class MasterBus {
     const right = mix[1] + (pair[1] - mix[1]) * narrow;
     const mid = (left + right) / 2;
     this.side[0] = (left - right) / 2;
-    this.width.process(this.side, this.smooth);
     const wide = this.side[0];
     this.highs.process(this.side, this.smooth);
     const side = (wide + (this.side[0] - wide) * this.monoHighs.next(this.smooth)) * this.stereo.next(this.smooth);
