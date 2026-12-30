@@ -9,7 +9,7 @@ import { StemRuntimeRequirement } from "./StemModelTasks";
 import { StemProjectEstimate } from "./StemProjectEstimate";
 import { StemSourcePicker, type SourceRange } from "./StemSourcePicker";
 import { defaults, maxSingleWindow, modelInference, outputSelection, validInference, type OutputSelection } from "./separation-options";
-import { StemBackendField, StemEngineField, stemEngineNames, StemInferenceFields, StemOutputFields } from "./SeparationFields";
+import { StemBackendField, StemEngineField, stemEngineName, StemInferenceFields, StemOutputFields } from "./SeparationFields";
 
 const steps = ["stem_sources", "stem_goal", "stem_result"] as const;
 
@@ -43,6 +43,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
   const model = models.find(model => model.id === modelId) ?? models[0];
   const mega53 = model?.engine === "bs-roformer";
   const canUseNative = model?.engine === "demucs" && Boolean(catalog.data?.native_available);
+  const accelerator = catalog.data?.accelerator ?? "cpu";
   const nativeOnly = canUseNative && catalog.data?.pytorch_available === false;
   const selectedEngine = nativeOnly ? "audio_cpp" : canUseNative ? engineOverride ?? catalog.data?.preferred_engine ?? "pytorch" : "pytorch";
   const native = selectedEngine === "audio_cpp";
@@ -177,7 +178,13 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
       </select></label>
       <StemOutputFields native={model.roles} selection={selection} change={setSelection} t={t} />
       {canUseNative && !nativeOnly && <StemEngineField label={t("stem_separation_engine")} engine={selectedEngine}
-        change={setEngineOverride} />}
+        accelerator={accelerator} change={setEngineOverride} />}
+      {native && accelerator !== "mps" && <div>
+        <p className="small">{t("stem_native_cpu_hint")}</p>
+        {nativeOnly && <button type="button" className="sek" onClick={onOpenEngines}>
+          {t("settings_page_engines")} · PyTorch{catalog.data?.cuda_available && " / NVIDIA CUDA"}
+        </button>}
+      </div>}
       {native ? <p className="small">{t(nativeOnly ? "stem_native_standard_only" : "stem_native_engine_hint")}</p> : <>
         <StemBackendField catalog={catalog.data} backend={options.backend}
           change={backend => setOptions(current => ({ ...current, backend }))} t={t} />
@@ -210,7 +217,7 @@ export function StemWizard({ song, initialSource, folderId, active = true, onQue
       <dl className="stem-summary stem-block">
         <dt>{t("stem_sources")}</dt><dd>{sources.map(item => `${item.name} (${ranges[item.id]?.start ?? 0}–${(ranges[item.id]?.end ?? sourceDuration(item)).toFixed(2)} s)`).join(", ")}</dd>
         <dt>{t("stem_model")}</dt><dd>{model && `${model.engine} ${model.engine_version} · ${model.name}`}{pin && <> · <code title={pin.revision}>{pin.revision.slice(0, 12)}</code></>}</dd>
-        {canUseNative && <><dt>{t("stem_separation_engine")}</dt><dd>{stemEngineNames[selectedEngine]}</dd></>}
+        {canUseNative && <><dt>{t("stem_separation_engine")}</dt><dd>{stemEngineName(selectedEngine, accelerator)}</dd></>}
         <dt>{t("stem_roles")}</dt><dd>{outputs.map(role => stemRole(role, t)).join(" · ")}</dd>
         <dt>{t("stem_quality")}</dt><dd>{mega53 ? t("stem_mega53_quality") : <>
           {options.no_split ? t("stem_no_split") : <>{options.segment ?? (options.quality === "fast" ? 4 : 7.8)} s · {t("stem_overlap")} {Math.round(options.overlap * 100)}%</>} · {t("stem_shifts")} {options.shifts}

@@ -133,7 +133,7 @@ async fn convert(
                 report(phase);
             }
         },
-        "stem_voice_failed",
+        engine::NativeTask::Voice,
     )
     .await?;
     report("saving");

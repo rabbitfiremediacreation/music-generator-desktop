@@ -169,7 +169,7 @@ Artefakte der Trennung heben sich so weitgehend auf, und alles oberhalb des Tren
 
 Vorhandene Spuren prüft die App vorher vollständig auf Format, Länge und Lesbarkeit. Was nicht passt, trennt sie neu. Spuren aus einem Projekt übernimmt sie als feste Verknüpfung oder Kopie, das Projekt darf also jederzeit verschwinden.
 
-Nur der dritte Fall braucht eine Trenn-Engine und das Modell HTDemucs. Auf Apple Silicon genügt dafür audio.cpp mit Metal. Die App lädt kein Modell ungefragt.
+Nur der dritte Fall braucht eine Trenn-Engine und das Modell HTDemucs. Als Engine genügt audio.cpp, auf Apple Silicon mit Metal, unter Windows und Linux auf der CPU. Die App lädt kein Modell ungefragt.
 
 - **Vor dem Start:** Fehlt die Trenn-Engine oder das Modell, sucht die App mit denselben Prüfungen wie der Auftrag nach vorhandenen Spuren (`song_tracks::exist`). Gibt es keine vollständigen zur aktuellen Datei, ist die Auswahl im Dialog gesperrt, und das Backend lehnt einen Master mit getrennten Spuren ab. Mit der Stereosumme geht es weiterhin.
 - **Während des Auftrags:** Scheitert die Trennung, rechnet der Auftrag mit der Stereosumme weiter. Das Ergebnis nennt diesen Ausweichweg und in `result.fallback` den Grund, etwa wenn die Spuren in der Warteschlange verschwunden sind und die Trenn-Engine fehlt. „Mix anpassen“ wirkt dann nicht. Lässt sich nicht neu trennen, bleiben die aufbewahrten Spuren eines anderen Songs liegen.

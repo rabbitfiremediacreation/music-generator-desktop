@@ -430,7 +430,7 @@ pub fn catalog(state: &AppState) -> Result<Catalog> {
         } else if !native_available {
             crate::types::StemEngine::Pytorch
         } else {
-            settings.stem_engine
+            super::native::preference(settings.stem_engine)
         },
         models,
     })

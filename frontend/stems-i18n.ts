@@ -259,7 +259,8 @@ for (const messages of Object.values(I18N)) Object.assign(messages, mega53Englis
 Object.assign(I18N.en, {
   stem_separation_engine: "Separation engine",
   stem_default_engine: "Default separation engine",
-  stem_native_standard_only: "audio.cpp (Metal) uses standard HTDemucs settings. Install PyTorch for other settings.",
+  stem_native_cpu_hint: "audio.cpp runs on the CPU. Separation takes longer than with PyTorch.",
+  stem_native_standard_only: "audio.cpp uses standard HTDemucs settings. Install PyTorch for other settings.",
   stem_native_engine_hint: "audio.cpp uses standard settings. PyTorch takes over if separation fails and supports custom settings.",
   stem_native_engine_package: "Manage the audio.cpp engine package",
 });
@@ -267,7 +268,8 @@ Object.assign(I18N.en, {
 Object.assign(I18N.de, {
   stem_separation_engine: "Trenn-Engine",
   stem_default_engine: "Standard-Engine für die Spurentrennung",
-  stem_native_standard_only: "audio.cpp (Metal) trennt mit den Standardeinstellungen von HTDemucs. Für andere Einstellungen installiere PyTorch.",
+  stem_native_cpu_hint: "audio.cpp rechnet auf der CPU. Die Trennung dauert länger als mit PyTorch.",
+  stem_native_standard_only: "audio.cpp trennt mit den Standardeinstellungen von HTDemucs. Für andere Einstellungen installiere PyTorch.",
   stem_native_engine_hint: "audio.cpp nutzt die Standardeinstellungen. Bei einem Fehler übernimmt PyTorch. Dort kannst du auch die Einstellungen ändern.",
   stem_native_engine_package: "audio.cpp-Enginepaket verwalten",
   stem_backend: "Rechenbackend",

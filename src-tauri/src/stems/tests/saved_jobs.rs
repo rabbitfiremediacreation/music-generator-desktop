@@ -1,5 +1,6 @@
 use super::{
-    engine, jobs, model, model_save_dir, native_fixture, project_management, state, OperationKind,
+    activate_pinned, engine, jobs, model, model_save_dir, native_fixture, project_management,
+    state, OperationKind,
 };
 use rusqlite::params;
 use serde_json::json;
@@ -33,19 +34,7 @@ async fn check_saved_job(model_id: &str, keep_native: bool, segment: Option<f64>
             (path, file.sha256.to_owned())
         });
         crate::verification::mark_for_test(root, &files);
-        app.db
-            .lock()
-            .execute(
-                "INSERT INTO stem_models(model,repository,revision,active,installed_at,artifact)
-             VALUES(?1,?2,?3,1,'2026-01-01',?4)",
-                params![
-                    pin.model,
-                    pin.repository,
-                    pin.revision,
-                    serde_json::to_string(&profile.artifact.pinned()).unwrap()
-                ],
-            )
-            .unwrap();
+        activate_pinned(&app, profile);
 
         // Older versions persisted the preference even for requests that could only run on PyTorch.
         let source = project_management::insert_source(&app, "song");

@@ -49,9 +49,9 @@ Windows and Linux report only the usable part of the installed RAM, so the 12 an
 | Apple Silicon | 0.6B below 12 GiB RAM, 1.7B below 24 GiB, then 4B | when the RAM estimate fits, about 10.5 GiB |
 | Windows with an NVIDIA card that supports the engine's CUDA build | the RAM rule, limited to 0.6B below 6 GiB VRAM and 1.7B below 10 GiB | from 8 GiB VRAM |
 | Other graphics cards on Windows, any graphics card on Linux | 4B from 10 GiB VRAM and 24 GiB RAM, otherwise 0.6B | from 8 GiB VRAM |
-| Integrated graphics, unknown graphics memory, Intel Mac | 0.6B | not recommended |
+| Integrated graphics, unknown graphics memory | 0.6B | not recommended |
 
-A stage counts as fitting a graphics card when it uses at most 85 % of its memory. 1.7B is skipped on Vulkan because the pinned engines lack [acestep.cpp `ad20825824`](https://github.com/ServeurpersoCom/acestep.cpp/commit/ad20825824): the model can overflow half precision there and return unusable results. An NVIDIA card can still meet this problem while its optional CUDA libraries are not installed. Remove the exception when both engine pins contain the fix.
+A stage counts as fitting a graphics card when it uses at most 85 % of its memory. 1.7B is skipped on Vulkan because the model could overflow half precision there and return unusable results. The pinned engines contain the fix, [acestep.cpp `ad20825824`](https://github.com/ServeurpersoCom/acestep.cpp/commit/ad20825824), but it has not been confirmed on real cards yet. Remove the exception when the card tests in [#616](https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/616) pass.
 
 Graphics detection asks `nvidia-smi` first and the system's Vulkan loader second. The Vulkan query runs in a short-lived child process and works before an engine is installed. Integrated graphics such as the AMD Radeon 780M report shared system memory, which the app never counts as VRAM. Fast integrated graphics with much memory, such as Strix Halo, are under-recommended by this rule. Larger starters and all other models remain available.
 

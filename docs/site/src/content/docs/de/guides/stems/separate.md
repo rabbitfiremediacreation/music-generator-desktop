@@ -9,12 +9,16 @@ Music Generator zerlegt eine Aufnahme in einzelne Spuren, zum Beispiel Gesang, S
 
 ## Einmal einrichten
 
-1. Nur unter Windows und Linux: Installiere [Python 3.12](https://www.python.org/downloads/).
-2. Öffne **Einstellungen → Modelle → Engines** und installiere die **Demucs-Laufzeit**.
-3. Öffne **Trennmodelle → Modell hinzufügen** und installiere eins der Modelle:
-   - **HTDemucs** trennt Gesang, Schlagzeug, Bass und übrige Begleitung.
-   - **HTDemucs 6s** trennt zusätzlich Gitarre und Klavier. Das Klavier ist experimentell.
-   - **MVSep Mega 53** trennt [bis zu 53 Spuren](../mega-53/).
+Ab Version 0.6.0 kannst du **HTDemucs** und **HTDemucs 6s** mit den Standardeinstellungen ohne Python und PyTorch verwenden.
+
+1. Öffne **Einstellungen → Modelle → Engines** und installiere **audio.cpp**, falls das Paket fehlt.
+2. Öffne **Trennmodelle → Modell hinzufügen** und installiere **HTDemucs** für Gesang, Schlagzeug, Bass und übrige Begleitung. **HTDemucs 6s** trennt zusätzlich Gitarre und Klavier. Das Klavier ist experimentell.
+
+Unter **Windows und Linux (x64)** rechnet audio.cpp auf der CPU. Das dauert länger als mit PyTorch. Wenn du PyTorch bereits installiert hast, bleibt es voreingestellt, auch mit CUDA. Auf **Apple Silicon** nutzt audio.cpp Metal. Dort kannst du bei zwei installierten Engines die Voreinstellung unter **Trennmodelle** ändern.
+
+Für eigene Einstellungen und [MVSep Mega 53 mit bis zu 53 Spuren](../mega-53/) brauchst du PyTorch. Installiere unter Windows und Linux zuerst [Python 3.12](https://www.python.org/downloads/), dann unter **Engines** die **Demucs-Laufzeit**. Bei einer passenden NVIDIA-Karte kannst du dort CUDA installieren.
+
+Sind beide Engines installiert, kannst du im Trennassistenten für den einzelnen Auftrag wechseln. Scheitert audio.cpp, übernimmt das installierte PyTorch. Den Wechsel und das verwendete Rechenbackend siehst du in der Projektliste.
 
 ## Trennen
 

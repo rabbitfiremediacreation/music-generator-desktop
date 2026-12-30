@@ -290,6 +290,18 @@ pub async fn execute(
         .map_err(|failure| failure.localized(error, "stem_engine_timeout"))
 }
 
+// GGML spins between operations. Extra SMT threads barely improved HTDemucs throughput.
+// Keep the launcher's previous four-thread budget when topology is unavailable.
+#[cfg(any(test, not(target_os = "macos")))]
+fn separation_threads(physical: Option<usize>, available: usize) -> usize {
+    physical.unwrap_or(4).min(available).max(1)
+}
+
+pub(super) enum NativeTask {
+    Separation,
+    Voice,
+}
+
 pub(super) async fn execute_native(
     state: &AppState,
     launcher: &Path,
@@ -297,18 +309,33 @@ pub(super) async fn execute_native(
     cancel: &CancellationToken,
     timeout: Duration,
     event: impl Fn(Value),
-    error: &'static str,
+    task: NativeTask,
 ) -> Result<()> {
+    let error = match task {
+        NativeTask::Separation => "stem_engine_failed",
+        NativeTask::Voice => "stem_voice_failed",
+    };
     #[cfg(target_os = "macos")]
     let mut child = crate::engine::process::plugin_command(launcher)?;
     #[cfg(not(target_os = "macos"))]
     let mut child = command(launcher, &[]);
     #[cfg(not(target_os = "macos"))]
-    child.envs(
-        crate::hardware::vulkan_environment()
-            .iter()
-            .map(|(name, value)| (name, value)),
-    );
+    if matches!(task, NativeTask::Separation) {
+        // GGML discovers devices even when the session explicitly requests CPU.
+        child.env("GGML_VK_VISIBLE_DEVICES", "");
+        let threads = separation_threads(
+            sysinfo::System::new().physical_core_count(),
+            std::thread::available_parallelism().map_or(4, usize::from),
+        );
+        // Older engine packages ignore the environment variable and retain their default.
+        child.env("MUSIC_GENERATOR_STEM_CPU_THREADS", threads.to_string());
+    } else {
+        child.envs(
+            crate::hardware::vulkan_environment()
+                .iter()
+                .map(|(name, value)| (name, value)),
+        );
+    }
     child
         .args(args)
         .kill_on_drop(true)
@@ -326,6 +353,18 @@ pub(super) fn note_native_fallback(state: &AppState, error: &Error) {
             log,
             "audio.cpp separation failed, switching to PyTorch: {error}"
         );
+    }
+}
+
+pub(super) fn note_native_result(state: &AppState, native_used: bool, backend: &str) {
+    use std::io::Write;
+    if let Ok(mut log) = open_log(&state.db.root) {
+        let engine = if native_used {
+            "audio.cpp"
+        } else {
+            "audio.cpp -> PyTorch"
+        };
+        let _ = writeln!(log, "{engine} separation complete: backend={backend}");
     }
 }
 
@@ -427,4 +466,56 @@ pub(super) fn test_runtime(root: &Path, prepared: &Path) -> Result<()> {
     write_scripts(&dir)?;
     std::fs::write(dir.join("ready"), b"demucs 4.0.1")?;
     Ok(())
+}
+
+#[test]
+fn separation_respects_physical_cores_and_process_limits() {
+    assert_eq!(separation_threads(Some(2), 4), 2);
+    assert_eq!(separation_threads(Some(8), 16), 8);
+    assert_eq!(separation_threads(Some(8), 3), 3);
+    assert_eq!(separation_threads(None, 12), 4);
+    assert_eq!(separation_threads(None, 1), 1);
+    assert_eq!(separation_threads(Some(0), 4), 1);
+}
+
+#[cfg(all(test, target_arch = "x86_64", any(windows, target_os = "linux")))]
+#[test]
+fn x64_keeps_installed_pytorch_and_cuda_as_the_default() {
+    use crate::{stems::model, types::StemEngine};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let app = super::tests::native_fixture(root);
+    let mut settings = app.db.settings().unwrap();
+    settings.stem_engine = StemEngine::AudioCpp;
+    app.db.save_settings(&settings).unwrap();
+    for (dir, device) in [(directory(root), "cpu"), (cuda_directory(root), "cuda")] {
+        let lib = dir.join(if cfg!(windows) {
+            "Lib/site-packages"
+        } else {
+            "lib/python3.12/site-packages"
+        });
+        for path in [
+            "torch/__init__.py",
+            "demucs/__init__.py",
+            "safetensors/__init__.py",
+            "soundfile.py",
+            "yaml/__init__.py",
+        ]
+        .map(|file| lib.join(file))
+        .into_iter()
+        .chain([python(&dir), dir.join("ready")])
+        {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, []).unwrap();
+        }
+        write_scripts(&dir).unwrap();
+        let catalog = model::catalog(&app).unwrap();
+        assert!(catalog.native_available && catalog.pytorch_available);
+        assert_eq!(catalog.preferred_engine, StemEngine::Pytorch);
+        assert_eq!(catalog.accelerator, device);
+        assert_eq!(catalog.cuda_installed, device == "cuda");
+        let child = execution_command(&app, "separate", &[]).unwrap();
+        assert_eq!(child.as_std().get_program(), python(&dir));
+        assert_eq!(app.db.settings().unwrap().stem_engine, StemEngine::AudioCpp);
+    }
 }
