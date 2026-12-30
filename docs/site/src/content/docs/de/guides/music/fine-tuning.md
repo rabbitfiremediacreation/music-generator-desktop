@@ -18,6 +18,8 @@ Für den Anfang brauchst du nichts davon. Wenn du mehr Einfluss willst, findest 
 
 Die App merkt sich Länge, BPM, Iterationen, Varianz und Versionen bis zum nächsten Start. Das Notensymbol **Neuer Song…** in der Titelleiste stellt die Startwerte wieder her. Es leert auch Titel, Prompt, Stil und Songtext.
 
+Weitere Regler für Geübte stehen unter **Erweitert → Synthese**, zum Beispiel **Shift**, **DCW**, **Latent Shift** und **Latent Rescale**. Der Info-Knopf daneben erklärt ab Version 0.6.0, was jeder bewirkt und welcher Wert voreingestellt ist.
+
 ## Ein Ergebnis wiederholen
 
 Bleibt **Seed** leer, klingt jeder Versuch anders. Mit einem festen Seed und denselben Angaben kommst du einem früheren Ergebnis sehr nahe. Dafür müssen auch Modell und App-Version gleich sein. Ganz identisch wird es nicht immer.

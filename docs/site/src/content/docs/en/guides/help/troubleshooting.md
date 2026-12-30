@@ -61,8 +61,10 @@ Then restart the app. Hold the button for at least five seconds.
 
 ## Stems cannot be separated
 
-- On Windows and Linux, **Python 3.12** must be installed. Restart the app after installing it.
-- The **Demucs runtime** must be installed under **Settings → Models → Engines**.
+- From version 0.6.0, **audio.cpp** must be installed and up to date under **Settings → Models → Engines**. That is enough for **HTDemucs** and **HTDemucs 6s**.
+- For your own settings and MVSep Mega 53, you need the [Stem separation runtime with PyTorch](../../stems/separate/#when-you-need-pytorch) there.
+- On Windows and Linux, this runtime needs **Python 3.12**. Restart the app after installing Python.
+- Does separating take very long on Windows or Linux? audio.cpp runs on the CPU there. PyTorch is faster.
 
 ## The phone cannot find the computer
 
@@ -76,6 +78,8 @@ Then restart the app. Hold the button for at least five seconds.
 Connect the drive and restart the app. On a Mac, select the folder again under **Settings → Library & export** if needed.
 
 ## Find logs and get help
+
+The easiest way is **Save logs** under **Settings → Report a problem**, see [Report a problem](../report-problem/#save-the-logs). You get all logs as a ZIP file.
 
 The [data folder](../../installation/update/#back-up-your-data) contains a `logs` folder:
 

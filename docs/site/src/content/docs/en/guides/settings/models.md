@@ -22,7 +22,7 @@ Open **Settings → Models → Engines** and click **Install**. When there is a 
 | **ACE-Step** | Songs with vocals, instrumentals, remixes | macOS, Windows, Linux |
 | [**ACE Music v1 Flash**](../flash/) | Songs with vocals, instrumentals, rework through the score | Apple Silicon with 16 GiB RAM or more, Linux with NVIDIA and 7.5 GiB of graphics memory or more. Not on Windows for now |
 | **YuE2** | Songs with vocals | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 8 GB of graphics memory or more |
-| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Vocals, instrumentals, sound effects, remixes | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 6 GB of graphics memory or more |
+| **audio.cpp** (HeartMuLa, Stable Audio 3, MuLaCover) | Vocals, instrumentals, sound effects, remixes, from version 0.6.0 also [separating stems](../../stems/separate/) | Apple Silicon with 16 GiB RAM or more, Windows and Linux with 6 GB of graphics memory or more. For separating stems, the CPU is enough there |
 | **Mimetic A0** | Short clips | Apple Silicon with 16 GiB RAM or more |
 | **Text2midi** | MIDI files | Apple Silicon, Windows and Linux with 8 GB RAM or more |
 

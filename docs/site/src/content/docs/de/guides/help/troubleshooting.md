@@ -61,8 +61,10 @@ Starte die App danach neu. Halte den Knopf mindestens fünf Sekunden gedrückt.
 
 ## Spuren lassen sich nicht trennen
 
-- Unter Windows und Linux muss **Python 3.12** installiert sein. Starte die App nach der Installation neu.
-- Unter **Einstellungen → Modelle → Engines** muss die **Demucs-Laufzeit** installiert sein.
+- Unter **Einstellungen → Modelle → Engines** muss ab Version 0.6.0 **audio.cpp** installiert und aktuell sein. Das genügt für **HTDemucs** und **HTDemucs 6s**.
+- Für eigene Einstellungen und MVSep Mega 53 brauchst du dort die [Laufzeit für Quelltrennung mit PyTorch](../../stems/separate/#wann-du-pytorch-brauchst).
+- Diese Laufzeit braucht unter Windows und Linux **Python 3.12**. Starte die App nach der Installation von Python neu.
+- Dauert das Trennen unter Windows oder Linux sehr lange? audio.cpp rechnet dort auf der CPU. Mit PyTorch geht es schneller.
 
 ## Das Handy findet den Rechner nicht
 
@@ -76,6 +78,8 @@ Starte die App danach neu. Halte den Knopf mindestens fünf Sekunden gedrückt.
 Schließe das Laufwerk an und starte die App neu. Auf dem Mac wählst du den Ordner bei Bedarf unter **Einstellungen → Bibliothek & Export** noch einmal aus.
 
 ## Protokolle finden und Hilfe bekommen
+
+Am einfachsten geht es mit **Protokolle speichern** unter **Einstellungen → Problem melden**, siehe [Problem melden](../report-problem/#protokolle-speichern). Du bekommst alle Protokolle als ZIP-Datei.
 
 Im [Datenordner](../../installation/update/#daten-sichern) liegt der Ordner `logs`:
 

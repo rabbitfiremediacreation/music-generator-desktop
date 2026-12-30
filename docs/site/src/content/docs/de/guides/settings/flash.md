@@ -47,7 +47,7 @@ Die App empfiehlt auf dem Mac **Native MLX** und kennzeichnet sie mit **ONE**. W
 
 Sie nutzt dieselben Modelldateien, du lädst sie also nur einmal. Ab einer Stelle neu erzeugt jede Engine nur ihre eigenen Songs. Verlängern kann nur die experimentelle Engine, ebenfalls nur ihre eigenen Songs. Songs der offiziellen Engine setzt du [mit ACE-Step fort](../../music/flash/#mit-ace-step-verlängern).
 
-ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed.
+ACE Music hat die experimentelle Engine weder entwickelt noch geprüft. Ihre Songs können anders ausfallen als die der offiziellen Engine, auch bei gleichem Seed. Mit dem Enginepaket von 0.6.0 ergeben manche Seeds einen anderen Song als vorher. Vorhandene Audiodateien bleiben unverändert.
 
 Getestet ist sie bisher auf zwei Macs:
 
@@ -106,7 +106,7 @@ Zustimmen kannst du nur im Dialog der Desktop-App. Vorher lehnt die App Flash au
 
 - **Prüfen** und **Reparieren** helfen, wenn Dateien fehlen oder beschädigt sind.
 - **Runtime entfernen** löscht die Laufzeitumgebung. Das geht erst, wenn keine Flash-Songs mehr in der Warteschlange stehen.
-- **Zwischenergebnisse löschen** gibt Platz frei. Vorhandene Flash-Songs lassen sich danach nicht mehr verlängern oder ab einer Stelle neu erzeugen.
+- **Zwischenergebnisse löschen** gibt Platz frei. Vorhandene Flash-Songs lassen sich danach nicht mehr verlängern oder ab einer Stelle neu erzeugen. Songs aus 0.5.2 oder älter lassen sich dann auch nicht mehr [hochrechnen](../../music/flash/#qualität-nachträglich-erhöhen).
 - **Zustimmung zurücksetzen** sperrt Flash, bis du der Lizenz wieder zustimmst.
 
 Die experimentelle Engine entfernst du in derselben Tabelle in der Zeile **MLX**.

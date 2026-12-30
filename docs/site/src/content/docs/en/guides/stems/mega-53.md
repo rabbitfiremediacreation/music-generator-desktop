@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-From version 0.4.0, **MVSep Mega 53** separates recordings into up to 53 stems, from kick and snare to saxophone and lead vocals. You will find the model under **Settings → Models → Separation models → Add model** (about 1.4 GB).
+From version 0.4.0, **MVSep Mega 53** separates recordings into up to 53 stems, from kick and snare to saxophone and lead vocals. You will find the model under **Settings → Models → Separation models → Add model** (about 1.4 GB). It needs the **Stem separation runtime** with PyTorch, [on every system](../separate/#when-you-need-pytorch).
 
 ## Choose stems
 

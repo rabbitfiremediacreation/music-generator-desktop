@@ -25,8 +25,8 @@ Im Datenordner liegen auch Zugangsschlüssel, zum Beispiel für MCP. Gib eine Si
 
 ## App aktualisieren
 
-:::caution[Update von 0.5.0 oder älter]
-Beim ersten Start stellt die App deine Bibliothek um und legt vorher eine Sicherung an. 0.5.0 und ältere Versionen öffnen die umgestellte Bibliothek danach nicht mehr. Das gilt auch für 0.4.1 auf einem Intel-Mac, der dieselbe Bibliothek nutzt.
+:::caution[Update von 0.5.2 oder älter]
+Beim ersten Start stellt 0.6.0 deine Bibliothek um und legt vorher eine Sicherung im Ordner `backups` an. 0.5.2 und ältere Versionen öffnen die umgestellte Bibliothek danach nicht mehr. Das gilt auch für 0.4.1 auf einem Intel-Mac, der dieselbe Bibliothek nutzt.
 :::
 
 Klicke auf **Einstellungen → Über die App → Nach Updates suchen**. Danach hängt es von deinem System ab:

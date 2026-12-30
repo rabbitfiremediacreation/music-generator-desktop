@@ -47,7 +47,7 @@ The app recommends **Native MLX** on a Mac and marks it with **ONE**. Choose it 
 
 It uses the same model files, so you only download them once. Each engine can only make a new ending for its own songs. Only the experimental engine can extend songs, and also only its own. Songs of the official engine can be [continued with ACE-Step](../../music/flash/#extend-with-ace-step).
 
-ACE Music neither made nor checked the experimental engine. Its songs can differ from those of the official engine, even with the same seed.
+ACE Music neither made nor checked the experimental engine. Its songs can differ from those of the official engine, even with the same seed. With the engine package of 0.6.0, some seeds result in a different song than before. Existing audio files stay unchanged.
 
 So far it has been tested on two Macs:
 
@@ -106,7 +106,7 @@ Open **Settings → Models → Engines** and click **Manage** next to ACE Music 
 
 - **Verify** and **Repair** help when files are missing or damaged.
 - **Remove runtime** deletes the runtime. This only works once no Flash songs are left in the queue.
-- **Delete intermediate results** frees space. Existing Flash songs can then no longer be extended or get a new ending.
+- **Delete intermediate results** frees space. Existing Flash songs can then no longer be extended or get a new ending. The quality of songs from 0.5.2 or older can then no longer be [raised](../../music/flash/#raise-the-quality-later) either.
 - **Reset agreement** locks Flash until you accept the license again.
 
 Remove the experimental engine in the **MLX** row of the same table.

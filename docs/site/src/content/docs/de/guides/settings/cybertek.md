@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-**CyberTek** ist das Release-Theme von 0.5.0: eine Cyberpunk-Stadt hinter deinem Studio, mit Regen, Neonlicht und einer Figur als Hologramm. Neue Installationen starten damit. Wer die App schon nutzt, behält sein Theme.
+**CyberTek** ist das Release-Theme von 0.5.0: eine Cyberpunk-Stadt hinter deinem Studio, mit Regen, Neonlicht und einer Figur als Hologramm. Neue Installationen von 0.5 starteten damit. Wer die App schon nutzt, behält sein Theme.
 
 Wähle CyberTek unter **Einstellungen → Darstellung** bei den **Release-Themes**. Unter der Theme-Auswahl erscheinen dann seine eigenen Einstellungen. Jede Änderung wirkt sofort und wird gespeichert.
 

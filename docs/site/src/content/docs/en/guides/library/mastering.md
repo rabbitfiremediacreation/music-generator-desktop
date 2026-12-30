@@ -35,7 +35,7 @@ You hear changes while the song plays, without mastering it first. **Live** is o
 
 The **Master** meter shows the level on the left and right, plus the loudness at the moment (**LUFS-M**) and since the last change to the sound (**LUFS-I**).
 
-**Live is an approximation.** The app simplifies low-end control and spectral filter for it, and the final loudness is only known after mastering. For a closer comparison, turn **Live** off and click **Preview passage**. The app then renders the passage with the same steps as the master, and both versions play equally loud. Only the loudness target and limiter are added later, in the master.
+**Live is an approximation.** The app simplifies low-end control and spectral filter for it, computes the dynamic EQ and exciter exactly as in the master, and the final loudness is only known after mastering. For a closer comparison, turn **Live** off and click **Preview passage**. The app then renders the passage with the same steps as the master, and both versions play equally loud. Only the loudness target and limiter are added later, in the master.
 
 With separated tracks, you hear the stereo mix until the song has been separated for the first time. Listening does not separate anything.
 
@@ -80,7 +80,9 @@ If you like the tonal balance of certain songs, compute your own target curve fr
 
 The new curve then appears under **Style** and is already selected. Several songs count the same, however loud or long they are. Style strength and limits apply as with every style: your song moves towards the curve but is not bent out of shape.
 
-Only the curve is stored on your device, not the songs and not where they came from. You can rename and delete curves in the same window. Finished and waiting masters keep their curve even then. For a new master with a deleted curve, choose another one.
+From version 0.6.0, a new curve also remembers how wide its songs sound. It is then marked **with width**, and the master aims for that width instead of the one of the preset. The app only widens: if your song is already wider, it stays that way. Older curves keep the width of the preset. Compute them again if you want to use the width.
+
+Only the curve and the width are stored on your device, not the songs and not where they came from. You can rename and delete curves in the same window. Finished and waiting masters keep their curve even then. For a new master with a deleted curve, choose another one.
 
 WAV, MP3, FLAC, M4A and Ogg Vorbis work, up to 250 MB and 30 minutes. FLAC, M4A and Ogg go up to about 11 minutes.
 
@@ -102,7 +104,9 @@ You hear the difference best on headphones or large speakers. Small speakers bar
 - **Stereo mix** treats the song as a whole. This is faster and needs no other model.
 - **Separated tracks** splits the song first and treats vocals, drums, bass and other accompaniment one by one. The first run takes longer. For further attempts on the same song, the app uses the tracks again.
 
-Separated tracks need the **HTDemucs** separation model with four tracks. If it is installed, separated tracks are preselected the first time. If it is missing, **Manage separation models** takes you straight to the installation. [Separate a song into stems](../../stems/separate/#set-it-up-once) explains how to set it up.
+Separated tracks need the **HTDemucs** separation model with four tracks. If it is installed, separated tracks are preselected the first time. If it is missing, **Manage separation models** takes you straight to the installation. From version 0.6.0, the **audio.cpp** engine is enough for this, without PyTorch. [Separate a song into stems](../../stems/separate/#set-it-up-once) explains how to set it up.
+
+If you have already separated the recording with HTDemucs into four tracks, the app uses those tracks. A separation engine no longer has to be installed for this.
 
 If the separation fails, the app masters the song in stereo and says so in the result.
 
@@ -129,6 +133,24 @@ The controls are limited on purpose. Every separated track carries a little of t
 The filter lowers booming notes, narrow resonances and harsh highs only where they stand out. You can choose **Off**, **Gentle** or **Strong**. It does not specifically target the kick or deep bass.
 
 With separated tracks, **Strong** also tames harsh S and other hissing sounds in the vocals. A voice without them stays practically unchanged.
+
+## Exciter
+
+If a song sounds dull, the **Exciter** gives it new harmonics. An EQ can only raise highs that are already there. The exciter creates them from the range between 2.5 and 8 kHz.
+
+At 0 % it is off, which is the default. At 50 % the highs from 9 to 16 kHz get about 4 dB louder, at 100 % about 8 dB. Too much sounds harsh or metallic. It does not suit every song, so the app does not propose it. Start with a little and compare with the original.
+
+## Dynamic EQ
+
+The **Dynamic EQ** lowers a range only while it gets too loud, such as a harsh voice in loud passages. It never raises anything and is off while no band is set. You find it under **Advanced**.
+
+1. With separated tracks, choose the whole song or one track under **Acts on**. With the stereo mix, it always applies to the whole song.
+2. Click **Add band**. Each choice can have up to three bands.
+3. Set the frequency and the **Q (width)**. A low value covers a wide range, a high one a narrow range.
+4. Lower the **Threshold from loudness** until the band steps in at the unwanted passages.
+5. Limit how much it takes away with **Most reduction**, 6 dB at most.
+
+The app makes no proposals for this. Listen live while you adjust it.
 
 ## Maximizer
 
@@ -174,7 +196,7 @@ A song has only one master per quality level. If you need both versions, [export
 
 On Macs with Apple silicon and on Windows x64, you can add one of your own VST3 effects to the master. **This is experimental:** so far it has only been tested with example plug-ins, not with any purchased one, and on Windows only in automated tests.
 
-1. Under **Settings → Labs**, turn on **VST3 effects in mastering** and save.
+1. Under **Settings → Labs**, turn on **VST3 effects in mastering and mixer** and save.
 2. In the **Master** window, click **Search for effects** under **VST3 effect**. The app searches the usual plug-in folders and briefly loads every VST3 plug-in.
 3. Choose an effect and click **Open window**.
 4. Play the song or the passage and adjust the effect. You hear it live.
@@ -184,7 +206,7 @@ If the song already has an effect from an earlier master, the app only loads it 
 
 The effect works after the tone shaping and before loudness and limiter. The master is then always stereo, and any tail beyond the end of the song is cut off. If the plug-in is missing later or crashes, mastering stops with a message and the old master stays.
 
-You can use one effect per master, with a stereo input and a stereo output. Instruments do not work. Plug-ins the app could not load are listed under **Unusable plug-ins**. **Check again** gives one another try, for example if it is waiting for a license.
+Single tracks get an effect [in the mixer](../../stems/mixer/#your-own-vst3-effect-for-each-track-labs). You can use one effect per master, with a stereo input and a stereo output. Instruments do not work. Plug-ins the app could not load are listed under **Unusable plug-ins**. **Check again** gives one another try, for example if it is waiting for a license.
 
 :::caution
 Plug-ins are third-party code and run in a process of their own, without a sandbox. Only use plug-ins you trust.
@@ -225,7 +247,7 @@ It works behind the master fader, applies to playback and mix export, and is sav
 
 An AI assistant can also master your songs [with MCP](../../settings/mcp/), using the same settings as the window. It can switch between original and master too. Removing a master needs a confirmation first. Only you can choose a VST3 effect, in the app. A master made with MCP never has one.
 
-It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength and low-end control as well. Mention it if the song is for TikTok, so it can use the **TikTok optimization**. It can also set the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If the song already has separated tracks, it can start from the proposals of the app and change only what you want. It computes own curves from songs in your library, renames them, and deletes them once you agree. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.2/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
+It helps to name the preset and what the master is based on, for example: *Master the song with separated tracks and the Warm preset.* Here too the app detects the style itself, but you can name one, and the style strength and low-end control as well. Mention it if the song is for TikTok, so it can use the **TikTok optimization**. It can also set the exciter, the dynamic EQ, the compressor and EQ of single tracks and the attack and sustain of the drums, within the same limits as the window. If the song already has separated tracks, it can start from the proposals of the app and change only what you want. It computes own curves from songs in your library, renames them, and deletes them once you agree. If a Flash song should also get a higher quality, have it raised first and mastered afterwards. [The technical guide explains the steps and tools](https://github.com/rabbitfiremediacreation/music-generator-desktop/blob/v0.5.2/docs/mcp.md#song-hochrechnen-und-mastern) (in German).
 
 ## Master again or remove
 

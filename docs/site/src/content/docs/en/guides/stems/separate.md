@@ -9,16 +9,16 @@ Music Generator splits a recording into individual stems such as vocals, drums, 
 
 ## Set it up once
 
-Starting with version 0.6.0, you can use **HTDemucs** and **HTDemucs 6s** with standard settings without Python or PyTorch.
+From version 0.6.0, you can separate with **HTDemucs** and **HTDemucs 6s** without Python or PyTorch:
 
-1. Open **Settings → Models → Engines** and install **audio.cpp** if the package is missing.
-2. Open **Separation models → Add model** and install **HTDemucs** for vocals, drums, bass and the remaining accompaniment. **HTDemucs 6s** also separates guitar and piano. Piano is experimental.
+1. Open **Settings → Models → Engines** and install **audio.cpp**. If you already have it, update it when an update is offered.
+2. Open **Separation models → Add model** and install one of these models:
+   - **HTDemucs** separates vocals, drums, bass and the remaining accompaniment.
+   - **HTDemucs 6s** also separates guitar and piano. Piano is experimental.
 
-On **Windows and Linux (x64)**, audio.cpp runs on the CPU. Separation takes longer than with PyTorch. If you already have PyTorch installed, it stays the default, including CUDA installations. On **Apple Silicon**, audio.cpp uses Metal. With both engines installed on your Mac, you can change the default under **Separation models**.
+On a Mac with Apple silicon, audio.cpp runs on the graphics unit. On Windows and Linux (x64), it only uses the CPU for separation and takes longer than PyTorch.
 
-Custom settings and [MVSep Mega 53 with up to 53 stems](../mega-53/) require PyTorch. On Windows and Linux, install [Python 3.12](https://www.python.org/downloads/) first. Then install the **Demucs runtime** under **Engines**. With a compatible NVIDIA card, you can install CUDA there.
-
-With both engines installed, you can switch engines for a single job in the separation wizard. If audio.cpp fails, the installed PyTorch runtime takes over. The project list shows the switch and which device PyTorch used.
+For [MVSep Mega 53](../mega-53/) with up to 53 stems and for your own settings, [you need PyTorch](#when-you-need-pytorch).
 
 ## Separate
 
@@ -30,6 +30,8 @@ With both engines installed, you can switch engines for a single job in the sepa
 ![Separation wizard with model, goal and the selected output stems.](../../../../../assets/screenshots/manual/en/stem-wizard.webp)
 
 When the separation is done, the song menu shows **Mixer**. Use it to [mix the stems](../mixer/).
+
+The app does not accept some rare WAV variants such as RF64 or ADPCM. Save them as PCM WAV first.
 
 ## Which goal?
 
@@ -45,6 +47,24 @@ The **Reconstruction difference** contains whatever was not assigned to a stem. 
 ## Listen first
 
 **Preview separation** is worth it for long songs. It processes up to twelve seconds from a position you choose. The result can sound slightly different from the full separation.
+
+## When you need PyTorch
+
+Also install the **Stem separation runtime** under **Settings → Models → Engines** if you want to
+
+- separate with **MVSep Mega 53**,
+- set your own values under **Advanced settings** in the wizard or
+- separate faster on Windows or Linux.
+
+On Windows and Linux, first install [Python 3.12](https://www.python.org/downloads/) and restart the app. With a compatible NVIDIA card, you can also choose **Install CUDA 12.8** there. On the Mac, you do not need Python of your own.
+
+If both engines are installed, PyTorch is the default. In the wizard, you can choose a different **Separation engine** for each separation with standard settings. On the Mac, you can also change the default: under **Settings → Models → Separation models** with **Default separation engine**.
+
+If audio.cpp fails, the installed PyTorch takes over. The project list shows the switch.
+
+## Keep working without an engine
+
+You only need an engine for the separation itself. In finished projects, you can add or replace tracks, save mixes and export them without one.
 
 ## What to expect
 

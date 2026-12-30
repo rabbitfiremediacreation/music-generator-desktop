@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-**CyberTek** is the release theme of 0.5.0: a cyberpunk city behind your studio, with rain, neon light and a character as a hologram. New installations start with it. If you already use the app, you keep your theme.
+**CyberTek** is the release theme of 0.5.0: a cyberpunk city behind your studio, with rain, neon light and a character as a hologram. New installations of 0.5 started with it. If you already use the app, you keep your theme.
 
 Choose CyberTek under **Settings → Appearance** among the **Release themes**. Its own settings then appear below the theme selection. Every change applies at once and is saved.
 
