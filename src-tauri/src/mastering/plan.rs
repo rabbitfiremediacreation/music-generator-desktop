@@ -10,7 +10,7 @@ use super::{
     profile::Profile,
     proposal::Measure,
     resonance::{Resonance, Settings},
-    transients::Shaper,
+    transients::{Shaper, Transients},
     width::Width,
     Options, Preset, Spectral,
 };
@@ -25,9 +25,10 @@ const DENSE: f64 = 10.0;
 /// The stages that bring the whole song closer to the target curve of its style and the sound of
 /// its preset. The low end is evened out first and the dynamic equalizer follows, both on the song
 /// as it was measured. The exciter comes next: it hears no harshness that was just lowered, and
-/// everything after it treats its harmonics like the rest of the song. The hits are shaped last,
-/// only the optimization for TikTok comes between them and the limiter. A song too quiet to measure
-/// gets nothing but that optimization. They hear the song from frame `start` on.
+/// everything after it treats its harmonics like the rest of the song. The hits are shaped last, so
+/// that no compressor softens them again. Only the optimization for TikTok comes between them and
+/// the limiter. A song too quiet to measure gets nothing but that optimization. They hear the song
+/// from frame `start` on.
 pub(super) fn stages(
     profile: &Profile,
     options: Options,
@@ -75,9 +76,14 @@ pub(super) fn stages(
             rate,
         )));
     }
-    stages.extend(Shaper::stage(target.impact.propose(profile), rate));
+    stages.extend(Shaper::stage(hits(profile, options), rate));
     stages.extend(options.tiktok.stages(rate));
     stages
+}
+
+/// How the hits of the whole song change: as its preset aims for, plus what the listener chose.
+pub(super) fn hits(profile: &Profile, options: Options) -> Transients {
+    options.preset.target().impact.propose(profile) + options.transients
 }
 
 /// Whether the song leaves room for the bus compressor.

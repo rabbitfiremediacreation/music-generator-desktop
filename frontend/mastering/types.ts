@@ -66,6 +66,8 @@ export interface MasterOptions {
   dynamic_eq?: MasterDynamicEq;
   /** The strength of the exciter in percent. Missing while it is off. */
   exciter?: number;
+  /** The hits of the whole song, on top of the preset. Missing while they are neutral. */
+  transients?: MasterTransients;
   spectral: MasterSpectral;
   maximizer: MasterMaximizer;
   loudness: MasterLoudness;

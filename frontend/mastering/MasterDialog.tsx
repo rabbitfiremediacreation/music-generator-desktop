@@ -19,6 +19,7 @@ import { MasterProgress } from "./MasterProgress";
 import { MasterResult } from "./MasterResult";
 import { MasterStyleChoice } from "./MasterStyleChoice";
 import { MasterTikTok } from "./MasterTikTok";
+import { MasterTransients } from "./MasterTransients";
 import { MasterTracks } from "./MasterTracks";
 import { MasterTreatment } from "./MasterTreatment";
 import { MasterDynamicEq } from "./dynamic-eq/MasterDynamicEq";
@@ -114,9 +115,10 @@ export function MasterDialog({ song, onClose, onModels }: { song: Song; onClose:
               onChange={loudness => setOptions({ ...options, loudness })} />
           </div>
         </div>
-        <MasterAdvanced active={!!chosen.dynamic_eq}>
+        <MasterAdvanced active={!!chosen.dynamic_eq || !!chosen.transients}>
           <MasterDynamicEq song={song} value={options.dynamic_eq} tracks={options.tracks} disabled={locked}
             onChange={dynamic_eq => setOptions(options => ({ ...options, dynamic_eq }))} />
+          <MasterTransients value={options.transients} disabled={locked} onChange={transients => setOptions({ ...options, transients })} />
         </MasterAdvanced>
       </div>
       <MasterOutputMeter song={song} preview={previewOutput} />

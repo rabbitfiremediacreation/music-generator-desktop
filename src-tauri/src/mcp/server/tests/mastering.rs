@@ -165,6 +165,22 @@ async fn the_strength_of_the_exciter_reaches_the_master_and_a_wrong_one_is_refus
 }
 
 #[tokio::test]
+async fn shaped_hits_of_the_song_reach_the_master_and_wrong_ones_are_refused() {
+    let (_root, server) = studio();
+    let master = |transients: Value| {
+        let args = json!({"id": SONG, "tracks": false, "transients": transients});
+        call(&server, "master_song", args)
+    };
+    assert!(master(json!({"attack": 5})).await.is_err());
+    let queued = master(json!({"attack": 4, "sustain": -3})).await.unwrap();
+    let options = &queued["master"]["options"];
+    assert_eq!(
+        options["transients"],
+        json!({"attack": 4.0, "sustain": -3.0})
+    );
+}
+
+#[tokio::test]
 async fn a_proposal_can_be_cancelled_and_reports_what_went_wrong() {
     let (_root, server) = separated();
     let accepted = call(&server, "propose_master", json!({"id": SONG}))

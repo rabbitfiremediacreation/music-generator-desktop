@@ -49,8 +49,9 @@ export class Channel {
   private readonly smooth: number;
   private readonly dry = new Float64Array(2);
   private readonly past: StereoDelay;
-  private readonly filtered = new Float64Array(2);
+  private readonly side = new Float64Array(2);
   private readonly monoBass = new StereoFilter();
+  private readonly width = new StereoFilter();
 
   constructor(private rate: number, private role?: MasterTrack) {
     this.smooth = 1 - Math.exp(-1 / (rate * .008));
@@ -94,6 +95,7 @@ export class Channel {
     this.hits.amounts = track ? track.transients ?? NEUTRAL_TRANSIENTS : plan.impact;
     this.dynamicEq.configure(dynamicBands(settings, loudness, this.rate, role), 0, instant);
     this.exciter?.configure(plan.exciter, instant);
+    if (!role) this.width.configure(equalizer("high", 250, (options.tiktok ?? "off") === "off" ? plan.width : 0, this.rate), instant);
     this.spectral.configure(bands(settings, loudness, role), role === "vocals" && options.spectral === "strong" ? 50 : 0, instant);
   }
 
@@ -111,16 +113,20 @@ export class Channel {
     this.exciter?.process(pair, this.smooth);
     this.spectral.process(pair, this.smooth);
     for (let i = 0; i < (this.role ? 3 : 4); i++) this.filters[i].process(pair, this.smooth);
+    if (!this.role) this.filterSide(pair, this.width);
     this.compressor.compress(pair);
     if (!this.role || this.role === "drums") this.hits.process(pair);
-    if (this.role === "bass") {
-      const mid = (pair[0] + pair[1]) / 2;
-      this.filtered[0] = (pair[0] - pair[1]) / 2;
-      this.monoBass.process(this.filtered, this.smooth);
-      pair[0] = mid + this.filtered[0];
-      pair[1] = mid - this.filtered[0];
-    }
+    if (this.role === "bass") this.filterSide(pair, this.monoBass);
     pair[0] = (dry[0] + (pair[0] - dry[0]) * wet) * gain;
     pair[1] = (dry[1] + (pair[1] - dry[1]) * wet) * gain;
+  }
+
+  /** The counterpart of `Side` in src-tauri/src/mastering/width.rs. */
+  private filterSide(pair: Float64Array, filter: StereoFilter) {
+    const { side } = this, mid = (pair[0] + pair[1]) / 2;
+    side[0] = (pair[0] - pair[1]) / 2;
+    filter.process(side, this.smooth);
+    pair[0] = mid + side[0];
+    pair[1] = mid - side[0];
   }
 }

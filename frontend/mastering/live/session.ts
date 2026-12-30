@@ -13,7 +13,7 @@ let requests = Date.now();
 /** Only these controls change the native decisions. Fader, EQ and compressor movements go
  * straight to the audio thread, even while a new style is being measured. */
 function planKey({ options: o }: Controls) {
-  return JSON.stringify([o.preset, o.style, o.curve?.id, o.style_amount, o.maximizer, o.loudness, o.exciter]);
+  return JSON.stringify([o.preset, o.style, o.curve?.id, o.style_amount, o.maximizer, o.loudness, o.exciter, o.transients]);
 }
 
 /** Own the temporary connections for one dialog. Closing it restores the library deck. */

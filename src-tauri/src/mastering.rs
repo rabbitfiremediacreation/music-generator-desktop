@@ -213,6 +213,11 @@ pub struct Options {
     /// 8 dB. Acts on the whole song. Missing, null or 0 switches it off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exciter: Option<Amount>,
+    /// How far the hits of the whole song and the decay after them rise or fall, in decibels, on top
+    /// of what the preset does to the hits. In the app: "Transients" (German "Transienten"). Missing
+    /// means neutral. A strong attack can make the master quieter with `loudness: "preset"`.
+    #[serde(default, skip_serializing_if = "Transients::is_neutral")]
+    pub transients: Transients,
     #[serde(default)]
     pub spectral: Spectral,
     #[serde(default)]
@@ -245,6 +250,7 @@ impl Options {
             && self.low_end.valid()
             && self.dynamic_eq.valid()
             && self.exciter.is_none_or(Amount::valid)
+            && self.transients.valid()
             && self.curve.is_none_or(|curve| curve.valid())
     }
 
