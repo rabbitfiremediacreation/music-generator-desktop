@@ -5,16 +5,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Music Generator</title>
     <item>
       <title>Music Generator 0.6.0</title>
-      <sparkle:version>1047</sparkle:version>
+      <sparkle:version>1048</sparkle:version>
       <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Changes since daily-1046</h2>
+      <description><![CDATA[<h2>Changes since daily-1047</h2>
 <p>No source changes in this build.</p>
 <p><a href="https://github.com/rabbitfiremediacreation/music-generator-desktop/compare/932a088610841371d265e6da93d763fc1359d1e5...932a088610841371d265e6da93d763fc1359d1e5">Full change history</a></p>]]></description>
-      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-1047/Music-Generator-0.6.0-macos-arm64.zip" sparkle:edSignature="AJbMLC6E4YlSWu+22bgIMeW3bnNl24GObtvK+/quBjAtyimTwl7ifMxV1JovXX3qnD/oA38iMAD2BoOCzyxqCw==" length="61163046" type="application/octet-stream"></enclosure>
+      <enclosure url="https://github.com/rabbitfiremediacreation/music-generator-desktop/releases/download/daily-1048/Music-Generator-0.6.0-macos-arm64.zip" sparkle:edSignature="ClOdEE2y9t1aWrt6IU+Yxse8IROXKnOtf2BPFPe1TapBwl0JDOFQf90uDWBe6H8n6eZGr+OBOIe49YOvfA0YCw==" length="61185339" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: pySlL+yxPoYdUEbdaQ3n+F4PYPKzax5FeiZGJWt1vNpj1fW0UCNFfQqi7Pz5YRxaNUw/LgoVJrkMUi/OGuMxAQ==
+edSignature: TFHsBVtmbuGJuVh47dLfEREGnpGEX5uFNeKXSPBBkbS/6nPExwnO7y8HMaVEub/OMeX1i2dyrwsNJB2lAG2FBA==
 length: 1348
 -->
